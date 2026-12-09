@@ -165,7 +165,7 @@ const ECOSYSTEM_HUB_HREF = '/ecosystem'
  *   提升到 GlobalShell 全局层级,让 marketing / auth / sso / forbidden / login 等所有路由
  *   都能看到常驻顶栏(用户决策:严格全站显示含 marketing/auth)。
  * - 替代原 MainShell 顶栏的 Globe 入口:统一从 Plus 弹窗触发"内置浏览器"(workPanel toggle)。
- * - 桌面端(Tauri)能力:8 方向 resize + 窗口控制按钮 + 拖拽区域 + 双击最大化
+ * - 桌面端(Tauri)能力:8 方向 resize + 窗口控制按钮 + 拖拽区域 + 双击最小化
  *   全部跟原 MainShell 保持一致,只是位置上移到 GlobalTopBar。
  *
  * 布局:
@@ -224,6 +224,10 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
   // 设置 --topbar-content-left CSS 变量,根治工作区卡片与搜索按钮对齐问题。
   // 详见下方 useEffect 注释。
   const topbarInnerRef = React.useRef<HTMLDivElement>(null)
+  // 顶栏空白区双击判定(见下方 effect):根节点用于圈定"只认顶栏这块区域",
+  // 上一次按下用于自行判双击 —— 不依赖浏览器 detail,原生拖拽打断 click 链也不影响。
+  const dragRegionRef = React.useRef<HTMLDivElement>(null)
+  const lastTopbarPressRef = React.useRef<{ at: number; x: number; y: number } | null>(null)
 
   // 桌面端:窗口最大化状态(Tauri onResized 事件)
   const [isMaximized, setIsMaximized] = React.useState(false)
@@ -243,7 +247,8 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
   const effectiveWindowInactive = closeAskOpen ? undefined : windowFocused ? undefined : 'true'
   const effectiveDimActive = closeAskOpen ? false : dimActive
 
-  // 拖拽 + 双击最大化:实现见 lib/window-drag.ts(2026-09-21 按下即拖改造)
+  // 拖拽 + 双击最小化:拖拽实现见 lib/window-drag.ts(2026-09-21 按下即拖改造);
+  // 双击的收口见下方捕获阶段 effect(2026-12-09 李总要求双击顶栏空白区最小化)。
 
   // 监听 Tauri 最大化事件
   React.useEffect(() => {
@@ -502,9 +507,8 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
   }
 
   /**
-   * 顶栏空白区域拖拽 + 双击最大化(2026-09-21 用户要求"直接点击就可以拖拽,不需要长按")。
-   * 按下即拖的实现与理由见 lib/window-drag.ts;双击最大化改用原生 onDoubleClick
-   * (纯点击不启动拖拽 → click 链完整 → 双击照常触发)。
+   * 顶栏空白区域拖拽(2026-09-21 用户要求"直接点击就可以拖拽,不需要长按")。
+   * 按下即拖的实现与理由见 lib/window-drag.ts。
    */
   const handleDragRegionMouseDown = (e: React.MouseEvent) => {
     if (!isDesktop || e.button !== 0) return
@@ -512,11 +516,50 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
     armWindowDragOnFirstMove(e.screenX, e.screenY)
   }
 
-  const handleDragRegionDoubleClick = (e: React.MouseEvent) => {
+  /**
+   * 顶栏空白区双击 → **最小化**(2026-12-09 李总实报"双击窗口顶部区域不能触发最小化")。
+   *
+   * 为什么不用 `onDoubleClick` 收口:顶栏带 `data-tauri-drag-region`,
+   * Tauri 注入的 drag.js 在**每个 mousedown** 上就发 `start_dragging` 进原生移动循环,
+   * 第二个 mousedown 又被 drag.js 判成 `internal_toggle_maximize` —— 一次双击里
+   * "拖拽接管 + 两次最大化和还原"互相抵消,用户看到的就是**毫无反应**(实测:
+   * 双击后窗口只从 1656×681 退回 1590×729 的还原矩形,既没最大化也没最小化)。
+   *
+   * 收口点因此放在 document 的**捕获阶段**:自己按时间/位移判双击,命中就
+   * stopPropagation 把 drag.js 的第二次 `internal_toggle_maximize` 和 React 冒泡
+   * 一起掐掉,再发一次 minimize。单击不拦截 —— 原生拖拽仍然是按下即跟手,不回到
+   * "位移 3px 才启动、窗口滞后约 40px" 的旧路径(见 TagsView 同名注释的实测)。
+   */
+  React.useEffect(() => {
     if (!isDesktop) return
-    if (!isDraggableBlankArea(e.target as HTMLElement)) return
-    void handleToggleMax()
-  }
+    const DOUBLE_CLICK_MS = 500
+    const DOUBLE_CLICK_SLOP_PX = 6
+    const onMouseDownCapture = (e: MouseEvent) => {
+      if (e.button !== 0) return
+      const target = e.target
+      if (!(target instanceof HTMLElement)) return
+      const bar = dragRegionRef.current
+      if (!bar || !bar.contains(target)) return
+      if (!isDraggableBlankArea(target)) return
+      const now = Date.now()
+      const prev = lastTopbarPressRef.current
+      if (
+        prev &&
+        now - prev.at <= DOUBLE_CLICK_MS &&
+        Math.abs(e.screenX - prev.x) <= DOUBLE_CLICK_SLOP_PX &&
+        Math.abs(e.screenY - prev.y) <= DOUBLE_CLICK_SLOP_PX
+      ) {
+        lastTopbarPressRef.current = null
+        e.stopPropagation()
+        e.preventDefault()
+        void minimizeWindow()
+        return
+      }
+      lastTopbarPressRef.current = { at: now, x: e.screenX, y: e.screenY }
+    }
+    document.addEventListener('mousedown', onMouseDownCapture, true)
+    return () => document.removeEventListener('mousedown', onMouseDownCapture, true)
+  }, [isDesktop])
 
   const plusLabel = t('topBar.plus')
   // 2026-07-30 用户规则:"可以做快捷键 组合键 你深度思考分析设计去做好"
@@ -526,33 +569,42 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
 
   return (
     <>
-      {/* P0-1:8 方向 resize 区域(仅桌面端 + 非最大化状态)
-          z-index 与 MainShell 原始实现保持一致:边 9999 / 角 10000 / 窗口控制按钮 10001。 */}
+      {/* 桌面端 8 方向 resize 热区(仅桌面端 + 非最大化状态)。
+          z-index 与 MainShell 原始实现保持一致:边 9999 / 角 10000 / 窗口控制按钮 10001。
+
+          【2026-12-09 边宽 1px → 6px:李总实报"顶边往下拉缩小不好使"】
+          1px 在 100% 缩放下就是 1 个物理像素,鼠标压不中;压不中时落点掉进顶栏那层
+          `data-tauri-drag-region`,于是"往下拉"变成整窗下移,而不是把窗口缩矮。
+          取 6px:Windows 自己的可缩放边框是 SM_CYFRAME(100% 下 4px),6px 留 2px 余量;
+          顶栏 pt-2 的 8px 空白正好容纳,不会盖住 36px 按钮行;右缘仍让开窗口按钮的 pr-2(8px)。
+          原生那条路在这扇窗上**结构上不可达**:tao 只在顶边 5px 返回 HTTOP,而这 5px 被
+          WebView2 子窗整体覆盖(实测 WindowFromPoint 恒为 Chrome_RenderWidgetHostHWND),
+          窗口自身的 DWM 边框又整条落在屏幕上方(窗在 y=-1),所以顶边只能由这层 DOM 热区接手。 */}
       {isDesktop && !isMaximized && (
         <>
           <div
             onMouseDown={(e) => {
               if (e.button === 0) void startResize('n')
             }}
-            className="fixed top-0 left-8 right-8 h-1 z-notification cursor-n-resize"
+            className="fixed top-0 left-8 right-8 h-1.5 z-notification cursor-n-resize"
           />
           <div
             onMouseDown={(e) => {
               if (e.button === 0) void startResize('s')
             }}
-            className="fixed bottom-0 left-8 right-8 h-1 z-notification cursor-s-resize"
+            className="fixed bottom-0 left-8 right-8 h-1.5 z-notification cursor-s-resize"
           />
           <div
             onMouseDown={(e) => {
               if (e.button === 0) void startResize('w')
             }}
-            className="fixed left-0 top-8 bottom-8 w-1 z-notification cursor-w-resize"
+            className="fixed left-0 top-8 bottom-8 w-1.5 z-notification cursor-w-resize"
           />
           <div
             onMouseDown={(e) => {
               if (e.button === 0) void startResize('e')
             }}
-            className="fixed right-0 top-8 bottom-8 w-1 z-notification cursor-e-resize"
+            className="fixed right-0 top-8 bottom-8 w-1.5 z-notification cursor-e-resize"
           />
           <div
             onMouseDown={(e) => {
@@ -614,8 +666,8 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
         // (JS 里 invoke start_dragging 有 ~50-90ms 启动延迟,实测会吃掉手势前几十像素,
         //  用户感知为"要按一会才跟手"。)按元素生效:子按钮/标签不带此属性,点击不受影响。
         data-tauri-drag-region
+        ref={dragRegionRef}
         onMouseDown={handleDragRegionMouseDown}
-        onDoubleClick={handleDragRegionDoubleClick}
       >
         {/* 第十二轮 flex 顺序契约(2026-07-31 用户反馈"这两个按钮对换一下",由 JSX 顺序控制):
             1. TagsViewSearchButton    ← 搜索按钮(36x36)

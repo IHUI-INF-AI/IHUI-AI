@@ -13,8 +13,6 @@ import { Button } from '@ihui/ui-react'
 import {
   CHIP,
   HERO_GLOW,
-  HERO_ICON_GLYPH,
-  HERO_ICON_TILE,
   HERO_SURFACE,
   ICON_BRICK,
   ICON_GLYPH,
@@ -27,11 +25,10 @@ import {
 import {
   COMPANY_DEPARTMENTS,
   COMPANY_PUBLIC_ASSETS,
-  COMPANY_REGISTERED_PAGES,
   COMPANY_ROUTE_TOTAL,
   COMPANY_TOTAL_CAPABILITIES,
 } from '@/data/company/departments'
-import { COMPANY_ADMIN_PAGE_TOTAL, COMPANY_USER_PAGE_TOTAL, companyDeptRouteCount } from '@/data/company/route-catalog'
+import { companyDeptRouteCount } from '@/data/company/route-catalog'
 
 import { CompanyAiButton } from './company-ai-button'
 import { useCompanyAccess } from './company-access'
@@ -53,7 +50,7 @@ export function CompanyOverview() {
           </span>
           <h1 className={`${PAGE_TITLE} mt-3`}>我的公司</h1>
           <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>
-            {COMPANY_DEPARTMENTS.length} 个部门，一套 AI 班子。你定方向，部门去执行；全公司 {COMPANY_ROUTE_TOTAL} 个页面仍可直达。
+            {COMPANY_DEPARTMENTS.length} 个部门，一套 AI 班子。你定方向，部门去执行。
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <Button asChild size="sm">
@@ -65,20 +62,25 @@ export function CompanyOverview() {
             <Button asChild size="sm" variant="outline">
               <Link href="/company/capabilities">能力库</Link>
             </Button>
-            <Button asChild size="sm" variant="outline">
-              <Link href="/company/capabilities?tab=pages">全部页面</Link>
-            </Button>
             <CompanyAiButton prompt={COMPANY_PROMPT} label="让 AI 接手公司" />
           </div>
+          <p className="mt-2 text-label text-muted-foreground">
+            找不到具体页面？
+            <Link
+              href="/company/capabilities?tab=pages"
+              className="ml-1 font-medium text-foreground underline-offset-4 hover:underline"
+            >
+              直接搜全部页面
+            </Link>
+          </p>
         </div>
       </section>
 
-      <section className="grid grid-cols-2 gap-3 min-[1024px]:grid-cols-4">
+      <section className="grid grid-cols-3 gap-3">
         {[
           { label: '部门', value: COMPANY_DEPARTMENTS.length, suffix: '个' },
           { label: '能力', value: COMPANY_TOTAL_CAPABILITIES, suffix: '项' },
-          { label: '用户页面', value: COMPANY_USER_PAGE_TOTAL, suffix: '个' },
-          { label: '后台页面', value: COMPANY_ADMIN_PAGE_TOTAL, suffix: '个' },
+          { label: '可直达页面', value: COMPANY_ROUTE_TOTAL, suffix: '个' },
         ].map((item) => (
           <div
             key={item.label}
@@ -94,11 +96,6 @@ export function CompanyOverview() {
           </div>
         ))}
       </section>
-
-      <p className="text-label text-muted-foreground">
-        能力库已登记 {COMPANY_REGISTERED_PAGES} 个关键入口；{COMPANY_USER_PAGE_TOTAL}{' '}
-        个用户页面已在能力库「全部页面」逐项可搜，冷门页面也能直接找到。
-      </p>
 
       <section className="flex flex-wrap items-center gap-2 rounded-xl border border-stroke-subtle bg-muted/40 px-4 py-3">
         <span className="text-label font-semibold text-foreground">指挥链</span>
@@ -126,7 +123,7 @@ export function CompanyOverview() {
               <span className={SECTION_COUNT}>{COMPANY_DEPARTMENTS.length}</span>
             </div>
             <p className="mt-1 text-label text-muted-foreground">
-              每个部门只保留一个主入口，内部能力按业务分组；点进去能看到该部门全部保留页面。
+              每个部门一个主入口，点进去看该部门全部能力与页面。
             </p>
           </div>
           <Link
@@ -201,22 +198,20 @@ export function CompanyOverview() {
       </section>
 
       <section className="rounded-xl border border-stroke-subtle bg-muted/40 p-5">
-        <div className="flex items-start gap-4">
-          <span className={`${HERO_ICON_TILE} hidden sm:flex`}>
-            <Building2 className={HERO_ICON_GLYPH} aria-hidden />
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-label font-semibold text-foreground">入口收拢，页面保留</h2>
+            <h2 className="text-label font-semibold text-foreground">找不到具体入口？</h2>
             <p className="mt-1 text-label leading-relaxed text-muted-foreground">
-              技能与工具、经营看板、教育后台、内容社区、对话工作台、设置账户、智能体调试、会员积分、应用广场、多平台发布等入口，已按部门收拢为清晰的主入口；每个原有页面都保留，可从能力卡展开或沿原入口进入。
-              <span className="text-foreground"> 页面不丢失、能力不打折。</span>
-            </p>
-            <p className="mt-2 text-label text-muted-foreground">
-              共 {COMPANY_TOTAL_CAPABILITIES} 项能力，覆盖 {COMPANY_DEPARTMENTS.length}{' '}
-              个部门；能力卡可展开该能力已登记的页面，全部 {COMPANY_USER_PAGE_TOTAL}{' '}
-              个用户页面还可在能力库「全部页面」按部门逐项查找。
+              按部门浏览，或到能力库按能力、关键词和全部页面检索。原有页面都保留，只是入口收拢到部门。
             </p>
           </div>
+          <Link
+            href="/company/capabilities?tab=pages"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
+          >
+            <span>搜索全部页面</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </Link>
         </div>
       </section>
     </div>
