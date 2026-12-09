@@ -16,7 +16,14 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppTopupScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  withAlpha,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
 import { GlassPage } from '../../components/GlassPage'
@@ -189,6 +196,9 @@ export function AppTopupScreen({
           onAccessibilityEscape={onCloseIntro}
         >
           <View style={styles.modalContent}>
+            {/* 液态玻璃受光层:顶部斜向高光 + 顶缘 1px 亮线,压在文字之下(先渲染) */}
+            <View pointerEvents="none" style={styles.modalSheen} />
+            <View pointerEvents="none" style={styles.modalRim} />
             <Text style={styles.modalTitle}>{tx.introTitle ?? '充值说明'}</Text>
             <Text style={styles.modalBody}>
               {tx.introBody ?? '充值金额将立即到账，可用于购买课程、服务等。如有问题请联系客服。'}
@@ -382,17 +392,46 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalOverlay: {
       flex: 1,
-      backgroundColor: tk.overlay.modal,
+      // 遮罩压深一档:玻璃弹层要"浮"在暗底上才读得出通透,浅遮罩会让背后的字透成灰影。
+      backgroundColor: 'rgba(0,0,0,0.68)',
       alignItems: 'center',
       justifyContent: 'center',
       padding: rnSpacing['2xl'],
     },
     modalContent: {
       width: '100%',
-      backgroundColor: tk.surface.light,
+      // 0.92/0.97 实拍仍能看到背后"选择金额 / ￥99"的字形;Modal 无背景模糊,只能推到 0.99,
+      // 靠深遮罩 + 冷蓝磨砂 + 顶部受光层交代玻璃质感,不再透出可读正文。
+      backgroundColor: withAlpha('#edf5fd', 0.99),
       borderRadius: rnRadius['2xl'],
+      borderWidth: 0,
+      borderColor: 'transparent',
+      shadowColor: '#000000',
+      shadowOpacity: 0.12,
+      shadowRadius: 24,
+      shadowOffset: { width: 0, height: 10 },
+      elevation: 12,
       padding: rnSpacing['2xl'],
       gap: rnSpacing.md,
+      overflow: 'hidden',
+    },
+    modalSheen: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      height: 64,
+      backgroundColor: 'rgba(255,255,255,0.26)',
+      borderTopLeftRadius: rnRadius['2xl'],
+      borderTopRightRadius: rnRadius['2xl'],
+    },
+    modalRim: {
+      position: 'absolute',
+      top: 0,
+      left: 16,
+      right: 16,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: 'rgba(255,255,255,0.92)',
     },
     modalTitle: {
       fontSize: rnType.heading.size,

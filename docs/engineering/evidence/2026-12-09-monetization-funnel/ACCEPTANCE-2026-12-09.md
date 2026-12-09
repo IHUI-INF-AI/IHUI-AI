@@ -112,4 +112,13 @@ Route POST:/api/vip/enterprise/lead not found
    - 会员：创作者版月付 ¥69（includedPoints=2000），建单 → saga +69 消费积分 → 激活后再 +2000 赠点（11291→13291）；退款 -2000（13291→11291）；二次退款被拒（订单状态 refunded）。
 4. **本机库 schema 漂移**：本机缺 `user_vips_order_id_uniq` 唯一索引（生产已有），`purchaseVip` 的 `onConflict(order_id)` 依赖它；已在本机补建，生产不受影响。
 5. 提交 `aa4aa7b07`，本地/GitHub/Gitee 三处同源；生产运行副本已同步并重启 BLUE/GREEN，8842/8843 ready 200，公网 `api.aizhs.top/api/monetization/catalog` 200。
+
+## 第九轮（2026-12-09 15:00–16:00）：退款审批演练、第四个资金漏洞、部署管线根因修复
+
+1. **回调入口自检**：`POST https://api.aizhs.top/api/payments/wechat/notify` 空请求返回 400（端点存在、拒绝非法请求）；支付宝 notify 返回 200 + failure 文本（支付宝规范要求的失败应答，让支付宝重试）。生产 `.env` 的 `WX_PAY_NOTIFY_URL` / `ALIPAY_NOTIFY_URL` 均指向公网正确地址。
+2. **退款审批端到端演练（本机库）**：建算力包订单 → saga 支付完成（点数 +1019）→ `applyRefund`（pending）→ `processRefund(approved)` → `refundOrder`（订单 refunded、点数 -1000）→ `handleRefund(completed)` → 重复申请被拒。订单 `WX9D0375BF1796799149522`，退款单 `9893c2ae-0871-44d8-aea9-d697aafcf2c7`，金额 19.90 元。
+3. **第四个资金漏洞（已修复）**：`handleRefund('completed')` 原来只把订单状态改成 refunded，**不调用 refundOrder** —— 钱退了，会员权益、算力包点数、佣金全部留在账上。修复：两个后台退款完成入口（`PUT /refunds/:id/handle`、`POST /payment/refund/:refundNo/process`）在 completed 时先调用 `refundOrder(orderNo)`（"订单状态(refunded)不可退款"放行，其他错误抛错），再置 completed。演练验证通过，提交 `5163dbb33`，生产已部署（BLUE/GREEN ready 200）。
+4. **生产 Web 404 的根因（重大发现）**：不是构建缓存，而是**自动部署源本身错了** —— `D:\IHUI-AI` 落后 origin **168 个提交**、含一个删除退款页的提交（`fdb9a4dee` 14:12），且 `.git` 里存在坏 ref `refs/remotes/origin/HEAD.lock.stale-20261209071118727`，使 `git fetch` 报 "did not send all necessary objects"，部署循环自 11:52 起停摆。修复：删除坏 ref → fetch 成功（origin/main `8038862` → `e9015207`）→ 备份旧 main 为 `backup-20261209-prepush` → `reset --hard origin/main`（工作树对齐，退款页恢复）→ 重启 `IHUI-DEPLOYLOOP`。
+5. **部署循环恢复**：重启后按最新源码（`e9015207`，含退款页）重新构建 two 次，均在 "Creating an optimized production build" 阶段失败（rc=22/rc=1）；当时空闲内存 12.6GB / 31.7GB，12GB 堆上限的 webpack 构建存在内存不足风险。线上保持 blue 槽（active=blue，8851），公网 `/vip/refund` **200（152310B）**、`/vip/credits` 200，服务未中断。
+6. **遗留（写清不冒充）**：green 槽重建待内存宽松时再跑；"构建后校验关键路由 + 失败保留旧槽"尚未写进部署脚本；部署源修复后 `deployed-commit` 仍是旧值，下次成功上线会自动更新。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

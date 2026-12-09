@@ -379,7 +379,11 @@ export default function CommunityMainScreen(): React.JSX.Element {
       </BlurTargetView>
 
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome overlay backdropSource={backdropSourceFor(blurTargetRef)}>
+      <NavChrome
+        overlay
+        backdropSource={backdropSourceFor(blurTargetRef)}
+        blurTarget={blurTargetRef}
+      >
         <NavBar
           title=""
           showBack={false}

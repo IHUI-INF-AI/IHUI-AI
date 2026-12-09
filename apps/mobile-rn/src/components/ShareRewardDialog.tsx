@@ -35,6 +35,8 @@ import type { TextStyle, ViewStyle } from 'react-native'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { Gift, Sparkles, UserPlus, X } from 'lucide-react-native'
 import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { GLASS_MODAL_SCRIM, GLASS_MODAL_SURFACE } from '../theme/glass-bar-surface'
+import { GlassSheen } from './GlassSheen'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 
@@ -135,6 +137,8 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
             },
           ]}
         >
+          {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
+          <GlassSheen variant="modal" />
           {/* 顶部径向光晕(brandAccent,营造"开箱"氛围;压在卡片圆角内) */}
           <Svg width="100%" height={GLOW_HEIGHT} style={styles.glow} pointerEvents="none">
             <Defs>
@@ -290,22 +294,19 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: tokens.overlay.modal,
+    backgroundColor: GLASS_MODAL_SCRIM,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
   card: {
     width: '86%',
     maxWidth: 360,
-    borderRadius: rnRadius.xl,
-    backgroundColor: tokens.surface.card,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'transparent',
+    // 2026-12-09 统一玻璃弹层(居中卡)
+    ...GLASS_MODAL_SURFACE,
     paddingHorizontal: CARD_PADDING_H,
     paddingTop: CARD_PADDING_TOP,
     paddingBottom: CARD_PADDING_BOTTOM,
     alignItems: 'center',
-    overflow: 'hidden',
     // 投影:分享奖励模态卡 → 档位 xl(原 4/.18/16 + elevation 16)
     ...ELEVATION_STEPS.xl,
   } as ViewStyle,

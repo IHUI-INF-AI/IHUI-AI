@@ -88,6 +88,9 @@ Acceptance report assets are enforced by [`scripts/check-acceptance-assets.mjs`]
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-09**
+- 🐞 修复:展示名判据恢复与两屏返回键补齐，RN 类型检查回绿 (be1ddb033)
+- 🔧 工程/其他:第二轮闭环——小程序代码级回归、自动发版HKCU循环、生产ai-service拉起 (82cbed7b1)
+- 🚀 新功能/改进:用户更新接口支持重绑手机号/邮箱（加密写入+盲索引维护+查重，拒绝***占位值） (198ab2fd6)
 - 🚀 新功能/改进:总管驾驶舱与后端人格/工具重试落仓，审批与产物三端齐链 (e90152077)
 - 🐞 修复:修复 hash-bridge.ts 的 merge 冲突标记残留(3 行 <<<<<<</=======/>>>>>>>),恢复干净 sha256File 实现;diff-service 依赖该出口,标记残留会让 api 整进程 SyntaxError (2f2e65de4)
 - 🚀 新功能/改进:审批与会话产物两屏落仓，脉冲三态判据上收 shared，任务卡加急停/暂停 (8038862ea)

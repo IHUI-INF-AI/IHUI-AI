@@ -3,17 +3,20 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * FloatBox toast 的"语义色底 × 白字"配对回归(2026-11 改版:统一对齐 web sonner richColors)。
+ * FloatBox toast 的材质与可读性回归。
  *
- * 旧版(固定深底 rgba(0,0,0,0.85) + 浅字)的坑:前景取了随主题翻转的档,深色档案下整条文案隐形,
- * 屏幕上只剩状态图标坐在黑块里。2026-11 改为**按 type 的语义色实底 + 恒白前景**,既消除
- * "深色模式看不见字",又让 RN 的弹窗与 web 的彩色 sonner 一致。
+ * 历史口径:2026-11 版按 type 的语义色实底 + 恒白前景(对齐 web sonner richColors);
+ * 其后一度收到 rgba(255,255,255,0.9) 近白磨砂。2026-12-09 李总定案「提示弹窗全部统一
+ * 液态玻璃」:容器底色回到与顶栏/底栏同一枚 `glass.bg` 玻璃面(半透明介质 + 受光层),
+ * 语义色只保留在图标与关闭键上,正文统一主文字色。
  *
- * 判法:把"文字能不能读"变成一个算得出的数(WCAG 相对亮度比),并用渲染面证明这个值
- * 真的挂到了那个文字节点与容器上(不是只存在于常量里)。四态:
- *  ① 装车证明:每种 type 的 message 节点 color == 该型 fg,容器 backgroundColor == 该型 bg;
- *  ② 判据:该型 fg 对 bg 的对比 ≥ 4.5:1(底为实色不透明,无需再叠页面合成);
- *  ③ 不变量:四种底都足够暗(相对亮度 < 0.2),不会回到"深色模式看不见字";
+ * 为什么不是纯白卡片:玻璃是半透明介质,底色只取 `tokens.glass.bg` 这一枚语义档,受光由
+ * GlassBarLighting 负责;再叠一层近实底白(#ffffff / 0.9 白)会把介质感抹平,读成一张描边纸卡。
+ *
+ * 判法:
+ *  ① 装车证明:message 节点 color == 主文字色,容器底色 == 顶栏/底栏同一枚 glass.bg;
+ *  ② 判据:语义色对白玻璃底 ≥ 4.5:1(它现在只画图标,仍要保证在白底上看得清);
+ *  ③ 不变量:四种语义色都足够暗(相对亮度 < 0.2),不会糊在白玻璃上;
  *  ④ 向后兼容:FLOAT_BOX_TOAST_SURFACE 仍指向 info 面。
  */
 import { describe, it, expect, vi } from 'vitest'
@@ -44,6 +47,7 @@ import {
   FloatBox,
   type FloatBoxType,
 } from '../src/components/FloatBox'
+import { tokens } from '../src/theme/active-tokens'
 
 const WCAG_BODY_MIN = 4.5
 
@@ -79,38 +83,48 @@ function contrast(a: [number, number, number], b: [number, number, number]): num
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
 }
 
-function cssColor(value: string): string {
-  const [r, g, b] = hexToRgb(value)
-  return `rgb(${r}, ${g}, ${b})`
+/** 颜色规范化:过一道 dummy 元素,jsdom 会把 rgba/hex 归一成同一串格式,避免格式差异染红 */
+function canon(value: string): string {
+  const el = document.createElement('div')
+  el.style.color = value
+  const out = el.style.color
+  if (!out) throw new Error(`颜色无法被解析,归一化后为空: ${JSON.stringify(value)}`)
+  return out
 }
 
 const TYPES: FloatBoxType[] = ['success', 'error', 'warning', 'info']
 
-describe('FloatBox 语义色底×白字配对(任意页面/主题下 ≥4.5:1)', () => {
+describe('FloatBox 玻璃面 × 语义色图标(白底可读)', () => {
   for (const type of TYPES) {
-    it(`① 装车:${type} 的成对常量真的挂到了 message 与容器上`, () => {
+    it(`① 装车:${type} 的正文字色与玻璃底真的挂上了`, () => {
       const { getByText, container } = render(
         <FloatBox visible type={type} message="登录已过期,请重新登录" duration={3000} />,
       )
       const el = getByText('登录已过期,请重新登录')
-      expect(el.style.color).toBe(cssColor(floatBoxSurface(type).fg))
-      // 底色挂在容器上(RN 替身把 style 摊成 jsdom 内联样式,颜色会被规范化,
-      // 所以比对时抹掉空白 —— 空格差异是序列化格式,不是取值差异)
-      const norm = (v: string): string => v.replace(/\s+/g, '')
-      const bgs = Array.from(container.querySelectorAll<HTMLElement>('[style]'))
-        .map((n) => norm(n.style.backgroundColor))
+      expect(el.style.color).toBe(canon(tokens.text.primary))
+      // 容器底色必须是顶栏/底栏同一枚 glass.bg(半透明介质,不是自写近实底白)
+      const root = container.firstElementChild as HTMLElement
+      expect(canon(root.style.backgroundColor)).toBe(canon(tokens.glass.bg))
+      // 全树底色清点:0.9 近白磨砂与 #ffffff 单色实底都不得回潮(否则又读成白卡)
+      const allBgs = Array.from(container.querySelectorAll<HTMLElement>('[style]'))
+        .map((n) => n.style.backgroundColor)
         .filter((v) => v !== '')
-      // 底色常量是 hex,jsdom 会把内联样式规范化成 rgb(...),故先转成同一形态再比。
-      expect(bgs).toContain(norm(cssColor(floatBoxSurface(type).bg)))
+      expect(allBgs).not.toContain(canon('rgba(255, 255, 255, 0.9)'))
+      for (const bg of allBgs) expect(bg).not.toBe('rgb(255, 255, 255)')
     })
 
-    it(`② 判据:${type} 前景对底色 ≥ 4.5:1`, () => {
-      const ratio = contrast(hexToRgb(floatBoxSurface(type).fg), hexToRgb(floatBoxSurface(type).bg))
+    it(`② 判据:${type} 语义色对白底 ≥ 4.5:1`, () => {
+      const ratio = contrast(hexToRgb(floatBoxSurface(type).bg), [255, 255, 255])
       expect(ratio, `type=${type} 对比 ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(WCAG_BODY_MIN)
     })
   }
 
-  it('③ 不变量:四种底都足够暗(亮度 < 0.2),不会回到"深色模式看不见字"', () => {
+  it('正文主文字色在白玻璃底上 ≥ 4.5:1(可读性守门)', () => {
+    const ratio = contrast(hexToRgb(tokens.text.primary), [255, 255, 255])
+    expect(ratio, `正文对比 ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(WCAG_BODY_MIN)
+  })
+
+  it('③ 不变量:四种语义色都足够暗(亮度 < 0.2),不会糊在白玻璃上', () => {
     for (const type of TYPES) {
       expect(luminance(hexToRgb(floatBoxSurface(type).bg)), `type=${type}`).toBeLessThan(0.2)
     }

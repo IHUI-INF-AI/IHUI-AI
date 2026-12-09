@@ -10,6 +10,7 @@ import {
   useContext,
   type ReactElement,
   type ReactNode,
+  type RefObject,
 } from 'react'
 import {
   StyleSheet,
@@ -54,6 +55,11 @@ export interface GlassHeaderBackdropProps {
   borderRadius?: number
   /** Android 13–16 页面级取样源名;有它时玻璃折射真实正文,不再吃环境光兜底。 */
   backdropSource?: string
+  /**
+   * Android 真模糊取样目标(expo-blur 的 BlurTargetView ref)。
+   * 只有"内容会滚到页头背后"的悬浮页头需要传;二级页不传,继续走静态玻璃面。
+   */
+  blurTarget?: RefObject<unknown>
 }
 
 export type GlassHeaderBackdropRenderer = (props: GlassHeaderBackdropProps) => ReactNode
@@ -118,6 +124,7 @@ export interface GlassHeaderSurfaceProps extends Omit<ViewProps, 'style' | 'chil
   children?: ReactNode
   borderRadius?: number
   backdropSource?: string
+  blurTarget?: RefObject<unknown>
   style?: StyleProp<ViewStyle>
   colorScheme?: 'light' | 'dark'
   /** 玻璃壳距父容器左右的留边(px);默认 0,共享页由 GlassHeader 传 10。 */
@@ -128,6 +135,7 @@ export function GlassHeaderSurface({
   children,
   borderRadius,
   backdropSource,
+  blurTarget,
   style,
   colorScheme,
   inset = 0,
@@ -135,7 +143,8 @@ export function GlassHeaderSurface({
 }: GlassHeaderSurfaceProps) {
   const renderBackdrop = useContext(GlassHeaderContext)
   const systemScheme = useColorScheme()
-  const tk = getTokens(colorScheme ?? (systemScheme === 'dark' ? 'dark' : 'light'))
+  const scheme = colorScheme ?? (systemScheme === 'dark' ? 'dark' : 'light')
+  const tk = getTokens(scheme)
   const glassRadius = borderRadius ?? rnRadius.xl
   // 没注入原生玻璃的宿主(Web / 小程序 / Expo Go / 旧二进制)给一层同 token 的玻璃底:
   // 页头迁移后页面自己那块背景已经被删,透明头会让标题直接浮在正文上。
@@ -148,11 +157,12 @@ export function GlassHeaderSurface({
         styles.surface,
         {
           borderRadius: glassRadius,
-          // 原生玻璃材质本身不画外框：白底页上胶囊边界会整个消失，页头和正文糊成一片。
-          // 这里补一条中性 hairline(取 border.medium，随明暗切)，只描边、不盖折射层；
-          // 不用白色描边(用户明确拒绝白圈)，也不把玻璃底铺在原生材质外面。
-          borderWidth: 1,
-          borderColor: tk.border.medium,
+          // 2026-12-09 二次实拍修正:连 hairline 也去掉。安卓 3x 屏上 hairline 就是一条
+          // 1px 实线,绕一圈仍旧是"描边卡片"。边界改由下面的受光层负责:整块冷调染色
+          // 定"介质",顶缘白线/底缘暗线定厚度,圆角由裁剪层保证。
+          // 显式 0:防止任何上游宿主把 border 透传进来(真机实测 1dp rgba(0,0,0,.16) 线)。
+          borderWidth: 0,
+          borderColor: 'transparent',
         },
         inset > 0 && { marginHorizontal: inset },
         fallbackGlass && styles.fallbackGlass,
@@ -162,9 +172,46 @@ export function GlassHeaderSurface({
     >
       {renderBackdrop ? (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {renderBackdrop({ borderRadius: glassRadius, backdropSource })}
+          {renderBackdrop({ borderRadius: glassRadius, backdropSource, blurTarget })}
         </View>
       ) : null}
+      {/* 玻璃受光层(纯 View,Web/小程序/RN 三端同渲染):
+          - 冷调染色:品牌冷蓝极淡一层,让白底页也能读出"介质"而不是"白卡";
+          - 顶缘受光:1px 近白线,左右各缩 10,不把圆角切出直边;
+          - 底缘暗边:1px 近黑线,给下沿一点厚度,页头不再"贴"在正文上。 */}
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              backgroundColor: tk.brandAccent.deep,
+              opacity: scheme === 'dark' ? 0.12 : 0.02,
+            },
+          ]}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 10,
+            right: 10,
+            height: StyleSheet.hairlineWidth,
+            backgroundColor: tk.surface.light,
+            opacity: 0.5,
+          }}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            left: 10,
+            right: 10,
+            height: StyleSheet.hairlineWidth,
+            backgroundColor: tk.text.primary,
+            opacity: 0.06,
+          }}
+        />
+      </View>
       {children}
     </View>
   )

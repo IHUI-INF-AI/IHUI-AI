@@ -2,13 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useId } from 'react'
-import { StyleSheet, View } from 'react-native'
-import { loadAndroidGlassModule, nativeGlassTarget } from '../theme/native-glass'
+import { useEffect, useState, type RefObject } from 'react'
+import { Platform, StyleSheet, View } from 'react-native'
+import { nativeGlassTarget } from '../theme/native-glass'
 import { NativeGlassSurface } from './NativeGlassSurface'
-import { NavGlassAmbient } from './NavGlassAmbient'
-import { useTheme } from '../context/ThemeContext'
-import { tokens as tk } from '../theme/active-tokens'
+import { GlassBarLighting } from './GlassBarLighting'
+import { BlurView, backdropSourceFor } from '@/platform/blur'
+import { withAlpha } from '@ihui/design-tokens'
 
 /**
  * 共享屏页头的 RN 真玻璃背景(2026-12-06)。
@@ -16,66 +16,102 @@ import { tokens as tk } from '../theme/active-tokens'
  * `packages/app` 的 GlassHeader 只提供插槽,真玻璃在这里落地:
  * - iOS 26+:`GlassView` 系统材质;
  * - Android 13–16:同尺寸 `GlassBackdropSource` + `AndroidGlassView` AGSL 折射;
- * - 没有原生能力的旧二进制 / Expo Go:返回 null,共享屏页头保持原来的透明布局,
- *   不额外加一层假的渐变底。
+ * - 没有取样源(二级页没有 GlassScreen):退成**静态玻璃面**(glass.bg + 受光层),
+ *   不再用 `NavGlassAmbient` 假取样 —— 那层"环境光渐变"在白底页上会晕出一圈脏黄,
+ *   正是李总截图里顶栏左上的那团黄。
  */
 export function GlassHeaderBackdrop({
   borderRadius = 0,
   backdropSource,
+  blurTarget,
 }: {
   borderRadius?: number
   backdropSource?: string
+  blurTarget?: RefObject<unknown>
 }) {
   const target = nativeGlassTarget()
-  const rawId = useId().replace(/[^a-zA-Z0-9_-]/g, '')
-  const sourceId = `ihui-header-ambient-${rawId}`
-  const { resolvedTheme } = useTheme()
-  const baseColor = resolvedTheme === 'dark' ? tk.surface.dark : tk.surface.light
+  // expo-blur 的 Android 模糊只在 BlurView 首次挂载时解析 blurTarget;
+  // 页头比正文 BlurTargetView 先挂,首帧 ref 还是 null,不补一次重渲染就会
+  // 永远停在"无模糊"的透明层(正文透成可读的字)。等 ref 落位后再挂 BlurView。
+  const [targetReady, setTargetReady] = useState(false)
+  useEffect(() => {
+    if (blurTarget?.current) setTargetReady(true)
+  }, [blurTarget])
 
   if (!target) return null
 
-  const GlassBackdropSource =
-    target === 'android' ? loadAndroidGlassModule()?.GlassBackdropSource : null
-
-  // 有页面级取样源(GlassScreen 注入)时,玻璃必须直接引用它,不能再自己包一层
-  // 环境光取样源 —— 那样采到的是渐变而不是正文,页头永远是实心条。
-  if (backdropSource) {
+  // iOS 的 GlassView 不依赖取样源,直接铺系统材质(自带折射与受光)。
+  if (target === 'ios') {
     return (
       <View style={[styles.fill, { borderRadius, overflow: 'hidden' }]}>
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <NavGlassAmbient borderRadius={borderRadius} />
-        </View>
         <NativeGlassSurface
           style={StyleSheet.absoluteFill}
           cornerRadius={borderRadius}
           variant="clear"
           blurRadius={8}
-          backdropSource={target === 'android' ? backdropSource : undefined}
+          refraction={false}
         />
       </View>
     )
   }
 
+  // Android 13+ 优先走原生 RenderEffect 真取样。这里不再用高不透明底色遮字:
+  // 原生层读的是本屏 BlurTargetView 的真实像素，模糊后再叠一层极淡冷蓝,
+  // 滚动正文会以模糊色块从玻璃里透出来,而不是被 0.985 近实底盖成一块塑料片。
+  const androidBackdrop = backdropSource ?? (blurTarget ? backdropSourceFor(blurTarget) : undefined)
+  if (Platform.OS === 'android' && androidBackdrop) {
+    return (
+      <View style={[styles.fill, { borderRadius, overflow: 'hidden' }]}>
+        <NativeGlassSurface
+          style={StyleSheet.absoluteFill}
+          cornerRadius={borderRadius}
+          variant="clear"
+          backdropSource={androidBackdrop}
+          tintColor={withAlpha('#c7e0f5', 0.52)}
+          blurRadius={16}
+          refraction={false}
+        />
+        <GlassBarLighting radius={borderRadius} />
+      </View>
+    )
+  }
+
+  // Android 悬浮顶栏:拿到本屏 BlurTargetView 的 ref 时，用和底栏同一套
+  // expo-blur(dimezis)真模糊 —— 正文滚到页头背后会被糊成色块，不再是
+  // "半透明白卡上叠一行可读的字"。只有首页/智能体/社区这类内容会钻到
+  // 页头背后的主屏才传 ref；二级页不传，继续走下面的静态玻璃。
+  const androidBlur = Platform.OS === 'android' && targetReady
+  if (androidBlur) {
+    return (
+      <View style={[styles.fill, { borderRadius, overflow: 'hidden' }]}>
+        {/* 底衬:即使某台机器上 dimezis 模糊没生效,正文也只剩 10% 影,不会读出字。
+            模糊生效时它被糊层盖住,只贡献冷蓝色。 */}
+        <View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(232,241,250,0.985)' }]}
+        />
+        <BlurView
+          intensity={74}
+          tint="light"
+          blurMethod="dimezisBlurView"
+          blurTarget={blurTarget as RefObject<View | null>}
+          style={StyleSheet.absoluteFill}
+        />
+        {/* 与底栏同一枚冷蓝 tint：模糊层只负责糊，颜色由这层定，顶底才同色。 */}
+        <View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(217,231,246,0.55)' }]}
+        />
+        <GlassBarLighting radius={borderRadius} />
+      </View>
+    )
+  }
+
+  // Android 二级页:内容不会滚到页头背后，静态玻璃面即可(不额外吃一层 GPU)。
   return (
     <View style={[styles.fill, { borderRadius, overflow: 'hidden' }]}>
-      {GlassBackdropSource ? (
-        <GlassBackdropSource name={sourceId} style={StyleSheet.absoluteFill} pointerEvents="none">
-          {/* 取样源必须有实底，NavGlassAmbient 自身是半透明；否则 capture 读到透明并渲染成黑条。 */}
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: baseColor }]} />
-          <NavGlassAmbient borderRadius={borderRadius} />
-        </GlassBackdropSource>
-      ) : (
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <NavGlassAmbient borderRadius={borderRadius} />
-        </View>
-      )}
-      <NativeGlassSurface
-        style={StyleSheet.absoluteFill}
-        cornerRadius={borderRadius}
-        variant="clear"
-        blurRadius={8}
-        backdropSource={target === 'android' ? sourceId : undefined}
-      />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha('#e8f1fa', 0.985) }]} />
+      <GlassBarLighting radius={borderRadius} />
     </View>
   )
 }
