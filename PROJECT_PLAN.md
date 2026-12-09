@@ -20,6 +20,5 @@
 - [ ] G-44 [dep-advisory] decompress 依赖安全通告(critical×4,CWE-22, CWE-59, CWE-732)可升至 >=4.2.2(登记@2026-12-07/dep-advisory-radar;证据:pnpm audit critical=8/high=49/moderate=39/low=10)
 - [ ] O70 总管 async 编排扩到多智能体模式（现状 async 仅 single；登记 2026-12-09，等：下一班认领）
 - [ ] O72 总管记忆可视化面板并接通 agent 作用域记忆（master.md 自述未接；登记 2026-12-09，等：下一班认领）
-- [ ] O73 智能体预算/权限/记忆策略补前端界面（预算维 maxTurns＋权限维 permissions.mode 已真接线+编辑器 UI 落仓；memoryPolicy 仍死字段，须先接执行层再补 UI 否则违 §0b；登记 2026-12-09，等：下一班认领）
 
 - [ ] O76 总管巨组件拆分（web 1386/1417/1174/803 行、移动 1006/820 行超 250 行约束；登记 2026-12-09，等：下一班认领）
