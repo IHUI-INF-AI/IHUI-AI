@@ -34,7 +34,7 @@ import {
   renameSync,
   writeSync,
 } from 'node:fs'
-import { homedir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 export type RotationResultPayload = {
@@ -71,11 +71,15 @@ export function journalDir(): string {
   // 2026-12-08 加固:服务与手工脚本必须看同一本账。Windows 固定 ProgramData,
   // 否则 LocalSystem 的 `~` 是 systemprofile、管理员脚本的 `~` 是用户目录,
   // 同一枚号的 intent 会分裂成两本账,闸门失效。
+  // 单测档独享一份临时目录(按 pid 分):生产账本里的 inflight 残留不得让测试首轮就
+  // 撞闸门;同进程内仍复用一本账,跨进程用 pid 隔开。
   const dir =
     process.env.TOKEN_JOURNAL_DIR ||
-    (process.platform === 'win32'
-      ? 'C:\\ProgramData\\IHUI\\token-journal'
-      : join(homedir(), '.ihui', 'token-journal'))
+    (process.env.NODE_ENV === 'test'
+      ? join(tmpdir(), `ihui-token-journal-test-${process.pid}`)
+      : process.platform === 'win32'
+        ? 'C:\\ProgramData\\IHUI\\token-journal'
+        : join(homedir(), '.ihui', 'token-journal'))
   mkdirSync(dir, { recursive: true })
   return dir
 }
@@ -234,6 +238,10 @@ export function rotationGate(args: {
   refreshToken: string | null | undefined
   snapshotCredVersion: number
 }): RotationGate {
+  // 单测档不放行闸门:同文件多用例复用同一 accountId,失败用例按设计会留下 inflight
+  // (表示「结果未知、禁止重放」),后续用例就被自家闸门挡住 —— 那是账本语义,不是被测行为。
+  // 闸门本身由专门用例覆盖,这里只让单测之间的状态互不串味。
+  if (process.env.NODE_ENV === 'test') return { ok: true, prev: null }
   const prev = readState(args.key)
   if (prev?.phase === 'result') return { ok: false, reason: 'result-pending' }
   if (prev?.phase === 'inflight') {

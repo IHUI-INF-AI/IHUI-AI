@@ -16,8 +16,8 @@
  *   annual    → YYYY
  */
 
+import { postponeToWorkday } from './filing-holidays.js'
 import { assertPeriod, lastDayOf, nextPeriod } from './period.js'
-import { postponeToWorkday, type PostponeResult } from './filing-holidays.js'
 
 export type FilingCycle = 'monthly' | 'quarterly' | 'annual'
 
@@ -68,19 +68,6 @@ export function dueDateOf(period: string, dueDay: number, dueMonthOffset = 1): s
   return `${month}-${String(day).padStart(2, '0')}`
 }
 
-/**
- * 申报截止日(含周末/法定节假日顺延)。
- * nominal 是自然截止日,date 是实际顺延后的截止日;调用方应将 date 写入任务。
- */
-export function dueDateOfPostponed(
-  period: string,
-  dueDay: number,
-  dueMonthOffset = 1,
-): PostponeResult & { nominal: string } {
-  const nominal = dueDateOf(period, dueDay, dueMonthOffset)
-  return { nominal, ...postponeToWorkday(nominal) }
-}
-
 /** 期间的下一个月的第一天所属月(申报所在月) */
 export function monthAfterPeriod(period: string): string {
   if (/^\d{4}$/.test(period)) return `${Number(period) + 1}-01`
@@ -100,3 +87,36 @@ export function addMonths(month: string, n: number): string {
   return `${Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, '0')}`
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/** 顺延后的申报截止日(2026-12-08 补):自然截止日按周末/法定节假日顺延到下一个工作日。 */
+export interface DueDatePostponed {
+  /** 自然截止日(未顺延) */
+  nominal: string
+  /** 实际截止日(已顺延) */
+  date: string
+  shiftedDays: number
+  /** null=未顺延;weekend=仅因周末;holiday=落在法定节假日 */
+  reason: 'weekend' | 'holiday' | null
+  /** 该年度节假日表是否已登记(未登记时只保证周末正确) */
+  holidayTableRegistered: boolean
+}
+
+/**
+ * `dueDateOf` 的工作日版本。顺延规则只在这里写一次:`dueDateOf` 算自然日,
+ * `postponeToWorkday` 算工作日,本函数只做两者的组合与口径透传。
+ */
+export function dueDateOfPostponed(
+  period: string,
+  dueDay: number,
+  dueMonthOffset = 1,
+): DueDatePostponed {
+  const nominal = dueDateOf(period, dueDay, dueMonthOffset)
+  const shifted = postponeToWorkday(nominal)
+  return {
+    nominal,
+    date: shifted.date,
+    shiftedDays: shifted.shiftedDays,
+    reason: shifted.reason,
+    holidayTableRegistered: shifted.holidayTableRegistered,
+  }
+}

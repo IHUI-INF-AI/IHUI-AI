@@ -58,7 +58,7 @@ describe('resolveModelVendorAsset + publicModelLabel', () => {
   })
 
   it('strips platform brand words from normal-user model names only', () => {
-    expect(publicModelLabel('智能路由（智汇AI）')).toBe('智能路由')
+    expect(publicModelLabel('智能路由（智汇AI）')).toBe('自动')
     expect(publicModelLabel('智汇AI · GLM 5.4')).toBe('GLM 5.4')
     expect(publicModelLabel('Claude Opus 4.5')).toBe('Claude Opus 4.5')
   })

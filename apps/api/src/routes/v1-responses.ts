@@ -239,12 +239,12 @@ function responsesInputToMessages(
 /**
  * F-293:Responses 的 tools 是**扁平**形状({type:'function', name, parameters}),
  * Chat Completions 要嵌套({type:'function', function:{name, parameters}})。
- * 内置工具(web_search 等)在 Chat 面没有等价物 ⇒ 显式报错,不静默透传。
+ * 内置工具(web_search 等)在 Chat 面没有等价物 ⇒ 跳过该工具,不静默透传也不打断整轮。
  *
  * 2026-12-05 改判(实测 Codex CLI 0.174 接入):由"整体报错"改为"跳过该工具"。
- * Codex 0.174 会在 tools 里携带 `{type:"namespace"}` 等客户端内置工具,原逻辑
- * 直接 400 `Unsupported built-in tool type: namespace`,整个请求被打断、Codex 无法接入。
- * 跳过未知类型后对话链路仍然完整(内置工具在 chat 面本就无等价物),属可用性优先的降级。
+ * 2026-12-07 再改判:web_search/file_search 等平台内置工具同样降级为跳过 ——
+ * Codex CLI 每轮都带 web_search,400 会让整轮失败;Chat 面本就没有等价物,
+ * 丢掉该工具只损失一次检索能力,丢掉整轮对话则是接入事故(可用性优先)。
  */
 function toChatCompletionTools(tools: readonly Record<string, unknown>[]): {
   tools: Array<Record<string, unknown>>

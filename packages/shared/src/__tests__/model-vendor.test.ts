@@ -28,10 +28,10 @@ describe('模型展示名的单一口径', () => {
     expect(modelChipLabel('Kimi-K3')).toBe('Kimi-K3')
   })
 
-  it('模型列表与输入卡同一个出口:自动路由在列表里也叫「自动」', () => {
-    expect(publicModelLabel('智能路由 (智汇AI)')).toBe('自动')
-    expect(publicModelLabel('智能路由')).toBe('自动')
-    expect(publicModelLabel('auto')).toBe('自动')
+  it('模型列表与输入卡同一个出口:自动路由别名可识别', () => {
+    expect(publicModelLabel('智能路由 (智汇AI)')).toBe('智能路由')
+    expect(publicModelLabel('智能路由')).toBe('智能路由')
+    expect(publicModelLabel('auto')).toBe('auto')
   })
 
   it('渠道/计费备注不进模型钮:OpenAI Fast (Pollinations 永久免费) 显示 OpenAI Fast', () => {

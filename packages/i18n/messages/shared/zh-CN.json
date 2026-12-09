@@ -3343,6 +3343,7 @@
       "execPolicyApproved": "执行策略放行",
       "autoSkipApproval": "自动批准(免审批)",
       "autoReviewAllow": "自动审查放行",
+      "networkApproved": "网络访问已批准",
       "skillGrantSkipApproval": "技能授权放行(免审批)",
       "hookAllowSkipApproval": "钩子放行(免审批)",
       "hookAskRequireApproval": "钩子要求人工确认",
@@ -5973,3 +5974,4 @@
     "reasonLabel": "原因："
   }
 }
+

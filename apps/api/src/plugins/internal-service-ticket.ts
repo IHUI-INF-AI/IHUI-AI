@@ -57,6 +57,7 @@ export const INTERNAL_TICKET_SCOPES = [
   'workspace-agents', // 总管对话里的工作台智能体工具（list/create，2026-12-06）
   'subagent-roles', // 总管对话里的自定义子智能体角色工具（2026-12-06）
   'fleet-overview', // 总管全局只读汇总（T-FLEET-01，2026-12-06）
+  'agent-teams', // 多 Agent 协作内部面 /api/internal/agent-teams/ops（2026-12-08 补登记）
   'master-cloud-dispatch', // 总管把 dispatch 转发给云端执行器
   'team-memory', // 总管 master_memory 团队作用域（R3 团队长期记忆）
   'agent-teams', // 总管 agent_teams 工具面（建队/拉人/发消息/派单，2026-12-08）

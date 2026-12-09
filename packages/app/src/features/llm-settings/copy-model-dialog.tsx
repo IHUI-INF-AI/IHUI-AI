@@ -96,7 +96,7 @@ export function LlmCopyModelDialog({
   }, [visible])
 
   const submit = async () => {
-    if (targetId == null) return
+    if (targetId === null) return
     setBusy(true)
     try {
       await onCopy(targetId, fields)
@@ -129,7 +129,13 @@ export function LlmCopyModelDialog({
           borderBottomColor: tone.border.light,
         }}
       >
-        <Pressable onPress={onClose} style={{ padding: rnSpacing.xs }} hitSlop={8}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('a11y.close')}
+          onPress={onClose}
+          style={{ padding: rnSpacing.xs }}
+          hitSlop={8}
+        >
           <X size={20} color={tone.text.primary} />
         </Pressable>
         <Text style={{ fontSize: rnType.title.size, fontWeight: '600' }}>
@@ -138,7 +144,9 @@ export function LlmCopyModelDialog({
         <View style={{ width: 28 }} />
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: rnSpacing.md, paddingBottom: rnSpacing['2xl'] }}>
+      <ScrollView
+        contentContainerStyle={{ padding: rnSpacing.md, paddingBottom: rnSpacing['2xl'] }}
+      >
         <View
           style={{
             padding: rnSpacing.sm,
@@ -158,12 +166,19 @@ export function LlmCopyModelDialog({
 
         <Text style={labelStyle}>{t('llmSettings.v2.copyDialog.targetLabel')}</Text>
         {targets.length === 0 ? (
-          <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.tertiary, marginBottom: rnSpacing.sm }}>
+          <Text
+            style={{
+              fontSize: rnType.bodySm.size,
+              color: tone.text.tertiary,
+              marginBottom: rnSpacing.sm,
+            }}
+          >
             {t('llmSettings.v2.copyDialog.noTarget')}
           </Text>
         ) : (
           targets.map((p) => (
             <Pressable
+              accessibilityRole="button"
               key={String(p.id)}
               onPress={() => setTargetId(p.id)}
               style={{
@@ -180,12 +195,16 @@ export function LlmCopyModelDialog({
               }}
             >
               <Copy size={14} color={targetId === p.id ? tone.text.primary : tone.text.tertiary} />
-              <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.primary }}>{p.name}</Text>
+              <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.primary }}>
+                {p.name}
+              </Text>
             </Pressable>
           ))
         )}
 
-        <Text style={{ ...labelStyle, marginTop: rnSpacing.sm }}>{t('llmSettings.v2.copyDialog.fieldsLabel')}</Text>
+        <Text style={{ ...labelStyle, marginTop: rnSpacing.sm }}>
+          {t('llmSettings.v2.copyDialog.fieldsLabel')}
+        </Text>
         {FIELD_KEYS.map((f) => (
           <View key={f.key} style={rowStyle}>
             <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.primary }}>
@@ -199,20 +218,34 @@ export function LlmCopyModelDialog({
         ))}
       </ScrollView>
 
-      <View style={{ paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm, borderTopWidth: 1, borderTopColor: tone.border.light }}>
+      <View
+        style={{
+          paddingHorizontal: rnSpacing.md,
+          paddingVertical: rnSpacing.sm,
+          borderTopWidth: 1,
+          borderTopColor: tone.border.light,
+        }}
+      >
         <Pressable
+          accessibilityRole="button"
           onPress={() => void submit()}
-          disabled={targetId == null || busy}
+          disabled={targetId === null || busy}
           style={{
             height: rnControlHeight.regular,
             borderRadius: rnRadius.md,
             backgroundColor: tone.brand.cta,
             alignItems: 'center',
             justifyContent: 'center',
-            opacity: targetId == null || busy ? 0.5 : 1,
+            opacity: targetId === null || busy ? 0.5 : 1,
           }}
         >
-          <Text style={{ fontSize: rnType.body.size, fontWeight: '600', color: tone.brand.ctaForeground }}>
+          <Text
+            style={{
+              fontSize: rnType.body.size,
+              fontWeight: '600',
+              color: tone.brand.ctaForeground,
+            }}
+          >
             {t('llmSettings.v2.copyDialog.confirm')}
           </Text>
         </Pressable>
@@ -228,16 +261,31 @@ export function LlmCopyModelDialog({
       onRequestClose={onClose}
     >
       <View
+        accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
         style={
           isDialog
-            ? { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', alignItems: 'center', padding: rnSpacing.lg }
+            ? {
+                flex: 1,
+                backgroundColor: 'rgba(0,0,0,0.45)',
+                justifyContent: 'center',
+                alignItems: 'center',
+                padding: rnSpacing.lg,
+              }
             : { flex: 1, backgroundColor: tone.surface.bg }
         }
       >
         <View
           style={
             isDialog
-              ? { width: '100%', maxWidth: 520, maxHeight: '90%', backgroundColor: tone.surface.bg, borderRadius: rnRadius.lg, overflow: 'hidden' }
+              ? {
+                  width: '100%',
+                  maxWidth: 520,
+                  maxHeight: '90%',
+                  backgroundColor: tone.surface.bg,
+                  borderRadius: rnRadius.lg,
+                  overflow: 'hidden',
+                }
               : { flex: 1 }
           }
         >

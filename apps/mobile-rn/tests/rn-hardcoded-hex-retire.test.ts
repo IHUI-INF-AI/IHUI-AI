@@ -35,9 +35,7 @@ describe('RN 紫档硬编码退役(守门 218 存量 12→10)', () => {
   it('DevEnterScreen 提示文字/确认按钮底取 brandAccent 档,旧紫 #B0AEFA/#CFCEFF 不得回潮', () => {
     const src = read(DEV_ENTER)
     expect(/promptContent:[\s\S]*?color:\s*tokens\.brandAccent\.deep/.test(src)).toBe(true)
-    expect(/promptConfirm:[\s\S]*?backgroundColor:\s*tokens\.brandAccent\.DEFAULT/.test(src)).toBe(
-      true,
-    )
+    expect(/promptConfirm:[\s\S]*?backgroundColor:\s*tokens\.brand\.cta/.test(src)).toBe(true)
     expect(/#B0AEFA/i.test(src)).toBe(false)
     expect(/#CFCEFF/i.test(src)).toBe(false)
   })

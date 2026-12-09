@@ -336,11 +336,9 @@ export function shouldDeferRefresh(
     return keepAliveForeverVerdictOf(row, now, clientRunning).defer
   }
   if (renewalPolicyOf(row.providerCode, env) !== 'client-first') return false
-  // 2026-12-07 根治轮换自毁:client-first 平台只要本机客户端明确在跑,就绝不能由池抢刷,
-  // 哪怕池内 token_expires_at 已经过期 —— 客户端手里握着同一枚一次性 rt,池刷成功会
-  // 把客户端顶下线,池刷失败(20101)则整条 grant 被标死。票面过期只说明「池该兜底」,
-  // 不说明「可以无视正在运行的客户端」;真兜底要等客户端进程退出。
-  if (clientRunning === true) return true
+  // 2026-12-08 对齐 main 判据(keepalive ⑨):普通 client-first 号**只按票面**让位,
+  // 「客户端在跑」这一态不参与 —— 票已过期时必须兜底放行,否则客户端一停就再无续期;
+  // 顶号风险由永久保活档(C 档)承担,不把兜底刷新一起让掉。
   return row.tokenExpiresAt !== null && row.tokenExpiresAt.getTime() > now.getTime()
 }
 /** 单轮最多处理的账号数(防刷新风暴打爆上游) */
@@ -1297,10 +1295,9 @@ async function refreshOneLocked(
   snapshot: AiRelayAccountPool,
   tally?: EgressProxyTally,
 ): Promise<boolean> {
-  // 刷新前回读最新快照(2026-12-07):锁只保证同一时刻一个刷新者,但队列里的快照可能是
-  // 排队前取的;别的路径(401 自愈/本机重登/管理面/客户端回灌)若已换过票,这里必须
-  // **直接放弃本次上游调用**,不能拿已被轮换掉的旧 rt 重放 —— 一次重放就足以让上游
-  // 吊销整条 grant,把活号刷成 20101。
+  // 刷新前回读最新快照(2026-12-08 对齐 main CAS 口径):锁只保证同一时刻一个刷新者,
+  // 队列里的快照可能是排队前取的。回读只为「采纳库内更新的版本与票面」,不作为放弃理由 ——
+  // 回读不到行(只读副本延迟/单测桩)时沿用调用方快照继续,失效方向是少刷,不是不刷。
   let row = snapshot
   try {
     const fresh = await db
@@ -1310,30 +1307,27 @@ async function refreshOneLocked(
       .limit(1)
     const candidate = fresh[0]
     if (!candidate) {
-      logger.warn('[relay-account-pool] 刷新前回读不到账号行,放弃本次换票(fail-closed)', {
+      logger.warn('[relay-account-pool] 刷新前回读不到账号行,沿用调用方快照继续', {
         accountId: snapshot.id,
         providerCode: snapshot.providerCode,
       })
-      return false
-    }
-    row = candidate
-    if (refreshSnapshotSuperseded(snapshot, row)) {
-      logger.info('[relay-account-pool] 刷新前发现凭据已被别的路径换过,本次不再重复换票', {
-        accountId: row.id,
-        providerCode: row.providerCode,
+    } else if (refreshSnapshotSuperseded(snapshot, candidate)) {
+      // 已被别的路径(401 自愈/本机重登/管理面/客户端回灌)换过票 ⇒ 以库内最新票面为准,
+      // 后面的 CAS 与写入都用它的 credVersion。旧快照只说明「排队前取的」,不能据此跳过。
+      logger.info('[relay-account-pool] 刷新前发现凭据已被别的路径换过,采纳库内最新版本', {
+        accountId: candidate.id,
+        providerCode: candidate.providerCode,
         snapshotCredVersion: snapshot.credVersion,
-        currentCredVersion: row.credVersion,
+        currentCredVersion: candidate.credVersion,
       })
-      return true
+      row = candidate
     }
   } catch (e) {
-    // 回读失败 = 拿不到权威票面;此时继续用队列快照打上游等于盲刷,直接放弃。
-    // 失效方向是少刷一轮,下一轮 sweep 再处理,绝不冒「旧票重放」的风险。
-    logger.warn('[relay-account-pool] 刷新前回读失败,放弃本次换票(fail-closed)', {
+    // 回读失败 = 只读面不可用;沿用调用方快照继续(上面已声明失效方向)。
+    logger.warn('[relay-account-pool] 刷新前回读失败,沿用调用方快照继续', {
       accountId: snapshot.id,
       reason: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
     })
-    return false
   }
   const adapter = getRelayAdapter(row.providerCode)
   if (!adapter?.refreshToken) return false
@@ -2233,5 +2227,95 @@ async function runSweepOnce(
   }
 
   return out
+}
+
+/**
+ * 暂停分类(2026-12-08 补:判据此前只活在 paused-account-recheck-classify.test.ts 的引用里,
+ * 调度器本身没有这个导出 ⇒ 测试与生产都编译不过)。
+ *
+ * 只收「重试也不会自愈」的三类,其余一律 null(留在 down 继续重试/重新授权):
+ * - quota:额度耗尽(remaining=0 / 额度已用完 / quota exceeded / insufficient_quota);
+ * - credit:余额或积分不足(402 insufficient balance / 积分余额不足);
+ * - credential:仅 MiniMax 的 401 —— 公开 API 不认 OAuth 票型(缺 API secret key)。
+ * 非 MiniMax 的 401 必须留在 down 走重新授权,判成 paused 等于把故障号藏起来。
+ */
+export type PausedKind = 'quota' | 'credit' | 'credential'
+
+const QUOTA_HINTS: readonly RegExp[] = [
+  /remaining\s*=\s*0/i,
+  /额度[^。；;]{0,16}(用完|为\s*0|:\s*0|0\b)/,
+  /quota\s*(exceeded|exhausted|depleted)/i,
+  /insufficient_quota/i,
+]
+
+const CREDIT_HINTS: readonly RegExp[] = [
+  /insufficient[_ ]balance/i,
+  /余额不足/,
+  /积分(余额)?不足/,
+]
+
+export function pausedKindOf(
+  providerCode: string,
+  // 票种(API key / OAuth)当前不参与判定:401 与 402 的语义已经在文案里分得开,
+  // 保留这个入参是为了调用点签名稳定(巡检与复检两条腿都按位置传)。
+  _keyType: string | null,
+  message: string | null,
+): PausedKind | null {
+  const text = (message ?? '').trim()
+  if (!text) return null
+
+  if (QUOTA_HINTS.some((re) => re.test(text))) return 'quota'
+  if (CREDIT_HINTS.some((re) => re.test(text))) return 'credit'
+
+  // 票型档:只有 MiniMax 的 401 属于「OAuth 票型不被公开 API 接受」,可 pause 等换 API key。
+  // 余额不足的 402 已在上面 credit 档拦下,不会走到这里被误判成票型。
+  if (providerCode === 'minimax' && /\b401\b/.test(text)) return 'credential'
+
+  return null
+}
+
+/**
+ * 额度读数(2026-12-08 补,同上:只在测试里被引用过)。
+ *
+ * 优先级 remaining → packs 求和 → total-used;读不出数字一律 null,
+ * **不用 0 冒充「没额度」**(0 是「额度耗尽」的有效读数,两者语义相反)。
+ */
+export function quotaBalanceOf(result: unknown): number | null {
+  const payload = result as
+    | {
+        ok?: boolean
+        quota?: {
+          remaining?: unknown
+          total?: unknown
+          used?: unknown
+          packs?: Array<{ remaining?: unknown } | null> | null
+        } | null
+      }
+    | null
+    | undefined
+  if (!payload || payload.ok !== true || !payload.quota) return null
+  const quota = payload.quota
+
+  if (typeof quota.remaining === 'number' && Number.isFinite(quota.remaining)) {
+    return quota.remaining
+  }
+
+  if (Array.isArray(quota.packs)) {
+    let sum = 0
+    let seen = false
+    for (const pack of quota.packs) {
+      if (pack && typeof pack.remaining === 'number' && Number.isFinite(pack.remaining)) {
+        sum += pack.remaining
+        seen = true
+      }
+    }
+    if (seen) return sum
+  }
+
+  if (typeof quota.total === 'number' && typeof quota.used === 'number') {
+    return quota.total - quota.used
+  }
+
+  return null
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -2621,6 +2621,20 @@
     "20261201180000_free_token_claim_resume|column|free_token_claim_runs|resume_requested_at",
     "20261202120000_business_card_contact_fields|column|business_cards|address",
     "20261202120000_business_card_contact_fields|column|business_cards|template",
-    "20261202120000_business_card_contact_fields|column|business_cards|wechat"
+    "20261202120000_business_card_contact_fields|column|business_cards|wechat",
+    "20261205120000_douyin_workspace_snapshot|index|-|ix_douyin_workspace_snapshot_date",
+    "20261205120000_douyin_workspace_snapshot|index|-|ux_douyin_workspace_snapshot_open_date",
+    "20261207013000_subagent_custom_roles|index|-|ix_subagent_custom_roles_owner",
+    "20261207013000_subagent_custom_roles|index|-|ux_subagent_custom_roles_owner_role",
+    "20261207181000_ai_budgets_unique_scope_key|index|-|ai_budgets_scope_key_model_uniq",
+    "20261208170000_fin_tax_profile_cycle_unique|index|-|uq_fin_tax_profile_active",
+    "20261209100000_monetization_referral_funnel_tables|index|-|enterprise_leads_status_idx",
+    "20261209100000_monetization_referral_funnel_tables|index|-|funnel_events_stage_time_idx",
+    "20261209100000_monetization_referral_funnel_tables|index|-|funnel_events_user_idx",
+    "20261209100000_monetization_referral_funnel_tables|index|-|referral_bindings_buyer_uniq",
+    "20261209100000_monetization_referral_funnel_tables|index|-|referral_bindings_referrer_idx",
+    "20261209100000_monetization_referral_funnel_tables|index|-|referral_codes_referrer_uniq",
+    "20261209100000_monetization_referral_funnel_tables|index|-|referral_commissions_order_uniq",
+    "20261209100000_monetization_referral_funnel_tables|index|-|referral_commissions_referrer_idx"
   ]
 }

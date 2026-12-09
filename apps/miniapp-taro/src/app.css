@@ -293,7 +293,7 @@ progress {
   --color-wechat-green: #4cd964;
   --color-chat-bubble-user: #95ec69;
   --color-brand-accent: #456f88;
-  --color-brand-accent-foreground: #1e3a47;
+  --color-brand-accent-foreground: #ffffff;
   --color-brand-accent-deep: #456f88;
   --color-brand-accent-grad-from: #5b7f97;
   --color-brand-accent-grad-to: #456f88;
@@ -807,7 +807,7 @@ iframe#webpack-dev-server-client-overlay {
   --color-wechat-green: #4cd964;
   --color-chat-bubble-user: #95ec69;
   --color-brand-accent: #456f88;
-  --color-brand-accent-foreground: #1e3a47;
+  --color-brand-accent-foreground: #ffffff;
   --color-brand-accent-deep: #456f88;
   --color-brand-accent-grad-from: #5b7f97;
   --color-brand-accent-grad-to: #456f88;
@@ -1075,7 +1075,7 @@ iframe#webpack-dev-server-client-overlay {
   --color-wechat-green: #4cd964;
   --color-chat-bubble-user: #4cd964;
   --color-brand-accent: #a3c4d6;
-  --color-brand-accent-foreground: #16262e;
+  --color-brand-accent-foreground: #0a0a0a;
   --color-brand-accent-deep: #a3c4d6;
   --color-brand: #ffffff;
   --color-brand-accent-grad-from: #a3c4d6;

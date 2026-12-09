@@ -624,7 +624,13 @@ describe('doubao checkHealth(2026-11-10 实证判据:IM batch_get)', () => {
   it('请求面:POST /im/conversation/batch_get + 必需 query + encoding=utf-8', async () => {
     mockFetch.mockResolvedValue(imOk('59830099522953'))
     await doubaoAdapter.checkHealth(makeCtx())
-    const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit]
+    // 2026-12-07 先过 account/info 身份闸门 ⇒ 第一次调用是 GET 身份探测,IM 是第二次;
+    // 断言按 URL 挑出 IM 那一发,不按调用序号(序号随闸门增删而变)。
+    const imCall = mockFetch.mock.calls.find(([u]) =>
+      String(u).startsWith('https://www.doubao.com/im/conversation/batch_get?'),
+    ) as [string, RequestInit] | undefined
+    expect(imCall).toBeTruthy()
+    const [url, init] = imCall!
     expect(url.startsWith('https://www.doubao.com/im/conversation/batch_get?')).toBe(true)
     expect(url).toContain('aid=497858')
     expect(url).toContain('real_aid=497858')
@@ -661,7 +667,9 @@ describe('doubao checkHealth(2026-11-10 实证判据:IM batch_get)', () => {
     const injected = vi.fn().mockResolvedValue(imOk('59830099522953'))
     mockFetch.mockResolvedValue({ status: 500, ok: false, text: async () => 'boom' })
     await doubaoAdapter.checkHealth(makeCtx(), { fetchImpl: injected as unknown as typeof fetch })
-    expect(injected).toHaveBeenCalledTimes(1)
+    // 2026-12-07 起 checkHealth 由两发组成(account/info 身份闸门 + IM 判活),两发都必须
+    // 走注入缝;关键是全局 fetch 一次都不能被碰。
+    expect(injected).toHaveBeenCalledTimes(2)
     expect(mockFetch).not.toHaveBeenCalled()
   })
 })

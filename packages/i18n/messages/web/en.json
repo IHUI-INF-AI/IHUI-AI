@@ -14450,6 +14450,7 @@
     "lastUsed": "Last Used",
     "namePlaceholder": "Enter name",
     "nameRequired": "Please enter a name",
+    "navApiDocs": "API Docs",
     "navApiKeys": "API Keys",
     "navDeveloper": "Developer",
     "navIde": "Online IDE",
@@ -17245,7 +17246,8 @@
     },
     "platforms": {
       "agentPlatform": "Agents",
-      "agent": "Agent"    },
+      "agent": "Agent"
+    },
     "privacyPolicy": "Privacy Policy",
     "promos": {
       "baidu": "Baidu",
@@ -17745,7 +17747,16 @@
       "indexUndetermined": "Index undetermined: {reason}",
       "indexDelta": "{total} entries, {added} added, {removed} removed, {changed} changed",
       "indexFirst": "First index: {total} entries",
-      "indexSkipped": "Skipped: {symlink} symlinks, {nonUtf8} non-UTF-8"
+      "indexSkipped": "Skipped: {symlink} symlinks, {nonUtf8} non-UTF-8",
+      "fulltextBuild": "Build full-text index",
+      "fulltextSearchPlaceholder": "Search full text…",
+      "fulltextSearch": "Search",
+      "fulltextBuildDone": "Index updated: {total} docs (added {added}, updated {updated}, removed {removed})",
+      "fulltextUndetermined": "Could not determine index result: {reason}",
+      "fulltextBuildFailed": "Index build failed: {reason}",
+      "fulltextClear": "Clear full-text search",
+      "fulltextNoHits": "No hits across {total} docs",
+      "fulltextHitCount": "{count} hits across {total} docs"
     },
     "layout": {
       "agentView": "Agent View",
@@ -18805,6 +18816,10 @@
         "down": "Down",
         "healthy": "Healthy",
         "unknown": "Unknown"
+      },
+      "groupSidebar": {
+        "all": "All",
+        "ungrouped": "Ungrouped"
       }
     }
   },
@@ -19945,6 +19960,7 @@
       "updateKey": "Update Key",
       "viewRanking": "View Ranking"
     },
+    "navApiDocs": "API Docs",
     "navApiKeys": "API Keys",
     "navAriaLabel": "Filter by provider",
     "navChats": "Chats",
@@ -19954,6 +19970,9 @@
     "navLogs": "Logs",
     "navModel": "Models",
     "navOverview": "Overview",
+    "navChannels": "Channels",
+    "navAvailable": "Available Channels",
+    "navTrajectory": "Call Trajectory",
     "navPrompts": "Prompt Management",
     "navRedeem": "Redeem Codes",
     "navSkills": "Skills",
@@ -20264,11 +20283,7 @@
       "grid": "Grid View",
       "list": "List View"
     },
-    "pricing": "Model Pricing",
-    "navChannels": "Channels",
-    "navAvailable": "Available Channels",
-    "navTrajectory": "Call Trajectory",
-    "navApiDocs": "API Docs"
+    "pricing": "Model Pricing"
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs last month",
@@ -25838,6 +25853,7 @@
       "triggerType": "Trigger Type"
     },
     "detail": {
+      "editSteps": "Edit Steps",
       "activate": "Activate",
       "cancel": "Cancel",
       "completedAt": "Completed",
@@ -29427,7 +29443,6 @@
     "emptyScores": "No score data yet",
     "emptyStats": "No statistics data yet",
     "emptyData": "No data",
-    "emptySubjects": "No subject data yet",
     "percentage": "Percentage",
     "date": "Date",
     "actions": "Actions",
@@ -29448,17 +29463,7 @@
     "scoreWithUnit": "{score} pts",
     "studentId": "Student ID",
     "csvFileName": "grades_export_{date}.csv",
-    "confirmDeleteScore": "Delete this score record?",
-    "trendTitle": "Score Trend Analysis",
-    "trendSubtitle": "Score trends and weak areas for student {studentId}",
-    "scoreTrend": "Score Trend",
-    "subjectScoreDistribution": "Subject Score Distribution",
-    "radarSeriesName": "Score",
-    "weaknesses": "Weak Areas",
-    "weakBadge": "Weak",
-    "avgScoreStat": "Average score: {score}",
-    "scoreRateStat": "Score rate: {percentage}%",
-    "examCountStat": "Exam count: {count}"
+    "confirmDeleteScore": "Delete this score record?"
   },
   "eduParent": {
     "relationshipFather": "Father",
@@ -30335,13 +30340,6 @@
       "allCategories": "All categories",
       "empty": "No articles yet"
     },
-    "detail": {
-      "notFound": "Article not found",
-      "viewCount": "{count} views",
-      "toc": "Contents",
-      "prev": "Previous",
-      "next": "Next"
-    },
     "search": {
       "backToKb": "Back to knowledge base",
       "title": "Search results",
@@ -30586,10 +30584,10 @@
     "functionCount": "{count} features",
     "searchPlaceholder": "Search features",
     "empty": "No matching features",
-    "subItems": "{count} sub-items"
-  ,
+    "subItems": "{count} sub-items",
     "quickAccess": "Quick access",
-    "recentlyUsed": "Recently used"},
+    "recentlyUsed": "Recently used"
+  },
   "pwaInstall": {
     "title": "Install to Home Screen",
     "body": "Install IHUI AI for faster launch and offline access",
@@ -33061,6 +33059,7 @@
     "noOrders": "No orders yet"
   },
   "eduDashboard": {
+    "viewAll": "View all",
     "studyHours": "Study hours",
     "totalCourses": "Total courses",
     "completedCourses": "Completed",
@@ -33071,17 +33070,16 @@
     "totalCerts": "Certificates",
     "title": "Learning dashboard",
     "recentCourses": "Recently learned",
-    "viewAll": "View all",
     "noCourses": "No learning records yet",
     "progress": "Progress"
   },
   "wrongQuestions": {
+    "examIdPlaceholder": "Filter by exam ID",
     "loadMore": "Load more",
     "empty": "No wrong questions yet",
     "wrongCount": "Wrong {n} times",
     "aiExplain": "Explain with AI",
-    "markAsResolved": "Mark mastered",
-    "examIdPlaceholder": "Filter by exam ID"
+    "markAsResolved": "Mark mastered"
   },
   "supportPage": {
     "title": "Support Center",

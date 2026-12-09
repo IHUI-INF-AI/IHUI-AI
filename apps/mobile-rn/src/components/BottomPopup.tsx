@@ -256,8 +256,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   } as TextStyle,
   levelsScroll: {
-    flexGrow: 0,
-    flexShrink: 1,
+    flex: 1,
     marginTop: rnSpacing['md-loose'],
   } as ViewStyle,
   levelsContent: {
@@ -330,7 +329,7 @@ const styles = StyleSheet.create({
   confirmButtonText: {
     fontSize: BUTTON_FONT_SIZE,
     lineHeight: BUTTON_FONT_SIZE + 2,
-    color: tokens.brandAccent.foreground,
+    color: tokens.surface.onBrand,
     fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
 })

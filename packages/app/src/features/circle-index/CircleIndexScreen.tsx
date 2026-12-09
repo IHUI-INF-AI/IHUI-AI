@@ -13,6 +13,7 @@ import {
   Text,
   View,
 } from 'react-native'
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 import { MessageSquare, Plus, Users } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -144,7 +145,7 @@ export function CircleIndexScreen({
           }
           onScroll={
             onEndReached
-              ? (e) => {
+              ? (e: NativeSyntheticEvent<NativeScrollEvent>) => {
                   const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent
                   if (loadingMore || noMore) return
                   if (contentOffset.y + layoutMeasurement.height >= contentSize.height - 48) {

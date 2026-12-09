@@ -120,7 +120,7 @@ async def _watch(record: BgCommand) -> None:
     assert record.proc is not None
     try:
         record.exit_code = await asyncio.wait_for(record.proc.wait(), timeout=record.timeout)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         record.killed = True
         try:
             record.proc.kill()
@@ -128,7 +128,7 @@ async def _watch(record: BgCommand) -> None:
             pass
         try:
             record.exit_code = await asyncio.wait_for(record.proc.wait(), timeout=10)
-        except (asyncio.TimeoutError, ProcessLookupError):
+        except (TimeoutError, ProcessLookupError):
             record.exit_code = -9
 
 
@@ -160,22 +160,16 @@ async def start(arguments: dict[str, Any] | None) -> dict[str, Any]:
             timeout=timeout,
         )
         try:
-            handle = open(log_path, "wb")
+            with open(log_path, "wb") as handle:
+                proc = await asyncio.create_subprocess_shell(
+                    command,
+                    cwd=workdir,
+                    stdout=handle,
+                    stderr=asyncio.subprocess.STDOUT,
+                    env=_child_env(),
+                )
         except OSError as exc:
-            return {"ok": False, "error": "log_failed", "message": str(exc)}
-        try:
-            proc = await asyncio.create_subprocess_shell(
-                command,
-                cwd=workdir,
-                stdout=handle,
-                stderr=asyncio.subprocess.STDOUT,
-                env=_child_env(),
-            )
-        except OSError as exc:
-            handle.close()
             return {"ok": False, "error": "spawn_failed", "message": str(exc)}
-        finally:
-            handle.close()
         record.proc = proc
         record.watcher = asyncio.create_task(_watch(record))
         _RECORDS[bg_id] = record
@@ -278,7 +272,7 @@ async def kill(arguments: dict[str, Any] | None) -> dict[str, Any]:
             pass
         try:
             record.exit_code = await asyncio.wait_for(record.proc.wait(), timeout=10)
-        except (asyncio.TimeoutError, ProcessLookupError):
+        except (TimeoutError, ProcessLookupError):
             record.exit_code = -9
     return {"ok": True, "bg_id": bg_id, "exit_code": record.exit_code, "killed": record.killed}
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

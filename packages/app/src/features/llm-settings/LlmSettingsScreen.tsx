@@ -323,9 +323,7 @@ export function LlmSettingsScreen({
               pressedStyle={styles.btnPressed}
               accessibilityRole="button"
             >
-              <Text
-                style={activeGroup === '__ungrouped__' ? styles.chipOnText : styles.chipText}
-              >
+              <Text style={activeGroup === '__ungrouped__' ? styles.chipOnText : styles.chipText}>
                 {groupUngroupedLabel ?? t('llmSettings.v2.groupSidebar.ungrouped')}
               </Text>
             </Tappable>
@@ -532,7 +530,8 @@ export function LlmSettingsScreen({
                                       style={styles.iconBtn}
                                       pressedStyle={styles.btnPressed}
                                       disabled={
-                                        isPend(`test-model:${p.id}:${m.id}`) || p.hasApiKey === false
+                                        isPend(`test-model:${p.id}:${m.id}`) ||
+                                        p.hasApiKey === false
                                       }
                                       accessibilityRole="button"
                                       accessibilityLabel={t('llmSettings.v2.test')}
@@ -649,9 +648,7 @@ export function LlmSettingsScreen({
                               ) : (
                                 <ShieldCheck size={12} color={tk.text.medium} />
                               )}
-                              <Text style={styles.minorBtnText}>
-                                {t('llmSettings.v2.test')}
-                              </Text>
+                              <Text style={styles.minorBtnText}>{t('llmSettings.v2.test')}</Text>
                             </Tappable>
                           ) : null}
                           {onFetchUpstream ? (
@@ -680,9 +677,7 @@ export function LlmSettingsScreen({
                               accessibilityRole="button"
                             >
                               <Edit3 size={12} color={tk.text.medium} />
-                              <Text style={styles.minorBtnText}>
-                                {t('llmSettings.v2.edit')}
-                              </Text>
+                              <Text style={styles.minorBtnText}>{t('llmSettings.v2.edit')}</Text>
                             </Tappable>
                           ) : null}
                         </View>
@@ -738,10 +733,7 @@ export function LlmSettingsScreen({
               <View key={i} style={[styles.stepDot, i <= wizardStep && styles.stepDotOn]} />
             ))}
           </View>
-          <ScrollView
-            contentContainerStyle={styles.wizardBody}
-            keyboardShouldPersistTaps="handled"
-          >
+          <ScrollView contentContainerStyle={styles.wizardBody} keyboardShouldPersistTaps="handled">
             <Text style={styles.stepTitle}>{t(`byok.step${wizardStep + 1}Title`)}</Text>
 
             {wizardStep === 0 ? (
@@ -949,7 +941,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    badgeOff: { fontSize: rnType.label.size, color: tk.text.tertiary },
+    badgeOff: { fontSize: rnType.label.size, color: tk.text.secondary },
     badgeWarn: { fontSize: rnType.label.size, color: tk.warning.amberText },
     badgeHealth: {
       fontSize: rnType.label.size,
@@ -963,7 +955,7 @@ function createStyles(tk: AppThemeTokens) {
     badgeHealthDown: { color: tk.danger.deepText, backgroundColor: tk.danger.light },
     badgeHealthUnknown: { color: tk.text.secondary, backgroundColor: tk.surface.muted },
     cardSub: { fontSize: rnType.label.size, color: tk.text.medium },
-    cardUrl: { fontSize: rnType.label.size, color: tk.text.tertiary },
+    cardUrl: { fontSize: rnType.label.size, color: tk.text.secondary },
     cardMeta: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 16 },
     metaOk: { color: tk.success.deepText },
     metaBad: { color: tk.danger.deepText },
@@ -999,14 +991,20 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
     },
     modelRowOff: { opacity: 0.5 },
-    modelMain: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs, flex: 1, minWidth: 0 },
+    modelMain: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      flex: 1,
+      minWidth: 0,
+    },
     modelName: {
       fontSize: rnType.label.size,
       color: tk.text.primary,
       fontFamily: 'monospace',
       flexShrink: 1,
     },
-    modelCtx: { fontSize: rnType.label.size, color: tk.text.tertiary },
+    modelCtx: { fontSize: rnType.label.size, color: tk.text.secondary },
     modelOps: { flexDirection: 'row', alignItems: 'center', gap: 2 },
     modelEmpty: {
       flexDirection: 'row',
@@ -1019,7 +1017,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       paddingVertical: rnSpacing.md,
     },
-    modelEmptyText: { fontSize: rnType.label.size, color: tk.text.tertiary },
+    modelEmptyText: { fontSize: rnType.label.size, color: tk.text.secondary },
 
     upstreamBox: {
       borderRadius: rnRadius.md,
@@ -1035,10 +1033,10 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       minWidth: 0,
     },
-    upstreamCtx: { fontSize: rnType.label.size, color: tk.text.tertiary },
+    upstreamCtx: { fontSize: rnType.label.size, color: tk.text.secondary },
     upstreamEmpty: {
       fontSize: rnType.label.size,
-      color: tk.text.tertiary,
+      color: tk.text.secondary,
       textAlign: 'center',
       paddingVertical: rnSpacing.xs,
     },
@@ -1082,7 +1080,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     securityNote: {
       fontSize: rnType.label.size,
-      color: tk.text.tertiary,
+      color: tk.text.secondary,
       paddingVertical: rnSpacing.md,
     },
 

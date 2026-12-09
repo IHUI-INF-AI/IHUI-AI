@@ -43835,6 +43835,15 @@
         }
       }
     },
+    "/api/admin/vip/funnel/breakdown": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/admin/vip/funnel/daily": {
       "get": {
         "responses": {
@@ -191106,6 +191115,33 @@
         }
       }
     },
+    "/api/remote/access": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/remote/access/grant": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/remote/access/list": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/remote/agent/favorite": {
       "post": {
         "responses": {
@@ -191144,6 +191180,15 @@
       }
     },
     "/api/remote/agent/hot": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/remote/audit": {
       "get": {
         "responses": {
           "200": {
@@ -199770,6 +199815,25 @@
     },
     "/api/terminal/sessions/{id}": {
       "delete": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/terminal/sessions/{id}/rename": {
+      "put": {
         "parameters": [
           {
             "schema": {

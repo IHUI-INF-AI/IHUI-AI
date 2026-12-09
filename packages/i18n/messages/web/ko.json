@@ -14480,6 +14480,7 @@
     "lastUsed": "마지막 사용",
     "namePlaceholder": "이름 입력",
     "nameRequired": "이름을 입력하세요",
+    "navApiDocs": "API 문서",
     "navApiKeys": "API 키",
     "navDeveloper": "개발자",
     "navIde": "온라인 IDE",
@@ -17275,7 +17276,8 @@
     },
     "platforms": {
       "agentPlatform": "에이전트",
-      "agent": "Agent"    },
+      "agent": "Agent"
+    },
     "privacyPolicy": "개인정보처리방침",
     "promos": {
       "baidu": "Baidu",
@@ -18009,7 +18011,16 @@
       "noWorkspace": "호스트 작업 공간이 연결되지 않았습니다",
       "refresh": "새로고침",
       "title": "호스트 Git",
-      "undetermined": "판정 불가:{reason}"
+      "undetermined": "판정 불가:{reason}",
+      "fulltextBuild": "전체 텍스트 인덱스 구축",
+      "fulltextSearchPlaceholder": "전체 텍스트 검색…",
+      "fulltextSearch": "검색",
+      "fulltextBuildDone": "인덱스 업데이트됨: {total}개 문서(추가 {added}, 갱신 {updated}, 삭제 {removed})",
+      "fulltextUndetermined": "인덱스 결과를 판정할 수 없음: {reason}",
+      "fulltextBuildFailed": "인덱스 구축 실패: {reason}",
+      "fulltextClear": "전체 텍스트 검색 지우기",
+      "fulltextNoHits": "결과 없음(전체 {total}개 문서)",
+      "fulltextHitCount": "{count}건 적중(전체 {total}개 문서)"
     }
   },
   "imageGenPage": {
@@ -18835,6 +18846,10 @@
         "down": "사용 불가",
         "healthy": "정상",
         "unknown": "미확인"
+      },
+      "groupSidebar": {
+        "all": "전체",
+        "ungrouped": "미분류"
       }
     }
   },
@@ -19975,6 +19990,7 @@
       "updateKey": "Key 업데이트",
       "viewRanking": "순위 보기"
     },
+    "navApiDocs": "API 문서",
     "navApiKeys": "API 키",
     "navAriaLabel": "공급사별 필터",
     "navChats": "채팅",
@@ -19984,6 +20000,9 @@
     "navLogs": "로그",
     "navModel": "모델",
     "navOverview": "개요",
+    "navChannels": "채널",
+    "navAvailable": "사용 가능 채널",
+    "navTrajectory": "호출 추적",
     "navPrompts": "프롬프트 관리",
     "navRedeem": "교환 코드",
     "navSkills": "스킬",
@@ -20294,11 +20313,7 @@
       "grid": "그리드 보기",
       "list": "리스트 보기"
     },
-    "pricing": "모델 가격 책정",
-    "navChannels": "채널",
-    "navAvailable": "사용 가능 채널",
-    "navTrajectory": "호출 추적",
-    "navApiDocs": "API 문서"
+    "pricing": "모델 가격 책정"
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs 지난달",
@@ -25658,6 +25673,7 @@
       "triggerType": "트리거 유형"
     },
     "detail": {
+      "editSteps": "단계 편집",
       "activate": "활성화",
       "cancel": "취소",
       "completedAt": "완료",
@@ -29247,7 +29263,6 @@
     "emptyScores": "성적 데이터가 없습니다",
     "emptyStats": "통계 데이터가 없습니다",
     "emptyData": "데이터가 없습니다",
-    "emptySubjects": "과목 데이터가 없습니다",
     "percentage": "백분율",
     "date": "날짜",
     "actions": "작업",
@@ -29268,17 +29283,7 @@
     "scoreWithUnit": "{score}점",
     "studentId": "학생 ID",
     "csvFileName": "성적_내보내기_{date}.csv",
-    "confirmDeleteScore": "이 성적 기록을 삭제하시겠습니까?",
-    "trendTitle": "성적 추이 분석",
-    "trendSubtitle": "학생 {studentId}의 성적 추이와 취약 부분",
-    "scoreTrend": "성적 추이",
-    "subjectScoreDistribution": "과목별 성적 분포",
-    "radarSeriesName": "성적",
-    "weaknesses": "취약 부분",
-    "weakBadge": "취약",
-    "avgScoreStat": "평균점수: {score}",
-    "scoreRateStat": "득점률: {percentage}%",
-    "examCountStat": "시험 횟수: {count}"
+    "confirmDeleteScore": "이 성적 기록을 삭제하시겠습니까?"
   },
   "eduParent": {
     "relationshipFather": "아버지",
@@ -30155,13 +30160,6 @@
       "allCategories": "전체 분류",
       "empty": "문서가 없습니다"
     },
-    "detail": {
-      "notFound": "문서가 존재하지 않습니다",
-      "viewCount": "{count}회 조회",
-      "toc": "목차",
-      "prev": "이전 문서",
-      "next": "다음 문서"
-    },
     "search": {
       "backToKb": "지식 베이스로 돌아가기",
       "title": "검색 결과",
@@ -30406,10 +30404,10 @@
     "functionCount": "총 {count}개 기능",
     "searchPlaceholder": "기능 검색",
     "empty": "일치하는 기능이 없습니다",
-    "subItems": "하위 항목 {count}개"
-  ,
+    "subItems": "하위 항목 {count}개",
     "quickAccess": "자주 쓰는 기능",
-    "recentlyUsed": "최근 사용"},
+    "recentlyUsed": "최근 사용"
+  },
   "pwaInstall": {
     "title": "홈 화면에 추가",
     "body": "IHUI AI를 홈 화면에 추가하면 더 빠르게 열리고 오프라인에서도 사용할 수 있습니다",
@@ -33061,6 +33059,7 @@
     "noOrders": "주문이 없습니다"
   },
   "eduDashboard": {
+    "viewAll": "전체 보기",
     "studyHours": "학습 시간",
     "totalCourses": "과정 수",
     "completedCourses": "완료",
@@ -33071,17 +33070,16 @@
     "totalCerts": "자격증",
     "title": "학습 대시보드",
     "recentCourses": "최근 학습",
-    "viewAll": "전체 보기",
     "noCourses": "학습 기록이 없습니다",
     "progress": "진도"
   },
   "wrongQuestions": {
+    "examIdPlaceholder": "시험 ID로 필터",
     "loadMore": "더 불러오기",
     "empty": "오답이 없습니다",
     "wrongCount": "{n}회 오답",
     "aiExplain": "AI 해설",
-    "markAsResolved": "습득 표시",
-    "examIdPlaceholder": "시험 ID로 필터"
+    "markAsResolved": "습득 표시"
   },
   "supportPage": {
     "title": "고객센터",

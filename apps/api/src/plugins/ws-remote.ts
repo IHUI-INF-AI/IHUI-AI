@@ -229,7 +229,6 @@ function attachViewer(binding: ViewerBinding, socket: WebSocket, room: DeviceRoo
   binding.room = room
   pendingViewers.delete(socket)
   sendJson(socket, { type: 'paired', hostOnline: true, deviceId: room.deviceId })
-  sendJson(socket, { type: 'host_online', deviceId: room.deviceId })
   sendJson(room.socket, { type: 'viewer_joined' })
 }
 

@@ -4,8 +4,12 @@
 
 import * as React from 'react'
 import type ReactMarkdown from 'react-markdown'
-import type { ComponentType } from 'react'
-import { Info, AlertTriangle, Wrench, RefreshCw } from 'lucide-react'
+import {
+  AlertTriangle as AlertTriangleIcon,
+  Info as InfoIcon,
+  Sparkles as SparklesIcon,
+  Wrench as WrenchIcon,
+} from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 
@@ -29,13 +33,6 @@ export interface AnnouncementDetail {
   announcement: Announcement
 }
 
-export const ANN_TYPE_ICON: Record<AnnouncementType, ComponentType<{ className?: string }>> = {
-  info: Info,
-  warning: AlertTriangle,
-  maintenance: Wrench,
-  update: RefreshCw,
-}
-
 export const ANN_TYPE_BADGE: Record<AnnouncementType, string> = {
   info: 'bg-primary/10 text-primary',
   warning: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
@@ -51,6 +48,18 @@ export const ANN_TYPE_KEY: Record<AnnouncementType, string> = {
   warning: 'types.warning',
   maintenance: 'types.maintenance',
   update: 'types.update',
+}
+
+/**
+ * 公告类型图标映射(2026-12-08 补):`app/(main)/announcements/page.tsx` 一直按
+ * `ANN_TYPE_ICON[a.type] ?? Megaphone` 取图标,但本文件从未导出这张表 — 该页因此 typecheck
+ * TS2305。补成与 ANN_TYPE_BADGE / ANN_TYPE_KEY 同构的四档,页面回落分支保留。
+ */
+export const ANN_TYPE_ICON: Record<AnnouncementType, React.ComponentType<{ className?: string }>> = {
+  info: InfoIcon,
+  warning: AlertTriangleIcon,
+  maintenance: WrenchIcon,
+  update: SparklesIcon,
 }
 
 // ---------------- Help ----------------
@@ -157,3 +166,5 @@ export const markdownComponents: React.ComponentProps<typeof ReactMarkdown>['com
   },
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+

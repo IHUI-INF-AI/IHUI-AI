@@ -63,8 +63,10 @@ const FIVE = [1, 2, 3, 4, 5].map((rank) => ({
 describe('排行榜页 × RankingScreen 装配', () => {
   function makeWrapper() {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    return ({ children }: { children: React.ReactNode }) =>
-      React.createElement(QueryClientProvider, { client: qc }, children)
+    function Wrapper({ children }: { children: React.ReactNode }) {
+      return React.createElement(QueryClientProvider, { client: qc }, children)
+    }
+    return Wrapper
   }
 
   beforeEach(() => {

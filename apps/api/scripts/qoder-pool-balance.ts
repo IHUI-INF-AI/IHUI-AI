@@ -30,7 +30,7 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const API_DIR = resolvePath(SCRIPT_DIR, '..')
 dotenvConfig({ path: resolvePath(API_DIR, '.env') })
 
-const { and, eq, sql } = await import('drizzle-orm')
+const { eq, sql } = await import('drizzle-orm')
 const { aiRelayAccountPool } = await import('@ihui/database')
 const { db } = await import(pathToFileURL(join(API_DIR, 'src', 'db', 'index.js')).href)
 const { registerAllRelayAdapters } = await import(

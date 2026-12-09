@@ -22,7 +22,8 @@ vi.mock('next-intl', () => ({ useTranslations: () => (k: string) => k }))
 
 const refetch = vi.fn(async () => undefined)
 vi.mock('@tanstack/react-query', async () => {
-  const actual = await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query')
+  // 用 Record 承接真实模块:避免 `typeof import()` 类型注解(consistent-type-imports 门禁)
+  const actual = await vi.importActual<Record<string, unknown>>('@tanstack/react-query')
   return {
     ...actual,
     useQuery: ({ queryKey }: { queryKey: unknown[] }) => {

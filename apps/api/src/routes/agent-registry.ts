@@ -97,6 +97,8 @@ export interface UnifiedAgentItem {
   definitionName?: string | null
   /** 工作台项专用：对应定义的 id —— 前端「编辑提示词与模型」必须用它，不能拿 agentId 硬猜。 */
   definitionId?: string | null
+  /** 注册表项专用：listAgentDefinitions 已算好的战绩，原样透传；没有就不出这个键。 */
+  stats?: AgentDefinitionView['stats']
 }
 
 export interface UnifiedWorkspaceAgentInput {
@@ -178,6 +180,9 @@ export function assembleUnifiedAgents(input: {
       updatedAt: row.updatedAt,
       tools: Array.isArray(row.tools) ? row.tools : [],
       actions: UNIFIED_ACTIONS.registry,
+      // 2026-12-06：战绩早已算好却漏装车，前端只能显示「派过 N 次」。有则原样带，
+      // 无则不造键（前端据 'stats' in item 判断「还没跑过」）。
+      ...(row.stats ? { stats: row.stats } : {}),
     })),
     ...input.workspace.map((row) => ({
       id: row.agentId,

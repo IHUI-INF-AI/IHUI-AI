@@ -78,7 +78,7 @@ describe('玻璃页头全端统一', () => {
     for (const file of walk(nativeScreensDir)) {
       const source = readFileSync(file, 'utf8')
       if (!/<BackChevron|<ChevronLeft/.test(source)) continue
-      if (source.includes('<GlassHeader') || source.includes('<NavChrome')) continue
+      if (source.includes('<GlassHeader') || source.includes('<GlassPage') || source.includes('<NavChrome')) continue
       const name = file.split(/[\\/]/).pop() ?? file
       if (!NATIVE_SELF_HEADER_EXCEPTIONS.has(name)) offenders.push(name)
     }

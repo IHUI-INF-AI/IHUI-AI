@@ -166,6 +166,7 @@ export default function WrongQuestionsPage() {
       onCloseExplanation={() => setExplanation(null)}
       onBack={() => router.push('/exam')}
       examId={examId}
+      examIdPlaceholder={t('wrongQuestions.examIdPlaceholder')}
       onExamIdChange={(v) => {
         setExamId(v)
         setPage(1)

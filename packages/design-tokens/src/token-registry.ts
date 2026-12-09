@@ -217,7 +217,7 @@ const EXTENDED_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   { name: '--color-wechat-green', type: 'color', defaultValue: '#4cd964' },
   { name: '--color-chat-bubble-user', type: 'color', defaultValue: '#95ec69' },
   { name: '--color-brand-accent', type: 'color', defaultValue: '#456f88' },
-  { name: '--color-brand-accent-foreground', type: 'color', defaultValue: '#1e3a47' },
+  { name: '--color-brand-accent-foreground', type: 'color', defaultValue: '#ffffff' },
   { name: '--color-brand-accent-deep', type: 'color', defaultValue: '#456f88' },
   { name: '--color-brand', type: 'color', defaultValue: '#6366f1' },
   { name: '--color-notification-bg', type: 'color', defaultValue: '#fff8e1' },

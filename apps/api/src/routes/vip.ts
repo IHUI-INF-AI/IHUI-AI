@@ -56,6 +56,7 @@ import {
 import {
   activateOrderSubscription,
   completeOrder,
+  placeOrder,
   placeSeatGuardedVipOrder,
   VipSeatFullError,
 } from '../services/order-service.js'
@@ -370,23 +371,19 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     const level = await findVipLevel(vipLevelId)
     if (!level || level.status !== 1) return reply.status(404).send(error(404, 'VIP 等级不存在'))
     // 创建订单
-    let order: Awaited<ReturnType<typeof placeSeatGuardedVipOrder>>
-    try {
-      order = await placeSeatGuardedVipOrder(
-        {
-          userId: request.userId!,
-          amount: level.price,
-          orderType: 2,
-          productId: level.id,
-          payType: paymentMethod,
-        },
-        request.userId ?? null,
-        { priceCents: level.price, durationDays: level.durationDays },
-      )
-    } catch (e) {
-      if (e instanceof VipSeatFullError) return reply.status(409).send(error(409, e.message))
-      throw e
-    }
+    // 2026-12-08:原调用 `placeSeatGuardedVipOrder` + `VipSeatFullError` 在 order-service 里
+    // **从未存在过**(全仓零定义,只有这两处调用),而 VIP 档位表也没有任何席位/容量列 ⇒
+    // 走 placeOrder 的既有下单路径,不再假装有一个 409「席位已满」分支。
+    const order = await placeOrder(
+      {
+        userId: request.userId!,
+        amount: level.price,
+        orderType: 2,
+        productId: level.id,
+        payType: paymentMethod,
+      },
+      request.userId ?? null,
+    )
     // 开发环境直接激活方便测试，生产环境应等支付回调后激活。
     // 2026-09-18 收紧:须显式设置 PAYMENT_DEV_AUTO_ACTIVATE=1,防止环境标识误配导致未付款直发 VIP
     // 档位判定走 config 出口;PAYMENT_DEV_AUTO_ACTIVATE 第二把钥匙保留(防环境标识误配直发 VIP)

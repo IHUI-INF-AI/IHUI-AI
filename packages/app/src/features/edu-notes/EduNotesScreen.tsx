@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ScrollView,
   StyleSheet,
@@ -99,7 +99,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginTop: rnSpacing['2xs'],
     },
-    metaText: { fontSize: rnType.caption.size, color: tk.text.tertiary },
+    metaText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     errorBox: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.md,
@@ -138,6 +138,8 @@ export function EduNotesScreen({
   const { width } = useWindowDimensions()
   const columns = width >= 1024 ? 3 : width >= 640 ? 2 : 1
   const basis = columns === 1 ? '100%' : columns === 2 ? '47%' : '31%'
+  // 搜索井是容器级描边:聚焦态落在外层盒子上,输入本体不另画一圈(守门 102)。
+  const [searchFocused, setSearchFocused] = useState(false)
 
   return (
     <GlassPage
@@ -150,13 +152,17 @@ export function EduNotesScreen({
       }
     >
       <ScrollView contentContainerStyle={styles.body}>
-        <View style={styles.searchBox}>
-          <Search size={15} color={tk.text.tertiary} />
+        <View
+          style={[styles.searchBox, searchFocused ? { borderColor: tk.text.primary } : undefined]}
+        >
+          <Search size={15} color={tk.text.secondary} />
           <TextInput
             value={query}
             onChangeText={onQueryChange}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
             placeholder={t('eduNotesPage.searchPlaceholder')}
-            placeholderTextColor={tk.text.tertiary}
+            placeholderTextColor={tk.text.secondary}
             style={styles.searchInput}
           />
         </View>
@@ -187,7 +193,7 @@ export function EduNotesScreen({
                     accessibilityRole="button"
                     accessibilityLabel={t('common.delete')}
                   >
-                    <Trash2 size={14} color={tk.text.tertiary} />
+                    <Trash2 size={14} color={tk.text.secondary} />
                   </TouchableOpacity>
                 </View>
                 <Text style={styles.cardBody} numberOfLines={3}>

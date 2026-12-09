@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
@@ -103,9 +103,15 @@ export interface WrongQuestionsScreenProps {
   onExplain: (item: WrongQuestionItem) => void
   onCloseExplanation: () => void
   onBack: () => void
-  /** 按试卷号筛选(可选;不注入则只保留三档筛选) */
+  /**
+   * 试卷号筛选输入槽(2026-12-08 补回):web 承载页 2026-12-07 收编时就在传这两个成员,
+   * 抑制/删掉就会把「按试卷号过滤错题」这条能力从两端一起拿掉。两者任一缺省即整块不渲染,
+   * 移动端不传的旧用法因此零影响。
+   */
   examId?: string
   onExamIdChange?: (value: string) => void
+  /** 试卷号输入框占位文案(承载器注入,与 labels 覆盖槽同一口径;不传则不显示占位) */
+  examIdPlaceholder?: string
   colorScheme?: 'light' | 'dark'
 }
 
@@ -136,10 +142,15 @@ export function WrongQuestionsScreen({
   onBack,
   examId,
   onExamIdChange,
+  examIdPlaceholder,
   colorScheme = 'light',
 }: WrongQuestionsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  // 试卷号输入聚焦态:仓库普查(text-field.test.tsx)要求每个 TextInput 都有可见聚焦反馈,
+  // 这里用墨档描边(与 spec 三面板同一口径),不在样式里硬编码颜色。
+  const [examIdFocused, setExamIdFocused] = useState(false)
+  const showExamIdSlot = examId !== undefined && onExamIdChange !== undefined
 
   const statCards = [
     { key: 'total', label: t('wrongQuestions.statsTotal'), value: stats?.total ?? 0 },
@@ -185,15 +196,21 @@ export function WrongQuestionsScreen({
             </TouchableOpacity>
           ))}
         </View>
-        {onExamIdChange ? (
+        {showExamIdSlot ? (
           <TextInput
-            style={styles.examInput}
-            value={examId ?? ''}
+            style={[
+              styles.examIdInput,
+              examIdFocused && { borderColor: tk.text.primary },
+            ]}
+            value={examId}
             onChangeText={onExamIdChange}
-            placeholder={t('exam.wrongQuestions.examIdPlaceholder')}
-            placeholderTextColor={tk.text.tertiary}
+            onFocus={() => setExamIdFocused(true)}
+            onBlur={() => setExamIdFocused(false)}
+            placeholder={examIdPlaceholder}
+            placeholderTextColor={tk.text.secondary}
             autoCapitalize="none"
             autoCorrect={false}
+            accessibilityLabel={examIdPlaceholder}
           />
         ) : null}
       </View>
@@ -366,6 +383,20 @@ function createStyles(tk: AppThemeTokens) {
     chipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     chipText: { fontSize: rnType.label.size, color: tk.text.secondary },
     chipOnText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
+    // 试卷号输入:与筛选行同一条带,高度对齐 compact 控件,描边默认用浅边框、聚焦时由
+    // 组件内联覆盖成 tk.text.primary(聚焦态必须可见,见 text-field.test.tsx 的普查口径)。
+    // 用 minHeight 而非 height:200% 文字缩放门禁止输入框写死高度(放大字号会被裁)。
+    examIdInput: {
+      marginTop: rnSpacing.sm,
+      paddingHorizontal: rnSpacing.md,
+      minHeight: rnControlHeight.compact,
+      borderRadius: rnRadiusFor.chip,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      backgroundColor: tk.surface.card,
+      fontSize: rnType.label.size,
+      color: tk.text.primary,
+    },
     listBody: {
       padding: rnSpacing.md,
       gap: rnSpacing['sm-loose'],

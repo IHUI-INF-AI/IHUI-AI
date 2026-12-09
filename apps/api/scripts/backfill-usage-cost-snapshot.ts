@@ -90,7 +90,9 @@ async function run(): Promise<void> {
       for (const u of updates) {
         await tx`
           UPDATE chat_messages
-          SET metadata = jsonb_set(metadata, '{usageDetail}', ${tx.json(u.usageDetail)}, false)
+          SET metadata = jsonb_set(metadata, '{usageDetail}', ${tx.json(
+            u.usageDetail as unknown as Parameters<typeof tx.json>[0],
+          )}, false)  -- 列是 jsonb,行内 object 的静态形状比 postgres 的 JSONValue 宽;此处按 jsonb 收口
           WHERE id = ${u.id}
             AND (metadata->'usageDetail'->>'costCny') IS NULL
         `

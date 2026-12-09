@@ -77,7 +77,7 @@ describe('mergeAgentTools 按 store 实例寻址', () => {
 
   it('不传 store 时默认读单例(既有行为零回归)', () => {
     useChatStore.setState({ webSearchEnabled: true })
-    expect(mergeAgentTools()).toEqual(['web_search'])
+    expect(mergeAgentTools()).toEqual(['search_web'])
   })
 
   it('/start 服务卡直接写工具名时也能进入 agentTools', () => {

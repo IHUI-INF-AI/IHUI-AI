@@ -18,9 +18,10 @@ CLI 侧已有 `executeToolCallsWithDependencyGraph`：按资源键建边、纯�
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import PurePosixPath, PureWindowsPath
-from typing import Any, Callable, Iterable
+from typing import Any
 
 #: 参数里承载"被操作对象"的键。命中即视为资源键。
 _RESOURCE_KEYS: tuple[str, ...] = ("path", "file_path", "cwd", "workspace", "target", "dir")

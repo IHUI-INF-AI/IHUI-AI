@@ -517,8 +517,9 @@ const FAMILIES: Family[] = [
       'app/(main)/knowledge-base/edit/TagInput.tsx',
     ],
     // 2026-12-06 列表页收编共享 KnowledgeBaseListScreen 后,搜索占位改用
-    // common.searchPlaceholder;本族少一枚取词键,下限同步 23→22。
-    minReferenced: 22,
+    // common.searchPlaceholder;详情页收编 KnowledgeEntryReadingScreen 后,detail.* 孤儿键已删。
+    // 本族取词键 22→17,下限同步。
+    minReferenced: 17,
   },
   {
     name: 'knowledgeRag(b12)',

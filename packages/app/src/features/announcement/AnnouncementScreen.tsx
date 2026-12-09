@@ -60,7 +60,7 @@ export function AnnouncementScreen({
     () => ({
       info: { backgroundColor: tk.surface.muted, color: tk.brandAccent.deep },
       warning: { backgroundColor: tk.warning.amberLight, color: tk.warning.amberText },
-      maintenance: { backgroundColor: tk.warning.orangeLight, color: tk.warning.amber },
+      maintenance: { backgroundColor: tk.warning.orangeLight, color: tk.warning.amberText },
       update: { backgroundColor: tk.success.light, color: tk.success.deepText },
     }),
     [tk],

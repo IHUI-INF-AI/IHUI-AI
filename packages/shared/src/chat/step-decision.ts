@@ -32,6 +32,8 @@ export const STEP_DECISIONS = [
   'approval_persist_hit',
   'exec_policy_approved',
   'auto_skip_approval',
+  // 网络访问经用户批准(agent_loop_v2 写 _decision_hints)
+  'network_approved',
   // 审查模型判定可自动放行(tool_auto_review 出口,agent_loop_v2 写 _decision_hints)
   'auto_review_allow',
   'bypass_skip_approval',
@@ -75,6 +77,7 @@ const DECISION_WORD_KEY: Record<StepDecision, string> = {
   approval_persist_hit: 'decision.approvalPersistHit',
   exec_policy_approved: 'decision.execPolicyApproved',
   auto_skip_approval: 'decision.autoSkipApproval',
+  network_approved: 'decision.networkApproved',
   auto_review_allow: 'decision.autoReviewAllow',
   bypass_skip_approval: 'decision.bypassSkipApproval',
   mcp_annotations_require_approval: 'decision.mcpRequiresApproval',
@@ -106,6 +109,7 @@ const DECISION_STATE: Record<StepDecision, StepDecisionState> = {
   approval_persist_hit: 'approved',
   exec_policy_approved: 'approved',
   auto_skip_approval: 'approved',
+  network_approved: 'approved',
   auto_review_allow: 'approved',
   bypass_skip_approval: 'approved',
   mcp_annotations_require_approval: 'needsUser',
@@ -200,3 +204,4 @@ export function permissionDecisionWord(value: unknown, t: StepDecisionTranslate)
   return typeof value === 'string' ? value : ''
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

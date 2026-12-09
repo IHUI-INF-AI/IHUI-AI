@@ -252,7 +252,7 @@ export function ArtifactsScreen({
     const canDownload = (onDownload ?? null) !== null && item.kind !== 'video_ref'
     const downloading = downloadingId === item.id
     return (
-      <View key={item.id} style={styles.row}>
+      <View key={item.id} testID={`artifact-row-${item.id}`} style={styles.row}>
         <View style={styles.rowMain}>
           <Text style={styles.rowName} numberOfLines={1}>
             {item.name}
@@ -268,6 +268,7 @@ export function ArtifactsScreen({
           </View>
           {onViewSession ? (
             <TouchableOpacity
+              testID={`session-link-${item.id}`}
               style={styles.sessionBtn}
               activeOpacity={0.85}
               accessibilityRole="button"
@@ -281,6 +282,7 @@ export function ArtifactsScreen({
         </View>
         <View style={styles.actionRow}>
           <TouchableOpacity
+            testID={`download-artifact-${item.id}`}
             style={[styles.actionBtn, (!canDownload || downloading) && styles.actionBtnDisabled]}
             activeOpacity={0.85}
             accessibilityRole="button"
@@ -293,6 +295,7 @@ export function ArtifactsScreen({
           </TouchableOpacity>
           {item.kind === 'html_report' && onPreview ? (
             <TouchableOpacity
+              testID={`preview-artifact-${item.id}`}
               style={styles.actionBtn}
               activeOpacity={0.85}
               accessibilityRole="button"

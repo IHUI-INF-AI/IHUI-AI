@@ -63,8 +63,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Build web workspace dependencies
+        # @ihui/design-tokens 等包 exports 指向 dist;干净检出没有 dist,
+        # next dev 会报 Module not found。先按 web 的依赖闭包构建。
+        run: pnpm --filter "@ihui/web^..." run build
+
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: Run visual smoke tests
         run: pnpm --filter @ihui/web test:visual:smoke
@@ -109,8 +115,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Build web workspace dependencies
+        # @ihui/design-tokens 等包 exports 指向 dist;干净检出没有 dist,
+        # next dev 会报 Module not found。先按 web 的依赖闭包构建。
+        run: pnpm --filter "@ihui/web^..." run build
+
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: Run visual regression tests
         run: pnpm --filter @ihui/web test:visual

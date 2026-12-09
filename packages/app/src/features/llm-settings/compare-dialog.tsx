@@ -59,12 +59,15 @@ const MAX_COMPARE = 4
 type BestKey = 'context' | 'inputCheap' | 'outputCheap'
 
 function num(v: string | number | null | undefined): number {
-  if (v == null) return Number.NaN
+  if (v === null || v === undefined) return Number.NaN
   const n = typeof v === 'number' ? v : Number(v)
   return Number.isFinite(n) ? n : Number.NaN
 }
 
-function paramsSummary(params: Record<string, unknown> | null | undefined, t: LlmCompareDialogProps['t']) {
+function paramsSummary(
+  params: Record<string, unknown> | null | undefined,
+  t: LlmCompareDialogProps['t'],
+) {
   const p = params ?? {}
   const items: string[] = []
   if (typeof p.temperature === 'number') items.push(`T=${p.temperature}`)
@@ -102,7 +105,10 @@ export function LlmCompareDialog({
 
   const best = useMemo<Record<BestKey, string> | null>(() => {
     if (compared.length < 2) return null
-    const pick = (key: 'contextLength' | 'inputPricePer1k' | 'outputPricePer1k', dir: 'max' | 'min') => {
+    const pick = (
+      key: 'contextLength' | 'inputPricePer1k' | 'outputPricePer1k',
+      dir: 'max' | 'min',
+    ) => {
       let winner = ''
       let bestVal = dir === 'max' ? -Infinity : Infinity
       for (const c of compared) {
@@ -157,14 +163,28 @@ export function LlmCompareDialog({
   const hiBg = dark ? 'rgba(16,185,129,0.18)' : '#dcfce7'
   const hiFg = dark ? '#6ee7b7' : '#047857'
 
-  const dimensionRows: Array<{ key: string; label: string; render: (o: LlmCompareOption) => { text: string; best?: boolean; mono?: boolean } }> = [
-    { key: 'rowProvider', label: t('llmSettings.v2.compareDialog.rowProvider'), render: (o) => ({ text: o.provider.providerCode || o.provider.name }) },
-    { key: 'rowFormat', label: t('llmSettings.v2.compareDialog.rowFormat'), render: (o) => ({ text: o.provider.apiFormat || '—', mono: true }) },
+  const dimensionRows: Array<{
+    key: string
+    label: string
+    render: (o: LlmCompareOption) => { text: string; best?: boolean; mono?: boolean }
+  }> = [
+    {
+      key: 'rowProvider',
+      label: t('llmSettings.v2.compareDialog.rowProvider'),
+      render: (o) => ({ text: o.provider.providerCode || o.provider.name }),
+    },
+    {
+      key: 'rowFormat',
+      label: t('llmSettings.v2.compareDialog.rowFormat'),
+      render: (o) => ({ text: o.provider.apiFormat || '—', mono: true }),
+    },
     {
       key: 'rowContext',
       label: t('llmSettings.v2.compareDialog.rowContext'),
       render: (o) => ({
-        text: Number.isFinite(num(o.model.contextLength)) ? `${(num(o.model.contextLength) / 1000).toFixed(0)}K` : '—',
+        text: Number.isFinite(num(o.model.contextLength))
+          ? `${(num(o.model.contextLength) / 1000).toFixed(0)}K`
+          : '—',
         best: isBest(o.model.id, 'context'),
       }),
     },
@@ -172,7 +192,9 @@ export function LlmCompareDialog({
       key: 'rowInputPrice',
       label: t('llmSettings.v2.compareDialog.rowInputPrice'),
       render: (o) => ({
-        text: Number.isFinite(num(o.model.inputPricePer1k)) ? `$${num(o.model.inputPricePer1k).toFixed(4)}/1K` : '—',
+        text: Number.isFinite(num(o.model.inputPricePer1k))
+          ? `$${num(o.model.inputPricePer1k).toFixed(4)}/1K`
+          : '—',
         best: isBest(o.model.id, 'inputCheap'),
         mono: true,
       }),
@@ -181,12 +203,18 @@ export function LlmCompareDialog({
       key: 'rowOutputPrice',
       label: t('llmSettings.v2.compareDialog.rowOutputPrice'),
       render: (o) => ({
-        text: Number.isFinite(num(o.model.outputPricePer1k)) ? `$${num(o.model.outputPricePer1k).toFixed(4)}/1K` : '—',
+        text: Number.isFinite(num(o.model.outputPricePer1k))
+          ? `$${num(o.model.outputPricePer1k).toFixed(4)}/1K`
+          : '—',
         best: isBest(o.model.id, 'outputCheap'),
         mono: true,
       }),
     },
-    { key: 'rowHealth', label: t('llmSettings.v2.compareDialog.rowHealth'), render: (o) => ({ text: o.provider.healthStatus || 'unknown' }) },
+    {
+      key: 'rowHealth',
+      label: t('llmSettings.v2.compareDialog.rowHealth'),
+      render: (o) => ({ text: o.provider.healthStatus || 'unknown' }),
+    },
     {
       key: 'rowUsage30d',
       label: t('llmSettings.v2.compareDialog.rowUsage30d'),
@@ -233,12 +261,20 @@ export function LlmCompareDialog({
           borderBottomColor: tone.border.light,
         }}
       >
-        <Pressable onPress={onClose} style={{ padding: rnSpacing.xs }} hitSlop={8}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('a11y.close')}
+          onPress={onClose}
+          style={{ padding: rnSpacing.xs }}
+          hitSlop={8}
+        >
           <X size={20} color={tone.text.primary} />
         </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <ArrowLeftRight size={16} color={tone.text.primary} />
-          <Text style={{ fontSize: rnType.title.size, fontWeight: '600', color: tone.text.primary }}>
+          <Text
+            style={{ fontSize: rnType.title.size, fontWeight: '600', color: tone.text.primary }}
+          >
             {t('llmSettings.v2.compareDialog.title')}
           </Text>
           {compared.length > 0 ? (
@@ -251,7 +287,10 @@ export function LlmCompareDialog({
               }}
             >
               <Text style={{ fontSize: rnType.caption.size, color: tone.text.secondary }}>
-                {t('llmSettings.v2.compareDialog.selectedCount', { count: compared.length, max: MAX_COMPARE })}
+                {t('llmSettings.v2.compareDialog.selectedCount', {
+                  count: compared.length,
+                  max: MAX_COMPARE,
+                })}
               </Text>
             </View>
           ) : null}
@@ -259,7 +298,9 @@ export function LlmCompareDialog({
         <View style={{ width: 28 }} />
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'] }}>
+      <ScrollView
+        contentContainerStyle={{ padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'] }}
+      >
         <View
           style={{
             padding: rnSpacing.sm,
@@ -270,17 +311,26 @@ export function LlmCompareDialog({
             marginBottom: rnSpacing.sm,
           }}
         >
-          <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary, marginBottom: rnSpacing['2xs'] }}>
+          <Text
+            style={{
+              fontSize: rnType.caption.size,
+              color: tone.text.tertiary,
+              marginBottom: rnSpacing['2xs'],
+            }}
+          >
             {t('llmSettings.v2.compareDialog.pickHint', { max: MAX_COMPARE })}
           </Text>
           {options.length === 0 ? (
-            <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>{t('llmSettings.v2.compareDialog.noModels')}</Text>
+            <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>
+              {t('llmSettings.v2.compareDialog.noModels')}
+            </Text>
           ) : (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               {options.map((o) => {
                 const checked = selected.has(String(o.model.id))
                 return (
                   <Pressable
+                    accessibilityRole="button"
                     key={String(o.model.id)}
                     onPress={() => toggle(o.model.id)}
                     style={{
@@ -294,13 +344,20 @@ export function LlmCompareDialog({
                     ) : (
                       <Circle size={12} color={tone.text.tertiary} />
                     )}
-                    <Text style={{ fontSize: rnType.caption.size, color: tone.text.primary }} numberOfLines={1}>
+                    <Text
+                      style={{ fontSize: rnType.caption.size, color: tone.text.primary }}
+                      numberOfLines={1}
+                    >
                       {o.model.displayName || o.model.modelId}
                     </Text>
-                    <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>· {o.provider.name}</Text>
-                    {/* 默认模型皇冠:金色走单一色源 rnTokens.warning.amber(#f59e0b 亮/#fbbf24 暗),
+                    <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>
+                      · {o.provider.name}
+                    </Text>
+                    {/* 默认模型皇冠:金色走单一色源 rnTokens.warning.amberText(#f59e0b 亮/#fbbf24 暗),
                         此前是手抄 #f59e0b 字面量,跨端令牌对账判红。 */}
-                    {o.model.isDefault ? <Crown size={11} color={rnTokens.warning.amber} /> : null}
+                    {o.model.isDefault ? (
+                      <Crown size={11} color={rnTokens.warning.amberText} />
+                    ) : null}
                   </Pressable>
                 )
               })}
@@ -311,12 +368,22 @@ export function LlmCompareDialog({
         {compared.length === 0 ? (
           <View style={{ alignItems: 'center', paddingVertical: rnSpacing['3xl'] }}>
             <Sparkles size={24} color={tone.text.tertiary} />
-            <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.tertiary, marginTop: rnSpacing.xs }}>
+            <Text
+              style={{
+                fontSize: rnType.bodySm.size,
+                color: tone.text.tertiary,
+                marginTop: rnSpacing.xs,
+              }}
+            >
               {t('llmSettings.v2.compareDialog.empty')}
             </Text>
           </View>
         ) : (
-          <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ gap: rnSpacing.sm }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator
+            contentContainerStyle={{ gap: rnSpacing.sm }}
+          >
             {compared.map((o) => (
               <View
                 key={String(o.model.id)}
@@ -329,22 +396,42 @@ export function LlmCompareDialog({
                   overflow: 'hidden',
                 }}
               >
-                <View style={{ padding: rnSpacing.sm, borderBottomWidth: 1, borderBottomColor: tone.border.light }}>
+                <View
+                  style={{
+                    padding: rnSpacing.sm,
+                    borderBottomWidth: 1,
+                    borderBottomColor: tone.border.light,
+                  }}
+                >
                   <Text
                     numberOfLines={2}
-                    style={{ fontSize: rnType.bodySm.size, fontWeight: '600', color: tone.text.primary }}
+                    style={{
+                      fontSize: rnType.bodySm.size,
+                      fontWeight: '600',
+                      color: tone.text.primary,
+                    }}
                   >
                     {o.model.displayName || o.model.modelId}
                   </Text>
-                  <Text numberOfLines={1} style={{ fontSize: rnType.caption.size, color: tone.text.tertiary, marginTop: 2 }}>
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      fontSize: rnType.caption.size,
+                      color: tone.text.tertiary,
+                      marginTop: 2,
+                    }}
+                  >
                     {o.provider.name}
                   </Text>
                   <Pressable
+                    accessibilityRole="button"
                     onPress={() => toggle(o.model.id)}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 4 }}
                   >
                     <X size={10} color={tone.text.tertiary} />
-                    <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>{t('llmSettings.v2.compareDialog.remove')}</Text>
+                    <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>
+                      {t('llmSettings.v2.compareDialog.remove')}
+                    </Text>
                   </Pressable>
                 </View>
                 {dimensionRows.map((row) => {
@@ -360,7 +447,9 @@ export function LlmCompareDialog({
                         backgroundColor: v.best ? hiBg : 'transparent',
                       }}
                     >
-                      <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>{row.label}</Text>
+                      <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>
+                        {row.label}
+                      </Text>
                       <Text
                         numberOfLines={2}
                         style={{
@@ -391,6 +480,7 @@ export function LlmCompareDialog({
         }}
       >
         <Pressable
+          accessibilityRole="button"
           onPress={onClose}
           style={{
             height: rnControlHeight.compact,
@@ -401,25 +491,47 @@ export function LlmCompareDialog({
             justifyContent: 'center',
           }}
         >
-          <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.primary }}>{t('llmSettings.v2.compareDialog.close')}</Text>
+          <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.primary }}>
+            {t('llmSettings.v2.compareDialog.close')}
+          </Text>
         </Pressable>
       </View>
     </>
   )
 
   return (
-    <Modal visible={visible} animationType={isDialog ? 'fade' : 'slide'} transparent={isDialog} onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      animationType={isDialog ? 'fade' : 'slide'}
+      transparent={isDialog}
+      onRequestClose={onClose}
+    >
       <View
+        accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
         style={
           isDialog
-            ? { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', alignItems: 'center', padding: rnSpacing.lg }
+            ? {
+                flex: 1,
+                backgroundColor: 'rgba(0,0,0,0.45)',
+                justifyContent: 'center',
+                alignItems: 'center',
+                padding: rnSpacing.lg,
+              }
             : { flex: 1, backgroundColor: tone.surface.bg }
         }
       >
         <View
           style={
             isDialog
-              ? { width: '100%', maxWidth: 900, maxHeight: '90%', backgroundColor: tone.surface.bg, borderRadius: rnRadius.lg, overflow: 'hidden' }
+              ? {
+                  width: '100%',
+                  maxWidth: 900,
+                  maxHeight: '90%',
+                  backgroundColor: tone.surface.bg,
+                  borderRadius: rnRadius.lg,
+                  overflow: 'hidden',
+                }
               : { flex: 1 }
           }
         >

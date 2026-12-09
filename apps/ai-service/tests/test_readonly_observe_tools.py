@@ -21,9 +21,9 @@ def test_readonly_observe_tools_exempt_from_approval() -> None:
         _matches_high_risk_name,
     )
 
-    assert _READONLY_OBSERVE_TOOLS == frozenset(
+    assert frozenset(
         {"computer_screenshot_screen", "computer_active_window"}
-    ), "豁免名单只应有这两枚,扩表必须同批改本测试"
+    ) == _READONLY_OBSERVE_TOOLS, "豁免名单只应有这两枚,扩表必须同批改本测试"
     for name in _READONLY_OBSERVE_TOOLS:
         assert not _matches_high_risk_name(name), f"{name} 应免审批"
 

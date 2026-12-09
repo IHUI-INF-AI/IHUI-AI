@@ -19,6 +19,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Dimensions,
   Text,
   TouchableOpacity,
   View,
@@ -331,7 +332,7 @@ function createStyles(tokens: AppThemeTokens) {
       justifyContent: 'flex-end',
     },
     sheet: {
-      maxHeight: '80%',
+      maxHeight: Dimensions.get('window').height * 0.8,
       backgroundColor: tokens.surface.card,
       borderTopLeftRadius: rnRadius.xl,
       borderTopRightRadius: rnRadius.xl,

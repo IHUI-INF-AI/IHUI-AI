@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * LLM 批量导入/导出 —— 三端共享的唯一实现(2026-12-08 立)。
@@ -189,7 +190,10 @@ export function LlmBulkDialog({
     const bundle = buildBundle(providers)
     const content = JSON.stringify(bundle, null, 2)
     if (onExport) onExport(`llm-configs-${dateStr}.json`, content, 'application/json')
-    else setHint(t('llmSettings.v2.bulk.exportSuccess', { count: counts.providers, models: counts.models }))
+    else
+      setHint(
+        t('llmSettings.v2.bulk.exportSuccess', { count: counts.providers, models: counts.models }),
+      )
   }
 
   const doParse = () => {
@@ -260,11 +264,19 @@ export function LlmBulkDialog({
         borderBottomColor: tone.border.light,
       }}
     >
-      <Pressable onPress={onClose} style={{ padding: rnSpacing.xs }} hitSlop={8}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('a11y.close')}
+        onPress={onClose}
+        style={{ padding: rnSpacing.xs }}
+        hitSlop={8}
+      >
         <X size={20} color={tone.text.primary} />
       </Pressable>
       <Text style={{ fontSize: rnType.title.size, fontWeight: '600' }}>
-        {t(tab === 'export' ? 'llmSettings.v2.bulk.exportTitle' : 'llmSettings.v2.bulk.importTitle')}
+        {t(
+          tab === 'export' ? 'llmSettings.v2.bulk.exportTitle' : 'llmSettings.v2.bulk.importTitle',
+        )}
       </Text>
       <View style={{ width: 28 }} />
     </View>
@@ -273,33 +285,68 @@ export function LlmBulkDialog({
   const body = (
     <>
       {header}
-      <ScrollView contentContainerStyle={{ padding: rnSpacing.md, paddingBottom: rnSpacing['2xl'] }}>
+      <ScrollView
+        contentContainerStyle={{ padding: rnSpacing.md, paddingBottom: rnSpacing['2xl'] }}
+      >
         <View style={{ flexDirection: 'row', gap: rnSpacing.xs, marginBottom: rnSpacing.sm }}>
-          <Pressable style={tabStyle(tab === 'export')} onPress={() => setTab('export')}>
-            <Download size={14} color={tab === 'export' ? tone.brand.ctaForeground : tone.text.secondary} />
+          <Pressable
+            accessibilityRole="button"
+            style={tabStyle(tab === 'export')}
+            onPress={() => setTab('export')}
+          >
+            <Download
+              size={14}
+              color={tab === 'export' ? tone.brand.ctaForeground : tone.text.secondary}
+            />
             <Text style={tabTextStyle(tab === 'export')}>{t('llmSettings.v2.bulk.export')}</Text>
           </Pressable>
-          <Pressable style={tabStyle(tab === 'import')} onPress={() => setTab('import')}>
-            <Upload size={14} color={tab === 'import' ? tone.brand.ctaForeground : tone.text.secondary} />
+          <Pressable
+            accessibilityRole="button"
+            style={tabStyle(tab === 'import')}
+            onPress={() => setTab('import')}
+          >
+            <Upload
+              size={14}
+              color={tab === 'import' ? tone.brand.ctaForeground : tone.text.secondary}
+            />
             <Text style={tabTextStyle(tab === 'import')}>{t('llmSettings.v2.bulk.import')}</Text>
           </Pressable>
         </View>
 
         {hint ? (
-          <View style={{ padding: rnSpacing.xs, borderRadius: rnRadius.md, backgroundColor: tone.surface.muted, marginBottom: rnSpacing.sm }}>
-            <Text style={{ fontSize: rnType.caption.size, color: tone.text.secondary }}>{hint}</Text>
+          <View
+            style={{
+              padding: rnSpacing.xs,
+              borderRadius: rnRadius.md,
+              backgroundColor: tone.surface.muted,
+              marginBottom: rnSpacing.sm,
+            }}
+          >
+            <Text style={{ fontSize: rnType.caption.size, color: tone.text.secondary }}>
+              {hint}
+            </Text>
           </View>
         ) : null}
 
         {tab === 'export' ? (
           <View>
-            <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.secondary, marginBottom: rnSpacing.xs }}>
-              {t('llmSettings.v2.bulk.exportDesc', { count: counts.providers, models: counts.models })}
+            <Text
+              style={{
+                fontSize: rnType.bodySm.size,
+                color: tone.text.secondary,
+                marginBottom: rnSpacing.xs,
+              }}
+            >
+              {t('llmSettings.v2.bulk.exportDesc', {
+                count: counts.providers,
+                models: counts.models,
+              })}
             </Text>
             <Text style={labelStyle}>{t('llmSettings.v2.bulk.formatLabel')}</Text>
             <View style={{ flexDirection: 'row', gap: rnSpacing.xs }}>
               {(['json', 'env'] as const).map((f) => (
                 <Pressable
+                  accessibilityRole="button"
                   key={f}
                   onPress={() => setFormat(f)}
                   style={{
@@ -316,25 +363,43 @@ export function LlmBulkDialog({
                   }}
                 >
                   <FileJson size={13} color={format === f ? tone.brand.cta : tone.text.tertiary} />
-                  <Text style={{ fontSize: rnType.bodySm.size, color: format === f ? tone.text.primary : tone.text.tertiary }}>
+                  <Text
+                    style={{
+                      fontSize: rnType.bodySm.size,
+                      color: format === f ? tone.text.primary : tone.text.tertiary,
+                    }}
+                  >
                     {f === 'json' ? 'JSON' : 'ENV'}
                   </Text>
                 </Pressable>
               ))}
             </View>
-            <Pressable style={btnStyle} onPress={doExport}>
-              <Text style={{ fontSize: rnType.body.size, fontWeight: '600', color: tone.brand.ctaForeground }}>
+            <Pressable accessibilityRole="button" style={btnStyle} onPress={doExport}>
+              <Text
+                style={{
+                  fontSize: rnType.body.size,
+                  fontWeight: '600',
+                  color: tone.brand.ctaForeground,
+                }}
+              >
                 {t('llmSettings.v2.bulk.exportAction')}
               </Text>
             </Pressable>
           </View>
         ) : (
           <View>
-            <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.secondary, marginBottom: rnSpacing.xs }}>
+            <Text
+              style={{
+                fontSize: rnType.bodySm.size,
+                color: tone.text.secondary,
+                marginBottom: rnSpacing.xs,
+              }}
+            >
               {t('llmSettings.v2.bulk.importDesc')}
             </Text>
             {onPickFile ? (
               <Pressable
+                accessibilityRole="button"
                 onPress={async () => {
                   const text = await onPickFile()
                   if (text) {
@@ -372,19 +437,29 @@ export function LlmBulkDialog({
               style={{ minHeight: 160 }}
             />
             <Pressable
+              accessibilityRole="button"
               style={{ ...btnStyle, backgroundColor: tone.surface.muted }}
               onPress={doParse}
             >
-              <Text style={{ fontSize: rnType.body.size, fontWeight: '600', color: tone.text.primary }}>
+              <Text
+                style={{ fontSize: rnType.body.size, fontWeight: '600', color: tone.text.primary }}
+              >
                 {t('llmSettings.v2.bulk.parseAction')}
               </Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               style={{ ...btnStyle, opacity: parsed && !busy ? 1 : 0.5 }}
               disabled={!parsed || busy}
               onPress={() => void doImport()}
             >
-              <Text style={{ fontSize: rnType.body.size, fontWeight: '600', color: tone.brand.ctaForeground }}>
+              <Text
+                style={{
+                  fontSize: rnType.body.size,
+                  fontWeight: '600',
+                  color: tone.brand.ctaForeground,
+                }}
+              >
                 {t('llmSettings.v2.bulk.importAction')}
               </Text>
             </Pressable>
@@ -402,16 +477,31 @@ export function LlmBulkDialog({
       onRequestClose={onClose}
     >
       <View
+        accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
         style={
           isDialog
-            ? { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', alignItems: 'center', padding: rnSpacing.lg }
+            ? {
+                flex: 1,
+                backgroundColor: 'rgba(0,0,0,0.45)',
+                justifyContent: 'center',
+                alignItems: 'center',
+                padding: rnSpacing.lg,
+              }
             : { flex: 1, backgroundColor: tone.surface.bg }
         }
       >
         <View
           style={
             isDialog
-              ? { width: '100%', maxWidth: 680, maxHeight: '90%', backgroundColor: tone.surface.bg, borderRadius: rnRadius.lg, overflow: 'hidden' }
+              ? {
+                  width: '100%',
+                  maxWidth: 680,
+                  maxHeight: '90%',
+                  backgroundColor: tone.surface.bg,
+                  borderRadius: rnRadius.lg,
+                  overflow: 'hidden',
+                }
               : { flex: 1 }
           }
         >
@@ -421,3 +511,4 @@ export function LlmBulkDialog({
     </Modal>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

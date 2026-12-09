@@ -50,11 +50,14 @@ export interface EduDashboardScreenProps {
   error: string
   onRetry: () => void
   onBack: () => void
-  /** 点最近课程下钻(不传则整行不可点) */
-  onPressCourse?: (id: string) => void
-  /** 「查看全部」入口(不传则不渲染该入口) */
+  /**
+   * 课程下钻 / 「查看全部」两个可选槽(2026-12-08 补回):web 承载页 2026-12-07 收编时就在传,
+   * 屏侧缺声明直接 TS2322。两者缺省即保持原只读列表(移动端就是这种用法),不影响既有渲染。
+   */
+  onPressCourse?: (courseId: string) => void
   onPressViewAll?: () => void
-  /** 最近课程是否为空时也显示"查看全部"(默认只在有数据时显示) */
+  /** 「查看全部」按钮文案(承载器注入,避免屏内硬取一套词包) */
+  viewAllLabel?: string
   colorScheme?: 'light' | 'dark'
 }
 
@@ -67,6 +70,7 @@ export function EduDashboardScreen({
   onBack,
   onPressCourse,
   onPressViewAll,
+  viewAllLabel,
   colorScheme = 'light',
 }: EduDashboardScreenProps) {
   const tk = getTokens(colorScheme)
@@ -132,10 +136,11 @@ export function EduDashboardScreen({
               {onPressViewAll ? (
                 <TouchableOpacity
                   onPress={onPressViewAll}
+                  activeOpacity={0.7}
                   accessibilityRole="button"
-                  accessibilityLabel={t('common.more')}
+                  accessibilityLabel={viewAllLabel ?? t('eduDashboard.recentCourses')}
                 >
-                  <Text style={styles.viewAll}>{t('common.more')}</Text>
+                  <Text style={styles.sectionLink}>{viewAllLabel ?? t('common.more')}</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -144,23 +149,33 @@ export function EduDashboardScreen({
         ListEmptyComponent={
           <EmptyState title={t('eduDashboard.noCourses')} colorScheme={colorScheme} />
         }
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            style={styles.row}
-            disabled={!onPressCourse}
-            onPress={() => onPressCourse?.(item.id)}
-            accessibilityRole={onPressCourse ? 'button' : undefined}
-            accessibilityLabel={item.title}
-          >
-            <Text style={styles.rowTitle} numberOfLines={1}>
-              {item.title}
-            </Text>
-            <Text style={styles.rowMeta}>
-              {t('eduDashboard.progress')} {Math.round(item.progress)}%
-              {item.lastLearnAt ? ` · ${formatLearnAt(item.lastLearnAt)}` : ''}
-            </Text>
-          </TouchableOpacity>
-        )}
+        renderItem={({ item }) => {
+          const body = (
+            <>
+              <Text style={styles.rowTitle} numberOfLines={1}>
+                {item.title}
+              </Text>
+              <Text style={styles.rowMeta}>
+                {t('eduDashboard.progress')} {Math.round(item.progress)}%
+                {item.lastLearnAt ? ` · ${formatLearnAt(item.lastLearnAt)}` : ''}
+              </Text>
+            </>
+          )
+          // 有下钻槽才把行做成可点;没传就仍是纯展示行(移动端旧用法一字不变)。
+          return onPressCourse ? (
+            <TouchableOpacity
+              style={styles.row}
+              onPress={() => onPressCourse(item.id)}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={item.title}
+            >
+              {body}
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.row}>{body}</View>
+          )
+        }}
       />
     </GlassPage>
   )
@@ -191,13 +206,24 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     cardLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
-    sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    viewAll: { fontSize: rnType.caption.size, color: tk.text.secondary },
     sectionTitle: {
       width: '100%',
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
+    },
+    // 标题行 +「查看全部」:标题仍占满宽,链接靠右不挤标题(标题用 flex 收口)。
+    sectionRow: {
+      width: '100%',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: rnSpacing.sm,
+    },
+    sectionLink: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.brand.cta,
     },
     row: {
       borderWidth: 1,

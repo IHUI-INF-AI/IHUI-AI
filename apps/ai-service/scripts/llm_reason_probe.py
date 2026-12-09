@@ -18,9 +18,9 @@ import json
 import os
 import sys
 import time
+from pathlib import Path
 
 import httpx
-from pathlib import Path
 
 # 凭据路径一律由仓库根推导，可用环境变量覆盖；禁止写死盘符（AGENTS.md §17 ⑤）。
 KEY_FILE = os.environ.get("VOICE_E2E_KEY_FILE") or str(

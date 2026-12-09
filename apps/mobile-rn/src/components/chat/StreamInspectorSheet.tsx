@@ -14,7 +14,7 @@
  * 关闭面板即停采集,避免后台静默累积对话原文。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { FlatList, Modal, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { Dimensions, FlatList, Modal, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
@@ -180,6 +180,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
                   })}
                 </Text>
 
+                {/* sheet-flex-ok: 横向筛选条只占固定高度，不参与纵向弹性分配 */}
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   <View style={styles.chips}>
                     <FilterChip
@@ -312,7 +313,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.overlay.modal,
   },
   sheet: {
-    maxHeight: '88%',
+    maxHeight: Dimensions.get('window').height * 0.88,
     backgroundColor: tokens.surface.card,
     borderTopLeftRadius: rnRadiusFor.panel,
     borderTopRightRadius: rnRadiusFor.panel,
@@ -321,6 +322,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacing.lg,
   },
   header: {
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
@@ -400,7 +402,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacing.sm,
   },
   list: {
-    flexShrink: 1,
+    flex: 1,
   },
   frame: {
     marginBottom: rnSpacing.xs,

@@ -140,6 +140,8 @@ describe('EduDashboard 课程卡', () => {
       />,
     )
 
+    // 课程行主容器是 View(TouchableOpacity 版本已在 main 回退);closest 取最近的外层 div,
+    // 背景判据落在 styles.row 的 surface.card 上。
     const row = screen.getByText('数学思维课').closest('div')
     expect(row).not.toBeNull()
     expect(row?.style.backgroundColor).toBe(hexToRgb(getTokens(testColorScheme).surface.card))

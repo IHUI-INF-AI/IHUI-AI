@@ -171,6 +171,14 @@ TOOL_CONTRACTS: dict[str, dict[str, object]] = {
         "alwaysAsk": None,
         "evidence": "只读统计快照：任务成功率/平台耗时/播放互动汇总，不改任何状态",
     },
+    "read_douyin_account": {
+        "permissionKey": "douyin.account.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": False,
+        "alwaysAsk": None,
+        "evidence": "只读本人已绑定抖音号的作品/官方文本/收藏，docstring 明确不发布、不进账号池",
+    },
     # ── 知识 / 学习 ────────────────────────────────────────────────
     "search_knowledge": {
         "permissionKey": "knowledge.search.read",

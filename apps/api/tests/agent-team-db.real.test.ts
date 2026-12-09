@@ -75,7 +75,7 @@ describe('agent_team 真库约束', () => {
     expect(await postgresAgentTeamRepository.countInboxByKey(team.id, 'db-idem-1')).toBe(1)
   })
 
-  it('部分唯一索引拒绝同一 agent 加入第二个 active 团队', async () => {
+  it('跨团队唯一索引已解除(多团队并行),同团队唯一索引仍在守门', async () => {
     const firstOwner = await makeUser()
     const secondOwner = await makeUser()
     const agent = `agent-${randomUUID()}`
@@ -87,6 +87,7 @@ describe('agent_team 真库约束', () => {
     })
     const { team: otherTeam } = await service.createTeam(secondOwner, 'Second DB Team')
 
+    // 应用层仍保留存量口径:加入另一个 active 团队按 409 拒绝(服务侧语义未随 DDL 放宽)。
     await expect(
       service.addMember(secondOwner, otherTeam.id, {
         memberKind: 'agent',
@@ -95,8 +96,18 @@ describe('agent_team 真库约束', () => {
       }),
     ).rejects.toMatchObject({ statusCode: 409, code: 'MEMBER_ALREADY_IN_ACTIVE_TEAM' })
 
-    // 绕过服务层直插,证明约束在数据库层而不是应用层:
-    const directInsertError = await db
+    // 2026-12-08 的 20261208090000_agent_team_multi_membership 已 DROP 跨团队部分唯一索引:
+    // 绕过服务层直插第二个团队不再被拒 —— 判据落在**索引真的没了**,避免哪天真回滚索引还静默绿。
+    const directInsert = await db.execute(
+      sql`
+        INSERT INTO agent_team_members (team_id, member_kind, member_id, role)
+        VALUES (${otherTeam.id}::uuid, 'agent', ${agent}, 'member')
+      `,
+    )
+    expect(Array.isArray(directInsert)).toBe(true)
+
+    // 同团队内「同一主体只留一行」的唯一索引(team_member_uq)仍必须生效。
+    const sameTeamDup = await db
       .execute(
         sql`
         INSERT INTO agent_team_members (team_id, member_kind, member_id, role)
@@ -104,9 +115,9 @@ describe('agent_team 真库约束', () => {
       `,
       )
       .catch((e) => e)
-    expect(directInsertError).toBeInstanceOf(Error)
+    expect(sameTeamDup).toBeInstanceOf(Error)
     // drizzle 0.45 会把驱动错误包一层 DrizzleQueryError,原始 pg code 在 cause 上
-    const cause = (directInsertError as { cause?: { code?: string } }).cause
+    const cause = (sameTeamDup as { cause?: { code?: string } }).cause
     expect(cause?.code).toBe('23505')
   })
 

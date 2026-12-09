@@ -205,6 +205,12 @@ export interface TokenRefreshResult {
    * 调度器据此 encryptField(JSON.stringify(...)) 回写 secretsEnc。
    */
   secrets?: Record<string, unknown>
+  /**
+   * cookie 换票型平台(Trae GetUserToken 一类)上游若在换票时轮换了 Set-Cookie,
+   * 适配器把它原样上交;调度器据 cookiesEnc 回写,下一轮才不会拿旧 cookie 换票。
+   * 未轮换 ⇒ undefined(不写库、不清旧值)。
+   */
+  cookies?: string[]
 }
 
 /** 上游流式帧翻译结果(OpenAI chunk JSON 字符串,或 null = 忽略该帧) */

@@ -36,6 +36,8 @@ export type AgentTeamErrorCode =
   | 'INBOX_ENTRY_NOT_FOUND'
   | 'INBOX_RECIPIENT_NOT_SELF'
   | 'TEAM_NAME_INVALID'
+  /** 动作入参缺字段 / 非法组合(路由层老早就抛这个码,联合里一直没登记 ⇒ TS2345)。 */
+  | 'TEAM_ACTION_INVALID'
 
 export class AgentTeamError extends Error {
   constructor(

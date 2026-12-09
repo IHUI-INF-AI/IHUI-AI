@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * LLM 模型表单 —— 三端共享的唯一实现(2026-12-08 立)。
@@ -91,7 +92,13 @@ const PRESETS: Array<{ key: string; labelKey: string; params: LlmModelParamsValu
   {
     key: 'precise',
     labelKey: 'presetPrecise',
-    params: { temperature: 0.2, topP: 0.9, maxTokens: 4096, frequencyPenalty: 0, presencePenalty: 0 },
+    params: {
+      temperature: 0.2,
+      topP: 0.9,
+      maxTokens: 4096,
+      frequencyPenalty: 0,
+      presencePenalty: 0,
+    },
   },
   {
     key: 'balanced',
@@ -101,7 +108,13 @@ const PRESETS: Array<{ key: string; labelKey: string; params: LlmModelParamsValu
   {
     key: 'creative',
     labelKey: 'presetCreative',
-    params: { temperature: 1.2, topP: 0.95, maxTokens: 8192, frequencyPenalty: 0.2, presencePenalty: 0.3 },
+    params: {
+      temperature: 1.2,
+      topP: 0.95,
+      maxTokens: 8192,
+      frequencyPenalty: 0.2,
+      presencePenalty: 0.3,
+    },
   },
   {
     key: 'json',
@@ -203,11 +216,36 @@ export function LlmModelFormSheet({
   }
 
   const paramRows: ParamRow[] = [
-    { key: 'temperature', label: t('llmSettings.v2.modelParams.temperature'), help: t('llmSettings.v2.modelParams.temperatureHelp'), keyboard: 'decimal-pad' },
-    { key: 'maxTokens', label: t('llmSettings.v2.modelParams.maxTokens'), help: t('llmSettings.v2.modelParams.maxTokensHelp'), keyboard: 'number-pad' },
-    { key: 'topP', label: t('llmSettings.v2.modelParams.topP'), help: t('llmSettings.v2.modelParams.topPHelp'), keyboard: 'decimal-pad' },
-    { key: 'frequencyPenalty', label: t('llmSettings.v2.modelParams.frequencyPenalty'), help: t('llmSettings.v2.modelParams.frequencyPenaltyHelp'), keyboard: 'decimal-pad' },
-    { key: 'presencePenalty', label: t('llmSettings.v2.modelParams.presencePenalty'), help: t('llmSettings.v2.modelParams.presencePenaltyHelp'), keyboard: 'decimal-pad' },
+    {
+      key: 'temperature',
+      label: t('llmSettings.v2.modelParams.temperature'),
+      help: t('llmSettings.v2.modelParams.temperatureHelp'),
+      keyboard: 'decimal-pad',
+    },
+    {
+      key: 'maxTokens',
+      label: t('llmSettings.v2.modelParams.maxTokens'),
+      help: t('llmSettings.v2.modelParams.maxTokensHelp'),
+      keyboard: 'number-pad',
+    },
+    {
+      key: 'topP',
+      label: t('llmSettings.v2.modelParams.topP'),
+      help: t('llmSettings.v2.modelParams.topPHelp'),
+      keyboard: 'decimal-pad',
+    },
+    {
+      key: 'frequencyPenalty',
+      label: t('llmSettings.v2.modelParams.frequencyPenalty'),
+      help: t('llmSettings.v2.modelParams.frequencyPenaltyHelp'),
+      keyboard: 'decimal-pad',
+    },
+    {
+      key: 'presencePenalty',
+      label: t('llmSettings.v2.modelParams.presencePenalty'),
+      help: t('llmSettings.v2.modelParams.presencePenaltyHelp'),
+      keyboard: 'decimal-pad',
+    },
   ]
 
   const labelStyle = { fontSize: rnType.caption.size, color: tone.text.tertiary, marginBottom: 4 }
@@ -231,20 +269,39 @@ export function LlmModelFormSheet({
           borderBottomColor: tone.border.light,
         }}
       >
-        <Pressable onPress={onClose} style={{ padding: rnSpacing.xs }} hitSlop={8}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('a11y.close')}
+          onPress={onClose}
+          style={{ padding: rnSpacing.xs }}
+          hitSlop={8}
+        >
           <X size={20} color={tone.text.primary} />
         </Pressable>
         <Text style={{ fontSize: rnType.title.size, fontWeight: '600' }} numberOfLines={1}>
-          {t(isEdit ? 'llmSettings.v2.modelDialog.editTitle' : 'llmSettings.v2.modelDialog.newTitle')}
+          {t(
+            isEdit ? 'llmSettings.v2.modelDialog.editTitle' : 'llmSettings.v2.modelDialog.newTitle',
+          )}
           {providerName ? ` · ${providerName}` : ''}
         </Text>
         <View style={{ width: 28 }} />
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: rnSpacing.md, paddingBottom: rnSpacing['2xl'] }}>
+      <ScrollView
+        contentContainerStyle={{ padding: rnSpacing.md, paddingBottom: rnSpacing['2xl'] }}
+      >
         {hint ? (
-          <View style={{ marginBottom: rnSpacing.sm, padding: rnSpacing.xs, borderRadius: rnRadius.md, backgroundColor: tone.surface.muted }}>
-            <Text style={{ fontSize: rnType.caption.size, color: tone.text.secondary }}>{hint}</Text>
+          <View
+            style={{
+              marginBottom: rnSpacing.sm,
+              padding: rnSpacing.xs,
+              borderRadius: rnRadius.md,
+              backgroundColor: tone.surface.muted,
+            }}
+          >
+            <Text style={{ fontSize: rnType.caption.size, color: tone.text.secondary }}>
+              {hint}
+            </Text>
           </View>
         ) : null}
 
@@ -305,28 +362,69 @@ export function LlmModelFormSheet({
         </View>
 
         <View style={{ ...boxStyle, padding: rnSpacing.sm, marginTop: rnSpacing.xs }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: rnSpacing.xs }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: rnSpacing.xs,
+            }}
+          >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
               <Settings2 size={14} color={tone.text.secondary} />
-              <Text style={{ fontSize: rnType.body.size, fontWeight: '600', color: tone.text.primary }}>
+              <Text
+                style={{ fontSize: rnType.body.size, fontWeight: '600', color: tone.text.primary }}
+              >
                 {t('llmSettings.v2.modelParams.title')}
               </Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Pressable onPress={copyAsJson} style={{ padding: rnSpacing.xs }} hitSlop={6}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('a11y.copyCode')}
+                onPress={copyAsJson}
+                style={{ padding: rnSpacing.xs }}
+                hitSlop={6}
+              >
                 <Copy size={14} color={tone.text.secondary} />
               </Pressable>
-              <Pressable onPress={() => setShowAdvanced((s) => !s)} style={{ flexDirection: 'row', alignItems: 'center', gap: 3, padding: rnSpacing.xs }} hitSlop={6}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setShowAdvanced((s) => !s)}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 3,
+                  padding: rnSpacing.xs,
+                }}
+                hitSlop={6}
+              >
                 <Code2 size={14} color={tone.text.secondary} />
                 <Text style={{ fontSize: rnType.caption.size, color: tone.text.secondary }}>
-                  {t(showAdvanced ? 'llmSettings.v2.modelParams.hideAdvanced' : 'llmSettings.v2.modelParams.showAdvanced')}
+                  {t(
+                    showAdvanced
+                      ? 'llmSettings.v2.modelParams.hideAdvanced'
+                      : 'llmSettings.v2.modelParams.showAdvanced',
+                  )}
                 </Text>
-                <ChevronDown size={12} color={tone.text.secondary} style={{ transform: [{ rotate: showAdvanced ? '180deg' : '0deg' }] }} />
+                <ChevronDown
+                  size={12}
+                  color={tone.text.secondary}
+                  style={{ transform: [{ rotate: showAdvanced ? '180deg' : '0deg' }] }}
+                />
               </Pressable>
             </View>
           </View>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: rnSpacing.xs }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 6,
+              marginBottom: rnSpacing.xs,
+            }}
+          >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
               <Sparkles size={12} color={tone.text.tertiary} />
               <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>
@@ -335,6 +433,7 @@ export function LlmModelFormSheet({
             </View>
             {PRESETS.map((p) => (
               <Pressable
+                accessibilityRole="button"
                 key={p.key}
                 onPress={() => applyPreset(p.params)}
                 style={{
@@ -356,13 +455,15 @@ export function LlmModelFormSheet({
             <View key={row.key} style={{ marginBottom: rnSpacing.xs }}>
               <Text style={labelStyle}>{row.label}</Text>
               <TextField
-                value={form.params[row.key] == null ? '' : String(form.params[row.key])}
+                value={String(form.params[row.key] ?? '')}
                 onChangeText={(v) => updateParam(row.key, v)}
                 colorScheme={colorScheme}
                 keyboardType={row.keyboard}
               />
               {row.help ? (
-                <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary, marginTop: 2 }}>
+                <Text
+                  style={{ fontSize: rnType.caption.size, color: tone.text.tertiary, marginTop: 2 }}
+                >
                   {row.help}
                 </Text>
               ) : null}
@@ -398,7 +499,14 @@ export function LlmModelFormSheet({
           ) : null}
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: rnSpacing.md }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginTop: rnSpacing.md,
+          }}
+        >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs }}>
             <Switch value={form.enabled} onValueChange={(v) => patch({ enabled: v })} />
             <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.primary }}>
@@ -414,8 +522,16 @@ export function LlmModelFormSheet({
         </View>
       </ScrollView>
 
-      <View style={{ paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm, borderTopWidth: 1, borderTopColor: tone.border.light }}>
+      <View
+        style={{
+          paddingHorizontal: rnSpacing.md,
+          paddingVertical: rnSpacing.sm,
+          borderTopWidth: 1,
+          borderTopColor: tone.border.light,
+        }}
+      >
         <Pressable
+          accessibilityRole="button"
           onPress={submit}
           disabled={submitting}
           style={{
@@ -427,8 +543,16 @@ export function LlmModelFormSheet({
             opacity: submitting ? 0.6 : 1,
           }}
         >
-          <Text style={{ fontSize: rnType.body.size, fontWeight: '600', color: tone.brand.ctaForeground }}>
-            {t(submitting ? 'llmSettings.v2.modelDialog.saving' : 'llmSettings.v2.modelDialog.save')}
+          <Text
+            style={{
+              fontSize: rnType.body.size,
+              fontWeight: '600',
+              color: tone.brand.ctaForeground,
+            }}
+          >
+            {t(
+              submitting ? 'llmSettings.v2.modelDialog.saving' : 'llmSettings.v2.modelDialog.save',
+            )}
           </Text>
         </Pressable>
       </View>
@@ -443,6 +567,8 @@ export function LlmModelFormSheet({
       onRequestClose={onClose}
     >
       <View
+        accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
         style={
           isDialog
             ? {
@@ -475,3 +601,4 @@ export function LlmModelFormSheet({
     </Modal>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

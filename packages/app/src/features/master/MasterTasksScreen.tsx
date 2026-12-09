@@ -32,13 +32,7 @@ import {
   type MasterRunView,
   type MasterStatusTone,
 } from '@ihui/shared'
-import {
-  FONT_WEIGHTS,
-  rnControlHeight,
-  rnRadius,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -97,7 +91,7 @@ function toneColor(tk: AppThemeTokens, tone: MasterStatusTone): string {
     case 'danger':
       return tk.danger.deepText
     case 'muted':
-      return tk.text.tertiary
+      return tk.text.secondary
     case 'neutral':
     default:
       return tk.text.secondary
@@ -186,6 +180,7 @@ export function MasterTasksScreen({
   const [steps, setSteps] = useState<Record<string, MasterRunStep[]>>({})
   const [stepsLoading, setStepsLoading] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const [searchFocused, setSearchFocused] = useState(false)
   /** 相对时间只需要区分中英，取词表里有 locale 键就用它，缺省按中文。 */
   const locale = t('masterTasks.locale') === 'en' ? 'en' : 'zh'
 
@@ -227,7 +222,11 @@ export function MasterTasksScreen({
 
   const visible = useMemo(() => {
     const haystackOf = (run: MasterRunView) =>
-      [stripInternalIds(run.goal || ''), run.definitionName, readableAgentName(run.metadata?.leadAgent)]
+      [
+        stripInternalIds(run.goal || ''),
+        run.definitionName,
+        readableAgentName(run.metadata?.leadAgent),
+      ]
         .join(' ')
         .toLowerCase()
     return sorted.filter((run) => {
@@ -370,7 +369,7 @@ export function MasterTasksScreen({
             ) : (
               mine.slice(0, 24).map((step, idx) => (
                 <View key={`${run.id}-${idx}`} style={styles.stepRow}>
-                  <ChevronRight size={12} color={tk.text.tertiary} />
+                  <ChevronRight size={12} color={tk.text.secondary} />
                   <Text style={styles.stepText} numberOfLines={1}>
                     {readableAgentName(step.agent) || t('masterTasks.agentFallback')}
                   </Text>
@@ -519,13 +518,15 @@ export function MasterTasksScreen({
       </View>
 
       {searchable && !empty ? (
-        <View style={styles.searchBar}>
-          <Search size={13} color={tk.text.tertiary} />
+        <View style={[styles.searchBar, searchFocused && styles.inputFocused]}>
+          <Search size={13} color={tk.text.secondary} />
           <TextInput
             value={query}
             onChangeText={setQuery}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
             placeholder={t('masterTasks.searchPlaceholder')}
-            placeholderTextColor={tk.text.tertiary}
+            placeholderTextColor={tk.text.secondary}
             style={styles.searchInput as never}
             accessibilityLabel={t('masterTasks.searchPlaceholder')}
           />
@@ -637,6 +638,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       padding: 0,
     },
+    inputFocused: { borderColor: tk.brand.cta },
     statsRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -646,9 +648,13 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.sm,
     },
     statItem: { fontSize: rnType.badge.size, color: tk.text.secondary },
-    statTotal: { marginLeft: 'auto', fontSize: rnType.badge.size, color: tk.text.tertiary },
+    statTotal: { marginLeft: 'auto', fontSize: rnType.badge.size, color: tk.text.secondary },
     list: { flex: 1 },
-    listContent: { paddingHorizontal: rnSpacing.md, paddingBottom: rnSpacing.xl, gap: rnSpacing.sm },
+    listContent: {
+      paddingHorizontal: rnSpacing.md,
+      paddingBottom: rnSpacing.xl,
+      gap: rnSpacing.sm,
+    },
     group: { gap: rnSpacing.sm },
     groupHead: {
       flexDirection: 'row',
@@ -661,12 +667,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    groupCount: { fontSize: rnType.badge.size, color: tk.text.tertiary },
+    groupCount: { fontSize: rnType.badge.size, color: tk.text.secondary },
     noMatch: {
       paddingVertical: rnSpacing.lg,
       textAlign: 'center',
       fontSize: rnType.caption.size,
-      color: tk.text.tertiary,
+      color: tk.text.secondary,
     },
     hierarchy: {
       gap: rnSpacing.xs,
@@ -682,7 +688,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    hierarchyMeta: { fontSize: rnType.badge.size, color: tk.text.tertiary },
+    hierarchyMeta: { fontSize: rnType.badge.size, color: tk.text.secondary },
     hierarchyClear: {
       marginLeft: 'auto',
       paddingHorizontal: rnSpacing.xs,
@@ -700,7 +706,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     hierarchyWaiting: {
       fontSize: rnType.badge.size,
-      color: tk.text.tertiary,
+      color: tk.text.secondary,
       paddingVertical: rnSpacing.xs,
     },
     hierarchyChild: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.xs },
@@ -708,7 +714,7 @@ function createStyles(tk: AppThemeTokens) {
       minWidth: 18,
       textAlign: 'center',
       fontSize: rnType.badge.size,
-      color: tk.text.tertiary,
+      color: tk.text.secondary,
     },
     hierarchyChildBody: { flex: 1, gap: 2 },
     hierarchyChildTitle: {
@@ -736,14 +742,14 @@ function createStyles(tk: AppThemeTokens) {
     dot: { width: 6, height: 6, borderRadius: 3 },
     badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.medium },
     pulse: { marginLeft: rnSpacing['2xs'] },
-    time: { marginLeft: 'auto', fontSize: rnType.badge.size, color: tk.text.tertiary },
+    time: { marginLeft: 'auto', fontSize: rnType.badge.size, color: tk.text.secondary },
     goal: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rnSpacing.xs },
-    metaItem: { fontSize: rnType.caption.size, color: tk.text.tertiary },
+    metaItem: { fontSize: rnType.caption.size, color: tk.text.secondary },
     errorLine: { fontSize: rnType.caption.size, color: tk.danger.deepText },
     steps: {
       marginTop: rnSpacing.xs,
@@ -764,9 +770,9 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       color: tk.text.secondary,
     },
-    stepStatus: { fontSize: rnType.badge.size, color: tk.text.tertiary },
-    stepDuration: { fontSize: rnType.badge.size, color: tk.text.tertiary },
-    stepEmpty: { fontSize: rnType.caption.size, color: tk.text.tertiary },
+    stepStatus: { fontSize: rnType.badge.size, color: tk.text.secondary },
+    stepDuration: { fontSize: rnType.badge.size, color: tk.text.secondary },
+    stepEmpty: { fontSize: rnType.caption.size, color: tk.text.secondary },
     cardFoot: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -781,7 +787,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
     },
     footActionText: { fontSize: rnType.badge.size, color: tk.text.secondary },
-    openHint: { fontSize: rnType.badge.size, color: tk.text.tertiary },
+    openHint: { fontSize: rnType.badge.size, color: tk.text.secondary },
     expandText: { fontSize: rnType.badge.size, color: tk.text.secondary },
     rotated: { transform: [{ rotate: '180deg' }] },
   })

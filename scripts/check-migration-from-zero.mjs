@@ -213,9 +213,11 @@ const REWRITE_REGRESSIONS = [
   },
   {
     tag: '20261104120000_agent_team_collab',
-    label: '3 个团队唯一索引建成',
+    label: '2 个团队唯一索引保留(active_uq 由多团队迁移显式 DROP)',
     sql: "SELECT count(*)::text FROM pg_class WHERE relkind='i' AND relname IN ('agent_team_members_team_member_uq','agent_team_members_active_uq','agent_team_inbox_team_idem_uq')",
-    expected: '3',
+    // 2026-12-08:20261208090000_agent_team_multi_membership 放开跨团队后显式 DROP
+    // agent_team_members_active_uq ⇒ 全链重放后的终态就是 2 枚,不是迁移没建成。
+    expected: '2',
   },
 ]
 

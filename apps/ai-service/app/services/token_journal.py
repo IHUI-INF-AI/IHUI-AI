@@ -93,7 +93,8 @@ def file_lock(key: str, timeout_s: float = 5.0) -> Iterator[bool]:
     """单凭据跨进程独占锁。拿不到 yield False,调用方必须放弃本次轮换。"""
     lock_path = _lock_path(key)
     lock_path.parent.mkdir(parents=True, exist_ok=True)
-    fh = open(lock_path, "a+b")
+    # 句柄必须跨 yield 存活:锁是绑在 fd 上的,with 会在进入临界区前就 close 并释放锁。
+    fh = open(lock_path, "a+b")  # noqa: SIM115
     acquired = False
     deadline = time.monotonic() + max(timeout_s, 0.0)
     try:
@@ -102,7 +103,9 @@ def file_lock(key: str, timeout_s: float = 5.0) -> Iterator[bool]:
         else:
             while True:
                 try:
-                    msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                    # mypy 在非 Windows 面(CI 是 Linux)拿到的 msvcrt 是空壳模块 ⇒
+                    # locking / LK_* 被判 attr-defined;运行时仅 Windows 分支走到这里。
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)  # type: ignore[attr-defined, unused-ignore]
                     acquired = True
                     break
                 except OSError:
@@ -113,7 +116,7 @@ def file_lock(key: str, timeout_s: float = 5.0) -> Iterator[bool]:
     finally:
         if acquired and msvcrt is not None:
             try:
-                msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+                msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)  # type: ignore[attr-defined, unused-ignore]
             except OSError:
                 pass
         fh.close()
@@ -231,3 +234,4 @@ def is_unknown(key: str) -> bool:
         return False
     return int(st.get("attempts") or 0) >= 2
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

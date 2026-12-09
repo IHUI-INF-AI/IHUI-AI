@@ -163,6 +163,11 @@ deploy/run/
 #      入库只会污染工作树让每轮 converge 多一批脏文件。
 *.bak-*
 dist.__lock
+# 2026-12-08 补漏:atomic-build 释放锁时把 `dist.__lock` **改名**成 `dist.__lock.stale-<ts>`
+# (Windows 上 unlink 被 DeletePending 拦,只能 rename 放手)。这批残渣在同一工作树 clean 后
+# 仍是未跟踪文件,knip 棘轮的「CI 干净检出」口径把它们判成脏面 —— 而它们只是构建运行态。
+# 与上一行的 `dist.__lock` 同族,整族忽略(构建产物,不入库)。
+dist.__lock.stale-*
 # 2026-09-07 零停机蓝绿部署:staging 构建目录与回滚点,均为本地构建产物不入库
 .next-staging/
 # 2026-09-13 e2e 隔离构建 distDir(IHUI_BUILD_DIST=.next-e2e,本地 e2e triage 用)。
@@ -1263,4 +1268,6 @@ apps/web/.next-blue*/
 # 运行时审计账本(每次API写都会变;只留盘上,不入库)
 apps/api/runtime-policy.json.audit.jsonl
 
+# 本地多版本 python venv（3.12 对照 CI）
+apps/ai-service/.venv*/
 tmp_e2e_stub/

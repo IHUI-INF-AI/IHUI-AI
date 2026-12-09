@@ -61,6 +61,11 @@ export interface AgentTeamRepository {
   findActiveTeamByMember(
     ref: AgentTeamMemberRef,
   ): Promise<{ team: AgentTeam; member: AgentTeamMember } | null>
+  /** 某人(未退出成员)所在团队列表;includeDissolved 缺省 false。 */
+  listTeamsByMember(
+    ref: AgentTeamMemberRef,
+    options?: { includeDissolved?: boolean; limit?: number },
+  ): Promise<AgentTeam[]>
   findMember(
     teamId: string,
     ref: AgentTeamMemberRef,
@@ -124,10 +129,12 @@ export const postgresAgentTeamRepository: AgentTeamRepository = {
     return rows[0] ?? null
   },
 
+  /** 我参与的团队(按 human 身份;与 `GET /agent-teams` 同口径)。 */
   async listTeamsForMember(actorUserId, options) {
     const conditions = [
       eq(agentTeamMembers.memberKind, 'human'),
       eq(agentTeamMembers.memberId, actorUserId),
+        isNull(agentTeamMembers.leftAt),
     ]
     if (!options?.includeDissolved) conditions.push(eq(agentTeams.status, 'active'))
     const rows = await db
@@ -136,6 +143,30 @@ export const postgresAgentTeamRepository: AgentTeamRepository = {
       .innerJoin(agentTeams, eq(agentTeamMembers.teamId, agentTeams.id))
       .where(and(...conditions))
       // 进行中的排在已解散前面，同档按新建时间倒序：用户第一眼看到的是还在用的。
+      .orderBy(
+        sql`case when ${agentTeams.status} = 'active' then 0 else 1 end`,
+        desc(agentTeams.createdAt),
+      )
+      .limit(options?.limit ?? 50)
+    return rows.map((row) => row.team)
+  },
+
+  /**
+   * 某人作为成员所在的团队列表(2026-12-08 补:路由 list 动作要它,仓储侧此前没有)。
+   * 只认**未退出**的成员行;includeDissolved 缺省 false ⇒ 只回 status='active' 的团队。
+   */
+  async listTeamsByMember(ref, options) {
+    const conditions = [
+      eq(agentTeamMembers.memberKind, ref.memberKind),
+      eq(agentTeamMembers.memberId, ref.memberId),
+      isNull(agentTeamMembers.leftAt),
+    ]
+    if (!(options?.includeDissolved ?? false)) conditions.push(eq(agentTeams.status, 'active'))
+    const rows = await db
+      .select({ team: agentTeams })
+      .from(agentTeamMembers)
+      .innerJoin(agentTeams, eq(agentTeamMembers.teamId, agentTeams.id))
+      .where(and(...conditions))
       .orderBy(
         sql`case when ${agentTeams.status} = 'active' then 0 else 1 end`,
         desc(agentTeams.createdAt),
@@ -333,3 +364,4 @@ export const postgresAgentTeamRepository: AgentTeamRepository = {
   },
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
