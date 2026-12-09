@@ -7262,10 +7262,11 @@ pub fn run() {
             update_v2::sync_autostart(app.handle());
             // F-123:标签上限等设置必须在任何建标签路径之前进内存(默认 12/6 不变)。
             browser_settings::init(app.handle());
-            // 2026-12-09 立(页面越出右侧工作区):线上旧前端 chunk 会量到隐藏宿位
-            // 并回传错误 x；桌面端自己每 1.5s 从主 WebView2 DOM 量当前最大可见
-            // 的 [data-ihui-dock-host]，用独立命令回填，压住旧通道的错误矩形。
-            embedded_browser_dock::spawn_dock_layout_watchdog(app.handle().clone());
+            // 2026-12-10 立：原先这里每 1.5s 从主 WebView2 注入 JS 量宿位。
+            // 那条注入链在非主线程上跨线程调 WebView2（阻塞等主线程），与主线程
+            // 持锁路径互等，会把整个进程卡死；而且页面尺寸更新一旦依赖它，链断了
+            // 就表现为"网页不跟着变"。现在改由前端 ResizeObserver 直接量内容区、
+            // 走 embedded_browser_dock_bounds 落位，不再需要原生侧轮询。
             // AUMID 已前移到 run() 顶部(2026-09-02,须早于任何窗口创建)
             // 启动守护在 Builder 之前跑,那时日志插件还没初始化,计数在这里补记。
             let killed_stale = startup_guard::take_killed_stale_count();

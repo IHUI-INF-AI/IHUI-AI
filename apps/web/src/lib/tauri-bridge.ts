@@ -781,6 +781,8 @@ export interface DockedBrowserRect {
   y: number
   width: number
   height: number
+  /** 内容区底部圆角（CSS px）。原生侧按它裁剪宿主窗口的下两角，上两角保持直角。 */
+  radius?: number
 }
 
 /**
@@ -806,6 +808,7 @@ export async function openDockedBrowser(
       y: rect.y,
       width: rect.width,
       height: rect.height,
+      radius: rect.radius,
       navigate,
     })
     return null
@@ -832,6 +835,7 @@ export async function setDockedBrowserBounds(rect: DockedBrowserRect): Promise<v
       y: rect.y,
       width: rect.width,
       height: rect.height,
+      radius: rect.radius,
     })
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)

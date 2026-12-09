@@ -127,7 +127,9 @@ static DOCK_EDGE_GAP: Mutex<(f64, f64)> = Mutex::new((8.0, 8.0));
 static DOCK_HIDDEN: AtomicBool = AtomicBool::new(false);
 /// 页面底部两个圆角的半径（CSS px），由前端按工作区承载面自身的圆角实测回传；
 /// 原生侧落位时按当前缩放换算成物理像素裁剪宿主，保证与工作区圆角一致。
-static DOCK_CORNER_RADIUS: Mutex<f64> = Mutex::new(0.0);
+/// 初始值取工作区内容区的实测圆角 8：线上旧前端还没开始回传 radius 的那几秒，
+/// 页面底部也不会突然变直角。
+static DOCK_CORNER_RADIUS: Mutex<f64> = Mutex::new(8.0);
 /// 税局会话快照只补种一次（每个进程一次）。种完立刻刷一次页面，
 /// 让 CookieManager 里刚写入的票在首个业务请求前生效。
 static ETAX_SEEDED: AtomicBool = AtomicBool::new(false);
@@ -357,11 +359,19 @@ fn apply_page_zoom(wv: &Webview, url: &str, rect: &DockRect) {
 }
 
 
-fn set_bounds(app: &AppHandle, _id: u64, _rect: DockRect) {
-    // 旧前端只会量到宿位内容框（还带 `p-2` 内缩），任何按它算的 x/宽度都会偏。
-    // 现在一律不信任这份矩形，直接让主 WebView2 从 WorkPanel 外框重新量一次；
-    // 这样线上旧 chunk 也不会再把原生页拉回偏左位置。
-    measure_dock_from_frontend(app);
+fn set_bounds(app: &AppHandle, id: u64, rect: DockRect) {
+    // 2026-12-10 立（"拖分隔条/缩放窗口，网页不跟着变"）：旧实现把调用方给的
+    // 矩形**丢掉**，改从主 WebView2 注入 JS 再量一次，等于把"跟随尺寸"绑在一条
+    // eval→invoke 回调的异步链上。那条链只要有一次没回来（主线程忙、注入被拦），
+    // 页面就永远停在打开瞬间的尺寸，之后所有 ResizeObserver 都被静默丢弃。
+    // 现在前端直接量内容区（ResizeObserver 实时触发）并带圆角回传，这里只落位。
+    //
+    // 落位（SetWindowPos / webview.set_size / set_zoom / eval）都是只有主线程能做的
+    // 调用；这个函数在 async 命令与事件回调里都会被调到（那时不在主线程），
+    // 直接调就会「跨线程等主线程」，一旦主线程也在等某个锁就是整个进程卡死。
+    // 统一投递到主线程（投递不阻塞），任何线程调都安全。
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || set_bounds_impl(&handle, id, rect, false));
 }
 
 /// 由主 WebView2 实测出的页面视口（面板外框 + 工具栏下沿）已经是最终边界，
@@ -550,7 +560,6 @@ pub fn reflow_for_main_resize(app: &AppHandle) {
         *last = Some(rect);
     }
     apply_rect_to_all(app, rect);
-    measure_dock_from_frontend(app);
 }
 
 /// 直接从主 WebView2 的 DOM 里量「当前真正可见」的 `[data-ihui-dock-host]`，
@@ -1449,7 +1458,6 @@ fn ensure_open(app: &AppHandle, url: Url, rect: Option<DockRect>, announce: bool
     };
     if let Some(active) = already_active {
         show_only(app, active);
-        measure_dock_from_frontend(app);
         return Ok(());
     }
 
@@ -1478,7 +1486,6 @@ fn ensure_open(app: &AppHandle, url: Url, rect: Option<DockRect>, announce: bool
         if announce {
             emit_open_request(app, url.as_str());
         }
-        measure_dock_from_frontend(app);
         return Ok(());
     }
 
@@ -1500,8 +1507,11 @@ fn ensure_open(app: &AppHandle, url: Url, rect: Option<DockRect>, announce: bool
         // 「浏览器」页签，走前端自己的 handleBrowserTagClick（公开可测的 DOM），
         // 比再发一个没人收的事件可靠。延迟 1.2s/4.2s 两次，覆盖前端首帧和慢加载。
         if let Some(main) = app.get_webview("main") {
-            let _ = main.eval(
-                r#"(function(){
+            // 点页签这段 JS 也是主线程专属调用；`ensure_open` 可能在 async 命令的
+            // 线程上跑，直接 eval 会跨线程等主线程，必须投递。
+            let _ = app.run_on_main_thread(move || {
+                let _ = main.eval(
+                    r#"(function(){
   function clickBrowser(){
     var el=document.querySelector('[data-testid="tagsview-browser-tag"]');
     if(!el) return false;
@@ -1511,10 +1521,10 @@ fn ensure_open(app: &AppHandle, url: Url, rect: Option<DockRect>, announce: bool
   setTimeout(clickBrowser, 1200);
   setTimeout(clickBrowser, 4200);
 })();"#,
-            );
+                );
+            });
         }
     }
-    measure_dock_from_frontend(app);
     Ok(())
 }
 
@@ -1764,16 +1774,22 @@ pub async fn embedded_browser_dock_open(
     y: f64,
     width: f64,
     height: f64,
+    radius: Option<f64>,
     navigate: Option<bool>,
 ) -> Result<(), String> {
     if !crate::embedded_browser::is_browsable_url(&url) {
         return Err("内置浏览器只支持 http/https 地址".to_string());
     }
+    if let Some(r) = radius.filter(|r| r.is_finite() && *r >= 0.0 && *r <= 40.0) {
+        if let Ok(mut rr) = DOCK_CORNER_RADIUS.lock() {
+            *rr = r;
+        }
+    }
     let parsed: Url = url
         .trim()
         .parse()
         .map_err(|e| format!("地址解析失败: {e}"))?;
-    let rect = clamp_rect(DockRect { x, y, width, height }, &app);
+    let rect = clamp_rect(dock_rect_from_frontend(x, y, width, height, radius.is_some()), &app);
     let should_navigate = navigate.unwrap_or(true);
     {
         let mut s = state(&app);
@@ -1799,6 +1815,23 @@ pub async fn embedded_browser_dock_open(
     ensure_open(&app, parsed, Some(rect), false)
 }
 
+/// 把前端回传的矩形还原成「工作区内容区边框盒」。
+/// 新前端（2026-12-10 起）自己量内容区并连同底部圆角一起回传；旧前端只量宿位
+/// （宿位被容器 `p-2` 四边各内缩 8px）且不传 radius。旧契约按旧契约还原，
+/// 新前端上线后自动走精确值 —— 这不是无条件的固定补偿，只在旧契约下生效。
+fn dock_rect_from_frontend(x: f64, y: f64, width: f64, height: f64, has_radius: bool) -> DockRect {
+    if has_radius {
+        return DockRect { x, y, width, height };
+    }
+    const LEGACY_SHELL_INSET: f64 = 8.0; // p-2 = 0.5rem = 8px
+    DockRect {
+        x: x - LEGACY_SHELL_INSET,
+        y: y - LEGACY_SHELL_INSET,
+        width: width + LEGACY_SHELL_INSET * 2.0,
+        height: height + LEGACY_SHELL_INSET * 2.0,
+    }
+}
+
 #[tauri::command]
 pub fn embedded_browser_dock_bounds(
     app: AppHandle,
@@ -1806,26 +1839,79 @@ pub fn embedded_browser_dock_bounds(
     y: f64,
     width: f64,
     height: f64,
+    radius: Option<f64>,
 ) -> Result<(), String> {
-    // 线上旧前端 chunk 仍可能量到隐藏宿位（实测 1536 下报 x=449，真实 576）。
-    // 只要桌面端已经从 DOM 量到当前可见宿位，偏离超过 8px 的旧回传一律丢弃，
-    // 防止它每 2s 把页面重新拉进左侧 AI 面板。
-    if let Ok(measured) = MEASURED_DOCK_RECT.lock() {
-        if let Some(m) = *measured {
-            if (m.x - x).abs() > 8.0 || (m.width - width).abs() > 8.0 {
-                log::debug!(
-                    "[embedded-browser-dock] 丢弃旧前端宿位回传 x={x} width={width}（实测 x={} width={}）",
-                    m.x,
-                    m.width
+    // 前端量到的内容区不可见（工作区折叠/整个面板收起）：把原生页收起来，
+    // 别让它停在旧位置盖住已经变大的 AI 面板。
+    if width < 80.0 || height < 80.0 {
+        DOCK_HIDDEN.store(true, Ordering::SeqCst);
+        if let Ok(mut m) = MEASURED_DOCK_RECT.lock() {
+            *m = None;
+        }
+        for tab in views(&app) {
+            if let Some(host) = app.get_window(&host_label(tab.id)) {
+                let _ = host.hide();
+            }
+        }
+        return Ok(());
+    }
+    DOCK_HIDDEN.store(false, Ordering::SeqCst);
+    if let Some(r) = radius.filter(|r| r.is_finite() && *r >= 0.0 && *r <= 40.0) {
+        if let Ok(mut rr) = DOCK_CORNER_RADIUS.lock() {
+            *rr = r;
+        }
+    }
+    let rect = clamp_rect(dock_rect_from_frontend(x, y, width, height, radius.is_some()), &app);
+    // 记下内容区到主窗客户区右/下缘的间距（窗口尺寸变化时 reflow 沿用），
+    // 页面右/下边才不会贴到窗口边框上。
+    #[cfg(target_os = "windows")]
+    if let (Some(main), Some(scale)) = (
+        app.get_webview_window("main"),
+        in_window(&app).ok().and_then(|w| w.scale_factor().ok()),
+    ) {
+        let mut client = Default::default();
+        if scale > 0.0
+            && main.hwnd().is_ok()
+            && unsafe { GetClientRect(main.hwnd().unwrap_or_default(), &mut client) }.is_ok()
+        {
+            if let Ok(mut gap) = DOCK_EDGE_GAP.lock() {
+                *gap = (
+                    (client.right as f64 / scale - rect.x - rect.width).clamp(0.0, 24.0),
+                    (client.bottom as f64 / scale - rect.y - rect.height).clamp(0.0, 24.0),
                 );
-                return Ok(());
             }
         }
     }
-    let rect = clamp_rect(DockRect { x, y, width, height }, &app);
+    {
+        let mut m = MEASURED_DOCK_RECT.lock().map_err(|e| e.to_string())?;
+        if let Some(prev) = *m {
+            // 拖分隔条时 ResizeObserver 每帧都会打进来；没有真实位移就不必再
+            // SetWindowPos + 重设 webview 尺寸 + 重刷页面脚本（那是每帧几十次白工）。
+            if (prev.x - rect.x).abs() <= 1.0
+                && (prev.y - rect.y).abs() <= 1.0
+                && (prev.width - rect.width).abs() <= 1.0
+                && (prev.height - rect.height).abs() <= 1.0
+            {
+                return Ok(());
+            }
+        }
+        log::info!(
+            "[embedded-browser-dock] 落位 x={} y={} w={} h={} r={}",
+            rect.x,
+            rect.y,
+            rect.width,
+            rect.height,
+            radius.unwrap_or(-1.0)
+        );
+        *m = Some(rect);
+    }
     {
         let mut s = state(&app);
         s.rect = Some(rect);
+    }
+    #[cfg(target_os = "windows")]
+    if let Ok(mut last) = LAST_DOCK_RECT.lock() {
+        *last = Some(rect);
     }
     apply_rect_to_all(&app, rect);
     Ok(())
