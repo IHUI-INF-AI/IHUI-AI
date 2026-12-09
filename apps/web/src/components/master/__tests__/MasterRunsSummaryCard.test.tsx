@@ -92,6 +92,28 @@ describe('MasterRunsSummaryCard', () => {
     expect(screen.getByText('80%')).toBeTruthy()
   })
 
+  it('父级刷新（refreshKey 变化）会让卡片重新取数', async () => {
+    const fetchSpy = vi.fn(async () =>
+      ok({
+        windowDays: 7,
+        total: 3,
+        succeeded: 3,
+        failed: 0,
+        successRate: 1,
+        avgDurationMs: 30_000,
+        p90DurationMs: 40_000,
+        totalTokens: 1000,
+        byMode: [],
+      }),
+    )
+    vi.stubGlobal('fetch', fetchSpy)
+
+    const { rerender } = render(<MasterRunsSummaryCard refreshKey={0} />)
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1))
+    rerender(<MasterRunsSummaryCard refreshKey={1} />)
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2))
+  })
+
   it('没有任务时整卡不渲染，不占地方', async () => {
     vi.stubGlobal(
       'fetch',

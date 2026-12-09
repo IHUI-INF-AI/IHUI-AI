@@ -75,7 +75,14 @@ function tokens(value: number): string {
   return String(Math.round(value))
 }
 
-export function MasterRunsSummaryCard({ defaultDays = 7 }: { defaultDays?: number }) {
+export function MasterRunsSummaryCard({
+  defaultDays = 7,
+  refreshKey = 0,
+}: {
+  defaultDays?: number
+  /** 父组件刷新时递增，用来让卡片跟着列表一起取新数。 */
+  refreshKey?: number
+}) {
   const [days, setDays] = useState(defaultDays)
   const [summary, setSummary] = useState<RunsSummary | null>(null)
 
@@ -91,7 +98,7 @@ export function MasterRunsSummaryCard({ defaultDays = 7 }: { defaultDays?: numbe
     return () => {
       alive = false
     }
-  }, [days])
+  }, [days, refreshKey])
 
   if (!summary || !Number.isFinite(summary.total) || summary.total <= 0) return null
 

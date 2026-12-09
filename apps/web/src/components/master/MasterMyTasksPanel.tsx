@@ -409,6 +409,7 @@ export function MasterMyTasksPanel({
   const [clearPrompt, setClearPrompt] = useState<HierarchyView | null>(null)
   const [clearBusy, setClearBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  const [summaryTick, setSummaryTick] = useState(0)
   /** 派单实况抽屉：总管里直接看子智能体派单的 DAG / 配额 / 消息，不再跳页。 */
   const [dispatchOpen, setDispatchOpen] = useState(false)
   const hiddenRunIdsRef = useRef<Set<string>>(readStoredSet(HIDDEN_RUNS_KEY))
@@ -631,7 +632,10 @@ export function MasterMyTasksPanel({
             </button>
             <button
               type="button"
-              onClick={() => void load(false)}
+              onClick={() => {
+                void load(false)
+                setSummaryTick((tick) => tick + 1)
+              }}
               disabled={loading}
               className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -673,7 +677,7 @@ export function MasterMyTasksPanel({
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">
-        {hasRuns && <MasterRunsSummaryCard />}
+        {hasRuns && <MasterRunsSummaryCard refreshKey={summaryTick} />}
         {loading && !hasRuns ? (
           <p className="py-16 text-center text-size-label text-master-ink-faint">
             正在读取你的任务…
