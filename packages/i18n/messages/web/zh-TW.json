@@ -18194,7 +18194,7 @@
       "titleLabel": "標題(可選)",
       "titlePlaceholder": "留空則使用文件名"
     },
-    "title": "RAG 知識庫",
+    "title": "知識庫",
     "edit": "編輯知識",
     "search": "搜索知識",
     "metaTitle": "RAG 知識檢索 — 向量 + BM25 + 知識圖譜 | 智匯 AI",
@@ -25668,7 +25668,14 @@
       "founderRights3y": "3 年創作者版權益",
       "founderBadge": "創始會員標識",
       "founderBuildGroup": "產品共建群",
-      "renewalPriceLock": "續費同價鎖定"
+      "renewalPriceLock": "續費同價鎖定",
+      "scripts30Monthly": "每月 30 條口播稿",
+      "covers100Monthly": "每月 100 張封面/配圖",
+      "annual360Scripts": "全年 360 條口播稿產能",
+      "covers1200Yearly": "全年 1,200 張封面產出",
+      "monthly6000Points": "每月 6,000 點產能",
+      "matrix3Accounts": "3 個帳號矩陣日更",
+      "deepDiagnosis2": "2 次深度診斷"
     },
     "benefits": "權益",
     "buyButton": "立即開通",
@@ -25701,7 +25708,7 @@
     "purchaseSuccess": "購買成功",
     "renewNow": "立即續費",
     "subscribe": "立即訂閱",
-    "subtitle": "選擇適合您的方案，解鎖更多權益",
+    "subtitle": "不賣點數，賣能交付的產出：口播稿 / 封面 / 矩陣日更",
     "title": "VIP 會員",
     "traderPlan": "操盤手方案",
     "retry": "重試",
@@ -30474,7 +30481,7 @@
     "deleteKeyDesc": "確定刪除「{name}」?刪除後該密鑰立即失效,且無法恢復。"
   },
   "knowledgeList": {
-    "title": "記憶搜尋",
+    "title": "知識庫",
     "subtitle": "通過語義搜索檢索記憶庫中的知識內容",
     "searchPlaceholder": "搜索知識庫...",
     "searchAriaLabel": "搜索知識庫",
@@ -33225,13 +33232,13 @@
     "nextPage": "下一頁",
     "pageIndicator": "第 {page}/{total} 頁",
     "myPurchases": "我的購買"
-  }
-,
+  },
   "masterGlobal": {
-    "untitled": "剛才那件"
-  ,
+    "untitled": "剛才那件",
     "runDone": "做完了，點開看結果與產物。",
     "runFailed": "沒跑成，點開看原因，或讓總管換個做法。",
     "approvalTitle": "有件事等你點頭",
     "approvalBody": "壓著 {count} 件刪除申請，去「待你確認」處理。",
-    "view": "查看"}}
+    "view": "查看"
+  }
+}

@@ -17249,7 +17249,8 @@
     },
     "platforms": {
       "agentPlatform": "Agents",
-      "agent": "Agent"    },
+      "agent": "Agent"
+    },
     "privacyPolicy": "Privacy Policy",
     "promos": {
       "baidu": "Baidu",
@@ -18193,7 +18194,7 @@
       "titleLabel": "Title (optional)",
       "titlePlaceholder": "Defaults to filename if empty"
     },
-    "title": "RAG Knowledge Base",
+    "title": "Knowledge Base",
     "edit": "Edit Knowledge",
     "search": "Search Knowledge",
     "metaTitle": "RAG Knowledge Retrieval — Vector + BM25 + Knowledge Graph | IHUI AI",
@@ -25516,7 +25517,14 @@
       "founderRights3y": "3 years of Creator benefits",
       "founderBadge": "Founding member badge",
       "founderBuildGroup": "Product co-build group",
-      "renewalPriceLock": "Renewal price lock"
+      "renewalPriceLock": "Renewal price lock",
+      "scripts30Monthly": "30 voice scripts per month",
+      "covers100Monthly": "100 covers/images per month",
+      "annual360Scripts": "360 voice scripts per year",
+      "covers1200Yearly": "1,200 covers per year",
+      "monthly6000Points": "6,000 points monthly capacity",
+      "matrix3Accounts": "Daily updates for 3 account matrices",
+      "deepDiagnosis2": "2 in-depth audits"
     },
     "benefits": "Benefits",
     "buyButton": "Subscribe Now",
@@ -25549,7 +25557,7 @@
     "purchaseSuccess": "Purchase successful",
     "renewNow": "Renew Now",
     "subscribe": "Subscribe",
-    "subtitle": "Choose a plan that fits your needs",
+    "subtitle": "Pay for output, not points: scripts, covers, daily matrix updates",
     "title": "VIP Membership",
     "traderPlan": "Trader Plan",
     "retry": "Retry",
@@ -30322,7 +30330,7 @@
     "deleteKeyDesc": "Delete \"{name}\"? The key becomes invalid immediately and cannot be recovered."
   },
   "knowledgeList": {
-    "title": "Memory Search",
+    "title": "Knowledge Base",
     "subtitle": "Search knowledge stored in your memory library with semantic search",
     "searchPlaceholder": "Search knowledge base...",
     "searchAriaLabel": "Search knowledge base",
@@ -30593,10 +30601,10 @@
     "functionCount": "{count} features",
     "searchPlaceholder": "Search features",
     "empty": "No matching features",
-    "subItems": "{count} sub-items"
-  ,
+    "subItems": "{count} sub-items",
     "quickAccess": "Quick access",
-    "recentlyUsed": "Recently used"},
+    "recentlyUsed": "Recently used"
+  },
   "pwaInstall": {
     "title": "Install to Home Screen",
     "body": "Install IHUI AI for faster launch and offline access",
@@ -33224,13 +33232,13 @@
     "nextPage": "Next",
     "pageIndicator": "Page {page} of {total}",
     "myPurchases": "My purchases"
-  }
-,
+  },
   "masterGlobal": {
-    "untitled": "That task"
-  ,
+    "untitled": "That task",
     "runDone": "Done. Open it to see the result and artifacts.",
     "runFailed": "It didn't finish. Open it for the reason, or ask the master to try another way.",
     "approvalTitle": "Something needs your OK",
     "approvalBody": "{count} deletion request(s) waiting. Handle them in Approvals.",
-    "view": "View"}}
+    "view": "View"
+  }
+}
