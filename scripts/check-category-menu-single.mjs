@@ -13,6 +13,9 @@
  *  S5 旧手写页签标识符不得残留(<S5_LEGACY_TAB_IDS>),白名单逐条带原因(S5_WHITELIST)。
  *  S6 分段页签唯一实现 SegmentedTabs.tsx 不得引入第二形态(variant / horizontal / ScrollView)。
  *  S7 分段页签实现文件全仓唯一:除 common/SegmentedTabs.tsx 不得再出现其它 *SegmentedTab*.tsx 实现。
+ *  S8 ui-native/tabs.tsx 这份第二实现不得回潮,也不得再从 ui-native 取 Tabs。
+ *  S9 业务屏里凡自己声明 role=tab 的文件必须逐条登记理由(名字改了也逃不掉这一条);
+ *     未登记即红 —— 判断"切的是什么"(互斥视图/单选筛选)而非"叫什么"。
  * 任一不成立 exit 1;取不到输入 exit 2(未判定)。
  */
 import fs from 'node:fs'
