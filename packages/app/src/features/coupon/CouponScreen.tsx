@@ -73,6 +73,7 @@ export function CouponScreen({
           const active = s === activeTab
           return (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               key={s}
               onPress={() => onSelectTab(s)}
@@ -89,7 +90,7 @@ export function CouponScreen({
       {error ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity accessibilityRole="button" onPress={onRefresh}>
+          <TouchableOpacity activeOpacity={0.6} accessibilityRole="button" onPress={onRefresh}>
             <Text style={styles.retryText}>{t('coupon.retry')}</Text>
           </TouchableOpacity>
         </View>
@@ -121,6 +122,7 @@ export function CouponScreen({
                 </Text>
                 {onUseCoupon && item.status === 'available' ? (
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     style={styles.useBtn}
                     onPress={() => onUseCoupon(item)}
@@ -144,6 +146,7 @@ export function CouponScreen({
           absolute + alignSelf center 在 flex 容器内水平居中,不依赖具体屏宽。 */}
       {onOpenCouponCenter ? (
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={styles.couponCenterBtn}
           onPress={onOpenCouponCenter}

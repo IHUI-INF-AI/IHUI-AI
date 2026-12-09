@@ -108,6 +108,7 @@ export function AccountCancelScreen({
               maxLength={6}
             />
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={[styles.smsBtn, countdown > 0 && styles.smsBtnDisabled]}
               onPress={onSendSms}
@@ -133,6 +134,7 @@ export function AccountCancelScreen({
         </View>
 
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={[styles.submitBtn, submitDisabled && styles.btnDisabled]}
           onPress={onSubmit}
@@ -165,6 +167,7 @@ export function AccountCancelScreen({
             <Text style={styles.modalBody}>{t('settings.accountDeletionWarning')}</Text>
             <View style={styles.modalActions}>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={styles.modalCancel}
                 onPress={onCloseModal}
@@ -172,6 +175,7 @@ export function AccountCancelScreen({
                 <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={[styles.modalConfirm, confirmCountdown > 0 && styles.modalConfirmDisabled]}
                 onPress={onSubmit}

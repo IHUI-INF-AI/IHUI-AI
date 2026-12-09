@@ -126,6 +126,7 @@ export function ContextScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.titleText}>{t('context.title')}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={onRetry}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
