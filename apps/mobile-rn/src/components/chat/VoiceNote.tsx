@@ -59,7 +59,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react-native'
-import { TextField } from '@ihui/rn-app'
+import { CategoryMenu, TextField } from '@ihui/rn-app'
 import {
   createVoiceNote,
   deleteVoiceNote,
@@ -529,36 +529,25 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
             </View>
 
             {groups.length > 0 && (
-              <View style={styles.groupRow} testID="voice-note-filters">
-                <Tappable
-                  style={[styles.chip, groupKey === null ? styles.chipActive : null]}
-                  onPress={() => setGroupKey(null)}
-                  accessibilityRole="button"
-                  testID="voice-note-group-chip-all"
-                >
-                  <Text style={[styles.chipText, groupKey === null && styles.chipActiveText]}>
-                    {t('chat.voiceNote.groupAll')}
-                  </Text>
-                </Tappable>
-                {groups.map((facet) => (
-                  <Tappable
-                    key={facet.groupKey}
-                    style={[styles.chip, groupKey === facet.groupKey ? styles.chipActive : null]}
-                    onPress={() => setGroupKey(facet.groupKey)}
-                    accessibilityRole="button"
-                    testID="voice-note-group-chip"
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        groupKey === facet.groupKey && styles.chipActiveText,
-                      ]}
-                    >
-                      {facet.groupKey} {facet.count}
-                    </Text>
-                  </Tappable>
-                ))}
-              </View>
+              /* 分组筛选统一走共享 CategoryMenu(换行平铺);计数走统一 count 徽章,''=全部 */
+              <CategoryMenu
+                items={[
+                  { id: '', label: t('chat.voiceNote.groupAll') },
+                  ...groups.map((facet) => ({
+                    id: facet.groupKey,
+                    label: facet.groupKey,
+                    count: facet.count,
+                  })),
+                ]}
+                selectedId={groupKey ?? ''}
+                onSelect={(id) => setGroupKey(id === '' ? null : id)}
+                colorScheme={currentRnTheme()}
+                contentPaddingHorizontal={0}
+                itemGap={rnSpacing.xs}
+                style={styles.groupRow}
+                wrap
+                testID="voice-note-filters"
+              />
             )}
 
             {listError && (
@@ -688,7 +677,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: rnSpacing.sm,
   },
-  panelTitle: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium, color: tokens.text.primary },
+  panelTitle: {
+    fontSize: rnType.bodySm.size,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.text.primary,
+  },
   phaseBadge: {
     flexDirection: 'row',
     alignItems: 'center',

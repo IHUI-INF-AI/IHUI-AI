@@ -32,6 +32,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 /** MemoryScreen props(注入式:wrapper 保留 fetchApi/Alert/导航/登录态) */
 export interface MemoryScreenProps {
@@ -412,42 +413,41 @@ export function MemoryScreen({
                 placeholderTextColor={tk.text.secondary}
                 returnKeyType="search"
               />
-              {/* scope chips */}
-              <View style={styles.chipsRow}>
-                <FilterChip
-                  label={t('memory.all')}
-                  active={scopeFilter === null}
-                  styles={styles}
-                  onPress={() => onScopeFilterChange(null)}
-                />
-                {SCOPES.map((scope) => (
-                  <FilterChip
-                    key={scope}
-                    label={t(SCOPE_KEYS[scope])}
-                    active={scopeFilter === scope}
-                    styles={styles}
-                    onPress={() => onScopeFilterChange(scopeFilter === scope ? null : scope)}
-                  />
-                ))}
-              </View>
-              {/* type chips */}
-              <View style={styles.chipsRow}>
-                <FilterChip
-                  label={t('memory.all')}
-                  active={typeFilter === null}
-                  styles={styles}
-                  onPress={() => onTypeFilterChange(null)}
-                />
-                {TYPES.map((type) => (
-                  <FilterChip
-                    key={type}
-                    label={t(TYPE_KEYS[type])}
-                    active={typeFilter === type}
-                    styles={styles}
-                    onPress={() => onTypeFilterChange(typeFilter === type ? null : type)}
-                  />
-                ))}
-              </View>
+              {/* scope/type 筛选统一走 CategoryMenu(换行平铺);再点选中项 = 取消筛选,口径不变 */}
+              <CategoryMenu
+                items={[
+                  { id: '', label: t('memory.all') },
+                  ...SCOPES.map((scope) => ({ id: scope, label: t(SCOPE_KEYS[scope]) })),
+                ]}
+                selectedId={scopeFilter ?? ''}
+                onSelect={(id) =>
+                  onScopeFilterChange(
+                    id === '' ? null : scopeFilter === id ? null : (id as MemoryScope),
+                  )
+                }
+                colorScheme={colorScheme}
+                contentPaddingHorizontal={0}
+                style={styles.chipsRow}
+                wrap
+                testID="memory-scope-filter-bar"
+              />
+              <CategoryMenu
+                items={[
+                  { id: '', label: t('memory.all') },
+                  ...TYPES.map((type) => ({ id: type, label: t(TYPE_KEYS[type]) })),
+                ]}
+                selectedId={typeFilter ?? ''}
+                onSelect={(id) =>
+                  onTypeFilterChange(
+                    id === '' ? null : typeFilter === id ? null : (id as MemoryEntryType),
+                  )
+                }
+                colorScheme={colorScheme}
+                contentPaddingHorizontal={0}
+                style={styles.chipsRow}
+                wrap
+                testID="memory-type-filter-bar"
+              />
             </View>
           }
           ListEmptyComponent={
@@ -506,29 +506,27 @@ export function MemoryScreen({
               placeholderTextColor={tk.text.secondary}
             />
             <Text style={styles.fieldLabel}>{t('memory.typeLabel')}</Text>
-            <View style={styles.chipsRowTight}>
-              {TYPES.map((type) => (
-                <FilterChip
-                  key={type}
-                  label={t(TYPE_KEYS[type])}
-                  active={newType === type}
-                  styles={styles}
-                  onPress={() => onNewTypeChange(type)}
-                />
-              ))}
-            </View>
+            <CategoryMenu
+              items={TYPES.map((type) => ({ id: type, label: t(TYPE_KEYS[type]) }))}
+              selectedId={newType}
+              onSelect={(id) => onNewTypeChange(id as MemoryEntryType)}
+              colorScheme={colorScheme}
+              contentPaddingHorizontal={0}
+              style={styles.chipsRowTight}
+              wrap
+              testID="memory-new-type-bar"
+            />
             <Text style={styles.fieldLabel}>{t('memory.scopeLabel')}</Text>
-            <View style={styles.chipsRowTight}>
-              {SCOPES.map((scope) => (
-                <FilterChip
-                  key={scope}
-                  label={t(SCOPE_KEYS[scope])}
-                  active={newScope === scope}
-                  styles={styles}
-                  onPress={() => onNewScopeChange(scope)}
-                />
-              ))}
-            </View>
+            <CategoryMenu
+              items={SCOPES.map((scope) => ({ id: scope, label: t(SCOPE_KEYS[scope]) }))}
+              selectedId={newScope}
+              onSelect={(id) => onNewScopeChange(id as MemoryScope)}
+              colorScheme={colorScheme}
+              contentPaddingHorizontal={0}
+              style={styles.chipsRowTight}
+              wrap
+              testID="memory-new-scope-bar"
+            />
             <TouchableOpacity
               accessibilityRole="button"
               style={styles.saveBtn}
@@ -543,30 +541,6 @@ export function MemoryScreen({
         </View>
       </Modal>
     </GlassPage>
-  )
-}
-
-// ── 私有:筛选 chip(全部/scope/type 筛选与新建表单共用) ──
-
-function FilterChip({
-  label,
-  active,
-  styles,
-  onPress,
-}: {
-  label: string
-  active: boolean
-  styles: ReturnType<typeof createStyles>
-  onPress: () => void
-}) {
-  return (
-    <TouchableOpacity
-      accessibilityRole="button"
-      style={[styles.chip, active ? styles.chipActive : styles.chipInactive]}
-      onPress={onPress}
-    >
-      <Text style={active ? styles.chipTextActive : styles.chipTextInactive}>{label}</Text>
-    </TouchableOpacity>
   )
 }
 
@@ -655,34 +629,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     chipsRow: {
       marginTop: rnSpacing.sm,
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: rnSpacing.sm,
     },
     chipsRowTight: {
       marginTop: rnSpacing['xs-loose'], // mt-1.5
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: rnSpacing.sm,
-    },
-    chip: {
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-    },
-    chipActive: {
-      backgroundColor: tk.brand.cta,
-    },
-    chipInactive: {
-      backgroundColor: tk.surface.muted,
-    },
-    chipTextActive: {
-      fontSize: rnType.label.size,
-      color: tk.brand.ctaForeground,
-    },
-    chipTextInactive: {
-      fontSize: rnType.label.size,
-      color: tk.text.secondary,
     },
     /* 记忆条目卡片 */
     card: {

@@ -20,7 +20,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { Linking, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
-import { TextField } from '@ihui/rn-app'
+import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import {
   downloadResource,
@@ -426,50 +426,20 @@ export function ResourcesScreen() {
           </View>
 
           {categories.length > 0 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="px-4 pb-2">
-              <TouchableOpacity
-                onPress={() => setCategoryId('all')}
-                className={`mr-2 rounded-md px-3 py-1.5 ${
-                  categoryId === 'all'
-                    ? 'bg-neutral-900 dark:bg-neutral-100'
-                    : 'bg-neutral-200 dark:bg-neutral-800'
-                }`}
-              >
-                <Text
-                  className={`text-xs ${
-                    categoryId === 'all'
-                      ? 'text-neutral-50 dark:text-neutral-900'
-                      : 'text-neutral-700 dark:text-neutral-300'
-                  }`}
-                >
-                  {t('resources.allCategories')}
-                </Text>
-              </TouchableOpacity>
-              {categories.map((category) => {
-                const active = categoryId === category.id
-                return (
-                  <TouchableOpacity
-                    key={category.id}
-                    onPress={() => setCategoryId(category.id)}
-                    className={`mr-2 rounded-md px-3 py-1.5 ${
-                      active
-                        ? 'bg-neutral-900 dark:bg-neutral-100'
-                        : 'bg-neutral-200 dark:bg-neutral-800'
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs ${
-                        active
-                          ? 'text-neutral-50 dark:text-neutral-900'
-                          : 'text-neutral-700 dark:text-neutral-300'
-                      }`}
-                    >
-                      {category.name}
-                    </Text>
-                  </TouchableOpacity>
-                )
-              })}
-            </ScrollView>
+            <View className="px-4 pb-2">
+              {/* 分类筛选统一走共享 CategoryMenu(横滑条);'all'=全部 */}
+              <CategoryMenu
+                items={[
+                  { id: 'all', label: t('resources.allCategories') },
+                  ...categories.map((category) => ({ id: category.id, label: category.name })),
+                ]}
+                selectedId={categoryId}
+                onSelect={setCategoryId}
+                colorScheme={resolvedTheme}
+                contentPaddingHorizontal={0}
+                testID="resources-category-bar"
+              />
+            </View>
           ) : null}
 
           {listContent()}

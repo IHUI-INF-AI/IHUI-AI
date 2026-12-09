@@ -16,6 +16,7 @@ import {
   TICKET_STATUS_PALETTE,
 } from './support-styles'
 import { GlassPage } from '../../components/GlassPage'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 /** 工单状态/优先级(与后端 /api/customer-service 同域;共享层不依赖 api-client,独立声明)。 */
 export type SupportTicketStatus = 'pending' | 'open' | 'resolved' | 'closed' | 'rejected'
@@ -329,8 +330,14 @@ export function SupportScreen({
       (detail!.ticket.status === 'resolved' || detail!.ticket.status === 'closed') &&
       !detail!.rating
     return (
-      <GlassPage style={[styles.container, hideBackground && styles.bgTransparent]} header={hideHeader ? null : header}>
-        <ScrollView contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll} keyboardShouldPersistTaps="handled">
+      <GlassPage
+        style={[styles.container, hideBackground && styles.bgTransparent]}
+        header={hideHeader ? null : header}
+      >
+        <ScrollView
+          contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}
+          keyboardShouldPersistTaps="handled"
+        >
           <TouchableOpacity
             style={styles.secondaryBtn}
             activeOpacity={0.85}
@@ -463,7 +470,10 @@ export function SupportScreen({
 
   /* ===== 列表 / 新建 双页签视图(对齐 web SupportPage) ===== */
   return (
-    <GlassPage style={[styles.container, hideBackground && styles.bgTransparent]} header={hideHeader ? null : header}>
+    <GlassPage
+      style={[styles.container, hideBackground && styles.bgTransparent]}
+      header={hideHeader ? null : header}
+    >
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}
@@ -519,48 +529,30 @@ export function SupportScreen({
             />
 
             <Text style={styles.fieldLabel}>{t('supportPage.categoryLabel')}</Text>
-            <View style={styles.chipRow}>
-              <TouchableOpacity
-                style={[styles.chip, !categoryId && styles.chipActive]}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                onPress={() => setCategoryId('')}
-              >
-                <Text style={[styles.chipText, !categoryId && styles.chipActiveText]}>
-                  {t('supportPage.categoryNone')}
-                </Text>
-              </TouchableOpacity>
-              {categories.map((c) => (
-                <TouchableOpacity
-                  key={c.id}
-                  style={[styles.chip, categoryId === c.id && styles.chipActive]}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  onPress={() => setCategoryId(c.id)}
-                >
-                  <Text style={[styles.chipText, categoryId === c.id && styles.chipActiveText]}>
-                    {c.name}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            {/* 分类/优先级选择统一走 CategoryMenu(换行平铺) */}
+            <CategoryMenu
+              items={[
+                { id: '', label: t('supportPage.categoryNone') },
+                ...categories.map((c) => ({ id: c.id, label: c.name })),
+              ]}
+              selectedId={categoryId}
+              onSelect={setCategoryId}
+              colorScheme={colorScheme}
+              contentPaddingHorizontal={0}
+              wrap
+              testID="support-category-bar"
+            />
 
             <Text style={styles.fieldLabel}>{t('supportPage.priorityLabel')}</Text>
-            <View style={styles.chipRow}>
-              {PRIORITY_OPTIONS.map((p) => (
-                <TouchableOpacity
-                  key={p}
-                  style={[styles.chip, priority === p && styles.chipActive]}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  onPress={() => setPriority(p)}
-                >
-                  <Text style={[styles.chipText, priority === p && styles.chipActiveText]}>
-                    {t(PRIORITY_KEYS[p])}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            <CategoryMenu
+              items={PRIORITY_OPTIONS.map((p) => ({ id: p, label: t(PRIORITY_KEYS[p]) }))}
+              selectedId={priority}
+              onSelect={(id) => setPriority(id as SupportTicketPriority)}
+              colorScheme={colorScheme}
+              contentPaddingHorizontal={0}
+              wrap
+              testID="support-priority-bar"
+            />
 
             <Text style={styles.fieldLabel}>{t('supportPage.descLabel')}</Text>
             <TextField

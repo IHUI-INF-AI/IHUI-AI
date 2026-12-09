@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import {
   ActivityIndicator,
   ScrollView,
@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Brain } from 'lucide-react-native'
 import { createMemoryEntry } from '@ihui/api-client'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { TextField } from '@ihui/rn-app'
+import { CategoryMenu, TextField } from '@ihui/rn-app'
 import type { MemoryCreateInput, MemoryEntry, MemoryEntryType, MemoryScope } from '@ihui/types'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -114,37 +114,42 @@ export default function MemoryNewScreen() {
 
           <View style={styles.field}>
             <Text style={styles.label}>{t('memoryNew.scopeLabel')}</Text>
-            <View style={styles.chipRow}>
-              {SCOPE_OPTIONS.map((option) => (
-                <Chip
-                  key={option.value}
-                  label={t(option.labelKey)}
-                  selected={scope === option.value}
-                  onPress={() => {
-                    setScope(option.value)
-                    setError('')
-                  }}
-                />
-              ))}
-            </View>
+            {/* 作用域/类型选择统一走共享 CategoryMenu(换行平铺) */}
+            <CategoryMenu
+              items={SCOPE_OPTIONS.map((option) => ({
+                id: option.value,
+                label: t(option.labelKey),
+              }))}
+              selectedId={scope}
+              onSelect={(id) => {
+                setScope(id as MemoryScope)
+                setError('')
+              }}
+              colorScheme={resolvedTheme}
+              contentPaddingHorizontal={0}
+              wrap
+              testID="memory-new-scope-bar"
+            />
             <Text style={styles.hint}>{t(scopeHintKey)}</Text>
           </View>
 
           <View style={styles.field}>
             <Text style={styles.label}>{t('memoryNew.typeLabel')}</Text>
-            <View style={styles.chipRow}>
-              {TYPE_OPTIONS.map((option) => (
-                <Chip
-                  key={option.value}
-                  label={t(option.labelKey)}
-                  selected={type === option.value}
-                  onPress={() => {
-                    setType(option.value)
-                    setError('')
-                  }}
-                />
-              ))}
-            </View>
+            <CategoryMenu
+              items={TYPE_OPTIONS.map((option) => ({
+                id: option.value,
+                label: t(option.labelKey),
+              }))}
+              selectedId={type}
+              onSelect={(id) => {
+                setType(id as MemoryEntryType)
+                setError('')
+              }}
+              colorScheme={resolvedTheme}
+              contentPaddingHorizontal={0}
+              wrap
+              testID="memory-new-type-bar"
+            />
           </View>
 
           <View style={styles.field}>
@@ -219,28 +224,6 @@ export default function MemoryNewScreen() {
   )
 }
 
-function Chip({
-  label,
-  selected,
-  onPress,
-}: {
-  label: ReactNode
-  selected: boolean
-  onPress: () => void
-}) {
-  return (
-    <TouchableOpacity
-      style={[styles.chip, selected && styles.chipSelected]}
-      onPress={onPress}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-    >
-      <Text style={[styles.chipText, selected && styles.chipSelectedText]}>{label}</Text>
-    </TouchableOpacity>
-  )
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
   body: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
@@ -254,7 +237,11 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-  cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  cardTitle: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   field: { gap: 5 },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   hint: { fontSize: rnType.caption.size, color: tokens.text.medium },
@@ -270,18 +257,6 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.bg,
   },
   textarea: { minHeight: 120, lineHeight: 21 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
-  chip: {
-    paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
-    borderWidth: 1,
-    borderColor: tokens.border.light,
-    backgroundColor: tokens.surface.bg,
-  },
-  chipSelected: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
-  chipText: { fontSize: rnType.label.size, color: tokens.text.secondary },
-  chipSelectedText: { color: tokens.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
   errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
   primaryBtn: {
     height: rnControlHeight.touch,

@@ -13,7 +13,7 @@ import {
   updateArticle,
 } from '@ihui/api-client'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { TextField } from '@ihui/rn-app'
+import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -172,20 +172,18 @@ export default function ArticleEditScreen() {
             {categories.length > 0 ? (
               <>
                 <Text style={styles.label}>{t('articles.categoryField')}</Text>
-                <View style={styles.chips}>
-                  {categories.map((c) => (
-                    <TouchableOpacity
-                      key={c.id}
-                      style={[styles.chip, categoryId === c.id && styles.chipActive]}
-                      onPress={() => setCategoryId(categoryId === c.id ? null : c.id)}
-                      disabled={saving}
-                    >
-                      <Text style={[styles.chipText, categoryId === c.id && styles.chipActiveText]}>
-                        {c.name}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
+                {/* 分类选择统一走共享 CategoryMenu;再点选中项 = 取消分类,保存中整条只读 */}
+                <CategoryMenu
+                  items={categories.map((c) => ({ id: c.id, label: c.name }))}
+                  selectedId={categoryId}
+                  onSelect={(id) => setCategoryId(categoryId === id ? null : id)}
+                  disabled={saving}
+                  colorScheme={resolvedTheme}
+                  contentPaddingHorizontal={0}
+                  style={{ marginTop: rnSpacing.sm }}
+                  wrap
+                  testID="article-edit-category-bar"
+                />
               </>
             ) : null}
             <Text style={styles.label}>{t('articleEdit.coverImage')}</Text>
@@ -255,18 +253,6 @@ function makeStyles() {
       paddingBottom: rnSpacing['sm-loose'],
       textAlignVertical: 'top',
     },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm, marginTop: rnSpacing.sm },
-    chip: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: 7,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tokens.border.light,
-      backgroundColor: tokens.surface.card,
-    },
-    chipActive: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
-    chipText: { fontSize: rnType.bodySm.size, color: tokens.text.primary },
-    chipActiveText: { color: tokens.brand.ctaForeground },
     switchRow: {
       flexDirection: 'row',
       alignItems: 'center',

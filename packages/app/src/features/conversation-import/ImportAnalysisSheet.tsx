@@ -14,6 +14,7 @@ import {
   StyleSheet,
 } from 'react-native'
 import { TextField } from '../../components/TextField'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { AlertTriangle, Sparkles } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
@@ -221,27 +222,24 @@ export function ImportAnalysisSheet({
               {browseOpen && (
                 <View style={styles.browseBox}>
                   <Text style={styles.hint}>{t('conversationImport.analysisCategoryLabel')}</Text>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                    <View style={styles.categoryRow}>
-                      <CategoryChip
-                        label={t('conversationImport.analysisAllCategories')}
-                        active={categoryId === null}
-                        onPress={() => setCategoryId(null)}
-                        tk={tk}
-                        styles={styles}
-                      />
-                      {catalog.categories.map((c) => (
-                        <CategoryChip
-                          key={c.id}
-                          label={`${c.categoryZh}(${c.count})`}
-                          active={categoryId === c.id}
-                          onPress={() => setCategoryId(c.id)}
-                          tk={tk}
-                          styles={styles}
-                        />
-                      ))}
-                    </View>
-                  </ScrollView>
+                  {/* 分类菜单统一走 CategoryMenu(换行平铺):计数走统一徽章,不再拼进文案 */}
+                  <CategoryMenu
+                    items={[
+                      { id: '', label: t('conversationImport.analysisAllCategories') },
+                      ...catalog.categories.map((c) => ({
+                        id: c.id,
+                        label: c.categoryZh,
+                        count: c.count,
+                      })),
+                    ]}
+                    selectedId={categoryId ?? ''}
+                    onSelect={(id) => setCategoryId(id || null)}
+                    colorScheme={colorScheme}
+                    contentPaddingHorizontal={0}
+                    style={styles.categoryRow}
+                    wrap
+                    testID="import-analysis-category-bar"
+                  />
                   {categoryId !== null &&
                     inCategory.map((s) => (
                       <ScenarioRow
@@ -347,33 +345,6 @@ function ScenarioRow({
   )
 }
 
-/** 分类胶囊(横向滚动) */
-function CategoryChip({
-  label,
-  active,
-  onPress,
-  tk,
-  styles,
-}: {
-  label: string
-  active: boolean
-  onPress: () => void
-  tk: AppThemeTokens
-  styles: ReturnType<typeof createStyles>
-}) {
-  return (
-    <TouchableOpacity
-      accessibilityRole="button"
-      style={[styles.chip, active ? styles.chipActive : null]}
-      onPress={onPress}
-    >
-      <Text style={[styles.chipText, active ? styles.chipActiveText : { color: tk.text.medium }]}>
-        {label}
-      </Text>
-    </TouchableOpacity>
-  )
-}
-
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     backdrop: { flex: 1, backgroundColor: rnCssLight.black45, justifyContent: 'flex-end' },
@@ -459,32 +430,8 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
     },
     categoryRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing.xs,
     },
-    chip: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: 5,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.card,
-    },
-    chipActive: {
-      // 选中态是纯品牌实底。原先另写一圈与填充同色的 borderColor(不可见环),按门 83 R3
-      // 计一笔"实底未与配对前景成文"的债。去掉那圈环并用等值 padding 补回 1px:
-      // 盒子尺寸与字形位置逐像素不变(10+1 / 5+1),不是靠豁免消账。
-      backgroundColor: tk.brand.cta,
-      borderWidth: 0,
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-    },
-    // 配对前景必须落进**与底同名前缀**的样式键(而不是行内 style),门 83 R3 才认得到兄弟配对:
-    // chipActive × chipActiveText 成对 ⇒ 免债;叫 chipTextActive 时底那侧配不上,行内色它更看不见。
-    chipActiveText: { color: tk.brand.ctaForeground },
-    chipText: { fontSize: rnType.caption.size },
     linkText: { fontSize: rnType.label.size, color: tk.success.deepText },
     field: { gap: rnSpacing['2xs'], marginBottom: rnSpacing['xs-loose'] },
     fieldLabel: { fontSize: rnType.caption.size, color: tk.text.secondary },

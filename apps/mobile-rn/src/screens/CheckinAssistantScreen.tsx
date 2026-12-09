@@ -17,7 +17,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarCheck, Check, Plus, Trash2, X } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { TextField } from '@ihui/rn-app'
+import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -265,17 +265,16 @@ export default function CheckinAssistantScreen() {
             <Plus size={16} color={tokens.text.secondary} />
             <Text style={styles.cardTitle}>{t('checkinAssistant.addTitle')}</Text>
           </View>
-          <View style={styles.chips}>
-            {PLATFORMS.map((p) => (
-              <TouchableOpacity
-                key={p}
-                style={[styles.chip, platform === p && styles.chipOn]}
-                onPress={() => setPlatform(p)}
-              >
-                <Text style={[styles.chipText, platform === p && styles.chipOnText]}>{p}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          {/* 平台选择统一走共享 CategoryMenu(换行平铺) */}
+          <CategoryMenu
+            items={PLATFORMS.map((p) => ({ id: p, label: p }))}
+            selectedId={platform}
+            onSelect={(id) => setPlatform(id as (typeof PLATFORMS)[number])}
+            colorScheme={resolvedTheme}
+            contentPaddingHorizontal={0}
+            wrap
+            testID="checkin-assistant-platform-bar"
+          />
           <TextField
             colorScheme={resolvedTheme}
             value={name}
@@ -335,7 +334,11 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
     flexShrink: 1,
   },
-  summary: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  summary: {
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   muted: {
     fontSize: rnType.label.size,
     color: tokens.text.secondary,
@@ -362,16 +365,6 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.muted,
   },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-  chip: {
-    paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.muted,
-  },
-  chipOn: { backgroundColor: tokens.brand.cta },
-  chipText: { fontSize: rnType.label.size, color: tokens.text.secondary },
-  chipOnText: { color: tokens.brand.ctaForeground ?? tokens.surface.bg },
   input: { marginTop: rnSpacing['2xs'] },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary, marginTop: rnSpacing.xs },
   submit: {
@@ -382,6 +375,10 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.brand.cta,
   },
   submitOff: { opacity: 0.5 },
-  submitText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.brand.ctaForeground },
+  submitText: {
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.brand.ctaForeground,
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

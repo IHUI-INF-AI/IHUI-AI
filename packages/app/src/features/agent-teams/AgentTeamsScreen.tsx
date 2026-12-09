@@ -29,6 +29,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 export type AgentTeamsDirection = 'out' | 'in' | 'system'
 
@@ -334,24 +335,20 @@ export function AgentTeamsScreen({
               <Text style={styles.metaText}>{t('agentTeamBoard.noAgent')}</Text>
             ) : (
               <>
-                <View style={styles.chipsRow}>
-                  {dispatchTargets.map((member) => {
-                    const active = member.memberId === effectiveDispatchTo
-                    return (
-                      <TouchableOpacity
-                        key={member.memberId}
-                        accessibilityRole="button"
-                        onPress={() => setDispatchTo(member.memberId)}
-                        style={[styles.chip, active && styles.chipActive]}
-                        activeOpacity={0.85}
-                      >
-                        <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                          {member.label}
-                        </Text>
-                      </TouchableOpacity>
-                    )
-                  })}
-                </View>
+                {/* 派发对象单选统一走共享 CategoryMenu(换行平铺) */}
+                <CategoryMenu
+                  items={dispatchTargets.map((member) => ({
+                    id: member.memberId,
+                    label: member.label,
+                  }))}
+                  selectedId={effectiveDispatchTo}
+                  onSelect={setDispatchTo}
+                  colorScheme={colorScheme}
+                  contentPaddingHorizontal={0}
+                  itemGap={rnSpacing.xs}
+                  wrap
+                  testID="agent-teams-dispatch-bar"
+                />
                 <TextInput
                   value={dispatchText}
                   onChangeText={setDispatchText}

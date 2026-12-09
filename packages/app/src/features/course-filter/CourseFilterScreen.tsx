@@ -19,6 +19,8 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
+import { ErrorToast } from '../../components/ErrorToast'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 /** 课程筛选共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 
@@ -95,64 +97,45 @@ export function CourseFilterScreen({
         {categories.length === 0 ? (
           <Text style={styles.axisNotice}>{t('courseFilter.noCategories')}</Text>
         ) : (
-          <View style={styles.chipRow}>
-            <TouchableOpacity
-              accessibilityRole="button"
-              onPress={() => onCategoryChange(ALL_CATEGORIES)}
-              style={[styles.chip, categoryId === ALL_CATEGORIES && styles.chipActive]}
-            >
-              <Text
-                style={[styles.chipText, categoryId === ALL_CATEGORIES && styles.chipTextActive]}
-              >
-                {t('courseFilter.price_all')}
-              </Text>
-            </TouchableOpacity>
-            {categories.map((c) => (
-              <TouchableOpacity
-                accessibilityRole="button"
-                key={c.id}
-                onPress={() => onCategoryChange(c.id)}
-                style={[styles.chip, categoryId === c.id && styles.chipActive]}
-              >
-                <Text style={[styles.chipText, categoryId === c.id && styles.chipTextActive]}>
-                  {c.name}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          /* 三根过滤轴统一走 CategoryMenu(换行平铺),不再手搓 chip */
+          <CategoryMenu
+            items={[
+              { id: ALL_CATEGORIES, label: t('courseFilter.price_all') },
+              ...categories.map((c) => ({ id: c.id, label: c.name })),
+            ]}
+            selectedId={categoryId}
+            onSelect={onCategoryChange}
+            colorScheme={colorScheme}
+            contentPaddingHorizontal={0}
+            itemGap={rnSpacing['xs-loose']}
+            wrap
+            testID="course-filter-category-bar"
+          />
         )}
 
         <Text style={styles.filterLabel}>{t('courseFilter.difficultyRange')}</Text>
-        <View style={styles.chipRow}>
-          {DIFFICULTY_TABS.map((d) => (
-            <TouchableOpacity
-              accessibilityRole="button"
-              key={d}
-              onPress={() => onDifficultyTabChange(d)}
-              style={[styles.chip, difficultyTab === d && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, difficultyTab === d && styles.chipTextActive]}>
-                {t(COURSE_DIFFICULTY_KEYS[d])}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <CategoryMenu
+          items={DIFFICULTY_TABS.map((d) => ({ id: d, label: t(COURSE_DIFFICULTY_KEYS[d]) }))}
+          selectedId={difficultyTab}
+          onSelect={(id) => onDifficultyTabChange(id as (typeof DIFFICULTY_TABS)[number])}
+          colorScheme={colorScheme}
+          contentPaddingHorizontal={0}
+          itemGap={rnSpacing['xs-loose']}
+          wrap
+          testID="course-filter-difficulty-bar"
+        />
 
         <Text style={styles.filterLabel}>{t('courseFilter.priceRange')}</Text>
-        <View style={styles.chipRow}>
-          {PRICE_TABS.map((p) => (
-            <TouchableOpacity
-              accessibilityRole="button"
-              key={p}
-              onPress={() => onPriceTabChange(p)}
-              style={[styles.chip, priceTab === p && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, priceTab === p && styles.chipTextActive]}>
-                {t(COURSE_PRICE_KEYS[p])}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <CategoryMenu
+          items={PRICE_TABS.map((p) => ({ id: p, label: t(COURSE_PRICE_KEYS[p]) }))}
+          selectedId={priceTab}
+          onSelect={(id) => onPriceTabChange(id as (typeof PRICE_TABS)[number])}
+          colorScheme={colorScheme}
+          contentPaddingHorizontal={0}
+          itemGap={rnSpacing['xs-loose']}
+          wrap
+          testID="course-filter-price-bar"
+        />
 
         <View style={styles.actionRow}>
           <TouchableOpacity
@@ -172,7 +155,8 @@ export function CourseFilterScreen({
         </View>
       </View>
 
-      {error ? (
+      <ErrorToast message={error && items.length > 0 ? error : null} />
+      {error && items.length === 0 ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity accessibilityRole="button" onPress={onRefresh}>
@@ -267,16 +251,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
       marginBottom: rnSpacing['xs-loose'],
     },
-    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
-    chip: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
-    },
-    chipActive: { backgroundColor: tk.brand.cta },
-    chipText: { fontSize: rnType.label.size, color: tk.text.secondary },
-    chipTextActive: { color: tk.surface.light },
     actionRow: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.md },
     actionBtn: {
       flex: 1,

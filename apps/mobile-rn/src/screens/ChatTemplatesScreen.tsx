@@ -34,8 +34,15 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { LayoutTemplate, Sparkles, X } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { TextField } from '@ihui/rn-app'
+import {
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
+import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -174,31 +181,20 @@ export default function ChatTemplatesScreen() {
     appAlert(t('common.ok'), t('chatTemplates.copied'))
   }
 
+  // 分类筛选统一走共享 CategoryMenu(换行平铺);'all'=全部
   const renderChips = () => (
-    <View style={styles.chips}>
-      <TouchableOpacity
-        onPress={() => setActiveCat('all')}
-        activeOpacity={0.7}
-        style={[styles.chip, activeCat === 'all' && styles.chipActive]}
-      >
-        <Text style={[styles.chipText, activeCat === 'all' && styles.chipActiveText]}>
-          {t('chatTemplates.all')}
-        </Text>
-      </TouchableOpacity>
-      {categories.map((c) => {
-        const active = activeCat === c.id
-        return (
-          <TouchableOpacity
-            key={c.id}
-            onPress={() => setActiveCat(c.id)}
-            activeOpacity={0.7}
-            style={[styles.chip, active && styles.chipActive]}
-          >
-            <Text style={[styles.chipText, active && styles.chipActiveText]}>{c.name}</Text>
-          </TouchableOpacity>
-        )
-      })}
-    </View>
+    <CategoryMenu
+      items={[
+        { id: 'all', label: t('chatTemplates.all') },
+        ...categories.map((c) => ({ id: c.id, label: c.name })),
+      ]}
+      selectedId={activeCat}
+      onSelect={setActiveCat}
+      colorScheme={resolvedTheme}
+      contentPaddingHorizontal={0}
+      wrap
+      testID="chat-templates-category-bar"
+    />
   )
 
   const renderCard = ({ item }: { item: ChatTemplate }) => (
@@ -364,16 +360,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.strong.size,
     backgroundColor: tokens.surface.card,
   },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-  chip: {
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.muted,
-  },
-  chipActive: { backgroundColor: tokens.brand.cta },
-  chipText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.medium, color: tokens.text.secondary },
-  chipActiveText: { color: tokens.brand.ctaForeground },
   loading: { paddingVertical: rnSpacing['2xl'] },
   errorBox: {
     paddingVertical: rnSpacing.lg,

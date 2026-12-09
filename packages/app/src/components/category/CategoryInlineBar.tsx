@@ -41,6 +41,14 @@ export interface CategoryInlineBarProps {
   contentPaddingHorizontal?: number
   /** 项间距(选填,默认 8) */
   itemGap?: number
+  /**
+   * 换行平铺(选填,默认 false = 横滑条)。true 时同一份条目视觉改为 flexWrap 多行排布,
+   * 供表单类分类选择(编辑/新建屏)使用 —— 条目样式/选中语义与横滑条完全同一份,
+   * 不引入任何新几何档(容器只加 flexWrap 与既有 gap/padding 变量)。
+   */
+  wrap?: boolean
+  /** 只读禁用(选填,默认 false):表单只读回显态用,条目仍渲染、按压不回调 */
+  disabled?: boolean
   /** 容器外层样式(选填) */
   style?: StyleProp<ViewStyle>
   /** 测试标识(选填) */
@@ -88,6 +96,8 @@ export function CategoryInlineBar({
   colorScheme = 'light',
   contentPaddingHorizontal = 12,
   itemGap = 8,
+  wrap = false,
+  disabled = false,
   style,
   testID,
 }: CategoryInlineBarProps) {
@@ -115,13 +125,15 @@ export function CategoryInlineBar({
     const active = item.id === selectedId
     return (
       <Pressable
+        key={item.id}
         onPress={() => onSelect(item.id)}
+        disabled={disabled}
         // 2026-11-26:此前这里是 `accessibilityRole="tab"` —— 筛选项不是页签,它不切换视图、
         // 也不属于哪个 tablist。误用后读屏会把「推荐/办公/写作…」读成一排页签,与真正的主
         // Tab 栏混在同一语义里(实拍探针把两排的 role=tab 一起抓了出来)。
         // 改为 button + selected:动作明确,选中状态照旧可播报。
         accessibilityRole="button"
-        accessibilityState={{ selected: active }}
+        accessibilityState={{ selected: active, disabled }}
         accessibilityLabel={categoryItemA11yLabel(item)}
         hitSlop={4}
       >
@@ -167,6 +179,28 @@ export function CategoryInlineBar({
           </View>
         )}
       </Pressable>
+    )
+  }
+
+  // 换行平铺形态:同一份 renderItem 直接 map,容器只加 flexWrap(无新几何档)。
+  // 此形态没有滚动容器,listRef 恒为 null,上面的滚入视野时序自然空转,不需要分支钩子。
+  if (wrap) {
+    return (
+      <View
+        style={[
+          {
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: itemGap,
+            paddingHorizontal: contentPaddingHorizontal,
+          },
+          style,
+        ]}
+        testID={testID}
+      >
+        {items.map((item, index) => renderItem({ item, index }))}
+      </View>
     )
   }
 

@@ -28,6 +28,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import type { TFunction } from '@ihui/types'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 export type ChatPickerMode = 'none' | 'model' | 'agent' | 'material'
 
@@ -241,32 +242,15 @@ export function ChatPickers({
           {mode === 'material' ? (
             <View style={styles.materialWrap}>
               {categories.length > 0 ? (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  style={styles.tabBar}
-                  contentContainerStyle={styles.tabBarContent}
-                >
-                  {categories.map((category) => {
-                    const active = category.key === activeCategory
-                    return (
-                      <TouchableOpacity
-                        key={category.key}
-                        style={[styles.chip, active ? styles.chipActive : null]}
-                        activeOpacity={0.7}
-                        onPress={
-                          onCategoryChange ? () => onCategoryChange(category.key) : undefined
-                        }
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: active }}
-                      >
-                        <Text style={[styles.chipText, active ? styles.chipActiveText : null]}>
-                          {category.label}
-                        </Text>
-                      </TouchableOpacity>
-                    )
-                  })}
-                </ScrollView>
+                /* 素材分类菜单统一走 CategoryMenu,顺序仍按传入顺序,不再手搓 chip */
+                <CategoryMenu
+                  items={categories.map((c) => ({ id: c.key, label: c.label }))}
+                  selectedId={activeCategory ?? null}
+                  onSelect={onCategoryChange ?? (() => {})}
+                  colorScheme={colorScheme}
+                  contentPaddingHorizontal={rnSpacing.md}
+                  testID="chat-material-category-bar"
+                />
               ) : null}
 
               <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
@@ -430,30 +414,6 @@ function createStyles(tokens: AppThemeTokens) {
     },
     materialWrap: {
       flexGrow: 0,
-    },
-    tabBar: {
-      flexGrow: 0,
-      paddingHorizontal: rnSpacing.md,
-    },
-    tabBarContent: {
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing.sm,
-    },
-    chip: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      backgroundColor: tokens.surface.muted,
-    },
-    chipActive: {
-      backgroundColor: tokens.brand.cta,
-    },
-    chipText: {
-      fontSize: rnType.bodySm.size,
-      color: tokens.text.secondary,
-    },
-    chipActiveText: {
-      color: tokens.brand.ctaForeground,
     },
     removeButton: {
       paddingHorizontal: rnSpacing.sm,

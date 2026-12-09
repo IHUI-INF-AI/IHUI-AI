@@ -18,6 +18,8 @@ import { FileAudio, Mic, Upload, X } from 'lucide-react-native'
 import { voiceSttFromReactNative } from '@ihui/api-client'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
+import { CategoryMenu } from '@ihui/rn-app'
+import { useTheme } from '../context/ThemeContext'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
@@ -69,6 +71,7 @@ export default function VoiceSttScreen() {
   const navigation = useNavigation<NavigationProp>()
 
   const [file, setFile] = useState<PickedAudio | null>(null)
+  const { resolvedTheme } = useTheme()
   const [language, setLanguage] = useState<LanguageValue>('auto')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -181,26 +184,18 @@ export default function VoiceSttScreen() {
 
           <View style={styles.field}>
             <Text style={styles.label}>{t('voiceStt.language')}</Text>
-            <View style={styles.chipRow}>
-              {LANGUAGES.map((option) => {
-                const selected = language === option.value
-                return (
-                  <TouchableOpacity
-                    key={option.value}
-                    style={[styles.chip, selected && styles.chipSelected]}
-                    onPress={() => setLanguage(option.value)}
-                    disabled={busy}
-                    activeOpacity={0.7}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                  >
-                    <Text style={[styles.chipText, selected && styles.chipSelectedText]}>
-                      {t(option.labelKey)}
-                    </Text>
-                  </TouchableOpacity>
-                )
-              })}
-            </View>
+            {/* 语种选择统一走共享 CategoryMenu(换行平铺);转写中整条只读 */}
+            <CategoryMenu
+              items={LANGUAGES.map((option) => ({ id: option.value, label: t(option.labelKey) }))}
+              selectedId={language}
+              onSelect={(id) => setLanguage(id as LanguageValue)}
+              disabled={busy}
+              colorScheme={resolvedTheme}
+              contentPaddingHorizontal={0}
+              itemGap={rnSpacing['xs-loose']}
+              wrap
+              testID="voice-stt-language-bar"
+            />
           </View>
 
           <TouchableOpacity
@@ -302,18 +297,6 @@ const styles = StyleSheet.create({
   uploadHint: { fontSize: rnType.caption.size, color: tokens.text.medium },
   field: { gap: 5 },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
-  chip: {
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
-    borderWidth: 1,
-    borderColor: tokens.border.light,
-    backgroundColor: tokens.surface.bg,
-  },
-  chipSelected: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
-  chipText: { fontSize: rnType.label.size, color: tokens.text.secondary },
-  chipSelectedText: { color: tokens.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
   primaryBtn: {
     height: rnControlHeight.touch,
     flexDirection: 'row',

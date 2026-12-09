@@ -3,15 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { AlertTriangle, BookOpen, TrendingUp } from 'lucide-react-native'
 import {
   CHART_AMBER,
@@ -25,7 +17,6 @@ import {
   rnRadiusFor,
   rnSpacing,
   rnType,
-  rnControlHeight,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import type {
@@ -37,6 +28,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 export type { EduGradeTrendEntry, EduGradeTrendScreenProps, EduGradeWeaknessItem }
 
@@ -204,40 +196,19 @@ export function EduGradeTrendScreen({
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.subtitle}>{t('eduGradeTrend.subtitleAnon')}</Text>
 
-        {/* 科目筛选:web 是 Select,RN 用横滑胶囊,值域与语义一致(空串 = 全部) */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRow}
-        >
-          <TouchableOpacity
-            style={[styles.chip, selectedSubject === '' ? styles.chipActive : null]}
-            onPress={() => onSelectSubject('')}
-            accessibilityRole="button"
-            accessibilityState={{ selected: selectedSubject === '' }}
-          >
-            <Text style={selectedSubject === '' ? styles.chipActiveText : styles.chipTextInactive}>
-              {t('eduGradeTrend.allSubjects')}
-            </Text>
-          </TouchableOpacity>
-          {subjects.map((subject) => (
-            <TouchableOpacity
-              key={subject}
-              style={[styles.chip, subject === selectedSubject ? styles.chipActive : null]}
-              onPress={() => onSelectSubject(subject)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: subject === selectedSubject }}
-            >
-              <Text
-                style={
-                  subject === selectedSubject ? styles.chipActiveText : styles.chipTextInactive
-                }
-              >
-                {subject}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        {/* 科目筛选:统一走共享 CategoryMenu(横滑条),值域与语义一致(空串 = 全部) */}
+        <CategoryMenu
+          items={[
+            { id: '', label: t('eduGradeTrend.allSubjects') },
+            ...subjects.map((subject) => ({ id: subject, label: subject })),
+          ]}
+          selectedId={selectedSubject}
+          onSelect={onSelectSubject}
+          colorScheme={colorScheme}
+          contentPaddingHorizontal={0}
+          style={{ marginTop: rnSpacing.md }}
+          testID="edu-grade-trend-subject-bar"
+        />
 
         {/* 成绩趋势(web 折线图) */}
         <View style={styles.card}>
@@ -398,39 +369,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     /* 科目筛选胶囊 */
-    filterRow: {
-      marginTop: rnSpacing.md,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.xs,
-      paddingRight: rnSpacing.lg,
-    },
-    chip: {
-      paddingHorizontal: rnSpacing.md,
-      // 2026-11-28:paddingVertical xs(4)实高≈24dp 低于 36dp 可点下限 → 提到 sm;
-      // 但 sm(8)+label 行高 16+上下描边 2 实算仍只有 34dp,故再显式兜 36dp 最小高度。
-      paddingVertical: rnSpacing.sm,
-      minHeight: rnControlHeight.regular,
-      justifyContent: 'center',
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.card,
-    },
-    /* 选中态走反色实底(brand.cta 明暗自动翻面),与登录页分段控件同档 */
-    chipActive: {
-      borderColor: tk.brand.cta,
-      backgroundColor: tk.brand.cta,
-    },
-    chipTextInactive: {
-      fontSize: rnType.label.size,
-      color: tk.text.secondary,
-    },
-    chipActiveText: {
-      fontSize: rnType.label.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
-    },
     /* 卡片 */
     card: {
       marginTop: rnSpacing.md,

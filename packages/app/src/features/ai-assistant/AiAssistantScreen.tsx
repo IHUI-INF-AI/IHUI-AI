@@ -3,15 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import {
-  FlatList,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AiAssistantScreenProps } from '../../types'
 
@@ -20,6 +12,8 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
+import { ErrorToast } from '../../components/ErrorToast'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 /** AI 助手共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AiAssistantScreenProps }
@@ -67,33 +61,18 @@ export function AiAssistantScreen({
         />
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
+      {/* 分类菜单统一走 CategoryMenu,不再端内手搓 chip */}
+      <CategoryMenu
+        items={categories}
+        selectedId={category}
+        onSelect={onCategoryChange}
+        colorScheme={colorScheme}
+        contentPaddingHorizontal={rnSpacing['sm-loose']}
         style={styles.catScroll}
-        contentContainerStyle={styles.catScrollContent}
-      >
-        {categories.map((c) => {
-          const active = category === c.id
-          return (
-            <TouchableOpacity
-              accessibilityRole="button"
-              key={c.id}
-              style={[styles.catItem, active && styles.catItemActive]}
-              onPress={() => onCategoryChange(c.id)}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.catText, active && styles.catTextActive]}>{c.label}</Text>
-            </TouchableOpacity>
-          )
-        })}
-      </ScrollView>
+        testID="ai-assistant-category-bar"
+      />
 
-      {error ? (
-        <View style={styles.errorBar}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      <ErrorToast message={error} />
 
       <FlatList
         data={items}
@@ -167,28 +146,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       backgroundColor: tk.surface.muted,
     },
-    catScroll: { marginTop: rnSpacing.md, maxHeight: 40 },
-    catScrollContent: { paddingHorizontal: rnSpacing['sm-loose'], gap: rnSpacing.sm },
-    catItem: {
-      paddingHorizontal: rnSpacing['md-loose'],
-      height: 32,
-      borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.card,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    catItemActive: { backgroundColor: tk.brand.cta },
-    catText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    catTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
-    catMore: {
-      paddingHorizontal: rnSpacing['md-loose'],
-      height: 32,
-      borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    catMoreText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    catScroll: { marginTop: rnSpacing.md },
     errorBar: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,

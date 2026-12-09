@@ -28,6 +28,8 @@ import type { AigcCategory, AigcFileType, AigcListItem, AigcListScreenProps } fr
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort, isCapabilityOff, resolveOptionalPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
+import { ErrorToast } from '../../components/ErrorToast'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 /** AIGC 作品类型 → 轮播图占位图标(0 图片 / 1 视频 / 3 音频 / 4 文案) */
 const FILE_TYPE_ICON = {
@@ -244,31 +246,18 @@ export function AigcListScreen({
         </ScrollView>
       ) : null}
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
+      {/* 分类菜单统一走 CategoryMenu(台账「RN 分类菜单统一收口」),不再端内手搓 chip */}
+      <CategoryMenu
+        items={categories.map((c) => ({ id: c.key, label: c.label }))}
+        selectedId={category}
+        onSelect={(id) => onSelectCategory(id as AigcCategory)}
+        colorScheme={colorScheme}
+        contentPaddingHorizontal={rnSpacing['sm-loose']}
         style={styles.categoryBar}
-        contentContainerStyle={styles.categoryContent}
-      >
-        {categories.map((c) => (
-          <TouchableOpacity
-            accessibilityRole="button"
-            key={c.key}
-            style={[styles.categoryChip, category === c.key && styles.categoryChipActive]}
-            onPress={() => onSelectCategory(c.key)}
-          >
-            <Text style={[styles.categoryText, category === c.key && styles.categoryTextActive]}>
-              {c.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+        testID="aigc-category-bar"
+      />
 
-      {error ? (
-        <View style={styles.errorBar}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      <ErrorToast message={error} />
 
       <FlatList<AigcListItem>
         style={styles.list}
@@ -342,21 +331,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    categoryBar: { maxHeight: 48 },
-    categoryContent: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-      gap: rnSpacing.sm,
-    },
-    categoryChip: {
-      paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
-    },
-    categoryChipActive: { backgroundColor: tk.brand.cta },
-    categoryText: { fontSize: rnType.body.size, color: tk.text.medium },
-    categoryTextActive: { color: tk.surface.light, fontWeight: FONT_WEIGHTS.semibold },
+    categoryBar: { maxHeight: 48, paddingVertical: rnSpacing.sm },
     list: { flex: 1, paddingHorizontal: rnSpacing.md },
     row: { gap: rnSpacing.md, marginBottom: rnSpacing.md },
     mediaCard: {

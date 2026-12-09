@@ -631,9 +631,14 @@ export type {
   TabBarItemConfig,
 } from './components'
 
-/** 统一分类栏(横滑条 + 点击下拉窗),两端共用;文案与图标一律由调用方 items 传入 */
-export { CategoryInlineBar, CategoryDropdown } from './components'
-export type { CategoryInlineBarProps, CategoryDropdownProps, CategoryItem } from './components'
+/** 统一分类菜单(唯一入口 CategoryMenu:横滑条/换行平铺 + 点击下拉窗),两端共用;文案与图标一律由调用方 items 传入 */
+export { CategoryMenu, CategoryInlineBar, CategoryDropdown } from './components'
+export type {
+  CategoryMenuProps,
+  CategoryInlineBarProps,
+  CategoryDropdownProps,
+  CategoryItem,
+} from './components'
 
 export { tokens, lightTokens, darkTokens, getTokens } from './theme/tokens'
 export type { AppTokens, AppThemeMode, AppThemeTokens } from './theme/tokens'

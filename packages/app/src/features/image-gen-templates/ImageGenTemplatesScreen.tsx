@@ -28,6 +28,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -105,34 +106,20 @@ export function ImageGenTemplatesScreen({
   const empty = !loading && !errorText && items.length === 0
 
   const renderChips = () => (
-    <View style={styles.chips}>
-      <TouchableOpacity
-        onPress={() => onCategoryChange('all')}
-        activeOpacity={0.7}
-        style={[styles.chip, activeCategory === 'all' && styles.chipActive]}
-        accessibilityRole="button"
-        accessibilityLabel={t('imageGenTemplates.all')}
-      >
-        <Text style={[styles.chipText, activeCategory === 'all' && styles.chipActiveText]}>
-          {t('imageGenTemplates.all')}
-        </Text>
-      </TouchableOpacity>
-      {categories.map((c) => {
-        const active = activeCategory === c
-        return (
-          <TouchableOpacity
-            key={c}
-            onPress={() => onCategoryChange(c)}
-            activeOpacity={0.7}
-            style={[styles.chip, active && styles.chipActive]}
-            accessibilityRole="button"
-            accessibilityLabel={c}
-          >
-            <Text style={[styles.chipText, active && styles.chipActiveText]}>{c}</Text>
-          </TouchableOpacity>
-        )
-      })}
-    </View>
+    /* 分类菜单统一走 CategoryMenu(换行平铺形态),「全部」哨兵 id='all' 与原口径一致 */
+    <CategoryMenu
+      items={[
+        { id: 'all', label: t('imageGenTemplates.all') },
+        ...categories.map((c) => ({ id: c, label: c })),
+      ]}
+      selectedId={activeCategory}
+      onSelect={onCategoryChange}
+      colorScheme={colorScheme}
+      contentPaddingHorizontal={0}
+      itemGap={rnSpacing.sm}
+      wrap
+      testID="image-gen-templates-category-bar"
+    />
   )
 
   const renderCard = ({ item }: { item: ImageTemplateItem }) => (
@@ -314,20 +301,6 @@ function createStyles(tk: AppThemeTokens) {
     column: { gap: rnSpacing['sm-loose'] },
     listHeader: { gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xs'] },
     subtitle: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-    chip: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-    },
-    chipActive: { backgroundColor: tk.brand.cta },
-    chipText: {
-      fontSize: rnType.label.size,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.secondary,
-    },
-    chipActiveText: { color: tk.brand.ctaForeground },
     errorBox: {
       paddingVertical: rnSpacing.lg,
       paddingHorizontal: rnSpacing.md,

@@ -148,6 +148,17 @@ export type { SectionHeaderProps } from '../../../../packages/app/src/components
 // hook(零平台依赖),替身化等于把被测语义换成假货。
 export { useScreenReappear } from '../../../../packages/app/src/hooks/use-screen-reappear'
 export type { ScreenReappearAdapter } from '../../../../packages/app/src/hooks/use-screen-reappear'
+// 「问 AI」全局打开器桥(2026-12-08):纯模块态、零平台依赖,直连真源码转发 ——
+// 替身漏 registerAiAskOpener 时,App 链挂载即抛 "No registerAiAskOpener export is defined
+// on the mock"(其余四条同型出口一并补齐,避免下次复发)。不在这里另写一份假实现。
+export {
+  AI_ASK_FALLBACK_LABEL,
+  hasAiAskOpener,
+  openAiAsk,
+  registerAiAskOpener,
+  subscribeAiAsk,
+} from '../../../../packages/app/src/components/ai-ask-bridge'
+export type { AiAskOpener } from '../../../../packages/app/src/components/ai-ask-bridge'
 // 2026-10-31:聚焦描边唯一实现(守门 212)住在共享层 `use-wrap-focus`,端内 LoginScreen 的 2FA
 // 输入框与 MessageInput 的描边都从 @ihui/rn-app 取它。替身漏这组出口 ⇒ 消费屏挂载即
 // `No "useWrapFocus" export is defined on the "@ihui/rn-app" mock`(实测 g958 / login-region 两套件
@@ -230,10 +241,12 @@ export { ModelPlazaScreen } from './model-plaza-mock'
  * 结果是"点击开下拉窗"这一形态在全仓零覆盖 —— 一旦有屏用它,测试直接
  * "Element type is invalid"。
  */
+export { CategoryMenu } from '../../../../packages/app/src/components/category/CategoryMenu'
 export { CategoryInlineBar } from '../../../../packages/app/src/components/category/CategoryInlineBar'
 export { CategoryDropdown } from '../../../../packages/app/src/components/category/CategoryDropdown'
 export type {
   CategoryItem,
+  CategoryMenuProps,
   CategoryInlineBarProps,
   CategoryDropdownProps,
 } from '../../../../packages/app/src/components/category'
@@ -294,13 +307,3 @@ export function BookmarkScreen(props: BookmarkScreenProps) {
 // 2026-12-04:OrderScreen 改从 @ihui/rn-app 桶取 CreditsHeatmapCard;替身必须镜像真实导出面。
 export { CreditsHeatmapCard } from '../../../../packages/app/src/features/billing/CreditsHeatmapCard'
 export type { CreditsHeatmapCardProps } from '../../../../packages/app/src/features/billing/CreditsHeatmapCard'
-
-// 2026-12-08: App 根层注册「问 AI」全局打开器(chat 预填);替身缺此出口时
-// 任何渲染 App 的套件在 effect 挂载即 TypeError(registerAiAskOpener is not a function)。
-// 同上方纪律:直连真实 bridge,不另写假实现。
-export {
-  registerAiAskOpener,
-  subscribeAiAsk,
-  openAiAsk,
-} from '../../../../packages/app/src/components/ai-ask-bridge'
-export type { AiAskOpener } from '../../../../packages/app/src/components/ai-ask-bridge'

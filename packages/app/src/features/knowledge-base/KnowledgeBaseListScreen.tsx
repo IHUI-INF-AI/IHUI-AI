@@ -7,10 +7,8 @@ import {
   ActivityIndicator,
   FlatList,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   type TextStyle,
   type ViewStyle,
@@ -39,6 +37,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 export type { KnowledgeBaseCategoryItem, KnowledgeBaseListItem, KnowledgeBaseListScreenProps }
 
@@ -185,31 +184,20 @@ export function KnowledgeBaseListScreen({
                   accessibilityLabel={t('common.search')}
                 />
               </View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.chipRow}
-              >
-                {chips.map((chip) => {
-                  const active = chip.id === activeCategoryId
-                  return (
-                    <TouchableOpacity
-                      key={chip.id}
-                      style={[styles.chip, active ? styles.chipActive : null]}
-                      onPress={() => onCategoryChange(chip.id)}
-                      accessibilityRole="button"
-                      accessibilityLabel={chip.name}
-                    >
-                      <Text
-                        style={[styles.chipText, active ? styles.chipTextActive : null]}
-                        numberOfLines={1}
-                      >
-                        {typeof chip.count === 'number' ? `${chip.name} ${chip.count}` : chip.name}
-                      </Text>
-                    </TouchableOpacity>
-                  )
-                })}
-              </ScrollView>
+              {/* 分类菜单统一走 CategoryMenu:计数走统一徽章,不再拼进文案 */}
+              <CategoryMenu
+                items={chips.map((chip) => ({
+                  id: chip.id,
+                  label: chip.name,
+                  count: chip.count,
+                }))}
+                selectedId={activeCategoryId}
+                onSelect={onCategoryChange}
+                colorScheme={colorScheme}
+                contentPaddingHorizontal={0}
+                style={styles.chipRow}
+                testID="knowledge-base-category-bar"
+              />
             </View>
           }
           ListEmptyComponent={
@@ -330,29 +318,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     chipRow: {
-      gap: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
-    },
-    chip: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.card,
-      flexShrink: 0,
-    },
-    chipActive: {
-      borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.surface.muted,
-    },
-    chipText: {
-      fontSize: rnType.label.size,
-      color: tk.text.secondary,
-    },
-    chipTextActive: {
-      color: tk.text.primary,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
     /* 文章卡 */
     card: {

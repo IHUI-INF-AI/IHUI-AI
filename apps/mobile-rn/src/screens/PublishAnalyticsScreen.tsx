@@ -28,8 +28,10 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BarChart3 } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
+import { CategoryMenu } from '@ihui/rn-app'
+import { useTheme } from '../context/ThemeContext'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
@@ -67,6 +69,7 @@ const RISK_KEY: Record<AccountHealth['riskStatus'], string> = {
 export default function PublishAnalyticsScreen() {
   const { t, locale } = useI18n()
   const navigation = useNavigation<NavigationProp>()
+  const { resolvedTheme } = useTheme()
   const [period, setPeriod] = useState<Period>('30d')
   const [overview, setOverview] = useState<Overview | null>(null)
   const [accounts, setAccounts] = useState<AccountHealth[]>([])
@@ -126,24 +129,19 @@ export default function PublishAnalyticsScreen() {
       <ScrollView contentContainerStyle={styles.body}>
         <Text style={styles.subtitle}>{t('publishAnalytics.subtitle')}</Text>
 
-        <View style={styles.chipRow}>
-          {(['7d', '30d', '90d'] as const).map((p) => (
-            <TouchableOpacity
-              key={p}
-              style={[styles.chip, period === p && styles.chipOn]}
-              onPress={() => setPeriod(p)}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.chipText, period === p && styles.chipOnText]}>
-                {p === '7d'
-                  ? t('publishAnalytics.period7d')
-                  : p === '30d'
-                    ? t('publishAnalytics.period30d')
-                    : t('publishAnalytics.period90d')}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        {/* 统计周期选择统一走共享 CategoryMenu(横滑条) */}
+        <CategoryMenu
+          items={[
+            { id: '7d', label: t('publishAnalytics.period7d') },
+            { id: '30d', label: t('publishAnalytics.period30d') },
+            { id: '90d', label: t('publishAnalytics.period90d') },
+          ]}
+          selectedId={period}
+          onSelect={(id) => setPeriod(id as Period)}
+          colorScheme={resolvedTheme}
+          contentPaddingHorizontal={0}
+          testID="publish-analytics-period-bar"
+        />
 
         {loading ? (
           <ActivityIndicator style={styles.stateBox} color={tokens.text.secondary} />
@@ -285,19 +283,6 @@ function makeStyles() {
     container: { flex: 1, backgroundColor: tokens.surface.bg },
     body: { padding: rnSpacing.md, gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
-    chipRow: { flexDirection: 'row', gap: rnSpacing.sm },
-    chip: {
-      paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.compact,
-      justifyContent: 'center',
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
-      borderColor: tokens.border.light,
-      backgroundColor: tokens.surface.card,
-    },
-    chipOn: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
-    chipText: { fontSize: rnType.label.size, color: tokens.text.secondary },
-    chipOnText: { color: tokens.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     stateBox: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -311,7 +296,11 @@ function makeStyles() {
       lineHeight: rnType.label.lineHeight,
     },
     errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    retry: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     // 2026-11-25(C9):statGrid 卡片间距统一 cardGap 12(rnSpacing.md),原 8 与其它统计栅格不同档
     statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     statCard: {
@@ -324,7 +313,11 @@ function makeStyles() {
       borderColor: 'transparent',
       gap: rnSpacing.xs,
     },
-    statValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tokens.text.primary },
+    statValue: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tokens.text.primary,
+    },
     statLabel: { fontSize: rnType.caption.size, color: tokens.text.medium },
     card: {
       padding: rnSpacing.md,
@@ -334,7 +327,11 @@ function makeStyles() {
       backgroundColor: tokens.surface.card,
       gap: rnSpacing.sm,
     },
-    cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    cardTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     barRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     barLabel: { width: 64, fontSize: rnType.caption.size, color: tokens.text.secondary },
     track: {
@@ -370,10 +367,18 @@ function makeStyles() {
       paddingVertical: rnSpacing.xs,
     },
     accountMain: { flex: 1, gap: rnSpacing['2xs'] },
-    accountName: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    accountName: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     meta: { fontSize: rnType.caption.size, color: tokens.text.medium },
     accountRight: { alignItems: 'flex-end', gap: rnSpacing['2xs'] },
-    rate: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    rate: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     risk: { fontSize: rnType.badge.size },
     riskSafe: { color: tokens.success.deepText },
     riskWarn: { color: tokens.danger.deepText },

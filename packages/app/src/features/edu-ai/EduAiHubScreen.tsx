@@ -36,6 +36,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { createEduAiStyles, EDU_AI_PALETTE, type EduAiTone } from './edu-ai-styles'
 import { useWrapFocus } from '../../hooks/use-wrap-focus'
 import { GlassPage } from '../../components/GlassPage'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 /** 与 web /edu-ai 四目录页同构的四个入口(aigc-tools / certification / courses / policy)。 */
 export type EduAiTab = 'aigc' | 'cert' | 'courses' | 'policy'
@@ -411,46 +412,6 @@ function ErrorBox({ message, styles }: { message: string; styles: Styles }) {
   )
 }
 
-function FilterChips({
-  options,
-  active,
-  onSelect,
-  styles,
-  t,
-}: {
-  options: ReadonlyArray<{ value: string; labelKey: string }>
-  active: string
-  onSelect: (value: string) => void
-  styles: Styles
-  t: TFunction
-}) {
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.chipStrip}
-    >
-      {options.map((opt) => {
-        const isActive = opt.value === active
-        return (
-          <TouchableOpacity
-            key={opt.value}
-            style={[styles.chip, isActive ? styles.chipActive : null]}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isActive }}
-            onPress={() => onSelect(opt.value)}
-          >
-            <Text style={[styles.chipText, isActive ? styles.chipActiveText : null]}>
-              {t(opt.labelKey)}
-            </Text>
-          </TouchableOpacity>
-        )
-      })}
-    </ScrollView>
-  )
-}
-
 function Pager({
   t,
   styles,
@@ -745,12 +706,13 @@ export function EduAiHubScreen({
       t('eduAiPage.aigcTitle'),
       t('eduAiPage.aigcSubtitle'),
       t('eduAiPage.aigcSearch'),
-      <FilterChips
-        options={AIGC_FILTERS}
-        active={s.filter}
+      <CategoryMenu
+        items={AIGC_FILTERS.map((opt) => ({ id: opt.value, label: t(opt.labelKey) }))}
+        selectedId={s.filter}
         onSelect={(v) => onFilterChange('aigc', v)}
-        styles={styles}
-        t={t}
+        colorScheme={colorScheme}
+        contentPaddingHorizontal={0}
+        testID="edu-ai-aigc-filter-bar"
       />,
       t('eduAiPage.aigcEmpty'),
       Sparkles,
@@ -879,12 +841,13 @@ export function EduAiHubScreen({
       t('eduAiPage.certTitle'),
       t('eduAiPage.certSubtitle'),
       t('eduAiPage.certSearch'),
-      <FilterChips
-        options={CERT_FILTERS}
-        active={s.filter}
+      <CategoryMenu
+        items={CERT_FILTERS.map((opt) => ({ id: opt.value, label: t(opt.labelKey) }))}
+        selectedId={s.filter}
         onSelect={(v) => onFilterChange('cert', v)}
-        styles={styles}
-        t={t}
+        colorScheme={colorScheme}
+        contentPaddingHorizontal={0}
+        testID="edu-ai-cert-filter-bar"
       />,
       t('eduAiPage.certEmpty'),
       BadgeCheck,
@@ -1112,12 +1075,13 @@ export function EduAiHubScreen({
       t('eduAiPage.coursesTitle'),
       t('eduAiPage.coursesSubtitle'),
       t('eduAiPage.coursesSearch'),
-      <FilterChips
-        options={COURSES_FILTERS}
-        active={s.filter}
+      <CategoryMenu
+        items={COURSES_FILTERS.map((opt) => ({ id: opt.value, label: t(opt.labelKey) }))}
+        selectedId={s.filter}
         onSelect={(v) => onFilterChange('courses', v)}
-        styles={styles}
-        t={t}
+        colorScheme={colorScheme}
+        contentPaddingHorizontal={0}
+        testID="edu-ai-courses-filter-bar"
       />,
       t('eduAiPage.coursesEmpty'),
       BookOpen,
@@ -1294,12 +1258,13 @@ export function EduAiHubScreen({
       t('eduAiPage.policyTitle'),
       t('eduAiPage.policySubtitle'),
       t('eduAiPage.policySearch'),
-      <FilterChips
-        options={POLICY_FILTERS}
-        active={s.filter}
+      <CategoryMenu
+        items={POLICY_FILTERS.map((opt) => ({ id: opt.value, label: t(opt.labelKey) }))}
+        selectedId={s.filter}
         onSelect={(v) => onFilterChange('policy', v)}
-        styles={styles}
-        t={t}
+        colorScheme={colorScheme}
+        contentPaddingHorizontal={0}
+        testID="edu-ai-policy-filter-bar"
       />,
       t('eduAiPage.policyEmpty'),
       ScrollText,

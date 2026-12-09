@@ -32,6 +32,7 @@ import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 export type {
   ConversationHistoryFilter,
@@ -185,27 +186,22 @@ export function ConversationHistoryScreen({
       ) : null}
 
       {filters.length > 0 ? (
-        <View style={styles.filterRow}>
-          {filters.map((f) => {
-            const active = activeFilter === f.key
-            return (
-              <TouchableOpacity
-                key={f.key}
-                style={[styles.chip, active ? styles.chipActive : null]}
-                onPress={() => onFilterChange(f.key)}
-                accessibilityRole="button"
-                testID={`history-filter-${f.key}`}
-              >
-                {f.iconSrc ? (
-                  <Image source={{ uri: f.iconSrc }} style={styles.chipIcon} resizeMode="contain" />
-                ) : null}
-                <Text style={[styles.chipText, active ? styles.chipActiveText : null]}>
-                  {f.label}
-                </Text>
-              </TouchableOpacity>
-            )
-          })}
-        </View>
+        /* 来源筛选统一走共享 CategoryMenu(换行平铺);图标经统一条目核心的 image 槽渲染 */
+        <CategoryMenu
+          items={filters.map((f) => ({
+            id: f.key,
+            label: f.label,
+            ...(f.iconSrc ? { image: { uri: f.iconSrc } } : {}),
+          }))}
+          selectedId={activeFilter}
+          onSelect={onFilterChange}
+          colorScheme={colorScheme}
+          contentPaddingHorizontal={0}
+          itemGap={rnSpacing.xs}
+          style={styles.filterRow}
+          wrap
+          testID="conversation-history-filter-bar"
+        />
       ) : null}
 
       {loading ? (
@@ -321,26 +317,10 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     filterRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
       backgroundColor: tk.surface.light,
     },
-    chip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 3,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-    },
-    chipActive: { backgroundColor: tk.brand.DEFAULT },
-    chipIcon: { width: 14, height: 14 },
-    chipText: { fontSize: rnType.label.size, color: tk.text.medium },
-    chipActiveText: { color: tk.brand.foreground },
     listContent: { paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.md },
     groupWrap: { marginBottom: rnSpacing.lg },
     groupLabel: {

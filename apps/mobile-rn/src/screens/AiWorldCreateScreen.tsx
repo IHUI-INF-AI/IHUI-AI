@@ -17,7 +17,7 @@ import { Globe2, Send } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { TextField } from '@ihui/rn-app'
+import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -179,24 +179,24 @@ export default function AiWorldCreateScreen() {
                 </TouchableOpacity>
               </View>
             ) : (
-              <View style={styles.chipRow}>
-                <Chip
-                  label={t('aiWorldCreate.noCategory')}
-                  selected={categoryId === ''}
-                  onPress={() => setCategoryId('')}
+              <>
+                {/* 分类选择统一走共享 CategoryMenu(换行平铺);''=无分类 */}
+                <CategoryMenu
+                  items={[
+                    { id: '', label: t('aiWorldCreate.noCategory') },
+                    ...categories.map((category) => ({ id: category.id, label: category.name })),
+                  ]}
+                  selectedId={categoryId}
+                  onSelect={setCategoryId}
+                  colorScheme={resolvedTheme}
+                  contentPaddingHorizontal={0}
+                  wrap
+                  testID="ai-world-create-category-bar"
                 />
-                {categories.map((category) => (
-                  <Chip
-                    key={category.id}
-                    label={category.name}
-                    selected={categoryId === category.id}
-                    onPress={() => setCategoryId(category.id)}
-                  />
-                ))}
                 {categories.length === 0 ? (
                   <Text style={styles.muted}>{t('aiWorldCreate.categoryEmpty')}</Text>
                 ) : null}
-              </View>
+              </>
             )}
           </View>
 
@@ -239,28 +239,6 @@ export default function AiWorldCreateScreen() {
   )
 }
 
-function Chip({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string
-  selected: boolean
-  onPress: () => void
-}) {
-  return (
-    <TouchableOpacity
-      style={[styles.chip, selected && styles.chipSelected]}
-      onPress={onPress}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-    >
-      <Text style={[styles.chipText, selected && styles.chipSelectedText]}>{label}</Text>
-    </TouchableOpacity>
-  )
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
   body: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
@@ -275,7 +253,11 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-  cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  cardTitle: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   field: { gap: 5 },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   input: {
@@ -293,24 +275,11 @@ const styles = StyleSheet.create({
   categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
   inlineError: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
   errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
-  retryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: rnSpacing['xs-loose'],
-    alignItems: 'center',
+  retryText: {
+    fontSize: rnType.label.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
   },
-  chip: {
-    paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
-    borderWidth: 1,
-    borderColor: tokens.border.light,
-    backgroundColor: tokens.surface.bg,
-  },
-  chipSelected: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
-  chipText: { fontSize: rnType.label.size, color: tokens.text.secondary },
-  chipSelectedText: { color: tokens.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
   primaryBtn: {
     height: rnControlHeight.touch,
     flexDirection: 'row',
