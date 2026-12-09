@@ -27,6 +27,7 @@ import {
   type AgentDefinition,
 } from '@ihui/database'
 import {
+  buildCloneAgentDisplayName,
   buildCloneAgentName,
   httpStatusForErrorCode,
   isAgentRole,
@@ -910,21 +911,15 @@ export async function cloneAgentDefinition(
     : buildCloneAgentName(source.name, takenNames)
 
   // 展示名同样递进去重（「X 副本」/「X 副本（2）」…），避免列表里多个副本完全同名分不清；
-  // 调用方显式给了 displayName 就尊重它，只自动生成时才去重。
-  let cloneDisplayName = `${source.displayName} 副本`
-  if (!input.displayName) {
-    let displayIndex = 2
-    while (takenDisplayNames.has(cloneDisplayName) && displayIndex <= 999) {
-      cloneDisplayName = `${source.displayName} 副本（${displayIndex}）`
-      displayIndex += 1
-    }
-  }
+  // 调用方显式给了 displayName 就尊重它，只自动生成时才去重（纯函数单源在 @ihui/shared）。
+  const cloneDisplayName =
+    input.displayName ?? buildCloneAgentDisplayName(source.displayName, takenDisplayNames)
 
   const inserted = await createAgentDefinition(actor, {
     scope,
     teamId: scope === 'team' ? (input.teamId ?? source.teamId) : null,
     name,
-    displayName: input.displayName ?? cloneDisplayName,
+    displayName: cloneDisplayName,
     description: source.description,
     role: source.role as AgentRegistryRole,
     systemPrompt: source.systemPrompt,
