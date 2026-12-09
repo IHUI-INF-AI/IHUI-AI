@@ -36,7 +36,7 @@ export const MARKETS: Record<MarketKey, MarketMeta> = {
   capabilityMarket: { key: 'capabilityMarket', href: '/capability-market', icon: Boxes },
   skillsMarket: {
     key: 'skillsMarket',
-    href: '/skills-market',
+    href: '/skills/market',
     icon: semanticIconComponent('skill'),
     // apps/web/app/(main)/skills-market/[id]/page.tsx 在库(动态段是 skill name)
     detailHref: skillDetailHref,

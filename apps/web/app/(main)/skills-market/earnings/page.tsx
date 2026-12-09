@@ -223,7 +223,7 @@ export default function SkillEarningsPage() {
           <p className="text-label text-muted-foreground">{t('earningsSubtitle')}</p>
         </div>
         <Link
-          href="/skills-market"
+          href="/skills/market"
           className="inline-flex items-center gap-1 text-label text-primary hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
@@ -249,7 +249,7 @@ export default function SkillEarningsPage() {
             <p className="text-body font-medium">{t('earningsEmpty')}</p>
             <p className="mt-1 text-label text-muted-foreground">{t('earningsEmptyHint')}</p>
             <Link
-              href="/skills-market"
+              href="/skills/market"
               className="mt-4 inline-flex items-center gap-1 text-label text-primary hover:underline"
             >
               <ArrowLeft className="h-3.5 w-3.5" />

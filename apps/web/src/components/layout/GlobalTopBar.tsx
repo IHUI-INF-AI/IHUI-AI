@@ -128,7 +128,7 @@ const PLUS_MENU_GROUPS: Array<{
     ],
   },
   // 2026-09-25 D17 生态统一入口:原第三组(groupSettings)并列的 5 个市场入口
-  // (/ai-skills /mcp-store /capability-market /skills-market /connectors)
+  // (/ai-skills /mcp-store /capability-market /skills/market /connectors)
   // 已收敛为顶栏独立的「生态市场」入口(见下方 TopBarEcosystemMenu),不再并列在此。
   // 2026-08-14 用户要求"把设置按钮从功能菜单内拿出来":
   // 设置项已提取到左侧侧边栏底部用户行下拉菜单(2026-09-21 前为独立工具栏 SidebarActions),
@@ -150,7 +150,7 @@ const ECOSYSTEM_MARKETS: ReadonlyArray<{
   { key: 'aiSkills', href: '/ai-skills', icon: Sparkles },
   { key: 'mcpStore', href: '/mcp-store', icon: Store },
   { key: 'capabilityMarket', href: '/capability-market', icon: Boxes },
-  { key: 'skillsMarket', href: '/skills-market', icon: semanticIconComponent('skill') },
+  { key: 'skillsMarket', href: '/skills/market', icon: semanticIconComponent('skill') },
   { key: 'connectors', href: '/connectors', icon: Library },
 ]
 
@@ -795,7 +795,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
           <TopBarNotificationBell />
 
           {/* 2.5 生态市场单入口(D17 收敛,2026-09-25):顶栏原先并列的 5 个市场入口
-              (/ai-skills /mcp-store /capability-market /skills-market /connectors)
+              (/ai-skills /mcp-store /capability-market /skills/market /connectors)
               收敛为这 1 个入口;弹层首项指向 /ecosystem 聚合页,其下保留 5 条分组直达,
               老 URL 一律继续可达(路由未改、未加跳转表、未隐藏任何页面)。 */}
           <TopBarEcosystemMenu />
@@ -1016,7 +1016,7 @@ function TopBarBackButton() {
 /**
  * TopBarEcosystemMenu — 顶栏「生态市场」单入口(D17 生态统一入口,2026-09-25 立)
  *
- * 立项背景:此前 5 个市场入口(/ai-skills /mcp-store /capability-market /skills-market
+ * 立项背景:此前 5 个市场入口(/ai-skills /mcp-store /capability-market /skills/market
  * /connectors)在顶栏 Plus 九宫格里**并列**占 5 格,与聚合页 /ecosystem 的分组导航重复,
  * 且把"生态"这一族能力打散成 5 个平级按钮。本组件把它们收敛为 1 个入口:
  * - 弹层首项 = /ecosystem 聚合页(票面要求的"指向 /ecosystem")

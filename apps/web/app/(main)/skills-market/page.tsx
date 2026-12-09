@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: 'Skill 市场 — 自进化技能一键安装 | IHUI AI',
   description:
     '浏览智汇 AI 平台自进化 Skill 市场:按关键词/标签检索,查看评分与安装量,一键安装并接入你的 Agent 工作流。',
-  alternates: { canonical: '/skills-market' },
+  alternates: { canonical: '/skills/market' },
 }
 
 export default function Page() {

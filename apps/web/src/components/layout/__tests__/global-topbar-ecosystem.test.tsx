@@ -196,7 +196,7 @@ const MARKET_HREFS = [
   '/ai-skills',
   '/mcp-store',
   '/capability-market',
-  '/skills-market',
+  '/skills/market',
   '/connectors',
 ] as const
 

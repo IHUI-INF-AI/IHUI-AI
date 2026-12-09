@@ -86,6 +86,7 @@ export const PAGE_NAMES: Record<string, string> = {
   '/agent-timeline': '活动时间线',
   '/security-audit': '安全审计',
   '/app-permissions': '应用权限',
+  '/skills/market': '技能市场',
   '/skills-market': '技能市场',
   '/mcp-projects': 'MCP 项目',
   '/models': '模型',
