@@ -350,7 +350,7 @@ test('C6 形状锁:源脚本里不得再长出"只比键名"的第二份幂等�
 // ── C7-C12:--check 路由段(2026-11-05 盲区补刀)───────────────────────────────
 // 立因(现场实证):原 --check 分支在路由段之前就 return(只校图标),而头注自称
 // 「已产出文件与现读全集对账」——当天现读 route-map.generated.ts 缺 VipUpgrade/ExamDetail
-// (源头已新增)且带 AiAssistantN8n/AiCareer/MoreCourse 三条死条目(登记表已撤假配对:
+// (源头已新增)且带 AiAssistantRetiredWorkflow/AiCareer/MoreCourse 三条死条目(登记表已撤假配对:
 // 2026-10-30 提交 4af3734988、2026-11-01 提交 ccc4069c83),--check 却 exit 0。
 // "检查从未执行,报的绿是根本没判"——三态成对锁:陈旧⇒必须响 / 对齐⇒必须绿 / 取不到⇒未判定。
 const ALIGNED_DISK = `export const RN_ROUTE_MAP: Record<string, string> = {

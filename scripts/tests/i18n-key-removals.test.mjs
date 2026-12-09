@@ -25,7 +25,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const LEDGER_REL = 'scripts/data/i18n-key-removals.json'
 const MINIAPP_LOCALES = ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']
 const REMOVED_KEYS = [
-  'devEnter.n8nModel.mockSuccess',
+  'devEnter.retiredWorkflowModel.mockSuccess',
   'devEnter.modelEdit.submitSuccess',
   'deventerModeledit.q7',
 ]

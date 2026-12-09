@@ -517,11 +517,11 @@ test('W6 阳性对照:数组里的 labelKey 从未入库 → 必被抓且点名�
 })
 
 test('W6 反例(判据非恒红):入库绝对键 / 相对命名空间 / 裸 key / 非取词属性 / 注释 全放过', () => {
-  const universe = uni(['footer.platforms.n8n', 'search.title'])
+  const universe = uni(['footer.platforms.retiredWorkflow', 'search.title'])
   const src = [
     "  { key: 'Search', label: 'Search' },", // 属性名不以 Key 结尾 ⇒ 路由名/枚举值,不判
     "  { key: 'Ok', labelKey: 'search.title' },", // 绝对路径已入库
-    "  { nameKey: 'platforms.n8n' },", // 相对取词:命名空间在别的文件里,按后缀吸收
+    "  { nameKey: 'platforms.retiredWorkflow' },", // 相对取词:命名空间在别的文件里,按后缀吸收
     "  { queryKey: 'not.i18n' },", // 非取词属性名单
     "  { label: 'menu.search' },", // 属性名不以 Key 结尾
     "// 注释里写: labelKey: 'menu.search'",

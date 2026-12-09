@@ -88,7 +88,7 @@
 | file_not_ready | TRUE-GAP | "文件尚未就绪(下载)"：探针 `就绪` 无下载态文案（仅 kanban/voice/liveDetail 场景）；B 层有 FILE_NOT_FOUND/DOWNLOAD_FAILED，无"未就绪"档 |
 | file_scan_failed | TRUE-GAP | 文件安全检查域零覆盖：探针 `安全检查\|安全扫描\|病毒`=0 |
 | file_content_rejected | TRUE-GAP | 同上，安全检查阻止下载零覆盖 |
-| EXTERNAL_MODEL_QUOTA_EXCEEDED | FALSE | 配额族：B 层 `PROVIDER_QUOTA_EXHAUSTED/TRIAL_QUOTA_EXCEEDED`（zh 在位）；我方外部模型面（modelPlaza/n8nModel/openclaw）已有文案 |
+| EXTERNAL_MODEL_QUOTA_EXCEEDED | FALSE | 配额族：B 层 `PROVIDER_QUOTA_EXHAUSTED/TRIAL_QUOTA_EXCEEDED`（zh 在位）；我方外部模型面（modelPlaza/旧工作流平台Model/openclaw）已有文案 |
 | speaking_banned | TRUE-GAP | "暂时无法发言"：探针 `禁言` 仅 admin 敏感词处置标签，无用户侧错误文案位 |
 | issue_execution_active | UNDETERMINED | "任务正在执行"互斥位：0 命中；我方 agents 执行域有状态面但未探到互斥错误文案（缺：任务重入错误位证据） |
 | invalid_request | FALSE | invalid 族：A 层 `VALIDATION_FAILED:'提交的信息有误…'` + `/invalid\|missing…/` + B 层 `BAD_PARAMS/INVALID_PARAMS/INVALID_ARGUMENT` |

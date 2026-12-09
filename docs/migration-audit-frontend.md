@@ -332,7 +332,7 @@
 |---|---|---|---|
 | `pages/table/tools/index.vue` | AI工具 | `ai/agent.tsx` | ⚠️ 分类弹层缺失 |
 | `pages/tools/ai_assistant.vue` | AI助手 | `ai/agent-detail.tsx` | ⚠️ |
-| `pages/tools/ai_assistant_n8n.vue` | N8N助手 | `ai-assistant-n8n/index.tsx` | ✅ |
+| `pages/tools/ai_assistant_旧工作流平台.vue` | 旧工作流平台助手 | `ai-assistant-旧工作流平台/index.tsx` | ✅ |
 | `pages/tools/ai_index2.vue` | AI首页v2 | `ai/agent.tsx` | ⚠️ 合并,功能降级 |
 | `pages/tools/ai_index3.vue` | AI首页v3 | `ai/agent.tsx` | ⚠️ 合并 |
 | `pagesA/ai/chat.vue` | AI聊天 | `ai/chat.tsx` | ⚠️ 缺模型切换/素材库/技能弹窗 |
@@ -391,11 +391,11 @@
 
 | 旧 uni-app page | 功能 | 新 taro page | 状态 |
 |---|---|---|---|
-| `pagesA/dev_enter/index.vue` | 开发者入口 | `dev-enter/n8n-model/index.tsx` | ⚠️ 缺包月/包年开通 |
+| `pagesA/dev_enter/index.vue` | 开发者入口 | `dev-enter/旧工作流平台-model/index.tsx` | ⚠️ 缺包月/包年开通 |
 | `pagesA/dev_enter/cover.vue` | 开发者封面 | `dev-enter/cover/index.tsx` | ⚠️ 缺开通流程 |
 | `pagesA/dev_enter/model_edit.vue` | 模型编辑 | `dev-enter/model-edit/index.tsx` | ✅ |
 | `pagesA/dev_enter/model_income.vue` | 模型收入 | `developer/income.tsx` | ✅ |
-| `pagesA/dev_enter/nbn_model.vue` | N8N模型 | `dev-enter/n8n-model/index.tsx` | ✅ |
+| `pagesA/dev_enter/nbn_model.vue` | 旧工作流平台模型 | `dev-enter/旧工作流平台-model/index.tsx` | ✅ |
 | `pagesA/learn_develop/index.vue` | 学习开发 | `learn-develop/index.tsx` | ✅ |
 | `pagesA/settings/index.vue` | 设置 | `setting/index.tsx` | ✅ |
 | `pagesA/settings/about.vue` | 关于 | `about/index.tsx` | ✅ |

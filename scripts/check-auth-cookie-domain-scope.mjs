@@ -256,12 +256,12 @@ function selfTest() {
       rule: 'V1-域外写手',
     },
     {
-      name: 'V1 阴性:括号区外的 domain 字段(n8n_domain / zod schema)不得误咬',
+      name: 'V1 阴性:括号区外的 domain 字段(retiredWorkflow_domain / zod schema)不得误咬',
       files: [
         f(SINGLE_SOURCE, authOk),
         f(
           'apps/api/src/routes/zhs-legacy.ts',
-          'const schema = { domain: z.string() }; fn(n8n_domain)',
+          'const schema = { domain: z.string() }; fn(retiredWorkflow_domain)',
         ),
       ],
       want: 0,

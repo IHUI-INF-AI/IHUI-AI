@@ -1678,7 +1678,7 @@
       "why": "页面未渲染被声明的共享屏"
     },
     {
-      "route": "pkg-ai/ai-assistant-n8n/index",
+      "route": "pkg-ai/ai-assistant-retiredWorkflow/index",
       "bucket": "unresolved",
       "prop": "page-no-element",
       "why": "页面未渲染被声明的共享屏"

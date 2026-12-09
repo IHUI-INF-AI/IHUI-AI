@@ -19,13 +19,13 @@
 证据(命令 → 输出片段):
 
 1. `git -c 'safe.directory=*' grep -n -I -F "terminal_delta" HEAD -- apps packages sdks scripts`
-   → `HEAD:apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx:469: * D19 terminal_delta live 缓冲(2026-09-25 接,对齐 web store.terminalOutputs 口径)。`
+   → `HEAD:apps/mobile-rn/src/screens/AiAssistant旧工作流平台Screen.tsx:469: * D19 terminal_delta live 缓冲(2026-09-25 接,对齐 web store.terminalOutputs 口径)。`
 2. `git -c 'safe.directory=*' grep -n -I -E "onTerminalDelta" HEAD -- apps`
-   → `HEAD:apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx:1500:        onTerminalDelta: (event) => {`(注册点在位,非注释命中)
+   → `HEAD:apps/mobile-rn/src/screens/AiAssistant旧工作流平台Screen.tsx:1500:        onTerminalDelta: (event) => {`(注册点在位,非注释命中)
    → `HEAD:apps/web/src/hooks/use-chat/send-message.ts:855:        onTerminalDelta: (evt) => {`
    → 全命中仅 mobile-rn + web 两端,**miniapp-taro 零命中**
 3. `git -c 'safe.directory=*' grep -n -I -F "terminal_delta" HEAD -- apps/miniapp-taro` → **空输出**(exit 1)
-4. `git ls-tree -r --name-only HEAD | grep -i queue` 同族核对:定向测试已入库 `HEAD:apps/mobile-rn/tests/terminal-delta-live.test.ts`(其第 5 行:`// D19 mobile-rn terminal_delta 增量渲染(AiAssistantN8nScreen live 缓冲)定向测试。`)
+4. `git ls-tree -r --name-only HEAD | grep -i queue` 同族核对:定向测试已入库 `HEAD:apps/mobile-rn/tests/terminal-delta-live.test.ts`(其第 5 行:`// D19 mobile-rn terminal_delta 增量渲染(AiAssistant旧工作流平台Screen live 缓冲)定向测试。`)
 5. 权威台账口径(守门 90 数据文件,`node -e` 解析 `git show HEAD:scripts/data/sse-dispatch-coverage.json`):
    → `miniapp-taro {"…","onTerminalDelta":"no-terminal-delta-ui"}` 、`extension {… "onTerminalDelta":"no-terminal-delta-ui" …}` 、`cli {… "onTerminalDelta":"no-terminal-delta-ui" …}`
    → 分组理由原文:`"no-terminal-delta-ui": "该端终端渲染走整帧 onTerminalStart/onTerminalEnd,不做增量 delta;台账 D19 已把 terminal_delta 记为两移动端的真缺口,补齐前此处显式声明(而非静默)。"` —— **该理由文本本身已与 HEAD 相反(mobile-rn 已接),属台账文案过期,判据未过期**(守门仍 exit 0,说明 mobile-rn 条目已删)。
@@ -72,7 +72,7 @@
 
 落点建议:
 - 能力协商生产者:`apps/ai-service/app/services/agent_events.py` + `apps/api/src/routes/ai-chat*`(SSE 帧/字段)→ 经 `packages/api-client/src/client.ts` 暴露 → `apps/web/src/components/chat/message-input.tsx`(解除写死 false)。这条不通,`apps/web/e2e/queue-interactions.spec.ts:403` 那枚 skip 就永远存在。
-- 移动端:队列状态与判定复用共享层(不得在端内重排算法),渲染位分别落在 `apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx` 与 `apps/miniapp-taro/src/pkg-ai/ai/chat.tsx`;若确属端内不适,须按 §9 在 PROJECT_PLAN 显式标"平台独占"并写理由。
+- 移动端:队列状态与判定复用共享层(不得在端内重排算法),渲染位分别落在 `apps/mobile-rn/src/screens/AiAssistant旧工作流平台Screen.tsx` 与 `apps/miniapp-taro/src/pkg-ai/ai/chat.tsx`;若确属端内不适,须按 §9 在 PROJECT_PLAN 显式标"平台独占"并写理由。
 
 验收命令:
 - `pnpm --filter @ihui/shared test queue-interactions`
@@ -129,7 +129,7 @@
 2. 接线核对(防"判据存在而永不调用"):`git show HEAD:scripts/guardian-runner.mjs | grep -n -A6 "check-sse-dispatch-parity"`
    → `2342:    id: '90',` / `2344:    script: 'check-sse-dispatch-parity.mjs',` / `2346:    mode: 'blocking',` / `2357:    skipEnv: 'HUSKY_SKIP_SSE_DISPATCH_PARITY'` / `stagedTriggers` 覆盖 web/extension/miniapp-taro/mobile-rn/cli 五端
 3. 真跑(HEAD 面,只读):`node scripts/check-sse-dispatch-parity.mjs --report`
-   → 末行:`✅ SSE 端内 dispatch 覆盖守门通过(5 端,帧 27 个)`;`mobile-rn:命中文件 27 个 … 16 帧 apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx ◇仅此面: … onTerminalDelta …`
+   → 末行:`✅ SSE 端内 dispatch 覆盖守门通过(5 端,帧 27 个)`;`mobile-rn:命中文件 27 个 … 16 帧 apps/mobile-rn/src/screens/AiAssistant旧工作流平台Screen.tsx ◇仅此面: … onTerminalDelta …`
    → `web {}`(零未接),`cli` 15 项未接全部带理由,`miniapp-taro` 5 项
 4. 台账自证"帧清单不写在数据文件里"(不可能与代码脱节):`git show HEAD:scripts/data/sse-dispatch-coverage.json` 第 2 行 `$comment` 原文含 `帧清单**不写在这里** —— 由守门每次从 packages/api-client/src/client.ts 的 onXxx 成员自动提取`
 5. 第二层缺失(否定式换落点复核):`git -c 'safe.directory=*' grep -n -I -E "阶段标签|阶段名" HEAD -- scripts` → **空**;`git show HEAD:scripts/data/chat-flow-elements.json` 内 `阶段|stage|phase` 命中仅为 D88 diff 暂存与 D106 steer 交代条,**无阶段标签 parity 条目**

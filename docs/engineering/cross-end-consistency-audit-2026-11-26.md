@@ -483,7 +483,7 @@ AI应用商店 `pages/agent-market/index` / 广场 `pages/plaza/index/index` / �
 
 本报告 §1/§7/§9 的读数**一律是 HEAD 面**（各门默认 `git show HEAD`，见 `scripts/lib/face-reader.mjs`），目的是可复现、不随工作树漂移。复核时工作树另有 **146 个未提交变更**（111 M / 8 D / 12 ??），来自并发改造，不是本报告的改动：
 
-- `packages/app/src/features/` 下 8 个共享屏被 `D`（删除）：`assistant`、`course-screen`、`favorites`、`finance`、`following`、`help-detail`、`square`、`ai-assistant-n8n`，`packages/app/src/index.ts` 同步摘掉对应导出。
+- `packages/app/src/features/` 下 8 个共享屏被 `D`（删除）：`assistant`、`course-screen`、`favorites`、`finance`、`following`、`help-detail`、`square`、`ai-assistant-旧工作流平台`，`packages/app/src/index.ts` 同步摘掉对应导出。
 - `apps/miniapp-taro/src/pages/news/*`、`pkg-hr/hr-attendance/index.tsx`、`pkg-learn/course/detail-sections.tsx` 等同批改动，`hr-attendance` 已改为 `@rn-shells/HrAttendanceScreen` 承载。
 
 因此：

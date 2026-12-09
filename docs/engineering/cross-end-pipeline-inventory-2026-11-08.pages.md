@@ -174,7 +174,7 @@
 - `models/prompts` — web 655 行 / rn `apps/mobile-rn/src/screens/ModelsPromptsScreen.tsx`  (shared-adapter)
 - `models/skills` — web 233 行 / rn `apps/mobile-rn/src/screens/AiSkillScreen.tsx`  (shared-adapter)
 - `models/usage` — web 548 行 / rn `apps/mobile-rn/src/screens/UsageScreen.tsx`  (shared-adapter)
-- `n8n-agents` — web 147 行 / rn `apps/mobile-rn/src/screens/N8nModelScreen.tsx`  (shared-adapter)
+- `旧工作流平台-agents` — web 147 行 / rn `apps/mobile-rn/src/screens/旧工作流平台ModelScreen.tsx`  (shared-adapter)
 - `news` — web 83 行 / rn `apps/mobile-rn/src/screens/NewsScreen.tsx`  (shared-adapter)
 - `news/[id]` — web 168 行 / rn `apps/mobile-rn/src/screens/NewsArticleScreen.tsx`  (shared-adapter)
 - `news/category/[id]` — web 214 行 / rn `apps/mobile-rn/src/screens/NewsCategoryScreen.tsx`  (shared-adapter)
@@ -336,7 +336,7 @@
 - `AgentReviewDetailScreen` — 76 行 / `apps/mobile-rn/src/screens/AgentReviewDetailScreen.tsx`
 - `AgentReviewListScreen` — 76 行 / `apps/mobile-rn/src/screens/AgentReviewListScreen.tsx`
 - `AgentSettingScreen` — 78 行 / `apps/mobile-rn/src/screens/AgentSettingScreen.tsx`
-- `AiAssistantN8nScreen` — 2488 行 / `apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx`
+- `AiAssistant旧工作流平台Screen` — 2488 行 / `apps/mobile-rn/src/screens/AiAssistant旧工作流平台Screen.tsx`
 - `AiAssistantScreen` — 153 行 / `apps/mobile-rn/src/screens/AiAssistantScreen.tsx`
 - `AigcCoverScreen` — 124 行 / `apps/mobile-rn/src/screens/AigcCoverScreen.tsx`
 - `AigcListScreen` — 266 行 / `apps/mobile-rn/src/screens/AigcListScreen.tsx`
@@ -898,7 +898,7 @@
 - `compare/ihui-vs-make`［compare/**］
 - `compare/ihui-vs-manus`［compare/**］
 - `compare/ihui-vs-minimax`［compare/**］
-- `compare/ihui-vs-n8n`［compare/**］
+- `compare/ihui-vs-旧工作流平台`［compare/**］
 - `compare/ihui-vs-openai-agent`［compare/**］
 - `compare/ihui-vs-qwen-platform`［compare/**］
 - `compare/ihui-vs-relevance-ai`［compare/**］

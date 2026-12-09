@@ -59,7 +59,7 @@
 {"path":"apps/miniapp-taro/src/pkg-ai/aigc/list.css","reason":"2026-11-06 远端收敛裁决:origin/main 1388255cb8 相对共同基底 c76c57d280f 整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用(旁路删除门逐路径实测)。","until":null}
 {"path":"apps/miniapp-taro/src/pkg-ai/aigc/publish-form.tsx","reason":"2026-11-06 远端收敛裁决:origin/main 1388255cb8 相对共同基底 c76c57d280f 整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用(旁路删除门逐路径实测)。","until":null}
 {"path":"apps/miniapp-taro/src/pkg-ai/aigc/publish-sections.tsx","reason":"2026-11-06 远端收敛裁决:origin/main 1388255cb8 相对共同基底 c76c57d280f 整文件删除;本侧 blob 与基底逐字同一即从未改动,删除随合并传播按 git 三方语义不丢内容;合并树内 0 处运行时引用(旁路删除门逐路径实测)。","until":null}
-{"path":"apps/miniapp-taro/src/pkg-ai/dev-enter/n8n-model/workflow-card.tsx","reason":"2026-11-06 远端收敛裁决:origin/main 1388255cb8 相对共同基底 c76c57d280f 整文件删除;本侧 blob 与基底逐字同一即从未改动;唯一引用方 list-view.tsx 由对侧同批一并删除并同步登记,故合并树内 0 处运行时引用。","until":null}
+{"path":"apps/miniapp-taro/src/pkg-ai/dev-enter/retiredWorkflow-model/workflow-card.tsx","reason":"2026-11-06 远端收敛裁决:origin/main 1388255cb8 相对共同基底 c76c57d280f 整文件删除;本侧 blob 与基底逐字同一即从未改动;唯一引用方 list-view.tsx 由对侧同批一并删除并同步登记,故合并树内 0 处运行时引用。","until":null}
 {"path":"apps/miniapp-taro/src/pkg-content/news/news-mapper.ts","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/pkg-content/news/news-mapper.ts 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/miniapp-taro/src/pkg-content/news/news-state.tsx","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/pkg-content/news/news-state.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
 {"path":"apps/miniapp-taro/src/pkg-learn/live/detail-sections.tsx","reason":"HEAD 删除历史重建:apps/miniapp-taro/src/pkg-learn/live/detail-sections.tsx 在 2026-11-01 起的提交历史中被删除,且当前 HEAD 树无此文件","until":null}
