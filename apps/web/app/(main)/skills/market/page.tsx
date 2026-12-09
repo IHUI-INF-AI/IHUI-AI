@@ -23,6 +23,7 @@ import {
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { BackButton, ListPager } from '@/components/common'
+import { SkillsSubnav } from '@/components/skills/skills-subnav'
 import { Tooltip } from '@/components/feedback'
 import type { SkillMarketEntry, SkillNotification } from '@ihui/shared/skills/market'
 import {
@@ -100,6 +101,7 @@ export default function SkillsMarketPage() {
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-6xl space-y-5">
       <BackButton />
+      <SkillsSubnav active="market" />
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-3">
           <div className="space-y-1">
