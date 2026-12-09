@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, Search, Sparkles } from 'lucide-react'
 
+import { PageIndexSwitcher } from '@/components/common/page-index-switcher'
 import {
   CHIP,
   HERO_GLOW,
@@ -143,6 +144,8 @@ export function CapabilityLibrary() {
         <span>返回我的公司</span>
       </Link>
 
+      <PageIndexSwitcher active="company" />
+
       <section className={`${HERO_SURFACE} p-6 min-[768px]:p-8`}>
         <div className={HERO_GLOW} aria-hidden />
         <div className="relative flex flex-col gap-5 min-[768px]:flex-row min-[768px]:items-end min-[768px]:justify-between">
@@ -154,7 +157,7 @@ export function CapabilityLibrary() {
             <h1 className={`${PAGE_TITLE} mt-3`}>全公司能力库</h1>
             <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>
               {COMPANY_TOTAL_CAPABILITIES} 项能力按部门归口，搜索能力名、页面名或关键词都能直达；
-              跨部门共用入口合并展示并标出归属，每项能力下保留的页面一个不少。
+              跨部门共用入口合并展示并标出归属，展开即可看到同一能力的其他页面。
             </p>
           </div>
           <div className="w-full max-w-md">
