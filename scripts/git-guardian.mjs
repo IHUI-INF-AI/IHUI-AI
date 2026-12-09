@@ -161,6 +161,7 @@ import { devenvMigratePatrol } from './devenv-migrate.mjs'
 // 目的:把「同一环境类告警族」的寄信窗口拉长到 24h 并汇总抑制次数,而不是逐封轰炸(§5e-1)。
 import {
   ALERT_DELIVERY_POLICY_FILE as ALERT_POLICY_REL,
+  STANDING_REMINDER_DEFAULT_MS,
   loadAlertDeliveryPolicy,
   matchAlertDeliveryPolicy,
 } from './lib/alert-delivery-policy.mjs'
@@ -3281,15 +3282,30 @@ export function notifyGuardRed(name, detail, opts = {}) {
     const policyHold = Boolean(
       policyEntry && familyMark && now - Number(familyMark.ts) < policyEntry.cooldownMs,
     )
+    // 2026-12-09 存量结构态档(standing):「分叉/推送阻塞/清单漂移/反馈积压/既有缺口」这类
+    // 结构性欠账不是新故障,按 24h 族窗仍会攒成每天十几封(实测 12-09 27 次投递)。
+    // 策略表 standing:true 的族改按 standingReminderMs(缺省 30 天;9 个紧族自带 7 天)
+    // 才再提醒一次,其余轮次一律压住并计数 —— 判据照旧逐轮判红,只改"多久寄一封"。
+    const standingMs =
+      policyEntry && policyEntry.standing
+        ? Number(policyEntry.standingReminderMs) || STANDING_REMINDER_DEFAULT_MS
+        : 0
+    const standingHold = Boolean(
+      standingMs > 0 &&
+        familyMark &&
+        Number.isFinite(Number(familyMark.ts)) &&
+        familyMark.delivered !== false &&
+        now - Number(familyMark.ts) < standingMs,
+    )
     if (
       !force &&
-      (policyHold || !shouldAlert(state, name, fp, now, { windowMs, failCooldownMs }))
+      (standingHold || policyHold || !shouldAlert(state, name, fp, now, { windowMs, failCooldownMs }))
     ) {
       // 压住不是丢弃:同一窗口内每次重报都计数落盘,下一封正文给"已压住 N 次"的汇总读数。
-      const counter = policyHold ? familyMark : prevEntry
+      const counter = standingHold || policyHold ? familyMark : prevEntry
       const n = (Number(counter && counter.n) || 0) + 1
       try {
-        if (policyHold)
+        if (standingHold || policyHold)
           writeNotifyJson(stateFile, {
             ...state,
             [policyLedgerKey]: { ...familyMark, fp: name, n },
@@ -3305,7 +3321,13 @@ export function notifyGuardRed(name, detail, opts = {}) {
       return {
         sent: false,
         suppressed: true,
-        why: `同一原因窗口内已通报,本轮压住(累计 ${n} 次${policyHold ? `,族窗口 ${Math.round(policyEntry.cooldownMs / 3600000)}h` : ''})`,
+        why: `同一原因窗口内已通报,本轮压住(累计 ${n} 次${
+          standingHold
+            ? `,存量结构态 ${Math.round(standingMs / 3600000)}h 后再提醒`
+            : policyHold
+              ? `,族窗口 ${Math.round(policyEntry.cooldownMs / 3600000)}h`
+              : ''
+        })`,
       }
     }
     // §T6 自愈层:发信前先按族 id / name 找路由,只跑已登记的安全幂等器物;
@@ -4122,6 +4144,12 @@ export function auditEgressIpDrift(opts = {}) {
     parsed = JSON.parse(probe.stdout)
   } catch {
     parsed = null
+  }
+  // 2026-12-09:尺子新增 skipped 态(EO 站点被暂停/链路不在 EO 时,源站期望这件事本身
+  // 不存在了)。这是**合法结论**,不是"输出越界":只落日志,绝不进到人通道。
+  if (parsed && parsed.state === 'skipped') {
+    logger(`⏭ 出口 IP 判据本轮跳过:${parsed.skipReason || 'EO 未在线上链路中'}`)
+    return { state: 'skipped' }
   }
   if (!parsed || !['ok', 'drift', 'unjudged'].includes(parsed.state)) {
     notifyEnvUndetermined(

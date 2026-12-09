@@ -28,6 +28,7 @@ import {
 } from '@/data/company/departments'
 import {
   COMPANY_ADMIN_PAGE_TOTAL,
+  COMPANY_EXCLUDED_PAGE_TOTAL,
   COMPANY_USER_PAGE_TOTAL,
   companyDeptRouteCount,
 } from '@/data/company/route-catalog'
@@ -282,7 +283,8 @@ export function CapabilityLibrary() {
           个页面」展开保留页面。 全站 {COMPANY_ROUTE_TOTAL} 页均有原入口；本库归口{' '}
           {COMPANY_TOTAL_CAPABILITIES} 项能力、{COMPANY_REGISTERED_PAGES} 个关键入口。
           「全部页面」已逐项收录 {COMPANY_USER_PAGE_TOTAL} 个用户页面；{COMPANY_ADMIN_PAGE_TOTAL}{' '}
-          个后台页面由管理后台页面索引单独承载。
+          个后台页面由管理后台页面索引单独承载；其余 {COMPANY_EXCLUDED_PAGE_TOTAL}{' '}
+          条登录、镜像、短链与内部调试页不属于业务能力。
         </p>
         <Link
           href="/all"

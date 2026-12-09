@@ -14,6 +14,9 @@ import { readFileSync } from 'node:fs'
 
 export const ALERT_DELIVERY_POLICY_FILE = 'scripts/data/alert-delivery-policy.json'
 
+/** 存量结构态默认提醒窗口:30 天。到期只提醒一次,不按日重报。 */
+export const STANDING_REMINDER_DEFAULT_MS = 30 * 24 * 60 * 60 * 1000
+
 function normEntry(raw) {
   if (!raw || typeof raw !== 'object') return null
   const id = String(raw.id || '').trim()
@@ -24,7 +27,14 @@ function normEntry(raw) {
   const reviewBy = String(raw.reviewBy || '').trim()
   if (!id || !prefix || !Number.isFinite(cooldownMs) || cooldownMs <= 0) return null
   if (!reason || !owner || !/^\d{4}-\d{2}-\d{2}$/.test(reviewBy)) return null
-  return { id, prefix, cooldownMs, reason, owner, reviewBy }
+  // 存量结构态(2026-12-09 立):收信人当场无法整改、状态在若干天内不变的告警族。
+  // 这类族按「状态不变就不复报」处理,只在 remindMs(默认 30 天)到期时补一封提醒;
+  // 状态变化(故障升级/新增条目)仍走各尺子自己的内容变化重报,不受本开关影响。
+  const standing = raw.standing === true
+  const remindRaw = Number(raw.standingReminderMs)
+  const standingReminderMs =
+    standing && Number.isFinite(remindRaw) && remindRaw > 0 ? remindRaw : STANDING_REMINDER_DEFAULT_MS
+  return { id, prefix, cooldownMs, standing, standingReminderMs, reason, owner, reviewBy }
 }
 
 /** 解析策略表;坏 JSON / 坏条目一律跳过(通知层不许因配置写坏而抛)。 */

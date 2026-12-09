@@ -2,8 +2,8 @@
   "$comment": "公网入口腿清单的唯一登记面 —— 唯一消费方 scripts/check-public-path-probe.mjs(只读探活尺子,判机器态,不进提交链不进 CI §12e;派发点 = scripts/git-guardian.mjs 的 auditPublicPathProbe 巡检轮)。立项凭据 = 台账票 G-960:2026-10-22 入口整条断流(www 522、api/sso/ai 530)而尺子一声没报,根因是靶钉在裸域只拿到 Cloudflare 边缘 301,结构上看不到真腿。纪律:① 每一行必须带「出处」(registeredIn,精确到 file:line 的仓内既有登记),不许凭记忆写路径;② 每行带 measuredOn/measured(现读时刻与实测状态形态),过期或取不到 ⇒ 尺子落 unjudged 不记绿;③ 台账整体必须带 expires,到期 = 靶清单重裁(§0.7 豁免会到期同族);④ 已知不存在的腿只能进 excluded 写明证据,不得挂成常红靶(§12e)。",
   "schema": 1,
   "ticket": "G-960",
-  "updatedOn": "2026-10-25",
-  "expires": "2026-11-25",
+  "updatedOn": "2026-12-09",
+  "expires": "2027-01-09",
   "legs": [
     {
       "id": "www",
@@ -16,7 +16,7 @@
         "deploy/scripts/prod-bundle/health-check.ps1:128(公网验证)",
         "scripts/check-public-path-probe.mjs ENTRY_URL_DEFAULT(2026-10-22 两组成组对照定档:www/sso/login 20×200)"
       ],
-      "measuredOn": "2026-10-25",
+      "measuredOn": "2026-12-09",
       "measured": "200"
     },
     {
@@ -31,8 +31,13 @@
         "scripts/data/eo-origin-expectation.json rows[face=bsm.aizhs.top]",
         "deploy/win/ihui-monitor.ps1:593(公网监控腿含 https://bsm.aizhs.top/)"
       ],
-      "measuredOn": "2026-10-25",
-      "measured": "200"
+      "measuredOn": "2026-12-09",
+      "measured": "502",
+      "status": "unavailable",
+      "unavailableReason": "2026-12-09 实测 https://bsm.aizhs.top/ 恒 502:该主机名 CNAME 指 e675929a-f6f0-4893-927e-4c823f9724e0.cfargotunnel.com(第三条隧道),其 ingress 指向本机已停跑的 8804/8805 老栈;本机 8804 转发层已就绪(IHUI-EDGE-8804 → 8801/8802),但请求从不进入本机(请求前后 cloudflared-api.log 增量 0、svc-edge-8804.log 无 request 行),且 %ProgramData%\\cloudflared 下无 CF API 凭据 ⇒ 无法在本机改绑。",
+      "ownerAction": "在 Cloudflare 控制台把 bsm.aizhs.top 的隧道绑定改到本机在跑的 CloudflaredApi 隧道(或把该隧道 ingress 的 8804/8805 改回 8801/8802);改完即恢复探活,无需改本仓。",
+      "statusSince": "2026-12-09",
+      "statusEvidence": "curl 502 ×3;本机三端口带 Host:bsm.aizhs.top 全 200;cloudflared-api.log 请求前后增量 0"
     },
     {
       "id": "api",
@@ -45,7 +50,7 @@
         "deploy/scripts/prod-bundle/health-check.ps1:96(/api/health 为 API 健康路径)",
         "deploy/scripts/prod-bundle/scripts/smoke-public-ws.mjs:27(WS_HOST=api.aizhs.top)"
       ],
-      "measuredOn": "2026-10-25",
+      "measuredOn": "2026-12-09",
       "measured": "200"
     },
     {
@@ -55,7 +60,7 @@
       "role": "文件/静态腿(与 api 同源站 8802;根路径实测 404,故登记既有健康路径)",
       "origin": "127.0.0.1:8802",
       "registeredIn": ["scripts/start-cloudflared-tunnel.ps1:19(file.aizhs.top → 127.0.0.1:8802)"],
-      "measuredOn": "2026-10-25",
+      "measuredOn": "2026-12-09",
       "measured": "200"
     },
     {
@@ -68,7 +73,7 @@
         "scripts/start-cloudflared-tunnel.ps1:20(ai.aizhs.top → 127.0.0.1:8803)",
         "deploy/scripts/prod-bundle/health-check.ps1:103(http://localhost:8803/health)"
       ],
-      "measuredOn": "2026-10-25",
+      "measuredOn": "2026-12-09",
       "measured": "200"
     },
     {
@@ -84,7 +89,7 @@
         "apps/ai-service/app/core/sso.py:15(IdP issuer 形态 = /realms/<realm>,.well-known/openid-configuration 由此推出)",
         "deploy/win/ihui-pg-backup.ps1:423(realm `ihui` 是 SSO 身份提供方的唯一落盘处)"
       ],
-      "measuredOn": "2026-10-25",
+      "measuredOn": "2026-12-09",
       "measured": "200"
     }
   ],
