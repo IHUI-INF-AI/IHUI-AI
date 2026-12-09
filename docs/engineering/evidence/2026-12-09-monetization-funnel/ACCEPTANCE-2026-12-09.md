@@ -55,4 +55,16 @@ Route POST:/api/vip/enterprise/lead not found
 6. 技术欠账：web 路由表重新生成并收编三个新页；生产事故记录 PROD-RECOVERY-2026-12-08 与 PAYMENT-FIX-NOTES 入库；生产测试账号 3765218182@qq.com 的 password_hash 已回滚为 NULL（psql 回查 null）。
 
 未做（原因）：RN 与小程序埋点、企业入口未接 —— 两端直渲同一份 VipScreen，埋点需新增跨端宿主端口并改两个壳，不部署阶段收益低、风险高；内容代做包维持人工（交付队列未上线，开放自助会出现收钱不交付）；自动续费与发票在线申请需商户资质与代扣签约，属外部依赖。
+
+## 第三轮（2026-12-09 晚间）：本机支付配置从生产搬齐并做真实链路验证
+
+机主要求「本机也要配好，从生产拿配置来」，据此执行：
+
+1. 配置搬运：从生产 apps/api/.env 导出 18 个支付键（WX_SHOP_ID、WX_PAY_V3_KEY、WX_PAY_CERT_SERIAL、WX_PAY_PRIVATE_KEY_PATH、WX_PAY_PLATFORM_CERT_PATH、WX_PAY_NOTIFY_URL、WX_PAY_COURSE_NOTIFY_URL、WX_ANDROID_NOTIFY_URL、WX_MINI_APPID、WX_APP_APPID、ALIPAY_APP_ID、ALIPAY_CERT_MODE、ALIPAY_APP_CERT_PATH、ALIPAY_ALIPAY_CERT_PATH、ALIPAY_ROOT_CERT_PATH、ALIPAY_PRIVATE_KEY_PATH、ALIPAY_GATEWAY、ALIPAY_NOTIFY_URL），六张证书复制到 .ihui-agent/secrets/pay/files/，全部 *_PATH 改写为本机路径。有意排除 WX_MINI_SECRET 与 ALIPAY_LOGIN_REDIRECT_URI（登录与订阅消息用，避免污染本机登录调试）。.env 已 git 忽略，不会入库。
+2. 本机 api 重启并加载新配置：/api/health/ready 返回 ready，checks.wechatPay.status = ok（私钥与平台证书都可读）；/api/admin/vip/funnel/breakdown 返回 401（路由已加载，仅缺登录态），证明跑的是当前源码而非旧进程。
+3. 签名真实校验（零副作用）：微信查单接口查不存在的单号返回 404（签名或证书错会是 401）；支付宝 alipay.trade.query 返回 40004 / ACQ.TRADE_NOT_EXIST（签名错会是 40002 / isv.invalid-signature）。两端签名均被商户侧接受。
+4. 真实下单出码：内置浏览器打开 /vip/details?levelId=<创作者月付>，点「立即订阅」，页面进入「微信扫码支付 ¥69.00」并渲染真实二维码，订单号 WXF64E96921796788949469，payInfo.mock=false、codeUrl 长度 44。截图证据 local-vip-pay-qr.png。
+5. 资金安全：本轮到目前共创建 3 笔测试订单（1 分钱探针单、脚本 ¥69 单、UI ¥69 单），出码后全部调用微信关单接口关闭（trade_state 由 NOTPAY 转关闭），商户后台不留待支付单，未产生任何真实资金流水。
+
+已知限制（写清不冒充）：本机 WX_PAY_NOTIFY_URL 仍指向生产 api.aizhs.top，本机真付款时回调会打到生产服务器而不是本机，本机订单不会自动开通；端到端回调验证需要给本机配一个公网 HTTPS 入口（如 cloudflared 隧道）。本机 dev 首次访问详情页需等待路由编译，二次访问正常。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
