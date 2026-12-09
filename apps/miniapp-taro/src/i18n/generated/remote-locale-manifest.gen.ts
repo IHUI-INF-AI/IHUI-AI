@@ -8,29 +8,29 @@
 // 与 src/assets/remote-locales/<locale>.b64.txt(CDN 部署),三者同批派生、同钉对账。
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/gen-i18n-compressed.mjs
-// sourceCommit: e974be05c344b53a1255d43a461daec2dad287e6
-// inputsSha256: c1f13eb703398649032b2751aafd930a177ea3c75e768cdd193551933f6f68d9
-// input: packages/i18n/messages/miniapp-taro/en.json 3c98fab48dba4631a8068bb8715a0b0234cbbab010a38c619e8107e479250cf1
-// input: packages/i18n/messages/miniapp-taro/ja.json f7bc6e8398aa696fca78191bd7a92f3bafc402125a7dfda835649e9081f59602
-// input: packages/i18n/messages/miniapp-taro/ko.json c33cc6579424c401d41c70f324c90e3d9a8598e35003c3b23f88692118ce5f06
-// input: packages/i18n/messages/miniapp-taro/zh-TW.json 7462d751fd9f2e2858cf12aa7108e47a500fcb10fa8c4dcd0b1c0c9d76c0a075
-// input: packages/i18n/messages/mobile-rn/en.json 3bb27c35e2988ef42eaf845cc6ba7412d1bca7049569f94222e527e8b805f4da
-// input: packages/i18n/messages/mobile-rn/ja.json 3ab8b762a14b994fc08cf8e6106a8812d1d04ece6766db52859a3d4312c45c64
-// input: packages/i18n/messages/mobile-rn/ko.json 5b9b0aa4c064bc7c66afeb8aeb75a87477e658ace86ec9aca2cdb4195a8769e0
-// input: packages/i18n/messages/mobile-rn/zh-TW.json de47c0bfbc06070305c548dbf84267f6fc12a9d5bb167173c84682425939397a
-// input: packages/i18n/messages/shared/en.json 52559dab08a5f928ce7c27b60d1a17161c91f962606e02f368b179472469bb2f
-// input: packages/i18n/messages/shared/ja.json db180fc8ec4cff88cd1dafcb1b56175cb7f98145d9ad28f534ff1919a7b87802
-// input: packages/i18n/messages/shared/ko.json 8c334da35761efd391e595bf1d3287bd5720b01558a6753a1f7d92970b9d4a89
-// input: packages/i18n/messages/shared/zh-TW.json 1b6459323eb8a29ddcf41588bd3762b6d881cd4f831e58d9d40744f7b323282d
+// sourceCommit: 270d40be89de02829756721dff74650e263e62a8
+// inputsSha256: 7113067f28b67e7fc75fe942d382ab7ef2a6fc68b068cd1e11ca951397590e73
+// input: packages/i18n/messages/miniapp-taro/en.json da09eb3288d149d99c05204684fb80f1f975d62e57a0b2c727533e0e6142302d
+// input: packages/i18n/messages/miniapp-taro/ja.json 499fe13e82486905e5507a382ab8ca70aea2d6c15ad40027ced9a9248f75976a
+// input: packages/i18n/messages/miniapp-taro/ko.json a951c6186886278e5cb1fd457fadbe374c4d6ec511eabbcc188cb0cd1dbda941
+// input: packages/i18n/messages/miniapp-taro/zh-TW.json 85df25c2472c52d3d900405d63fab37f907b5a25d97463b42e578274a132862d
+// input: packages/i18n/messages/mobile-rn/en.json c415ddcecc4e2ad613916a39542796000b42296fa14fb55fd9ec955618bb7747
+// input: packages/i18n/messages/mobile-rn/ja.json cd1b88d76884cafe653e6079541122defa6dede4e180d6b98e699b119711f29a
+// input: packages/i18n/messages/mobile-rn/ko.json aa1938b4bebef7c7d9c73ad086d33d3fbc762d6bc500ac342ae2ba5d80b70124
+// input: packages/i18n/messages/mobile-rn/zh-TW.json 1c8e22721754c0736c578e8e4d2d0870b2f09a4f23bedefe3a055521739c9716
+// input: packages/i18n/messages/shared/en.json 554c232df3b119865aa381890baf4a0e2a534c65802c905b05a4118893d551f5
+// input: packages/i18n/messages/shared/ja.json 569630cad79d0eb99c2ad6157febdbfa64448a1edf203e869cebd0aaf128f0f1
+// input: packages/i18n/messages/shared/ko.json 806250db0980fbbadc4897ab03f6e28b909429d88c620d0f89e9eb3b01dd98f0
+// input: packages/i18n/messages/shared/zh-TW.json bacea39d2582de8ec6cd096970f9353e5e4ef33b399843d968c4984b65d07ed1
 // carried: present
-// carriedKeys: en=1765 ja=1765 ko=1765 zh-TW=1765
-// generatedAt: 2026-12-08T16:56:25.589Z
+// carriedKeys: en=1702 ja=1702 ko=1702 zh-TW=1702
+// generatedAt: 2026-12-09T06:00:28.145Z
 // IHUI-GEN-PIN-END
 export type RemoteLocale = 'en' | 'ja' | 'ko' | 'zh-TW'
 export const REMOTE_LOCALE_MANIFEST: Record<RemoteLocale, { version: string; bytes: number }> = {
-  en: { version: 'c5384204f124b7d83c245cfdc4dea6d09d0026c32f85d61b55d5ab88b1b341c5', bytes: 168200 },
-  ja: { version: '627b0415f57a55ce8595273e01469e162ff6659e6e16139a2916b573f0cb50b7', bytes: 196180 },
-  ko: { version: 'b59f626a3d07e60212381406530e0d0651e130fa3deb6623ac5280078609f97a', bytes: 187204 },
-  'zh-TW': { version: 'f12232961ef642624c6f6dc84b62272bfc859b84bd22ccadaa0439f531492493', bytes: 179028 },
+  en: { version: '8639cc388a812ec0838281d08f266fbc487ce1d20e0790dbedcbcd59daf18e61', bytes: 167464 },
+  ja: { version: 'f24fb350a93020e4a5e4b100f55d95675f7f0a3d36f5732a1046c2e9750a5779', bytes: 195280 },
+  ko: { version: '5defd6cc193a06599b635d43aceaa4f4fb32b76f1df90e0a7f50380cf1d35dc0', bytes: 186380 },
+  'zh-TW': { version: '64e3c3aa5ea1d87c31e892e13d0868049a5090e0c93f8697f8035b124b1cdd3e', bytes: 178244 },
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
