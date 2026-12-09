@@ -486,7 +486,7 @@ IHUI-AI 应用功能全景
 │   │
 │   └── B3. 多智能体业务管理
 │       • 智能体市场(购买/审核/结算/提现/排行/精选)+ 开发者中心(13 子页)
-│       • Agent SDK 代理 · 扩展技能 · CrewAI 集成 · N8N 反向代理
+│       • Agent SDK 代理 · 扩展技能 · CrewAI 集成
 │       • Skills 系统(content_engine + koubo_workflow 10+ tools)· MCP 扩展 · Persona 注册表
 │       📁 apps/api/src/routes/agent-* · apps/api/src/routes/agent*
 │
@@ -784,7 +784,6 @@ IHUI-AI/
 | **Agent SDK 代理**    | Bot / 对话 / 工作流 / 数据集 / 模板 / 变量 / 工作空间 / OAuth / agent-test + agent-ecosystem + agent-variables                                                                                                                                                 |
 | **扩展技能**         | 平台自有技能扩展 / 技能市场 + 自定义技能                                                                                                                                                                                                                     |
 | **Crew 集成**        | CrewAI 多智能体协作 / crew.ts                                                                                                                                                                                                                               |
-| **N8N 代理**         | N8N 工作流平台反向代理 / n8n-proxy.ts                                                                                                                                                                                                                       |
 | **Skills 系统**      | content_engine(build_gpt56_sol / export_csdn_md / full_audit / publish_pipeline)+ koubo_workflow(10+ tools 含 koubo_quality_gate / koubo_validate / hot_topic_coverage_gate / archive_daily / project_hygiene / pre_publish_check / topic_pool / x_sources) |
 | **MCP 扩展**         | mcp-servers schema + mcp-extended 路由 + 自定义工具注册                                                                                                                                                                                                     |
 | **Persona**          | 角色定义注册表 / personas.py + persona_registry.py                                                                                                                                                                                                          |

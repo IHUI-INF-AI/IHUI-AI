@@ -40,7 +40,7 @@
 | Agent SDK 代理(Bot/对话/工作流/数据集/模板/变量/工作空间) | 32 | apps/api | 46+ |
 | OAuth 2.0 + 用户 SK + PAT + SMS | 32 | apps/api | 30+ |
 | 多模型 WebSocket 流式(豆包/通义/智谱/DeepSeek/Qwen-Omni) | 53 | apps/api(WS) + ai-service(SSE) | 22+ WS + SSE |
-| 第三方厂商代理(Kling/n8n/sms/即梦/火山/通义/腾讯/Luyala) | 38 | apps/api | 60+ |
+| 第三方厂商代理(Kling/sms/即梦/火山/通义/腾讯/Luyala) | 38 | apps/api | 60+ |
 | 工作流 + 工具 + 用户 | 23 | apps/api + ai-service(MCP) | 50+ |
 | 文件 + 应用 + 杂项 | 24 | apps/api | 30+ |
 | LLM 网关 + Agent 执行 + MCP + A2A | (新增) | apps/ai-service | 55 |
@@ -50,7 +50,7 @@
 1. **审计 AI 能力迁移**: 必须同时 grep `apps/ai-service` + `apps/api/src/routes/`
 2. **审计端点总数**: apps/api(4393) + ai-service(55) = ~4448,远超源项目 331
 3. **协议变更不算缺失**: WebSocket→SSE / SQLAlchemy→Drizzle / Python SDK→直接 HTTP 都是合理架构变更
-4. **多个文件头有"1:1 迁移 D 盘"注释**: n8n-proxy / tencent-hunyuan-3d / user-sk / outbound / agent-oauth / legacy-langchain
+4. **多个文件头有"1:1 迁移 D 盘"注释**: tencent-hunyuan-3d / user-sk / outbound / agent-oauth / legacy-langchain
 
 ---
 

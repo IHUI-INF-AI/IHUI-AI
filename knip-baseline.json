@@ -243,7 +243,6 @@
         "api.createCircle",
         "api.createExamSignup",
         "api.createModelChat",
-        "api.createN8nAgent",
         "api.createZntCharge",
         "api.deleteAskAnswer",
         "api.deleteExamWrongQuestion",
@@ -1612,7 +1611,6 @@
         "findSkillByAuthorAndSlug",
         "findSkillById"
       ],
-      "apps/api/src/routes/n8n-proxy.ts": ["default"],
       "apps/api/src/services/git-workspace.ts": ["GitWorkspace"],
       "apps/api/src/routes/github-app.ts": ["githubAppRoutes"],
       "apps/api/src/services/github-app/events.ts": [
@@ -3977,7 +3975,6 @@
       "apps/api/src/services/fin-accounting/tax-service.ts": ["TaxType"],
       "apps/miniapp-taro/src/components/NavBar.tsx": ["NavBarAction", "NavBarNotification"],
       "packages/app/src/types.ts": [
-        "AiAssistantN8nScreenProps",
         "CategoryItem",
         "CourseCategory",
         "CourseListItem",
@@ -3999,7 +3996,6 @@
         "MessageDetailData",
         "MessageDetailScreenProps",
         "MessageInputFileType",
-        "N8nMessage",
         "PlazaItem",
         "PlazaScreenProps",
         "PointsRecordItem",
@@ -4827,7 +4823,7 @@
       ],
       "packages/sdk/src/messages.ts": ["V1UnsubscribeResponse"],
       "packages/sdk/src/files.ts": ["V1FilesListResponse", "V1UploadCompleteResponse"],
-      "packages/sdk/src/user.ts": ["V1RunAgentWorkflowResponse", "V1RunN8nWorkflowResponse"],
+      "packages/sdk/src/user.ts": ["V1RunAgentWorkflowResponse"],
       "packages/design-tokens/src/rn-tokens.ts": [
         "RnAgentNameTokens",
         "RnAiInputGlowTokens",
@@ -5104,7 +5100,6 @@
       "apps/api/src/routes/context-mentions.ts": ["contextMentionRoutes|default"],
       "apps/api/src/routes/crash-reports.ts": ["crashReportsRoutes|default"],
       "apps/api/src/routes/terminal.ts": ["terminalRoutes|default"],
-      "apps/api/src/routes/n8n-proxy.ts": ["n8nProxyRoutes|default"],
       "apps/api/src/routes/github-app.ts": ["githubAppRoutes|default"],
       "apps/api/src/routes/admin/relay-diagnostics.ts": ["relayDiagnosticsRoutes|default"],
       "apps/api/src/routes/spec.ts": ["specRoutes|default"],

@@ -336,7 +336,6 @@ interface ApiError {
 | LangChain 兼容 | `legacy-langchain.ts` | `/api/langchain` |
 | 激励视频广告 | `rewarded-video-ad.ts` | `/api/rewarded-video-ad` |
 | Agent Runtime | `agent-runtime.ts` | `/api/agent-runtime` |
-| n8n 代理 | `n8n-proxy.ts` | `/api/n8n` |
 | 腾讯混元 3D | `tencent-hunyuan-3d.ts` | `/api/tencent-hunyuan-3d` |
 | 报表生成器 | `report.ts` | `/api/admin/reports` |
 | 推送服务 | `push.ts` | `/api/push` |

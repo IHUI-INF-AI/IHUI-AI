@@ -504,7 +504,7 @@ pnpm build:h5       # H5
 - 宿主端口等价门：`entries=5 ports=onAudio,onNavigate,onToast`，exit 0。
 - `@ihui/rn-app typecheck`：exit 0。
 - `@ihui/mobile-rn typecheck`：exit 2，仅基线既有 2 处（`LoginScreen.tsx:279`、`chat-render-model.ts:554`），均不在本次改动面。
-- `@ihui/miniapp-taro typecheck`：exit 2，仅基线既有 4 处（`n8n-model/list-view.tsx` 缺 `./workflow-card`、`vip-trader/index` 缺 `@rn-shells/VipTraderScreen`、`streaming-recognizer.ts` 重复实现 ×2），均不在本次改动面。
+- `@ihui/miniapp-taro typecheck`：exit 2，仅基线既有 3 处（`vip-trader/index` 缺 `@rn-shells/VipTraderScreen`、`streaming-recognizer.ts` 重复实现 ×2），均不在本次改动面。
 - 定向单测：rn-app `vip-levels-section` 6/6；miniapp `shop-vip-shell-render` 8/8 + `shop-vip-upgrade-details-shell` 6/6；mobile-rn `vip-purchase-order-contract` 3/3 + `vip-benefit-labels` 3/3。
 
 ## 相关文档
