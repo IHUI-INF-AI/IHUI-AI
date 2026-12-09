@@ -17,34 +17,68 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { selectFace, listFaceFiles, catBatch } from './lib/face-reader.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const problems = []
+const ARGV = process.argv.slice(2)
+const picked = selectFace({
+  staged: ARGV.includes('--staged'),
+  worktree: ARGV.includes('--worktree'),
+  def: 'head',
+})
+if (picked.error) {
+  console.error(`[category-menu-single] 未判定:${picked.error}`)
+  process.exit(2)
+}
+const FACE = picked.face
 
-const catDir = path.join(ROOT, 'packages/app/src/components/category')
-if (!fs.existsSync(catDir)) {
+const walkDirs = ['packages/app/src', 'apps/mobile-rn/src']
+let files = []
+try {
+  files = listFaceFiles(ROOT, FACE, { paths: walkDirs }).filter((p) => /\.(ts|tsx)$/.test(p))
+} catch (e) {
+  console.error(`[category-menu-single] 未判定:判定面文件清单取不到(${String(e?.message || e).split('\n')[0]})`)
+  process.exit(2)
+}
+
+/** 非工作树面一次批量取全文(单面单次 git cat-file --batch),取不到即 null,不回落另一面。 */
+const blobCache = (() => {
+  if (FACE === 'worktree') return null
+  const prefix = FACE === 'staged' ? ':' : 'HEAD:'
+  try {
+    return catBatch(ROOT, files.map((p) => prefix + p), { timeout: 120000 })
+  } catch (e) {
+    console.error(`[category-menu-single] 未判定:判定面 blob 一次批量预取失败(${String(e?.message || e).split('\n')[0]})`)
+    process.exit(2)
+  }
+})()
+
+/** 按判定面取材:worktree 读磁盘,staged 读索引 blob,head 读 HEAD blob。 */
+function readAt(relPath) {
+  if (FACE === 'worktree') {
+    try {
+      return fs.readFileSync(path.join(ROOT, relPath), 'utf8')
+    } catch {
+      return null
+    }
+  }
+  const spec = (FACE === 'staged' ? ':' : 'HEAD:') + relPath
+  return blobCache.get(spec) ?? null
+}
+const catPrefix = 'packages/app/src/components/category/'
+if (!files.some((p) => p.startsWith(catPrefix))) {
   console.error('[category-menu-single] 未判定:取不到 category 目录')
   process.exit(2)
 }
 for (const dead of ['CategoryInlineBar.tsx', 'CategoryDropdown.tsx']) {
-  if (fs.existsSync(path.join(catDir, dead))) problems.push(`S1 旧形态文件回潮: ${dead}`)
+  if (files.includes(catPrefix + dead)) problems.push(`S1 旧形态文件回潮: ${dead}`)
 }
-
-const walkDirs = ['packages/app/src', 'apps/mobile-rn/src']
-const files = []
-function walk(d) {
-  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-    const p = path.join(d, e.name)
-    if (e.isDirectory()) walk(p)
-    else if (/\.(ts|tsx)$/.test(e.name)) files.push(p)
-  }
-}
-for (const d of walkDirs) walk(path.join(ROOT, d))
 
 const coreConsumers = []
-for (const p of files) {
-  const c = fs.readFileSync(p, 'utf8')
-  const rel = path.relative(ROOT, p).replace(/\\/g, '/')
+for (const rel of files) {
+  const c = readAt(rel)
+  if (c === null) continue
   if (/\bCategoryInlineBar\b|\bCategoryDropdown\b/.test(c)) problems.push(`S2 旧标识符残留: ${rel}`)
   if (/CategoryItemContent/.test(c) && !rel.endsWith('category/category-bar-core.tsx')) coreConsumers.push(rel)
   if (rel.endsWith('category/CategoryMenu.tsx')) {
@@ -82,17 +116,16 @@ const S5_WHITELIST = [
   },
 ]
 
-const segPath = path.join(ROOT, 'packages/app/src/components/common/SegmentedTabs.tsx')
-if (!fs.existsSync(segPath)) problems.push('S6 未判定:取不到 common/SegmentedTabs.tsx')
+const segPath = 'packages/app/src/components/common/SegmentedTabs.tsx'
+const segSrc = files.includes(segPath) ? readAt(segPath) : null
+if (segSrc === null) problems.push('S6 未判定:取不到 common/SegmentedTabs.tsx')
 else {
-  const segSrc = fs.readFileSync(segPath, 'utf8')
   if (/\bvariant\b/.test(segSrc)) problems.push('S6 SegmentedTabs 出现 variant 第二形态')
   if (/horizontal=\{?true/.test(segSrc) || /ScrollView/.test(segSrc))
     problems.push('S6 SegmentedTabs 出现横滑第二形态')
 }
 
-const segImpls = files.filter((p) => /SegmentedTab.*\.tsx$/.test(path.basename(p)))
-const segImplsRel = segImpls.map((p) => path.relative(ROOT, p).replace(/\\/g, '/'))
+const segImplsRel = files.filter((p) => /SegmentedTab.*\.tsx$/.test(path.basename(p)))
 if (segImplsRel.length > 1 || (segImplsRel.length === 1 && !segImplsRel[0].endsWith('common/SegmentedTabs.tsx')))
   problems.push(`S7 分段页签出现第二份实现: ${segImplsRel.join(', ')}`)
 
@@ -106,9 +139,9 @@ for (const p of files) {
     problems.push(`S8 仍在从 ui-native 取 Tabs: ${path.relative(ROOT, p).replace(/\\/g, '/')}`)
 }
 
-for (const p of files) {
-  const c = fs.readFileSync(p, 'utf8')
-  const rel = path.relative(ROOT, p).replace(/\\/g, '/')
+for (const rel of files) {
+  const c = readAt(rel)
+  if (c === null) continue
   if (rel.endsWith('common/SegmentedTabs.tsx')) continue
   for (const id of S5_LEGACY_TAB_IDS) {
     // 只认「样式取用 styles.<id>」与「样式键声明 <id>:」两种真形态;散文/注释里提到名字不算(

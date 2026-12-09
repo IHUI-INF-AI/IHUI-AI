@@ -29,6 +29,7 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import { selectFace } from './lib/face-reader.mjs'
 
 const ROOT = process.cwd()
 const REPORT_DIR = 'docs/acceptance'
@@ -132,16 +133,18 @@ function readFileAtFace(face, rel) {
 }
 
 function parseArgs(argv) {
-  /** @type {Face} */
-  let face = 'head'
-  let json = false
-  for (const a of argv) {
-    if (a === '--staged') face = 'staged'
-    else if (a === '--worktree') face = 'worktree'
-    else if (a === '--head') face = 'head'
-    else if (a === '--json') json = true
+  const picked = selectFace({
+    staged: argv.includes('--staged'),
+    worktree: argv.includes('--worktree'),
+    def: 'head',
+  })
+  if (picked.error) {
+    console.error(`[check-acceptance-assets] ${picked.error}`)
+    process.exit(2)
   }
-  return { face, json }
+  /** @type {Face} */
+  const face = picked.face ?? 'head'
+  return { face, json: argv.includes('--json') }
 }
 
 function main() {
@@ -167,7 +170,7 @@ function main() {
   const reports = []
   for (const rel of view.mdFiles) {
     const content = readFileAtFace(face, rel)
-    if (content == null) {
+    if (content === null) {
       const msg = `ACCEPTANCE-ASSETS state=undetermined face=${face} reason=read-failed path=${rel}`
       console.log(msg)
       process.exit(2)

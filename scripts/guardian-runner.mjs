@@ -7036,6 +7036,25 @@ const checks = [
       '     应急放行：HUSKY_SKIP_ACCEPTANCE_ASSETS=1 git commit ...（不推荐；跳过会留痕）',
     ].join('\n'),
   },
+  // 341:分类菜单单一源头(2026-12-09 立,台账「RN 分类菜单统一收口」)。
+  // 判据: S1 旧形态文件(CategoryInlineBar/CategoryDropdown)不得回潮 / S2 旧标识符零残留 /
+  //       S3 条目核心 CategoryItemContent 只许 CategoryMenu.tsx 一个消费方 / S4 禁横滑第二形态。
+  // 补登记因:门体当日立但漏在注册表里,门 89 R2 判「文档声称已接线、五处权威点零命中」。
+  {
+    id: '341',
+    label: '🗂️ 分类菜单单一源头(旧形态不回潮 / 旧标识符零残留 / 条目核心单消费方)',
+    script: 'check-category-menu-single.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['packages/app/src/', 'apps/mobile-rn/src/'],
+    skipEnv: 'HUSKY_SKIP_CATEGORY_MENU_SINGLE',
+    onFailHint: [
+      '  💡 红 = 分类菜单又长出第二形态，或旧组件/旧标识符回来了。',
+      '     改法：统一用 packages/app/src/components/category/CategoryMenu.tsx（唯一呈现 = 收起触发按钮 + 锚定浮层）。',
+      '     自检：node scripts/check-category-menu-single.mjs --staged',
+      '     应急放行：HUSKY_SKIP_CATEGORY_MENU_SINGLE=1 git commit ...（不推荐；跳过会留痕）',
+    ].join('\n'),
+  },
   // 335:桌面端内置浏览器「动作面」三处对账(2026-12-04 立)。
   // 立因:动作白名单散在 Rust/web/ai-service 三门语言里,此前只有注释要求"逐项一致",
   // 实测漂移已发生 —— desktop_agent_bridge.rs 的能力上报清单只列了 15 个基础动作,
