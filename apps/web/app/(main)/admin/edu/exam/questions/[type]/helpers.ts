@@ -22,6 +22,9 @@ export const TYPE_API: Record<string, string> = {
   programming: 'programming',
 }
 
+/** 静态导出必须预生成的全部题型别名(与 TYPE_API 同源,加题型只改这里)。 */
+export const QUESTION_TYPE_KEYS = Object.keys(TYPE_API)
+
 export const EMPTY: QForm = {
   title: '',
   score: '5',

@@ -4,12 +4,13 @@
 
 import { Suspense } from 'react'
 import PageClient from './PageClient'
+import { QUESTION_TYPE_KEYS } from './helpers'
 
-// A 套壳:output:'export' 要求动态路由提供 generateStaticParams(返回非空数组)
-// page.tsx 是 Server Component wrapper(不能 'use client'),实际页面逻辑在 PageClient.tsx。
+// A 套壳:output:'export' 要求动态路由提供 generateStaticParams,逐题型预生成。
+// 2026-12-09 修复:原仅返回占位参数,单选/多选/判断/填空/主观/编程六类在静态导出模式会 404。
 // PageClient 使用 useSearchParams(),必须用 <Suspense> 包裹(output:'export' 强制要求)
 export function generateStaticParams() {
-  return [{ type: '1' }]
+  return QUESTION_TYPE_KEYS.map((type) => ({ type }))
 }
 
 export default function Page() {

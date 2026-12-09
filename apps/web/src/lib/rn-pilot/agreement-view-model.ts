@@ -22,6 +22,9 @@ export const AGREEMENT_TYPE_MAP: Record<string, string> = {
   'terms-of-service': 'terms-of-service',
 }
 
+/** 静态导出必须预生成的协议别名(登录页勾选框与页脚都直接链到 canonical 两枚)。 */
+export const AGREEMENT_ROUTE_TYPES = Object.keys(AGREEMENT_TYPE_MAP)
+
 /** 归一化路由 type 为 API type(未知值原样透传,由后端校验)。 */
 export function normalizeAgreementType(rawType: string): string {
   return AGREEMENT_TYPE_MAP[rawType] ?? rawType
