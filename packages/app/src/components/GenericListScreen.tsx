@@ -27,10 +27,10 @@ import {
   View,
 } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { ChevronDown } from 'lucide-react-native'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from './ScreenStates'
 import { SearchInput } from './SearchInput'
+import { CategoryMenu } from './category/CategoryMenu'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
 import type { TFunction } from '../types'
 
@@ -153,7 +153,6 @@ export function GenericListScreen<T>({
   const styles = useMemo(() => createStyles(tk), [tk])
   const { width } = useWindowDimensions()
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
-  const [openFilter, setOpenFilter] = useState<string | null>(null)
 
   // 桌面判定:宽度够才展开多列 / 全列,窄屏一律单列 + 主字段
   const isWide = width >= 900
@@ -360,45 +359,20 @@ export function GenericListScreen<T>({
       ) : null}
 
       {filters?.length ? (
+        // 每根筛选轴一个收起触发器 + 锚定面板,统一走 CategoryMenu;本屏不再自画下拉
         <View style={styles.filterRow}>
-          {filters.map((f) => {
-            const current = f.options.find((o) => o.value === f.value)
-            return (
-              <TouchableOpacity
-                key={f.key}
-                accessibilityRole="button"
-                accessibilityLabel={current?.label ?? f.label}
-                activeOpacity={0.85}
-                onPress={() => setOpenFilter(openFilter === f.key ? null : f.key)}
-                style={styles.filterChip}
-              >
-                <Text style={styles.filterChipText}>{current?.label ?? f.label}</Text>
-                <ChevronDown size={14} color={tk.text.secondary} />
-              </TouchableOpacity>
-            )
-          })}
-        </View>
-      ) : null}
-
-      {openFilter ? (
-        <View style={styles.filterPanel}>
-          {(filters ?? [])
-            .find((f) => f.key === openFilter)
-            ?.options.map((o) => (
-              <TouchableOpacity
-                key={o.value}
-                accessibilityRole="button"
-                accessibilityLabel={o.label}
-                activeOpacity={0.85}
-                onPress={() => {
-                  filters?.find((f) => f.key === openFilter)?.onChange(o.value)
-                  setOpenFilter(null)
-                }}
-                style={styles.filterOption}
-              >
-                <Text style={styles.filterOptionText}>{o.label}</Text>
-              </TouchableOpacity>
-            ))}
+          {filters.map((f) => (
+            <View key={f.key} style={styles.filterSlot}>
+              <CategoryMenu
+                items={f.options.map((o) => ({ id: o.value, label: o.label }))}
+                selectedId={f.value}
+                onSelect={(id) => f.onChange(id)}
+                colorScheme={colorScheme}
+                triggerA11yLabel={f.label}
+                testID={`generic-filter-${f.key}`}
+              />
+            </View>
+          ))}
         </View>
       ) : null}
 
@@ -457,34 +431,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.sm,
     },
-    filterChip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
-    },
-    filterChipText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
-    filterPanel: {
-      marginHorizontal: rnSpacing['sm-loose'],
-      marginBottom: rnSpacing.sm,
-      padding: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.subtle,
-      backgroundColor: tk.surface.card,
-      gap: rnSpacing['2xs'],
-    },
-    filterOption: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.xs,
-    },
-    filterOptionText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
+    /* 每个触发器按内容宽度排布(组件自身 alignSelf: flex-start),不强行拉满整行 */
+    filterSlot: { flexGrow: 0, flexShrink: 1, minWidth: 0 },
     listBody: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing['2xl'],
