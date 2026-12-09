@@ -459,6 +459,7 @@ export function MasterScreen({
         </View>
         {!isUser && !item.error && onSpeakMessage ? (
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.speakButton}
             onPress={() => {
               if (speaking) {
@@ -486,6 +487,7 @@ export function MasterScreen({
     const stamp = formatSessionTime(item.updatedAt)
     return (
       <TouchableOpacity
+        activeOpacity={0.6}
         style={[styles.sessionRow, active ? styles.sessionRowActive : null]}
         onPress={() => {
           onOpenSession?.(item.sessionId)
@@ -507,6 +509,7 @@ export function MasterScreen({
         </View>
         {onDeleteSession ? (
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.sessionDelete}
             onPress={() => onDeleteSession(item.sessionId)}
             accessibilityRole="button"
@@ -562,6 +565,7 @@ export function MasterScreen({
             <View style={styles.agentActionRow}>
               {onOpenAgent ? (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   style={styles.agentActionButton}
                   onPress={() => onOpenAgent(item.id)}
                   accessibilityRole="button"
@@ -572,6 +576,7 @@ export function MasterScreen({
               ) : null}
               {canEdit ? (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   style={styles.agentActionButton}
                   onPress={() => setEditingDefinitionId(item.definitionId ?? '')}
                   accessibilityRole="button"
@@ -586,6 +591,7 @@ export function MasterScreen({
         </View>
         {canDelete ? (
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.sessionDelete}
             onPress={() => {
               if (canDeleteWorkspace) setAgentConfirmId(item.id)
@@ -634,6 +640,7 @@ export function MasterScreen({
           {pulse ? <MasterPulseInline pulse={pulse} tk={tk} /> : null}
           {onRefreshAgents ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.headerAction}
               onPress={toggleAgents}
               accessibilityRole="button"
@@ -645,6 +652,7 @@ export function MasterScreen({
           ) : null}
           {onOpenTasks ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.headerAction}
               onPress={onOpenTasks}
               accessibilityRole="button"
@@ -656,6 +664,7 @@ export function MasterScreen({
           ) : null}
           {onOpenApprovals ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.headerAction}
               onPress={onOpenApprovals}
               accessibilityRole="button"
@@ -674,6 +683,7 @@ export function MasterScreen({
           ) : null}
           {onRefreshSessions ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.headerAction}
               onPress={toggleHistory}
               accessibilityRole="button"
@@ -684,6 +694,7 @@ export function MasterScreen({
             </TouchableOpacity>
           ) : null}
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.headerAction}
             onPress={onNewSession}
             accessibilityRole="button"
@@ -720,6 +731,7 @@ export function MasterScreen({
 
         {originLabel ? (
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.originBar}
             onPress={useOrigin}
             accessibilityRole="button"
@@ -733,6 +745,7 @@ export function MasterScreen({
 
         {onOpenArtifacts && artifactsCount > 0 ? (
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.artifactsBar}
             onPress={onOpenArtifacts}
             accessibilityRole="button"
@@ -761,6 +774,7 @@ export function MasterScreen({
         <View style={styles.composer}>
           {onVoiceToggle ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               style={[styles.voiceButton, voiceRecording ? styles.voiceButtonActive : null]}
               onPress={onVoiceToggle}
               disabled={sending || voiceBusy}
@@ -781,6 +795,7 @@ export function MasterScreen({
           ) : null}
           {onVoiceHandsFreeToggle ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               style={[styles.voiceButton, voiceHandsFree ? styles.voiceButtonHandsFree : null]}
               onPress={onVoiceHandsFreeToggle}
               disabled={voiceBusy}
@@ -809,6 +824,7 @@ export function MasterScreen({
             accessibilityLabel={placeholder}
           />
           <TouchableOpacity
+            activeOpacity={0.6}
             style={[styles.sendButton, canSend ? null : styles.sendButtonDisabled]}
             onPress={submit}
             disabled={!canSend}
@@ -822,6 +838,7 @@ export function MasterScreen({
         {historyOpen ? (
           <>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.sheetBackdrop}
               onPress={() => setHistoryOpen(false)}
               accessibilityRole="button"
@@ -831,6 +848,7 @@ export function MasterScreen({
               <View style={styles.sheetHeader}>
                 <Text style={styles.sheetTitle}>历史对话</Text>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   style={styles.headerAction}
                   onPress={() => setHistoryOpen(false)}
                   accessibilityRole="button"
@@ -862,6 +880,7 @@ export function MasterScreen({
         {agentsOpen ? (
           <>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.sheetBackdrop}
               onPress={() => {
                 setAgentsOpen(false)
@@ -876,6 +895,7 @@ export function MasterScreen({
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm }}>
                   {onCreateAgent ? (
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       style={styles.headerAction}
                       onPress={() => setCreateOpen(true)}
                       accessibilityRole="button"
@@ -886,6 +906,7 @@ export function MasterScreen({
                     </TouchableOpacity>
                   ) : null}
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     style={styles.headerAction}
                     onPress={() => {
                       setAgentsOpen(false)
@@ -942,6 +963,7 @@ export function MasterScreen({
               </Text>
               <View style={styles.confirmRow}>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   style={styles.confirmButton}
                   onPress={() => setAgentConfirmId(null)}
                   accessibilityRole="button"
@@ -950,6 +972,7 @@ export function MasterScreen({
                   <Text style={styles.confirmButtonText}>取消</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   style={[styles.confirmButton, styles.confirmButtonDanger]}
                   onPress={() => {
                     const id = agentConfirmId
@@ -979,6 +1002,7 @@ export function MasterScreen({
               </Text>
               <View style={styles.confirmRow}>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   style={styles.confirmButton}
                   onPress={() => setDefinitionConfirmId(null)}
                   accessibilityRole="button"
@@ -987,6 +1011,7 @@ export function MasterScreen({
                   <Text style={styles.confirmButtonText}>取消</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   style={[styles.confirmButton, styles.confirmButtonDanger]}
                   onPress={() => {
                     const id = definitionConfirmId

@@ -148,7 +148,7 @@ export function VipScreen({
                 <TouchableOpacity
                   accessibilityRole="button"
                   onPress={introduce.onPress}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <Text style={styles.introduceLink}>{introduce.label}</Text>
                 </TouchableOpacity>
@@ -186,7 +186,7 @@ export function VipScreen({
                 accessibilityRole="button"
                 style={styles.viewBenefits}
                 onPress={viewBenefits.onPress}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <Text style={styles.viewBenefitsText}>{viewBenefits.label}</Text>
               </TouchableOpacity>
@@ -230,7 +230,7 @@ export function VipScreen({
             accessibilityRole="button"
             style={styles.buyBtn}
             onPress={buyBar.onPress}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
           >
             <Text style={styles.buyBtnText}>{buyBar.label}</Text>
           </TouchableOpacity>
@@ -245,6 +245,7 @@ export function VipScreen({
               <Text style={styles.overlayTitle}>{overlay.title}</Text>
               {overlay.onClose ? (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('common.close')}
                   onPress={overlay.onClose}
@@ -296,7 +297,7 @@ export function VipScreen({
                 accessibilityRole="button"
                 style={styles.agreeRow}
                 onPress={overlay.agree.onToggle}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <View style={[styles.checkbox, overlay.agree.checked && styles.checkboxChecked]}>
                   {overlay.agree.checked ? <Check size={12} color={tk.surface.light} /> : null}
@@ -312,7 +313,7 @@ export function VipScreen({
                     key={method.id}
                     style={[styles.methodCard, method.active && styles.methodCardActive]}
                     onPress={method.onPress}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                   >
                     <Text style={[styles.methodBadge, method.active && styles.methodBadgeActive]}>
                       {method.badge}
@@ -326,7 +327,7 @@ export function VipScreen({
               accessibilityRole="button"
               style={styles.overlayPrimary}
               onPress={overlay.onPrimary}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.overlayPrimaryText}>{overlay.primaryLabel}</Text>
             </TouchableOpacity>

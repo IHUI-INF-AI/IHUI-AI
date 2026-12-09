@@ -137,6 +137,7 @@ export function AppTopupScreen({
           <View style={styles.amountGrid}>
             {amountOptions.map((opt) => (
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 key={opt.id}
                 style={[styles.amountCard, selectedId === opt.id && styles.amountCardActive]}
@@ -164,6 +165,7 @@ export function AppTopupScreen({
           <View style={styles.payList}>
             {payMethods.map((method) => (
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 key={method.id}
                 style={[styles.payItem, payMethod === method.id && styles.payItemActive]}
@@ -179,6 +181,7 @@ export function AppTopupScreen({
         </View>
 
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={[styles.submitBtn, (!seg.canSubmit || submitting) && styles.submitBtnDisabled]}
           onPress={onSubmit}
@@ -204,6 +207,7 @@ export function AppTopupScreen({
               {tx.introBody ?? '充值金额将立即到账，可用于购买课程、服务等。如有问题请联系客服。'}
             </Text>
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.modalClose}
               onPress={onCloseIntro}
