@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: a5e96884d2362a9986f55382fc6674d7707aa789
-// inputsSha256: 172a3c94fa39b2652f0e7aa0c7da6bd28ee7f766db3b2c006e09207e145d49ce
+// sourceCommit: d3b1b462d4c8f9cc42e17481823db72fbfb19b9d
+// inputsSha256: 30886360ed7e58bebfb1d0afcb55975a6da85be4131c249363955eb7f422dc7f
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -782,7 +782,7 @@
 // input: apps/web/app/(main)/refund/page.tsx 15d77dc25c30d09cc358bc70c25b92de2f90ba676c8b08923addd1fb4ed32845
 // input: apps/web/app/(main)/registry/page.tsx 04eab32eef34691c0a2c764e852702454aa096ae14d2b2ba9b50118a97daf2c0
 // input: apps/web/app/(main)/remote-terminal/page.tsx ee8094697ac3ce3cad15d3eb5341396b30ad5ac71bd7b1018d016894307666c3
-// input: apps/web/app/(main)/remote/page.tsx eb6f405c27457fda882ce4d10a3dec46ffe003962e9a157979670b31a4ad2d5d
+// input: apps/web/app/(main)/remote/page.tsx 14f89fa2c1f94d2ffe052f52c08e741cc2d16c33a3746fca8466179a21ab56dc
 // input: apps/web/app/(main)/repo-wiki/page.tsx 16902c89489dad0753d65aa1c37c8ddb9e2b43ae37318873acfc12cba89c9afc
 // input: apps/web/app/(main)/resources/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/resources/affiliates/page.tsx 6ee0101f481fe2082729a14b5773d16413f70a44ea2d11bc3f784f6de5a728bd
@@ -830,7 +830,7 @@
 // input: apps/web/app/(main)/skills-market/earnings/page.tsx 8f9903478b39c3f2694bfd4fa24fd90c9aa77918184e21dfd4cdb2721638c321
 // input: apps/web/app/(main)/skills-market/page.tsx 141187001cb72361a16881334e39beca3d32e0fea9f97b662200ac9d3e60666a
 // input: apps/web/app/(main)/skills-market/purchases/page.tsx 6d6bd79fe9488c6e6d8b4ea1f6c6efeb479ef893d78ca3c388d986a8a08be46d
-// input: apps/web/app/(main)/skills/market/page.tsx 7f9ad5d4a01ffe694b33391ac297b8fbb95d47cd85dc646374db687c06c6eeb5
+// input: apps/web/app/(main)/skills/market/page.tsx c3ee34b2c4e93784e5684a00978e476b2abe5374b12e901766e179e95b6d8b82
 // input: apps/web/app/(main)/spec/[id]/page.tsx aa87c22226e7b4f4618429c44041536bd60b8774b1a7109580b93eadb0363876
 // input: apps/web/app/(main)/spec/generate/page.tsx 5c6c4d5b27e1d1c7c6306457fbaf6650a9df873c14c1be71bf5481d9d61b6c20
 // input: apps/web/app/(main)/spec/page.tsx b3adc5647058518b39b5aaa3ab2b5ae8b13071d35aa59aee850f13c4d4363930
@@ -957,7 +957,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx c842453b730d7f1900cb2723349c0f04f3838277459f95b9269ea2cdfb66111f
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-09T17:05:12.416Z
+// generatedAt: 2026-12-09T17:42:44.227Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
