@@ -12,8 +12,12 @@
 import { PixelRatio, StyleSheet } from 'react-native'
 import type { ViewStyle, TextStyle, ImageStyle } from 'react-native'
 import { tokens as tk } from '../theme/active-tokens'
-import { FONT_WEIGHTS, rnRadius, withAlpha, rnSpacing } from '@ihui/design-tokens'
-import { GLASS_BAR_CLIP, GLASS_BAR_NATIVE_OVERRIDE, GLASS_BAR_SURFACE } from '../theme/glass-bar-surface'
+import { FONT_WEIGHTS, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import {
+  GLASS_BAR_CLIP,
+  GLASS_BAR_NATIVE_OVERRIDE,
+  GLASS_BAR_SURFACE,
+} from '../theme/glass-bar-surface'
 import {
   TAB_BAR_FONT_SIZE_ACTIVE_PX,
   TAB_BAR_FONT_SIZE_PX,
@@ -24,7 +28,6 @@ import {
   TAB_BAR_INDICATOR_H_PX,
   TAB_BAR_INDICATOR_INSET_PX,
   TAB_BAR_MARGIN_H_PX,
-  TAB_BAR_GLOW_RADIUS_PX as TAB_BAR_GLOW_RADIUS_SRC_PX,
 } from '@ihui/shared/ui/tab-bar-spec'
 
 /*
@@ -58,8 +61,6 @@ export const TAB_BAR_FLOAT_GAP_TOP = TAB_BAR_GAP_TOP_PX
 export const TAB_BAR_FLOAT_GAP_BOTTOM_MIN = TAB_BAR_GAP_BOTTOM_MIN_PX
 /** 胶囊圆角(小圆角悬浮卡,对齐钉钉风格;2026-09-22 用户定稿"小圆角";原 14,R1 吸附至 xl(12)) */
 export const TAB_BAR_RADIUS = rnRadius.xl
-/** 选中态光晕半径(px);颜色一律走 token,端内不得出现裸 hex(守门 218) */
-const TAB_BAR_GLOW_RADIUS_PX = TAB_BAR_GLOW_RADIUS_SRC_PX
 
 /**
  * 内容区底部预留(给悬浮胶囊让出滚动空间,内容可滚到胶囊底下若隐若现):
@@ -70,6 +71,20 @@ export const TAB_BAR_FLOAT_RESERVE =
   TAB_BAR_HEIGHT + TAB_BAR_FLOAT_GAP_TOP + TAB_BAR_FLOAT_GAP_BOTTOM_MIN + 16
 
 /**
+ * 胶囊底距(px)。2026-12-09 恢复「有导航 inset 就整段抬走」:
+ * 安卓两键导航的返回三角会压在胶囊左端,按 inset 一半抬升只让出 24,三角仍盖住菜单;
+ * 完整 inset + 小间距(悬浮 4 / 停靠 8)才真正避让。无 inset 时用最小间距兜底。
+ */
+export function tabBarFloatGap(insetsBottom: number, docked = false): number {
+  // 2026-12-09 真机:手势横条区域约 24dp,系统 inset 只报 10dp 左右,按 inset 抬升后
+  // 胶囊底沿仍压在手势条上(截屏里标签被横条切住)。这里给手势区一个最小净空 24dp,
+  // 有更大 inset(三键导航)时仍按完整 inset + 小间距抬走。
+  const minGap = 24
+  if (insetsBottom <= 0) return minGap
+  return Math.max(minGap, insetsBottom + (docked ? 8 : 4))
+}
+
+/**
  * 各屏滚动内容区的底部预留(px):内容滚到底时末项仍完整露在胶囊之上,
  * 继续滚动则内容钻到胶囊底下被玻璃半透出。insetsBottom 传 useSafeAreaInsets().bottom;
  * 底部无安全区的屏传 0。
@@ -78,8 +93,9 @@ export function tabBarScrollReserve(
   insetsBottom: number,
   fontScale: number = PixelRatio.getFontScale(),
 ): number {
-  const floatGap = Math.max(TAB_BAR_FLOAT_GAP_BOTTOM_MIN, insetsBottom * 0.5 + 4)
-  return tabBarHeightFor(fontScale) + TAB_BAR_FLOAT_GAP_TOP + floatGap + 16
+  return (
+    tabBarHeightFor(fontScale) + TAB_BAR_FLOAT_GAP_TOP + tabBarFloatGap(insetsBottom, true) + 16
+  )
 }
 
 /**
@@ -90,8 +106,7 @@ export function tabBarDockSpacer(
   insetsBottom: number,
   fontScale: number = PixelRatio.getFontScale(),
 ): number {
-  const floatGap = Math.max(TAB_BAR_FLOAT_GAP_BOTTOM_MIN, insetsBottom * 0.5 + 4)
-  return tabBarHeightFor(fontScale) + TAB_BAR_FLOAT_GAP_TOP + floatGap
+  return tabBarHeightFor(fontScale) + TAB_BAR_FLOAT_GAP_TOP + tabBarFloatGap(insetsBottom)
 }
 
 /**
@@ -159,10 +174,15 @@ export const tabBarStyles = {
    */
   nativeClip: {
     flex: 1,
+    flexDirection: 'column',
+    borderRadius: TAB_BAR_RADIUS,
+  } satisfies ViewStyle,
+
+  /** 原生玻璃内的图标行:固定 barHeight,下方由真实子节点补满手势区 */
+  nativeTabRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    borderRadius: TAB_BAR_RADIUS,
   } satisfies ViewStyle,
 
   /** 真背景模糊层(expo-blur BlurView 的 absolute fill,仅 iOS 端渲染,置于图标行之下) */
@@ -217,18 +237,25 @@ export const tabBarStyles = {
   } satisfies ImageStyle,
 
   /**
-   * 选中态发光(2026-10-20 用户定稿):drop-shadow 挂在图标的包裹层上 —— RN 把 filter 收在
-   * ViewStyle,ImageStyle 没有这一维。web 预览经 react-native-web 透传成 CSS filter(与本文件
-   * 玻璃层 backdropFilter 同一条通道)。
-   * 光晕取 brandAccent.deep(亮 #4a7a96 / 暗 #a3c4d6)而不是 DEFAULT:同日玻璃底回调至 0.6 后,
-   * 浅蓝 #8fb8cc 的光晕压在近乎实底的胶囊上看不见 —— 发光要可见,必须比底重一档。
-   * 豁免类别:品牌发光效果(非层级投影),不进 ELEVATION_STEPS;颜色走 brandAccent token。
+   * 选中态图标槽(2026-10-20 定稿;2026-12-09 二次返修)。
+   *
+   * 历史:原实现给包裹层挂 `filter: drop-shadow` 想做出发光 —— 安卓 Fabric 把阴影
+   * 栅格化后错位糊在图标左侧(李总截图那团灰黑斑);改两层几何圆后,真机又出现
+   * "选中图标顶上一截 44×6px 的实色蓝条"(圆被父级裁剪后的残片)。两次都是
+   * "叠几何发光"这条路在安卓上不可控,故彻底停用,槽内只留图标本体。
+   * 选中区分改由"素材原色 + 强调色加粗标签 + 字号 +1"承担。
    */
-  iconGlow: {
-    filter: `drop-shadow(0 0 ${TAB_BAR_GLOW_RADIUS_PX}px ${withAlpha(tk.brandAccent.deep, 0.85)})`,
+  iconSlot: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
   } satisfies ViewStyle,
 
-  /** 选中态顶部指示条:高与左右缩进取 spec 档,颜色与选中文字同档,小圆角 */
+  /**
+   * 选中态文字指示条(2026-12-09 停用):保留样式定义给守门/回归对照,
+   * 渲染处已删 —— 3px 实色横杠会溢出胶囊圆角,画成一条浮在玻璃外的蓝线。
+   */
   activeIndicator: {
     position: 'absolute',
     top: 0,

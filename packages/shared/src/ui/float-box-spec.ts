@@ -63,11 +63,11 @@ export const FLOAT_BOX_TEXT_LINE_HEIGHT_PX = 20
  */
 
 /**
- * toast 起始 y 偏移 80:**保留原值、未决**——它是覆盖层在屏幕顶部的起跳位,
- * 数值语义像"偏移量"而非布局档,无跨端裁决依据(规则 6 的"判不准就保留并写明未决")。
- * 对外导出名 FLOAT_BOX_TOP_OFFSET(apps/mobile-rn/src/components/FloatBox.tsx)保持不变。
+ * toast 起始 y 偏移 104:原值 80 会让提示条压在 56 高的玻璃顶栏下沿(实拍 y=160~245,
+ * 顶栏底 188),既挡标题又破坏"玻璃浮层"的层次。抬到 104 后提示条从顶栏下沿 20dp 起,
+ * 不再与页头重叠。对外导出名 FLOAT_BOX_TOP_OFFSET 保持不变。
  */
-export const FLOAT_BOX_TOAST_TOP_OFFSET_PX = 80
+export const FLOAT_BOX_TOAST_TOP_OFFSET_PX = 104
 
 /** toast 横向内边距 16:toast 盒子内衬,小程序按钮组无此元素(其留白是自身档,见文末登记)。 */
 export const FLOAT_BOX_TOAST_PADDING_X_PX = 16

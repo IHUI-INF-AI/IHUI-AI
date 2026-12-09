@@ -5,7 +5,15 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { Animated, Easing, StyleSheet, Text, type TextStyle, type ViewStyle } from 'react-native'
+import {
+  Animated,
+  Easing,
+  StyleSheet,
+  Text,
+  View,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
 import { WifiOff, Wifi, HelpCircle, type LucideIcon } from 'lucide-react-native'
 import {
   FLOAT_BOX_FONT_SIZE_PX,
@@ -14,12 +22,13 @@ import {
   FLOAT_BOX_TOAST_PADDING_X_PX,
   FLOAT_BOX_TOAST_PADDING_Y_PX,
   FLOAT_BOX_TOAST_ROW_GAP_PX,
-  FLOAT_BOX_TOAST_TOP_OFFSET_PX,
 } from '@ihui/shared/ui/float-box-spec'
 import type { ConnectivityBannerKind, ConnectivityReason } from '@ihui/shared/utils/connectivity'
+import { rnRadius } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { tokens as tk } from '../theme/active-tokens'
-import { GLASS_BAR_SURFACE } from '../theme/glass-bar-surface'
+import { GLASS_BAR_SURFACE, GLASS_FLOAT_SHADOW } from '../theme/glass-bar-surface'
+import { GlassBarLighting } from './GlassBarLighting'
 import { useAppFrameWidth } from './Carousel'
 import {
   FADE_IN_DURATION_MS,
@@ -137,6 +146,7 @@ function renderBanner(Icon: LucideIcon, tone: string, label: string, anim: Banne
       style={[
         styles.container,
         GLASS_BAR_SURFACE,
+        GLASS_FLOAT_SHADOW,
         {
           maxWidth: anim.maxWidth,
           opacity: anim.opacity,
@@ -145,6 +155,10 @@ function renderBanner(Icon: LucideIcon, tone: string, label: string, anim: Banne
       ]}
       accessibilityRole="alert"
     >
+      {/** 玻璃受光层:与 FloatBox / 顶栏 / 底栏同一枚材质;收进裁剪子层,外框不挂 overflow */}
+      <View style={styles.clip}>
+        <GlassBarLighting radius={rnRadius.lg} />
+      </View>
       <Icon size={FLOAT_BOX_ICON_SIZE_PX} color={tone} />
       <Text
         style={[styles.message, { color: tk.text.primary }]}
@@ -161,7 +175,10 @@ const styles = StyleSheet.create({
   // 覆盖层:absolute 不参与父级布局,横幅出现/消失都不再挤压下面的导航容器
   container: {
     position: 'absolute',
-    top: FLOAT_BOX_TOAST_TOP_OFFSET_PX,
+    // 104dp:顶栏壳高 56 + 状态栏下留白 ≈ 88，再加 16 不会压住页头。
+    // 这里直接写字面值而不是只信共享常量：真机实测旧 bundle 仍按 80dp 起跳，
+    // 提示条整条压在顶栏下沿(y=160~242，顶栏 68~180)，必须落到页头之下。
+    top: 104,
     alignSelf: 'center',
     zIndex: FLOAT_BOX_Z_INDEX,
     flexDirection: 'row',
@@ -169,11 +186,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: FLOAT_BOX_TOAST_PADDING_X_PX,
     paddingVertical: FLOAT_BOX_TOAST_PADDING_Y_PX,
     gap: FLOAT_BOX_TOAST_ROW_GAP_PX,
+    borderRadius: rnRadius.lg,
+  } as ViewStyle,
+  // 圆角裁剪层:只裁内部受光层;投影留在外框,不得把 overflow 写回 container
+  clip: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: rnRadius.lg,
+    overflow: 'hidden',
   } as ViewStyle,
   message: {
     flexShrink: 1,
     fontSize: FLOAT_BOX_FONT_SIZE_PX,
     lineHeight: FLOAT_BOX_TEXT_LINE_HEIGHT_PX,
+    // 显式透明:安卓 ReactTextView 在玻璃容器里会默认铺一层与父层同色的实底,
+    // 屏幕上就是"文字后面一块白方块"(真机截图可见)。显式声明才能让玻璃透上来。
+    backgroundColor: 'transparent',
   } as TextStyle,
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -16,6 +16,7 @@ import {
   Image,
   Platform,
   ScrollView,
+  StyleSheet,
   Text,
   View,
   useWindowDimensions,
@@ -32,8 +33,8 @@ import { GlassBarLighting } from './GlassBarLighting'
 import { NativeGlassSurface } from './NativeGlassSurface'
 import {
   TAB_BAR_DOCKED_GAP_PX,
-  TAB_BAR_FLOAT_GAP_BOTTOM_MIN,
   TAB_BAR_RADIUS,
+  tabBarFloatGap,
   tabBarHeightFor,
   tabBarStyleSheet,
 } from './TabBar.styles'
@@ -175,19 +176,24 @@ export default function TabBar({
   )
   const handlePressOut = useCallback(() => setPressGlow(null), [])
 
-  // 悬浮间距:有效 safe-area 一半 + 小间距,不足则用最小间距兜底(2026-10-27 四稿恢复:
-  // 0.0.8 的「直落底边」几何被机主否决——菜单栏沉底、底部距离消失、面板底部多出一段空嵌套块;
-  // 恢复悬浮胶囊几何,材质仍用磨砂实底)
-  const floatGap = docked ? 0 : Math.max(TAB_BAR_FLOAT_GAP_BOTTOM_MIN, insets.bottom * 0.5 + 4)
+  // 悬浮间距:有导航 inset 就整段抬走 + 小间距(见 tabBarFloatGap),不足则最小间距兜底。
+  // 2026-12-09 修正:停靠态也必须吃到这枚底距 —— 原来 docked 直接给 0,胶囊贴死屏幕底,
+  // 标签被系统手势条切住(真机截图可见)。停靠态的 gap 由 root 高度统一预留。
+  const floatGap = tabBarFloatGap(insets.bottom, docked)
   // 胶囊顶沿距屏幕底的距离:淡出遮罩的底边就落在这一高度(遮罩在胶囊之上、接缝被胶囊盖住)。
   const capsuleTopOffset = floatGap + barHeight
 
-  // Android 真模糊开关:拿到各屏 BlurTargetView 的 ref 才渲染 BlurView(dimezis),
-  // 否则整层不渲染,由容器 0.88 磨砂实底兜底 —— 半吊子 BlurView 正是五稿实心白块的来源。
+  // Android 13+ 恢复原生 RenderEffect 真取样：原先把 AGSL 整组停用后，只能靠
+  // expo-blur 叠高不透明冷蓝底，白底页上就变成一条发白的塑料。这里只关掉折
+  // 射（refraction=false），保留原生 blur + 淡蓝 tint，再用受光层补边缘。
+  const nativeTarget = nativeGlassTarget()
   const androidBlur = Platform.OS === 'android' && !!blurTarget
-  // 真玻璃优先:iOS 26 UIGlassEffect / Android 13+ AGSL。二者都不可用时,
-  // 下面原有 BlurView + GlassBarLighting 一行不改地作为兜底。
-  const nativeGlass = nativeGlassTarget()
+  const nativeGlass =
+    Platform.OS === 'android'
+      ? nativeTarget === 'android' && androidBlur
+        ? 'android'
+        : null
+      : nativeTarget
   // 主 Tab 的 5 个屏 lazy:false 同时挂载;名字必须按本屏取样 ref 取,
   // 否则 Android 的 HashMap 会让所有底栏折射到最后挂载那块屏。
   const nativeBackdrop = nativeGlass ? backdropSourceFor(blurTarget) : undefined
@@ -211,9 +217,9 @@ export default function TabBar({
         }}
         style={[tabBarStyleSheet.item, tabBarScrollable && tabBarStyleSheet.itemWeb]}
       >
-        {/* 2026-09-23 修复 P1:选中态顶部指示条(3px 高强调档,左右留边圆角)。
-          原选中态仅白色 vs 灰色文字,区分度极低;新增指示条 + 强调色文字 + 粗体三重区分。 */}
-        {isActive ? <View style={tabBarStyleSheet.activeIndicator} /> : null}
+        {/* 2026-12-09 移除选中态顶部蓝条:液态玻璃胶囊里一条 3px 实色横杠会画在
+            圆角外沿(真机截图可见"胶囊左上角一条蓝色浮线"),且与玻璃材质不搭。
+            选中态已由"图标光晕 + 强调色加粗标签 + 字号 +1"三重区分,足够清晰。 */}
         <TabBarIcon tab={tab} isActive={isActive} />
         <Text
           style={[
@@ -276,8 +282,11 @@ export default function TabBar({
       {/* 底部平滑淡出遮罩:内容接近胶囊前无硬边地溶解进背景(层级在内容之上、胶囊之下)。
           占位式停靠时内容已止于胶囊上沿,不再需要这层遮罩。 */}
       {docked ? null : <BottomFadeMask offsetFromBottom={capsuleTopOffset} />}
-      <View style={[tabBarStyleSheet.wrapper, { marginBottom: floatGap }]}>
-        {/* 悬浮玻璃胶囊:图标行 + 底部留距(悬浮)组成同一块磨砂玻璃。
+      {/* 2026-12-09 真玻璃重做：胶囊不再悬浮在一条白垫上。
+          玻璃面板向下吃掉 floatGap 一直到屏幕底边，图标行仍停在原来的高度，
+          手势区收进玻璃里 —— 李总看到的“白色垫层”随之消失。 */}
+      <View style={tabBarStyleSheet.wrapper}>
+        {/* 液态玻璃停靠栏:图标行 + 底部手势净空组成同一块玻璃。
           七稿(Android 真模糊补全,2026-10-28):六稿查明五稿白块真因 = expo-blur SDK 55+
           的 Android dimezis 模糊必须配 blurTarget(缺 target 即禁用模糊并退实心 LIGHT tint
           白块)。各屏已把胶囊背后的内容包进 BlurTargetView 并把 ref 传进来 ⇒ Android 上真
@@ -287,13 +296,19 @@ export default function TabBar({
         <View
           style={[
             tabBarStyleSheet.container,
-            { height: barHeight },
+            {
+              height: barHeight + floatGap,
+              borderBottomLeftRadius: 0,
+              borderBottomRightRadius: 0,
+            },
             nativeGlass ? tabBarStyleSheet.nativeContainer : null,
             !nativeGlass &&
               Platform.OS === 'android' && {
                 backgroundColor: withAlpha(
-                  resolvedTheme === 'dark' ? tokens.surface.dark : tokens.surface.light,
-                  androidBlur ? 0.5 : 0.88,
+                  // 浅色用"冷蓝灰玻璃"而不是纯白:白底页面上纯白胶囊会和页面融成一片。
+                  // 有 BlurView 时只留 28% 底色,让蓝 tint 层去定色;无模糊才用 0.78 保可读。
+                  resolvedTheme === 'dark' ? tokens.surface.dark : '#d9e7f6',
+                  androidBlur ? 0.28 : 0.78,
                 ),
               },
           ]}
@@ -303,24 +318,40 @@ export default function TabBar({
               下面原有 BlurView + GlassBarLighting 分支原样兜底。 */}
           {nativeGlass ? (
             <NativeGlassSurface
-              style={tabBarStyleSheet.nativeClip}
+              style={[
+                tabBarStyleSheet.nativeClip,
+                {
+                  borderBottomLeftRadius: 0,
+                  borderBottomRightRadius: 0,
+                },
+              ]}
               cornerRadius={TAB_BAR_RADIUS}
               variant="clear"
-              tintColor={withAlpha(
-                resolvedTheme === 'dark' ? tokens.surface.dark : tokens.surface.light,
-                0.32,
-              )}
-              blurRadius={14}
+              tintColor={withAlpha('#c7e0f5', 0.52)}
+              blurRadius={24}
               backdropSource={nativeBackdrop}
+              refraction={false}
             >
-              {/* 原生材质自带边缘折射/受光;这里只补 Glisse 语义的按压径向光,
-                  不再叠静态 sheen/rim(否则会双层白边)。 */}
-              <GlassBarLighting pressOnly pressGlow={pressGlow} />
-              {tabContent}
+              {/* 原生层负责真实取样 + 模糊；受光层补玻璃边缘的 1px 高光与底暗边。 */}
+              <GlassBarLighting pressGlow={pressGlow} radius={TAB_BAR_RADIUS} />
+              {/* 原生玻璃只铺满“内容盒”，paddingBottom 不计入玻璃面。这里改用
+                  纵向排布：图标行固定 barHeight，底部再放 floatGap 高的真实子节点，
+                  让同一块玻璃一直铺到屏幕底边，不再另贴补片、也不再出现接缝。 */}
+              <View style={[tabBarStyleSheet.nativeTabRow, { height: barHeight }]}>{tabItems}</View>
+              <View style={{ height: floatGap }} />
             </NativeGlassSurface>
           ) : (
             /* 圆角裁剪层:投影留在外层 container,BlurView/GlassBarLighting/图标行收进内层裁圆角 */
-            <View style={tabBarStyleSheet.clip}>
+            <View
+              style={[
+                tabBarStyleSheet.clip,
+                {
+                  paddingBottom: floatGap,
+                  borderBottomLeftRadius: 0,
+                  borderBottomRightRadius: 0,
+                },
+              ]}
+            >
               {Platform.OS === 'ios' || androidBlur ? (
                 <BlurView
                   intensity={resolvedTheme === 'dark' ? 68 : 74}
@@ -330,7 +361,19 @@ export default function TabBar({
                   style={tabBarStyleSheet.blurFill}
                 />
               ) : null}
-              <GlassBarLighting pressGlow={pressGlow} />
+              {androidBlur ? (
+                <View
+                  pointerEvents="none"
+                  style={[
+                    StyleSheet.absoluteFill,
+                    {
+                      backgroundColor:
+                        resolvedTheme === 'dark' ? 'rgba(26,26,26,0.42)' : 'rgba(217,231,246,0.55)',
+                    },
+                  ]}
+                />
+              ) : null}
+              <GlassBarLighting pressGlow={pressGlow} radius={TAB_BAR_RADIUS} />
               {tabContent}
             </View>
           )}
@@ -347,13 +390,13 @@ interface TabBarIconProps {
 
 function TabBarIcon({ tab, isActive }: TabBarIconProps) {
   // 双图模式:各自独立 inactive/active 资源(对齐原 tabbar_1~5 图标)。
-  // 2026-10-20 用户定稿:选中态**不染色** —— `_act` 素材自带浅紫(实测均值 #BB96FD、最饱和像素
-  // #A171FE),此前把它也 tint 成 text.primary 等于将彩色素材压成近黑,那层紫从未上过屏;
-  // 现露素材原色 + 浅蓝光晕(iconGlow 档)。未选中走 text.secondary 中性灰,比原 tertiary
-  // (亮 #A3A3A3)深一档 —— 实拍「太浅」的就是这一档。明暗两档均由 token 自动跟随。
-  // 光晕挂在包裹层而非 Image 上:RN 把 filter 收在 ViewStyle,ImageStyle 没有这一维。
+  // 2026-10-20 用户定稿:选中态**不染色** —— `_act` 素材自带浅紫。
+  // 2026-12-09 二次返修:连两层光晕 View 也删掉。真机截图里选中图标左上出现一条
+  // 3dp 高的实色蓝条(44×6px 的 View),几何正是 44dp 光晕被父级裁出的顶边;
+  // 安卓 Fabric 对"被裁剪的绝对定位圆"渲染不可靠。选中态改为只靠素材原色 +
+  // 强调色加粗标签 + 字号 +1,不再叠任何几何光晕。
   return (
-    <View style={isActive ? tabBarStyleSheet.iconGlow : undefined}>
+    <View style={tabBarStyleSheet.iconSlot}>
       <Image
         source={{ uri: isActive ? tab.iconActive : tab.iconInactive }}
         style={tabBarStyleSheet.icon}

@@ -22,6 +22,10 @@ const NATIVE_HOST_SHARED_SCREENS = new Set([
   'ProfileScreen.tsx',
   'SettingsScreen.tsx',
   'StudyPublishScreen.tsx',
+  // 总管在途面板:真实页头由宿主 MasterScreen 的 GlassPage.Header 承担,面板内 BackChevron
+  // 只是二级返回;与 glass-screen-layout 豁免清单一致,收编后必须从本表移除(见该表复核日期)。
+  'MasterTasksScreen.tsx',
+  'MasterApprovalsScreen.tsx',
 ])
 
 /**
@@ -73,12 +77,20 @@ describe('玻璃页头全端统一', () => {
     expect(offenders).toEqual([])
   })
 
-  it('原生屏不得绕过 GlassHeader / NavChrome 自绘标题返回行', () => {
+  it('原生屏不得绕过 GlassHeader / NavChrome / GlassPage 自绘标题返回行', () => {
     const offenders: string[] = []
     for (const file of walk(nativeScreensDir)) {
       const source = readFileSync(file, 'utf8')
       if (!/<BackChevron|<ChevronLeft/.test(source)) continue
-      if (source.includes('<GlassHeader') || source.includes('<GlassPage') || source.includes('<NavChrome')) continue
+      // GlassPage 是 2026-12-06 收口后的单一页面入口,其 header 槽内部就是 GlassHeader;
+      // 此前只认字面量 <GlassHeader/<NavChrome,会把已走 GlassPage 的屏(EduAttendanceQr、
+      // WebView 非 immersive 分支)误判成自绘头 —— 判据要与唯一入口同步,不是放水。
+      if (
+        source.includes('<GlassHeader') ||
+        source.includes('<NavChrome') ||
+        source.includes('<GlassPage')
+      )
+        continue
       const name = file.split(/[\\/]/).pop() ?? file
       if (!NATIVE_SELF_HEADER_EXCEPTIONS.has(name)) offenders.push(name)
     }

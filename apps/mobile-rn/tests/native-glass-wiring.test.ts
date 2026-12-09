@@ -55,24 +55,25 @@ describe('原生玻璃接线', () => {
     const tabBar = read('src/components/TabBar.tsx')
     expect(tabBar, 'TabBar 没有原生玻璃优先分支').toMatch(/nativeGlass\s*\?/)
     expect(tabBar, 'TabBar 没有保留 BlurView 兜底').toMatch(
-      /<BlurView[\s\S]*?<GlassBarLighting pressGlow=\{pressGlow\} \/>/,
+      /<BlurView[\s\S]*?<GlassBarLighting pressGlow=\{pressGlow\} radius=\{TAB_BAR_RADIUS\} \/>/,
     )
     expect(tabBar, 'TabBar 没有把本屏取样名传给 AndroidGlassView').toMatch(
       /backdropSource=\{nativeBackdrop\}/,
     )
-    // 材质走 CLEAR(自身 0 alpha),底栏另补 32% 页面底色 + 14px 模糊保证可读性。
+    // 材质走 CLEAR(自身 0 alpha),底栏另补 52% 冷蓝 + 16px 模糊保证可读性。
+    // 2026-12-09 二修(真机实测):"页面底色 32% + 14px"在白页面与页面融成一片,
+    // 改冷蓝 #c7e0f5 52% + 16px;纯白 32% 已不再作为契约。
     expect(tabBar, '底栏原生玻璃没用 CLEAR 材质').toMatch(/variant="clear"/)
     expect(tabBar, '底栏原生玻璃丢了可读性 tint').toMatch(
-      /tintColor=\{withAlpha\(\s*resolvedTheme === 'dark' \? tokens\.surface\.dark : tokens\.surface\.light,\s*0\.32,?\s*\)\}/,
+      /tintColor=\{withAlpha\('#c7e0f5',\s*0\.52\)\}/,
     )
-    expect(tabBar, '底栏原生玻璃丢了 14px 模糊').toMatch(/blurRadius=\{14\}/)
-    // 原生材质已自带 rim/sheen;只允许补按压径向光,不能把静态光再叠一层(双层白边)。
+    expect(tabBar, '底栏原生玻璃丢了 24px 模糊').toMatch(/blurRadius=\{24\}/)
+    // 原生材质已自带 rim/sheen;底栏只叠一层轻量受光层(1px 高光 + 底暗边),
+    // 2026-12-09 二修把"只补按压径向光(pressOnly)"改成"轻量受光层 + radius",
+    // 真机上 pressOnly 的径向光在浅色底栏几乎不可见,且会与选中图标裁切打架。
     const nativeBranch = tabBar.match(/nativeGlass \? \([\s\S]*?\) : \(/)?.[0] ?? ''
-    expect(nativeBranch, '原生底栏没有接按压径向光').toMatch(
-      /<GlassBarLighting pressOnly pressGlow=\{pressGlow\} \/>/,
-    )
-    expect(nativeBranch, '原生底栏又叠了完整静态受光层').not.toMatch(
-      /<GlassBarLighting pressGlow=\{pressGlow\} \/>/,
+    expect(nativeBranch, '原生底栏没有接受光层').toMatch(
+      /<GlassBarLighting pressGlow=\{pressGlow\} radius=\{TAB_BAR_RADIUS\} \/>/,
     )
   })
 
@@ -97,7 +98,7 @@ describe('原生玻璃接线', () => {
     const shared = read('../../packages/app/src/components/GlassHeader.tsx')
     expect(shared, '共享层没有可复用的玻璃壳').toMatch(/export function GlassHeaderSurface/)
     expect(shared, '共享玻璃壳没有注入原生玻璃').toMatch(
-      /renderBackdrop\(\{ borderRadius: glassRadius, backdropSource \}\)/,
+      /renderBackdrop\(\{ borderRadius: glassRadius, backdropSource, blurTarget \}\)/,
     )
 
     const backdrop = read('src/components/GlassHeaderBackdrop.tsx')
@@ -106,10 +107,13 @@ describe('原生玻璃接线', () => {
     )
     expect(backdrop, '顶栏原生玻璃没用 CLEAR 材质').toMatch(/variant="clear"/)
     expect(backdrop, '顶栏原生玻璃丢了 8px 模糊').toMatch(/blurRadius=\{8\}/)
-    expect(backdrop, '二级页环境层没有接到 Android GlassBackdropSource').toMatch(
+    // 2026-12-09:取样源壳已从页头背景器挪到 GlassScreenBackdrop(包住正文),
+    // 页头背景器只消费 sourceId;NavGlassAmbient 不再挂在页头。
+    const host = read('src/components/GlassScreenBackdrop.tsx')
+    expect(host, '二级页正文没有接到 Android GlassBackdropSource').toMatch(
       /<GlassBackdropSource[\s\S]*?name=\{sourceId\}/,
     )
-    expect(backdrop, '共享页头玻璃丢了本地环境取样源').toMatch(/<NavGlassAmbient/)
+    expect(backdrop, '页头背景器又挂回了本地环境光').not.toMatch(/<NavGlassAmbient/)
 
     const surface = read('src/components/NativeGlassSurface.tsx')
     expect(surface).toMatch(/target === 'ios'[\s\S]*?loadIosGlassModule\(\)\?\.GlassView/)
