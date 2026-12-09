@@ -438,6 +438,13 @@ async function main(argv) {
   const judgedSources = sourceStates.filter((s) => s.status === 'ok')
   const undeterminedSources = sourceStates.filter((s) => s.status !== 'ok')
   if (judgedSources.length === 0) {
+    // 2026-12-09:这一支原先直接 return 2、只写人读中文,不落结论行 ⇒ 派发面(git-guardian
+    // dispatchMonitorSignalIntake)只会看到"无结论行",日志永远说不清是"没信号"还是"没判定"。
+    // 现在补一条机读结论行:state=undetermined,判读面能分清三态。
+    console.log(
+      `${RESULT_PREFIX} judged=0 signals=0 skipped=0 undetermined=0 ` +
+        `sources-undetermined=${undeterminedSources.length} state=undetermined`,
+    )
     console.error('未判定:三个监控源全部未判定(没有任何可判定面)')
     return 2
   }

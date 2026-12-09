@@ -273,9 +273,11 @@ export async function analyze({ root = ROOT, ledgerPath = null, urls = null, fet
   const base = { face: '磁盘台账 + 本机实时公网探测(非 HEAD/索引面)', ledgerPath: ledgerFile, proxyEnv: proxyEnvState(env), simulated: set_current ? 'true' : 'false', sources: [] }
   // 2026-12-09:EO 已暂停/不走 EO 时,整轮跳过(exit 0)。否则这枚判据会持续把
   // "家宽 IP ≠ 已作废的 EO 源站期望"当红线报,既无修复动作也无风险(链路在 CF)。
-  // 只在"真跑默认台账"时套这层闸:调用方显式换台账(测试夹具/单点排查)时必须照旧判,
-  // 否则夹具会被真机日志兜成 skipped,判据面就变成永远看不出问题。
-  const gate = ledgerPath ? { applicable: true, reason: '调用方显式指定台账,不套 EO 暂停闸' } : edgeOriginGate(root, readFileSyncThunk)
+  // 判定根的取法:显式台账(守护传 --ledger 活读台账)时用它所在目录 ——
+  // 这样夹具(临时目录)只会看到自己那份文件、不会被真机日志兜成 skipped;
+  // 真跑(守护/人工)时 root 已是生产根或仓库根,按原口径读 EO 状态件与自愈日志。
+  const gateRoot = ledgerPath ? dirname(resolve(ledgerPath)) : root
+  const gate = edgeOriginGate(gateRoot, readFileSyncThunk)
   if (!gate.applicable) {
     return {
       ...base,

@@ -6861,6 +6861,25 @@ export function dispatchUserFeedbackIntake(opts = {}) {
     /* 没跑过 ⇒ 首跑 */
   }
   if (Number.isFinite(last) && now - last < intervalMs) return { ran: false, why: '未到节流窗口' }
+  // 2026-12-09:本源已于 2026-11-04 退役(scripts/export-user-feedback.mjs 头注:自动派发移除、
+  // auto-triage-config.json 里的 userFeedback.jsonl 同时摘除),但守护仍在每 30 分钟派发 ⇒
+  // 器物恒返回「导出件路径为空 ⇒ undetermined」,日志每轮一条 ⚠️ 未判定,纯噪音。
+  // 派发面按退役状态收口:导出件路径没配 就是「源未接线」,明确写一行跳过,不再派子进程。
+  // 只在真实派发(无注入 runner)时读配置:镜像测试注入 runner,必须能照原口径验三态。
+  if (typeof runner !== 'function') {
+    try {
+      const cfgPath = join(WORKTREE, 'scripts', 'data', 'auto-triage-config.json')
+      const jf = String(JSON.parse(readFileSync(cfgPath, 'utf8'))?.userFeedback?.jsonl ?? '').trim()
+      if (!jf) {
+        logger(
+          'ℹ️ user_feedback 入库:本源已退役(auto-triage-config 未配 userFeedback.jsonl,生产者 2026-11-04 下线)⇒ 本轮不派发,不记为未判定',
+        )
+        return { ran: false, why: '源已退役' }
+      }
+    } catch {
+      /* 配置读不到就照旧派发:不因读不到配置而假装源已退役 */
+    }
+  }
   try {
     mkdirSync(dirname(tickFile), { recursive: true })
     writeFileSync(tickFile, JSON.stringify({ attemptAt: new Date(now).toISOString() }), 'utf8')

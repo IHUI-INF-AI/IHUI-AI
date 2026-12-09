@@ -1,7 +1,12 @@
 {
   "enabled": true,
   "dailyRegistrationQuota": 3,
-  "sources": ["mail-failure", "index-unmerged", "api-logs", "grafana-alerts"],
+  "sources": [
+    "mail-failure",
+    "index-unmerged",
+    "api-logs",
+    "grafana-alerts"
+  ],
   "clustering": {
     "windowHours": 24,
     "minOccurrences": 2
@@ -12,6 +17,7 @@
     "minStatus": 500
   },
   "grafanaAlerts": {
-    "url": ""
+    "url": "http://127.0.0.1:9093",
+    "note": "结构补齐(2026-12-09):本机 Alertmanager 在 127.0.0.1:9093(实测 /api/v2/status 200、/api/v2/alerts 200);此前 url 为空 ⇒ monitor-signal-intake 的 grafana_alert 源恒判未判定、三源全瞎。此处填本机同源地址,不猜别的端口。"
   }
 }
