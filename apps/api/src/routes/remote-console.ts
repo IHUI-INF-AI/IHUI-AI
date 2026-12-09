@@ -500,6 +500,9 @@ export const remoteConsoleRoutes: FastifyPluginAsync = async (server) => {
     if (!request.userId) return
 
     const tunnel = await probeTcp(TUNNEL_PORT)
+    // 本机 SSH 直连兜底:生产的 API 主机自己没有隧道(2222),但开着 OpenSSH(22)。
+    // 只探 32 位以内的真实端口;探不通就回落到隧道口径,保持与通道条一致。
+    const local22 = tunnel.ok ? { ok: false, error: 'skip' } : await probeTcp(22, '127.0.0.1', 2000)
     const home = process.env.USERPROFILE || homedir()
     const candidates = ['ihui_ssh', 'id_ed25519', 'id_rsa', 'id_ecdsa']
     let keyPath: string | null = null
@@ -510,25 +513,37 @@ export const remoteConsoleRoutes: FastifyPluginAsync = async (server) => {
         break
       }
     }
-    const username = process.env.USERNAME || 'Administrator'
+    // SYSTEM 进程的 USERNAME 是计算机账户形态(如「服务器$」),拿它当 SSH 用户名会连不上,
+    // 统一回落到 Administrator;普通用户环境则用真实 USERNAME。
+    const rawUser = process.env.USERNAME || ''
+    const username =
+      !rawUser || rawUser.endsWith('$') || rawUser.toLowerCase() === 'system'
+        ? 'Administrator'
+        : rawUser
+    const useLocalDirect = !tunnel.ok && local22.ok
+    const suggestPort = useLocalDirect ? 22 : TUNNEL_PORT
     const suggestion = keyPath
       ? {
           id: 'local-prod',
           name: '生产服务器',
           host: '127.0.0.1',
-          port: TUNNEL_PORT,
+          port: suggestPort,
           username,
           authMethod: 'keyPath' as const,
           privateKeyPath: keyPath,
           os: 'windows' as const,
-          note: '本机自动检测:经 SSH 隧道连生产服务器',
+          note: useLocalDirect
+            ? '本机自动检测:直连本机 SSH 服务(22 端口)'
+            : tunnel.ok
+              ? '本机自动检测:经 SSH 隧道连生产服务器'
+              : '本机自动检测:直连不通时,先点顶部「一键修复隧道」',
         }
       : null
 
     return reply.send(
       success({
         tunnelOnline: tunnel.ok,
-        port: TUNNEL_PORT,
+        port: suggestPort,
         keyPath,
         username,
         suggestion,
