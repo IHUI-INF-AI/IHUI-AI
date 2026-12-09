@@ -22,6 +22,8 @@
  *   R1(blocking)`backgroundColor: *.surface.light` —— 硬编码浅色容器,两态恒亮,
  *      深色下融进页底。确属控件(开关滑块/分段抬起滑块/页头高光线)才可用行内
  *      `surface-light-ok: <原因>` 豁免,作用域 = 所在 style 块。
+ *      悬浮控件不在 R1 射程内:`position: 'absolute'` 的块是压在图片/地图/画布上的浮层,
+ *      本来就该在两态都读得出(不是"页面里的一块区域"),用页底色反而会糊进底图。
  *   R2(warn)`backgroundColor: *.surface.bg` 落在 card/panel/box/sheet 等卡片键上 ——
  *      与页底同色 = 卡片不可见。只报数不拦(存量已在 2026-12-09 清理,防回潮用 warn 提醒)。
  *
@@ -44,6 +46,8 @@ const TOKEN = '(?:tk|tokens|baseTokens|lightTokens|darkTokens|theme|t)'
 const LIGHT_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.light\\b`)
 const BG_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.bg\\b`)
 const WAIVER_RE = /surface-light-ok\s*:/
+/** 悬浮控件判据:绝对定位块压在图片/地图/画布上,不是页面里的"区域",不归 R1 管 */
+const FLOATING_RE = /position\s*:\s*['"]absolute['"]/
 
 /** 卡片类键:落在这些键上的 surface.bg = 与页底同色卡片 */
 const CARD_KEY_RE =
@@ -83,7 +87,9 @@ export function judgeSource(src) {
   for (const block of extractStyleBlocks(src)) {
     // 豁免标记允许写在样式块内,或紧邻样式键上一行(单行样式的注释位)
     const waived = WAIVER_RE.test(block.text) || WAIVER_RE.test(block.prefix || '')
-    if (LIGHT_BG_RE.test(block.text) && !waived) {
+    // 悬浮控件(绝对定位浮层)不是"页面里的区域",不归 R1 管
+    const floating = FLOATING_RE.test(block.text)
+    if (LIGHT_BG_RE.test(block.text) && !waived && !floating) {
       blocking.push({ line: block.line, key: block.key, rule: 'R1', detail: 'surface.light 作容器底' })
     }
     if (BG_BG_RE.test(block.text) && CARD_KEY_RE.test(block.key)) {
@@ -101,6 +107,7 @@ function selfTest() {
     ['card: { backgroundColor: tk.surface.bg },', 0, 1],
     ['container: { flex: 1, backgroundColor: tk.surface.bg },', 0, 0],
     ['dialog: (tk: AppThemeTokens): CSSProperties => ({\n  backgroundColor: tk.surface.light,\n}),', 1, 0],
+    ["close: { position: 'absolute', backgroundColor: tk.surface.light },", 0, 0],
   ]
   let failed = 0
   for (const [src, expectBlock, expectWarn] of cases) {
