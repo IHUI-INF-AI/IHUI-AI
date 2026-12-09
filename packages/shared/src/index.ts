@@ -83,6 +83,9 @@ export * from './agent-registry/view'
 // 2026-12-09 上收:运行日志→执行步骤的唯一映射(`toMasterRunSteps`),Web 两处面板与
 // RN/小程序宿主的「展开看步骤」都从这里取,端内不再各写一份 filter/map。
 export * from './agent-registry/run-steps'
+// 2026-12-09 上收:运行汇总(成功率/平均耗时/按模式分布)的唯一口径,账本服务与测试共用,
+// 总管回答「最近干得怎么样」时有数可引,不再由端内临时累加。
+export * from './agent-registry/run-summary'
 export * from './context'
 export * from './spec'
 export * from './plan'
