@@ -63,8 +63,8 @@ export default function NewsPageClient() {
   return (
     // 2026-11-16 接入统一子功能页外壳:BackButton + NewsHeader 手写页头收编为页头卡,
     // 标题/副标题迁入外壳(取 news.title/subtitle),NewsHeader 只保留搜索栏;
-    // 自动带上「教育」返回 chip。
-    <FeaturePageShell title={t('title')} description={t('subtitle')} icon={Newspaper} domain="edu">
+    // 资讯已是一级导航,不再显示「教育」返回 chip;域内互链由 NewsSubnav 承担。
+    <FeaturePageShell title={t('title')} description={t('subtitle')} icon={Newspaper} domain={null}>
       <NewsSubnav active="news" />
       <NewsHeader search={search} onSearchChange={setSearch} />
 

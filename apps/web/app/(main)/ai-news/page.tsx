@@ -72,7 +72,7 @@ export default async function AiNewsPage() {
       <div className="py-4 mx-auto w-full max-w-[1240px] space-y-4 px-4">
         <h1 className="sr-only">{t('title')}</h1>
         <NewsSubnav active="ai" />
-        <BackButton />
+        <BackButton fallbackHref="/news" />
         <NewsFeed />
         <Leaderboard entries={leaderboardData} />
         <ApiRelaysSection />
