@@ -26,6 +26,7 @@ import type { MonetizationProductKind } from '@ihui/shared'
 import type { FastifyInstance } from 'fastify'
 import { executeSaga, type SagaResult } from './distributed-transaction.js'
 import { earnPoints, spendPoints } from './points-service.js'
+import { grantPurchasedCreditPoints } from './vip-points-service.js'
 import { logger } from '../utils/logger.js'
 import { bizDayKey } from '../utils/biz-day.js'
 import { writeToOutbox } from '../utils/outbox.js'
@@ -450,6 +451,10 @@ async function awardPointsAndEmitOutbox(
     // F-12:行锁先行 —— 与其他履约路径串行化
     await lockOrderRow(tx, order.orderNo)
 
+    // 2026-12-09 P0:算力包(orderType=10)点数发放 —— grantPurchasedCreditPoints 此前全仓
+    // 0 调用,付款后 1000 点数永远不到账(只发了 amount/100 消费积分)。
+    await grantPurchasedCreditPoints(order, tx)
+
     // ② 积分发放(锁内幂等:referenceId 查重,后到者见先行者已提交的流水)
     if (pointsToAward > 0 && order.userId && !(await hasEarnedPoints(tx, order.orderNo))) {
       await earnPoints(
@@ -627,13 +632,16 @@ export async function completeOrderWithSaga(
     {
       name: 'award-points',
       execute: async () => {
-        if (pointsToAward <= 0 || !order.userId) return { amount: 0 }
+        if (!order.userId) return { amount: 0 }
         const userId = order.userId
         // F-12:与重放方同一把订单行锁 + 锁内查重 —— 回调 saga 与 complete-saga 重放并发
         // 时恰好一方发放;并发重放已先发时本步让位(amount=0,补偿也只撤 saga 自己发的部分)。
         return db.transaction(async (tx) => {
           await lockOrderRow(tx, order.orderNo)
-          if (await hasEarnedPoints(tx, orderNo)) return { amount: 0 }
+          // 2026-12-09 P0:算力包(orderType=10)点数发放 —— 该函数此前全仓 0 调用,
+          // 付款后 1000 点数永远不到账(只发了 amount/100 消费积分)。
+          await grantPurchasedCreditPoints(order, tx)
+          if (pointsToAward <= 0 || (await hasEarnedPoints(tx, orderNo))) return { amount: 0 }
           const result = await earnPoints(
             userId,
             pointsToAward,
