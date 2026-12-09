@@ -17,9 +17,9 @@ import { rnRadius, rnSpacing } from '@ihui/design-tokens'
  * TabBar 底部导航(跨端共享层,端内同构兜底实现)。
  *
  * 2026-11-25 三端同脸(真落地):
- *  - 键名对齐实况 —— 此前这里写的是 `home/course/ai/live/mine`,是 2026-08 的五 Tab 旧世界;
- *    两端实况早已换成 AI应用商店/广场/智汇AI/动态/我的,与小程序 `constants/tab-bar-pages.ts`
- *    的 `market/plaza/chat/feed/me` 逐键同序。留旧键等于在共享层放一份会写错的契约。
+ *  - 键名对齐实况 —— 2026-12-09 李总定稿「AI应用 / 社区 / 公司 / 资讯 / 我的」,
+ *    与三端一级源 packages/shared/src/navigation/primary-nav.ts 同序;共享层不再保留
+ *    旧「广场」一级键，广场只作为社区内二级页。
  *  - 几何不要本地字面量 —— height/icon/font 三档改读 `@ihui/shared/ui/tab-bar-spec`(胶囊高
  *    62 = AI 输入框外壳档,字号 11)。此前本文件自写 56 / 24 / 10,与单一源直接分叉两档,
  *    而这个分叉没有任何门能看见(门 128 只认同名成对文件,本文件与 RN 的 TabBar 不同名)。
@@ -31,7 +31,7 @@ import { rnRadius, rnSpacing } from '@ihui/design-tokens'
  * - 图片资源通过 `iconInactive`/`iconActive`/`singleIcon` URL 字符串注入(替代 RN `require()`),
  *   调用方负责传入可用 URL;单图模式用 CSS filter 模拟 brand tint
  */
-export type TabBarKey = 'market' | 'plaza' | 'chat' | 'feed' | 'me'
+export type TabBarKey = 'market' | 'chat' | 'company' | 'feed' | 'me'
 
 export type TabBarItemConfig =
   | {
@@ -66,10 +66,10 @@ export interface TabBarProps {
 }
 
 const DEFAULT_TABS: readonly TabBarItemConfig[] = [
-  { key: 'market', label: 'AI应用商店', iconInactive: '', iconActive: '' },
-  { key: 'plaza', label: '广场', iconInactive: '', iconActive: '' },
-  { key: 'chat', label: '智汇AI', iconInactive: '', iconActive: '' },
-  { key: 'feed', label: '动态', iconInactive: '', iconActive: '' },
+  { key: 'market', label: 'AI应用', iconInactive: '', iconActive: '' },
+  { key: 'chat', label: '社区', iconInactive: '', iconActive: '' },
+  { key: 'company', label: '公司', iconInactive: '', iconActive: '' },
+  { key: 'feed', label: '资讯', iconInactive: '', iconActive: '' },
   { key: 'me', label: '我的', iconInactive: '', iconActive: '' },
 ] as const
 
