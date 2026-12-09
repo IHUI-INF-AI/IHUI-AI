@@ -208,13 +208,34 @@ function renderedTitles(container: HTMLElement): string[] {
   ).map((r) => r.title)
 }
 
+/**
+ * 点一根轴上的档位。
+ * 2026-12-09 起三根轴统一走唯一分类组件 CategoryMenu:收起态只回显当前档位,
+ * 选项不在 DOM 里,得先点触发器把面板开出来。所以这里按「找不到就逐根触发器试开」处理,
+ * 不再假设所有档位常驻屏幕(那种假设属于已被删掉的手写 chip 形态)。
+ */
 async function pressChip(container: HTMLElement, text: string) {
-  const el = Array.from(container.querySelectorAll('*')).find(
-    (node) => node.childElementCount === 0 && node.textContent === text,
-  )
+  const findOption = () =>
+    Array.from(container.querySelectorAll('*')).find(
+      (node) => node.childElementCount === 0 && node.textContent === text,
+    )
+  let el = findOption()
+  if (!el) {
+    // 三根轴各有一个收起触发器;触发器只负责开,不开第二次也不会关(关走面板外的遮罩),
+    // 所以这里只“开”,开到哪根刚好有目标档位就点它,点完组件自己收面板。多余开着的面板
+    // 在 DOM 里不影响后续断言(下一步点的依旧是目标选项)。
+    const triggers = Array.from(container.querySelectorAll('[aria-expanded]'))
+    for (const trigger of triggers) {
+      if (trigger.getAttribute('aria-expanded') !== 'true') {
+        fireEvent.click(trigger)
+        await waitFor(() => expect(trigger.getAttribute('aria-expanded')).toBe('true'))
+      }
+      el = findOption()
+      if (el) break
+    }
+  }
   if (!el) throw new Error(`屏幕上找不到可点档位: ${text}`)
   fireEvent.click(el)
-  await waitFor(() => expect(el.closest('button')).not.toBeNull())
 }
 
 describe('G-469 课程筛选屏:选轴 → 请求 → 收窄 → 渲染 的端到端', () => {
@@ -251,9 +272,10 @@ describe('G-469 课程筛选屏:选轴 → 请求 → 收窄 → 渲染 的端�
     const { CourseFilterScreen } = await import('../src/screens/CourseFilterScreen')
     const { container } = render(React.createElement(CourseFilterScreen))
     await waitFor(() => expect(renderedTitles(container)).toHaveLength(5))
-    // 真渲染的证据:档位文案来自真实共享屏的 i18n 键(端内静态替身只会打 data-testid)
-    expect(container.textContent).toContain('courseFilter.price_paid')
-    expect(container.textContent).toContain('courseFilter.difficulty_advanced')
+    // 真渲染的证据:触发器回显的档位文案来自真实共享屏的 i18n 键(端内静态替身只会打 data-testid)。
+    // 收起态只回显当前档位 ⇒ 这里断言的是「默认选中那一档」而不是全部档位同时在场。
+    expect(container.textContent).toContain('courseFilter.price_all')
+    expect(container.textContent).toContain('courseFilter.difficulty_all')
     const q = queryOf(1)
     expect(q, '首屏必须有一次真实取数').not.toBeNull()
     expect(q!.get('price')).toBeNull()
