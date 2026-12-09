@@ -508,10 +508,67 @@ export function WebWorkPanel() {
   const dockedTabUrl = dockedTab?.url
   // rect 一并记在 ref 里:800ms 轮询只用来兜底布局变化,矩形没变就不再调原生命令
   // (原生侧每摆一次 = 一次主线程 set_position/set_size,空转纯浪费)。
+  /** 原生页要覆盖的区域 = 工作区内容区的边框盒（含它自己的内边距），底部圆角跟随
+   *  内容区自身；上缘绝不越过工具条下沿去盖地址栏。口径与原生侧旧版注入 JS 一致，
+   *  但改由前端自己量：ResizeObserver 一触发就走 IPC，原生页才会真的跟着重排。 */
+  const measureDockContentRect = (
+    host: HTMLElement,
+  ): { x: number; y: number; width: number; height: number; radius: number } | null => {
+    const hostRect = host.getBoundingClientRect()
+    if (hostRect.width < 80 || hostRect.height < 80) return null
+    const content = host.parentElement
+    if (!content) return null
+    const panel = host.closest('[data-testid="web-work-panel"]') as HTMLElement | null
+    if (!panel) return null
+    const cs = getComputedStyle(content)
+    const cc = content.getBoundingClientRect()
+    const bl = parseFloat(cs.borderLeftWidth) || 0
+    const bt = parseFloat(cs.borderTopWidth) || 0
+    const br = parseFloat(cs.borderRightWidth) || 0
+    const bb = parseFloat(cs.borderBottomWidth) || 0
+    let left = cc.left + bl
+    let top = hostRect.top - (cc.top + bt) <= 16 ? cc.top + bt : hostRect.top
+    let right = cc.right - br
+    let bottom = cc.bottom - bb
+    // 面板自身可能被外层容器裁剪（左侧边栏、右侧留白都算边界），与面板及全部
+    // 祖先的可见矩形求交，只保留用户真正看得见的那块。
+    const pr = panel.getBoundingClientRect()
+    let clipLeft = pr.left
+    let clipRight = pr.right
+    let clipTop = pr.top
+    let clipBottom = pr.bottom
+    let clip: HTMLElement | null = panel.parentElement
+    while (clip && clip !== document.documentElement) {
+      const cr = clip.getBoundingClientRect()
+      if (cr.width > 0 && cr.height > 0) {
+        if (cr.left > clipLeft) clipLeft = cr.left
+        if (cr.right < clipRight) clipRight = cr.right
+        if (cr.top > clipTop) clipTop = cr.top
+        if (cr.bottom < clipBottom) clipBottom = cr.bottom
+      }
+      clip = clip.parentElement
+    }
+    if (left < clipLeft) left = clipLeft
+    if (right > clipRight) right = clipRight
+    if (top < clipTop) top = clipTop
+    if (bottom > clipBottom) bottom = clipBottom
+    if (right - left < 80 || bottom - top < 80) return null
+    let radius = parseFloat(cs.borderBottomLeftRadius)
+    if (!Number.isFinite(radius) || cs.borderBottomLeftRadius.includes('%')) radius = 8
+    if (radius < 0 || radius > 24) radius = 8
+    return {
+      x: Math.round(left),
+      y: Math.round(top),
+      width: Math.round(right - left),
+      height: Math.round(bottom - top),
+      radius,
+    }
+  }
+
   const dockedRef = React.useRef<{
     open: boolean
     url: string
-    rect?: { x: number; y: number; width: number; height: number }
+    rect?: { x: number; y: number; width: number; height: number; radius: number }
     /** 上次是被「切到别的页面标签」收起的:重开时只恢复,不把页面导回 Tab 记的 URL。 */
     paused?: boolean
   }>({ open: false, url: '' })
@@ -522,16 +579,12 @@ export function WebWorkPanel() {
     let busy = false
     const sync = async () => {
       if (stopped || busy) return
-      const host = document.querySelector('[data-ihui-dock-host]')
+      const host = document.querySelector<HTMLElement>('[data-ihui-dock-host]')
       if (!host) return
-      const r = host.getBoundingClientRect()
-      if (r.width < 80 || r.height < 80) return
-      const rect = {
-        x: Math.round(r.left),
-        y: Math.round(r.top),
-        width: Math.round(r.width),
-        height: Math.round(r.height),
-      }
+      // 量的是「内容区边框盒」，不是宿位本身（宿位被 p-2 内缩，按它铺会小一圈，
+      // 地址栏下和页面底各露一条深色带）。这里直接量最终可视区域。
+      const rect = measureDockContentRect(host)
+      if (!rect) return
       busy = true
       try {
         const st = dockedRef.current
@@ -541,10 +594,11 @@ export function WebWorkPanel() {
             await runDockAction(() => dockedBrowserNavigate(targetUrl))
           } else if (
             !st.rect ||
-            Math.abs(st.rect.x - rect.x) > 2 ||
-            Math.abs(st.rect.y - rect.y) > 2 ||
-            Math.abs(st.rect.width - rect.width) > 2 ||
-            Math.abs(st.rect.height - rect.height) > 2
+            Math.abs(st.rect.x - rect.x) > 1 ||
+            Math.abs(st.rect.y - rect.y) > 1 ||
+            Math.abs(st.rect.width - rect.width) > 1 ||
+            Math.abs(st.rect.height - rect.height) > 1 ||
+            st.rect.radius !== rect.radius
           ) {
             dockedRef.current = { ...st, rect }
             await setDockedBrowserBounds(rect)
