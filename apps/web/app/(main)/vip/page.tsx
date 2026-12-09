@@ -345,14 +345,6 @@ export default function VipPage() {
       </div>
       <div className="text-center">
         <Link
-          href="/vip/refund"
-          className="text-body text-primary transition-opacity hover:opacity-80"
-        >
-          {locale === 'zh' ? '退款与发票说明' : 'Refund & invoice policy'}
-        </Link>
-      </div>
-      <div className="text-center">
-        <Link
           href="/"
           className="text-body text-muted-foreground transition-colors hover:text-foreground"
         >

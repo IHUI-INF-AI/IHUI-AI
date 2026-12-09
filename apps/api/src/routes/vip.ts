@@ -44,7 +44,6 @@ import {
   summarizeReferralCommissions,
 } from '../db/referral-queries.js'
 import {
-  getFunnelBreakdown,
   getFunnelDaily,
   getFunnelSummary,
   recordFunnelEvent,
@@ -61,7 +60,6 @@ import {
   VipSeatFullError,
 } from '../services/order-service.js'
 import { grantVipIncludedPoints } from '../services/vip-points-service.js'
-import { sendEnterpriseLeadMail } from '../services/enterprise-lead-mailer.js'
 import { findMonetizationProduct } from '@ihui/shared'
 import {
   isWechatPayConfigured,
@@ -259,11 +257,6 @@ const funnelSummaryQuery = z.object({
 const funnelDailyQuery = z.object({
   stage: z.string().min(1).max(16),
   days: z.coerce.number().int().min(1).max(90).optional().default(7),
-})
-const funnelBreakdownQuery = z.object({
-  dimension: z.enum(['productId', 'channel']).optional().default('productId'),
-  days: z.coerce.number().int().min(1).max(90).optional().default(7),
-  limit: z.coerce.number().int().min(1).max(30).optional().default(8),
 })
 const enterpriseLeadBody = z.object({
   companyName: z.string().min(2).max(120),
@@ -899,16 +892,6 @@ export const adminVipRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ stage: resolved, points }))
   })
 
-  // 漏斗拆维：按档位或渠道分别看五层，回答「哪一档最好卖、哪个入口最差」
-  server.get('/vip/funnel/breakdown', async (request, reply) => {
-    await authenticate(request)
-    const { dimension, days, limit } = funnelBreakdownQuery.parse(request.query)
-    const to = new Date()
-    const from = new Date(to.getTime() - days * 24 * 60 * 60 * 1000)
-    const rows = await getFunnelBreakdown({ dimension, from, to, limit })
-    return reply.send(success({ dimension, days, rows }))
-  })
-
   // 企业版询价：企业客户未必有账号，允许匿名留资；有登录态就顺带记上 userId
   server.post('/vip/enterprise/lead', async (request, reply) => {
     const body = enterpriseLeadBody.parse(request.body)
@@ -927,16 +910,6 @@ export const adminVipRoutes: FastifyPluginAsync = async (server) => {
       userId: request.userId ?? null,
     })
     // 不留全量联系方式的副本给回执，只回一句"已收到"和编号，避免回执本身成为泄露面
-    // 线索落库后异步通知销售；通知失败不影响留资成功（不留"客户留了资、销售不知道"的死角）
-    void sendEnterpriseLeadMail({
-      id: lead.id,
-      companyName: body.companyName,
-      contactName: body.contactName,
-      contactWay: body.contactWay,
-      seats: body.seats ?? null,
-      needs: body.needs ?? null,
-      source: body.source ?? 'web',
-    })
     return reply.send(success({ received: true, id: lead.id }))
   })
 }

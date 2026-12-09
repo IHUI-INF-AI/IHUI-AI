@@ -19,7 +19,7 @@ import {
   SECTION_DOT,
   SECTION_TITLE,
 } from '@/components/layout/workspace-tokens'
-import { companyDepartment, companyPageCount } from '@/data/company/departments'
+import { companyDepartment, companyPageCount, COMPANY_DEPARTMENTS } from '@/data/company/departments'
 
 import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
@@ -54,6 +54,26 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
         <span>返回我的公司</span>
       </Link>
+
+      <nav aria-label="切换部门" className="flex gap-2 overflow-x-auto pb-1">
+        {COMPANY_DEPARTMENTS.map((item) => {
+          const active = item.id === dept.id
+          return (
+            <Link
+              key={item.id}
+              href={`/company/departments/${item.id}`}
+              aria-current={active ? 'page' : undefined}
+              className={`shrink-0 rounded-full border px-3 py-1.5 text-label transition-colors ${
+                active
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-stroke-default bg-card text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {item.name}
+            </Link>
+          )
+        })}
+      </nav>
 
       <section className={`${HERO_SURFACE} p-6 min-[768px]:p-8`}>
         <div className={HERO_GLOW} aria-hidden />

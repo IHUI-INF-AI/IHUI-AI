@@ -99,7 +99,6 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
       '创作者社群',
     ],
     limits: { monthlyPoints: 2000, customAgents: 20, concurrency: 3 },
-    renewalDiscountBps: 1500,
   },
   {
     id: 'creator_annual',
@@ -148,7 +147,6 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
       '优先客服',
     ],
     limits: { monthlyPoints: 6000, customAgents: 50, concurrency: 5 },
-    renewalDiscountBps: 1500,
   },
   {
     id: 'pro_annual',
