@@ -21,7 +21,6 @@
 - [ ] G-44 [dep-advisory] decompress 依赖安全通告(critical×4,CWE-22, CWE-59, CWE-732)可升至 >=4.2.2(登记@2026-12-07/dep-advisory-radar;证据:pnpm audit critical=8/high=49/moderate=39/low=10)
 
 - [ ] O70 总管 async 编排扩到多智能体模式（现状 async 仅 single；登记 2026-12-09，等：下一班认领）
-- [ ] O71 智能体创建完成页加「建完即派活」直达 CTA（登记 2026-12-09，等：下一班认领）
 - [ ] O72 总管记忆可视化面板并接通 agent 作用域记忆（master.md 自述未接；登记 2026-12-09，等：下一班认领）
 - [ ] O73 智能体预算/权限/记忆策略补前端界面（agent_registry schema 已有字段无 UI；登记 2026-12-09，等：下一班认领）
 - [ ] O74 总管会话改名与搜索（服务端持久化已齐，缺管理入口；登记 2026-12-09，等：下一班认领）
