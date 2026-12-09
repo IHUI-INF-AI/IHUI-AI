@@ -5,7 +5,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, Search, Sparkles } from 'lucide-react'
 
 import {
@@ -26,6 +26,7 @@ import {
   COMPANY_TOTAL_CAPABILITIES,
   type CompanyCapability,
 } from '@/data/company/departments'
+import { readCapabilityQueryFromHash } from '@/lib/company-search'
 
 import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
@@ -57,6 +58,11 @@ export function CapabilityLibrary() {
   const access = useCompanyAccess()
   const [query, setQuery] = useState('')
   const [deptId, setDeptId] = useState<string>('all')
+
+  useEffect(() => {
+    const initialQuery = readCapabilityQueryFromHash(window.location.hash)
+    if (initialQuery) setQuery(initialQuery)
+  }, [])
 
   const entries: Entry[] = COMPANY_DEPARTMENTS.flatMap((dept) =>
     dept.sections.flatMap((section) =>
@@ -220,6 +226,13 @@ export function CapabilityLibrary() {
           个页面」展开保留页面。 全站 {COMPANY_ROUTE_TOTAL} 页均有原入口；本库归口{' '}
           {COMPANY_TOTAL_CAPABILITIES} 项能力、{COMPANY_REGISTERED_PAGES} 个关键入口，未列出的页面沿原入口进入。
         </p>
+        <Link
+          href="/all"
+          className="mt-2 inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <span>到全站功能索引继续找</span>
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+        </Link>
       </section>
     </div>
   )

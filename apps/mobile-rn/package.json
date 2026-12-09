@@ -1,6 +1,6 @@
 {
   "name": "@ihui/mobile-rn",
-  "version": "1.29.2",
+  "version": "1.30.7",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
@@ -42,6 +42,7 @@
     "expo-file-system": "~57.0.4",
     "expo-font": "~57.0.0",
     "expo-glass-effect": "~57.0.5",
+    "expo-haptics": "~57.0.3",
     "expo-image-picker": "~57.0.0",
     "expo-intent-launcher": "~57.0.1",
     "expo-linking": "~57.0.0",
@@ -59,6 +60,7 @@
     "react": "19.2.8",
     "react-native": "0.86.2",
     "react-native-css-interop": "0.2.6",
+    "react-native-reanimated": "4.5.1",
     "react-native-qrcode-svg": "^6.3.0",
     "react-native-restart": "^0.0.29",
     "react-native-safe-area-context": "5.8.0",
