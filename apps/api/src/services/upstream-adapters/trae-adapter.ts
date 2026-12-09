@@ -52,6 +52,7 @@ import {
   buildQueryBlocks,
   buildTraeCustomModel,
   createStopSequenceFilter,
+  contentToText,
   deriveBizSessionId,
   extractEntUsage,
   extractErrorInfo,
@@ -65,6 +66,7 @@ import {
   iterateSseEvents,
   normalizeEventName,
   responseFormatHint,
+  sanitizeToolModeSystem,
   TERMINAL_EVENT_NAMES,
   type OpenAiUsage,
 } from './trae-protocol.js'
@@ -224,6 +226,32 @@ function resolveFetchImpl(opts: ChatExecuteOptions): typeof fetch {
 // =============================================================================
 
 /**
+ * 工具模式下 messages 预处理(2026-12-09 立)。
+ *
+ * 旧行为(drop)整体丢弃 system,把行为约束一起丢掉了 —— 实测 Doubao-Seed-2.1-Pro
+ * 在「同一件事不要重复创建两次」缺席时,对同一张表连续 create 三次。
+ * 现默认 background:system 清洗后保留,由 flattenQuery 以 [Task Background] 注入。
+ * 回退开关:TRAE_TOOL_SYSTEM_MODE=drop(旧行为) / raw(原样透传)。
+ */
+function resolveToolModeMessages(
+  messages: Parameters<typeof flattenQuery>[0],
+): Parameters<typeof flattenQuery>[0] {
+  const mode = (process.env['TRAE_TOOL_SYSTEM_MODE'] ?? 'background').trim().toLowerCase()
+  if (mode === 'drop') return messages.filter((m) => m.role !== 'system')
+  if (mode === 'raw') return messages
+  const out: Parameters<typeof flattenQuery>[0] = []
+  for (const m of messages) {
+    if (m.role !== 'system') {
+      out.push(m)
+      continue
+    }
+    const cleaned = sanitizeToolModeSystem(contentToText(m.content))
+    if (cleaned !== '') out.push({ ...m, content: cleaned })
+  }
+  return out
+}
+
+/**
  * 组装 chat_sessions 创建请求体(字段面对齐线上 web 客户端 `buildSendMessageRequest`)。
  * - model="auto" → model_selection_strategy:"auto" 且 model_name 留空、不带 custom_model
  * - 手动选模 → 附 `custom_model` 描述符(reasoning_effort_level / prompt_max_tokens 的载体)
@@ -276,19 +304,16 @@ function buildCreatePayload(
   // 2026-12-01:Trae 协议体没有 tools 字段,工具调用走网关侧受控 JSON 协议。
   // 工具清单与输出规则注入 query;模型返回 JSON 后由 executeChat 解析成 tool_calls。
   // tool_choice='none' 或无合法工具时不注入,原请求语义完全不变。
-  const baseQuery = flattenQuery(
-    // 工具模式下不把客户端 system 发给 Trae Agent。实测：只要 system 里出现
-    // “必须真实调用工具/不能编造文件”这类执行指令，Agent 就会绕过 JSON 协议，
-    // 直接启用自带的 Shell/Write/Python。工具清单已按本题筛好，system 里的
-    // 选用建议可以丢；只保留用户任务 + 格式提示，模型才会稳定输出函数调用 JSON。
-    toolHint !== null ? req.messages.filter((m) => m.role !== 'system') : req.messages,
-    {
-      maxChars: 32000,
-      toolResultMaxChars: 20000,
-      // 工具模式下 system 已整体移除；保留该选项给非工具路径的调用方兼容。
-      systemLabel: toolHint !== null ? '[Task Background]' : undefined,
-    },
-  )
+  // 2026-12-09:工具模式下不再整体丢弃 system。旧行为把「同一件事不要重复创建两次」
+  // 「同名对象先读取确认」等行为约束一起丢掉,实测导致同一表格被连续创建三次;
+  // 现改为清洗后以 [Task Background] 降级注入(见 resolveToolModeMessages)。
+  const queryMessages = toolHint === null ? req.messages : resolveToolModeMessages(req.messages)
+  const baseQuery = flattenQuery(queryMessages, {
+    maxChars: 32000,
+    toolResultMaxChars: 20000,
+    // 工具模式下 system 标签降级为任务背景;非工具路径保持原标签。
+    systemLabel: toolHint !== null ? '[Task Background]' : undefined,
+  })
   const instructions: string[] = []
   const hint = responseFormatHint(req.responseFormat)
   if (hint !== null && !baseQuery.includes(hint)) instructions.push(hint)

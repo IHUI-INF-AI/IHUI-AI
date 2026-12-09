@@ -134,6 +134,8 @@ export function buildTraeToolProtocolHint(
     '- 只能使用下面清单中的函数名，不得编造清单外的名字。',
     '- 文件路径必须使用任务中给出的绝对路径；任务给了产物目录时，交付物必须写进该目录。',
     '- 生成 .docx/.xlsx/.pptx 等 Office 文件时，必须调用清单里对应的 word_create/excel_write/ppt_create 等专用函数；禁止用 write_file 直接写 Office 扩展名（那只是改了后缀的纯文本，文件打不开）。write_file 只用于 .md/.txt/.json/.csv 等纯文本。',
+    '- 对话正文里的 [Your Earlier Response] / [Your Tool Result] 段落是你此前的调用与真实执行结果；这些结果已在系统里生效，不要重复调用已经成功的动作。',
+    '- 任务要求的动作已全部成功完成后，直接用自然语言回答，不要再输出 tool_calls JSON。',
     required
       ? forcedName !== null
         ? `- 本次必须生成函数 ${forcedName} 的调用，不得改用其他函数。`

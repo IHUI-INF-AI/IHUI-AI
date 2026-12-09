@@ -40,6 +40,12 @@ from .repeat_call_reminder import build_repeat_reminder
 DOOM_LOOP_WINDOW_SIZE = 10
 DOOM_LOOP_REPEAT_THRESHOLD = 3
 DOOM_LOOP_COOLDOWN_MS = 0
+# 只读工具前缀(2026-12-09 立):幂等只读调用不参与 doom 判定。
+# 理由:read_/list_/search_ 类重复是"复核一遍"的正常行为,按 3 次阈值判卡死会误杀
+# (Doubao-Seed-2.1-Pro 在 mt-sheet-01 T2 正是只读 read_spreadsheet×3 被判死);
+# 有副作用的工具(create_/write_/submit_/update_ 等)仍按 DOOM_LOOP_REPEAT_THRESHOLD。
+READONLY_TOOL_PREFIXES = ('read_', 'list_', 'search_', 'describe_', 'query_', 'inspect_')
+READONLY_REMIND_THRESHOLD = 6
 DOOM_ALERT_ROUNDS_TO_TERMINATE = 2
 STUCK_CONSECUTIVE_THRESHOLD = 3
 FAILURE_STREAK_STRATEGY_THRESHOLD = 3
@@ -108,6 +114,11 @@ def hash_args(args: Any) -> str:
     hasher = hashlib.new(DOOM_LOOP_HASH_ALGORITHM)
     hasher.update(canonical_serialize(args).encode('utf-8'))
     return hasher.hexdigest()
+
+
+def is_readonly_tool(name: str) -> bool:
+    """只读工具判定(按前缀)。只读重复是合法复核,不参与卡死终止。"""
+    return name.lower().startswith(READONLY_TOOL_PREFIXES)
 
 
 # ---------------------------------------------------------------------------
@@ -288,6 +299,9 @@ class DoomLoopSentinel:
         self._failure = FailureStreakTracker()
         self._alert_rounds = 0
         self._state = 'observing'
+        # 只读工具独立计数(见 observe_calls 的只读豁免)
+        self._readonly_streak = 0
+        self._readonly_last = ''
 
     @property
     def state(self) -> str:
@@ -296,10 +310,34 @@ class DoomLoopSentinel:
     def observe_calls(
         self, calls: Sequence[tuple[str, Any]],
     ) -> tuple[list[str], list[str]]:
-        self._stuck.record_tool_calls(calls)
+        # 2026-12-09:整轮全是只读工具 ⇒ 不参与 doom 判定(重复读取是合法复核,
+        # 不是卡死)。连续同参只读达 READONLY_REMIND_THRESHOLD 才给一次提醒,
+        # 任何分支都不升级 terminate_loop;副作用工具仍按原三件套判定。
+        if calls and all(is_readonly_tool(name) for name, _ in calls):
+            sig = tool_call_round_signature(
+                [(name, hash_args(args)) for name, args in calls],
+            )
+            if sig == self._readonly_last:
+                self._readonly_streak += 1
+            else:
+                self._readonly_last = sig
+                self._readonly_streak = 1
+            if self._readonly_streak >= READONLY_REMIND_THRESHOLD:
+                self._readonly_streak = 0
+                return (
+                    [],
+                    [
+                        f'只读工具已连续重复 {READONLY_REMIND_THRESHOLD} 次;'
+                        '若信息已足够,请直接回答用户,不要再读。',
+                    ],
+                )
+            return ([], [])
+        write_calls = [(name, args) for name, args in calls if not is_readonly_tool(name)]
+        if write_calls:
+            self._stuck.record_tool_calls(write_calls)
         reminders: list[str] = []
         had_alert = False
-        for name, args in calls:
+        for name, args in write_calls:
             fact = self._window.record(name, hash_args(args))
             if fact is not None:
                 had_alert = True
@@ -349,3 +387,5 @@ class DoomLoopSentinel:
         self._failure.reset()
         self._alert_rounds = 0
         self._state = 'observing'
+        self._readonly_streak = 0
+        self._readonly_last = ''

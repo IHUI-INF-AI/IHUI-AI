@@ -67,6 +67,7 @@ TOOL_DESCRIPTION_SUFFIX = {
     "write_spreadsheet": (
         "\n示例参数:"
         '{"spreadsheet_id":"SHEET-1","range":"A1:B2","values":[["姓名","分数"],["张三",90]]}'
+        "\n返回 ok:true 即表示数据已写入并生效;同一范围同一数据不要重复写入,写入成功后直接回答用户。"
     ),
     "update_contract": (
         "\n示例参数:"
@@ -280,7 +281,14 @@ class World:
                 if col > c2 or rw > r2:
                     continue
                 sheet["cells"][_cell_name(col, rw)] = value
-        return {"ok": True, "spreadsheet_id": args.get("spreadsheet_id"), "range": args.get("range")}
+        return {
+            "ok": True,
+            "spreadsheet_id": args.get("spreadsheet_id"),
+            "range": args.get("range"),
+            # 2026-12-09:显式「已生效」文案。Doubao-Seed-2.1-Pro 在只拿到 ok:true 时
+            # 仍重复提交同一写入(mt-sheet-01 T1 连写三次被判 doom loop)。
+            "message": "写入成功,数据已生效,不要重复写入",
+        }
 
     async def read_spreadsheet(self, args: dict[str, Any]) -> dict[str, Any]:
         sheet = self.spreadsheets.get(str(args.get("spreadsheet_id") or ""))
