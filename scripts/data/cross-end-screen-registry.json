@@ -792,11 +792,6 @@
       "miniapp": "pkg-user/my-agents/index"
     },
     {
-      "shared": "packages/app/src/features/n8n-model/N8nModelScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/N8nModelScreen.tsx",
-      "miniapp": "pkg-ai/dev-enter/n8n-model/index"
-    },
-    {
       "shared": "packages/app/src/features/news/NewsArticleScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/NewsArticleScreen.tsx",
       "miniapp": "pkg-content/news-article/index"
@@ -1336,5 +1331,6 @@
       "rn": "apps/mobile-rn/src/screens/ReferralCenterScreen.tsx",
       "miniapp": "pkg-user/referral-center/index"
     }
-  ]
+  ],
+  "dropNote": "2026-12-09 摘除:以下条目的共享屏文件已不存在(功能整份下线 n8n 集成后残留),R1 恒判红 —— packages/app/src/features/n8n-model/N8nModelScreen.tsx ↔ pkg-ai/dev-enter/n8n-model/index。按 README「只登记标记链完整的三元组」口径摘除,不补假声明。"
 }
