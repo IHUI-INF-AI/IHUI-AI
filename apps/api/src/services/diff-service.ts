@@ -8,10 +8,10 @@
  * 零依赖实现，不引入外部 diff 库。
  */
 
-import { createHash } from 'node:crypto'
 import { readFileSync, existsSync, statSync, openSync, readSync, closeSync } from 'node:fs'
 
 import { logger } from '../utils/logger.js'
+import { sha256File } from './hash-bridge.js'
 import {
   diffFilesWithRust,
   getDiffBinary,
@@ -73,12 +73,6 @@ export interface DiffResult {
   fromContent: string
   toContent: string
   changesList: DiffLine[]
-}
-
-/** 计算文件 SHA-256 哈希。 */
-export function getFileHash(filePath: string): string {
-  const buf = readFileSync(filePath)
-  return createHash('sha256').update(buf).digest('hex')
 }
 
 /** 判断是否为文本文件（采样前 8KB，含 \0 视为二进制）。 */
@@ -243,10 +237,10 @@ function sameDiffSummary(rust: RustDiffSummary, node: { additions: number; delet
   })
 }
 
-/** 比较两个二进制文件（基于哈希）。 */
-export function compareBinaryFiles(fromPath: string, toPath: string): DiffResult {
-  const fromHash = getFileHash(fromPath)
-  const toHash = getFileHash(toPath)
+/** 比较两个二进制文件（基于 SHA-256；大文件走 Rust 或流式哈希，不整份读入内存）。 */
+export async function compareBinaryFiles(fromPath: string, toPath: string): Promise<DiffResult> {
+  const fromHash = await sha256File(fromPath)
+  const toHash = await sha256File(toPath)
   const fromSize = existsSync(fromPath) ? statSync(fromPath).size : 0
   const toSize = existsSync(toPath) ? statSync(toPath).size : 0
 
@@ -285,36 +279,6 @@ export async function compareFiles(fromPath: string, toPath: string): Promise<Di
   if (isTextFile(fromPath) && isTextFile(toPath)) {
     return compareTextFiles(fromPath, toPath)
   }
-  return compareBinaryFiles(fromPath, toPath)
-}
-
-/** 计算两文件相似度（0-1）。生产差异路由已直接用 `DiffResult.similarity`，不再二次跑 LCS。 */
-export function getSimilarity(fromPath: string, toPath: string): number {
-  if (!isTextFile(fromPath) || !isTextFile(toPath)) {
-    return getFileHash(fromPath) === getFileHash(toPath) ? 1.0 : 0.0
-  }
-  assertFileSize(fromPath)
-  assertFileSize(toPath)
-  const { lines: fromLines } = readFileContent(fromPath)
-  const { lines: toLines } = readFileContent(toPath)
-  if (fromLines.length === 0 && toLines.length === 0) return 1.0
-  if (fromLines.length === 0 || toLines.length === 0) return 0.0
-
-  // LCS 长度 / 较大行数
-  const m = fromLines.length
-  const n = toLines.length
-  assertDiffBudget(m, n)
-  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0))
-  for (let i = m - 1; i >= 0; i--) {
-    const row = dp[i]!
-    const nextRow = dp[i + 1]!
-    for (let j = n - 1; j >= 0; j--) {
-      row[j] =
-        fromLines[i] === toLines[j]
-          ? (nextRow[j + 1] ?? 0) + 1
-          : Math.max(nextRow[j] ?? 0, row[j + 1] ?? 0)
-    }
-  }
-  return (dp[0]?.[0] ?? 0) / Math.max(m, n)
+  return await compareBinaryFiles(fromPath, toPath)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

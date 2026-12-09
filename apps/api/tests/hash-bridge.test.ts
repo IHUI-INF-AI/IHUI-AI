@@ -7,7 +7,7 @@ import { join } from 'node:path'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { getHashMode, hashFileWithRust } from '../src/services/hash-bridge.js'
+import { getHashMode, hashFileWithRust, sha256File } from '../src/services/hash-bridge.js'
 import { hashFile } from '../src/services/upload-integrity.js'
 
 afterEach(() => {
@@ -43,6 +43,18 @@ describe('Rust 大文件摘要旁路', () => {
       sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
       md5: '900150983cd24fb0d6963f7d28e17f72',
     })
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('sha256File 在 off/失败时仍返回与 Node 一致的流式摘要', async () => {
+    vi.stubEnv('IHUI_HASH_MODE', 'off')
+    vi.stubEnv('IHUI_HASH_BIN', '')
+    const dir = await mkdtemp(join(tmpdir(), 'ihui-sha256-'))
+    const path = join(dir, 'abc.txt')
+    await writeFile(path, 'abc')
+    await expect(sha256File(path)).resolves.toBe(
+      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+    )
     await rm(dir, { recursive: true, force: true })
   })
 })
