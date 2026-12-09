@@ -47,7 +47,7 @@ import * as MediaLibrary from '@/platform/media-library'
 import { uploadFileWithProgress } from './AigcPublishUpload'
 import { tokens } from '../theme/active-tokens'
 import {
-  CategoryInlineBar,
+  CategoryMenu,
   ProfileScreen as SharedProfileScreen,
   ScrollJumpButton,
   TextField,
@@ -1399,7 +1399,7 @@ interface VideoModalState {
 }
 
 /**
- * 4 Tab 内容区 — 统一分类条(CategoryInlineBar)切换 + 4 个 Tab 内容(文本/图片/视频/音频)+ 媒体预览。
+ * 4 Tab 内容区 — 统一分类条(CategoryMenu)切换 + 4 个 Tab 内容(文本/图片/视频/音频)+ 媒体预览。
  * 调 listConversations API 按 metadata.contentType 过滤渲染(后端未返回 contentType 时,
  * 所有对话 fallback 到 text tab,其他 tab 显示空)。
  */
@@ -1593,12 +1593,12 @@ function ProfileContentSection(): React.JSX.Element {
         ) : null}
       </View>
       <View style={styles.tabBarWrap}>
-        <CategoryInlineBar
+        <CategoryMenu
           items={TAB_BAR_ITEMS.map((it) => ({ ...it, label: t(it.label) }))}
           selectedId={String(activeTab)}
           onSelect={onTabChange}
           colorScheme={resolvedTheme}
-          contentPaddingHorizontal={0}
+
         />
       </View>
       <View style={styles.contentDisplayArea}>

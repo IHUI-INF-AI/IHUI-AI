@@ -180,8 +180,8 @@ export function AiWorldEditScreen({
                   selectedId={form.categoryId}
                   onSelect={(id) => onChange({ categoryId: id })}
                   colorScheme={colorScheme}
-                  contentPaddingHorizontal={0}
-                  wrap
+
+
                   testID="ai-world-edit-category-bar"
                 />
                 {categories.length === 0 ? (

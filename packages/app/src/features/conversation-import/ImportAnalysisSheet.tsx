@@ -235,9 +235,9 @@ export function ImportAnalysisSheet({
                     selectedId={categoryId ?? ''}
                     onSelect={(id) => setCategoryId(id || null)}
                     colorScheme={colorScheme}
-                    contentPaddingHorizontal={0}
+
                     style={styles.categoryRow}
-                    wrap
+
                     testID="import-analysis-category-bar"
                   />
                   {categoryId !== null &&

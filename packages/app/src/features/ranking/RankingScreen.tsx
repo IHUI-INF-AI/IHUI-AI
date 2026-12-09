@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { View, Text, FlatList, RefreshControl, Image, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { RankingItem, RankingRange, RankingScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -89,13 +89,13 @@ export function RankingScreen({
       }
     >
       {showRanges ? (
-        <CategoryInlineBar
+        <CategoryMenu
           items={rangeItems}
           selectedId={range}
           onSelect={onSelectRange}
           colorScheme={colorScheme}
-          contentPaddingHorizontal={10}
-          itemGap={6}
+
+
         />
       ) : null}
 

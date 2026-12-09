@@ -66,7 +66,7 @@ const mk = (tag: string) =>
     /**
      * React 19 把 ref 当普通 prop 传给函数组件,而这里此前直接把它连同 `style` 一起
      * spread 到 DOM 上 —— 结果 ref 被静默丢弃,`triggerRef.current` 恒为 null,
-     * 任何依赖 `measureInWindow` 锚定的组件(CategoryDropdown)在测试里"点了没反应",
+     * 任何依赖 `measureInWindow` 锚定的组件(CategoryMenu)在测试里"点了没反应",
      * 且不报错。这里补上真实测量(取 jsdom 的 getBoundingClientRect)。
      */
     const setRef = (node: HTMLElement | null) => {
@@ -201,7 +201,7 @@ export function ScrollView(props: { children?: ReactNode; [k: string]: unknown }
 /**
  * FlatList 必须是"真渲染"的 stub:`mk('div')` 直接吐掉 data/renderItem,任何把内容
  * 放进列表的组件在测试里都渲染成空壳 —— 断言照常通过,覆盖率为 0(假绿)。
- * 分类条 CategoryInlineBar 换成 FlatList 横向条后,order.test 15 例断言不到 tab 文案,
+ * 分类条 CategoryMenu 换成 FlatList 横向条后,order.test 15 例断言不到 tab 文案,
  * 就是这条被暴露出来,而不是那条断言写错了。
  *
  * ListEmptyComponent(2026-10-29 补齐):真 RN 在 data 为空时渲这一位,而屏上三兄弟状态
@@ -320,7 +320,7 @@ export const StyleSheet = {
 } as const
 export const Dimensions = { get: () => ({ width: 375, height: 812 }) }
 /**
- * CategoryDropdown 用 useWindowDimensions 做面板定位、用 BackHandler 接 Android 返回键。
+ * CategoryMenu 用 useWindowDimensions 做面板定位、用 BackHandler 接 Android 返回键。
  * 这两个导出缺失时,组件一挂载就 TypeError —— 于是"下拉窗"这一形态在全仓零测试覆盖
  * (不是没人想测,是桩不支持)。补上它才谈得上有证据。
  */

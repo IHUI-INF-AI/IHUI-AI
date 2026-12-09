@@ -67,7 +67,7 @@ export function AiAssistantScreen({
         selectedId={category}
         onSelect={onCategoryChange}
         colorScheme={colorScheme}
-        contentPaddingHorizontal={rnSpacing['sm-loose']}
+
         style={styles.catScroll}
         testID="ai-assistant-category-bar"
       />

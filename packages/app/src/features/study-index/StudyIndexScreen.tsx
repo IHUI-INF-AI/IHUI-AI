@@ -33,7 +33,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SectionHeader } from '../../components/SectionHeader'
-import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { Lightbulb, Play, Flame, Bot, Clapperboard, Plus } from 'lucide-react-native'
 import type { AppIcon, StudyTrackCategory, StudyVideoItem } from '@ihui/types'
 
@@ -272,12 +272,12 @@ export function StudyIndexScreen({
 
       {/* 赛道分类 chip 切换 */}
       <View style={styles.scrollTitleWrap}>
-        <CategoryInlineBar
+        <CategoryMenu
           items={trackCategoryItems}
           selectedId={activeCategory}
           colorScheme={colorScheme}
           onSelect={onCategoryChange}
-          contentPaddingHorizontal={0}
+
         />
       </View>
 

@@ -303,7 +303,7 @@ export function AiWorldScreen({
               selectedId={activeLeaderboard}
               onSelect={onSelectLeaderboard}
               colorScheme={colorScheme}
-              contentPaddingHorizontal={0}
+
               style={styles.chipList}
               testID="ai-world-leaderboard-bar"
             />
@@ -313,7 +313,7 @@ export function AiWorldScreen({
                 selectedId={activeRankCategory}
                 onSelect={onSelectRankCategory}
                 colorScheme={colorScheme}
-                contentPaddingHorizontal={0}
+
                 style={styles.chipListSpaced}
                 testID="ai-world-rank-category-bar"
               />
@@ -377,7 +377,7 @@ export function AiWorldScreen({
                 selectedId={activeCategorySlug ?? ''}
                 onSelect={(id) => onSelectCategory(id || null)}
                 colorScheme={colorScheme}
-                contentPaddingHorizontal={0}
+
                 style={styles.chipListSpaced}
                 testID="ai-world-category-bar"
               />
@@ -392,7 +392,7 @@ export function AiWorldScreen({
                 selectedId={region}
                 onSelect={(id) => onSelectRegion(id as 'all' | 'cn' | 'global')}
                 colorScheme={colorScheme}
-                contentPaddingHorizontal={0}
+
                 style={styles.regionRow}
                 testID="ai-world-region-bar"
               />

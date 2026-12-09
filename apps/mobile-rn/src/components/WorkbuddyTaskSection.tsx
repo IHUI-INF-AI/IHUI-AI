@@ -328,8 +328,8 @@ export function WorkbuddyTaskSection({
               setError(null)
             }}
             colorScheme={resolvedTheme}
-            contentPaddingHorizontal={0}
-            wrap
+
+
             testID="workbuddy-task-account-bar"
           />
 

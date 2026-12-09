@@ -252,7 +252,7 @@ export function AigcListScreen({
         selectedId={category}
         onSelect={(id) => onSelectCategory(id as AigcCategory)}
         colorScheme={colorScheme}
-        contentPaddingHorizontal={rnSpacing['sm-loose']}
+
         style={styles.categoryBar}
         testID="aigc-category-bar"
       />

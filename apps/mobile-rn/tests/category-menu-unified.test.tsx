@@ -2,9 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// 统一分类菜单(台账「RN 分类菜单统一收口」)的取证:唯一入口 CategoryMenu 的形态分发、
-// 换行平铺(wrap)与横滑条同一份选中语义、下拉窗选项走同一份条目核心。
-// 入口从 '@ihui/rn-app' 取(替身必须转发真组件),顺带钉住导出链不断。
+// 统一分类菜单(台账「RN 分类菜单统一收口」)的取证:唯一组件 CategoryMenu、唯一呈现
+// (收起触发按钮 + 锚定换行面板)。无 variant/wrap/横滑 第二形态;选中 chip 走 brand.cta 反转,
+// 已激活触发器描边取 stroke.selected 回显。入口从 '@ihui/rn-app' 取,顺带钉住导出链不断。
 import { describe, it, expect, vi } from 'vitest'
 import { render, fireEvent } from '@testing-library/react'
 
@@ -30,31 +30,65 @@ const rgbOf = (hex: string): string => {
   return `rgb(${parseInt(n.slice(0, 2), 16)}, ${parseInt(n.slice(2, 4), 16)}, ${parseInt(n.slice(4, 6), 16)})`
 }
 
-const colorOfLabel = (container: HTMLElement, label: string): string => {
-  const el = Array.from(container.querySelectorAll<HTMLElement>('[style]')).find(
-    (n) => n.textContent === label && n.style.color !== '',
-  )
-  return el?.style.color ?? ''
-}
+const triggerOf = (container: HTMLElement): HTMLElement =>
+  container.querySelector('button') as HTMLElement
 
-describe('CategoryMenu 唯一入口', () => {
-  it('缺省形态 = 横滑条:全部选项落节点,点击回吐 id', () => {
-    const onSelect = vi.fn()
-    const { container, getByText } = render(
-      <CategoryMenu items={ITEMS} selectedId="a" onSelect={onSelect} />,
-    )
+describe('CategoryMenu 唯一呈现:收起触发 + 锚定面板', () => {
+  it('收起态只回显当前分类,选项不落节点(面板隐藏)', () => {
+    const { container } = render(<CategoryMenu items={ITEMS} selectedId="a" onSelect={() => {}} />)
     expect(container.textContent).toContain('AAA')
-    expect(container.textContent).toContain('CCC')
-    fireEvent.click(getByText('BBB'))
-    expect(onSelect).toHaveBeenCalledWith('b')
+    expect(container.textContent).not.toContain('BBB')
+    expect(container.querySelectorAll('button').length).toBe(1)
   })
 
-  it('variant=dropdown:受控面板渲染选项,选中回吐并关面板', () => {
+  it('点触发器开面板,选项一次铺开,点选项回吐 id 并收面板', () => {
+    const onSelect = vi.fn()
+    const { container, getAllByText } = render(
+      <CategoryMenu items={ITEMS} selectedId="a" onSelect={onSelect} />,
+    )
+    fireEvent.click(triggerOf(container))
+    expect(container.textContent).toContain('BBB')
+    expect(container.textContent).toContain('CCC')
+    const chips = getAllByText('BBB')
+    fireEvent.click(chips[chips.length - 1] as HTMLElement)
+    expect(onSelect).toHaveBeenCalledWith('b')
+    expect(container.textContent).not.toContain('CCC')
+  })
+
+  it('选中 chip 走 brand.cta + ctaForeground 黑白反转成对', () => {
+    const tk = getTokens('light')
+    const { container } = render(<CategoryMenu items={ITEMS} selectedId="b" onSelect={() => {}} />)
+    fireEvent.click(triggerOf(container))
+    const bgs = Array.from(container.querySelectorAll<HTMLElement>('[style]')).map(
+      (el) => el.style.backgroundColor,
+    )
+    expect(bgs).toContain(rgbOf(tk.brand.cta))
+    const fg = Array.from(container.querySelectorAll<HTMLElement>('[style]')).map(
+      (el) => el.style.color,
+    )
+    expect(fg).toContain(rgbOf(tk.brand.ctaForeground))
+  })
+
+  it('已激活(非首项)触发器描边取 stroke.selected 回显', () => {
+    const tk = getTokens('light')
+    const { container } = render(<CategoryMenu items={ITEMS} selectedId="b" onSelect={() => {}} />)
+    const box = triggerOf(container).querySelector('div') as HTMLElement
+    expect(box.style.borderColor).toBe(rgbOf(tk.stroke.selected))
+  })
+
+  it('disabled:触发器仍回显但按压不开面板', () => {
+    const { container } = render(
+      <CategoryMenu items={ITEMS} selectedId="a" onSelect={() => {}} disabled />,
+    )
+    fireEvent.click(triggerOf(container))
+    expect(container.textContent).not.toContain('BBB')
+  })
+
+  it('受控 visible + hideTrigger:只渲染面板,选中回吐并请求关面板', () => {
     const onSelect = vi.fn()
     const onVisibleChange = vi.fn()
     const { container, getByText } = render(
       <CategoryMenu
-        variant="dropdown"
         items={ITEMS}
         selectedId="a"
         onSelect={onSelect}
@@ -69,58 +103,13 @@ describe('CategoryMenu 唯一入口', () => {
     expect(onVisibleChange).toHaveBeenCalledWith(false)
   })
 
-  it('下拉选项与横滑条同一份核心:选中项落 muted 底,无障碍名称缺省复用文案', () => {
-    const tk = getTokens('light')
+  it('空数组:触发器回显占位文案,面板无选项', () => {
     const { container } = render(
-      <CategoryMenu
-        variant="dropdown"
-        items={[...ITEMS, { id: 'd', label: 'DDD', a11yLabel: 'A11Y-D' }]}
-        selectedId="b"
-        onSelect={() => {}}
-        visible
-        hideTrigger
-      />,
+      <CategoryMenu items={[]} selectedId={null} onSelect={() => {}} placeholder="全部分类" />,
     )
-    const bg = Array.from(container.querySelectorAll<HTMLElement>('[style]'))
-      .map((el) => el.style.backgroundColor)
-      .filter((v) => v !== '')
-    expect(bg).toContain(rgbOf(tk.surface.muted))
-    expect(container.textContent).toContain('DDD')
-  })
-})
-
-describe('CategoryMenu wrap 换行平铺(表单形态)', () => {
-  it('容器落 flexWrap,全部选项一次铺开,选中语义与横滑条同一对色', () => {
-    const tk = getTokens('light')
-    const { container, getByText } = render(
-      <CategoryMenu items={ITEMS} selectedId="a" onSelect={() => {}} wrap />,
-    )
-    const wrapBox = Array.from(container.querySelectorAll<HTMLElement>('[style]')).find(
-      (el) => el.style.flexWrap === 'wrap',
-    )
-    expect(wrapBox).toBeTruthy()
-    expect(container.textContent).toContain('AAA')
-    expect(container.textContent).toContain('BBB')
-    expect(container.textContent).toContain('CCC')
-    expect(colorOfLabel(container, 'AAA')).toBe(rgbOf(tk.brand.ctaForeground))
-    expect(colorOfLabel(container, 'BBB')).toBe(rgbOf(tk.text.secondary))
-    fireEvent.click(getByText('BBB'))
-  })
-
-  it('wrap 点击回吐 id 与横滑条完全一致', () => {
-    const onSelect = vi.fn()
-    const { getByText } = render(
-      <CategoryMenu items={ITEMS} selectedId="a" onSelect={onSelect} wrap />,
-    )
-    fireEvent.click(getByText('CCC'))
-    expect(onSelect).toHaveBeenCalledWith('c')
-  })
-
-  it('空数组渲染 null(占位归调用方,与横滑条同口径)', () => {
-    const { container } = render(
-      <CategoryMenu items={[]} selectedId={null} onSelect={() => {}} wrap />,
-    )
-    expect(container.innerHTML).toBe('')
+    expect(container.textContent).toContain('全部分类')
+    fireEvent.click(triggerOf(container))
+    expect(container.querySelectorAll('[role="menuitem"]').length).toBe(0)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -205,7 +205,7 @@ export function EduGradeTrendScreen({
           selectedId={selectedSubject}
           onSelect={onSelectSubject}
           colorScheme={colorScheme}
-          contentPaddingHorizontal={0}
+
           style={{ marginTop: rnSpacing.md }}
           testID="edu-grade-trend-subject-bar"
         />

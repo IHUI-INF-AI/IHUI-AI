@@ -13,7 +13,7 @@ import {
   RefreshControl,
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type {
   TokenRecordType,
   TokenValueBalance,
@@ -146,13 +146,13 @@ export function TokenValueScreen({
             </ScrollView>
 
             <Text style={styles.sectionTitle}>{t('tokenValue.recordsTitle')}</Text>
-            <CategoryInlineBar
+            <CategoryMenu
               items={tabItems}
               selectedId={activeTab}
               onSelect={onSelectTab}
               colorScheme={colorScheme}
-              contentPaddingHorizontal={0}
-              itemGap={8}
+
+
               style={styles.tabRow}
             />
             {error ? (

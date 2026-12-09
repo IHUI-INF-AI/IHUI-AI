@@ -121,8 +121,8 @@
   "aliases": {
     "CategoryBar": {
       "miniapp": "apps/miniapp-taro/src/components/CategoryBar.tsx",
-      "rn": "packages/app/src/components/category/CategoryInlineBar.tsx",
-      "reason": "同一「统一分类条」的两份同形实现:小程序端头注原文写着「统一分类条 —— web @ihui/ui-react CategoryBar 与 RN CategoryInlineBar 的 Taro 同形实现」,两端文件名不同所以任何按名字的配对都看不见它",
+      "rn": "packages/app/src/components/category/CategoryMenu.tsx",
+      "reason": "同一「统一分类」家族:RN 已收口为唯一组件 CategoryMenu(收起触发按钮+锚定换行面板,2026-12-09 唯一呈现定案),小程序/web 仍为 CategoryBar 横条形;两端文件名不同且呈现刻意分治(RN 收起面板),按名字配对看不见它,故登记别名对豁免视觉同形",
       "until": "2027-03-27"
     },
     "DrawerComponent": {
@@ -131,7 +131,5 @@
       "reason": "两侧头注各自点名同一份历史源文件:小程序端「对齐原项目 DrawerComponentall.vue」、RN 端「1:1 复刻历史 Uniapp DrawerComponentall.vue(顶部用户区 / 5 主菜单 / 历史对话分组 / 底部操作区)」—— 同一个侧滑抽屉,不同命名",
       "until": "2027-03-27"
     }
-  },
-  "waivers": {},
-  "waiversNote": "结构补齐(2026-12-09):本文件此前只有 webWaivers,缺顶层 waivers 段,导致 scripts/cross-end-ui-parity-debt.mjs 判「没有 waivers 段 ⇒ 未判定」,跨端欠债台账连续多轮取不到结论。此处补空对象(不伪造任何豁免);真实豁免仍逐条填 reason + until。"
+  }
 }

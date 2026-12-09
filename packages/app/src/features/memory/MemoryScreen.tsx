@@ -426,9 +426,9 @@ export function MemoryScreen({
                   )
                 }
                 colorScheme={colorScheme}
-                contentPaddingHorizontal={0}
+
                 style={styles.chipsRow}
-                wrap
+
                 testID="memory-scope-filter-bar"
               />
               <CategoryMenu
@@ -443,9 +443,9 @@ export function MemoryScreen({
                   )
                 }
                 colorScheme={colorScheme}
-                contentPaddingHorizontal={0}
+
                 style={styles.chipsRow}
-                wrap
+
                 testID="memory-type-filter-bar"
               />
             </View>
@@ -511,9 +511,9 @@ export function MemoryScreen({
               selectedId={newType}
               onSelect={(id) => onNewTypeChange(id as MemoryEntryType)}
               colorScheme={colorScheme}
-              contentPaddingHorizontal={0}
+
               style={styles.chipsRowTight}
-              wrap
+
               testID="memory-new-type-bar"
             />
             <Text style={styles.fieldLabel}>{t('memory.scopeLabel')}</Text>
@@ -522,9 +522,9 @@ export function MemoryScreen({
               selectedId={newScope}
               onSelect={(id) => onNewScopeChange(id as MemoryScope)}
               colorScheme={colorScheme}
-              contentPaddingHorizontal={0}
+
               style={styles.chipsRowTight}
-              wrap
+
               testID="memory-new-scope-bar"
             />
             <TouchableOpacity

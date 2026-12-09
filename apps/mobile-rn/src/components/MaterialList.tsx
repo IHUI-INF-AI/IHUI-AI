@@ -23,7 +23,7 @@
  */
 import { tokens } from '../theme/active-tokens'
 import { formatDate } from '@ihui/shared/utils/date-utils'
-import { CategoryInlineBar } from '@ihui/rn-app'
+import { CategoryMenu } from '@ihui/rn-app'
 import { useI18n, t as tStatic } from '../i18n'
 import { FileText, Image as ImageIcon, Library, Music, Video, X } from 'lucide-react-native'
 import {
@@ -296,13 +296,13 @@ export default function MaterialList({
       </View>
 
       {/* 分类 tab(对齐原版 material-tabs,由 categories 驱动) */}
-      <CategoryInlineBar
+      <CategoryMenu
         items={categories.map((cat) => ({ id: cat.key, label: cat.label }))}
         selectedId={activeCategory}
         onSelect={onCategoryChange}
         colorScheme={resolvedTheme}
-        contentPaddingHorizontal={10}
-        itemGap={8}
+
+
       />
 
       {/* 单列列表(对齐原版 scroll-view 单列) */}

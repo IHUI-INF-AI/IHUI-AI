@@ -546,10 +546,10 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                 selectedId={groupKey ?? ''}
                 onSelect={(id) => setGroupKey(id === '' ? null : id)}
                 colorScheme={currentRnTheme()}
-                contentPaddingHorizontal={0}
-                itemGap={rnSpacing.xs}
+
+
                 style={styles.groupRow}
-                wrap
+
                 testID="voice-note-filters"
               />
             )}

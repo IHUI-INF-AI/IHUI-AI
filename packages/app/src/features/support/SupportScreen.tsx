@@ -538,8 +538,8 @@ export function SupportScreen({
               selectedId={categoryId}
               onSelect={setCategoryId}
               colorScheme={colorScheme}
-              contentPaddingHorizontal={0}
-              wrap
+
+
               testID="support-category-bar"
             />
 
@@ -549,8 +549,8 @@ export function SupportScreen({
               selectedId={priority}
               onSelect={(id) => setPriority(id as SupportTicketPriority)}
               colorScheme={colorScheme}
-              contentPaddingHorizontal={0}
-              wrap
+
+
               testID="support-priority-bar"
             />
 

@@ -58,7 +58,7 @@ describe('EduGradeTrend 科目筛选(统一分类条)', () => {
 
     const chip = screen.getByText('eduGradeTrend.allSubjects').closest('button')
     expect(chip).not.toBeNull()
-    // 统一后几何由共享 CategoryInlineBar 锁定(与 web/小程序同源,守门 128):视觉层定高 32,
+    // 统一后几何由共享 CategoryMenu 锁定(与 web/小程序同源,守门 128):视觉层定高 32,
     // 可点区经 hitSlop=4 外扩到 40dp;不再各屏自写 minHeight 36 的本地档。
     const visual = Array.from(chip?.querySelectorAll<HTMLElement>('[style]') ?? []).find(
       (el) => el.style.height === '32px',

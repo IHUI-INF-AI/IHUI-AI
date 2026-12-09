@@ -395,8 +395,8 @@ export default function BusinessCardEditScreen() {
                 selectedId={form.template}
                 onSelect={(id) => patch('template', id as (typeof TEMPLATE_VALUES)[number])}
                 colorScheme={resolvedTheme}
-                contentPaddingHorizontal={0}
-                wrap
+
+
                 testID="business-card-template-bar"
               />
             </View>
@@ -421,8 +421,8 @@ export default function BusinessCardEditScreen() {
                 selectedId={form.isPublic ? 'public' : 'private'}
                 onSelect={(id) => patch('isPublic', id === 'public')}
                 colorScheme={resolvedTheme}
-                contentPaddingHorizontal={0}
-                wrap
+
+
                 testID="business-card-visibility-bar"
               />
             </View>

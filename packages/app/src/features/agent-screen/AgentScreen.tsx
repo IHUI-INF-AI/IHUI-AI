@@ -11,7 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
-import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { CategoryItem } from '../../components/category/types'
 import {
   EmptyState,
@@ -142,13 +142,13 @@ export function AgentScreen({
     [items, category, categoryKeywords],
   )
   const categoryBar = (
-    <CategoryInlineBar
+    <CategoryMenu
       items={categoryChips}
       selectedId={category}
       onSelect={(id) => setCategory(toCategoryKey(id))}
       colorScheme={colorScheme}
-      contentPaddingHorizontal={rnSpacing.lg}
-      itemGap={rnSpacing.sm}
+
+
       style={styles.categoryBar}
       testID="agent-category-bar"
     />

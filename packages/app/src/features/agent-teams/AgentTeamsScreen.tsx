@@ -344,9 +344,9 @@ export function AgentTeamsScreen({
                   selectedId={effectiveDispatchTo}
                   onSelect={setDispatchTo}
                   colorScheme={colorScheme}
-                  contentPaddingHorizontal={0}
-                  itemGap={rnSpacing.xs}
-                  wrap
+
+
+
                   testID="agent-teams-dispatch-bar"
                 />
                 <TextInput

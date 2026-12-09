@@ -19,7 +19,7 @@ import type { ArticleListItem, ArticleListScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 import { BackChevron } from '../../components/BackChevron'
-import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import {
   ScreenSkeleton,
   EmptyState,
@@ -180,15 +180,15 @@ export function ArticleListScreen({
         </View>
       ) : null}
 
-      {/* 分类栏:与广场屏复用同一份 CategoryInlineBar,不重复实现 */}
+      {/* 分类栏:与广场屏复用同一份 CategoryMenu,不重复实现 */}
       {categories && categories.length > 0 && onSelectCategory ? (
-        <CategoryInlineBar
+        <CategoryMenu
           items={categories}
           selectedId={selectedCategory ?? null}
           onSelect={onSelectCategory}
           colorScheme={colorScheme}
-          contentPaddingHorizontal={10}
-          itemGap={8}
+
+
         />
       ) : null}
 

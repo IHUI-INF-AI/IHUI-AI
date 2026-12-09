@@ -711,7 +711,7 @@ export function EduAiHubScreen({
         selectedId={s.filter}
         onSelect={(v) => onFilterChange('aigc', v)}
         colorScheme={colorScheme}
-        contentPaddingHorizontal={0}
+
         testID="edu-ai-aigc-filter-bar"
       />,
       t('eduAiPage.aigcEmpty'),
@@ -846,7 +846,7 @@ export function EduAiHubScreen({
         selectedId={s.filter}
         onSelect={(v) => onFilterChange('cert', v)}
         colorScheme={colorScheme}
-        contentPaddingHorizontal={0}
+
         testID="edu-ai-cert-filter-bar"
       />,
       t('eduAiPage.certEmpty'),
@@ -1080,7 +1080,7 @@ export function EduAiHubScreen({
         selectedId={s.filter}
         onSelect={(v) => onFilterChange('courses', v)}
         colorScheme={colorScheme}
-        contentPaddingHorizontal={0}
+
         testID="edu-ai-courses-filter-bar"
       />,
       t('eduAiPage.coursesEmpty'),
@@ -1263,7 +1263,7 @@ export function EduAiHubScreen({
         selectedId={s.filter}
         onSelect={(v) => onFilterChange('policy', v)}
         colorScheme={colorScheme}
-        contentPaddingHorizontal={0}
+
         testID="edu-ai-policy-filter-bar"
       />,
       t('eduAiPage.policyEmpty'),

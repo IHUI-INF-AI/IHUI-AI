@@ -532,8 +532,8 @@ export function SpecAdvancedPanel({
           onSelect={(id) => onToggleTool(id as SpecAdvancedTool)}
           disabled={branchBusy}
           colorScheme={resolvedTheme}
-          contentPaddingHorizontal={0}
-          wrap
+
+
           testID="spec-advanced-tool-bar"
         />
       </View>

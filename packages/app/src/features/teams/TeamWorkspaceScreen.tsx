@@ -18,7 +18,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { GlassPage } from '../../components/GlassPage'
 
 /** 成员角色(与 api-client TeamRole 同形,共享层不依赖 api-client)。 */
@@ -236,13 +236,13 @@ export function TeamWorkspaceScreen({
           </Text>
         </View>
 
-        <CategoryInlineBar
+        <CategoryMenu
           items={tabItems}
           selectedId={activeTab}
           onSelect={(id) => onSelectTab(id as TeamWorkspaceTab)}
           colorScheme={colorScheme}
-          contentPaddingHorizontal={0}
-          itemGap={6}
+
+
         />
 
         {activeTab === 'members' ? (

@@ -106,9 +106,9 @@ export function CourseFilterScreen({
             selectedId={categoryId}
             onSelect={onCategoryChange}
             colorScheme={colorScheme}
-            contentPaddingHorizontal={0}
-            itemGap={rnSpacing['xs-loose']}
-            wrap
+
+
+
             testID="course-filter-category-bar"
           />
         )}
@@ -119,9 +119,9 @@ export function CourseFilterScreen({
           selectedId={difficultyTab}
           onSelect={(id) => onDifficultyTabChange(id as (typeof DIFFICULTY_TABS)[number])}
           colorScheme={colorScheme}
-          contentPaddingHorizontal={0}
-          itemGap={rnSpacing['xs-loose']}
-          wrap
+
+
+
           testID="course-filter-difficulty-bar"
         />
 
@@ -131,9 +131,9 @@ export function CourseFilterScreen({
           selectedId={priceTab}
           onSelect={(id) => onPriceTabChange(id as (typeof PRICE_TABS)[number])}
           colorScheme={colorScheme}
-          contentPaddingHorizontal={0}
-          itemGap={rnSpacing['xs-loose']}
-          wrap
+
+
+
           testID="course-filter-price-bar"
         />
 

@@ -5,7 +5,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { View, Text, Image, FlatList, RefreshControl, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { AppOrderStatus, OrderItem, OrderScreenProps, OrderTab } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
@@ -111,13 +111,13 @@ export function OrderScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <CategoryInlineBar
+      <CategoryMenu
         items={tabItems}
         selectedId={activeTab}
         onSelect={onSelectTab}
         colorScheme={colorScheme}
-        contentPaddingHorizontal={10}
-        itemGap={8}
+
+
       />
 
       <TextField

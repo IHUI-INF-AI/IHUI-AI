@@ -194,7 +194,7 @@ export function KnowledgeBaseListScreen({
                 selectedId={activeCategoryId}
                 onSelect={onCategoryChange}
                 colorScheme={colorScheme}
-                contentPaddingHorizontal={0}
+
                 style={styles.chipRow}
                 testID="knowledge-base-category-bar"
               />

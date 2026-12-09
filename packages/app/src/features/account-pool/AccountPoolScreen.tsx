@@ -150,8 +150,8 @@ export function AccountPoolScreen({
             selectedId={draft.providerCode}
             onSelect={(id) => onDraftChange({ providerCode: id })}
             colorScheme={colorScheme}
-            contentPaddingHorizontal={0}
-            wrap
+
+
             testID="account-pool-provider-bar"
           />
           <TextField

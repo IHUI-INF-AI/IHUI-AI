@@ -18,7 +18,7 @@ import {
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SearchInput } from '../../components/SearchInput'
-import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { CategoryItem } from '../../components/category/types'
 import { Globe, User } from 'lucide-react-native'
 import type { PlazaItem, PlazaScreenProps, StatusChip } from '@ihui/types'
@@ -28,7 +28,6 @@ export type { PlazaScreenProps } from '@ihui/types'
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
-import { CategoryDropdown } from '../../components/category/CategoryDropdown'
 import { PlazaIdentitySheet } from './PlazaIdentitySheet'
 import { PlazaDetailModal } from './PlazaDetailModal'
 
@@ -289,13 +288,13 @@ export function PlazaScreen({
           </View>
         ) : null}
         {/* 状态切换 chips */}
-        <CategoryInlineBar
+        <CategoryMenu
           items={STATUS_CHIP_ITEMS}
           selectedId={status}
           onSelect={onStatusChange}
           colorScheme={colorScheme}
-          contentPaddingHorizontal={10}
-          itemGap={12}
+
+
           style={[styles.chipsBar]}
         />
       </View>
@@ -363,7 +362,7 @@ export function PlazaScreen({
       {/* 三段共享弹层(2026-11-05 上收):赛道分类抽屉 / 身份切换 / 详情居中弹层。
           RN 与小程序都传同一组 props(数据驱动),RN 真渲染 —— 不是小程序专属 prop。 */}
       {trackFilter ? (
-        <CategoryDropdown
+        <CategoryMenu
           items={trackFilter.items}
           selectedId={trackFilter.selectedId}
           onSelect={trackFilter.onSelect}

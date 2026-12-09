@@ -248,7 +248,7 @@ export function ChatPickers({
                   selectedId={activeCategory ?? null}
                   onSelect={onCategoryChange ?? (() => {})}
                   colorScheme={colorScheme}
-                  contentPaddingHorizontal={rnSpacing.md}
+
                   testID="chat-material-category-bar"
                 />
               ) : null}

@@ -271,8 +271,8 @@ export default function CheckinAssistantScreen() {
             selectedId={platform}
             onSelect={(id) => setPlatform(id as (typeof PLATFORMS)[number])}
             colorScheme={resolvedTheme}
-            contentPaddingHorizontal={0}
-            wrap
+
+
             testID="checkin-assistant-platform-bar"
           />
           <TextField

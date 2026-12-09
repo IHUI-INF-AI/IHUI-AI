@@ -361,7 +361,7 @@ function useLayoutBridge(p: RNBaseProps, needsId = false): string | undefined {
  *
  * 此前 `ViewInstance.measureInWindow` **只在类型上下存在、运行时没有实现**,而且 View 不是
  * forwardRef ⇒ `useRef<View>(null)` 在小程序端恒为 null。共享屏
- * `components/category/CategoryDropdown.tsx:118` 正是靠
+ * `components/category/CategoryMenu.tsx:118` 正是靠
  * `triggerRef.current?.measureInWindow((x, y, w, h) => …)` 取锚点算下拉面板位置,
  * 于是小程序端下拉的定位信息**永远拿不到**(面板贴错位置或走兜底)。
  *
@@ -480,7 +480,7 @@ function ViewInner(props: RNCompatProps, ref: ForwardedRef<ViewInstance>) {
 /**
  * forwardRef 是**行为修复**而不是类型糖(与 ScrollView/FlatList/TextInput 同一条理由):
  * 共享层写 `<View ref={r}>` 再 `r.current.measureInWindow(cb)`,普通函数组件在小程序端 ref 恒 null,
- * 整条测量链静默失效(CategoryDropdown 的下拉定位就是这样拿不到锚点的)。
+ * 整条测量链静默失效(CategoryMenu 的下拉定位就是这样拿不到锚点的)。
  */
 export const View = forwardRef(ViewInner) as unknown as {
   (props: RNBaseProps & { ref?: Ref<ViewInstance> }): ReactElement
@@ -506,7 +506,7 @@ export function Text(props: RNBaseProps) {
   const numberOfLines = props.numberOfLines as number | undefined
   // numberOfLines 是 RN 的 prop,不是样式键;旧实现只在 ===1 时补 nowrap,≥2 整条丢失。
   // resolveTextLineClamp 把 prop 归一成样式源(≥2 交给 style.ts clampFrom 生成 -webkit-line-clamp),
-  // 单行维持原有 nowrap 排版,不改变既有单行视觉。
+  // 单行维持原有 no 排版,不改变既有单行视觉。
   const lineClamp = resolveTextLineClamp(numberOfLines)
   return (
     <TaroText

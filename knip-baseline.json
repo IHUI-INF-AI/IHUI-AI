@@ -813,10 +813,6 @@
       "apps/mobile-rn/src/lib/webview-history.ts": [
         "isAdminConsoleUrl"
       ],
-      "packages/app/src/components/category/index.ts": [
-        "CategoryDropdown",
-        "CategoryInlineBar"
-      ],
       "apps/mobile-rn/src/lib/apk-download-legs.ts": [
         "APK_CN_LEG_ASSET",
         "APK_CN_LEG_TAG",

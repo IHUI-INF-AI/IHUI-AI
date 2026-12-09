@@ -17,7 +17,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { AgentCategoryItem } from '@ihui/api-client'
-import { CategoryInlineBar, type CategoryItem } from '@ihui/rn-app'
+import { CategoryMenu, type CategoryItem } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 
@@ -103,21 +103,21 @@ export function FenLeiOverlay({
           {/* 顶部标题(对齐 uniapp tag-head:紫色居中加粗) */}
           <Text style={styles.headTitle}>{t('helpDetail.category')}</Text>
           {/* 赛道横向单选条(统一分类栏;原 ScrollTitle informationList=agentCategory) */}
-          <CategoryInlineBar
+          <CategoryMenu
             items={trackItems}
             selectedId={tempTrackId}
             onSelect={setTempTrackId}
             colorScheme={resolvedTheme}
-            contentPaddingHorizontal={0}
+
             testID="fenlei-track-bar"
           />
           {/* 分类横向单选条(统一分类栏;原 fenlei_btn_list_overlay 换行网格) */}
-          <CategoryInlineBar
+          <CategoryMenu
             items={mainItems}
             selectedId={tempMainId}
             onSelect={setTempMainId}
             colorScheme={resolvedTheme}
-            contentPaddingHorizontal={0}
+
             testID="fenlei-main-bar"
           />
           {/* 确定按钮(任务要求:选中后确定提交并刷新列表) */}

@@ -15,7 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { CategoryDropdown } from '../../components/category/CategoryDropdown'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { CategoryItem } from '../../components/category/types'
 import type { TFunction } from '../../types'
 
@@ -218,7 +218,7 @@ export function SetNeedScreen({
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>开发周期</Text>
           <View style={styles.priceRow}>
-            <CategoryDropdown
+            <CategoryMenu
               style={styles.priceInput}
               items={PICKERS.cycle.items}
               selectedId={form.cycle || null}
@@ -227,7 +227,7 @@ export function SetNeedScreen({
               placeholder={PICKERS.cycle.placeholder}
               panelTitle={PICKERS.cycle.title}
             />
-            <CategoryDropdown
+            <CategoryMenu
               style={styles.priceInput}
               items={PICKERS.cycleUnit.items}
               selectedId={form.cycleUnit || null}
@@ -240,7 +240,7 @@ export function SetNeedScreen({
         </View>
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>类型与分类</Text>
-          <CategoryDropdown
+          <CategoryMenu
             items={PICKERS.types.items}
             selectedId={form.types || null}
             onSelect={(id) => onFieldChange('types', id)}
@@ -248,7 +248,7 @@ export function SetNeedScreen({
             placeholder={PICKERS.types.placeholder}
             panelTitle={PICKERS.types.title}
           />
-          <CategoryDropdown
+          <CategoryMenu
             items={PICKERS.categories.items}
             selectedId={form.categories || null}
             onSelect={(id) => onFieldChange('categories', id)}

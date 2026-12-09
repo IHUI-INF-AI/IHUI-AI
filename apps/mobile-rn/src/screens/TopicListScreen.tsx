@@ -39,7 +39,7 @@ import {
   taroSpacing,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
-import { CategoryInlineBar, EmptyState, TextField } from '@ihui/rn-app'
+import { CategoryMenu, EmptyState, TextField } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
@@ -220,13 +220,13 @@ export function TopicListScreen() {
                 onSubmitEditing={onSubmitSearch}
               />
             </View>
-            <CategoryInlineBar
+            <CategoryMenu
               items={tabs.map((tab) => ({ id: tab.key, label: tab.label }))}
               selectedId={activeTab}
               onSelect={(id) => setActiveTab(id as TabKey)}
               colorScheme={resolvedTheme}
-              contentPaddingHorizontal={0}
-              itemGap={16}
+
+
               style={styles.tabRow}
             />
           </View>

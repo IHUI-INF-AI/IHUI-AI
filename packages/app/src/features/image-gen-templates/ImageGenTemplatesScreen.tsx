@@ -115,9 +115,9 @@ export function ImageGenTemplatesScreen({
       selectedId={activeCategory}
       onSelect={onCategoryChange}
       colorScheme={colorScheme}
-      contentPaddingHorizontal={0}
-      itemGap={rnSpacing.sm}
-      wrap
+
+
+
       testID="image-gen-templates-category-bar"
     />
   )

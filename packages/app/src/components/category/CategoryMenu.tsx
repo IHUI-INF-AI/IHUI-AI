@@ -2,30 +2,402 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { CategoryDropdown, type CategoryDropdownProps } from './CategoryDropdown'
-import { CategoryInlineBar, type CategoryInlineBarProps } from './CategoryInlineBar'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Animated,
+  BackHandler,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native'
+import { ChevronDown } from 'lucide-react-native'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import type { CategoryItem, ColorSchemeName } from './types'
+import { Tappable } from '@ihui/ui-native'
+import { CategoryItemContent, categoryItemA11yLabel } from './category-bar-core'
+import { renderRnCategoryIcon, rnCategoryPrimitives } from './rn-primitives'
 
 /**
- * 统一分类菜单 —— RN 端全部分类菜单的唯一入口(台账「RN 分类菜单统一收口」)。
+ * 统一分类菜单 —— 全仓唯一分类组件、唯一呈现(台账「RN 分类菜单统一收口」)。
  *
- * 一个组件、两种形态、一份核心:
- *  - variant='bar'(默认):横滑单选条;`wrap` 透传后为换行平铺(表单类分类选择)。
- *  - variant='dropdown':触发器 + 下拉面板。
- * 两种形态的条目内容(图标→图片→文案→尾槽)与选中滚入视野时序都走
- * `category-bar-core.tsx` 同一份实现,本文件只做形态分发,零逻辑复制。
+ * 唯一呈现 = 收起触发按钮 + 锚定下拉面板:
+ *  - 触发器:恒高 32(control 档)、圆角 control、完整 field 描边;常驻回显「当前分类 + 计数 + chevron」。
+ *    已经筛选(非首项)时描边取 stroke-selected 强调回显,不另加高亮块。
+ *  - 面板:锚定触发器正下方(下方不足上翻)、圆角 panel、field 描边、菜单档内边距;
+ *    选项为换行网格 chip(不横滑、不跳高),选中 chip 走 brand.cta + ctaForeground 黑白反转成对。
+ *  - 遮罩点击 / Android 返回键 / 旋转 关闭;选中即收并回显。
  *
- * 各屏不得再手写分类 chip/胶囊/下拉:数据映射成 CategoryItem[] 后经本入口渲染。
- * 旧名 CategoryInlineBar / CategoryDropdown 仍从同一目录导出(守门 128 配对腿与
- * 既有消费方沿用),新接入一律走 CategoryMenu。
+ * 无 variant / wrap / pinned / 横滑 任何第二形态;各屏不得手写分类 chip/胶囊/下拉,
+ * 数据映射成 CategoryItem[] 后经本入口渲染。旧横滑条与旧下拉窗两个名字及其实现已整体删除,
+ * 新接入一律 CategoryMenu。
  */
-export type CategoryMenuProps =
-  ({ variant?: 'bar' } & CategoryInlineBarProps) | ({ variant: 'dropdown' } & CategoryDropdownProps)
+export interface CategoryMenuProps {
+  /** 选项(必填) */
+  items: readonly CategoryItem[]
+  /** 当前选中 id(必填,可为 null 表示全未选) */
+  selectedId: string | null
+  /** 选中回调(必填,选中后自动收面板) */
+  onSelect: (id: string) => void
+  /** 配色(选填,默认 light) */
+  colorScheme?: ColorSchemeName
+  /** 只读禁用(选填):表单只读回显态,触发器仍渲染、按压不开面板 */
+  disabled?: boolean
+  /** 未选中时触发器占位文案(选填,由调用方传 i18n) */
+  placeholder?: string
+  /** 面板标题(选填,由调用方传 i18n) */
+  panelTitle?: string
+  /** 触发器无障碍标签(选填) */
+  triggerA11yLabel?: string
+  /** 遮罩无障碍标签(选填) */
+  backdropA11yLabel?: string
+  /** 面板最大高度(选填,默认 320) */
+  panelMaxHeight?: number
+  /** 受控开关(选填,外部触发点如顶栏图标使用) */
+  visible?: boolean
+  /** 受控开合回调(选填,与 visible 配套) */
+  onVisibleChange?: (next: boolean) => void
+  /** 只渲染面板不渲染触发器(选填,外部已有触发入口时置 true) */
+  hideTrigger?: boolean
+  /** 容器外层样式(选填) */
+  style?: StyleProp<ViewStyle>
+  /** 测试标识(选填) */
+  testID?: string
+}
 
-export function CategoryMenu(props: CategoryMenuProps) {
-  if (props.variant === 'dropdown') {
-    // variant 是分发开关,不是形态自身的 prop;两形态组件都显式解构已知 props,多余键不落 DOM。
-    return <CategoryDropdown {...(props as CategoryDropdownProps)} />
+interface AnchorRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export function CategoryMenu({
+  items,
+  selectedId,
+  onSelect,
+  colorScheme = 'light',
+  disabled = false,
+  placeholder,
+  panelTitle,
+  triggerA11yLabel,
+  backdropA11yLabel,
+  panelMaxHeight = 320,
+  visible,
+  onVisibleChange,
+  hideTrigger = false,
+  style,
+  testID,
+}: CategoryMenuProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk), [tk])
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions()
+  const triggerRef = useRef<View>(null)
+  const [internalOpen, setInternalOpen] = useState(false)
+  const [anchor, setAnchor] = useState<AnchorRect | null>(null)
+  const fade = useRef(new Animated.Value(0)).current
+  const scale = useRef(new Animated.Value(0.96)).current
+  const spin = useRef(new Animated.Value(0)).current
+
+  const isControlled = visible !== undefined
+  const open = isControlled ? visible : internalOpen
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (!isControlled) setInternalOpen(next)
+      onVisibleChange?.(next)
+    },
+    [isControlled, onVisibleChange],
+  )
+
+  const selected = items.find((it) => it.id === selectedId) ?? null
+  // 已激活 = 选中了非首项(首项约定为「全部」),触发器描边取强调回显
+  const activated = selected != null && items.length > 0 && selected.id !== items[0]?.id
+
+  const openPanel = useCallback(() => {
+    if (disabled) return
+    if (hideTrigger) {
+      setAnchor(null)
+      setOpen(true)
+      return
+    }
+    triggerRef.current?.measureInWindow((x, y, width, height) => {
+      const valid = Number.isFinite(x) && Number.isFinite(y) && width > 0 && height > 0
+      setAnchor(valid ? { x, y, width, height } : null)
+      setOpen(true)
+    })
+  }, [disabled, hideTrigger, setOpen])
+
+  const closePanel = useCallback(() => setOpen(false), [setOpen])
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fade, { toValue: open ? 1 : 0, duration: open ? 150 : 120, useNativeDriver: true }),
+      Animated.timing(scale, { toValue: open ? 1 : 0.96, duration: open ? 150 : 120, useNativeDriver: true }),
+      Animated.spring(spin, { toValue: open ? 1 : 0, friction: 7, tension: 120, useNativeDriver: true }),
+    ]).start()
+  }, [open, fade, scale, spin])
+
+  useEffect(() => {
+    if (!open) return undefined
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setOpen(false)
+      return true
+    })
+    return () => sub.remove()
+  }, [open, setOpen])
+
+  const dimsRef = useRef({ w: screenWidth, h: screenHeight })
+  useEffect(() => {
+    const prev = dimsRef.current
+    if (prev.w !== screenWidth || prev.h !== screenHeight) {
+      dimsRef.current = { w: screenWidth, h: screenHeight }
+      setOpen(false)
+    }
+  }, [screenWidth, screenHeight, setOpen])
+
+  const maxPanelWidth = screenWidth - 32
+  let panelStyle: ViewStyle
+  if (anchor) {
+    const below = screenHeight - (anchor.y + anchor.height) - 16
+    const flip = below < 180 && anchor.y > 200
+    panelStyle = {
+      top: flip ? Math.max(16, anchor.y - panelMaxHeight - 4) : anchor.y + anchor.height + 4,
+      left: Math.min(Math.max(16, anchor.x), screenWidth - 16 - maxPanelWidth),
+      width: maxPanelWidth,
+    }
+  } else {
+    panelStyle = { top: 96, left: 16, width: screenWidth - 32 }
   }
-  return <CategoryInlineBar {...(props as CategoryInlineBarProps)} />
+
+  const handleSelect = useCallback(
+    (id: string) => {
+      onSelect(id)
+      setOpen(false)
+    },
+    [onSelect, setOpen],
+  )
+
+  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] })
+
+  return (
+    <View style={style} testID={testID}>
+      {hideTrigger ? null : (
+        <Pressable
+          onPress={openPanel}
+          disabled={disabled}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open, disabled }}
+          accessibilityLabel={triggerA11yLabel ?? selected?.a11yLabel ?? selected?.label ?? placeholder}
+        >
+          {({ pressed }) => (
+            <View
+              ref={triggerRef}
+              collapsable={false}
+              style={[
+                styles.trigger,
+                activated ? styles.triggerActivated : null,
+                pressed && !disabled ? styles.triggerPressed : null,
+                disabled ? styles.triggerDisabled : null,
+              ]}
+            >
+              <Text
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={[styles.triggerText, selected ? null : styles.triggerTextPlaceholder]}
+              >
+                {selected?.label ?? placeholder}
+              </Text>
+              {typeof selected?.count === 'number' ? (
+                <View style={styles.countWrap}>
+                  <Text style={styles.countText}>{selected.count}</Text>
+                </View>
+              ) : null}
+              <Animated.View style={{ transform: [{ rotate }] }}>
+                <ChevronDown size={14} color={tk.text.secondary} />
+              </Animated.View>
+            </View>
+          )}
+        </Pressable>
+      )}
+      <Modal visible={open} transparent animationType="none" onRequestClose={closePanel}>
+        <Animated.View style={[styles.backdrop, { opacity: fade }]}>
+          <Tappable
+            style={styles.backdropPress}
+            onPress={closePanel}
+            accessibilityRole="button"
+            accessibilityLabel={backdropA11yLabel}
+          />
+        </Animated.View>
+        <Animated.View
+          style={[styles.panel, panelStyle, { maxHeight: panelMaxHeight, opacity: fade, transform: [{ scale }] }]}
+        >
+          <ScrollView
+            accessibilityRole="menu"
+            contentContainerStyle={styles.panelGrid}
+            showsVerticalScrollIndicator={false}
+          >
+            {panelTitle ? (
+              <Text accessibilityRole="header" style={styles.panelTitle}>
+                {panelTitle}
+              </Text>
+            ) : null}
+            {items.length === 0 ? (
+              <View style={styles.emptyBox} />
+            ) : (
+              items.map((item) => {
+                const active = item.id === selectedId
+                return (
+                  <Pressable
+                    key={item.id}
+                    onPress={() => handleSelect(item.id)}
+                    accessibilityRole="menuitem"
+                    accessibilityState={{ checked: active }}
+                    accessibilityLabel={categoryItemA11yLabel(item)}
+                  >
+                    {({ pressed }) => (
+                      <View
+                        style={[
+                          styles.chip,
+                          active ? styles.chipActive : null,
+                          pressed ? styles.chipPressed : null,
+                        ]}
+                      >
+                        <CategoryItemContent
+                          item={item}
+                          active={active}
+                          primitives={rnCategoryPrimitives}
+                          renderIcon={renderRnCategoryIcon}
+                          defaultIconSize={14}
+                          iconColor={tk.text.secondary}
+                          activeIconColor={tk.brand.ctaForeground}
+                          textStyle={styles.chipText}
+                          activeTextStyle={[styles.chipText, styles.chipTextActive]}
+                          imageStyle={styles.chipImage}
+                          trailing={
+                            typeof item.count === 'number' ? (
+                              <View style={[styles.chipCount, active ? styles.chipCountActive : null]}>
+                                <Text style={[styles.chipCountText, active ? styles.chipCountTextActive : null]}>
+                                  {item.count}
+                                </Text>
+                              </View>
+                            ) : null
+                          }
+                        />
+                      </View>
+                    )}
+                  </Pressable>
+                )
+              })
+            )}
+          </ScrollView>
+        </Animated.View>
+      </Modal>
+    </View>
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    trigger: {
+      height: 32,
+      alignSelf: 'flex-start',
+      maxWidth: '100%',
+      paddingHorizontal: rnSpacing.md,
+      borderRadius: rnRadiusFor.control,
+      borderWidth: 1,
+      borderColor: tk.stroke.field,
+      backgroundColor: tk.surface.card,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+    },
+    triggerActivated: { borderColor: tk.stroke.selected },
+    triggerPressed: { backgroundColor: tk.surface.muted },
+    triggerDisabled: { opacity: 0.5 },
+    triggerText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
+    triggerTextPlaceholder: { color: tk.text.medium, fontWeight: FONT_WEIGHTS.regular },
+    countWrap: {
+      height: 16,
+      minWidth: 16,
+      paddingHorizontal: rnSpacing.xs,
+      borderRadius: rnRadiusFor.chip,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: tk.surface.muted,
+    },
+    countText: {
+      fontSize: rnType.badge.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      lineHeight: 10,
+      textAlign: 'center',
+      fontVariant: ['tabular-nums'],
+      color: tk.text.secondary,
+    },
+    backdrop: { ...StyleSheet.absoluteFill, backgroundColor: tk.overlay.modal },
+    backdropPress: { flex: 1 },
+    panel: {
+      position: 'absolute',
+      borderRadius: rnRadiusFor.panel,
+      borderWidth: 1,
+      borderColor: tk.stroke.field,
+      backgroundColor: tk.surface.card,
+      overflow: 'hidden',
+    },
+    panelGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      padding: rnSpacing.sm,
+      gap: rnSpacing.sm,
+    },
+    panelTitle: {
+      width: '100%',
+      paddingHorizontal: rnSpacing.xs,
+      paddingBottom: rnSpacing.xs,
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
+    emptyBox: { height: 48, width: '100%' },
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing['xs-loose'],
+      minHeight: 32,
+      paddingHorizontal: rnSpacing.md,
+      borderRadius: rnRadiusFor.chip,
+      borderWidth: 1,
+      borderColor: tk.stroke.field,
+      backgroundColor: tk.surface.card,
+    },
+    chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+    chipPressed: { backgroundColor: tk.surface.muted },
+    chipText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
+    chipTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
+    chipImage: { width: 14, height: 14 },
+    chipCount: {
+      height: 16,
+      minWidth: 16,
+      paddingHorizontal: rnSpacing.xs,
+      borderRadius: rnRadiusFor.chip,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: tk.surface.muted,
+    },
+    chipCountActive: { backgroundColor: tk.brand.ctaForeground },
+    chipCountText: {
+      fontSize: rnType.badge.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      lineHeight: 10,
+      fontVariant: ['tabular-nums'],
+      color: tk.text.secondary,
+    },
+    chipCountTextActive: { color: tk.brand.cta },
+  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

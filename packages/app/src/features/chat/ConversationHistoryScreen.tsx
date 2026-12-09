@@ -196,10 +196,10 @@ export function ConversationHistoryScreen({
           selectedId={activeFilter}
           onSelect={onFilterChange}
           colorScheme={colorScheme}
-          contentPaddingHorizontal={0}
-          itemGap={rnSpacing.xs}
+
+
           style={styles.filterRow}
-          wrap
+
           testID="conversation-history-filter-bar"
         />
       ) : null}

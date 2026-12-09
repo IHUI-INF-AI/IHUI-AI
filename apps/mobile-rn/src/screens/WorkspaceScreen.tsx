@@ -287,8 +287,8 @@ export function WorkspaceScreen() {
           onSelect={(id) => onPick(id as WorkspacePermissionMode)}
           disabled={busyKey !== ''}
           colorScheme={resolvedTheme}
-          contentPaddingHorizontal={0}
-          wrap
+
+
           testID="workspace-mode-bar"
         />
       </View>

@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
-import { CategoryDropdown } from '../../components/category/CategoryDropdown'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
@@ -250,7 +250,7 @@ function CategoryPicker({
           </Text>
         </Pressable>
       ) : (
-        <CategoryDropdown
+        <CategoryMenu
           items={options.map((o) => ({ id: o.id, label: o.name }))}
           selectedId={selectedId}
           onSelect={onSelect}
@@ -275,7 +275,7 @@ function StagePicker({
   return (
     <View style={fieldStyles.wrap}>
       <Text style={fieldStyles.label}>课程阶段</Text>
-      <CategoryDropdown
+      <CategoryMenu
         items={STAGES.map((s) => ({ id: String(s.id), label: s.name }))}
         selectedId={String(selected)}
         onSelect={(id) => onSelect(Number(id))}

@@ -16,7 +16,7 @@ import {
 } from 'react-native'
 import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type {
   TeamMemberStatus,
   TeamRelation,
@@ -226,13 +226,13 @@ export function TeamScreen({
       ) : null}
 
       {showTabs ? (
-        <CategoryInlineBar
+        <CategoryMenu
           items={tabItems}
           selectedId={activeTab}
           onSelect={(id) => onSelectTab(id as TeamTab)}
           colorScheme={colorScheme}
-          contentPaddingHorizontal={10}
-          itemGap={6}
+
+
         />
       ) : null}
 

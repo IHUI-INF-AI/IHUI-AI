@@ -179,9 +179,9 @@ export default function ArticleEditScreen() {
                   onSelect={(id) => setCategoryId(categoryId === id ? null : id)}
                   disabled={saving}
                   colorScheme={resolvedTheme}
-                  contentPaddingHorizontal={0}
+
                   style={{ marginTop: rnSpacing.sm }}
-                  wrap
+
                   testID="article-edit-category-bar"
                 />
               </>
