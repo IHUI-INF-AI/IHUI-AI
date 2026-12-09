@@ -776,7 +776,9 @@ export async function updateAgentDefinition(
 
   const patch: Record<string, unknown> = {}
   if (input.name !== undefined) patch.name = assertScopedNameValid(input.name, false)
-  if (input.displayName !== undefined) patch.displayName = assertDisplayNameReadable(input.displayName)
+  if (input.displayName !== undefined) {
+    patch.displayName = assertDisplayNameReadable(input.displayName)
+  }
   if (input.description !== undefined) patch.description = input.description
   if (input.role !== undefined) {
     if (!isAgentRole(input.role)) fail('AGENT_SCOPE_INVALID', '角色非法')

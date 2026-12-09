@@ -29,9 +29,7 @@ import { useI18n, t as tStatic } from '../i18n'
  * - onUpgrade? / onUpgradeTrader?:升级入口回调(跳会员/操盘手介绍弹窗)
  */
 import { currentRnTheme, tokens } from '../theme/active-tokens'
-import { FONT_WEIGHTS, rnRadius, rnSpacing } from '@ihui/design-tokens'
-import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../theme/glass-bar-surface'
-import { GlassSheen } from './GlassSheen'
+import { FONT_WEIGHTS, withAlpha, rnRadius, rnSpacing } from '@ihui/design-tokens'
 import {
   LOGIN_POPUP_AVATAR_BOX_PX,
   LOGIN_POPUP_AVATAR_HINT_GAP_PX,
@@ -271,8 +269,6 @@ export function LoginPopUp({
       <View style={styles.root}>
         <Tappable style={styles.overlay} onPress={onClose} accessibilityLabel={t('lp.closeA11y')} />
         <View style={styles.card}>
-          {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
-          <GlassSheen variant="sheet" radius={rnRadius.xl} />
           <View style={styles.dragBar} />
           <Tappable
             style={styles.closeButton}
@@ -651,12 +647,12 @@ const styles = StyleSheet.create({
   },
   overlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: GLASS_MODAL_SCRIM,
+    backgroundColor: withAlpha(tokens.gray.black, 0.5),
   } as ViewStyle,
   card: {
     width: '100%',
-    // 2026-12-09 统一玻璃弹层(底部 sheet);圆角仍按角色档 panel=xl(守门 150)
-    ...GLASS_SHEET_SURFACE,
+    backgroundColor: tokens.surface.card,
+    // 弹层体 = 角色档 panel → xl(12);此前取 2xl(16),守门 150 判"panel 取 2xl 应为 xl"
     borderTopLeftRadius: rnRadius.xl,
     borderTopRightRadius: rnRadius.xl,
     paddingTop: LOGIN_POPUP_SHEET_PADDING_TOP_PX,

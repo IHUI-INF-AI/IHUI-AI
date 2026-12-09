@@ -32,8 +32,6 @@ import {
 import { tokens } from '../theme/active-tokens'
 
 import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
-import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../theme/glass-bar-surface'
-import { GlassSheen } from './GlassSheen'
 
 // 装饰图(拷贝自原 uniapp static/images,require 内联避免类型声明问题)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -280,8 +278,6 @@ export function IntroducePopup({
           accessibilityLabel={tStatic('introducePopup.closeA11y')}
         />
         <View style={styles.sheet}>
-          {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
-          <GlassSheen variant="sheet" />
           {/* 顶部装饰图(对齐原版 headertitley + headertitlet 左右双图) */}
           {showDecorations ? (
             <View style={styles.decorRow}>
@@ -360,17 +356,20 @@ export function IntroducePopup({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: GLASS_MODAL_SCRIM,
+    backgroundColor: tokens.overlay.modal,
     justifyContent: 'flex-end',
   } as ViewStyle,
   sheet: {
     width: '100%',
     maxHeight: SHEET_MAX_HEIGHT_PERCENT,
-    // 2026-12-09 统一玻璃弹层:同一枚 glass.bg + hairline + 大投影(见 glass-bar-surface)
-    ...GLASS_SHEET_SURFACE,
+    backgroundColor: tokens.surface.card,
+    borderTopLeftRadius: rnRadius.xl,
+    borderTopRightRadius: rnRadius.xl,
     paddingHorizontal: SHEET_PADDING_HORIZONTAL,
     paddingTop: SHEET_PADDING_VERTICAL,
     paddingBottom: SHEET_PADDING_VERTICAL,
+    // 投影:模态底部弹层 → 档位 xl(原 -4/.18/16 + elevation 16)
+    ...ELEVATION_STEPS.xl,
   } as ViewStyle,
   // ── 顶部装饰图(对齐原版 370x45rpx / 288x25.96rpx) ──
   decorRow: {
@@ -499,7 +498,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   levelBadge: {
     alignSelf: 'center',
-    backgroundColor: tokens.surface.muted,
+    backgroundColor: tokens.brandAccent.light,
     borderRadius: rnRadius.md,
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing.xs,

@@ -2,11 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ReactNode, RefObject } from 'react'
-import { StyleSheet, View } from 'react-native'
+import type { ReactNode } from 'react'
+import { Platform, StyleSheet, View } from 'react-native'
 import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec'
 import { GLASS_HEADER_HEIGHT_PX, GLASS_HEADER_INSET_PX, GlassHeaderSurface } from '@ihui/rn-app'
-import { GlassBarShadow } from './GlassBarShadow'
+import { GLASS_BAR_SURFACE } from '../theme/glass-bar-surface'
+import { tokens } from '../theme/active-tokens'
+import { nativeGlassTarget } from '../theme/native-glass'
 
 /**
  * 悬浮顶栏为内容让出的高度(px)。
@@ -37,14 +39,6 @@ export interface NavChromeProps {
    */
   backdropSource?: string
   /**
-   * Android 真模糊取样目标。
-   *
-   * 只有内容会滚到页头背后的悬浮顶栏(首页/智能体/社区)才传:复用本屏
-   * `BlurTargetView` 的 ref,顶栏才能用 expo-blur 糊掉底下正文;不传则保持
-   * 静态冷蓝玻璃面(二级页正文不会压到页头,不需要多一层 GPU 模糊)。
-   */
-  blurTarget?: RefObject<unknown>
-  /**
    * 绝对悬浮在屏幕顶部(Tab 主屏布局反转用)。
    *
    * 只负责定位,不改变玻璃外观;屏幕要自己给滚动内容补
@@ -53,25 +47,27 @@ export interface NavChromeProps {
   overlay?: boolean
 }
 
-export function NavChrome({
-  children,
-  backdropSource,
-  blurTarget,
-  overlay = false,
-}: NavChromeProps) {
+export function NavChrome({ children, backdropSource, overlay = false }: NavChromeProps) {
+  const target = nativeGlassTarget()
+  const nativeGlass = target === 'ios' || target === 'android'
   return (
-    <View style={[styles.wrap, overlay && styles.overlay]}>
-      <GlassHeaderSurface
-        backdropSource={backdropSource}
-        blurTarget={blurTarget}
-        style={styles.surface}
-      >
+    <View
+      style={[
+        styles.wrap,
+        overlay && styles.overlay,
+        !nativeGlass && Platform.OS !== 'web' ? styles.fallback : null,
+      ]}
+    >
+      <GlassHeaderSurface backdropSource={backdropSource} style={styles.surface}>
         {children}
       </GlassHeaderSurface>
-      <GlassBarShadow />
     </View>
   )
 }
+
+// 小程序宿主的判据用全局 wx,而不是 Platform.OS:Taro RN 兼容层把 OS 报成 ios/android,
+// 按 OS 判断会漏掉真机/模拟器上的小程序宿主。RN 端全局没有 wx,分支自然为 false。
+const MINIAPP_HOST = typeof (globalThis as { wx?: unknown }).wx !== 'undefined'
 
 const styles = StyleSheet.create({
   surface: {
@@ -87,6 +83,11 @@ const styles = StyleSheet.create({
     // zIndex 在 Web/iOS 生效;Android 同时有 surface 的 elevation=10 抬层。
     position: 'relative',
     zIndex: 2,
+  },
+  /** 旧二进制/没有原生玻璃时的兜底玻璃面;原生玻璃分支不铺,避免双层。 */
+  fallback: {
+    ...GLASS_BAR_SURFACE,
+    ...(MINIAPP_HOST ? { backgroundColor: tokens.surface.bg } : null),
   },
   /** 悬浮顶栏:内容铺到 y=0,顶栏作为绝对兄弟层压在内容之上。 */
   overlay: {

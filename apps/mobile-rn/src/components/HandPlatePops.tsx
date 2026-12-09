@@ -15,7 +15,7 @@ import { useI18n } from '../i18n'
  * - 标题栏(可选 title):居中标题(会员购买模式默认 "会员购买")
  * - 内容区:默认渲染 children(ScrollView 可滚动);传入 purchase 后渲染会员购买内容
  * - PanResponder 实现下拉关闭:在手柄 + 标题栏区域拖拽,下拉超过阈值(80px)触发 onClose
- * - 玻璃统一遮罩 GLASS_MODAL_SCRIM,点击遮罩关闭
+ * - 半透明黑色遮罩 rgba(0,0,0,0.5),点击遮罩关闭
  * - 动画:translateY 屏幕高度 → 0,300ms ease-in-out;关闭保留下滑动画再卸载
  *
  * 会员购买模式(purchase)与 ConfirmPurchasePopUp 的差异:
@@ -49,9 +49,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../theme/glass-bar-surface'
-import { GlassSheen } from './GlassSheen'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 export interface HandPlatePaymentMethod {
@@ -116,6 +114,7 @@ const TITLE_FONT_SIZE = rnType.title.size
 const TITLE_SPACER_WIDTH = 24 // 标题左右各放一个等宽占位,保证居中
 const CONTENT_PADDING_H = rnSpacing.xl
 const CONTENT_PADDING_B = 16
+const MASK_COLOR = 'rgba(0,0,0,0.5)'
 
 const RADIO_SIZE = 18
 const CHECKBOX_SIZE = 16
@@ -293,8 +292,6 @@ export function HandPlatePops({
         <Animated.View
           style={[styles.sheet, { transform: [{ translateY }] }, { paddingBottom: insets.bottom }]}
         >
-          {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
-          <GlassSheen variant="sheet" />
           {/* 抓取区:手柄条 + 标题栏(可拖拽下拉关闭) */}
           <View style={styles.grabZone} {...grabPanResponder.panHandlers}>
             {/* 手柄条(grab handle) */}
@@ -437,15 +434,19 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   mask: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: GLASS_MODAL_SCRIM,
+    backgroundColor: MASK_COLOR,
   } as ViewStyle,
   sheet: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    // 2026-12-09 统一玻璃弹层(底部 sheet)
-    ...GLASS_SHEET_SURFACE,
+    backgroundColor: tokens.surface.card,
+    borderTopLeftRadius: rnRadius.xl,
+    borderTopRightRadius: rnRadius.xl,
+    overflow: 'hidden',
+    // 投影:底部浮层面板 → 档位 lg(原 -4/.1/16 + elevation 8)
+    ...ELEVATION_STEPS.lg,
   } as ViewStyle,
   grabZone: {
     paddingTop: HANDLE_AREA_PADDING_V,

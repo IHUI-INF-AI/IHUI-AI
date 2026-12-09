@@ -7,7 +7,7 @@
  * ConfirmPurchasePopUp 确认购买弹窗(mobile-rn 端)
  *
  * 对齐历史项目 ConfirmPurchasePopUp(会员购买支付弹窗):
- * - Modal 居中弹窗,透明背景 + 统一玻璃遮罩(GLASS_MODAL_SCRIM)
+ * - Modal 居中弹窗,透明背景 + 半透明黑色遮罩(rgba(0,0,0,0.5))
  * - 卡片:maxWidth 320,圆角 12,内边距 24/20,surface.card 浅灰底
  * - 顶部:48×48 圆形图标(success.lighter 背景 + 居中 ✓,success.DEFAULT 颜色)
  * - 标题:18/600/text.primary,居中,marginTop 16
@@ -35,9 +35,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { GLASS_MODAL_SCRIM, GLASS_MODAL_SURFACE } from '../theme/glass-bar-surface'
-import { GlassSheen } from './GlassSheen'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
 export interface ConfirmPurchaseProduct {
@@ -108,6 +106,8 @@ const BUTTON_FONT_SIZE = rnType.body.size
 
 const RADIO_SIZE = 18
 const CHECKBOX_SIZE = 16
+
+const OVERLAY_COLOR = tokens.overlay.modal
 
 /**
  * 会员金色 #FFD700(任务约定可用)。权益高亮沿用 brandAccent.deep 灰蓝,
@@ -209,8 +209,6 @@ export function ConfirmPurchasePopUp({
           accessibilityLabel={t('purchaseNotice.closeA11y')}
         />
         <View style={styles.card}>
-          {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
-          <GlassSheen variant="modal" />
           <View style={styles.iconWrap}>
             <Check size={28} color={tokens.success.deepText} />
           </View>
@@ -376,7 +374,7 @@ export function ConfirmPurchasePopUp({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: GLASS_MODAL_SCRIM,
+    backgroundColor: OVERLAY_COLOR,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: rnSpacing['2xl'],
@@ -384,11 +382,13 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: CARD_MAX_WIDTH,
-    // 2026-12-09 统一玻璃弹层(居中卡)
-    ...GLASS_MODAL_SURFACE,
+    backgroundColor: tokens.surface.card,
+    borderRadius: rnRadius.xl,
     paddingHorizontal: CARD_PADDING_HORIZONTAL,
     paddingVertical: CARD_PADDING_VERTICAL,
     alignItems: 'center',
+    // 投影:购买确认弹窗卡 → 档位 lg(原 4/.12/12 + elevation 8)
+    ...ELEVATION_STEPS.lg,
   } as ViewStyle,
   iconWrap: {
     width: ICON_BG_SIZE,

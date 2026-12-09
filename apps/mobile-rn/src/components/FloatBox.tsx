@@ -10,13 +10,13 @@
  * - 进场:translateY(-SLIDE) → 0 配合 opacity 0 → 1,即「从顶部上方滑下并淡入」,
  *   替代原纯淡入(原只动 opacity、原地出现,看起来不像 web 的 slide-down);
  * - 退场:opacity → 0 + translateY → -SLIDE,再 onHide;
- * - 4 种 type 原先用语义色实底(对齐 web sonner richColors),2026-12-09 按李总
- *   「提示弹窗统一液态玻璃」改为同一枚 glass.bg 玻璃面 + 受光层,语义色只落图标与关闭键;
+ * - 4 种 type 用语义色实底(替代原统一深底 rgba(0,0,0,0.85)),前景统一白字白图标,
+ *   对齐 web sonner 的 richColors(error 红 / warning 黄 / success 绿 / info 深灰);
  * - 右上角关闭按钮(X),点击即退场,对齐 sonner 的 closeButton;
  * - 时长仍由调用方 / 共享单源常量透传,本组件不再自定默认语义时长(见下方 DEFAULT_DURATION_MS)。
  *
- * 正文统一主文字色,在玻璃底上 ≥4.5:1;语义色只落图标与关闭键,同样按白玻璃底 ≥4.5:1
- * 守门(见 float-box-toast-contrast.test.tsx)。
+ * 语义色底均满足 WCAG 正文 ≥4.5:1(守门见 float-box-toast-contrast.test.tsx),
+ * 不再出现「深色模式看不见字」那一型(原固定深底 + 随主题翻转前景的坑已随语义色消除)。
  */
 import { useCallback, useEffect, useRef } from 'react'
 import {
@@ -29,7 +29,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { AlertCircle, AlertTriangle, Check, Info, X, type LucideIcon } from 'lucide-react-native'
+import { AlertTriangle, Check, Info, X, type LucideIcon } from 'lucide-react-native'
 import {
   FLOAT_BOX_FONT_SIZE_PX,
   FLOAT_BOX_ICON_SIZE_PX,
@@ -42,9 +42,6 @@ import {
 } from '@ihui/shared/ui/float-box-spec'
 
 import { rnType, rnCssColor, rnRadius, rnSpacing } from '@ihui/design-tokens'
-import { tokens as tk } from '../theme/active-tokens'
-import { GLASS_BAR_SURFACE, GLASS_FLOAT_SHADOW } from '../theme/glass-bar-surface'
-import { GlassBarLighting } from './GlassBarLighting'
 // toast 上限按应用框架实际宽(430 壳)取(2026-10-15 修溢出):原用视口宽 586×0.8=450,
 // 超长文案时 toast 横跨出 #root 被裁右侧;原生无 #root 回退窗口宽行为不变(与 SearchOverlay 同轨)。
 import { useAppFrameWidth } from './Carousel'
@@ -80,11 +77,12 @@ export const FLOAT_BOX_MAX_WIDTH_RATIO = 0.8
 export const SLIDE_DISTANCE_PX = 40
 
 /**
- * 语义色档(对齐 web sonner richColors)。容器底已是统一玻璃面,这里的色值只画图标与关闭键;
- * 四档底亮度均 < 0.2,在白玻璃底上仍按 ≥4.5:1 守门(见 float-box-toast-contrast)。
+ * 语义色实底(对齐 web sonner richColors)。底均暗、前景统一白,满足 WCAG 正文 ≥4.5:1
+ * (见 float-box-toast-contrast 守门)。
  *
- * 历史口径备查:更早一版统一深底 rgba(0,0,0,0.85) 无法区分 error/warning/success,且
- * 固定深底 + 随主题翻转前景会在深色模式看不见字;现前景恒取主文字色,语义色退居图标层。
+ * 不再用统一深底 rgba(0,0,0,0.85):那版无法区分 error/warning/success,且与 web 的彩色弹窗
+ * 观感不一致;固定深底 + 随主题翻转前景的「深色模式看不见字」坑也随之消除(底不再随主题变,
+ * 前景恒白)。四档底亮度均 < 0.2,白字对比度稳过 4.5:1。
  */
 export const RN_TOAST_SURFACES: Readonly<Record<FloatBoxType, { bg: string; fg: string }>> = {
   // 值全部取自源档 `--color-toast-*-bg` / `--color-toast-foreground`(2026-11-13 立族),
@@ -113,7 +111,7 @@ export const FLOAT_BOX_TOAST_SURFACE = RN_TOAST_SURFACES.info
 
 const TYPE_ICONS: Readonly<Record<FloatBoxType, LucideIcon>> = {
   success: Check,
-  error: AlertCircle,
+  error: X,
   warning: AlertTriangle,
   info: Info,
 }
@@ -240,20 +238,17 @@ export function FloatBox({
   return (
     <Animated.View
       pointerEvents={shown ? 'auto' : 'none'}
-      style={[styles.container, { maxWidth, opacity, transform: [{ translateY }] }]}
+      style={[
+        styles.container,
+        { maxWidth, opacity, transform: [{ translateY }], backgroundColor: surface.bg },
+      ]}
       accessibilityRole="alert"
       accessibilityLabel={message}
     >
-      {/* 玻璃受光层(与顶栏/底栏/弹窗同一枚材质):语义色只留在图标和关闭键上,
-          底色一律 glass.bg,不再用四色实底 —— 实底弹条是李总这轮点名要统一的那一型。
-          受光层收进独立裁剪子层,外框不挂 overflow,悬浮投影才能落在盒外。 */}
-      <View style={styles.clip}>
-        <GlassBarLighting radius={rnRadius.lg} />
-      </View>
       <View style={styles.contentRow}>
-        <Icon size={FLOAT_BOX_ICON_SIZE_PX} color={surface.bg} />
+        <Icon size={FLOAT_BOX_ICON_SIZE_PX} color={surface.fg} />
         <Text
-          style={[styles.message, scaleText(styles.message), { color: tk.text.primary }]}
+          style={[styles.message, scaleText(styles.message), { color: surface.fg }]}
           numberOfLines={2}
           allowFontScaling={false}
         >
@@ -267,7 +262,7 @@ export function FloatBox({
         style={styles.closeBtn}
         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
       >
-        <X size={16} color={tk.text.secondary} />
+        <X size={16} color={surface.fg} />
       </TouchableOpacity>
     </Animated.View>
   )
@@ -283,18 +278,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: FLOAT_BOX_TOAST_PADDING_X_PX,
     paddingVertical: FLOAT_BOX_TOAST_PADDING_Y_PX,
-    // 与顶栏/底栏共用同一枚玻璃面;toast 比停靠条小一档圆角
-    ...GLASS_BAR_SURFACE,
-    // 只有真悬浮的提示才加投影(停靠条不加,否则 3x 屏会画出一圈"描边")
-    ...GLASS_FLOAT_SHADOW,
     borderRadius: rnRadius.lg,
     gap: FLOAT_BOX_TOAST_ROW_GAP_PX,
-  } as ViewStyle,
-  // 圆角裁剪层:只裁内部受光层;投影留在外框,不得把 overflow 写回 container
-  clip: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: rnRadius.lg,
-    overflow: 'hidden',
   } as ViewStyle,
   contentRow: {
     flex: 1,
@@ -316,8 +301,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: FLOAT_BOX_FONT_SIZE_PX,
     lineHeight: FLOAT_BOX_TEXT_LINE_HEIGHT_PX,
-    // 同 OfflineBanner:安卓玻璃底上必须显式透明,否则文字后会出现一块实底白块
-    backgroundColor: 'transparent',
   } as TextStyle,
 })
 

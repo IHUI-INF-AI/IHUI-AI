@@ -16,7 +16,6 @@ import type {
 import { useFontMultiplier } from '../../components/MoreLink'
 import { SectionHeader } from '../../components/SectionHeader'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { ErrorToast } from '../../components/ErrorToast'
 
 import {
   FONT_WEIGHTS,
@@ -153,9 +152,7 @@ export function HomeScreen({
         </View>
       </View>
 
-      <ErrorToast message={error && !nothingToShow ? error : null} />
-
-      {error && nothingToShow ? (
+      {error ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity

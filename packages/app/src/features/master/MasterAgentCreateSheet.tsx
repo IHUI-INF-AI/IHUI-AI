@@ -95,11 +95,6 @@ export function MasterAgentCreateSheet({
       setLocalError('先给智能体起个名字。')
       return
     }
-    // 与后端 assertDisplayNameReadable 同一把尺子:展示位只放人话,英文名会显示成机器名。
-    if (!/\p{Script=Han}/u.test(form.displayName)) {
-      setLocalError('展示名要含中文，比如「周报整理员」。')
-      return
-    }
     setLocalError('')
     await onSubmit({
       displayName: form.displayName,

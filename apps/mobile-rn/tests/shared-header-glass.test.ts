@@ -26,9 +26,7 @@ describe('共享屏页头玻璃插槽', () => {
     const src = read('packages/app/src/components/GlassHeader.tsx')
     expect(src).toMatch(/createContext<GlassHeaderBackdropRenderer \| null>\(null\)/)
     expect(src).toMatch(/renderBackdrop \? \(/)
-    expect(src).toMatch(
-      /renderBackdrop\(\{ borderRadius: glassRadius, backdropSource, blurTarget \}\)/,
-    )
+    expect(src).toMatch(/renderBackdrop\(\{ borderRadius: glassRadius, backdropSource \}\)/)
     expect(src).toMatch(/style=\{\[/)
     expect(src).toMatch(/styles\.host/)
     expect(src).toMatch(/minHeight: GLASS_HEADER_HEIGHT_PX/)
@@ -56,18 +54,17 @@ describe('共享屏页头玻璃插槽', () => {
     expect(app).toMatch(/function renderGlassScreenBackdrop/)
   })
 
-  it('RN 背景器 iOS 走系统材质,安卓统一走静态冷蓝玻璃(不再分叉取样源)', () => {
+  it('RN 背景器有页面级取样源时折射真实正文,没有时才退回本地环境源', () => {
     const src = read('apps/mobile-rn/src/components/GlassHeaderBackdrop.tsx')
     expect(src).toMatch(/nativeGlassTarget\(\)/)
-    expect(src).toMatch(/if \(target === 'ios'\)/)
+    expect(src).toMatch(/loadAndroidGlassModule\(\)\?\.GlassBackdropSource/)
+    expect(src).toMatch(/if \(backdropSource\) \{/)
+    expect(src).toMatch(/<NavGlassAmbient borderRadius=\{borderRadius\} \/>/)
     expect(src).toMatch(/<NativeGlassSurface/)
     expect(src).toMatch(/variant="clear"/)
     expect(src).toMatch(/blurRadius=\{8\}/)
-    expect(src).toMatch(/refraction=\{false\}/)
-    // 安卓不再依赖 GlassBackdropSource:和底栏同一枚 #e2edf8 冷蓝玻璃底 + 受光层。
-    expect(src).not.toMatch(/loadAndroidGlassModule\(\)\?\.|const GlassBackdropSource/)
-    expect(src).toMatch(/withAlpha\('#e8f1fa', 0\.985\)/)
-    expect(src).toMatch(/<GlassBarLighting radius=\{borderRadius\} \/>/)
+    expect(src).toMatch(/backdropSource=\{target === 'android' \? backdropSource : undefined\}/)
+    expect(src).toMatch(/backdropSource=\{target === 'android' \? sourceId : undefined\}/)
   })
 
   it('GlassScreen 包住正文取样,页头作为兄弟层压在上面', () => {
@@ -98,12 +95,12 @@ describe('共享屏页头玻璃插槽', () => {
     expect(help).not.toMatch(/<View style=\{styles\.header\}>/)
   })
 
-  it('页头背景器不再挂本地环境光,避免白底页晕出脏黄', () => {
-    // 2026-12-09:NavGlassAmbient 仍供 GlassScreenBackdrop 的页面底使用,
-    // 但页头背景器已彻底摘掉它 —— 那层"环境光渐变"正是顶栏左上脏黄晕的来源。
-    const header = read('apps/mobile-rn/src/components/GlassHeaderBackdrop.tsx')
-    expect(header).not.toMatch(/<NavGlassAmbient|nav-ambient-prism/)
-    expect(header).not.toMatch(/backgroundColor: tk\.surface\.card[,}]/)
+  it('本地环境底是半透明且有左右色散,不得退回实心卡底', () => {
+    const src = read('apps/mobile-rn/src/components/NavGlassAmbient.tsx')
+    expect(src).toMatch(/withAlpha\(tk\.surface\.card, dark \? 0\.26 : 0\.36\)/)
+    expect(src).toMatch(/nav-ambient-prism-red-/)
+    expect(src).toMatch(/nav-ambient-prism-cyan-/)
+    expect(src).not.toMatch(/backgroundColor: tk\.surface\.card[,}]/)
   })
 
   it('共享页头迁移覆盖量没有回退,且 NavChrome 已带页头的两屏不重复叠玻璃', () => {

@@ -862,11 +862,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         </ScrollView>
       </BlurTargetView>
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome
-        overlay
-        backdropSource={backdropSourceFor(tabBarBlurTargetRef)}
-        blurTarget={tabBarBlurTargetRef}
-      >
+      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)}>
         <NavBar
           title={t('agentScreen.title')}
           // 分类钮(2026-10-28 用户定):FolderOpen「分类」换 LayoutGrid 纯图标去文字,

@@ -2,8 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 import { rnType, FONT_WEIGHTS, rnRadius, rnSpacing } from '@ihui/design-tokens'
-import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../theme/glass-bar-surface'
-import { GlassSheen } from './GlassSheen'
 
 /**
  * PurchaseNoticePopUp 购买通知 / 赚取佣金弹窗组件 (mobile-rn 端)
@@ -75,8 +73,6 @@ export function PurchaseNoticePopUp({
         />
         {/* 底部弹层(对齐 Uniapp popup-content bottom: 0 + 上滑动画) */}
         <View style={styles.sheet}>
-          {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
-          <GlassSheen variant="sheet" />
           <View style={styles.handle} />
           <View style={styles.content}>
             <Text style={styles.title}>{title}</Text>
@@ -128,11 +124,12 @@ const styles = StyleSheet.create({
   },
   overlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: GLASS_MODAL_SCRIM,
+    backgroundColor: tokens.overlay.modal,
   } as ViewStyle,
   sheet: {
-    // 2026-12-09 统一玻璃弹层
-    ...GLASS_SHEET_SURFACE,
+    backgroundColor: tokens.surface.card,
+    borderTopLeftRadius: rnRadius.xl,
+    borderTopRightRadius: rnRadius.xl,
     paddingBottom: rnSpacing['2xl'],
   } as ViewStyle,
   handle: {
@@ -195,7 +192,7 @@ const styles = StyleSheet.create({
   primaryButton: {
     height: PRIMARY_HEIGHT,
     borderRadius: rnRadius.md,
-    backgroundColor: tokens.brand.cta,
+    backgroundColor: tokens.brandAccent.DEFAULT,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
@@ -203,7 +200,7 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   } as ViewStyle,
   primaryLabel: {
-    color: tokens.brand.ctaForeground,
+    color: tokens.surface.onBrand,
     fontSize: PRIMARY_FONT_SIZE,
     fontWeight: FONT_WEIGHTS.semibold,
     textAlign: 'center',

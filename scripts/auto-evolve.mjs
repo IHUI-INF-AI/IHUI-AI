@@ -466,6 +466,24 @@ export function classCoolingOf(
   if (!Number.isFinite(lastTs)) return { ...blank, streak, why: '末次时刻不可解析 ⇒ 不拦' }
   const untilMs = lastTs + Number(cooldownHours) * 3600_000
   const cooling = streak >= Number(limit) && now.getTime() < untilMs
+  // 2026-12-09 改判:冷却的前提是"该类自身零产出",不该把"起会话通路故障"记成票类退化。
+  // 实证:当日 5~6 轮 session-failed 的真因依次是 401 机器凭据不配套、会话模型无权限;
+  // 通路修好后 `--probe` 回 probe-ok,那是"失败原因已消除"的机器证据。
+  // 判据:存在 ts 晚于该类末次 session 行的 probe-ok ⇒ 冷却前提失效,立即回派单面;
+  // 无 probe-ok 或它早于末次失败 ⇒ 口径不变(真退化仍照冻,不放过)。
+  const recoverTs = (Array.isArray(rows) ? rows : [])
+    .filter((r) => r && r.action === 'probe-ok' && Number.isFinite(Date.parse(r.ts)))
+    .map((r) => Date.parse(r.ts))
+    .sort((a, b) => b - a)[0]
+  if (cooling && Number.isFinite(recoverTs) && recoverTs > lastTs) {
+    return {
+      cooling: false,
+      streak,
+      until: null,
+      lastAction: String(last.action),
+      why: `末次失败(${last.action})后已有 probe-ok(通路已恢复)⇒ 冷却前提失效`,
+    }
+  }
   return {
     cooling,
     streak,

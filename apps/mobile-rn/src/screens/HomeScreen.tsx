@@ -164,7 +164,7 @@ import {
   rnType,
   taroSpacing,
 } from '@ihui/design-tokens'
-import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
+import { NavChrome } from '../components/NavChrome'
 import { Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>
@@ -1757,7 +1757,7 @@ export function HomeScreen() {
        *  经 rightAction 挂最右(与小程序 share-image 右上角同位)
        *  (2026-10-20 用户定:原右侧「分类」按钮移除,首页不做赛道分类筛选)
        *  NavBar 置于 ScrollView 外,等价于 Uniapp viscosity=true 粘性效果(始终固定顶部) */}
-      <NavChrome overlay blurTarget={tabBarBlurTargetRef}>
+      <NavChrome>
         <NavBar
           title={t('home.brandName')}
           leftActions={navLeftActions}
@@ -1776,8 +1776,6 @@ export function HomeScreen() {
           style={shellStyles.scroll}
           contentContainerStyle={[
             shellStyles.scrollContent,
-            // 顶栏改为 overlay 液态玻璃:首屏内容顶部让出导航高度,滚动后内容从玻璃背后穿过供真实取样
-            { paddingTop: NAV_CHROME_OVERLAY_HEIGHT },
             // 底部玻璃停靠区让位:内容可滚到输入区/胶囊底下若隐若现(2026-10-16)
             { paddingBottom: dockHeight + 16 },
           ]}

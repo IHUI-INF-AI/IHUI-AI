@@ -6,7 +6,7 @@
  * BottomPops 底部弹出层 (mobile-rn 端)
  *
  * 1:1 复刻历史 Uniapp bottom-pops/index.vue:
- * - 底部锚定弹出层,遮罩取玻璃统一档 GLASS_MODAL_SCRIM,点击遮罩关闭
+ * - 底部锚定弹出层,遮罩取 tokens.overlay.modal(亮 0.4 / 暗 0.6 随主题),点击遮罩关闭
  * - 内容卡片:顶部圆角 12(borderTopLeftRadius/borderTopRightRadius,AGENTS §4 圆角守门)
  * - 抓手条(36×4 muted 圆条):给下拉关闭手势可见 affordance(2026-10-19 增)
  * - 顶部标题栏(item-center):paddingHorizontal 20 / paddingVertical 15,flex-row space-between
@@ -44,6 +44,7 @@ import { X } from 'lucide-react-native'
 import { useI18n } from '../i18n'
 
 import {
+  ELEVATION_STEPS,
   rnControlHeight,
   rnGeometry,
   rnRadius,
@@ -51,8 +52,6 @@ import {
   FONT_WEIGHTS,
   rnType,
 } from '@ihui/design-tokens'
-import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../theme/glass-bar-surface'
-import { GlassSheen } from './GlassSheen'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 
@@ -216,8 +215,6 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
         <Animated.View
           style={[styles.sheet, { transform: [{ translateY }] }, { paddingBottom: insets.bottom }]}
         >
-          {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
-          <GlassSheen variant="sheet" />
           {/* 标题栏(item-center:space-between,标题 + 关闭按钮)。
               抓手条在标题行上方,给 headerPanResponder 的下拉关闭手势一个可见 affordance
               (此前手势存在但零视觉暗示);pointerEvents none 让触摸直落拖拽层。 */}
@@ -378,15 +375,19 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   mask: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: GLASS_MODAL_SCRIM,
+    backgroundColor: tokens.overlay.modal,
   } as ViewStyle,
   sheet: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    // 2026-12-09 统一玻璃弹层(底部 sheet)
-    ...GLASS_SHEET_SURFACE,
+    backgroundColor: tokens.surface.card,
+    borderTopLeftRadius: rnRadius.xl,
+    borderTopRightRadius: rnRadius.xl,
+    overflow: 'hidden',
+    // 投影:底部浮层面板 → 档位 lg(原 -4/.1/16 + elevation 8)
+    ...ELEVATION_STEPS.lg,
   } as ViewStyle,
   header: {
     flexDirection: 'row',

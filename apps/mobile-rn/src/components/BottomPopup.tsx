@@ -3,8 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
-import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../theme/glass-bar-surface'
-import { GlassSheen } from './GlassSheen'
 import { scaleText } from '@ihui/rn-app'
 
 /**
@@ -40,9 +38,9 @@ export interface BottomPopupProps {
   onConfirm: (levelId: string) => void
 }
 
-// 主题色:原 Uniapp 硬编码 #5088fa 已退役(2026-12-09 浅蓝底一律不得出现),统一走项目 CTA 档
-// 仅作底色用;文字成对取 brand.ctaForeground
-const ACCENT_COLOR = tokens.brand.cta
+// 主题色:1:1 复刻 Uniapp 主题色(原硬编码 #5088fa,治理后映射至 tokens.brandAccent.DEFAULT,非项目 brand.DEFAULT)
+// 仅作底色用;文字/边框等前景场景请用 brandAccent.deep(浅灰蓝上对比度足够)
+const ACCENT_COLOR = tokens.brandAccent.DEFAULT
 
 const SHEET_PADDING = 20
 const SHEET_MAX_HEIGHT_PERCENT = '70%'
@@ -94,8 +92,6 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
           accessibilityLabel={t('bottomPopup.payA11y')}
         />
         <View style={styles.sheet}>
-          {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
-          <GlassSheen variant="sheet" />
           <View style={styles.header}>
             <Text style={styles.title} numberOfLines={1}>
               {tStatic('uiText.selectMembershipTier')}
@@ -210,14 +206,15 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: GLASS_MODAL_SCRIM,
+    backgroundColor: tokens.overlay.modal,
     justifyContent: 'flex-end',
   } as ViewStyle,
   sheet: {
     width: '100%',
     maxHeight: SHEET_MAX_HEIGHT_PERCENT,
-    // 2026-12-09 统一玻璃弹层(底部 sheet)
-    ...GLASS_SHEET_SURFACE,
+    backgroundColor: tokens.surface.card,
+    borderTopLeftRadius: rnRadius.xl,
+    borderTopRightRadius: rnRadius.xl,
     paddingHorizontal: SHEET_PADDING,
     paddingTop: SHEET_PADDING,
     paddingBottom: SHEET_PADDING,
@@ -259,8 +256,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   } as TextStyle,
   levelsScroll: {
-    flexGrow: 0,
-    flexShrink: 1,
+    flex: 1,
     marginTop: rnSpacing['md-loose'],
   } as ViewStyle,
   levelsContent: {
@@ -287,7 +283,7 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   } as ViewStyle,
   levelItemSelected: {
-    backgroundColor: tokens.surface.muted,
+    backgroundColor: tokens.brandAccent.light,
     borderColor: tokens.brandAccent.deep,
   } as ViewStyle,
   levelItemPressed: {
@@ -333,7 +329,7 @@ const styles = StyleSheet.create({
   confirmButtonText: {
     fontSize: BUTTON_FONT_SIZE,
     lineHeight: BUTTON_FONT_SIZE + 2,
-    color: tokens.brand.ctaForeground,
+    color: tokens.surface.onBrand,
     fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
 })

@@ -22,7 +22,6 @@ import { success, error, parseOrThrow } from '../../utils/response.js'
 import { idParamSchema } from './_shared.js'
 import { logAction } from '../../services/audit-service.js'
 import { isUuidString } from '../../utils/uuid.js'
-import { contactWritePair, normalizeUserContact } from '../../utils/user-contact.js'
 import { revokeAllUserRefreshTokens } from '../../db/queries.js'
 
 const updateUserSchema = z.strictObject({
@@ -36,9 +35,6 @@ const updateUserSchema = z.strictObject({
   status: z.number().int().min(0).max(3).optional(),
   isVip: z.number().int().min(-1).max(2).optional(),
   level: z.number().int().min(0).max(3).optional(),
-  // 2026-12-09:管理员重绑联系方式(历史轮换前密文已不可解密的账号只能靠这里恢复可登录状态)
-  phone: z.string().trim().max(20).optional(),
-  email: z.string().trim().max(120).optional(),
 })
 
 const batchStatusSchema = z.object({
@@ -186,50 +182,9 @@ export const userRoutes: FastifyPluginAsync = async (server) => {
     // "服务坏了"在响应上完全同形。判据只有一份(utils/uuid.ts 的 isUuidString),闸必须在进 SQL 之前。
     if (!isUuidString(id)) return reply.status(400).send(error(400, 'id 格式不正确'))
     const body = parseOrThrow(updateUserSchema, request.body)
-    const patch: Record<string, unknown> = { ...body, updatedAt: new Date() }
-    // DB-35:联系方式写入必须走 contactWritePair(加密 + 盲索引)。
-    // `***` 是展示层对"历史轮换前加密、当前密钥已解不开"密文的降级标记,绝不当作真值写回。
-    for (const field of ['phone', 'email'] as const) {
-      const raw = field === 'phone' ? body.phone : body.email
-      if (raw === undefined) continue
-      delete patch[field]
-      if (raw === '***') {
-        return reply
-          .status(400)
-          .send(error(400, field === 'phone' ? '手机号不可用占位值,请填写真实号码' : '邮箱不可用占位值,请填写真实邮箱'))
-      }
-      if (raw === '') {
-        patch[field] = null
-        patch[field === 'phone' ? 'phoneLookup' : 'emailLookup'] = null
-        continue
-      }
-      const norm = normalizeUserContact(field, raw)
-      const formatOk =
-        field === 'phone' ? /^1[3-9]\d{9}$/.test(norm) : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(norm)
-      if (!formatOk) {
-        return reply
-          .status(400)
-          .send(error(400, field === 'phone' ? '手机号格式不正确' : '邮箱格式不正确'))
-      }
-      const pair = contactWritePair(field, raw)
-      if (pair.lookup) {
-        const dup = await db
-          .select({ id: users.id })
-          .from(users)
-          .where(eq(field === 'phone' ? users.phoneLookup : users.emailLookup, pair.lookup))
-          .limit(1)
-        if (dup.length > 0 && dup[0]!.id !== id) {
-          return reply
-            .status(409)
-            .send(error(409, field === 'phone' ? '该手机号已被其他账号使用' : '该邮箱已被其他账号使用'))
-        }
-      }
-      patch[field] = pair.value
-      patch[field === 'phone' ? 'phoneLookup' : 'emailLookup'] = pair.lookup
-    }
     const [row] = await db
       .update(users)
-      .set(patch as never)
+      .set({ ...body, updatedAt: new Date() })
       .where(eq(users.id, id))
       .returning()
     if (!row) return reply.status(404).send(error(404, '用户不存在'))
