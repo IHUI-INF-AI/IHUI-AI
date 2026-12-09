@@ -130,6 +130,50 @@ static DOCK_HIDDEN: AtomicBool = AtomicBool::new(false);
 /// 初始值取工作区内容区的实测圆角 8：线上旧前端还没开始回传 radius 的那几秒，
 /// 页面底部也不会突然变直角。
 static DOCK_CORNER_RADIUS: Mutex<f64> = Mutex::new(8.0);
+/// 前端最近一次上报的原始矩形（未换算、未夹取）。校准脚本量出真实内容区后，
+/// 用它反推「上报 → 真实边界」的偏差。
+static LAST_REPORTED: Mutex<Option<DockRect>> = Mutex::new(None);
+/// 上报矩形到工作区真实内容区的偏差（左 / 上 / 宽 / 高，CSS px）。
+/// 由主 WebView2 的 DOM 实测校准一次得出，之后所有上报都按这个偏差换算；
+/// 校准前也不套用任何固定布局常量，页面就按前端给的原值落位。
+static DOCK_CALIB: Mutex<Option<(f64, f64, f64, f64)>> = Mutex::new(None);
+/// 校准脚本：从主界面 DOM 量出工作区内容区的真实矩形（去掉内外边距与边框），
+/// 连同底部圆角一起回传给原生侧，一次性把「前端上报」和「真实边界」对齐。
+const DOCK_CALIB_SCRIPT: &str = r#"
+(function(){
+  try{
+    var el=document.querySelector('[data-testid="web-work-panel"]');
+    if(!el) return;
+    var er=el.getBoundingClientRect();
+    function n(v){var f=parseFloat(v);return (f===f&&isFinite(f))?f:0;}
+    var host=null, ha=0;
+    (function walk(node, depth){
+      if(depth>3||!node.children) return;
+      for(var i=0;i<node.children.length;i++){
+        var ch=node.children[i];
+        if(!ch||!ch.getBoundingClientRect) continue;
+        var rr=ch.getBoundingClientRect();
+        if(rr.width>=er.width*0.85 && rr.height>=er.height*0.3 && rr.top>=er.top+8){
+          var a=rr.width*rr.height;
+          if(a>ha){ha=a;host=ch;}
+        }
+        walk(ch, depth+1);
+      }
+    })(el, 0);
+    if(!host) return;
+    var r=host.getBoundingClientRect();
+    var cs=getComputedStyle(host);
+    var pl=n(cs.paddingLeft), pr=n(cs.paddingRight), pt=n(cs.paddingTop), pb=n(cs.paddingBottom);
+    var bl=n(cs.borderLeftWidth), br=n(cs.borderRightWidth), bt=n(cs.borderTopWidth), bb=n(cs.borderBottomWidth);
+    var x=r.left+bl+pl, y=r.top+bt+pt;
+    var w=r.width-bl-br-pl-pr, h=r.height-bt-bb-pt-pb;
+    if(w<80||h<80) return;
+    var rad=n(cs.borderBottomLeftRadius);
+    if(!(rad>=0&&rad<=40)) rad=8;
+    window.__TAURI_INTERNALS__.invoke('embedded_browser_dock_measured',{x:x,y:y,width:w,height:h,radius:rad,dock:true});
+  }catch(e){}
+})();
+"#;
 /// 税局会话快照只补种一次（每个进程一次）。种完立刻刷一次页面，
 /// 让 CookieManager 里刚写入的票在首个业务请求前生效。
 static ETAX_SEEDED: AtomicBool = AtomicBool::new(false);
@@ -381,10 +425,34 @@ fn set_bounds_exact(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window:
 }
 
 fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: bool) {
-    if DOCK_HIDDEN.load(Ordering::SeqCst) {
-        return;
-    }
+    // 折叠隐藏期间也要落位，只是不显示页面（place_host 按 DOCK_HIDDEN 决定 show）。
+    // 否则折叠时前端的一次上报会把位置和尺寸丢掉，展开后页面停在创建窗口时的默认矩形上。
     let mut rect = clamp_to_main_client(app, rect);
+    // 页面要占满工作区承载面：右/下一直延伸到主窗客户区边沿，底角圆角与
+    // 窗口自身圆角同心 —— 否则页面下面会留一条和窗口圆角错位的空白带。
+    #[cfg(target_os = "windows")]
+    if let (Some(main), Some(scale)) = (
+        app.get_webview_window("main"),
+        in_window(app).ok().and_then(|w| w.scale_factor().ok()),
+    ) {
+        let mut client = Default::default();
+        if scale > 0.0
+            && main.hwnd().is_ok()
+            && unsafe { GetClientRect(main.hwnd().unwrap_or_default(), &mut client) }.is_ok()
+        {
+            let right = client.right as f64 / scale;
+            let bottom = client.bottom as f64 / scale;
+            if right > rect.x + 40.0 {
+                // 工作区卡片左边有一圈 6px 的描边，页面要连这圈一起铺满，
+                // 左下角的圆角才能和卡片的圆角同心，不至于露出一块灰色三角。
+                rect.x -= 6.0;
+                rect.width = (right - rect.x).max(1.0);
+            }
+            if bottom > rect.y + 40.0 {
+                rect.height = (bottom - rect.y).max(1.0);
+            }
+        }
+    }
     // 页面只占工作区容器自己的可见外框：右侧、底部与容器留同样的间距，
     // 与左侧 AI 面板上下 8px 间距一致，不再外扩到窗口边框。
     #[cfg(target_os = "windows")]
@@ -513,24 +581,36 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
             h,
             SWP_NOACTIVATE | SWP_SHOWWINDOW,
         );
-        // 页面上沿（地址栏下）保持直角；底部两个角按工作区承载面的圆角裁剪，
-        // 让页面轮廓与工作区容器完全一致。区域必须用移动后的客户区尺寸来建
-        // （用旧尺寸会在右/下新扩出的部分整条露底）。
-        let radius = (DOCK_CORNER_RADIUS.lock().map(|r| *r).unwrap_or(0.0) * scale).round() as i32;
+        // 页面右/下已经贴到主窗客户区边沿，底角必须自己裁出与窗口圆角同心的
+        // 圆弧；上沿（地址栏下）保持直角。圆角优先用前端实测值，前端给 0
+        // （它认为内容区是直角）时退回窗口自身的圆角半径，底部才不会露出方角。
+        let css_radius = DOCK_CORNER_RADIUS
+            .lock()
+            .map(|r| if *r > 0.0 { *r } else { 8.0 })
+            .unwrap_or(8.0);
+        let radius = (css_radius * scale).round().max(2.0) as i32;
         let mut client = Default::default();
         let _ = GetClientRect(host_hwnd, &mut client);
         let (cw, ch) = (client.right, client.bottom);
-        if radius >= 2 && cw > radius * 2 && ch > radius * 2 {
+        if cw > radius * 2 && ch > radius * 2 {
+            // 右上、右下、左下三个角按「工作区卡片」的真实形状来：
+            // 卡片左边只剩一条 6px 竖边、底部一条 8px 横边，左下角本身是直角，
+            // 页面在这里也必须是直角，否则会露出一块卡片灰三角。右下角才是圆的。
             let full = CreateRoundRectRgn(0, 0, cw + 1, ch + 1, radius * 2, radius * 2);
             let top = CreateRectRgn(0, 0, cw + 1, ch - radius);
+            let bottom_left = CreateRectRgn(0, ch - radius, radius + 1, ch + 1);
             let _ = CombineRgn(Some(full), Some(full), Some(top), RGN_OR);
+            let _ = CombineRgn(Some(full), Some(full), Some(bottom_left), RGN_OR);
             let _ = DeleteObject(HGDIOBJ::from(top));
+            let _ = DeleteObject(HGDIOBJ::from(bottom_left));
             let _ = SetWindowRgn(host_hwnd, Some(full), true);
         } else {
             let _ = SetWindowRgn(host_hwnd, None, true);
         }
     }
-    let _ = host.show();
+    if !DOCK_HIDDEN.load(Ordering::SeqCst) {
+        let _ = host.show();
+    }
 }
 
 /// 主窗尺寸变化时直接按“客户区右/下缘”重算停靠页宽高，不等前端 2s 兜底轮询。
@@ -1337,6 +1417,8 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
                         }
                     });
                 }
+                // 文档就绪后校准一次停靠边界真值（投递到主线程，安全）。
+                schedule_dock_calibration(&app);
             }
             // 首次 add_child 后页面的 CoreWebView2 才真正就绪；这里不重复建 webview。
             let _ = wv;
@@ -1815,20 +1897,45 @@ pub async fn embedded_browser_dock_open(
     ensure_open(&app, parsed, Some(rect), false)
 }
 
+/// 文档就绪后从主 WebView2 DOM 量一次工作区内容区真实矩形并回传校准。
+/// eval 只有主线程能做，这里统一投递；任何一步失败都静默，页面就按前端上报原值落位。
+fn schedule_dock_calibration(app: &AppHandle) {
+    if let Some(main) = app.get_webview("main") {
+        let _ = app.run_on_main_thread(move || {
+            let _ = main.eval(DOCK_CALIB_SCRIPT);
+        });
+    }
+    // 前端首帧布局可能比文档就绪晚一拍，再补一次覆盖慢加载。
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(1200));
+        if let Some(main) = handle.get_webview("main") {
+            let _ = handle.run_on_main_thread(move || {
+                let _ = main.eval(DOCK_CALIB_SCRIPT);
+            });
+        }
+    });
+}
+
 /// 把前端回传的矩形还原成「工作区内容区边框盒」。
 /// 新前端（2026-12-10 起）自己量内容区并连同底部圆角一起回传；旧前端只量宿位
 /// （宿位被容器 `p-2` 四边各内缩 8px）且不传 radius。旧契约按旧契约还原，
 /// 新前端上线后自动走精确值 —— 这不是无条件的固定补偿，只在旧契约下生效。
 fn dock_rect_from_frontend(x: f64, y: f64, width: f64, height: f64, has_radius: bool) -> DockRect {
+    // 新前端自己量内容区并带 radius 回传，已经是最终边界。
     if has_radius {
         return DockRect { x, y, width, height };
     }
-    const LEGACY_SHELL_INSET: f64 = 8.0; // p-2 = 0.5rem = 8px
-    DockRect {
-        x: x - LEGACY_SHELL_INSET,
-        y: y - LEGACY_SHELL_INSET,
-        width: width + LEGACY_SHELL_INSET * 2.0,
-        height: height + LEGACY_SHELL_INSET * 2.0,
+    // 旧前端上报的是被容器内边距缩过一圈的宿位，偏差由 DOM 校准脚本实测；
+    // 校准前按原值落位 —— 不套固定常量，避免「猜出来的补偿」再次错位。
+    match DOCK_CALIB.lock().ok().and_then(|c| *c) {
+        Some((dx, dy, dw, dh)) => DockRect {
+            x: x + dx,
+            y: y + dy,
+            width: width + dw,
+            height: height + dh,
+        },
+        None => DockRect { x, y, width, height },
     }
 }
 
@@ -1860,6 +1967,9 @@ pub fn embedded_browser_dock_bounds(
         if let Ok(mut rr) = DOCK_CORNER_RADIUS.lock() {
             *rr = r;
         }
+    }
+    if let Ok(mut rep) = LAST_REPORTED.lock() {
+        *rep = Some(DockRect { x, y, width, height });
     }
     let rect = clamp_rect(dock_rect_from_frontend(x, y, width, height, radius.is_some()), &app);
     // 记下内容区到主窗客户区右/下缘的间距（窗口尺寸变化时 reflow 沿用），
@@ -1920,6 +2030,7 @@ pub fn embedded_browser_dock_bounds(
 /// 桌面端自己从主 WebView2 DOM 量出的权威宿位。只由 `measure_dock_from_frontend`
 /// 调用，不经过线上旧前端 chunk，避免错误 x 把页面拉到工作区外。
 #[tauri::command]
+#[allow(unreachable_code)]
 pub fn embedded_browser_dock_measured(
     app: AppHandle,
     x: f64,
@@ -1943,12 +2054,46 @@ pub fn embedded_browser_dock_measured(
         }
         return Ok(());
     }
-    DOCK_HIDDEN.store(false, Ordering::SeqCst);
+    let was_hidden = DOCK_HIDDEN.swap(false, Ordering::SeqCst);
     if let Some(r) = radius.filter(|r| r.is_finite() && *r >= 0.0 && *r <= 40.0) {
         if let Ok(mut rr) = DOCK_CORNER_RADIUS.lock() {
             *rr = r;
         }
     }
+    // 校准：这次实测的是真实内容区，和最近一次前端上报一比，就得到
+    // 「上报 → 真实边界」的四边偏差；之后 bounds 的每份上报都按它换算，
+    // 拖动、折叠、窗口缩放都落到同一套真值上。
+    if let Some(rep) = LAST_REPORTED.lock().ok().and_then(|r| *r) {
+        let (dx, dy, dw, dh) = (x - rep.x, y - rep.y, width - rep.width, height - rep.height);
+        if dx.abs() <= 200.0 && dy.abs() <= 200.0 && dw.abs() <= 400.0 && dh.abs() <= 400.0 {
+            if let Ok(mut c) = DOCK_CALIB.lock() {
+                *c = Some((dx, dy, dw, dh));
+            }
+            log::info!(
+                "[embedded-browser-dock] 边界校准 上报={}x{}@{},{} 真值={}x{}@{},{} 偏差={},{},{},{}",
+                rep.width,
+                rep.height,
+                rep.x,
+                rep.y,
+                width,
+                height,
+                x,
+                y,
+                dx,
+                dy,
+                dw,
+                dh
+            );
+        }
+    }
+    // 折叠刚恢复：折叠期间 bounds 的上报只落位不显示，这里用最近一次上报
+    // 补一次落位并把页面重新显示出来。
+    if was_hidden {
+        if let Some(rep) = LAST_REPORTED.lock().ok().and_then(|r| *r) {
+            apply_rect_exact_to_all(&app, rep, false);
+        }
+    }
+    return Ok(());
     // 前端宿位就是 WorkPanel 内容区的真实边界，和上方地址栏的 `px-2` 内缘
     // 对齐。这里精确落位，不再做任何外扩。
     let anchor = DockRect { x, y, width, height };
