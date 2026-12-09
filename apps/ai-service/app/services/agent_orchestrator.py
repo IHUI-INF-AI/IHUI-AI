@@ -101,6 +101,14 @@ def _resolve_parallel_default() -> int:
 _DEFAULT_PARALLEL_CONCURRENCY = _resolve_parallel_default()
 
 
+def _memory_enabled(memory_policy: dict[str, Any]) -> bool:
+    """O73 记忆维(2026-12-09):记忆总开关。仅显式 enabled=False(布尔)才关记忆闭环,
+    其余(缺省/True/非法值)一律开 ⇒ 存量智能体(memory_policy 空)行为零变化。
+    关＝无状态智能体:loop_v2 关长期记忆 load/save,旧环关会话历史读存,两路结果一致。
+    """
+    return memory_policy.get("enabled") is not False
+
+
 @dataclass
 class AgentDefinition:
     """智能体定义。"""
@@ -115,6 +123,9 @@ class AgentDefinition:
     # O73 权限维(2026-12-09):智能体定义的权限策略(自由 JSON,目前消费 mode 键)。
     # 默认空 ⇒ 派发权限档回落 env 默认,存量与内置智能体行为零变化。
     permissions: dict[str, Any] = field(default_factory=dict)
+    # O73 记忆维(2026-12-09):智能体定义的记忆策略(自由 JSON,目前消费 enabled 键)。
+    # 默认空 ⇒ 记忆闭环照常开启,存量与内置智能体行为零变化;仅显式 enabled=False 关。
+    memory_policy: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -3028,6 +3039,7 @@ class AgentOrchestrator:
             max_iterations=agent.max_iterations,
             session_id=session_id,
             permission_mode=permission_mode,
+            enable_memory=_memory_enabled(agent.memory_policy),
             progress_callback=progress_callback,
             user_id=user_id,
             user_role=user_role,
@@ -3074,17 +3086,25 @@ class AgentOrchestrator:
             if resume_messages:
                 messages = [dict(item) for item in resume_messages]
             else:
-                await memory_store.add(sid, "user", user_input)
-                history = await memory_store.get(sid, limit=20)
-                messages = [
-                    {"role": "system", "content": agent.system_prompt},
-                ]
-                for m in history[:-1]:
-                    role = m.get("role")
-                    content = m.get("content", "")
-                    if role in ("user", "assistant") and content:
-                        messages.append({"role": role, "content": content})
-                messages.append({"role": "user", "content": user_input})
+                if _memory_enabled(agent.memory_policy):
+                    await memory_store.add(sid, "user", user_input)
+                    history = await memory_store.get(sid, limit=20)
+                    messages = [
+                        {"role": "system", "content": agent.system_prompt},
+                    ]
+                    for m in history[:-1]:
+                        role = m.get("role")
+                        content = m.get("content", "")
+                        if role in ("user", "assistant") and content:
+                            messages.append({"role": role, "content": content})
+                    messages.append({"role": "user", "content": user_input})
+                else:
+                    # O73 记忆维(2026-12-09):关记忆＝无状态智能体,只带系统提示词+本轮
+                    # 输入,不读不存会话历史(与 loop_v2 enable_memory=False 同果)。
+                    messages = [
+                        {"role": "system", "content": agent.system_prompt},
+                        {"role": "user", "content": user_input},
+                    ]
             self._current_messages = messages
             self._current_output = output
             self._current_iteration = iterations
@@ -3339,10 +3359,11 @@ class AgentOrchestrator:
                 output = content
                 _emit({"phase": "output_ready", "output_preview": output[:200]})
 
-            try:
-                await memory_store.add(sid, "assistant", output)
-            except Exception as e:
-                logger.warning("memory_store.add assistant 输出失败: %s", e)
+            if _memory_enabled(agent.memory_policy):
+                try:
+                    await memory_store.add(sid, "assistant", output)
+                except Exception as e:
+                    logger.warning("memory_store.add assistant 输出失败: %s", e)
 
             # 网关 stub:true = 没配密钥的模拟文本。没抛错也不能标成真实 completed。
             step_status = "stub" if stub else "completed"

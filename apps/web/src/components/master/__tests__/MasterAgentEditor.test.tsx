@@ -29,6 +29,7 @@ function detailView(overrides: Record<string, unknown> = {}): Record<string, unk
     skills: [],
     budget: { maxTurns: 12 },
     permissions: {},
+    memoryPolicy: {},
     updatedAt: '2026-12-09T00:00:00Z',
     ...overrides,
   }
@@ -51,7 +52,12 @@ function mockFetch(
           status: 200,
           json: async () => ({
             code: 0,
-            data: detailView({ version: 4, budget: body.budget, permissions: body.permissions }),
+            data: detailView({
+              version: 4,
+              budget: body.budget,
+              permissions: body.permissions,
+              memoryPolicy: body.memoryPolicy,
+            }),
           }),
         } as Response
       }
@@ -143,6 +149,42 @@ describe('MasterAgentEditor 权限档（O73 权限维）', () => {
     await waitFor(() => expect(patchSink.length).toBe(1))
     const permissions = (patchSink[0]?.permissions ?? {}) as Record<string, unknown>
     expect('mode' in permissions).toBe(false)
+  })
+})
+
+describe('MasterAgentEditor 记忆开关（O73 记忆维）', () => {
+  it('从 memoryPolicy.enabled 回读记忆开关', async () => {
+    mockFetch([], { memoryPolicy: { enabled: false } })
+    renderEditor()
+    const box = (await screen.findByRole('checkbox', { name: /启用记忆闭环/ })) as HTMLInputElement
+    await waitFor(() => expect(box.checked).toBe(false))
+  })
+
+  it('关掉记忆保存＝写 memoryPolicy.enabled=false 并保留其余策略键', async () => {
+    const patchSink: Array<Record<string, unknown>> = []
+    mockFetch(patchSink, { memoryPolicy: { scope: 'run' } })
+    renderEditor()
+    const box = (await screen.findByRole('checkbox', { name: /启用记忆闭环/ })) as HTMLInputElement
+    await waitFor(() => expect(box.checked).toBe(true))
+    fireEvent.click(box)
+    fireEvent.click(screen.getByRole('button', { name: '保存' }))
+    await waitFor(() => expect(patchSink.length).toBe(1))
+    const memoryPolicy = (patchSink[0]?.memoryPolicy ?? {}) as Record<string, unknown>
+    expect(memoryPolicy.enabled).toBe(false)
+    expect(memoryPolicy.scope).toBe('run')
+  })
+
+  it('开启记忆保存＝删掉 enabled 键，回落默认开', async () => {
+    const patchSink: Array<Record<string, unknown>> = []
+    mockFetch(patchSink, { memoryPolicy: { enabled: false } })
+    renderEditor()
+    const box = (await screen.findByRole('checkbox', { name: /启用记忆闭环/ })) as HTMLInputElement
+    await waitFor(() => expect(box.checked).toBe(false))
+    fireEvent.click(box)
+    fireEvent.click(screen.getByRole('button', { name: '保存' }))
+    await waitFor(() => expect(patchSink.length).toBe(1))
+    const memoryPolicy = (patchSink[0]?.memoryPolicy ?? {}) as Record<string, unknown>
+    expect('enabled' in memoryPolicy).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

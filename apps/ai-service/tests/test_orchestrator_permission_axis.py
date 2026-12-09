@@ -458,6 +458,56 @@ class TestDefinitionPermissionFallback:
         assert result.status == "completed"
 
 
+class TestMemoryPolicy:
+    """O73 记忆维(2026-12-09):memoryPolicy.enabled=False ⇒ 无状态智能体,旧环不读不存会话历史。"""
+
+    async def test_disabled_memory_writes_nothing(self, monkeypatch, stubs):
+        agent = AgentDefinition(
+            name="o73-mem-off",
+            description="关记忆探针",
+            system_prompt="你是测试用的 agent。",
+            tools=["read_file"],
+            max_iterations=3,
+            memory_policy={"enabled": False},
+        )
+        agent_orchestrator.registry.register(agent)
+        stubs.gateway._scripted = [{"content": "答复"}]
+        try:
+            await _run(monkeypatch, stubs, agent_name=agent.name)
+        finally:
+            agent_orchestrator.registry.remove(agent.name)
+        # 关记忆 ⇒ 没有任何记忆写入(无状态;_store 键是会话+属主复合键,整体判空)。
+        assert memory_store._store == {}, "关记忆后竟写入了会话历史"
+
+    async def test_default_memory_still_writes(self, monkeypatch, stubs):
+        agent = AgentDefinition(
+            name="o73-mem-on",
+            description="默认记忆探针",
+            system_prompt="你是测试用的 agent。",
+            tools=["read_file"],
+            max_iterations=3,
+        )
+        agent_orchestrator.registry.register(agent)
+        stubs.gateway._scripted = [{"content": "答复"}]
+        try:
+            await _run(monkeypatch, stubs, agent_name=agent.name)
+        finally:
+            agent_orchestrator.registry.remove(agent.name)
+        # 缺省 memory_policy ⇒ 记忆照常写入(存量零变化)。
+        assert memory_store._store, "默认记忆被改坏,会话历史没写入"
+
+
+def test_memory_enabled_helper():
+    """仅显式布尔 False 关记忆;缺省/True/非法值一律开(保守回落,存量零变化)。"""
+    from app.services.agent_orchestrator import _memory_enabled
+
+    assert _memory_enabled({}) is True
+    assert _memory_enabled({"enabled": True}) is True
+    assert _memory_enabled({"enabled": False}) is False
+    assert _memory_enabled({"enabled": "false"}) is True
+    assert _memory_enabled({"scope": "run"}) is True
+
+
 def test_import_smoke_json_roundtrip():
     """结果序列化仍可用(tool_calls 新增了 blocked 键,不得破坏 json.dumps)。"""
     from app.services.agent_orchestrator import AgentStepResult

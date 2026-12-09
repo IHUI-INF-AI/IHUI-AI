@@ -384,6 +384,7 @@ async def take_loop_v2_handoff(
     user_id: str | None = None,
     user_role: int = 0,
     permission_mode: str | None = None,
+    enable_memory: bool = True,
     progress_callback: Callable[[dict[str, Any]], Any] | None = None,
 ) -> LoopV2Handoff | None:
     """接线点的**新形状**入口:命中 loop_v2 就真的用 AgentLoopV2 跑一趟。
@@ -447,6 +448,7 @@ async def take_loop_v2_handoff(
             user_id=user_id,
             user_role=user_role,
             permission_mode=permission_mode,
+            enable_memory=enable_memory,
             progress_callback=progress_callback,
         )
 

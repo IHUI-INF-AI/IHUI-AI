@@ -90,6 +90,13 @@ def test_runtime_definition_to_legacy_preserves_permissions() -> None:
     assert legacy.permissions == {"mode": "plan"}
 
 
+def test_runtime_definition_to_legacy_preserves_memory_policy() -> None:
+    """O73 记忆维(2026-12-09):to_legacy 必须保留 memory_policy,编排器才能投影记忆开关。"""
+    definition = RuntimeAgentDefinition.from_mapping(_raw(memoryPolicy={"enabled": False}))
+    legacy = definition.to_legacy()
+    assert legacy.memory_policy == {"enabled": False}
+
+
 def test_runtime_definition_accepts_json_strings_from_legacy_rows() -> None:
     definition = RuntimeAgentDefinition.from_mapping(
         _raw(tools='["read_file"]', skills='["review"]', permissions='{"fs":"read"}')

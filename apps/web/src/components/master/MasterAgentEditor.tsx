@@ -35,6 +35,7 @@ interface AgentDefinitionDetail {
   maxTokens?: number | null
   budget?: Record<string, unknown>
   permissions?: Record<string, unknown>
+  memoryPolicy?: Record<string, unknown>
   tools: string[]
   skills: string[]
   concurrencyLimit: number
@@ -106,6 +107,7 @@ export function MasterAgentEditor({
   const [concurrency, setConcurrency] = useState('2')
   const [maxTurns, setMaxTurns] = useState('')
   const [permissionMode, setPermissionMode] = useState('')
+  const [memoryEnabled, setMemoryEnabled] = useState(true)
   const [isDispatchable, setIsDispatchable] = useState(true)
   const [systemPrompt, setSystemPrompt] = useState('')
   const [tools, setTools] = useState<string[]>([])
@@ -127,6 +129,7 @@ export function MasterAgentEditor({
     setMaxTurns(typeof budgetMaxTurns === 'number' ? String(budgetMaxTurns) : '')
     const defPermMode = view.permissions?.mode
     setPermissionMode(typeof defPermMode === 'string' ? defPermMode : '')
+    setMemoryEnabled(view.memoryPolicy?.enabled !== false)
     setIsDispatchable(view.isDispatchable !== false)
     setSystemPrompt(view.systemPrompt ?? '')
     setTools(Array.isArray(view.tools) ? view.tools : [])
@@ -205,6 +208,13 @@ export function MasterAgentEditor({
       } else {
         delete nextPermissions.mode
       }
+      // O73 记忆维：只动 memoryPolicy.enabled，保留其余策略键；开启＝删键回落默认开。
+      const nextMemoryPolicy: Record<string, unknown> = { ...(detail.memoryPolicy ?? {}) }
+      if (memoryEnabled) {
+        delete nextMemoryPolicy.enabled
+      } else {
+        nextMemoryPolicy.enabled = false
+      }
       const updated = await api<AgentDefinitionDetail>(
         `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}`,
         {
@@ -219,6 +229,7 @@ export function MasterAgentEditor({
             concurrencyLimit: Math.min(8, Math.max(1, Number(concurrency) || 2)),
             budget: nextBudget,
             permissions: nextPermissions,
+            memoryPolicy: nextMemoryPolicy,
             isDispatchable,
             systemPrompt,
             tools,
@@ -445,6 +456,15 @@ export function MasterAgentEditor({
                   派发没单独指定时按这个档跑；只读档最严，自动批准编辑档省事但放行改动。
                 </span>
               </Field>
+
+              <label className="flex items-center gap-2 text-size-label text-master-ink-muted">
+                <input
+                  type="checkbox"
+                  checked={memoryEnabled}
+                  onChange={(event) => setMemoryEnabled(event.target.checked)}
+                />
+                启用记忆闭环（关掉＝无状态，不记会话历史）
+              </label>
 
               <label className="flex items-center gap-2 text-size-label text-master-ink-muted">
                 <input

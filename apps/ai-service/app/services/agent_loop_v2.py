@@ -11629,6 +11629,9 @@ async def run_converged_agent(
     user_id: str | None = None,
     user_role: int = 0,
     permission_mode: str | None = None,
+    # O73 记忆维(2026-12-09):记忆总开关,由智能体定义 memoryPolicy.enabled 投影。
+    # 默认 True 与接线前逐零差异;False 关 AgentLoopV2 记忆闭环 load/save(无状态智能体)。
+    enable_memory: bool = True,
     # G-998120(2026-10-07):派发来源标记。本函数是子 agent 派发的协议信封构造点
     # (对标上游 buildConversationCommandEnvelope 在信封处合并轮次 denylist):
     # turn_source="automation" 的那一轮注入 AUTOMATION_TURN_TOOL_DENYLIST 轮次
@@ -11675,6 +11678,7 @@ async def run_converged_agent(
         user_id=user_id,
         user_role=user_role,
         permission_mode=permission_mode,
+        enable_memory=enable_memory,
         # G-998120:automation 来源轮按轮次附加集收紧(合并在循环构造器内,
         # 基础档为空即恰为附加集本身;非 automation 轮 None,零差异)。
         turn_denylist=(
