@@ -170,4 +170,15 @@ Route POST:/api/vip/enterprise/lead not found
 2. **截图入库**：`prod-vip-pricing-2026-12-09.png`（1280×960，真实浏览器会话，滚动到体验档位拍摄）。
 3. **生产巡检**：`IHUI-DEPLOYLOOP` / `IHUI-API-BLUE` 均 Running；生产临时包 `pricing-fix.tgz` 已清理；本机同包已删除。
 4. **提交**：`0ee5c64c8`（截图证据），双远端同源。
+## 第十五轮（2026-12-09 18:20–19:10）：转化三件套（额度对比条 / 席位估算器 / 额度端到端验证）
+
+1. **会员页额度对比条**：VIP 页“限时优惠”条下方新增一行对比——「免费版 每天 20 点 → 会员 每天 100 点起（5 倍），每月再送 2,000 点起」。数字不硬编码：免费额取 `@ihui/shared` 货架 free 档 `limits.dailyPoints`（20），会员额取 `/api/vip/levels` 返回的真实档位预算（排除体验档，取最便宜常规会员=创作者月付 100/天、2,000/月），倍数由两者相除得出（5 倍）。`VipLevel` 接口补 `aiBudgetDefaults` 类型。
+2. **企业页席位估算器**：`/vip/enterprise` 新增“预计使用人数”输入，填 1–10000 整数即出估算卡：企业版 ¥19,800/年（含 360,000 点）人均约 ¥83/月；专业版 ¥199/人/月 × 人数 × 12 对比企业版年费，超过即提示“企业版更划算”；固定尾注“仅为估算，最终报价按团队规模与用量核定，不先付款”。
+3. **每日额度端到端验证（真实函数 + 真实库，非单测替身）**：tsx + dotenv 加载 `apps/api/.env` 后动态 import `ensureDailyCreditRow` / `resolveDailyGrantPoints` 跑本机开发库——免费用户跨日 grant=20、resolve(free)=20；插入创作者版 vip 记录后 resolve=100、跨日 grant=100；验证后数据全部恢复原值。**表结构证伪**：额度不在 `daily_credits` 表（生产 `\d daily_credits` 报关系不存在），真实落在 `user_points.daily_points` / `daily_points_date`。
+4. **语言判断 bug（线上实锤并修复）**：`locale === 'zh'` 对 `zh-CN` 恒为 false，导致该文件的文案判断全走英文分支（对比条首版上线为英文）。修复为 `locale.startsWith('zh')`（本文件 3 处），重新构建上线后对比条、页脚“推广赚佣金 / 企业版询价”均为中文。**遗留**：全站同型 `locale === 'zh'` 判断未普查，见下条遗留。
+5. **发布过程与两次上线**：本轮改动提交 `0fde708f1`（2 文件 +155/−17）并双远端同源。生产构建连续失败，真因是部署源工作树缺 8 个“总管”功能的未入库实现文件（`Module not found`：MasterPersonaSettings / MasterPulseRail / master-agent-draft / MasterVoiceButton / SharedMasterApprovalsView / use-master-persona / master-followup / use-master-run-pulse），与本次改动无关；补齐文件（含 `packages/app/src/features/master` 与 `index.ts` 导出）后手动 `next build` 成功，`deploy-main.ps1` 上线 BUILD_ID `OJQ_hy3cxNaCFUJMfRT6-`；修完语言后又重建上线 `zjFjXdQfVazYTHKsj2w4c`（18:46:56 DEPLOY DONE）。
+6. **公网复核（真实浏览器 + 直连）**：`/api/vip/levels` 200 / 3925B / 7 档（体验档 ¥19.90、创作者月付 dailyPoints=100）；`/vip` 200 / 144170B；内置浏览器真实会话截图 `prod-vip-quota-bar-2026-12-09.png`（对比条中文）与 `prod-vip-enterprise-estimator-2026-12-09.png`（20 人估算卡）。首屏数据请求在嵌入式浏览器内需约 20–30 秒才完成渲染（本机 curl 1 秒内、API 1.3 秒），非页面故障；真实用户 Chrome 无此观测。
+7. **如实记录的遗留**：① 全站 `locale === 'zh'` 同型判断未普查（页脚/对比条已修，其他页面可能同类英文回退）；② `deploy-main.ps1` 第 51 行 `$obj.updatedAt` 对无该字段的 JSON 抛错（不影响部署）；③ 生产 master WIP 文件仍为未跟踪状态，若部署循环 reset/clean 工作树会再次构建失败，需对应会话尽快正式入库；④ RN 端未加对比条与估算器（本轮只做 Web，RN 复用可下一轮补）。
+
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
