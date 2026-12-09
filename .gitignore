@@ -1271,3 +1271,8 @@ apps/api/runtime-policy.json.audit.jsonl
 # 本地多版本 python venv（3.12 对照 CI）
 apps/ai-service/.venv*/
 tmp_e2e_stub/
+
+# 2026-12-09 补:web 部署轮转残留目录(单份约 595MB)
+.rollback.retired-*
+.output.stale-*
+*.stale-*
