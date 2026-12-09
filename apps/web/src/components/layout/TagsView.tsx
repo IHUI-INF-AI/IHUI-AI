@@ -733,7 +733,7 @@ export function TagsView() {
                     //   的 h-full 会把标签跟着拉成 44px(比窗口按钮/搜索/Plus 的 36px 高 8px),
                     //   故用 h-9 显式锁回 36px(twMerge 后写覆盖前写)。
                     TOPBAR_BTN_BASE,
-                    'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 pl-3 pr-1 text-label',
+                    'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 pl-8 pr-1 text-label',
                     active
                       ? // active(当前显示页面):外描边突出当前页,不占元素内部空间。
                         //   2026-08-13 用户反馈:pure black/white 太突兀,定稿 outline-2 outline-border(主题灰)。
@@ -810,7 +810,7 @@ export function TagsView() {
                 }}
                 className={cn(
                   TOPBAR_BTN_BASE,
-                  'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 pl-3 pr-1 text-label',
+                  'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 pl-8 pr-1 text-label',
                   browserActive
                     ? 'bg-card font-medium text-foreground hover:bg-card outline outline-2 outline-border'
                     : 'bg-tag-inactive-bg text-muted-foreground hover:text-foreground',
