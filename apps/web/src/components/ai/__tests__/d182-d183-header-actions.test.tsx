@@ -125,7 +125,12 @@ describe('D182 锚点层:头部动作组/全屏按钮/门槛态/portal 退出键
 
   it('浮窗手势:桌面拖拽松手吸边 + 手机下拉收起(只挂 header,不抢消息区滚动)', () => {
     // 吸边:落点统一过纯函数,避免组件内出现第二套边界算法
-    expect(host).toMatch(/setFloatPosition\(\s*snapFloatPosition\(/)
+    // (2026-12-10 起先算 landed 再落库:同一份结果还要用来记"吸附边",不能只写位置)
+    expect(host).toMatch(/const landed = snapFloatPosition\(/)
+    expect(host).toMatch(/setFloatPosition\(landed\)/)
+    // 吸附边记忆:松手后按落点判边并持久化,换窗口宽度仍贴同一条边
+    expect(host).toContain('stickyEdgeOfFloat(')
+    expect(host).toContain('AI_FLOAT_EDGE_STORAGE_KEY')
     // 下拉手势:move/up/cancel 三路都收(丢失 capture 也不会把面板留在半途)
     expect(host).toContain('handleSheetSwipeStart')
     expect(host).toContain('handleSheetSwipeMove')

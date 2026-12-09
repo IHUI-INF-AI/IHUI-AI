@@ -141,6 +141,7 @@ import {
   clampFabPosition,
   clampFloatPosition,
   classifyFloatSnap,
+  floatXForStickyEdge,
   getFloatSize,
   getPanelBucket,
   planFormMigration,
@@ -148,6 +149,7 @@ import {
   resolveFloatRect,
   snapFabPosition,
   snapFloatPosition,
+  stickyEdgeOfFloat,
   useViewportSize,
   type AiFloatRect,
   type FloatResizeEdge,
@@ -255,6 +257,8 @@ const BrandIconLazy = React.lazy(() =>
 
 /** 浮窗最大化态的独立记忆键:不进 store partialize,避开 rehydrate 竞态(详见组件内注释) */
 const AI_FLOAT_MAX_STORAGE_KEY = 'ihui-ai-panel-float-max'
+/** 吸附边记忆键(2026-12-10):只记"贴哪条边",换窗口宽度后仍贴着同一条边 */
+const AI_FLOAT_EDGE_STORAGE_KEY = 'ihui-ai-panel-float-edge'
 
 /** 品牌图标的延迟渲染包装:占位与真实图标同尺寸,加载完成时不跳动 */
 function BrandIconDeferred({ size = 16, className, vendor, fallbackIcon }: BrandIconProps) {
@@ -854,6 +858,13 @@ export function AISidePanel() {
    * 最大化。没有预览时用户不知道"再靠近一点会发生什么",只能靠松手后的结果反推。
    */
   const [dragSnap, setDragSnap] = React.useState<'left' | 'right' | 'top' | null>(null)
+  /**
+   * 吸附边记忆(2026-12-10):记住"吸在哪条边",而不是那一串像素 x ——
+   * 换窗口宽度/换显示器回来时,面板仍贴着同一条边,不会停在半空。
+   */
+  const [stickyEdge, setStickyEdge] = React.useState<'left' | 'right' | null>(null)
+  /** 是否真的在拖(越过 4px 阈值后):拖拽期面板降到 88% 不透明度,读起来像"正被搬运" */
+  const [floatDragging, setFloatDragging] = React.useState(false)
   const leaveTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   React.useEffect(
     () => () => {
@@ -916,6 +927,41 @@ export function AISidePanel() {
     }
   }, [floatMaximized, maxRestored])
 
+  /* 吸附边记忆(2026-12-10):挂载时读一次,窗口宽度变了就按记住的边重新贴合。
+     只在"确实贴着边"时写、只在宽度变化时重算 —— 用户刻意停在中间的位置不受影响。 */
+  const [edgeRestored, setEdgeRestored] = React.useState(false)
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(AI_FLOAT_EDGE_STORAGE_KEY)
+      if (raw === 'left' || raw === 'right') setStickyEdge(raw)
+    } catch {
+      // 隐私模式:读不到就当没记忆
+    }
+    setEdgeRestored(true)
+  }, [])
+  React.useEffect(() => {
+    if (!edgeRestored || !stickyEdge || floatMaximized || !floatMode) return
+    // 拖拽/缩放进行中不抢位置:否则每帧写入都会被这条 effect 拉回记住的那条边(实测"拖不动")
+    if (floatDragging || isResizing) return
+    // 依赖只挂"会改变合法落点"的量(视口宽高/尺寸/记忆边),不挂当前位置:
+    // 位置变化本身不该触发重贴,否则用户想拖走时会被拽回去。
+    const cur = useAiPanelStore.getState().floatPosition
+    const x = floatXForStickyEdge(stickyEdge, viewport.width, viewport.height, floatSize)
+    if (Math.abs(cur.x - x) < 1) return
+    setFloatPosition({ x, y: cur.y >= 0 ? cur.y : AI_FLOAT_MARGIN })
+  }, [
+    edgeRestored,
+    stickyEdge,
+    floatMaximized,
+    floatMode,
+    floatDragging,
+    isResizing,
+    viewport.width,
+    viewport.height,
+    floatSize,
+    setFloatPosition,
+  ])
+
   /* 双击标题栏空白 = 最大化 / 还原(桌面窗口惯例,2026-12-09)。
      只认"可拖拽空白区",标题文字/按钮/徽章上的双击不接管,避免与既有交互打架。 */
   const handleHeaderDoubleClick = React.useCallback(
@@ -933,6 +979,13 @@ export function AISidePanel() {
     setFloatMaximized(false)
     setFloatSize(getFloatSize(window.innerWidth, window.innerHeight, null))
     setFloatPosition({ x: -1, y: -1 })
+    // 复位也清掉吸附边记忆,否则下次开窗又被拉回原来那条边
+    setStickyEdge(null)
+    try {
+      window.localStorage.removeItem(AI_FLOAT_EDGE_STORAGE_KEY)
+    } catch {
+      // 隐私模式:忽略
+    }
     // 现读 store 而不是引用下面才声明的 setFloatFabPosition(否则是 TDZ 白屏)
     useAiPanelStore.getState().setFloatFabPosition(null)
   }, [setFloatSize, setFloatPosition, setFloatMaximized])
@@ -1950,6 +2003,7 @@ export function AISidePanel() {
           if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return
           drag.moved = true
           setFloatFabPosition(null)
+          setFloatDragging(true)
           if (drag.maxRect) {
             // 最大化 → 拖拽还原(桌面窗口惯例):按抓握点在新窗口里的比例落位,
             // 让指针不会"突然离窗很远"。
@@ -2006,19 +2060,36 @@ export function AISidePanel() {
         // 贴顶松手 = 最大化(桌面窗口惯例):不写位置,否则位置与最大化态打架。
         if (drag.moved && drag.snap === 'top') {
           setFloatMaximized(true)
-        } else if (drag.next) {
-          setFloatPosition(
-            snapFloatPosition(
-              drag.next.x,
-              drag.next.y,
-              window.innerWidth,
-              window.innerHeight,
-              drag.size,
-            ),
+        } else if (drag.moved) {
+          // 收尾的落点:优先取本帧未消费的 next,已被 rAF 写进 store 时(read 为 null)用 store 现值。
+          // 2026-12-10 实测:pointerup 落在 rAF 之后时 next 已被清空,只认 next 会把吸附边漏记。
+          const base = drag.next ?? useAiPanelStore.getState().floatPosition
+          const landed = snapFloatPosition(
+            base.x,
+            base.y,
+            window.innerWidth,
+            window.innerHeight,
+            drag.size,
           )
+          setFloatPosition(landed)
+          // 吸附边记账:落在左/右缘就记住这条边,落在中间则清掉旧记忆
+          const edge = stickyEdgeOfFloat(
+            landed.x,
+            window.innerWidth,
+            window.innerHeight,
+            drag.size,
+          )
+          setStickyEdge(edge)
+          try {
+            if (edge) window.localStorage.setItem(AI_FLOAT_EDGE_STORAGE_KEY, edge)
+            else window.localStorage.removeItem(AI_FLOAT_EDGE_STORAGE_KEY)
+          } catch {
+            // 写不进只影响跨刷新记忆
+          }
         }
         drag.snap = null
         setDragSnap(null)
+        setFloatDragging(false)
         floatDragRef.current = null
         setResizing(false)
         window.removeEventListener('pointermove', onMove)
@@ -3155,6 +3226,8 @@ export function AISidePanel() {
                     left: `${floatBox.x}px`,
                     top: `${floatBox.y}px`,
                     height: floatBox.height,
+                    // 拖拽期降到 88%:面板"被搬运"的体感,也能透出底下的落点参考
+                    opacity: floatDragging ? 0.88 : undefined,
                     transition: floatTransition,
                   }
               : workAreaFullscreen

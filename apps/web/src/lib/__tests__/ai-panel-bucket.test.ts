@@ -12,6 +12,7 @@ import {
   clampFabPosition,
   clampFloatPosition,
   classifyFloatSnap,
+  floatXForStickyEdge,
   getFloatMinHeight,
   getFloatSize,
   getPanelBucket,
@@ -20,6 +21,7 @@ import {
   resolveFloatRect,
   snapFabPosition,
   snapFloatPosition,
+  stickyEdgeOfFloat,
   type AiPanelFormSnapshot,
   type AiFloatRect,
 } from '../ai-panel-bucket'
@@ -467,6 +469,34 @@ describe('classifyFloatSnap(拖动吸附预告)', () => {
 
   it('中间位置不预告', () => {
     expect(classifyFloatSnap({ ...base, x: 500 })).toBeNull()
+  })
+})
+
+describe('吸附边记忆(stickyEdgeOfFloat / floatXForStickyEdge)', () => {
+  const vw = 1200
+  const vh = 1000
+  const size = { width: 400, height: 600 }
+  const maxX = vw - 400 - AI_FLOAT_MARGIN // 792
+
+  it('贴左缘(8px 边距)判 left,贴右缘(maxX)判 right', () => {
+    expect(stickyEdgeOfFloat(AI_FLOAT_MARGIN, vw, vh, size)).toBe('left')
+    expect(stickyEdgeOfFloat(maxX, vw, vh, size)).toBe('right')
+  })
+
+  it('1px 内视作贴边(吸收整数取整),中间位置不记忆', () => {
+    expect(stickyEdgeOfFloat(AI_FLOAT_MARGIN + 1, vw, vh, size)).toBe('left')
+    expect(stickyEdgeOfFloat(maxX - 1, vw, vh, size)).toBe('right')
+    expect(stickyEdgeOfFloat(500, vw, vh, size)).toBeNull()
+  })
+
+  it('窗口不够宽、左右带重合时不记忆(否则会左右来回跳)', () => {
+    expect(stickyEdgeOfFloat(AI_FLOAT_MARGIN, 410, 800, size)).toBeNull()
+  })
+
+  it('按记住的边换到一个更宽的视口后仍贴着同一条边', () => {
+    expect(floatXForStickyEdge('left', 1920, 1080, size)).toBe(AI_FLOAT_MARGIN)
+    expect(floatXForStickyEdge('right', 1920, 1080, size)).toBe(1920 - 400 - AI_FLOAT_MARGIN)
+    expect(floatXForStickyEdge('right', 900, 700, size)).toBe(900 - 400 - AI_FLOAT_MARGIN)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -176,6 +176,39 @@ export function snapFloatPosition(
 }
 
 /**
+ * 吸附边的「跨刷新记忆」(2026-12-10):用户把面板吸到右缘后,记住的是"贴哪条边",
+ * 而不是那一串像素 x —— 否则换个窗口宽度/分辨率回来,面板会停在半空。
+ * 判据用 1px 容差吸收整数取整误差;两侧带重合(left/right 无法区分)时返回 null,不记忆。
+ */
+export type FloatStickyEdge = 'left' | 'right' | null
+
+export function stickyEdgeOfFloat(
+  x: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  preferred?: AiFloatSize | null,
+): FloatStickyEdge {
+  const { width } = getFloatSize(viewportWidth, viewportHeight, preferred)
+  const maxX = Math.max(AI_FLOAT_MARGIN, viewportWidth - width - AI_FLOAT_MARGIN)
+  if (maxX <= AI_FLOAT_MARGIN) return null
+  if (x <= AI_FLOAT_MARGIN + 1) return 'left'
+  if (x >= maxX - 1) return 'right'
+  return null
+}
+
+/** 按记住的吸附边算出当前视口下的合法 x(左边 8px 边距 / 右边贴近视口右缘) */
+export function floatXForStickyEdge(
+  edge: 'left' | 'right',
+  viewportWidth: number,
+  viewportHeight: number,
+  preferred?: AiFloatSize | null,
+): number {
+  const { width } = getFloatSize(viewportWidth, viewportHeight, preferred)
+  const maxX = Math.max(AI_FLOAT_MARGIN, viewportWidth - width - AI_FLOAT_MARGIN)
+  return edge === 'left' ? AI_FLOAT_MARGIN : maxX
+}
+
+/**
  * 八向缩放的纯几何(2026-11-15):把「按住了哪条边/哪个角 + 指针位移」换算成新矩形。
  * - 拖左边/上边时同步平移 x/y,固定的是**对侧边**,不是左上角(否则会「拉左边、右边也跑」);
  * - 宽高先按 minimum / 视口上限收口,再用固定边反推移动边,保证任何方向都不越界;
