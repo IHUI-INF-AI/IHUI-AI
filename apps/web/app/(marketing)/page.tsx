@@ -52,16 +52,6 @@ export default function HomePage() {
         <HomeSections schema={schema} />
       </main>
 
-      {/* 2026-12-06 立;2026-12-07 修死链:原指向 /downloads/start.html —— 该静态页
-          在本仓从未落地(public 下只有 fast.html),首页这颗常驻 CTA 点开就是 404。
-          改指手册第 8 章(创建 Key → 填接口地址与凭证 → curl 自检),是站内真实可达页。 */}
-      <a
-        href="/docs/manual/developer-access"
-        className="fixed bottom-4 left-4 z-sticky inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-label font-medium text-primary-foreground shadow-elevation-lg transition-transform hover:scale-[1.03]"
-      >
-        🔑 1 分钟接入 Codex
-      </a>
-
       {/* 右侧分页指示器 */}
       <PageIndicator current={section} total={total} onClick={scrollTo} />
     </>
