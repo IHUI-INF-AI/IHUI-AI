@@ -8,6 +8,7 @@ import {
   COMPANY_DEPARTMENTS,
   COMPANY_PUBLIC_ASSETS,
   COMPANY_REGISTERED_PAGES,
+  COMPANY_ROUTE_TOTAL,
   COMPANY_TOTAL_CAPABILITIES,
   COMPANY_TOTAL_PAGES,
   companyCapabilityCount,
@@ -52,6 +53,11 @@ describe('我的公司:部门与能力登记表', () => {
 
   it('能力总数保持在 100 项(整合不得丢能力)', () => {
     expect(COMPANY_TOTAL_CAPABILITIES).toBe(100)
+  })
+
+  it('公司页展示的全站锚点与 UI_ROUTES 用户页数一致，不再沿用早期 935 条体检口径', () => {
+    expect(COMPANY_ROUTE_TOTAL).toBe(UI_ROUTES.length)
+    expect(UI_ROUTES.some((route) => route.path.startsWith('/sso/'))).toBe(false)
   })
 
   it('每个部门都有能力、有负责人、有可读摘要', () => {
