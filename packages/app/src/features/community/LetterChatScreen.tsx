@@ -103,6 +103,7 @@ export function LetterChatScreen({
             return (
               <View style={item.mine ? styles.rowMine : styles.rowTheirs}>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   style={styles.deleteBtn}
                   accessibilityLabel={t('lettersPage.delete')}
@@ -149,6 +150,7 @@ export function LetterChatScreen({
           editable={!sending}
         />
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={[styles.sendBtn, (sending || !draft.trim()) && styles.sendBtnDisabled]}
           onPress={onSend}

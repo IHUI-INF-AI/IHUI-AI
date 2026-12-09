@@ -187,6 +187,7 @@ export function NewsCategoryScreen({
             <Text style={styles.muted}>{t('newsCategoryPage.total', { total })}</Text>
             <View style={styles.pagerBtns}>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={page <= 1 ? styles.pagerBtnDisabled : styles.pagerBtn}
                 onPress={onPrevPage}
@@ -199,6 +200,7 @@ export function NewsCategoryScreen({
                 {page} / {totalPages}
               </Text>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={page >= totalPages ? styles.pagerBtnDisabled : styles.pagerBtn}
                 onPress={onNextPage}

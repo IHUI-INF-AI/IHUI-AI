@@ -112,8 +112,8 @@ export function CirclePostScreen({
               selectedId={selectedCircleId}
               onSelect={onSelectCircle}
               colorScheme={colorScheme}
-              contentPaddingHorizontal={0}
-              wrap
+
+
               testID="circle-post-circle-bar"
             />
           )}
@@ -153,6 +153,7 @@ export function CirclePostScreen({
               <View key={img.key} style={styles.thumbBox}>
                 <Image source={{ uri: img.uri }} style={styles.thumb} />
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   style={styles.thumbRemove}
                   accessibilityLabel="移除图片"
@@ -165,6 +166,7 @@ export function CirclePostScreen({
             ))}
             {images.length < MAX_IMAGES ? (
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={styles.thumbAdd}
                 accessibilityLabel="添加图片"
@@ -185,6 +187,7 @@ export function CirclePostScreen({
 
         <View style={styles.actions}>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={styles.submitBtn}
             onPress={onSubmit}
@@ -193,6 +196,7 @@ export function CirclePostScreen({
             <Text style={styles.submitText}>{t('circlePostPage.submit')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={styles.cancelBtn}
             onPress={onCancel}

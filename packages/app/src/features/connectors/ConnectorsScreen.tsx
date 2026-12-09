@@ -173,6 +173,7 @@ export function ConnectorsScreen({
                       ) : null}
                     </View>
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       disabled={!candidate.available || candidate.connected || connecting}
                       onPress={() => onConnectManaged?.(candidate)}
                       style={[
@@ -236,6 +237,7 @@ export function ConnectorsScreen({
 
                   <View style={styles.actions}>
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       disabled={busy}
                       onPress={() => onToggle(item)}
                       style={[styles.actionBtn, styles.actionSolid]}
@@ -249,6 +251,7 @@ export function ConnectorsScreen({
                       </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       disabled={busy}
                       onPress={() => onSync(item)}
                       style={[styles.actionBtn, styles.actionOutline]}
@@ -258,6 +261,7 @@ export function ConnectorsScreen({
                       <Text style={styles.actionOutlineText}>{t('connectors.sync')}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       disabled={busy}
                       onPress={() => onDelete(item)}
                       style={[styles.actionBtn, styles.actionOutline]}

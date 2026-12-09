@@ -107,6 +107,7 @@ export function InvitationsScreen({
       ) : (
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={styles.generateBtn}
             onPress={onGenerate}
@@ -159,6 +160,7 @@ export function InvitationsScreen({
                     <Text style={styles.metaRow}>{c.expiresText}</Text>
                   </View>
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     style={c.status === 'unused' ? styles.copyBtn : styles.copyBtnDisabled}
                     onPress={() => onCopy(c.id, c.code)}
