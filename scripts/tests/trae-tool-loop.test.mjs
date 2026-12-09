@@ -63,6 +63,19 @@ test('工具失败结果(ok:false)不追加剧生效)提示', () => {
   assert.ok(!out.includes('[已生效]'), '失败结果不得带已生效标记')
 })
 
+test('读类工具结果标 [已获取],写类标 [已生效]', () => {
+  const out = flattenQuery(
+    [
+      ...base,
+      { role: 'tool', name: 'read_document', content: '{"ok":true,"document":{"version":1}}' },
+      { role: 'tool', name: 'update_document', content: '{"ok":true,"document":{"version":2}}' },
+    ],
+    { maxChars: 32000, systemLabel: '[Task Background]' },
+  )
+  assert.ok(out.includes('[已获取]'), 'read_ 类结果应标已获取')
+  assert.ok(out.includes('[已生效]'), '写类结果应标已生效')
+})
+
 test('success:true 变体同样识别', () => {
   const out = flattenQuery(
     [...base, { role: 'tool', name: 'do_thing', content: '{"success":true,"id":"X"}' }],
@@ -105,5 +118,38 @@ test('无 systemLabel 时 system 仍按 ROLE_LABELS 处理', () => {
   const out = flattenQuery([{ role: 'system', content: '规则A' }, { role: 'user', content: '任务B' }], {})
   assert.ok(out.includes('规则A'))
   assert.ok(out.includes('任务B'))
+})
+
+test('SSE 空闲看门狗:上游不发事件时抛 TraeSseIdleTimeoutError', async () => {
+  const { iterateSseEvents, TraeSseIdleTimeoutError } = await import(
+    '../../apps/api/src/services/upstream-adapters/trae-protocol.ts'
+  )
+  // 构造永不发数据的流:不 enqueue、不 close
+  const body = new ReadableStream({ start() {} })
+  let caught = null
+  try {
+    for await (const _ev of iterateSseEvents(body, { idleTimeoutMs: 300 })) {
+      // 不应有任何事件
+    }
+  } catch (e) {
+    caught = e
+  }
+  assert.ok(caught instanceof TraeSseIdleTimeoutError, '必须抛空闲超时错误')
+  assert.ok(String(caught.message).includes('300'), '错误必须带超时毫秒数')
+})
+
+test('SSE 正常流不受看门狗误杀', async () => {
+  const { iterateSseEvents } = await import(
+    '../../apps/api/src/services/upstream-adapters/trae-protocol.ts'
+  )
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('data: {"delta":"hi"}\n\n'))
+      controller.close()
+    },
+  })
+  const seen = []
+  for await (const ev of iterateSseEvents(body, { idleTimeoutMs: 300 })) seen.push(ev)
+  assert.ok(seen.length >= 1, '正常流必须产出事件')
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

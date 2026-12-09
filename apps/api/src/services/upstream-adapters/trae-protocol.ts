@@ -115,14 +115,20 @@ export function flattenQuery(
       if (calls !== '')
         text = text === '' ? `[Tool Calls] ${calls}` : `${text}\n[Tool Calls] ${calls}`
     }
-    // 工具结果已成功时追加"已生效"标记:JSON 顶层 ok:true / success:true 说明动作
-    // 已在系统里落库生效。此前模型对着自己的成功结果反复调同名写工具(update/approve
-    // 连调 2-3 次),不是它不信工具,是结果里没有"这件事已经办完了"的明确语义。
+    // 工具结果已成功时追加上下文语义标记:JSON 顶层 ok:true / success:true 说明动作
+    // 已在系统里落库生效或数据已取到。此前模型对着自己的成功结果反复调同名写工具
+    // (update/approve 连调 2-3 次)、对同一对象读 3-5 次,不是它不信工具,是结果里没有
+    // "这件事已经办完了 / 数据已经在手里了"的明确语义。读类工具给 [已获取],写类给 [已生效]。
     // 注意:必须在加 (name) 前缀之前判断,否则 startsWith('{') 永远不成立。
     if (m.role === 'tool') {
       const probe = text.trim()
       if (probe !== '' && probe.startsWith('{') && /"(?:ok|success)"\s*:\s*true/.test(probe)) {
-        text = `${text}\n[已生效] 上述动作已在系统中成功执行,不要重复调用同名工具。`
+        const readonly =
+          typeof m.name === 'string' &&
+          /^(?:read_|list_|search_|get_|query_|inspect_|describe_)/i.test(m.name)
+        text = readonly
+          ? `${text}\n[已获取] 该读取结果已在上下文中,同一对象无需再次读取,直接引用即可。`
+          : `${text}\n[已生效] 上述动作已在系统中成功执行,不要重复调用同名工具。`
       }
     }
     if (m.role === 'tool' && typeof m.name === 'string' && m.name !== '') {
@@ -437,18 +443,61 @@ export function splitSseBlocks(buffer: string): { events: TraeSseEvent[]; rest: 
 }
 
 /**
+ * SSE 事件流的空闲看门狗(2026-12-09 立):上游久久不发下一个事件(网络 hang/上游挂起)
+ * 时中断,避免网关与客户端一起无限等待。当日实证:bench 因上游挂住卡 20+ 分钟无任何
+ * 超时——withUpstreamTimeout 只约束响应头阶段,流式正文完全不受限。
+ * 正常单次推理帧间隔通常 <60s,180s 给长思考留足余量。
+ */
+export const SSE_IDLE_TIMEOUT_MS = 180_000
+
+/** 上游 SSE 事件流空闲超时(区别于响应头阶段超时,调用方可按 network 类失败处理)。 */
+export class TraeSseIdleTimeoutError extends Error {
+  readonly idleMs: number
+  constructor(idleMs: number) {
+    super(`Trae SSE 事件流空闲超过 ${idleMs}ms(上游未发新事件),已中断`)
+    this.name = 'TraeSseIdleTimeoutError'
+    this.idleMs = idleMs
+  }
+}
+
+/** 给每次 read 加空闲截止:收到数据即视为"活着",下一个 read 重新计时。 */
+function readWithIdleDeadline(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  idleMs: number,
+): Promise<ReadableStreamReadResult<Uint8Array>> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new TraeSseIdleTimeoutError(idleMs)), idleMs)
+    reader.read().then(
+      (result) => {
+        clearTimeout(timer)
+        resolve(result)
+      },
+      (err: unknown) => {
+        clearTimeout(timer)
+        reject(err instanceof Error ? err : new Error(String(err)))
+      },
+    )
+  })
+}
+
+/**
  * ReadableStream → SSE 事件异步序列。
  * 流结束时对残段做一次补解析(部分服务端最后一块不带终止空行)。
  */
 export async function* iterateSseEvents(
   body: ReadableStream<Uint8Array>,
+  opts: { idleTimeoutMs?: number } = {},
 ): AsyncGenerator<TraeSseEvent> {
   const reader = body.getReader()
   const decoder = new TextDecoder('utf-8')
+  const idleMs =
+    opts.idleTimeoutMs !== undefined && opts.idleTimeoutMs > 0
+      ? opts.idleTimeoutMs
+      : SSE_IDLE_TIMEOUT_MS
   let buffer = ''
   try {
     for (;;) {
-      const { done, value } = await reader.read()
+      const { done, value } = await readWithIdleDeadline(reader, idleMs)
       if (done) break
       if (value) buffer += decoder.decode(value, { stream: true })
       const { events, rest } = splitSseBlocks(buffer)
