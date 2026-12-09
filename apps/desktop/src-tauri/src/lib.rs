@@ -37,6 +37,7 @@ mod embedded_browser;
 // 2026-11-30 立:内置浏览器的 AI 自主操控执行面(点击/输入/读 DOM/截图/标签)。
 // 走 WebView2 ExecuteScript 取回结构化结果;与 Browser Hub 的服务端 CDP 分属两条线。
 mod embedded_browser_agent;
+mod borderless_main;
 mod embedded_browser_dock;
 mod browser_store;
 // 2026-12-01 立:正式发布壳的“桌面工作台”页面不挂 useAgentControl,能力上报/WS 消费
@@ -536,64 +537,6 @@ fn start_resize(
         .map_err(|e| IpcError::internal(format!("resize direction: {e}")))?;
     win.start_resize_dragging(dir)
         .map_err(|e| IpcError::internal(format!("start_resize_dragging: {e}")))
-}
-
-/// 按**外框物理矩形**直接摆窗口(2026-12-10 立,李总实报"顶边往下拉缩小不好使")。
-///
-/// 为什么不再指望 Windows 自己缩:这扇无边框主窗的顶边 DWM 框整条落在屏幕第 -1 行,
-/// 客户区 0..672 又被 WebView 整片盖住,左右 8px 透明边框同样落在客户区里,底边框又
-/// 压在工作区下面 8px —— 四条可缩放的边全都够不着。`start_resize` 走的原生量尺循环
-/// 只认"非客户区"的命中点,实测同一扇窗上拖顶栏(HTCAPTION)能起移动循环,而
-/// WM_NCLBUTTONDOWN/HTTOP 与 WM_SYSCOMMAND/SC_SIZE 都起不来缩放循环(拿普通 Chrome
-/// 窗做对照同样起不来),所以网页热区再宽也没用。
-///
-/// 这条命令改用 SetWindowPos 直接摆**外框**物理矩形:网页在 mousedown 取下当前外框,
-/// mousemove 里按屏幕坐标算目标矩形再调这里。不依赖原生循环,也不受边框/DPI 反推影响
-/// (外框坐标就是 Win32 坐标,网页按 devicePixelRatio 换算)。
-#[tauri::command]
-fn set_window_rect(
-    x: i32,
-    y: i32,
-    width: i32,
-    height: i32,
-    label: Option<String>,
-    app: tauri::AppHandle,
-) -> Result<(), IpcError> {
-    #[cfg(target_os = "windows")]
-    {
-        use windows::Win32::UI::WindowsAndMessaging::{
-            GetAncestor, SetWindowPos, GA_ROOT, SWP_NOACTIVATE, SWP_NOZORDER,
-        };
-        let label = label.as_deref().unwrap_or("main");
-        let webview = app
-            .get_webview_window(label)
-            .ok_or_else(|| IpcError::not_found(format!("window {} not found", label)))?;
-        let win = webview.as_ref().window();
-        // 最大化/全屏下不动(与 start_resize 同一档策略拒绝)。
-        if win.is_maximized().unwrap_or(false) || win.is_fullscreen().unwrap_or(false) {
-            return Err(IpcError::permission("window is maximized or fullscreen"));
-        }
-        let Ok(raw) = win.hwnd() else {
-            return Err(IpcError::internal("set_window_rect: hwnd unavailable"));
-        };
-        let root = unsafe { GetAncestor(raw, GA_ROOT) };
-        if root.0.is_null() {
-            return Err(IpcError::internal("set_window_rect: root hwnd null"));
-        }
-        // 下限兜底(tauri.conf.json minWidth=1024 / minHeight=560),防前端算飞。
-        let width = width.max(1024);
-        let height = height.max(560);
-        unsafe {
-            SetWindowPos(root, None, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE)
-        }
-        .map_err(|e| IpcError::internal(format!("set_window_rect: {e}")))?;
-        Ok(())
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = (x, y, width, height, label, app);
-        Err(IpcError::internal("set_window_rect: windows only"))
-    }
 }
 
 /// 切换窗口全屏状态(P2:桌面端标配,2026-07-27 立)。
@@ -3659,22 +3602,6 @@ fn fit_main_to_work_area(win: &tauri::WebviewWindow) {
     let y = (wy * scale).round() as i32 - ft;
     let w = (ww * scale).round() as i32 + fl + fr;
     let h = (wh * scale).round() as i32 + ft + fb;
-    // 2026-12-10:用户主动把窗拉小后,启动时别再把它弹回满工作区。
-    // 此前这里无条件铺满,于是"从顶边往下拉缩高"即使做成了,下次启动也会被抹掉。
-    // 判据:当前外框在任一维度上已明显小于可用区目标 ⇒ 说明是用户自定尺寸,尊重现状;
-    // 反之(首次启动 1520x940、或换显示器后超出)照旧铺满。
-    let cur = unsafe {
-        let mut wr: RECT = std::mem::zeroed();
-        let _ = GetWindowRect(hwnd, &mut wr);
-        wr
-    };
-    let (cur_w, cur_h) = (cur.right - cur.left, cur.bottom - cur.top);
-    if cur_w > 0 && cur_h > 0 && (cur_w <= w - 24 || cur_h <= h - 24) {
-        log::info!(
-            "[layout] 主窗已是用户自定尺寸 {cur_w}x{cur_h}(可用区目标 {w}x{h}),跳过强制铺满"
-        );
-        return;
-    }
     let ok = unsafe {
         SetWindowPos(
             hwnd,
@@ -7139,6 +7066,27 @@ pub fn run() {
         .setup(|app| {
             #[cfg(target_os = "windows")]
             webview2_runtime::check_and_report(app.handle());
+            // 2026-12-10 立(底部/右侧黑边根治):decorations=false 的窗口仍保留
+            // WS_THICKFRAME,那圈 8px 的 DWM 缩放边框在客户区之外,WebView2 画不到,
+            // 窗口化时永远露一圈深色带。去掉它让客户区=外框,再用子类化补回边缘拖拽。
+            #[cfg(target_os = "windows")]
+            if let Some(w) = app.get_webview_window("main") {
+                borderless_main::strip_resize_frame(&w);
+            }
+            // 再补一次:窗口 show、window-state 恢复、越界夹取都会重设样式与尺寸,
+            // 且"可用区铺满"那段在 1.5s 后才跑(它对 DPI 的判断会把窗口设成
+            // 大于真实屏幕的尺寸)。2.6s 后按真实屏幕再归一一次,确保最终落定的是
+            // "客户区=外框=屏幕"。
+            #[cfg(target_os = "windows")]
+            {
+                let norm_app = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(2600));
+                    if let Some(w) = norm_app.get_webview_window("main") {
+                        borderless_main::strip_resize_frame(&w);
+                    }
+                });
+            }
             // 2026-12-09 立(窗口越界防线):历史 window-state 会把主窗恢复成
             // 1942×1093 / 2794×1230,而本机真实工作区只有 1920×1020 —— 右侧和底部
             // 直接压到任务栏外。这里在窗口恢复后做一次“只收缩不放大”的夹取:
@@ -7843,7 +7791,6 @@ pub fn run() {
             restart_app,
             open_admin_window,
             start_resize,
-            set_window_rect,
             toggle_fullscreen,
             toggle_always_on_top,
             screenshot_screen,
