@@ -42,7 +42,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { cpus } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { execFile, execFileSync } from 'node:child_process'
+import { execFile, execFileSync, spawn } from 'node:child_process'
 import { triggersTouch } from './guardian-triggers.mjs'
 import { catBatch } from './face-reader.mjs'
 import { maskComments, maskCommentsStringsAndRegex } from './code-mask.mjs'
@@ -550,7 +550,13 @@ export function gateConcurrency(env = process.env) {
  */
 export function spawnGateAsync(script, args, root, timeoutMs, env) {
   return new Promise((settle) => {
-    execFile(
+    let settled = false
+    const done = (payload) => {
+      if (settled) return
+      settled = true
+      settle(payload)
+    }
+    const child = execFile(
       process.execPath,
       [script, ...args],
       {
@@ -563,13 +569,38 @@ export function spawnGateAsync(script, args, root, timeoutMs, env) {
       },
       (err, stdout, stderr) => {
         const out = String((stdout ?? '') + (stderr ?? ''))
-        if (!err) return settle({ rc: 0, out })
+        if (!err) return done({ rc: 0, out })
         const rc = typeof err.code === 'number' ? err.code : 9
         // 与 spawnGate 同一档:超时/被杀落 'killed' ⇒ 调用方归 undetermined,不读成判红
-        if (rc === 9 && (err.killed || err.signal)) return settle({ rc: 'killed', out })
-        settle({ rc, out })
+        if (rc === 9 && (err.killed || err.signal)) return done({ rc: 'killed', out })
+        done({ rc, out })
       },
     )
+    // 2026-12-09 硬墙钟兜底(现场取证 .ihui-agent/tmp/rn-polish/stall-35632.txt):
+    // execFile 的 timeout 只 kill 直接子进程;门自己 spawn 的孙进程仍持有 stdout/stderr 管道,
+    // 于是 execFile 的回调**永不触发**,整台机器的 object-space-land 锁被拖死三小时(三批各一次)。
+    // 这里按预算 +5s 强制收尾,并树杀(Windows 用 taskkill /T /F,其余 SIGKILL);
+    // 正常完成路径零变化:settled 后定时器只 no-op。
+    const hardBudget = Math.max(1, Number(timeoutMs) || 300000) + 5000
+    const hard = setTimeout(() => {
+      if (settled) return
+      try {
+        if (child?.pid) {
+          if (process.platform === 'win32') {
+            spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], {
+              windowsHide: true,
+              stdio: 'ignore',
+            })
+          } else {
+            try {
+              process.kill(child.pid, 'SIGKILL')
+            } catch {}
+          }
+        }
+      } catch {}
+      done({ rc: 'killed', out: '' })
+    }, hardBudget)
+    hard.unref?.()
   })
 }
 
