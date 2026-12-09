@@ -183,6 +183,27 @@ export const TICKET_CLASSES_JSONL = join(ROOT, 'scripts', 'data', 'ticket-classe
 /** 供给器(2026-12-04 立):白名单全空时从可观测缺口造一条低风险票,让环不在空窗里停摆。 */
 export const SUPPLY_SCRIPT = join(ROOT, 'scripts', 'autonomy-supply.mjs')
 
+/**
+ * 跑一次供给器并解析末行 JSON(2026-12-09 抽成唯一入口)。
+ * 立因:补票源有两个入口(派单面为空 / 白名单零命中),两处各抄一段 spawn 必然会漂移;
+ * 供给器自己负责"同题已有未完成票就跳过",本层零判据复算。
+ */
+function runSupplyLeg() {
+  const r = spawnSync(process.execPath, [SUPPLY_SCRIPT, '--apply', '--json'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    timeout: 300_000,
+    maxBuffer: 20 * 1024 * 1024,
+    windowsHide: true,
+  })
+  const tail = `${r.stdout ?? ''}`.trim().split('\n').filter(Boolean).slice(-1)[0] ?? ''
+  try {
+    return { rc: r.status, ...(tail ? JSON.parse(tail) : {}) }
+  } catch {
+    return { rc: r.status, action: 'unparsed', tail: `${r.stdout ?? ''}\n${r.stderr ?? ''}`.slice(-400) }
+  }
+}
+
 let ticketClassCache = null
 export function ticketClassesOf(rowText) {
   if (ticketClassCache === null) {
@@ -3796,10 +3817,20 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         ? ` / ${poolWinnabilityNote(rows.filter((t) => matchWhitelist(t.text, gates.ticketWhitelist, ticketClassesOf(t.text))))}`
         : '')
     if (rows.length === 0) {
+      // 2026-12-09 补:派单面为空时先补票源。旧行为只记 no-ticket 就收工,
+      // 于是"面空了"只能等下一个往台账写票的人 —— 环在最需要自己找活的时候停摆。
+      let supply = null
+      if (!dryRun && npHeld.length === 0) {
+        supply = runSupplyLeg()
+        console.log(
+          `🌱 供给器(空面补票): ${supply?.action ?? 'unknown'}${supply?.id ? ` ⇒ ${supply.id}(${supply.classes?.join(',') ?? ''})` : ''}${supply?.reason ? ` — ${supply.reason}` : ''}`,
+        )
+      }
       record({
         mode: dryRun ? 'dryrun' : 'dispatch',
         action: npHeld.length ? 'all-held-nonprogress' : 'no-ticket',
         note: summary,
+        supply: supply ?? null,
       })
       console.log(
         `✅ ${summary} ⇒ ${npHeld.length ? `候选全被空转记忆扣住(非"无票"),本轮结束` : '无票可派,本轮结束'}`,
@@ -4036,6 +4067,26 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       // 2026-12-09:派单前现读号池选腿,不把闸门写死的死腿原样撞上去。
       const usedModel = preferredSessionModel(gates, { rows: readLedger() })
       let res = dispatchSession(gates, ticket, dryRun, usedModel)
+      // 2026-12-09:发起腿故障先退避 5s 重试一次,再判死。今天 runner-unavailable 4 连发,
+      // 而 preflight 的失败很多是瞬时锁/通道没起来;一次重试把"抖一下"与"入口真不存在"分开。
+      if (!dryRun && (isNonTicketFailure(res.failureKind) || res.action === 'runner-undetermined')) {
+        const first = { action: res.action, failureKind: res.failureKind ?? null, why: res.why ?? '' }
+        await new Promise((resolveSleep) => setTimeout(resolveSleep, 5_000))
+        const retry = dispatchSession(gates, ticket, false, usedModel)
+        record({
+          mode: 'dispatch',
+          action: 'runner-retry',
+          ticketKey: key,
+          ticketLine: ticket.text.slice(0, 200),
+          firstAction: first.action,
+          firstFailureKind: first.failureKind,
+          retryAction: retry.action,
+          retryFailureKind: retry.failureKind ?? null,
+          exitCode: retry.exitCode ?? null,
+          why: `首轮 ${first.action}/${first.failureKind ?? '无'}(5s 退避后重试一次)`,
+        })
+        res = retry
+      }
       let quota = isProviderQuotaFailure(res)
       record({
         mode: dryRun ? 'dryrun' : 'dispatch',
@@ -4247,8 +4298,49 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       // 整班没动手 ⇒ 落账腿必然只能报 manifest-missing,而那是同一件事的第二行账(阶梯会双倍计数)。
       // 所以这里就地收口:一行 `session-no-write` 说清"零改动",残留清单交给每轮的 dry-run 预览腿看见。
       if (res.action === 'session-no-write') {
-        console.log(`⚠ ${res.why}(票键 ${key};已跳过落账腿,避免同轮双记非推进)`)
-        return
+        // 2026-12-09:整班零写入先别收口 —— 同一条命令换一个零成本模型再试一次。
+        // 立据:闸门注记里 agnes-3.0-flash 实测肯动手、2.5-flash 连班 20 次写类 0 次;
+        // 只记一行 session-no-write 等于把"模型不肯动手"算成"票没产出"。
+        const fallback = !dryRun
+          ? poolFallbackModels({ ...gates, sessionModel: usedModel }, { limit: 2 })[0]
+          : null
+        if (fallback) {
+          console.log(`↻ 整班零写入 ⇒ 换模型 ${fallback} 重试一次(票键 ${key})`)
+          record({
+            mode: 'dispatch',
+            action: 'session-no-write-retry',
+            ticketKey: key,
+            ticketLine: ticket.text.slice(0, 200),
+            model: fallback,
+            why: `首轮 ${usedModel} 零写入,换 ${fallback} 重试一次`,
+          })
+          const retry = dispatchSession(gates, ticket, false, fallback)
+          record({
+            mode: 'dispatch',
+            action: retry.action,
+            ticketKey: key,
+            ticketLine: ticket.text.slice(0, 200),
+            model: fallback,
+            exitCode: retry.exitCode ?? null,
+            durationMs: retry.durationMs ?? null,
+            tokens: retry.tokens ?? null,
+            tokensMeasured: retry.tokensMeasured === true,
+            writeOk: retry.writeOk ?? null,
+            writeTried: retry.writeTried ?? null,
+            failureKind: retry.failureKind ?? null,
+            why: retry.why ?? '',
+          })
+          if (retry.action === 'session-ok') {
+            console.log(`✅ 换模型后动手了(${fallback}) ⇒ 继续落账`)
+            res = retry
+          } else {
+            console.log(`⚠ 换模型重试仍未动手(${retry.action}) ⇒ 本轮收口`)
+            return
+          }
+        } else {
+          console.log(`⚠ ${res.why}(票键 ${key};已跳过落账腿,避免同轮双记非推进)`)
+          return
+        }
       }
       console.log(`✅ 派发完成(action=${res.action},耗时 ${(res.durationMs / 1000).toFixed(1)}s)`)
       // ---- 会话后落账腿(2026-11-01 立)----
@@ -4374,19 +4466,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
     // 本轮不重读台账(那张票要经 plan-tasks 的归属/在飞/封禁全套过滤才可派,不能在这里抄近路)。
     let supply = null
     if (!dryRun && whitelistHitCount === 0) {
-      const r = spawnSync(process.execPath, [SUPPLY_SCRIPT, '--apply', '--json'], {
-        cwd: ROOT,
-        encoding: 'utf8',
-        timeout: 300_000,
-        maxBuffer: 20 * 1024 * 1024,
-        windowsHide: true,
-      })
-      const tail = `${r.stdout ?? ''}`.trim().split('\n').filter(Boolean).slice(-1)[0] ?? ''
-      try {
-        supply = { rc: r.status, ...(tail ? JSON.parse(tail) : {}) }
-      } catch {
-        supply = { rc: r.status, action: 'unparsed', tail: `${r.stdout ?? ''}\n${r.stderr ?? ''}`.slice(-400) }
-      }
+      supply = runSupplyLeg()
       console.log(
         `🌱 供给器: ${supply?.action ?? 'unknown'}${supply?.id ? ` ⇒ ${supply.id}(${supply.classes?.join(',') ?? ''})` : ''}${supply?.reason ? ` — ${supply.reason}` : ''}`,
       )

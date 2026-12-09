@@ -34,6 +34,14 @@ const LOCK = join(STATE_DIR, 'mainline-sync.lock')
 const HEARTBEAT = join(STATE_DIR, 'mainline-sync.heartbeat.json')
 const LEDGER = join(STATE_DIR, 'mainline-sync.jsonl')
 const STALE_MS = 15 * 60 * 1000
+// 2026-12-09:收敛器内部要跑归并/守门/推送等待,300s 是旧口径,实测常被 timeout 杀掉后
+// 记成 converge-failed(rc=-1),而合并提交其实已经推进了本地 main —— 表现成"每 5 分钟失败一次、
+// 本地永远领先远端"。上限抬到 20 分钟(env 可覆盖),并允许一轮失败后再重试一次。
+const CONVERGE_TIMEOUT_MS = Math.max(
+  300_000,
+  Number(process.env.IHUI_MAINLINE_CONVERGE_TIMEOUT_MS ?? 1_200_000) || 1_200_000,
+)
+const CONVERGE_MAX_ATTEMPTS = 2
 mkdirSync(STATE_DIR, { recursive: true })
 
 function sh(cmd, args, timeout = 180_000) {
@@ -102,6 +110,22 @@ function rev(revspec) {
 function isAncestor(a, b) {
   if (!a || !b) return false
   return git(['merge-base', '--is-ancestor', a, b], 60_000).status === 0
+}
+
+/**
+ * 收敛重试判据(2026-12-09 立)。
+ * 只回答"本轮退出后还要不要再跑一次":rc=0 不重试;已到上限不重试;其余重试一次。
+ * 真正的失败归因(冲突/门红/超时)仍由 git-sync-converge 自己打印,本层零复算。
+ */
+function shouldRetryConverge({ rc, attempt, maxAttempts }) {
+  if (rc === 0) return false
+  if (!Number.isFinite(attempt) || !Number.isFinite(maxAttempts)) return false
+  return attempt < maxAttempts
+}
+
+function sleepSync(ms) {
+  if (!Number.isFinite(ms) || ms <= 0) return
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 }
 
 function fetchRemote(remote) {
@@ -237,8 +261,33 @@ function runOnce(localMerge = false) {
           // 这正是"提交白干"的现场,所以收敛后必须校验:本地旧 tip 若不在新 tip 的祖先链上,
           // 就先给它钉一条 rescue 分支(仓库禁止历史 tag,改用分支保住对象),再记账告警。
           const mainBefore = local
-          const conv = sh(process.execPath, ['scripts/git-sync-converge.mjs', '--branch', BRANCH, '--rounds', '1'], 300_000)
-          actions.push({ action: 'converge-local-origin', rc: conv.status, tail: out(conv).slice(-800) })
+          let conv = null
+          for (let attempt = 1; attempt <= CONVERGE_MAX_ATTEMPTS; attempt++) {
+            const t0 = Date.now()
+            const r = sh(
+              process.execPath,
+              ['scripts/git-sync-converge.mjs', '--branch', BRANCH, '--rounds', '2'],
+              CONVERGE_TIMEOUT_MS,
+            )
+            conv = r
+            actions.push({
+              action: 'converge-local-origin',
+              attempt,
+              rc: r.status,
+              signal: r.signal ?? null,
+              errorCode: r.error?.code ?? null,
+              elapsedMs: Date.now() - t0,
+              tail: out(r).slice(-800),
+            })
+            if (!shouldRetryConverge({ rc: r.status, attempt, maxAttempts: CONVERGE_MAX_ATTEMPTS })) break
+            actions.push({
+              action: 'converge-retry',
+              attempt,
+              why: `首轮未收敛(rc=${r.status}${r.error?.code ? `/${r.error.code}` : ''}),退避 5s 后重跑`,
+            })
+            console.error(`⚠ 收敛第 ${attempt} 轮未成功(rc=${r.status}) ⇒ 5s 后重试一次`)
+            sleepSync(5_000)
+          }
           const mainAfter = rev(`refs/heads/${BRANCH}`)
           if (mainBefore && mainAfter && mainBefore !== mainAfter && !isAncestor(mainBefore, mainAfter)) {
             const rescueRef = `refs/heads/rescue/main-dropped-${mainBefore.slice(0, 12)}`
@@ -251,8 +300,18 @@ function runOnce(localMerge = false) {
               note: '收敛把本地 main 的未推提交丢在 reflog 外;已用 rescue 分支保住,须人工挑回主线',
             })
           }
-          if (conv.status !== 0) {
-            const res = { ...payload, actions, status: 'converge-failed' }
+          if (conv?.status !== 0) {
+            const res = {
+              ...payload,
+              actions,
+              status: 'converge-failed',
+              convergeFailure: {
+                rc: conv?.status ?? null,
+                signal: conv?.signal ?? null,
+                errorCode: conv?.error?.code ?? null,
+                attempts: actions.filter((a) => a.action === 'converge-local-origin').length,
+              },
+            }
             commit(res)
             return res
           }
@@ -334,6 +393,11 @@ function runSelfTest() {
     const broken = acquireLock(lockPath)
     ok('corrupt-lock-reclaimed', broken.ok === true, JSON.stringify(broken))
     releaseLock(lockPath)
+    // 6) 收敛重试判据(2026-12-09):成功不重试 / 失败在额度内重试 / 到上限不重试
+    ok('converge-retry-success-no', shouldRetryConverge({ rc: 0, attempt: 1, maxAttempts: 2 }) === false)
+    ok('converge-retry-fail-yes', shouldRetryConverge({ rc: 1, attempt: 1, maxAttempts: 2 }) === true)
+    ok('converge-retry-limit-no', shouldRetryConverge({ rc: 1, attempt: 2, maxAttempts: 2 }) === false)
+    ok('converge-retry-nan-no', shouldRetryConverge({ rc: null, attempt: 'x', maxAttempts: 2 }) === false)
   } catch (e) {
     ok('no-unexpected-throw', false, e && e.stack ? e.stack : String(e))
   } finally {

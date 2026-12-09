@@ -49,6 +49,9 @@ const LOG = join(STATE_DIR, 'git-guardian.log')
 const LOCK = join(STATE_DIR, 'git-guardian.lock')
 const HEARTBEAT = join(STATE_DIR, 'guardian-pacemaker.heartbeat.json')
 const LEDGER = join(STATE_DIR, 'guardian-pacemaker.jsonl')
+// 守护失联的显式状态(2026-12-09 立):本机删除类操作会被系统层静默拦掉(见 AGENTS §5),
+// 所以"恢复"只能把状态改写成 ok,不能靠删文件。
+const DOWN = join(STATE_DIR, 'guardian-down.json')
 const SERVICE = 'IHUI-GIT-GUARD'
 const SYNC = join(HERE, 'mainline-sync.mjs')
 const SYNC_HB = join(STATE_DIR, 'mainline-sync.heartbeat.json')
@@ -94,6 +97,27 @@ function shouldRestart({ svcState, ageSec, staleSec, cooldownOk }) {
   if (!Number.isFinite(staleSec)) return false
   if (!cooldownOk) return false
   return ageSec > staleSec
+}
+
+/**
+ * 启动类型归一判据(2026-12-09 立)。
+ * 4=禁用:sc start 恒返 1058,不改成 auto 就永远拉不起来(今天实测的死因)。
+ * 3=手动:能拉起来,但重启后不会自启,守护会空窗到下一个 5 分钟任务 —— 对"常驻自愈"来说同一型。
+ * 2=自动/1=系统:不动。取不到:不动,宁可少写一次服务配置(§3)。
+ */
+function shouldNormalizeStartType(startType) {
+  return startType === '3' || startType === '4'
+}
+
+/** 守护在位的两个合法态:服务 running,或本机以计划任务当替身(task)。 */
+function isGuardianUp(state) {
+  return state === 'running' || state === 'task'
+}
+
+/** 同步睡眠:tick 是同步函数,不引入 async 传染。 */
+function sleepSync(ms) {
+  if (!Number.isFinite(ms) || ms <= 0) return
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 }
 
 // ── 自检（--self-test）：纯函数断言，零网络、不起子进程、不动状态目录 ──
@@ -154,6 +178,13 @@ function selfTest() {
   eq('shouldRestart(空入参不抛)', shouldRestart({}), false)
   eq('mapStateCode(7)', mapStateCode(7), 'paused')
   eq('mapStateCode(2)', mapStateCode(2), 'start-pending')
+  eq('shouldNormalizeStartType(4=禁用)', shouldNormalizeStartType('4'), true)
+  eq('shouldNormalizeStartType(3=手动)', shouldNormalizeStartType('3'), true)
+  eq('shouldNormalizeStartType(2=自动)', shouldNormalizeStartType('2'), false)
+  eq('shouldNormalizeStartType(取不到)', shouldNormalizeStartType(undefined), false)
+  eq('isGuardianUp(running)', isGuardianUp('running'), true)
+  eq('isGuardianUp(task)', isGuardianUp('task'), true)
+  eq('isGuardianUp(stopped)', isGuardianUp('stopped'), false)
 
   // 2) 拒绝路径：未判定 / 冷却中 / 服务不在跑 —— 一律不重启
   setGroup('reject')
@@ -183,6 +214,8 @@ function selfTest() {
     shouldRestart({ svcState: mapStateCode(99), ageSec: 999, staleSec: 600, cooldownOk: true }),
     false,
   )
+  eq('拒绝:start-pending 不判在位', isGuardianUp('start-pending'), false)
+  eq('拒绝:unknown 不判在位', isGuardianUp('unknown(99)'), false)
   eq(
     '拒绝:等号边界不重启(严格大于才重启)',
     shouldRestart({ svcState: 'running', ageSec: 600, staleSec: 600, cooldownOk: true }),
@@ -279,7 +312,7 @@ function startService() {
   const qc = run('sc.exe', ['qc', SERVICE], 30_000)
   const qcText = out(qc)
   const startType = (qcText.match(/START_TYPE\s*:\s*(\d+)\s*([A-Z_]+)?/i) || [])[1]
-  if (startType === '4') {
+  if (shouldNormalizeStartType(startType)) {
     const fix = run('sc.exe', ['config', SERVICE, 'start=', 'auto'], 30_000)
     if (fix.status !== 0) {
       return {
@@ -370,7 +403,16 @@ function tick(staleMin, doSync) {
   if (svc.state === 'stopped' || svc.state === 'missing') {
     const s = startService()
     actions.push({ action: 'start-service', ok: s.ok, detail: s.detail })
+    // 2026-12-09 补:sc start 返回 0 不等于真的起来了 —— 服务可能停在 start-pending、
+    // 或被 nssm 崩溃节流又按回去。给 8 秒复核窗口,并把"拉不起来"单独记成一档,
+    // 作为 guardian-down.json 的唯一写入条件(避免把瞬时 start-pending 也写成失联)。
+    const verify = waitForGuardian(8_000, 2_000)
+    actions.push({ action: 'start-service-verify', ok: verify.ok, detail: verify.detail })
     svc = serviceState()
+    writeDownState(verify.ok, { actions, state: svc.state, detail: verify.detail })
+  } else if (isGuardianUp(svc.state)) {
+    // 已在位:把上一轮可能留下的失联状态改写成 ok(不删文件,理由见 DOWN 定义)。
+    writeDownState(true, { actions, state: svc.state })
   }
 
   const age = logAgeSec()
@@ -384,13 +426,17 @@ function tick(staleMin, doSync) {
     actions.push({ action: 'restart-stop', ok: st.ok, detail: st.detail })
     const started = startService()
     actions.push({ action: 'restart-start', ok: started.ok, detail: started.detail })
+    const verify = waitForGuardian(8_000, 2_000)
+    actions.push({ action: 'restart-verify', ok: verify.ok, detail: verify.detail })
     lastRestartAt = new Date().toISOString()
+    if (!verify.ok) writeDownState(false, { actions, state: verify.state, detail: verify.detail })
   }
 
   let sync = null
   if (doSync) sync = runSync()
 
   const after = serviceState()
+  if (!isGuardianUp(after.state)) writeDownState(false, { actions, state: after.state })
   const payload = {
     ts: new Date().toISOString(),
     pid: process.pid,
@@ -399,11 +445,37 @@ function tick(staleMin, doSync) {
     staleMin,
     actions,
     lastRestartAt,
+    guardianDown: !isGuardianUp(after.state),
     sync,
   }
   writeFileSync(HEARTBEAT, JSON.stringify(payload, null, 2))
   appendFileSync(LEDGER, JSON.stringify(payload) + '\n')
   return payload
+}
+
+/** 复核守护是否真的在位;取不到状态按 false(但 detail 带原始读数,不冒充"已起来")。 */
+function waitForGuardian(timeoutMs, stepMs) {
+  const t0 = Date.now()
+  let st = serviceState()
+  while (Date.now() - t0 < timeoutMs) {
+    if (isGuardianUp(st.state)) return { ok: true, state: st.state, detail: `state=${st.state}` }
+    sleepSync(stepMs)
+    st = serviceState()
+  }
+  return {
+    ok: false,
+    state: st.state,
+    detail: `state=${st.state} raw=${String(st.raw ?? '').slice(-200)}`,
+  }
+}
+
+/** 失联状态只写两种结论:ok=在位 / down=不在位。写失败不阻断主流程。 */
+function writeDownState(up, extra) {
+  try {
+    writeFileSync(DOWN, JSON.stringify({ ts: new Date().toISOString(), status: up ? 'ok' : 'down', ...extra }, null, 2))
+  } catch {
+    /* 状态盘写失败不阻断心跳 */
+  }
 }
 
 function main() {
