@@ -124,7 +124,8 @@ export default function VipPage() {
   // 免费 vs 会员额度对比:免费数额取 shared 货架 free 档单源,会员数额取 /api/vip/levels 的档位预算,
   // 不在页面里硬编码数字,避免与后端发放口径漂移。体验档是一次性 500 点,不参与"每月送"对比。
   const freeDailyPoints = Number(
-    (MONETIZATION_PRODUCTS.find((p) => p.id === 'free')?.limits?.dailyPoints as number | undefined) ?? 20,
+    (MONETIZATION_PRODUCTS.find((p) => p.id === 'free')?.limits?.dailyPoints as
+      number | undefined) ?? 20,
   )
   const cheapestPaidLevel = levels
     .filter((l) => l.levelValue >= 1 && !l.levelName.includes('体验'))
@@ -157,7 +158,9 @@ export default function VipPage() {
             </span>
             {renewalDue.discountBps > 0 && (
               <span className="text-muted-foreground">
-                {locale.startsWith('zh') ? `现在续费 ${renewalOff} 折` : `${renewalOff}0% off renewal`}
+                {locale.startsWith('zh')
+                  ? `现在续费 ${renewalOff} 折`
+                  : `${renewalOff}0% off renewal`}
               </span>
             )}
           </div>
@@ -200,7 +203,9 @@ export default function VipPage() {
           <span className="text-muted-foreground">
             {locale.startsWith('zh') ? '免费版' : 'Free'}{' '}
             <span className="font-semibold text-foreground">
-              {locale.startsWith('zh') ? `每天 ${freeDailyPoints} 点` : `${freeDailyPoints} pts/day`}
+              {locale.startsWith('zh')
+                ? `每天 ${freeDailyPoints} 点`
+                : `${freeDailyPoints} pts/day`}
             </span>
           </span>
           <span className="text-muted-foreground">→</span>
@@ -288,7 +293,8 @@ export default function VipPage() {
             const savePercent =
               monthlyLevel && monthlyLevel.price * months > level.price
                 ? Math.round(
-                    ((monthlyLevel.price * months - level.price) / (monthlyLevel.price * months)) * 100,
+                    ((monthlyLevel.price * months - level.price) / (monthlyLevel.price * months)) *
+                      100,
                   )
                 : 0
             return (
@@ -334,12 +340,18 @@ export default function VipPage() {
                     )}
                     {level.firstPurchaseDiscountBps ? (
                       <Badge variant="primary" className="ml-1">
-                        首单 {((10000 - level.firstPurchaseDiscountBps) / 1000).toFixed(1).replace('.0', '')} 折
+                        首单{' '}
+                        {((10000 - level.firstPurchaseDiscountBps) / 1000)
+                          .toFixed(1)
+                          .replace('.0', '')}{' '}
+                        折
                       </Badge>
                     ) : null}
                     {level.renewalDiscountBps ? (
                       <span className="text-label text-amber-600">
-                        续费 {((10000 - level.renewalDiscountBps) / 1000).toFixed(1).replace('.0', '')} 折
+                        续费{' '}
+                        {((10000 - level.renewalDiscountBps) / 1000).toFixed(1).replace('.0', '')}{' '}
+                        折
                       </span>
                     ) : null}
                   </div>

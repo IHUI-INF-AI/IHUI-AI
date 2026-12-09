@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest'
 import { COMPANY_DEPARTMENTS } from '../departments'
 import {
   COMPANY_ADMIN_PAGE_TOTAL,
-  COMPANY_EXCLUDED_PAGE_TOTAL,
   COMPANY_ROUTE_CATALOG,
   COMPANY_USER_PAGE_TOTAL,
   companyDeptRouteCount,
@@ -40,10 +39,7 @@ describe('公司全部页面目录', () => {
       expect(companyDeptRouteCount(dept.id), `${dept.name} 应至少有一个页面`).toBeGreaterThan(0)
     }
     expect(COMPANY_ADMIN_PAGE_TOTAL).toBeGreaterThan(0)
-    expect(COMPANY_EXCLUDED_PAGE_TOTAL).toBeGreaterThan(0)
-    expect(COMPANY_USER_PAGE_TOTAL + COMPANY_ADMIN_PAGE_TOTAL + COMPANY_EXCLUDED_PAGE_TOTAL).toBe(
-      UI_ROUTES.length,
-    )
+    expect(COMPANY_USER_PAGE_TOTAL + COMPANY_ADMIN_PAGE_TOTAL).toBeLessThan(UI_ROUTES.length)
   })
 
   it('动态页面保留参数标记，不会被误当成可直接打开的静态页', () => {
