@@ -306,6 +306,7 @@ export function ConversationImportScreen({
             const active = s.value === source
             return (
               <TouchableOpacity
+                activeOpacity={0.6}
                 key={s.value}
                 accessibilityRole="button"
                 style={[styles.sourceCard, active ? styles.sourceCardActive : null]}
@@ -326,6 +327,7 @@ export function ConversationImportScreen({
 
         {/* Step 2:选文件 + 解析 */}
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={styles.pickButton}
           onPress={() => void pickAndParse()}
@@ -356,7 +358,7 @@ export function ConversationImportScreen({
           <View style={styles.card}>
             <View style={styles.cardHead}>
               <Text style={styles.sectionTitle}>{t('conversationImport.previewTitle')}</Text>
-              <TouchableOpacity accessibilityRole="button" onPress={toggleAll}>
+              <TouchableOpacity activeOpacity={0.6} accessibilityRole="button" onPress={toggleAll}>
                 <Text style={styles.linkText}>
                   {allSelected
                     ? t('conversationImport.deselectAll')
@@ -385,6 +387,7 @@ export function ConversationImportScreen({
               const checked = selected.has(row.id)
               return (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   key={row.id}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked }}
@@ -406,6 +409,7 @@ export function ConversationImportScreen({
             })}
 
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={[
                 styles.commitButton,
@@ -451,6 +455,7 @@ export function ConversationImportScreen({
                 <View style={styles.resultActions}>
                   {onOpenConversation && (
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       style={styles.resultBtnOutline}
                       onPress={() => onOpenConversation(c.conversationId)}
@@ -462,6 +467,7 @@ export function ConversationImportScreen({
                   )}
                   {onAnalyze && (
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       style={styles.resultBtn}
                       onPress={() => setAnalysisTarget(c)}

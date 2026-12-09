@@ -372,17 +372,19 @@ fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, expand: bool) {
     // 远程前端浏览器工具栏（页签行 + 地址栏）浮在面板顶部，宿位锚点却从
     // 面板内容顶算起，原生页会盖住地址栏；统一把页面顶下移一档工具栏高度。
     if rect.height > 240.0 {
-        rect.y += 40.0;
-        rect.height -= 40.0;
+        rect.y += 64.0;
+        rect.height -= 64.0;
     }
-    // WorkPanel 内容区右侧还有约 16px 的滚动条/内边距；停靠页吃到主窗
-    // 客户区右缘，页面才能真正贴边，不再在右侧留黑缝。
-    if let Ok(win) = in_window(app) {
-        if let (Ok(size), Ok(scale)) = (win.inner_size(), win.scale_factor()) {
-            if scale > 0.0 {
-                let css_right = size.width as f64 / scale;
-                if css_right > rect.x + 120.0 && rect.x + rect.width < css_right {
-                    rect.width = css_right - rect.x;
+    if !expand {
+        // WorkPanel 内容区右侧还有约 16px 的滚动条/内边距；停靠页吃到主窗
+        // 客户区右缘，页面才能真正贴边，不再在右侧留黑缝。
+        if let Ok(win) = in_window(app) {
+            if let (Ok(size), Ok(scale)) = (win.inner_size(), win.scale_factor()) {
+                if scale > 0.0 {
+                    let css_right = size.width as f64 / scale;
+                    if css_right > rect.x + 120.0 && rect.x + rect.width < css_right {
+                        rect.width = css_right - rect.x;
+                    }
                 }
             }
         }

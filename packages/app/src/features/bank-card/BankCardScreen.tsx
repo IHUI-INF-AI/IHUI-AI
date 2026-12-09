@@ -131,6 +131,7 @@ export function BankCardScreen({
           <Text style={styles.title}>{t('bankCard.title')}</Text>
           {onAddCard ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.addBtn}
               onPress={() => (adding ? resetForm() : setAdding(true))}
               disabled={formBusy}
@@ -198,6 +199,7 @@ export function BankCardScreen({
           </View>
 
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.toggleRow}
             onPress={() => setFormDefault((value) => !value)}
             accessibilityRole="checkbox"
@@ -220,6 +222,7 @@ export function BankCardScreen({
 
           <View style={styles.formActions}>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={[styles.ghostBtn, formBusy ? styles.disabled : null]}
               onPress={resetForm}
               disabled={formBusy}
@@ -228,6 +231,7 @@ export function BankCardScreen({
               <Text style={styles.ghostBtnText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={[styles.primaryBtn, formBusy ? styles.disabled : null]}
               onPress={() => void submitAdd()}
               disabled={formBusy}
@@ -289,6 +293,7 @@ export function BankCardScreen({
                     <Text style={styles.confirmText}>{t('bankCard.deleteConfirm')}</Text>
                     <View style={styles.confirmActions}>
                       <TouchableOpacity
+                        activeOpacity={0.6}
                         style={styles.confirmCancel}
                         onPress={() => setConfirmId(null)}
                         disabled={busy}
@@ -297,6 +302,7 @@ export function BankCardScreen({
                         <Text style={styles.actionText}>{t('common.cancel')}</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
+                        activeOpacity={0.6}
                         style={styles.confirmDelete}
                         onPress={() => void submitDelete(item.id)}
                         disabled={busy}
@@ -313,6 +319,7 @@ export function BankCardScreen({
                   <View style={styles.cardActions}>
                     {!item.isDefault && onSetDefaultCard ? (
                       <TouchableOpacity
+                        activeOpacity={0.6}
                         style={styles.actionBtn}
                         onPress={() => void submitDefault(item.id)}
                         disabled={busy}
@@ -326,6 +333,7 @@ export function BankCardScreen({
                     ) : null}
                     {onDeleteCard ? (
                       <TouchableOpacity
+                        activeOpacity={0.6}
                         style={styles.actionBtn}
                         onPress={() => {
                           setActionError('')

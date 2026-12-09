@@ -562,6 +562,7 @@ export function CommunityHomeScreen({
             ) : null}
           </View>
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.searchBtn}
             onPress={onSearch}
             accessibilityRole="button"
@@ -659,8 +660,8 @@ export function CommunityHomeScreen({
               if (c) onPressCategory?.(c)
             }}
             colorScheme={colorScheme}
-            contentPaddingHorizontal={0}
-            wrap
+
+
             testID="community-home-category-bar"
           />
         </View>

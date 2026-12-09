@@ -112,6 +112,7 @@ export function LiveListScreen({
           const active = s === activeTab
           return (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               key={s}
               onPress={() => onSelectTab(s)}
