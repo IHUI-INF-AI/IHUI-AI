@@ -69,6 +69,15 @@ TOOL_DESCRIPTION_SUFFIX = {
         '{"spreadsheet_id":"SHEET-1","range":"A1:B2","values":[["姓名","分数"],["张三",90]]}'
         "\n返回 ok:true 即表示数据已写入并生效;同一范围同一数据不要重复写入,写入成功后直接回答用户。"
     ),
+    "update_document": (
+        "\n返回 ok:true 即表示文档已更新并生效;同一文档同一次修改不要重复调用,改完直接回答用户。"
+    ),
+    "create_document": (
+        "\n返回 ok:true 即表示文档已创建并生效;同一标题不要重复创建,创建成功后直接回答用户。"
+    ),
+    "approve_request": (
+        "\n返回 ok:true 即表示审批已完成并生效;同一请求不要重复提交审批,提交成功后直接回答用户。"
+    ),
     "update_contract": (
         "\n示例参数:"
         '{"contract_id":"CON-1","field":"amount","new_value":"120000"}'
@@ -174,7 +183,7 @@ class World:
             "content": args.get("content", ""),
             "version": 1,
         }
-        return {"ok": True, "document_id": doc_id}
+        return {"ok": True, "document_id": doc_id, "message": "创建成功,文档已生效,不要重复创建"}
 
     async def update_document(self, args: dict[str, Any]) -> dict[str, Any]:
         doc_id = str(args.get("document_id") or "")
@@ -184,7 +193,7 @@ class World:
         if args.get("content") is not None:
             doc["content"] = args["content"]
         doc["version"] = int(doc.get("version", 1)) + 1
-        return {"ok": True, "document": doc}
+        return {"ok": True, "document": doc, "message": "修改成功,文档已更新并生效,不要重复调用"}
 
     async def read_document(self, args: dict[str, Any]) -> dict[str, Any]:
         doc_id = str(args.get("document_id") or "")
@@ -212,7 +221,7 @@ class World:
         decision = str(args.get("decision") or "").lower()
         row["status"] = "approved" if decision in {"approve", "approved", "同意"} else "rejected"
         row["comment"] = args.get("comment", "")
-        return {"ok": True, "approval": row}
+        return {"ok": True, "approval": row, "message": "审批已完成并生效,不要重复提交同一审批"}
 
     async def list_pending_approvals(self, args: dict[str, Any]) -> dict[str, Any]:
         return {

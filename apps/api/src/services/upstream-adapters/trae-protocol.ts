@@ -115,6 +115,16 @@ export function flattenQuery(
       if (calls !== '')
         text = text === '' ? `[Tool Calls] ${calls}` : `${text}\n[Tool Calls] ${calls}`
     }
+    // 工具结果已成功时追加"已生效"标记:JSON 顶层 ok:true / success:true 说明动作
+    // 已在系统里落库生效。此前模型对着自己的成功结果反复调同名写工具(update/approve
+    // 连调 2-3 次),不是它不信工具,是结果里没有"这件事已经办完了"的明确语义。
+    // 注意:必须在加 (name) 前缀之前判断,否则 startsWith('{') 永远不成立。
+    if (m.role === 'tool') {
+      const probe = text.trim()
+      if (probe !== '' && probe.startsWith('{') && /"(?:ok|success)"\s*:\s*true/.test(probe)) {
+        text = `${text}\n[已生效] 上述动作已在系统中成功执行,不要重复调用同名工具。`
+      }
+    }
     if (m.role === 'tool' && typeof m.name === 'string' && m.name !== '') {
       text = text === '' ? `(${m.name})` : `(${m.name}) ${text}`
     }
