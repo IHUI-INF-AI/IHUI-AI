@@ -233,5 +233,24 @@ describe('app-version-routes — 路由层真实 DB 集成测试', () => {
     const body = res.json()
     expect(body.data.hasUpdate).toBe(false)
   })
+
+  it('GET /api/app-version/check-update — 客户端上报 buildNumber 优先于版本行(防降级)', async () => {
+    await createVersion({ version: '1.0.0', platform: 'ios', buildNumber: 10, status: 'history' })
+    await createVersion({ version: '2.0.0', platform: 'ios', buildNumber: 20, status: 'latest' })
+    // 版本字符串看起来落后(1.0.0),但机器上实际是 build 20 ⇒ 不算更新
+    const antiDowngrade = await server.inject({
+      method: 'GET',
+      url: '/api/app-version/check-update?platform=ios&version=1.0.0&buildNumber=20',
+    })
+    const bodyA = antiDowngrade.json()
+    expect(bodyA.data.hasUpdate).toBe(false)
+    expect(bodyA.data.latestBuildNumber).toBe(20)
+    // 正向对照:build 9 < latest 20 ⇒ 报更新
+    const realUpdate = await server.inject({
+      method: 'GET',
+      url: '/api/app-version/check-update?platform=ios&version=1.0.0&buildNumber=9',
+    })
+    expect(realUpdate.json().data.hasUpdate).toBe(true)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

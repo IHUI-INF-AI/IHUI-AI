@@ -63,6 +63,12 @@ export interface VersionCheckResult {
    * 那条强更分支结构上不可达);来源是服务端环境变量 IHUI_MIN_VERSION,未配置即 null。
    */
   minimumVersion?: string | null
+  /**
+   * 服务端 latest 行的 versionCode(2026-12-09 新增)。
+   * 客户端用它做防降级硬闸:latestBuildNumber ≤ 本机 versionCode ⇒ 一律不提示(版本号字符串
+   * 会因构建漂移说谎,versionCode 单调递增不会)。
+   */
+  latestBuildNumber?: number | null
   [key: string]: unknown
 }
 
@@ -205,6 +211,8 @@ export async function checkAppVersion(input: {
   version: string
   platform: AppVersionPlatformInput
   store?: AppVersionStoreInput
+  /** 本机装机 versionCode(可选);上报后服务端按 build 比较,可挡版本字符串漂移造成的假更新 */
+  buildNumber?: number
 }): Promise<ApiResult<VersionCheckResult>> {
   return fetchApi<VersionCheckResult>(`/api/app-version/check-update${buildQs(input)}`)
 }

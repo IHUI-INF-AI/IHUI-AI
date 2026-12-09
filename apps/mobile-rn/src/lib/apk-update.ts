@@ -40,7 +40,7 @@ import {
   DownloadCancellation,
   DownloadCancelledError,
 } from './ranged-download'
-import { APP_USER_AGENT, APP_VERSION } from './config'
+import { APP_BUILD_NUMBER, APP_USER_AGENT, APP_VERSION } from './config'
 import { resolveApkDownloadUrl, type ApkLegId } from './apk-download-legs'
 
 export type ApkUpdateState =
@@ -255,9 +255,23 @@ export function decideHasUpdate(input: {
   serverHasUpdate: boolean
   latestVersion: string | null | undefined
   currentVersion: string
+  /** 服务端 latest 行的 versionCode(2026-12-09 新增);缺省 = 无法比较,维持旧口径 */
+  latestBuildNumber?: number | null
+  /** 本机装机 versionCode;缺省 = 取不到原生真值(旧包/模块缺失) */
+  currentBuildNumber?: number | null
 }): boolean {
   const latest = input.latestVersion?.trim()
   if (!latest) return false
+  // 防降级硬闸(2026-12-09):版本号字符串可能因构建漂移而说谎,但 versionCode 单调递增。
+  // 服务端 latest 的 build ≤ 本机 build ⇒ 无论版本字符串怎么比,一律不提示、不下载。
+  const { latestBuildNumber, currentBuildNumber } = input
+  if (
+    typeof latestBuildNumber === 'number' &&
+    typeof currentBuildNumber === 'number' &&
+    latestBuildNumber <= currentBuildNumber
+  ) {
+    return false
+  }
   const cmp = compareVersions(latest, input.currentVersion)
   if (cmp === null) return input.serverHasUpdate
   return cmp > 0 && input.serverHasUpdate !== false
@@ -340,17 +354,26 @@ async function runCheck(): Promise<ApkUpdateState> {
   }
   patch({ state: 'checking', lastError: null, lastCheckedAt: Date.now() })
   try {
-    const res = await checkAppVersion({ version: store.currentVersion, platform: 'android' })
+    const res = await checkAppVersion({
+      version: store.currentVersion,
+      platform: 'android',
+      // 2026-12-09:把原生 versionCode 一并上报,服务端按 build 比较(不再单靠版本字符串)
+      ...(APP_BUILD_NUMBER === null ? {} : { buildNumber: APP_BUILD_NUMBER }),
+    })
     if (!res.success) {
       patch({ state: 'error', lastError: res.error ?? '版本检查失败' })
       return 'error'
     }
     const data = res.data
     const latestVersion = typeof data.latestVersion === 'string' ? data.latestVersion : null
+    const latestBuildNumber =
+      typeof data.latestBuildNumber === 'number' ? data.latestBuildNumber : null
     const hasUpdate = decideHasUpdate({
       serverHasUpdate: data.hasUpdate !== false,
       latestVersion,
       currentVersion: store.currentVersion,
+      latestBuildNumber,
+      currentBuildNumber: APP_BUILD_NUMBER,
     })
     if (!hasUpdate) {
       patch({
