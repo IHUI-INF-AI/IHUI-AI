@@ -25,8 +25,5 @@
 
 - [ ] O76 总管巨组件拆分（web 1386/1417/1174/803 行、移动 1006/820 行超 250 行约束；登记 2026-12-09，等：下一班认领）
 
-- [ ] D85 [auto-triage] API 5xx 错误签名聚类(POST /v:n/chat/completions 503)(登记@2026-12-09/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 364 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:POST /v1/chat/completions → 503 POST /v1/chat/completions -> 503)
 
-- [ ] D93 [auto-triage] API 5xx 错误签名聚类(POST /v:n/responses 502)(登记@2026-12-09/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 120 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:POST /v1/responses → 502 POST /v1/responses -> 502)
 
-- [ ] D67 [auto-triage] API 5xx 错误签名聚类(GET /api/remote/devices 503)(登记@2026-12-09/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 4 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:GET /api/remote/devices → 503 GET /api/remote/devices -> 503 / FastifyError: Service Unavailable)
