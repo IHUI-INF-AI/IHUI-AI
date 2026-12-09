@@ -153,7 +153,6 @@
 152,packages/app/src/features/model-plaza/ModelPlazaScreen.tsx,apps/mobile-rn/src/screens/ModelPlazaScreen.tsx,pkg-ai/model-plaza/index,hosted,100.0%,,10,10
 153,packages/app/src/features/model-record/ModelRecordScreen.tsx,apps/mobile-rn/src/screens/ModelRecordScreen.tsx,pkg-about/about/model-record/index,hosted,100.0%,,30,30
 154,packages/app/src/features/my-agents/MyAgentsScreen.tsx,apps/mobile-rn/src/screens/MyAgentsScreen.tsx,pkg-user/my-agents/index,hosted,100.0%,,2,2
-155,packages/app/src/features/n8n-model/N8nModelScreen.tsx,apps/mobile-rn/src/screens/N8nModelScreen.tsx,pkg-ai/dev-enter/n8n-model/index,hosted,100.0%,,11,11
 156,packages/app/src/features/news/NewsArticleScreen.tsx,apps/mobile-rn/src/screens/NewsArticleScreen.tsx,pkg-content/news-article/index,hosted,100.0%,,6,6
 157,packages/app/src/features/news/NewsCategoryScreen.tsx,apps/mobile-rn/src/screens/NewsCategoryScreen.tsx,pkg-content/news-category/index,hosted,100.0%,,9,9
 158,packages/app/src/features/note-create/NoteCreateScreen.tsx,apps/mobile-rn/src/screens/NoteCreateScreen.tsx,pkg-mirror/note-create/index,hosted,100.0%,,9,9

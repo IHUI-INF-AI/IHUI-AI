@@ -102,7 +102,6 @@
 | 路由 | 差档 | 路由 | 差档 |
 |---|---:|---|---:|
 | `edu-ai/map` | 35 | `settings/devices` | 24 |
-| `checkin` | 33 | `n8n-agents` | 23 |
 | `learn/review` | 31 | `search` | 23 |
 | `publish/accounts` | 29 | `exam/wrong-questions` | 23 |
 | `distribution` | 28 | `student/my-articles` | 22 |
