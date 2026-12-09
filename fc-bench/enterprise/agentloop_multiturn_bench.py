@@ -89,6 +89,27 @@ TOOL_DESCRIPTION_SUFFIX = {
     "submit_expense": (
         "\n返回 ok:true 即表示报销单已提交并生效;同一单号不要重复提交,提交成功后直接回答用户。"
     ),
+    "create_spreadsheet": (
+        "\n返回 ok:true 即表示表格已创建并生效;同一标题不要重复创建,创建成功后直接回答用户。"
+    ),
+    "create_contract": (
+        "\n返回 ok:true 即表示合同已创建并生效;同一合同不要重复创建,创建成功后直接回答用户。"
+    ),
+    "create_ticket": (
+        "\n返回 ok:true 即表示工单已创建并生效;同一问题不要重复建单,创建成功后直接回答用户。"
+    ),
+    "reply_ticket": (
+        "\n返回 ok:true 即表示回复已提交并生效;同一工单同一次回复不要重复提交,提交成功后直接回答用户。"
+    ),
+    "schedule_event": (
+        "\n返回 ok:true 即表示日程已创建并生效;同一场会议不要重复创建,创建成功后直接回答用户。"
+    ),
+    "update_schedule": (
+        "\n返回 ok:true 即表示日程已修改并生效;同一处修改不要重复调用,改完直接回答用户。"
+    ),
+    "submit_approval": (
+        "\n返回 ok:true 即表示审批已发起并生效;同一审批不要重复发起,发起成功后直接回答用户。"
+    ),
 }
 
 # 静态世界数据:与 enterprise-multiturn-bench.mjs 的 STATIC 逐字一致,保证同口径
@@ -165,7 +186,11 @@ class World:
             "attendees": list(args.get("attendees") or []),
         }
         self.schedule.append(event)
-        return {"ok": True, "event": event}
+        return {
+            "ok": True,
+            "event": event,
+            "message": "日程已创建并生效,不要重复创建同一场会议",
+        }
 
     async def list_schedule(self, args: dict[str, Any]) -> dict[str, Any]:
         date = str(args.get("date") or "")
@@ -179,7 +204,11 @@ class World:
                     event["start_time"] = args["start_time"]
                 if args.get("location"):
                     event["location"] = args["location"]
-                return {"ok": True, "event": event}
+                return {
+                    "ok": True,
+                    "event": event,
+                    "message": "日程已修改并生效,不要重复调用同一处修改",
+                }
         return {"ok": False, "error": "event_not_found"}
 
     async def create_document(self, args: dict[str, Any]) -> dict[str, Any]:
@@ -216,7 +245,11 @@ class World:
             "amount": args.get("amount"),
             "reason": args.get("reason", ""),
         }
-        return {"ok": True, "approval_id": approval_id}
+        return {
+            "ok": True,
+            "approval_id": approval_id,
+            "message": "审批已发起并生效,不要重复发起同一审批",
+        }
 
     async def approve_request(self, args: dict[str, Any]) -> dict[str, Any]:
         # 规范字段是 request_id;兼容旧的 approval_id,避免按规范传参却查不到单子
@@ -286,7 +319,11 @@ class World:
             "sheets": list(args.get("sheet_names") or []),
             "cells": {},
         }
-        return {"ok": True, "spreadsheet_id": sheet_id}
+        return {
+            "ok": True,
+            "spreadsheet_id": sheet_id,
+            "message": "表格已创建并生效,不要重复创建同一标题",
+        }
 
     async def write_spreadsheet(self, args: dict[str, Any]) -> dict[str, Any]:
         sheet = self.spreadsheets.get(str(args.get("spreadsheet_id") or ""))
@@ -342,7 +379,11 @@ class World:
             "end_date": args.get("end_date", ""),
             "status": "active",
         }
-        return {"ok": True, "contract_id": contract_id}
+        return {
+            "ok": True,
+            "contract_id": contract_id,
+            "message": "合同已创建并生效,不要重复创建同一合同",
+        }
 
     async def query_contract(self, args: dict[str, Any]) -> dict[str, Any]:
         contract = self.contracts.get(str(args.get("contract_id") or ""))
@@ -358,7 +399,12 @@ class World:
         if not isinstance(field, str) or not field:
             return {"ok": False, "error": "field_required"}
         contract[field] = args.get("new_value")
-        return {"ok": True, "contract_id": args.get("contract_id"), "field": field}
+        return {
+            "ok": True,
+            "contract_id": args.get("contract_id"),
+            "field": field,
+            "message": "合同已修改并生效,不要重复调用同一处修改",
+        }
 
     async def create_ticket(self, args: dict[str, Any]) -> dict[str, Any]:
         ticket_id = self._next_id("TKT")
@@ -369,7 +415,11 @@ class World:
             "status": "open",
             "replies": [],
         }
-        return {"ok": True, "ticket_id": ticket_id}
+        return {
+            "ok": True,
+            "ticket_id": ticket_id,
+            "message": "工单已创建并生效,不要重复建同一张单",
+        }
 
     async def query_ticket(self, args: dict[str, Any]) -> dict[str, Any]:
         ticket = self.tickets.get(str(args.get("ticket_id") or ""))
@@ -383,7 +433,12 @@ class World:
             return {"ok": False, "error": "ticket_not_found"}
         ticket["replies"].append(args.get("message", ""))
         ticket["status"] = "pending_customer"
-        return {"ok": True, "ticket_id": args.get("ticket_id"), "status": ticket["status"]}
+        return {
+            "ok": True,
+            "ticket_id": args.get("ticket_id"),
+            "status": ticket["status"],
+            "message": "回复已提交并生效,不要重复提交同一回复",
+        }
 
     async def query_customers(self, args: dict[str, Any]) -> dict[str, Any]:
         region = args.get("region")
