@@ -122,6 +122,9 @@ static MEASURED_DOCK_RECT: Mutex<Option<DockRect>> = Mutex::new(None);
 /// 实测宿位到主窗客户区右/下缘的间距（CSS px）。窗口尺寸变化时沿用，
 /// 页面右/下边始终与工作区容器留同样间距，不贴到窗口边框上。
 static DOCK_EDGE_GAP: Mutex<(f64, f64)> = Mutex::new((8.0, 8.0));
+/// 工作区当前是否可见。前端量不到可见宿位（工作区被折叠/收起）时置 true，
+/// 原生页随即隐藏并且不再被窗口 reflow 重新摆出来；量到有效宿位后恢复。
+static DOCK_HIDDEN: AtomicBool = AtomicBool::new(false);
 /// 税局会话快照只补种一次（每个进程一次）。种完立刻刷一次页面，
 /// 让 CookieManager 里刚写入的票在首个业务请求前生效。
 static ETAX_SEEDED: AtomicBool = AtomicBool::new(false);
@@ -365,6 +368,9 @@ fn set_bounds_exact(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window:
 }
 
 fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: bool) {
+    if DOCK_HIDDEN.load(Ordering::SeqCst) {
+        return;
+    }
     let mut rect = clamp_to_main_client(app, rect);
     // 页面只占工作区容器自己的可见外框：右侧、底部与容器留同样的间距，
     // 与左侧 AI 面板上下 8px 间距一致，不再外扩到窗口边框。
@@ -567,7 +573,18 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
       var area = r.width * r.height;
       if (area > bestArea) { bestArea = area; best = hosts[i]; }
     }
-    if (!best) return;
+    if (!best) {
+      // 工作区被折叠/宿位不可见：通知原生层把页面收起来，不能让原生页留在旧位置
+      // 盖住已经变大的 AI 面板（这就是“缩小/折叠工作区后页面不跟着变”的根因）。
+      try {
+        if (window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke) {
+          window.__TAURI_INTERNALS__.invoke('embedded_browser_dock_measured', {
+            x: 0, y: 0, width: 0, height: 0, dock: false
+          }).catch(function () {});
+        }
+      } catch (e) {}
+      return;
+    }
     var hostRect = best.getBoundingClientRect();
     var panel = best.closest ? best.closest('[data-testid="web-work-panel"]') : null;
     if (!panel) panel = document.querySelector('[data-testid="web-work-panel"]');
@@ -605,19 +622,6 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
       height: Math.max(80, (isDock ? window.innerHeight : bounds.bottom) - hostRect.top)
     };
     if (target.width < 80 || target.height < 80) return;
-    var content = best.parentElement;
-    if (content) {
-      var mask = content.querySelector('.ihui-dock-corner-mask');
-      if (!mask) {
-        mask = document.createElement('div');
-        mask.className = 'ihui-dock-corner-mask';
-        content.appendChild(mask);
-      }
-      var panelBg = getComputedStyle(panel).backgroundColor;
-      if (panelBg && panelBg !== 'rgba(0, 0, 0, 0)') {
-        mask.style.setProperty('--ihui-dock-mask', panelBg);
-      }
-    }
     if (!window.__TAURI_INTERNALS__ || !window.__TAURI_INTERNALS__.invoke) return;
     try {
       window.__TAURI_INTERNALS__.invoke('embedded_browser_dock_measured', {
@@ -1183,8 +1187,15 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
     if let Some(old) = app.get_window(&host_label) {
         let _ = old.close();
     }
+    // 新开页签一律先按“可见”处理；若工作区其实已折叠，下一轮测量会把它收起。
+    DOCK_HIDDEN.store(false, Ordering::SeqCst);
     let host = tauri::WindowBuilder::new(app, host_label.clone())
         .decorations(false)
+        // 无边框窗默认带"阴影边框"(tao 的 UNDECORATED_SHADOW)：客户区会被内缩
+        // 左8/上1/右8/下8 的非客户区。宿主已是主窗的真子窗口，这圈非客户区
+        // 既不画任何东西（露出底下过期像素，最大化时就是右/下两条白边），
+        // 又会盖住工作区左缘的分隔条。关掉阴影边框后客户区 = 整个宿主外框。
+        .shadow(false)
         .resizable(false)
         .skip_taskbar(true)
         .focused(false)
@@ -1793,6 +1804,21 @@ pub fn embedded_browser_dock_measured(
     height: f64,
     dock: Option<bool>,
 ) -> Result<(), String> {
+    // 宿位不可见（工作区折叠/收起）：把原生页全部隐藏，并清掉记忆的矩形，
+    // 这样工作区重新展开后第一份有效测量一定会重新落位并显示。
+    if width < 80.0 || height < 80.0 {
+        DOCK_HIDDEN.store(true, Ordering::SeqCst);
+        if let Ok(mut m) = MEASURED_DOCK_RECT.lock() {
+            *m = None;
+        }
+        for tab in views(&app) {
+            if let Some(host) = app.get_window(&host_label(tab.id)) {
+                let _ = host.hide();
+            }
+        }
+        return Ok(());
+    }
+    DOCK_HIDDEN.store(false, Ordering::SeqCst);
     // 前端宿位就是 WorkPanel 内容区的真实边界，和上方地址栏的 `px-2` 内缘
     // 对齐。这里精确落位，不再做任何外扩。
     let anchor = DockRect { x, y, width, height };
