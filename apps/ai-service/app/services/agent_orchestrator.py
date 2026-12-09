@@ -112,6 +112,9 @@ class AgentDefinition:
     model: str | None = None
     max_iterations: int = 5
     metadata: dict[str, Any] = field(default_factory=dict)
+    # O73 权限维(2026-12-09):智能体定义的权限策略(自由 JSON,目前消费 mode 键)。
+    # 默认空 ⇒ 派发权限档回落 env 默认,存量与内置智能体行为零变化。
+    permissions: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -2972,6 +2975,15 @@ class AgentOrchestrator:
                 - {"phase": "output_ready", "output_preview": str} — 最终输出就绪
             chat_mode / permission_mode: G2 权限并轨(2026-09-27)的两轴输入。见 invoke。
         """
+        # O73 权限维(2026-12-09):派发未显式给权限档时,回落智能体定义 permissions.mode。
+        # 只认 default/acceptEdits/plan(plan 只读更严;不开放 bypassPermissions 全自动);
+        # 缺省/非法维持 None,交 core/permission_mode 出口按 env 默认判 ⇒ 存量智能体
+        # (permissions 空)行为零变化。置于所有派发路径(handoff loop_v2 + 旧环 + 各编排
+        # 模式)的通用入口,单派发/并行/辩论/团队等一致生效;派发显式给档时仍以派发为准。
+        if permission_mode is None:
+            _def_mode = agent.permissions.get("mode")
+            if isinstance(_def_mode, str) and _def_mode in ("default", "acceptEdits", "plan"):
+                permission_mode = _def_mode
         if self._pause_requested:
             await self._save_pause_checkpoint(stage="boundary")
             return AgentStepResult(

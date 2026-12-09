@@ -407,6 +407,57 @@ class TestDefaultRegistryDeltaIsHonest:
         assert "coder" in narrowed_agents, "coder(带 write_file/run_command)必须被收窄"
 
 
+class TestDefinitionPermissionFallback:
+    """O73 权限维(2026-12-09):派发不给权限档时,回落智能体定义 permissions.mode。
+
+    钉三件事:定义 plan 档真拦写(回落生效)、定义无 permissions 与并轨前逐字节同
+    (存量零变化)、派发显式给档时优先于定义(派发为准)。
+    """
+
+    async def test_definition_plan_mode_blocks_write(self, monkeypatch, stubs):
+        agent = AgentDefinition(
+            name="o73-def-plan",
+            description="定义只读档探针",
+            system_prompt="你是测试用的 agent。",
+            tools=["read_file", "write_file"],
+            max_iterations=3,
+            permissions={"mode": "plan"},
+        )
+        agent_orchestrator.registry.register(agent)
+        try:
+            result, _ = await _run(monkeypatch, stubs, agent_name=agent.name)
+        finally:
+            agent_orchestrator.registry.remove(agent.name)
+        assert stubs.mcp.executed == [], "定义 plan 档未生效,写类工具竟执行"
+        assert [t["tool"] for t in result.tool_calls if t.get("blocked")] == ["write_file"]
+
+    async def test_definition_absent_keeps_legacy(self, monkeypatch, stubs, probe_agent):
+        # probe_agent 无 permissions ⇒ 回落 None ⇒ 与并轨前逐字节同(写类照旧执行)。
+        result, _ = await _run(monkeypatch, stubs)
+        assert stubs.mcp.executed_names == ["write_file"]
+        assert result.status == "completed"
+
+    async def test_dispatch_axis_overrides_definition(self, monkeypatch, stubs):
+        agent = AgentDefinition(
+            name="o73-def-override",
+            description="派发档优先探针",
+            system_prompt="你是测试用的 agent。",
+            tools=["read_file", "write_file"],
+            max_iterations=3,
+            permissions={"mode": "plan"},
+        )
+        agent_orchestrator.registry.register(agent)
+        try:
+            result, _ = await _run(
+                monkeypatch, stubs, agent_name=agent.name, permission_mode="default"
+            )
+        finally:
+            agent_orchestrator.registry.remove(agent.name)
+        # 派发显式 default 优先于定义 plan ⇒ 写类照旧执行。
+        assert stubs.mcp.executed_names == ["write_file"]
+        assert result.status == "completed"
+
+
 def test_import_smoke_json_roundtrip():
     """结果序列化仍可用(tool_calls 新增了 blocked 键,不得破坏 json.dumps)。"""
     from app.services.agent_orchestrator import AgentStepResult

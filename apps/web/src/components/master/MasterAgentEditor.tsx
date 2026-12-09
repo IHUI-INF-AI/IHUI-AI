@@ -34,6 +34,7 @@ interface AgentDefinitionDetail {
   temperature?: number
   maxTokens?: number | null
   budget?: Record<string, unknown>
+  permissions?: Record<string, unknown>
   tools: string[]
   skills: string[]
   concurrencyLimit: number
@@ -104,6 +105,7 @@ export function MasterAgentEditor({
   const [temperature, setTemperature] = useState('')
   const [concurrency, setConcurrency] = useState('2')
   const [maxTurns, setMaxTurns] = useState('')
+  const [permissionMode, setPermissionMode] = useState('')
   const [isDispatchable, setIsDispatchable] = useState(true)
   const [systemPrompt, setSystemPrompt] = useState('')
   const [tools, setTools] = useState<string[]>([])
@@ -123,6 +125,8 @@ export function MasterAgentEditor({
     setConcurrency(String(view.concurrencyLimit ?? 2))
     const budgetMaxTurns = view.budget?.maxTurns
     setMaxTurns(typeof budgetMaxTurns === 'number' ? String(budgetMaxTurns) : '')
+    const defPermMode = view.permissions?.mode
+    setPermissionMode(typeof defPermMode === 'string' ? defPermMode : '')
     setIsDispatchable(view.isDispatchable !== false)
     setSystemPrompt(view.systemPrompt ?? '')
     setTools(Array.isArray(view.tools) ? view.tools : [])
@@ -194,6 +198,13 @@ export function MasterAgentEditor({
       } else {
         delete nextBudget.maxTurns
       }
+      // O73 权限维：只动 permissions.mode，保留其余策略键；留空＝删 mode 键，回落派发/环境默认。
+      const nextPermissions: Record<string, unknown> = { ...(detail.permissions ?? {}) }
+      if (permissionMode) {
+        nextPermissions.mode = permissionMode
+      } else {
+        delete nextPermissions.mode
+      }
       const updated = await api<AgentDefinitionDetail>(
         `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}`,
         {
@@ -207,6 +218,7 @@ export function MasterAgentEditor({
             ...(temperature.trim() ? { temperature: Number(temperature) } : {}),
             concurrencyLimit: Math.min(8, Math.max(1, Number(concurrency) || 2)),
             budget: nextBudget,
+            permissions: nextPermissions,
             isDispatchable,
             systemPrompt,
             tools,
@@ -415,6 +427,22 @@ export function MasterAgentEditor({
                 />
                 <span className="mt-1 block text-size-caption text-master-ink-muted">
                   单个任务最多跑多少轮；设了就用这个上限，留空跟随智能体默认。
+                </span>
+              </Field>
+
+              <Field label="权限档">
+                <select
+                  value={permissionMode}
+                  onChange={(event) => setPermissionMode(event.target.value)}
+                  className={inputClass}
+                >
+                  <option value="">跟随派发／环境默认</option>
+                  <option value="default">默认（写操作需审批）</option>
+                  <option value="acceptEdits">自动批准编辑</option>
+                  <option value="plan">只读（禁止写操作）</option>
+                </select>
+                <span className="mt-1 block text-size-caption text-master-ink-muted">
+                  派发没单独指定时按这个档跑；只读档最严，自动批准编辑档省事但放行改动。
                 </span>
               </Field>
 

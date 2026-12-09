@@ -125,6 +125,7 @@ class RuntimeAgentDefinition:
             tools=list(self.tools),
             model=self.model,
             max_iterations=self.max_iterations,
+            permissions=dict(self.permissions),
             metadata={
                 **self.metadata,
                 "definitionId": self.id,

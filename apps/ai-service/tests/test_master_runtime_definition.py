@@ -83,6 +83,13 @@ def test_runtime_definition_to_legacy_keeps_orchestrator_signature() -> None:
     assert legacy.metadata["promptHash"] == definition.prompt_hash
 
 
+def test_runtime_definition_to_legacy_preserves_permissions() -> None:
+    """O73 权限维(2026-12-09):to_legacy 必须保留 permissions,编排器才能回落定义权限档。"""
+    definition = RuntimeAgentDefinition.from_mapping(_raw(permissions={"mode": "plan"}))
+    legacy = definition.to_legacy()
+    assert legacy.permissions == {"mode": "plan"}
+
+
 def test_runtime_definition_accepts_json_strings_from_legacy_rows() -> None:
     definition = RuntimeAgentDefinition.from_mapping(
         _raw(tools='["read_file"]', skills='["review"]', permissions='{"fs":"read"}')

@@ -28,12 +28,16 @@ function detailView(overrides: Record<string, unknown> = {}): Record<string, unk
     tools: [],
     skills: [],
     budget: { maxTurns: 12 },
+    permissions: {},
     updatedAt: '2026-12-09T00:00:00Z',
     ...overrides,
   }
 }
 
-function mockFetch(patchSink: Array<Record<string, unknown>>) {
+function mockFetch(
+  patchSink: Array<Record<string, unknown>>,
+  getDetail: Record<string, unknown> = {},
+) {
   return vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -45,7 +49,10 @@ function mockFetch(patchSink: Array<Record<string, unknown>>) {
         return {
           ok: true,
           status: 200,
-          json: async () => ({ code: 0, data: detailView({ version: 4, budget: body.budget }) }),
+          json: async () => ({
+            code: 0,
+            data: detailView({ version: 4, budget: body.budget, permissions: body.permissions }),
+          }),
         } as Response
       }
       return {
@@ -53,7 +60,7 @@ function mockFetch(patchSink: Array<Record<string, unknown>>) {
         status: 200,
         json: async () => ({
           code: 0,
-          data: url.includes('/versions') ? { items: [] } : detailView(),
+          data: url.includes('/versions') ? { items: [] } : detailView(getDetail),
         }),
       } as Response
     })
@@ -103,6 +110,39 @@ describe('MasterAgentEditor 轮次上限（O73 预算维）', () => {
     await waitFor(() => expect(patchSink.length).toBe(1))
     const budget = (patchSink[0]?.budget ?? {}) as Record<string, unknown>
     expect('maxTurns' in budget).toBe(false)
+  })
+})
+
+describe('MasterAgentEditor 权限档（O73 权限维）', () => {
+  it('从 permissions.mode 回读权限档', async () => {
+    mockFetch([], { permissions: { mode: 'plan' } })
+    renderEditor()
+    await screen.findByDisplayValue('只读（禁止写操作）')
+  })
+
+  it('保存把权限档写进 permissions.mode 并保留其余策略键', async () => {
+    const patchSink: Array<Record<string, unknown>> = []
+    mockFetch(patchSink, { permissions: { mode: 'plan', fs: 'read' } })
+    renderEditor()
+    const select = await screen.findByDisplayValue('只读（禁止写操作）')
+    fireEvent.change(select, { target: { value: 'acceptEdits' } })
+    fireEvent.click(screen.getByRole('button', { name: '保存' }))
+    await waitFor(() => expect(patchSink.length).toBe(1))
+    const permissions = (patchSink[0]?.permissions ?? {}) as Record<string, unknown>
+    expect(permissions.mode).toBe('acceptEdits')
+    expect(permissions.fs).toBe('read')
+  })
+
+  it('选「跟随默认」保存＝删掉 mode 键，回落派发/环境默认', async () => {
+    const patchSink: Array<Record<string, unknown>> = []
+    mockFetch(patchSink, { permissions: { mode: 'plan' } })
+    renderEditor()
+    const select = await screen.findByDisplayValue('只读（禁止写操作）')
+    fireEvent.change(select, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: '保存' }))
+    await waitFor(() => expect(patchSink.length).toBe(1))
+    const permissions = (patchSink[0]?.permissions ?? {}) as Record<string, unknown>
+    expect('mode' in permissions).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
