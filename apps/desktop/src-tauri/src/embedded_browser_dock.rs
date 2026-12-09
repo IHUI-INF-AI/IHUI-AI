@@ -66,9 +66,9 @@ const DOCK_CONTENT_PADDING: f64 = 10.0;
 /// 但在“重启后还原尺寸”路径上会把原生页顶到地址栏上、把工具栏盖住 —— 页面
 /// 不能压住地址栏是硬约束，所以回到 10px，保留一条与工具栏同色的 8px 内边距。
 const DOCK_TOP_PADDING: f64 = 24.0;
-/// 面板内容区左缘还差 3px（WorkPanel 边框）才到面板边，左侧单独多补 3px，
-/// 右侧不加，避免整块矩形再被主窗裁一次。
-const DOCK_LEFT_EXTRA: f64 = 3.0;
+/// 面板内容区左缘到工作区可见左缘还差约 18px（WorkPanel 边框 + 容器偏移），
+/// 左侧单独补 18px；之前只补 3px，页面左缘会压到左侧 AI 面板约 23 物理像素。
+const DOCK_LEFT_EXTRA: f64 = 21.5;
 /// 底部除 `p-2` 外再多吃的 CSS 像素，用于抵消面板外层 `bottom-2`（8px）。
 const DOCK_BOTTOM_PADDING: f64 = 20.0;
 /// 浏览器标签栏高度（物理像素）。宿位窗口顶部留出这条原生标签栏，
@@ -372,19 +372,17 @@ fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, expand: bool) {
     // 远程前端浏览器工具栏（页签行 + 地址栏）浮在面板顶部，宿位锚点却从
     // 面板内容顶算起，原生页会盖住地址栏；统一把页面顶下移一档工具栏高度。
     if rect.height > 240.0 {
-        rect.y += 64.0;
-        rect.height -= 64.0;
+        rect.y += 40.0;
+        rect.height -= 40.0;
     }
-    if !expand {
-        // WorkPanel 内容区右侧还有约 16px 的滚动条/内边距；停靠页吃到主窗
-        // 客户区右缘，页面才能真正贴边，不再在右侧留黑缝。
-        if let Ok(win) = in_window(app) {
-            if let (Ok(size), Ok(scale)) = (win.inner_size(), win.scale_factor()) {
-                if scale > 0.0 {
-                    let css_right = size.width as f64 / scale;
-                    if css_right > rect.x + 120.0 && rect.x + rect.width < css_right {
-                        rect.width = css_right - rect.x;
-                    }
+    // 右侧要吃到主窗“外沿”而不是客户区：客户区右侧还有一圈 Windows 非客户区，
+    // 只吃 inner_size 会留下 9~18px 的黑边。outer_size 才等于用户看到的窗口右缘。
+    if let Ok(win) = in_window(app) {
+        if let (Ok(size), Ok(scale)) = (win.outer_size(), win.scale_factor()) {
+            if scale > 0.0 {
+                let css_right = size.width as f64 / scale;
+                if css_right > rect.x + 120.0 && rect.x + rect.width < css_right {
+                    rect.width = css_right - rect.x;
                 }
             }
         }
