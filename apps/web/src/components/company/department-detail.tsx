@@ -20,6 +20,7 @@ import {
   SECTION_TITLE,
 } from '@/components/layout/workspace-tokens'
 import { companyDepartment, companyPageCount, COMPANY_DEPARTMENTS, COMPANY_ROUTE_TOTAL } from '@/data/company/departments'
+import { companyDeptRouteCount } from '@/data/company/route-catalog'
 
 import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
@@ -42,6 +43,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
     .filter((section) => section.capabilities.length > 0)
   const visibleCount = sections.reduce((n, section) => n + section.capabilities.length, 0)
   const registeredPages = companyPageCount(dept)
+  const allPageCount = companyDeptRouteCount(dept.id)
   const Icon = dept.icon
   const prompt = `请以我的公司 OPC 的「${dept.name}」负责人身份，盘点这个部门的 ${visibleCount} 项能力与全部保留页面，找出最影响结果的 3 个缺口，并直接开始执行第一件。需要我确认的地方再问我。`
 
@@ -102,6 +104,13 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
               size="sm"
             />
             <Link
+              href={`/company/capabilities?tab=pages&dept=${dept.id}`}
+              className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
+            >
+              <span>全部页面 {allPageCount}</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+            <Link
               href="/company/capabilities"
               className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
             >
@@ -150,6 +159,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
       <section className="rounded-xl border border-stroke-subtle bg-muted/40 p-4">
         <p className="text-label leading-relaxed text-muted-foreground">
           本部门页面全部保留：能力卡只做入口整合，展开「另有 N 个页面」即可进入原页面。
+          也可以在能力库「全部页面」查看本部门 {allPageCount} 个页面。
           部门页数含跨部门共用页，因此各部门相加会大于全站 {COMPANY_ROUTE_TOTAL} 页。
         </p>
       </section>
