@@ -499,8 +499,9 @@ describe('MasterCreatedAgentsPanel', () => {
     await waitFor(() => {
       const clone = calls.find((call) => call.url.endsWith('/definitions/d-active/clone'))
       expect(clone).toBeTruthy()
+      // 展示名交给后端生成并去重，前端不再自己拼死名字。
       expect(JSON.parse(String(clone?.init?.body))).toMatchObject({
-        displayName: '内容策划助手 副本',
+        reason: '从我的智能体列表复制',
       })
     })
 

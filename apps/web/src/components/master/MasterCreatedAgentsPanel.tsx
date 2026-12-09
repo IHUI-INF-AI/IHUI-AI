@@ -482,12 +482,13 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
     setNotice('')
     try {
       const source = (item.displayName?.trim() || item.name).slice(0, 56)
-      // 接口回的就是克隆出来的新定义本身；拿它的 id 就能像新建一样「立即派活」。
+      // 不自己拼死展示名：交给后端按归属生成并自动去重（「X 副本」「X 副本（2）」…），
+      // 否则每次克隆都发同一个「X 副本」，后端一尊重用户值就不再避重、列表里会冒出多个同名副本。
       const cloned = await api<AgentChatTarget>(
         `/api/agent-registry/definitions/${item.id}/clone`,
         {
           method: 'POST',
-          body: JSON.stringify({ displayName: `${source} 副本`, reason: '从我的智能体列表复制' }),
+          body: JSON.stringify({ reason: '从我的智能体列表复制' }),
         },
       )
       const target: AgentChatTarget = {
