@@ -82,15 +82,34 @@ export function decryptUserContact(value: string | null | undefined): string | n
  * 行其余列(id/Date/number 等)原样保留;只要求被解密的列可空字符串(明文/密文/未填写)。
  * usercenter-queries / admin-queries / member-queries 共用此实现(§0.6 单一真相源)。
  */
+/**
+ * 展示投影解密:对 select 出的密文列做应用层解密。
+ * DB-35:phone/email(含 ownerPhone/ownerEmail 等别名投影)列存密文,读出后必须解密再下发。
+ * 密文格式(enc:v1:...)由 decryptCredential 认证解码;存量明文原样透传。
+ *
+ * 2026-12-09 生产修复:历史轮换前加密、当前密钥已解不开的密文,不应让整个列表/页面 500。
+ * 展示层降级为 `***`(保留「有值但读不出」这个事实,且不把密文本身下发);
+ * 登录与搜索走 phoneLookup/emailLookup 盲索引,不依赖这里的解密。
+ * 注意:decryptUserContact 本身仍是 fail-closed,鉴权/身份类读路径不受本降级影响。
+ */
 export function decryptPublicContact<T extends object>(row: T, ...keys: readonly string[]): T {
   const fields = keys.length > 0 ? [...keys] : ['phone', 'email']
   const out = { ...row } as Record<string, unknown>
   for (const k of fields) {
-    const v = (row as Record<string, unknown>)[k]
-    if (k in (row as Record<string, unknown>))
-      out[k] = decryptUserContact(v as string | null | undefined) ?? null
+    if (!(k in (row as Record<string, unknown>))) continue
+    const v = (row as Record<string, unknown>)[k] as string | null | undefined
+    out[k] = v === null || v === undefined || v === '' ? (v ?? null) : safeDecryptContact(v)
   }
   return out as T
+}
+
+/** 单字段展示解密:失败降级为 `***`,绝不把密文当明文返回。 */
+function safeDecryptContact(value: string): string {
+  try {
+    return decryptUserContact(value) ?? ''
+  } catch {
+    return '***'
+  }
 }
 
 /**

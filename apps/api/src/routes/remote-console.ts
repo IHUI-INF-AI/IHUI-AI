@@ -436,19 +436,25 @@ export const remoteConsoleRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ removed }))
   })
 
-  // GET /remote/channel — 本机 SSH 隧道端口是否在线
+  // GET /remote/channel — 本机 SSH 隧道端口是否在线(带本机 22 直连兜底)
   server.get('/remote/channel', async (request, reply) => {
     await requireAccess(request, reply)
     if (!request.userId) return
 
-    const probe = await probeTcp(TUNNEL_PORT)
+    const tunnel = await probeTcp(TUNNEL_PORT)
+    // 生产适配(2026-12-09):生产的 API 主机自己不开 2222 隧道,只开本机 OpenSSH(22)。
+    // 隧道不通但本机 22 通 ⇒ 按在线报,避免把可用环境显示成「通道离线」并诱导用户去点「修复隧道」。
+    const direct = tunnel.ok ? null : await probeTcp(22, '127.0.0.1', 2000)
+    const online = tunnel.ok || Boolean(direct?.ok)
+    const port = tunnel.ok ? TUNNEL_PORT : 22
+    const latencyMs = tunnel.ok ? (tunnel.latencyMs ?? null) : direct?.ok ? (direct.latencyMs ?? null) : null
     return reply.send(
       success({
-        port: TUNNEL_PORT,
+        port,
         taskName: TUNNEL_TASK_NAME,
-        online: probe.ok,
-        latencyMs: probe.latencyMs ?? null,
-        error: probe.error ?? null,
+        online,
+        latencyMs,
+        error: online ? null : (tunnel.error ?? null),
         checkedAt: new Date().toISOString(),
       }),
     )
