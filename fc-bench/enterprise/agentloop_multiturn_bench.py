@@ -83,6 +83,12 @@ TOOL_DESCRIPTION_SUFFIX = {
         '{"contract_id":"CON-1","field":"amount","new_value":"120000"}'
         "(new_value 直接填目标值,不要写表达式、函数调用或公式)"
     ),
+    "create_expense": (
+        "\n返回 ok:true 即表示报销单已创建并生效;同一笔报销不要重复创建,创建成功后直接回答用户。"
+    ),
+    "submit_expense": (
+        "\n返回 ok:true 即表示报销单已提交并生效;同一单号不要重复提交,提交成功后直接回答用户。"
+    ),
 }
 
 # 静态世界数据:与 enterprise-multiturn-bench.mjs 的 STATIC 逐字一致,保证同口径
@@ -243,7 +249,11 @@ class World:
             "date": args.get("expense_date") or args.get("date", ""),
             "description": args.get("description", ""),
         }
-        return {"ok": True, "expense_id": expense_id}
+        return {
+            "ok": True,
+            "expense_id": expense_id,
+            "message": f"报销单 {expense_id} 已创建并生效,不要重复创建同一笔报销",
+        }
 
     async def submit_expense(self, args: dict[str, Any]) -> dict[str, Any]:
         expense_id = str(args.get("expense_id") or "")
@@ -251,7 +261,11 @@ class World:
         if row is None:
             return {"ok": False, "error": "expense_not_found"}
         row["status"] = "submitted"
-        return {"ok": True, "expense": row}
+        return {
+            "ok": True,
+            "expense": row,
+            "message": f"报销单 {expense_id} 已提交并生效,不要重复提交",
+        }
 
     async def query_reimbursement(self, args: dict[str, Any]) -> dict[str, Any]:
         employee_id = str(args.get("employee_id") or "")
