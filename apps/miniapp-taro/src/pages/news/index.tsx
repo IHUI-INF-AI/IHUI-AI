@@ -42,7 +42,7 @@ export default function SquarePage() {
   const busyRef = useRef(false)
   const listRef = useRef<unknown>(null)
 
-  /** 原生导航栏标题对齐 RN `news.title`（tabBar 文案仍是「动态」） */
+  /** 原生导航栏标题对齐 RN `news.title`（tabBar 文案已统一为「资讯」） */
   useEffect(() => {
     void Taro.setNavigationBarTitle({ title: tt('news.title', 'AI资讯') })
   }, [tt])
