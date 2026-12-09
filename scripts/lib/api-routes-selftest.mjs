@@ -123,10 +123,10 @@ function runSelfTest() {
   // 5. 文件级字符串常量前缀可展开
   eq(
     '循环外 ${PREFIX} 字符串常量前缀展开',
-    ['POST /n8n/workflows'],
+    ['POST /retiredWorkflow/workflows'],
     expandTemplatedRoutes(
-      "const PREFIX = '/n8n'\nasync function r(server) {\n  server.post(`${PREFIX}/workflows`, async () => ({}))\n}",
-      'n8n.ts',
+      "const PREFIX = '/retiredWorkflow'\nasync function r(server) {\n  server.post(`${PREFIX}/workflows`, async () => ({}))\n}",
+      'retiredWorkflow.ts',
     ).map((x) => `${x.method} ${x.localPath}`),
   )
   // 6. 形参插值(registerCrud 的 basePath)解析不出 → 不臆造(既有 ignore 条目语义不变)

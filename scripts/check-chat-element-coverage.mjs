@@ -89,7 +89,7 @@ function loadJson(path) {
  * 判的是**仓库内容**,不是共享工作区里某个人未提交的缓冲区(与守门 77 同一取向,2026-09-24 补)。
  *
  * 原实现一律 `readFileSync`,于是并行会话的半截草稿会把无关提交钉红:2026-09-24 实测
- * `AiAssistantN8nScreen.tsx` 的 5 个锚点在 HEAD 里全在、在别人的未提交重写里全没了 →
+ * `AiAssistantRetiredWorkflowScreen.tsx` 的 5 个锚点在 HEAD 里全在、在别人的未提交重写里全没了 →
  * [57] 恒红,而本会话只改了守门脚本。恒红的唯一结局是人人 --no-verify,连带把真正防回归的
  * 判据一起关掉(见 AGENTS §12)。
  *

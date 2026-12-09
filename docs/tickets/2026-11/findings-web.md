@@ -326,7 +326,7 @@ if (!orderNo || (!codeUrl && !payUrl)) { /* 兜底 */ }
 
 ### 仍可继续深挖的方向（前端流式渲染）
 
-1. **RN / 小程序同形**：web + extension 已优化，RN `AiAssistantN8nScreen.tsx` / 小程序 `ai-cards.tsx` 的 partialDiff 预览仍是裸 `<Text>`，需同步贴底 + 光标（依赖各端滚动容器 API，跨端非本端可控）。
+1. **RN / 小程序同形**：web + extension 已优化，RN `AiAssistant旧工作流平台Screen.tsx` / 小程序 `ai-cards.tsx` 的 partialDiff 预览仍是裸 `<Text>`，需同步贴底 + 光标（依赖各端滚动容器 API，跨端非本端可控）。
 2. **光标呼吸感**：当前 `animate-pulse` 是透明度呼吸，可升级为 `caret-blink` 类硬切换（更接近真实编辑器光标）。
 3. **partialDiff 语法高亮**：若未来服务端升级为真 unified diff（带 `+`/`-`），可接入 highlight.js 行级着色——前置条件是 llm.py 改产出格式。
 4. **长文本虚拟化**：partialDiff 超 200px 滚动区后，超长 diff（千行级）可考虑虚拟滚动，当前 `overflow-auto` 已够用但非最优。

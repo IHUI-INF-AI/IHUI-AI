@@ -220,7 +220,7 @@ test('T10 反白名单锁：豁免必须由"前缀 + 提交时刻"算出，不�
     'ci-green-sweep',
     'star-thank-autoclose',
     'nightly-single-tracker',
-    'api-n8n-ownership',
+    'api-retiredWorkflow-ownership',
   ]) {
     assert.ok(
       !GATE_SRC.includes(banned),

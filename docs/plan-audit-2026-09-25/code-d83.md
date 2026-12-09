@@ -99,7 +99,7 @@ function describeMcpToolActivity(
 ## 6. 没做完的(如实)
 
 1. **mobile-rn / desktop / extension 未接**:mobile-rn 的 `ToolCallItem` 已带 `serverName`
-   (数据链是通的),剩渲染点(`AiAssistantN8nScreen` 的 `ToolCallList` 行标题)未喂新入口——该组件
+   (数据链是通的),剩渲染点(`AiAssistant旧工作流平台Screen` 的 `ToolCallList` 行标题)未喂新入口——该组件
    未导出且宿主 screen 测试夹具重,预算内未动;门/测试形态已在本票三个消费点验证可复制。
 2. **miniapp 历史消息回放路径**未喂 serverName(持久化 metadata 里没有该字段的透传),历史 MCP 行
    回落既有中性文案——与改前行为一致,非回归;接线点=chat.tsx 历史映射处。

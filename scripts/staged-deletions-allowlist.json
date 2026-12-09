@@ -188,42 +188,42 @@
     },
     {
       "path": "apps/mobile-rn/tests/terminal-delta-live.test.ts",
-      "reason": "2026-12-09 随 n8n 功能整体弃用有意删除:该测试专门锁定 AiAssistantN8nScreen 的 terminal_delta live 缓冲接线,宿主屏已删除;它点名仍在的 chat-render-model 只是被删屏曾引用的共享工具,并非本测试的被测主体,也没有其他屏复用这份 n8n 专属终态缓冲。属「仅外围 import + 被测宿主整屏退役」形态。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
+      "reason": "2026-12-09 随 retiredWorkflow 功能整体弃用有意删除:该测试专门锁定 AiAssistantRetiredWorkflowScreen 的 terminal_delta live 缓冲接线,宿主屏已删除;它点名仍在的 chat-render-model 只是被删屏曾引用的共享工具,并非本测试的被测主体,也没有其他屏复用这份 retiredWorkflow 专属终态缓冲。属「仅外围 import + 被测宿主整屏退役」形态。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
       "until": "2027-06-30"
     },
     {
       "path": "apps/mobile-rn/tests/terminal-interaction-mobile-degradation.test.tsx",
-      "reason": "2026-12-09 随 n8n 功能整体弃用有意删除:该测试锁定 AiAssistantN8nScreen 的 onTerminalInteraction 接线与渲染,宿主屏已删除;点名的 chat-render-model 与 i18n 是共享外围依赖,不是被测主体,其他会话屏已有各自的终态交互测试。属「仅外围 import + 被测宿主整屏退役」形态。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
+      "reason": "2026-12-09 随 retiredWorkflow 功能整体弃用有意删除:该测试锁定 AiAssistantRetiredWorkflowScreen 的 onTerminalInteraction 接线与渲染,宿主屏已删除;点名的 chat-render-model 与 i18n 是共享外围依赖,不是被测主体,其他会话屏已有各自的终态交互测试。属「仅外围 import + 被测宿主整屏退役」形态。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
       "until": "2027-06-30"
     },
     {
       "path": "apps/api/tests/g299-new-routes.test.ts",
-      "reason": "2026-12-09 随 n8n 功能整体弃用有意删除:该文件同时锁 subagent 的 all 路由与 n8n 代理四操作;n8n 代理整族已删除,subagent 面另有专用测试覆盖,本文件按产品决定整份退役。门 99 点名的 subagent-dispatch 是同一文件里另一半断言的被测模块,不是 n8n 代理的替代路径。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
+      "reason": "2026-12-09 随 retiredWorkflow 功能整体弃用有意删除:该文件同时锁 subagent 的 all 路由与 retiredWorkflow 代理四操作;retiredWorkflow 代理整族已删除,subagent 面另有专用测试覆盖,本文件按产品决定整份退役。门 99 点名的 subagent-dispatch 是同一文件里另一半断言的被测模块,不是 retiredWorkflow 代理的替代路径。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
       "until": "2027-06-30"
     },
     {
-      "path": "apps/mobile-rn/src/screens/N8nModelScreen.tsx",
-      "reason": "2026-12-09 n8n 功能整体弃用有意删除:这是 n8n 智能体管理屏的 RN 壳,源功能已从产品、路由、API 与共享包全部拆除;历史 rescue 清单中的路径只是生产外来改动快照记录,不构成运行时消费者。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
+      "path": "apps/mobile-rn/src/screens/RetiredWorkflowModelScreen.tsx",
+      "reason": "2026-12-09 retiredWorkflow 功能整体弃用有意删除:这是 retiredWorkflow 智能体管理屏的 RN 壳,源功能已从产品、路由、API 与共享包全部拆除;历史 rescue 清单中的路径只是生产外来改动快照记录,不构成运行时消费者。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
       "until": "2027-06-30"
     },
     {
-      "path": "apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx",
-      "reason": "2026-12-09 n8n 功能整体弃用有意删除:这是 n8n 工作流助手的 RN 屏,已由统一 Chat/AgentChat 入口承接;历史 rescue 清单中的路径只是生产外来改动快照记录,不构成运行时消费者。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
+      "path": "apps/mobile-rn/src/screens/AiAssistantRetiredWorkflowScreen.tsx",
+      "reason": "2026-12-09 retiredWorkflow 功能整体弃用有意删除:这是 retiredWorkflow 工作流助手的 RN 屏,已由统一 Chat/AgentChat 入口承接;历史 rescue 清单中的路径只是生产外来改动快照记录,不构成运行时消费者。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
       "until": "2027-06-30"
     },
     {
-      "path": "apps/mobile-rn/tests/n8n-model-statistics.test.tsx",
-      "reason": "2026-12-09 n8n 功能整体弃用有意删除:该测试只覆盖已删除的 n8n 管理屏统计视图,点名的 app-ai 类型是历史外围依赖,不是被测主体;n8n 专属类型与入口已同批删除。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
+      "path": "apps/mobile-rn/tests/retiredWorkflow-model-statistics.test.tsx",
+      "reason": "2026-12-09 retiredWorkflow 功能整体弃用有意删除:该测试只覆盖已删除的 retiredWorkflow 管理屏统计视图,点名的 app-ai 类型是历史外围依赖,不是被测主体;retiredWorkflow 专属类型与入口已同批删除。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
       "until": "2027-06-30"
     },
     {
-      "path": "apps/mobile-rn/tests/n8n-model-shared-props.test.tsx",
-      "reason": "2026-12-09 n8n 功能整体弃用有意删除:该测试只覆盖已删除的 n8n 管理屏共享 props,宿主与对应共享屏均已同批删除;无其他屏复用该契约。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
+      "path": "apps/mobile-rn/tests/retiredWorkflow-model-shared-props.test.tsx",
+      "reason": "2026-12-09 retiredWorkflow 功能整体弃用有意删除:该测试只覆盖已删除的 retiredWorkflow 管理屏共享 props,宿主与对应共享屏均已同批删除;无其他屏复用该契约。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
       "until": "2027-06-30"
     },
     {
-      "path": "packages/app/src/features/n8n-model/N8nModelScreen.tsx",
-      "reason": "2026-12-09 n8n 功能整体弃用有意删除:这是 n8n 智能体管理屏的共享实现,RN/小程序/Web 的 n8n 入口已全部拆除;门 99 命中的夹具/记账文件只是历史快照,不是运行时消费者。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
+      "path": "packages/app/src/features/retiredWorkflow-model/RetiredWorkflowModelScreen.tsx",
+      "reason": "2026-12-09 retiredWorkflow 功能整体弃用有意删除:这是 retiredWorkflow 智能体管理屏的共享实现,RN/小程序/Web 的 retiredWorkflow 入口已全部拆除;门 99 命中的夹具/记账文件只是历史快照,不是运行时消费者。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
       "until": "2027-06-30"
     }
   ]

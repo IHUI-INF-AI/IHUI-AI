@@ -142,7 +142,7 @@
 **#93 🔴 P0 · RN 主聊天屏只接 7/30 回调,同端两套实现**
 
 - **现况(E1)**:`apps/mobile-rn/src/screens/ChatScreen.tsx`(3615 行,导航注册 `RootNavigator.tsx:654`)在 `streamChat` 调用点(`:652`起)只传 **7 个**回调:`onDelta(:661) / onReasoning(:673) / onError(:683) / onCitations(:703) / onInjectionApplied(:723) / onSteer(:739) / onDone(:756)`。未接的 **23 个**:`onToolCall onToolDelta onToolSummary onToolApproval onToolDelegate onPlanUpdate onTerminalStart onTerminalDelta onTerminalEnd onSubagentSpawn onSubagentProgress onSubagentEnd onUsage onBudget onCompaction onFallback onRetryScheduled onQuestion onFormRequest onReconnect onResponse onAgentDelta onMemoryUpdates`(逐名 `comm -23` 算出)。
-- **更难看的是同端两套**:`apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx:1412` 起接了完整工具链(`:1472 applyToolCallEvent`、`:1489 applyToolDelta`、`:1497 applyPlanUpdate`、`:1520/1541` 终端、`:1916 TaskStatusBar`),而 `apps/mobile-rn/src/utils/chat-render-model.ts` 的 4 个 `apply*` 纯函数**在主聊天屏零调用方** —— 引擎写好了没接线。
+- **更难看的是同端两套**:`apps/mobile-rn/src/screens/AiAssistant旧工作流平台Screen.tsx:1412` 起接了完整工具链(`:1472 applyToolCallEvent`、`:1489 applyToolDelta`、`:1497 applyPlanUpdate`、`:1520/1541` 终端、`:1916 TaskStatusBar`),而 `apps/mobile-rn/src/utils/chat-render-model.ts` 的 4 个 `apply*` 纯函数**在主聊天屏零调用方** —— 引擎写好了没接线。
 - **差距**:§9 要求「默认全端连通、禁止只改一端交付」;V2 #23「多端同步」当年就已因此重列为 V3 #71。这一格至今是**用户可感知的最大落差**(手机上看不见 agent 在干什么)。
 - **竞品基线(E3)**:Codex iOS/Android Remote 可看可接管在跑会话(带 Live Activity);Qoder 移动端可续接桌面任务并**应答待决交互**;Trae 移动端连 TraeCode;CodeBuddy 有小程序端。共同点:移动端的对话流**不缺工具与审批**。
 - **方案**:① 主屏改为消费 `chat-render-model.ts` 那份现成引擎(**不新写**,这是「接线」不是「开发」);② 与 `packages/app/src/features/chat/ChatScreen.tsx`(#95 那条孤儿)二选一作唯一实现,不得两端各留一份;③ 端能力档案表:逐端声明「该端支持哪些回调」,不支持的必须**显式降级并可见**(如终端面板在手机上折叠成一行文本),不得静默不接。
@@ -585,14 +585,14 @@
 2. **现状锚点**（全部本轮复跑）：
    - 主屏调用点只接 7 个：`git show HEAD:apps/mobile-rn/src/screens/ChatScreen.tsx | sed -n '652,780p' | grep -oE "on[A-Z][A-Za-z]*:"` → onDelta/onReasoning/onError/onCitations/onInjectionApplied/onSteer/onDone（onPress 为 JSX 噪音）。
    - 缺失 23 名逐字与票面一致：api-client 30 回调面 `grep -oE "^  on[A-Z][A-Za-z]*\??:" packages/api-client/src/client.ts` 与上列 comm -23 → 23（本轮复算 MISSING_COUNT=23）。
-   - "引擎写好没接线"成立：`chat-render-model.ts` 的 applyToolCallEvent:121 / applyToolDelta:175 / applyPlanUpdate:191 / applyTerminalStart:205 / applyTerminalEnd:351 在主屏零调用——主屏从该模块只 import `appendCitationFrames/applyInjectionFrame/appendSteerFrames/readSteerAppliedFromMetadata` + 3 类型（ChatScreen.tsx:128-135 实读）；唯一生产消费者是同端 `AiAssistantN8nScreen.tsx`（:147-155 import、:1472/:1489/:1497 调用，streamChat@:1412，本轮在 1412-2100 窗口数到 19 个 `on*:` 字面，文档口径 17/30 系与 30 名单交集——**全量逐名未取证**，派单先跑 `comm`）。
+   - "引擎写好没接线"成立：`chat-render-model.ts` 的 applyToolCallEvent:121 / applyToolDelta:175 / applyPlanUpdate:191 / applyTerminalStart:205 / applyTerminalEnd:351 在主屏零调用——主屏从该模块只 import `appendCitationFrames/applyInjectionFrame/appendSteerFrames/readSteerAppliedFromMetadata` + 3 类型（ChatScreen.tsx:128-135 实读）；唯一生产消费者是同端 `AiAssistant旧工作流平台Screen.tsx`（:147-155 import、:1472/:1489/:1497 调用，streamChat@:1412，本轮在 1412-2100 窗口数到 19 个 `on*:` 字面，文档口径 17/30 系与 30 名单交集——**全量逐名未取证**，派单先跑 `comm`）。
    - 行号漂移：票面"导航注册 RootNavigator.tsx:654"现读为 `:24` import + `:676` `<RootStack.Screen name="Chat" component={ChatScreen}/>`。
-   - 已存在的等价物否证：不存在"另写引擎"必要——apply* 纯函数与 N8n 接线形态就是现成实现，本票确为**接线不是开发**。
+   - 已存在的等价物否证：不存在"另写引擎"必要——apply* 纯函数与 旧工作流平台 接线形态就是现成实现，本票确为**接线不是开发**。
 3. **改动分解**：
-   - 步骤 1【止血·接线】在 `ChatScreen.tsx`（包装层）streamChat 调用点补齐已有渲染器承接面的回调：onToolCall/onToolDelta/onPlanUpdate/onTerminalStart/onTerminalEnd/onUsage/onToolSummary 等，reducer 直接复用 `chat-render-model` 的 apply*（照抄 N8n 屏调用形态），产出喂给 `<SharedChatScreen>`（:2190 已在渲染，props 面见 D137）。
-   - 步骤 2【根治·单一源】包装层与 N8n 屏两份"帧→state"调用序列必须收敛为一份：把帧分发逻辑上收 `packages/shared/src/chat/`（新文件 `frame-reducer.ts` [新]，纯函数、平台无关），两端各注入自己的 setState adapter（AGENTS §3 工厂/DI）；**禁止**第三份。
+   - 步骤 1【止血·接线】在 `ChatScreen.tsx`（包装层）streamChat 调用点补齐已有渲染器承接面的回调：onToolCall/onToolDelta/onPlanUpdate/onTerminalStart/onTerminalEnd/onUsage/onToolSummary 等，reducer 直接复用 `chat-render-model` 的 apply*（照抄 旧工作流平台 屏调用形态），产出喂给 `<SharedChatScreen>`（:2190 已在渲染，props 面见 D137）。
+   - 步骤 2【根治·单一源】包装层与 旧工作流平台 屏两份"帧→state"调用序列必须收敛为一份：把帧分发逻辑上收 `packages/shared/src/chat/`（新文件 `frame-reducer.ts` [新]，纯函数、平台无关），两端各注入自己的 setState adapter（AGENTS §3 工厂/DI）；**禁止**第三份。
    - 步骤 3【降级形态】手机确实不便呈现的帧（onSubagent*/onTerminal* 全量视图）按端能力档案显式降级为单行折叠文本并在档案表登记（表 [新] `scripts/data/end-capability-profile.json` 现读 **ABSENT**，本体在 I 组 #97 票；本票步骤 3 与 #97 共建，先建表再由 #97 接门）。
-4. **受影响文件**：apps/mobile-rn/src/screens/ChatScreen.tsx；apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx（改引共享 reducer）；packages/shared/src/chat/frame-reducer.ts [新]；packages/shared/src/chat/index.ts（导出）；scripts/data/end-capability-profile.json [新]（与 #97 共）。
+4. **受影响文件**：apps/mobile-rn/src/screens/ChatScreen.tsx；apps/mobile-rn/src/screens/AiAssistant旧工作流平台Screen.tsx（改引共享 reducer）；packages/shared/src/chat/frame-reducer.ts [新]；packages/shared/src/chat/index.ts（导出）；scripts/data/end-capability-profile.json [新]（与 #97 共）。
 5. **跨端与 i18n**：RN + packages/app（同屏体自动跟随）；web/cli/extension 不受影响；miniapp 走 D138。工具卡/终端行/计划行文案优先复用 RN 端既有 `aiChat.*` 键，缺的按 §19 五语言同批（新增键预计：`aiChat.terminalCollapsedLine`「终端输出（已折叠，{count} 行）」、`aiChat.subagentProgressLine`「子任务 {name}：{status}」）。
 6. **验收判据**：① 第 2 栏 comm 命令重跑输出为空；② `git grep -l "applyToolCallEvent" HEAD -- apps packages | grep -viE "test|spec|chat-render-model.ts"` 命中 ≥2 个生产文件（现读 1）；③ 真机一轮含 3 个工具调用的会话截图（工具卡+状态可见）；④ 反向对照：把包装层 onToolCall 接线摘掉 → 端能力档案驱动的 parity 判据（#97）必须红。
 7. **依赖与顺序**：与 D137 是同一"唯一实现"决策（票面已写明二选一不重复派单）——本轮复验后该决策实际**已由现状定型**（见 D137 第 8 栏），故两票可并为一张接线单派；不被其他票挡。

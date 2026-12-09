@@ -246,7 +246,7 @@
 | 10 引用与来源（@ / | chatSession.* | `chatSession.highlights.recap.handoff.purposeLabel` | 交接目的 | MISS |  |
 | 10 引用与来源（@ / | chatSession.* | `chatSession.highlights.recap.handoff.purposePlaceholder` | 例如：验证新的任务回顾生成逻辑，并补齐相关测试。 | MISS |  |
 | 10 引用与来源（@ / | chatSession.* | `chatSession.highlights.recap.handoff.generate` | 生成交接文档 | L3 | 键末段同名+词头同形:我方 repoWiki.generate=「生成」 |
-| 10 引用与来源（@ / | chatSession.* | `chatSession.highlights.recap.handoff.generating` | 正在生成… | L1 | aiAssistantN8n.streaming |
+| 10 引用与来源（@ / | chatSession.* | `chatSession.highlights.recap.handoff.generating` | 正在生成… | L1 | aiAssistant旧工作流平台.streaming |
 | 10 引用与来源（@ / | chatSession.* | `chatSession.highlights.recap.handoff.waitingPreview` | 正在准备交接内容… | MISS |  |
 | 10 引用与来源（@ / | chatSession.* | `chatSession.highlights.recap.handoff.phase.collecting` | 正在整理任务回顾、相关文件和任务上下文… | L3 | 子串同形:ai.pane.overview.context |
 | 10 引用与来源（@ / | chatSession.* | `chatSession.highlights.recap.handoff.phase.generating` | 模型正在生成交接内容… | MISS |  |

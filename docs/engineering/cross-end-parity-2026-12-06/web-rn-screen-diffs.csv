@@ -10,7 +10,7 @@
 "topics","24","widthHeight=diff|web:20/32/112/40/14|rn:50/18; padding=diff|web:32/8/0|rn:20/60; spacing=diff|web:16|rn:12/10; radius=diff|web:|rn:6/12; fontSize=diff|web:16|rn:14/20/15/12/11/13"
 "settings/devices","24","widthHeight=diff|web:200/360/240/320/14/36|rn:18/13/12; padding=diff|web:24|rn:1/10/6/2/4; radius=diff|web:|rn:2/12; fontSize=diff|web:|rn:13/14/15/30/10/12/11"
 "help","23","widthHeight=diff|web:24/16/20/32|rn:88; padding=diff|web:16/36/32|rn:10/14/2/48/4; spacing=diff|web:|rn:12/2/14; radius=diff|web:|rn:6; fontSize=diff|web:|rn:20/16/11/13/10/12"
-"n8n-agents","23","widthHeight=diff|web:28/16/40/20|rn:44; padding=diff|web:16/4/12|rn:48/8/6/14; spacing=diff|web:24/16/12/2|rn:10; radius=diff|web:|rn:6/12; fontSize=diff|web:18|rn:13/14/15"
+"retiredWorkflow-agents","23","widthHeight=diff|web:28/16/40/20|rn:44; padding=diff|web:16/4/12|rn:48/8/6/14; spacing=diff|web:24/16/12/2|rn:10; radius=diff|web:|rn:6/12; fontSize=diff|web:18|rn:13/14/15"
 "user/subscription","22","widthHeight=diff|web:24/20/48/12/16|rn:40/56/26; padding=diff|web:|rn:10/8/4/2/6; spacing=diff|web:16/2|rn:; radius=diff|web:|rn:6/8; fontSize=diff|web:18|rn:20/14/11/12"
 "student/my-articles","22","widthHeight=diff|web:16/20/32/80/128/24|rn:84/64/12; padding=diff|web:16/8/2|rn:1/48/4/6/10; spacing=diff|web:16|rn:3/10/6/2; fontSize=one-sided|web:|rn:13/12/14/11"
 "exam/wrong-questions","22","widthHeight=diff|web:240/280/32/36/256/128|rn:14/18; padding=diff|web:40|rn:1/8/32/6/4; spacing=diff|web:12|rn:2/10/6/16/4; radius=diff|web:|rn:6/12; fontSize=one-sided|web:|rn:24/11/20/12/14/13"
