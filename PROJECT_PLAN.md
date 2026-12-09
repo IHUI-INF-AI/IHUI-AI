@@ -22,5 +22,4 @@
 - [ ] O39 （认领已释放@2026-12-03/stale-claim-strip#mx6x2lq2-2）后端能力 tool 化盘点:按「智能体怎么调用」清单化,暴露为 tool/API 并可被 agent 编排;验收:能力清单 + 至少 3 个 tool 契约与调用样例
 - [ ] O40 （认领已释放@2026-12-03/stale-claim-strip#mx6x2lq2-3）登录成功后上下文延续:回调成功把草稿/待办带进工作台,避免重复输入;验收:草稿透传单测 + 手工复验
 - [x] G-38 〔千段租约〕 本机=lichunchuan-a47da79b 段=G-29~G-38(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
-- [ ] G-29 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-08/dep-advisory-radar;证据:pnpm audit critical=27/high=57/moderate=45/low=10)〔同题原号 G-71〕〔同题原号 G-71 G-26〕
-- [ ] G-26 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-06/dep-advisory-radar;证据:pnpm audit critical=27/high=54/moderate=45/low=10)〔同题原号 G-71〕
+- [ ] G-29 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-08/dep-advisory-radar;证据:pnpm audit critical=27/high=57/moderate=45/low=10)〔同题原号 G-71〕〔同题原号 G-71 G-26〕〔同题原号 G-26〕

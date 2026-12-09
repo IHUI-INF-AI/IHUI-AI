@@ -597,10 +597,21 @@ def _disable_guidance() -> None:
         setattr(AgentLoopV2, name, lambda self, messages: None)
 
 
-async def _run_case(case: dict[str, Any], model: str, max_iterations: int) -> dict[str, Any]:
+async def _run_case(
+    case: dict[str, Any],
+    model: str,
+    max_iterations: int,
+    model_per_domain: dict[str, str] | None = None,
+) -> dict[str, Any]:
     world = World()
     tools = _build_tools(world)
-    llm = OllamaLLM(model)
+    # 2026-12-09 路由试点:按场景 domain 选模型(表内没有就回落 --model)。
+    effective_model = (
+        model_per_domain.get(str(case.get("domain") or ""), model)
+        if model_per_domain
+        else model
+    )
+    llm = OllamaLLM(effective_model)
     loop = AgentLoopV2(llm, tools, max_iterations=max_iterations)
     messages: list[dict[str, Any]] = [{"role": "system", "content": SYSTEM_PROMPT}]
 
@@ -610,6 +621,7 @@ async def _run_case(case: dict[str, Any], model: str, max_iterations: int) -> di
         if expect and expect not in IMPLEMENTED:
             return {
                 "id": case.get("id"),
+                "model": effective_model,
                 "status": "unsupported_tool",
                 "detail": f"{expect} 未实现",
             }
@@ -643,6 +655,7 @@ async def _run_case(case: dict[str, Any], model: str, max_iterations: int) -> di
     full_pass = all(turn["passed"] for turn in turns) if turns else False
     return {
         "id": case.get("id"),
+        "model": effective_model,
         "status": "ok",
         "fullPass": full_pass,
         "turns": turns,
@@ -653,6 +666,11 @@ async def _run_case(case: dict[str, Any], model: str, max_iterations: int) -> di
 async def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default=os.environ.get("BENCH_MODEL", "qwen3.5:4b"))
+    parser.add_argument(
+        "--model-per-domain",
+        default="",
+        help='按场景 domain 选模型的 JSON,例:{"表格":"qwen3.5:4b"};缺省回落 --model',
+    )
     parser.add_argument("--guard", choices=["on", "off"], default="on")
     parser.add_argument("--case-ids", default=",".join(DEFAULT_CASES))
     parser.add_argument("--max-iterations", type=int, default=6)
@@ -664,6 +682,18 @@ async def main() -> int:
         os.environ["AGENT_CONTINUATION_GUARD"] = "off"
     else:
         os.environ.pop("AGENT_CONTINUATION_GUARD", None)
+
+    model_per_domain: dict[str, str] = {}
+    if args.model_per_domain:
+        try:
+            loaded = json.loads(args.model_per_domain)
+        except json.JSONDecodeError as exc:
+            print(f"--model-per-domain 不是合法 JSON: {exc}", file=sys.stderr)
+            return 2
+        if not isinstance(loaded, dict):
+            print("--model-per-domain 必须是 JSON 对象", file=sys.stderr)
+            return 2
+        model_per_domain = {str(key): str(value) for key, value in loaded.items()}
 
     case_ids = [item.strip() for item in args.case_ids.split(",") if item.strip()]
     all_cases = {item["id"]: item for item in _load_json("multiturn-cases.json")}
@@ -677,7 +707,9 @@ async def main() -> int:
     results = []
     for case_id in case_ids:
         for run_index in range(repeat):
-            result = await _run_case(all_cases[case_id], args.model, args.max_iterations)
+            result = await _run_case(
+                all_cases[case_id], args.model, args.max_iterations, model_per_domain
+            )
             result["run"] = run_index
             results.append(result)
             print(
@@ -709,6 +741,7 @@ async def main() -> int:
     payload = {
         "bench": "agentloop-multiturn",
         "model": args.model,
+        "modelPerDomain": model_per_domain,
         "guard": args.guard,
         "repeat": repeat,
         "cases": len(per_case),

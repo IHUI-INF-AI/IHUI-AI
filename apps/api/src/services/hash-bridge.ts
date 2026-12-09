@@ -81,6 +81,28 @@ function nodeHashFile(filePath: string): Promise<FileDigests> {
 }
 
 /**
+ * 只取 sha256 的流式摘要：供差异服务比较二进制文件使用。
+ *
+ * 走 Rust 时复用同一次单遍摘要（sha256+md5 都由内核算完，这里只取 sha256）；
+ * Rust 关闭/失败时仍用流式 Node crypto，绝不把整份文件读进内存。
+ */
+function nodeSha256File(filePath: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const sha = createHash('sha256')
+    const stream = createReadStream(filePath)
+    stream.on('error', reject)
+    stream.on('data', (chunk) => sha.update(chunk))
+    stream.on('end', () => resolve(sha.digest('hex')))
+  })
+}
+
+export async function sha256File(filePath: string): Promise<string> {
+  const rust = await hashFileWithRust(filePath)
+  if (rust) return rust.sha256
+  return nodeSha256File(filePath)
+}
+
+/**
  * 尝试 Rust 摘要。
  *
  * @returns 可直接采用的结果；`null` 表示继续走原实现。
