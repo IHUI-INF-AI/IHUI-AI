@@ -96,7 +96,7 @@ export default function MySkillPurchasesPage() {
         </div>
         <div className="flex flex-wrap items-center gap-3 text-label">
           <Link
-            href="/skills-market"
+            href="/skills/market"
             className="inline-flex items-center gap-1 text-primary hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -136,7 +136,7 @@ export default function MySkillPurchasesPage() {
             在 Skill 市场购买付费技能后，这里会显示订单与退款入口。
           </p>
           <Link
-            href="/skills-market"
+            href="/skills/market"
             className="mt-4 inline-flex items-center gap-1 text-label text-primary hover:underline"
           >
             去 Skill 市场看看

@@ -82,7 +82,7 @@ const LEGACY_HREFS = [
   '/ai-skills',
   '/mcp-store',
   '/capability-market',
-  '/skills-market',
+  '/skills/market',
   '/connectors',
 ]
 

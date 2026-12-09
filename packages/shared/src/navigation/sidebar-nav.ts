@@ -217,7 +217,7 @@ export const SIDEBAR_ENTRY_SOURCE: readonly SidebarEntrySource[] = [
     labelKey: 'entryAppStore',
     label: '应用商店',
     iconKey: 'cart',
-    webHref: '/skills-market',
+    webHref: '/skills/market',
     attachTo: 'hot',
   },
   {

@@ -193,7 +193,7 @@ export default function SkillsMarketPageClient({ deepLinkName }: { deepLinkName?
 
   const closeDetail = () => {
     setDetail(null)
-    if (deepLinkName) router.push('/skills-market')
+    if (deepLinkName) router.push('/skills/market')
   }
 
   if (!allow) {

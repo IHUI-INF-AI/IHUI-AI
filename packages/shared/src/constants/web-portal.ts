@@ -649,7 +649,7 @@ export const WEB_PORTAL_SECTIONS = [
       {
         key: 'skillsMarket',
         titleKey: 'webViewPortal.skillsMarket',
-        path: 'skills-market',
+        path: 'skills/market',
         domain: 'undefined',
         fallbackLabel: '技能市场',
       },
@@ -1177,9 +1177,18 @@ export const WEB_PORTAL_SECTIONS = [
   },
 ] as const satisfies readonly WebPortalSection[]
 
-/** 拼接门户条目的完整 URL */
+/**
+ * 拼接门户条目的完整 URL。
+ *
+ * 2026-12-09:条目 path 历史上混用两种写法（`/company` 与 `plugins`），而本函数原先直接
+ * `${webBase}${entry.path}`，后者会拼成 `https://aizhs.topplugins` 这种坏地址，三端
+ * 插件市场/记忆管理/规则等 11 个入口点进去就是错页。这里统一归一：底座去掉尾部斜杠，
+ * path 缺前导斜杠时补上；已有前导斜杠的原样保留（不重复加）。
+ */
 export function buildWebPortalUrl(webBase: string, entry: WebPortalEntry): string {
-  return `${webBase}${entry.path}`
+  const base = webBase.replace(/\/+$/, '')
+  const path = entry.path.startsWith('/') ? entry.path : `/${entry.path}`
+  return `${base}${path}`
 }
 
 /**

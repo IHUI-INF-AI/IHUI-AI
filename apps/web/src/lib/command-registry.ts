@@ -180,7 +180,7 @@ export const BUILTIN_COMMANDS: CommandDef[] = [
     id: 'skillsMarket',
     group: 'settings',
     icon: semanticIconComponent('skill'),
-    action: { type: 'navigate', href: '/skills-market' },
+    action: { type: 'navigate', href: '/skills/market' },
   },
   {
     id: 'connectors',
