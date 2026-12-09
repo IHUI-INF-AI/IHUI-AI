@@ -5,7 +5,10 @@
 import { describe, expect, it, vi } from 'vitest'
 
 // 纯函数用例不碰库:把 DB 入口整体挡掉,避免 import 期建池(与 tests/setup-env 的哨兵纪律一致)。
-vi.mock('../../db/gamification-queries.js', () => ({ ensureDailyCreditRow: vi.fn() }))
+vi.mock('../../db/gamification-queries.js', () => ({
+  ensureDailyCreditRow: vi.fn(),
+  resolveDailyGrantPoints: vi.fn(),
+}))
 
 const { DAILY_GRANT_POINTS, dailyCreditStateOf, availableOf } = await import('../daily-credits.js')
 
@@ -24,7 +27,7 @@ const baseRow = {
 }
 
 describe('daily-credits 纯口径', () => {
-  it('刚发放(剩余=100)：granted 为产品常量、used=0', () => {
+  it('刚发放(剩余=当档额度)：granted 为当档额度、used=0', () => {
     const state = dailyCreditStateOf(
       { ...baseRow, points: 0, dailyPoints: DAILY_GRANT_POINTS, dailyPointsDate: '2026-11-23' },
       new Date('2026-11-23T02:00:00Z'),
@@ -37,14 +40,37 @@ describe('daily-credits 纯口径', () => {
     })
   })
 
+  it('会员档位额度（创作者 100 / 专业 300）由 grantPoints 传入，不再全员同额', () => {
+    const at = new Date('2026-11-23T02:00:00Z')
+    const creator = dailyCreditStateOf(
+      { ...baseRow, dailyPoints: 80, dailyPointsDate: '2026-11-23' },
+      at,
+      100,
+    )
+    expect(creator.granted).toBe(100)
+    expect(creator.remaining).toBe(80)
+    expect(creator.used).toBe(20)
+    const pro = dailyCreditStateOf(
+      { ...baseRow, dailyPoints: 300, dailyPointsDate: '2026-11-23' },
+      at,
+      300,
+    )
+    expect(pro.granted).toBe(300)
+    expect(pro.used).toBe(0)
+    // 免费档默认 20：无档位额度时按常量
+    const free = dailyCreditStateOf({ ...baseRow, dailyPoints: 20, dailyPointsDate: '2026-11-23' }, at)
+    expect(free.granted).toBe(20)
+  })
+
   it('用过一部分：used = granted - remaining', () => {
     const state = dailyCreditStateOf(
       { ...baseRow, dailyPoints: 30, dailyPointsDate: '2026-11-23' },
       new Date('2026-11-23T14:00:00Z'),
+      100,
     )
-    expect(state.granted).toBe(DAILY_GRANT_POINTS)
+    expect(state.granted).toBe(100)
     expect(state.remaining).toBe(30)
-    expect(state.used).toBe(DAILY_GRANT_POINTS - 30)
+    expect(state.used).toBe(70)
   })
 
   it('脏数据不把 used 算成负数：remaining 反而大于常量时按 remaining 抬 granted', () => {

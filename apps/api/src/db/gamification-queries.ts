@@ -6,13 +6,15 @@ import { eq, and, desc, asc, gte, lt, or, isNull, ne, sql } from 'drizzle-orm'
 import { db } from './index.js'
 import { shiftDate } from '../utils/checkin-helpers.js'
 import { bizDayKey } from '../utils/biz-day.js'
-import { DAILY_GRANT_POINTS } from '../constants/daily-credits.js'
+import { DAILY_GRANT_POINTS, DAILY_GRANT_POINTS_MAX } from '../constants/daily-credits.js'
 import {
   userPoints,
   pointTransactions,
   signInRecords,
   levels,
   users,
+  userVips,
+  vipLevels,
   type UserPoints,
   type PointTransaction,
   type SignInRecord,
@@ -164,10 +166,42 @@ export async function setUserLevel(userId: string, level: number): Promise<void>
 }
 
 /**
+ * 当前用户的每日赠送额度（2026-12-09 定价重构）。
+ *
+ * 口径：免费用户 = DAILY_GRANT_POINTS(20)；生效会员按 vip_levels.ai_budget_defaults.dailyPoints
+ * 取值（创作者 100 / 专业 300 / 操盘手·企业 500）。查不到、非数字、≤0 一律回落免费默认，
+ * 脏数据抬到超过 DAILY_GRANT_POINTS_MAX 时夹住——额度是钱，不能被一行坏 jsonb 放大。
+ *
+ * 只在“跨日首次对齐”时被调用一次（热点路径当日已对齐直接返回，不产生额外查询）。
+ */
+export async function resolveDailyGrantPoints(
+  userId: string,
+  at: Date = new Date(),
+): Promise<number> {
+  const [vip] = await db
+    .select({ levelId: userVips.vipLevelId })
+    .from(userVips)
+    .where(and(eq(userVips.userId, userId), eq(userVips.status, 1), gte(userVips.endTime, at)))
+    .orderBy(desc(userVips.endTime))
+    .limit(1)
+  if (!vip?.levelId) return DAILY_GRANT_POINTS
+
+  const [level] = await db
+    .select({ aiBudgetDefaults: vipLevels.aiBudgetDefaults })
+    .from(vipLevels)
+    .where(eq(vipLevels.id, vip.levelId))
+    .limit(1)
+  const raw = (level?.aiBudgetDefaults as Record<string, unknown> | undefined)?.dailyPoints
+  const parsed = typeof raw === 'number' ? raw : Number(raw)
+  if (!Number.isFinite(parsed) || parsed <= 0) return DAILY_GRANT_POINTS
+  return Math.min(DAILY_GRANT_POINTS_MAX, Math.floor(parsed))
+}
+
+/**
  * 把 user_points 的每日赠送额度对齐到 at 所在的业务日（Asia/Shanghai）。
  *
  * - 当天已对齐 ⇒ 直接返回，零写入（余额查询与扣费的热点路径都走这一支）；
- * - 跨日 ⇒ 条件式原子 UPDATE 覆盖为 DAILY_GRANT_POINTS，昨日剩余不结转；
+ * - 跨日 ⇒ 条件式原子 UPDATE 覆盖为“当前档位额度”，昨日剩余不结转；
  * - 只改 daily_points / daily_points_date，绝不动 points / total_* / experience ——
  *   每日白送不是“获得”，不能拿来刷等级或抬累计获得。
  *
@@ -182,14 +216,15 @@ export async function ensureDailyCreditRow(
   const current = await ensureUserPoints(userId)
   if (current.dailyPointsDate === today) return current
 
+  const grantPoints = await resolveDailyGrantPoints(userId, at)
   const granted = await db
     .update(userPoints)
     .set({
       // 负 points 是已发生但未补缴的欠费。每日赠送按“赠送先抵消欠费”口径,
       // 先补平负余额,剩余部分才进入当天可花额度;否则赠送跨日作废后欠费仍在,
       // 用户会白丢这份抵消权。
-      points: sql`${userPoints.points} + LEAST(${DAILY_GRANT_POINTS}, GREATEST(0, -${userPoints.points}))`,
-      dailyPoints: sql`${DAILY_GRANT_POINTS} - LEAST(${DAILY_GRANT_POINTS}, GREATEST(0, -${userPoints.points}))`,
+      points: sql`${userPoints.points} + LEAST(${grantPoints}, GREATEST(0, -${userPoints.points}))`,
+      dailyPoints: sql`${grantPoints} - LEAST(${grantPoints}, GREATEST(0, -${userPoints.points}))`,
       dailyPointsDate: today,
       updatedAt: new Date(),
     })

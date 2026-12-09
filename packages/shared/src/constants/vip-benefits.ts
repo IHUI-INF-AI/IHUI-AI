@@ -37,6 +37,9 @@ export const VIP_BENEFIT_LABELS: Readonly<Record<string, string>> = {
   // 在 RN/小程序会把裸键直接印到页面上(实测"专属权益 共 N 项"里出现英文 key)。
   // 文案与 Web 端 i18n 官方文案逐字对齐,三端同说一套话。
   customAgents20: '20 个自定义智能体',
+  customAgents50: '50 个自定义智能体',
+  multiAccountMatrix: '多账号内容矩阵',
+  batchExport: '批量导出',
   templateLibrary: '口播/封面/标题模板库',
   templateLibraryUpdates: '模板库全年更新',
   watermarkFreeExport: '去水印导出',

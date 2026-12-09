@@ -21,6 +21,7 @@ import {
   findLevels,
   findCurrentLevel,
   deductPermanentPoints,
+  resolveDailyGrantPoints,
 } from '../db/gamification-queries.js'
 import { earnPoints } from '../services/points-service.js'
 import { dailyCreditStateOf, availableOf } from '../services/daily-credits.js'
@@ -104,7 +105,8 @@ export const gamificationRoutes: FastifyPluginAsync = async (server) => {
       // 读余额前先对齐业务日:客户端打开积分页的第一眼就必须看到今天的 100,
       // 而不是昨天剩下的那点(跨日作废)。
       const points = await ensureDailyCreditRow(userId)
-      return reply.send(success({ points, dailyCredit: dailyCreditStateOf(points) }))
+      const grantPoints = await resolveDailyGrantPoints(userId)
+      return reply.send(success({ points, dailyCredit: dailyCreditStateOf(points, new Date(), grantPoints) }))
     },
   )
 
@@ -419,8 +421,11 @@ export const gamificationRoutes: FastifyPluginAsync = async (server) => {
     const userId = request.userId!
     // 同 /points:先对齐当日赠送,小程序会员页的“积分”就直接拿到含赠送的可用值。
     const points = await ensureDailyCreditRow(userId)
+    const grantPoints = await resolveDailyGrantPoints(userId)
     const info = await findCurrentLevel(points.experience)
-    return reply.send(success({ ...info, points, dailyCredit: dailyCreditStateOf(points) }))
+    return reply.send(
+      success({ ...info, points, dailyCredit: dailyCreditStateOf(points, new Date(), grantPoints) }),
+    )
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

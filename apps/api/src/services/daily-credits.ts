@@ -8,11 +8,14 @@
  * 唯一真相源是 user_points.daily_points(今天还剩) + daily_points_date(归属业务日)；
  * 发放/重置的唯一实现是 db/gamification-queries.ensureDailyCreditRow（懒触发、跨日覆盖、
  * 幂等），本文件只做读封装，不再实现第二份日界或重置逻辑。
+ *
+ * 2026-12-09 定价重构：额度不再全员同额，免费档 20/天，会员按 vip_levels
+ * ai_budget_defaults.dailyPoints（创作者 100 / 专业 300 / 操盘手·企业 500）。
  */
 
 import type { UserPoints } from '@ihui/database'
 import { DAILY_GRANT_POINTS } from '../constants/daily-credits.js'
-import { ensureDailyCreditRow } from '../db/gamification-queries.js'
+import { ensureDailyCreditRow, resolveDailyGrantPoints } from '../db/gamification-queries.js'
 import { bizDayKey } from '../utils/biz-day.js'
 
 export { DAILY_GRANT_POINTS }
@@ -20,7 +23,7 @@ export { DAILY_GRANT_POINTS }
 export interface DailyCreditState {
   /** 该额度所属业务日 YYYY-MM-DD（Asia/Shanghai，见 utils/biz-day） */
   date: string
-  /** 当天发放总量（当前产品口径 100） */
+  /** 当天发放总量（免费 20 / 创作者 100 / 专业 300 / 操盘手·企业 500） */
   granted: number
   /** 当天已用掉 */
   used: number
@@ -29,13 +32,17 @@ export interface DailyCreditState {
 }
 
 /** 积分行 → 今日赠送状态（纯函数：调用方已经拿到对齐后的行时不必再查一次库）。 */
-export function dailyCreditStateOf(row: UserPoints, at: Date = new Date()): DailyCreditState {
+export function dailyCreditStateOf(
+  row: UserPoints,
+  at: Date = new Date(),
+  grantPoints: number = DAILY_GRANT_POINTS,
+): DailyCreditState {
   const today = bizDayKey(at)
   // 跨日未刷新(或从未发放)的行不得把昨天剩的算成今天可用。
   const aligned = row.dailyPointsDate === today
   const remaining = aligned ? Math.max(0, row.dailyPoints) : 0
-  // 脏数据保护：历史行若 remaining 反而大于常量，按 remaining 抬 granted，used 不为负。
-  const granted = aligned ? Math.max(DAILY_GRANT_POINTS, remaining) : DAILY_GRANT_POINTS
+  // 脏数据保护：历史行若 remaining 反而大于当档额度，按 remaining 抬 granted，used 不为负。
+  const granted = aligned ? Math.max(grantPoints, remaining) : grantPoints
   return {
     date: aligned ? today : (row.dailyPointsDate ?? today),
     granted,
@@ -50,7 +57,9 @@ export async function getDailyCreditState(
   userId: string,
   at: Date = new Date(),
 ): Promise<DailyCreditState> {
-  return dailyCreditStateOf(await ensureDailyCreditRow(userId, at), at)
+  const row = await ensureDailyCreditRow(userId, at)
+  const grantPoints = await resolveDailyGrantPoints(userId, at)
+  return dailyCreditStateOf(row, at, grantPoints)
 }
 
 export interface SpendableBalance {
