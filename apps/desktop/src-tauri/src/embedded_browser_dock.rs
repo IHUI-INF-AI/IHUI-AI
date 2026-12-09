@@ -494,44 +494,9 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
             h,
             SWP_NOACTIVATE | SWP_SHOWWINDOW,
         );
-        // 工作区面板是 rounded-xl，只有底部两个角露在外面；页面顶边紧贴地址栏，
-        // 顶上两个角必须是直角，否则地址栏下方会露出两个缺口。
-        // 圆角半径与面板一致（12 CSS px × 缩放），只圆下面两角。
-        // 圆角区域必须按 SetWindowPos 之后的客户区算。此前用的是移动前的旧客户区，
-        // 窗口一旦变宽/变高，旧区域就把右侧/底部新扩出来的部分整条裁掉，
-        // 表现成页面右侧、底部一条黑带（尺寸一变就漂的根因）。
-        let mut cr = Default::default();
-        let _ = unsafe { GetClientRect(host_hwnd, &mut cr) };
-        let radius = (12.0 * scale).round().max(1.0) as i32;
-        if cr.right > 1 && cr.bottom > 1 {
-            let rgn = CreateRoundRectRgn(
-                frame_left,
-                frame_top,
-                frame_left + cr.right,
-                frame_top + cr.bottom,
-                radius * 2,
-                radius * 2,
-            );
-            let top = CreateRectRgn(
-                frame_left,
-                frame_top,
-                frame_left + cr.right,
-                frame_top + radius + 1,
-            );
-            if !rgn.is_invalid() && !top.is_invalid() {
-                let _ = CombineRgn(Some(rgn), Some(rgn), Some(top), RGN_OR);
-                let _ = SetWindowRgn(host_hwnd, Some(rgn), true);
-                let _ = RedrawWindow(
-                    Some(host_hwnd),
-                    None,
-                    None,
-                    RDW_FRAME | RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN,
-                );
-            }
-            if !top.is_invalid() {
-                let _ = DeleteObject(HGDIOBJ::from(top));
-            }
-        }
+        // 页面四角全部直角、铺到窗口右/下边缘：底部两个角由窗口自身的圆角统一裁剪，
+        // 不再给宿主单独套圆角区域（单独裁剪会在角上露出底下的黑色，尺寸变化时还会残留旧区域）。
+        let _ = SetWindowRgn(host_hwnd, None, true);
     }
     let _ = host.show();
 }
@@ -632,12 +597,12 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     var isDock = panelRect.width >= window.innerWidth * 0.45;
     // 宿位在工具条/地址栏下方，hostRect.top 本身就是地址栏下沿，按它落位即可；
     // 不再加固定让位（加 40 会在地址栏下方压出一条 40px 黑带）。
-    // 右/下取面板可见外框（已与全部祖先求交），不外扩到窗口边框。
+    // 停靠态右/下铺到主窗客户区边缘（不留底部/右侧黑边）；浮窗态只占面板外框。
     var target = {
       x: bounds.left,
       y: hostRect.top,
-      width: Math.max(80, bounds.right - bounds.left),
-      height: Math.max(80, bounds.bottom - hostRect.top)
+      width: Math.max(80, (isDock ? window.innerWidth : bounds.right) - bounds.left),
+      height: Math.max(80, (isDock ? window.innerHeight : bounds.bottom) - hostRect.top)
     };
     if (target.width < 80 || target.height < 80) return;
     var content = best.parentElement;
