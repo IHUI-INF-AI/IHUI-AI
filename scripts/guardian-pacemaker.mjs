@@ -272,6 +272,22 @@ function serviceState() {
 }
 
 function startService() {
+  // 2026-12-09:实测停机 13 小时的真正死因不是"进程崩了",而是服务被置成**禁用**
+  // (HKLM ...\IHUI-GIT-GUARD\Start=4)。禁用态 sc start 恒返 1058,pacemaker 每 60s 重试
+  // 也永远拉不起来 —— 表现成"守护失联 + 恢复后存量告警齐响"的邮件风暴。
+  // 这里在拉起之前先确认启动类型;被禁用就地改回 auto(改了才算真的能自愈),再 start。
+  const qc = run('sc.exe', ['qc', SERVICE], 30_000)
+  const qcText = out(qc)
+  const startType = (qcText.match(/START_TYPE\s*:\s*(\d+)\s*([A-Z_]+)?/i) || [])[1]
+  if (startType === '4') {
+    const fix = run('sc.exe', ['config', SERVICE, 'start=', 'auto'], 30_000)
+    if (fix.status !== 0) {
+      return {
+        ok: false,
+        detail: `服务处禁用态(Start=4),改 auto 失败:${out(fix).slice(-300)}`,
+      }
+    }
+  }
   const r = run('sc.exe', ['start', SERVICE], 60_000)
   return { ok: r.status === 0 || /already/i.test(out(r)), detail: out(r).slice(-300) }
 }
