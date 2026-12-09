@@ -637,6 +637,17 @@ if ([string]::IsNullOrWhiteSpace($VersionName)) {
     (Get-Content (Join-Path $RepoRoot 'apps/mobile-rn/package.json') -Raw | ConvertFrom-Json).version
   }
 }
+# 2026-12-09 防版本倒挂:对外版本号只有一个真源 app-version.json。显式 -VersionName 若与它
+# 不一致,原生 versionName 与 bundle 内 APP_VERSION 就会分裂(事故:界面 1.29.2、原生 1.30.1,
+# 更新卡把降级包当新版)。要发新版本先改 app-version.json,不许绕过。
+$MarketingVersionFile = Join-Path $RepoRoot 'app-version.json'
+if (Test-Path -LiteralPath $MarketingVersionFile) {
+  $MarketingVersion = (Get-Content -LiteralPath $MarketingVersionFile -Raw -Encoding UTF8 | ConvertFrom-Json).version
+  if ($VersionName -ne $MarketingVersion) {
+    throw ("拒绝出包:-VersionName=$VersionName 与 app-version.json=$MarketingVersion 不一致。" +
+      "对外版本号唯一真源是 app-version.json,请先改它再出包。")
+  }
+}
 if ($VersionName -notmatch '^\d+(\.\d+){0,3}$') {
   throw ("版本名非法:'" + $VersionName + "'(须为 1~4 段纯数字,如 0.0.12.2026110519)")
 }

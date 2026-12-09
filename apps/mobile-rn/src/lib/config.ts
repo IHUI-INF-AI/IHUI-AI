@@ -16,23 +16,62 @@ const EXTRA_APP_VERSION = (() => {
 })()
 
 /**
+ * 原生真值(2026-12-09 立,版本倒挂事故):装机包里 versionName/versionCode 由 gradle 决定,
+ * 可能与构建时那份 app-version.json 不同(手工 `-PversionName` 覆盖即漂移)。更新判据必须
+ * 优先信"机器上真实装的号",否则会把 1.30.x 的包按 1.29.2 去比,把降级包当新版推下去。
+ *
+ * 取法:直接读 expo-modules-core 的原生模块注册表(expo-application 若被 autolink 即命中),
+ * 纯属性读取、模块不在返回 null,不会像静态 import 那样把 bundle 起不来(同 apk-update 的
+ * lookupIntentLauncher 口径)。
+ */
+type ExpoApplicationModule = {
+  nativeApplicationVersion?: string | null
+  nativeBuildVersion?: string | null
+}
+
+function readNativeAppInfo(): { version: string; build: number | null } {
+  try {
+    const registry = (globalThis as unknown as { expo?: { modules?: Record<string, unknown> } })
+      .expo?.modules
+    const mod = registry?.ExpoApplication as ExpoApplicationModule | undefined
+    const version =
+      typeof mod?.nativeApplicationVersion === 'string' ? mod.nativeApplicationVersion : ''
+    const rawBuild = mod?.nativeBuildVersion
+    const build =
+      rawBuild === null || rawBuild === undefined ? null : Number.parseInt(String(rawBuild), 10)
+    return { version, build: Number.isFinite(build) ? build : null }
+  } catch {
+    return { version: '', build: null }
+  }
+}
+
+const NATIVE_APP_INFO = readNativeAppInfo()
+
+/** 原生 versionName(取不到为空串);用于界面展示与更新比较的真值。 */
+export const APP_NATIVE_VERSION = NATIVE_APP_INFO.version
+
+/** 原生 versionCode(取不到为 null);客户端"绝不装回更低 build"的硬判据。 */
+export const APP_BUILD_NUMBER = NATIVE_APP_INFO.build
+
+/**
  * 应用版本号的唯一消费点。
  *
- * 取值顺序(2026-11-28 起):
+ * 取值顺序(2026-12-09 起):
  *   1. `EXPO_PUBLIC_IHUI_MOBILE_VERSION` —— 发版脚本注入并内联进 bundle 的值;
- *   2. `extra.appVersion` —— app.config.js 读仓库根 `app-version.json` 后写进配置,
- *      与原生 versionName / CFBundleShortVersionString **同一次计算**;
- *   3. 回退 apps/mobile-rn/package.json 的 version(语义版本,形如 1.28.0)。
- *
- * 三条来源都来自同一份真源,任何一条命中都不会出现"原生号 ≠ 界面号"。
+ *   2. 原生 `versionName`(expo-application 常量) —— 机器上真正装的号,最高优先级;
+ *   3. `extra.appVersion` —— app.config.js 读仓库根 `app-version.json` 后写进配置;
+ *   4. 回退 apps/mobile-rn/package.json 的 version(语义版本,形如 1.28.0)。
  *
  * 治理史:2026-10-17 起此前只认 env + package.json,本地 gradlew 构建(不注入 env)会让
  * 界面号回落 0.0.12、原生号却是 displayVersion,同一个包两枚号;2026-11-28 全端统一到
- * `app-version.json` 后,extra 成为第二条同源通路。更早的 SettingsScreen 写死 1.0.2 /
- * SharedDemoScreen 写死 1.0.0 与真实 0.0.5 打架,是本文件存在的最初动因。
+ * `app-version.json` 后,extra 成为第二条同源通路。2026-12-09 真机出现 1.30.1 被降级装成
+ * 1.29.4 —— 界面号仍是 app.json 的 1.29.2,而原生是另一次构建的号,故补上原生真值这一档。
  */
 export const APP_VERSION =
-  process.env.EXPO_PUBLIC_IHUI_MOBILE_VERSION || EXTRA_APP_VERSION || PKG_VERSION
+  process.env.EXPO_PUBLIC_IHUI_MOBILE_VERSION ||
+  APP_NATIVE_VERSION ||
+  EXTRA_APP_VERSION ||
+  PKG_VERSION
 
 /** 语义版本(OTA runtimeVersion 基座同源),与对外展示版本区分开。 */
 export const APP_SEMVER_VERSION = PKG_VERSION

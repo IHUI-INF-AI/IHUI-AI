@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { eq, desc, and, isNull, type SQL } from 'drizzle-orm'
+import { eq, desc, and, isNull, max, type SQL } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { appVersions } from '@ihui/database'
 import { requireAdmin } from '../plugins/require-permission.js'
@@ -46,6 +46,9 @@ const checkUpdateSchema = z.object({
   // 日期后缀脏号(2026-12-05 实见),这里**刻意不校验形态** —— 抬校验会把老客户端
   // 的检查更新请求打成 400,等于让旧包永远收不到更新。写侧(create/update)才拦。
   version: z.string().min(1).max(32),
+  // 2026-12-09 真机降级事故:版本字符串会因构建漂移说谎(装机 1.30.1 却报 1.29.2),
+  // versionCode 单调递增不会。客户端上报后服务端优先按 build 比较,挡掉"降级包当新版"。
+  buildNumber: z.coerce.number().int().min(0).optional(),
 })
 
 /**
@@ -350,6 +353,26 @@ const appVersionRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
+    // 2026-12-09 防降级闸:只有「本次 buildNumber 严格大于同平台历史最大 buildNumber」
+    // 才允许成为 latest。事故:一次本地构建 1.29.4/26160134 被登记为 latest,而真机实际
+    // 装的是 1.30.1/26160139 ⇒ 客户端被推"降级包"。buildNumber 单调递增是唯一可信的序。
+    if (parsed.data.status === 'latest' || !parsed.data.status) {
+      const [maxRow] = await db
+        .select({ maxBuild: max(appVersions.buildNumber) })
+        .from(appVersions)
+        .where(eq(appVersions.platform, parsed.data.platform))
+      const floor = maxRow?.maxBuild ?? null
+      if (floor !== null && parsed.data.buildNumber <= floor) {
+        return reply
+          .status(409)
+          .send(
+            error(
+              409,
+              `拒绝发布:buildNumber ${parsed.data.buildNumber} 不大于同平台已有最大值 ${floor}(会触发降级安装)`,
+            ),
+          )
+      }
+    }
     // 若新版本标记为 latest，则将「同平台同渠道」旧 latest 降级为 history
     // （store 缺省 ⇒ store is null 那一格 = 加列前的唯一 latest 语义）
     // F-482:降级与插入必须同一事务 —— 降级成功而插入失败会留下"无 latest"的空窗
@@ -446,7 +469,7 @@ const appVersionRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const { platform, store, version } = parsed.data
+    const { platform, store, version, buildNumber: clientBuildNumber } = parsed.data
     // 查找当前版本记录以获取 buildNumber（不按 store 筛：装机版本号与渠道无关）
     const [current] = await db
       .select()
@@ -468,6 +491,7 @@ const appVersionRoutes: FastifyPluginAsync = async (server) => {
         success({
           hasUpdate: false,
           latestVersion: version,
+          latestBuildNumber: null,
           forceUpdate: false,
           downloadUrl: null,
           // 即使没有新版本，"最低版本"策略仍要下发：这是"没发新版也能一刀切抬门槛"的唯一途径
@@ -485,11 +509,16 @@ const appVersionRoutes: FastifyPluginAsync = async (server) => {
     // 而不是把未知当有。客户端 lib/apk-update.ts 的 decideHasUpdate 还要求
     // serverHasUpdate !== false,所以这一格同时是端内更新卡的总开关。
     // 真正发版时当前版本一定已登记(发布腿会调 register-app-version-latest),不会漏发。
-    const hasUpdate = current ? latest.buildNumber > current.buildNumber : false
+    //
+    // 2026-12-09 补:客户端上报的 buildNumber 优先于版本行 —— 版本字符串可能因构建漂移
+    // 说谎(装机 1.30.1/26160139 却上报 1.29.2),此时只能信机器上的 versionCode。
+    const clientBuild = clientBuildNumber ?? current?.buildNumber ?? null
+    const hasUpdate = clientBuild === null ? false : latest.buildNumber > clientBuild
     return reply.send(
       success({
         hasUpdate,
         latestVersion: latest.version,
+        latestBuildNumber: latest.buildNumber,
         forceUpdate: hasUpdate ? latest.forceUpdate : false,
         downloadUrl: latest.downloadUrl ?? null,
         releaseNotes: latest.releaseNotes ?? null,

@@ -218,6 +218,31 @@ describe('是否有更新:服务端结论 + 客户端复核', () => {
     ).toBe(true)
   })
 
+  it('服务端 latest 的 build 不大于本机 build ⇒ 不提示(防降级硬闸)', async () => {
+    const { decideHasUpdate } = await freshModule()
+    // 2026-12-09 真机事故:版本字符串看起来更新(1.29.4 > 1.29.2),但本机实际是 26160139,
+    // 服务端 latest 只有 26160134 ⇒ 这是降级包,必须拒绝。
+    expect(
+      decideHasUpdate({
+        serverHasUpdate: true,
+        latestVersion: '1.29.4',
+        currentVersion: '1.29.2',
+        latestBuildNumber: 26160134,
+        currentBuildNumber: 26160139,
+      }),
+    ).toBe(false)
+    // 正向对照:latest build 确实更大 ⇒ 允许提示
+    expect(
+      decideHasUpdate({
+        serverHasUpdate: true,
+        latestVersion: '1.29.4',
+        currentVersion: '1.29.2',
+        latestBuildNumber: 26160140,
+        currentBuildNumber: 26160139,
+      }),
+    ).toBe(true)
+  })
+
   it('服务端说没有 ⇒ 不提示(哪怕版本号看起来更新)', async () => {
     const { decideHasUpdate } = await freshModule()
     expect(
@@ -363,29 +388,26 @@ describe('下载 + 安装', () => {
     expect(mod.apkSnapshot().progress).toBe(100)
   })
 
-  it('多分片腿可用 ⇒ 直接装,不探单文件腿、不下单流', async () => {
+  it('分片腿可用 ⇒ 直接装,不探单文件腿、不下单流', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse())
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
-    // 2026-12-08:实现已把分片调度收进 downloadRanged(apk-update.ts 不再 import
-    // multipart-download),接管点随之从 parts.impl 换到 ranged.impl;判据不变。
+    // 2026-12-09:downloadApk 已收敛成「单一下载地址 + Range 多分片」,旧用例挂的
+    // multipart-download(parts) 早已不在链路里 —— 接管点改成 ranged-download。
     ranged.impl = async () => ({
       uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
       bytes: 83310445,
       connections: 8,
     })
-    // 选腿走 cn:分片腿成功时 downloadLeg 记的是选腿结果,不是硬编码。
-    legChoice.url = 'https://example.test/ihui-ai-latest.apk'
     setNativeLauncher(true)
 
     const mod = await freshModule()
     await mod.checkApkUpdate()
     await expect(mod.applyApkUpdate()).resolves.toBe('installing')
 
-    // 多分片在,就不该再回到"选腿探针 + 单流":两条老腿一次都不许发。
+    // 分片腿在,就不该再回到单流:老腿一次都不许发。
     expect(h.createDownloadResumable).not.toHaveBeenCalled()
-    // 探针被绕开:resolveApkDownloadUrl 在 apk-download-legs.test 里单独钉,这里用"下载腿记 cn"旁证。
-    expect(mod.apkSnapshot().downloadLeg).toBe('cn')
+    expect(mod.apkSnapshot().downloadLeg).toBe('site')
     expect(h.getContentUriAsync).toHaveBeenCalledWith(`file:///cache/ihui-ai-${LATEST_VERSION}.apk`)
   })
 

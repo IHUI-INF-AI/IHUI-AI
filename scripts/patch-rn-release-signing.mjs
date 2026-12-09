@@ -85,7 +85,7 @@ const SECTIONS = [
     // (runtimeVersion 桶,长期 0.0.12)。于是 0.0.15 的包装到手机上,系统设置里仍显示
     // 0.0.12(用户能看到的"版本"与站点/DB 登记的版本差一截)。
     // 解耦点就在这里:versionName / versionCode 跟 -P 走,package.json 只管 runtimeVersion。
-    label: '版本号同步 (versionName ← -PversionName / package.json)',
+    label: '版本号同步 (versionName ← -PversionName / app-version.json)',
     detect: (s) => s.includes("findProperty('versionName')"),
     apply: (s) =>
       replaceAny(s, [
@@ -94,24 +94,36 @@ const SECTIONS = [
           [
             "def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'",
             '',
-            `// 版本号(${MARK}): 显示版本优先 -PversionName(自动发版注入), 缺省回落 apps/mobile-rn/package.json;`,
+            `// 版本号(${MARK}): 显示版本优先 -PversionName(自动发版注入), 缺省读仓库根 app-version.json`,
+            '// (对外唯一真源,2026-12-09 立;上次事故:界面 1.29.2 / 原生 1.30.1 分裂导致降级安装)。',
+            '// 缺失才回落 apps/mobile-rn/package.json。',
             '// versionCode 支持 -PversionCode=N 覆盖(脚本内自增), 缺省沿用模板值。',
             '// runtimeVersion 仍由 package.json version 决定(app.config.js), 两者解耦是刻意为之。',
-            // ⚠️ 必须让 appVersionName 保持 **String** 类型。
-            // 曾写成 `new File([...].execute(...).text.trim())` —— 拿到的是 File 对象,
-            // 而 AGP 的 versionName 是 Property<String>, File → String 转换失败被置为 null,
-            // 抛 `IllegalArgumentException: Value is null`(行号指向 versionName 那一行)。
-            // 2026-09-15 实测修复, 请勿再包 new File。
-            'def appVersionName = (findProperty(\'versionName\') ?: ["node", "--print", "require(\'./package.json\').version"].execute(null, rootDir.getAbsoluteFile().getParentFile()).text.trim()).toString()',
+            '// ⚠️ 必须让 appVersionName 保持 **String** 类型;禁止 `new File(...)` 包裹(AGP 会置 null)。',
+            "def ihuiMarketingVersionFile = new File(rootProject.projectDir, '../../../app-version.json')",
+            `def appVersionNameRaw = findProperty('versionName') ?: (ihuiMarketingVersionFile.exists() ? new groovy.json.JsonSlurper().parse(ihuiMarketingVersionFile).version : ["node", "--print", "require('./package.json').version"].execute(null, rootDir.getAbsoluteFile().getParentFile()).text.trim())`,
+            'def appVersionName = appVersionNameRaw.toString()',
             '',
             'android {',
           ].join('\n'),
         ],
-        // 锚 2:旧注入态(只读 package.json) —— 非 clean prebuild 时也要能升级到新口径,
-        // 否则 detect 已不认它、apply 又匹配不到模板锚点,整段静默停在旧行为。
+        // 锚 2:旧注入态(只读 package.json / 只认 -P + package.json) —— 非 clean prebuild 时
+        // 也要能升级到新口径,否则 detect 已不认它、apply 又匹配不到模板锚点,整段静默停在旧行为。
         [
           'def appVersionName = ["node", "--print", "require(\'./package.json\').version"].execute(null, rootDir.getAbsoluteFile().getParentFile()).text.trim()',
+          [
+            "def ihuiMarketingVersionFile = new File(rootProject.projectDir, '../../../app-version.json')",
+            `def appVersionNameRaw = findProperty('versionName') ?: (ihuiMarketingVersionFile.exists() ? new groovy.json.JsonSlurper().parse(ihuiMarketingVersionFile).version : ["node", "--print", "require('./package.json').version"].execute(null, rootDir.getAbsoluteFile().getParentFile()).text.trim())`,
+            'def appVersionName = appVersionNameRaw.toString()',
+          ].join('\n'),
+        ],
+        [
           'def appVersionName = (findProperty(\'versionName\') ?: ["node", "--print", "require(\'./package.json\').version"].execute(null, rootDir.getAbsoluteFile().getParentFile()).text.trim()).toString()',
+          [
+            "def ihuiMarketingVersionFile = new File(rootProject.projectDir, '../../../app-version.json')",
+            `def appVersionNameRaw = findProperty('versionName') ?: (ihuiMarketingVersionFile.exists() ? new groovy.json.JsonSlurper().parse(ihuiMarketingVersionFile).version : ["node", "--print", "require('./package.json').version"].execute(null, rootDir.getAbsoluteFile().getParentFile()).text.trim())`,
+            'def appVersionName = appVersionNameRaw.toString()',
+          ].join('\n'),
         ],
       ]),
   },
