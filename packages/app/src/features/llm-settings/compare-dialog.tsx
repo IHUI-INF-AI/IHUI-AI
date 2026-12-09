@@ -98,7 +98,6 @@ export function LlmCompareDialog({
 }: LlmCompareDialogProps) {
   const tone = getTokens(colorScheme)
   const isDialog = layout === 'dialog'
-  const dark = colorScheme === 'dark'
   const [selected, setSelected] = useState<Set<string>>(new Set())
 
   useEffect(() => {
@@ -167,8 +166,8 @@ export function LlmCompareDialog({
     marginBottom: rnSpacing['2xs'],
   }
 
-  const hiBg = dark ? 'rgba(16,185,129,0.18)' : '#dcfce7'
-  const hiFg = dark ? '#6ee7b7' : '#047857'
+  const hiBg = tone.success.lighter
+  const hiFg = tone.success.deepText
 
   const dimensionRows: Array<{
     key: string
