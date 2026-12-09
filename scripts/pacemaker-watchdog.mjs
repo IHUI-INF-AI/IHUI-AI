@@ -58,25 +58,28 @@ export function exitCodeFor(action, ok) {
   return 0
 }
 
-function ps(command) {
-  return execFileSync(
-    'powershell.exe',
-    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command],
-    { encoding: 'utf8', windowsHide: true, timeout: 120_000 },
-  ).trim()
+/**
+ * 从 `schtasks /query /tn <name> /fo csv /nh` 的一行解析任务状态(2026-12-09 立)。
+ * 立因:本机 Windows PowerShell(5.1) 与 pwsh 都没有 ScheduledTasks 模块,
+ * `Get-ScheduledTask` 恒报"不是可识别的 cmdlet" ⇒ 看门狗把在位任务读成 Absent,
+ * 心跳一过期就只能退出 3,永远拉不起来。schtasks.exe 是系统自带、无模块依赖的唯一稳入口。
+ */
+export function parseTaskStatusCsv(line) {
+  const m = String(line ?? '').match(/"(Ready|Running|Disabled)"/i)
+  return m ? m[1].replace(/^./, (c) => c.toUpperCase()) : 'Unknown'
 }
 
 function queryTaskStatus() {
   try {
-    const out = ps(`(Get-ScheduledTask -TaskName '${TASK}' -ErrorAction Stop).State`)
-    const s =
-      out
-        .split(/\r?\n/)
-        .map((x) => x.trim())
-        .filter(Boolean)
-        .pop() || ''
-    if (/^(Ready|Running|Disabled)$/i.test(s)) return s
-    return 'Unknown'
+    const out = execFileSync('schtasks.exe', ['/query', '/tn', TASK, '/fo', 'csv', '/nh'], {
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 60_000,
+    }).trim()
+    const last = out.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).pop() || ''
+    const s = parseTaskStatusCsv(last)
+    // 查得到但状态词不认识 ⇒ Unknown(不猜成 Absent,避免把"读不懂"写成"不存在")。
+    return s === 'Unknown' ? 'Unknown' : s
   } catch {
     return 'Absent'
   }
@@ -101,8 +104,8 @@ function runOnce({ staleMin = 20 } = {}) {
 
   if (action === 'enable') {
     try {
-      ps(`Enable-ScheduledTask -TaskName '${TASK}' -ErrorAction Stop | Out-Null`)
-      ps(`Start-ScheduledTask -TaskName '${TASK}' -ErrorAction Stop`)
+      execFileSync('schtasks.exe', ['/change', '/tn', TASK, '/enable'], { windowsHide: true, timeout: 60_000 })
+      execFileSync('schtasks.exe', ['/run', '/tn', TASK], { windowsHide: true, timeout: 60_000 })
       note = '任务曾被禁用,已重新启用并拉起'
     } catch (error) {
       ok = false
@@ -110,7 +113,7 @@ function runOnce({ staleMin = 20 } = {}) {
     }
   } else if (action === 'run') {
     try {
-      ps(`Start-ScheduledTask -TaskName '${TASK}' -ErrorAction Stop`)
+      execFileSync('schtasks.exe', ['/run', '/tn', TASK], { windowsHide: true, timeout: 60_000 })
       note = '心跳过期,已拉起任务'
     } catch (error) {
       ok = false
@@ -165,6 +168,10 @@ function selfTest() {
   assert('过期 + Running 只观察', decide(7200, 20, 'Running') === 'none')
   assert('缺失心跳视为过期', decide(null, 20, 'Ready') === 'run')
   assert('任务不存在判 absent', decide(7200, 20, 'Absent') === 'absent')
+  assert('csv Ready', parseTaskStatusCsv('"\\IHUI-Guardian-Pacemaker","2026/12/9 20:40:00","Ready"') === 'Ready')
+  assert('csv Running', parseTaskStatusCsv('"\\IHUI-Guardian-Pacemaker","2026/12/9 20:40:00","Running"') === 'Running')
+  assert('csv Disabled', parseTaskStatusCsv('"\\IHUI-Guardian-Pacemaker","N/A","Disabled"') === 'Disabled')
+  assert('csv 不认识不冒充', parseTaskStatusCsv('"x","y","Weird"') === 'Unknown')
 
   assert('absent 退出码 3', exitCodeFor('absent', false) === 3)
   assert('动作失败退出码 1', exitCodeFor('run', false) === 1)
