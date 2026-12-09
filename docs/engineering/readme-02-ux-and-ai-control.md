@@ -286,7 +286,7 @@ route A 以 `x-internal-service-token` + `x-user-id` 代调，而 `apps/api` 只
 
 ### 桌面端能力(仅 `isDesktop`)
 
-- 8 方向 resize 区域(边 6px / 角 8px;z 边 9999 / 角 10000)+ 顶栏空白区拖拽 + 双击顶栏空白区最小化(2026-12-09 起,双击在捕获阶段自行判定并掐断 Tauri drag.js 的 toggleMaximize)
+- 8 方向 resize 区域(边 8px / 角 12px;z 边 9999 / 角 10000)+ 顶栏拖拽 + 双击顶栏最小化(2026-12-09 起,双击在捕获阶段自行判定并掐断 Tauri drag.js 的 toggleMaximize;2026-12-10 起范围从"空白区"放大到"整条顶栏减按钮/输入类控件")
 - 窗口控制按钮(Min/Max/Close,zh-10001),最大化时隐藏 resize 区域
 - 模态遮罩等效压暗:任意模态遮罩打开时三按钮随遮罩同幅度压暗(`data-window-controls` 容器 + `data-window-controls-dim` 等效压暗层;压暗色由 DOM 实测遮罩色得出,故浅色 Sheet 下表现为"变亮"而非写死黑罩)
 - 窗口失焦非活动态:窗口失去系统焦点时按钮降亮,对标 Windows caption(容器挂 `data-window-inactive`,弱化规则写在 `app/globals.css` 的 `[data-window-controls][data-window-inactive='true'] > button` —— 刻意不用组件内 Tailwind 任意变体,生产构建曾出现"JS 已更新而新 class 未进 CSS")
