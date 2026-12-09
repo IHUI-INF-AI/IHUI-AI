@@ -549,7 +549,14 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
       const target = e.target
       if (!(target instanceof HTMLElement)) return
       const bar = dragRegionRef.current
-      if (!bar || !bar.contains(target)) return
+      if (!bar) return
+      // 2026-12-10 三轮(李总"双击窗口顶部区域"仍偶发没反应):命中范围从"target 落在
+      // 顶栏元素内"改成"顶栏那条水平带"——整宽、clientY ≤ 顶栏下沿即可。原因是新工作区
+      // 布局把工作卡片顶到了 y≈18px,盖住顶栏下半截:双击卡片头部时 target 是卡片元素,
+      // bar.contains(target) 恒为 false,顶部 50px 里只剩最上面一条 10px 缝能用。
+      const barRect = bar.getBoundingClientRect()
+      if (!barRect.height) return
+      if (e.clientY > barRect.bottom) return
       // 2026-12-10 李总二轮反馈"双击顶部区域没反应"：只认"空白区"太窄 ——
       // 空白区实际只剩标签右侧那一小段（标签是 <a>、logo/按钮都在排除表里），
       // 用户双击标签行或左半段自然毫无反应。双击收口改为"整条顶栏减去真控件"：
