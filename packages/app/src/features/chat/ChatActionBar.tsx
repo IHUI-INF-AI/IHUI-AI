@@ -157,6 +157,7 @@ export function ChatActionBar({
           </Tappable>
           {onShowModelConfig ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.configBtn}
               onPress={onShowModelConfig}
@@ -177,6 +178,7 @@ export function ChatActionBar({
               <Image source={{ uri: img.uri }} style={styles.imagePreviewImg} resizeMode="cover" />
               {onImageRemove ? (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   style={styles.imageRemove}
                   hitSlop={8}
@@ -196,6 +198,7 @@ export function ChatActionBar({
         <View style={styles.row}>
           {visibleActions.map((a: ChatActionBarAction) => (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               key={a.key}
               style={[styles.actionBtn, a.disabled && styles.disabled]}
@@ -211,6 +214,7 @@ export function ChatActionBar({
           ))}
           {toggles.map((tg: ChatActionBarToggle) => (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="tab"
               key={tg.key}
               style={[
@@ -235,6 +239,7 @@ export function ChatActionBar({
       {onCompactContext ? (
         <View style={styles.row}>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={styles.actionBtn}
             onPress={onCompactContext}
@@ -253,6 +258,7 @@ export function ChatActionBar({
         <View style={styles.row}>
           {onFunctionHandle ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onFunctionHandle}
@@ -263,6 +269,7 @@ export function ChatActionBar({
           ) : null}
           {onPlusToggle ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onPlusToggle}
@@ -273,6 +280,7 @@ export function ChatActionBar({
           ) : null}
           {onFangda ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onFangda}
@@ -283,6 +291,7 @@ export function ChatActionBar({
           ) : null}
           {onShowMyCreation ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onShowMyCreation}
@@ -299,6 +308,7 @@ export function ChatActionBar({
         <View style={styles.iconGroup}>
           {DEFAULT_ICON_ORDER.map((type: ChatActionBarIconType) => (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               key={type}
               style={styles.iconBtn}

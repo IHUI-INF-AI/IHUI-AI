@@ -1283,6 +1283,7 @@ export function LoginScreen() {
         <View style={styles.carrierWebOverlay}>
           <View style={styles.carrierWebTopBar}>
             <TouchableOpacity
+              activeOpacity={0.6}
               onPress={() => setCarrierWebUrl(null)}
               hitSlop={8}
               accessibilityLabel={t('login.closeCarrier')}

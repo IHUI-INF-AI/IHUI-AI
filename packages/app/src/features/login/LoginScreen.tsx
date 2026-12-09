@@ -316,6 +316,7 @@ function AgreementRow({
     <View style={styles.agreementRow}>
       <View style={styles.agreementRowMain}>
         <TouchableOpacity
+          activeOpacity={0.6}
           hitSlop={14}
           style={[
             styles.checkbox,

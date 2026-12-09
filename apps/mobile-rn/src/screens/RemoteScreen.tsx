@@ -186,6 +186,7 @@ export function RemoteScreen() {
       colorScheme={resolvedTheme}
       actions={
         <TouchableOpacity
+          activeOpacity={0.6}
           onPress={() => void onRefresh()}
           accessibilityLabel="刷新设备"
           className="p-2"
@@ -225,6 +226,7 @@ export function RemoteScreen() {
                 </Text>
               </View>
               <TouchableOpacity
+                activeOpacity={0.6}
                 onPress={() => void toggleHost()}
                 disabled={hostBusy}
                 accessibilityLabel={hostRunning ? '停止共享这台手机' : '开启共享这台手机'}
@@ -243,7 +245,10 @@ export function RemoteScreen() {
               </TouchableOpacity>
             </View>
             {hostRunning && !a11yReady ? (
-              <TouchableOpacity onPress={() => void openAccessibilitySettings()}>
+              <TouchableOpacity
+                activeOpacity={0.6}
+                onPress={() => void openAccessibilitySettings()}
+              >
                 <Text className="text-xs text-amber-600 dark:text-amber-300">
                   无障碍服务还没开：电脑能看画面但点不动屏幕，点这里去开启
                 </Text>
@@ -254,7 +259,7 @@ export function RemoteScreen() {
                 <Text className={faint} style={{ fontSize: rnType.caption.size }}>
                   推流期间保持屏幕常亮；键盘输入暂不支持（普通应用没有系统级按键注入权限）
                 </Text>
-                <TouchableOpacity onPress={() => void openBatterySettings()}>
+                <TouchableOpacity activeOpacity={0.6} onPress={() => void openBatterySettings()}>
                   <Text className={faint} style={{ fontSize: rnType.caption.size }}>
                     息屏后系统可能掐断共享：点这里把智汇AI 加进电池后台白名单
                   </Text>
@@ -283,6 +288,7 @@ export function RemoteScreen() {
         ) : (
           devices.map((device) => (
             <TouchableOpacity
+              activeOpacity={0.6}
               key={device.deviceId}
               onPress={() => open(device)}
               accessibilityLabel={`连接 ${device.name}`}

@@ -223,6 +223,7 @@ export function EduTeacherStudyPlanScreen({
               {error}
             </Text>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.errorRetry}
               onPress={onRetry}
               accessibilityRole="button"
@@ -237,6 +238,7 @@ export function EduTeacherStudyPlanScreen({
         <View style={styles.filterCard}>
           <Text style={styles.filterLabel}>{t('eduTeacherStudyPlan.termLabel')}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.selectRow}
             onPress={() => setPicker('term')}
             accessibilityRole="button"
@@ -251,6 +253,7 @@ export function EduTeacherStudyPlanScreen({
 
           <Text style={styles.filterLabel}>{t('eduTeacherStudyPlan.classLabel')}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             style={[styles.selectRow, canPickClass ? null : styles.selectRowDisabled]}
             onPress={() => (canPickClass ? setPicker('class') : undefined)}
             disabled={!canPickClass}
@@ -269,6 +272,7 @@ export function EduTeacherStudyPlanScreen({
           </TouchableOpacity>
 
           <TouchableOpacity
+            activeOpacity={0.6}
             style={[styles.createBtn, canCreate ? null : styles.btnDisabled]}
             onPress={onOpenCreate}
             disabled={!canCreate}
@@ -302,6 +306,7 @@ export function EduTeacherStudyPlanScreen({
             return (
               <View key={plan.id} style={styles.planBlock}>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   style={[styles.planCard, active ? styles.planCardActive : null]}
                   onPress={() => {
                     setConfirmingId(null)
@@ -338,6 +343,7 @@ export function EduTeacherStudyPlanScreen({
 
                   <View style={styles.actionRow}>
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       style={styles.actionBtn}
                       onPress={() => onOpenEdit(plan)}
                       accessibilityRole="button"
@@ -346,6 +352,7 @@ export function EduTeacherStudyPlanScreen({
                     </TouchableOpacity>
                     {isUnsplitted(plan) ? (
                       <TouchableOpacity
+                        activeOpacity={0.6}
                         style={[
                           styles.actionBtn,
                           splittingPlanId === plan.id ? styles.btnDisabled : null,
@@ -364,6 +371,7 @@ export function EduTeacherStudyPlanScreen({
                     {confirmingId === plan.id ? (
                       <>
                         <TouchableOpacity
+                          activeOpacity={0.6}
                           style={[styles.actionBtn, styles.actionDanger]}
                           onPress={() => {
                             setConfirmingId(null)
@@ -379,6 +387,7 @@ export function EduTeacherStudyPlanScreen({
                           </Text>
                         </TouchableOpacity>
                         <TouchableOpacity
+                          activeOpacity={0.6}
                           style={styles.actionBtn}
                           onPress={() => setConfirmingId(null)}
                           accessibilityRole="button"
@@ -388,6 +397,7 @@ export function EduTeacherStudyPlanScreen({
                       </>
                     ) : (
                       <TouchableOpacity
+                        activeOpacity={0.6}
                         style={styles.actionBtn}
                         onPress={() => setConfirmingId(plan.id)}
                         accessibilityRole="button"
@@ -400,6 +410,7 @@ export function EduTeacherStudyPlanScreen({
 
                 {children.map((child) => (
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     key={child.id}
                     style={[
                       styles.childRow,
@@ -448,6 +459,7 @@ export function EduTeacherStudyPlanScreen({
                 const current = selectedPlan.status === status
                 return (
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     key={status}
                     style={[styles.statusChip, current ? styles.statusChipActive : null]}
                     onPress={() => onUpdateStatus(selectedPlan, status)}
@@ -466,6 +478,7 @@ export function EduTeacherStudyPlanScreen({
 
             {isUnsplitted(selectedPlan) ? (
               <TouchableOpacity
+                activeOpacity={0.6}
                 style={[
                   styles.splitBtn,
                   splittingPlanId === selectedPlan.id ? styles.btnDisabled : null,
@@ -498,6 +511,7 @@ export function EduTeacherStudyPlanScreen({
                 return (
                   <View key={item.id} style={styles.itemBlock}>
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       style={styles.itemRow}
                       onPress={() => onToggleItem(item)}
                       accessibilityRole="checkbox"
@@ -531,6 +545,7 @@ export function EduTeacherStudyPlanScreen({
                     </TouchableOpacity>
                     {children.map((child) => (
                       <TouchableOpacity
+                        activeOpacity={0.6}
                         key={child.id}
                         style={[styles.itemRow, styles.itemRowChild]}
                         onPress={() => onToggleItem(child)}
@@ -597,6 +612,7 @@ export function EduTeacherStudyPlanScreen({
               ) : (
                 terms.map((term) => (
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     key={term.id}
                     style={[
                       styles.modalItem,
@@ -622,6 +638,7 @@ export function EduTeacherStudyPlanScreen({
               )}
             </ScrollView>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.modalCancel}
               onPress={() => setPicker(null)}
               accessibilityRole="button"
@@ -662,6 +679,7 @@ export function EduTeacherStudyPlanScreen({
               ) : (
                 classes.map((item) => (
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     key={item.id}
                     style={[
                       styles.modalItem,
@@ -687,6 +705,7 @@ export function EduTeacherStudyPlanScreen({
               )}
             </ScrollView>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.modalCancel}
               onPress={() => setPicker(null)}
               accessibilityRole="button"
@@ -750,6 +769,7 @@ export function EduTeacherStudyPlanScreen({
                         const current = form.planType === planType
                         return (
                           <TouchableOpacity
+                            activeOpacity={0.6}
                             key={planType}
                             style={[styles.statusChip, current ? styles.statusChipActive : null]}
                             onPress={() => onFormChange('planType', planType)}
@@ -813,6 +833,7 @@ export function EduTeacherStudyPlanScreen({
 
                 <View style={styles.formActions}>
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     style={[styles.ghostBtn, styles.rowCell]}
                     onPress={onCloseForm}
                     accessibilityRole="button"
@@ -820,6 +841,7 @@ export function EduTeacherStudyPlanScreen({
                     <Text style={styles.ghostBtnText}>{t('common.cancel')}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     style={[styles.submitBtn, styles.rowCell, saving ? styles.btnDisabled : null]}
                     onPress={onSubmitForm}
                     disabled={saving}
