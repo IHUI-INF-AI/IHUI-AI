@@ -212,7 +212,11 @@ export function MemoryScreen({
     const expanded = expandedId === item.id
     return (
       <View style={styles.card}>
-        <TouchableOpacity accessibilityRole="button" onPress={() => onToggleExpand(item.id)}>
+        <TouchableOpacity
+          activeOpacity={0.6}
+          accessibilityRole="button"
+          onPress={() => onToggleExpand(item.id)}
+        >
           <View style={styles.entryHeadRow}>
             <Text style={styles.categoryText} numberOfLines={1}>
               {item.category}
@@ -235,6 +239,7 @@ export function MemoryScreen({
         <View style={styles.rowActions}>
           {onOpenDetail ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.detailBtn}
               onPress={() => onOpenDetail(item.id)}
               accessibilityRole="button"
@@ -244,6 +249,7 @@ export function MemoryScreen({
             </TouchableOpacity>
           ) : null}
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={styles.deleteBtn}
             onPress={() => onDelete(item)}
@@ -282,6 +288,7 @@ export function MemoryScreen({
       <View style={styles.rowActions}>
         {onLongTermImportant ? (
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={styles.detailBtn}
             onPress={() => onLongTermImportant(item.memory_id)}
@@ -291,6 +298,7 @@ export function MemoryScreen({
         ) : null}
         {onLongTermDelete ? (
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={styles.deleteBtn}
             onPress={() => onLongTermDelete(item.memory_id)}
@@ -322,6 +330,7 @@ export function MemoryScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text>{t('memory.title')}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={onOpenCreate}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -336,6 +345,7 @@ export function MemoryScreen({
       {showTabs ? (
         <View style={styles.tabBar}>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="tab"
             style={[styles.tabItem, tab === 'memory' ? styles.tabItemActive : null]}
             onPress={() => setTab('memory')}
@@ -345,6 +355,7 @@ export function MemoryScreen({
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="tab"
             style={[styles.tabItem, tab === 'longterm' ? styles.tabItemActive : null]}
             onPress={() => {
@@ -479,6 +490,7 @@ export function MemoryScreen({
             <View style={styles.sheetHeaderRow}>
               <Text style={styles.sheetTitle}>{t('memory.createTitle')}</Text>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={onCloseCreate}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -528,6 +540,7 @@ export function MemoryScreen({
               testID="memory-new-scope-bar"
             />
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.saveBtn}
               onPress={onCreateSubmit}

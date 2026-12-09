@@ -1,10 +1,13 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useEffect } from 'react'
 import { Text, View } from '@tarojs/components'
 import { setNavigationBarTitle } from '@tarojs/taro'
 
 import { WEB_BASE_URL } from '@/constants/web-portal'
+import ThemeRoot from '@/components/ThemeRoot'
 import { navigateToWebView } from '@/utils/open-webview'
 
 /**
@@ -41,72 +44,75 @@ export default function CompanyPage() {
   }, [])
 
   return (
-    <View
-      style={{
-        minHeight: '100vh',
-        boxSizing: 'border-box',
-        padding: '20px 16px 110px',
-        background: 'var(--color-bg, #f7f9fb)',
-        color: 'var(--color-text-primary, #1f2933)',
-      }}
-    >
-      <Text style={{ display: 'block', fontSize: '22px', fontWeight: 700 }}>我的公司</Text>
-      <Text
-        style={{
-          display: 'block',
-          marginTop: '6px',
-          marginBottom: '16px',
-          fontSize: '13px',
-          lineHeight: 1.6,
-          color: 'var(--color-text-secondary, #66727d)',
-        }}
-      >
-        10 个部门 · 全公司能力入口 · 页面一个不删、URL 一个不改
-      </Text>
-
+    <ThemeRoot>
       <View
-        onClick={() => navigateToWebView(`${WEB_BASE_URL}/company`, '我的公司')}
         style={{
-          background: 'var(--color-brand-accent-deep, #4a7a96)',
-          color: '#fff',
-          borderRadius: '14px',
-          padding: '14px 16px',
-          marginBottom: '16px',
-          textAlign: 'center',
-          fontSize: '15px',
-          fontWeight: 600,
+          minHeight: '100vh',
+          boxSizing: 'border-box',
+          padding: '20px 16px 110px',
+          background: 'var(--color-bg, #f7f9fb)',
+          color: 'var(--color-text-primary, #1f2933)',
         }}
       >
-        进入完整公司大厅
-      </View>
-
-      {DEPARTMENTS.map((department) => (
-        <View
-          key={department.id}
-          onClick={() =>
-            navigateToWebView(
-              `${WEB_BASE_URL}/company/departments/${department.id}`,
-              department.name,
-            )
-          }
-          style={cardStyle}
+        <Text style={{ display: 'block', fontSize: '22px', fontWeight: 700 }}>我的公司</Text>
+        <Text
+          style={{
+            display: 'block',
+            marginTop: '6px',
+            marginBottom: '16px',
+            fontSize: '13px',
+            lineHeight: 1.6,
+            color: 'var(--color-text-secondary, #66727d)',
+          }}
         >
-          <Text style={{ display: 'block', fontSize: '16px', fontWeight: 600 }}>
-            {department.name}
-          </Text>
-          <Text
-            style={{
-              display: 'block',
-              marginTop: '4px',
-              fontSize: '12px',
-              lineHeight: 1.6,
-              color: 'var(--color-text-secondary, #66727d)',
-            }}
-          >
-            {department.summary}
-          </Text>
+          10 个部门 · 全公司能力入口 · 页面一个不删、URL 一个不改
+        </Text>
+
+        <View
+          onClick={() => navigateToWebView(`${WEB_BASE_URL}/company`, '我的公司')}
+          style={{
+            background: 'var(--color-brand-accent-deep, #4a7a96)',
+            color: '#fff',
+            borderRadius: '14px',
+            padding: '14px 16px',
+            marginBottom: '16px',
+            textAlign: 'center',
+            fontSize: '15px',
+            fontWeight: 600,
+          }}
+        >
+          进入完整公司大厅
         </View>
-      ))}
-    </View>
+
+        {DEPARTMENTS.map((department) => (
+          <View
+            key={department.id}
+            onClick={() =>
+              navigateToWebView(
+                `${WEB_BASE_URL}/company/departments/${department.id}`,
+                department.name,
+              )
+            }
+            style={cardStyle}
+          >
+            <Text style={{ display: 'block', fontSize: '16px', fontWeight: 600 }}>
+              {department.name}
+            </Text>
+            <Text
+              style={{
+                display: 'block',
+                marginTop: '4px',
+                fontSize: '12px',
+                lineHeight: 1.6,
+                color: 'var(--color-text-secondary, #66727d)',
+              }}
+            >
+              {department.summary}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </ThemeRoot>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

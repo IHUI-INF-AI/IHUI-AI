@@ -493,6 +493,7 @@ export function CommunityHomeScreen({
           </View>
           {onPressPosts ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               style={[
                 styles.postsBtn,
                 { borderColor: tk.border.light, backgroundColor: surface.card },
@@ -540,6 +541,7 @@ export function CommunityHomeScreen({
               <View style={styles.searchTrailing}>
                 {onVoiceHint ? (
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     style={styles.glyphBtn}
                     onPress={onVoiceHint}
                     accessibilityRole="button"
@@ -550,6 +552,7 @@ export function CommunityHomeScreen({
                 ) : null}
                 {onImageHint ? (
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     style={styles.glyphBtn}
                     onPress={onImageHint}
                     accessibilityRole="button"
@@ -586,6 +589,7 @@ export function CommunityHomeScreen({
                 COMMUNITY_BANNER_FALLBACK_TONES[index % COMMUNITY_BANNER_FALLBACK_TONES.length]
               return (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   key={b.id}
                   style={[
                     styles.banner,
@@ -661,7 +665,6 @@ export function CommunityHomeScreen({
             }}
             colorScheme={colorScheme}
 
-
             testID="community-home-category-bar"
           />
         </View>
@@ -672,6 +675,7 @@ export function CommunityHomeScreen({
           <Text style={[styles.sectionTitle, { color: txt.primary }]}>{labels.recent}</Text>
           {onPressMore ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               onPress={onPressMore}
               accessibilityRole="button"
               style={styles.moreRow}
@@ -689,6 +693,7 @@ export function CommunityHomeScreen({
           >
             {recent.slice(0, 8).map((a) => (
               <TouchableOpacity
+                activeOpacity={0.6}
                 key={a.id}
                 style={[
                   styles.recentCard,
@@ -724,6 +729,7 @@ export function CommunityHomeScreen({
             <Text style={[styles.sectionTitle, { color: txt.primary }]}>{labels.myAgents}</Text>
             {onPressMoreMyAgents ? (
               <TouchableOpacity
+                activeOpacity={0.6}
                 onPress={onPressMoreMyAgents}
                 accessibilityRole="button"
                 style={styles.moreRow}
@@ -736,6 +742,7 @@ export function CommunityHomeScreen({
           <View style={styles.chipRow}>
             {myAgents.slice(0, 8).map((a) => (
               <TouchableOpacity
+                activeOpacity={0.6}
                 key={a.id}
                 style={[
                   styles.chip,
@@ -759,6 +766,7 @@ export function CommunityHomeScreen({
           <Text style={[styles.sectionTitle, { color: txt.primary }]}>{labels.recommended}</Text>
           {onPressMore ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               onPress={onPressMore}
               accessibilityRole="button"
               style={styles.moreRow}

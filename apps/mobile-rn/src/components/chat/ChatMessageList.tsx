@@ -390,6 +390,7 @@ export function ChatMessageItem({
   const flagButtons: ReactNode = (
     <>
       <TouchableOpacity
+        activeOpacity={0.6}
         style={styles.msgActionBtn}
         hitSlop={8}
         onPress={() => void toggleMessageFlag(item, 'pinned')}
@@ -403,6 +404,7 @@ export function ChatMessageItem({
         )}
       </TouchableOpacity>
       <TouchableOpacity
+        activeOpacity={0.6}
         style={styles.msgActionBtn}
         hitSlop={8}
         onPress={() => void toggleMessageFlag(item, 'bookmarked')}
@@ -485,6 +487,7 @@ export function ChatMessageItem({
               ) : null}
               {retryable ? (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   style={styles.msgErrorRetry}
                   hitSlop={8}
                   onPress={retryLastTurn}
@@ -580,6 +583,7 @@ export function ChatMessageItem({
                       </Text>
                       <View style={styles.codeBlockActions}>
                         <TouchableOpacity
+                          activeOpacity={0.6}
                           style={styles.codeBlockBtn}
                           hitSlop={10}
                           onPress={() => {
@@ -592,6 +596,7 @@ export function ChatMessageItem({
                           <Copy size={14} color={tokens.gray['200']} />
                         </TouchableOpacity>
                         <TouchableOpacity
+                          activeOpacity={0.6}
                           style={styles.codeBlockBtn}
                           hitSlop={6}
                           onPress={() =>
@@ -680,6 +685,7 @@ export function ChatMessageItem({
         {showActions ? (
           <View style={styles.msgActions}>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.msgActionBtn}
               hitSlop={8}
               onPress={() => {
@@ -695,6 +701,7 @@ export function ChatMessageItem({
             {/* 失败轮不给"分享"(它不是内容);复制保留 —— 报错排查要用那段文字 */}
             {isFailed ? null : (
               <TouchableOpacity
+                activeOpacity={0.6}
                 style={styles.msgActionBtn}
                 hitSlop={8}
                 onPress={() => {
@@ -716,6 +723,7 @@ export function ChatMessageItem({
             )}
             {isFailed ? null : (
               <TouchableOpacity
+                activeOpacity={0.6}
                 style={styles.msgActionBtn}
                 hitSlop={8}
                 onPress={() => void rateMessage(item.id, 'like')}
@@ -727,6 +735,7 @@ export function ChatMessageItem({
             )}
             {isFailed ? null : (
               <TouchableOpacity
+                activeOpacity={0.6}
                 style={styles.msgActionBtn}
                 hitSlop={8}
                 onPress={() => void rateMessage(item.id, 'dislike')}

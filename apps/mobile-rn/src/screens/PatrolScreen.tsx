@@ -265,6 +265,7 @@ export function PatrolScreen() {
 
       <View className="flex-row items-center px-4 pb-2">
         <TouchableOpacity
+          activeOpacity={0.6}
           onPress={() => {
             setFormOpen((v) => !v)
           }}
@@ -275,6 +276,7 @@ export function PatrolScreen() {
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
+          activeOpacity={0.6}
           disabled={loading}
           onPress={onRefresh}
           className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
@@ -308,6 +310,7 @@ export function PatrolScreen() {
               const active = formType === k
               return (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   key={k}
                   onPress={() => setFormType(k)}
                   className={`mb-1 mr-1 rounded-md px-2 py-1 ${
@@ -350,6 +353,7 @@ export function PatrolScreen() {
             className={inputClass}
           />
           <TouchableOpacity
+            activeOpacity={0.6}
             disabled={submitting}
             onPress={onSubmit}
             className="mt-3 self-start rounded-md bg-neutral-900 px-4 py-2 dark:bg-neutral-100"
@@ -369,6 +373,7 @@ export function PatrolScreen() {
         <View className="flex-1 items-center justify-center px-6">
           <Text className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">{error}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             onPress={() => void load()}
             className="rounded-md bg-neutral-900 px-4 py-2"
           >
@@ -446,6 +451,7 @@ export function PatrolScreen() {
 
                 <View className="mt-3 flex-row flex-wrap items-center">
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     disabled={busyId === task.id}
                     onPress={() => onRunNow(task)}
                     className="mb-1 mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
@@ -455,6 +461,7 @@ export function PatrolScreen() {
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     disabled={busyId === task.id}
                     onPress={() => onToggleStatus(task)}
                     className="mb-1 mr-2 rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
@@ -464,6 +471,7 @@ export function PatrolScreen() {
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     disabled={busyId === task.id}
                     onPress={() => onToggleHistory(task)}
                     className="mb-1 mr-2 rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
@@ -473,6 +481,7 @@ export function PatrolScreen() {
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     disabled={busyId === task.id}
                     onPress={() => onDelete(task)}
                     className="mb-1 rounded-md border border-red-300 px-3 py-1.5 dark:border-red-800"

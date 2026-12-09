@@ -222,6 +222,7 @@ export function AiWorldScreen({
           <Text numberOfLines={1}>{t('aiWorld.title')}</Text>
           <View style={styles.headerActions}>
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={onPressFavorites}
               hitSlop={HIT_SLOP}
@@ -229,6 +230,7 @@ export function AiWorldScreen({
               <Text style={styles.headerActionText}>{t('aiWorld.favorites')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={onPressHistory}
               hitSlop={HIT_SLOP}
@@ -254,6 +256,7 @@ export function AiWorldScreen({
           const active = key === tab
           return (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               key={key}
               style={[styles.tabChip, active ? styles.tabChipActive : null]}
@@ -363,6 +366,7 @@ export function AiWorldScreen({
               />
               {filterActive || filterLoading ? (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   onPress={onClearFilter}
                   hitSlop={HIT_SLOP}

@@ -92,7 +92,9 @@ export function MessageInput({
       {/* 全屏模式 header(返回按钮 + 提示) */}
       {isFullscreen ? (
         <View style={styles.fullscreenHeader}>
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
+            activeOpacity={0.6}
             onPress={onFullscreenToggle}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={styles.fullscreenBackBtn}
@@ -122,7 +124,8 @@ export function MessageInput({
                   placeholderTextColor={tk.text.secondary}
                 />
               ) : (
-                <TouchableOpacity accessibilityRole="button"
+                <TouchableOpacity
+                  accessibilityRole="button"
                   style={styles.agentVarImageBtn}
                   onPress={() => onAgentVariableImageChange?.(i)}
                   activeOpacity={0.7}
@@ -170,7 +173,9 @@ export function MessageInput({
                     </Text>
                   </View>
                 )}
-                <TouchableOpacity accessibilityRole="button"
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  activeOpacity={0.6}
                   hitSlop={15}
                   style={styles.fileRemove}
                   accessibilityLabel={t('common.remove')}
@@ -188,6 +193,7 @@ export function MessageInput({
       <View style={[styles.inputRow, isFocused && styles.inputRowFocused]}>
         {/* 语音/键盘切换按钮 */}
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={styles.iconBtn}
           accessibilityLabel={isVoiceMode ? '切换到键盘' : '切换到语音'}
@@ -203,7 +209,8 @@ export function MessageInput({
 
         {/* 文本输入区(语音模式下隐藏) */}
         {isVoiceMode ? (
-          <Pressable accessibilityRole="button"
+          <Pressable
+            accessibilityRole="button"
             style={styles.voiceBarWrap}
             onPressIn={onVoiceStart}
             onPressOut={onVoiceEnd}
@@ -249,6 +256,7 @@ export function MessageInput({
         <View style={styles.rightActions}>
           {isFocused ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.iconBtn}
               accessibilityLabel={isFullscreen ? '退出全屏' : '全屏'}
@@ -264,6 +272,7 @@ export function MessageInput({
           ) : null}
           {showAddFileBtn && !isFocused ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.iconBtn}
               accessibilityLabel="添加图片"
@@ -275,6 +284,7 @@ export function MessageInput({
           ) : null}
           {showAddFileBtn && isFocused ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.iconBtn}
               accessibilityLabel={t('messageInput.addFile')}
@@ -286,6 +296,7 @@ export function MessageInput({
           ) : null}
           {text.length > 0 && !isStreaming ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.iconBtn}
               accessibilityLabel={t('common.clear')}
@@ -296,7 +307,12 @@ export function MessageInput({
             </TouchableOpacity>
           ) : null}
           {isStreaming ? (
-            <TouchableOpacity accessibilityRole="button" style={[styles.sendBtn, styles.sendBtnStop]} onPress={onStop}>
+            <TouchableOpacity
+              activeOpacity={0.6}
+              accessibilityRole="button"
+              style={[styles.sendBtn, styles.sendBtnStop]}
+              onPress={onStop}
+            >
               <Text style={styles.sendBtnText}>{t('messageInput.stop')}</Text>
             </TouchableOpacity>
           ) : isSending ? (
@@ -304,7 +320,9 @@ export function MessageInput({
               <ActivityIndicator color={tk.surface.light} size="small" />
             </View>
           ) : (
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
+              activeOpacity={0.6}
               style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
               onPress={onSend}
               disabled={!canSend}
@@ -495,7 +513,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
     },
     sendBtnDisabled: { backgroundColor: tk.text.secondary },
-    sendBtnText: { color: tk.surface.light, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    sendBtnText: {
+      color: tk.surface.light,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     errorText: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, color: tk.danger.deepText },
   })
 }

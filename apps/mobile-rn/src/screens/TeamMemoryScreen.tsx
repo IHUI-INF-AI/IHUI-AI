@@ -247,6 +247,7 @@ export function TeamMemoryScreen() {
               className="mr-2 h-9 flex-1 rounded-md border border-neutral-300 px-3 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
             />
             <TouchableOpacity
+              activeOpacity={0.6}
               disabled={loading}
               onPress={onSearch}
               className="rounded-md bg-neutral-900 px-3 py-2 dark:bg-neutral-100"
@@ -261,6 +262,7 @@ export function TeamMemoryScreen() {
               const active = kind === k
               return (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   key={k || 'all'}
                   onPress={() => onPickKind(k)}
                   className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
@@ -290,7 +292,7 @@ export function TeamMemoryScreen() {
           <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
             {t('teamMemory.listTitle')}
           </Text>
-          <TouchableOpacity onPress={startCreate} disabled={saving}>
+          <TouchableOpacity activeOpacity={0.6} onPress={startCreate} disabled={saving}>
             <Text className="text-xs text-neutral-700 dark:text-neutral-300">
               {t('teamMemory.newBtn')}
             </Text>
@@ -329,6 +331,7 @@ export function TeamMemoryScreen() {
                 const active = editing.kind === k
                 return (
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     key={k}
                     onPress={() => setEditing((prev) => (prev ? { ...prev, kind: k } : prev))}
                     className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
@@ -348,6 +351,7 @@ export function TeamMemoryScreen() {
             </View>
             <View className="mt-1 flex-row items-center">
               <TouchableOpacity
+                activeOpacity={0.6}
                 disabled={saving}
                 onPress={onSave}
                 className="mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
@@ -357,6 +361,7 @@ export function TeamMemoryScreen() {
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                activeOpacity={0.6}
                 onPress={() => setEditing(null)}
                 className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
               >
@@ -404,6 +409,7 @@ export function TeamMemoryScreen() {
                 ) : null}
                 <View className="mt-3 flex-row items-center">
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     disabled={saving}
                     onPress={() => startEdit(row)}
                     className="mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
@@ -413,6 +419,7 @@ export function TeamMemoryScreen() {
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     disabled={busyId === row.id}
                     onPress={() => onDelete(row)}
                     className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"

@@ -274,6 +274,7 @@ export function WorkbuddyTaskSection({
   return (
     <View style={styles.card}>
       <TouchableOpacity
+        activeOpacity={0.6}
         style={styles.head}
         onPress={() => setOpen((v) => !v)}
         accessibilityRole="button"
@@ -329,12 +330,12 @@ export function WorkbuddyTaskSection({
             }}
             colorScheme={resolvedTheme}
 
-
             testID="workbuddy-task-account-bar"
           />
 
           <View style={styles.actions}>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={[styles.action, blocked && styles.actionOff]}
               disabled={blocked}
               onPress={() => void loadTasks()}
@@ -342,6 +343,7 @@ export function WorkbuddyTaskSection({
               <Text style={styles.actionText}>{t('checkinAssistant.taskList')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={[styles.action, blocked && styles.actionOff]}
               disabled={blocked}
               onPress={() => void runAll('dry')}
@@ -349,6 +351,7 @@ export function WorkbuddyTaskSection({
               <Text style={styles.actionText}>{t('checkinAssistant.taskDryRun')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={[styles.action, styles.actionPrimary, blocked && styles.actionOff]}
               disabled={blocked}
               onPress={() => void runAll('run')}

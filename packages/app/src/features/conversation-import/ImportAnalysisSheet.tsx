@@ -160,7 +160,7 @@ export function ImportAnalysisSheet({
         <View style={styles.sheet}>
           <View style={styles.header}>
             <Text style={styles.title}>{t('conversationImport.analysisTitle')}</Text>
-            <TouchableOpacity accessibilityRole="button" onPress={onClose}>
+            <TouchableOpacity activeOpacity={0.6} accessibilityRole="button" onPress={onClose}>
               <Text style={styles.close}>{t('conversationImport.analysisClose')}</Text>
             </TouchableOpacity>
           </View>
@@ -210,6 +210,7 @@ export function ImportAnalysisSheet({
               )}
 
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={styles.browseToggle}
                 onPress={() => setBrowseOpen((v) => !v)}
@@ -297,6 +298,7 @@ export function ImportAnalysisSheet({
                   : t('conversationImport.analysisPickFirst')}
               </Text>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={[styles.submit, !selected || !preview ? styles.submitDisabled : null]}
                 onPress={handleSubmit}
@@ -329,6 +331,7 @@ function ScenarioRow({
 }) {
   return (
     <TouchableOpacity
+      activeOpacity={0.6}
       accessibilityRole="button"
       style={[styles.scenarioRow, active ? styles.scenarioRowActive : null]}
       onPress={onPress}

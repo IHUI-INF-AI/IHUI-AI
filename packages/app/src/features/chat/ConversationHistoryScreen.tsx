@@ -85,6 +85,7 @@ export function ConversationHistoryScreen({
       const displayTitle = plainTitleText(row.title) ?? DEFAULT_CONVERSATION_TITLE
       return (
         <TouchableOpacity
+          activeOpacity={0.6}
           style={styles.row}
           onPress={() => onOpen(row)}
           onLongPress={onLongPress ? () => onLongPress(row) : undefined}
@@ -120,6 +121,7 @@ export function ConversationHistoryScreen({
           </View>
           {canPin ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.pinButton}
               onPress={() => onTogglePin(row)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -160,6 +162,7 @@ export function ConversationHistoryScreen({
         </View>
         {showClearAll ? (
           <TouchableOpacity
+            activeOpacity={0.6}
             onPress={onClearAll}
             accessibilityRole="button"
             testID="history-clear-all"
@@ -169,7 +172,12 @@ export function ConversationHistoryScreen({
         ) : null}
       </View>
 
-      <TouchableOpacity style={styles.importRow} onPress={onImport} accessibilityRole="button">
+      <TouchableOpacity
+        activeOpacity={0.6}
+        style={styles.importRow}
+        onPress={onImport}
+        accessibilityRole="button"
+      >
         <Text style={styles.importText}>{tt('conversationImport.pageTitle', '外部会话导入')}</Text>
         <Text style={styles.chevron}>›</Text>
       </TouchableOpacity>
@@ -179,7 +187,12 @@ export function ConversationHistoryScreen({
           <Text style={styles.noticeText}>
             {tt('ai.historyPage.fallbackNotice', '服务端会话加载失败，当前显示本机历史记录')}
           </Text>
-          <TouchableOpacity style={styles.retry} onPress={onRetry} accessibilityRole="button">
+          <TouchableOpacity
+            activeOpacity={0.6}
+            style={styles.retry}
+            onPress={onRetry}
+            accessibilityRole="button"
+          >
             <Text style={styles.retryText}>{tt('common.retry', '重试')}</Text>
           </TouchableOpacity>
         </View>
@@ -196,7 +209,6 @@ export function ConversationHistoryScreen({
           selectedId={activeFilter}
           onSelect={onFilterChange}
           colorScheme={colorScheme}
-
 
           style={styles.filterRow}
 
