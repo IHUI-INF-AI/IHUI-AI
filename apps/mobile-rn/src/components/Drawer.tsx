@@ -1356,7 +1356,7 @@ export function Drawer(props: DrawerProps) {
                           {historyCount > 0 ? (
                             <View
                               style={{
-                                borderRadius: 6,
+                                borderRadius: rnRadius.md,
                                 backgroundColor: tokens.surface.muted,
                                 paddingHorizontal: 8,
                                 paddingVertical: 3,
@@ -1414,7 +1414,10 @@ export function Drawer(props: DrawerProps) {
                             accessibilityRole="button"
                             accessibilityLabel={
                               historyNewestFirst
-                                ? t(drawerActionSpec('sort').mobileAltKey ?? drawerActionKey('sort'))
+                                ? t(
+                                    drawerActionSpec('sort').mobileAltKey ??
+                                      drawerActionKey('sort'),
+                                  )
                                 : t(drawerActionKey('sort'))
                             }
                             style={styles.historyHeaderIcon}
