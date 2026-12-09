@@ -19,8 +19,8 @@ import {
   SECTION_DOT,
   SECTION_TITLE,
 } from '@/components/layout/workspace-tokens'
-import { companyDepartment, companyPageCount, COMPANY_DEPARTMENTS } from '@/data/company/departments'
-import { COMPANY_USER_PAGE_TOTAL, companyDeptRouteCount } from '@/data/company/route-catalog'
+import { companyDepartment, COMPANY_DEPARTMENTS } from '@/data/company/departments'
+import { companyDeptRouteCount } from '@/data/company/route-catalog'
 
 import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
@@ -42,7 +42,6 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
     }))
     .filter((section) => section.capabilities.length > 0)
   const visibleCount = sections.reduce((n, section) => n + section.capabilities.length, 0)
-  const registeredPages = companyPageCount(dept)
   const allPageCount = companyDeptRouteCount(dept.id)
   const Icon = dept.icon
   const prompt = `请以我的公司 OPC 的「${dept.name}」负责人身份，盘点这个部门的 ${visibleCount} 项能力与全部保留页面，找出最影响结果的 3 个缺口，并直接开始执行第一件。需要我确认的地方再问我。`
@@ -91,8 +90,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
               </div>
               <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>{dept.summary}</p>
               <p className="mt-2 text-label text-muted-foreground">
-                负责人：{dept.lead} · {visibleCount} 项能力 · 全部页面 {allPageCount} 个 · 登记{' '}
-                {registeredPages} 个直达入口
+                负责人：{dept.lead} · {visibleCount} 项能力 · {allPageCount} 个页面
               </p>
             </div>
           </div>
@@ -158,9 +156,8 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
 
       <section className="rounded-xl border border-stroke-subtle bg-muted/40 p-4">
         <p className="text-label leading-relaxed text-muted-foreground">
-          本部门页面全部保留：能力卡只做入口整合，展开「另有 N 个页面」即可进入原页面。
-          也可以在能力库「全部页面」查看本部门 {allPageCount} 个页面。
-          每个页面只归一个部门，10 个部门相加等于全站 {COMPANY_USER_PAGE_TOTAL} 个用户页面；后台页面另由管理后台索引承载。
+          能力卡只做入口整合：点主页面直达，展开「另有 N 个页面」可看同一能力的其他入口。
+          所有页面都在；找不到时到能力库「全部页面」按部门检索。
         </p>
       </section>
     </div>
