@@ -35,6 +35,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { statusBadgeClass, statusLabel } from './subagents-status'
+import { rnSpacing } from '@ihui/design-tokens'
 
 /** 轮询间隔(毫秒):只给未终态派单,终态不再打后端 */
 const POLL_MS = 3000
@@ -167,7 +168,7 @@ export function SubagentDispatchDetailScreen() {
       ) : (
         <ScrollView
           className="flex-1 px-4"
-          contentContainerStyle={{ paddingBottom: 32 }}
+          contentContainerStyle={{ paddingBottom: rnSpacing['3xl'] }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
           {/* 状态 + 目标 */}

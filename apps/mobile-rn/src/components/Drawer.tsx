@@ -443,8 +443,8 @@ function SwipeableConversationItem({
             // 圆角必须与容器同值:NativeWind 的 rounded-md 在 RN 端是 5.25dp,
             // 比容器 6dp 小,底层红/粉删除键的底色就会从四个角漏出来(1.31.0 实拍可见粉边)
             borderRadius: rnRadiusFor.control,
-            paddingLeft: 10,
-            paddingRight: 32,
+            paddingLeft: rnSpacing['sm-loose'],
+            paddingRight: rnSpacing['3xl'],
             paddingVertical: 6,
             minHeight: 50,
           }}
@@ -632,7 +632,7 @@ function NavExpandableRow({ item }: { item: NavRowModel }) {
       </View>
       {expanded && item.children ? (
         // web NAV_CHILD_CLASS pl-5 = 20px 左缩进(与父级图标位置对齐)
-        <View style={{ paddingLeft: 20 }}>
+        <View style={{ paddingLeft: rnSpacing.xl }}>
           {item.children.map((child) => (
             <NavRow key={child.key} item={child} />
           ))}
@@ -1507,7 +1507,7 @@ export function Drawer(props: DrawerProps) {
                         // web SidebarChatHistory 空态行同构:px-2 py-3 + gap-1.5 + 12px 灰字。
                         <View
                           className="flex-row items-center"
-                          style={{ columnGap: 6, paddingHorizontal: 8, paddingVertical: 12 }}
+                          style={{ columnGap: rnSpacing['xs-loose'], paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.md }}
                         >
                           {isLoggedIn ? null : (
                             <LogIn size={rnGeometry.glyphSm} color={tokens.text.secondary} />
@@ -1674,7 +1674,7 @@ export function Drawer(props: DrawerProps) {
                         className="flex-row items-center"
                         style={{
                           height: 36,
-                          paddingHorizontal: 10,
+                          paddingHorizontal: rnSpacing['sm-loose'],
                           columnGap: 6,
                         }}
                       >
@@ -1721,8 +1721,8 @@ export function Drawer(props: DrawerProps) {
                           className="flex-row items-center active:opacity-60"
                           style={{
                             height: 36,
-                            paddingHorizontal: 10,
-                            columnGap: 10,
+                            paddingHorizontal: rnSpacing['sm-loose'],
+                            columnGap: rnSpacing['sm-loose'],
                             borderRadius: rnRadiusFor.control,
                           }}
                         >
@@ -1760,7 +1760,7 @@ export function Drawer(props: DrawerProps) {
                       // web 每个二级分组外层 pt-2(8)+ space-y-1(4) = 行距 48px,
                       // 本端把 12dp 间距放在每行自身,行高 36 + 12 = 与 web 同节奏。
                       return (
-                        <View key={`route-${section.target.name}`} style={{ marginTop: 12 }}>
+                        <View key={`route-${section.target.name}`} style={{ marginTop: rnSpacing.md }}>
                           <NavDomainRow
                             label={t(section.labelKey)}
                             Icon={section.Icon}
@@ -1773,7 +1773,7 @@ export function Drawer(props: DrawerProps) {
                       const hub = DRAWER_NAV_HUBS[section.domain]
                       if (!hub) return null
                       return (
-                        <View key={section.domain} style={{ marginTop: 12 }}>
+                        <View key={section.domain} style={{ marginTop: rnSpacing.md }}>
                           <NavDomainRow
                             label={t(hub.titleKey)}
                             Icon={hub.Icon}

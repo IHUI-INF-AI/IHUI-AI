@@ -82,8 +82,8 @@ const viewStyles = {
     // 强调描边统一走 brandAccent.deep(与端内/共享层其余强调描边同一既有写法)
     borderColor: tk.brandAccent.deep,
     borderRadius: rnRadius.md,
-    paddingTop: 14,
-    paddingBottom: 14,
+    paddingTop: rnSpacing['md-loose'],
+    paddingBottom: rnSpacing['md-loose'],
     paddingLeft: rnSpacing['3xl'],
     paddingRight: rnSpacing['3xl'],
     cursor: 'pointer',

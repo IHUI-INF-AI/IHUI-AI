@@ -26,6 +26,7 @@ import type {
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { useHostPorts } from '../host/use-host-ports'
+import { rnSpacing } from '@ihui/design-tokens'
 
 interface SourceOption {
   source: CliConfigSource
@@ -194,14 +195,14 @@ export function CliImportPanel() {
 
   const toggleAll = useCallback(() => {
     if (!preview) return
-    setSelected(
-      allSelected ? new Set() : new Set(preview.providers.map((p) => p.sourceId)),
-    )
+    setSelected(allSelected ? new Set() : new Set(preview.providers.map((p) => p.sourceId)))
   }, [allSelected, preview])
 
   return (
-    <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 32 }}>
-      {error ? <Text className="mx-4 mb-2 text-xs text-red-600 dark:text-red-400">{error}</Text> : null}
+    <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: rnSpacing['3xl'] }}>
+      {error ? (
+        <Text className="mx-4 mb-2 text-xs text-red-600 dark:text-red-400">{error}</Text>
+      ) : null}
 
       <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
         <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
@@ -216,6 +217,7 @@ export function CliImportPanel() {
               const active = source === item.source
               return (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   key={item.source}
                   onPress={() => {
                     setSource(item.source)
@@ -249,15 +251,19 @@ export function CliImportPanel() {
           {t('cliImport.fileTitle')}
         </Text>
         <TouchableOpacity
+          activeOpacity={0.6}
           onPress={() => void onPickFile()}
           className="mt-3 items-center rounded-md border border-dashed border-neutral-300 py-3 dark:border-neutral-700"
         >
           <Text className="text-xs text-neutral-600 dark:text-neutral-400">
             {file ? file.name : t('cliImport.chooseFile')}
           </Text>
-          {file ? <Text className="mt-1 text-xs text-neutral-500">{formatSize(file.size)}</Text> : null}
+          {file ? (
+            <Text className="mt-1 text-xs text-neutral-500">{formatSize(file.size)}</Text>
+          ) : null}
         </TouchableOpacity>
         <TouchableOpacity
+          activeOpacity={0.6}
           disabled={!source || !file || parsing}
           onPress={() => void onParse()}
           className={`mt-3 items-center rounded-md py-2.5 ${
@@ -278,7 +284,7 @@ export function CliImportPanel() {
             <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
               {t('cliImport.previewTitle', { count: preview.providers.length })}
             </Text>
-            <TouchableOpacity onPress={toggleAll}>
+            <TouchableOpacity activeOpacity={0.6} onPress={toggleAll}>
               <Text className="text-xs text-neutral-600 dark:text-neutral-400">
                 {allSelected ? t('cliImport.unselectAll') : t('cliImport.selectAll')}
               </Text>
@@ -295,6 +301,7 @@ export function CliImportPanel() {
             const checked = selected.has(provider.sourceId)
             return (
               <TouchableOpacity
+                activeOpacity={0.6}
                 key={provider.sourceId}
                 onPress={() =>
                   setSelected((prev) => {
@@ -336,6 +343,7 @@ export function CliImportPanel() {
               const active = strategy === item
               return (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   key={item}
                   onPress={() => setStrategy(item)}
                   className={`mr-2 mb-2 rounded-md px-3 py-1.5 ${
@@ -359,6 +367,7 @@ export function CliImportPanel() {
           </View>
 
           <TouchableOpacity
+            activeOpacity={0.6}
             disabled={selected.size === 0 || committing}
             onPress={() => void onCommit()}
             className={`mt-3 items-center rounded-md py-2.5 ${
@@ -389,7 +398,10 @@ export function CliImportPanel() {
               className="mt-2 rounded-md bg-neutral-100 px-3 py-2 dark:bg-neutral-800"
             >
               <View className="flex-row items-center justify-between">
-                <Text className="mr-2 flex-1 text-xs text-neutral-800 dark:text-neutral-200" numberOfLines={1}>
+                <Text
+                  className="mr-2 flex-1 text-xs text-neutral-800 dark:text-neutral-200"
+                  numberOfLines={1}
+                >
                   {item.sourcePath || item.source}
                 </Text>
                 <Text className="text-xs text-neutral-500">
