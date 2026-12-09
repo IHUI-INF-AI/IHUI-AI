@@ -123,7 +123,7 @@ export function Drawer(props: DrawerProps) {
   const menuItems = useMemo<DrawerMenuItem[]>(
     () => [
       { key: 'home', label: tt('DrawerComponent.home', '首页'), icon: 'home' },
-      { key: 'ai', label: tt('DrawerComponent.ai', 'AI 应用商店'), icon: 'shopping-cart' },
+      { key: 'ai', label: tt('DrawerComponent.ai', 'AI 应用'), icon: 'shopping-cart' },
       { key: 'square', label: tt('DrawerComponent.square', '广场'), icon: 'users' },
       { key: 'share', label: tt('DrawerComponent.share', '分享'), icon: 'share-2' },
       { key: 'mine', label: tt('DrawerComponent.mine', '我的'), icon: 'user' },
@@ -133,7 +133,7 @@ export function Drawer(props: DrawerProps) {
 
   const labelItems = useMemo<DrawerMenuItem[]>(
     () => [
-      { key: 'company', label: tt('DrawerComponent.d3', '我的一人公司'), icon: 'handshake' },
+      { key: 'company', label: tt('DrawerComponent.d3', '我的公司'), icon: 'handshake' },
       { key: 'freebie', label: tt('DrawerComponent.d4', '领取免费资料'), icon: 'gift' },
       { key: 'newChat', label: tt('DrawerComponent.d5', '创建新对话'), icon: 'message-square' },
       { key: 'messages', label: tt('DrawerComponent.messages', '消息'), icon: 'bell' },

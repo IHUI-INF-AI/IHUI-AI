@@ -24,7 +24,7 @@ export interface DrawerRouteTarget {
 export const DRAWER_MENU_ROUTES: Readonly<Record<string, DrawerRouteTarget>> = {
   // 2026-12-04:AI 总管 —— 主包原生页,屏体是共享的 @ihui/rn-app/features/master
   master: { url: '/pages/master/index' },
-  // 「应用商店」= tabBar 第一项 AI 应用商店;旧写法打 /pages/index/index(不是 tab 页,
+  // 「AI 应用」= tabBar 第一项 AI 应用;旧写法打 /pages/index/index(不是 tab 页,
   // switchTab 必失败、navigateTo 又把人送去 AI 对话首页,与标签所指不符)
   appStore: { url: '/pages/agent-market/index', tab: true },
   // 对齐原项目 square: 跳需求广场
@@ -38,8 +38,8 @@ export const DRAWER_MENU_ROUTES: Readonly<Record<string, DrawerRouteTarget>> = {
   course: { url: '/pkg-learn/course/list' },
 }
 
-/** 我的一人公司:分销页在分包 root=pages/distribution 下 */
-export const DRAWER_COMPANY_ROUTE = '/pages/distribution/company/index'
+/** 我的公司:统一到 tabBar 公司页（2026-12-09 一级导航收口；旧团队页仍保留原路径可直达） */
+export const DRAWER_COMPANY_ROUTE = '/pages/company/index'
 
 /** 领取免费资料:原项目 lingqu = 复制飞书 wiki 链接,无对应路由(对齐 RN 端同文案) */
 export const DRAWER_FREEBIE_URL =
