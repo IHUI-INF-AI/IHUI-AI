@@ -131,7 +131,7 @@ describe('我的公司:部门与能力登记表', () => {
     expect(eco?.pages?.map((page) => page.href)).toEqual([
       '/agents',
       '/ai-skills',
-      '/skills-market',
+      '/skills/market',
       '/capability-market',
       '/app-square',
       '/apps',

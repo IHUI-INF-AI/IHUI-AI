@@ -483,7 +483,7 @@ export const COMPANY_DEPARTMENTS: CompanyDepartment[] = [
             pages: [
               p('AI 应用商店', '/agents'),
               p('AI 技能', '/ai-skills'),
-              p('技能市场', '/skills-market'),
+              p('技能市场', '/skills/market'),
               p('能力市场', '/capability-market'),
               p('应用广场', '/app-square'),
               p('应用中心', '/apps'),
