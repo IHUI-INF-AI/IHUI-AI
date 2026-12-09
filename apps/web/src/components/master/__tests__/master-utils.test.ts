@@ -4,7 +4,13 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { masterStageText } from '../master-utils'
+import {
+  advanceReportWatermark,
+  masterStageText,
+  pickFinishedRunsSince,
+  readReportWatermark,
+} from '../master-utils'
+import type { MasterRunView } from '../master-types'
 
 describe('masterStageText', () => {
   it('派活说成人话，并说明要等几分钟', () => {
@@ -32,6 +38,67 @@ describe('masterStageText', () => {
   it('只有 agent_ops 带等待提示，别的工具不吓人', () => {
     expect(masterStageText(['create_artifact'])).not.toContain('几分钟')
     expect(masterStageText(['create_artifact', 'agent_ops'])).toContain('几分钟')
+  })
+})
+
+function fakeStorage(initial?: string) {
+  const map = new Map<string, string>()
+  if (initial !== undefined) map.set('k', initial)
+  return {
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      map.set(key, value)
+    },
+    peek: () => map.get('k'),
+  }
+}
+
+function runView(overrides: Partial<MasterRunView>): MasterRunView {
+  return {
+    id: 'r',
+    definitionName: '写周报',
+    goal: '写周报',
+    status: 'succeeded',
+    mode: 'single',
+    parentRunId: null,
+    createdAt: '2026-12-09T00:00:00.000Z',
+    startedAt: '2026-12-09T00:00:00.000Z',
+    endedAt: '2026-12-09T01:00:00.000Z',
+    artifactCount: 0,
+    errorMessage: null,
+    ...overrides,
+  }
+}
+
+describe('播报水位判据(会话消息条与全局轻通知共用)', () => {
+  it('首访写基线,本轮不播报', () => {
+    const storage = fakeStorage()
+    expect(readReportWatermark(storage, 'k')).toBeNull()
+    expect(storage.peek()).toBeTruthy()
+  })
+
+  it('坏值重置为当前时刻,不播报', () => {
+    const storage = fakeStorage('not-a-date')
+    expect(readReportWatermark(storage, 'k')).toBeNull()
+    expect(Number.isFinite(Date.parse(storage.peek() ?? ''))).toBe(true)
+  })
+
+  it('只挑水位之后的顶层终态,新到旧排,子运行不播', () => {
+    const since = Date.parse('2026-12-09T00:30:00.000Z')
+    const runs = [
+      runView({ id: 'old', endedAt: '2026-12-09T00:10:00.000Z' }),
+      runView({ id: 'sub', parentRunId: 'p', endedAt: '2026-12-09T02:00:00.000Z' }),
+      runView({ id: 'running', status: 'running', endedAt: null }),
+      runView({ id: 'new1', endedAt: '2026-12-09T01:00:00.000Z' }),
+      runView({ id: 'new2', status: 'failed', endedAt: '2026-12-09T02:00:00.000Z' }),
+    ]
+    expect(pickFinishedRunsSince(runs, since).map((r) => r.id)).toEqual(['new2', 'new1'])
+  })
+
+  it('推进水位到最近播报的 endedAt', () => {
+    const storage = fakeStorage('2026-12-09T00:30:00.000Z')
+    advanceReportWatermark(storage, 'k', '2026-12-09T02:00:00.000Z')
+    expect(storage.peek()).toBe('2026-12-09T02:00:00.000Z')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

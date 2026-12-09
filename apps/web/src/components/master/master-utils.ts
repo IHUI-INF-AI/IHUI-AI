@@ -9,6 +9,9 @@
  * 不应直接出现在用户的任务、审批或智能体列表里。
  */
 
+import { TERMINAL_RUN_STATUSES } from '@ihui/shared'
+import type { MasterRunView } from './master-types'
+
 /** 自动化/验收专用定义名，不能进入用户列表。 */
 export function isTestDefinition(name?: string | null): boolean {
   return Boolean(
@@ -160,4 +163,71 @@ export function masterLastRunLabel(status?: string | null): string {
  * 这里保留同名转出，Web 侧调用方不用改 import。
  */
 export { masterAgentSlug } from '@ihui/shared'
+
+/**
+ * 播报水位判据(2026-12-09 立,从 MasterNudge 抽出)。
+ * 会话消息条与全局轻通知共用同一套「哪些任务算新完成」的判定,各写一份必然漂移。
+ * 存储由调用方注入(通常是 window.localStorage),本层不碰全局,便于测试。
+ */
+export interface ReportWatermarkStorage {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+}
+
+/** 读水位:首访/坏值 → 写入当前时刻并返回 null(本轮不播报,避免进页面刷屏)。 */
+export function readReportWatermark(storage: ReportWatermarkStorage, key: string): number | null {
+  const nowIso = new Date().toISOString()
+  let stored: string | null = null
+  try {
+    stored = storage.getItem(key)
+  } catch {
+    return null
+  }
+  if (!stored) {
+    try {
+      storage.setItem(key, nowIso)
+    } catch {
+      /* 隐私模式:写不进去就退化成每轮不播 */
+    }
+    return null
+  }
+  const since = Date.parse(stored)
+  if (!Number.isFinite(since)) {
+    try {
+      storage.setItem(key, nowIso)
+    } catch {
+      /* 同上 */
+    }
+    return null
+  }
+  return since
+}
+
+/** 水位之后到达终态的顶层运行,新到旧排;子运行不单独播报。 */
+export function pickFinishedRunsSince(
+  runs: readonly MasterRunView[],
+  sinceMs: number,
+): MasterRunView[] {
+  const terminal: ReadonlySet<string> = new Set(TERMINAL_RUN_STATUSES)
+  return runs
+    .filter((run) => !run.parentRunId && terminal.has(run.status) && run.endedAt)
+    .filter((run) => {
+      const at = Date.parse(run.endedAt ?? '')
+      return Number.isFinite(at) && at > sinceMs
+    })
+    .sort((a, b) => Date.parse(b.endedAt ?? '') - Date.parse(a.endedAt ?? ''))
+}
+
+/** 水位推进到最近一次播报的 endedAt。 */
+export function advanceReportWatermark(
+  storage: ReportWatermarkStorage,
+  key: string,
+  endedAt: string,
+): void {
+  try {
+    storage.setItem(key, endedAt)
+  } catch {
+    /* 隐私模式:下一轮可能重播,可接受 */
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

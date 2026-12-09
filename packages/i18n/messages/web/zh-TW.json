@@ -33220,4 +33220,12 @@
     "pageIndicator": "第 {page}/{total} 頁",
     "myPurchases": "我的購買"
   }
-}
+,
+  "masterGlobal": {
+    "untitled": "剛才那件"
+  ,
+    "runDone": "做完了，點開看結果與產物。",
+    "runFailed": "沒跑成，點開看原因，或讓總管換個做法。",
+    "approvalTitle": "有件事等你點頭",
+    "approvalBody": "壓著 {count} 件刪除申請，去「待你確認」處理。",
+    "view": "查看"}}

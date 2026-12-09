@@ -156,7 +156,7 @@ export function MasterIdentityHeader({
               type="button"
               disabled={saving}
               onClick={() => void save()}
-              className="rounded-md bg-master-ink px-3 py-1.5 text-size-caption font-medium text-white disabled:opacity-40"
+              className="rounded-md bg-master-ink px-3 py-1.5 text-size-caption font-medium text-master-ink-foreground disabled:opacity-40"
             >
               {saving ? '保存中' : '保存'}
             </button>

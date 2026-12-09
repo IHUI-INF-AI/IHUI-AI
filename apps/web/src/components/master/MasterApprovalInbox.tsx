@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Loader2, ShieldAlert } from 'lucide-react'
 
 import type { ChatMessage } from '@/stores/chat'
+import { refreshMasterPendingCount } from '@/hooks/use-master-pending-count'
 
 interface ApprovalView {
   id: string
@@ -147,6 +148,8 @@ function MasterApprovalCard({ approvalId }: MasterApprovalCardProps) {
           setState('rejected')
           setMessage('已取消，不会删除。')
         }
+        // 决策已落地:立刻刷新全局角标,不等下一拍(2026-12-09)。
+        refreshMasterPendingCount()
         // 原实现在这里派发 master:registry-changed,但全仓没有任何监听方
         // (桌面事件链路守门判定为死派发:确认后别处不会刷新)。按守门给出的
         // 合法修法移除;列表刷新由各面板进入时 reload 与审批页 10s 轮询兜底。

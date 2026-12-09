@@ -33219,4 +33219,12 @@
     "pageIndicator": "Page {page} of {total}",
     "myPurchases": "My purchases"
   }
-}
+,
+  "masterGlobal": {
+    "untitled": "That task"
+  ,
+    "runDone": "Done. Open it to see the result and artifacts.",
+    "runFailed": "It didn't finish. Open it for the reason, or ask the master to try another way.",
+    "approvalTitle": "Something needs your OK",
+    "approvalBody": "{count} deletion request(s) waiting. Handle them in Approvals.",
+    "view": "View"}}

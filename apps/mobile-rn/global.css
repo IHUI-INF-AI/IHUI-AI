@@ -266,6 +266,15 @@
   --color-master-orange: #9a5b2c;
   --color-master-orange-soft: #f8eee2;
   --color-master-info: #4f8fd2;
+
+  /* 以下 7 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
+  --color-master-ink-foreground: #ffffff;
+  --color-master-gold-foreground: #ffffff;
+  --color-master-red-foreground: #ffffff;
+  --color-master-green-foreground: #ffffff;
+  --color-master-blue-foreground: #ffffff;
+  --color-master-violet-foreground: #ffffff;
+  --color-master-orange-foreground: #ffffff;
 }
 
 .dark {
@@ -438,6 +447,15 @@
   --color-master-orange: #e0a878;
   --color-master-orange-soft: #33291d;
   --color-master-info: #7fb3ea;
+
+  /* 以下 7 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
+  --color-master-ink-foreground: #221f1a;
+  --color-master-gold-foreground: #2e2410;
+  --color-master-red-foreground: #3a1f1a;
+  --color-master-green-foreground: #1c2b1e;
+  --color-master-blue-foreground: #1c2733;
+  --color-master-violet-foreground: #2b2133;
+  --color-master-orange-foreground: #33241a;
 }
 
 /* 全局统一字体:对齐历史 Uniapp 项目 AlimamaFangYuanTi(2026-08-13 立,H19)

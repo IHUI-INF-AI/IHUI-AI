@@ -19,17 +19,21 @@
 
 import * as React from 'react'
 import { Bot, CheckCircle2, ShieldAlert, X } from 'lucide-react'
-import { ACTIVE_RUN_STATUSES, TERMINAL_RUN_STATUSES } from '@ihui/shared'
+import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { cn } from '@/lib/utils'
 import type { MasterRunView } from './master-types'
 import { useSmartPoll } from './master-poll'
-import { stripInternalIds } from './master-utils'
+import {
+  advanceReportWatermark,
+  pickFinishedRunsSince,
+  readReportWatermark,
+  stripInternalIds,
+} from './master-utils'
 
 const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
 const REPORT_KEY_PREFIX = 'master:run-report-at:'
-const TERMINAL: ReadonlySet<string> = new Set(TERMINAL_RUN_STATUSES)
 
 interface ApiBody<T> {
   code: number
@@ -178,46 +182,19 @@ export function MasterNudge({ sessionId, className }: MasterNudgeProps) {
   React.useEffect(() => {
     if (!sessionId || !runs) return
     const key = `${REPORT_KEY_PREFIX}${sessionId}`
-    let stored: string | null = null
+    let storage: typeof window.localStorage
     try {
-      stored = window.localStorage.getItem(key)
+      storage = window.localStorage
     } catch {
       // 无痕模式禁 localStorage：退化成「本次页面内不播报」，不影响其他功能。
       return
     }
-    const nowIso = new Date().toISOString()
-    if (!stored) {
-      try {
-        window.localStorage.setItem(key, nowIso)
-      } catch {
-        /* 同上 */
-      }
-      return
-    }
-    const since = Date.parse(stored)
-    if (!Number.isFinite(since)) {
-      try {
-        window.localStorage.setItem(key, nowIso)
-      } catch {
-        /* 同上 */
-      }
-      return
-    }
-    const finished = runs
-      .filter((run) => !run.parentRunId && TERMINAL.has(run.status) && run.endedAt)
-      .filter((run) => {
-        const at = Date.parse(run.endedAt ?? '')
-        return Number.isFinite(at) && at > since
-      })
-      .sort((a, b) => Date.parse(b.endedAt ?? '') - Date.parse(a.endedAt ?? ''))
-    if (finished.length === 0) return
-    const latest = finished[0]
+    // 水位读/选/推进与全局轻通知同源(master-utils)，播报行为不变。
+    const since = readReportWatermark(storage, key)
+    if (since === null) return
+    const latest = pickFinishedRunsSince(runs, since)[0]
     if (!latest) return
-    try {
-      window.localStorage.setItem(key, latest.endedAt ?? nowIso)
-    } catch {
-      /* 同上 */
-    }
+    advanceReportWatermark(storage, key, latest.endedAt ?? new Date().toISOString())
     const title = titleOf(latest)
     if (latest.status === 'succeeded') {
       const parts: string[] = []

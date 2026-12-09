@@ -32,6 +32,7 @@ import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { SharedMasterTasksView } from './SharedMasterTasksView'
 import { SharedAgentTeamsPage } from '@/components/shared-agent-teams-page'
 import { masterApi as api } from './master-api'
+import { refreshMasterPendingCount } from '@/hooks/use-master-pending-count'
 import {
   hasHan,
   isTestDefinition,
@@ -566,12 +567,14 @@ export function MasterRegistryConsole({
             : { reason: '控制台拒绝' },
         ),
       })
+      refreshMasterPendingCount()
       setNotice(approved ? '已批准并执行' : '已拒绝，未执行删除')
       setApproval(null)
       await reload()
     } catch (err) {
       const message = err instanceof Error ? err.message : '审批失败'
       if (message.includes('APPROVAL_EXPIRED')) {
+        refreshMasterPendingCount()
         setApproval(null)
         setNotice('审批已过期，已刷新待确认列表')
         await reload()
@@ -850,7 +853,7 @@ export function MasterRegistryConsole({
                     <button
                       type="button"
                       onClick={toggleCreate}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-master-ink px-3.5 py-2 text-size-label font-medium text-white transition hover:bg-master-ink-muted"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-master-ink px-3.5 py-2 text-size-label font-medium text-master-ink-foreground transition hover:bg-master-ink-muted"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       {showCreate ? '收起新建' : '新建智能体'}

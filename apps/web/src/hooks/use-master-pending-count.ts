@@ -13,17 +13,25 @@
  * 语义 = `GET /api/agent-registry/approvals?status=pending` 的 total。
  * 取不到就是 null，调用方**不得**把它当 0（「没判」不能写成「判过」）。
  * 页面隐藏时停表，窗口聚焦或重新可见时立刻补一次。
+ * 2026-12-09 改自适应节奏:压着待确认 2.5s 一拍、静止 12s 一拍(原固定 30s,
+ * 审批落地后角标要等半分钟才灭);决策成功后经 refreshMasterPendingCount 立刻补拍。
  */
 
 import * as React from 'react'
 
-const POLL_MS = 30_000
+const ACTIVE_MS = 2_500
+const IDLE_MS = 12_000
 
 let snapshot: number | null = null
 const listeners = new Set<(value: number | null) => void>()
 let timer: number | undefined
 let subscribers = 0
 let inFlight = false
+
+/** 节奏判据:压着待确认时跟手(2.5s),静止/取不到时省请求(12s)。 */
+function cadenceFor(value: number | null): number {
+  return value !== null && value > 0 ? ACTIVE_MS : IDLE_MS
+}
 
 async function load(): Promise<void> {
   if (inFlight) return
@@ -49,17 +57,49 @@ async function load(): Promise<void> {
   }
 }
 
-function start(): void {
+/** 排下一拍:setTimeout 链,每拍落地后再排,慢请求不堆积(与 master-poll 同口径)。 */
+function schedule(): void {
   if (timer !== undefined) return
+  if (subscribers === 0) return
   if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
-  void load()
-  timer = window.setInterval(() => void load(), POLL_MS)
+  timer = window.setTimeout(() => {
+    timer = undefined
+    void runOnce()
+  }, cadenceFor(snapshot))
+}
+
+async function runOnce(): Promise<void> {
+  await load()
+  schedule()
+}
+
+function start(): void {
+  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
+  void runOnce()
 }
 
 function stop(): void {
   if (timer === undefined) return
-  window.clearInterval(timer)
+  window.clearTimeout(timer)
   timer = undefined
+}
+
+/** 立刻补一拍并重排节奏(聚焦/回可见/审批决策落地后调用)。 */
+function kick(): void {
+  stop()
+  start()
+}
+
+/**
+ * 审批决策成功后的即时刷新出口(2026-12-09)。
+ * 批准/拒绝落地后调用方立刻调它,角标不等下一拍;无订阅者时只作废旧快照。
+ */
+export function refreshMasterPendingCount(): void {
+  if (subscribers === 0) {
+    snapshot = null
+    return
+  }
+  kick()
 }
 
 /** 当前待确认数；null = 尚未取到或取不到，不是 0。 */
@@ -71,11 +111,10 @@ export function useMasterPendingCount(): number | null {
     listeners.add(setValue)
     if (subscribers === 1) start()
 
-    const onFocus = () => void load()
+    const onFocus = () => kick()
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
-        start()
-        void load()
+        kick()
       } else {
         stop()
       }
@@ -94,4 +133,6 @@ export function useMasterPendingCount(): number | null {
 
   return value
 }
+
+export const __test__ = { cadenceFor }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

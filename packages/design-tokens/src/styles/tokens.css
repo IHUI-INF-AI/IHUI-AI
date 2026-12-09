@@ -155,6 +155,17 @@
   --color-master-orange: #9a5b2c;
   --color-master-orange-soft: #f8eee2;
   --color-master-info: #4f8fd2;
+  /* 实底前景成对档(2026-12-09 立):master 实底在暗色下整体提亮(ink 反转成米白),
+   * 压白字就是"白字压白底"(驾驶舱轻总管按钮、控制台 tab、任务徽章全中招)。
+   * 按品牌 CTA 同源规则给每个实底配前景角色:亮=白,暗=同色系深底(见 .dark 段),
+   * 端内只准写 text-master-*-foreground,不得再写 text-white 压实底。 */
+  --color-master-ink-foreground: #ffffff;
+  --color-master-gold-foreground: #ffffff;
+  --color-master-red-foreground: #ffffff;
+  --color-master-green-foreground: #ffffff;
+  --color-master-blue-foreground: #ffffff;
+  --color-master-violet-foreground: #ffffff;
+  --color-master-orange-foreground: #ffffff;
 
   /* ===== AI 输入卡聚焦紫辉光(2026-11-23 用户定档) =====
    * 唯一效果源:近/远两层同色紫光,web / RN / 小程序只引用本组 token。
@@ -860,6 +871,14 @@ select:-webkit-autofill:focus {
   --color-master-orange: #e0a878;
   --color-master-orange-soft: #33291d;
   --color-master-info: #7fb3ea;
+  /* 实底前景暗色档(2026-12-09):同色系深底压提亮后的实底,对比度充足且不荧光。 */
+  --color-master-ink-foreground: #221f1a;
+  --color-master-gold-foreground: #2e2410;
+  --color-master-red-foreground: #3a1f1a;
+  --color-master-green-foreground: #1c2b1e;
+  --color-master-blue-foreground: #1c2733;
+  --color-master-violet-foreground: #2b2133;
+  --color-master-orange-foreground: #33241a;
   /* 容器描边角色层暗色覆盖:与亮色同一顺序 subtle < default < field < strong,
      白 alpha 比黑 alpha 更柔和,避免"粉笔描边" */
   --color-stroke-subtle: rgba(255, 255, 255, 0.08);

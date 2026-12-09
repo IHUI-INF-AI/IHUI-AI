@@ -1,0 +1,126 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+/**
+ * 总管全局轻通知(2026-12-09 立)。
+ * 消息条(MasterNudge)只在总管会话里说话;人在别的页面时,任务做完没有任何提醒。
+ * 本组件挂在全局 provider:离开总管区(/master* 或 AI 面板总管形态)时,
+ * 顶层任务到达终态、待确认新增,各弹一条轻通知,点「查看」直达对应视图。
+ * 在总管区内整体让位(不请求、不弹),避免与消息条重复播报;
+ * 从总管区出来时重置水位基线,只播「离开之后新完成的」,不翻旧账。
+ * 水位判据与消息条共用 master-utils 同一份实现。
+ */
+import * as React from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
+import { toast } from '@/components/common/Toaster'
+import { useAiPanelStore } from '@/stores/ai-panel'
+import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
+import { useSmartPoll } from './master-poll'
+import {
+  advanceReportWatermark,
+  pickFinishedRunsSince,
+  readReportWatermark,
+  stripInternalIds,
+} from './master-utils'
+import type { MasterRunView } from './master-types'
+
+const GLOBAL_REPORT_KEY = 'master:global-report-at'
+
+export function MasterGlobalNotifier() {
+  const pathname = usePathname()
+  const router = useRouter()
+  const t = useTranslations('masterGlobal')
+  const panelOpen = useAiPanelStore((s) => s.open)
+  const masterMode = useAiPanelStore((s) => s.masterMode)
+  const inMasterArea = Boolean(pathname?.startsWith('/master')) || (panelOpen && masterMode)
+  const pending = useMasterPendingCount()
+  const [runs, setRuns] = React.useState<MasterRunView[] | null>(null)
+  const prevPending = React.useRef<number | null>(null)
+  const suppressedRef = React.useRef(inMasterArea)
+
+  // 从总管区出来:重置基线,只播离开之后新完成的;顺带清掉区内旧快照。
+  React.useEffect(() => {
+    const was = suppressedRef.current
+    suppressedRef.current = inMasterArea
+    if (was && !inMasterArea) {
+      try {
+        window.localStorage.setItem(GLOBAL_REPORT_KEY, new Date().toISOString())
+      } catch {
+        /* 隐私模式:写不进去就退化成不播 */
+      }
+      setRuns(null)
+    }
+  }, [inMasterArea])
+
+  const load = React.useCallback(async () => {
+    if (inMasterArea) return
+    try {
+      const response = await fetch('/api/agent-registry/runs?limit=20&excludeHidden=1', {
+        credentials: 'include',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      })
+      const body = (await response.json().catch(() => ({}))) as {
+        code?: number
+        data?: { items?: MasterRunView[] }
+      }
+      if (!response.ok || body.code !== 0 || !Array.isArray(body.data?.items)) return
+      setRuns(body.data.items)
+    } catch {
+      /* 断网保持上一轮 */
+    }
+  }, [inMasterArea])
+
+  const hasActiveRun = Boolean(
+    runs?.some(
+      (run) => !run.parentRunId && (ACTIVE_RUN_STATUSES as readonly string[]).includes(run.status),
+    ),
+  )
+  useSmartPoll(load, { active: hasActiveRun, activeMs: 3000, idleMs: 15000 })
+
+  // 任务终态播报:每拍只播最新一条,水位推进到它的 endedAt。
+  React.useEffect(() => {
+    if (inMasterArea || !runs) return
+    let storage: typeof window.localStorage
+    try {
+      storage = window.localStorage
+    } catch {
+      return
+    }
+    const since = readReportWatermark(storage, GLOBAL_REPORT_KEY)
+    if (since === null) return
+    const latest = pickFinishedRunsSince(runs, since)[0]
+    if (!latest) return
+    advanceReportWatermark(storage, GLOBAL_REPORT_KEY, latest.endedAt ?? new Date().toISOString())
+    const title = stripInternalIds(latest.goal || latest.definitionName || '') || t('untitled')
+    const action = { label: t('view'), onClick: () => router.push('/master/tasks') }
+    if (latest.status === 'succeeded') {
+      toast.success(title, { description: t('runDone'), action })
+    } else {
+      toast.error(title, { description: t('runFailed'), action })
+    }
+  }, [runs, inMasterArea, router, t])
+
+  // 待确认新增播报:只在数量增加时弹,首次读到不弹(null≠0)。
+  React.useEffect(() => {
+    if (inMasterArea) {
+      prevPending.current = pending
+      return
+    }
+    const prev = prevPending.current
+    prevPending.current = pending
+    if (prev === null || pending === null) return
+    if (pending > prev) {
+      toast(t('approvalTitle'), {
+        description: t('approvalBody', { count: pending }),
+        action: { label: t('view'), onClick: () => router.push('/master/approvals') },
+      })
+    }
+  }, [pending, inMasterArea, router, t])
+
+  return null
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

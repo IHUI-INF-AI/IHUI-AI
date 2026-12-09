@@ -620,6 +620,15 @@ progress {
   --color-master-orange: #9a5b2c;
   --color-master-orange-soft: #f8eee2;
   --color-master-info: #4f8fd2;
+
+  /* 以下 7 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-master-ink-foreground: #ffffff;
+  --color-master-gold-foreground: #ffffff;
+  --color-master-red-foreground: #ffffff;
+  --color-master-green-foreground: #ffffff;
+  --color-master-blue-foreground: #ffffff;
+  --color-master-violet-foreground: #ffffff;
+  --color-master-orange-foreground: #ffffff;
 }
 
 /* ===== 阿里妈妈方圆体 VF — 统一项目字体 (对齐原项目) =====
@@ -949,6 +958,15 @@ iframe#webpack-dev-server-client-overlay {
   --color-master-orange: #9a5b2c;
   --color-master-orange-soft: #f8eee2;
   --color-master-info: #4f8fd2;
+
+  /* 以下 7 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-master-ink-foreground: #ffffff;
+  --color-master-gold-foreground: #ffffff;
+  --color-master-red-foreground: #ffffff;
+  --color-master-green-foreground: #ffffff;
+  --color-master-blue-foreground: #ffffff;
+  --color-master-violet-foreground: #ffffff;
+  --color-master-orange-foreground: #ffffff;
   /* ===== Tailwind v3 alpha 通道三元组(自动同步自 tokens.css,勿手动编辑;
      给 bg/text/border-*-/<透明度> 用,见 packages/design-tokens/src/tailwind-alpha-plugin.ts)===== */
   --color-foreground-rgb: 10, 10, 10;
@@ -1197,6 +1215,15 @@ iframe#webpack-dev-server-client-overlay {
   --color-master-orange: #e0a878;
   --color-master-orange-soft: #33291d;
   --color-master-info: #7fb3ea;
+
+  /* 以下 7 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-master-ink-foreground: #221f1a;
+  --color-master-gold-foreground: #2e2410;
+  --color-master-red-foreground: #3a1f1a;
+  --color-master-green-foreground: #1c2b1e;
+  --color-master-blue-foreground: #1c2733;
+  --color-master-violet-foreground: #2b2133;
+  --color-master-orange-foreground: #33241a;
 }
 
 /* ===== 通用工具类 ===== */

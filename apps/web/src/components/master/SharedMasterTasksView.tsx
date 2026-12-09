@@ -523,7 +523,7 @@ function RunDetailDialog({
           <button
             type="button"
             onClick={() => onControl(run.id)}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-master-gold px-3 text-size-caption font-medium text-white hover:bg-master-gold"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-master-gold px-3 text-size-caption font-medium text-master-gold-foreground hover:bg-master-gold"
           >
             控制这条任务
           </button>
@@ -578,7 +578,7 @@ function ClearConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="inline-flex items-center gap-2 rounded-lg bg-master-green px-4 py-2 text-size-label font-medium text-white hover:bg-master-green disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-lg bg-master-green px-4 py-2 text-size-label font-medium text-master-green-foreground hover:bg-master-green disabled:opacity-60"
           >
             {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {busy ? '正在清除…' : '清除这组记录'}

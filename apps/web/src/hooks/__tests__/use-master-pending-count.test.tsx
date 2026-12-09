@@ -76,5 +76,31 @@ describe('useMasterPendingCount', () => {
     },
     CASE_TIMEOUT,
   )
+
+  it(
+    '节奏判据:压着待确认 2.5s 一拍,静止或取不到 12s 一拍',
+    async () => {
+      const mod = await import('../use-master-pending-count')
+      expect(mod.__test__.cadenceFor(3)).toBe(2_500)
+      expect(mod.__test__.cadenceFor(0)).toBe(12_000)
+      expect(mod.__test__.cadenceFor(null)).toBe(12_000)
+    },
+    CASE_TIMEOUT,
+  )
+
+  it(
+    'refreshMasterPendingCount 立刻补一拍,不等下一轮',
+    async () => {
+      const fetchMock = vi.fn(() => Promise.resolve(jsonResponse(2)))
+      vi.stubGlobal('fetch', fetchMock)
+      const mod = await import('../use-master-pending-count')
+      const { result } = renderHook(() => mod.useMasterPendingCount())
+      await waitFor(() => expect(result.current).toBe(2), { timeout: 10_000 })
+      fetchMock.mockClear()
+      mod.refreshMasterPendingCount()
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1), { timeout: 10_000 })
+    },
+    CASE_TIMEOUT,
+  )
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

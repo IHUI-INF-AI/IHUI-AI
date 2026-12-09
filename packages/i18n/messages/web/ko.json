@@ -33219,4 +33219,12 @@
     "pageIndicator": "{page}/{total} 페이지",
     "myPurchases": "내 구매"
   }
-}
+,
+  "masterGlobal": {
+    "untitled": "방금 그 작업"
+  ,
+    "runDone": "완료됐어요. 열어 결과와 산출물을 확인하세요.",
+    "runFailed": "실패했어요. 열어 원인을 보거나 총관에게 다른 방법을 요청하세요.",
+    "approvalTitle": "확인이 필요한 건이 있어요",
+    "approvalBody": "삭제 요청 {count}건이 대기 중이에요. '확인 대기'에서 처리하세요.",
+    "view": "보기"}}

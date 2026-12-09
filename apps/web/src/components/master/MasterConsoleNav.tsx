@@ -50,7 +50,7 @@ export function MasterConsoleNav<K extends string>({
               aria-current={active ? 'page' : undefined}
               className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1 transition ${
                 active
-                  ? 'bg-master-ink font-medium text-white'
+                  ? 'bg-master-ink font-medium text-master-ink-foreground'
                   : 'text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink'
               }`}
             >
@@ -59,7 +59,7 @@ export function MasterConsoleNav<K extends string>({
                 <span
                   className={`inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge tabular-nums ${
                     active
-                      ? 'bg-master-surface/20 text-white'
+                      ? 'bg-master-surface/20 text-master-ink-foreground'
                       : 'bg-master-gold-soft text-master-gold'
                   }`}
                 >

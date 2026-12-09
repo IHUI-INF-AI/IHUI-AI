@@ -46,12 +46,12 @@ const MESSAGE_KIND_LABELS: Record<AgentMessage['messageType'], string> = {
 
 /** 消息类型 → 时间轴点样式(色取 master 语义色板) */
 const KIND_DOT: Record<TimelineEvent['kind'], string> = {
-  dispatch: 'bg-master-gold',
-  task: 'bg-master-blue',
-  review: 'bg-master-violet',
-  critique: 'bg-master-orange',
-  vote: 'bg-master-green',
-  result: 'bg-master-green',
+  dispatch: 'bg-master-gold text-master-gold-foreground',
+  task: 'bg-master-blue text-master-blue-foreground',
+  review: 'bg-master-violet text-master-violet-foreground',
+  critique: 'bg-master-orange text-master-orange-foreground',
+  vote: 'bg-master-green text-master-green-foreground',
+  result: 'bg-master-green text-master-green-foreground',
 }
 
 const KIND_ICON: Record<TimelineEvent['kind'], LucideIcon> = {
@@ -145,7 +145,7 @@ export function DispatchTimeline({ dispatch, messages, isLoading }: DispatchTime
               />
             )}
             <span
-              className={`relative z-10 mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white ${KIND_DOT[event.kind]}`}
+              className={`relative z-10 mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${KIND_DOT[event.kind]}`}
             >
               <Icon className="h-3 w-3" />
             </span>

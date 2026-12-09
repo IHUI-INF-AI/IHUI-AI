@@ -281,7 +281,7 @@ export function MasterTeamRunsPanel() {
             aria-pressed={filter === item.key}
             className={`rounded-md px-2.5 py-1 transition ${
               filter === item.key
-                ? 'bg-master-ink font-medium text-white'
+                ? 'bg-master-ink font-medium text-master-ink-foreground'
                 : 'text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink'
             }`}
           >

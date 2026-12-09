@@ -33220,4 +33220,12 @@
     "pageIndicator": "第 {page}/{total} 页",
     "myPurchases": "我的购买"
   }
-}
+,
+  "masterGlobal": {
+    "untitled": "刚才那件"
+  ,
+    "runDone": "做完了，点开看结果与产物。",
+    "runFailed": "没跑成，点开看原因，或让总管换个做法。",
+    "approvalTitle": "有件事等你点头",
+    "approvalBody": "压着 {count} 件删除申请，去「待你确认」处理。",
+    "view": "查看"}}

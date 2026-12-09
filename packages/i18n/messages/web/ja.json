@@ -33219,4 +33219,12 @@
     "pageIndicator": "{page}/{total} ページ",
     "myPurchases": "購入履歴"
   }
-}
+,
+  "masterGlobal": {
+    "untitled": "さっきの件"
+  ,
+    "runDone": "完了しました。開いて結果と成果物を確認できます。",
+    "runFailed": "うまくいきませんでした。開いて原因を確認するか、総管に別の方法を頼めます。",
+    "approvalTitle": "承認待ちの件があります",
+    "approvalBody": "{count} 件の削除申請が保留中です。「確認待ち」で処理してください。",
+    "view": "見る"}}

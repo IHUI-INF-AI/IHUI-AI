@@ -37,6 +37,7 @@ import {
   masterRoleLabel,
 } from './master-utils'
 import { masterApi as api } from './master-api'
+import { refreshMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { MasterAgentChatDrawer } from './MasterAgentChatDrawer'
 import { MasterAgentCreateForm, type AgentCreateDraft } from './MasterAgentCreateForm'
 import { MasterAgentEditor } from './MasterAgentEditor'
@@ -327,6 +328,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
         method: 'POST',
         body: JSON.stringify({ typedName: deleteTarget.name, reason: '本人确认删除' }),
       })
+      refreshMasterPendingCount()
       setNotice(`已删除「${deleteTarget.displayName}」，30 天内可恢复。`)
       setDeleteTarget(null)
       await load(true)
@@ -1084,7 +1086,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
               <button
                 type="submit"
                 disabled={deleteBusy}
-                className="inline-flex items-center gap-1.5 rounded-md bg-master-red px-3.5 py-2 text-size-label font-medium text-white transition hover:bg-master-red disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-master-red px-3.5 py-2 text-size-label font-medium text-master-red-foreground transition hover:bg-master-red disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {deleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {deleteBusy ? '正在删除…' : '确认删除'}
@@ -1149,7 +1151,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                 type="button"
                 onClick={() => void confirmRoleDelete()}
                 disabled={roleDeleteBusy}
-                className="inline-flex items-center gap-1.5 rounded-md bg-master-red px-3.5 py-2 text-size-label font-medium text-white transition hover:bg-master-red disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-master-red px-3.5 py-2 text-size-label font-medium text-master-red-foreground transition hover:bg-master-red disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {roleDeleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {roleDeleteBusy ? '正在删除…' : '确认删除角色'}
@@ -1214,7 +1216,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                 type="button"
                 onClick={() => void confirmWorkspaceDelete()}
                 disabled={workspaceDeleteBusy}
-                className="inline-flex items-center gap-1.5 rounded-md bg-master-red px-3.5 py-2 text-size-label font-medium text-white transition hover:bg-master-red disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-master-red px-3.5 py-2 text-size-label font-medium text-master-red-foreground transition hover:bg-master-red disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {workspaceDeleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {workspaceDeleteBusy ? '正在删除…' : '确认删除智能体'}
@@ -1415,15 +1417,7 @@ function AgentDefinitionCard({
   )
 }
 
-function EmptyState({
-  title,
-  body,
-  ctx,
-}: {
-  title: string
-  body: string
-  ctx?: AiAssistContext
-}) {
+function EmptyState({ title, body, ctx }: { title: string; body: string; ctx?: AiAssistContext }) {
   return (
     <div className="flex flex-col items-center justify-center py-20 text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-master-soft-2">
