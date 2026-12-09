@@ -174,4 +174,73 @@ async def test_async_accepts_string_true(monkeypatch: pytest.MonkeyPatch) -> Non
 
     release.set()
     await asyncio.sleep(0.05)
+
+
+@pytest.mark.asyncio
+async def test_multi_mode_async_returns_queued_and_runs_in_background(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """O70：multi 模式的 async 也必须立刻返回 queued runId，编排在后台跑。"""
+    from types import SimpleNamespace
+
+    from app.services.agent_orchestrator import AgentOrchestrator
+
+    release = asyncio.Event()
+    finished = {"done": False}
+
+    def _fake_result() -> Any:
+        return SimpleNamespace(
+            status="completed",
+            final_output="并行完成",
+            total_duration_ms=0.2,
+            steps=[
+                SimpleNamespace(
+                    agent_name="slow-writer",
+                    status="completed",
+                    duration_ms=0.1,
+                    output="A/B 完成",
+                    run_id=None,
+                    error=None,
+                    error_code=None,
+                    children=[],
+                )
+            ],
+        )
+
+    async def slow_parallel(self, agent_inputs, *args, **kwargs):  # type: ignore[no-untyped-def]
+        await release.wait()
+        finished["done"] = True
+        return _fake_result()
+
+    monkeypatch.setattr(AgentOrchestrator, "run_parallel", slow_parallel)
+
+    definition_id = "11111111-1111-4111-8111-111111111111"
+    started = time.monotonic()
+    envelope = await _tool(_handler).handle(
+        {
+            "action": "dispatch",
+            "mode": "parallel",
+            "goal": "并行写两份",
+            "agents": [
+                {"definitionId": definition_id, "goal": "A"},
+                {"definitionId": definition_id, "goal": "B"},
+            ],
+            "async": True,
+        },
+        user_id="user-1",
+    )
+    elapsed = time.monotonic() - started
+
+    # 编排还挂在 Event 上，调用方必须先拿到 runId 回来。
+    assert elapsed < 1.0
+    assert envelope["ok"] is True
+    assert envelope["data"]["async"] is True
+    assert envelope["data"]["status"] == "queued"
+    assert envelope["data"]["mode"] == "parallel"
+    assert envelope["data"]["runId"]
+    assert finished["done"] is False
+
+    release.set()
+    await asyncio.sleep(0.1)
+    assert finished["done"] is True
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

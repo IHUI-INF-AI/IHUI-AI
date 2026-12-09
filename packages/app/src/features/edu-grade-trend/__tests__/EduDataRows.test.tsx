@@ -30,8 +30,8 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('EduGradeTrend 筛选 chip', () => {
-  it('有成绩数据时「全部科目」chip 的 minHeight 为 36dp', () => {
+describe('EduGradeTrend 科目筛选(统一分类条)', () => {
+  it('有成绩数据时「全部科目」走共享 CategoryMenu:视觉层高 32,hitSlop 外扩可点区', () => {
     render(
       <EduGradeTrendScreen
         t={t}
@@ -58,7 +58,12 @@ describe('EduGradeTrend 筛选 chip', () => {
 
     const chip = screen.getByText('eduGradeTrend.allSubjects').closest('button')
     expect(chip).not.toBeNull()
-    expect(chip?.style.minHeight).toBe('36px')
+    // 统一后几何由共享 CategoryInlineBar 锁定(与 web/小程序同源,守门 128):视觉层定高 32,
+    // 可点区经 hitSlop=4 外扩到 40dp;不再各屏自写 minHeight 36 的本地档。
+    const visual = Array.from(chip?.querySelectorAll<HTMLElement>('[style]') ?? []).find(
+      (el) => el.style.height === '32px',
+    )
+    expect(visual).toBeTruthy()
   })
 
   it('无弱点数据时科目分布仍按成绩现算,副标题不暴露学生 UUID,同名考试按日期拆段', () => {
@@ -140,8 +145,6 @@ describe('EduDashboard 课程卡', () => {
       />,
     )
 
-    // 课程行主容器是 View(TouchableOpacity 版本已在 main 回退);closest 取最近的外层 div,
-    // 背景判据落在 styles.row 的 surface.card 上。
     const row = screen.getByText('数学思维课').closest('div')
     expect(row).not.toBeNull()
     expect(row?.style.backgroundColor).toBe(hexToRgb(getTokens(testColorScheme).surface.card))

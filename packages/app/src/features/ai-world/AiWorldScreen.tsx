@@ -23,6 +23,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { TextField } from '../../components/TextField'
 import { AiWorldBrandImage } from './AiWorldBrandImage'
 import { GlassPage } from '../../components/GlassPage'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 /** AI 世界 Tab key(工具/应用/资讯/论文/项目/榜单/全球模型榜) */
 export type AiWorldTab =
@@ -296,38 +297,25 @@ export function AiWorldScreen({
         <View style={styles.pane}>
           {/* leaderboard 横向 chips */}
           <View style={styles.filterSection}>
-            <FlatList
-              horizontal
-              showsHorizontalScrollIndicator={false}
+            {/* 榜单/分类菜单统一走 CategoryMenu,不再手搓 Chip */}
+            <CategoryMenu
+              items={leaderboards.map((item) => ({ id: item.key, label: item.label }))}
+              selectedId={activeLeaderboard}
+              onSelect={onSelectLeaderboard}
+              colorScheme={colorScheme}
+              contentPaddingHorizontal={0}
               style={styles.chipList}
-              contentContainerStyle={styles.chipRow}
-              data={leaderboards}
-              keyExtractor={(item) => item.key}
-              renderItem={({ item }) => (
-                <Chip
-                  label={item.label}
-                  active={item.key === activeLeaderboard}
-                  styles={styles}
-                  onPress={() => onSelectLeaderboard(item.key)}
-                />
-              )}
+              testID="ai-world-leaderboard-bar"
             />
             {rankCategories.length > 0 ? (
-              <FlatList
-                horizontal
-                showsHorizontalScrollIndicator={false}
+              <CategoryMenu
+                items={rankCategories.map((item) => ({ id: item.key, label: item.label }))}
+                selectedId={activeRankCategory}
+                onSelect={onSelectRankCategory}
+                colorScheme={colorScheme}
+                contentPaddingHorizontal={0}
                 style={styles.chipListSpaced}
-                contentContainerStyle={styles.chipRow}
-                data={rankCategories}
-                keyExtractor={(item) => item.key}
-                renderItem={({ item }) => (
-                  <Chip
-                    label={item.label}
-                    active={item.key === activeRankCategory}
-                    styles={styles}
-                    onPress={() => onSelectRankCategory(item.key)}
-                  />
-                )}
+                testID="ai-world-rank-category-bar"
               />
             ) : null}
           </View>
@@ -384,41 +372,30 @@ export function AiWorldScreen({
               ) : null}
             </View>
             {categories.length > 0 ? (
-              <FlatList
-                horizontal
-                showsHorizontalScrollIndicator={false}
+              <CategoryMenu
+                items={categoryChips.map((item) => ({ id: item.slug, label: item.name }))}
+                selectedId={activeCategorySlug ?? ''}
+                onSelect={(id) => onSelectCategory(id || null)}
+                colorScheme={colorScheme}
+                contentPaddingHorizontal={0}
                 style={styles.chipListSpaced}
-                contentContainerStyle={styles.chipRow}
-                data={categoryChips}
-                keyExtractor={(item) => item.id}
-                renderItem={({ item }) => (
-                  <Chip
-                    label={item.name}
-                    active={item.slug === (activeCategorySlug ?? '')}
-                    styles={styles}
-                    onPress={() => onSelectCategory(item.slug || null)}
-                  />
-                )}
+                testID="ai-world-category-bar"
               />
             ) : null}
             {showRegion ? (
-              <View style={[styles.chipRow, styles.regionRow]}>
-                {(
-                  [
-                    ['all', t('aiWorld.regionAll')],
-                    ['cn', t('aiWorld.regionCn')],
-                    ['global', t('aiWorld.regionGlobal')],
-                  ] as const
-                ).map(([key, label]) => (
-                  <Chip
-                    key={key}
-                    label={label}
-                    active={region === key}
-                    styles={styles}
-                    onPress={() => onSelectRegion(key)}
-                  />
-                ))}
-              </View>
+              <CategoryMenu
+                items={[
+                  { id: 'all', label: t('aiWorld.regionAll') },
+                  { id: 'cn', label: t('aiWorld.regionCn') },
+                  { id: 'global', label: t('aiWorld.regionGlobal') },
+                ]}
+                selectedId={region}
+                onSelect={(id) => onSelectRegion(id as 'all' | 'cn' | 'global')}
+                colorScheme={colorScheme}
+                contentPaddingHorizontal={0}
+                style={styles.regionRow}
+                testID="ai-world-region-bar"
+              />
             ) : null}
           </View>
           <FlatList
@@ -464,32 +441,6 @@ export function AiWorldScreen({
 // ── 私有子组件 ──
 
 type AiWorldStyles = ReturnType<typeof createStyles>
-
-/** 通用横向 chip(分类/榜单) */
-function Chip({
-  label,
-  active,
-  styles,
-  onPress,
-}: {
-  label: string
-  active: boolean
-  styles: AiWorldStyles
-  onPress: () => void
-}) {
-  return (
-    <TouchableOpacity
-      accessibilityRole="button"
-      style={[styles.chip, active ? styles.chipActive : null]}
-      onPress={onPress}
-      activeOpacity={0.7}
-    >
-      <Text style={active ? styles.chipTextActive : styles.chipText} numberOfLines={1}>
-        {label}
-      </Text>
-    </TouchableOpacity>
-  )
-}
 
 /** 条目卡片:封面(64dp)+ 标题/摘要/浏览数+来源 */
 function EntryCard({
@@ -689,30 +640,8 @@ function createStyles(tk: AppThemeTokens) {
       flexGrow: 0,
       marginTop: rnSpacing.sm,
     },
-    chipRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-    },
     regionRow: {
       marginTop: rnSpacing.sm,
-    },
-    chip: {
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-      backgroundColor: tk.surface.muted,
-    },
-    chipActive: {
-      backgroundColor: tk.brand.cta,
-    },
-    chipText: {
-      fontSize: rnType.label.size,
-      color: tk.text.secondary,
-    },
-    chipTextActive: {
-      fontSize: rnType.label.size,
-      color: tk.brand.ctaForeground,
     },
     /* 列表 */
     listContent: {

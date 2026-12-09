@@ -41,6 +41,8 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import type { TFunction } from '@ihui/types'
 
 import { tokens } from '../../theme/active-tokens'
+import { CategoryMenu } from '@ihui/rn-app'
+import { useTheme } from '../../context/ThemeContext'
 
 export interface SpecAdvancedPanelProps {
   t: TFunction
@@ -88,38 +90,6 @@ function parseSpecStatus(spec: string): string {
     if (m) return m[1]!.trim()
   }
   return 'draft'
-}
-
-function Chip({
-  label,
-  active,
-  disabled,
-  onPress,
-}: {
-  label: string
-  active: boolean
-  disabled: boolean
-  onPress: () => void
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      className={`mb-2 mr-2 rounded-md border px-3 py-1.5 ${
-        active
-          ? 'border-neutral-900 bg-neutral-900 dark:border-neutral-100 dark:bg-neutral-100'
-          : 'border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-900'
-      } ${disabled ? 'opacity-50' : ''}`}
-    >
-      <Text
-        className={`text-xs ${
-          active ? 'text-white dark:text-neutral-900' : 'text-neutral-700 dark:text-neutral-300'
-        }`}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  )
 }
 
 function ActionButton({
@@ -175,9 +145,8 @@ export function SpecAdvancedPanel({
   spec,
   onSpecChange,
 }: SpecAdvancedPanelProps) {
+  const { resolvedTheme } = useTheme()
   const [tool, setTool] = useState<SpecAdvancedTool | null>(null)
-  // 聚焦态:描边换墨档,几何不变(守门 102 要求有 JSX 站点就带 onFocus/focused)。
-  const [focusedField, setFocusedField] = useState<string | null>(null)
   const [impactInput, setImpactInput] = useState('')
   const [impactBusy, setImpactBusy] = useState(false)
   const [impactError, setImpactError] = useState('')
@@ -555,16 +524,18 @@ export function SpecAdvancedPanel({
         {t('spec.advancedHint')}
       </Text>
 
-      <View className="mt-3 flex-row flex-wrap">
-        {TOOLS.map((item) => (
-          <Chip
-            key={item.key}
-            label={t(item.label)}
-            active={tool === item.key}
-            disabled={branchBusy}
-            onPress={() => onToggleTool(item.key)}
-          />
-        ))}
+      {/* 工具类型选择统一走共享 CategoryMenu(换行平铺);再点选中项 = 收起,忙时只读 */}
+      <View className="mt-3">
+        <CategoryMenu
+          items={TOOLS.map((item) => ({ id: item.key, label: t(item.label) }))}
+          selectedId={tool}
+          onSelect={(id) => onToggleTool(id as SpecAdvancedTool)}
+          disabled={branchBusy}
+          colorScheme={resolvedTheme}
+          contentPaddingHorizontal={0}
+          wrap
+          testID="spec-advanced-tool-bar"
+        />
       </View>
 
       {tool === 'impact' ? (
@@ -580,9 +551,6 @@ export function SpecAdvancedPanel({
             textAlignVertical="top"
             placeholder={t('spec.impactPlaceholder')}
             placeholderTextColor={tokens.text.secondary}
-            onFocus={() => setFocusedField('impact')}
-            onBlur={() => setFocusedField(null)}
-            style={focusedField === 'impact' ? { borderColor: tokens.text.primary } : undefined}
             className="mt-2 min-h-24 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
           />
           <View className="mt-2 flex-row flex-wrap">
@@ -813,13 +781,6 @@ export function SpecAdvancedPanel({
                   onChangeText={setReviewComment}
                   placeholder={t('spec.reviewCommentPlaceholder')}
                   placeholderTextColor={tokens.text.secondary}
-                  onFocus={() => setFocusedField('reviewComment')}
-                  onBlur={() => setFocusedField(null)}
-                  style={
-                    focusedField === 'reviewComment'
-                      ? { borderColor: tokens.text.primary }
-                      : undefined
-                  }
                   className="mt-1 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
                 />
               ) : null}
@@ -966,9 +927,6 @@ export function SpecAdvancedPanel({
             autoCorrect={false}
             placeholder={t('spec.branchNamePlaceholder')}
             placeholderTextColor={tokens.text.secondary}
-            onFocus={() => setFocusedField('branchName')}
-            onBlur={() => setFocusedField(null)}
-            style={focusedField === 'branchName' ? { borderColor: tokens.text.primary } : undefined}
             className="mt-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
           />
           <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
@@ -981,13 +939,6 @@ export function SpecAdvancedPanel({
             autoCorrect={false}
             placeholder={t('spec.branchBaseVersionPlaceholder')}
             placeholderTextColor={tokens.text.secondary}
-            onFocus={() => setFocusedField('branchBaseVersion')}
-            onBlur={() => setFocusedField(null)}
-            style={
-              focusedField === 'branchBaseVersion'
-                ? { borderColor: tokens.text.primary }
-                : undefined
-            }
             className="mt-1 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
           />
           <View className="mt-2 flex-row flex-wrap">

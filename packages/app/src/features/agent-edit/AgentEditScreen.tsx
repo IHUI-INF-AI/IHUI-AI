@@ -2,12 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -21,6 +18,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { GlassPage } from '../../components/GlassPage'
 
 import { TextField } from '../../components/TextField'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 /**
  * Agent 编辑共享屏 — 跨端唯一功能源(props 注入式，业务状态与取数全在宿主 wrapper)。
@@ -34,7 +32,7 @@ import { TextField } from '../../components/TextField'
  * 不承载 workspaceId / skillIds(基准端亦不提交)。分类与状态的候选集由宿主注入
  * (禁在模块求值期调 t，状态标签经 statusKeyOf 折成键名后在渲染处解析)。
  *
- * 安卓返回键:选项弹层自成窗口，每个 Modal 必须给 onRequestClose，否则返回键会退整屏而非关面板。
+ * 安卓返回键:分类/状态下拉统一走 CategoryMenu(dropdown),其弹层自带 onRequestClose。
  */
 export type { AgentEditScreenProps }
 
@@ -47,7 +45,6 @@ export function AgentEditScreen({
   categories,
   statusOptions,
   statusKeyOf,
-  categoryTextOf,
   onChange,
   onSubmit,
   onBack,
@@ -55,7 +52,6 @@ export function AgentEditScreen({
 }: AgentEditScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  const [picker, setPicker] = useState<'category' | 'status' | null>(null)
 
   if (loading) {
     return (
@@ -129,26 +125,26 @@ export function AgentEditScreen({
         />
 
         <Text style={styles.label}>{t('agentEdit.fieldCategory')}</Text>
-        <TouchableOpacity
-          style={styles.selectRow}
-          onPress={() => setPicker('category')}
-          accessibilityRole="button"
-        >
-          <Text style={form.categoryId ? styles.selectValue : styles.selectPlaceholder}>
-            {form.categoryId ? categoryTextOf(form.categoryId) : t('agentEdit.categoryPlaceholder')}
-          </Text>
-          <Text style={styles.selectHint}>{t('agentEdit.select')}</Text>
-        </TouchableOpacity>
+        {/* 分类/状态选择统一走 CategoryMenu 下拉形态(自带触发器+弹层+返回键收口) */}
+        <CategoryMenu
+          variant="dropdown"
+          items={categories.map((c) => ({ id: c.id, label: c.name }))}
+          selectedId={form.categoryId || null}
+          onSelect={(id) => onChange('categoryId', id)}
+          placeholder={t('agentEdit.categoryPlaceholder')}
+          colorScheme={colorScheme}
+          testID="agent-edit-category-dropdown"
+        />
 
         <Text style={styles.label}>{t('agentEdit.fieldStatus')}</Text>
-        <TouchableOpacity
-          style={styles.selectRow}
-          onPress={() => setPicker('status')}
-          accessibilityRole="button"
-        >
-          <Text style={styles.selectValue}>{t(statusKeyOf(form.status))}</Text>
-          <Text style={styles.selectHint}>{t('agentEdit.select')}</Text>
-        </TouchableOpacity>
+        <CategoryMenu
+          variant="dropdown"
+          items={statusOptions.map((s) => ({ id: s, label: t(statusKeyOf(s)) }))}
+          selectedId={form.status}
+          onSelect={(id) => onChange('status', id)}
+          colorScheme={colorScheme}
+          testID="agent-edit-status-dropdown"
+        />
 
         <View style={styles.rowTwo}>
           <View style={styles.rowCell}>
@@ -213,91 +209,6 @@ export function AgentEditScreen({
           </Text>
         </TouchableOpacity>
       </ScrollView>
-
-      {/* 选项弹层:自成窗口 ⇒ 避让容器必须放在 Modal 内侧，压外层 KAV 吃不到 */}
-      <Modal
-        visible={picker !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setPicker(null)}
-      >
-        <KeyboardAvoidingView
-          style={styles.modalAvoid}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          accessibilityViewIsModal
-          onAccessibilityEscape={() => setPicker(null)}
-        >
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.modalScrim}
-            onPress={() => setPicker(null)}
-          >
-            <View style={styles.modalPanel}>
-              <Text style={styles.modalTitle}>
-                {picker === 'status'
-                  ? t('agentEdit.fieldStatus')
-                  : t('agentEdit.categoryPickerTitle')}
-              </Text>
-              <ScrollView style={styles.modalList}>
-                {picker === 'status'
-                  ? statusOptions.map((s) => (
-                      <TouchableOpacity
-                        accessibilityRole="button"
-                        key={s}
-                        onPress={() => {
-                          onChange('status', s)
-                          setPicker(null)
-                        }}
-                        style={[
-                          styles.modalItem,
-                          s === form.status ? styles.modalItemActive : null,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.modalItemText,
-                            s === form.status ? styles.modalItemTextActive : null,
-                          ]}
-                        >
-                          {t(statusKeyOf(s))}
-                        </Text>
-                      </TouchableOpacity>
-                    ))
-                  : categories.map((c) => (
-                      <TouchableOpacity
-                        accessibilityRole="button"
-                        key={c.id}
-                        style={[
-                          styles.modalItem,
-                          c.id === form.categoryId ? styles.modalItemActive : null,
-                        ]}
-                        onPress={() => {
-                          onChange('categoryId', c.id)
-                          setPicker(null)
-                        }}
-                      >
-                        <Text
-                          style={[
-                            styles.modalItemText,
-                            c.id === form.categoryId ? styles.modalItemTextActive : null,
-                          ]}
-                        >
-                          {c.name}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-              </ScrollView>
-              <TouchableOpacity
-                accessibilityRole="button"
-                style={styles.modalCancel}
-                onPress={() => setPicker(null)}
-              >
-                <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
-              </TouchableOpacity>
-            </View>
-          </TouchableOpacity>
-        </KeyboardAvoidingView>
-      </Modal>
     </GlassPage>
   )
 }
@@ -337,21 +248,6 @@ function createStyles(tk: AppThemeTokens) {
     inputDisabled: { opacity: 0.5 },
     rowTwo: { flexDirection: 'row', gap: rnSpacing.sm },
     rowCell: { flex: 1, minWidth: 140 },
-    selectRow: {
-      marginTop: rnSpacing.sm,
-      minHeight: 44,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      backgroundColor: tk.surface.muted,
-    },
-    selectValue: { flex: 1, fontSize: rnType.title.size, color: tk.text.primary },
-    selectPlaceholder: { flex: 1, fontSize: rnType.title.size, color: tk.text.medium },
-    selectHint: { fontSize: rnType.caption.size, color: tk.brand.DEFAULT },
     toggleRow: {
       marginTop: rnSpacing.md,
       minHeight: 44,
@@ -384,41 +280,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    modalAvoid: { flex: 1, justifyContent: 'flex-end' },
-    modalScrim: {
-      flex: 1,
-      backgroundColor: tk.overlay.modal,
-      justifyContent: 'flex-end',
-    },
-    modalPanel: {
-      backgroundColor: tk.surface.card,
-      borderTopLeftRadius: rnRadius.xl,
-      borderTopRightRadius: rnRadius.xl,
-      paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.lg,
-      paddingBottom: rnSpacing.xl,
-    },
-    modalTitle: {
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-      marginBottom: rnSpacing.sm,
-    },
-    modalList: { maxHeight: 300 },
-    modalItem: {
-      paddingVertical: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.sm,
-    },
-    modalItemActive: { backgroundColor: tk.surface.muted },
-    modalItemText: { fontSize: rnType.body.size, color: tk.text.primary },
-    modalItemTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
-    modalCancel: {
-      marginTop: rnSpacing.md,
-      paddingVertical: rnSpacing.md,
-      alignItems: 'center',
-    },
-    modalCancelText: { fontSize: rnType.body.size, color: tk.text.secondary },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

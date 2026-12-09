@@ -60,6 +60,8 @@ export type { TextFieldProps } from './TextField'
 export { PasswordField } from './PasswordField'
 export type { PasswordFieldProps } from './PasswordField'
 
+export { CategoryMenu } from './category/CategoryMenu'
+export type { CategoryMenuProps } from './category/CategoryMenu'
 export { CategoryInlineBar } from './category/CategoryInlineBar'
 export type { CategoryInlineBarProps } from './category/CategoryInlineBar'
 export { CategoryDropdown } from './category/CategoryDropdown'

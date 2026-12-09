@@ -131,8 +131,9 @@ INPUT_SCHEMA: dict[str, Any] = {
             "type": "boolean",
             "default": False,
             "description": (
-                "只对 single 生效。true = 建好 run 立刻返回 runId，子智能体在后台跑，"
-                "用户不用干等；跑完用 run_get 或「我的任务」看结果与产物。"
+                "对 single 与 multi（parallel/pipeline/debate/vote/critique/"
+                "decomposed/hierarchical/team/recursive）都生效。true = 建好 run 立刻返回 runId，"
+                "编排在后台跑，用户不用干等；跑完用 run_get 或「我的任务」看结果与产物。"
                 "默认 false：等它跑完再回话。耗时长、不需要当场拿结果的任务传 true。"
             ),
         },
@@ -1589,6 +1590,37 @@ class AgentOpsTool:
             "decomposed",
             "hierarchical",
         ):
+            # 2026-12-09 O70：异步派发从此对 multi 生效。此前 async 只在 single 分支，
+            # 多智能体编排只能干等到整条链路跑完。这里先生成 runId、把整条编排交给后台
+            # task，立刻返回 queued；前端用 run_get /「我的任务」看进度，
+            # 暂停/续跑/停止走 /api/master/runs/{runId}/{action}。
+            if _truthy(payload.get("async")) and not _truthy(payload.get("planOnly")):
+                run_id = str(uuid.uuid4())
+                background = asyncio.create_task(
+                    self._dispatch_multi(
+                        payload,
+                        mode=mode,
+                        user_id=user_id,
+                        user_role=user_role,
+                        master_session_id=master_session_id,
+                        run_id=run_id,
+                    )
+                )
+                _BACKGROUND_TASKS.add(background)
+                background.add_done_callback(_BACKGROUND_TASKS.discard)
+                return {
+                    "runId": run_id,
+                    "mode": mode,
+                    "modeLabel": _MODE_LABELS.get(mode, mode),
+                    "status": "queued",
+                    "runStatus": "queued",
+                    "async": True,
+                    "note": (
+                        "多智能体编排已在后台开始，不要再派一遍同一件事；"
+                        "用 run_get / run_list 或「我的任务」看进度，"
+                        "暂停/续跑/停止走 /api/master/runs/{runId}/{action}。"
+                    ),
+                }
             return await self._dispatch_multi(
                 payload,
                 mode=mode,
@@ -1793,6 +1825,7 @@ class AgentOpsTool:
         user_id: str,
         user_role: int = 0,
         master_session_id: str | None = None,
+        run_id: str | None = None,
     ) -> dict[str, Any]:
         """多参与者模式的父 run + 子步骤执行；debate/vote/critique 复用同一父账本。"""
         from ..agent_definition_provider import AgentDefinitionProvider
@@ -1987,7 +2020,7 @@ class AgentOpsTool:
                 ],
             )
 
-        run_id = str(uuid.uuid4())
+        run_id = run_id or str(uuid.uuid4())
         session_id = f"{run_id}-session"
         trace_id = f"tr_{uuid.uuid4().hex}"
         # 两级编排的父 run 在账本里仍落 decomposed：DB 的 mode 是封闭枚举，

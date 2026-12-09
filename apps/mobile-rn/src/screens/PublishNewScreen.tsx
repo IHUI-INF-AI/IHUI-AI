@@ -29,8 +29,8 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'
 import { Check, Paperclip, Send, Upload } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { TextField } from '@ihui/rn-app'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -291,20 +291,17 @@ export default function PublishNewScreen() {
                 placeholder={t('publishNew.titlePlaceholder')}
                 style={styles.input}
               />
-              <View style={styles.chipRow}>
-                {FORMATS.map((f) => (
-                  <TouchableOpacity
-                    key={f}
-                    style={[styles.chip, format === f && styles.chipOn]}
-                    onPress={() => setFormat(f)}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={[styles.chipText, format === f && styles.chipOnText]}>
-                      {t(FORMAT_KEY[f])}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
+              {/* 格式选择统一走共享 CategoryMenu(换行平铺) */}
+              <CategoryMenu
+                items={FORMATS.map((f) => ({ id: f, label: t(FORMAT_KEY[f]) }))}
+                selectedId={format}
+                onSelect={(id) => setFormat(id as Format)}
+                colorScheme={resolvedTheme}
+                contentPaddingHorizontal={0}
+                itemGap={rnSpacing['xs-loose']}
+                wrap
+                testID="publish-new-format-bar"
+              />
 
               {isText ? (
                 <TextField
@@ -375,26 +372,23 @@ export default function PublishNewScreen() {
 
             <View style={styles.card}>
               <Text style={styles.cardTitle}>{t('publishNew.scheduleLabel')}</Text>
-              <View style={styles.chipRow}>
-                <TouchableOpacity
-                  style={[styles.chip, scheduleAt === null && styles.chipOn]}
-                  onPress={() => setScheduleAt(null)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.chipText, scheduleAt === null && styles.chipOnText]}>
-                    {t('publish.new.submitNow')}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.chip, scheduleAt !== null && styles.chipOn]}
-                  onPress={() => quickSchedule(1)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.chipText, scheduleAt !== null && styles.chipOnText]}>
-                    {t('publish.new.submitSchedule')}
-                  </Text>
-                </TouchableOpacity>
-              </View>
+              {/* 立即/定时二选一同走 CategoryMenu;选「定时」仍走 quickSchedule(1),口径不变 */}
+              <CategoryMenu
+                items={[
+                  { id: 'now', label: t('publish.new.submitNow') },
+                  { id: 'schedule', label: t('publish.new.submitSchedule') },
+                ]}
+                selectedId={scheduleAt === null ? 'now' : 'schedule'}
+                onSelect={(id) => {
+                  if (id === 'now') setScheduleAt(null)
+                  else quickSchedule(1)
+                }}
+                colorScheme={resolvedTheme}
+                contentPaddingHorizontal={0}
+                itemGap={rnSpacing['xs-loose']}
+                wrap
+                testID="publish-new-schedule-bar"
+              />
               {scheduleAt ? (
                 <View style={styles.quickRow}>
                   <Text style={styles.scheduleValue}>{fmtDateTime(scheduleAt, locale)}</Text>
@@ -447,7 +441,11 @@ function makeStyles() {
       lineHeight: rnType.label.lineHeight,
     },
     errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    retry: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     notice: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
@@ -456,7 +454,11 @@ function makeStyles() {
       backgroundColor: tokens.warning.orangeLight,
       gap: rnSpacing.xs,
     },
-    noticeText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.warning.amberText },
+    noticeText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.warning.amberText,
+    },
     card: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
@@ -465,7 +467,11 @@ function makeStyles() {
       backgroundColor: tokens.surface.card,
       gap: rnSpacing.sm,
     },
-    cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    cardTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     input: {
       height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
@@ -488,18 +494,6 @@ function makeStyles() {
       textAlignVertical: 'top',
       backgroundColor: tokens.surface.bg,
     },
-    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
-    chip: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      height: rnControlHeight.compact,
-      justifyContent: 'center',
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
-      borderColor: tokens.border.light,
-    },
-    chipOn: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
-    chipText: { fontSize: rnType.caption.size, color: tokens.text.secondary },
-    chipOnText: { color: tokens.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     fileBox: { gap: rnSpacing.sm },
     outlineBtn: {
       height: rnControlHeight.medium,
@@ -512,7 +506,11 @@ function makeStyles() {
       justifyContent: 'center',
       gap: rnSpacing['xs-loose'],
     },
-    outlineBtnText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    outlineBtnText: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     fileRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     fileName: { flex: 1, fontSize: rnType.label.size, color: tokens.text.secondary },
     removeFile: { fontSize: rnType.caption.size, color: tokens.danger.deepText },
@@ -542,11 +540,19 @@ function makeStyles() {
       color: tokens.brand.ctaForeground,
     },
     accountMain: { flex: 1, gap: rnSpacing['2xs'] },
-    accountName: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    accountName: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     meta: { fontSize: rnType.caption.size, color: tokens.text.medium },
     quickRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md, flexWrap: 'wrap' },
     scheduleValue: { fontSize: rnType.label.size, color: tokens.text.secondary },
-    quickText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    quickText: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     primaryBtn: {
       height: rnControlHeight.touch,
       borderRadius: rnRadius.md,

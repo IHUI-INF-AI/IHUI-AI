@@ -12,6 +12,7 @@ import { TextField } from '../../components/TextField'
 import { createAccountPoolStyles } from './account-pool-styles'
 import { AccountPoolRowCard } from './account-pool-row'
 import { GlassPage } from '../../components/GlassPage'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 /** 号池可选平台:与 apps/api 的 RELAY_PROVIDERS 同集(codearts 无每日签到引擎,如实列出) */
 export const ACCOUNT_POOL_PROVIDERS = ['trae', 'workbuddy', 'qoder', 'codearts'] as const
@@ -143,22 +144,16 @@ export function AccountPoolScreen({
             <Plus size={16} color={tk.text.secondary} />
             <Text style={styles.cardTitle}>{t('accountPool.add')}</Text>
           </View>
-          <View style={styles.chips}>
-            {ACCOUNT_POOL_PROVIDERS.map((p) => (
-              <TouchableOpacity
-                accessibilityRole="button"
-                key={p}
-                style={[styles.chip, draft.providerCode === p && styles.chipOn]}
-                onPress={() => onDraftChange({ providerCode: p })}
-              >
-                <Text
-                  style={[styles.chipText, draft.providerCode === p ? styles.chipOnText : null]}
-                >
-                  {p}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          {/* 平台选择统一走共享 CategoryMenu(换行平铺) */}
+          <CategoryMenu
+            items={ACCOUNT_POOL_PROVIDERS.map((p) => ({ id: p, label: p }))}
+            selectedId={draft.providerCode}
+            onSelect={(id) => onDraftChange({ providerCode: id })}
+            colorScheme={colorScheme}
+            contentPaddingHorizontal={0}
+            wrap
+            testID="account-pool-provider-bar"
+          />
           <TextField
             colorScheme={colorScheme}
             value={draft.name}

@@ -14,7 +14,7 @@
  * 关闭面板即停采集,避免后台静默累积对话原文。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Dimensions, FlatList, Modal, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { Dimensions, FlatList, Modal, Share, StyleSheet, Text, View } from 'react-native'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
@@ -30,6 +30,8 @@ import { Copy, Download, Play, Square, Trash2, X } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
+import { CategoryMenu } from '@ihui/rn-app'
+import { useTheme } from '../../context/ThemeContext'
 
 const RENDER_CAP = 300
 const RAW_PREVIEW_CAP = 2000
@@ -47,6 +49,7 @@ export interface StreamInspectorSheetProps {
 }
 
 export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamInspectorSheetProps) {
+  const { resolvedTheme } = useTheme()
   const [on, setOn] = useState(false)
   const [frames, setFrames] = useState<readonly RawStreamFrame[]>([])
   const [total, setTotal] = useState(0)
@@ -181,23 +184,17 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
                 </Text>
 
                 {/* sheet-flex-ok: 横向筛选条只占固定高度，不参与纵向弹性分配 */}
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <View style={styles.chips}>
-                    <FilterChip
-                      label={t('chat.streamInspectorFilterAll')}
-                      active={!kindFilter}
-                      onPress={() => setKindFilter('')}
-                    />
-                    {kinds.map((kind) => (
-                      <FilterChip
-                        key={kind}
-                        label={kind}
-                        active={kindFilter === kind}
-                        onPress={() => setKindFilter(kind)}
-                      />
-                    ))}
-                  </View>
-                </ScrollView>
+                {/* 事件类型筛选统一走共享 CategoryMenu(横滑条);''=全部 */}
+                <CategoryMenu
+                  items={[
+                    { id: '', label: t('chat.streamInspectorFilterAll') },
+                    ...kinds.map((kind) => ({ id: kind, label: kind })),
+                  ]}
+                  selectedId={kindFilter}
+                  onSelect={setKindFilter}
+                  colorScheme={resolvedTheme}
+                  testID="stream-inspector-kind-bar"
+                />
               </View>
             }
             renderItem={({ item }) => (
@@ -225,29 +222,6 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
         </View>
       </View>
     </Modal>
-  )
-}
-
-function FilterChip({
-  label,
-  active,
-  onPress,
-}: {
-  label: string
-  active: boolean
-  onPress: () => void
-}) {
-  return (
-    <Tappable
-      style={[styles.chip, active && styles.chipActive]}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-    >
-      <Text style={[styles.chipText, active && styles.chipTextActive]} numberOfLines={1}>
-        {label}
-      </Text>
-    </Tappable>
   )
 }
 
@@ -373,30 +347,6 @@ const styles = StyleSheet.create({
   count: {
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
-  },
-  chips: {
-    flexDirection: 'row',
-    gap: rnSpacing.xs,
-  },
-  chip: {
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-    borderRadius: rnRadiusFor.chip,
-    backgroundColor: tokens.surface.muted,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.light,
-  },
-  chipActive: {
-    backgroundColor: tokens.surface.muted,
-    borderColor: tokens.brandAccent.deep,
-  },
-  chipText: {
-    maxWidth: 140,
-    fontSize: rnType.caption.size,
-    color: tokens.text.secondary,
-  },
-  chipTextActive: {
-    color: tokens.brandAccent.deep,
   },
   listContent: {
     paddingBottom: rnSpacing.sm,

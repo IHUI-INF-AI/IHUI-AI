@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   ActivityIndicator,
   ScrollView,
@@ -17,7 +17,7 @@ import { CreditCard, Eye, EyeOff, Save } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { TextField } from '@ihui/rn-app'
+import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -105,16 +105,7 @@ const PHONE_RE = /^\+?[0-9]{7,20}$/
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 interface CardFieldDef {
-  key:
-    | 'name'
-    | 'title'
-    | 'company'
-    | 'phone'
-    | 'email'
-    | 'wechat'
-    | 'address'
-    | 'avatar'
-    | 'qrCode'
+  key: 'name' | 'title' | 'company' | 'phone' | 'email' | 'wechat' | 'address' | 'avatar' | 'qrCode'
   labelKey: string
   placeholderKey: string
   maxLength: number
@@ -393,44 +384,47 @@ export default function BusinessCardEditScreen() {
 
             <View style={styles.field}>
               <Text style={styles.label}>{t('businessCardEdit.templateLabel')}</Text>
-              <View style={styles.chipRow}>
-                {TEMPLATE_VALUES.map((value) => (
-                  <Chip
-                    key={value}
-                    label={t(`businessCardEdit.template${value.charAt(0).toUpperCase()}${value.slice(1)}`)}
-                    selected={form.template === value}
-                    onPress={() => patch('template', value)}
-                  />
-                ))}
-              </View>
+              {/* 模板/可见性选择统一走共享 CategoryMenu(换行平铺) */}
+              <CategoryMenu
+                items={TEMPLATE_VALUES.map((value) => ({
+                  id: value,
+                  label: t(
+                    `businessCardEdit.template${value.charAt(0).toUpperCase()}${value.slice(1)}`,
+                  ),
+                }))}
+                selectedId={form.template}
+                onSelect={(id) => patch('template', id as (typeof TEMPLATE_VALUES)[number])}
+                colorScheme={resolvedTheme}
+                contentPaddingHorizontal={0}
+                wrap
+                testID="business-card-template-bar"
+              />
             </View>
 
             <View style={styles.field}>
               <Text style={styles.label}>{t('businessCardEdit.visibilityLabel')}</Text>
-              <View style={styles.chipRow}>
-                <Chip
-                  icon={
-                    <Eye
-                      size={13}
-                      color={form.isPublic ? tokens.brand.ctaForeground : tokens.text.secondary}
-                    />
-                  }
-                  label={t('businessCardEdit.visibilityPublic')}
-                  selected={form.isPublic}
-                  onPress={() => patch('isPublic', true)}
-                />
-                <Chip
-                  icon={
-                    <EyeOff
-                      size={13}
-                      color={!form.isPublic ? tokens.brand.ctaForeground : tokens.text.secondary}
-                    />
-                  }
-                  label={t('businessCardEdit.visibilityPrivate')}
-                  selected={!form.isPublic}
-                  onPress={() => patch('isPublic', false)}
-                />
-              </View>
+              <CategoryMenu
+                items={[
+                  {
+                    id: 'public',
+                    label: t('businessCardEdit.visibilityPublic'),
+                    icon: Eye,
+                    iconSize: 13,
+                  },
+                  {
+                    id: 'private',
+                    label: t('businessCardEdit.visibilityPrivate'),
+                    icon: EyeOff,
+                    iconSize: 13,
+                  },
+                ]}
+                selectedId={form.isPublic ? 'public' : 'private'}
+                onSelect={(id) => patch('isPublic', id === 'public')}
+                colorScheme={resolvedTheme}
+                contentPaddingHorizontal={0}
+                wrap
+                testID="business-card-visibility-bar"
+              />
             </View>
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -457,31 +451,6 @@ export default function BusinessCardEditScreen() {
   )
 }
 
-function Chip({
-  label,
-  selected,
-  onPress,
-  icon,
-}: {
-  label: string
-  selected: boolean
-  onPress: () => void
-  icon?: ReactNode
-}) {
-  return (
-    <TouchableOpacity
-      style={[styles.chip, selected && styles.chipSelected]}
-      onPress={onPress}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-    >
-      {icon}
-      <Text style={[styles.chipText, selected && styles.chipSelectedText]}>{label}</Text>
-    </TouchableOpacity>
-  )
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
   body: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
@@ -505,7 +474,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.border.medium,
   },
-  retryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  retryText: {
+    fontSize: rnType.label.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   card: {
     gap: rnSpacing.md,
     padding: rnSpacing['md-loose'],
@@ -515,7 +488,11 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-  cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  cardTitle: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   field: { gap: 5 },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   input: {
@@ -530,26 +507,6 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.bg,
   },
   textarea: { minHeight: 100, lineHeight: 21 },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: rnSpacing['xs-loose'],
-    alignItems: 'center',
-  },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.xs,
-    paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
-    borderWidth: 1,
-    borderColor: tokens.border.light,
-    backgroundColor: tokens.surface.bg,
-  },
-  chipSelected: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
-  chipText: { fontSize: rnType.label.size, color: tokens.text.secondary },
-  chipSelectedText: { color: tokens.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
   primaryBtn: {
     height: rnControlHeight.touch,
     flexDirection: 'row',

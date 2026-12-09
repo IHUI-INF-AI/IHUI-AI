@@ -176,6 +176,26 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary)
 }
 
+/**
+ * 触屏设备判据：粗指针 = 手机/平板，细指针 = 鼠标（PC）。
+ * 不用视口宽度断点：手机横屏（853×347）会跨过 md(768) 被误判成 PC，
+ * 手机 UI（悬浮球）整体消失、PC 大按钮条全冒出来（2026-12-09 真机实拍）。
+ */
+function useIsCoarsePointer(): boolean {
+  const [coarse, setCoarse] = React.useState(false)
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return
+    const mq = window.matchMedia('(pointer: coarse)')
+    // 触屏笔记本 pointer 也可能是 coarse，但它是 PC UI 的适用场景：UA 兜底只认移动端。
+    const isMobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+    const sync = () => setCoarse(mq.matches || (navigator.maxTouchPoints > 0 && isMobileUa))
+    sync()
+    mq.addEventListener?.('change', sync)
+    return () => mq.removeEventListener?.('change', sync)
+  }, [])
+  return coarse
+}
+
 export default function RemotePage() {
   const [phase, setPhase] = React.useState<Phase>('idle')
   const [message, setMessage] = React.useState('')
@@ -419,6 +439,12 @@ export default function RemotePage() {
         p2p?.pc.close()
       } catch {
         // 已经关了
+      }
+      // 2026-12-09：P2P 真断且中继也不在了（服务端可能先关了中继 WS）⇒
+      // 必须显式告诉人，别静默冻屏让用户对着最后一帧猜。
+      if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+        setPhase('error')
+        setMessage('直连中断，点「重试」重新连接')
       }
     }, 1000)
     return () => window.clearInterval(timer)
@@ -1055,6 +1081,10 @@ export default function RemotePage() {
       }
       ws.onclose = (e) => {
         if (phaseRef.current === 'idle') return
+        // P2P 已接管时中继断开不算故障：视频/输入都走 DataChannel，中继只
+        // 剩延迟统计。别把正常画面报成「连接已关闭」（2026-12-09 真机实报：
+        // 画面在播、UI 却挂着连接异常）。
+        if (linkRef.current === 'p2p') return
         setPhase('error')
         setMessage((prev) => prev || `连接已关闭（${e.code}）`)
       }
@@ -1989,6 +2019,12 @@ export default function RemotePage() {
   // 没画面时才退回文档流，方便选设备。
   const immersive = phase === 'streaming' || phase === 'waiting'
 
+  // 2026-12-09（真机 K90 Max 横屏实拍）：手机/PC 两套 UI 之前按视口宽度断点切换，
+  // 手机一转横屏（853×347）就跨过 md(768)，PC 顶栏工具条 + 底栏全冒出来、APP 外壳
+  // 一起叠上来，画面被两排大按钮挤扁。手机横屏本质仍是触屏设备，判据必须看输入类型：
+  // 粗指针（触屏）→ 手机 UI（全屏画面 + 悬浮球），细指针（鼠标）→ PC UI（顶栏/底栏）。
+  const isPhoneUi = useIsCoarsePointer()
+
   // 远程开机：缓存里记过 MAC、当前又不在线 = 已关机且可唤醒
   const offlineKnown = React.useMemo(
     () => knownDevices.filter((k) => !devices.some((d) => d.deviceId === k.deviceId)).slice(0, 6),
@@ -2044,32 +2080,44 @@ export default function RemotePage() {
   // 直接用 video 的真实解码尺寸 videoWidth/videoHeight。
   const autoLandscapeRef = React.useRef(false)
   React.useEffect(() => {
+    if (typeof window === 'undefined') return
     if (phase !== 'streaming') {
       autoLandscapeRef.current = false
       return
     }
-    if (autoLandscapeRef.current) return
-    if (typeof window === 'undefined') return
-    if (window.innerHeight <= window.innerWidth) return
-    let timer = 0
-    const tryRotate = () => {
+    // 双向同步（2026-12-09 真机实拍）：
+    //  · 竖屏 + 电脑是横屏画面 → 自动开 90°（李总要的"进画面就横屏"）；
+    //  · 系统已经真横屏（用户把手机横过来）→ 一律撤掉 90°，否则横屏视口里再转
+    //    90° 等于双重旋转，画面又竖回去。
+    // 不用 stats（MSE 路径 width/height 恒 0），直接读 video 真实解码尺寸。
+    const syncOrientation = () => {
+      const portrait = window.innerHeight > window.innerWidth
+      if (!portrait) {
+        autoLandscapeRef.current = false
+        if (cssRotateRef.current) setCssRotate(false)
+        return
+      }
       if (autoLandscapeRef.current) return
-      if (window.innerHeight <= window.innerWidth) return
       const v = document.querySelector('video')
       const vw = v?.videoWidth ?? 0
       const vh = v?.videoHeight ?? 0
       if (vw > vh && vh > 0) {
         autoLandscapeRef.current = true
         setCssRotate(true)
-        if (timer) window.clearInterval(timer)
       }
     }
-    tryRotate()
-    timer = window.setInterval(tryRotate, 600)
+    syncOrientation()
+    // 600ms 轮询兜住"视频头两帧尺寸还没就绪"；15s 后停轮询，
+    // 但 resize/orientationchange 监听保留，用户后来怎么转手机都能随时纠正。
+    const timer = window.setInterval(syncOrientation, 600)
     const stop = window.setTimeout(() => window.clearInterval(timer), 15000)
+    window.addEventListener('resize', syncOrientation)
+    window.addEventListener('orientationchange', syncOrientation)
     return () => {
       window.clearInterval(timer)
       window.clearTimeout(stop)
+      window.removeEventListener('resize', syncOrientation)
+      window.removeEventListener('orientationchange', syncOrientation)
     }
   }, [phase])
 
@@ -2109,7 +2157,9 @@ export default function RemotePage() {
         className={
           'flex flex-wrap items-center gap-3 ' +
           (immersive
-            ? 'absolute inset-x-0 top-0 z-20 flex-nowrap gap-2 bg-black/60 px-3 py-2 max-md:hidden'
+            ? isPhoneUi
+              ? 'hidden'
+              : 'absolute inset-x-0 top-0 z-20 flex-nowrap gap-2 bg-black/60 px-3 py-2'
             : 'relative')
         }
       >
@@ -2229,7 +2279,7 @@ export default function RemotePage() {
         )}
         {/* 电脑端会话工具条：对齐 UU 远程 PC 顶栏按钮组，画质/文件/剪贴板/更多随手点 */}
         {immersive && phase === 'streaming' && (
-          <div className="hidden items-center gap-1 md:flex">
+          <div className={(isPhoneUi ? 'hidden' : 'flex') + ' items-center gap-1'}>
             <button
               type="button"
               onClick={() => setSessionMenu(sessionMenu === 'quality' ? '' : 'quality')}
@@ -2865,7 +2915,9 @@ export default function RemotePage() {
         <div
           className={
             immersive
-              ? 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label absolute inset-x-0 bottom-0 z-20 gap-1.5 bg-black/60 px-2 py-2 [&_button]:border-white/25 [&_button]:text-white/85 max-md:hidden'
+              ? isPhoneUi
+                ? 'hidden'
+                : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label absolute inset-x-0 bottom-0 z-20 gap-1.5 bg-black/60 px-2 py-2 [&_button]:border-white/25 [&_button]:text-white/85'
               : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label'
           }
         >
@@ -2941,7 +2993,9 @@ export default function RemotePage() {
           className={
             'flex flex-col gap-2 rounded-md border border-stroke-default p-2 ' +
             (immersive
-              ? 'max-md:absolute max-md:inset-x-0 max-md:bottom-11 max-md:z-30 max-md:border-white/20 max-md:bg-black/85 max-md:[&_button]:border-white/25 max-md:[&_button]:text-white/85'
+              ? isPhoneUi
+                ? 'absolute inset-x-0 bottom-24 z-30 border-white/20 bg-black/85 [&_button]:border-white/25 [&_button]:text-white/85'
+                : ''
               : '')
           }
         >
@@ -2950,7 +3004,10 @@ export default function RemotePage() {
             onChange={(e) => setCompose(e.target.value)}
             rows={2}
             placeholder="在这里输入文字，点「发送」会原样打字到被控电脑"
-            className="font-[weight:inherit] w-full resize-none rounded-md border border-stroke-default bg-transparent px-2 py-1 text-body outline-none focus:border-stroke-focus max-md:border-white/25 max-md:text-white max-md:placeholder:text-white/40"
+            className={
+              'font-[weight:inherit] w-full resize-none rounded-md border border-stroke-default bg-transparent px-2 py-1 text-body outline-none focus:border-stroke-focus ' +
+              (isPhoneUi ? 'border-white/25 text-white placeholder:text-white/40' : '')
+            }
           />
           <div className="font-[weight:inherit] flex flex-wrap gap-1 text-label">
             <button
@@ -3144,7 +3201,10 @@ export default function RemotePage() {
               if (fabDrag.current.moved > 8) return
               setPanelOpen((v) => !v)
             }}
-            className="absolute z-[80] hidden h-12 w-12 cursor-grab touch-none select-none items-center justify-center rounded-full border border-white/25 bg-black/70 text-white shadow-[0_4px_16px_rgba(0,0,0,0.5)] backdrop-blur active:cursor-grabbing max-md:flex"
+            className={
+              (isPhoneUi ? 'flex' : 'hidden') +
+              ' absolute z-[80] h-12 w-12 cursor-grab touch-none select-none items-center justify-center rounded-full border border-white/25 bg-black/70 text-white shadow-[0_4px_16px_rgba(0,0,0,0.5)] backdrop-blur active:cursor-grabbing'
+            }
             style={{ right: 14 - fabPos.x, bottom: 88 - fabPos.y }}
           >
             {panelOpen ? <X className="h-5 w-5" /> : <MoreHorizontal className="h-5 w-5" />}
@@ -3152,7 +3212,11 @@ export default function RemotePage() {
 
           {panelOpen && (
             <div
-              className="absolute z-[79] hidden w-[min(19rem,calc(100vw-1.5rem))] flex-col gap-2 rounded-2xl border border-white/20 bg-black/85 p-2.5 text-label text-white shadow-2xl backdrop-blur max-md:flex"
+              className={
+                (isPhoneUi ? 'flex' : 'hidden') +
+                // 横屏时视口只有三百来像素高，面板内容比屏高，必须限高+可滚（2026-12-09 真机）
+                ' absolute z-[79] max-h-[calc(100dvh-170px)] w-[min(19rem,calc(100vw-1.5rem))] flex-col gap-2 overflow-y-auto overscroll-contain rounded-2xl border border-white/20 bg-black/85 p-2.5 text-label text-white shadow-2xl backdrop-blur'
+              }
               style={{ right: 12 - fabPos.x, bottom: 150 - fabPos.y }}
             >
               <div className="flex items-center justify-between px-0.5">

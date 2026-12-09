@@ -20,6 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
 import { TextField } from '../../components/TextField'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { assertRequiredPort } from '../../host/ports'
 import { AskImageField, ASK_IMAGE_MAX } from './AskImageField'
 import { useAskDraft } from './ask-draft'
@@ -181,51 +182,39 @@ export function AskCreateScreen({
           placeholder={t('askCreate.tagsPlaceholder')}
           placeholderTextColor={tk.text.secondary}
         />
-        {/* 分类段(可选):传了 categories 才渲染。有 onCategoryChange 时按 chip 条直选,
-          否则降级为只读取值行(category 仅作回显,交互由宿主另接)。 */}
+        {/* 分类段(可选):传了 categories 才渲染。统一走 CategoryMenu;
+          无 onCategoryChange 时整条只读回显(disabled),交互由宿主另接。 */}
         {categories && categories.length > 0 ? (
           <View>
             <Text style={styles.label}>{t('ask.create.categoryLabel')}</Text>
-            <View style={styles.chipRow}>
-              {categories.map((opt) => {
-                const active = category === opt.key
-                return (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    key={opt.key}
-                    style={[styles.chip, active && styles.chipActive]}
-                    onPress={() => onCategoryChange?.(opt.key)}
-                    disabled={!onCategoryChange}
-                  >
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                      {opt.label}
-                    </Text>
-                  </TouchableOpacity>
-                )
-              })}
-            </View>
+            <CategoryMenu
+              items={categories.map((opt) => ({ id: opt.key, label: opt.label }))}
+              selectedId={category ?? null}
+              onSelect={(id) => onCategoryChange?.(id)}
+              disabled={!onCategoryChange}
+              colorScheme={colorScheme}
+              contentPaddingHorizontal={0}
+              style={{ marginTop: rnSpacing.sm }}
+              wrap
+              testID="ask-create-category-bar"
+            />
           </View>
         ) : null}
-        {/* 悬赏积分段(可选):rewards 未传则不渲染 */}
+        {/* 悬赏积分段(可选):rewards 未传则不渲染;与分类同走 CategoryMenu */}
         {rewards && rewards.length > 0 ? (
           <View>
             <Text style={styles.label}>{t('ask.create.rewardLabel')}</Text>
-            <View style={styles.chipRow}>
-              {rewards.map((value) => {
-                const active = reward === value
-                return (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    key={value}
-                    style={[styles.chip, styles.chipReward, active && styles.chipActive]}
-                    onPress={() => onRewardChange?.(value)}
-                    disabled={!onRewardChange}
-                  >
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{value}</Text>
-                  </TouchableOpacity>
-                )
-              })}
-            </View>
+            <CategoryMenu
+              items={rewards.map((value) => ({ id: String(value), label: String(value) }))}
+              selectedId={String(reward)}
+              onSelect={(id) => onRewardChange?.(Number(id))}
+              disabled={!onRewardChange}
+              colorScheme={colorScheme}
+              contentPaddingHorizontal={0}
+              style={{ marginTop: rnSpacing.sm }}
+              wrap
+              testID="ask-create-reward-bar"
+            />
           </View>
         ) : null}
         {/* 匿名发布段(可选):onAnonymousChange 未传则不渲染 */}
@@ -325,19 +314,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
       textAlign: 'right',
     },
-    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm, marginTop: rnSpacing.sm },
-    chip: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-      backgroundColor: tk.surface.muted,
-    },
-    chipActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.light },
-    chipText: { fontSize: rnType.body.size, color: tk.text.primary },
-    chipTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
-    chipReward: { minWidth: 56, alignItems: 'center' },
     switchRow: {
       flexDirection: 'row',
       alignItems: 'center',

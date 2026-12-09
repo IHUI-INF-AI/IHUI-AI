@@ -23,7 +23,7 @@ import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight } from 'lucide-react-native'
-import { TextField } from '@ihui/rn-app'
+import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import {
   createWorkspace,
@@ -274,35 +274,26 @@ export function WorkspaceScreen() {
     [loadPermissions, t],
   )
 
+  // 权限档位选择统一走共享 CategoryMenu(换行平铺);忙时整条只读,口径不变
   const renderModeChips = useCallback(
     (current: string | null | undefined, onPick: (mode: WorkspacePermissionMode) => void) => (
-      <View className="mt-2 flex-row flex-wrap">
-        {PERMISSION_MODE_WIRE_VALUES.map((mode) => {
-          const active = current === mode
-          return (
-            <TouchableOpacity
-              key={mode}
-              disabled={busyKey !== ''}
-              onPress={() => onPick(mode)}
-              className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
-                active ? 'bg-neutral-900 dark:bg-neutral-100' : 'bg-neutral-200 dark:bg-neutral-800'
-              }`}
-            >
-              <Text
-                className={`text-xs ${
-                  active
-                    ? 'text-neutral-50 dark:text-neutral-900'
-                    : 'text-neutral-700 dark:text-neutral-300'
-                }`}
-              >
-                {t(permissionTierWordKeys(mode).title)}
-              </Text>
-            </TouchableOpacity>
-          )
-        })}
+      <View className="mt-2">
+        <CategoryMenu
+          items={PERMISSION_MODE_WIRE_VALUES.map((mode) => ({
+            id: mode,
+            label: t(permissionTierWordKeys(mode).title),
+          }))}
+          selectedId={current ?? null}
+          onSelect={(id) => onPick(id as WorkspacePermissionMode)}
+          disabled={busyKey !== ''}
+          colorScheme={resolvedTheme}
+          contentPaddingHorizontal={0}
+          wrap
+          testID="workspace-mode-bar"
+        />
       </View>
     ),
-    [busyKey, t],
+    [busyKey, t, resolvedTheme],
   )
 
   return (

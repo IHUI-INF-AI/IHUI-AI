@@ -19,8 +19,8 @@ import {
   SECTION_DOT,
   SECTION_TITLE,
 } from '@/components/layout/workspace-tokens'
-import { companyDepartment, companyPageCount, COMPANY_DEPARTMENTS } from '@/data/company/departments'
-import { COMPANY_USER_PAGE_TOTAL, companyDeptRouteCount } from '@/data/company/route-catalog'
+import { companyDepartment, companyPageCount, COMPANY_DEPARTMENTS, COMPANY_ROUTE_TOTAL } from '@/data/company/departments'
+import { companyDeptRouteCount } from '@/data/company/route-catalog'
 
 import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
@@ -91,7 +91,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
               </div>
               <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>{dept.summary}</p>
               <p className="mt-2 text-label text-muted-foreground">
-                负责人：{dept.lead} · {visibleCount} 项能力 · 全部页面 {allPageCount} 个 · 登记{' '}
+                负责人：{dept.lead} · {visibleCount} 项能力 · 涉及 {dept.pageCount} 页 · 登记{' '}
                 {registeredPages} 个直达入口
               </p>
             </div>
@@ -160,7 +160,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
         <p className="text-label leading-relaxed text-muted-foreground">
           本部门页面全部保留：能力卡只做入口整合，展开「另有 N 个页面」即可进入原页面。
           也可以在能力库「全部页面」查看本部门 {allPageCount} 个页面。
-          每个页面只归一个部门，10 个部门相加等于全站 {COMPANY_USER_PAGE_TOTAL} 个用户页面；后台页面另由管理后台索引承载。
+          部门页数含跨部门共用页，因此各部门相加会大于全站 {COMPANY_ROUTE_TOTAL} 页。
         </p>
       </section>
     </div>

@@ -69,6 +69,7 @@ const BANNER_MASK_URI =
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 export type CommunityHomeLabelKey =
   | 'title'
@@ -649,36 +650,19 @@ export function CommunityHomeScreen({
           <View style={styles.sectionHead}>
             <Text style={[styles.sectionTitle, { color: txt.primary }]}>{labels.categories}</Text>
           </View>
-          <View style={styles.chipRow}>
-            {categories.slice(0, 12).map((c) => {
-              const active = activeCategoryId === c.id
-              return (
-                <TouchableOpacity
-                  key={c.id}
-                  style={[
-                    styles.chip,
-                    {
-                      borderColor: active ? tk.brand.cta : tk.border.light,
-                      backgroundColor: active ? tk.brand.cta : surface.card,
-                    },
-                  ]}
-                  onPress={() => onPressCategory?.(c)}
-                  accessibilityRole="button"
-                  accessibilityLabel={c.name}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      { color: active ? tk.brand.ctaForeground : txt.primary },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {c.name}
-                  </Text>
-                </TouchableOpacity>
-              )
-            })}
-          </View>
+          {/* 分类胶囊统一走 CategoryMenu(换行平铺);回调仍交回整个分类对象,口径不变 */}
+          <CategoryMenu
+            items={categories.slice(0, 12).map((c) => ({ id: c.id, label: c.name }))}
+            selectedId={activeCategoryId ?? null}
+            onSelect={(id) => {
+              const c = categories.find((x) => x.id === id)
+              if (c) onPressCategory?.(c)
+            }}
+            colorScheme={colorScheme}
+            contentPaddingHorizontal={0}
+            wrap
+            testID="community-home-category-bar"
+          />
         </View>
       ) : null}
 

@@ -19,6 +19,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 /**
  * 圈子发帖共享屏 —— 承载 web /circles/post(同口径:选圈/标题/正文/图片≤9/校验文案)。
@@ -105,21 +106,16 @@ export function CirclePostScreen({
           {circlesLoading ? (
             <ActivityIndicator size="small" color={tk.brand.DEFAULT} />
           ) : (
-            <View style={styles.chipWrap}>
-              {circles.map((c) => {
-                const active = c.id === selectedCircleId
-                return (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    key={c.id}
-                    onPress={() => onSelectCircle(c.id)}
-                    style={active ? styles.chipActive : styles.chip}
-                  >
-                    <Text style={active ? styles.chipActiveText : styles.chipText}>{c.name}</Text>
-                  </TouchableOpacity>
-                )
-              })}
-            </View>
+            /* 选圈统一走共享 CategoryMenu(换行平铺) */
+            <CategoryMenu
+              items={circles.map((c) => ({ id: c.id, label: c.name }))}
+              selectedId={selectedCircleId}
+              onSelect={onSelectCircle}
+              colorScheme={colorScheme}
+              contentPaddingHorizontal={0}
+              wrap
+              testID="circle-post-circle-bar"
+            />
           )}
         </View>
 
@@ -232,27 +228,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
       marginBottom: rnSpacing.xs,
-    },
-    chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-    chip: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.muted,
-    },
-    chipActive: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-    },
-    chipText: { fontSize: rnType.body.size, color: tk.text.medium },
-    chipActiveText: {
-      fontSize: rnType.body.size,
-      color: tk.brand.ctaForeground,
-      fontWeight: FONT_WEIGHTS.medium,
     },
     input: {
       paddingHorizontal: rnSpacing.md,

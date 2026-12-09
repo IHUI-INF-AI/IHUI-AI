@@ -2,33 +2,30 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { CategoryDropdown, type CategoryDropdownProps } from './CategoryDropdown'
+import { CategoryInlineBar, type CategoryInlineBarProps } from './CategoryInlineBar'
+
 /**
- * 悬浮窗「说话派活」入口（2026-12-09 立，M-12）。
+ * 统一分类菜单 —— RN 端全部分类菜单的唯一入口(台账「RN 分类菜单统一收口」)。
  *
- * 为什么不是新录音栈：输入区已常驻 `VoiceCompanion`（引擎、快捷键、字幕条、
- * 麦克风错误归一都在那里），它监听 `global-shortcut:voice-input` 事件。
- * 这里只派发同一个事件 —— 悬浮窗点一下就能开录，再说一遍、再点一下结束，
- * 转写文本照常落到输入框。零新增录音生命周期，也不和别处抢麦克风。
+ * 一个组件、两种形态、一份核心:
+ *  - variant='bar'(默认):横滑单选条;`wrap` 透传后为换行平铺(表单类分类选择)。
+ *  - variant='dropdown':触发器 + 下拉面板。
+ * 两种形态的条目内容(图标→图片→文案→尾槽)与选中滚入视野时序都走
+ * `category-bar-core.tsx` 同一份实现,本文件只做形态分发,零逻辑复制。
+ *
+ * 各屏不得再手写分类 chip/胶囊/下拉:数据映射成 CategoryItem[] 后经本入口渲染。
+ * 旧名 CategoryInlineBar / CategoryDropdown 仍从同一目录导出(守门 128 配对腿与
+ * 既有消费方沿用),新接入一律走 CategoryMenu。
  */
-'use client'
+export type CategoryMenuProps =
+  ({ variant?: 'bar' } & CategoryInlineBarProps) | ({ variant: 'dropdown' } & CategoryDropdownProps)
 
-import { Mic } from 'lucide-react'
-
-export function MasterVoiceButton() {
-  return (
-    <button
-      type="button"
-      data-testid="master-voice-button"
-      aria-label="说话派活：点一下开始录音，再点一下结束"
-      onClick={() => {
-        window.dispatchEvent(new CustomEvent('global-shortcut:voice-input'))
-      }}
-      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-gold"
-    >
-      <Mic className="h-3.5 w-3.5" aria-hidden />
-    </button>
-  )
+export function CategoryMenu(props: CategoryMenuProps) {
+  if (props.variant === 'dropdown') {
+    // variant 是分发开关,不是形态自身的 prop;两形态组件都显式解构已知 props,多余键不落 DOM。
+    return <CategoryDropdown {...(props as CategoryDropdownProps)} />
+  }
+  return <CategoryInlineBar {...(props as CategoryInlineBarProps)} />
 }
-
-export default MasterVoiceButton
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -4,9 +4,10 @@
 
 'use client'
 
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { PromptTemplates } from '@/components/ai/prompt-templates'
 import { BrandSlogan } from '@/components/brand/BrandSlogan'
 import { Xiaofang } from '@/components/brand/Xiaofang'
@@ -85,31 +86,58 @@ export function EmptyState({
           { id: 'polish', name: t('tplPolish'), content: t('tplPolishContent') },
         ])
       : []
+  // 容器高度观测(2026-12-09):compact 阈值取实测值 —— 完整空态内容约 323px
+  // (吉祥物 96 + 标题 24 + 提示 20~40 + 口号 43 + chips 68 + 间距/内边距 24),
+  // 低于它就隐去装饰件,保证标题与提示词 chips 在 400×360 最小浮窗里完整可见。
+  const boxRef = useRef<HTMLDivElement>(null)
+  const [compact, setCompact] = useState(false)
+  useEffect(() => {
+    const el = boxRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver((entries) => {
+      const h = entries[0]?.contentRect.height ?? 0
+      if (h > 0) setCompact(h < 323)
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-4 p-3 text-center">
-      {/* 品牌吉祥物「小方」接入空态(2026-11-15):AI 对话的"在场者"由品牌角色承担,
-          替代此前的纯图标版 logo.png。这里用原始「招手」动图,空态是唯一需要"打招呼"的位;
-          其余位置用矢量化静态版。alt="" —— 下方标题+提示已是同一信息的可读文本。 */}
-      <Xiaofang variant="wave" size={144} alt="" priority />
-      {isLoading && <Loader2 className="h-7 w-7 animate-spin" />}
-      {isLoading ? (
-        <p className="text-body text-muted-foreground">{loadingLabel}</p>
-      ) : (
-        <div className="space-y-1">
-          <p className="text-base font-medium">{emptyTitle}</p>
-          <p className="max-w-xs text-body text-muted-foreground">{emptyHint}</p>
-        </div>
-      )}
-      {!isLoading && brandSlogan && (
-        <BrandSlogan text={brandSlogan} size="panel" className="-mt-1" />
-      )}
-      {!isLoading && extra}
-      {!isLoading && templates.length > 0 && (
-        // 空状态使用 chips variant:水平胶囊按钮,与附加栏 Popover 视觉风格协调。
-        <div className="w-full max-w-2xl">
-          <PromptTemplates templates={templates} onSelect={onTemplateSelect!} variant="chips" />
-        </div>
-      )}
+    // 短容器兜底(2026-12-09):浮窗可被拉到 400×360,消息区只剩 ~160px,而空态完整内容
+    // 约 300px。原先 `h-full + justify-center` 直接溢出:顶部吉祥物被裁、底部 chips
+    // 压进输入卡片(用户实报「内容重叠错乱」)。外层可滚动兜底,内层 min-h-full 保证
+    // 内容不足时仍居中;compact 档隐去装饰件,保住标题与提示词 chips。
+    <div ref={boxRef} className="h-full overflow-y-auto">
+      <div
+        className={cn(
+          'flex min-h-full flex-col items-center justify-center text-center',
+          compact ? 'gap-2 p-2' : 'gap-4 p-3',
+        )}
+      >
+        {/* 品牌吉祥物「小方」接入空态(2026-11-15):AI 对话的"在场者"由品牌角色承担,
+            替代此前的纯图标版 logo.png。这里用原始「招手」动图,空态是唯一需要"打招呼"的位;
+            其余位置用矢量化静态版。alt="" —— 下方标题+提示已是同一信息的可读文本。
+            compact 档隐去:短容器里它是第一个被裁掉的装饰件。 */}
+        {!compact && <Xiaofang variant="wave" size={144} alt="" priority />}
+        {isLoading && <Loader2 className="h-7 w-7 animate-spin" />}
+        {isLoading ? (
+          <p className="text-body text-muted-foreground">{loadingLabel}</p>
+        ) : (
+          <div className="space-y-1">
+            <p className={cn('font-medium', compact ? 'text-body' : 'text-base')}>{emptyTitle}</p>
+            <p className="max-w-xs text-body text-muted-foreground">{emptyHint}</p>
+          </div>
+        )}
+        {!isLoading && !compact && brandSlogan && (
+          <BrandSlogan text={brandSlogan} size="panel" className="-mt-1" />
+        )}
+        {!isLoading && extra}
+        {!isLoading && templates.length > 0 && (
+          // 空状态使用 chips variant:水平胶囊按钮,与附加栏 Popover 视觉风格协调。
+          <div className="w-full max-w-2xl">
+            <PromptTemplates templates={templates} onSelect={onTemplateSelect!} variant="chips" />
+          </div>
+        )}
+      </div>
     </div>
   )
 }

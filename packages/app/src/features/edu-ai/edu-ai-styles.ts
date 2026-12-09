@@ -92,23 +92,6 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.primary,
     },
-    chipStrip: { gap: rnSpacing.sm },
-    chip: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
-    },
-    chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    chipText: {
-      fontSize: rnType.label.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.secondary,
-    },
-    // 同上:底键与前景键同前缀才成对(chipActive × chipActiveText)
-    chipActiveText: { color: tk.brand.ctaForeground },
     card: {
       backgroundColor: tk.surface.light,
       borderRadius: rnRadius.lg,

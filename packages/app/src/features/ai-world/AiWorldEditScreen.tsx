@@ -21,6 +21,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 /** 编辑表单受控值(与 web ai-world/edit/[id] 表单字段对齐;config 后端 zod 不存在,不提供) */
 export interface AiWorldEditFormState {
@@ -169,26 +170,24 @@ export function AiWorldEditScreen({
                 </TouchableOpacity>
               </View>
             ) : (
-              <View style={styles.chipRow}>
-                <Chip
-                  label={t('aiWorldEditPage.noCategory')}
-                  selected={form.categoryId === ''}
-                  styles={styles}
-                  onPress={() => onChange({ categoryId: '' })}
+              <>
+                {/* 分类选择统一走 CategoryMenu(换行平铺);''=无分类 */}
+                <CategoryMenu
+                  items={[
+                    { id: '', label: t('aiWorldEditPage.noCategory') },
+                    ...categories.map((category) => ({ id: category.id, label: category.name })),
+                  ]}
+                  selectedId={form.categoryId}
+                  onSelect={(id) => onChange({ categoryId: id })}
+                  colorScheme={colorScheme}
+                  contentPaddingHorizontal={0}
+                  wrap
+                  testID="ai-world-edit-category-bar"
                 />
-                {categories.map((category) => (
-                  <Chip
-                    key={category.id}
-                    label={category.name}
-                    selected={form.categoryId === category.id}
-                    styles={styles}
-                    onPress={() => onChange({ categoryId: category.id })}
-                  />
-                ))}
                 {categories.length === 0 ? (
                   <Text style={styles.muted}>{t('aiWorldEditPage.categoryEmpty')}</Text>
                 ) : null}
-              </View>
+              </>
             )}
           </View>
 
@@ -226,32 +225,6 @@ export function AiWorldEditScreen({
         </View>
       </ScrollView>
     </GlassPage>
-  )
-}
-
-type AiWorldEditStyles = ReturnType<typeof createAiWorldEditStyles>
-
-function Chip({
-  label,
-  selected,
-  styles,
-  onPress,
-}: {
-  label: string
-  selected: boolean
-  styles: AiWorldEditStyles
-  onPress: () => void
-}) {
-  return (
-    <TouchableOpacity
-      style={[styles.chip, selected ? styles.chipSelected : null]}
-      onPress={onPress}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-    >
-      <Text style={selected ? styles.chipSelectedText : styles.chipText}>{label}</Text>
-    </TouchableOpacity>
   )
 }
 
@@ -301,27 +274,6 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
-    },
-    chipRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: rnSpacing['xs-loose'],
-      alignItems: 'center',
-    },
-    chip: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.bg,
-    },
-    chipSelected: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    chipText: { fontSize: rnType.label.size, color: tk.text.secondary },
-    chipSelectedText: {
-      fontSize: rnType.label.size,
-      color: tk.brand.ctaForeground,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
     primaryBtn: {
       height: rnControlHeight.touch,

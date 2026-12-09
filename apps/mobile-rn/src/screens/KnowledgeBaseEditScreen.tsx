@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   ActivityIndicator,
   ScrollView,
@@ -21,7 +21,7 @@ import {
   updateKnowledgeBase,
 } from '@ihui/api-client'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { TextField } from '@ihui/rn-app'
+import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -252,55 +252,54 @@ export default function KnowledgeBaseEditScreen() {
                   </TouchableOpacity>
                 </View>
               ) : (
-                <View style={styles.chipRow}>
-                  {editingId ? null : (
-                    <Chip
-                      label={t('knowledgeBaseEdit.categoryUnset')}
-                      selected={form.categoryId === ''}
-                      onPress={() => pickCategory('')}
-                    />
-                  )}
-                  {categories.map((category) => (
-                    <Chip
-                      key={category.id}
-                      label={category.name}
-                      selected={form.categoryId === category.id}
-                      onPress={() => pickCategory(category.id)}
-                    />
-                  ))}
+                <>
+                  {/* 分类选择统一走共享 CategoryMenu(换行平铺);编辑态不给「未分类」项,口径不变 */}
+                  <CategoryMenu
+                    items={[
+                      ...(editingId
+                        ? []
+                        : [{ id: '', label: t('knowledgeBaseEdit.categoryUnset') }]),
+                      ...categories.map((category) => ({ id: category.id, label: category.name })),
+                    ]}
+                    selectedId={form.categoryId}
+                    onSelect={pickCategory}
+                    colorScheme={resolvedTheme}
+                    contentPaddingHorizontal={0}
+                    wrap
+                    testID="kb-edit-category-bar"
+                  />
                   {categories.length === 0 ? (
                     <Text style={styles.muted}>{t('knowledgeBaseEdit.categoryEmpty')}</Text>
                   ) : null}
-                </View>
+                </>
               )}
             </View>
 
             <View style={styles.field}>
               <Text style={styles.label}>{t('knowledgeBaseEdit.visibilityLabel')}</Text>
-              <View style={styles.chipRow}>
-                <Chip
-                  icon={
-                    <EyeOff
-                      size={13}
-                      color={!form.isPublished ? tokens.brand.ctaForeground : tokens.text.secondary}
-                    />
-                  }
-                  label={t('knowledgeBaseEdit.visibilityDraft')}
-                  selected={!form.isPublished}
-                  onPress={() => patch('isPublished', false)}
-                />
-                <Chip
-                  icon={
-                    <Eye
-                      size={13}
-                      color={form.isPublished ? tokens.brand.ctaForeground : tokens.text.secondary}
-                    />
-                  }
-                  label={t('knowledgeBaseEdit.visibilityPublished')}
-                  selected={form.isPublished}
-                  onPress={() => patch('isPublished', true)}
-                />
-              </View>
+              {/* 可见性二选一同走 CategoryMenu(图标经统一条目核心渲染) */}
+              <CategoryMenu
+                items={[
+                  {
+                    id: 'draft',
+                    label: t('knowledgeBaseEdit.visibilityDraft'),
+                    icon: EyeOff,
+                    iconSize: 13,
+                  },
+                  {
+                    id: 'published',
+                    label: t('knowledgeBaseEdit.visibilityPublished'),
+                    icon: Eye,
+                    iconSize: 13,
+                  },
+                ]}
+                selectedId={form.isPublished ? 'published' : 'draft'}
+                onSelect={(id) => patch('isPublished', id === 'published')}
+                colorScheme={resolvedTheme}
+                contentPaddingHorizontal={0}
+                wrap
+                testID="kb-edit-visibility-bar"
+              />
             </View>
 
             <View style={styles.field}>
@@ -344,31 +343,6 @@ export default function KnowledgeBaseEditScreen() {
   )
 }
 
-function Chip({
-  label,
-  selected,
-  onPress,
-  icon,
-}: {
-  label: string
-  selected: boolean
-  onPress: () => void
-  icon?: ReactNode
-}) {
-  return (
-    <TouchableOpacity
-      style={[styles.chip, selected && styles.chipSelected]}
-      onPress={onPress}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-    >
-      {icon}
-      <Text style={[styles.chipText, selected && styles.chipSelectedText]}>{label}</Text>
-    </TouchableOpacity>
-  )
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
   body: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
@@ -392,7 +366,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.border.medium,
   },
-  retryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  retryText: {
+    fontSize: rnType.label.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   card: {
     gap: rnSpacing.md,
     padding: rnSpacing['md-loose'],
@@ -402,7 +380,11 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-  cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  cardTitle: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   field: { gap: 5 },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   input: {
@@ -419,26 +401,6 @@ const styles = StyleSheet.create({
   textarea: { minHeight: 160, lineHeight: 21 },
   categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
   inlineError: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: rnSpacing['xs-loose'],
-    alignItems: 'center',
-  },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.xs,
-    paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
-    borderWidth: 1,
-    borderColor: tokens.border.light,
-    backgroundColor: tokens.surface.bg,
-  },
-  chipSelected: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
-  chipText: { fontSize: rnType.label.size, color: tokens.text.secondary },
-  chipSelectedText: { color: tokens.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
   primaryBtn: {
     height: rnControlHeight.touch,
     flexDirection: 'row',

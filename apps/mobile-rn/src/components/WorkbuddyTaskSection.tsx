@@ -38,6 +38,8 @@ import {
   type WbSweepTone,
 } from '@ihui/shared/utils/workbuddy-sweep-view'
 import { tokens } from '../theme/active-tokens'
+import { CategoryMenu } from '@ihui/rn-app'
+import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
@@ -162,6 +164,7 @@ export function WorkbuddyTaskSection({
   )
 
   const [open, setOpen] = useState(false)
+  const { resolvedTheme } = useTheme()
   const [accountId, setAccountId] = useState<number | null>(null)
   const [tasks, setTasks] = useState<WorkbuddyTaskRow[] | null>(null)
   const [listReason, setListReason] = useState<string | null>(null)
@@ -313,28 +316,22 @@ export function WorkbuddyTaskSection({
           </View>
 
           <Text style={styles.label}>{t('checkinAssistant.taskPick')}</Text>
-          <View style={styles.chips}>
-            {wbAccounts.map((a) => (
-              <TouchableOpacity
-                key={a.id}
-                style={[styles.chip, accountId === a.id && styles.chipOn]}
-                onPress={() => {
-                  setAccountId(a.id)
-                  setTasks(null)
-                  setResult(null)
-                  setListReason(null)
-                  setError(null)
-                }}
-              >
-                <Text
-                  style={[styles.chipText, accountId === a.id && styles.chipOnText]}
-                  numberOfLines={1}
-                >
-                  {a.name}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          {/* 账号单选统一走共享 CategoryMenu(换行平铺);切换时重置任务/结果/错误,口径不变 */}
+          <CategoryMenu
+            items={wbAccounts.map((a) => ({ id: String(a.id), label: a.name }))}
+            selectedId={accountId === null ? null : String(accountId)}
+            onSelect={(id) => {
+              setAccountId(Number(id))
+              setTasks(null)
+              setResult(null)
+              setListReason(null)
+              setError(null)
+            }}
+            colorScheme={resolvedTheme}
+            contentPaddingHorizontal={0}
+            wrap
+            testID="workbuddy-task-account-bar"
+          />
 
           <View style={styles.actions}>
             <TouchableOpacity
@@ -474,16 +471,6 @@ const styles = StyleSheet.create({
   sweepWarnText: { color: tokens.warning.amberText },
   sweepIdleText: { color: tokens.text.secondary },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-  chip: {
-    paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.muted,
-  },
-  chipOn: { backgroundColor: tokens.brand.cta },
-  chipText: { fontSize: rnType.label.size, color: tokens.text.secondary },
-  chipOnText: { color: tokens.brand.ctaForeground ?? tokens.surface.bg },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
   action: {
     paddingHorizontal: rnSpacing['sm-loose'],

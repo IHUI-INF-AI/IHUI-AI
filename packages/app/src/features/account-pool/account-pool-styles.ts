@@ -89,16 +89,6 @@ export function createAccountPoolStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
     },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-    chip: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-    },
-    chipOn: { backgroundColor: tk.brand.cta },
-    chipText: { fontSize: rnType.label.size, color: tk.text.secondary },
-    chipOnText: { color: tk.brand.ctaForeground },
     label: { fontSize: rnType.label.size, color: tk.text.secondary, marginTop: rnSpacing.xs },
     tokenInput: { textAlignVertical: 'top', minHeight: 64 },
     submit: {
