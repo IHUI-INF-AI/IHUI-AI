@@ -59,6 +59,8 @@ export interface CategoryMenuProps {
   backdropA11yLabel?: string
   /** 面板最大高度(选填,默认 320) */
   panelMaxHeight?: number
+  /** 面板条目区左右内边距(选填,默认 0;不改变现有布局) */
+  contentPaddingHorizontal?: number
   /** 受控开关(选填,外部触发点如顶栏图标使用) */
   visible?: boolean
   /** 受控开合回调(选填,与 visible 配套) */
@@ -89,6 +91,7 @@ export function CategoryMenu({
   triggerA11yLabel,
   backdropA11yLabel,
   panelMaxHeight = 320,
+  contentPaddingHorizontal = 0,
   visible,
   onVisibleChange,
   hideTrigger = false,
@@ -96,11 +99,13 @@ export function CategoryMenu({
   testID,
 }: CategoryMenuProps) {
   const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createStyles(tk), [tk])
+  const styles = useMemo(() => createStyles(tk, colorScheme), [tk, colorScheme])
   const { width: screenWidth, height: screenHeight } = useWindowDimensions()
   const triggerRef = useRef<View>(null)
   const [internalOpen, setInternalOpen] = useState(false)
   const [anchor, setAnchor] = useState<AnchorRect | null>(null)
+  // 关面板时保留 130ms 让淡出/缩放跑完再卸载(否则 Modal 立即消失会闪一片)
+  const [rendered, setRendered] = useState(visible === true)
   const fade = useRef(new Animated.Value(0)).current
   const scale = useRef(new Animated.Value(0.96)).current
   const spin = useRef(new Animated.Value(0)).current
@@ -116,6 +121,10 @@ export function CategoryMenu({
   )
 
   const selected = items.find((it) => it.id === selectedId) ?? null
+  // 收起态必须永远回显一个真实分类名:未选中(或选中 id 已不在选项里)时回落到首项(「全部」),
+  // 而不是留一个只剩箭头的空按钮。
+  const displayItem = selected ?? items[0] ?? null
+  const displayLabel = displayItem?.label ?? placeholder
   // 已激活 = 选中了非首项(首项约定为「全部」),触发器描边取强调回显
   const activated = selected != null && items.length > 0 && selected.id !== items[0]?.id
 
@@ -134,6 +143,15 @@ export function CategoryMenu({
   }, [disabled, hideTrigger, setOpen])
 
   const closePanel = useCallback(() => setOpen(false), [setOpen])
+
+  useEffect(() => {
+    if (open) {
+      setRendered(true)
+      return undefined
+    }
+    const t = setTimeout(() => setRendered(false), 130)
+    return () => clearTimeout(t)
+  }, [open])
 
   useEffect(() => {
     Animated.parallel([
@@ -161,18 +179,22 @@ export function CategoryMenu({
     }
   }, [screenWidth, screenHeight, setOpen])
 
+  // 面板真正锚定触发器:宽度不无脑铺满,取「触发器宽」与最小可读宽 240 的较大者;
+  // 分类多(>8)时自动放宽到屏宽,网格自然铺成两列,少分类时贴合触发器不显空。
   const maxPanelWidth = screenWidth - 32
+  const preferredWidth = items.length > 8 ? maxPanelWidth : Math.max(anchor?.width ?? 0, 240)
+  const panelWidth = Math.min(maxPanelWidth, preferredWidth)
   let panelStyle: ViewStyle
   if (anchor) {
     const below = screenHeight - (anchor.y + anchor.height) - 16
     const flip = below < 180 && anchor.y > 200
     panelStyle = {
       top: flip ? Math.max(16, anchor.y - panelMaxHeight - 4) : anchor.y + anchor.height + 4,
-      left: Math.min(Math.max(16, anchor.x), screenWidth - 16 - maxPanelWidth),
-      width: maxPanelWidth,
+      left: Math.min(Math.max(16, anchor.x), screenWidth - 16 - panelWidth),
+      width: panelWidth,
     }
   } else {
-    panelStyle = { top: 96, left: 16, width: screenWidth - 32 }
+    panelStyle = { top: 96, left: 16, width: maxPanelWidth }
   }
 
   const handleSelect = useCallback(
@@ -191,9 +213,10 @@ export function CategoryMenu({
         <Pressable
           onPress={openPanel}
           disabled={disabled}
+          hitSlop={8}
           accessibilityRole="button"
           accessibilityState={{ expanded: open, disabled }}
-          accessibilityLabel={triggerA11yLabel ?? selected?.a11yLabel ?? selected?.label ?? placeholder}
+          accessibilityLabel={triggerA11yLabel ?? selected?.a11yLabel ?? displayLabel}
         >
           {({ pressed }) => (
             <View
@@ -209,23 +232,23 @@ export function CategoryMenu({
               <Text
                 numberOfLines={1}
                 ellipsizeMode="tail"
-                style={[styles.triggerText, selected ? null : styles.triggerTextPlaceholder]}
+                style={[styles.triggerText, displayItem ? null : styles.triggerTextPlaceholder]}
               >
-                {selected?.label ?? placeholder}
+                {displayLabel}
               </Text>
-              {typeof selected?.count === 'number' ? (
+              {typeof (selected ?? displayItem)?.count === 'number' ? (
                 <View style={styles.countWrap}>
-                  <Text style={styles.countText}>{selected.count}</Text>
+                  <Text style={styles.countText}>{(selected ?? displayItem)?.count}</Text>
                 </View>
               ) : null}
               <Animated.View style={{ transform: [{ rotate }] }}>
-                <ChevronDown size={14} color={tk.text.secondary} />
+                <ChevronDown size={14} color={activated ? tk.stroke.selected : tk.text.secondary} />
               </Animated.View>
             </View>
           )}
         </Pressable>
       )}
-      <Modal visible={open} transparent animationType="none" onRequestClose={closePanel}>
+      <Modal visible={rendered} transparent animationType="none" onRequestClose={closePanel}>
         <Animated.View style={[styles.backdrop, { opacity: fade }]}>
           <Tappable
             style={styles.backdropPress}
@@ -235,11 +258,12 @@ export function CategoryMenu({
           />
         </Animated.View>
         <Animated.View
+          accessibilityViewIsModal
           style={[styles.panel, panelStyle, { maxHeight: panelMaxHeight, opacity: fade, transform: [{ scale }] }]}
         >
           <ScrollView
             accessibilityRole="menu"
-            contentContainerStyle={styles.panelGrid}
+            contentContainerStyle={[styles.panelGrid, { paddingHorizontal: contentPaddingHorizontal }]}
             showsVerticalScrollIndicator={false}
           >
             {panelTitle ? (
@@ -257,7 +281,7 @@ export function CategoryMenu({
                     key={item.id}
                     onPress={() => handleSelect(item.id)}
                     accessibilityRole="menuitem"
-                    accessibilityState={{ checked: active }}
+                    accessibilityState={{ checked: active, selected: active }}
                     accessibilityLabel={categoryItemA11yLabel(item)}
                   >
                     {({ pressed }) => (
@@ -265,7 +289,8 @@ export function CategoryMenu({
                         style={[
                           styles.chip,
                           active ? styles.chipActive : null,
-                          pressed ? styles.chipPressed : null,
+                          // 按压态只压非选中项:选中项的黑白反转底不能被灰底盖掉
+                          pressed ? (active ? styles.chipActivePressed : styles.chipPressed) : null,
                         ]}
                       >
                         <CategoryItemContent
@@ -302,7 +327,7 @@ export function CategoryMenu({
   )
 }
 
-function createStyles(tk: AppThemeTokens) {
+function createStyles(tk: AppThemeTokens, colorScheme: ColorSchemeName) {
   return StyleSheet.create({
     trigger: {
       height: 32,
@@ -320,7 +345,12 @@ function createStyles(tk: AppThemeTokens) {
     triggerActivated: { borderColor: tk.stroke.selected },
     triggerPressed: { backgroundColor: tk.surface.muted },
     triggerDisabled: { opacity: 0.5 },
-    triggerText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
+    triggerText: {
+      flexShrink: 1,
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
     triggerTextPlaceholder: { color: tk.text.medium, fontWeight: FONT_WEIGHTS.regular },
     countWrap: {
       height: 16,
@@ -348,6 +378,12 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.field,
       backgroundColor: tk.surface.card,
       overflow: 'hidden',
+      // 浮层立体感:安卓靠 elevation,其余靠软阴影(不参与配色,只给层次)
+      elevation: 8,
+      shadowColor: '#000000',
+      shadowOpacity: colorScheme === 'dark' ? 0.4 : 0.12,
+      shadowRadius: 16,
+      shadowOffset: { width: 0, height: 6 },
     },
     panelGrid: {
       flexDirection: 'row',
@@ -376,6 +412,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+    chipActivePressed: { backgroundColor: tk.brand.cta, borderColor: tk.stroke.selected, opacity: 0.9 },
     chipPressed: { backgroundColor: tk.surface.muted },
     chipText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
     chipTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },

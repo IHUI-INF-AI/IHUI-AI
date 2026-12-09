@@ -6,7 +6,7 @@
 // (收起触发按钮 + 锚定换行面板)。无 variant/wrap/横滑 第二形态;选中 chip 走 brand.cta 反转,
 // 已激活触发器描边取 stroke.selected 回显。入口从 '@ihui/rn-app' 取,顺带钉住导出链不断。
 import { describe, it, expect, vi } from 'vitest'
-import { render, fireEvent } from '@testing-library/react'
+import { render, fireEvent, waitFor } from '@testing-library/react'
 
 import { CategoryMenu } from '@ihui/rn-app'
 import { getTokens } from '../../../packages/app/src/theme/tokens'
@@ -52,7 +52,8 @@ describe('CategoryMenu 唯一呈现:收起触发 + 锚定面板', () => {
     const chips = getAllByText('BBB')
     fireEvent.click(chips[chips.length - 1] as HTMLElement)
     expect(onSelect).toHaveBeenCalledWith('b')
-    expect(container.textContent).not.toContain('CCC')
+    // 收面板带 130ms 淡出,卸载后选项必须消失(不留残影)
+    return waitFor(() => expect(container.textContent).not.toContain('CCC'))
   })
 
   it('选中 chip 走 brand.cta + ctaForeground 黑白反转成对', () => {
@@ -110,6 +111,14 @@ describe('CategoryMenu 唯一呈现:收起触发 + 锚定面板', () => {
     expect(container.textContent).toContain('全部分类')
     fireEvent.click(triggerOf(container))
     expect(container.querySelectorAll('[role="menuitem"]').length).toBe(0)
+  })
+
+  it('选中 id 不在选项里时回显首项,不留空按钮', () => {
+    const { container } = render(<CategoryMenu items={ITEMS} selectedId={null} onSelect={() => {}} />)
+    expect(container.textContent).toContain('AAA')
+    // 回落到首项不算「已激活」,描边仍是 field
+    const box = triggerOf(container).querySelector('div') as HTMLElement
+    expect(box.style.borderColor).not.toBe(rgbOf(getTokens('light').stroke.selected))
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
