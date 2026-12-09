@@ -3419,14 +3419,25 @@ export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http:/
   const avail = poolLegs({ promUrl })
   if (!avail.length) return gates.sessionModel
   const now = Date.now()
+  // 2026-12-09 二次收口:只读不写的班次(no-write)与零产出(no-progress)同等降权 ——
+  // 实证:deepseek-v4-flash ratio=1.0 却被顶上主位,连跑两轮各 16 万 token、writeTried=0,
+  // 整班只读。成功率只说明"这条腿不报错",不说明"肯动手";两条证据(真写过 + 没只读)才可重用。
   const tired = new Set(
     rows
       .filter(
         (r) =>
           r &&
           r.model &&
-          String(r.action) === 'session-no-progress' &&
+          ['session-no-progress', 'session-no-write'].includes(String(r.action)) &&
           now - Date.parse(r.ts) < 6 * 3600_000,
+      )
+      .map((r) => String(r.model)),
+  )
+  // 真写过文件(writeOk=1/true)的腿加分:这是"肯动手"的唯一硬证据。
+  const wrote = new Set(
+    rows
+      .filter(
+        (r) => r && r.model && (r.writeOk === 1 || r.writeOk === true) && now - Date.parse(r.ts) < 24 * 3600_000,
       )
       .map((r) => String(r.model)),
   )
@@ -3435,7 +3446,8 @@ export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http:/
     const cap = name.includes('pro') ? 2 : name.includes('max') ? 1 : 0
     return (
       (x.quota === 1 ? 10000 : 0) +
-      (tired.has(x.model) ? -3000 : 0) +
+      (tired.has(x.model) ? -8000 : 0) +
+      (wrote.has(x.model) ? 3000 : 0) +
       Math.round(Number(x.ratio) * 1000) +
       cap * 10
     )
