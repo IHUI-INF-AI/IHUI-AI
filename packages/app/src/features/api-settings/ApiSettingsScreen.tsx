@@ -118,6 +118,7 @@ export function ApiSettingsScreen({
 
         <View style={styles.btnRow}>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={[styles.btn, styles.btnPrimary, saving && styles.btnDisabled]}
             onPress={onSave}
@@ -129,6 +130,7 @@ export function ApiSettingsScreen({
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={[styles.btn, styles.btnGhost]}
             onPress={onReset}
@@ -143,6 +145,7 @@ export function ApiSettingsScreen({
           <View style={styles.testRow}>
             <Text style={styles.testLabel}>{t('apiSettings.diagnose')}</Text>
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={[styles.testBtn, testing === 'testing' && styles.testBtnRunning]}
               onPress={onTest}

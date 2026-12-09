@@ -193,9 +193,9 @@ export function AskCreateScreen({
               onSelect={(id) => onCategoryChange?.(id)}
               disabled={!onCategoryChange}
               colorScheme={colorScheme}
-              contentPaddingHorizontal={0}
+
               style={{ marginTop: rnSpacing.sm }}
-              wrap
+
               testID="ask-create-category-bar"
             />
           </View>
@@ -210,9 +210,9 @@ export function AskCreateScreen({
               onSelect={(id) => onRewardChange?.(Number(id))}
               disabled={!onRewardChange}
               colorScheme={colorScheme}
-              contentPaddingHorizontal={0}
+
               style={{ marginTop: rnSpacing.sm }}
-              wrap
+
               testID="ask-create-reward-bar"
             />
           </View>
@@ -244,6 +244,7 @@ export function AskCreateScreen({
           onRemove={(index) => setImages((prev) => prev.filter((_, i) => i !== index))}
         />
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={[styles.submitBtn, saving && styles.submitDisabled]}
           onPress={onSubmit}
