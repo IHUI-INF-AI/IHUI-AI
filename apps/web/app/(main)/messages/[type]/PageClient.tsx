@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import type { NotificationItem, NoticeDetailData } from '@ihui/types'
 import { buildNoticeDetail, readNoticeSessionId } from '@ihui/shared/notifications'
 import { BackButton } from '@/components/common'
+import { InboxSubnav } from '@/components/inbox/inbox-subnav'
 import { Button } from '@ihui/ui-react'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -198,6 +199,7 @@ export default function MessageTypePage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <BackButton />
+      <InboxSubnav active="messages" />
       <div>
         <h2 className="flex min-w-0 items-center gap-2 text-heading font-bold tracking-tight">
           <Icon className="h-5 w-5 shrink-0 text-primary" />
