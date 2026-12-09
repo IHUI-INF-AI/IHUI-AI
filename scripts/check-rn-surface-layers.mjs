@@ -35,10 +35,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { selectFace, listFaceFiles, catBatch } from './lib/face-reader.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(__dirname, '..')
-const ROOTS = [path.join(repoRoot, 'packages/app/src'), path.join(repoRoot, 'apps/mobile-rn/src')]
 
 const TOKEN = '(?:tk|tokens|baseTokens|lightTokens|darkTokens|theme|t)'
 const LIGHT_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.light\\b`)
@@ -48,16 +48,6 @@ const WAIVER_RE = /surface-light-ok\s*:/
 /** 卡片类键:落在这些键上的 surface.bg = 与页底同色卡片 */
 const CARD_KEY_RE =
   /^(card|cards|panel|box|sheet|item|tile|productCard|pkgCard|reminderCard|statCard|metaCard|infoCard|infoBox|summaryCard|listCard|section|sectionCard|modalContent|modalPanel|entryCard|introCard|inviteCard|statsCard|itemCard|questionCard|sheetContentBox|contributionBox)$/
-
-function walk(dir, out) {
-  if (!fs.existsSync(dir)) return
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === '__tests__' || entry.name === 'dist') continue
-    const full = path.join(dir, entry.name)
-    if (entry.isDirectory()) walk(full, out)
-    else if (/\.(ts|tsx)$/.test(entry.name)) out.push(full)
-  }
-}
 
 /**
  * 抽取 style 块:两种写法都认
@@ -130,14 +120,54 @@ function main() {
   if (argv.includes('--self-test')) return selfTest()
   const verbose = argv.includes('--verbose')
 
-  const files = []
-  for (const root of ROOTS) walk(root, files)
+  // 判面层取材:--staged 判索引、--worktree 判磁盘、默认判 HEAD(worktree 只作逃生舱)。
+  const picked = selectFace({
+    staged: argv.includes('--staged'),
+    worktree: argv.includes('--worktree'),
+    def: 'head',
+  })
+  if (picked.error) {
+    console.error(`[rn-surface-layers] 未判定:${picked.error}`)
+    process.exit(2)
+  }
+  const face = picked.face
+
+  let files
+  try {
+    files = listFaceFiles(repoRoot, face, { paths: ['packages/app/src', 'apps/mobile-rn/src'] })
+      .filter((p) => /\.(ts|tsx)$/.test(p))
+      .filter((p) => !p.includes('/__tests__/') && !p.includes('/node_modules/') && !p.includes('/dist/'))
+  } catch (e) {
+    console.error(`[rn-surface-layers] 未判定:判定面文件清单取不到(${String(e?.message || e).split('\n')[0]})`)
+    process.exit(2)
+  }
+
+  let cache = null
+  if (face !== 'worktree') {
+    const prefix = face === 'staged' ? ':' : 'HEAD:'
+    try {
+      cache = catBatch(repoRoot, files.map((p) => prefix + p), { timeout: 120000 })
+    } catch (e) {
+      console.error(`[rn-surface-layers] 未判定:判定面 blob 一次批量预取失败(${String(e?.message || e).split('\n')[0]})`)
+      process.exit(2)
+    }
+  }
+  const readAt = (rel) => {
+    if (face === 'worktree') {
+      try {
+        return fs.readFileSync(path.join(repoRoot, rel), 'utf8')
+      } catch {
+        return null
+      }
+    }
+    return cache.get((face === 'staged' ? ':' : 'HEAD:') + rel) ?? null
+  }
 
   const blocking = []
   const warns = []
-  for (const file of files) {
-    const src = fs.readFileSync(file, 'utf8')
-    const rel = path.relative(repoRoot, file).replace(/\\/g, '/')
+  for (const rel of files) {
+    const src = readAt(rel)
+    if (src === null) continue
     const { blocking: b, warn: w } = judgeSource(src)
     for (const item of b) blocking.push({ file: rel, ...item })
     for (const item of w) warns.push({ file: rel, ...item })

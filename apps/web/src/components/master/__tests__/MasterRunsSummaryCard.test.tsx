@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MasterRunsSummaryCard } from '../MasterRunsSummaryCard'
@@ -50,6 +50,46 @@ describe('MasterRunsSummaryCard', () => {
     expect(screen.getByText('12 万')).toBeTruthy()
     expect(screen.getByText('单兵 8 次 · 88% 成功')).toBeTruthy()
     expect(screen.getByText('并行 4 次 · 50% 成功')).toBeTruthy()
+  })
+
+  it('切到 30 天会按新窗口重新取数', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.includes('days=30')) {
+          return ok({
+            windowDays: 30,
+            total: 40,
+            succeeded: 32,
+            failed: 6,
+            successRate: 0.8,
+            avgDurationMs: 60_000,
+            p90DurationMs: null,
+            totalTokens: 0,
+            byMode: [],
+          })
+        }
+        return ok({
+          windowDays: 7,
+          total: 12,
+          succeeded: 9,
+          failed: 2,
+          successRate: 0.75,
+          avgDurationMs: 90_000,
+          p90DurationMs: null,
+          totalTokens: 0,
+          byMode: [],
+        })
+      }),
+    )
+
+    render(<MasterRunsSummaryCard />)
+    await waitFor(() => expect(screen.getByText('近 7 天成绩')).toBeTruthy())
+
+    fireEvent.click(screen.getByText('30 天'))
+    await waitFor(() => expect(screen.getByText('近 30 天成绩')).toBeTruthy())
+    expect(screen.getByText('80%')).toBeTruthy()
   })
 
   it('没有任务时整卡不渲染，不占地方', async () => {
