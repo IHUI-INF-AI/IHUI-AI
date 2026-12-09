@@ -470,7 +470,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                   checked={listed}
                   onChange={(event) => setListed(event.target.checked)}
                 />
-                发布后自动上架应用广场
+                发布后自动上架到生成应用广场
               </label>
               <button
                 type="button"
@@ -571,7 +571,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                   <div>
                     <h2 className="text-body font-semibold text-slate-900">基础分析</h2>
                     <p className="font-[weight:inherit] mt-1 text-label text-slate-500">
-                      访问与公开提交为应用广场累计口径，转化率 = 公开提交 / 访问。
+                      访问与公开提交为生成应用广场累计口径，转化率 = 公开提交 / 访问。
                     </p>
                   </div>
                   <button
@@ -628,7 +628,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                       {analytics.meta.viewsSince
                         ? `访问统计自 ${new Date(analytics.meta.viewsSince).toLocaleString('zh-CN')} 起累计；`
                         : '该应用尚未产生广场访问；'}
-                      仅统计应用广场公开页，不含编辑态预览。
+                      仅统计生成应用广场公开页，不含编辑态预览。
                     </p>
                   </>
                 ) : (
