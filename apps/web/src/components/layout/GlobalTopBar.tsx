@@ -52,7 +52,7 @@ import {
   minimizeWindow,
   toggleMaximizeWindow,
   closeWindow,
-  startResize,
+  beginWindowResize,
   onMaximizeChange,
   isWindowMaximized,
   onWindowFocusChange,
@@ -601,49 +601,49 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
         <>
           <div
             onMouseDown={(e) => {
-              if (e.button === 0) void startResize('n')
+              if (e.button === 0) void beginWindowResize('n', e)
             }}
             className="fixed top-0 left-0 right-0 h-2 z-notification cursor-n-resize"
           />
           <div
             onMouseDown={(e) => {
-              if (e.button === 0) void startResize('s')
+              if (e.button === 0) void beginWindowResize('s', e)
             }}
             className="fixed bottom-0 left-0 right-0 h-2 z-notification cursor-s-resize"
           />
           <div
             onMouseDown={(e) => {
-              if (e.button === 0) void startResize('w')
+              if (e.button === 0) void beginWindowResize('w', e)
             }}
             className="fixed left-0 top-8 bottom-8 w-2 z-notification cursor-w-resize"
           />
           <div
             onMouseDown={(e) => {
-              if (e.button === 0) void startResize('e')
+              if (e.button === 0) void beginWindowResize('e', e)
             }}
             className="fixed right-0 top-8 bottom-8 w-2 z-notification cursor-e-resize"
           />
           <div
             onMouseDown={(e) => {
-              if (e.button === 0) void startResize('nw')
+              if (e.button === 0) void beginWindowResize('nw', e)
             }}
             className="fixed top-0 left-0 w-3 h-3 z-loading cursor-nw-resize"
           />
           <div
             onMouseDown={(e) => {
-              if (e.button === 0) void startResize('ne')
+              if (e.button === 0) void beginWindowResize('ne', e)
             }}
             className="fixed top-0 right-0 w-3 h-3 z-loading cursor-ne-resize"
           />
           <div
             onMouseDown={(e) => {
-              if (e.button === 0) void startResize('sw')
+              if (e.button === 0) void beginWindowResize('sw', e)
             }}
             className="fixed bottom-0 left-0 w-3 h-3 z-loading cursor-sw-resize"
           />
           <div
             onMouseDown={(e) => {
-              if (e.button === 0) void startResize('se')
+              if (e.button === 0) void beginWindowResize('se', e)
             }}
             className="fixed bottom-0 right-0 w-3 h-3 z-loading cursor-se-resize"
           />
