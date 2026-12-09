@@ -9,7 +9,7 @@
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
 // sourceCommit: unknown
-// inputsSha256: 7eefc3b9dfc471186df2b1249f832f53dbc09f7ec2e76fa27e563ac0f8639a0a
+// inputsSha256: 8ac2319aa0c4a765f5bc283e09eb2c4f7580f8480b77d63735c1d4ec8b29d4b4
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 0ade93b40fc74fa0a6ee1aab60799a80d9317e4eca41f1cb6ccb878f95aadf6d
 // input: apps/miniapp-taro/src/api/index.ts 52deaf0e822dce9aca009b5f26eccfc3cd0632e110bb998ac67395775802400d
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -44,7 +44,7 @@
 // input: apps/miniapp-taro/src/components/CourseRating.tsx 5d5f17cebef0adbe4d9cd4ab19d3af0cdcb795a462ff04646d20d9b9d2b138bd
 // input: apps/miniapp-taro/src/components/CustomerServiceFloat.tsx e5555a7683a90cb7224952a36c78d4c71af7850c7a917a796bd3f7dadd6fd3c3
 // input: apps/miniapp-taro/src/components/DistributionStats.tsx 54a658796395298876bd0956a6d783d17404404564fe262945b1ff27d4dd4d1f
-// input: apps/miniapp-taro/src/components/DrawerComponent.tsx 67acff0c8bfb5d323962ea067e074189045b90dd4b484120409a02594e5a1378
+// input: apps/miniapp-taro/src/components/DrawerComponent.tsx 9255dfad36dda4f479d789d4247d250f28c62645fe90ad9fcc6558127403b6cc
 // input: apps/miniapp-taro/src/components/EmptyState.tsx d9a5fc3011d5a86a3c9a305d5e529f412f7f53d5da564666ce6564caf1194b63
 // input: apps/miniapp-taro/src/components/ErrorView.tsx 450b54c37bf6807ed865231793ba40e03eb63ea8147d37539e1cac0ca5ff53eb
 // input: apps/miniapp-taro/src/components/FloatBox.tsx 43fe09dbe7647e8fa00013b62684c4d9888446280d6e4e9afdfe048f19150f96
@@ -239,8 +239,8 @@
 // input: apps/miniapp-taro/src/pages/member/member-index-props.ts 91db135d32a019d18e04e9dd09cc8417e588cdc7065f6611960faed54f5eff43
 // input: apps/miniapp-taro/src/pages/member/vip-levels.tsx d0b4ae13974bad79a02a91f2f3507157d012a1d708a8f7e6884068860b18794c
 // input: apps/miniapp-taro/src/pages/news/helpers.ts 3665c5d313e1ff0acded47bd83b9c41c05f3efaec173e833e0f5c49ac0f267b5
-// input: apps/miniapp-taro/src/pages/news/index.config.ts 35361706b5bc56a70f30416f701b8fef0adfa641965bdbdca7d22079cc9208df
-// input: apps/miniapp-taro/src/pages/news/index.tsx e3de28d9c17612ce9ff8f7dd633cac4919661233aa245043478b7ae63c5a5b9f
+// input: apps/miniapp-taro/src/pages/news/index.config.ts 8aaa78ada3848735ea6762615c098549ef964f2e5456d87018a9f7d30114eee3
+// input: apps/miniapp-taro/src/pages/news/index.tsx 533b52c00d805b7c65f1227fc4a0568b365543db6e1273b31b00daabd050ec06
 // input: apps/miniapp-taro/src/pages/news/types.ts 5a2baf47e4ed195eb14134d8f573de198dccb0786d348a0a9d51b1041eed2352
 // input: apps/miniapp-taro/src/pages/plaza/index/index.config.ts d7a460d6e1fceed207c004c5423b5156c0d30ee204cfcbb4210a1bc13251c511
 // input: apps/miniapp-taro/src/pages/plaza/index/index.tsx eb6a3876ce05b152031ebeca03692b5b21e2cda09566d8200385d939777f2f87
@@ -808,7 +808,7 @@
 // input: apps/miniapp-taro/src/utils/avatar-url-core.ts 8f93fe85d953a74a9b32ec6041d538bdda2a20385eb2ba91ce28f0ebb1c3c614
 // input: apps/miniapp-taro/src/utils/crash-report.ts 817e8fd68127fb941dd0fa1a1bf4c375e3c8fe41981c7759ddfff75e3785651d
 // input: apps/miniapp-taro/src/utils/drawer-actions.ts c422cd8944f6f21aa23d12e1c8c21090091af8357cbc831e9b7e72fae4378d69
-// input: apps/miniapp-taro/src/utils/drawer-routes.ts d7dfc65d591c4f12adc3503ba0137f19591ca9a332957841c2a548e516a89400
+// input: apps/miniapp-taro/src/utils/drawer-routes.ts b5f7aab240ea2f0e4e53490695dbbcdd1de59f91bbff054384a809a8b85a0a6d
 // input: apps/miniapp-taro/src/utils/index.ts 78af8c7d28c6630aa3cb17c46437fa2141f82a2ced3dda37c5c31790ea918cc1
 // input: apps/miniapp-taro/src/utils/logger.ts ee4b78f68eaf3586085b973f68e3a1c4e0fd44167226ec7d1392ea95e66430a2
 // input: apps/miniapp-taro/src/utils/login-session.ts 1125ec373c1bd262245928faf2724f859552119438b09833bb3ec2ab41b48aaf
@@ -841,7 +841,7 @@
 // input: apps/miniapp-taro/src/utils/wechat-login.ts 08992a45fbbfb70b37f5a3518c5a82d2c55b9337f6ece0e0192b3c8d9c29470e
 // scanned: 695 source files(navigateTo url 参数探测,requiresParams 的依据)
 // skipped: pagesWithoutOwnConfig=219(标题回落 app window / tabBar 文案)
-// generatedAt: 2026-12-09T14:25:39.644Z
+// generatedAt: 2026-12-09T14:40:44.050Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航页面条目:path 为 Taro 导航全路径(含前导斜杠,分包已拼 root) */
@@ -900,7 +900,7 @@ export const TARO_UI_ROUTES: readonly TaroUiRouteEntry[] = [
   },
   {
     path: '/pages/news/index',
-    title: '动态',
+    title: '资讯',
     tab: true,
     subPackageRoot: '',
     requiresParams: false,
