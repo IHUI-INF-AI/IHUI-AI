@@ -331,20 +331,23 @@ fn clamp_to_main_client(_app: &AppHandle, rect: DockRect) -> DockRect {
 /// 否则右侧“环境检测/登录”等会被裁掉。其他站点保持 100%，避免响应式页面被误缩。
 fn apply_page_zoom(wv: &Webview, url: &str, rect: &DockRect) {
     let is_tax = url.contains("chinatax.gov.cn");
-    let zoom = if is_tax {
-        // 税局桌面版的实际内容框是 1200px；按 1240 算会让页面只缩到 0.77，
-        // 右侧留下约 30px 的黑缝。按 1200 算，缩放后正好铺满页签内容宽度。
-        (rect.width / 1200.0).clamp(0.45, 1.0)
+    log::info!("[zoom] url={} rect={:.1} is_tax={}", url, rect.width, is_tax);
+    let page_zoom = if is_tax {
+        // 税局是固定 1240px 桌面布局；按宿位宽度等比缩到页签内。
+        (rect.width / 1240.0).clamp(0.45, 1.0)
     } else {
         1.0
     };
-    let _ = wv.set_zoom(zoom);
+    let _ = wv.set_zoom(page_zoom);
     if is_tax {
-        // 税局是固定 1200px 桌面布局，交给 WebView2 zoom；清掉前端 FIT 叠加的
-        // CSS zoom，并隐藏竖向滚动条、把 3% 的固定右留白拉回页签内。
-        let _ = wv.eval("(function(){try{var d=document.documentElement;d.style.zoom='';var st=document.getElementById('ihui-tax-scrollbar');if(!st){st=document.createElement('style');st.id='ihui-tax-scrollbar';st.textContent='html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}html,body{scrollbar-width:none!important;-ms-overflow-style:none!important;}';document.head.appendChild(st);}if(document.body){document.body.style.width='100%';document.body.style.transform='scaleX(1.03)';document.body.style.transformOrigin='left top';}}catch(e){}})()");
+        let js = format!(
+            "(function(){{try{{var d=document.documentElement;d.style.zoom='{:.4}';d.style.transform='';var st=document.getElementById('ihui-tax-scrollbar');if(!st){{st=document.createElement('style');st.id='ihui-tax-scrollbar';st.textContent='html::-webkit-scrollbar,body::-webkit-scrollbar{{width:0!important;height:0!important;display:none!important}}html,body{{scrollbar-width:none!important;-ms-overflow-style:none!important;}}';document.head.appendChild(st);}}if(document.body){{document.body.style.width='100%';document.body.style.transform='';}}}}catch(e){{}}}})()",
+            1.0f64
+        );
+        let _ = wv.eval(js);
     }
 }
+
 
 fn set_bounds(app: &AppHandle, id: u64, rect: DockRect) {
     set_bounds_impl(app, id, rect, true);
@@ -365,7 +368,27 @@ fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, expand: bool) {
     // 页面只能活在主窗客户区里：前端在最大化/还原/缩放切换时可能报出
     // 比主窗还大的 rect（右侧多 10px、底部多 20px），不夹的话宿主子窗和
     // WebView2 会画到主窗外面，把任务栏也盖住。这里统一按主窗客户区裁到 0 缝。
-    let rect = clamp_to_main_client(app, rect);
+    let mut rect = clamp_to_main_client(app, rect);
+    // 远程前端浏览器工具栏（页签行 + 地址栏）浮在面板顶部，宿位锚点却从
+    // 面板内容顶算起，原生页会盖住地址栏；统一把页面顶下移一档工具栏高度。
+    if rect.height > 240.0 {
+        rect.y += 64.0;
+        rect.height -= 64.0;
+    }
+    if !expand {
+        // WorkPanel 内容区右侧还有约 16px 的滚动条/内边距；停靠页吃到主窗
+        // 客户区右缘，页面才能真正贴边，不再在右侧留黑缝。
+        if let Ok(win) = in_window(app) {
+            if let (Ok(size), Ok(scale)) = (win.inner_size(), win.scale_factor()) {
+                if scale > 0.0 {
+                    let css_right = size.width as f64 / scale;
+                    if css_right > rect.x + 120.0 && rect.x + rect.width < css_right {
+                        rect.width = css_right - rect.x;
+                    }
+                }
+            }
+        }
+    }
     #[cfg(target_os = "windows")]
     if let Ok(mut last) = LAST_DOCK_RECT.lock() {
         *last = Some(rect);
@@ -575,7 +598,7 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     if (!shellStyle) {
       shellStyle = document.createElement('style');
       shellStyle.id = 'ihui-shell-hide-scrollbar';
-      shellStyle.textContent = 'html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}html,body{scrollbar-width:none!important;-ms-overflow-style:none!important}';
+      shellStyle.textContent = '*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*{scrollbar-width:none!important;-ms-overflow-style:none!important;}html,body,#__next{overflow:hidden!important;}';
       (document.head || document.documentElement).appendChild(shellStyle);
     }
     var hosts = Array.prototype.slice.call(document.querySelectorAll('[data-ihui-dock-host]'));
@@ -1226,6 +1249,10 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
             }
             update_tab(&app, id, Some(url.clone()), None);
             if matches!(payload.event(), PageLoadEvent::Finished) {
+                // 页面导航完成后 WebView2 会重置 zoom，必须重新按当前宿位缩放。
+                if let Some(rect) = LAST_DOCK_RECT.lock().ok().and_then(|r| *r) {
+                    apply_page_zoom(&wv, &url, &rect);
+                }
                 crate::browser_store::record_visit(&app, &url, &url);
                 refresh_title(&app, id);
                 // 停靠形态没有工具条,胶囊/提示条/确认条全靠推送;导航到新文档后
