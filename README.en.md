@@ -99,6 +99,17 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-09**
+- 🐞 Fix:恢复被 2e8d2db20a 连带删除的 llm-settings 类型端点(消费方 LlmSettingsScreen 仍在引用,缺失即 Module not found);内容原样取自 16291e4c72 (a0fc3ca345)
+- 📚 Docs:企业诊断钩子与退款发票页真实浏览器截图 (fa778d66a1)
+- 🚀 Feature/Improvement:三端同步 OPC 公司入口，共享门户/RN 全部功能/小程序我的页均直达 /company (52eaaf60d1)
+- 🔧 Chore/Other:派生产物按 HEAD 面重生成并落地(检出档)—— 补 G5 在工作树滞后那一格的重跑出路 (fcbc1db3a6)
+- 🐞 Fix:上游健康熔断+8s超时+关keepAlive(蓝实例崩溃时不拖死全站,自生产快照回收) (b43b73060b)
+- 📚 Docs:补第二轮拍板落地记录 (bdea9fc30a)
+- 🔧 Chore/Other:收编 web 路由表与生产事故/支付修复记录 (cc3392ea4c)
+- 🔧 Chore/Other:显式声明 ssh2 依赖(远程终端/体检运行时必需，此前靠野包，生产未装即崩) (d40a08dbf4)
+- 📚 Docs:补充生产部署阻塞链复盘（静态生成超时/蓝绿探针/构建源为活跃工作树） (84781eaaff)
+- 🐞 Fix:远程体检/探测改 ssh2 懒加载，缺包不再拖垮整进程(P0) (3246f27a35)
+- 🚀 Feature/Improvement:续费折扣全网85折/企业诊断钩子/漏斗拆维/线索邮件/退款发票说明 (8446e58c7f)
 - 🐞 Fix:主域窗口+可选依赖懒加载+路由熔断超时,根治桌面端顶不出与登录失败 (e11b0cd299)
 - 🐞 Fix:清除 Web 路由表残留的 n8n 页面条目 (93ff7afd54)
 - 🐞 Fix:下载详情页改为运行期渲染，避开构建期 GitHub 限流导致的静态生成 60s 超时 (428ae215b5)

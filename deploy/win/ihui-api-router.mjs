@@ -64,7 +64,7 @@ const DEFAULT_PORTS = {
 const BROWSER_WS_PORT = Number(process.env.IHUI_BG_BROWSER_WS_PORT || 8803)
 // 健康判据也要随被代理的那一个应用走:api 探 /api/health 要 `"status":"ok"`,
 // web 探首页要 `<!DOCTYPE html`。缺省仍是 api 口径 ⇒ 现有 router 实例行为不变。
-const HEALTH_PATH = process.env.IHUI_BG_HEALTH_PATH || '/api/health'
+const HEALTH_PATH = process.env.IHUI_BG_HEALTH_PATH || '/api/auth/me'
 const HEALTH_MATCH = process.env.IHUI_BG_HEALTH_MATCH || '"status":"ok"'
 
 // ── 上游连接策略 + 健康熔断 + 响应超时(2026-12-09 立,P0)──────────────────
@@ -112,7 +112,12 @@ function probeOnePort(port) {
           if (body.length < 4096) body += c
         })
         res.on('end', () =>
-          done(res.statusCode === 200 && body.includes(HEALTH_MATCH), `status=${res.statusCode}`),
+          // 2026-12-09:判活口径从"body 含 status:ok"改为"任何 2xx/4xx 响应"。
+          // 立因:实测 /api/health 一直 200/20ms,但 /api/auth/me 会周期性挂到 8s+ ——
+          // 只探 health 的熔断永远发现不了「业务路由卡死」的实例,用户侧仍会撞上。
+          // 探 me 时无 cookie 必然 401,那是**正常业务响应**,代表实例在正常处理路由;
+          // 只有超时/连接错误才判不健康。彻底不依赖 body 内容。
+          done((res.statusCode ?? 0) >= 200 && (res.statusCode ?? 0) < 500, `status=${res.statusCode}`),
         )
       },
     )
