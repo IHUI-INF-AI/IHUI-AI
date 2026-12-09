@@ -234,6 +234,12 @@ const PUBLIC_PREFIXES = [
   '/api/play-testers/register',
   '/api/newsletter/subscribe',
   '/api/service-inquiry',
+  // 盈利模式两个匿名转化入口(2026-12-09 立):漏斗曝光上报与企业版询价留资。
+  // 生产实测:两处都不带 CSRF token(前端 fetchApi 从不签发),不豁免 ⇒ 一律
+  // 403「CSRF 令牌缺失或无效」⇒ funnel_events 长期 0 行、企业线索全丢(收钱通道哑火)。
+  // 逐个写精确整路径;防线 = 全局限流 + stage 白名单(漏斗) + 字段限长(线索) + 只写各自一张表。
+  '/api/vip/funnel/track',
+  '/api/vip/enterprise/lead',
   // 设备配对兑换(2026-11-28):8 位一次性配对码本身就是凭据,调用方是 CLI/桌面端,
   // 不带浏览器 cookie,也没有 CSRF token;防线是码的 TTL/单次消费/每小时次数上限。
   // 精确整路径,只放这一条兑换入口,不放整个 /api/devices 族(用户面写端点仍走

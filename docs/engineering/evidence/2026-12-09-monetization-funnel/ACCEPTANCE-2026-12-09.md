@@ -181,4 +181,14 @@ Route POST:/api/vip/enterprise/lead not found
 7. **如实记录的遗留**：① 全站 `locale === 'zh'` 同型判断未普查（页脚/对比条已修，其他页面可能同类英文回退）；② `deploy-main.ps1` 第 51 行 `$obj.updatedAt` 对无该字段的 JSON 抛错（不影响部署）；③ 生产 master WIP 文件仍为未跟踪状态，若部署循环 reset/clean 工作树会再次构建失败，需对应会话尽快正式入库；④ RN 端未加对比条与估算器（本轮只做 Web，RN 复用可下一轮补）。
 
 
+## 第十六轮（2026-12-09 20:00–20:40）：收钱通道哑火根因修复（用户面端点误挂 admin 前缀）
+
+1. **重大缺陷（生产实测发现）**：VIP 用户面端点被注册进了 `adminVipRoutes`（挂 `prefix=/api/admin`），而前端全按 `/api/vip/*` 调用——生产实测 `POST /api/vip/funnel/track` 与 `POST /api/vip/enterprise/lead` 全部 **403「CSRF 令牌缺失或无效」**；`funnel_events` 表长期 **0 行**（转化数据全丢），企业询价线索一条都落不了库（**收钱入口哑火**）。同族还影响 `/api/vip/referral/me`（分销自助）、`/api/vip/renewal-reminder`（续费提醒）；后台漏斗看板与线索台账前端调 `/api/vip/...` 而实际在 `/api/admin/vip/...`，两页 **404**。
+2. **根因两处**：① 端点位置错——用户面 handler 写在了 admin 插件里（该插件的 `USER_SELF_SERVE_PATHS` 白名单按 `/vip/*` 比对 `request.url`，而实际 url 是 `/api/admin/vip/*`，白名单恒不命中）；② 三处公开面清单（CSRF 匿名可写表单、AUTH 免登录、免租户）没有登记这两条匿名转化端点。
+3. **修复**：① 5 个用户面端点（funnel/track、enterprise/lead、referral/me、referral/settleable、renewal-reminder）全部迁回 `vipRoutes`（prefix=/api）；admin 插件白名单清零并写明「用户面不得挂 /api/admin」；② `csrf.ts` 登记 `/api/vip/funnel/track`、`/api/vip/enterprise/lead`（精确整路径，防线=全局限流+stage 白名单+字段限长）；③ `public-paths.ts` 同步登记 AUTH 免登录与免租户；④ Web 后台漏斗看板、线索台账两页 URL 改为 `/api/admin/vip/...`。
+4. **生产验证（真实链路）**：API GREEN（tsx 直跑源码）重启后 health 200；`POST 127.0.0.1:8843/api/vip/funnel/track` 返回 `{"accepted":true,"stage":"exposure"}`，`funnel_events` 立即可查（channel=prod-fix-verify）；`POST /api/vip/enterprise/lead` 返回 `{"received":true,"id":"53904b54..."}`，`enterprise_leads` 落库；公网 `https://www.aizhs.top/api/vip/funnel/track` 与 `.../enterprise/lead` 均 200（经 8801 路由全链路通）。两条验收测试线索已按 contact_way like verify-% 删除，台账不留测试脏数据。
+5. **备份与影响**：生产 `apps/api/src` 三文件改前备份 `.bak-20261209-funnel`；本次修复把「埋点 0 行、线索全丢、分销/续费页打不开」变为「埋点可采、线索可落、自助端点可用」——收钱通道从哑火回到可用。类型检查：本批 3 个 API 文件 0 错误（api 包其余 18 条为其他会话既有 WIP，与本批无关）。
+6. **遗留**：Web 后台两页 URL 改动需 Web 重建上线后复验（本轮已触发生产构建）；`funnel_events` 目前只有本机验收产生的 2 条 exposure，真实流量数据从本次修复后开始累积。
+
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

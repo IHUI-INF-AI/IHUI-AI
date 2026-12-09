@@ -60,6 +60,7 @@ import {
   VipSeatFullError,
 } from '../services/order-service.js'
 import { grantVipIncludedPoints } from '../services/vip-points-service.js'
+import { sendEnterpriseLeadMail } from '../services/enterprise-lead-mailer.js'
 import { findMonetizationProduct } from '@ihui/shared'
 import {
   isWechatPayConfigured,
@@ -710,21 +711,129 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(500).send(error(500, '查询 VIP 用户评价失败'))
     }
   })
+
+  // 漏斗采集(2026-12-09 修):此前误挂 adminVipRoutes(prefix=/api/admin)⇒ 实际 URL 是
+  // /api/admin/vip/funnel/track,前端 /api/vip/funnel/track 被 CSRF 闸拦成 403,
+  // 生产 funnel_events 长期 0 行。用户面端点必须挂在本插件(prefix=/api)。
+  // 曝光允许匿名上报(看得见才有得算),其余层若无登录则记为空用户。
+  server.post('/vip/funnel/track', async (request, reply) => {
+    const body = funnelTrackBody.parse(request.body)
+    try {
+      await authenticate(request)
+    } catch {
+      // 未登录不阻断:匿名曝光本身就是要统计的量,登录后才有 userId
+    }
+    const stage = await recordFunnelEvent({
+      userId: request.userId ?? null,
+      stage: body.stage,
+      productId: body.productId ?? null,
+      channel: body.channel ?? null,
+      orderNo: body.orderNo ?? null,
+      amountCents: body.amountCents ?? null,
+    })
+    // 认不出的层名不入库(归错层会让漏斗说谎),但要明确告诉调用方被拒了
+    if (!stage) {
+      return reply.code(400).send(error(400, '无法识别的漏斗层名'))
+    }
+    return reply.send(success({ accepted: true, stage }))
+  })
+
+  // 企业版询价(2026-12-09 修):同上一族,此前误挂 admin 前缀 ⇒ 匿名留资被 403,线索全丢。
+  // 企业客户未必有账号,允许匿名留资;有登录态就顺带记上 userId。
+  server.post('/vip/enterprise/lead', async (request, reply) => {
+    const body = enterpriseLeadBody.parse(request.body)
+    try {
+      await authenticate(request)
+    } catch {
+      // 匿名留资是常态,不阻断
+    }
+    const lead = await createEnterpriseLead({
+      companyName: body.companyName,
+      contactName: body.contactName,
+      contactWay: body.contactWay,
+      seats: body.seats ?? null,
+      needs: body.needs ?? null,
+      source: body.source ?? 'web',
+      userId: request.userId ?? null,
+    })
+    // 2026-12-09:线索落库后主动给销售邮箱播报一封。此前发送器存在但从未接线,
+    // 等于"线索进了库没人知道"。fire-and-forget:发信失败绝不吞掉留资回执。
+    void sendEnterpriseLeadMail({
+      id: lead.id,
+      companyName: body.companyName,
+      contactName: body.contactName,
+      contactWay: body.contactWay,
+      seats: body.seats ?? null,
+      needs: body.needs ?? null,
+      source: body.source ?? 'web',
+    }).catch(() => {})
+    // 不留全量联系方式的副本给回执,只回一句"已收到"和编号,避免回执本身成为泄露面
+    return reply.send(success({ received: true, id: lead.id }))
+  })
+
+  // 分销推广码与佣金台账(推广人视角;2026-12-09 修:此前误挂 admin 前缀,前端 /api/vip/referral/me 打不开)
+  server.get('/vip/referral/me', async (request, reply) => {
+    await authenticate(request)
+    const userId = request.userId!
+    const code = generateReferralCode(userId)
+    // 首次访问即登记自己的推广码,之后别人拿这枚码下单才能反查到本人
+    await ensureReferralCode(code, userId)
+    const [commissions, summary] = await Promise.all([
+      listReferralCommissions(userId, 50),
+      summarizeReferralCommissions(userId),
+    ])
+    return reply.send(success({ code, summary, commissions }))
+  })
+
+  // 可结算视图:等待期与门槛由共享层判定,本端点只取数与标注
+  server.get('/vip/referral/settleable', async (request, reply) => {
+    await authenticate(request)
+    const view = await getSettleableView(request.userId!)
+    return reply.send(success(view))
+  })
+
+  // 续费提醒:只返回仍有效的卡,是否该提醒与折扣全部来自共享层同一套口径
+  server.get('/vip/renewal-reminder', async (request, reply) => {
+    await authenticate(request)
+    const userId = request.userId!
+    const [levels, { items }] = await Promise.all([
+      listVipLevels(true),
+      listUserVips(1, 20, userId),
+    ])
+    const reminders = items
+      .filter((row) => row.status === 1)
+      .map((row) => {
+        const level = row.vipLevelId ? levels.find((item) => item.id === row.vipLevelId) : undefined
+        const product = level
+          ? ACTIVE_MONETIZATION_PRODUCTS.find(
+              (item) => item.priceCents === level.price && item.durationDays === level.durationDays,
+            )
+          : undefined
+        return {
+          userVipId: row.id,
+          vipLevelId: row.vipLevelId,
+          levelName: level?.levelName ?? null,
+          endTime: row.endTime,
+          ...resolveRenewalReminder({
+            expiresAt: row.endTime,
+            renewalDiscountBps: product?.renewalDiscountBps ?? 0,
+          }),
+        }
+      })
+    return reply.send(success({ reminders }))
+  })
 }
 
 export const adminVipRoutes: FastifyPluginAsync = async (server) => {
   /**
-   * 用户自助端点与本插件同挂 /vip 前缀，但它们要的是"本人登录"，不是管理员。
-   * 这里按路径显式放行（禁止正则兜底，兜底会把静态子路由一起放出去）。
-   * 不在白名单里的一律继续走管理员校验，新增端点必须手工登记，漏登记即 403，不会静默放行。
+   * 本插件(prefix=/api/admin)只放管理员端点。
+   * 2026-12-09 收敛:此前"用户自助端点"也混挂在这里(白名单按 /vip/* 比对,而 request.url
+   * 实际是 /api/admin/vip/*,白名单恒不命中),生产上 /api/vip/referral/me、
+   * /api/vip/renewal-reminder、/api/vip/funnel/track、/api/vip/enterprise/lead 全部打不通
+   * (漏斗 0 行、企业线索全丢)。自助端点已迁回 vipRoutes(prefix=/api),此处白名单清零。
+   * 新增端点时必须问一句:它是"给用户自己用"还是"给管理员用"?用户面不得挂到 /api/admin。
    */
-  const USER_SELF_SERVE_PATHS = [
-    '/vip/referral/me',
-    '/vip/referral/settleable',
-    '/vip/renewal-reminder',
-    '/vip/funnel/track',
-    '/vip/enterprise/lead',
-  ]
+  const USER_SELF_SERVE_PATHS: string[] = []
 
   server.addHook('preHandler', async (request) => {
     const path = request.url.split('?')[0] ?? ''
@@ -781,58 +890,6 @@ export const adminVipRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ cancelled: hits > 0 }))
   })
 
-  // 分销推广码与佣金台账（推广人视角）
-  server.get('/vip/referral/me', async (request, reply) => {
-    await authenticate(request)
-    const userId = request.userId!
-    const code = generateReferralCode(userId)
-    // 首次访问即登记自己的推广码，之后别人拿这枚码下单才能反查到本人
-    await ensureReferralCode(code, userId)
-    const [commissions, summary] = await Promise.all([
-      listReferralCommissions(userId, 50),
-      summarizeReferralCommissions(userId),
-    ])
-    return reply.send(success({ code, summary, commissions }))
-  })
-
-  // 可结算视图：等待期与门槛由共享层判定，本端点只取数与标注
-  server.get('/vip/referral/settleable', async (request, reply) => {
-    await authenticate(request)
-    const view = await getSettleableView(request.userId!)
-    return reply.send(success(view))
-  })
-
-  // 续费提醒：只返回仍有效的卡，是否该提醒与折扣全部来自共享层同一套口径
-  server.get('/vip/renewal-reminder', async (request, reply) => {
-    await authenticate(request)
-    const userId = request.userId!
-    const [levels, { items }] = await Promise.all([
-      listVipLevels(true),
-      listUserVips(1, 20, userId),
-    ])
-    const reminders = items
-      .filter((row) => row.status === 1)
-      .map((row) => {
-        const level = row.vipLevelId ? levels.find((item) => item.id === row.vipLevelId) : undefined
-        const product = level
-          ? ACTIVE_MONETIZATION_PRODUCTS.find(
-              (item) => item.priceCents === level.price && item.durationDays === level.durationDays,
-            )
-          : undefined
-        return {
-          userVipId: row.id,
-          vipLevelId: row.vipLevelId,
-          levelName: level?.levelName ?? null,
-          endTime: row.endTime,
-          ...resolveRenewalReminder({
-            expiresAt: row.endTime,
-            renewalDiscountBps: product?.renewalDiscountBps ?? 0,
-          }),
-        }
-      })
-    return reply.send(success({ reminders }))
-  })
-
   // 企业版询价线索台账（管理员）：企业版卖的是人，销售要看到排在最前的几条
   server.get('/vip/enterprise/leads', async (request, reply) => {
     const { page, limit } = enterpriseLeadsQuery.parse(request.query)
@@ -847,29 +904,6 @@ export const adminVipRoutes: FastifyPluginAsync = async (server) => {
     )
     const updated = await updateEnterpriseLeadStatus(id, status)
     return reply.send(success({ updated }))
-  })
-
-  // 漏斗采集：曝光允许匿名上报（看得见才有得算），其余层若无登录则记为空用户
-  server.post('/vip/funnel/track', async (request, reply) => {
-    const body = funnelTrackBody.parse(request.body)
-    try {
-      await authenticate(request)
-    } catch {
-      // 未登录不阻断：匿名曝光本身就是要统计的量，登录后才有 userId
-    }
-    const stage = await recordFunnelEvent({
-      userId: request.userId ?? null,
-      stage: body.stage,
-      productId: body.productId ?? null,
-      channel: body.channel ?? null,
-      orderNo: body.orderNo ?? null,
-      amountCents: body.amountCents ?? null,
-    })
-    // 认不出的层名不入库（归错层会让漏斗说谎），但要明确告诉调用方被拒了
-    if (!stage) {
-      return reply.code(400).send(error(400, '无法识别的漏斗层名'))
-    }
-    return reply.send(success({ accepted: true, stage }))
   })
 
   // 漏斗汇总：五层事件量、层间转化率、实收合计
@@ -896,25 +930,5 @@ export const adminVipRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ stage: resolved, points }))
   })
 
-  // 企业版询价：企业客户未必有账号，允许匿名留资；有登录态就顺带记上 userId
-  server.post('/vip/enterprise/lead', async (request, reply) => {
-    const body = enterpriseLeadBody.parse(request.body)
-    try {
-      await authenticate(request)
-    } catch {
-      // 匿名留资是常态，不阻断
-    }
-    const lead = await createEnterpriseLead({
-      companyName: body.companyName,
-      contactName: body.contactName,
-      contactWay: body.contactWay,
-      seats: body.seats ?? null,
-      needs: body.needs ?? null,
-      source: body.source ?? 'web',
-      userId: request.userId ?? null,
-    })
-    // 不留全量联系方式的副本给回执，只回一句"已收到"和编号，避免回执本身成为泄露面
-    return reply.send(success({ received: true, id: lead.id }))
-  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -56,12 +56,12 @@ export default function AdminVipEnterpriseLeadsPage() {
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['vip-enterprise-leads', page],
-    queryFn: () => apiOrThrow<LeadsPage>(`/api/vip/enterprise/leads?page=${page}&limit=20`),
+    queryFn: () => apiOrThrow<LeadsPage>(`/api/admin/vip/enterprise/leads?page=${page}&limit=20`),
   })
 
   const mutation = useMutation({
     mutationFn: (params: { id: string; status: number }) =>
-      apiOrThrow<{ updated: boolean }>(`/api/vip/enterprise/leads/${params.id}/status`, {
+      apiOrThrow<{ updated: boolean }>(`/api/admin/vip/enterprise/leads/${params.id}/status`, {
         method: 'PUT',
         body: JSON.stringify({ status: params.status }),
       }),
@@ -79,18 +79,18 @@ export default function AdminVipEnterpriseLeadsPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
           <CardTitle>企业版询价线索</CardTitle>
-          <div className="text-sm text-text-secondary">共 {data?.total ?? 0} 条</div>
+          <div className="font-[weight:inherit] text-body text-text-secondary">共 {data?.total ?? 0} 条</div>
         </CardHeader>
         <CardContent className="space-y-3">
           {isLoading ? (
-            <div className="flex items-center gap-2 text-sm text-text-secondary">
+            <div className="font-[weight:inherit] flex items-center gap-2 text-body text-text-secondary">
               <Loader2 className="h-4 w-4 animate-spin" />
               读取中
             </div>
           ) : error ? (
-            <div className="text-sm text-danger">{(error as Error).message}</div>
+            <div className="font-[weight:inherit] text-body text-danger">{(error as Error).message}</div>
           ) : (data?.items.length ?? 0) === 0 ? (
-            <div className="py-6 text-center text-sm text-text-secondary">
+            <div className="font-[weight:inherit] py-6 text-center text-body text-text-secondary">
               还没有线索。企业版询价页上线后，客户留资会排在这里。
             </div>
           ) : (
@@ -101,18 +101,18 @@ export default function AdminVipEnterpriseLeadsPage() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">{lead.companyName}</span>
-                  <span className="rounded-md bg-muted px-2 py-0.5 text-xs text-text-secondary">
+                  <span className="font-[weight:inherit] rounded-md bg-muted px-2 py-0.5 text-label text-text-secondary">
                     {STATUS_LABEL[lead.status] ?? `状态 ${lead.status}`}
                   </span>
                 </div>
-                <div className="text-sm text-text-secondary">
+                <div className="font-[weight:inherit] text-body text-text-secondary">
                   {lead.contactName} · {lead.contactWay}
                   {lead.seats ? ` · 预计 ${lead.seats} 人` : ''}
                 </div>
                 {lead.needs ? (
-                  <div className="text-sm text-text-medium">{lead.needs}</div>
+                  <div className="font-[weight:inherit] text-body text-text-medium">{lead.needs}</div>
                 ) : null}
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-medium">
+                <div className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label text-text-medium">
                   <span>
                     {formatTime(lead.createdAt)}
                     {lead.source ? ` · 来源 ${lead.source}` : ''}
@@ -140,7 +140,7 @@ export default function AdminVipEnterpriseLeadsPage() {
               <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>
                 上一页
               </Button>
-              <span className="text-sm text-text-secondary">
+              <span className="font-[weight:inherit] text-body text-text-secondary">
                 {page} / {totalPages}
               </span>
               <Button

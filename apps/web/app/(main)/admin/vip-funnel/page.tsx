@@ -57,7 +57,7 @@ export default function AdminVipFunnelPage() {
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['vip-funnel-summary', days],
-    queryFn: () => apiOrThrow<FunnelSummary>(`/api/vip/funnel/summary?days=${days}`),
+    queryFn: () => apiOrThrow<FunnelSummary>(`/api/admin/vip/funnel/summary?days=${days}`),
   })
 
   const maxEvents = Math.max(1, ...(data?.stages.map((s) => s.events) ?? [1]))
@@ -84,12 +84,12 @@ export default function AdminVipFunnelPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           {isLoading ? (
-            <div className="flex items-center gap-2 text-sm text-text-secondary">
+            <div className="font-[weight:inherit] flex items-center gap-2 text-body text-text-secondary">
               <Loader2 className="h-4 w-4 animate-spin" />
               读取中
             </div>
           ) : error ? (
-            <div className="text-sm text-danger">{(error as Error).message}</div>
+            <div className="font-[weight:inherit] text-body text-danger">{(error as Error).message}</div>
           ) : (
             <>
               <div className="space-y-3">
@@ -97,7 +97,7 @@ export default function AdminVipFunnelPage() {
                   const pct = Math.max(2, Math.round((row.events / maxEvents) * 100))
                   return (
                     <div key={row.stage} className="space-y-1">
-                      <div className="flex items-center justify-between text-sm">
+                      <div className="font-[weight:inherit] flex items-center justify-between text-body">
                         <span className="font-medium">{labelOf(row.stage)}</span>
                         <span className="tabular-nums text-text-secondary">
                           {row.events} 次
@@ -116,7 +116,7 @@ export default function AdminVipFunnelPage() {
                 {renderConversions(data)}
               </div>
 
-              <div className="rounded-lg border border-stroke-default bg-muted/30 p-3 text-sm text-text-secondary">
+              <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-muted/30 p-3 text-body text-text-secondary">
                 {days} 天内共收 {formatCnyCents(data?.totalAmountCents ?? 0, { digits: 2 })}
                 。曝光与详情由 Web 端上报，下单/支付/激活由后端在真实链路里写，
                 所以后三层不会因前端漏点而失真。
@@ -133,7 +133,7 @@ export default function AdminVipFunnelPage() {
 function renderConversions(data?: FunnelSummary) {
   if (!data) return null
   return data.conversions.map((row) => (
-    <div key={`${row.from}-${row.to}`} className="flex items-center justify-between text-sm">
+    <div key={`${row.from}-${row.to}`} className="font-[weight:inherit] flex items-center justify-between text-body">
       <span className="text-text-secondary">
         {labelOf(row.from)} → {labelOf(row.to)}
       </span>

@@ -76,6 +76,12 @@ export const AUTH_PUBLIC_EXACT_PATHS: ReadonlySet<string> = new Set([
   // 只登记这一条精确路径;不读库、不碰用户数据,防线 = 逐 IP 限流 + 输入限长 +
   // 模型不可达时回落本地规则表(出参仅受控词表 ID 与一段模型摘要)。
   '/api/ai-assist/diagnose',
+  // 盈利模式两个匿名转化入口(2026-12-09 立,与 csrf.ts 同批登记):
+  // 漏斗曝光上报与企业版询价留资,游客未登录即可提交;handler 内部对匿名宽容
+  // (track 记 null userId,lead 记游客来源),不读任何用户私有数据。
+  // 精确整路径,不按前缀豁免 /api/vip/ 其余端点(购买/订单/分销仍要求登录)。
+  '/api/vip/funnel/track',
+  '/api/vip/enterprise/lead',
 ])
 
 /** 兜底鉴权闸的公开前缀(段边界安全)。 */
@@ -404,6 +410,10 @@ export const TENANT_BYPASS_PREFIX_PATHS: readonly string[] = [
   '/api/ai-pricing',
   '/api/vip/levels',
   '/api/vip/products',
+  // 匿名转化入口免租户(2026-12-09):浏览器端从不发 X-Tenant-Id;免租户 ≠ 免鉴权,
+  // 两条均为匿名公开面(已同步登记 AUTH_PUBLIC_EXACT_PATHS 与 csrf.ts)。
+  '/api/vip/funnel/track',
+  '/api/vip/enterprise/lead',
   '/docs',
   '/openapi.json',
   /**
