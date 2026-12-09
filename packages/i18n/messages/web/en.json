@@ -17246,7 +17246,8 @@
     },
     "platforms": {
       "agentPlatform": "Agents",
-      "agent": "Agent"    },
+      "agent": "Agent"
+    },
     "privacyPolicy": "Privacy Policy",
     "promos": {
       "baidu": "Baidu",
@@ -17746,7 +17747,16 @@
       "indexUndetermined": "Index undetermined: {reason}",
       "indexDelta": "{total} entries, {added} added, {removed} removed, {changed} changed",
       "indexFirst": "First index: {total} entries",
-      "indexSkipped": "Skipped: {symlink} symlinks, {nonUtf8} non-UTF-8"
+      "indexSkipped": "Skipped: {symlink} symlinks, {nonUtf8} non-UTF-8",
+      "fulltextBuild": "Build full-text index",
+      "fulltextSearchPlaceholder": "Search full text…",
+      "fulltextSearch": "Search",
+      "fulltextBuildDone": "Index updated: {total} docs (added {added}, updated {updated}, removed {removed})",
+      "fulltextUndetermined": "Could not determine index result: {reason}",
+      "fulltextBuildFailed": "Index build failed: {reason}",
+      "fulltextClear": "Clear full-text search",
+      "fulltextNoHits": "No hits across {total} docs",
+      "fulltextHitCount": "{count} hits across {total} docs"
     },
     "layout": {
       "agentView": "Agent View",
@@ -18806,6 +18816,10 @@
         "down": "Down",
         "healthy": "Healthy",
         "unknown": "Unknown"
+      },
+      "groupSidebar": {
+        "all": "All",
+        "ungrouped": "Ungrouped"
       }
     }
   },
@@ -19958,7 +19972,7 @@
     "navOverview": "Overview",
     "navChannels": "Channels",
     "navAvailable": "Available Channels",
-    "navTrajectory": "Trajectory",
+    "navTrajectory": "Call Trajectory",
     "navPrompts": "Prompt Management",
     "navRedeem": "Redeem Codes",
     "navSkills": "Skills",
@@ -20269,11 +20283,7 @@
       "grid": "Grid View",
       "list": "List View"
     },
-    "pricing": "Model Pricing",
-    "navChannels": "Channels",
-    "navAvailable": "Available Channels",
-    "navTrajectory": "Call Trajectory",
-    "navApiDocs": "API Docs"
+    "pricing": "Model Pricing"
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs last month",
@@ -30574,10 +30584,10 @@
     "functionCount": "{count} features",
     "searchPlaceholder": "Search features",
     "empty": "No matching features",
-    "subItems": "{count} sub-items"
-  ,
+    "subItems": "{count} sub-items",
     "quickAccess": "Quick access",
-    "recentlyUsed": "Recently used"},
+    "recentlyUsed": "Recently used"
+  },
   "pwaInstall": {
     "title": "Install to Home Screen",
     "body": "Install IHUI AI for faster launch and offline access",
@@ -33060,18 +33070,16 @@
     "totalCerts": "Certificates",
     "title": "Learning dashboard",
     "recentCourses": "Recently learned",
-    "viewAll": "View all",
     "noCourses": "No learning records yet",
     "progress": "Progress"
   },
   "wrongQuestions": {
-    "examIdPlaceholder": "Filter by exam ID (optional)",
+    "examIdPlaceholder": "Filter by exam ID",
     "loadMore": "Load more",
     "empty": "No wrong questions yet",
     "wrongCount": "Wrong {n} times",
     "aiExplain": "Explain with AI",
-    "markAsResolved": "Mark mastered",
-    "examIdPlaceholder": "Filter by exam ID"
+    "markAsResolved": "Mark mastered"
   },
   "supportPage": {
     "title": "Support Center",

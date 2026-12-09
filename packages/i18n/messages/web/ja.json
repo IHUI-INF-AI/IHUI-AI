@@ -17276,7 +17276,8 @@
     },
     "platforms": {
       "agentPlatform": "エージェント",
-      "agent": "Agent"    },
+      "agent": "Agent"
+    },
     "privacyPolicy": "プライバシーポリシー",
     "promos": {
       "baidu": "Baidu",
@@ -18010,7 +18011,16 @@
       "noWorkspace": "ホストワークスペース未接続",
       "refresh": "更新",
       "title": "ホスト Git",
-      "undetermined": "判定不能:{reason}"
+      "undetermined": "判定不能:{reason}",
+      "fulltextBuild": "全文インデックスを構築",
+      "fulltextSearchPlaceholder": "全文検索…",
+      "fulltextSearch": "検索",
+      "fulltextBuildDone": "インデックス更新済み：{total} 件（追加 {added}、更新 {updated}、削除 {removed}）",
+      "fulltextUndetermined": "インデックス結果を判定できません：{reason}",
+      "fulltextBuildFailed": "インデックス構築失敗：{reason}",
+      "fulltextClear": "全文検索をクリア",
+      "fulltextNoHits": "ヒットなし（全 {total} 件）",
+      "fulltextHitCount": "{count} 件ヒット（全 {total} 件）"
     }
   },
   "imageGenPage": {
@@ -18836,6 +18846,10 @@
         "down": "利用不可",
         "healthy": "正常",
         "unknown": "不明"
+      },
+      "groupSidebar": {
+        "all": "すべて",
+        "ungrouped": "未グループ"
       }
     }
   },
@@ -19987,8 +20001,8 @@
     "navModel": "モデル",
     "navOverview": "概要",
     "navChannels": "チャネル",
-    "navAvailable": "利用可能なチャネル",
-    "navTrajectory": "トラジェクトリ",
+    "navAvailable": "利用可能チャネル",
+    "navTrajectory": "呼び出し履歴",
     "navPrompts": "プロンプト管理",
     "navRedeem": "引換コード",
     "navSkills": "スキル",
@@ -20299,11 +20313,7 @@
       "grid": "グリッド表示",
       "list": "リスト表示"
     },
-    "pricing": "モデル料金",
-    "navChannels": "チャネル",
-    "navAvailable": "利用可能チャネル",
-    "navTrajectory": "呼び出し履歴",
-    "navApiDocs": "API ドキュメント"
+    "pricing": "モデル料金"
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs 先月",
@@ -30394,10 +30404,10 @@
     "functionCount": "全 {count} 機能",
     "searchPlaceholder": "機能を検索",
     "empty": "一致する機能がありません",
-    "subItems": "子項目 {count} 件"
-  ,
+    "subItems": "子項目 {count} 件",
     "quickAccess": "よく使う機能",
-    "recentlyUsed": "最近使った機能"},
+    "recentlyUsed": "最近使った機能"
+  },
   "pwaInstall": {
     "title": "ホーム画面に追加",
     "body": "IHUI AI をホーム画面に追加すると、起動が速くオフラインでも使えます",
@@ -33060,18 +33070,16 @@
     "totalCerts": "証明書",
     "title": "学習ダッシュボード",
     "recentCourses": "最近の学習",
-    "viewAll": "すべて見る",
     "noCourses": "学習記録はまだありません",
     "progress": "進捗"
   },
   "wrongQuestions": {
-    "examIdPlaceholder": "試験 ID で絞り込み（任意）",
+    "examIdPlaceholder": "試験 ID で絞り込む",
     "loadMore": "さらに読み込む",
     "empty": "誤答はまだありません",
     "wrongCount": "{n} 回間違い",
     "aiExplain": "AI 解説",
-    "markAsResolved": "習得済みにする",
-    "examIdPlaceholder": "試験 ID で絞り込む"
+    "markAsResolved": "習得済みにする"
   },
   "supportPage": {
     "title": "サポートセンター",

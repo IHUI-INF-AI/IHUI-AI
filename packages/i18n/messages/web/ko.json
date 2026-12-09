@@ -17276,7 +17276,8 @@
     },
     "platforms": {
       "agentPlatform": "에이전트",
-      "agent": "Agent"    },
+      "agent": "Agent"
+    },
     "privacyPolicy": "개인정보처리방침",
     "promos": {
       "baidu": "Baidu",
@@ -18010,7 +18011,16 @@
       "noWorkspace": "호스트 작업 공간이 연결되지 않았습니다",
       "refresh": "새로고침",
       "title": "호스트 Git",
-      "undetermined": "판정 불가:{reason}"
+      "undetermined": "판정 불가:{reason}",
+      "fulltextBuild": "전체 텍스트 인덱스 구축",
+      "fulltextSearchPlaceholder": "전체 텍스트 검색…",
+      "fulltextSearch": "검색",
+      "fulltextBuildDone": "인덱스 업데이트됨: {total}개 문서(추가 {added}, 갱신 {updated}, 삭제 {removed})",
+      "fulltextUndetermined": "인덱스 결과를 판정할 수 없음: {reason}",
+      "fulltextBuildFailed": "인덱스 구축 실패: {reason}",
+      "fulltextClear": "전체 텍스트 검색 지우기",
+      "fulltextNoHits": "결과 없음(전체 {total}개 문서)",
+      "fulltextHitCount": "{count}건 적중(전체 {total}개 문서)"
     }
   },
   "imageGenPage": {
@@ -18836,6 +18846,10 @@
         "down": "사용 불가",
         "healthy": "정상",
         "unknown": "미확인"
+      },
+      "groupSidebar": {
+        "all": "전체",
+        "ungrouped": "미분류"
       }
     }
   },
@@ -19987,8 +20001,8 @@
     "navModel": "모델",
     "navOverview": "개요",
     "navChannels": "채널",
-    "navAvailable": "사용 가능한 채널",
-    "navTrajectory": "트래젝토리",
+    "navAvailable": "사용 가능 채널",
+    "navTrajectory": "호출 추적",
     "navPrompts": "프롬프트 관리",
     "navRedeem": "교환 코드",
     "navSkills": "스킬",
@@ -20299,11 +20313,7 @@
       "grid": "그리드 보기",
       "list": "리스트 보기"
     },
-    "pricing": "모델 가격 책정",
-    "navChannels": "채널",
-    "navAvailable": "사용 가능 채널",
-    "navTrajectory": "호출 추적",
-    "navApiDocs": "API 문서"
+    "pricing": "모델 가격 책정"
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs 지난달",
@@ -30394,10 +30404,10 @@
     "functionCount": "총 {count}개 기능",
     "searchPlaceholder": "기능 검색",
     "empty": "일치하는 기능이 없습니다",
-    "subItems": "하위 항목 {count}개"
-  ,
+    "subItems": "하위 항목 {count}개",
     "quickAccess": "자주 쓰는 기능",
-    "recentlyUsed": "최근 사용"},
+    "recentlyUsed": "최근 사용"
+  },
   "pwaInstall": {
     "title": "홈 화면에 추가",
     "body": "IHUI AI를 홈 화면에 추가하면 더 빠르게 열리고 오프라인에서도 사용할 수 있습니다",
@@ -33060,18 +33070,16 @@
     "totalCerts": "자격증",
     "title": "학습 대시보드",
     "recentCourses": "최근 학습",
-    "viewAll": "전체 보기",
     "noCourses": "학습 기록이 없습니다",
     "progress": "진도"
   },
   "wrongQuestions": {
-    "examIdPlaceholder": "시험지 ID로 필터링(선택)",
+    "examIdPlaceholder": "시험 ID로 필터",
     "loadMore": "더 불러오기",
     "empty": "오답이 없습니다",
     "wrongCount": "{n}회 오답",
     "aiExplain": "AI 해설",
-    "markAsResolved": "습득 표시",
-    "examIdPlaceholder": "시험 ID로 필터"
+    "markAsResolved": "습득 표시"
   },
   "supportPage": {
     "title": "고객센터",
