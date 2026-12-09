@@ -18193,7 +18193,7 @@
       "titleLabel": "Title (optional)",
       "titlePlaceholder": "Defaults to filename if empty"
     },
-    "title": "Knowledge Base",
+    "title": "RAG Knowledge Base",
     "edit": "Edit Knowledge",
     "search": "Search Knowledge",
     "metaTitle": "RAG Knowledge Retrieval — Vector + BM25 + Knowledge Graph | IHUI AI",
@@ -30322,7 +30322,7 @@
     "deleteKeyDesc": "Delete \"{name}\"? The key becomes invalid immediately and cannot be recovered."
   },
   "knowledgeList": {
-    "title": "Knowledge Base",
+    "title": "Memory Search",
     "subtitle": "Search knowledge stored in your memory library with semantic search",
     "searchPlaceholder": "Search knowledge base...",
     "searchAriaLabel": "Search knowledge base",

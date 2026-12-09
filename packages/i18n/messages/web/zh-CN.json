@@ -18204,7 +18204,7 @@
       "titleLabel": "标题(可选)",
       "titlePlaceholder": "留空则使用文件名"
     },
-    "title": "知识库",
+    "title": "RAG 知识库",
     "edit": "编辑知识",
     "search": "搜索知识",
     "metaTitle": "RAG 知识检索 — 向量 + BM25 + 知识图谱 | 智汇 AI",
@@ -30487,7 +30487,7 @@
     "deleteKeyDesc": "确定删除「{name}」?删除后该密钥立即失效,且无法恢复。"
   },
   "knowledgeList": {
-    "title": "知识库",
+    "title": "记忆搜索",
     "subtitle": "通过语义搜索检索记忆库中的知识内容",
     "searchPlaceholder": "搜索知识库...",
     "searchAriaLabel": "搜索知识库",
