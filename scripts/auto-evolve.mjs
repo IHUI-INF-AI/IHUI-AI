@@ -30,7 +30,7 @@
  *   node scripts/auto-evolve.mjs --install-task # 打印 pwsh 计划任务注册命令(本机 schtasks.exe 在程序黑名单)
  *   node scripts/auto-evolve.mjs --self-test   # 内置断言
  */
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { gitRaw } from './lib/face-reader.mjs'
 import { deployDecisionsFaces } from './lib/deploy-decisions-face.mjs'
 import {
@@ -457,8 +457,19 @@ export function classCoolingOf(
     })
   if (!mine.length) return { ...blank, why: '该类无历史会话 ⇒ 不拦' }
   let streak = 0
+  // 2026-12-09 二次改判(实证):当日 7 连败里 6 次是施工级故障 —— 401 机器凭据不配套、
+  // 会话模型无权限、429 锁号、runner-unavailable、收场审查 untracked-over-cap。那是"通路坏了",
+  // 不是"这一类票干不动";记在票类头上就把唯一可派类冻死 24h,自治环自己锁死自己。
+  // 现口径:只有 session-no-progress,或 failureKind=session 的 session-failed 才计连败。
+  const counts = (r) => {
+    const a = String(r.action ?? '')
+    if (a === 'session-no-progress') return true
+    if (a !== 'session-failed') return false
+    return String(r.failureKind ?? 'session') === 'session'
+  }
   for (let i = mine.length - 1; i >= 0; i--) {
     if (String(mine[i].action) === 'session-ok') break
+    if (!counts(mine[i])) continue
     streak++
   }
   const last = mine[mine.length - 1]
@@ -3322,6 +3333,119 @@ export function runLandCommit({ files, message, env = {} }) {
   }
 }
 
+
+/**
+ * 2026-12-09 立:零成本号池"现读现选"。
+ *
+ * 立因(实证):会话模型写死在闸门里,一旦那条腿被上游限流/无权限,自开发腿整段停摆
+ * (deepseek-v4.1-flash-1017 无权限空烧 19 万 token;sensenova 被 429「异常调用」临时锁几小时)。
+ * 更早的错判:只认 quota_state=1,把 25 条腿里 20 条没被采样过的(含 workbuddy/deepseek-v4-pro)
+ * 当废号排除 —— 号池大半闲置,只在最枯的几根管子上排队(用户就此明确不满)。
+ *
+ * quota_state 封闭三档:0=无证据(从未采样)、1=近期正常、2=欠费疑似。
+ * 现口径:0/1 都可用,只排除 2;cooldown_remaining>0 的腿本轮不用。
+ * 排序:成功率是硬证据(权重 1000),名字只做小幅加分(pro+20/max+10),不让小模型靠名字顶掉真腿。
+ * 近 6h「跑过但零产出(no-progress)」的腿降权,下一轮换一条没被踩过的。
+ * 读不到指标一律不猜:退回闸门值/静态兜底,不拿不存在的模型空转。
+ */
+const POOL_LEGS_CACHE = join(ROOT, '.ihui-agent', 'state', 'pool-legs-cache.json')
+
+export function poolLegs({ promUrl = 'http://127.0.0.1:8815' } = {}) {
+  const metrics = [
+    ['ihui_llm_pool_leg_quota_state', 'quota'],
+    ['ihui_llm_pool_leg_cooldown_remaining_seconds', 'cool'],
+    ['ihui_llm_pool_leg_success_ratio', 'ratio'],
+  ]
+  let lastErr = null
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const legs = new Map()
+      for (const [metric, field] of metrics) {
+        const raw = execFileSync(
+          'curl.exe',
+          ['-s', '--max-time', '10', `${promUrl}/api/v1/query?query=${encodeURIComponent(metric)}`],
+          { encoding: 'utf8', windowsHide: true, timeout: 12_000 },
+        )
+        for (const r of JSON.parse(raw)?.data?.result ?? []) {
+          const leg = String(r?.metric?.leg ?? '')
+          if (!leg) continue
+          const v = Number(r?.value?.[1])
+          const cur = legs.get(leg) ?? { leg, model: leg.split('/').pop(), quota: 0, cool: 0, ratio: 0 }
+          cur[field] = Number.isFinite(v) ? v : cur[field]
+          legs.set(leg, cur)
+        }
+      }
+      const out = [...legs.values()].filter((x) => x.quota !== 2 && x.cool <= 0 && x.model)
+      if (out.length) {
+        try {
+          writeFileSync(POOL_LEGS_CACHE, JSON.stringify({ at: Date.now(), legs: out }, null, 1), 'utf8')
+        } catch {
+          /* 缓存写不进去不影响本轮选腿 */
+        }
+        return out
+      }
+    } catch (e) {
+      lastErr = e // 不许静默:读不到号池要出声,否则会退回"死腿照撞"而看不出为什么
+    }
+  }
+  if (lastErr) console.error(`⚠ 号池指标读取失败(已试 2 次):${String(lastErr?.message ?? lastErr).slice(0, 120)}`)
+  try {
+    const cached = JSON.parse(readFileSync(POOL_LEGS_CACHE, 'utf8'))
+    if (Date.now() - Number(cached?.at ?? 0) < 3600_000 && Array.isArray(cached?.legs)) return cached.legs
+  } catch {
+    /* 无缓存 ⇒ 返回空,交调用方按旧口径 */
+  }
+  return []
+}
+
+/** 只取 model id 的便捷封装。 */
+function poolModelSegments(opts = {}) {
+  return poolLegs(opts).map((x) => x.model)
+}
+
+/** 多腿兜底队列:除主模型外的可用腿,依成功率排序;读不到就退回既有静态兜底。 */
+function poolFallbackModels(gates = {}, { limit = 4, promUrl = 'http://127.0.0.1:8815' } = {}) {
+  const rows = [...poolLegs({ promUrl })].sort(
+    (a, b) => b.quota - a.quota || b.ratio - a.ratio || a.leg.localeCompare(b.leg),
+  )
+  const out = []
+  for (const x of rows) if (x.model !== gates.sessionModel && !out.includes(x.model)) out.push(x.model)
+  if (!out.length) out.push('pollinations/openai-fast')
+  return out.slice(0, limit)
+}
+
+/** 派单前现选主模型:闸门写死的腿若不在可用清单,直接换到可用腿。 */
+export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http://127.0.0.1:8815' } = {}) {
+  const avail = poolLegs({ promUrl })
+  if (!avail.length) return gates.sessionModel
+  const now = Date.now()
+  const tired = new Set(
+    rows
+      .filter(
+        (r) =>
+          r &&
+          r.model &&
+          String(r.action) === 'session-no-progress' &&
+          now - Date.parse(r.ts) < 6 * 3600_000,
+      )
+      .map((r) => String(r.model)),
+  )
+  const score = (x) => {
+    const name = String(x.model).toLowerCase()
+    const cap = name.includes('pro') ? 2 : name.includes('max') ? 1 : 0
+    return (
+      (x.quota === 1 ? 10000 : 0) +
+      (tired.has(x.model) ? -3000 : 0) +
+      Math.round(Number(x.ratio) * 1000) +
+      cap * 10
+    )
+  }
+  const best = [...avail].sort((a, b) => score(b) - score(a) || a.leg.localeCompare(b.leg))[0]
+  if (best.model === gates.sessionModel) return gates.sessionModel
+  console.error(`⏳ 本轮改用可用腿 ${best.model}(quota=${best.quota} ratio=${best.ratio})`)
+  return best.model
+}
+
 async function runOnce({ dryRun = false, noDecide = false } = {}) {
   let gates
   try {
@@ -3897,11 +4021,14 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
           return
         }
       }
-      let res = dispatchSession(gates, ticket, dryRun)
+      // 2026-12-09:派单前现读号池选腿,不把闸门写死的死腿原样撞上去。
+      const usedModel = preferredSessionModel(gates, { rows: readLedger() })
+      let res = dispatchSession(gates, ticket, dryRun, usedModel)
       let quota = isProviderQuotaFailure(res)
       record({
         mode: dryRun ? 'dryrun' : 'dispatch',
         action: quota ? 'provider-limited' : res.action,
+        model: usedModel,
         ticketKey: key,
         ticketLine: ticket.text.slice(0, 200),
         exitCode: res.exitCode ?? null,
@@ -3927,8 +4054,10 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
           model: gates.sessionModel,
           why: '主模型免费额度限制 ⇒ 不计日预算、不计票连败',
         })
-        const fallbackModel = 'pollinations/openai-fast'
-        if (gates.sessionModel !== fallbackModel) {
+        // 2026-12-09:兜底不再是单条写死腿,而是号池里其余可用腿依次再试(≤4 条);读不到就退回静态兜底。
+        const tries = poolFallbackModels({ ...gates, sessionModel: usedModel }, { limit: 4 })
+        for (const fallbackModel of tries) {
+          if (quota === false) break
           console.error(`⏳ ${gates.sessionModel} 额度受限,切换零成本备用 ${fallbackModel} 再试一次`)
           res = dispatchSession(gates, ticket, dryRun, fallbackModel)
           quota = isProviderQuotaFailure(res)
@@ -4357,7 +4486,7 @@ async function probeSession({ gates, dryRun = false } = {}) {
       promptFile,
       ticketLine: 'probe 自检',
       ticketKey: 'probe',
-      sessionModel: gates.sessionModel,
+      sessionModel: preferredSessionModel(gates, { rows: readLedger() }),
       sessionApiUrl: gates.sessionApiUrl,
     })
     const cmd = normalizeSessionRuntime(filledProbe).cmd
