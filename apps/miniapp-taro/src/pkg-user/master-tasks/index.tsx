@@ -12,7 +12,12 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { fetchApi } from '@ihui/api-client'
-import { toMasterRunView, type MasterRunView, type RawAgentRunRow } from '@ihui/shared'
+import {
+  toMasterRunSteps,
+  toMasterRunView,
+  type MasterRunView,
+  type RawAgentRunRow,
+} from '@ihui/shared'
 import { MasterTasksScreen as SharedMasterTasksScreen } from '@ihui/rn-app/features/master/MasterTasksScreen'
 
 import ThemeRoot from '@/components/ThemeRoot'
@@ -68,6 +73,15 @@ function MasterTasksShell() {
       showStats
       grouped
       onRefresh={() => void load()}
+      // 2026-12-09 补齐：小程序里也能展开看步骤。日志面与 Web/RN 同一条
+      // (`/api/agent-registry/runs/:id/logs`)，映射统一走 @ihui/shared 的 toMasterRunSteps。
+      onLoadSteps={async (runId) => {
+        const res = await fetchApi<{ items?: Array<{ type?: string; payload?: unknown }> }>(
+          `${BASE_URL}/agent-registry/runs/${encodeURIComponent(runId)}/logs`,
+        )
+        if (!res.success) throw new Error(res.error)
+        return toMasterRunSteps(res.data?.items)
+      }}
       // 2026-12-09：与 Web、RN 同一条控制面；小程序里也能把跑飞的任务停住。
       onControlRun={async (runId, action) => {
         const res = await fetchApi(

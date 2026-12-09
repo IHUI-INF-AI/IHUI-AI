@@ -3343,7 +3343,6 @@
       "execPolicyApproved": "執行策略放行",
       "autoSkipApproval": "自動批准(免審批)",
       "autoReviewAllow": "自動審查放行",
-      "networkApproved": "網路存取已批准",
       "skillGrantSkipApproval": "技能授權放行(免審批)",
       "hookAllowSkipApproval": "鉤子放行(免審批)",
       "hookAskRequireApproval": "鉤子要求人工確認",
@@ -5923,6 +5922,9 @@
     "noMatch": "沒有符合的任務",
     "stepCount": "已回報 {count} 步"
   },
+  "masterAgents": {
+    "create": "新建"
+  },
   "masterVoice": {
     "handsFree": "連續對話",
     "listening": "在聽，說完自動送出",
@@ -5974,4 +5976,3 @@
     "reasonLabel": "原因："
   }
 }
-

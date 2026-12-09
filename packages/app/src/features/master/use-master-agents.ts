@@ -18,6 +18,7 @@
  */
 
 import { useCallback, useState } from 'react'
+import { masterAgentSlug } from '@ihui/shared'
 import type { MasterRequest } from './use-master-chat'
 import type { MasterAgentSummary } from './MasterScreen'
 
@@ -64,6 +65,25 @@ export interface MasterAgentDraftSnapshot {
   version: number
 }
 
+/**
+ * 新建智能体的输入（2026-12-09）。
+ *
+ * 只收「建出来就能派活」这组核心字段 —— 与 Web 的新建表单同一批后端字段，
+ * 但团队下拉/工具多选/技能模板这些桌面级精细项不搬到手机上：
+ * 手机先建个人智能体，高级配置去 Web 面板补。
+ */
+export interface MasterAgentCreateInput {
+  displayName: string
+  role?: string
+  description?: string
+  systemPrompt?: string
+  model?: string
+  tools?: string[]
+  skills?: string[]
+  scope?: 'personal' | 'team'
+  teamId?: string | null
+}
+
 export interface UseMasterAgentsResult {
   items: MasterAgentSummary[]
   loading: boolean
@@ -85,11 +105,16 @@ export interface UseMasterAgentsResult {
   saving: boolean
   draftError: string
   loadDraft: (definitionId: string) => Promise<MasterAgentDraftSnapshot | null>
-  saveDraft: (
-    definitionId: string,
-    version: number,
-    draft: MasterAgentDraft,
-  ) => Promise<boolean>
+  saveDraft: (definitionId: string, version: number, draft: MasterAgentDraft) => Promise<boolean>
+  /** 正在新建（按钮转圈/禁用），null 语义由视图自定。 */
+  creating: boolean
+  /** 新建失败的回执，显示在新建抽屉里，不弹原生提示。 */
+  createError: string
+  /**
+   * 新建智能体定义（2026-12-09）：机器名由 shared 的 masterAgentSlug 生成，
+   * 成功后整表重拉 —— 新智能体会立刻出现在清单里，也会进总管的派活候选。
+   */
+  createDefinition: (input: MasterAgentCreateInput) => Promise<{ ok: boolean; error?: string }>
 }
 
 /** 把后端可能缺字段的行折成屏能直接渲染的形状,缺省值只在这一处定。 */
@@ -132,6 +157,8 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
   const [draftLoading, setDraftLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [draftError, setDraftError] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState('')
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -229,11 +256,7 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
    * 但只带这六项（PATCH 是部分更新，工具/技能/角色/并发保持原值）。
    */
   const saveDraft = useCallback(
-    async (
-      definitionId: string,
-      version: number,
-      draft: MasterAgentDraft,
-    ): Promise<boolean> => {
+    async (definitionId: string, version: number, draft: MasterAgentDraft): Promise<boolean> => {
       if (!draft.displayName.trim()) {
         setDraftError('显示名不能为空。')
         return false
@@ -250,9 +273,7 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
               displayName: draft.displayName.trim(),
               description: draft.description.trim(),
               model: draft.model.trim() ? draft.model.trim() : null,
-              ...(draft.temperature.trim()
-                ? { temperature: Number(draft.temperature) }
-                : {}),
+              ...(draft.temperature.trim() ? { temperature: Number(draft.temperature) } : {}),
               isDispatchable: draft.isDispatchable,
               systemPrompt: draft.systemPrompt,
               changeSummary: '在总管里编辑提示词',
@@ -272,6 +293,49 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
         return false
       } finally {
         setSaving(false)
+      }
+    },
+    [request, refresh],
+  )
+
+  const createDefinition = useCallback(
+    async (input: MasterAgentCreateInput): Promise<{ ok: boolean; error?: string }> => {
+      const displayName = input.displayName.trim()
+      if (!displayName) {
+        setCreateError('先给智能体起个名字。')
+        return { ok: false, error: '先给智能体起个名字。' }
+      }
+      setCreating(true)
+      setCreateError('')
+      try {
+        const res = await request('/api/agent-registry/definitions', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: masterAgentSlug(displayName),
+            displayName,
+            description: input.description?.trim() || undefined,
+            scope: input.scope ?? 'personal',
+            teamId: input.scope === 'team' ? (input.teamId ?? null) : null,
+            role: input.role?.trim() || 'custom',
+            model: input.model?.trim() || null,
+            tools: input.tools ?? [],
+            skills: input.skills ?? [],
+            systemPrompt: input.systemPrompt?.trim() || undefined,
+          }),
+        })
+        if (!res.success) {
+          const message = res.message || '新建没成功，稍后再试。'
+          setCreateError(message)
+          return { ok: false, error: message }
+        }
+        await refresh()
+        return { ok: true }
+      } catch {
+        const message = '网络不通，新建没成功。'
+        setCreateError(message)
+        return { ok: false, error: message }
+      } finally {
+        setCreating(false)
       }
     },
     [request, refresh],
@@ -361,6 +425,9 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
     draftError,
     loadDraft,
     saveDraft,
+    creating,
+    createError,
+    createDefinition,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

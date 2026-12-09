@@ -39,6 +39,7 @@ const PERMISSION_LABELS: Record<ApiKeyPermission, string> = {
   'audio:read': 'apiKeyPerms.audioRead',
   'audio:write': 'apiKeyPerms.audioWrite',
   'voice:stt': 'apiKeyPerms.voiceStt',
+  'voice:tts': 'apiKeyPerms.voiceTts',
   'images:write': 'apiKeyPerms.imagesWrite',
   'videos:write': 'apiKeyPerms.videosWrite',
   'videos:read': 'apiKeyPerms.videosRead',

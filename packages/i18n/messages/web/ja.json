@@ -14480,7 +14480,6 @@
     "lastUsed": "最終使用",
     "namePlaceholder": "名前を入力",
     "nameRequired": "名前を入力してください",
-    "navApiDocs": "API ドキュメント",
     "navApiKeys": "APIキー",
     "navDeveloper": "デベロッパー",
     "navIde": "オンラインIDE",
@@ -17276,8 +17275,7 @@
     },
     "platforms": {
       "agentPlatform": "エージェント",
-      "agent": "Agent"
-    },
+      "agent": "Agent"    },
     "privacyPolicy": "プライバシーポリシー",
     "promos": {
       "baidu": "Baidu",
@@ -18011,16 +18009,7 @@
       "noWorkspace": "ホストワークスペース未接続",
       "refresh": "更新",
       "title": "ホスト Git",
-      "undetermined": "判定不能:{reason}",
-      "fulltextBuild": "全文インデックスを構築",
-      "fulltextSearchPlaceholder": "全文検索…",
-      "fulltextSearch": "検索",
-      "fulltextBuildDone": "インデックス更新済み：{total} 件（追加 {added}、更新 {updated}、削除 {removed}）",
-      "fulltextUndetermined": "インデックス結果を判定できません：{reason}",
-      "fulltextBuildFailed": "インデックス構築失敗：{reason}",
-      "fulltextClear": "全文検索をクリア",
-      "fulltextNoHits": "ヒットなし（全 {total} 件）",
-      "fulltextHitCount": "{count} 件ヒット（全 {total} 件）"
+      "undetermined": "判定不能:{reason}"
     }
   },
   "imageGenPage": {
@@ -18846,10 +18835,6 @@
         "down": "利用不可",
         "healthy": "正常",
         "unknown": "不明"
-      },
-      "groupSidebar": {
-        "all": "すべて",
-        "ungrouped": "未グループ"
       }
     }
   },
@@ -19990,7 +19975,6 @@
       "updateKey": "キーを更新",
       "viewRanking": "ランキングを見る"
     },
-    "navApiDocs": "API ドキュメント",
     "navApiKeys": "APIキー",
     "navAriaLabel": "プロバイダーでフィルター",
     "navChats": "チャット",
@@ -20000,9 +19984,6 @@
     "navLogs": "ログ",
     "navModel": "モデル",
     "navOverview": "概要",
-    "navChannels": "チャネル",
-    "navAvailable": "利用可能チャネル",
-    "navTrajectory": "呼び出し履歴",
     "navPrompts": "プロンプト管理",
     "navRedeem": "引換コード",
     "navSkills": "スキル",
@@ -20313,7 +20294,11 @@
       "grid": "グリッド表示",
       "list": "リスト表示"
     },
-    "pricing": "モデル料金"
+    "pricing": "モデル料金",
+    "navChannels": "チャネル",
+    "navAvailable": "利用可能チャネル",
+    "navTrajectory": "呼び出し履歴",
+    "navApiDocs": "API ドキュメント"
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs 先月",
@@ -25673,7 +25658,6 @@
       "triggerType": "トリガータイプ"
     },
     "detail": {
-      "editSteps": "ステップを編集",
       "activate": "有効化",
       "cancel": "キャンセル",
       "completedAt": "完了日時",
@@ -29263,6 +29247,7 @@
     "emptyScores": "成績データがありません",
     "emptyStats": "統計データがありません",
     "emptyData": "データがありません",
+    "emptySubjects": "科目データがありません",
     "percentage": "百分率",
     "date": "日付",
     "actions": "操作",
@@ -29283,7 +29268,17 @@
     "scoreWithUnit": "{score}点",
     "studentId": "学生ID",
     "csvFileName": "成績エクスポート_{date}.csv",
-    "confirmDeleteScore": "この成績記録を削除しますか？"
+    "confirmDeleteScore": "この成績記録を削除しますか？",
+    "trendTitle": "成績推移分析",
+    "trendSubtitle": "学生 {studentId} の成績推移と不得意分野",
+    "scoreTrend": "成績推移",
+    "subjectScoreDistribution": "科目別成績分布",
+    "radarSeriesName": "成績",
+    "weaknesses": "不得意分野",
+    "weakBadge": "不得意",
+    "avgScoreStat": "平均点: {score}",
+    "scoreRateStat": "得点率: {percentage}%",
+    "examCountStat": "試験回数: {count}"
   },
   "eduParent": {
     "relationshipFather": "父",
@@ -30120,6 +30115,7 @@
     "mcpConnect": "MCP サーバー接続",
     "opsExecute": "運用タスクの実行",
     "voiceStt": "音声からテキストへの変換",
+    "voiceTts": "テキストから音声への変換",
     "publishSubmit": "コンテンツの公開申請"
   },
   "apiKeysPage": {
@@ -30159,6 +30155,13 @@
       "subtitle": "ナレッジベースの記事を閲覧・検索・管理",
       "allCategories": "すべての分類",
       "empty": "記事がありません"
+    },
+    "detail": {
+      "notFound": "記事が存在しません",
+      "viewCount": "{count} 回閲覧",
+      "toc": "目次",
+      "prev": "前の記事",
+      "next": "次の記事"
     },
     "search": {
       "backToKb": "ナレッジベースに戻る",
@@ -30404,10 +30407,10 @@
     "functionCount": "全 {count} 機能",
     "searchPlaceholder": "機能を検索",
     "empty": "一致する機能がありません",
-    "subItems": "子項目 {count} 件",
+    "subItems": "子項目 {count} 件"
+  ,
     "quickAccess": "よく使う機能",
-    "recentlyUsed": "最近使った機能"
-  },
+    "recentlyUsed": "最近使った機能"},
   "pwaInstall": {
     "title": "ホーム画面に追加",
     "body": "IHUI AI をホーム画面に追加すると、起動が速くオフラインでも使えます",
@@ -33059,7 +33062,6 @@
     "noOrders": "注文はありません"
   },
   "eduDashboard": {
-    "viewAll": "すべて見る",
     "studyHours": "学習時間",
     "totalCourses": "コース数",
     "completedCourses": "完了",
@@ -33070,16 +33072,17 @@
     "totalCerts": "証明書",
     "title": "学習ダッシュボード",
     "recentCourses": "最近の学習",
+    "viewAll": "すべて見る",
     "noCourses": "学習記録はまだありません",
     "progress": "進捗"
   },
   "wrongQuestions": {
-    "examIdPlaceholder": "試験 ID で絞り込む",
     "loadMore": "さらに読み込む",
     "empty": "誤答はまだありません",
     "wrongCount": "{n} 回間違い",
     "aiExplain": "AI 解説",
-    "markAsResolved": "習得済みにする"
+    "markAsResolved": "習得済みにする",
+    "examIdPlaceholder": "試験 ID で絞り込む"
   },
   "supportPage": {
     "title": "サポートセンター",

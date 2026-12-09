@@ -14460,7 +14460,6 @@
     "lastUsed": "最后使用",
     "namePlaceholder": "请输入名称",
     "nameRequired": "请输入名称",
-    "navApiDocs": "API 文档",
     "navApiKeys": "API 密钥",
     "navDeveloper": "开发者",
     "navIde": "在线 IDE",
@@ -17757,16 +17756,7 @@
       "indexUndetermined": "索引未知原因: {reason}",
       "indexDelta": "{total} 个条目，变更 +{added} -{removed} ~{changed}",
       "indexFirst": "首次索引：{total} 个条目",
-      "indexSkipped": "已跳过：{symlink} 个符号链接，{nonUtf8} 个非 UTF-8",
-      "fulltextBuild": "建全文索引",
-      "fulltextSearchPlaceholder": "搜索全文…",
-      "fulltextSearch": "搜索",
-      "fulltextBuildDone": "索引已更新：{total} 篇文档（新增 {added}、更新 {updated}、删除 {removed}）",
-      "fulltextUndetermined": "无法判定索引结果：{reason}",
-      "fulltextBuildFailed": "索引构建失败：{reason}",
-      "fulltextClear": "清除全文搜索",
-      "fulltextNoHits": "无命中（共 {total} 篇文档）",
-      "fulltextHitCount": "命中 {count} 条（共 {total} 篇文档）"
+      "indexSkipped": "已跳过：{symlink} 个符号链接，{nonUtf8} 个非 UTF-8"
     },
     "layout": {
       "agentView": "智能体视图",
@@ -18826,10 +18816,6 @@
         "step4": "添加你要用的模型",
         "step5": "调用时系统自动优先使用你的 Key",
         "gotIt": "知道了"
-      },
-      "groupSidebar": {
-        "all": "全部",
-        "ungrouped": "未分组"
       }
     }
   },
@@ -19970,7 +19956,6 @@
       "updateKey": "更新 Key",
       "viewRanking": "查看排名"
     },
-    "navApiDocs": "API 文档",
     "navApiKeys": "API 密钥",
     "navAriaLabel": "按厂商筛选",
     "navChats": "对话",
@@ -19980,9 +19965,6 @@
     "navLogs": "日志",
     "navModel": "模型",
     "navOverview": "概览",
-    "navChannels": "渠道",
-    "navAvailable": "可用渠道",
-    "navTrajectory": "调用轨迹",
     "navPrompts": "Prompt 管理",
     "navRedeem": "兑换码",
     "navSkills": "技能",
@@ -20293,7 +20275,11 @@
       "grid": "网格视图",
       "list": "列表视图"
     },
-    "pricing": "模型定价"
+    "pricing": "模型定价",
+    "navChannels": "渠道",
+    "navAvailable": "可用渠道",
+    "navTrajectory": "调用轨迹",
+    "navApiDocs": "API 文档"
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs 上月",
@@ -26014,7 +26000,6 @@
       "triggerType": "触发类型"
     },
     "detail": {
-      "editSteps": "编辑步骤",
       "activate": "启用",
       "cancel": "取消",
       "completedAt": "完成时间",
@@ -29604,6 +29589,7 @@
     "emptyScores": "暂无成绩数据",
     "emptyStats": "暂无统计数据",
     "emptyData": "暂无数据",
+    "emptySubjects": "暂无科目数据",
     "percentage": "百分比",
     "date": "日期",
     "actions": "操作",
@@ -29624,7 +29610,17 @@
     "scoreWithUnit": "{score}分",
     "studentId": "学生ID",
     "csvFileName": "成绩导出_{date}.csv",
-    "confirmDeleteScore": "确定删除该成绩记录？"
+    "confirmDeleteScore": "确定删除该成绩记录？",
+    "trendTitle": "成绩趋势分析",
+    "trendSubtitle": "学生 {studentId} 的成绩趋势与薄弱环节",
+    "scoreTrend": "成绩趋势",
+    "subjectScoreDistribution": "科目成绩分布",
+    "radarSeriesName": "成绩",
+    "weaknesses": "薄弱环节",
+    "weakBadge": "薄弱",
+    "avgScoreStat": "平均分: {score}",
+    "scoreRateStat": "得分率: {percentage}%",
+    "examCountStat": "考试次数: {count}"
   },
   "eduParent": {
     "relationshipFather": "父亲",
@@ -30410,6 +30406,7 @@
     "audioRead": "读取音色",
     "audioWrite": "语音合成/识别",
     "voiceStt": "语音转文字",
+    "voiceTts": "语音合成",
     "imagesWrite": "生成/编辑图片",
     "videosWrite": "生成/编排视频",
     "videosRead": "查询视频任务",
@@ -30500,6 +30497,13 @@
       "subtitle": "浏览、搜索与管理知识库文章",
       "allCategories": "全部分类",
       "empty": "暂无文章"
+    },
+    "detail": {
+      "notFound": "文章不存在",
+      "viewCount": "{count} 次浏览",
+      "toc": "目录",
+      "prev": "上一篇",
+      "next": "下一篇"
     },
     "search": {
       "backToKb": "返回知识库",
@@ -33059,7 +33063,6 @@
     "noOrders": "暂无订单"
   },
   "eduDashboard": {
-    "viewAll": "查看全部",
     "studyHours": "学习时长",
     "totalCourses": "课程总数",
     "completedCourses": "已完成课程",
@@ -33070,16 +33073,17 @@
     "totalCerts": "证书数",
     "title": "学习面板",
     "recentCourses": "最近学习",
+    "viewAll": "查看全部",
     "noCourses": "还没有学习记录",
     "progress": "进度"
   },
   "wrongQuestions": {
-    "examIdPlaceholder": "按考试 ID 筛选",
     "loadMore": "加载更多",
     "empty": "还没有错题",
     "wrongCount": "错 {n} 次",
     "aiExplain": "AI 讲解",
-    "markAsResolved": "标记已掌握"
+    "markAsResolved": "标记已掌握",
+    "examIdPlaceholder": "按考试 ID 筛选"
   },
   "supportPage": {
     "title": "客服中心",

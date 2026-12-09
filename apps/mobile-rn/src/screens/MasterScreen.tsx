@@ -69,7 +69,7 @@ export function MasterScreen() {
         { params: { status: 'pending', limit: 1 } },
       )
       if (!res.success) throw new Error()
-      return res.data?.total ?? (res.data?.items?.length ?? 0)
+      return res.data?.total ?? res.data?.items?.length ?? 0
     },
   })
 
@@ -80,10 +80,9 @@ export function MasterScreen() {
    */
   const artifacts = useMasterArtifacts({
     load: async (sessionId) => {
-      const res = await fetchApi<MasterArtifactApiPayload>(
-        `${WEB_BASE_URL}/api/master/artifacts`,
-        { params: { sessionId } },
-      )
+      const res = await fetchApi<MasterArtifactApiPayload>(`${WEB_BASE_URL}/api/master/artifacts`, {
+        params: { sessionId },
+      })
       if (!res.success) throw new Error()
       return res.data ?? {}
     },
@@ -237,6 +236,12 @@ export function MasterScreen() {
       onDeleteAgent={(id) => void agents.remove(id)}
       agentDraftLoader={agents.loadDraft}
       agentDraftSaver={agents.saveDraft}
+      // 2026-12-09：手机上也能新建智能体 —— 与 Web 面板同一条 POST，
+      // 机器名由 @ihui/shared 的 masterAgentSlug 生成，成功即重拉清单。
+      onCreateAgent={agents.createDefinition}
+      agentCreating={agents.creating}
+      agentCreateError={agents.createError}
+      createAgentLabel={t('masterAgents.create')}
       onOpenAgent={(id) => navigation.navigate('AgentDetail', { id })}
       onDeleteDefinition={(id) => void agents.removeDefinition(id)}
       definitionDeleteBusyId={agents.definitionDeletingId}

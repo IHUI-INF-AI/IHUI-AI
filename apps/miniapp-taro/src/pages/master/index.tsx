@@ -22,10 +22,7 @@ import {
   useMasterArtifacts,
   type MasterArtifactApiPayload,
 } from '@ihui/rn-app/features/master/use-master-artifacts'
-import type {
-  MasterChatStorage,
-  MasterRequest,
-} from '@ihui/rn-app/features/master/use-master-chat'
+import type { MasterChatStorage, MasterRequest } from '@ihui/rn-app/features/master/use-master-chat'
 import {
   TARO_ORIGIN_ROUTES,
   originFromRoute,
@@ -74,7 +71,7 @@ export default function MasterPage() {
         { params: { status: 'pending', limit: 1 } },
       )
       if (!res.success) throw new Error()
-      return res.data?.total ?? (res.data?.items?.length ?? 0)
+      return res.data?.total ?? res.data?.items?.length ?? 0
     },
   })
 
@@ -288,15 +285,15 @@ export default function MasterPage() {
         onDeleteAgent={(id) => void agents.remove(id)}
         agentDraftLoader={agents.loadDraft}
         agentDraftSaver={agents.saveDraft}
+        // 2026-12-09：小程序里也能新建智能体；提交链路与 Web/RN 同一条。
+        onCreateAgent={agents.createDefinition}
+        agentCreating={agents.creating}
+        agentCreateError={agents.createError}
         onDeleteDefinition={(id) => void agents.removeDefinition(id)}
         definitionDeleteBusyId={agents.definitionDeletingId}
         definitionDeleteError={agents.definitionDeleteError}
-        onOpenTasks={() =>
-          void Taro.navigateTo({ url: '/pkg-user/master-tasks/index' })
-        }
-        onOpenApprovals={() =>
-          void Taro.navigateTo({ url: '/pkg-user/master-approvals/index' })
-        }
+        onOpenTasks={() => void Taro.navigateTo({ url: '/pkg-user/master-tasks/index' })}
+        onOpenApprovals={() => void Taro.navigateTo({ url: '/pkg-user/master-approvals/index' })}
         onOpenArtifacts={() => {
           if (chat.sessionId) {
             void Taro.navigateTo({
@@ -316,11 +313,7 @@ export default function MasterPage() {
         speakingMessageId={tts.speakingId}
         onStopSpeak={tts.stop}
         voiceStatusText={
-          handsFree
-            ? voiceRecording
-              ? '在听，说完自动发送'
-              : '回答完自动接着听'
-            : ''
+          handsFree ? (voiceRecording ? '在听，说完自动发送' : '回答完自动接着听') : ''
         }
         pulse={pulse}
       />

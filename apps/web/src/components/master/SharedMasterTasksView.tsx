@@ -20,6 +20,7 @@ import {
   isTestDefinition,
   masterStatusLabel,
   stripInternalIds,
+  toMasterRunSteps,
   toMasterRunView,
   type MasterHierarchyView,
   type MasterRunStep,
@@ -27,6 +28,7 @@ import {
 } from '@ihui/shared'
 
 import { masterApi as api } from './master-api'
+import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { MasterRunControlPanel } from './MasterRunControlPanel'
 import { MasterDispatchInspector } from './MasterDispatchInspector'
 
@@ -115,10 +117,8 @@ async function loadRunSteps(runId: string): Promise<{ steps: MasterRunStep[]; er
     const result = await api<{ items?: Array<{ type?: string; payload?: MasterRunStep }> }>(
       `/api/agent-registry/runs/${runId}/logs`,
     )
-    const steps = (result.items ?? [])
-      .filter((item) => item.type === 'step' && item.payload)
-      .map((item) => item.payload as MasterRunStep)
-    return { steps }
+    // 日志→步骤的口径已上收到 @ihui/shared（2026-12-09）：三端共用一份过滤与字段守卫。
+    return { steps: toMasterRunSteps(result.items) }
   } catch (err) {
     return { steps: [], error: err instanceof Error ? err.message : '执行明细没取回来' }
   }
@@ -173,7 +173,10 @@ export function SharedMasterTasksView({
       )
     sync()
     const observer = new MutationObserver(sync)
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] })
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme'],
+    })
     return () => observer.disconnect()
   }, [])
 
@@ -271,7 +274,9 @@ export function SharedMasterTasksView({
     setClearOpen(false)
     setClearBusy(false)
     const notes = ['已从「我的任务」收起这组记录。']
-    notes.push(hideError ? `服务器同步失败，本次只在本机收起：${hideError}` : '服务器也已同步收起。')
+    notes.push(
+      hideError ? `服务器同步失败，本次只在本机收起：${hideError}` : '服务器也已同步收起。',
+    )
     if (memoryError) notes.push(`对话记忆没清掉：${memoryError}`)
     else if (sessionId) notes.push('这次对话的上下文记忆已清空。')
     notes.push('已经生成的文件和审计记录都保留。')
@@ -328,6 +333,11 @@ export function SharedMasterTasksView({
           onInspect={(run) => setDetailRun(run)}
           onSelectRun={(run) => openControl(run.id)}
           onLoadSteps={async (runId) => (await loadRunSteps(runId)).steps}
+          onControlRun={async (runId, action) => {
+            // 与「精确控制」同一控制面；成功后静默刷新列表，按钮不用等用户手动点刷新。
+            await api(`/api/master/runs/${encodeURIComponent(runId)}/${action}`, { method: 'POST' })
+            await load(true)
+          }}
           testID="shared-master-tasks"
         />
       </div>
@@ -452,9 +462,13 @@ function RunDetailDialog({
           <span className="text-master-ink-faint">产物</span>
           <span className="text-right text-master-ink-muted">{run.artifactCount} 个</span>
           <span className="text-master-ink-faint">任务编号</span>
-          <span className="truncate text-right font-mono text-size-badge text-master-ink-subtle" title={run.id}>
-            {run.id}
-          </span>
+          <TooltipProvider>
+            <Tooltip content={run.id}>
+              <span className="truncate text-right font-mono text-size-badge text-master-ink-subtle">
+                {run.id}
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </div>
 
         {run.errorMessage && (
@@ -545,7 +559,8 @@ function ClearConfirmDialog({
           这组任务已经全部收尾
         </h2>
         <p className="mt-2 text-size-label leading-6 text-master-ink-subtle">
-          总管任务「{stripInternalIds(parent.goal).slice(0, 40)}」下的 {children.length} 个任务都已结束
+          总管任务「{stripInternalIds(parent.goal).slice(0, 40)}」下的 {children.length}{' '}
+          个任务都已结束
           {succeeded > 0 ? `，成功 ${succeeded} 个` : ''}
           {failed > 0 ? `，失败 ${failed} 个` : ''}。清除后这组记录会从列表收起，对话上下文记忆
           一并清空；已生成的文件和审计记录不会被删除。

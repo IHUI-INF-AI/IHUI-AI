@@ -38,8 +38,16 @@ import {
   stripInternalIds,
 } from './master-utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
+import {
+  buildRunFollowupText,
+  useMasterFollowupStore,
+  type RunFollowupKind,
+} from '@/stores/master-followup'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { rnRadius } from '@ihui/design-tokens'
+// 日志→步骤的口径住在 @ihui/shared（2026-12-09 上收），本文件不再自写 filter/map。
+import { toMasterRunSteps } from '@ihui/shared'
 
 const TASK_DIALOG_OVERLAY_ID = 'master-my-tasks-dialog'
 const RUN_DETAIL_OVERLAY_ID = 'master-run-detail-dialog'
@@ -275,11 +283,7 @@ function latestHierarchyParent(runs: AgentRunView[]): AgentRunView | null {
 async function loadRunSteps(runId: string): Promise<{ steps: RunStep[]; error?: string }> {
   try {
     const result = await api<{ items?: RunLogItem[] }>(`/api/agent-registry/runs/${runId}/logs`)
-    return {
-      steps: (result.items ?? [])
-        .filter((item) => item.type === 'step' && item.payload && typeof item.payload === 'object')
-        .map((item) => item.payload as RunStep),
-    }
+    return { steps: toMasterRunSteps(result.items) }
   } catch {
     return { steps: [], error: '执行明细读取失败' }
   }
@@ -1010,7 +1014,11 @@ function HierarchySection({
                 <span>·</span>
                 <span>每个任务 {requestedSubTasks} 个子智能体并行</span>
                 <span>·</span>
-                <span title={parent.id}>任务编号 {parent.id.slice(0, 8)}</span>
+                <TooltipProvider>
+                  <Tooltip content={parent.id}>
+                    <span>任务编号 {parent.id.slice(0, 8)}</span>
+                  </Tooltip>
+                </TooltipProvider>
               </div>
             </div>
           </div>
@@ -1277,12 +1285,13 @@ function RunDetailDialog({
           <span className="text-master-ink-faint">产物</span>
           <span className="text-right text-master-ink-muted">{run.artifactCount} 个</span>
           <span className="text-master-ink-faint">任务编号</span>
-          <span
-            className="truncate text-right font-mono text-size-badge text-master-ink-subtle"
-            title={run.id}
-          >
-            {run.id}
-          </span>
+          <TooltipProvider>
+            <Tooltip content={run.id}>
+              <span className="truncate text-right font-mono text-size-badge text-master-ink-subtle">
+                {run.id}
+              </span>
+            </Tooltip>
+          </TooltipProvider>
         </div>
 
         {run.errorMessage && (
@@ -1367,6 +1376,19 @@ function AgentRunRow({
   const isActive = RUNNING_STATUSES.has(run.status)
   const title = taskName(run.goal)
   const showFullGoal = run.goal.trim() !== title
+  // 2026-12-09:失败恢复三选一。按钮只把一句人话放进队列并打开总管，
+  // 换谁、怎么重派仍由总管按注册表与成功率判断，前端不替它挑人。
+  const followup = (kind: RunFollowupKind) => {
+    useMasterFollowupStore.getState().enqueue(
+      buildRunFollowupText(kind, {
+        runId: run.id,
+        definitionName: run.definitionName,
+        goal: run.goal,
+        errorMessage: run.errorMessage,
+      }),
+    )
+    useAiPanelStore.getState().openMaster()
+  }
   return (
     <li className="rounded-lg border border-master-soft-4 bg-master-canvas px-2.5 py-2 transition hover:border-master-line-2 hover:bg-master-surface">
       <div className="flex items-start gap-2">
@@ -1408,9 +1430,11 @@ function AgentRunRow({
             {run.errorMessage && (
               <span className="text-master-red">· {stripInternalIds(run.errorMessage)}</span>
             )}
-            <span className="truncate text-master-ink-faint" title={run.id}>
-              · 编号 {run.id.slice(0, 8)}
-            </span>
+            <TooltipProvider>
+              <Tooltip content={run.id}>
+                <span className="truncate text-master-ink-faint">· 编号 {run.id.slice(0, 8)}</span>
+              </Tooltip>
+            </TooltipProvider>
             <span className="ml-auto inline-flex shrink-0 items-center gap-1">
               <button
                 type="button"
@@ -1429,6 +1453,31 @@ function AgentRunRow({
               </button>
             </span>
           </div>
+          {run.status === 'failed' && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                onClick={() => followup('retry')}
+                className="rounded border border-master-line bg-master-surface px-1.5 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
+              >
+                重试
+              </button>
+              <button
+                type="button"
+                onClick={() => followup('reassign')}
+                className="rounded border border-master-gold-soft bg-master-gold-soft px-1.5 py-0.5 text-size-badge text-master-gold transition hover:opacity-90"
+              >
+                换人重跑
+              </button>
+              <button
+                type="button"
+                onClick={() => followup('takeover')}
+                className="rounded border border-master-line bg-master-surface px-1.5 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
+              >
+                我接手
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </li>

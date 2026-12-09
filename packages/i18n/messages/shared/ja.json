@@ -3229,7 +3229,6 @@
       "execPolicyApproved": "実行ポリシーで許可",
       "autoSkipApproval": "自動承認(承認スキップ)",
       "autoReviewAllow": "自動レビューで許可",
-      "networkApproved": "ネットワーク アクセスが承認されました",
       "skillGrantSkipApproval": "スキルの許可により承認をスキップ",
       "hookAllowSkipApproval": "フックの許可により承認をスキップ",
       "hookAskRequireApproval": "フックにより人工の確認が必要",
@@ -5923,6 +5922,9 @@
     "noMatch": "一致するタスクがありません",
     "stepCount": "{count} ステップ報告済み"
   },
+  "masterAgents": {
+    "create": "新規"
+  },
   "masterVoice": {
     "handsFree": "連続会話",
     "listening": "聞いています。話し終わると自動送信",
@@ -5974,4 +5976,3 @@
     "reasonLabel": "理由："
   }
 }
-

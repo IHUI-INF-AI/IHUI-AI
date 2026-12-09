@@ -17,7 +17,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { fetchApi } from '@ihui/api-client'
 import { MasterTasksScreen as SharedMasterTasksScreen } from '@ihui/rn-app'
 // 视图契约与字段收敛都住在 @ihui/shared（与 Web 宿主同一份映射）
-import { toMasterRunView, type MasterRunView, type RawAgentRunRow } from '@ihui/shared'
+import {
+  toMasterRunSteps,
+  toMasterRunView,
+  type MasterRunView,
+  type RawAgentRunRow,
+} from '@ihui/shared'
 
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -74,6 +79,16 @@ export function MasterTasksScreen() {
       showStats
       grouped
       onRefresh={() => void load()}
+      // 2026-12-09：手机上也「展开看步骤」。日志面与 Web 同一条
+      // (`/api/agent-registry/runs/:id/logs`)，过滤/字段守卫统一走 @ihui/shared，
+      // 端内不再各写一份；不注入时共享屏的展开按钮等同空转，此前移动端就是这块缺口。
+      onLoadSteps={async (runId) => {
+        const res = await fetchApi<{ items?: Array<{ type?: string; payload?: unknown }> }>(
+          `${WEB_BASE_URL}/api/agent-registry/runs/${encodeURIComponent(runId)}/logs`,
+        )
+        if (!res.success) throw new Error(res.error)
+        return toMasterRunSteps(res.data?.items)
+      }}
       // 2026-12-09：手机上也要能暂停/继续/停止。控制面与 Web 同一条；
       // 成功后刷新账本，按钮不用再让用户手动点一次刷新。
       onControlRun={async (runId, action) => {

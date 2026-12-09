@@ -79,6 +79,9 @@ export {
 // `toMasterRunView`)是三端总管任务屏共用的出口,空树重建时这一行被漏掉,导致
 // `@ihui/rn-app` 与 `apps/web` 同时报「has no exported member」。
 export * from './agent-registry/view'
+// 2026-12-09 上收:运行日志→执行步骤的唯一映射(`toMasterRunSteps`),Web 两处面板与
+// RN/小程序宿主的「展开看步骤」都从这里取,端内不再各写一份 filter/map。
+export * from './agent-registry/run-steps'
 export * from './context'
 export * from './spec'
 export * from './plan'
@@ -93,10 +96,6 @@ export * from './constants'
 export * from './navigation/sidebar-nav'
 export * from './navigation/drawer-ui-contract'
 export * from './pay'
-// 2026-12-08:盈利目录(monetization)的根入口一直缺席 —— apps/api 的 vip/landing/积分服务、
-// 小程序 trader-sections 与 RN VipTraderScreen 都按 `@ihui/shared` 根入口取
-// findMonetizationProduct / vipBenefitLabel, 缺这行就 TS2305。补一行即三端同名可达。
-export * from './monetization'
 export * from './share'
 export * from './seo'
 export * from './sse'

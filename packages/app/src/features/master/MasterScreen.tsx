@@ -12,7 +12,24 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { ChevronRight, FileText, History, ListTodo, LoaderCircle, Mic, Pencil, Plus, Repeat, Send, ShieldAlert, Sparkles, Square, Trash2, Volume2, X } from 'lucide-react-native'
+import {
+  ChevronRight,
+  FileText,
+  History,
+  ListTodo,
+  LoaderCircle,
+  Mic,
+  Pencil,
+  Plus,
+  Repeat,
+  Send,
+  ShieldAlert,
+  Sparkles,
+  Square,
+  Trash2,
+  Volume2,
+  X,
+} from 'lucide-react-native'
 import { buildPageAssistPrompt } from '@ihui/shared/chat/page-assist'
 import { judgeMasterPulse, type MasterPulseCounts } from '@ihui/shared'
 import { rnSpacing, rnType } from '@ihui/design-tokens'
@@ -23,7 +40,12 @@ import { createMasterStyles } from './master-styles'
 import { GlassPage } from '../../components/GlassPage'
 
 import { MasterAgentEditorSheet } from './MasterAgentEditorSheet'
-import type { MasterAgentDraft, MasterAgentDraftSnapshot } from './use-master-agents'
+import { MasterAgentCreateSheet } from './MasterAgentCreateSheet'
+import type {
+  MasterAgentDraft,
+  MasterAgentDraftSnapshot,
+  MasterAgentCreateInput,
+} from './use-master-agents'
 
 /** 总管对话里的一条气泡。网络与持久化在宿主,屏内只管画。 */
 export interface MasterChatMessage {
@@ -143,6 +165,16 @@ export interface SharedMasterScreenProps {
   definitionDeleteBusyId?: string | null
   /** 定义删除失败的回执（与工作台删除共用抽屉里的错误条） */
   definitionDeleteError?: string
+  /**
+   * 新建智能体（2026-12-09）：宿主注入 use-master-agents 的 createDefinition。
+   * 不注入就不出「新建」入口 —— 窄屏宿主可以只保留看与删。
+   */
+  onCreateAgent?: (input: MasterAgentCreateInput) => Promise<{ ok: boolean; error?: string }>
+  /** 正在新建（新建抽屉的按钮转圈/禁用）。 */
+  agentCreating?: boolean
+  /** 新建失败的回执，显示在新建抽屉里。 */
+  agentCreateError?: string
+  createAgentLabel?: string
   agentsLabel?: string
   /**
    * 打开「我的任务」（2026-12-09）：总管派出去的 run 列表。
@@ -309,6 +341,10 @@ export function MasterScreen({
   onDeleteDefinition,
   definitionDeleteBusyId = null,
   definitionDeleteError = '',
+  onCreateAgent,
+  agentCreating = false,
+  agentCreateError = '',
+  createAgentLabel = '新建',
   agentsLabel = '智能体',
   onOpenTasks,
   tasksLabel = '任务',
@@ -340,6 +376,7 @@ export function MasterScreen({
   const [draft, setDraft] = useState('')
   const [historyOpen, setHistoryOpen] = useState(false)
   const [agentsOpen, setAgentsOpen] = useState(false)
+  const [createOpen, setCreateOpen] = useState(false)
   const [agentConfirmId, setAgentConfirmId] = useState<string | null>(null)
   const [definitionConfirmId, setDefinitionConfirmId] = useState<string | null>(null)
   const [editingDefinitionId, setEditingDefinitionId] = useState('')
@@ -626,7 +663,10 @@ export function MasterScreen({
                 approvalsCount > 0 ? `${approvalsLabel} ${approvalsCount}` : approvalsLabel
               }
             >
-              <ShieldAlert size={14} color={approvalsCount > 0 ? tk.warning.amberText : tk.text.secondary} />
+              <ShieldAlert
+                size={14}
+                color={approvalsCount > 0 ? tk.warning.amberText : tk.text.secondary}
+              />
               <Text style={styles.headerActionText}>
                 {approvalsCount > 0 ? `${approvalsLabel} ${approvalsCount}` : approvalsLabel}
               </Text>
@@ -741,15 +781,14 @@ export function MasterScreen({
           ) : null}
           {onVoiceHandsFreeToggle ? (
             <TouchableOpacity
-              style={[
-                styles.voiceButton,
-                voiceHandsFree ? styles.voiceButtonHandsFree : null,
-              ]}
+              style={[styles.voiceButton, voiceHandsFree ? styles.voiceButtonHandsFree : null]}
               onPress={onVoiceHandsFreeToggle}
               disabled={voiceBusy}
               accessibilityRole="button"
               accessibilityState={{ selected: voiceHandsFree }}
-              accessibilityLabel={voiceHandsFree ? `退出${voiceHandsFreeLabel}` : voiceHandsFreeLabel}
+              accessibilityLabel={
+                voiceHandsFree ? `退出${voiceHandsFreeLabel}` : voiceHandsFreeLabel
+              }
             >
               <Repeat
                 size={15}
@@ -834,17 +873,30 @@ export function MasterScreen({
             <View style={styles.sheet}>
               <View style={styles.sheetHeader}>
                 <Text style={styles.sheetTitle}>我的智能体</Text>
-                <TouchableOpacity
-                  style={styles.headerAction}
-                  onPress={() => {
-                    setAgentsOpen(false)
-                    setAgentConfirmId(null)
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="关闭"
-                >
-                  <X size={16} color={tk.text.secondary} />
-                </TouchableOpacity>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm }}>
+                  {onCreateAgent ? (
+                    <TouchableOpacity
+                      style={styles.headerAction}
+                      onPress={() => setCreateOpen(true)}
+                      accessibilityRole="button"
+                      accessibilityLabel={createAgentLabel}
+                    >
+                      <Plus size={14} color={tk.text.secondary} />
+                      <Text style={styles.headerActionText}>{createAgentLabel}</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                  <TouchableOpacity
+                    style={styles.headerAction}
+                    onPress={() => {
+                      setAgentsOpen(false)
+                      setAgentConfirmId(null)
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="关闭"
+                  >
+                    <X size={16} color={tk.text.secondary} />
+                  </TouchableOpacity>
+                </View>
               </View>
               {agentDeleteError || definitionDeleteError ? (
                 <Text style={styles.sheetError}>{agentDeleteError || definitionDeleteError}</Text>
@@ -961,6 +1013,20 @@ export function MasterScreen({
             }}
             loadDraft={agentDraftLoader}
             saveDraft={agentDraftSaver}
+          />
+        ) : null}
+        {onCreateAgent ? (
+          <MasterAgentCreateSheet
+            visible={createOpen}
+            colorScheme={mode}
+            busy={agentCreating}
+            error={agentCreateError}
+            onClose={() => setCreateOpen(false)}
+            onSubmit={async (input) => {
+              const result = await onCreateAgent(input)
+              // 成功才关抽屉；失败把错误留在表单上，用户改名重试即可。
+              if (result.ok) setCreateOpen(false)
+            }}
           />
         ) : null}
       </KeyboardAvoidingView>
