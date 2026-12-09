@@ -91,7 +91,9 @@ cargo run -p ihui-hash -- <file> [--chunk-kb N]
   `{"sha256":"…","md5":"…","bytes":N}`，错误 stderr + 退出码 2。
 - Node 旁路：`apps/api/src/services/hash-bridge.ts`，`IHUI_HASH_BIN` 指定二进制、
   `IHUI_HASH_MODE=off|shadow|on` 默认 off；影子双跑只记差异、返回 Node 基线；
-  `upload-integrity.ts::hashFile` 在 on 模式以 Rust 为准，失败自动回落。
+  `upload-integrity.ts::hashFile` 与 `diff-service.ts::compareBinaryFiles` 共用
+  `sha256File`：on 模式以 Rust 为准，失败或 off 时回落流式 Node crypto，
+  不再用 `readFileSync` 把二进制整份读进内存。
 - 256MB 文件实测：Rust 约 0.62–0.63s，Node crypto 约 1.11–1.18s（约 1.8×）。
 - 测试：`cargo test -p ihui-hash -- --test-threads=1`（4 单元 + 3 CLI 契约）。
 
@@ -107,9 +109,9 @@ cargo run -p ihui-diff -- <from-file> <to-file> [--max-cells N]
 - stdout 单行 JSON：
   `{"additions":N,"deletions":N,"similarity":0.95,"changesList":[{"lineNumber":N,"content":"…","diffType":"add|delete"}]}`；
   错误 stderr + 退出码 2。`changesList` 只回前 100 条非 equal 行，计数仍是全量。
-- `similarity` = LCS 命中行数 / 较大行数；两侧都空为 1，单侧空为 0。原路由在
-  `compareFiles` 之后还要再跑一次 `getSimilarity`，现在一次 LCS 同时产出差异与相似度，
-  不再二次阻塞事件循环。
+- `similarity` = LCS 命中行数 / 较大行数；两侧都空为 1，单侧空为 0。旧版路由在
+  `compareFiles` 之后还要再跑一次 `getSimilarity`，现在一次 LCS 同时产出差异与相似度；
+  该重复实现已从 `diff-service.ts` 删除，避免未来口径漂移，也不再二次阻塞事件循环。
 - 预算与 Node 一致：单侧 5000 行、LCS 4,000,000 单元格；超限显式拒绝。
 - Node 旁路：`apps/api/src/services/diff-bridge.ts`，`IHUI_DIFF_BIN` 指定二进制、
   `IHUI_DIFF_MODE=off|shadow|on` 默认 off；`compareTextFiles` 在 on 模式以 Rust 为准，
