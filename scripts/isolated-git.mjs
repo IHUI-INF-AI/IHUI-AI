@@ -61,7 +61,7 @@ import {
   writeFileSync,
   writeSync,
 } from 'node:fs'
-import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import { basename, delimiter, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // git-lock 只经 §22c 的 __test__ 出口暴露 acquire/release(唯一实现,不在本文件抄第二份判据)。
 import { __test__ as gitLock } from './git-lock.mjs'
@@ -168,6 +168,14 @@ export function childEnv(indexFile, baseEnv = process.env) {
   delete env.GIT_OBJECT_DIRECTORY
   delete env.GIT_ALTERNATE_OBJECT_DIRECTORIES
   delete env.GIT_QUARANTINE_PATH
+  // 2026-12-10 实测:提交钩子链里有若干步直接调 `node`。本机 Node 只在
+  // D:\DevEnv\runtimes\node22-lts,不在系统 PATH ⇒ 钩子回显 `'node' 不是内部或外部命令`
+  // 并让复活闸/水印门误判,artifact-committed 永远到不了。把当前 node 所在目录
+  // 前置到子进程 PATH(只影响本提交的子进程,不改系统环境;Windows 用 `Path` 键同一份)。
+  const nodeDir = dirname(process.execPath)
+  const priorPath = String(env.PATH ?? env.Path ?? '')
+  env.PATH = priorPath ? `${nodeDir}${delimiter}${priorPath}` : nodeDir
+  env.Path = env.PATH
   return env
 }
 
@@ -633,6 +641,14 @@ export function commitWithIndex({
     // 尚未出现时才能 rmdir 成功)⇒ 每轮开跑前重新确保目录在,否则 git 建 .idx.lock
     // 会以 "No such file or directory" 直接失败(2026-11-04 并发夹具实测)。
     mkdirSync(dirname(indexFile), { recursive: true })
+    // 2026-12-10 实测:上一轮 `read-tree` 的 `.idx.lock` 在同一索引上未被清走时,
+    // 下一轮会在自己的锁上永久撞 `File exists`(artifact-commit-failed 的最后一米)。
+    // 本索引文件是本进程独占名,PID/毫秒/随机三段都不同;开跑前先清自己的 `<idx>.lock` 不碰别席。
+    try {
+      unlinkSync(`${indexFile}.lock`)
+    } catch {
+      /* 不存在 = 正常 */
+    }
     const base = gitOut(['rev-parse', 'HEAD'], ctx)
     rawGit(['read-tree', 'HEAD'], ctx)
     rawGit(['add', '--', ...paths], ctx)
