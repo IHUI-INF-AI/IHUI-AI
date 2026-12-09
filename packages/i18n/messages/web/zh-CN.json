@@ -18875,7 +18875,7 @@
       },
       "subtitle": "工程严谨 · 智能降本 · 企业安全 · 三栈合一",
       "title": "核心优势 · 对标行业标杆",
-      "titleEn": "CORE ADVANTAGES"
+      "titleEn": "核心优势"
     },
     "brand": "品牌",
     "comparison": {
@@ -18926,7 +18926,7 @@
       "row8Us": "5+ 职能",
       "subtitle": "智汇 AI vs Claude Code vs Cursor vs ChatGPT · 8 端 + 100+ LLM + 三栈合一 + 智能体广场",
       "title": "竞品对比 · 多维对标",
-      "titleEn": "COMPETITIVE COMPARISON"
+      "titleEn": "竞品对比"
     },
     "connect": "联系我们",
     "content": "内容",
@@ -18977,7 +18977,7 @@
       },
       "subtitle": "8 端全覆盖 · 100+ 大模型 · 自研 CLI · 工业级工程严谨",
       "title": "核心能力 · 全栈覆盖",
-      "titleEn": "POWERFUL FEATURES",
+      "titleEn": "强大功能",
       "workflow": {
         "benefit": "替代 5+ SaaS",
         "description": "2 大 LangGraph 工作流 + 11 个 MCP 工具 + 5 个 A2A 端点 + 6 个 ACP 扩展,三栈合一行业罕见",
@@ -19001,7 +19001,7 @@
       "tagHot": "热门",
       "tagNews": "资讯",
       "title": "最新资讯",
-      "titleEn": "LATEST NEWS",
+      "titleEn": "最新动态",
       "error": "资讯加载失败,请稍后重试",
       "retry": "重试",
       "viewMore": "查看更多"
@@ -19078,7 +19078,7 @@
       "recommended": "推荐",
       "subtitle": "灵活的定价方案,满足不同需求",
       "title": "选择适合您的方案",
-      "titleEn": "CHOOSE YOUR PLAN"
+      "titleEn": "选择方案"
     },
     "qrAlt": "小程序二维码",
     "roi": {
@@ -19132,7 +19132,7 @@
       },
       "subtitle": "智汇 AI 社区为决策者带来的可量化收益 · 详细计算公式 · 数据来自真实用户案例与行业基准",
       "title": "可量化收益 · ROI 数据",
-      "titleEn": "QUANTIFIED ROI"
+      "titleEn": "量化收益"
     },
     "scanTip": "扫码体验小程序",
     "scenarios": {
@@ -19168,7 +19168,7 @@
       },
       "subtitle": "痛点 → 收益 · 让 AI 真正落地产生 ROI",
       "title": "决策者场景 · 痛点 → 收益",
-      "titleEn": "DECISION-MAKER SCENARIOS"
+      "titleEn": "决策场景"
     },
     "stats": {
       "models": "+ LLM 大模型接入",
@@ -21581,7 +21581,7 @@
     "unknown": "未知",
     "forge": "研发流水线",
     "moreGroupLabel": "更多",
-    "marketShort": "Market"
+    "marketShort": "市场"
   },
   "news": {
     "allCategories": "全部分类",

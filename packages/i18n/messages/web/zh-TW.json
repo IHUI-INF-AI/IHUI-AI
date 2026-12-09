@@ -18865,7 +18865,7 @@
       },
       "subtitle": "工程嚴謹 · 智能降本 · 企業安全 · 三棧合一",
       "title": "核心優勢 · 對標行業標桿",
-      "titleEn": "CORE ADVANTAGES"
+      "titleEn": "核心優勢"
     },
     "brand": "品牌",
     "comparison": {
@@ -18916,7 +18916,7 @@
       "row8Us": "5+ 職能",
       "subtitle": "智匯 AI vs Claude Code vs Cursor vs ChatGPT · 8 端 + 100+ LLM + 三棧合一 + 智能體廣場",
       "title": "競品對比 · 多維對標",
-      "titleEn": "COMPETITIVE COMPARISON"
+      "titleEn": "競品對比"
     },
     "connect": "聯系我們",
     "content": "內容",
@@ -18967,7 +18967,7 @@
       },
       "subtitle": "8 端全覆蓋 · 100+ 大模型 · 自研 CLI · 工業級工程嚴謹",
       "title": "核心能力 · 全棧覆蓋",
-      "titleEn": "POWERFUL FEATURES",
+      "titleEn": "強大功能",
       "workflow": {
         "benefit": "替代 5+ SaaS",
         "description": "2 大 LangGraph 工作流 + 11 個 MCP 工具 + 5 個 A2A 端點 + 6 個 ACP 擴展,三棧合一行業罕見",
@@ -18991,7 +18991,7 @@
       "tagHot": "熱門",
       "tagNews": "資訊",
       "title": "最新資訊",
-      "titleEn": "LATEST NEWS",
+      "titleEn": "最新動態",
       "error": "資訊載入失敗,請稍後重試",
       "retry": "重試",
       "viewMore": "查看更多"
@@ -19068,7 +19068,7 @@
       "recommended": "推薦",
       "subtitle": "靈活的定價方案,滿足不同需求",
       "title": "選擇適合您的方案",
-      "titleEn": "CHOOSE YOUR PLAN"
+      "titleEn": "選擇方案"
     },
     "qrAlt": "小程式二維碼",
     "roi": {
@@ -19122,7 +19122,7 @@
       },
       "subtitle": "智匯 AI 社區為決策者帶來的可量化收益 · 詳細計算公式 · 數據來自真實用戶案例與行業基準",
       "title": "可量化收益 · ROI 數據",
-      "titleEn": "QUANTIFIED ROI"
+      "titleEn": "量化收益"
     },
     "scanTip": "掃碼體驗小程式",
     "scenarios": {
@@ -19158,7 +19158,7 @@
       },
       "subtitle": "痛點 → 收益 · 讓 AI 真正落地產生 ROI",
       "title": "決策者場景 · 痛點 → 收益",
-      "titleEn": "DECISION-MAKER SCENARIOS"
+      "titleEn": "決策場景"
     },
     "stats": {
       "models": "+ LLM 大模型接入",
@@ -21571,7 +21571,7 @@
     "unknown": "未知",
     "forge": "研發流水線",
     "moreGroupLabel": "更多",
-    "marketShort": "Market"
+    "marketShort": "市場"
   },
   "news": {
     "allCategories": "全部分類",
