@@ -26,7 +26,12 @@ import type { MonetizationProductKind } from '@ihui/shared'
 import type { FastifyInstance } from 'fastify'
 import { executeSaga, type SagaResult } from './distributed-transaction.js'
 import { earnPoints, spendPoints } from './points-service.js'
-import { grantPurchasedCreditPoints } from './vip-points-service.js'
+import {
+  grantPurchasedCreditPoints,
+  grantVipIncludedPoints,
+  revokePurchasedCreditPoints,
+  revokeVipIncludedPoints,
+} from './vip-points-service.js'
 import { logger } from '../utils/logger.js'
 import { bizDayKey } from '../utils/biz-day.js'
 import { writeToOutbox } from '../utils/outbox.js'
@@ -794,6 +799,14 @@ export async function activateOrderSubscription(order: Order): Promise<void> {
       // 否则买 N 份只发 1 期(超收)。历史订单 quantity 有默认值 1。
       quantity: order.quantity ?? 1,
     })
+    // 2026-12-09 P0:会员赠点发放 —— grantVipIncludedPoints 此前只接了 dev 自动激活分支,
+    // 生产支付回调路径从不发会员赠点(付了钱买 VIP,档位赠点永远不到账)。
+    await grantVipIncludedPoints({
+      userId: order.userId,
+      vipLevelId: order.productId,
+      orderId: order.id,
+      orderNo: order.orderNo,
+    })
     // P0-2b: 订阅激活后自动应用 VIP 等级配额(upsert aiBudgets)
     try {
       const { applyPlanEntitlements } = await import('./plan-entitlement-service.js')
@@ -1008,6 +1021,22 @@ export async function refundOrder(
         if (!refundedOrder) return { ok: false as const }
       }
       await revokeOrderEntitlements(order, tx)
+      // 2026-12-09 P0:退款扣回点数 —— 两个扣回函数此前全仓 0 调用:钱退了,算力包/会员赠点
+      // 仍白留在用户账上。口径:只扣当前可用余额,已消耗部分不追讨,幂等键各自按 orderId。
+      if (order.userId) {
+        if (order.orderType === 10) {
+          await revokePurchasedCreditPoints(
+            { userId: order.userId, orderId: order.id, orderNo: order.orderNo },
+            tx,
+          )
+        }
+        if (order.orderType === 2 && order.productId) {
+          await revokeVipIncludedPoints(
+            { userId: order.userId, orderId: order.id, orderNo: order.orderNo },
+            tx,
+          )
+        }
+      }
       return { ok: true as const }
     })
     if (!outcome.ok) {
