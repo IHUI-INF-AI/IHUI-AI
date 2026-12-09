@@ -87,7 +87,7 @@ export interface DrawerComponentProps {
   statusBarHeight?: number
   /** 抽屉 logo 图片 URL */
   logoUrl?: string
-  /** 5 个菜单项(AI 应用/AI 榜单/...) */
+  /** 6 个菜单项(AI 总管/AI 应用/AI 榜单/...) */
   menuItems?: DrawerMenuItem[]
   /** 3 个标签项(我的公司/领取资料/创建新对话)*/
   labelItems?: DrawerMenuItem[]
@@ -135,24 +135,24 @@ function openCrossEndChat(conversationId: string, title: string): void {
   })
 }
 
-// 5 个菜单项图标走 LineIcon 矢量(O81 票:原 CDN 位图与 RN 端 lucide 载体不同类;
-// 词表内无同名素材时取近义矢量 —— AI 应用→shopping-cart、AI 榜单→users、资讯→share-2、课程→graduation-cap):
-// shopping-cart(AI 应用) / users(AI 榜单) / lightbulb(灵感) / share-2(动态) / graduation-cap(课程)
+// 6 个菜单项图标走 LineIcon 矢量(O81 票:原 CDN 位图与 RN 端 lucide 载体不同类;
+// 词表内无同名素材时取近义矢量 —— AI 总管→bot、AI 应用→shopping-cart、AI 榜单→bar-chart-3、
+// 灵感→lightbulb、资讯→file-text、课程→graduation-cap):
 const DEFAULT_MENU_ITEMS = (tt: TtFn): DrawerMenuItem[] => [
   // 2026-12-04:AI 总管放首位 —— 它不是某个业务域,而是整个应用的总入口,
   // 位置该比"AI 应用"更靠前(与 RN 侧 drawer 同序)。
-  { key: 'master', label: tt('nav.master', 'AI 总管'), icon: 'lightbulb' },
+  { key: 'master', label: tt('nav.master', 'AI 总管'), icon: 'bot' },
   { key: 'appStore', label: tt('DrawerComponent.d1', 'AI 应用'), icon: 'shopping-cart' },
-  { key: 'demand', label: tt('DrawerComponent.d2', 'AI 榜单'), icon: 'users' },
+  { key: 'demand', label: tt('DrawerComponent.d2', 'AI 榜单'), icon: 'bar-chart-3' },
   { key: 'inspiration', label: tt('aigcList.title', '灵感'), icon: 'lightbulb' },
-  { key: 'dynamic', label: tt('tabBar.feed', '资讯'), icon: 'share-2' },
+  { key: 'dynamic', label: tt('tabBar.feed', '资讯'), icon: 'file-text' },
   { key: 'course', label: tt('coursePlanet.course', '课程'), icon: 'graduation-cap' },
 ]
 
-// 3 个标签项图标同步矢量收口(我的公司→handshake 近义,领取资料→gift 与 RN Gift 同字,
+// 3 个标签项图标同步矢量收口(我的公司→building-2 与底栏同义,领取资料→gift 与 RN Gift 同字,
 // 创建新对话→message-square 维持):
 const DEFAULT_LABEL_ITEMS = (tt: TtFn): DrawerMenuItem[] => [
-  { key: 'company', label: tt('DrawerComponent.d3', '我的公司'), icon: 'handshake' },
+  { key: 'company', label: tt('DrawerComponent.d3', '我的公司'), icon: 'building-2' },
   { key: 'freebie', label: tt('DrawerComponent.d4', '领取免费资料'), icon: 'gift' },
   { key: 'newChat', label: tt('DrawerComponent.d5', '创建新对话'), icon: 'message-square' },
 ]
@@ -308,7 +308,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
             />
           </View>
 
-          {/* 5 个菜单项:竖排列表(2026-11-07 适配窄抽屉)
+          {/* 6 个菜单项:竖排列表(2026-11-07 适配窄抽屉)
               原先是 `flex justify-between` 横排 5 项,每项 60rpx 图标。抽屉宽随几何档 drawerWidth
               由 500rpx 收到 320rpx 后,扣掉左右各 28rpx 内边距只剩 264rpx,而 5×60rpx = 300rpx
               仅图标就放不下 ⇒ 横排必然挤压重叠。改竖排后每行 = 36rpx 图标 + 12rpx 间距 + 标签,

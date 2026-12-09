@@ -54,7 +54,7 @@ interface TabItem {
 // 广场降为社区内二级页签，不占底栏；图标取 icons.ts 在册名，颜色随父级 token。
 const TABS: TabItem[] = [
   { pagePath: `/${MINI_TAB_PAGE_ROUTES.market}`, labelKey: 'tabBar.market', icon: 'shopping-cart' },
-  { pagePath: `/${MINI_TAB_PAGE_ROUTES.chat}`, labelKey: 'tabBar.chat', icon: 'home' },
+  { pagePath: `/${MINI_TAB_PAGE_ROUTES.chat}`, labelKey: 'tabBar.chat', icon: 'users' },
   { pagePath: `/${MINI_TAB_PAGE_ROUTES.company}`, labelKey: 'tabBar.company', icon: 'building-2' },
   { pagePath: `/${MINI_TAB_PAGE_ROUTES.feed}`, labelKey: 'tabBar.feed', icon: 'file-text' },
   { pagePath: `/${MINI_TAB_PAGE_ROUTES.me}`, labelKey: 'tabBar.me', icon: 'user' },

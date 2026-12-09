@@ -21034,6 +21034,7 @@
   },
   "nav": {
     "companyGroup": "我的公司",
+    "company": "公司",
     "eduHistoryMgr": "歷史記錄管理",
     "fontSize": "文字大小",
     "upgradePlan": "升級計劃",
@@ -21043,7 +21044,7 @@
     "workbench": "工作臺",
     "market": "AI應用",
     "aiHome": "社群",
-    "feed": "動態",
+    "feed": "資訊",
     "mine": "我的",
     "checkin": "簽到助手",
     "monitorWallboard": "監控大屏",

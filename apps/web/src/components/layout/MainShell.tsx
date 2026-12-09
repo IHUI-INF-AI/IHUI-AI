@@ -8,7 +8,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Home, Newspaper, ShoppingBag, Sparkles, User, Users } from 'lucide-react'
+import { Building2, Newspaper, ShoppingBag, Sparkles, User, Users } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { GlobalErrorBanner } from '@/components/common/GlobalErrorBanner'
@@ -37,20 +37,23 @@ import { GenAppWorkspaceHost } from '@/gen-app/workspace-host'
  * 平台独占:仅 web 端,desktop Tauri 桌面端特殊行为由 GlobalTopBar 接管。
  */
 /**
- * 手机底栏五项,与 nav-data.ts 的 NAV_GROUPS.mainNav 保持同一组路由/词条。
- * 不直接 import NAV_GROUPS:那份清单含全部域与 admin 组,拉进 GlobalShell 关键路径
- * 会把每个页面的首屏编译/运行体量放大;这里只留五个入口所需的 5 个图标。
+ * 手机底栏五项(2026-12-09 三端统一):AI应用 / 社区 / 公司 / 资讯 / 我的。
+ * 与 nav-data.ts 的 NAV_GROUPS.mainNav 同源语义(桌面四格 + 账户行「我的」;
+ * 手机把「我的」放回底栏第五格),广场保留页面与 /plaza 深链,不占底栏槽位。
  */
 const MOBILE_MAIN_TABS = [
-  { href: '/agents', labelKey: 'market', shortKey: 'marketShort', icon: ShoppingBag },
-  { href: '/plaza', labelKey: 'plaza', shortKey: 'plaza', icon: Users },
-  { href: '/community', labelKey: 'aiHome', shortKey: 'aiHome', icon: Home },
-  { href: '/news', labelKey: 'feed', shortKey: 'feed', icon: Newspaper },
+  { href: '/agents', labelKey: 'market', shortKey: 'market', icon: ShoppingBag },
+  { href: '/community', labelKey: 'aiHome', shortKey: 'aiHome', icon: Users },
+  { href: '/company', labelKey: 'company', shortKey: 'company', icon: Building2 },
+  { href: '/news', labelKey: 'news', shortKey: 'news', icon: Newspaper },
   { href: '/user/profile', labelKey: 'mine', shortKey: 'mine', icon: User },
 ] as const
 
 function isTabActive(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`)
+  // 广场是社区内二级页签(页面与 /plaza 深链保留),手机底栏不单列槽位;
+  // 停留在广场时把「社区」点亮,避免出现五个标签全灰的错觉。
+  const roots = href === '/community' ? ['/community', '/plaza'] : [href]
+  return roots.some((root) => pathname === root || pathname.startsWith(`${root}/`))
 }
 
 type MobileTab = (typeof MOBILE_MAIN_TABS)[number]
