@@ -1,0 +1,109 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// Trae 工具回环协议回归测试(2026-12-09 立)
+// 钉住 5 条行为:system 在工具模式下保留为任务背景、Your 第二人称标签、
+// 工具成功结果追加 [已生效]、失败结果不追加、assistant tool_calls 序列化。
+// 运行:node --import tsx --test scripts/tests/trae-tool-loop.test.mjs
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { flattenQuery, sanitizeToolModeSystem } from '../../apps/api/src/services/upstream-adapters/trae-protocol.ts'
+
+const base = [
+  { role: 'system', content: '你是办公助手。同一件事不要重复创建两次;创建前先核对是否已存在。' },
+  { role: 'user', content: '把《销售表》更新一下' },
+]
+
+test('工具模式下 system 以 [Task Background] 保留(行为约束不丢)', () => {
+  const out = flattenQuery(base, { maxChars: 32000, systemLabel: '[Task Background]' })
+  assert.ok(out.includes('[Task Background]'), 'system 段必须保留并带任务背景标签')
+  assert.ok(out.includes('同一件事不要重复创建两次'), '行为约束原文必须在')
+})
+
+test('assistant/tool 用第二人称标签,让模型认出自己的上一步', () => {
+  const out = flattenQuery(
+    [
+      ...base,
+      { role: 'assistant', content: '我这就更新', tool_calls: [] },
+      { role: 'tool', name: 'read_document', content: '{"ok":true,"document":{"version":1}}' },
+    ],
+    { maxChars: 32000, systemLabel: '[Task Background]' },
+  )
+  assert.ok(out.includes('[Your Earlier Response]'), 'assistant 必须是 [Your Earlier Response]')
+  assert.ok(out.includes('[Your Tool Result]'), 'tool 必须是 [Your Tool Result]')
+  assert.ok(!out.includes('[Previous Assistant Response]'), '旧标签不得回潮')
+})
+
+test('工具成功结果(ok:true)追加 [已生效] 提示', () => {
+  const out = flattenQuery(
+    [
+      ...base,
+      {
+        role: 'assistant',
+        content: '',
+        tool_calls: [{ function: { name: 'update_document', arguments: '{"document_id":"DOC-1"}' } }],
+      },
+      { role: 'tool', name: 'update_document', content: '{"ok":true,"document":{"version":2}}' },
+    ],
+    { maxChars: 32000, systemLabel: '[Task Background]' },
+  )
+  assert.ok(out.includes('[已生效]'), '成功结果必须带已生效标记')
+  assert.equal((out.match(/\[已生效\]/g) || []).length, 1, '每次成功结果只标一次')
+})
+
+test('工具失败结果(ok:false)不追加剧生效)提示', () => {
+  const out = flattenQuery(
+    [
+      ...base,
+      { role: 'tool', name: 'update_document', content: '{"ok":false,"error":"not_found"}' },
+    ],
+    { maxChars: 32000, systemLabel: '[Task Background]' },
+  )
+  assert.ok(!out.includes('[已生效]'), '失败结果不得带已生效标记')
+})
+
+test('success:true 变体同样识别', () => {
+  const out = flattenQuery(
+    [...base, { role: 'tool', name: 'do_thing', content: '{"success":true,"id":"X"}' }],
+    { maxChars: 32000, systemLabel: '[Task Background]' },
+  )
+  assert.ok(out.includes('[已生效]'))
+})
+
+test('assistant tool_calls 序列化为 [Tool Calls] name(args)', () => {
+  const out = flattenQuery(
+    [
+      ...base,
+      {
+        role: 'assistant',
+        content: '',
+        tool_calls: [{ function: { name: 'create_document', arguments: '{"title":"销售表"}' } }],
+      },
+    ],
+    { maxChars: 32000, systemLabel: '[Task Background]' },
+  )
+  assert.ok(out.includes('[Tool Calls] create_document('), '工具名与参数必须可见')
+})
+
+test('sanitizeToolModeSystem 过滤 native 工具指令但保留业务规则', () => {
+  const raw = [
+    '你是办公助手。',
+    '必须真实调用工具,不能编造文件。',
+    '同一件事不要重复创建两次。',
+    '如果需要,可以用 Shell 或 Python 脚本。',
+    '请先核对是否已存在。',
+  ].join('\n')
+  const out = sanitizeToolModeSystem(raw)
+  assert.ok(out.includes('同一件事不要重复创建两次'), '业务规则必须保留')
+  assert.ok(out.includes('请先核对是否已存在'), '业务规则必须保留')
+  assert.ok(!out.includes('必须真实调用工具'), 'native 工具触发句必须过滤')
+  assert.ok(!out.includes('Shell'), 'native 工具名必须过滤')
+})
+
+test('无 systemLabel 时 system 仍按 ROLE_LABELS 处理', () => {
+  const out = flattenQuery([{ role: 'system', content: '规则A' }, { role: 'user', content: '任务B' }], {})
+  assert.ok(out.includes('规则A'))
+  assert.ok(out.includes('任务B'))
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
