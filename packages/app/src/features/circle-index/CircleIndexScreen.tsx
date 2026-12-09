@@ -99,11 +99,15 @@ export function CircleIndexScreen({
             <View style={styles.stats}>
               <View style={styles.stat}>
                 <Users size={13} color={tk.text.secondary} />
-                <Text style={styles.statText}>{t('circleList.members', { count: item.memberCount })}</Text>
+                <Text style={styles.statText}>
+                  {t('circleList.members', { count: item.memberCount })}
+                </Text>
               </View>
               <View style={styles.stat}>
                 <MessageSquare size={13} color={tk.text.secondary} />
-                <Text style={styles.statText}>{t('circleList.posts', { count: item.postCount })}</Text>
+                <Text style={styles.statText}>
+                  {t('circleList.posts', { count: item.postCount })}
+                </Text>
               </View>
             </View>
           </View>
@@ -241,7 +245,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cover: {
       height: rnSpacing['4xl'],
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     coverImage: {
       width: '100%',
@@ -271,7 +275,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     joinedText: {
       fontSize: rnType.label.size,

@@ -294,7 +294,6 @@ export function PlazaScreen({
           onSelect={onStatusChange}
           colorScheme={colorScheme}
 
-
           style={[styles.chipsBar]}
         />
       </View>
@@ -400,7 +399,7 @@ function createStyles(tk: AppThemeTokens) {
     searchBar: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     } as ViewStyle,
     searchInput: {
       borderWidth: 1,

@@ -198,7 +198,9 @@ export function GenericListScreen<T>({
     const shown = isWide ? columns! : columns!.filter((c, i) => c.primary || i === 0)
     const canExpand = !isWide && columns!.length > shown.length
     const expanded = expandedKey === key
-    const detailCols = isWide ? [] : columns!.filter((c) => !(c.primary || columns!.indexOf(c) === 0))
+    const detailCols = isWide
+      ? []
+      : columns!.filter((c) => !(c.primary || columns!.indexOf(c) === 0))
     return (
       <View style={styles.tableRowWrap}>
         <TouchableOpacity
@@ -217,7 +219,11 @@ export function GenericListScreen<T>({
               style={[
                 styles.cell,
                 c.width ? { width: c.width } : { flex: 1 },
-                c.align === 'right' ? styles.cellRight : c.align === 'center' ? styles.cellCenter : null,
+                c.align === 'right'
+                  ? styles.cellRight
+                  : c.align === 'center'
+                    ? styles.cellCenter
+                    : null,
               ]}
             >
               {c.render(item)}
@@ -258,7 +264,11 @@ export function GenericListScreen<T>({
           contentContainerStyle={styles.listBody}
           refreshControl={
             onRefresh ? (
-              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={tk.text.secondary} />
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={tk.text.secondary}
+              />
             ) : undefined
           }
           ListHeaderComponent={
@@ -270,7 +280,11 @@ export function GenericListScreen<T>({
                     style={[
                       styles.cell,
                       c.width ? { width: c.width } : { flex: 1 },
-                      c.align === 'right' ? styles.cellRight : c.align === 'center' ? styles.cellCenter : null,
+                      c.align === 'right'
+                        ? styles.cellRight
+                        : c.align === 'center'
+                          ? styles.cellCenter
+                          : null,
                     ]}
                   >
                     <Text style={styles.headText}>{c.title}</Text>
@@ -304,7 +318,11 @@ export function GenericListScreen<T>({
                   onPress={onRowClick ? () => onRowClick(item) : undefined}
                   style={styles.card}
                 >
-                  {renderItem ? renderItem(item) : <Text style={styles.cardTitle}>{String(item)}</Text>}
+                  {renderItem ? (
+                    renderItem(item)
+                  ) : (
+                    <Text style={styles.cardTitle}>{String(item)}</Text>
+                  )}
                   {actions?.length ? renderActions(item) : null}
                 </TouchableOpacity>
               )}
@@ -448,7 +466,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     filterChipText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
     filterPanel: {
@@ -458,12 +476,20 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       gap: rnSpacing['2xs'],
     },
-    filterOption: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm, borderRadius: rnRadius.xs },
+    filterOption: {
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+      borderRadius: rnRadius.xs,
+    },
     filterOptionText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
-    listBody: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xl'], gap: rnSpacing.md },
+    listBody: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingBottom: rnSpacing['2xl'],
+      gap: rnSpacing.md,
+    },
     columnWrapper: { gap: rnSpacing.md },
     gridCell: { flex: 1, minWidth: 0 },
     card: {
@@ -471,10 +497,14 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
-    cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     // 表格
     headRow: {
       flexDirection: 'row',
@@ -484,13 +514,17 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
     },
-    headText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    headText: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     headActions: { width: 120 },
     tableRowWrap: {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       overflow: 'hidden',
     },
     tableRow: {
@@ -554,4 +588,3 @@ function createStyles(tk: AppThemeTokens) {
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

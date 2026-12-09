@@ -33,6 +33,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /** MemoryScreen props(注入式:wrapper 保留 fetchApi/Alert/导航/登录态) */
 export interface MemoryScreenProps {
@@ -343,31 +344,21 @@ export function MemoryScreen({
       {renderBanner ? <View style={styles.bannerSlot}>{renderBanner()}</View> : null}
 
       {showTabs ? (
-        <View style={styles.tabBar}>
-          <TouchableOpacity
-            activeOpacity={0.6}
-            accessibilityRole="tab"
-            style={[styles.tabItem, tab === 'memory' ? styles.tabItemActive : null]}
-            onPress={() => setTab('memory')}
-          >
-            <Text style={[styles.tabText, tab === 'memory' ? styles.tabTextActive : null]}>
-              {t('memory.tab.interactive')}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.6}
-            accessibilityRole="tab"
-            style={[styles.tabItem, tab === 'longterm' ? styles.tabItemActive : null]}
-            onPress={() => {
-              setTab('longterm')
-              onLongTermRefresh?.()
-            }}
-          >
-            <Text style={[styles.tabText, tab === 'longterm' ? styles.tabTextActive : null]}>
-              {t('memory.tab.longterm')}
-            </Text>
-          </TouchableOpacity>
-        </View>
+        /* 互动记忆/长期记忆 = 同屏互斥视图切换 ⇒ 分段页签(原下划线页签自成一档) */
+        <SegmentedTabs
+          testID="memory-tab-switch"
+          colorScheme={colorScheme}
+          value={tab}
+          onChange={(id) => {
+            setTab(id as 'memory' | 'longterm')
+            if (id === 'longterm') onLongTermRefresh?.()
+          }}
+          style={styles.tabSwitch}
+          items={[
+            { id: 'memory', label: t('memory.tab.interactive') },
+            { id: 'longterm', label: t('memory.tab.longterm') },
+          ]}
+        />
       ) : null}
 
       {tab === 'longterm' ? (
@@ -597,34 +588,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.DEFAULT,
     },
     /** 两套记忆的切换条:横向等宽,选中项用品牌色下划线 —— 与 web 的 tab 形态对齐 */
-    tabBar: {
-      flexDirection: 'row',
-      paddingHorizontal: rnSpacing.lg,
-      gap: rnSpacing.sm,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: tk.border.light,
-    },
-    tabItem: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: rnControlHeight.medium,
-      borderBottomWidth: 2,
-      borderBottomColor: 'transparent',
-    },
-    tabItemActive: {
-      // 与端内其余强调描边同档：brandAccent.DEFAULT 已退役(浅蓝档不得出现)，
-      // 激活态下划线会消失；统一取 brandAccent.deep。
-      borderBottomColor: tk.brandAccent.deep,
-    },
-    tabText: {
-      fontSize: rnType.body.size,
-      color: tk.text.secondary,
-    },
-    tabTextActive: {
-      color: tk.text.primary,
-      fontWeight: FONT_WEIGHTS.medium,
-    },
+    tabSwitch: { marginHorizontal: rnSpacing.lg, marginTop: rnSpacing.md },
     listContent: {
       padding: rnSpacing.lg,
     },

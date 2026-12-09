@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { formatPrice } from '@ihui/shared/utils'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /** 收益记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { IncomeCommissionItem, IncomeData, IncomeScreenProps }
@@ -159,28 +160,15 @@ export function IncomeScreen({
         <Text style={styles.sectionTitle}>{t('income.sectionTitle')}</Text>
 
         {/* 状态 Tab 栏(对齐 Uniapp tabList:全部/待结算/已结算/取消结算) */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tabs}
-        >
-          {TABS.map((tab) => {
-            const active = tab === activeTab
-            return (
-              <TouchableOpacity
-                accessibilityRole="button"
-                key={tab}
-                onPress={() => setActiveTab(tab)}
-                style={[styles.tab, active && styles.tabActive]}
-                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              >
-                <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                  {t(`income.tab.${tab}`)}
-                </Text>
-              </TouchableOpacity>
-            )
-          })}
-        </ScrollView>
+        {/* 状态筛选走全仓唯一分段页签(原横滑条自成一档) */}
+        <SegmentedTabs
+          testID="income-tab-switch"
+          colorScheme={colorScheme}
+          value={activeTab}
+          onChange={(id) => setActiveTab(id as IncomeTab)}
+          style={styles.tabsSwitch}
+          items={TABS.map((tab) => ({ id: tab, label: t(`income.tab.${tab}`) }))}
+        />
 
         <FlatList<IncomeCommissionItem>
           data={filteredList}
@@ -244,7 +232,7 @@ function createStyles(tk: AppThemeTokens) {
     summaryCard: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     summaryRow: {
       flexDirection: 'row',
@@ -277,23 +265,14 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    // 状态 Tab 栏(对齐 Uniapp tab-list)
-    tabs: { paddingVertical: rnSpacing.sm, gap: rnSpacing.sm },
-    tab: {
-      paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.card,
-    },
-    tabActive: { backgroundColor: tk.brand.cta },
-    tabText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    tabTextActive: { color: tk.surface.light, fontWeight: FONT_WEIGHTS.semibold },
+    // 状态筛选栏:外观交给全仓唯一分段页签
+    tabsSwitch: { marginVertical: rnSpacing.sm },
     card: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     titleRow: {
       flexDirection: 'row',
@@ -345,7 +324,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     copyBtnText: {
       fontSize: rnType.label.size,

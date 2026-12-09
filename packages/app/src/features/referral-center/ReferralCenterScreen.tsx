@@ -112,6 +112,7 @@ export function ReferralCenterScreen({
               <Text style={styles.code}>{data.code}</Text>
               {onCopyCode ? (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   style={styles.copyBtn}
                   onPress={onCopyCode}
@@ -190,7 +191,12 @@ function createStyles(tk: AppThemeTokens) {
     desc: { fontSize: rnType.body.size, color: tk.text.secondary },
     muted: { fontSize: rnType.body.size, color: tk.text.secondary },
     mutedSmall: { fontSize: rnType.body.size, color: tk.text.secondary },
-    empty: { fontSize: rnType.body.size, color: tk.text.secondary, textAlign: 'center', paddingVertical: rnSpacing.lg },
+    empty: {
+      fontSize: rnType.body.size,
+      color: tk.text.secondary,
+      textAlign: 'center',
+      paddingVertical: rnSpacing.lg,
+    },
     emptyBox: { alignItems: 'center', gap: rnSpacing.xs },
     codeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     code: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: 700, letterSpacing: 2 },

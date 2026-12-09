@@ -117,6 +117,7 @@ export function CourseDetailScreen({
               </View>
             ) : (
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={[styles.btn, enrolling && styles.btnDisabled]}
                 onPress={onEnroll}
@@ -198,7 +199,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     cardTitle: {
       fontSize: rnType.subtitle.size,
@@ -242,7 +243,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.xl,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     lessonRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     lessonTitle: { flex: 1, fontSize: rnType.title.size, color: tk.text.primary },

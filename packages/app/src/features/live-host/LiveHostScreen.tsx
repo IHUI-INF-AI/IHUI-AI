@@ -121,6 +121,7 @@ export function LiveHostScreen({
           {stream ? (
             <View style={styles.streamInfo}>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => stream.pushUrl && onCopyText(stream.pushUrl, t('liveHost.pushUrl'))}
               >
@@ -129,6 +130,7 @@ export function LiveHostScreen({
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => onCopyText(stream.streamKey, t('liveHost.streamKey'))}
               >
@@ -142,6 +144,7 @@ export function LiveHostScreen({
 
         <View style={styles.actionRow}>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={[
               styles.actionBtn,
@@ -156,6 +159,7 @@ export function LiveHostScreen({
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={[
               styles.actionBtn,
@@ -187,6 +191,7 @@ export function LiveHostScreen({
           <View style={styles.productHeader}>
             <Text style={styles.sectionTitle}>{t('liveHost.productManage')}</Text>
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={onAddProduct}
               style={styles.productAddBtn}

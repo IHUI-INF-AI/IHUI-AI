@@ -10,6 +10,9 @@
  *  S2 全仓(packages/app/src + apps/mobile-rn/src)不得再出现旧标识符 CategoryInlineBar / CategoryDropdown。
  *  S3 条目核心 CategoryItemContent 只许 CategoryMenu.tsx 一个消费方(禁第二份面板/条实现抄核心)。
  *  S4 CategoryMenu.tsx 不得 reintroduce 横滑第二形态:不得出现 horizontal ScrollView / FlatList 分类条。
+ *  S5 旧手写页签标识符不得残留(<S5_LEGACY_TAB_IDS>),白名单逐条带原因(S5_WHITELIST)。
+ *  S6 分段页签唯一实现 SegmentedTabs.tsx 不得引入第二形态(variant / horizontal / ScrollView)。
+ *  S7 分段页签实现文件全仓唯一:除 common/SegmentedTabs.tsx 不得再出现其它 *SegmentedTab*.tsx 实现。
  * 任一不成立 exit 1;取不到输入 exit 2(未判定)。
  */
 import fs from 'node:fs'
@@ -51,9 +54,60 @@ for (const p of files) {
 const only = coreConsumers.filter((r) => !r.endsWith('category/CategoryMenu.tsx'))
 if (only.length) problems.push(`S3 条目核心被第二份实现消费: ${only.join(', ')}`)
 
+// ── 分段页签单一源头(与分类菜单同一批定案:页面级互斥切换只许 SegmentedTabs) ──
+const S5_LEGACY_TAB_IDS = [
+  'tabTextActive',
+  'tabItemActive',
+  'tabBtnActive',
+  'tabPillActive',
+  'tabChipActive',
+  'headTabTextActive',
+  'subTabTextActive',
+]
+/** 白名单:仅收「确属异类控件、且已在本票结论中写明理由」的文件-标识符对,不许为消红随意扩表。 */
+const S5_WHITELIST = [
+  {
+    file: 'packages/app/src/features/ai-world/AiWorldScreen.tsx',
+    id: 'tabTextActive',
+    reason: 'AI 世界 7 项(工具/应用/资讯/论文/项目/榜单/全球模型榜)横滑页签,改收起式会牺牲可发现性,按「不得产生坏影响」保留横滑形态',
+  },
+  {
+    file: 'packages/app/src/features/ai-world/AiWorldScreen.tsx',
+    id: 'tabChipActive',
+    reason: '同上:7 项横滑页签的选中 chip 底色,属同一处例外(同一份横滑条)',
+  },
+]
+
+const segPath = path.join(ROOT, 'packages/app/src/components/common/SegmentedTabs.tsx')
+if (!fs.existsSync(segPath)) problems.push('S6 未判定:取不到 common/SegmentedTabs.tsx')
+else {
+  const segSrc = fs.readFileSync(segPath, 'utf8')
+  if (/\bvariant\b/.test(segSrc)) problems.push('S6 SegmentedTabs 出现 variant 第二形态')
+  if (/horizontal=\{?true/.test(segSrc) || /ScrollView/.test(segSrc))
+    problems.push('S6 SegmentedTabs 出现横滑第二形态')
+}
+
+const segImpls = files.filter((p) => /SegmentedTab.*\.tsx$/.test(path.basename(p)))
+const segImplsRel = segImpls.map((p) => path.relative(ROOT, p).replace(/\\/g, '/'))
+if (segImplsRel.length > 1 || (segImplsRel.length === 1 && !segImplsRel[0].endsWith('common/SegmentedTabs.tsx')))
+  problems.push(`S7 分段页签出现第二份实现: ${segImplsRel.join(', ')}`)
+
+for (const p of files) {
+  const c = fs.readFileSync(p, 'utf8')
+  const rel = path.relative(ROOT, p).replace(/\\/g, '/')
+  if (rel.endsWith('common/SegmentedTabs.tsx')) continue
+  for (const id of S5_LEGACY_TAB_IDS) {
+    if (!new RegExp(`\\b${id}\\b`).test(c)) continue
+    const allowed = S5_WHITELIST.some((w) => w.file === rel && w.id === id)
+    if (!allowed) problems.push(`S5 旧手写页签标识符残留(${id}): ${rel}`)
+  }
+}
+
 if (problems.length) {
   console.error('[category-menu-single] RED\n' + problems.map((p) => '  - ' + p).join('\n'))
   process.exit(1)
 }
-console.log('[category-menu-single] OK: 唯一组件 CategoryMenu、唯一呈现(收起触发+锚定面板),无旧形态/第二实现')
+console.log(
+  '[category-menu-single] OK: 唯一分类组件 CategoryMenu(收起触发+锚定面板) + 唯一分段页签 SegmentedTabs,无旧形态/第二实现',
+)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

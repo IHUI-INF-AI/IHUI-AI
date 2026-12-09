@@ -13,6 +13,7 @@ import {
   RefreshControl,
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -140,22 +141,15 @@ export function ModelIncomeScreen({
 
       <Text style={styles.tip}>{t('modelIncome.tip')}</Text>
 
-      <View style={styles.tabRow}>
-        {TABS.map((tab) => {
-          const active = tab === activeTab
-          return (
-            <TouchableOpacity
-              accessibilityRole="button"
-              key={tab}
-              style={[styles.tabItem, active && styles.tabItemActive]}
-              onPress={() => onSelectTab(tab)}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.tabText, active && styles.tabTextActive]}>{tabLabel(tab)}</Text>
-            </TouchableOpacity>
-          )
-        })}
-      </View>
+      {/* 收益状态切换走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="model-income-tab-switch"
+        colorScheme={colorScheme}
+        value={activeTab}
+        onChange={(id) => onSelectTab(id as (typeof TABS)[number])}
+        style={styles.tabSwitch}
+        items={TABS.map((tab) => ({ id: tab, label: tabLabel(tab) }))}
+      />
 
       <FlatList
         data={filteredItems}
@@ -249,6 +243,7 @@ export function ModelIncomeScreen({
             <View style={styles.modalHead}>
               <Text style={styles.modalTitle}>{t('modelIncome.withdrawModal.title')}</Text>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={onCloseWithdraw}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -348,30 +343,13 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       color: tk.text.medium,
     },
-    tabRow: {
-      flexDirection: 'row',
-      marginHorizontal: rnSpacing['sm-loose'],
-      marginTop: rnSpacing.md,
-      padding: rnSpacing.xs,
-      borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.card,
-    },
-    tabItem: {
-      flex: 1,
-      height: 32,
-      borderRadius: rnRadius.xl,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    tabItemActive: { backgroundColor: tk.surface.light },
-    tabText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    tabTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
+    tabSwitch: { marginHorizontal: rnSpacing['sm-loose'], marginTop: rnSpacing.md },
     card: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     cardOrder: { flex: 1, fontSize: rnType.body.size, color: tk.text.secondary },
@@ -414,7 +392,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalMask: { flex: 1, justifyContent: 'flex-end', backgroundColor: tk.overlay.modal },
     modalBody: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderTopLeftRadius: rnRadius['2xl'],
       borderTopRightRadius: rnRadius['2xl'],
       padding: rnSpacing.xl,

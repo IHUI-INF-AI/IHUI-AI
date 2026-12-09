@@ -345,8 +345,6 @@ export function AgentTeamsScreen({
                   onSelect={setDispatchTo}
                   colorScheme={colorScheme}
 
-
-
                   testID="agent-teams-dispatch-bar"
                 />
                 <TextInput
@@ -513,7 +511,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     noticeBar: {
@@ -521,7 +519,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     noticeText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
     sectionRow: {
@@ -554,9 +552,9 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
-    chipActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.light },
+    chipActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.card },
     chipText: { fontSize: rnType.label.size, color: tk.text.medium },
     chipTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     memberRow: {
@@ -573,7 +571,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       gap: rnSpacing.xs,
     },
     entryFailed: { backgroundColor: tk.danger.light },
@@ -593,7 +591,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     createInput: {
       minHeight: rnControlHeight.touch,
@@ -627,7 +625,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     teamHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     teamName: {
@@ -643,7 +641,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       marginTop: rnSpacing.sm,
     },
     dispatchInput: {

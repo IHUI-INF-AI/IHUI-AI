@@ -216,7 +216,7 @@ function createStyles(tk: AppThemeTokens) {
     entryCard: {
       width: '100%',
       height: '100%',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',

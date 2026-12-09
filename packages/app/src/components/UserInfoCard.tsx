@@ -75,7 +75,7 @@ const viewStyles = {
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: tk.surface.light,
+    backgroundColor: tk.surface.card,
     borderWidth: 2,
     borderStyle: 'solid',
     // 白底按钮上的墨档描边(text.primary 亮 #0A0A0A)就是"纯黑描边",项目设计里没有这一档;
@@ -95,7 +95,7 @@ const viewStyles = {
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: tk.border.light,
-    backgroundColor: tk.surface.light,
+    backgroundColor: tk.surface.card,
   }),
   header: (): CSSProperties => ({
     display: 'flex',
@@ -108,7 +108,7 @@ const viewStyles = {
     height: 56,
     borderRadius: rnRadius.xl,
     overflow: 'hidden',
-    backgroundColor: tk.surface.light,
+    backgroundColor: tk.surface.card,
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: tk.border.light,

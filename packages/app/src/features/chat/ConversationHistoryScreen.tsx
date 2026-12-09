@@ -281,7 +281,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing['3xl'],
       paddingBottom: rnSpacing.sm,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     searchGrow: { flex: 1 },
     searchInput: {
@@ -303,7 +303,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     importText: { flex: 1, fontSize: rnType.label.size, color: tk.text.medium },
     chevron: { fontSize: rnType.heading.size, color: tk.text.medium },
@@ -314,7 +314,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     noticeText: { flex: 1, fontSize: rnType.label.size, color: tk.text.medium },
     retry: {
@@ -331,7 +331,7 @@ function createStyles(tk: AppThemeTokens) {
     filterRow: {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     listContent: { paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.md },
     groupWrap: { marginBottom: rnSpacing.lg },
@@ -349,7 +349,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     rowIcon: {
       width: 40,

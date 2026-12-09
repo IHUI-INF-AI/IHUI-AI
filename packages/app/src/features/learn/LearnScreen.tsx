@@ -259,7 +259,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-around',
       paddingVertical: rnSpacing.xl,
       marginBottom: rnSpacing.sm,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     } as ViewStyle,
     progressItem: {
       alignItems: 'center',
@@ -278,7 +278,7 @@ function createStyles(tk: AppThemeTokens) {
     section: {
       padding: rnSpacing['md-loose'],
       marginBottom: rnSpacing.sm,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     } as ViewStyle,
     sectionHeader: {
       flexDirection: 'row',

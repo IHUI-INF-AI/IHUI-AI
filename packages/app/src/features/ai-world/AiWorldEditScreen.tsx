@@ -181,7 +181,6 @@ export function AiWorldEditScreen({
                   onSelect={(id) => onChange({ categoryId: id })}
                   colorScheme={colorScheme}
 
-
                   testID="ai-world-edit-category-bar"
                 />
                 {categories.length === 0 ? (
@@ -264,7 +263,7 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       borderColor: tk.border.medium,
       color: tk.text.primary,
       fontSize: rnType.body.size,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.inputBg,
     },
     textarea: { minHeight: 120, lineHeight: 21 },
     categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },

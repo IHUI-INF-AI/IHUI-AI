@@ -140,7 +140,12 @@ export function KnowledgeBaseScreen({
               ) : null}
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity accessibilityRole="button" style={styles.cardBody} onPress={onPress}>
+          <TouchableOpacity
+            activeOpacity={0.6}
+            accessibilityRole="button"
+            style={styles.cardBody}
+            onPress={onPress}
+          >
             <Text style={styles.cardTitle} numberOfLines={1}>
               {item.title}
             </Text>
@@ -152,6 +157,7 @@ export function KnowledgeBaseScreen({
         </View>
         {!selectionMode ? (
           <TouchableOpacity
+            activeOpacity={0.6}
             onPress={() => onDeleteDoc(item)}
             disabled={deleting}
             style={styles.deleteBtn}
@@ -177,6 +183,7 @@ export function KnowledgeBaseScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.titleText}>{t('knowledgeBase.title')}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={onCreate}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -191,6 +198,7 @@ export function KnowledgeBaseScreen({
       {onToggleSelectionMode ? (
         <View style={styles.toolbar}>
           <TouchableOpacity
+            activeOpacity={0.6}
             onPress={onToggleSelectionMode}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityRole="button"
@@ -205,6 +213,7 @@ export function KnowledgeBaseScreen({
           {selectionMode ? (
             <View style={styles.toolbarActions}>
               <TouchableOpacity
+                activeOpacity={0.6}
                 onPress={onToggleSelectAll}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityRole="button"

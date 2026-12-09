@@ -342,7 +342,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     badgeDone: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     badgeText: {
       fontSize: rnType.caption.size,
@@ -359,7 +359,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 32,
       paddingHorizontal: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     answerEntryText: {
       fontSize: rnType.caption.size,

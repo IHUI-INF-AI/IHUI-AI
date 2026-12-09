@@ -22,6 +22,7 @@ import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /** 生图任务状态(对齐 @ihui/api-client AigcTask['status']) */
 export type ImageGenTaskStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -169,21 +170,15 @@ export function ImageGenHistoryScreen({
       {/* 顶部导航行:返回 / 标题 / 生成入口(跳转由 wrapper 的 onCreate 决定) */}
 
       {/* 历史/收藏双 Tab */}
-      <View style={styles.tabRow}>
-        {tabs.map((item) => (
-          <TouchableOpacity
-            activeOpacity={0.6}
-            accessibilityRole="button"
-            key={item.key}
-            onPress={() => onTabChange(item.key)}
-            style={[styles.tabChip, tab === item.key ? styles.tabChipActive : null]}
-          >
-            <Text style={tab === item.key ? styles.tabTextActive : styles.tabText}>
-              {item.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      {/* 历史/收藏双 Tab 走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="image-gen-history-tab-switch"
+        colorScheme={colorScheme}
+        value={tab}
+        onChange={(id) => onTabChange(id as ImageGenHistoryTab)}
+        style={styles.tabsSwitch}
+        items={tabs.map((item) => ({ id: item.key, label: item.label }))}
+      />
 
       {error ? (
         <ErrorState
@@ -244,29 +239,10 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.brandAccent.deep,
     },
-    /* 双 Tab chips */
-    tabRow: {
-      flexDirection: 'row',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.lg,
-      paddingBottom: rnSpacing.sm,
-    },
-    tabChip: {
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-    },
-    tabChipActive: {
-      backgroundColor: tk.surface.muted,
-    },
-    tabText: {
-      fontSize: rnType.body.size,
-      color: tk.text.secondary,
-    },
-    tabTextActive: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
+    /* 双 Tab:外观交给全仓唯一分段页签 */
+    tabsSwitch: {
+      marginHorizontal: rnSpacing.lg,
+      marginBottom: rnSpacing.sm,
     },
     /* 双列网格 */
     listContent: {

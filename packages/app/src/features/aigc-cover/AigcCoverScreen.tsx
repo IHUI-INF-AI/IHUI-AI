@@ -81,6 +81,7 @@ export function AigcCoverScreen({
         <View style={styles.filterRow}>
           {FILTERS.map((f) => (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               key={f.key}
               style={[styles.filterChip, filter === f.key && styles.filterChipActive]}
@@ -190,7 +191,7 @@ function createStyles(tk: AppThemeTokens) {
       flexGrow: 1,
       borderRadius: rnRadius.xl,
       overflow: 'hidden',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       paddingBottom: rnSpacing.sm,
       borderWidth: 2,
       borderColor: 'transparent',
@@ -229,7 +230,7 @@ function createStyles(tk: AppThemeTokens) {
     footer: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     confirmBtn: {
       paddingVertical: rnSpacing['md-loose'],

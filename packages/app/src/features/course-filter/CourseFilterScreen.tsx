@@ -107,8 +107,6 @@ export function CourseFilterScreen({
             onSelect={onCategoryChange}
             colorScheme={colorScheme}
 
-
-
             testID="course-filter-category-bar"
           />
         )}
@@ -120,8 +118,6 @@ export function CourseFilterScreen({
           onSelect={(id) => onDifficultyTabChange(id as (typeof DIFFICULTY_TABS)[number])}
           colorScheme={colorScheme}
 
-
-
           testID="course-filter-difficulty-bar"
         />
 
@@ -132,13 +128,12 @@ export function CourseFilterScreen({
           onSelect={(id) => onPriceTabChange(id as (typeof PRICE_TABS)[number])}
           colorScheme={colorScheme}
 
-
-
           testID="course-filter-price-bar"
         />
 
         <View style={styles.actionRow}>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={[styles.actionBtn, styles.resetBtn]}
             onPress={onReset}
@@ -146,6 +141,7 @@ export function CourseFilterScreen({
             <Text style={styles.resetText}>{t('courseFilter.reset')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={[styles.actionBtn, styles.applyBtn]}
             onPress={onApply}
@@ -159,7 +155,7 @@ export function CourseFilterScreen({
       {error && items.length === 0 ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity accessibilityRole="button" onPress={onRefresh}>
+          <TouchableOpacity activeOpacity={0.6} accessibilityRole="button" onPress={onRefresh}>
             <Text style={styles.retryText}>{t('courseFilter.retry')}</Text>
           </TouchableOpacity>
         </View>
@@ -278,7 +274,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     cardTitle: {
       fontSize: rnType.title.size,

@@ -204,7 +204,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     statText: { fontSize: rnType.body.size, color: tk.text.secondary },
     description: {

@@ -15,7 +15,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { ArrowLeftRight, CheckCircle2, Circle, Crown, Sparkles, X } from 'lucide-react-native'
-import { rnControlHeight, rnRadius, rnSpacing, rnTokens, rnType } from '@ihui/design-tokens'
+import {
+  rnControlHeight,
+  rnRadius,
+  rnSpacing,
+  rnTokens,
+  rnType,
+  rnCssLight,
+} from '@ihui/design-tokens'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 
 export interface LlmCompareModelView {
@@ -513,7 +520,7 @@ export function LlmCompareDialog({
           isDialog
             ? {
                 flex: 1,
-                backgroundColor: 'rgba(0,0,0,0.45)',
+                backgroundColor: rnCssLight.black45,
                 justifyContent: 'center',
                 alignItems: 'center',
                 padding: rnSpacing.lg,

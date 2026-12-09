@@ -212,7 +212,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing['3xl'],
     },
     introCard: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.md,
@@ -244,7 +244,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statsLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
     inviteCard: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.md,
@@ -293,7 +293,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.surface.light,
     },
     sectionCard: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.md,

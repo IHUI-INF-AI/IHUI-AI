@@ -84,7 +84,12 @@ export function AgentMarketScreen({
             onSubmitEditing={onSearch}
             returnKeyType="search"
           />
-          <TouchableOpacity accessibilityRole="button" style={styles.searchBtn} onPress={onSearch}>
+          <TouchableOpacity
+            activeOpacity={0.6}
+            accessibilityRole="button"
+            style={styles.searchBtn}
+            onPress={onSearch}
+          >
             <Text style={styles.btnText}>{t('common.search')}</Text>
           </TouchableOpacity>
         </View>

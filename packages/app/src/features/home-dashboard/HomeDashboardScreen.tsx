@@ -113,8 +113,16 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.border.light,
       overflow: 'hidden',
     },
-    barFill: { height: PROGRESS_BAR_HEIGHT, borderRadius: rnRadius.xs, backgroundColor: tk.brand.DEFAULT },
-    rowMeta: { marginTop: rnSpacing['2xs'], fontSize: rnType.caption.size, color: tk.text.secondary },
+    barFill: {
+      height: PROGRESS_BAR_HEIGHT,
+      borderRadius: rnRadius.xs,
+      backgroundColor: tk.brand.DEFAULT,
+    },
+    rowMeta: {
+      marginTop: rnSpacing['2xs'],
+      fontSize: rnType.caption.size,
+      color: tk.text.secondary,
+    },
   })
 }
 
@@ -155,6 +163,7 @@ export function HomeDashboardScreen({
             {announcement.text}
           </Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             onPress={announcement.onClose}
             accessibilityRole="button"
             accessibilityLabel={t('home.announcement.close')}
@@ -173,6 +182,7 @@ export function HomeDashboardScreen({
             <Text style={styles.cardTitle}>{t('home.learningProgress')}</Text>
           </View>
           <TouchableOpacity
+            activeOpacity={0.6}
             onPress={progress.onPressMore}
             accessibilityRole="button"
             accessibilityLabel={t('common.more')}
@@ -189,6 +199,7 @@ export function HomeDashboardScreen({
             </View>
           ) : progress.items.length === 0 ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               onPress={progress.onPressMore}
               accessibilityRole="button"
               accessibilityLabel={progress.emptyText}
@@ -201,6 +212,7 @@ export function HomeDashboardScreen({
               const pct = Math.max(0, Math.min(100, Math.round((item.progress ?? 0) * 100)))
               return (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   key={item.courseId}
                   onPress={() => progress.onPressCourse(item.courseId)}
                   accessibilityRole="button"

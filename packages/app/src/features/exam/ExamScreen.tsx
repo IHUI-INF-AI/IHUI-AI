@@ -55,8 +55,7 @@ export function ExamScreen({
     // hideAttempts:宿主数据面没有次数字段(Web)⇒ 不渲染该行,也不能把 0 当成已用完
     const attemptCount = item.attemptCount
     const maxAttempts = item.maxAttempts
-    const canStart =
-      status === 'inProgress' && (maxAttempts === 0 || attemptCount < maxAttempts)
+    const canStart = status === 'inProgress' && (maxAttempts === 0 || attemptCount < maxAttempts)
     return (
       <View key={item.id} style={[styles.card, cols > 1 && styles.gridCard]}>
         <View style={styles.cardHead}>
@@ -218,14 +217,20 @@ function createStyles(tk: AppThemeTokens) {
     },
     listBody: { padding: rnSpacing['md-loose'], paddingBottom: rnSpacing['3xl'] },
     listWrap: { gap: rnSpacing['sm-loose'] },
-    gridWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 0, rowGap: rnSpacing['sm-loose'], justifyContent: 'space-between' },
+    gridWrap: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 0,
+      rowGap: rnSpacing['sm-loose'],
+      justifyContent: 'space-between',
+    },
     gridCard: { width: '32%' },
     card: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     cardHead: {
       flexDirection: 'row',

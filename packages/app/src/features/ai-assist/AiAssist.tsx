@@ -157,7 +157,12 @@ export function AiDiagnosisCard({
         <Text style={styles.hintText}>{labels.anonymousHint}</Text>
         <View style={styles.actionRow}>
           {onLogin ? (
-            <TouchableOpacity accessibilityRole="button" style={styles.ghostBtn} onPress={onLogin}>
+            <TouchableOpacity
+              activeOpacity={0.6}
+              accessibilityRole="button"
+              style={styles.ghostBtn}
+              onPress={onLogin}
+            >
               <Text style={styles.ghostBtnText}>{labels.loginAction}</Text>
             </TouchableOpacity>
           ) : null}
@@ -180,7 +185,12 @@ export function AiDiagnosisCard({
         <Text style={styles.mutedText}>{labels.failedLabel}</Text>
         <View style={styles.actionRow}>
           {onRetry ? (
-            <TouchableOpacity accessibilityRole="button" style={styles.ghostBtn} onPress={onRetry}>
+            <TouchableOpacity
+              activeOpacity={0.6}
+              accessibilityRole="button"
+              style={styles.ghostBtn}
+              onPress={onRetry}
+            >
               <Text style={styles.ghostBtnText}>↻ {labels.retry}</Text>
             </TouchableOpacity>
           ) : null}
@@ -246,7 +256,12 @@ export function AiDiagnosisCard({
           colorScheme={colorScheme}
         />
         {diagnosis.retryable && onRetry ? (
-          <TouchableOpacity accessibilityRole="button" style={styles.ghostBtn} onPress={onRetry}>
+          <TouchableOpacity
+            activeOpacity={0.6}
+            accessibilityRole="button"
+            style={styles.ghostBtn}
+            onPress={onRetry}
+          >
             <Text style={styles.ghostBtnText}>↻ {labels.retry}</Text>
           </TouchableOpacity>
         ) : null}
@@ -281,7 +296,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     sourceText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    fieldLabel: { fontSize: rnType.caption.size, color: tk.text.secondary, marginTop: rnSpacing['2xs'] },
+    fieldLabel: {
+      fontSize: rnType.caption.size,
+      color: tk.text.secondary,
+      marginTop: rnSpacing['2xs'],
+    },
     bodyText: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 19 },
     summaryBox: {
       borderRadius: rnRadius.lg,

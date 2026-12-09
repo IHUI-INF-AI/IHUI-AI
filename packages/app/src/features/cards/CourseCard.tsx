@@ -170,7 +170,7 @@ export function CourseCard({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       overflow: 'hidden',
       borderWidth: 1,

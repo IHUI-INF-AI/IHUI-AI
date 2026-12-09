@@ -225,6 +225,7 @@ export function VideoPlayerScreen({
                   </Text>
                   {info.onPressShare ? (
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       style={styles.infoShareBtn}
                       accessibilityLabel={t('chat.menuShare')}
                       onPress={info.onPressShare}
@@ -251,6 +252,7 @@ export function VideoPlayerScreen({
             {actions ? (
               <View style={styles.actionsRow}>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   style={styles.actionItem}
                   hitSlop={{ top: 2, bottom: 2 }}
                   onPress={actions.onLike}
@@ -266,6 +268,7 @@ export function VideoPlayerScreen({
                   {renderActionText(actions.likeCount)}
                 </TouchableOpacity>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   style={styles.actionItem}
                   hitSlop={{ top: 2, bottom: 2 }}
                   onPress={actions.onFavorite}
@@ -281,6 +284,7 @@ export function VideoPlayerScreen({
                   {renderActionText(actions.favoriteCount)}
                 </TouchableOpacity>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   style={styles.actionItem}
                   hitSlop={{ top: 2, bottom: 2 }}
                   onPress={actions.onShare}
@@ -325,6 +329,7 @@ export function VideoPlayerScreen({
                   </View>
                 ) : (
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     style={[styles.completeBtn, completing && styles.completeBtnDisabled]}
                     onPress={pressComplete}
@@ -345,6 +350,7 @@ export function VideoPlayerScreen({
                     const active = option.key === tabs.value
                     return (
                       <TouchableOpacity
+                        activeOpacity={0.6}
                         key={option.key}
                         style={styles.tabItem}
                         onPress={() => tabs.onChange(option.key)}
@@ -389,6 +395,7 @@ export function VideoPlayerScreen({
                 <Text style={styles.sheetDesc}>{paySheet.description}</Text>
               ) : null}
               <TouchableOpacity
+                activeOpacity={0.6}
                 style={styles.sheetPayBtn}
                 onPress={paySheet.onPay}
                 accessibilityRole="button"

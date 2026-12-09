@@ -343,7 +343,7 @@ function createStyles(tk: AppThemeTokens) {
       height: rnControlHeight.mini,
       fontSize: rnType.caption.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.inputBg,
     },
     inputFocused: { borderColor: tk.brand.cta },
     mismatch: { fontSize: rnType.badge.size, color: tk.warning.amberText },

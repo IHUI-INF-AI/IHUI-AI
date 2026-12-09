@@ -158,7 +158,9 @@ export function AiCareerScreen({
                       (!result || exporting) && styles.exportBtnTextDisabled,
                     ]}
                   >
-                    {exporting ? t('career.exportingReport') : (exportLabel ?? t('studentPage.exportReport'))}
+                    {exporting
+                      ? t('career.exportingReport')
+                      : (exportLabel ?? t('studentPage.exportReport'))}
                   </Text>
                 </TouchableOpacity>
               ) : null}
@@ -206,7 +208,7 @@ function createStyles(tk: AppThemeTokens) {
     questionCard: {
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: 'transparent',
       marginBottom: rnSpacing.md,
@@ -307,7 +309,7 @@ function createStyles(tk: AppThemeTokens) {
     reportCard: {
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: 'transparent',
     },

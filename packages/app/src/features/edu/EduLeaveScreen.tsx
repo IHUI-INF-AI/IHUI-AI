@@ -72,6 +72,7 @@ export function EduLeaveScreen({
       <View style={styles.filterRow}>
         {(['pending', 'all'] as const).map((key) => (
           <TouchableOpacity
+            activeOpacity={0.6}
             key={key}
             accessibilityRole="button"
             accessibilityState={{ selected: filter === key }}
@@ -124,6 +125,7 @@ export function EduLeaveScreen({
                 {item.status === 'pending' ? (
                   <>
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       style={styles.approveBtn}
                       onPress={() => onApprove(item.id, 'approved')}
@@ -133,6 +135,7 @@ export function EduLeaveScreen({
                       </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       style={styles.rejectBtn}
                       onPress={() => onApprove(item.id, 'rejected')}
@@ -144,6 +147,7 @@ export function EduLeaveScreen({
                   </>
                 ) : null}
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   style={styles.deleteBtn}
                   onPress={() => onDelete(item.id)}
@@ -203,7 +207,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       gap: rnSpacing.xs,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

@@ -80,6 +80,7 @@ export function BusinessCardManageScreen({
           <View style={styles.sectionHead}>
             <Text style={styles.sectionTitle}>{t('businessCardManage.myCards') || '我的名片'}</Text>
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.createBtn}
               onPress={onCreate}
@@ -119,13 +120,25 @@ export function BusinessCardManageScreen({
                   ) : null}
                 </View>
                 <View style={styles.cardActions}>
-                  <TouchableOpacity onPress={() => onShare(card.id)} accessibilityRole="button">
+                  <TouchableOpacity
+                    activeOpacity={0.6}
+                    onPress={() => onShare(card.id)}
+                    accessibilityRole="button"
+                  >
                     <Text style={styles.actionText}>{t('businessCardManage.share') || '分享'}</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => onEdit(card.id)} accessibilityRole="button">
+                  <TouchableOpacity
+                    activeOpacity={0.6}
+                    onPress={() => onEdit(card.id)}
+                    accessibilityRole="button"
+                  >
                     <Text style={styles.actionText}>{t('businessCardManage.edit') || '编辑'}</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => onDelete(card.id)} accessibilityRole="button">
+                  <TouchableOpacity
+                    activeOpacity={0.6}
+                    onPress={() => onDelete(card.id)}
+                    accessibilityRole="button"
+                  >
                     <Text style={[styles.actionText, styles.dangerText]}>
                       {t('businessCardManage.delete') || '删除'}
                     </Text>
@@ -161,7 +174,11 @@ export function BusinessCardManageScreen({
                     </Text>
                   ) : null}
                 </View>
-                <TouchableOpacity onPress={() => onUnfavorite(card.id)} accessibilityRole="button">
+                <TouchableOpacity
+                  activeOpacity={0.6}
+                  onPress={() => onUnfavorite(card.id)}
+                  accessibilityRole="button"
+                >
                   <Text style={styles.actionText}>
                     {t('businessCardManage.unfavorite') || '取消收藏'}
                   </Text>
@@ -223,7 +240,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     cardInfo: { flex: 1, gap: rnSpacing['2xs'] },
     cardName: {

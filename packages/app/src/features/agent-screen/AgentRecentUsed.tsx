@@ -53,6 +53,7 @@ export function AgentRecentUsed({
           const key = item.agentId ?? item.id ?? `${index}-${name}`
           return (
             <TouchableOpacity
+              activeOpacity={0.6}
               key={key}
               style={[styles.item, largeText && styles.itemLarge]}
               onPress={() => onItemClick(item, index)}

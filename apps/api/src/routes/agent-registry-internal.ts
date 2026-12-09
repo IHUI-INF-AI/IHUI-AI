@@ -44,6 +44,7 @@ import {
   listDefinitionRuns,
   listOwnerRuns,
   listRunArtifacts,
+  summarizeOwnerRuns,
 } from '../services/agent-registry-runs-service.js'
 import {
   publishAgentRegistryChanged,
@@ -207,6 +208,7 @@ const registryOpsSchema = z
       'run_logs',
       'run_artifacts',
       'run_stats',
+      'run_summary',
       'health',
     ]),
     id: z.string().uuid().optional(),
@@ -241,6 +243,8 @@ const registryOpsSchema = z
       .enum(['queued', 'running', 'paused', 'succeeded', 'failed', 'canceled', 'timeout', 'blocked'])
       .optional(),
     afterSeq: z.number().int().min(0).optional(),
+    /** run_summary 统计窗口天数；不传按 7 天，最多 90 天。 */
+    days: z.number().int().min(1).max(90).optional(),
     limit: z.number().int().min(1).max(100).default(20),
     /** 只列某次总管会话派出去的 run；不传就是该账号全部任务。 */
     sessionId: z.string().min(1).max(64).optional(),
@@ -494,6 +498,13 @@ export async function agentRegistryInternalRoutes(server: FastifyInstance): Prom
         break
       case 'run_stats':
         result = await getAgentRunStats(actor, requireField(body.runId, 'runId'))
+        break
+      case 'run_summary':
+        result = await summarizeOwnerRuns(actor, {
+          days: body.days,
+          definitionId: body.definitionId,
+          sessionId: body.sessionId,
+        })
         break
       case 'health':
         result = {

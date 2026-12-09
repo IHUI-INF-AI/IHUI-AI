@@ -93,7 +93,7 @@ export function WithdrawScreen({
           <View style={styles.labelRow}>
             <Text style={styles.label}>{tx.amountLabel ?? t('wallet.withdrawAmount')}</Text>
             {seg.showFillAll ? (
-              <TouchableOpacity accessibilityRole="button" onPress={onFillAll}>
+              <TouchableOpacity activeOpacity={0.6} accessibilityRole="button" onPress={onFillAll}>
                 <Text style={styles.fillAll}>{tx.fillAll ?? '全部提现'}</Text>
               </TouchableOpacity>
             ) : null}
@@ -114,6 +114,7 @@ export function WithdrawScreen({
               <View style={styles.methodRow}>
                 {methods.map((m) => (
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     key={m.id}
                     style={[styles.methodItem, method === m.id && styles.methodItemActive]}
@@ -136,6 +137,7 @@ export function WithdrawScreen({
                   const active = card.id === selectedBankCardId
                   return (
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       key={card.id}
                       style={[styles.bankCardItem, active && styles.bankCardItemActive]}
@@ -149,6 +151,7 @@ export function WithdrawScreen({
                 })}
                 {selectedBankCardId ? (
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     style={styles.bankCardItem}
                     onPress={() => onSelectBankCard('')}
@@ -191,6 +194,7 @@ export function WithdrawScreen({
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
           {success ? <Text style={styles.successText}>{success}</Text> : null}
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={[styles.submitBtn, busy && styles.btnDisabled]}
             onPress={onSubmit}
@@ -207,6 +211,7 @@ export function WithdrawScreen({
           )}
           {seg.showRecords ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={onRecords}
               style={styles.recordsRow}
@@ -244,7 +249,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       marginBottom: rnSpacing.lg,
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     balanceLabel: { ...rnType.body, color: tk.text.secondary },
     balanceValue: {
@@ -277,7 +282,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     label: { ...rnType.body, color: tk.text.secondary, marginTop: rnSpacing.sm },
     labelRow: {
@@ -311,7 +316,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     bankCardItemActive: {
       borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     bankCardText: { ...rnType.caption, color: tk.text.secondary },
     bankCardTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },

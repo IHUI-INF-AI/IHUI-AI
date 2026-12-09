@@ -16,7 +16,7 @@ import {
 } from 'react-native'
 import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { CategoryMenu } from '../../components/category/CategoryMenu'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type {
   TeamMemberStatus,
   TeamRelation,
@@ -226,13 +226,15 @@ export function TeamScreen({
       ) : null}
 
       {showTabs ? (
-        <CategoryMenu
+        /* 全员/直推/间推 = 同一页里的互斥视图切换 ⇒ 分段页签;
+           这里此前误用 CategoryMenu(收起触发器+浮层),把「切视图」当成了「筛分类」 */
+        <SegmentedTabs
+          testID="team-tab-switch"
           items={tabItems}
-          selectedId={activeTab}
-          onSelect={(id) => onSelectTab(id as TeamTab)}
+          value={activeTab}
+          onChange={(id) => onSelectTab(id as TeamTab)}
           colorScheme={colorScheme}
-
-
+          style={styles.tabSwitch}
         />
       ) : null}
 
@@ -722,7 +724,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
       alignItems: 'center',
     },
     contributionLabel: { fontSize: rnType.caption.size, color: tk.text.secondary },
@@ -732,6 +734,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.success.deepText,
     },
+    tabSwitch: { marginHorizontal: rnSpacing.lg, marginBottom: rnSpacing['sm-loose'] },
     sortRow: {
       flexDirection: 'row',
       gap: rnSpacing['xs-loose'],
@@ -780,7 +783,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
     },
     avatarBox: {
       position: 'relative',

@@ -212,11 +212,7 @@ export function VipScreen({
         <VipPlansSection plans={plans} colorScheme={colorScheme} />
 
         {onOpenEnterprise ? (
-          <VipEnterpriseEntry
-            t={t}
-            onPress={onOpenEnterprise}
-            colorScheme={colorScheme}
-          />
+          <VipEnterpriseEntry t={t} onPress={onOpenEnterprise} colorScheme={colorScheme} />
         ) : null}
       </ScrollView>
 
@@ -366,7 +362,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.xl,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     featuresTitle: {
       ...rnType.title,
@@ -424,7 +420,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       borderTopWidth: 1,
       borderTopColor: tk.border.light,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
     },
     buyPrice: { flexDirection: 'row', alignItems: 'flex-end' },
     buyPriceSymbol: {
@@ -472,7 +468,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     overlayCard: {
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       padding: rnSpacing.lg,
       maxHeight: '85%',
     },

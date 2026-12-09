@@ -125,6 +125,9 @@ static DOCK_EDGE_GAP: Mutex<(f64, f64)> = Mutex::new((8.0, 8.0));
 /// 工作区当前是否可见。前端量不到可见宿位（工作区被折叠/收起）时置 true，
 /// 原生页随即隐藏并且不再被窗口 reflow 重新摆出来；量到有效宿位后恢复。
 static DOCK_HIDDEN: AtomicBool = AtomicBool::new(false);
+/// 页面底部两个圆角的半径（CSS px），由前端按工作区承载面自身的圆角实测回传；
+/// 原生侧落位时按当前缩放换算成物理像素裁剪宿主，保证与工作区圆角一致。
+static DOCK_CORNER_RADIUS: Mutex<f64> = Mutex::new(0.0);
 /// 税局会话快照只补种一次（每个进程一次）。种完立刻刷一次页面，
 /// 让 CookieManager 里刚写入的票在首个业务请求前生效。
 static ETAX_SEEDED: AtomicBool = AtomicBool::new(false);
@@ -500,9 +503,22 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
             h,
             SWP_NOACTIVATE | SWP_SHOWWINDOW,
         );
-        // 页面四角全部直角、铺到窗口右/下边缘：底部两个角由窗口自身的圆角统一裁剪，
-        // 不再给宿主单独套圆角区域（单独裁剪会在角上露出底下的黑色，尺寸变化时还会残留旧区域）。
-        let _ = SetWindowRgn(host_hwnd, None, true);
+        // 页面上沿（地址栏下）保持直角；底部两个角按工作区承载面的圆角裁剪，
+        // 让页面轮廓与工作区容器完全一致。区域必须用移动后的客户区尺寸来建
+        // （用旧尺寸会在右/下新扩出的部分整条露底）。
+        let radius = (DOCK_CORNER_RADIUS.lock().map(|r| *r).unwrap_or(0.0) * scale).round() as i32;
+        let mut client = Default::default();
+        let _ = GetClientRect(host_hwnd, &mut client);
+        let (cw, ch) = (client.right, client.bottom);
+        if radius >= 2 && cw > radius * 2 && ch > radius * 2 {
+            let full = CreateRoundRectRgn(0, 0, cw + 1, ch + 1, radius * 2, radius * 2);
+            let top = CreateRectRgn(0, 0, cw + 1, ch - radius);
+            let _ = CombineRgn(Some(full), Some(full), Some(top), RGN_OR);
+            let _ = DeleteObject(HGDIOBJ::from(top));
+            let _ = SetWindowRgn(host_hwnd, Some(full), true);
+        } else {
+            let _ = SetWindowRgn(host_hwnd, None, true);
+        }
     }
     let _ = host.show();
 }
@@ -607,21 +623,42 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
       }
       clip = clip.parentElement;
     }
-    // 页面视口就是“WorkPanel 可见外框”的左边 + 工具栏下沿的 top；
-    // 停靠态还要吃到主 WebView 的右/下边缘（MainShell 的 pr-2/pb-2 和面板
-    // bottom-2 只是视觉留白，用户要的是浏览器页铺满工作区，不是再留一圈黑边）。
-    var panelRect = panel.getBoundingClientRect();
+    // 页面区域 = 宿位父容器（WorkPanel 内容区）的边框盒：地址栏/工具条下沿到面板底部
+    // 留白之上、与地址栏左右对齐的那整块内容区（含它自身的内边距，内边距也是这块
+    // 区域的一部分，扣掉会露出一条深色带）。
+    // - 上缘：父容器上沿即工具条下沿；父容器若把工具条也包进去（上沿远高于宿位），
+    //   则退回宿位上沿，绝不盖住地址栏
+    // - 不超出面板可见范围，也不超出主窗
+    // 页面与这块区域完全重合：不再“铺到窗口边”压掉面板底边，也不再只在宿位里
+    // 留出地址栏下的深色带。底部圆角 = 父容器自身的圆角，上角保持直角。
+    var content = best.parentElement || best;
+    var cs = getComputedStyle(content);
+    var cc = content.getBoundingClientRect();
+    var cbl = parseFloat(cs.borderLeftWidth) || 0;
+    var cbt = parseFloat(cs.borderTopWidth) || 0;
+    var cbr = parseFloat(cs.borderRightWidth) || 0;
+    var cbb = parseFloat(cs.borderBottomWidth) || 0;
+    var sx = cc.left + cbl;
+    var contentTop = cc.top + cbt;
+    var sy = hostRect.top - contentTop <= 16 ? contentTop : hostRect.top;
+    if (sy < bounds.top) sy = bounds.top;
+    var sright = cc.right - cbr;
+    var sbottom = cc.bottom - cbb;
+    if (sx < bounds.left) sx = bounds.left;
+    if (sright > bounds.right) sright = bounds.right;
+    if (sbottom > bounds.bottom) sbottom = bounds.bottom;
     var isDock = panelRect.width >= window.innerWidth * 0.45;
-    // 宿位在工具条/地址栏下方，hostRect.top 本身就是地址栏下沿，按它落位即可；
-    // 不再加固定让位（加 40 会在地址栏下方压出一条 40px 黑带）。
-    // 停靠态右/下铺到主窗客户区边缘（不留底部/右侧黑边）；浮窗态只占面板外框。
     var target = {
-      x: bounds.left,
-      y: hostRect.top,
-      width: Math.max(80, (isDock ? window.innerWidth : bounds.right) - bounds.left),
-      height: Math.max(80, (isDock ? window.innerHeight : bounds.bottom) - hostRect.top)
+      x: sx,
+      y: sy,
+      width: sright - sx,
+      height: sbottom - sy
     };
     if (target.width < 80 || target.height < 80) return;
+    // 底部圆角跟随内容区自身的圆角（上角由原生侧保持直角）。
+    var radius = parseFloat(cs.borderBottomLeftRadius);
+    if (!isFinite(radius) || cs.borderBottomLeftRadius.indexOf('%') >= 0) radius = 8;
+    if (radius < 0 || radius > 24) radius = 8;
     if (!window.__TAURI_INTERNALS__ || !window.__TAURI_INTERNALS__.invoke) return;
     try {
       window.__TAURI_INTERNALS__.invoke('embedded_browser_dock_measured', {
@@ -629,6 +666,7 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
         y: Math.round(target.y),
         width: Math.round(target.width),
         height: Math.round(target.height),
+        radius: radius,
         dock: isDock
       }).catch(function () {});
     } catch (e) {}
@@ -1802,6 +1840,7 @@ pub fn embedded_browser_dock_measured(
     y: f64,
     width: f64,
     height: f64,
+    radius: Option<f64>,
     dock: Option<bool>,
 ) -> Result<(), String> {
     // 宿位不可见（工作区折叠/收起）：把原生页全部隐藏，并清掉记忆的矩形，
@@ -1819,6 +1858,11 @@ pub fn embedded_browser_dock_measured(
         return Ok(());
     }
     DOCK_HIDDEN.store(false, Ordering::SeqCst);
+    if let Some(r) = radius.filter(|r| r.is_finite() && *r >= 0.0 && *r <= 40.0) {
+        if let Ok(mut rr) = DOCK_CORNER_RADIUS.lock() {
+            *rr = r;
+        }
+    }
     // 前端宿位就是 WorkPanel 内容区的真实边界，和上方地址栏的 `px-2` 内缘
     // 对齐。这里精确落位，不再做任何外扩。
     let anchor = DockRect { x, y, width, height };

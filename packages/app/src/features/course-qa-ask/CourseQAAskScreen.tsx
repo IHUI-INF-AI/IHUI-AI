@@ -51,6 +51,7 @@ export function CourseQAAskScreen({
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {success ? <Text style={styles.toast}>{t('courseQAAsk.success')}</Text> : null}
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={[styles.btn, submitting && styles.btnDisabled]}
           onPress={onSubmit}

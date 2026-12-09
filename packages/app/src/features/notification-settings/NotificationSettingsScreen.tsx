@@ -130,6 +130,7 @@ export function NotificationSettingsScreen({
             <View style={styles.card}>
               {extraLinks.map((link) => (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   key={link.key}
                   style={styles.linkRow}
                   onPress={link.onPress}
@@ -146,6 +147,7 @@ export function NotificationSettingsScreen({
           </View>
         ) : null}
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
           onPress={onSave}
@@ -173,7 +175,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       marginBottom: rnSpacing.md,
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     desc: { ...rnType.body, color: tk.text.secondary },
     row: {
@@ -243,6 +245,7 @@ function RingtoneRow({
   const styles = useMemo(() => createStyles(tk), [tk])
   return (
     <TouchableOpacity
+      activeOpacity={0.6}
       style={styles.ringtoneRow}
       onPress={onSelect}
       accessibilityRole="radio"
@@ -251,6 +254,7 @@ function RingtoneRow({
     >
       <Text style={[styles.label, styles.ringtoneName]}>{name}</Text>
       <TouchableOpacity
+        activeOpacity={0.6}
         onPress={onPreview}
         accessibilityRole="button"
         accessibilityLabel={previewLabel}

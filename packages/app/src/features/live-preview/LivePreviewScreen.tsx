@@ -77,6 +77,7 @@ export function LivePreviewScreen({
           </Text>
           <Text style={styles.intro}>{item.intro}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={[styles.btn, btnDisabled && styles.btnDisabled]}
             onPress={onSubscribe}
