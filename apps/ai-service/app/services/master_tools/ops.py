@@ -74,6 +74,7 @@ ACTION_VALUES = [
     "run_list",
     "run_get",
     "run_logs",
+    "run_history",
     "run_artifacts",
     "run_stats",
     "run_talk",
@@ -91,6 +92,7 @@ _IMPLEMENTED = frozenset(
         "run_list",
         "run_get",
         "run_logs",
+        "run_history",
         "run_artifacts",
         "run_stats",
         "run_pause",
@@ -258,6 +260,7 @@ DESCRIPTION = (
     "每个对话任务再独立拆 subagent 并行执行，并各自落一条子 run（parentRunId 指向父 run），"
     "顶层步骤返回 children 子步骤明细；"
     "run_list/run_get/run_logs/run_artifacts/run_stats 可查；"
+    "run_history 调阅某个 run 的完整对话历史（user/assistant 原话），用于接手子智能体上下文前先看清它聊过什么；"
     "run_pause/run_resume/run_talk 可操作当前实例的在飞会话；"
     "run_cancel/run_stop 硬取消：本进程直接 cancel，跨进程通过 Redis 取消位通知执行实例；"
     "run_retry 按创建 run 时保存的 dispatchPayload 重建新 run；"
@@ -271,6 +274,7 @@ _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())
 _LOCAL_ACTIONS = frozenset(
     {
         "dispatch",
+        "run_history",
         "run_pause",
         "run_resume",
         "run_talk",
@@ -588,6 +592,38 @@ class AgentOpsTool:
             )
         return envelope(data=result)
 
+    async def _run_history(
+        self, run_id: str, session_id: str, payload: dict[str, Any]
+    ) -> dict[str, Any]:
+        """O75 调阅子智能体对话历史(2026-12-09 立)。
+
+        派发运行的 user/assistant 原话由 orchestrator 落在 `memory_store[sessionId]`
+        (无 user_id 前缀,与 agent_orchestrator 的写入同键);归属已在 run_get 校验,
+        这里只读不写。让总管接手前先看清子智能体聊过什么,而不是只看到执行日志。
+        标题行(session_title)与工具/系统行不算对话,跳过。
+        """
+        from ..memory import memory_store
+
+        limit = max(1, min(int(payload.get("limit") or 50), 200))
+        rows = await memory_store.get(session_id, limit=limit)
+        messages: list[dict[str, Any]] = []
+        for row in rows:
+            role = str(row.get("role") or "")
+            if role not in ("user", "assistant"):
+                continue
+            content = str(row.get("content") or "")
+            if not content:
+                continue
+            messages.append(
+                {"role": role, "content": content, "timestamp": row.get("timestamp")}
+            )
+        return {
+            "runId": run_id,
+            "sessionId": session_id,
+            "count": len(messages),
+            "messages": messages,
+        }
+
     async def _local_action(
         self,
         payload: dict[str, Any],
@@ -629,6 +665,9 @@ class AgentOpsTool:
                 "该运行没有 sessionId，无法定位在飞会话",
                 details={"runId": run_id},
             )
+
+        if action == "run_history":
+            return await self._run_history(run_id, session_id, payload)
 
         from ..agent_run_control import PauseOutcome, pause_session, resume_session, wake_session
 
