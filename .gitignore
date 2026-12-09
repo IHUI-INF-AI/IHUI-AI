@@ -1276,3 +1276,4 @@ tmp_e2e_stub/
 .rollback.retired-*
 .output.stale-*
 *.stale-*
+*.tmp-*
