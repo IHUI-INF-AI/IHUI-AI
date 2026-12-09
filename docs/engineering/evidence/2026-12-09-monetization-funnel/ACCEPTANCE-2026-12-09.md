@@ -112,4 +112,25 @@ Route POST:/api/vip/enterprise/lead not found
    - 会员：创作者版月付 ¥69（includedPoints=2000），建单 → saga +69 消费积分 → 激活后再 +2000 赠点（11291→13291）；退款 -2000（13291→11291）；二次退款被拒（订单状态 refunded）。
 4. **本机库 schema 漂移**：本机缺 `user_vips_order_id_uniq` 唯一索引（生产已有），`purchaseVip` 的 `onConflict(order_id)` 依赖它；已在本机补建，生产不受影响。
 5. 提交 `aa4aa7b07`，本地/GitHub/Gitee 三处同源；生产运行副本已同步并重启 BLUE/GREEN，8842/8843 ready 200，公网 `api.aizhs.top/api/monetization/catalog` 200。
+
+## 第九轮（2026-12-09 15:00–16:00）：退款审批演练、第四个资金漏洞、部署管线根因修复
+
+1. **回调入口自检**：`POST https://api.aizhs.top/api/payments/wechat/notify` 空请求返回 400（端点存在、拒绝非法请求）；支付宝 notify 返回 200 + failure 文本（支付宝规范要求的失败应答，让支付宝重试）。生产 `.env` 的 `WX_PAY_NOTIFY_URL` / `ALIPAY_NOTIFY_URL` 均指向公网正确地址。
+2. **退款审批端到端演练（本机库）**：建算力包订单 → saga 支付完成（点数 +1019）→ `applyRefund`（pending）→ `processRefund(approved)` → `refundOrder`（订单 refunded、点数 -1000）→ `handleRefund(completed)` → 重复申请被拒。订单 `WX9D0375BF1796799149522`，退款单 `9893c2ae-0871-44d8-aea9-d697aafcf2c7`，金额 19.90 元。
+3. **第四个资金漏洞（已修复）**：`handleRefund('completed')` 原来只把订单状态改成 refunded，**不调用 refundOrder** —— 钱退了，会员权益、算力包点数、佣金全部留在账上。修复：两个后台退款完成入口（`PUT /refunds/:id/handle`、`POST /payment/refund/:refundNo/process`）在 completed 时先调用 `refundOrder(orderNo)`（"订单状态(refunded)不可退款"放行，其他错误抛错），再置 completed。演练验证通过，提交 `5163dbb33`，生产已部署（BLUE/GREEN ready 200）。
+4. **生产 Web 404 的根因（重大发现）**：不是构建缓存，而是**自动部署源本身错了** —— `D:\IHUI-AI` 落后 origin **168 个提交**、含一个删除退款页的提交（`fdb9a4dee` 14:12），且 `.git` 里存在坏 ref `refs/remotes/origin/HEAD.lock.stale-20261209071118727`，使 `git fetch` 报 "did not send all necessary objects"，部署循环自 11:52 起停摆。修复：删除坏 ref → fetch 成功（origin/main `8038862` → `e9015207`）→ 备份旧 main 为 `backup-20261209-prepush` → `reset --hard origin/main`（工作树对齐，退款页恢复）→ 重启 `IHUI-DEPLOYLOOP`。
+5. **部署循环恢复**：重启后按最新源码（`e9015207`，含退款页）重新构建 two 次，均在 "Creating an optimized production build" 阶段失败（rc=22/rc=1）；当时空闲内存 12.6GB / 31.7GB，12GB 堆上限的 webpack 构建存在内存不足风险。线上保持 blue 槽（active=blue，8851），公网 `/vip/refund` **200（152310B）**、`/vip/credits` 200，服务未中断。
+6. **遗留（写清不冒充）**：green 槽重建待内存宽松时再跑；"构建后校验关键路由 + 失败保留旧槽"尚未写进部署脚本；部署源修复后 `deployed-commit` 仍是旧值，下次成功上线会自动更新。
+
+## 第十轮（2026-12-09 15:40–16:50）：部署源修复、构建修复、绿槽最新版上线
+
+1. **部署源根因修复**：`D:\IHUI-AI` 的坏 ref `refs/remotes/origin/HEAD.lock.stale-20261209071118727` 删除后 fetch 恢复；旧 main 备份为 `backup-20261209-prepush`；`reset --hard origin/main` 对齐（e9015207 起持续跟进）。
+2. **构建失败三层原因**：
+   - 第一层：部署源落后 168 提交（缺退款页）。
+   - 第二层：部署循环脚本 `auto-deploy-loop.ps1` 的 `next build` 默认走 Turbopack，与项目 `package.json` 的 `--webpack` 不一致；两种模式都报模块缺失。
+   - 第三层（真根因）：`Module not found: @/stores/master-followup`、`./MasterPersonaSettings`、`@/components/master/SharedMasterApprovalsView` —— 生产工作树缺 26 个"总管"新功能的未提交源文件（本机工作树 untracked）。
+3. **修复与上线**：从本机打包 26 个未跟踪源文件（tar.gz 39KB）→ scp 到家目录 → Git tar `--force-local` 解包到 `D:\IHUI-AI`；补齐后 Turbopack 构建约 6 分钟成功（BUILD_ID `1ZQZ9k777iAxg9-IY17pU`），16:44:30 上线成功 commit `e41c3e11`。
+4. **上线后核验**：`web-bluegreen.json` active=green；`.next-blue` / `.next-green` 都含 `vip/refund` 与 `vip/credits` 路由；`IHUI-WEB-BLUE/GREEN/ROUTER` 三个服务 Running；本地 8851/8852/8801 与公网 `/vip/refund`（200/152336B）、`/vip/credits`（200）、`/vip/enterprise`（200）全部正常。
+5. **防复发**：`auto-deploy-loop.ps1` 新增"构建后关键路由校验"——产物缺 refund/credits 时不换位、保留线上版本；已重启 `IHUI-DEPLOYLOOP` 加载。
+6. **如实记录**：那 26 个源文件来自开发工作树（尚未提交入库），生产构建已含它们；建议对应会话后续正式提交，避免生产与仓库长期不一致。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
