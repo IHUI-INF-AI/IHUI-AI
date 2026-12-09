@@ -174,6 +174,15 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 - 改后首轮结果：`--ff-only` 合并成功，构建首次打出 `源码面=净面:D:\DevEnv\ihui-deploy-build\clean-build-wt`，说明隔离面真正生效；但该轮在 `[CACHE-SEED] 复用活跃色构建缓存(.next-green)` 之后 20 分钟零输出、守护心跳也停更（11:52:45 后日志再无写入），判定为构建停摆，已终止进程树并重启服务。未切流，线上仍由 blue 旧实例服务，无损。
 - 净面缓存复用开关（`IHUI_DEPLOY_WEB_CACHE_SEED=0|false|off` 可关）与净面路径的兼容性尚未验证成功：跨路径移植 `.next-*` 缓存可能带绝对路径依赖，这是下一轮要观察的唯一变量。
 
+## 生产上线已完成（2026-12-09 12:22 换位）
+
+- 更正前一节的误读：`D:\DevEnv\ihui-prod\deploy\win\deploy-loop.log` 在 11:52 之后停更，原因不是构建卡死，而是 **IHUI-DEPLOYLOOP 服务根本不写这个文件**——它的 `AppParameters` 指向 `D:\DevEnv\ihui-jobs\auto-deploy-loop.ps1`，那是另一条独立的部署链（`Repo=D:\IHUI-AI`、`Log=D:\DevEnv\ihui-jobs\auto-deploy-loop.log`、`Marker=D:\DevEnv\ihui-jobs\deployed-commit.txt`、间隔 120 秒、单轮构建上限 40 分钟）。本机同时存在两条部署链，排查时看到的是「不属于当前服务的那一条」的日志。
+- 真实链路的记录：12:10:42 构建完成 `BUILD_ID=TcX2xsw6xZOvpdoHtXD1P`；12:14:30 再次构建完成 `BUILD_ID=r_C0HgJP5y6l5qpXTLV7d`；12:22:18 `deployed=e7a0ff001c66a5fc3e7ef63f3bfde755947eab61`，换位完成。
+- 线上状态取证：`D:\DevEnv\ihui-prod\apps\web\.next-blue\BUILD_ID` 与 `.next-green\BUILD_ID` 同为 `r_C0HgJP5y6l5qpXTLV7d`；`IHUI-WEB-BLUE` 与 `IHUI-WEB-GREEN` 均 RUNNING；本机 8851/8852 的 `/remote` 都是 HTTP 200、129,262 字节；公网 `https://www.aizhs.top/remote` HTTP 200、129,629 字节。
+- 版本包含关系：`git merge-base --is-ancestor` 逐条验证，`ae192307d`（远程终端修复）与 `abc903d90`（下载页运行期渲染 + 本轮全部复盘文档）**都是**线上构建对应提交 `e7a0ff001` 的祖先（返回 0），即线上产物包含本轮全部远控改动。
+- 功能面判据：公网 `https://www.aizhs.top/api/remote/devices` 返回 **401**（路由存在、要求鉴权）。旧版没有该路由，未命中路由会是 404，因此可判新远控后端已上线。
+- 说明：`472680a2c6`（12:27 的「公司页部门切换」）是 `e7a0ff001` 之后的新提交，与远控无关，等下一轮构建自然带上；本轮不再追。
+
 ## 后续工作
 
 - 本轮把 UU 远程的三块缺口补齐并真机复验：小窗模式（含系统级画中画增强）、游戏键位与手柄映射、远程开机 WOL。至此 UU 双端的主要功能面（画质、多屏、剪贴板、文件、声音、隐私屏、悬浮球、虚拟鼠标、P2P、连接码、远程终端、小窗、手柄、WOL）全部落地。
