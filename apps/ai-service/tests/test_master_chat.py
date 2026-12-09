@@ -538,4 +538,121 @@ async def test_persona_invalidate_rejects_other_user(monkeypatch: pytest.MonkeyP
             request,
         )
     assert exc.value.status_code == 403
+
+
+# ---------------------------------------------------------------------------
+# O74 会话改名(2026-12-09 立)
+# ---------------------------------------------------------------------------
+
+
+def _rename_request(title_json: str) -> Request:
+    async def receive() -> dict[str, Any]:
+        return {"type": "http.request", "body": title_json.encode("utf-8"), "more_body": False}
+
+    return Request(
+        {"type": "http", "method": "PATCH", "path": "/api/v1/ai/master/chat/sessions/master-abc"},
+        receive=receive,
+    )
+
+
+@pytest.mark.asyncio
+async def test_master_session_rename_appends_title_row(monkeypatch: pytest.MonkeyPatch) -> None:
+    """改名把标题以 role=session_title 追加进会话记忆,不另建索引表;归属参与隔离。"""
+    added: list[tuple[str, str, str, str | None]] = []
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_add(
+        session_id: str,
+        role: str,
+        content: str,
+        metadata: Any = None,
+        *,
+        user_id: str | None = None,
+    ) -> None:
+        added.append((session_id, role, content, user_id))
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "add", fake_add)
+
+    body = await module.master_chat_session_rename(
+        _rename_request('{"title": "本周周报"}'), "master-abc"
+    )
+
+    assert added == [("master-abc", "session_title", "本周周报", "user-1")]
+    assert body["code"] == 0
+    assert body["data"]["title"] == "本周周报"
+
+
+@pytest.mark.asyncio
+async def test_master_session_rename_rejects_empty_title(monkeypatch: pytest.MonkeyPatch) -> None:
+    """空白标题 400:不把会话改成无名。"""
+    from fastapi import HTTPException
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    with pytest.raises(HTTPException) as exc:
+        await module.master_chat_session_rename(_rename_request('{"title": "   "}'), "master-abc")
+    assert exc.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_master_session_rename_rejects_non_master_prefix(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """非 master- 前缀 400:与删除/历史同一道闸,改不到用户主聊天。"""
+    from fastapi import HTTPException
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    with pytest.raises(HTTPException) as exc:
+        await module.master_chat_session_rename(_rename_request('{"title": "x"}'), "conv-123")
+    assert exc.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_sessions_list_uses_custom_title_and_skips_title_row(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """有 session_title 行时标题取它(后写覆盖先写),末条消息/更新时间不被标题行污染。"""
+    from app.api.v1.master_chat import master_chat_sessions
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_list(user_id: str | None = None) -> list[str]:
+        return ["master-1"]
+
+    rows: dict[str, list[dict[str, Any]]] = {
+        "master-1": [
+            {"role": "user", "content": "原始第一句", "timestamp": "2026-12-01T10:00:00"},
+            {"role": "assistant", "content": "办好了", "timestamp": "2026-12-01T10:00:05"},
+            {"role": "session_title", "content": "旧名字", "timestamp": "2026-12-03T10:00:00"},
+            {"role": "session_title", "content": "本周周报", "timestamp": "2026-12-04T10:00:00"},
+        ],
+    }
+
+    async def fake_get(
+        session_id: str, limit: int = 100, *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        return rows.get(session_id, [])
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "list_sessions", fake_list)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+
+    request = Request({"type": "http", "method": "GET", "path": "/api/v1/ai/master/chat/sessions"})
+    body = await master_chat_sessions(request, limit=10)
+
+    item = body["data"]["sessions"][0]
+    assert item["title"] == "本周周报"
+    assert item["last_message"] == "办好了"
+    # 改名不该把会话顶到列表最前:更新时间仍停在最后一条真实消息,不是标题行的时刻
+    assert "2026-12-04" not in str(item["updated_at"])
+    assert "2026-12-03" not in str(item["updated_at"])
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

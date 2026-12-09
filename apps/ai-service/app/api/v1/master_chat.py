@@ -484,11 +484,19 @@ async def master_chat_sessions(
             logger.warning("master sessions: 读取 %s 失败: %s", sid, exc)
             continue
         title = ""
+        custom_title = ""
         last_message = ""
         updated_at: str | None = None
         for row in rows:
             role = str(row.get("role") or "")
             text = " ".join(str(row.get("content") or "").split())
+            # O74 改名:自定义标题以 role=session_title 的行承载,后写的覆盖先写的;
+            # 它不参与首条标题推导/末条消息/更新时间 —— 改名不该把会话顶到列表最前,
+            # 也不该把标题当成"最后说的话"。回放(/chat/history)只取 user/assistant,天然跳过它。
+            if role == "session_title":
+                if text:
+                    custom_title = text[:60]
+                continue
             if role == "user" and not title and text:
                 title = text[:40]
             if text:
@@ -501,7 +509,7 @@ async def master_chat_sessions(
         sessions.append(
             {
                 "session_id": sid,
-                "title": title or "未命名对话",
+                "title": custom_title or title or "未命名对话",
                 "last_message": last_message,
                 "updated_at": updated_at,
             }
@@ -533,6 +541,42 @@ async def master_chat_session_delete(request: Request, session_id: str) -> dict[
             status_code=500, detail=f"总管会话删除失败: {type(exc).__name__}"
         ) from exc
     return {"code": 0, "message": "ok", "data": {"session_id": session_id}}
+
+
+@router.patch("/chat/sessions/{session_id}")
+async def master_chat_session_rename(request: Request, session_id: str) -> dict[str, Any]:
+    """O74 给总管会话改名(2026-12-09 立)。
+
+    自定义标题以 role=session_title 的行追加进会话记忆(列表取最后一条),
+    不另建索引表 —— 与列表"标题现从正文取"共用同一套存储,不存在索引漏写对不上。
+    只放行 master- 前缀 + 归属校验,与删除/历史同一道闸,手滑的 ID 改不到别人主聊天。
+    """
+    if not session_id.startswith(MASTER_SESSION_PREFIX):
+        raise HTTPException(status_code=400, detail="只能改名总管会话")
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    if user_id and ":" in session_id:
+        head = session_id.split(":", 1)[0].strip()
+        if head and head != user_id:
+            raise HTTPException(status_code=403, detail="session_id 不属于当前用户")
+    try:
+        body = await request.json()
+    except Exception:  # noqa: BLE001 -  body 不是 JSON 按空标题拒,不吐内部栈
+        body = {}
+    title = " ".join(str((body or {}).get("title") or "").split())
+    if not title:
+        raise HTTPException(status_code=400, detail="标题不能为空")
+    title = title[:60]
+    scoped_user_id = memory_store.scope_user_id(session_id, user_id)
+    try:
+        await memory_store.add(
+            session_id, "session_title", title, user_id=scoped_user_id
+        )
+    except Exception as exc:  # noqa: BLE001 - 改名失败给结构化 500,不吐内部栈
+        raise HTTPException(
+            status_code=500, detail=f"总管会话改名失败: {type(exc).__name__}"
+        ) from exc
+    return {"code": 0, "message": "ok", "data": {"session_id": session_id, "title": title}}
 
 
 @router.get("/chat/history")
