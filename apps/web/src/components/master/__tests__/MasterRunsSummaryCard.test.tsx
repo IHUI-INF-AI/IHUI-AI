@@ -29,13 +29,15 @@ describe('MasterRunsSummaryCard', () => {
           total: 12,
           succeeded: 9,
           failed: 2,
+          canceled: 1,
+          inFlight: 0,
           successRate: 0.75,
           avgDurationMs: 90_000,
           p90DurationMs: 300_000,
           totalTokens: 123_456,
           byMode: [
-            { mode: 'single', total: 8, successRate: 0.875 },
-            { mode: 'parallel', total: 4, successRate: 0.5 },
+            { mode: 'single', total: 8, succeeded: 7, failed: 1, successRate: 0.875 },
+            { mode: 'parallel', total: 4, succeeded: 2, failed: 2, successRate: 0.5 },
           ],
         }),
       ),
@@ -50,6 +52,7 @@ describe('MasterRunsSummaryCard', () => {
     expect(screen.getByText('12 万')).toBeTruthy()
     expect(screen.getByText('单兵 8 次 · 88% 成功')).toBeTruthy()
     expect(screen.getByText('并行 4 次 · 50% 成功')).toBeTruthy()
+    expect(screen.getByText(/· 取消/)).toBeTruthy()
   })
 
   it('切到 30 天会按新窗口重新取数', async () => {
@@ -63,6 +66,8 @@ describe('MasterRunsSummaryCard', () => {
             total: 40,
             succeeded: 32,
             failed: 6,
+            canceled: 2,
+            inFlight: 0,
             successRate: 0.8,
             avgDurationMs: 60_000,
             p90DurationMs: null,
@@ -75,6 +80,8 @@ describe('MasterRunsSummaryCard', () => {
           total: 12,
           succeeded: 9,
           failed: 2,
+          canceled: 1,
+          inFlight: 0,
           successRate: 0.75,
           avgDurationMs: 90_000,
           p90DurationMs: null,
@@ -99,6 +106,8 @@ describe('MasterRunsSummaryCard', () => {
         total: 3,
         succeeded: 3,
         failed: 0,
+        canceled: 0,
+        inFlight: 0,
         successRate: 1,
         avgDurationMs: 30_000,
         p90DurationMs: 40_000,
@@ -123,6 +132,8 @@ describe('MasterRunsSummaryCard', () => {
           total: 0,
           succeeded: 0,
           failed: 0,
+          canceled: 0,
+          inFlight: 0,
           successRate: 0,
           avgDurationMs: null,
           p90DurationMs: null,
@@ -134,6 +145,40 @@ describe('MasterRunsSummaryCard', () => {
 
     render(<MasterRunsSummaryCard />)
     await waitFor(() => expect(screen.queryByText('近 7 天成绩')).toBeNull())
+  })
+
+  it('任务都还在跑时成功率显示「—」，并点名在跑数量', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        ok({
+          windowDays: 7,
+          total: 3,
+          succeeded: 0,
+          failed: 0,
+          canceled: 0,
+          inFlight: 3,
+          successRate: 0,
+          avgDurationMs: null,
+          p90DurationMs: null,
+          totalTokens: 0,
+          byMode: [{ mode: 'single', total: 3, succeeded: 0, failed: 0, successRate: 0 }],
+        }),
+      ),
+    )
+
+    render(<MasterRunsSummaryCard />)
+
+    await waitFor(() => expect(screen.getByText('近 7 天成绩')).toBeTruthy())
+    expect(screen.getAllByText('—')).toHaveLength(3)
+    expect(screen.getByText(/都还在跑/)).toBeTruthy()
+    expect(
+      screen.getByText(
+        (_, el) => el?.tagName === 'P' && (el.textContent ?? '').replace(/\s+/g, ' ').includes('在跑 3'),
+      ),
+    ).toBeTruthy()
+    expect(screen.getByText('单兵 3 次 · 在跑')).toBeTruthy()
+    expect(screen.queryByText('0%')).toBeNull()
   })
 
   it('取不到汇总时静默不渲染，不弹错误也不编数', async () => {

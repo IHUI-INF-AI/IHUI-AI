@@ -18,6 +18,8 @@ import { masterApi } from './master-api'
 interface RunsSummaryMode {
   mode: string
   total: number
+  succeeded?: number
+  failed?: number
   successRate: number
 }
 
@@ -26,6 +28,9 @@ interface RunsSummary {
   total: number
   succeeded: number
   failed: number
+  canceled?: number
+  /** 排队/运行中/暂停等尚未收尾的数量，不计入成功率分母。 */
+  inFlight?: number
   successRate: number
   avgDurationMs: number | null
   p90DurationMs: number | null
@@ -47,6 +52,10 @@ const MODE_NAMES: Record<string, string> = {
   hierarchical: '分层',
   team: '团队',
   recursive: '递归',
+}
+
+function countOf(value: number | undefined): number {
+  return Number.isFinite(value) ? Number(value) : 0
 }
 
 function percent(value: number): string {
@@ -104,6 +113,13 @@ export function MasterRunsSummaryCard({
 
   const topModes = [...summary.byMode].sort((a, b) => b.total - a.total).slice(0, 3)
 
+  // 成功率分母只含已收尾任务：全部还在跑时展示「—」，不把 0% 当成成绩。
+  const succeeded = countOf(summary.succeeded)
+  const failed = countOf(summary.failed)
+  const canceled = countOf(summary.canceled)
+  const inFlight = countOf(summary.inFlight)
+  const settled = succeeded + failed + canceled
+
   return (
     <div className="mb-3 rounded-xl border border-master-line-2 bg-master-surface p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -128,8 +144,20 @@ export function MasterRunsSummaryCard({
           </div>
           <p className="text-size-badge text-master-ink-subtle">
             共 <strong className="font-medium text-master-ink">{summary.total}</strong> 次 · 成功{' '}
-            <strong className="font-medium text-master-green">{summary.succeeded}</strong> · 失败{' '}
-            <strong className="font-medium text-master-red">{summary.failed}</strong>
+            <strong className="font-medium text-master-green">{succeeded}</strong> · 失败{' '}
+            <strong className="font-medium text-master-red">{failed}</strong>
+            {canceled > 0 && (
+              <>
+                {' '}
+                · 取消 <strong className="font-medium text-master-ink-muted">{canceled}</strong>
+              </>
+            )}
+            {inFlight > 0 && (
+              <>
+                {' '}
+                · 在跑 <strong className="font-medium text-master-ink">{inFlight}</strong>
+              </>
+            )}
           </p>
         </div>
       </div>
@@ -137,8 +165,11 @@ export function MasterRunsSummaryCard({
         <span>
           成功率{' '}
           <strong className="text-size-label font-medium text-master-ink">
-            {percent(summary.successRate)}
+            {settled > 0 ? percent(summary.successRate) : '—'}
           </strong>
+          {settled === 0 && (
+            <span className="ml-1 text-master-ink-muted">（都还在跑，等有结果再算）</span>
+          )}
         </span>
         <span>
           平均一次{' '}
@@ -162,14 +193,18 @@ export function MasterRunsSummaryCard({
       </div>
       {topModes.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-size-badge">
-          {topModes.map((item) => (
-            <span
-              key={item.mode}
-              className="rounded-md bg-master-soft-3 px-2 py-0.5 text-master-ink-muted"
-            >
-              {MODE_NAMES[item.mode] ?? item.mode} {item.total} 次 · {percent(item.successRate)} 成功
-            </span>
-          ))}
+          {topModes.map((item) => {
+            const modeSettled = countOf(item.succeeded) + countOf(item.failed)
+            return (
+              <span
+                key={item.mode}
+                className="rounded-md bg-master-soft-3 px-2 py-0.5 text-master-ink-muted"
+              >
+                {MODE_NAMES[item.mode] ?? item.mode} {item.total} 次 ·{' '}
+                {modeSettled > 0 ? `${percent(item.successRate)} 成功` : '在跑'}
+              </span>
+            )
+          })}
         </div>
       )}
     </div>
