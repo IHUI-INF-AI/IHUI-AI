@@ -286,7 +286,7 @@ route A 以 `x-internal-service-token` + `x-user-id` 代调，而 `apps/api` 只
 
 ### 桌面端能力(仅 `isDesktop`)
 
-- 8 方向 resize 区域(边 8px / 角 12px;z 边 9999 / 角 10000)+ 顶栏拖拽 + 双击顶栏最小化(2026-12-09 起,双击在捕获阶段自行判定并掐断 Tauri drag.js 的 toggleMaximize;2026-12-10 起范围从"空白区"放大到"整条顶栏减按钮/输入类控件")。2026-12-10 再修:缩放改由网页驱动 —— 按下取外框物理矩形,移动时按屏幕坐标算目标矩形并调壳命令 `set_window_rect`(SetWindowPos 直接摆外框);原生量尺循环在无边框窗上够不着四条边(顶边框在屏外、左右边框与客户区被 WebView 盖住、底边框压在工作区下),故不再依赖 HTTOP 热区。同时 `fit_main_to_work_area` 增加判据:当前外框任一维已明显小于可用区即视为用户自定尺寸,启动不再强制铺满
+- 8 方向 resize 区域(边 8px / 角 12px;z 边 9999 / 角 10000)+ 顶栏拖拽 + 双击顶栏最小化(2026-12-09 起,双击在捕获阶段自行判定并掐断 Tauri drag.js 的 toggleMaximize;2026-12-10 起范围从"空白区"放大到"整条顶栏减按钮/输入类控件")。2026-12-10 再修:缩放改由网页驱动 —— 按下后只上报增量,由壳命令 `resize_window_by` 自己 GetWindowRect 取外框再 SetWindowPos(不做 outer_position 依赖);原生量尺循环在无边框窗上够不着四条边(顶边框在屏外、左右边框与客户区被 WebView 盖住、底边框压在工作区下),故不再依赖 HTTOP 热区。同时 `fit_main_to_work_area` 增加判据:当前外框任一维已明显小于可用区即视为用户自定尺寸,启动不再强制铺满
 - 窗口控制按钮(Min/Max/Close,zh-10001),最大化时隐藏 resize 区域
 - 模态遮罩等效压暗:任意模态遮罩打开时三按钮随遮罩同幅度压暗(`data-window-controls` 容器 + `data-window-controls-dim` 等效压暗层;压暗色由 DOM 实测遮罩色得出,故浅色 Sheet 下表现为"变亮"而非写死黑罩)
 - 窗口失焦非活动态:窗口失去系统焦点时按钮降亮,对标 Windows caption(容器挂 `data-window-inactive`,弱化规则写在 `app/globals.css` 的 `[data-window-controls][data-window-inactive='true'] > button` —— 刻意不用组件内 Tailwind 任意变体,生产构建曾出现"JS 已更新而新 class 未进 CSS")
