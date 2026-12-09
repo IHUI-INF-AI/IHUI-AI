@@ -21,6 +21,7 @@ import {
   TableRow,
 } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
+import { PricingSubnav } from '@/components/pricing/pricing-subnav'
 import { fetchApi } from '@/lib/api'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { formatFrom } from '@/lib/display-currency'
@@ -153,6 +154,7 @@ export function ModelsPricingContent(): React.JSX.Element {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-4">
       <BackButton />
+      <PricingSubnav active="models" />
       <header className="space-y-2 text-center">
         <h1 className="text-display min-[768px]:text-3xl min-[1024px]:text-4xl font-bold tracking-tight">
           模型定价
