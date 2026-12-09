@@ -1466,4 +1466,80 @@ async def test_dispatch_plan_only_still_rejects_missing_participants() -> None:
     assert envelope["ok"] is False
     assert envelope["error"]["code"] == "AGENT_DISPATCH_INPUT_MISSING"
 
+
+@pytest.mark.asyncio
+async def test_run_history_reads_subagent_conversation(monkeypatch: pytest.MonkeyPatch) -> None:
+    """O75：总管按 runId 调阅子智能体对话，只取 user/assistant 原话，跳过标题/工具/空行。"""
+    from app.services import memory as memory_module
+
+    captured: dict[str, Any] = {}
+
+    async def fake_get(session_id: str, limit: int = 100, *, user_id: str | None = None):
+        captured["session_id"] = session_id
+        captured["limit"] = limit
+        captured["user_id"] = user_id
+        return [
+            {"role": "session_title", "content": "改名标题", "timestamp": "t0"},
+            {"role": "user", "content": "帮我查竞品", "timestamp": "t1"},
+            {"role": "tool", "content": "调用搜索", "timestamp": "t2"},
+            {"role": "assistant", "content": "竞品有三家", "timestamp": "t3"},
+            {"role": "assistant", "content": "", "timestamp": "t4"},
+        ]
+
+    monkeypatch.setattr(memory_module.memory_store, "get", fake_get)
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "code": 0,
+                "data": {
+                    "action": "run_get",
+                    "result": {
+                        "id": "run-h",
+                        "status": "succeeded",
+                        "sessionId": "session-h",
+                        "mode": "single",
+                    },
+                },
+            },
+        )
+
+    envelope = await _tool(handler).handle(
+        {"action": "run_history", "runId": "run-h", "limit": 30}, user_id="user-1"
+    )
+
+    assert envelope["ok"] is True, envelope
+    data = envelope["data"]
+    assert data["runId"] == "run-h"
+    assert data["sessionId"] == "session-h"
+    assert data["count"] == 2
+    assert [m["role"] for m in data["messages"]] == ["user", "assistant"]
+    assert data["messages"][0]["content"] == "帮我查竞品"
+    assert captured["session_id"] == "session-h"
+    assert captured["limit"] == 30
+    # 与 orchestrator 写入同键：不带 user_id 前缀
+    assert captured["user_id"] is None
+
+
+@pytest.mark.asyncio
+async def test_run_history_requires_session() -> None:
+    """O75：run 没有 sessionId 时明确报错，不静默返回空历史。"""
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "code": 0,
+                "data": {"action": "run_get", "result": {"id": "run-x", "status": "running"}},
+            },
+        )
+
+    envelope = await _tool(handler).handle(
+        {"action": "run_history", "runId": "run-x"}, user_id="user-1"
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "AGENT_RUN_SESSION_MISSING"
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

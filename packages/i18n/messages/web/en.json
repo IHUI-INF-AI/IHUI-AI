@@ -10111,6 +10111,9 @@
     },
     "envInfoButton": "Environment Info",
     "expandConversation": "Expand Conversation",
+    "collapsePanel": "Collapse to input bar",
+    "maximizeFloat": "Maximize panel",
+    "restoreFloat": "Restore panel",
     "headerActions": {
       "panelGroupButtons": "Panel action buttons",
       "enterWorkspaceFullscreen": "Enter workspace fullscreen",
