@@ -13,7 +13,7 @@ import { Crown, Check, Loader2, Sparkles, Clock } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { useAnalytics } from '@/hooks/use-analytics'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { isPermanentVipDuration } from '@ihui/shared'
+import { isPermanentVipDuration, MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { Badge } from '@/components/data'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -32,6 +32,8 @@ interface VipLevel {
   sortOrder: number
   firstPurchaseDiscountBps?: number
   renewalDiscountBps?: number
+  /** 档位预算默认值(每日赠送点数/包含点数),由 /api/vip/levels 直接返回 */
+  aiBudgetDefaults?: { dailyPoints?: number | string; includedPoints?: number | string }
 }
 
 interface MyVip {
@@ -119,6 +121,19 @@ export default function VipPage() {
     ? ((10000 - renewalDue.discountBps) / 1000).toFixed(1).replace('.0', '')
     : '0'
 
+  // 免费 vs 会员额度对比:免费数额取 shared 货架 free 档单源,会员数额取 /api/vip/levels 的档位预算,
+  // 不在页面里硬编码数字,避免与后端发放口径漂移。体验档是一次性 500 点,不参与"每月送"对比。
+  const freeDailyPoints = Number(
+    (MONETIZATION_PRODUCTS.find((p) => p.id === 'free')?.limits?.dailyPoints as number | undefined) ?? 20,
+  )
+  const cheapestPaidLevel = levels
+    .filter((l) => l.levelValue >= 1 && !l.levelName.includes('体验'))
+    .sort((a, b) => a.price - b.price)[0]
+  const paidDailyPoints = Number(cheapestPaidLevel?.aiBudgetDefaults?.dailyPoints ?? 0)
+  const paidMonthlyPoints = Number(cheapestPaidLevel?.aiBudgetDefaults?.includedPoints ?? 0)
+  const quotaMultiple =
+    paidDailyPoints > 0 && freeDailyPoints > 0 ? Math.round(paidDailyPoints / freeDailyPoints) : 0
+
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-6xl space-y-4">
       <BackButton />
@@ -176,6 +191,34 @@ export default function VipPage() {
               {t('buyButton')}
             </a>
           </Button>
+        </div>
+      )}
+
+      {/* 免费 vs 会员额度对比:把"付费到底多得到什么"直接摆在用户眼前 */}
+      {!myVip && paidDailyPoints > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border border-stroke-subtle bg-muted/30 p-3 text-body">
+          <span className="text-muted-foreground">
+            {locale === 'zh' ? '免费版' : 'Free'}{' '}
+            <span className="font-semibold text-foreground">
+              {locale === 'zh' ? `每天 ${freeDailyPoints} 点` : `${freeDailyPoints} pts/day`}
+            </span>
+          </span>
+          <span className="text-muted-foreground">→</span>
+          <span>
+            {locale === 'zh' ? '会员' : 'VIP'}{' '}
+            <span className="font-semibold text-emerald-600">
+              {locale === 'zh'
+                ? `每天 ${paidDailyPoints} 点起${quotaMultiple > 1 ? `（${quotaMultiple} 倍）` : ''}`
+                : `from ${paidDailyPoints} pts/day${quotaMultiple > 1 ? ` (${quotaMultiple}x)` : ''}`}
+            </span>
+            {paidMonthlyPoints > 0 ? (
+              <span className="text-muted-foreground">
+                {locale === 'zh'
+                  ? `，每月再送 ${paidMonthlyPoints.toLocaleString('zh-CN')} 点起`
+                  : `, plus ${paidMonthlyPoints.toLocaleString()} pts/month`}
+              </span>
+            ) : null}
+          </span>
         </div>
       )}
 

@@ -10,12 +10,34 @@ import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Building2, Loader2, MailCheck } from 'lucide-react'
 import { Button, Card, CardContent, Input } from '@ihui/ui-react'
+import { MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { BackButton } from '@/components/common'
 import { apiOrThrow } from '@/lib/api'
 
 interface LeadReceipt {
   received: boolean
   id: string
+}
+
+type LeadIntent = 'diagnosis' | 'quote' | 'delivery'
+
+/** 线索来源按意图区分，台账里一眼看出是诊断线索还是直接要报价。 */
+const LEAD_SOURCE: Record<LeadIntent, string> = {
+  diagnosis: 'web_enterprise_diagnosis',
+  quote: 'web_enterprise_quote',
+  delivery: 'web_enterprise_delivery',
+}
+
+const INTENT_LABEL: Record<LeadIntent, string> = {
+  diagnosis: '先约免费诊断',
+  quote: '直接要席位报价',
+  delivery: '私有知识库 + 交付',
+}
+
+const INTENT_SUBMIT: Record<LeadIntent, string> = {
+  diagnosis: '预约免费企业诊断',
+  quote: '提交需求，等报价',
+  delivery: '提交交付需求',
 }
 
 /**
@@ -28,6 +50,7 @@ export default function VipEnterprisePage() {
   const [contactWay, setContactWay] = useState('')
   const [seats, setSeats] = useState('')
   const [needs, setNeeds] = useState('')
+  const [intent, setIntent] = useState<LeadIntent>('diagnosis')
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -38,8 +61,8 @@ export default function VipEnterprisePage() {
           contactName: contactName.trim(),
           contactWay: contactWay.trim(),
           seats: seats.trim() ? Number(seats.trim()) : undefined,
-          needs: needs.trim() || undefined,
-          source: 'web_enterprise_page',
+          needs: needs.trim() ? `[${INTENT_LABEL[intent]}] ${needs.trim()}` : undefined,
+          source: LEAD_SOURCE[intent],
         }),
       }),
   })
@@ -50,6 +73,18 @@ export default function VipEnterprisePage() {
     contactWay.trim().length >= 3 &&
     !mutation.isPending
 
+  // 席位估算:年费与人均成本,数字全部来自 shared 货架单源(企业版/专业版),不在页面硬编码
+  const seatsNum = Number(seats.trim())
+  const enterpriseProduct = MONETIZATION_PRODUCTS.find((p) => p.id === 'enterprise_annual')
+  const proMonthlyProduct = MONETIZATION_PRODUCTS.find((p) => p.id === 'pro_monthly')
+  const enterpriseYearYuan = (enterpriseProduct?.priceCents ?? 1980000) / 100
+  const enterprisePoints = Number(enterpriseProduct?.pointsIncluded ?? 360000)
+  const proMonthlyYuan = (proMonthlyProduct?.priceCents ?? 19900) / 100
+  const seatsValid = Number.isInteger(seatsNum) && seatsNum >= 1 && seatsNum <= 10000
+  const enterprisePerSeatMonthly = seatsValid ? enterpriseYearYuan / 12 / seatsNum : 0
+  const proAnnualTotal = seatsValid ? proMonthlyYuan * seatsNum * 12 : 0
+  const enterpriseWins = seatsValid && proAnnualTotal > enterpriseYearYuan
+
   if (mutation.isSuccess) {
     return (
       <div className="mx-auto w-full max-w-2xl space-y-4 p-4">
@@ -57,9 +92,13 @@ export default function VipEnterprisePage() {
         <Card>
           <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
             <MailCheck className="h-10 w-10 text-success" />
-            <div className="text-lg font-semibold">已收到您的企业版需求</div>
-            <div className="max-w-md text-sm text-text-secondary">
-              我们会在一个工作日内联系您，按您的团队规模给出席位方案与报价。
+            <div className="text-lg font-semibold">
+              {intent === 'diagnosis' ? '诊断预约已收到' : '已收到您的企业版需求'}
+            </div>
+            <div className="font-[weight:inherit] max-w-md text-body text-text-secondary">
+              {intent === 'diagnosis'
+                ? '我们会在一个工作日内联系您约 30 分钟线上诊断，不收费、不签合同。'
+                : '我们会在一个工作日内联系您，按您的团队规模给出席位方案与报价。'}
               如需补充信息，可直接回复受理编号 {mutation.data?.id.slice(0, 8)}。
             </div>
             <Button variant="outline" onClick={() => mutation.reset()}>
@@ -81,7 +120,7 @@ export default function VipEnterprisePage() {
             <Building2 className="h-5 w-5 text-brand" />
             <span className="text-lg font-semibold">企业版 · 询价与席位方案</span>
           </div>
-          <div className="text-sm text-text-secondary">
+          <div className="font-[weight:inherit] text-body text-text-secondary">
             企业版 ¥19,800 / 年，含 360,000 点算力额度、专属交付与团队席位管理。
             先留需求，我们按人数和场景给您算一份具体报价，不先付款。
           </div>
@@ -89,9 +128,26 @@ export default function VipEnterprisePage() {
       </Card>
 
       <Card>
+        <CardContent className="space-y-2 py-5">
+          <div className="text-body font-semibold">先做一次免费企业诊断（30 分钟，线上）</div>
+          <div className="font-[weight:inherit] text-body text-text-secondary">
+            不签约、不付费。我们有专人跟您把现状过一遍，讲清三件事：
+          </div>
+          <ul className="font-[weight:inherit] space-y-1 text-body text-text-secondary">
+            <li>· 现在内容产出卡在哪一步，卡在人力还是卡在流程</li>
+            <li>· 按你们的人数，需要多少点数、几个席位够用</li>
+            <li>· 私有知识库、专属交付群这些能力，哪些现在就该上</li>
+          </ul>
+          <div className="font-[weight:inherit] text-label text-text-medium">
+            留下团队名称与联系方式即可排队，通常一个工作日内约时间。
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
         <CardContent className="space-y-3 py-6">
           <div className="space-y-1">
-            <label className="text-sm font-medium" htmlFor="lead-company">
+            <label className="text-body font-medium" htmlFor="lead-company">
               公司 / 团队名称
             </label>
             <Input
@@ -103,7 +159,7 @@ export default function VipEnterprisePage() {
           </div>
 
           <div className="space-y-1">
-            <label className="text-sm font-medium" htmlFor="lead-contact">
+            <label className="text-body font-medium" htmlFor="lead-contact">
               联系人
             </label>
             <Input
@@ -115,7 +171,7 @@ export default function VipEnterprisePage() {
           </div>
 
           <div className="space-y-1">
-            <label className="text-sm font-medium" htmlFor="lead-way">
+            <label className="text-body font-medium" htmlFor="lead-way">
               联系方式
             </label>
             <Input
@@ -127,7 +183,7 @@ export default function VipEnterprisePage() {
           </div>
 
           <div className="space-y-1">
-            <label className="text-sm font-medium" htmlFor="lead-seats">
+            <label className="text-body font-medium" htmlFor="lead-seats">
               预计使用人数（选填）
             </label>
             <Input
@@ -139,13 +195,53 @@ export default function VipEnterprisePage() {
             />
           </div>
 
+          {seatsValid ? (
+            <div className="space-y-1 rounded-lg border border-stroke-subtle bg-muted/30 p-3 text-body">
+              <div className="font-medium">按 {seatsNum} 人估算</div>
+              <div className="text-text-secondary">
+                企业版 ¥{enterpriseYearYuan.toLocaleString('zh-CN')} / 年，含{' '}
+                {enterprisePoints.toLocaleString('zh-CN')} 点算力，人均约 ¥
+                {enterprisePerSeatMonthly.toFixed(0)} / 月。
+              </div>
+              <div className="text-text-secondary">
+                {enterpriseWins
+                  ? `专业版 ¥${proMonthlyYuan}/人/月，${seatsNum} 人一年约 ¥${proAnnualTotal.toLocaleString('zh-CN')}，企业版更划算。`
+                  : `专业版 ¥${proMonthlyYuan}/人/月，${seatsNum} 人一年约 ¥${proAnnualTotal.toLocaleString('zh-CN')}，先用专业版更省。`}
+              </div>
+              <div className="text-label text-text-medium">
+                仅为估算，最终报价按团队规模与用量核定，不先付款。
+              </div>
+            </div>
+          ) : null}
+
+          <div className="space-y-2">
+            <div className="text-body font-medium">您想先做什么</div>
+            <div className="flex flex-wrap gap-2">
+              {(Object.keys(INTENT_LABEL) as LeadIntent[]).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={intent === key}
+                  onClick={() => setIntent(key)}
+                  className={
+                    intent === key
+                      ? 'font-[weight:inherit] rounded-md border border-stroke-selected bg-brand/10 px-3 py-1.5 text-body text-brand'
+                      : 'font-[weight:inherit] rounded-md border border-stroke-default px-3 py-1.5 text-body text-text-secondary transition-colors hover:border-stroke-strong'
+                  }
+                >
+                  {INTENT_LABEL[key]}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="space-y-1">
-            <label className="text-sm font-medium" htmlFor="lead-needs">
+            <label className="text-body font-medium" htmlFor="lead-needs">
               最想解决的问题（选填）
             </label>
             <textarea
               id="lead-needs"
-              className="min-h-24 w-full rounded-lg border border-stroke-default bg-transparent px-3 py-2 text-sm outline-none transition-colors focus:border-stroke-focus"
+              className="font-[weight:inherit] min-h-24 w-full rounded-lg border border-stroke-default bg-transparent px-3 py-2 text-body outline-none transition-colors focus:border-stroke-focus"
               placeholder="例如：内容团队每天要出 8 条口播，希望批量生成并统一风格"
               value={needs}
               onChange={(e) => setNeeds(e.target.value)}
@@ -153,16 +249,15 @@ export default function VipEnterprisePage() {
           </div>
 
           {mutation.isError ? (
-            <div className="text-sm text-danger">
+            <div className="font-[weight:inherit] text-body text-danger">
               {(mutation.error as Error).message || '提交失败，请稍后再试'}
             </div>
           ) : null}
 
           <Button disabled={!canSubmit} onClick={() => mutation.mutate()} className="w-full">
             {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            提交需求，等报价
-          </Button>
-          <div className="text-xs text-text-medium">
+            {INTENT_SUBMIT[intent]}
+          </Button>          <div className="font-[weight:inherit] text-label text-text-medium">
             我们只用您留的联系方式沟通这一件事，不做群发，也不转给第三方。
           </div>
         </CardContent>
