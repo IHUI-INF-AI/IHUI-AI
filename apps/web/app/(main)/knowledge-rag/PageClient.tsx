@@ -14,6 +14,7 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, Input, Button } from '@ihui/ui-react'
 import { UploadDialog } from './UploadDialog'
 import { BackButton } from '@/components/common'
+import { KnowledgeSubnav } from '@/components/knowledge/knowledge-subnav'
 
 interface DocSummary {
   id: number
@@ -90,6 +91,7 @@ export default function KnowledgeRagPageClient() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
       <BackButton />
+      <KnowledgeSubnav active="rag" />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">

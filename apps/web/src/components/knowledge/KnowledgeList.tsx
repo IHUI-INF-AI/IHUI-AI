@@ -23,6 +23,8 @@ interface KnowledgeListProps {
   items: KnowledgeItem[]
   onSearch: (query: string) => void
   loading?: boolean
+  /** 是否已经提交过搜索。false 时保留输入框但只显示提示，不显示“暂无结果”。 */
+  hasSearched?: boolean
 }
 
 function scoreColor(score?: number): string {
@@ -70,7 +72,12 @@ function Skeleton() {
   )
 }
 
-export function KnowledgeList({ items, onSearch, loading }: KnowledgeListProps) {
+export function KnowledgeList({
+  items,
+  onSearch,
+  loading,
+  hasSearched = true,
+}: KnowledgeListProps) {
   const t = useTranslations('knowledgeList')
   const [query, setQuery] = React.useState('')
 
@@ -94,11 +101,19 @@ export function KnowledgeList({ items, onSearch, loading }: KnowledgeListProps) 
         />
       </form>
 
+      {/* 未搜索:输入框在，但不把“没有结果”误报成空结果 */}
+      {!hasSearched && !loading && (
+        <div className="flex flex-col items-center gap-2 py-12 text-center">
+          <Hash className="h-8 w-8 text-muted-foreground/50" />
+          <p className="text-body text-muted-foreground">{t('searchHint')}</p>
+        </div>
+      )}
+
       {/* 加载状态 */}
-      {loading && <Skeleton />}
+      {hasSearched && loading && <Skeleton />}
 
       {/* 空状态 */}
-      {!loading && items.length === 0 && (
+      {hasSearched && !loading && items.length === 0 && (
         <div className="flex flex-col items-center gap-2 py-12 text-center">
           <Hash className="h-8 w-8 text-muted-foreground/50" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
@@ -107,7 +122,7 @@ export function KnowledgeList({ items, onSearch, loading }: KnowledgeListProps) 
       )}
 
       {/* 结果列表 */}
-      {!loading && items.length > 0 && (
+      {hasSearched && !loading && items.length > 0 && (
         <div className="space-y-2">
           <p className="text-label text-muted-foreground">
             {t('resultCount', { count: items.length })}

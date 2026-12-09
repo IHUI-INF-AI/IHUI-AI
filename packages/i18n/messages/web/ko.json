@@ -18223,7 +18223,7 @@
       "titleLabel": "제목(선택)",
       "titlePlaceholder": "비워두면 파일명 사용"
     },
-    "title": "KB",
+    "title": "RAG 지식 베이스",
     "edit": "지식 편집",
     "search": "지식 검색",
     "metaTitle": "RAG 지식 검색 — 벡터 + BM25 + 지식 그래프 | IHUI AI",
@@ -30142,7 +30142,7 @@
     "deleteKeyDesc": "\"{name}\"을(를) 삭제하시겠습니까? 삭제하면 이 키는 즉시 무효화되며 복구할 수 없습니다."
   },
   "knowledgeList": {
-    "title": "지식 베이스",
+    "title": "메모리 검색",
     "subtitle": "시맨틱 검색으로 메모리 라이브러리의 지식 콘텐츠를 검색합니다",
     "searchPlaceholder": "지식 베이스 검색...",
     "searchAriaLabel": "지식 베이스 검색",
