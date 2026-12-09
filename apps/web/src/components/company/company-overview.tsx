@@ -32,6 +32,7 @@ import {
   COMPANY_TOTAL_CAPABILITIES,
   COMPANY_TOTAL_PAGES,
 } from '@/data/company/departments'
+import { COMPANY_USER_PAGE_TOTAL } from '@/data/company/route-catalog'
 
 import { CompanyAiButton } from './company-ai-button'
 import { useCompanyAccess } from './company-access'
@@ -95,7 +96,7 @@ export function CompanyOverview() {
 
       <p className="text-label text-muted-foreground">
         能力库已登记 {COMPANY_REGISTERED_PAGES} 个关键入口；部门相关页 {COMPANY_TOTAL_PAGES}{' '}
-        个（含跨部门共用）。未列出的页面仍可从原入口进入。
+        个（含跨部门共用）。{COMPANY_USER_PAGE_TOTAL} 个用户页面已在能力库「全部页面」逐项可搜，长尾页面不再靠记 URL。
       </p>
 
       <section className="flex flex-wrap items-center gap-2 rounded-xl border border-stroke-subtle bg-muted/40 px-4 py-3">
@@ -212,7 +213,8 @@ export function CompanyOverview() {
             </p>
             <p className="mt-2 text-label text-muted-foreground">
               共 {COMPANY_TOTAL_CAPABILITIES} 项能力，覆盖 {COMPANY_DEPARTMENTS.length}{' '}
-              个部门；能力卡可展开该能力已登记的保留页面，未登记的页面沿原入口进入。
+              个部门；能力卡可展开该能力已登记的保留页面，全部 {COMPANY_USER_PAGE_TOTAL}{' '}
+              个用户页面还可在能力库「全部页面」按部门逐项查，未登记的页面不再靠记忆 URL。
             </p>
           </div>
         </div>
