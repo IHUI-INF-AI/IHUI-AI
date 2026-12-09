@@ -75,7 +75,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     target: '第一次接触、只想验证效果的人',
     promise: '不付费也能跑通一次完整创作',
     deliverables: ['每日体验点数', '基础模型', '社区支持'],
-    limits: { dailyPoints: 20, customAgents: 1, knowledgeBases: 1 },
+    limits: { dailyPoints: 60, customAgents: 1, knowledgeBases: 1 },
   },
   {
     id: 'creator_trial_monthly',

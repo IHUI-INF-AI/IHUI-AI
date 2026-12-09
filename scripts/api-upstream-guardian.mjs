@@ -147,9 +147,17 @@ function writeStateAtomic(next) {
   renameSync(tmp, STATE_FILE)
 }
 
-/** 探活：只看 HTTP 200 + JSON 里 status===ok；任何异常都折成 ok:false（不抛） */
-function probe(port) {
-  const url = `http://127.0.0.1:${port}${HEALTH_PATH}`
+/**
+ * 业务探针路径（2026-12-09 立）：只认 `/api/health` 会把「探针绿、业务卡死」的位判成健康 ——
+ * 今夜实测 8842 的 `/api/health` 与 `/api/vip/levels` 均 200，但 `/api/payments/*` 路由 hang 超 20s，
+ * 部署循环把 active 切到该位后全站支付回调 504（真实后果：用户付款成功但会员不开通）。
+ * 健康判据必须同时覆盖一条真实业务读路径，任一失败即判该位不健康。
+ */
+const BUSINESS_PROBE_PATHS = ['/api/vip/levels']
+
+/** 单路径探针：200 + 可选 JSON status:ok + 非空响应体；任何异常都折成 ok:false（不抛） */
+function probePath(port, path, needStatusOk) {
+  const url = `http://127.0.0.1:${port}${path}`
   return new Promise((res) => {
     const req = http.get(url, { timeout: PROBE_TIMEOUT_MS }, (r) => {
       let body = ''
@@ -157,21 +165,43 @@ function probe(port) {
         body += c
       })
       r.on('end', () => {
-        let statusOk = false
-        try {
-          statusOk = JSON.parse(body).status === 'ok'
-        } catch {}
-        res({ ok: r.statusCode === 200 && statusOk, statusCode: r.statusCode, port, url })
+        let statusOk = true
+        if (needStatusOk) {
+          statusOk = false
+          try {
+            statusOk = JSON.parse(body).status === 'ok'
+          } catch {}
+        }
+        res({ ok: r.statusCode === 200 && statusOk && body.length > 0, statusCode: r.statusCode, path })
       })
     })
     req.on('timeout', () => {
       req.destroy()
-      res({ ok: false, error: 'probe-timeout', port, url })
+      res({ ok: false, error: 'probe-timeout', path })
     })
     req.on('error', (e) => {
-      res({ ok: false, error: String(e?.code || e?.message || e), port, url })
+      res({ ok: false, error: String(e?.code || e?.message || e), path })
     })
   })
+}
+
+/** 探活：/api/health 必须 200+status:ok，且每条业务读路径必须 200+非空；任一失败即不健康 */
+async function probe(port) {
+  const health = await probePath(port, HEALTH_PATH, true)
+  const base = { port, url: `http://127.0.0.1:${port}${HEALTH_PATH}`, statusCode: health.statusCode }
+  if (!health.ok) return { ...base, ok: false, error: health.error || 'health-not-ok' }
+  for (const path of BUSINESS_PROBE_PATHS) {
+    const biz = await probePath(port, path, false)
+    if (!biz.ok) {
+      return {
+        ...base,
+        ok: false,
+        error: `business-probe-failed:${path}${biz.error ? '(' + biz.error + ')' : ''}`,
+        statusCode: biz.statusCode,
+      }
+    }
+  }
+  return { ...base, ok: true }
 }
 
 /** 动作矩阵（纯函数，--self-test 锁住；改动必须同步改测试） */
