@@ -29,6 +29,7 @@ import {
   PictureInPicture2,
   MonitorPlay,
   LayoutGrid,
+  ChevronDown,
   ChevronUp,
   SquareTerminal,
   Columns2,
@@ -135,6 +136,7 @@ import { useProgressJumpStore } from '@/stores/progress-jump-store'
 // 形态档 + 浮窗几何唯一真相源(2026-11-11 立):断点只在这里定义,组件不再自己写 matchMedia。
 import {
   AI_FAB_SIZE,
+  AI_FLOAT_MARGIN,
   clampFabPosition,
   clampFloatPosition,
   getFloatSize,
@@ -146,6 +148,7 @@ import {
   snapFloatPosition,
   useViewportSize,
   type AiFloatRect,
+  type AiFloatSize,
   type FloatResizeEdge,
 } from '@/lib/ai-panel-bucket'
 import { useDesktop } from '@/hooks/use-desktop'
@@ -851,6 +854,66 @@ export function AISidePanel() {
   const setFloatMinimized = useAiPanelStore((s) => s.setFloatMinimized)
   const setFloatCollapsed = useAiPanelStore((s) => s.setFloatCollapsed)
   const setFloatPosition = useAiPanelStore((s) => s.setFloatPosition)
+
+  /* 浮窗「最大化」态(2026-12-09 立,用户实报"最小化/最大化/展开按钮都没了"):
+     11-04 那次信息架构重构把 10 枚头部按钮全收进 ⋯ 菜单,线上那份产物里 ⋯ 菜单
+     又弹不出来 ⇒ 用户等于一个窗口控制都没有。现在把窗口三键放回头部常驻:
+     最大化 = 铺满整个可视区(四周留 AI_FLOAT_MARGIN),还原 = 回到最大化前的矩形。
+     只存一份快照,不写持久化 —— 刷新后回到用户自己的拖拽偏好。 */
+  const [floatMaximized, setFloatMaximized] = React.useState(false)
+  const floatMaxRestoreRef = React.useRef<{
+    position: { x: number; y: number }
+    size: AiFloatSize
+  } | null>(null)
+
+  const handleToggleFloatMaximize = React.useCallback(() => {
+    if (floatMaxRestoreRef.current) {
+      const saved = floatMaxRestoreRef.current
+      floatMaxRestoreRef.current = null
+      setFloatMaximized(false)
+      setFloatSize(saved.size)
+      setFloatPosition(saved.position)
+      return
+    }
+    // 点击时现读 store 与视口:不把 floatBox 塞进依赖(它每次渲染都是新对象,
+    // 会让回调每帧重建,也躲不开 exhaustive-deps)
+    const state = useAiPanelStore.getState()
+    const rect = resolveFloatRect(
+      state.floatPosition,
+      getFloatAnchor(),
+      window.innerWidth,
+      window.innerHeight,
+      state.floatSize,
+    )
+    floatMaxRestoreRef.current = {
+      position: { x: rect.x, y: rect.y },
+      size: { width: rect.width, height: rect.height },
+    }
+    setFloatMaximized(true)
+    setFloatSize({
+      width: window.innerWidth - AI_FLOAT_MARGIN * 2,
+      height: window.innerHeight - AI_FLOAT_MARGIN * 2,
+    })
+    setFloatPosition({ x: AI_FLOAT_MARGIN, y: AI_FLOAT_MARGIN })
+  }, [setFloatSize, setFloatPosition])
+
+  // 最大化期间视口变化(拉浏览器窗口 / 转屏):保持铺满,不留在旧尺寸里露黑边
+  React.useEffect(() => {
+    if (!floatMaximized) return
+    setFloatSize({
+      width: viewport.width - AI_FLOAT_MARGIN * 2,
+      height: viewport.height - AI_FLOAT_MARGIN * 2,
+    })
+    setFloatPosition({ x: AI_FLOAT_MARGIN, y: AI_FLOAT_MARGIN })
+  }, [floatMaximized, viewport.width, viewport.height, setFloatSize, setFloatPosition])
+
+  // 离开浮窗档(停靠 / 手机全屏)时摘掉最大化标记,避免下次回浮窗顶着满屏
+  React.useEffect(() => {
+    if (floatMode) return
+    floatMaxRestoreRef.current = null
+    setFloatMaximized(false)
+  }, [floatMode])
+
   const setFloatFabPosition = useAiPanelStore((s) => s.setFloatFabPosition)
   const openPanel = useAiPanelStore((s) => s.openPanel)
   // 2026-11-28 用户定档:总管不再单独做页,是 AI 面板的一种内容形态。
@@ -1797,6 +1860,9 @@ export function AISidePanel() {
       // 用户重新拖面板 = 作废图标独立坐标:下次最小化回**固定默认落点**
       // (工作区左下角),而不是停在上一次手动拖它的地方。
       setFloatFabPosition(null)
+      // 手动挪窗同样摘掉「最大化」标记(快照作废,否则下次点"还原"会跳回旧位置)
+      floatMaxRestoreRef.current = null
+      setFloatMaximized(false)
 
       const rect = resolveFloatRect(
         useAiPanelStore.getState().floatPosition,
@@ -1910,6 +1976,9 @@ export function AISidePanel() {
       if (e.button !== 0) return
       e.preventDefault()
       e.stopPropagation()
+      // 手动拉伸 = 退出最大化(保留当前尺寸当新基线,不再提供"还原")
+      floatMaxRestoreRef.current = null
+      setFloatMaximized(false)
       const state = useAiPanelStore.getState()
       const origin = resolveFloatRect(
         state.floatPosition,
@@ -3136,6 +3205,43 @@ export function AISidePanel() {
                 className="flex shrink-0 items-center"
                 data-testid="ai-panel-header-actions-group"
               >
+                {/* 浮窗窗口三键常驻(2026-12-09 立,用户实报"之前的最小化/最大化/展开按钮也没了"):
+                    11-04 信息架构重构把 10 枚按钮全收进 ⋯ 菜单,而线上产物里 ⋯ 弹不出来,
+                    等于窗口控制一个都点不到。收起 / 最大化(还原) / 最小化 恢复成头部图标键,
+                    菜单里的同名项保留(双入口,不删既有 testid)。 */}
+                {floatMode && !isSheet && (
+                  <>
+                    <Tooltip content={tc('collapsePanel')}>
+                      <IconButton
+                        aria-label={tc('collapsePanel')}
+                        data-testid="ai-panel-collapse-button"
+                        onClick={() => setFloatCollapsed(true)}
+                      >
+                        <ChevronDown />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip content={floatMaximized ? tc('restoreFloat') : tc('maximizeFloat')}>
+                      <IconButton
+                        aria-label={floatMaximized ? tc('restoreFloat') : tc('maximizeFloat')}
+                        aria-pressed={floatMaximized}
+                        data-testid="ai-panel-float-maximize"
+                        onClick={handleToggleFloatMaximize}
+                      >
+                        {floatMaximized ? <Minimize2 /> : <Maximize2 />}
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip content={tc('minimize')}>
+                      <IconButton
+                        aria-label={tc('minimize')}
+                        data-testid="ai-panel-minimize-button"
+                        onClick={handleMinimize}
+                      >
+                        <Minus />
+                      </IconButton>
+                    </Tooltip>
+                  </>
+                )}
+
                 <DropdownMenu.Root modal={false}>
                   <Tooltip content={tc('headerActions.overflowMenu')}>
                     <DropdownMenu.Trigger asChild>
