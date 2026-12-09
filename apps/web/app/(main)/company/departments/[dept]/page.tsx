@@ -6,6 +6,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { COMPANY_DEPARTMENTS, companyDepartment } from '@/data/company/departments'
+import { companyDeptRouteCount } from '@/data/company/route-catalog'
 
 import PageClient from './PageClient'
 
@@ -25,7 +26,7 @@ export async function generateMetadata({
   if (!dept) return {}
   return {
     title: `${dept.name} · 我的公司`,
-    description: `${dept.summary} 负责人：${dept.lead}。共 ${dept.pageCount} 个相关页面，入口已整合，页面全部保留。`,
+    description: `${dept.summary} 负责人：${dept.lead}。共 ${companyDeptRouteCount(dept.id)} 个用户页面，入口已整合，页面全部保留。`,
   }
 }
 
