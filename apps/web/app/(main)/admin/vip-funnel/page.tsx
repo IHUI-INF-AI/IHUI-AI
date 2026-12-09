@@ -37,18 +37,6 @@ interface FunnelSummary {
   totalAmountCents: number
 }
 
-interface BreakdownRow {
-  key: string
-  stages: StageStat[]
-  totalAmountCents: number
-}
-
-interface BreakdownData {
-  dimension: string
-  days: number
-  rows: BreakdownRow[]
-}
-
 const STAGE_LABEL: Record<string, string> = {
   exposure: '曝光',
   detail: '详情',
@@ -70,18 +58,6 @@ export default function AdminVipFunnelPage() {
   const { data, isLoading, error } = useQuery({
     queryKey: ['vip-funnel-summary', days],
     queryFn: () => apiOrThrow<FunnelSummary>(`/api/vip/funnel/summary?days=${days}`),
-  })
-
-  const { data: byProduct } = useQuery({
-    queryKey: ['vip-funnel-breakdown', 'productId', days],
-    queryFn: () =>
-      apiOrThrow<BreakdownData>(`/api/vip/funnel/breakdown?dimension=productId&days=${days}`),
-  })
-
-  const { data: byChannel } = useQuery({
-    queryKey: ['vip-funnel-breakdown', 'channel', days],
-    queryFn: () =>
-      apiOrThrow<BreakdownData>(`/api/vip/funnel/breakdown?dimension=channel&days=${days}`),
   })
 
   const maxEvents = Math.max(1, ...(data?.stages.map((s) => s.events) ?? [1]))
@@ -140,9 +116,6 @@ export default function AdminVipFunnelPage() {
                 {renderConversions(data)}
               </div>
 
-              <BreakdownTable title="按档位看" rows={byProduct?.rows} />
-              <BreakdownTable title="按渠道看" rows={byChannel?.rows} />
-
               <div className="rounded-lg border border-stroke-default bg-muted/30 p-3 text-sm text-text-secondary">
                 {days} 天内共收 {formatCnyCents(data?.totalAmountCents ?? 0, { digits: 2 })}
                 。曝光与详情由 Web 端上报，下单/支付/激活由后端在真实链路里写，
@@ -169,41 +142,5 @@ function renderConversions(data?: FunnelSummary) {
       </span>
     </div>
   ))
-}
-
-/** 拆分表：一行一个档位/渠道，只展示曝光、支付与整体转化率，避免横向铺开五根条。 */
-function BreakdownTable({ title, rows }: { title: string; rows?: BreakdownRow[] }) {
-  return (
-    <div className="space-y-2">
-      <div className="text-sm font-semibold">{title}</div>
-      {!rows || rows.length === 0 ? (
-        <div className="text-sm text-text-secondary">
-          这段时间没有带该维度的数据；会员页与详情页埋点带上渠道、档位后才会出现在这里。
-        </div>
-      ) : (
-        <div className="space-y-1">
-          {rows.map((row) => {
-            const exposure = row.stages.find((s) => s.stage === 'exposure')?.events ?? 0
-            const paid = row.stages.find((s) => s.stage === 'paid')?.events ?? 0
-            const rate = exposure > 0 ? Math.round((paid / exposure) * 1000) / 10 : 0
-            return (
-              <div
-                key={row.key}
-                className="flex items-center justify-between gap-2 rounded-md border border-stroke-subtle px-3 py-2 text-sm"
-              >
-                <span className="truncate font-medium">{row.key}</span>
-                <span className="shrink-0 tabular-nums text-text-secondary">
-                  曝光 {exposure} · 支付 {paid} · {rate}%
-                  {row.totalAmountCents > 0
-                    ? ` · ${formatCnyCents(row.totalAmountCents, { digits: 2 })}`
-                    : ''}
-                </span>
-              </div>
-            )
-          })}
-        </div>
-      )}
-    </div>
-  )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

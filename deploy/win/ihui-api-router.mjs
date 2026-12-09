@@ -616,7 +616,7 @@ function loadEvidence(now) {
   if (evidenceCache.entries && now - evidenceCache.at < EVIDENCE_CACHE_MS) return evidenceCache
   let entries = null
   let anchors = []
-  const notices = {}
+  let notices = {}
   let error = null
   try {
     entries = readJsonLines(EVIDENCE_CHAIN_PATH)

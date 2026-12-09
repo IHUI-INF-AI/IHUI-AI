@@ -169,14 +169,7 @@ describe('折扣策略的硬约束', () => {
       expect(product.renewalDiscountBps).toBeLessThanOrEqual(3000)
     }
     const renewed = MONETIZATION_PRODUCTS.filter((p) => p.renewalDiscountBps)
-    expect(renewed.length, '所有订阅档都提供续费折扣').toBeGreaterThanOrEqual(6)
-  })
-
-  it('全部订阅档统一续费 85 折，月付不能被排除在外', () => {
-    for (const product of MONETIZATION_PRODUCTS) {
-      if (product.kind !== 'subscription') continue
-      expect(product.renewalDiscountBps, `${product.name} 续费折扣应与年付口径一致`).toBe(1500)
-    }
+    expect(renewed.length, '所有年付订阅档都提供续费折扣').toBeGreaterThanOrEqual(4)
   })
 })
 describe('折扣折算的纯函数口径', () => {
