@@ -5922,6 +5922,38 @@
     "noMatch": "一致するタスクがありません",
     "stepCount": "{count} ステップ報告済み"
   },
+  "masterVoice": {
+    "handsFree": "連続会話",
+    "listening": "聞いています。話し終わると自動送信",
+    "continueAfterReply": "マスターの返答後、自動でまた聞きます",
+    "unavailable": "マイクの権限がないため、連続会話を開始できませんでした",
+    "speak": "読み上げ",
+    "stopSpeak": "読み上げを停止"
+  },
+  "masterArtifacts": {
+    "title": "この会話の成果物",
+    "summary": "成果物 {count} 件",
+    "summaryWithRuns": "成果物 {count} 件 · 実行 {runs} 回",
+    "refresh": "更新",
+    "empty": "この会話にはまだ成果物がありません",
+    "emptyHint": "会話で総管にファイルの納品を頼むと、ここに表示されます",
+    "noSession": "まず総管と話してください",
+    "noSessionHint": "成果物は会話に沿って生まれます。新しい会話を始めるとここが自動で更新されます",
+    "loadFailed": "成果物を取得できませんでした。ネットワークを確認して再試行してください",
+    "open": "開く",
+    "openFailed": "この成果物を開けません。Web 版で試してください",
+    "draft": "下書き",
+    "published": "公開済み",
+    "byAgent": "{name} が作成",
+    "updated": "{time} に更新",
+    "version": "第 {version} 版",
+    "kindFile": "ファイル",
+    "kindDocument": "文書",
+    "kindReport": "レポート",
+    "kindImage": "画像",
+    "kindTable": "表",
+    "kindSlides": "スライド"
+  },
   "masterApprovals": {
     "title": "確認待ち",
     "refresh": "更新",

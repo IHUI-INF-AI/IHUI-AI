@@ -17,6 +17,9 @@
  * (web 端挂载期预请求无手势上下文必失败,原先此后长按永远静默)+ 松开竞态守卫。
  * 2026-10-16:新增原始录音模式(transcribe=false):松开不走 STT,经 onRecorded(uri, 秒)
  * 把本地录音文件交给调用方上传发送(语音气泡消息),duration 用 ref 镜像供 stop 读取。
+ * 2026-12-09:新增连续对话静音自动断句(autoStopOnSilenceMs > 0):录音中每 350ms 读一次
+ * metering(expo-audio 音量,单位 dBFS),说过话之后连续静音达到阈值就自动 stop() ——
+ * 这是移动端"说完自动发送"的唯一可靠信号(小程序没有等价音量接口,那边只能点按结束)。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -64,6 +67,14 @@ export interface UseVoiceRecorderOptions {
   aiServiceUrl?: string
   /** 语言提示(默认 zh) */
   language?: string
+  /**
+   * 静音自动断句(毫秒,默认 0 = 关闭,保持"手动 stop / 60 秒上限"的原行为)。
+   * >0 时录音中连续静音这么久且此前说过话,自动走 stop()(正常转写 + onComplete)。
+   * 连续对话(hands-free)专用:让用户说完就发,不必每句都点停止。
+   */
+  autoStopOnSilenceMs?: number
+  /** 静音判定阈值(dBFS,默认 -40):metering 低于它视为没声音。安静房间底噪约 -50 以下。 */
+  silenceThresholdDb?: number
 }
 
 export function useVoiceRecorder({
@@ -74,6 +85,8 @@ export function useVoiceRecorder({
   transcribe = true,
   aiServiceUrl = 'http://localhost:8803',
   language = 'zh',
+  autoStopOnSilenceMs = 0,
+  silenceThresholdDb = -40,
 }: UseVoiceRecorderOptions = {}) {
   const [recording, setRecording] = useState(false)
   const [transcribing, setTranscribing] = useState(false)
@@ -87,7 +100,9 @@ export function useVoiceRecorder({
   // start 异步续体的代次:授权等待/prepare 期间用户松开(stop)会推进代次,
   // 续体据此放弃开始,避免「手指已抬起却凭空进入录音态」。
   const startEpochRef = useRef(0)
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY!)
+  // metering 常开:只有连续对话会读它,但开关是调用方的运行期选项,而 expo-audio 的
+  // 录音选项在实例创建时定型 —— 常开比"开关切了却读不到音量"安全,开销可忽略。
+  const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY!, isMeteringEnabled: true })
 
   // 请求麦克风权限 + 配置音频模式
   useEffect(() => {
@@ -282,6 +297,41 @@ export function useVoiceRecorder({
       }
     })()
   }, [recorder, onComplete, onUnavailable])
+
+  // 静音自动断句(2026-12-09):连续对话的开环收尾 —— 说过话之后持续静音达到阈值就
+  // 当作"这句说完了",走正常 stop()(上传转写 + onComplete),而不是把录音一直吊着。
+  // stop 是 useCallback 且依赖 onComplete 等每次新引用,这里用 ref 镜像,监控循环不重建。
+  const stopRef = useRef(stop)
+  stopRef.current = stop
+  useEffect(() => {
+    if (!recording || autoStopOnSilenceMs <= 0) return
+    let spoke = false
+    let silenceSince: number | null = null
+    const monitor = setInterval(() => {
+      let db: number | undefined
+      try {
+        db = recorder.getStatus().metering
+      } catch {
+        return
+      }
+      // 取不到音量(设备不支持/平台裁剪)就不自动停:宁可让用户手动点,也不误停。
+      if (typeof db !== 'number' || Number.isNaN(db)) return
+      const now = Date.now()
+      if (db > silenceThresholdDb) {
+        spoke = true
+        silenceSince = null
+        return
+      }
+      // 一直没开口不自动停(避免刚开启就被切掉);开口后进入静音计时。
+      if (!spoke) return
+      if (silenceSince === null) {
+        silenceSince = now
+        return
+      }
+      if (now - silenceSince >= autoStopOnSilenceMs) void stopRef.current()
+    }, 350)
+    return () => clearInterval(monitor)
+  }, [recording, autoStopOnSilenceMs, silenceThresholdDb, recorder])
 
   // 达到上限自动结束
   useEffect(() => {

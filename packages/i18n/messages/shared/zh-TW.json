@@ -5922,6 +5922,38 @@
     "noMatch": "沒有符合的任務",
     "stepCount": "已回報 {count} 步"
   },
+  "masterVoice": {
+    "handsFree": "連續對話",
+    "listening": "在聽，說完自動送出",
+    "continueAfterReply": "總管回答後自動接著聽",
+    "unavailable": "沒有麥克風權限，連續對話沒開起來",
+    "speak": "朗讀",
+    "stopSpeak": "停止朗讀"
+  },
+  "masterArtifacts": {
+    "title": "這次對話的產物",
+    "summary": "{count} 個產物",
+    "summaryWithRuns": "{count} 個產物 · {runs} 次執行",
+    "refresh": "重新整理",
+    "empty": "這次對話還沒有產物",
+    "emptyHint": "在對話裡讓總管交付檔案，產物會出現在這裡",
+    "noSession": "先跟總管聊一句",
+    "noSessionHint": "產物跟著對話產生，開始新對話後這裡會自動更新",
+    "loadFailed": "產物沒取回來，檢查網路後重試",
+    "open": "開啟",
+    "openFailed": "打不開這個產物，去網頁版試試",
+    "draft": "草稿",
+    "published": "已發布",
+    "byAgent": "由 {name} 產出",
+    "updated": "更新於 {time}",
+    "version": "第 {version} 版",
+    "kindFile": "檔案",
+    "kindDocument": "文件",
+    "kindReport": "報告",
+    "kindImage": "圖片",
+    "kindTable": "表格",
+    "kindSlides": "簡報"
+  },
   "masterApprovals": {
     "title": "待你確認",
     "refresh": "重新整理",

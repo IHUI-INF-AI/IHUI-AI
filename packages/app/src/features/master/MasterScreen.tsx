@@ -12,11 +12,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { History, ListTodo, LoaderCircle, Pencil, Plus, Send, Sparkles, Trash2, X } from 'lucide-react-native'
+import { ChevronRight, FileText, History, ListTodo, LoaderCircle, Mic, Pencil, Plus, Repeat, Send, ShieldAlert, Sparkles, Square, Trash2, Volume2, X } from 'lucide-react-native'
 import { buildPageAssistPrompt } from '@ihui/shared/chat/page-assist'
+import { judgeMasterPulse, type MasterPulseCounts } from '@ihui/shared'
+import { rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
-import { getTokens } from '../../theme/tokens'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -148,10 +150,95 @@ export interface SharedMasterScreenProps {
    */
   onOpenTasks?: () => void
   tasksLabel?: string
+  /**
+   * 打开「待你确认」（2026-12-09）：总管要删智能体前会生成审批单，
+   * 手机上也要能批。不注入就不出这个按钮。
+   */
+  onOpenApprovals?: () => void
+  approvalsLabel?: string
+  /** 待确认条数；>0 时显示在按钮上，0 或未传不显示数字。 */
+  approvalsCount?: number
+  /**
+   * 总管三态（2026-12-09）：与 Web 侧栏胶囊、悬浮窗同一条判据
+   * （@ihui/shared 的 judgeMasterPulse）。不传就不显示，窄屏宿主可以只留对话。
+   */
+  pulse?: MasterPulseCounts
+  /**
+   * 本次对话的产物速览（2026-12-09）：>0 时在输入框上方出一条「产物 N · 打开」。
+   * 产物是总管派活最实在的交付物，移动端此前完全不可见；不注入或 0 就不画，
+   * 不占对话空间，也不往已经很挤的页头再加第六个按钮。
+   */
+  artifactsCount?: number
+  artifactsLabel?: string
+  onOpenArtifacts?: () => void
+  /**
+   * 语音输入（2026-12-09）：点一下开始、再点一下结束并转写，转写结果由宿主决定
+   * 是回填还是直接发送。不注入就不出麦克风 —— 没有录音能力的宿主不会多一个死按钮。
+   */
+  onVoiceToggle?: () => void
+  voiceBusy?: boolean
+  voiceRecording?: boolean
+  voiceLabel?: string
+  /** 语音失败原因（没权限/没听清/网络），由宿主按本端文案传；有值就显示在输入框上方。 */
+  voiceErrorText?: string
+  /**
+   * 连续对话（2026-12-09）：开启后说完一句自动转写发送、回答结束自动接着听，
+   * 不用每句都点麦克风。传了才显示「连续」按钮；录音实现与断句策略归各宿主
+   * （RN 靠录音音量自动断句，小程序受平台限制需用户点一下结束）。
+   */
+  onVoiceHandsFreeToggle?: () => void
+  voiceHandsFree?: boolean
+  /** 连续按钮读法（默认「连续对话」）；退出时拼成「退出<label>」。 */
+  voiceHandsFreeLabel?: string
+  /** 中性状态提示（如「在听，说完自动发送」）；与 voiceErrorText 同位置，错误优先。 */
+  voiceStatusText?: string
+  /**
+   * 朗读回复（2026-12-09）：传了才给每条总管回复出小喇叭，再点同一条切停止。
+   * 免手场景的最后一块拼图——连续对话把「说完自动发送」打通之后，回复也该能听，
+   * 不必再盯着屏幕。三端各用自己的免费 TTS（RN 系统朗读、小程序服务端语音合成），
+   * 共享屏只管按钮与状态，不绑任何一端的实现。
+   */
+  onSpeakMessage?: (messageId: string, text: string) => void
+  /** 正在朗读的消息 id；由宿主播报状态驱动，同一条再点即停止。 */
+  speakingMessageId?: string | null
+  onStopSpeak?: () => void
+  speakLabel?: string
+  stopSpeakLabel?: string
 }
 
 /** 删除动作的统一红(与 Web 面板同色);tokens 没有 danger 档,不在这里新造语义 */
 const AGENT_DELETE_COLOR = '#d9534f'
+
+/** 总管三态小徽章：与 Web 侧栏、悬浮窗同一判据，说人话不甩数字堆。 */
+function MasterPulseInline({ pulse, tk }: { pulse: MasterPulseCounts; tk: AppThemeTokens }) {
+  const state = judgeMasterPulse(pulse)
+  const textStyle = { fontSize: rnType.badge.size, color: tk.text.tertiary }
+  if (state === 'unknown') {
+    return <Text style={textStyle}>未同步</Text>
+  }
+  if (state === 'quiet') {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] }}>
+        <View
+          style={{
+            width: 6,
+            height: 6,
+            borderRadius: 3,
+            backgroundColor: tk.success.deepText,
+          }}
+        />
+        <Text style={textStyle}>空闲</Text>
+      </View>
+    )
+  }
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs }}>
+      {pulse.active ? <Text style={textStyle}>{pulse.active} 在跑</Text> : null}
+      {pulse.pending ? <Text style={textStyle}>{pulse.pending} 待确认</Text> : null}
+      {pulse.failed ? <Text style={textStyle}>{pulse.failed} 失败</Text> : null}
+    </View>
+  )
+}
 
 const DEFAULT_WELCOME = [
   '你专心做你的,有进展或需要你拿主意的事,我会回来找你。',
@@ -225,6 +312,27 @@ export function MasterScreen({
   agentsLabel = '智能体',
   onOpenTasks,
   tasksLabel = '任务',
+  onOpenApprovals,
+  approvalsLabel = '待确认',
+  approvalsCount = 0,
+  pulse,
+  artifactsCount = 0,
+  artifactsLabel = '产物',
+  onOpenArtifacts,
+  onVoiceToggle,
+  voiceBusy = false,
+  voiceRecording = false,
+  voiceLabel = '语音输入',
+  voiceErrorText = '',
+  onVoiceHandsFreeToggle,
+  voiceHandsFree = false,
+  voiceHandsFreeLabel = '连续对话',
+  voiceStatusText = '',
+  onSpeakMessage,
+  speakingMessageId = null,
+  onStopSpeak,
+  speakLabel = '朗读',
+  stopSpeakLabel = '停止朗读',
 }: SharedMasterScreenProps) {
   const mode = colorScheme ?? 'light'
   const tk = useMemo(() => getTokens(mode), [mode])
@@ -298,8 +406,9 @@ export function MasterScreen({
 
   const renderItem = ({ item }: { item: MasterChatMessage }) => {
     const isUser = item.role === 'user'
+    const speaking = speakingMessageId === item.id
     return (
-      <View style={isUser ? styles.bubbleRowUser : styles.bubbleRowAssistant}>
+      <View style={isUser ? styles.bubbleRowUser : styles.assistantBlock}>
         <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAssistant]}>
           <Text
             style={
@@ -311,6 +420,26 @@ export function MasterScreen({
             {item.content}
           </Text>
         </View>
+        {!isUser && !item.error && onSpeakMessage ? (
+          <TouchableOpacity
+            style={styles.speakButton}
+            onPress={() => {
+              if (speaking) {
+                onStopSpeak?.()
+                return
+              }
+              onSpeakMessage(item.id, item.content)
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={speaking ? stopSpeakLabel : speakLabel}
+          >
+            {speaking ? (
+              <Square size={12} color={tk.text.tertiary} />
+            ) : (
+              <Volume2 size={12} color={tk.text.tertiary} />
+            )}
+          </TouchableOpacity>
+        ) : null}
       </View>
     )
   }
@@ -465,6 +594,7 @@ export function MasterScreen({
         <GlassPage.Header>
           {onBack ? <BackChevron colorScheme={mode} onPress={onBack} /> : null}
           <Text numberOfLines={1}>{masterName}</Text>
+          {pulse ? <MasterPulseInline pulse={pulse} tk={tk} /> : null}
           {onRefreshAgents ? (
             <TouchableOpacity
               style={styles.headerAction}
@@ -485,6 +615,21 @@ export function MasterScreen({
             >
               <ListTodo size={14} color={tk.text.secondary} />
               <Text style={styles.headerActionText}>{tasksLabel}</Text>
+            </TouchableOpacity>
+          ) : null}
+          {onOpenApprovals ? (
+            <TouchableOpacity
+              style={styles.headerAction}
+              onPress={onOpenApprovals}
+              accessibilityRole="button"
+              accessibilityLabel={
+                approvalsCount > 0 ? `${approvalsLabel} ${approvalsCount}` : approvalsLabel
+              }
+            >
+              <ShieldAlert size={14} color={approvalsCount > 0 ? tk.warning.amberText : tk.text.secondary} />
+              <Text style={styles.headerActionText}>
+                {approvalsCount > 0 ? `${approvalsLabel} ${approvalsCount}` : approvalsLabel}
+              </Text>
             </TouchableOpacity>
           ) : null}
           {onRefreshSessions ? (
@@ -546,7 +691,72 @@ export function MasterScreen({
           </TouchableOpacity>
         ) : null}
 
+        {onOpenArtifacts && artifactsCount > 0 ? (
+          <TouchableOpacity
+            style={styles.artifactsBar}
+            onPress={onOpenArtifacts}
+            accessibilityRole="button"
+            accessibilityLabel={`看本次对话的${artifactsCount}个产物`}
+          >
+            <FileText size={13} color={tk.brandAccent.deep} />
+            <Text style={styles.artifactsBarText} numberOfLines={1}>
+              {artifactsLabel} {artifactsCount}
+            </Text>
+            <ChevronRight size={13} color={tk.text.tertiary} />
+          </TouchableOpacity>
+        ) : null}
+
+        {voiceErrorText ? (
+          <View style={styles.errorBar}>
+            <Text style={styles.errorBarText}>{voiceErrorText}</Text>
+          </View>
+        ) : voiceStatusText ? (
+          <View style={styles.voiceStatusBar}>
+            <Text style={styles.voiceStatusText} numberOfLines={1}>
+              {voiceStatusText}
+            </Text>
+          </View>
+        ) : null}
+
         <View style={styles.composer}>
+          {onVoiceToggle ? (
+            <TouchableOpacity
+              style={[styles.voiceButton, voiceRecording ? styles.voiceButtonActive : null]}
+              onPress={onVoiceToggle}
+              disabled={sending || voiceBusy}
+              accessibilityRole="button"
+              accessibilityLabel={
+                voiceRecording ? '停止录音并转写' : voiceBusy ? '正在转写' : voiceLabel
+              }
+            >
+              {voiceBusy ? (
+                <LoaderCircle size={16} color={tk.text.secondary} />
+              ) : (
+                <Mic
+                  size={16}
+                  color={voiceRecording ? tk.brand.ctaForeground : tk.text.secondary}
+                />
+              )}
+            </TouchableOpacity>
+          ) : null}
+          {onVoiceHandsFreeToggle ? (
+            <TouchableOpacity
+              style={[
+                styles.voiceButton,
+                voiceHandsFree ? styles.voiceButtonHandsFree : null,
+              ]}
+              onPress={onVoiceHandsFreeToggle}
+              disabled={voiceBusy}
+              accessibilityRole="button"
+              accessibilityState={{ selected: voiceHandsFree }}
+              accessibilityLabel={voiceHandsFree ? `退出${voiceHandsFreeLabel}` : voiceHandsFreeLabel}
+            >
+              <Repeat
+                size={15}
+                color={voiceHandsFree ? tk.brand.ctaForeground : tk.text.secondary}
+              />
+            </TouchableOpacity>
+          ) : null}
           <TextInput
             style={[styles.input, inputFocused ? styles.inputFocused : null]}
             value={draft}

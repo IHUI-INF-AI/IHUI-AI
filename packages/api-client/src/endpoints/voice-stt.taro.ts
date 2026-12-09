@@ -50,6 +50,14 @@ export async function voiceSttFromTaro(
     aiServiceUrl?: string
     /** 访问令牌(ai-service 启用 JWT 鉴权后必须携带 Bearer token,2026-08-31 修复) */
     token?: string
+    /**
+     * 上传内容是裸 PCM(s16le 单声道)而不是已封头的音频文件。
+     * 小程序连续对话用 PCM 录音(端侧要帧数据做静音断句),裸流 whisper 解不了,
+     * 由 ai-service 的 /voice/stt 按 raw_pcm 参数补 WAV 头(2026-12-09)。
+     */
+    rawPcm?: boolean
+    /** 裸 PCM 采样率(默认 16000,与录音配置一致) */
+    sampleRate?: number
   },
 ): Promise<string> {
   const language = options?.language ?? 'zh'
@@ -57,6 +65,13 @@ export async function voiceSttFromTaro(
   const token = options?.token
 
   if (!tempFilePath) return ''
+
+  const formData: Record<string, string> = {}
+  if (language) formData.language = language
+  if (options?.rawPcm) {
+    formData.raw_pcm = '1'
+    formData.sample_rate = String(options.sampleRate ?? 16000)
+  }
 
   // 仅在 miniapp-taro 端使用,@tarojs/taro 已在该端 node_modules 中静态可用。
   // 此文件只通过 `@ihui/api-client/endpoints/voice-stt.taro` 深路径被 miniapp-taro 导入,
@@ -66,7 +81,7 @@ export async function voiceSttFromTaro(
     url: `${aiServiceUrl}/api/voice/stt`,
     filePath: tempFilePath,
     name: 'file',
-    formData: language ? { language } : undefined,
+    formData: Object.keys(formData).length ? formData : undefined,
     // ai-service JWT 鉴权:无 token 直连必 401(2026-08-31 修复)
     header: token ? { Authorization: `Bearer ${token}` } : undefined,
   })

@@ -38,6 +38,21 @@ if (-not (Test-Path -LiteralPath $Python) -and (Test-Path -LiteralPath $PythonW)
 $LogDir = Join-Path $Root 'logs'
 $Port = 8803
 
+# 端口属主 PID：CIM 的 OwiningProcess/OwningProcess 在 SYSTEM/提权上下文偶发为空，
+# 空值会被读成「没人占」，野形态(0.0.0.0)于是既不收敛、又让 Test 判定"已起"。
+# 第二条腿走 netstat -ano（只读系统表，不受该缺陷影响）。与 ensure-prod-stack.ps1 同源。
+function Get-PortOwnerPids([int]$port) {
+    $owners = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
+      Select-Object -ExpandProperty OwningProcess -Unique | Where-Object { $_ -gt 0 })
+    if ($owners.Count -gt 0) { return $owners }
+    $fallback = @()
+    foreach ($line in @((& "$env:SystemRoot\System32\netstat.exe" -ano 2>$null) | Select-String ":$port " | Select-String 'LISTENING')) {
+        $cols = ($line.ToString().Trim() -split '\s+')
+        if ($cols.Count -ge 5 -and $cols[-1] -match '^\d+$') { $fallback += [int]$cols[-1] }
+    }
+    return @($fallback | Where-Object { $_ -gt 0 } | Select-Object -Unique)
+}
+
 if (-not (Test-Path -LiteralPath $Python)) {
     throw "run-ai-prod.ps1: sidecar Python 未找到：$Python"
 }
@@ -51,8 +66,7 @@ New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 #   契约形态（--host 127.0.0.1）说明已经有正常实例在役 → 让位退出；
 #   野形态（0.0.0.0，.env / package.json 的 dev 参数）会永久占住端口让契约实例永远起不来 → 收敛掉再起。
 # 这里是独立入口（有人直接调本脚本就绕过了 ensure），所以判定必须和 ensure / reap 同口径。
-$owners = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue |
-  Select-Object -ExpandProperty OwningProcess -Unique | Where-Object { $_ -gt 0 })
+$owners = @(Get-PortOwnerPids $Port)
 if ($owners.Count -gt 0) {
     $wild = @($owners | Where-Object {
         $cl = (Get-CimInstance Win32_Process -Filter "ProcessId=$_" -ErrorAction SilentlyContinue).CommandLine

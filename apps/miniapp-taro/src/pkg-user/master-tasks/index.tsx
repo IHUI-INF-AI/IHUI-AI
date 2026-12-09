@@ -68,6 +68,15 @@ function MasterTasksShell() {
       showStats
       grouped
       onRefresh={() => void load()}
+      // 2026-12-09：与 Web、RN 同一条控制面；小程序里也能把跑飞的任务停住。
+      onControlRun={async (runId, action) => {
+        const res = await fetchApi(
+          `${BASE_URL}/master/runs/${encodeURIComponent(runId)}/${action}`,
+          { method: 'POST' },
+        )
+        if (!res.success) throw new Error(res.error)
+        await load()
+      }}
       testID="master-tasks-screen"
     />
   )

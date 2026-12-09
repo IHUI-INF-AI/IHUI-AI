@@ -9,7 +9,7 @@
  * 把 Taro storage 接给共享 hook。刻意走 deep path 引 hook 而不是包根 ——
  * 包根会把整棵 app 模块图拉进主包(主包硬上限 2,097,152 B 的教训见 pages/agent-market)。
  */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Taro from '@tarojs/taro'
 
 import { fetchApi } from '@ihui/api-client'
@@ -17,6 +17,11 @@ import { MasterScreen as SharedMasterScreen } from '@ihui/rn-app/features/master
 import { useMasterChat } from '@ihui/rn-app/features/master/use-master-chat'
 // 智能体清单 hook 同样走 deep path:包根会把整棵 app 模块图拉进主包
 import { useMasterAgents } from '@ihui/rn-app/features/master/use-master-agents'
+import { useMasterPulse } from '@ihui/rn-app/features/master/use-master-pulse'
+import {
+  useMasterArtifacts,
+  type MasterArtifactApiPayload,
+} from '@ihui/rn-app/features/master/use-master-artifacts'
 import type {
   MasterChatStorage,
   MasterRequest,
@@ -30,6 +35,9 @@ import {
 import ThemeRoot from '@/components/ThemeRoot'
 import { useTheme } from '@/rn-compat/theme'
 import { masterStream } from '@/api/master-stream'
+import { BASE_URL } from '@/utils/api-config'
+import { useTtsPlayback } from '@/utils/tts-playback'
+import streamingRecognizer from '@/utils/streaming-recognizer'
 
 /**
  * Taro storage 是同步 API,hook 要 Promise 口径 —— 用 Promise.resolve 包一层。
@@ -51,6 +59,180 @@ export default function MasterPage() {
   const { resolvedTheme } = useTheme()
   const chat = useMasterChat({ request, stream: masterStream, storage })
   const agents = useMasterAgents({ request })
+  // 总管三态(2026-12-09):与 RN、Web 同一条判据。
+  const pulse = useMasterPulse({
+    loadRuns: async () => {
+      const res = await fetchApi<{
+        items?: Array<{ status?: string; createdAt?: string }>
+      }>(`${BASE_URL}/agent-registry/runs`, { params: { limit: 100, excludeHidden: 1 } })
+      if (!res.success) throw new Error()
+      return res.data?.items ?? []
+    },
+    loadPending: async () => {
+      const res = await fetchApi<{ items?: unknown[]; total?: number }>(
+        `${BASE_URL}/agent-registry/approvals`,
+        { params: { status: 'pending', limit: 1 } },
+      )
+      if (!res.success) throw new Error()
+      return res.data?.total ?? (res.data?.items?.length ?? 0)
+    },
+  })
+
+  /**
+   * 会话产物（2026-12-09）：输入框上方「产物 N」的计数来源，与 RN 同一份 hook。
+   * 发送中不刷（产物在总管跑完才落盘），发送结束/切会话时各同步一次。
+   */
+  const artifacts = useMasterArtifacts({
+    load: async (sessionId) => {
+      const res = await fetchApi<MasterArtifactApiPayload>(`${BASE_URL}/master/artifacts`, {
+        params: { sessionId },
+      })
+      if (!res.success) throw new Error()
+      return res.data ?? {}
+    },
+  })
+  const { sync: syncArtifacts } = artifacts
+
+  useEffect(() => {
+    void syncArtifacts(chat.sessionId ?? null)
+  }, [chat.sessionId, chat.sending, syncArtifacts])
+
+  /**
+   * 语音输入（2026-12-09）：与小程序 AI 对话页同一条录音腿
+   * （Taro.getRecorderManager → ai-service /api/voice/stt），点一下录、再点一下停。
+   * 转写结果直接发出去；录音中页面被卸载时 cancel，避免后台一直占着麦克风。
+   */
+  const [voiceRecording, setVoiceRecording] = useState(false)
+  const [voiceBusy, setVoiceBusy] = useState(false)
+  const [voiceError, setVoiceError] = useState('')
+  /**
+   * 连续对话（2026-12-09）：小程序没有音量接口（RecorderManager 只给编码后的帧，
+   * 算不出静音），这一端做「半自动」——说完点一下麦克风结束，总管回答完自动接着听。
+   * 不假装全自动：全自动断句需要端侧音量检测，平台给不了。
+   */
+  const [handsFree, setHandsFree] = useState(false)
+  const handsFreeRef = useRef(false)
+  const startVoiceRef = useRef<(ms?: number) => void>(() => {})
+  const sendRef = useRef(chat.send)
+  sendRef.current = chat.send
+  /**
+   * 最新一轮消息：续听 effect 要取「最后一条总管回复」来朗读，
+   * 不能把 messages 放进 effect 依赖 —— 消息每渲染都换引用，会把续听触发成连发。
+   */
+  const messagesRef = useRef(chat.messages)
+  messagesRef.current = chat.messages
+
+  /**
+   * 连续对话续听：播完/播不了都接回麦克风；延迟一点避开播放器收尾与转写 finally。
+   * 只用 ref 判状态，函数本身每次渲染重建也不会捕获旧值。
+   */
+  const scheduleListen = (delay: number) => {
+    setTimeout(() => {
+      if (handsFreeRef.current) startVoiceRef.current(1200)
+    }, delay)
+  }
+
+  /**
+   * 朗读回复（2026-12-09）：连续对话的最后一块 —— 回复能被读出来，
+   * 读完再自动接回麦克风，整个循环不用看屏、不用点按钮。
+   * 手动点某条回复的喇叭同样走这里；不在连续模式时不接力续听。
+   */
+  const tts = useTtsPlayback({
+    onEnded: () => scheduleListen(200),
+    onError: () => scheduleListen(200),
+  })
+
+  useEffect(() => {
+    streamingRecognizer.on('final', (text) => {
+      setVoiceRecording(false)
+      setVoiceBusy(false)
+      setVoiceError('')
+      const trimmed = String(text ?? '').trim()
+      if (trimmed) void sendRef.current(trimmed)
+    })
+    streamingRecognizer.on('error', (message) => {
+      setVoiceRecording(false)
+      setVoiceBusy(false)
+      // 出错就退出连续，别在坏掉的录音链上无限重试
+      handsFreeRef.current = false
+      setHandsFree(false)
+      setVoiceError(String(message ?? ''))
+    })
+    // done = 本次录音收尾（有没有文字都会来）：空录音也复位转写态，不让按钮卡死
+    streamingRecognizer.on('done', () => {
+      setVoiceRecording(false)
+      setVoiceBusy(false)
+    })
+    return () => {
+      streamingRecognizer.cancel()
+      // 单例回调没有 off：卸载时换成空实现，不让上一页的发送逻辑吃到下一轮结果。
+      streamingRecognizer.on('final', () => {})
+      streamingRecognizer.on('error', () => {})
+      streamingRecognizer.on('done', () => {})
+    }
+  }, [])
+
+  const startVoice = (autoStopOnSilenceMs?: number) => {
+    if (streamingRecognizer.getIsRecording()) return
+    setVoiceError('')
+    void streamingRecognizer.startRecognizing({ autoStopOnSilenceMs }).then(
+      () => setVoiceRecording(true),
+      () => {
+        setVoiceRecording(false)
+        setVoiceBusy(false)
+        handsFreeRef.current = false
+        setHandsFree(false)
+        setVoiceError('麦克风没开起来，检查权限后再试')
+      },
+    )
+  }
+  startVoiceRef.current = startVoice
+
+  const toggleVoice = () => {
+    if (voiceRecording) {
+      setVoiceRecording(false)
+      setVoiceBusy(true)
+      void streamingRecognizer.stopRecognizing()
+      return
+    }
+    startVoice(handsFreeRef.current ? 1200 : undefined)
+  }
+
+  // 回答结束自动续听：只在 sending 由 true 落回 false 那一下开新一段（带静音断句）
+  const prevSendingRef = useRef(chat.sending)
+  useEffect(() => {
+    const wasSending = prevSendingRef.current
+    prevSendingRef.current = chat.sending
+    if (!wasSending || chat.sending || !handsFreeRef.current) return
+    if (voiceRecording || voiceBusy) return
+    const last = [...messagesRef.current]
+      .reverse()
+      .find((m) => m.role === 'assistant' && !m.error && m.content.trim())
+    if (last) {
+      // 连续对话：先把回复读出来，读完（或读失败）再由 tts 回调接回麦克风
+      void tts.speak(last.id, last.content)
+      return
+    }
+    const timer = setTimeout(() => {
+      if (handsFreeRef.current) startVoiceRef.current(1200)
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [chat.sending, voiceRecording, voiceBusy, tts.speak])
+
+  const toggleHandsFree = () => {
+    if (handsFreeRef.current) {
+      handsFreeRef.current = false
+      setHandsFree(false)
+      // 退出即停：正在录的半句不发送
+      if (streamingRecognizer.getIsRecording()) streamingRecognizer.cancel()
+      setVoiceRecording(false)
+      setVoiceBusy(false)
+      return
+    }
+    handsFreeRef.current = true
+    setHandsFree(true)
+    startVoice(1200)
+  }
 
   /**
    * 来源页:小程序页面栈里紧挨总管的那一页。
@@ -112,6 +294,35 @@ export default function MasterPage() {
         onOpenTasks={() =>
           void Taro.navigateTo({ url: '/pkg-user/master-tasks/index' })
         }
+        onOpenApprovals={() =>
+          void Taro.navigateTo({ url: '/pkg-user/master-approvals/index' })
+        }
+        onOpenArtifacts={() => {
+          if (chat.sessionId) {
+            void Taro.navigateTo({
+              url: `/pkg-user/master-artifacts/index?sessionId=${encodeURIComponent(chat.sessionId)}`,
+            })
+          }
+        }}
+        artifactsCount={artifacts.items.length}
+        onVoiceToggle={toggleVoice}
+        voiceRecording={voiceRecording}
+        voiceBusy={voiceBusy}
+        voiceErrorText={voiceError}
+        onVoiceHandsFreeToggle={toggleHandsFree}
+        voiceHandsFree={handsFree}
+        voiceHandsFreeLabel="连续对话"
+        onSpeakMessage={(id, text) => void tts.speak(id, text)}
+        speakingMessageId={tts.speakingId}
+        onStopSpeak={tts.stop}
+        voiceStatusText={
+          handsFree
+            ? voiceRecording
+              ? '在听，说完自动发送'
+              : '回答完自动接着听'
+            : ''
+        }
+        pulse={pulse}
       />
     </ThemeRoot>
   )

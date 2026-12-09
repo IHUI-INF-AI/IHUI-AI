@@ -50,6 +50,23 @@ try {
     return [bool](Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
   }
 
+  # 端口属主 PID，带「CIM 取不到就用 netstat 兜底」的第二条腿。
+  # 立因(2026-12-09 现场)：`Get-NetTCPConnection` 的 OwningProcess 在 SYSTEM/提权上下文
+  # 偶发为空 —— 此时下面两处收敛逻辑都把「有进程占着」读成「没人占」，野形态(0.0.0.0)
+  # 于是既不被杀、Test-Port 又算「已起」，契约实例永远起不来，而且日志里一片正常。
+  # netstat -ano 只读系统表，不受该缺陷影响。
+  function Get-PortOwnerPids([int]$port) {
+    $owners = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
+      Select-Object -ExpandProperty OwningProcess -Unique | Where-Object { $_ -gt 0 })
+    if ($owners.Count -gt 0) { return $owners }
+    $fallback = @()
+    foreach ($line in @((& "$env:SystemRoot\System32\netstat.exe" -ano 2>$null) | Select-String ":$port " | Select-String 'LISTENING')) {
+      $cols = ($line.ToString().Trim() -split '\s+')
+      if ($cols.Count -ge 5 -and $cols[-1] -match '^\d+$') { $fallback += [int]$cols[-1] }
+    }
+    return @($fallback | Where-Object { $_ -gt 0 } | Select-Object -Unique)
+  }
+
   # 日志轮转：Start-Process 的 -RedirectStandardOutput/-RedirectStandardError 会清空目标文件，
   # 每次自愈重启都会把上一段现场覆盖掉。重启前先把旧日志挪进 logs\archive，
   # 后台 AI 才能回溯"重启前发生了什么"；每类日志只留最近 20 份。
@@ -87,8 +104,7 @@ try {
   # 任意地址族命中即算"已起"，所以永远不会自愈。这里在拉起前先收敛：保留契约形态的那个
   # （ai-service: --host 127.0.0.1；api: src/index.ts），契约形态不在时才退化为保留最新。
   function Stop-DuplicateListeners([int]$port, [string]$contractLike) {
-    $owners = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
-      Select-Object -ExpandProperty OwningProcess -Unique | Where-Object { $_ -gt 0 })
+    $owners = @(Get-PortOwnerPids $port)
     if ($owners.Count -le 1) { return }
     $matched = @($owners | Where-Object {
         $cl = (Get-CimInstance Win32_Process -Filter "ProcessId=$_" -ErrorAction SilentlyContinue).CommandLine
@@ -146,8 +162,7 @@ try {
   # 参数都是 0.0.0.0，任何绕过 run-ai-prod 的启动都会把网关暴露到局域网）。更麻烦的是它和
   # 契约实例抢同一端口：先绑上的赢，而 Test-Port 命中即算「已起」，于是野形态一旦占了端口，
   # 契约实例就永远起不来。这里先收敛掉非契约形态，再按契约拉起。
-  $aiOwners = @(Get-NetTCPConnection -LocalPort 8803 -State Listen -ErrorAction SilentlyContinue |
-    Select-Object -ExpandProperty OwningProcess -Unique | Where-Object { $_ -gt 0 })
+  $aiOwners = @(Get-PortOwnerPids 8803)
   foreach ($o in $aiOwners) {
     $cl = (Get-CimInstance Win32_Process -Filter "ProcessId=$o" -ErrorAction SilentlyContinue).CommandLine
     if ($cl -and $cl -notlike '*--host 127.0.0.1*') {

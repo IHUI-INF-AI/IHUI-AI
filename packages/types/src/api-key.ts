@@ -58,6 +58,11 @@ export const API_KEY_PERMISSIONS = [
    * 与 audio:write(api 8802 的 OpenAI 兼容 /v1/*)分属不同服务,故单列 scope。
    */
   'voice:stt',
+  /**
+   * 语音合成(ai-service edge-tts 免费音色):POST /api/voice/tts
+   * 2026-12-09 新增:小程序「朗读总管回复」的合成入口,与 voice:stt 同属 ai-service。
+   */
+  'voice:tts',
   // ===== Images 类 =====
   /** 文生图/图片编辑/修复/风格迁移:POST /v1/images/generations, POST /v1/images/edits */
   'images:write',
