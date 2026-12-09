@@ -13,7 +13,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import {
-  Image,
+  Animated,
   Platform,
   ScrollView,
   StyleSheet,
@@ -24,6 +24,7 @@ import {
 } from 'react-native'
 import { BlurView, backdropSourceFor } from '@/platform/blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import * as Haptics from 'expo-haptics'
 
 import { tokens } from '../theme/active-tokens'
 import { withAlpha } from '@ihui/design-tokens'
@@ -161,7 +162,16 @@ export default function TabBar({
     return () => clearTimeout(timer)
   }, [scrollToActive])
 
-  const handlePress = useCallback((key: TabBarKey) => () => onChange(key), [onChange])
+  const handlePress = useCallback(
+    (key: TabBarKey) =>
+      () => {
+        // 2026-12-09 iOS 原生感(李总定案:克制动效):切换 Tab 只给最轻一档 selection 触感,
+        // 是"打到表盘"的回执而不是报警;expo-haptics 在本机到位,失败静默不影响切换。
+        void Haptics.selectionAsync().catch(() => {})
+        onChange(key)
+      },
+    [onChange],
+  )
   const handlePressIn = useCallback(
     (key: TabBarKey) => (event: GestureResponderEvent) => {
       if (tabBarScrollable) return
@@ -395,11 +405,23 @@ function TabBarIcon({ tab, isActive }: TabBarIconProps) {
   // 3dp 高的实色蓝条(44×6px 的 View),几何正是 44dp 光晕被父级裁出的顶边;
   // 安卓 Fabric 对"被裁剪的绝对定位圆"渲染不可靠。选中态改为只靠素材原色 +
   // 强调色加粗标签 + 字号 +1,不再叠任何几何光晕。
+  // 2026-12-09 三次:补一档克制的选中弹簧(0.96→1.03),用 RN 内置 Animated 走原生线程 ——
+  // 真机 APK 尚未编译 reanimated 原生模块,直接引它会崩;内置 Animated 可热更新且等价。
+  const scale = useRef(new Animated.Value(isActive ? 1.03 : 0.96)).current
+  useEffect(() => {
+    Animated.spring(scale, {
+      toValue: isActive ? 1.03 : 0.96,
+      damping: 15,
+      stiffness: 170,
+      mass: 0.6,
+      useNativeDriver: true,
+    }).start()
+  }, [isActive, scale])
   return (
     <View style={tabBarStyleSheet.iconSlot}>
-      <Image
+      <Animated.Image
         source={{ uri: isActive ? tab.iconActive : tab.iconInactive }}
-        style={tabBarStyleSheet.icon}
+        style={[tabBarStyleSheet.icon, { transform: [{ scale }] }]}
         tintColor={isActive ? undefined : tokens.text.secondary}
       />
     </View>

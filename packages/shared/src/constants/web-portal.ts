@@ -231,7 +231,7 @@ export const WEB_PORTAL_SECTIONS = [
       {
         key: 'developer-keys',
         titleKey: 'webViewPortal.developer.keys',
-        path: '/developer/keys',
+        path: '/developer/relay/keys',
         domain: 'developer',
         fallbackLabel: 'API 密钥',
       },
@@ -348,13 +348,6 @@ export const WEB_PORTAL_SECTIONS = [
         path: '/voices',
         domain: 'self-media',
         fallbackLabel: '语音资源',
-      },
-      {
-        key: 'publishAccountPool',
-        titleKey: 'webViewPortal.publishAccountPool',
-        path: '/publish/account-pool',
-        domain: 'publish',
-        fallbackLabel: '发布账号池',
       },
     ],
   },
@@ -481,20 +474,6 @@ export const WEB_PORTAL_SECTIONS = [
     titleKey: 'webViewPortal.sections.models',
     fallbackLabel: '模型管理',
     entries: [
-      {
-        key: 'models-overview',
-        titleKey: 'webViewPortal.models.overview',
-        path: '/models/overview',
-        domain: 'models',
-        fallbackLabel: '模型总览',
-      },
-      {
-        key: 'models-keys',
-        titleKey: 'webViewPortal.models.keys',
-        path: '/models/keys',
-        domain: 'models',
-        fallbackLabel: '模型密钥',
-      },
       {
         key: 'models-usage',
         titleKey: 'webViewPortal.models.usage',
@@ -643,28 +622,21 @@ export const WEB_PORTAL_SECTIONS = [
         key: 'pluginMarket',
         titleKey: 'webViewPortal.pluginMarket',
         path: 'plugins',
-        domain: 'undefined',
+        domain: 'tools',
         fallbackLabel: '插件市场',
-      },
-      {
-        key: 'skillsMarket',
-        titleKey: 'webViewPortal.skillsMarket',
-        path: 'skills/market',
-        domain: 'undefined',
-        fallbackLabel: '技能市场',
       },
       {
         key: 'memoryManager',
         titleKey: 'webViewPortal.memoryManager',
         path: 'memory-manager',
-        domain: 'undefined',
+        domain: 'agent-plan',
         fallbackLabel: '记忆管理台',
       },
       {
         key: 'agentRules',
         titleKey: 'webViewPortal.agentRules',
         path: 'rules',
-        domain: 'undefined',
+        domain: 'settings',
         fallbackLabel: '运行规则',
       },
       {
@@ -678,7 +650,7 @@ export const WEB_PORTAL_SECTIONS = [
         key: 'dramaStudio',
         titleKey: 'webViewPortal.dramaStudio',
         path: 'drama',
-        domain: 'undefined',
+        domain: 'ai-generation',
         fallbackLabel: '短剧剧本',
       },
       {
@@ -1087,7 +1059,7 @@ export const WEB_PORTAL_SECTIONS = [
       {
         key: 'cloud-runs-home',
         titleKey: 'webViewPortal.cloudRuns',
-        path: '/cloud-agent',
+        path: '/cloud-run',
         domain: 'cloud-agent',
         fallbackLabel: '云托管运行记录',
       },
