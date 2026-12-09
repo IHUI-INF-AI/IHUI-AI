@@ -101,6 +101,14 @@ const S5_LEGACY_TAB_IDS = [
   'tabActiveText',
   'tabOn',
   'tabOnText',
+  // 2026-12-10 第三遍补登:自媒体屏(技能/记录)曾用这一组命名手搓两页签,迁入 SegmentedTabs
+  // 后名字本身也该待在禁令里,否则下一个人照抄旧写法,门照样放行。
+  'tabBtn',
+  'tabBtnBox',
+  'tabBtnText',
+  'tabBtnTextActive',
+  'modelModalTabText',
+  'modelModalTabActiveText',
 ]
 /** 白名单:仅收「确属异类控件、且已在本票结论中写明理由」的文件-标识符对,不许为消红随意扩表。 */
 const S5_WHITELIST = [
@@ -113,6 +121,26 @@ const S5_WHITELIST = [
     file: 'packages/app/src/features/ai-world/AiWorldScreen.tsx',
     id: 'tabChipActive',
     reason: '同上:7 项横滑页签的选中 chip 底色,属同一处例外(同一份横滑条)',
+  },
+  {
+    file: 'apps/mobile-rn/src/screens/HomeScreen.tsx',
+    id: 'modelModalTab',
+    reason: '模型选择弹层里 8 个「图标 + 分类名」横滑分类条(全部/文本/图像/…),等宽压缩到 8 格会把分类名截断,收起成触发器则一眼看不全模型分类;按「不得产生坏影响」保留横滑,与 AI 世界那 7 项同一型',
+  },
+  {
+    file: 'apps/mobile-rn/src/screens/HomeScreen.tsx',
+    id: 'modelModalTabActive',
+    reason: '同上:模型分类横滑条的选中面,属同一处例外',
+  },
+  {
+    file: 'apps/mobile-rn/src/screens/HomeScreen.tsx',
+    id: 'modelModalTabText',
+    reason: '同上:模型分类横滑条的文字档,属同一处例外',
+  },
+  {
+    file: 'apps/mobile-rn/src/screens/HomeScreen.tsx',
+    id: 'modelModalTabActiveText',
+    reason: '同上:模型分类横滑条的选中文字档,属同一处例外',
   },
 ]
 
@@ -150,6 +178,40 @@ for (const rel of files) {
     const allowed = S5_WHITELIST.some((w) => w.file === rel && w.id === id)
     if (!allowed) problems.push(`S5 旧手写页签标识符残留(${id}): ${rel}`)
   }
+}
+
+// S9:任何「手搓页签」都逃不出 role="tab" 这个语义标记。凡在业务屏里自己声明 role=tab 的文件必须
+// 逐条登记理由(下面这张表),新增一处未登记 = 红。它兜的是「名字换了我认不出」这一型:第三遍
+// 自查就是靠它把自媒体屏那对 tabBtn 揪出来的。
+const S9_ROLE_TAB_ALLOW = [
+  {
+    file: 'packages/app/src/features/chat/ChatPanels.tsx',
+    reason: '聊天面板是「图标格子」不是页签:多格并排、可同时展开多项(非互斥),role=tab 只是借用语义给读屏分格',
+  },
+  {
+    file: 'packages/app/src/features/chat/ChatComposer.tsx',
+    reason: '输入区功能开关(联网/深度思考这类,点击取反、可全部同时开),互斥性不成立,不属两族任何一族',
+  },
+  {
+    file: 'packages/app/src/features/chat/ChatActionBar.tsx',
+    reason: '同上:动作条的功能开关,状态是「开/关」而不是「选中哪一个」',
+  },
+  {
+    file: 'packages/app/src/features/login/LoginScreen.tsx',
+    reason: '二维码登录平台图标选择器(qrPlatformTab):选的是「用哪家 App 扫码」,控件形态是图标格,已在结论里作为例外保留',
+  },
+  {
+    file: 'apps/mobile-rn/src/screens/HomeScreen.tsx',
+    reason: '模型选择弹层 8 项图标分类横滑条,理由见 S5 白名单同一处(等宽压缩会截断分类名、收起会看不全)',
+  },
+]
+for (const rel of files) {
+  const c = readAt(rel)
+  if (c === null) continue
+  if (!/accessibilityRole=\{?['"]tab['"]\}?/.test(c)) continue
+  if (rel.endsWith('common/SegmentedTabs.tsx')) continue
+  if (S9_ROLE_TAB_ALLOW.some((w) => w.file === rel)) continue
+  problems.push(`S9 未登记的手写 tab(role=tab): ${rel}`)
 }
 
 if (problems.length) {

@@ -19,6 +19,7 @@ import {
 } from 'react-native'
 import { Bell } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { SubscriptionsItem, SubscriptionsScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -160,26 +161,15 @@ export function SubscriptionsScreen({
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
 
       {tabs && tabs.length > 0 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tabsRow}
-        >
-          {tabs.map((tab) => (
-            <TouchableOpacity
-              activeOpacity={0.6}
-              key={tab.key}
-              accessibilityRole="button"
-              accessibilityState={{ selected: activeTab === tab.key }}
-              style={[styles.tabBtn, activeTab === tab.key && styles.tabBtnOn]}
-              onPress={() => onTabChange?.(tab.key)}
-            >
-              <Text style={[styles.tabText, activeTab === tab.key && styles.tabTextOn]}>
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        // 页签:调用方给几档就是几档互斥视图 —— 走唯一分段页签组件,不再自带一套横滑胶囊
+        <SegmentedTabs
+          items={tabs.map((tab) => ({ id: tab.key, label: tab.label }))}
+          value={activeTab ?? ''}
+          onChange={(id) => onTabChange?.(id)}
+          colorScheme={colorScheme}
+          style={styles.tabsRow}
+          testID="subscriptions-tab-switch"
+        />
       ) : null}
 
       {liveItems.length > 0 ? (
@@ -257,21 +247,11 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       color: tk.text.medium,
     },
+    /* 页签:外观由 SegmentedTabs 自带,这里只留外层位置 */
     tabsRow: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.xs,
-      gap: rnSpacing.xs,
+      marginHorizontal: rnSpacing['sm-loose'],
+      marginTop: rnSpacing.xs,
     },
-    tabBtn: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-    },
-    tabBtnOn: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.card },
-    tabText: { fontSize: rnType.caption.size, color: tk.text.medium },
-    tabTextOn: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     listBody: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     separator: { height: 12 },
     muted: { fontSize: rnType.body.size, color: tk.text.secondary },

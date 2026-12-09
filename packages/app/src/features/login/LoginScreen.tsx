@@ -325,7 +325,6 @@ function AgreementRow({
             showAgreeErr && !agreed ? styles.checkboxError : null,
           ]}
           onPress={() => onAgreedChange(!agreed)}
-          activeOpacity={0.7}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: agreed }}
           accessibilityLabel={t('auth.agreeTermsCheckbox')}

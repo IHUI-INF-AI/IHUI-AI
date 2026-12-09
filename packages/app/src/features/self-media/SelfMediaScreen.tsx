@@ -14,6 +14,7 @@ import {
 } from 'react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
@@ -132,39 +133,18 @@ export function SelfMediaScreen({
         />
       }
     >
-      {/* tab 切换 */}
-      <View style={styles.tabRow}>
-        {(['skills', 'records'] as const).map((key) => {
-          const active = tab === key
-          return (
-            // 按压态样式**不得写在 Pressable 的 style 上**(守门 131 那一型):Pressable 注册过
-            // cssInterop,函数形态声明被 `{ ...declaration }` 清成 `{}`,选中态底色/圆角/内边距
-            // 静默消失。flex:1 是外层在 tabRow 里占槽位的布局档 ⇒ 留外层;面档与 active/pressed
-            // 一起落内层(外层是 column 且 alignItems 默认 stretch ⇒ 内层横向撑满,tab 宽度不变)。
-            <Pressable
-              key={key}
-              onPress={() => onTabChange(key)}
-              style={styles.tabBtnBox}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-            >
-              {({ pressed }) => (
-                <View
-                  style={[
-                    styles.tabBtn,
-                    { backgroundColor: active ? tk.brand.DEFAULT : tk.surface.muted },
-                    pressed ? styles.pressed : null,
-                  ]}
-                >
-                  <Text style={[styles.tabBtnText, active ? styles.tabBtnTextActive : null]}>
-                    {t(key === 'skills' ? 'selfMedia.tabSkills' : 'selfMedia.tabRecords')}
-                  </Text>
-                </View>
-              )}
-            </Pressable>
-          )
-        })}
-      </View>
+      {/* 页签:技能 / 记录 两个互斥视图 —— 走唯一分段页签组件,外观由组件自带 */}
+      <SegmentedTabs
+        items={[
+          { id: 'skills', label: t('selfMedia.tabSkills') },
+          { id: 'records', label: t('selfMedia.tabRecords') },
+        ]}
+        value={tab}
+        onChange={(id) => onTabChange(id as 'skills' | 'records')}
+        colorScheme={colorScheme}
+        style={styles.tabSwitch}
+        testID="self-media-tab-switch"
+      />
 
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         {loading ? (
@@ -380,29 +360,9 @@ function createStyles(tk: AppThemeTokens) {
       width: 32,
     },
     /* tab 切换 */
-    tabRow: {
-      flexDirection: 'row',
-      gap: rnSpacing.sm, // gap-2
+    /* 页签:外观全由 SegmentedTabs 自带,这里只留与页面左右边距对齐的外层间距 */
+    tabSwitch: {
       marginHorizontal: rnSpacing.lg, // mx-4
-    },
-    // 外层只留"在 tabRow 里各占一半"的布局档(守门 131:按压态不得写在 Pressable 的 style 上);
-    // 面档在下面的 tabBtn,由内层 View 承载。数值逐字搬移、未新增。
-    tabBtnBox: {
-      flex: 1,
-    },
-    tabBtn: {
-      borderRadius: rnRadius.md, // rounded-md
-      paddingVertical: rnSpacing.sm, // py-2
-      alignItems: 'center',
-    },
-    tabBtnText: {
-      fontSize: rnType.label.size, // text-xs
-      textAlign: 'center',
-      color: tk.text.secondary, // text-gray-600 dark:text-neutral-300
-    },
-    tabBtnTextActive: {
-      fontWeight: FONT_WEIGHTS.medium, // font-medium
-      color: tk.surface.light, // text-white
     },
     /* 滚动区 */
     scrollContent: {

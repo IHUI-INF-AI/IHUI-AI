@@ -19,7 +19,6 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import type { StageOption, StudyCategory, StudyPublishScreenProps } from '@ihui/types'
-import { Tappable } from '@ihui/ui-native'
 export type { StageOption, StudyCategory, StudyPublishScreenProps }
 
 /** 课程分类(共享层简化类型,对齐 @ihui/types CourseCategory) */
