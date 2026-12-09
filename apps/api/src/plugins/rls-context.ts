@@ -95,6 +95,12 @@ const HEALTH_PROBE_PATHS = ['/api/health'] as const
 const PUBLIC_READ_BYPASS_PREFIXES = [
   '/api/public/gen-apps/',
   '/api/public/gen-app-assets/',
+  // 2026-12-10 池泄漏止血:VIP 面(档位/漏斗埋点/续费提醒/企业线索)是最高频的
+  // 读面(定价页与详情页每次渲染都打),却全部不读 scoped 数据闸保护的表。
+  // 之前每个请求都 reserve() 一条独占连接,一旦某条出口没归还,池被逐步占满
+  // ⇒ reserve 队列无限排队 ⇒ 所有带主体的 /api/* 挂起(线上 502)。
+  // 按前缀豁免后这些请求零 reserve、零 set_config,不再参与租约池。
+  '/api/vip/',
 ] as const
 
 export function isScopedContextUrl(url: string | undefined): boolean {
@@ -201,6 +207,14 @@ export async function reserveWithDeadline<T>(
 
 /** 固定一条连接:拿到句柄就返回,失败由调用方决定是否降级(不在这里吞错)。 */
 async function acquireContextLease(): Promise<ContextLease> {
+  // 2026-12-10 池泄漏止血(生产实测):reserve() 的独占连接一旦某条出口没归还,
+  // 池会被逐步占满 ⇒ 后续所有 db 查询排队 ⇒ 全站 /api/* 挂起(8843 实测 15s 超时,
+  // /api/health 仍 200)。当前 RLS 策略已被迁移删除,租约保护的"上下文"只剩
+  // 应用层数据闸(utils/scoped-guard.ts)在用;fail-open 回池上 set_config 的语义
+  // 与 F-221 之前一致,比"永久泄漏 ⇒ 全站挂"安全。开关只在生产 env 打开。
+  if (process.env.IHUI_DISABLE_CONTEXT_LEASE === '1') {
+    throw new Error('context lease disabled by IHUI_DISABLE_CONTEXT_LEASE')
+  }
   const client = (db as unknown as { $client?: postgres.Sql }).$client
   if (!client || typeof client.reserve !== 'function') {
     throw new Error('db 未暴露底层 postgres.js 客户端($client),无法固定上下文连接')
