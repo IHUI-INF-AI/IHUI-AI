@@ -16,7 +16,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetSystemMetrics, GetWindowLongPtrW, GetWindowRect, IsZoomed, SetWindowLongPtrW, SetWindowPos,
     GWL_STYLE, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT,
     SM_CXSCREEN, SM_CYSCREEN, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
-    WM_NCHITTEST, WS_THICKFRAME,
+    WM_NCCALCSIZE, WM_NCHITTEST, WS_THICKFRAME,
 };
 
 const HIT_SUBCLASS_ID: usize = 0xB0DE;
@@ -74,6 +74,13 @@ unsafe extern "system" fn edge_hit_proc(
     _id: usize,
     _ref_data: usize,
 ) -> LRESULT {
+    // 真无边框的关键一步:DWM 把非客户区(那圈 8px)固定写死在 NCCALCSIZE 里,
+    // 只清 WS_THICKFRAME 不够 —— 客户区仍比外框小 7/1/8/8。这里直接拦下
+    // WM_NCCALCSIZE 返回 0,告诉系统"客户区就是整个窗口矩形",WebView2 才有
+    // 可能铺到物理边缘。
+    if msg == WM_NCCALCSIZE {
+        return LRESULT(0);
+    }
     if msg == WM_NCHITTEST && !IsZoomed(hwnd).as_bool() {
         let mut r = RECT::default();
         if GetWindowRect(hwnd, &mut r).is_ok() {
