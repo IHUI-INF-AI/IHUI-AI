@@ -38,7 +38,7 @@ import {
 } from './master-utils'
 import { masterApi as api } from './master-api'
 import { refreshMasterPendingCount } from '@/hooks/use-master-pending-count'
-import { MasterAgentChatDrawer } from './MasterAgentChatDrawer'
+import { MasterAgentChatDrawer, type AgentChatTarget } from './MasterAgentChatDrawer'
 import { MasterAgentCreateForm, type AgentCreateDraft } from './MasterAgentCreateForm'
 import { MasterAgentEditor } from './MasterAgentEditor'
 import { MasterOrgChart } from './MasterOrgChart'
@@ -141,7 +141,10 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   const [bulkDone, setBulkDone] = useState(0)
   const [editingId, setEditingId] = useState('')
   const [copyingId, setCopyingId] = useState('')
-  const [chatTarget, setChatTarget] = useState<AgentDefinitionView | null>(null)
+  const [chatTarget, setChatTarget] = useState<AgentChatTarget | null>(null)
+  /** O71 建完即派活：刚建好的智能体单独记一份，成功条上给「立即派活」直达按钮，
+   *  不让人建完再去列表里找它点对话。点开派活或关闭成功条即清掉。 */
+  const [justCreated, setJustCreated] = useState<AgentChatTarget | null>(null)
   const [unified, setUnified] = useState<UnifiedAgentPayload | null>(null)
   const [unifiedLoading, setUnifiedLoading] = useState(false)
   const [unifiedError, setUnifiedError] = useState('')
@@ -227,11 +230,12 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
       setNotice('')
       try {
         const displayName = draft.displayName.trim()
-        await api('/api/agent-registry/definitions', {
+        const slug = masterAgentSlug(displayName)
+        const created = await api<AgentChatTarget>('/api/agent-registry/definitions', {
           method: 'POST',
           body: JSON.stringify({
             scope: draft.scope,
-            name: masterAgentSlug(displayName),
+            name: slug,
             displayName,
             description: draft.description.trim() || undefined,
             role: draft.role || 'custom',
@@ -242,7 +246,15 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
             teamId: draft.scope === 'team' && draft.teamId ? draft.teamId : null,
           }),
         })
-        setNotice(`「${displayName}」建好了，总管现在就能派活`)
+        // O71 建完即派活：接口回的就是新定义，记下它给成功条直达派活用；
+        // 个别字段缺省就回落草稿值，保证抽屉拿得到 id 与名字。
+        setJustCreated({
+          id: created.id,
+          name: created.name?.trim() || slug,
+          displayName: created.displayName?.trim() || displayName,
+          description: created.description ?? (draft.description.trim() || undefined),
+          role: created.role ?? (draft.role || 'custom'),
+        })
         setCreateOpen(false)
         await load(true)
         await loadUnified(true)
@@ -556,6 +568,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
               type="button"
               onClick={() => {
                 setCreateError('')
+                setJustCreated(null)
                 setCreateOpen((open) => !open)
               }}
               aria-expanded={createOpen}
@@ -643,6 +656,38 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
               </button>
             </div>
           )}
+        </div>
+      )}
+
+      {/* O71 建完即派活：刚建好的智能体给一条带直达按钮的成功条，
+          点「立即派活」直接开对话抽屉派第一件活，不用再去列表里找它。 */}
+      {justCreated && view === 'active' && (
+        <div className="shrink-0 px-7 pt-4">
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-master-green-soft bg-master-green-soft px-4 py-2.5 text-size-label text-master-ink">
+            <Sparkles className="h-4 w-4 shrink-0 text-master-green" />
+            <span className="min-w-0 flex-1">
+              「{justCreated.displayName}」建好了，现在就能给它派第一件活。
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setChatTarget(justCreated)
+                setJustCreated(null)
+              }}
+              className="inline-flex items-center gap-1.5 rounded-md bg-master-ink px-3 py-1.5 text-size-label font-medium text-master-ink-foreground transition hover:opacity-90"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              立即派活
+            </button>
+            <button
+              type="button"
+              aria-label="关闭建好提示"
+              onClick={() => setJustCreated(null)}
+              className="rounded-md px-2 py-1 text-size-caption text-master-ink-subtle transition hover:bg-master-soft-3"
+            >
+              稍后
+            </button>
+          </div>
         </div>
       )}
 

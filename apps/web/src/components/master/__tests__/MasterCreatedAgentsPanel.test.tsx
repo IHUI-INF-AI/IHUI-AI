@@ -10,6 +10,19 @@ import { MasterCreatedAgentsPanel } from '../MasterCreatedAgentsPanel'
 // 空态里的「交给 AI」按钮依赖 next-intl provider（真站有，单测没有）；本文件只验列表与接口接缝。
 vi.mock('@/components/ai/ai-assist', () => ({ AiAssistButton: () => null }))
 
+// O71 只验「建完即派活」的接缝：派活抽屉替身只回显对准的智能体，不跑真聊天流。
+vi.mock('../MasterAgentChatDrawer', () => ({
+  MasterAgentChatDrawer: ({
+    agent,
+  }: {
+    agent: { id: string; displayName?: string; name?: string }
+  }) => (
+    <div role="dialog" aria-label="派活对话抽屉">
+      {agent.displayName || agent.name || agent.id}
+    </div>
+  ),
+}))
+
 interface FetchCall {
   url: string
   init?: RequestInit
@@ -150,6 +163,23 @@ beforeEach(() => {
       if (url.endsWith('/approvals/a-1/approve')) {
         definitionItems = definitionItems.filter((item) => item.id !== 'd-active')
         return ok({ approval: { id: 'a-1', status: 'consumed' } })
+      }
+      // O71：创建成功回的就是新定义本身，前端拿它的 id 给「立即派活」直达用。
+      if (url.endsWith('/api/agent-registry/definitions') && init?.method === 'POST') {
+        const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
+        return ok({
+          id: 'd-new',
+          name: body.name,
+          displayName: body.displayName,
+          description: body.description ?? '',
+          role: body.role ?? 'custom',
+          scope: body.scope ?? 'personal',
+          status: 'active',
+          version: 1,
+          tools: body.tools ?? [],
+          isBuiltin: false,
+          updatedAt: '2026-12-09T02:00:00.000Z',
+        })
       }
       return ok({ items: [] })
     }),
@@ -425,6 +455,28 @@ describe('MasterCreatedAgentsPanel', () => {
       // 机器名由 masterAgentSlug 统一生成，不是让用户起英文名
       expect(String(body.name)).toMatch(/^agent-/)
     })
+  })
+
+  it('O71 建完即派活：成功条给直达按钮，点开就是对新智能体的派活对话', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: /新建智能体/ }))
+    fireEvent.change(screen.getByPlaceholderText('例如：周报整理员'), {
+      target: { value: '周报整理员' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '创建' }))
+
+    // 建好后成功条带「立即派活」直达按钮，不用再去列表里找它点对话。
+    const dispatch = await screen.findByRole('button', { name: /立即派活/ })
+    expect(screen.getByText(/「周报整理员」建好了，现在就能给它派第一件活/)).toBeTruthy()
+
+    fireEvent.click(dispatch)
+
+    // 成功条收掉，派活抽屉打开且对准刚建好的那个智能体。
+    await waitFor(() => expect(screen.queryByRole('button', { name: /立即派活/ })).toBeNull())
+    const drawer = await screen.findByRole('dialog', { name: '派活对话抽屉' })
+    expect(within(drawer).getByText('周报整理员')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
