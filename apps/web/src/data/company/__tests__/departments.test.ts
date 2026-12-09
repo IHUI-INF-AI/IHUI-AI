@@ -122,5 +122,28 @@ describe('我的公司:部门与能力登记表', () => {
     const dead = [...hrefs].filter((href) => !matchesUiRoute(href))
     expect(dead).toEqual([])
   })
+
+  it('市场部生态市场把 14 个市场入口归并为一个能力', () => {
+    const eco = COMPANY_DEPARTMENTS.find((dept) => dept.id === 'marketing')
+      ?.sections.flatMap((section) => section.capabilities)
+      .find((cap) => cap.name === '生态市场')
+    expect(eco?.href).toBe('/ecosystem')
+    expect(eco?.pages?.map((page) => page.href)).toEqual([
+      '/agents',
+      '/ai-skills',
+      '/skills-market',
+      '/capability-market',
+      '/app-square',
+      '/apps',
+      '/mcp-store',
+      '/plugins',
+      '/tools',
+      '/models',
+      '/models-pricing',
+      '/spec',
+      '/ai-world',
+      '/plaza',
+    ])
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
