@@ -2225,6 +2225,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-09**
+- 🔧 その他:认账 9 条手写迁移快照存量(两条新迁移的索引)+ 基线复核 (55d53fa9b26)
 - 🐞 修正:清大合并后红项——SSH 类型/重复导出/悬空导出、a11y 全套、版本对齐、五张 monetization 表迁移、RN 全量 2097 绿 (56f31db54ac)
 - 🔧 その他:重录棘轮基线(吸收 main 隔夜 249 提交的未接线存量) (8ece2094a2f)
 - 🔧 その他:补 40 份新文件水印；补 hostGit 全文索引 9 键与 groupSidebar 2 键五语 (fe0b9809c1b)
