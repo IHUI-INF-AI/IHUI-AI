@@ -173,6 +173,15 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 - 生产仓 `D:\DevEnv\ihui-prod` 的未提交外来改动（`apps/api/src/routes/remote-console.ts`、`apps/api/src/routes/remote-tuneup.ts`、`apps/web/tsconfig.json`、`deploy/win/ihui-api-router.mjs`）多次挡住 `--ff-only` 合并；已按既有「外来改动落仓」口径全量留档到 `D:\DevEnv\ihui-prod\rescue\prod-foreign-20261209\all-tracked.diff` 并复位工作树。
 - 结构结论（事实，不含建议动作）：现行部署环以「共享工作树」为构建源码面，而该树同时是多个活跃会话的编辑现场，任何一方的半成品都会让构建 `module-not-found` 或类型断链；仓库内已有净面 `D:\DevEnv\ihui-deploy-build\clean-build-wt` 与 `clean-build-purge.ps1` 具备独立构建能力。线上 `https://www.aizhs.top` 全程由 blue 旧实例继续服务，本轮所有失败均未切流，线上无损。
 
+## 净面构建被永久关闭的根因（2026-12-09 12:00 定位）
+
+- 病根不在代码，在服务环境变量：`IHUI-DEPLOYLOOP` 的 `AppEnvironmentExtra` 里有 `IHUI_DEPLOY_CLEAN_BUILD=0`。该变量是 `ihui-deploy.ps1` 的净面总开关，置 0 等于让每轮构建都退回共享工作树 `D:\IHUI-AI`（它与多个会话的编辑现场共用），于是别人的任何半成品都会变成部署失败。日志里长期出现的「源码面=共享工作树」正是它。
+- 来源链：12-07 13:26 净面首次报 `[CLEAN-BUILD] FALLBACK 净面不可用(导出面 pnpm install 失败 exit=-4048)`，之后有人把开关拨到 0 把回退态固化，净面自那以后从未再启用——回退本应是「本轮降级」，被写成了「永久降级」。
+- 处理：先把整个环境块原样备份到 `D:\DevEnv\logs\deployloop-env-backup-20261209.txt`，再把 `IHUI_DEPLOY_CLEAN_BUILD=0` 改回 `1`（其余变量 `IHUI_ADMIN_PASSWORD`/`IHUI_DEPLOY_CLEAN_WT`/`IHUI_DEPLOY_CLEAN_WT_KEEP` 等逐条核对仍在位）。
+- 净面自证可用：在 `D:\DevEnv\ihui-deploy-build\clean-build-wt` 手动跑 `pnpm install --frozen-lockfile --prefer-offline --config.confirm-modules-purge=false`，274 毫秒完成、退出码 0（12-07 的 -4048 已不复现），依赖闭包完整。
+- 改后首轮结果：`--ff-only` 合并成功，构建首次打出 `源码面=净面:D:\DevEnv\ihui-deploy-build\clean-build-wt`，说明隔离面真正生效；但该轮在 `[CACHE-SEED] 复用活跃色构建缓存(.next-green)` 之后 20 分钟零输出、守护心跳也停更（11:52:45 后日志再无写入），判定为构建停摆，已终止进程树并重启服务。未切流，线上仍由 blue 旧实例服务，无损。
+- 净面缓存复用开关（`IHUI_DEPLOY_WEB_CACHE_SEED=0|false|off` 可关）与净面路径的兼容性尚未验证成功：跨路径移植 `.next-*` 缓存可能带绝对路径依赖，这是下一轮要观察的唯一变量。
+
 ## 后续工作
 
 - 本轮把 UU 远程的三块缺口补齐并真机复验：小窗模式（含系统级画中画增强）、游戏键位与手柄映射、远程开机 WOL。至此 UU 双端的主要功能面（画质、多屏、剪贴板、文件、声音、隐私屏、悬浮球、虚拟鼠标、P2P、连接码、远程终端、小窗、手柄、WOL）全部落地。
