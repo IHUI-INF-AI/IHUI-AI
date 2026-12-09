@@ -879,7 +879,31 @@ while ($true) {
   #    如实登记它判不出的那一格:cdn-server 对**不存在**的路径也回 200 + 占位图
   #    (实测 `/nope/nope/nope.jpg` => 200),所以这一条只验"链路通不通",
   #    "源站在不在"由上面 cdn(80) 那条端口判据负责,两格各判一件事,不互相顶。
+  # 2026-12-09 已登记不可用腿:登记表 scripts/data/public-path-legs.json 里 status != 'live'
+  #   且写了 unavailableReason 的腿 = 已知因**外部绑定**不可达、本机做不到修复的腿。
+  #   这类腿每轮只落一行日志点名原因与 ownerAction,**不进邮件通道** —— 它已经不是"新故障",
+  #   反复喊只会把真故障埋掉(12-09 这轮噪声里 bsm 一型独占了 3 封 CRITICAL)。
+  #   纪律:① 不许 unregistered 直接静默停探(必须先在登记面写上 status/reason/evidence);
+  #   ② 一旦外部绑定改好、实测恢复,把 status 摘掉即自动回到常规探活,不需要改本脚本;
+  #   ③ 缺省按 live 处理,读不出登记表时按全探处理(宁可多探,不静默失明)。
+  $legUnavailable = @{}
+  try {
+    $legDoc = Get-Content (Join-Path $Root 'scripts/data/public-path-legs.json') -Raw -ErrorAction Stop | ConvertFrom-Json
+    foreach ($l in @($legDoc.legs)) {
+      if ($l.status -and $l.status -ne 'live' -and $l.host) { $legUnavailable[[string]$l.host] = $l }
+    }
+  } catch {
+    Log "入口腿登记表读不出,本轮按全探处理(不静默失明):$($_.Exception.Message)"
+  }
+
   foreach ($u in @("https://aizhs.top/", "https://aizhs.top/api/health", "https://bsm.aizhs.top/", "https://api.aizhs.top/api/health", "https://aizhs.top/remote-images/default/home/setting_icon.png")) {
+    $hostKey = ''
+    try { $hostKey = ([uri]$u).Host } catch { $hostKey = '' }
+    if ($hostKey -and $legUnavailable.ContainsKey($hostKey)) {
+      $leg = $legUnavailable[$hostKey]
+      Log "已登记不可用腿(不喊人):$u 状态=$($leg.status) 自 $($leg.statusSince) 原因=$($leg.unavailableReason) 待办=$($leg.ownerAction)"
+      continue
+    }
     $code1 = Get-UrlProbeCode -Url $u -TimeoutSec 15
     if ($code1 -ne 'ERR' -and [int]$code1 -lt 400) { continue }   # 第一轮正常
 

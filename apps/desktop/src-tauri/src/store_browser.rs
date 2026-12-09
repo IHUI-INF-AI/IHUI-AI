@@ -122,7 +122,7 @@ fn load_session_seed(platform_code: &str) -> Option<serde_json::Value> {
 /// 原生 CookieManager 会静默拒收个别值(实测 base64 尾 `=` 的两枚会话 Cookie),
 /// 一次即弃就再也补不回来;而 HttpOnly Cookie 浏览器禁止 JS 改写,补写被静默忽略,
 /// 所以「每页补缺」对真会话是安全空操作(Google/vivo/华为 的关键会话正是 HttpOnly)。
-fn build_seed_script(seed: &serde_json::Value) -> String {
+pub(crate) fn build_seed_script(seed: &serde_json::Value) -> String {
     let seed_json = serde_json::to_string(seed).unwrap_or_else(|_| "null".to_string());
     format!(
         r#"
@@ -331,6 +331,17 @@ fn seed_native_cookies<W: CookieJar>(
         }
     }
     (applied, skipped)
+}
+
+/// 给内置浏览器标签（`tauri::webview::Webview`）补种 Cookie 的公开入口。
+/// `etax-session.json` 这类“页面快照”没有 `store-sessions.json` 的 systems 包装，
+/// 调用方拼好 `{cookieDomain,cookies,localStorage}` 后直接走同一条只补缺逻辑。
+pub(crate) fn seed_native_cookies_for_webview(
+    wv: &tauri::webview::Webview,
+    host: &str,
+    seed: &serde_json::Value,
+) -> (usize, usize) {
+    seed_native_cookies(wv, host, seed)
 }
 
 /// 把账号窗口里的 Cookie 续期落盘。

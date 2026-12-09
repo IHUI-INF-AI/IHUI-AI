@@ -60,8 +60,13 @@ test('T1 git-guardian 真调用了这把尺子,且挂点在 !CHECK_ONLY 分支 /
   if (!v.wired) throw new Error(`装车判据未通过:${JSON.stringify(v.checks)}`)
 
   // 顺序证明(纯位置断言,不参与判据本体):调用点必须落在
-  //   `if (coreOk && before.refsOk) {` 之后、健康结论行 `✅ .git 健康` 之前
-  const gateIdx = src.indexOf('if (coreOk && before.refsOk)')
+  //   `if (coreOk && roundView.refsOk) {` 之后、健康结论行 `✅ .git 健康` 之前
+  // 2026-12-09:守护在 RP-75 之后把判门快照由 before 换成 roundView(自愈后快照),
+  // 老锚点 `before.refsOk` 在文件里已不存在 ⇒ 这条顺序断言恒报"找不到边界"。两种写法都认。
+  const gateIdx = Math.max(
+    src.indexOf('if (coreOk && roundView.refsOk)'),
+    src.indexOf('if (coreOk && before.refsOk)'),
+  )
   const hookIdx = src.indexOf('if (!CHECK_ONLY) auditEnvDrift()')
   const earlyReturnIdx = src.indexOf('✅ .git 健康', hookIdx)
   if (gateIdx < 0 || hookIdx < 0) throw new Error('找不到健康分支边界或调用点')

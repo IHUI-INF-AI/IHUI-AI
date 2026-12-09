@@ -48,13 +48,21 @@
  *
  * 退出码:0 = ok / 1 = drift(优先)/ 2 = unjudged(取不到输入,不出合格证)。
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import https from 'node:https'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const LEDGER_REL = join('scripts', 'data', 'eo-origin-expectation.json')
+// EdgeOne 开关状态(2026-12-09 立):EO 套餐欠费/被暂停时"源站期望"这件事本身不存在了,
+// 继续按台账判 drift 等于拿一把已拆卸的锁反复报警。此文件是唯一事实源。
+export const EDGE_STATE_REL = join('.ihui-agent', 'state', 'edge-switch-state.json')
+// 2026-12-09:EO 源站自愈的实证日志。区域被暂停(欠费/停用)时 repair-eo-origin 每隔 10 分钟
+// 都会在这里落一条 ErrZoneIsAlreadyPaused —— 这就是"源站可写性已不存在"的机器证据,
+// 比依赖某个手工状态文件更可靠(生产侧并没有 edge-switch-state.json)。
+export const EO_HEAL_LOG_REL = join('.ihui-agent', 'state', 'eo-origin-heal.log')
+const readFileSyncThunk = (p) => readFileSync(p, 'utf8')
 
 // 至少两个独立厂商(ipify / Fastly-icanhazip / AWS),单家抽风不顶死整格(实测 2026-10-21:
 // api.ipify.org 对本机 ECONNRESET,另两路 311~751ms 一致 ⇒ P2 的"≥2 致"正是为这一型留的)
@@ -157,6 +165,13 @@ export function machineLine(out) {
 }
 
 export function renderText(out) {
+  if (out.state === 'skipped') {
+    return [
+      `判定面:本机公网出口 IPv4 vs EdgeOne 源站期望(${out.ledgerPath})`,
+      `⏭ 本轮跳过 —— ${out.skipReason || 'EO 未在线上链路中'}`,
+      machineLine(out),
+    ].join('\n')
+  }
   const lines = [`判定面:这台机此刻的公网出口 IPv4 vs 台账期望(${out.ledgerPath})`, `探测源:${out.sources.map((s) => `${s.url} => ${s.ok ? s.ip : `FAIL(${s.why})`}`).join(' | ')}`]
   for (const v of out.verdicts) {
     const tag = { ok: '✅', drift: '❌', unjudged: '❓', registered: '⏸' }[v.state] || '❓'
@@ -189,6 +204,63 @@ export function fetchEgress(url, timeoutMs = PROBE_TIMEOUT_MS) {
   })
 }
 
+/** EO 源站期望是否仍然"在业务上存在"(纯读盘,可注入)。
+ *  返回 {applicable:boolean, reason:string}:
+ *   - 状态文件顶层明确 zonePaused=true / decision 以 eo-unavailable 开头
+ *     ⇒ applicable=false,整轮判据跳过(exit 0),不再产出 drift。
+ *   - 或用自愈日志的**新鲜实证**(见 edgeGateFromHealLog)。
+ *   - 都没有 ⇒ applicable=true(维持原有行为,绝不因读不到状态而静默放行风险)。
+ *  注意 deliberately 不读链路 mode:mode 是"当前走哪条链"的运营偏好,不是"源站还能不能改"
+ *  的机器事实;用它放行会把真正的源站漂移一起放过。
+ */
+export function edgeOriginGate(root, readImpl = (p) => readFileSync(p, 'utf8')) {
+  const p = join(root, EDGE_STATE_REL)
+  let raw
+  try { raw = readImpl(p) } catch { return edgeGateFromHealLog(root, readImpl) }
+  let st
+  try { st = JSON.parse(raw) } catch { return edgeGateFromHealLog(root, readImpl) }
+  const eo = st && st.eo ? st.eo : {}
+  const decision = String((st && st.decision) || '')
+  if (eo.zonePaused === true) return { applicable: false, reason: 'EO 区域处于暂停(zonePaused=true),源站期望无判定意义' }
+  if (decision.startsWith('eo-unavailable')) return { applicable: false, reason: `EO 判定不可用(${decision}),源站期望无判定意义` }
+  return edgeGateFromHealLog(root, readImpl)
+}
+
+/** 第二证据源:自愈日志**最近 30 分钟内**刚落过 ErrZoneIsAlreadyPaused
+ *  ⇒ 腾讯云已明确"站点停用,拒绝改源站",判据不适用(否则等于每轮拿一把废锁报红)。
+ *  用日志 mtime 做新鲜度闸,避免把历史证据当成现状(站点恢复后能自动回到正常判据)。 */
+export function edgeGateFromHealLog(root, readImpl = (p) => readFileSync(p, 'utf8'), nowMs = Date.now()) {
+  // 2026-12-09:自愈日志只落在生产签出(D:\DevEnv\ihui-prod\.ihui-agent\state),
+  // 仓库根下没有同名文件 —— 只认 root 会把"站点已停用"的实证整个漏掉,判据照旧报红。
+  // 这里按 root + 生产根 两处取最新的一份。
+  const prodRoot = process.env.IHUI_PROD_ROOT || 'D:/DevEnv/ihui-prod'
+  const candidates = [join(root, EO_HEAL_LOG_REL)]
+  // 只有"真仓库根/生产根"才追加生产侧日志:测试用的临时根必须只看自己那份,
+  // 否则夹具里的"台账缺失"会被真机日志兜成 skipped,用例当场失真。
+  if (/ihui-ai|ihui-prod/i.test(String(root))) candidates.push(join(prodRoot, EO_HEAL_LOG_REL))
+  let tail = ''
+  let mtimeMs = 0
+  for (const lp of candidates) {
+    let text = ''
+    let mt = 0
+    try {
+      text = String(readImpl(lp)).slice(-8192)
+      mt = statSync(lp).mtimeMs
+    } catch {
+      continue
+    }
+    if (mt > mtimeMs) {
+      mtimeMs = mt
+      tail = text
+    }
+  }
+  if (!mtimeMs) return { applicable: true, reason: '已无 EO 自愈日志,按原口径继续判' }
+  if (tail.includes('ErrZoneIsAlreadyPaused') && nowMs - mtimeMs <= 30 * 60 * 1000) {
+    return { applicable: false, reason: 'EO 站点处于停用状态(自愈日志近 30 分钟内 ErrZoneIsAlreadyPaused,腾讯云拒绝改源站),源站期望无判定意义' }
+  }
+  return { applicable: true, reason: '自愈日志未见近期封禁,按台账判' }
+}
+
 export function proxyEnvState(env = process.env) {
   const hit = ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'http_proxy', 'https_proxy', 'all_proxy'].filter((k) => env[k])
   return hit.length ? `detected(${hit[0]})` : 'clean'
@@ -199,6 +271,24 @@ export async function analyze({ root = ROOT, ledgerPath = null, urls = null, fet
   const ledgerFile = ledgerPath ? resolve(ledgerPath) : join(root, LEDGER_REL)
   const probeUrls = urls || (String(env.IHUI_EGRESS_PROBE_URLS || '').trim() ? String(env.IHUI_EGRESS_PROBE_URLS).split(',').map((s) => s.trim()).filter(Boolean) : DEFAULT_PROBE_URLS)
   const base = { face: '磁盘台账 + 本机实时公网探测(非 HEAD/索引面)', ledgerPath: ledgerFile, proxyEnv: proxyEnvState(env), simulated: set_current ? 'true' : 'false', sources: [] }
+  // 2026-12-09:EO 已暂停/不走 EO 时,整轮跳过(exit 0)。否则这枚判据会持续把
+  // "家宽 IP ≠ 已作废的 EO 源站期望"当红线报,既无修复动作也无风险(链路在 CF)。
+  // 只在"真跑默认台账"时套这层闸:调用方显式换台账(测试夹具/单点排查)时必须照旧判,
+  // 否则夹具会被真机日志兜成 skipped,判据面就变成永远看不出问题。
+  const gate = ledgerPath ? { applicable: true, reason: '调用方显式指定台账,不套 EO 暂停闸' } : edgeOriginGate(root, readFileSyncThunk)
+  if (!gate.applicable) {
+    return {
+      ...base,
+      currentIp: null,
+      expectedSet: 'na',
+      verdicts: [],
+      fatal: '',
+      state: 'skipped',
+      exit: 0,
+      counts: { ok: 0, drift: 0, unjudged: 0, registered: 0, skipped: 1 },
+      skipReason: gate.reason,
+    }
+  }
   let ledger
   try {
     ledger = parseLedger(readFileSync(ledgerFile, 'utf8'), nowMs)
@@ -243,10 +333,21 @@ async function main() {
 
 const isDirectRun = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {
-  main().then((code) => process.exit(code)).catch((e) => {
-    console.error(`❌ 脚本自身异常(exit 2,不冒充判据结论):${String((e && e.message) || e)}`)
-    process.exit(2)
-  })
+  // 2026-12-09:原来用 process.exit(code) 硬退,留下的 https 句柄在 libuv 里被强拆,
+  // Windows 上必崩 "Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), src\win\async.c:94",
+  // 守护把这段 stderr 当成脚本自身异常。改成先落 exitCode 让事件循环自然收尾,
+  // 2 秒后仍未退出才强退(且此时句柄大概率已清),既不崩也不挂住。
+  const settle = (code) => {
+    process.exitCode = code
+    const t = setTimeout(() => process.exit(code), 2000)
+    if (typeof t.unref === 'function') t.unref()
+  }
+  main()
+    .then((code) => settle(code))
+    .catch((e) => {
+      console.error(`❌ 脚本自身异常(exit 2,不冒充判据结论):${String((e && e.message) || e)}`)
+      settle(2)
+    })
 }
 
 // §22c:镜像测试直接 import 判据本体,禁止在测试里再抄一份实现。

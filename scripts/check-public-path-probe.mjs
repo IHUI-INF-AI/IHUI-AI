@@ -194,6 +194,11 @@ export function loadPublicLegs(file = PUBLIC_LEGS_FILE, opt = {}) {
   const seen = new Set()
   const legs = []
   const dropped = []
+  // 2026-12-09:登记了 status != 'live' + unavailableReason 的腿 = 已知外部绑定不可达、
+  //   本机做不到修复(证据写在腿行上)。它们**不进探活射程**,也不许落 dropped 顶红 ——
+  //   否则尺子每 5 分钟把同一条已知不可修复的腿报一次,真故障被埋掉(12-09 那轮 27 次投递)。
+  //   摘掉 status 即自动回到常规探活;不许无登记地静默停探。
+  const skipped = []
   rows.forEach((row, index) => {
     const id = String((row && row.id) || '')
     const host = String((row && row.host) || '')
@@ -214,14 +219,21 @@ export function loadPublicLegs(file = PUBLIC_LEGS_FILE, opt = {}) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String((row && row.measuredOn) || ''))) return fail(`measuredOn 缺失或形态坏("${String(row && row.measuredOn).slice(0, 20)}")⇒ 现读凭据不成立`)
     if (!String((row && row.measured) || '').trim()) return fail('缺 measured(现读状态形态)⇒ 该行未被验过,不得白嫖合格证')
     if (!/(127\.0\.0\.1|localhost):\d+/.test(String((row && row.origin) || ''))) return fail('缺 origin(该腿源站 127.0.0.1:端口)⇒ 红了给不出可执行的下一步(§5e-1)')
+    if (row && row.status && row.status !== 'live') {
+      if (!String(row.unavailableReason || '').trim()) return fail(`status=${row.status} 却没写 unavailableReason ⇒ 停探必须有登记的证据(不许静默停探)`)
+      seen.add(id)
+      skipped.push({ id, host, status: String(row.status), since: String(row.statusSince || ''), reason: String(row.unavailableReason), ownerAction: String(row.ownerAction || '') })
+      return
+   }
     seen.add(id)
     legs.push({ id, host, url, role: String(row.role || ''), origin: String(row.origin || ''), measuredOn: row.measuredOn, measured: String(row.measured), registeredIn: src })
   })
-  if (legs.length === 0) return { ...base, dropped, excludedCount: excluded.length, reason: `靶台账 ${rows.length} 行全部不合格 ⇒ 无可探靶(判死,不记绿):${dropped.map((d) => `${d.id}(${d.why})`).join(' | ')}`, expires }
+  if (legs.length === 0) return { ...base, dropped, skipped, excludedCount: excluded.length, reason: `靶台账 ${rows.length} 行全部不合格 ⇒ 无可探靶(判死,不记绿):${dropped.map((d) => `${d.id}(${d.why})`).join(' | ')}`, expires }
   return {
     state: dropped.length ? 'unjudged' : 'ok',
     legs,
     dropped,
+    skipped,
     excludedCount: excluded.length,
     expires,
     file,

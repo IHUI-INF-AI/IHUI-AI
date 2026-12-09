@@ -31,7 +31,7 @@ import {
   COMPANY_ROUTE_TOTAL,
   COMPANY_TOTAL_CAPABILITIES,
 } from '@/data/company/departments'
-import { COMPANY_USER_PAGE_TOTAL, companyDeptRouteCount } from '@/data/company/route-catalog'
+import { COMPANY_ADMIN_PAGE_TOTAL, COMPANY_USER_PAGE_TOTAL, companyDeptRouteCount } from '@/data/company/route-catalog'
 
 import { CompanyAiButton } from './company-ai-button'
 import { useCompanyAccess } from './company-access'
@@ -66,6 +66,9 @@ export function CompanyOverview() {
             <Button asChild size="sm" variant="outline">
               <Link href="/company/capabilities">能力库</Link>
             </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link href="/company/capabilities?tab=pages">全部页面</Link>
+            </Button>
             <CompanyAiButton prompt={COMPANY_PROMPT} label="让 AI 接手公司" />
           </div>
         </div>
@@ -75,8 +78,8 @@ export function CompanyOverview() {
         {[
           { label: '部门', value: COMPANY_DEPARTMENTS.length, suffix: '个' },
           { label: '能力', value: COMPANY_TOTAL_CAPABILITIES, suffix: '项' },
-          { label: '全站页面', value: COMPANY_ROUTE_TOTAL, suffix: '个' },
-          { label: '删除', value: 0, suffix: '个' },
+          { label: '用户页面', value: COMPANY_USER_PAGE_TOTAL, suffix: '个' },
+          { label: '后台页面', value: COMPANY_ADMIN_PAGE_TOTAL, suffix: '个' },
         ].map((item) => (
           <div
             key={item.label}

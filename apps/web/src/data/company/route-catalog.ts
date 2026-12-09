@@ -284,6 +284,10 @@ export const COMPANY_ADMIN_PAGE_TOTAL = UI_ROUTES.filter(
   (route) => route.path === '/admin' || route.path.startsWith('/admin/'),
 ).length
 
+/** 登录、镜像、短链、内部调试等不进业务目录的页面数，用于和全站总数对账。 */
+export const COMPANY_EXCLUDED_PAGE_TOTAL =
+  UI_ROUTES.length - COMPANY_USER_PAGE_TOTAL - COMPANY_ADMIN_PAGE_TOTAL
+
 /** 部门页面数：每个目录页面只归一个部门，合计等于 COMPANY_USER_PAGE_TOTAL。 */
 export function companyDeptRouteCount(deptId: string): number {
   return COMPANY_ROUTE_CATALOG.filter((route) => route.deptId === deptId).length

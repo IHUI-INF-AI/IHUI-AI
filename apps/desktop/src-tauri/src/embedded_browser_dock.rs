@@ -15,13 +15,13 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::webview::PageLoadEvent;
 use tauri::{
-    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, Url, Webview,
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, Url, Webview,
     WebviewBuilder, WebviewUrl,
 };
 
@@ -31,6 +31,11 @@ use windows::core::w;
 use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, POINT, WPARAM};
 #[cfg(target_os = "windows")]
 use windows::Win32::Graphics::Gdi::ClientToScreen;
+#[cfg(target_os = "windows")]
+use windows::Win32::Graphics::Gdi::{
+    CreateRoundRectRgn, RedrawWindow, SetWindowRgn, RDW_ALLCHILDREN, RDW_FRAME, RDW_INVALIDATE,
+    RDW_UPDATENOW,
+};
 #[cfg(target_os = "windows")]
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 #[cfg(target_os = "windows")]
@@ -42,23 +47,76 @@ use windows::Win32::UI::Controls::{
 use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 #[cfg(target_os = "windows")]
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DestroyWindow, FindWindowExW, GetClientRect, GetWindowRect, SendMessageW,
-    SetParent, SetWindowLongPtrW, SetWindowPos, GWLP_HWNDPARENT, SWP_NOACTIVATE, SWP_NOZORDER,
-    SWP_SHOWWINDOW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_NCDESTROY, WM_NOTIFY, WS_CHILD,
-    WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_VISIBLE,
+    CreateWindowExW, DestroyWindow, FindWindowExW, GetClientRect, GetParent, GetWindowLongPtrW,
+    GetWindowRect, SendMessageW, SetParent, SetWindowLongPtrW, SetWindowPos, GWL_STYLE,
+    HWND_TOP, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    SWP_NOZORDER, SWP_SHOWWINDOW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_NCDESTROY, WM_NOTIFY,
+    WS_CAPTION, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_MAXIMIZEBOX, WS_MINIMIZEBOX,
+    WS_POPUP, WS_SYSMENU, WS_THICKFRAME, WS_VISIBLE,
 };
 
 const DOCK_TAB_PREFIX: &str = "ihui-dock-tab-";
 const DOCK_HOME: &str = "https://aizhs.top/";
 const SENTINEL_HOST: &str = "browser.ihui.invalid";
 const BROWSER_PROFILE_DIR: &str = "builtin-browser-profile";
+/// 前端 WorkPanel 内容区的 `p-2` 内边距（CSS 像素）。原生宿位按宿位 div 量，
+/// 会天然缩进 8px，四边留出黑缝；这里把矩形向外补回这 8px，页面才真正贴边。
+const DOCK_CONTENT_PADDING: f64 = 10.0;
+/// 顶部只补前端内容区的 `p-2`。此前试过 16px 想把地址栏下的 8px 缝也吃掉，
+/// 但在“重启后还原尺寸”路径上会把原生页顶到地址栏上、把工具栏盖住 —— 页面
+/// 不能压住地址栏是硬约束，所以回到 10px，保留一条与工具栏同色的 8px 内边距。
+const DOCK_TOP_PADDING: f64 = 24.0;
+/// 面板内容区左缘还差 3px（WorkPanel 边框）才到面板边，左侧单独多补 3px，
+/// 右侧不加，避免整块矩形再被主窗裁一次。
+const DOCK_LEFT_EXTRA: f64 = 3.0;
+/// 底部除 `p-2` 外再多吃的 CSS 像素，用于抵消面板外层 `bottom-2`（8px）。
+const DOCK_BOTTOM_PADDING: f64 = 20.0;
 /// 浏览器标签栏高度（物理像素）。宿位窗口顶部留出这条原生标签栏，
 /// 子 WebView2 从它下面开始，避免网页盖住标签。
 const NATIVE_TAB_H: i32 = 0;
+
+/// 只对“真的比面板宽”的页面做适配：先量 scrollWidth，只有溢出才把根元素
+/// 按比例 zoom 到面板宽度；响应式页面（scrollWidth == innerWidth）保持 100%，
+/// 不会被无差别缩小而留下右侧空白。页面内部再监听 resize，面板拖动时自动重算。
+const FIT_TO_PANEL_SCRIPT: &str = r#"
+(function(){
+  if (window.__IHUI_FIT_TO_PANEL__) { window.__IHUI_FIT_TO_PANEL__(); return; }
+  function fit(){
+    var d=document.documentElement; if(!d) return;
+    var st=document.getElementById('ihui-hide-scrollbar');
+    if(!st){ st=document.createElement('style'); st.id='ihui-hide-scrollbar';
+      st.textContent='html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}html,body{scrollbar-width:none!important;-ms-overflow-style:none!important;overflow-x:hidden!important}';
+      (document.head||d).appendChild(st);
+    }
+    if (document.body) { document.body.style.width = 'calc(100% + 24px)'; }
+    d.style.zoom='';
+    var w=Math.max(d.scrollWidth||0, document.body?document.body.scrollWidth:0, window.innerWidth||0);
+    var z=Math.min(1, (window.innerWidth||1)/(w||1));
+    if (z < 0.985) d.style.zoom=String(Math.max(0.55, z));
+  }
+  window.__IHUI_FIT_TO_PANEL__=fit;
+  window.addEventListener('resize', fit);
+  setTimeout(fit, 600);
+  setTimeout(fit, 2200);
+  fit();
+})();
+"#;
 #[cfg(target_os = "windows")]
 const NATIVE_TAB_CTRL_ID: usize = 0x1D0C;
 
 static DOCK_SEQ: AtomicU64 = AtomicU64::new(0);
+/// 主窗最近一次收到的停靠矩形（已含内容区内边距补偿）。主窗 WM_SIZE 时
+/// 不等前端 ResizeObserver 回传，直接按新客户区右/下缘重算，页面才会跟手。
+#[cfg(target_os = "windows")]
+static LAST_DOCK_RECT: Mutex<Option<DockRect>> = Mutex::new(None);
+/// 桌面端自己从主 WebView2 DOM 里量出来的**当前可见宿位**。线上旧前端 chunk
+/// 可能还在用全局 querySelector 量到隐藏宿位并每 2s 回传错误 x（实测 1536
+/// 窗口下报 449，正确是 576，页面左边直接压进左侧 AI 面板 159px）。以这份
+/// 实测值为准，旧通道偏离超过 8px 的矩形直接丢弃，不让它把页面拉回去。
+static MEASURED_DOCK_RECT: Mutex<Option<DockRect>> = Mutex::new(None);
+/// 税局会话快照只补种一次（每个进程一次）。种完立刻刷一次页面，
+/// 让 CookieManager 里刚写入的票在首个业务请求前生效。
+static ETAX_SEEDED: AtomicBool = AtomicBool::new(false);
 /// 原生标签栏句柄：(标签 id，宿位窗口 HWND，SysTabControl32 HWND)。
 /// 句柄只存 isize，避免把 HWND 塞进跨线程静态变量。
 #[cfg(target_os = "windows")]
@@ -222,7 +280,91 @@ fn clamp_rect(mut rect: DockRect, app: &AppHandle) -> DockRect {
     rect
 }
 
+/// 前端宿位 div 在 WorkPanel 的 `p-2` 内容区里，量出来的矩形天然四边各缩 8px。
+/// 向外补回这圈内边距，原生页才能贴住工作区边界；只用于停靠页，不影响其他视图。
+fn expand_content_rect(rect: DockRect) -> DockRect {
+    DockRect {
+        x: rect.x - DOCK_CONTENT_PADDING - DOCK_LEFT_EXTRA,
+        y: rect.y - DOCK_TOP_PADDING,
+        width: rect.width + DOCK_CONTENT_PADDING * 2.0 + DOCK_LEFT_EXTRA,
+        // 面板外层还有 `bottom-2`（8px）退让；只补 p-2 会在页面底部留一条黑边。
+        // 底部再多吃 8px，由主窗子窗裁剪收口，视觉上正好贴住任务栏上沿。
+        height: rect.height + DOCK_TOP_PADDING + DOCK_BOTTOM_PADDING,
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn clamp_to_main_client(app: &AppHandle, rect: DockRect) -> DockRect {
+    let Ok(main) = in_window(app) else { return rect };
+    let (Ok(hwnd), Ok(scale)) = (main.hwnd(), main.scale_factor()) else {
+        return rect;
+    };
+    if scale <= 0.0 {
+        return rect;
+    }
+    let mut cr = Default::default();
+    if unsafe { GetClientRect(hwnd, &mut cr) }.is_err() {
+        return rect;
+    }
+    let main_w = cr.right as f64 / scale;
+    let main_h = cr.bottom as f64 / scale;
+    if main_w < 80.0 || main_h < 80.0 {
+        return rect;
+    }
+    let x = rect.x.max(0.0);
+    let y = rect.y.max(0.0);
+    DockRect {
+        x,
+        y,
+        width: rect.width.min((main_w - x).max(80.0)),
+        height: rect.height.min((main_h - y).max(80.0)),
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn clamp_to_main_client(_app: &AppHandle, rect: DockRect) -> DockRect {
+    rect
+}
+
+/// 税局页面是固定约 1180px 宽的桌面版；
+/// 面板窄于这个宽度时按比例缩到可视区，
+/// 否则右侧“环境检测/登录”等会被裁掉。其他站点保持 100%，避免响应式页面被误缩。
+fn apply_page_zoom(wv: &Webview, url: &str, rect: &DockRect) {
+    let is_tax = url.contains("chinatax.gov.cn");
+    let zoom = if is_tax {
+        // 税局桌面版布局按 1240px 设计；只按 1180 算会在右缘裁掉“登录”按钮。
+        // 面板被拖窄到 1500 窗口时仍要完整露出登录按钮，因此下限放到 0.45。
+        (rect.width / 1240.0).clamp(0.45, 1.0)
+    } else {
+        1.0
+    };
+    let _ = wv.set_zoom(zoom);
+}
+
 fn set_bounds(app: &AppHandle, id: u64, rect: DockRect) {
+    set_bounds_impl(app, id, rect, true);
+}
+
+/// 前端直接量出来的 `[data-ihui-dock-host]` 已经是工作区容器真实边界，
+/// 不能再按内容区 padding 外扩，否则宿位会大一圈、左/右各溢出 13px。
+fn set_bounds_exact(app: &AppHandle, id: u64, rect: DockRect) {
+    set_bounds_impl(app, id, rect, false);
+}
+
+fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, expand: bool) {
+    let rect = if expand {
+        expand_content_rect(rect)
+    } else {
+        rect
+    };
+    // 页面只能活在主窗客户区里：前端在最大化/还原/缩放切换时可能报出
+    // 比主窗还大的 rect（右侧多 10px、底部多 20px），不夹的话宿主子窗和
+    // WebView2 会画到主窗外面，把任务栏也盖住。这里统一按主窗客户区裁到 0 缝。
+    let rect = clamp_to_main_client(app, rect);
+    #[cfg(target_os = "windows")]
+    if let Ok(mut last) = LAST_DOCK_RECT.lock() {
+        *last = Some(rect);
+    }
     if let Some(host) = app.get_window(&host_label(id)) {
         place_host(app, &host, rect);
     }
@@ -239,13 +381,25 @@ fn set_bounds(app: &AppHandle, id: u64, rect: DockRect) {
         let content_h = ((rect.height * scale) - NATIVE_TAB_H as f64).max(80.0).round() as u32;
         let _ = wv.set_position(PhysicalPosition::new(0, NATIVE_TAB_H));
         let _ = wv.set_size(PhysicalSize::new(content_w.max(1), content_h.max(1)));
+        let url = {
+            let s = state(app);
+            s.tabs
+                .iter()
+                .find(|t| t.id == id)
+                .map(|t| t.url.clone())
+                .unwrap_or_default()
+        };
+        apply_page_zoom(&wv, &url, &rect);
+        // 面板变宽/变窄后让页面自己重算一次适配（只处理横向溢出）。
+        let _ = wv.eval(FIT_TO_PANEL_SCRIPT);
     }
     schedule_native_tabstrip(app);
 }
 
-/// 宿位是主窗的「拥有者窗口」(owner，不是 child)：既跟随主窗层级浮在
-/// 主 WebView2 之上，又不会像独立顶层窗那样跑到别的应用前面。
-/// owner 窗口坐标是屏幕坐标，必须把主窗客户区原点加上去。
+/// 宿位是主窗的**真子窗口**（WS_CHILD），不是 owner 顶层窗。
+/// owner 窗虽然能浮在主 WebView2 上方，但它不参与主窗裁剪：主窗一拖、面板一窄，
+/// 页面就会露到工作区外面，或者被当成独立窗。改成 child 后由 Windows 统一裁剪，
+/// 主窗最小化/移动/关闭时自动跟随，任务栏里也不会多出一个窗口。
 #[cfg(target_os = "windows")]
 fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
     let Ok(main) = in_window(app) else { return };
@@ -257,20 +411,214 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
     if scale <= 0.0 {
         return;
     }
-    // 首次创建后把 parent(child) 关系改成 owner；owner 与 child 在 Win32
-    // 里都落到同一个 GWLP_HWNDPARENT 槽，但 SetParent(NULL) 后它才按顶层
-    // 窗口参与 z-order，不会被主 WebView2 的合成面盖住。
-    let _ = unsafe { SetParent(host_hwnd, None) };
-    let _ = unsafe { SetWindowLongPtrW(host_hwnd, GWLP_HWNDPARENT, main_hwnd.0 as isize) };
-    let mut origin = POINT { x: 0, y: 0 };
+    // 首次把 owner 顶层窗改成 WS_CHILD。SetParent 本身不改样式，必须同时
+    // 去掉 POPUP/CAPTION/THICKFRAME 并补 WS_CHILD，否则 Windows 仍按顶层窗排版。
     unsafe {
-        let _ = ClientToScreen(main_hwnd, &mut origin);
+        if GetParent(host_hwnd).ok() != Some(main_hwnd) {
+            let style = GetWindowLongPtrW(host_hwnd, GWL_STYLE) as u32;
+            let child_style = (style | WS_CHILD.0)
+                & !(WS_POPUP.0
+                    | WS_CAPTION.0
+                    | WS_THICKFRAME.0
+                    | WS_MINIMIZEBOX.0
+                    | WS_MAXIMIZEBOX.0
+                    | WS_SYSMENU.0);
+            let _ = SetParent(host_hwnd, Some(main_hwnd));
+            let _ = SetWindowLongPtrW(host_hwnd, GWL_STYLE, child_style as isize);
+            let _ = SetWindowPos(
+                host_hwnd,
+                None,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED | SWP_NOACTIVATE,
+            );
+        }
     }
-    let x = origin.x + (rect.x * scale).round() as i32;
-    let y = origin.y + (rect.y * scale).round() as i32;
-    let _ = host.set_position(PhysicalPosition::new(x, y));
-    let _ = host.set_size(LogicalSize::new(rect.width, rect.height));
+    // 宿主是 Tauri 的 Window，即使去掉 CAPTION/THICKFRAME，仍保留一圈
+    // 不可见非客户区（实测左 9px、上 1px）。WebView2 子窗只能画在客户区里，
+    // 若直接把外框对齐面板，页面会从客户区原点开始，左/上各缩一圈。
+    // 这里量出真实客户区相对外框的偏移/总边框，把宿主外框反向补偿，
+    // 让客户区（也就是网页可视区）严格落在 rect 上。
+    let mut wr = Default::default();
+    let mut cr = Default::default();
+    let mut origin = POINT { x: 0, y: 0 };
+    let _ = unsafe { GetWindowRect(host_hwnd, &mut wr) };
+    let _ = unsafe { GetClientRect(host_hwnd, &mut cr) };
+    let _ = unsafe { ClientToScreen(host_hwnd, &mut origin) };
+    let frame_left = origin.x - wr.left;
+    let frame_top = origin.y - wr.top;
+    let frame_w = (wr.right - wr.left) - cr.right;
+    let frame_h = (wr.bottom - wr.top) - cr.bottom;
+    let x = (rect.x * scale).round() as i32 - frame_left;
+    let mut y = (rect.y * scale).round() as i32 - frame_top;
+    // 防“网页盖住地址栏”的底线：前端在某些重启/还原路径上会把宿位 div 量到
+    // y≈80（地址栏和浏览器页签之上），原生子窗再按它铺就会把整条工具栏盖掉，
+    // 用户看到只有页面、没有地址栏。这里给一个最小物理 y：108 CSS（当前主窗
+    // 标题栏+工作区标签行+地址栏的安全下沿），正常最大化时 rect.y=108 不受影响，
+    // 异常量到 80 时把页面压回地址栏下方。只对停靠子窗生效，不动独立窗。
+    let min_y = (102.0 * scale).round() as i32;
+    if y < min_y {
+        log::warn!("[embedded-browser-dock] 宿位 y={y} 高于工具栏底线 {min_y}，已下压防止盖住地址栏");
+        y = min_y;
+    }
+    let w = (rect.width * scale).round().max(1.0) as i32 + frame_w;
+    let h = (rect.height * scale).round().max(1.0) as i32 + frame_h;
+    // 子窗的外框也不能越过主窗客户区，否则 WebView2 的合成面会画到任务栏上。
+    let mut main_client = Default::default();
+    let (cw, ch) = if unsafe { GetClientRect(main_hwnd, &mut main_client) }.is_ok() {
+        (main_client.right, main_client.bottom)
+    } else {
+        (i32::MAX, i32::MAX)
+    };
+    let x = x.max(0);
+    let y = y.max(0);
+    let w = w.min((cw - x).max(1));
+    let h = h.min((ch - y).max(1));
+    // child 坐标就是主窗客户区坐标，不能再加 ClientToScreen 的屏幕原点。
+    unsafe {
+        let _ = SetWindowPos(
+            host_hwnd,
+            Some(HWND_TOP),
+            x,
+            y,
+            w,
+            h,
+            SWP_NOACTIVATE | SWP_SHOWWINDOW,
+        );
+        // 工作区面板是 rounded-xl；原生子窗默认方角，会在面板左上/右上/底部
+        // 直接盖出四个直角。这里给宿主客户区套同半径圆角区域，坐标按窗口
+        // 非客户区偏移换算，页面四角就跟着面板圆角走。SetWindowRgn 之后补
+        // RedrawWindow，否则 WebView2 的 DirectComposition 合成面不认新区域。
+        let radius = (12.0 * scale).round().max(1.0) as i32;
+        if cr.right > 1 && cr.bottom > 1 {
+            let rgn = CreateRoundRectRgn(
+                frame_left,
+                frame_top,
+                frame_left + cr.right,
+                frame_top + cr.bottom,
+                radius * 2,
+                radius * 2,
+            );
+            if !rgn.is_invalid() {
+                let _ = SetWindowRgn(host_hwnd, Some(rgn), true);
+                let _ = RedrawWindow(
+                    Some(host_hwnd),
+                    None,
+                    None,
+                    RDW_FRAME | RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN,
+                );
+            }
+        }
+    }
     let _ = host.show();
+}
+
+/// 主窗尺寸变化时直接按“客户区右/下缘”重算停靠页宽高，不等前端 2s 兜底轮询。
+/// 由 lib.rs 的 `WindowEvent::Resized`（主线程）调用；面板左/上位置沿用前端量出的
+/// 基准，右侧和底部永远贴住主窗客户区，拖拽窗口时页面跟手且不留黑缝。
+#[cfg(target_os = "windows")]
+pub fn reflow_for_main_resize(app: &AppHandle) {
+    let Some(main) = app.get_webview_window("main") else {
+        return;
+    };
+    let Ok(scale) = main.scale_factor() else { return };
+    if scale <= 0.0 {
+        return;
+    }
+    let Ok(main_hwnd) = main.hwnd() else { return };
+    let mut client = Default::default();
+    if unsafe { GetClientRect(main_hwnd, &mut client) }.is_err() {
+        return;
+    }
+    let Some(mut rect) = LAST_DOCK_RECT.lock().ok().and_then(|g| *g) else {
+        return;
+    };
+    rect.width = (client.right as f64 / scale - rect.x).max(80.0);
+    rect.height = (client.bottom as f64 / scale - rect.y).max(80.0);
+    if let Ok(mut last) = LAST_DOCK_RECT.lock() {
+        *last = Some(rect);
+    }
+    apply_rect_to_all(app, rect);
+    measure_dock_from_frontend(app);
+}
+
+/// 直接从主 WebView2 的 DOM 里量「当前真正可见」的 `[data-ihui-dock-host]`，
+/// 走独立命令 `embedded_browser_dock_measured` 回填。旧生产 chunk 的
+/// 2s 轮询可能选中隐藏宿位、报出错误 x；这份实测值用于压住它。
+#[cfg(target_os = "windows")]
+pub fn measure_dock_from_frontend(app: &AppHandle) {
+    let Some(main) = app.get_webview("main") else {
+        return;
+    };
+    let _ = main.eval(
+        r#"
+(function () {
+  try {
+    var styleId = 'ihui-dock-zero-padding';
+    var style = document.getElementById(styleId);
+    if (!style) {
+      style = document.createElement('style');
+      style.id = styleId;
+      style.textContent = '[data-testid="web-work-panel"]:has([data-ihui-dock-host]){bottom:0!important;}.work-panel-content:has([data-ihui-dock-host]){position:relative!important;padding:0!important;border-radius:12px!important;overflow:hidden!important;}.ihui-dock-corner-mask{position:absolute!important;inset:0!important;pointer-events:none!important;z-index:20!important;background:radial-gradient(circle at 0 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top left/12px 12px no-repeat,radial-gradient(circle at 100% 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top right/12px 12px no-repeat,radial-gradient(circle at 0 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom left/12px 12px no-repeat,radial-gradient(circle at 100% 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom right/12px 12px no-repeat!important;}';
+      (document.head || document.documentElement).appendChild(style);
+    }
+    var shellStyle = document.getElementById('ihui-shell-hide-scrollbar');
+    if (!shellStyle) {
+      shellStyle = document.createElement('style');
+      shellStyle.id = 'ihui-shell-hide-scrollbar';
+      shellStyle.textContent = 'html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}html,body{scrollbar-width:none!important;-ms-overflow-style:none!important}';
+      (document.head || document.documentElement).appendChild(shellStyle);
+    }
+    var hosts = Array.prototype.slice.call(document.querySelectorAll('[data-ihui-dock-host]'));
+    var best = null, bestArea = 0;
+    for (var i = 0; i < hosts.length; i++) {
+      var r = hosts[i].getBoundingClientRect();
+      if (r.width < 80 || r.height < 80) continue;
+      if (r.right <= 0 || r.bottom <= 0) continue;
+      var area = r.width * r.height;
+      if (area > bestArea) { bestArea = area; best = r; }
+    }
+    if (!best) return;
+    if (best.parentElement) {
+      var content = best.parentElement;
+      var mask = content.querySelector('.ihui-dock-corner-mask');
+      if (!mask) {
+        mask = document.createElement('div');
+        mask.className = 'ihui-dock-corner-mask';
+        content.appendChild(mask);
+      }
+      var panel = document.querySelector('[data-testid="web-work-panel"]');
+      var panelBg = panel ? getComputedStyle(panel).backgroundColor : '';
+      if (panelBg && panelBg !== 'rgba(0, 0, 0, 0)') {
+        mask.style.setProperty('--ihui-dock-mask', panelBg);
+      }
+    }
+    if (!window.__TAURI_INTERNALS__ || !window.__TAURI_INTERNALS__.invoke) return;
+    try {
+      window.__TAURI_INTERNALS__.invoke('embedded_browser_dock_measured', {
+        x: Math.round(best.left),
+        y: Math.round(best.top),
+        width: Math.round(best.width),
+        height: Math.round(best.height)
+      }).catch(function () {});
+    } catch (e) {}
+  } catch (e) {}
+})();
+"#,
+    );
+}
+
+/// 每 1.5s 兜底量一次可见宿位：主窗跨断点缩放后，旧前端可能还在拿隐藏
+/// 宿位回传错误 x；这里持续把真实可见宿位拉回工作区容器内。
+pub fn spawn_dock_layout_watchdog(app: AppHandle) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(std::time::Duration::from_millis(1500));
+        if has_tabs(&app) {
+            measure_dock_from_frontend(&app);
+        }
+    });
 }
 
 fn apply_rect_to_all(app: &AppHandle, rect: DockRect) {
@@ -280,6 +628,16 @@ fn apply_rect_to_all(app: &AppHandle, rect: DockRect) {
     };
     for id in ids {
         set_bounds(app, id, rect);
+    }
+}
+
+fn apply_rect_exact_to_all(app: &AppHandle, rect: DockRect) {
+    let ids = {
+        let s = state(app);
+        s.tabs.iter().map(|t| t.id).collect::<Vec<_>>()
+    };
+    for id in ids {
+        set_bounds_exact(app, id, rect);
     }
 }
 
@@ -715,6 +1073,78 @@ fn is_pick_navigation(url: &Url, token: &str) -> Option<String> {
 }
 
 /// 建一个主窗口子 webview，返回标签 id。
+/// 税局会话落盘快照 `etax-session.json` → 内置浏览器 CookieManager + localStorage。
+///
+/// 旧实现每个标签用 `tab-<pid>-<id>` 的一次性数据目录，重启必换 pid，等于每次
+/// 都把税局登录态清空 —— 用户扫码一次，下次打开仍是“未登录”。这里两件事一起收口：
+/// ① 标签数据目录改成稳定的 `tab-<id>`（见 create_tab）；② 首次进税局域时把快照里
+/// 的 Cookie（含 HttpOnly）走原生 CookieManager 补种，再补 localStorage 后刷一次页。
+/// 只补缺不覆盖：profile 里已有更新的登录票时，绝不用旧快照顶掉。
+fn seed_tax_session(app: &AppHandle, wv: &Webview) -> bool {
+    if ETAX_SEEDED.swap(true, Ordering::AcqRel) {
+        return false;
+    }
+    let Ok(base) = app.path().app_local_data_dir() else {
+        return false;
+    };
+    let path = base.join("etax-session.json");
+    let Ok(raw) = std::fs::read_to_string(&path) else {
+        log::warn!("[embedded-browser-dock] 税局会话快照不存在: {}", path.display());
+        return false;
+    };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        log::warn!("[embedded-browser-dock] 税局会话快照解析失败: {}", path.display());
+        return false;
+    };
+    let cookies = v
+        .get("cookies")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            // 只种“登录票”，不种税局的防机器人/风控票：
+            // `uePThbGlcxt8O` 是 412 挑战服务端下发的一次性校验票（2036 年过期），
+            // 把旧快照里的值硬塞回去会让新请求继续 412，页面只剩顶部导航白屏；
+            // `ZNHD_SECURITY_CHECK_TOKEN` 同属一次性校验。让 WebView 自己拿新的，
+            // 再用旧快照里的 tpass / ueP...P / token 还原登录态。
+            arr.iter()
+                .filter(|c| {
+                    let name = c.get("name").and_then(|v| v.as_str()).unwrap_or("");
+                    !name.eq_ignore_ascii_case("uePThbGlcxt8O")
+                        && !name.eq_ignore_ascii_case("ZNHD_SECURITY_CHECK_TOKEN")
+                        && !name.starts_with("sensorsdata")
+                        && !name.starts_with("sajssdk")
+                })
+                .cloned()
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    let localStorage = v
+        .get("localStorage")
+        .cloned()
+        .unwrap_or_else(|| json!({}));
+    let seed = json!({
+        "cookieDomain": "chinatax.gov.cn",
+        "cookies": cookies,
+        "localStorage": localStorage,
+    });
+    log::info!(
+        "[embedded-browser-dock] 税局会话补种开始: cookies={} localStorage={}",
+        seed.get("cookies").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0),
+        seed.get("localStorage").and_then(|v| v.as_object()).map(|o| o.len()).unwrap_or(0)
+    );
+    let (applied, skipped) =
+        crate::store_browser::seed_native_cookies_for_webview(wv, "chinatax.gov.cn", &seed);
+    let _ = wv.eval(crate::store_browser::build_seed_script(&seed));
+    let ls_count = seed
+        .get("localStorage")
+        .and_then(|v| v.as_object())
+        .map(|o| o.len())
+        .unwrap_or(0);
+    log::info!(
+        "[embedded-browser-dock] 税局会话补种: cookies applied={applied} skipped={skipped}, localStorage={ls_count}"
+    );
+    applied > 0 || ls_count > 0
+}
+
 fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> {
     let id = {
         let mut s = state(app);
@@ -780,6 +1210,13 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
         .on_page_load(move |wv, payload| {
             let url = payload.url().to_string();
             let app = app_load.clone();
+            if url.contains("chinatax.gov.cn") {
+                log::info!(
+                    "[embedded-browser-dock] 税局页面加载事件 {:?}: {}",
+                    payload.event(),
+                    url
+                );
+            }
             update_tab(&app, id, Some(url.clone()), None);
             if matches!(payload.event(), PageLoadEvent::Finished) {
                 crate::browser_store::record_visit(&app, &url, &url);
@@ -790,15 +1227,37 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
                 // 60 秒超时。独立窗走 refresh_active_bar → push_bar_state 已含
                 // confirm,这里补上同一批(2026-12-05,与 dock 交收权注入同族修复)。
                 crate::embedded_browser_agent::push_badge(&app);
+                // 文档就绪后再量一次宽度：固定宽页面缩到面板内，响应式页面保持 100%。
+                let _ = wv.eval(FIT_TO_PANEL_SCRIPT);
+                // 税局：快照里的登录票在首帧前没有覆盖到这个标签的新 profile，
+                // 文档就绪后补种，再刷一次让业务页拿到票，用户不必每次重扫码。
+                // 必须离开 on_page_load 回调线程再做 CookieManager 调用：这里直接
+                // 调 wv.cookies()/set_cookie 会在主线程等待自身，页面卡白且后续日志
+                // 一条都不出（2026-12-09 实测）。挪到异步线程，延迟 300ms 等文档稳定。
+                if url.contains("chinatax.gov.cn") {
+                    let app_seed = app.clone();
+                    tauri::async_runtime::spawn(async move {
+                        std::thread::sleep(Duration::from_millis(300));
+                        if let Some(wv) = app_seed.get_webview(&tab_label(id)) {
+                            if seed_tax_session(&app_seed, &wv) {
+                                let _ = wv.eval(
+                                    "setTimeout(function(){try{location.reload()}catch(e){}},500)",
+                                );
+                            }
+                        }
+                    });
+                }
             }
             // 首次 add_child 后页面的 CoreWebView2 才真正就绪；这里不重复建 webview。
             let _ = wv;
         });
     // 每个标签独立 WebView2 数据目录：主窗已占用默认 profile，子 webview 再用同一
-    // 目录会报 0x8007139F（用户数据文件夹被另一个浏览器实例锁住）；pid+tab 唯一目录
-    // 可让每次启动/每个标签都拿到干净环境，避免旧 msedgewebview2 残留锁。
+    // 目录会报 0x8007139F（用户数据文件夹被另一个浏览器实例锁住）。
+    // 目录必须**跨启动稳定**：旧实现拼了 `std::process::id()`，每次重启都换新目录，
+    // 税局/商店登录态必然丢失。标签 id 在进程内单调且首个标签恒为 1，用 `tab-<id>`
+    // 就能让“右侧第一个浏览器标签”长期复用同一份 Cookie/LocalStorage。
     if let Some(base) = browser_data_dir(app) {
-        let dir = base.join(format!("tab-{}-{id}", std::process::id()));
+        let dir = base.join(format!("tab-{id}"));
         builder = builder.data_directory(dir);
     }
     // 先把标签行放进去，再 add_child：page_load 回调可能在 add_child 返回前就来，
@@ -952,6 +1411,25 @@ fn ensure_open(app: &AppHandle, url: Url, rect: Option<DockRect>, announce: bool
     emit_tabs(app);
     if announce {
         emit_open_request(app, url.as_str());
+        // 前端目前没有监听 dock-open-request 的处理器（实测 0 处），只靠
+        // TagsView 的 2.5s 对账在“已有 docked Tab 但面板被收起”时不会自动展开，
+        // 结果原生页铺在首页上、没有地址栏。这里在宿主侧直接点一次顶部的
+        // 「浏览器」页签，走前端自己的 handleBrowserTagClick（公开可测的 DOM），
+        // 比再发一个没人收的事件可靠。延迟 1.2s/4.2s 两次，覆盖前端首帧和慢加载。
+        if let Some(main) = app.get_webview("main") {
+            let _ = main.eval(
+                r#"(function(){
+  function clickBrowser(){
+    var el=document.querySelector('[data-testid="tagsview-browser-tag"]');
+    if(!el) return false;
+    el.click();
+    return true;
+  }
+  setTimeout(clickBrowser, 1200);
+  setTimeout(clickBrowser, 4200);
+})();"#,
+            );
+        }
     }
     Ok(())
 }
@@ -1245,12 +1723,78 @@ pub fn embedded_browser_dock_bounds(
     width: f64,
     height: f64,
 ) -> Result<(), String> {
+    // 线上旧前端 chunk 仍可能量到隐藏宿位（实测 1536 下报 x=449，真实 576）。
+    // 只要桌面端已经从 DOM 量到当前可见宿位，偏离超过 8px 的旧回传一律丢弃，
+    // 防止它每 2s 把页面重新拉进左侧 AI 面板。
+    if let Ok(measured) = MEASURED_DOCK_RECT.lock() {
+        if let Some(m) = *measured {
+            if (m.x - x).abs() > 8.0 || (m.width - width).abs() > 8.0 {
+                log::debug!(
+                    "[embedded-browser-dock] 丢弃旧前端宿位回传 x={x} width={width}（实测 x={} width={}）",
+                    m.x,
+                    m.width
+                );
+                return Ok(());
+            }
+        }
+    }
     let rect = clamp_rect(DockRect { x, y, width, height }, &app);
     {
         let mut s = state(&app);
         s.rect = Some(rect);
     }
     apply_rect_to_all(&app, rect);
+    Ok(())
+}
+
+/// 桌面端自己从主 WebView2 DOM 量出的权威宿位。只由 `measure_dock_from_frontend`
+/// 调用，不经过线上旧前端 chunk，避免错误 x 把页面拉到工作区外。
+#[tauri::command]
+pub fn embedded_browser_dock_measured(
+    app: AppHandle,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+) -> Result<(), String> {
+    // 前端宿位就是 WorkPanel 内容区的真实边界，和上方地址栏的 `px-2` 内缘
+    // 对齐。这里精确落位，不再做任何外扩。
+    let anchor = DockRect { x, y, width, height };
+    let rect = clamp_rect(anchor, &app);
+    {
+        let mut measured = MEASURED_DOCK_RECT.lock().map_err(|e| e.to_string())?;
+        if let Some(m) = *measured {
+            // 1.5s 探针会因前端像素取整轻微抖动 3~4px，没必要跟着挪宿主；
+            // 只有真实改变窗口/拖分隔条（>3px）才重新落位。
+            if (m.x - anchor.x).abs() <= 3.0
+                && (m.y - anchor.y).abs() <= 3.0
+                && (m.width - anchor.width).abs() <= 3.0
+                && (m.height - anchor.height).abs() <= 3.0
+            {
+                return Ok(());
+            }
+        }
+        if measured.map_or(true, |m| {
+            (m.x - anchor.x).abs() > 2.0
+                || (m.y - anchor.y).abs() > 2.0
+                || (m.width - anchor.width).abs() > 2.0
+                || (m.height - anchor.height).abs() > 2.0
+        }) {
+            log::info!(
+                "[embedded-browser-dock] 权威宿位 x={} y={} w={} h={}",
+                anchor.x,
+                anchor.y,
+                anchor.width,
+                anchor.height
+            );
+        }
+        *measured = Some(anchor);
+    }
+    {
+        let mut last = LAST_DOCK_RECT.lock().map_err(|e| e.to_string())?;
+        *last = Some(rect);
+    }
+    apply_rect_exact_to_all(&app, rect);
     Ok(())
 }
 

@@ -776,28 +776,52 @@ export function collectStallInputs({
     if (tipSha) tipSource = '本地 HEAD(远端当次未确认)'
   }
   const logPath = prodDeployLoopLog(repo)
-  const logExists = existsSync(logPath)
-  const log = logExists ? readFileText(logPath) : ''
+  // 2026-12-09:活环换成了 nssm IHUI-DEPLOYLOOP 跑的 `D:\DevEnv\ihui-jobs\auto-deploy-loop.ps1`,
+  // 它的完成行写在 ihui-jobs\auto-deploy-loop.log(`上线成功 commit=<sha>`),而 prod 侧那份
+  // deploy-loop.log 早已停在 12-09 11:52 ⇒ 只读旧件就会把 14:01 刚成功的那次部署说成"16.9 小时无成功部署"
+  // (实测假红)。两份都是"环的日志",取**较新的那份**当活件:新件存在且 mtime 更新 ⇒ 用它。
+  const jobsLog = join(dirname(prodRoot), 'ihui-jobs', 'auto-deploy-loop.log')
+  let logPathActive = logPath
+  try {
+    if (existsSync(jobsLog)) {
+      const a = existsSync(logPath) ? statSync(logPath).mtimeMs : 0
+      if (statSync(jobsLog).mtimeMs >= a) logPathActive = jobsLog
+    }
+  } catch {
+    /* 读 mtime 失败就沿用旧件,不因取材失败改判 */
+  }
+  const logExists = existsSync(logPathActive)
+  const log = logExists ? readFileText(logPathActive) : ''
   // 取最后一次**真实**部署完成 —— 只认环收尾写的那一行 `=== 部署完成,HEAD=<sha> … ===`。
   // 为什么不能按裸"部署完成"过滤(2026-10-18 实测):环在攒批窗口内每 60 秒写一行
   // `[loop] 距上次部署完成 29.0 分钟 < 最小间隔 30 分钟,本轮跳过`,裸词把**跳过**读成**成功**
   // ⇒ lastSuccessIso 每分钟自己往前走。当场就是证据:16:37 之后环被 WIP 挡住再没成功过,
   // 而尺子报的"最近成功"是 17:06 那一行跳过。两笔代价:①信里"已落后 N 小时"是假的;
   // ②任何把成功时刻写进告警身份的档位,都会每轮拿到新身份 ⇒ 去重窗形同虚设(实测 18 封/天)。
-  const lines = log.split(/\r?\n/).filter((l) => /部署完成,HEAD=[0-9a-f]{7,40}/.test(l))
+  const lines = log.split(/\r?\n/).filter((l) => /部署完成,HEAD=[0-9a-f]{7,40}/.test(l) || /上线成功 commit=[0-9a-f]{7,40}/.test(l))
   const isoFrom = (l) => {
-    const m = String(l).match(/\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) ([+-]\d{2}:\d{2})\]/)
-    return m ? `${m[1].replace(' ', 'T')}${m[2]}` : ''
+    const m = String(l).match(/\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})(?: ([+-]\d{2}:\d{2}))?\]/)
+    if (!m) return ''
+    if (m[2]) return `${m[1].replace(' ', 'T')}${m[2]}`
+    // 活环 `auto-deploy-loop.log` 的墙钟行不带偏移(local time):按本机时区补偏移后再参与比较,
+    // 不冒充 UTC —— 冒充会让"最近成功"整体错开 8 小时,把刚成功的部署算成半天前。
+    const d = new Date(m[1].replace(' ', 'T'))
+    if (!Number.isFinite(d.getTime())) return ''
+    const off = -d.getTimezoneOffset()
+    const sign = off >= 0 ? '+' : '-'
+    const hh = String(Math.floor(Math.abs(off) / 60)).padStart(2, '0')
+    const mi = String(Math.abs(off) % 60).padStart(2, '0')
+    return `${m[1].replace(' ', 'T')}${sign}${hh}:${mi}`
   }
   let lastOkIso = lines.length ? isoFrom(lines[lines.length - 1]) : ''
-  let lastOkFrom = lines.length ? 'deploy-loop.log' : ''
+  let lastOkFrom = lines.length ? basename(logPathActive) : ''
   // 完成史要从**滚动件**找回来(2026-10-18 补)。活环每 60 秒往 deploy-loop.log 追加,轮转把旧段
   // 变成 deploy-loop.log.1/(另有 `log.NN` 那一形态,正则一并认);而一次真停摆可以长过整个轮转周期
   // —— 当天 16:37 那次完成落到 .1,活动件里 0 条完成行,于是"最近成功部署"退化成"未知"。
   // 未知是诚实的(§0.3),但对收信人没用:他需要知道"到底停了多少小时"才知道这是不是同一场。
   // 开销严格受控:**只有活动件一条完成行都没有**时才去翻滚动件,且每件只读尾部、最多几件。
   if (!lastOkIso) {
-    const scanned = scanRotatedLoopLogs(dirname(logPath), basename(logPath), isoFrom)
+    const scanned = scanRotatedLoopLogs(dirname(logPathActive), basename(logPathActive), isoFrom)
     if (scanned.lastOkIso) {
       lastOkIso = scanned.lastOkIso
       lastOkFrom = scanned.from

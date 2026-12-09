@@ -14,6 +14,17 @@ import {
   parseAlertDeliveryPolicy,
 } from '../lib/alert-delivery-policy.mjs'
 
+// 2026-12-09:策略表里已有条目被标成「存量结构态」(standing),它的重复提醒窗
+// 由 standingReminderMs(缺省 30 天)决定,不再是 cooldownMs。用例必须按登记表现读,
+// 否则会把「按 30 天压住」误判成「该在 24h 再响」。
+const STANDING_DEFAULT_MS = 30 * 24 * 60 * 60 * 1000
+const WINDOW_OF = (entries, id) => {
+  const e = entries.find((x) => x.id === id)
+  if (!e) return 24 * 60 * 60 * 1000
+  if (e.standing) return Number(e.standingReminderMs) || STANDING_DEFAULT_MS
+  return e.cooldownMs
+}
+
 const ENTRY = (over = {}) => ({
   id: 'x',
   prefix: '族',
@@ -82,10 +93,14 @@ test('族级窗口:同族指纹抖动(sev 2↔3)24h 内只发首封,压住计数
     assert.equal(st['__policy__:public-entry-env'].n, 1, '压住必须计数落盘,下一封正文才有汇总读数')
     assert.equal(st['__policy__:public-entry-env'].ts, now, '计数不得续命窗口起点')
 
-    // 窗口届满(24h)⇒ 必须再发,否则真故障被压成静音。
+    // 窗口届满 ⇒ 必须再发,否则真故障被压成静音。窗口按登记表现读(standing 族是 30 天)
+    const { entries: realEntries } = parseAlertDeliveryPolicy(
+      readFileSync(new URL('../data/alert-delivery-policy.json', import.meta.url), 'utf8'),
+    )
+    const familyWindow = WINDOW_OF(realEntries, 'public-entry-env')
     const third = notifyGuardRed(name, '跨窗一封', {
       ...opts,
-      now: now + 25 * 60 * 60 * 1000,
+      now: now + familyWindow + 60_000,
       dedupKey: 'seq=B;sev=3',
     })
     assert.equal(third.sent, true)
@@ -174,6 +189,9 @@ test('族级 24h 上限:身份每轮抖动也只按窗口寄,首报必出、跨�
   const { notifyGuardRed } = await import('../git-guardian.mjs')
   const t0 = new Date('2026-11-03T00:00:00Z').getTime()
   for (const fam of NEW_FAMILIES) {
+    const { entries } = REAL_POLICY()
+    const W = WINDOW_OF(entries, fam.id)
+    const expectedCap = Math.max(1, Math.floor((24 * 60 * 60 * 1000) / W))
     const dir = mkdtempSync(join(tmpdir(), 'ihui-alert-cap-'))
     const stateFile = join(dir, 'notify-state.json')
     const undelFile = join(dir, 'undelivered.json')
@@ -194,23 +212,23 @@ test('族级 24h 上限:身份每轮抖动也只按窗口寄,首报必出、跨�
       // ① 首报(此前从未报过)必须出
       const first = notifyGuardRed(fam.name, '首报', opts(t0, 0))
       assert.equal(first.sent, true, `${fam.id} 首报必须出`)
-      // ② 24h 内每 5 分钟重报一次、每次 dedupKey 都变(模拟身份抖动):只允许在 cooldown 整数倍处放行
-      const cooldownMin = fam.cooldownMs / 60000
+      // ② 24h 内每 5 分钟重报一次、每次 dedupKey 都变(模拟身份抖动):只允许在窗口整数倍处放行
+      const windowMin = W / 60000
       for (let m = 5; m <= 1435; m += 5) {
         const r = notifyGuardRed(fam.name, `第 ${m} 分钟重报`, opts(t0 + m * 60000, m))
-        const due = m % cooldownMin === 0
+        const due = m % windowMin === 0
         assert.equal(r.sent, due, `${fam.id} 在 +${m} 分钟${due ? '该放行' : '不应再寄'}`)
         if (!due) assert.equal(r.suppressed, true)
       }
-      assert.equal(calls.length, fam.cap24, `${fam.id} 24h 投递数必须 ≤ ${fam.cap24}`)
-      // ③ 窗口届满(+cooldown)必须再响:绝不静音
+      assert.equal(calls.length, expectedCap, `${fam.id} 24h 投递数必须 = ${expectedCap}`)
+      // ③ 窗口届满(+窗口)必须再响:绝不静音
       const after = notifyGuardRed(
         fam.name,
         '跨窗重报',
-        opts(t0 + (fam.cap24 * cooldownMin + 1) * 60000, 'end'),
+        opts(t0 + (expectedCap * windowMin + 1) * 60000, 'end'),
       )
       assert.equal(after.sent, true, `${fam.id} 跨窗必须再响`)
-      assert.equal(calls.length, fam.cap24 + 1)
+      assert.equal(calls.length, expectedCap + 1)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
