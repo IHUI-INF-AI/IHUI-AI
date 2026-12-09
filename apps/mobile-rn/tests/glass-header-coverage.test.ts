@@ -22,6 +22,10 @@ const NATIVE_HOST_SHARED_SCREENS = new Set([
   'ProfileScreen.tsx',
   'SettingsScreen.tsx',
   'StudyPublishScreen.tsx',
+  // 总管在途面板:真实页头由宿主 MasterScreen 的 GlassPage.Header 承担,面板内 BackChevron
+  // 只是二级返回;与 glass-screen-layout 豁免清单一致,收编后必须从本表移除(见该表复核日期)。
+  'MasterTasksScreen.tsx',
+  'MasterApprovalsScreen.tsx',
 ])
 
 /**

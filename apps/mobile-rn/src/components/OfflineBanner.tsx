@@ -5,7 +5,15 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { Animated, Easing, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import {
+  Animated,
+  Easing,
+  StyleSheet,
+  Text,
+  View,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
 import { WifiOff, Wifi, HelpCircle, type LucideIcon } from 'lucide-react-native'
 import {
   FLOAT_BOX_FONT_SIZE_PX,
