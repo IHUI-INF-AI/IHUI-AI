@@ -136,6 +136,7 @@ export function HomeScreen({
             accessibilityLabel={connected ? 'connected' : 'disconnected'}
           />
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={onOpenNotifications}
             style={styles.bellBtn}
@@ -159,6 +160,7 @@ export function HomeScreen({
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             onPress={onRefresh}
             style={styles.errorRetry}
             accessibilityRole="button"

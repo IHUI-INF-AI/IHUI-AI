@@ -92,6 +92,7 @@ export function MessageChatScreen({
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={styles.btn}
           onPress={onBack}
@@ -140,6 +141,7 @@ export function MessageChatScreen({
           placeholderTextColor={tk.text.secondary}
         />
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={[styles.sendBtn, (!input.trim() || sending) && styles.sendDisabled]}
           onPress={onSend}

@@ -79,6 +79,7 @@ export function NotificationCard({
   // "点隐藏却把这条标成已读"就是这么来的。
   const body = onPress ? (
     <TouchableOpacity
+      activeOpacity={0.6}
       onPress={() => onPress(item)}
       hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
       style={styles.rowMain}
@@ -95,6 +96,7 @@ export function NotificationCard({
       {body}
       {actionLabel ? (
         <TouchableOpacity
+          activeOpacity={0.6}
           style={[styles.action, actionPending && styles.actionDisabled]}
           onPress={onAction}
           disabled={actionPending === true}
@@ -117,7 +119,7 @@ export function createCardStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.md,
     },
     unread: {

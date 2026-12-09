@@ -261,6 +261,7 @@ export function FloatBox({
         </Text>
       </View>
       <TouchableOpacity
+        activeOpacity={0.6}
         accessibilityRole="button"
         accessibilityLabel="关闭"
         onPress={dismiss}

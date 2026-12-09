@@ -94,6 +94,7 @@ export function SecuritySettingsScreen(
                       </View>
                       {stateText}
                       <TouchableOpacity
+                        activeOpacity={0.6}
                         style={styles.actionBtn}
                         onPress={row.action.onPress}
                         accessibilityRole="button"
@@ -152,6 +153,7 @@ export function SecuritySettingsScreen(
         ))}
         {footerLink ? (
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.footerLink}
             onPress={footerLink.onPress}
             accessibilityRole="button"
@@ -173,7 +175,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.lg,
       marginBottom: rnSpacing.md,
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: 'transparent',
     },

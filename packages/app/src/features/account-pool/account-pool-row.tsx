@@ -58,6 +58,7 @@ export function AccountPoolRowCard({
       </Text>
       <View style={styles.actions}>
         <TouchableOpacity
+          activeOpacity={0.6}
           style={styles.action}
           disabled={busy}
           onPress={() => onCheckin(row)}
@@ -67,6 +68,7 @@ export function AccountPoolRowCard({
           <CalendarCheck size={18} color={tk.text.primary} />
         </TouchableOpacity>
         <TouchableOpacity
+          activeOpacity={0.6}
           style={styles.action}
           disabled={busy}
           onPress={() => onToggle(row)}

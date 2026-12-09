@@ -156,6 +156,7 @@ export function ImageGenHistoryScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('imageGen.title')}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={onCreate}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -171,6 +172,7 @@ export function ImageGenHistoryScreen({
       <View style={styles.tabRow}>
         {tabs.map((item) => (
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             key={item.key}
             onPress={() => onTabChange(item.key)}

@@ -101,6 +101,7 @@ export function AigcPublishScreen({
         <View style={styles.typeRow}>
           {typeOptions.map((opt) => (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               key={opt.key}
               style={[styles.typeChip, workType === opt.key && styles.typeChipActive]}
@@ -195,6 +196,7 @@ export function AigcPublishScreen({
                 <View key={f.id} style={styles.fileItem}>
                   <Image source={{ uri: f.url }} style={styles.fileImage} resizeMode="cover" />
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     hitSlop={11}
                     style={styles.fileRemove}
@@ -286,7 +288,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.bg,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.lg,
     },
@@ -370,7 +372,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: primary,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       alignItems: 'center',
       justifyContent: 'center',
       marginBottom: rnSpacing['sm-loose'],

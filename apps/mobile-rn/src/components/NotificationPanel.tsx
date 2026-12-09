@@ -56,11 +56,15 @@ export default function NotificationPanel() {
           onPress={(e) => e.stopPropagation()}
         >
           <View className="flex-row items-center justify-between px-4 py-3">
-            <Text className="font-semibold text-gray-900 dark:text-neutral-100" style={{ fontSize: rnType.strong.size }}>
+            <Text
+              className="font-semibold text-gray-900 dark:text-neutral-100"
+              style={{ fontSize: rnType.strong.size }}
+            >
               {tStatic('notificationList.title')}
             </Text>
             <View className="flex-row items-center gap-2">
               <TouchableOpacity
+                activeOpacity={0.6}
                 className="px-2.5 py-1 rounded-md border border-gray-200 dark:border-neutral-700"
                 onPress={markAllRead}
               >
@@ -69,6 +73,7 @@ export default function NotificationPanel() {
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                activeOpacity={0.6}
                 className="px-2.5 py-1 rounded-md border border-gray-200 dark:border-neutral-700"
                 onPress={clearAll}
               >
@@ -76,8 +81,15 @@ export default function NotificationPanel() {
                   {t('chat.clearOk')}
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity className="px-2 py-0.5" onPress={() => setVisible(false)}>
-                <Text className="text-gray-500 dark:text-neutral-400 leading-[22px]" style={{ fontSize: rnType.heading.size }}>
+              <TouchableOpacity
+                activeOpacity={0.6}
+                className="px-2 py-0.5"
+                onPress={() => setVisible(false)}
+              >
+                <Text
+                  className="text-gray-500 dark:text-neutral-400 leading-[22px]"
+                  style={{ fontSize: rnType.heading.size }}
+                >
                   ×
                 </Text>
               </TouchableOpacity>
@@ -90,7 +102,10 @@ export default function NotificationPanel() {
               <View
                 className={`px-3 py-2.5 rounded-lg mb-1 ${!item.isRead ? 'bg-gray-100 dark:bg-neutral-800' : ''}`}
               >
-                <Text className="font-medium text-gray-900 dark:text-neutral-100 mb-0.5" style={{ fontSize: rnType.bodySm.size }}>
+                <Text
+                  className="font-medium text-gray-900 dark:text-neutral-100 mb-0.5"
+                  style={{ fontSize: rnType.bodySm.size }}
+                >
                   {item.title}
                 </Text>
                 {item.content ? (
@@ -98,13 +113,19 @@ export default function NotificationPanel() {
                     {item.content}
                   </Text>
                 ) : null}
-                <Text className="text-gray-400 dark:text-neutral-500" style={{ fontSize: rnType.caption.size }}>
+                <Text
+                  className="text-gray-400 dark:text-neutral-500"
+                  style={{ fontSize: rnType.caption.size }}
+                >
                   {formatShortDateTime(item.createdAt)}
                 </Text>
               </View>
             )}
             ListEmptyComponent={
-              <Text className="py-10 text-center text-gray-400 dark:text-neutral-500" style={{ fontSize: rnType.bodySm.size }}>
+              <Text
+                className="py-10 text-center text-gray-400 dark:text-neutral-500"
+                style={{ fontSize: rnType.bodySm.size }}
+              >
                 {tStatic('notificationList.empty')}
               </Text>
             }

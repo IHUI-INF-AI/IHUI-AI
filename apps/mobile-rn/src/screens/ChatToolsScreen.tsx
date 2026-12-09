@@ -163,6 +163,7 @@ export function ChatToolsScreen() {
           {t('webChat.loginRequired')}
         </Text>
         <TouchableOpacity
+          activeOpacity={0.6}
           onPress={() => navigation.navigate('Login')}
           className="mt-6 flex-row items-center gap-2 rounded-lg bg-gray-900 px-6 py-3 dark:bg-white"
           accessibilityRole="button"
@@ -208,6 +209,7 @@ export function ChatToolsScreen() {
           <View className="absolute inset-0 items-center justify-center bg-white dark:bg-neutral-900">
             <Text className="mb-3 text-sm text-gray-500">{t('webView.loadFailed')}</Text>
             <TouchableOpacity
+              activeOpacity={0.6}
               onPress={() => {
                 setFailed(false)
                 setLoading(true)

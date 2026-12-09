@@ -175,6 +175,7 @@ export function RegisterScreen({
               autoCapitalize="none"
             />
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={[
                 styles.codeBtn,
@@ -263,6 +264,7 @@ export function RegisterScreen({
             </View>
           ) : null}
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={[styles.submitBtn, loading && styles.btnDisabled]}
             onPress={onRegister}
@@ -289,7 +291,7 @@ function createStyles(tk: AppThemeTokens) {
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     card: {
       padding: rnSpacing['md-loose'],
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
     },
     label: {
@@ -331,7 +333,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     codeBtnDisabled: { opacity: 0.5 },
     codeBtnText: {
@@ -354,7 +356,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     checkboxUnchecked: {
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     checkboxChecked: {
       borderColor: tk.brandAccent.deep,

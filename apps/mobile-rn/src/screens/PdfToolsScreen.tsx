@@ -121,6 +121,7 @@ export function PdfToolsScreen() {
         <Text className="text-xs text-gray-500 dark:text-neutral-400">{t('pdfTools.hint')}</Text>
 
         <TouchableOpacity
+          activeOpacity={0.6}
           onPress={() => void onPick()}
           disabled={converting}
           className={`mt-3 items-center rounded-md py-3 ${converting ? 'bg-orange-400' : 'bg-orange-600'}`}
@@ -145,7 +146,11 @@ export function PdfToolsScreen() {
               >
                 {outName}
               </Text>
-              <TouchableOpacity onPress={onShare} hitSlop={{ top: 6, bottom: 6 }}>
+              <TouchableOpacity
+                activeOpacity={0.6}
+                onPress={onShare}
+                hitSlop={{ top: 6, bottom: 6 }}
+              >
                 <Text className="text-xs text-orange-600 dark:text-orange-400">
                   {t('pdfTools.share')}
                 </Text>

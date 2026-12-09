@@ -92,6 +92,7 @@ export function SubscriptionsScreen({
             ) : null}
           </View>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={styles.cancelBtn}
             onPress={() => onCancel(item)}
@@ -130,6 +131,7 @@ export function SubscriptionsScreen({
           <Text style={styles.createdAt}>{item.createdAt}</Text>
         </View>
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={styles.cancelBtn}
           onPress={() => onCancel(item)}
@@ -165,6 +167,7 @@ export function SubscriptionsScreen({
         >
           {tabs.map((tab) => (
             <TouchableOpacity
+              activeOpacity={0.6}
               key={tab.key}
               accessibilityRole="button"
               accessibilityState={{ selected: activeTab === tab.key }}
@@ -266,7 +269,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
     },
-    tabBtnOn: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.light },
+    tabBtnOn: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.card },
     tabText: { fontSize: rnType.caption.size, color: tk.text.medium },
     tabTextOn: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     listBody: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
@@ -280,7 +283,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
     },
     thumb: {
       width: 40,
@@ -340,7 +343,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
     },
     reminderBody: { flex: 1, gap: rnSpacing.xs },
     reminderTitle: { fontSize: rnType.body.size, color: tk.text.primary },

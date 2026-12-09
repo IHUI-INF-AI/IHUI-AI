@@ -32,6 +32,7 @@ export function LiveQuickActions({
   return (
     <View style={styles.container}>
       <TouchableOpacity
+        activeOpacity={0.6}
         accessibilityRole="button"
         accessibilityLabel={labels.host}
         onPress={onPressHost}
@@ -44,6 +45,7 @@ export function LiveQuickActions({
 
       {showCalendar ? (
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           accessibilityLabel={labels.calendar}
           onPress={onPressCalendar}
@@ -56,6 +58,7 @@ export function LiveQuickActions({
       ) : null}
 
       <TouchableOpacity
+        activeOpacity={0.6}
         accessibilityRole="button"
         accessibilityLabel={labels.subscriptions}
         onPress={onPressSubscriptions}

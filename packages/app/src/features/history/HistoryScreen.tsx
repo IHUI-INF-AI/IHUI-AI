@@ -84,6 +84,7 @@ export function HistoryScreen({
           <Text style={styles.title}>{t('history.title')}</Text>
           {onClear ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityState={{ disabled: clearing }}
               disabled={clearing}
@@ -96,6 +97,7 @@ export function HistoryScreen({
             </TouchableOpacity>
           ) : null}
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={onRefresh}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -151,6 +153,7 @@ export function HistoryScreen({
                 </PressableCard>
                 {onDeleteItem ? (
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     accessibilityLabel={t('history.delete')}
                     accessibilityState={{ disabled: deletingId === item.id }}

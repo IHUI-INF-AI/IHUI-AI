@@ -220,6 +220,7 @@ export default function CheckinAssistantScreen() {
               ) : null}
               <View style={styles.actions}>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   style={styles.action}
                   disabled={busyId === acc.id}
                   onPress={() => void checkin(acc)}
@@ -229,6 +230,7 @@ export default function CheckinAssistantScreen() {
                   <CalendarCheck size={18} color={tokens.text.primary} />
                 </TouchableOpacity>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   style={styles.action}
                   disabled={busyId === acc.id}
                   onPress={() => void toggle(acc)}
@@ -244,6 +246,7 @@ export default function CheckinAssistantScreen() {
                   )}
                 </TouchableOpacity>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   style={styles.action}
                   onPress={() => remove(acc)}
                   accessibilityRole="button"
@@ -272,7 +275,6 @@ export default function CheckinAssistantScreen() {
             onSelect={(id) => setPlatform(id as (typeof PLATFORMS)[number])}
             colorScheme={resolvedTheme}
 
-
             testID="checkin-assistant-platform-bar"
           />
           <TextField
@@ -299,6 +301,7 @@ export default function CheckinAssistantScreen() {
             style={styles.input}
           />
           <TouchableOpacity
+            activeOpacity={0.6}
             style={[styles.submit, (!name.trim() || !jwt.trim() || adding) && styles.submitOff]}
             disabled={!name.trim() || !jwt.trim() || adding}
             onPress={() => void submit()}

@@ -72,6 +72,7 @@ export function CustomerServiceScreen({
 
         <View style={styles.card}>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={styles.contactRow}
             onPress={onCall}
@@ -81,6 +82,7 @@ export function CustomerServiceScreen({
             <Text style={styles.value}>{info.phone || '—'}</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={[styles.contactRow, styles.contactRowLast]}
             onPress={onEmail}
@@ -106,7 +108,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     label: { fontSize: rnType.body.size, color: tk.text.secondary },

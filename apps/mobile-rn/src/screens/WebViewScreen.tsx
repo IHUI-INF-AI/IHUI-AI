@@ -96,11 +96,7 @@ const ADMIN_WEBVIEW_MOBILE_FIX = `(function () {
  * 会话打通:已登录时先调 /api/auth/sso/code 生成 30s 一次性授权码,改走
  * <目标origin>/sso/mobile-auth?sso_code=xxx&redirect=<url>;未登录 / 授权码失败直开。
  */
-export function WebViewScreen({
-  fixedUrl,
-  fixedTitle,
-  fixedImmersive,
-}: WebViewScreenProps = {}) {
+export function WebViewScreen({ fixedUrl, fixedTitle, fixedImmersive }: WebViewScreenProps = {}) {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
@@ -333,6 +329,7 @@ export function WebViewScreen({
           <View className="absolute inset-0 items-center justify-center bg-white dark:bg-neutral-900">
             <Text className="mb-3 text-sm text-gray-500">{t('webView.loadFailed')}</Text>
             <TouchableOpacity
+              activeOpacity={0.6}
               onPress={retry}
               accessibilityLabel={t('webView.retry')}
               className="rounded-md bg-gray-200 px-4 py-2"

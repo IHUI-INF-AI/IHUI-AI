@@ -61,6 +61,7 @@ export function ReferrerScreen({
               <Text style={styles.muted}>{error}</Text>
               {onRetry && retryLabel ? (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   style={styles.retryBtn}
                   onPress={onRetry}
@@ -100,6 +101,7 @@ export function ReferrerScreen({
                   {error ? <Text style={styles.errorText}>{error}</Text> : null}
                   {success ? <Text style={styles.successText}>{success}</Text> : null}
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     style={[styles.submitBtn, submitting && styles.submitDisabled]}
                     onPress={onSubmit}
@@ -134,7 +136,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
     },
     label: { fontSize: rnType.body.size, color: tk.text.secondary },
     value: {

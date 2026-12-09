@@ -257,6 +257,7 @@ export function SkillMarketPurchasesScreen({
                     </View>
                     <View style={styles.formActions}>
                       <TouchableOpacity
+                        activeOpacity={0.6}
                         style={styles.secondaryBtn}
                         onPress={() => {
                           setOpenId(null)
@@ -268,6 +269,7 @@ export function SkillMarketPurchasesScreen({
                         <Text style={styles.secondaryBtnText}>{t('skillsMarket.cancel')}</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
+                        activeOpacity={0.6}
                         style={[styles.primaryBtn, !canSubmit ? styles.btnDisabled : null]}
                         onPress={() => {
                           onRequestRefund(item.id, reason.trim())
@@ -287,6 +289,7 @@ export function SkillMarketPurchasesScreen({
                   </View>
                 ) : (
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     style={styles.requestBtn}
                     onPress={() => {
                       setOpenId(item.id)
