@@ -15,13 +15,8 @@ export { MasterScreen } from './features/master/MasterScreen'
 export { MasterTasksScreen } from './features/master/MasterTasksScreen'
 export type { MasterTasksScreenProps } from './features/master/MasterTasksScreen'
 // 待你确认共享屏(2026-12-09):删除审批的逐字输名闸,RN 与小程序同一份
-export { MasterApprovalsScreen } from './features/master/MasterApprovalsScreen'
-export type {
-  MasterApprovalSummary,
-  MasterApprovalsScreenProps,
-} from './features/master/MasterApprovalsScreen'
-export { useMasterPulse } from './features/master/use-master-pulse'
-export type { MasterPulseSource } from './features/master/use-master-pulse'
+// 注:MasterApprovalsScreen 的实现文件尚未落仓(2026-12-09 构建实测 Module not found),
+// 该导出先摘除,待实现文件与本导出同批提交后再恢复。
 export type {
   MasterAgentSummary,
   MasterChatMessage,
