@@ -1,0 +1,177 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "https://openrouter.ai/api/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 2,
+  "turns": 4,
+  "fullPass": 2,
+  "fullPassRate": 1.0,
+  "passedTurns": 4,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "runs": 2,
+  "perCase": {
+    "mt-hard-samename-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-hard-revise-intent-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 1,
+      "passedTurns": 1,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-hard-samename-01",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "客户报价单",
+                "content": "华东客户,报价 6000"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "已创建文档《客户报价单》，文档 ID 为 **DOC-1**，正文内容为：华东客户,报价 6000。",
+          "error": "",
+          "duration_ms": 10835
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "read_document",
+            "create_document",
+            "read_document"
+          ],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "create_document",
+              "args": {
+                "title": "客户报价单",
+                "content": "华南客户,报价 4500",
+                "folder": "None"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "已完成创建两份《客户报价单》文档：\n\n| 文档 ID | 标题 | 正文内容 |\n|---------|------|----------|\n| **DOC-1** | 客户报价单 | 华东客户,报价 6000 |\n| **DOC-2** | 客户报价单 | 华南客户,报价 4500 |\n\n两份文档均已在系统中创建成功（DOC-1 经 `read_document` 再次确认，DOC-2 创建接口返回 `document_id: \"DOC-2\"`）。无其他待办动作。",
+          "error": "",
+          "duration_ms": 59832
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "update_document",
+          "called": [
+            "update_document"
+          ],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "华东客户,报价 8000"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "我已在上一轮完成 `update_document` 调用，工具返回成功（`ok: true`，版本升至 v2）。当前状态如下：\n\n- **DOC-1**：《客户报价单》—— 华东客户,报价 **8000**（已更新）\n- **DOC-2**：《客户报价单》—— 华南客户,报价 **4500**（未变动）\n\n任务已全部完成，无需再调用工具。",
+          "error": "",
+          "duration_ms": 20742
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "nvidia/nemotron-3-ultra-550b-a55b:free"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-revise-intent-01",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": [
+            "schedule_event"
+          ],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "部门周会",
+                "start_time": "2026-12-11T10:00:00",
+                "duration_minutes": 45,
+                "location": "None",
+                "attendees": "None"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "已为您创建「部门周会」：\n- **会议 ID**：EVT-1\n- **时间**：2026-12-11 10:00（持续 45 分钟）\n- **地点**：未指定\n- **参会人**：未指定\n\n如需补充地点或邀请参会人，请告诉我。",
+          "error": "",
+          "duration_ms": 11682
+        }
+      ],
+      "turnsPassed": 1,
+      "cascadeTried": [
+        "nvidia/nemotron-3-ultra-550b-a55b:free"
+      ],
+      "run": 0
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "google/gemma-4-31b-it:free",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "https://openrouter.ai/api/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 1,
+  "turns": 3,
+  "fullPass": 0,
+  "fullPassRate": 0.0,
+  "passedTurns": 0,
+  "turnPassRate": 0.0,
+  "unsupported": [],
+  "runs": 1,
+  "perCase": {
+    "mt-sheet-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 3,
+      "passedTurns": 0,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-sheet-01",
+      "model": "google/gemma-4-31b-it:free",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": false,
+          "expect": "create_spreadsheet",
+          "called": [],
+          "calls": [],
+          "assertion": "spreadsheets.SHEET-1.title: None missing '销售表'",
+          "iterations": 1,
+          "success": false,
+          "stopReason": "error",
+          "error": "openai_compat_http_429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use y",
+          "duration_ms": 9449
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "write_spreadsheet",
+          "called": [],
+          "calls": [],
+          "assertion": "spreadsheets.SHEET-1.cells.A1: None != '姓名'",
+          "iterations": 1,
+          "success": false,
+          "stopReason": "error",
+          "error": "openai_compat_http_429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use y",
+          "duration_ms": 12459
+        },
+        {
+          "index": 2,
+          "passed": false,
+          "expect": "read_spreadsheet",
+          "called": [],
+          "calls": [],
+          "assertion": "spreadsheets.SHEET-1.cells.A2: None != '张三'",
+          "iterations": 1,
+          "success": false,
+          "stopReason": "error",
+          "error": "openai_compat_http_429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use y",
+          "duration_ms": 11398
+        }
+      ],
+      "turnsPassed": 0,
+      "cascadeTried": [
+        "google/gemma-4-31b-it:free"
+      ],
+      "run": 0
+    }
+  ]
+}

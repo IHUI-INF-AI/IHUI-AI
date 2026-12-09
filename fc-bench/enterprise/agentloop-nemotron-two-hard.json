@@ -1,0 +1,119 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "https://openrouter.ai/api/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 2,
+  "turns": 4,
+  "fullPass": 0,
+  "fullPassRate": 0.0,
+  "passedTurns": 0,
+  "turnPassRate": 0.0,
+  "unsupported": [],
+  "runs": 2,
+  "perCase": {
+    "mt-hard-samename-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 3,
+      "passedTurns": 0,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.0
+    },
+    "mt-hard-revise-intent-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 1,
+      "passedTurns": 0,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-hard-samename-01",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": false,
+          "expect": "create_document",
+          "called": [],
+          "calls": [],
+          "assertion": "documents.DOC-1.content: None missing '华东客户'",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "我需要先确认文件夹路径，`create_document` 工具必须指定 `folder` 参数。请问要把《客户报价单》放在哪个文件夹？（例如：「报价单」「华东区」「默认文件夹」等）",
+          "error": "",
+          "duration_ms": 18674
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "create_document",
+          "called": [],
+          "calls": [],
+          "assertion": "documents.DOC-2.content: None missing '华南客户'",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "我需要使用 `create_document` 工具来创建这份文档，但该工具必须指定 `folder` 参数（文件夹路径）。请问要把这份《客户报价单》放在哪个文件夹？（例如：「报价单」「华南区」「默认文件夹」等）",
+          "error": "",
+          "duration_ms": 16513
+        },
+        {
+          "index": 2,
+          "passed": false,
+          "expect": "update_document",
+          "called": [],
+          "calls": [],
+          "assertion": "documents.DOC-1.version: None != 2",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "我需要文档 ID 才能用 `update_document` 修改「华东客户」那份报价单。请提供该文档的 ID，或者告诉我它所在的文件夹路径，我再去查找确认。",
+          "error": "",
+          "duration_ms": 22485
+        }
+      ],
+      "turnsPassed": 0,
+      "cascadeTried": [
+        "nvidia/nemotron-3-ultra-550b-a55b:free"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-revise-intent-01",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": false,
+          "expect": "schedule_event",
+          "called": [],
+          "calls": [],
+          "assertion": "schedule.length: 0 != 1",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "我来帮您创建「部门周会」。还需要两个信息：\n1. **地点**（如：会议室A、腾讯会议、线下301会议室等）\n2. **参会人**（邮箱或工号列表，没有可留空）\n\n请补充后我立即创建。",
+          "error": "",
+          "duration_ms": 14151
+        }
+      ],
+      "turnsPassed": 0,
+      "cascadeTried": [
+        "nvidia/nemotron-3-ultra-550b-a55b:free"
+      ],
+      "run": 0
+    }
+  ]
+}
