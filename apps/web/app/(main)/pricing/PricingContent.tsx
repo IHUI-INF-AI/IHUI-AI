@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Check, Crown, Loader2, Sparkles } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
+import { PricingSubnav } from '@/components/pricing/pricing-subnav'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -87,6 +88,7 @@ export function PricingContent(): React.JSX.Element {
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-4">
       <BackButton />
+      <PricingSubnav active="vip" />
       <section className="space-y-3 text-center">
         <div className="inline-flex items-center gap-2 ui-card rounded-lg border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
