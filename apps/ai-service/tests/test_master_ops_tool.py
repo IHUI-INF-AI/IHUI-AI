@@ -1542,4 +1542,19 @@ async def test_run_history_requires_session() -> None:
     assert envelope["ok"] is False
     assert envelope["error"]["code"] == "AGENT_RUN_SESSION_MISSING"
 
+
+def test_effective_max_turns_prefers_budget_then_falls_back() -> None:
+    """O73 预算维:budget.maxTurns 真覆盖轮次上限;缺省/bool/越界/非整数一律回落默认。"""
+    from app.services.master_tools.ops import _effective_max_turns
+
+    assert _effective_max_turns({"maxTurns": 12}, 5) == 12
+    assert _effective_max_turns({"maxTurns": 1}, 5) == 1
+    assert _effective_max_turns({"maxTurns": 100}, 5) == 100
+    assert _effective_max_turns({}, 5) == 5
+    assert _effective_max_turns({"maxTurns": 0}, 5) == 5
+    assert _effective_max_turns({"maxTurns": 101}, 5) == 5
+    assert _effective_max_turns({"maxTurns": True}, 5) == 5
+    assert _effective_max_turns({"maxTurns": "12"}, 5) == 5
+    assert _effective_max_turns({"timeout_s": 30}, 7) == 7
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

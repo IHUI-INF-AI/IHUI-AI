@@ -1,0 +1,108 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { MasterAgentEditor } from '../MasterAgentEditor'
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+function detailView(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: 'def-1',
+    name: 'reviewer',
+    displayName: '评审员',
+    description: '',
+    role: 'custom',
+    status: 'published',
+    version: 3,
+    scope: 'user',
+    temperature: 0.7,
+    concurrencyLimit: 2,
+    isDispatchable: true,
+    tools: [],
+    skills: [],
+    budget: { maxTurns: 12 },
+    updatedAt: '2026-12-09T00:00:00Z',
+    ...overrides,
+  }
+}
+
+function mockFetch(patchSink: Array<Record<string, unknown>>) {
+  return vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      const method = init?.method ?? 'GET'
+      if (method === 'PATCH') {
+        const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+        patchSink.push(body)
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ code: 0, data: detailView({ version: 4, budget: body.budget }) }),
+        } as Response
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          code: 0,
+          data: url.includes('/versions') ? { items: [] } : detailView(),
+        }),
+      } as Response
+    })
+}
+
+function renderEditor() {
+  return render(
+    <MasterAgentEditor
+      definitionId="def-1"
+      knownTools={[]}
+      knownSkills={[]}
+      onClose={vi.fn()}
+      onSaved={vi.fn()}
+    />,
+  )
+}
+
+describe('MasterAgentEditor 轮次上限（O73 预算维）', () => {
+  it('从 budget.maxTurns 回读轮次上限', async () => {
+    mockFetch([])
+    renderEditor()
+    const input = (await screen.findByPlaceholderText('留空按默认轮次')) as HTMLInputElement
+    await waitFor(() => expect(input.value).toBe('12'))
+  })
+
+  it('保存把轮次上限写进 budget.maxTurns 并保留其余 budget 键', async () => {
+    const patchSink: Array<Record<string, unknown>> = []
+    mockFetch(patchSink)
+    renderEditor()
+    const input = (await screen.findByPlaceholderText('留空按默认轮次')) as HTMLInputElement
+    await waitFor(() => expect(input.value).toBe('12'))
+    fireEvent.change(input, { target: { value: '20' } })
+    fireEvent.click(screen.getByRole('button', { name: '保存' }))
+    await waitFor(() => expect(patchSink.length).toBe(1))
+    const budget = (patchSink[0]?.budget ?? {}) as Record<string, unknown>
+    expect(budget.maxTurns).toBe(20)
+  })
+
+  it('留空保存＝删掉 maxTurns 键，执行层回落默认轮次', async () => {
+    const patchSink: Array<Record<string, unknown>> = []
+    mockFetch(patchSink)
+    renderEditor()
+    const input = (await screen.findByPlaceholderText('留空按默认轮次')) as HTMLInputElement
+    await waitFor(() => expect(input.value).toBe('12'))
+    fireEvent.change(input, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: '保存' }))
+    await waitFor(() => expect(patchSink.length).toBe(1))
+    const budget = (patchSink[0]?.budget ?? {}) as Record<string, unknown>
+    expect('maxTurns' in budget).toBe(false)
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

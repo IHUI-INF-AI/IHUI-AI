@@ -294,6 +294,19 @@ def _truthy(value: Any) -> bool:
     return str(value).strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _effective_max_turns(budget: dict[str, Any], max_iterations: int) -> int:
+    """O73 预算维(2026-12-09 立):轮次上限优先取 budget.maxTurns，缺省回落 max_iterations。
+
+    budget 是注册表已持久化的 JSON 列，无需迁移；未设 maxTurns 的存量智能体行为零变化。
+    只接 1..100 的整数(与 maxIterations 同档)，bool/越界/非法值一律回落默认，绝不放大上限。
+    四处 register_run 投影点统一走本函数(单一真相源)，各派发模式都认这个预算。
+    """
+    raw = budget.get("maxTurns")
+    if isinstance(raw, int) and not isinstance(raw, bool) and 1 <= raw <= 100:
+        return raw
+    return max_iterations
+
+
 logger = logging.getLogger(__name__)
 
 
@@ -1177,7 +1190,7 @@ class AgentOpsTool:
             session_id,
             owner_user_id=user_id,
             loop=orchestrator,
-            max_turns=definition.max_iterations,
+            max_turns=_effective_max_turns(definition.budget, definition.max_iterations),
         )
         if registration != RunRegistration.REGISTERED:
             raise OpsToolError(
@@ -1270,7 +1283,11 @@ class AgentOpsTool:
             session_id,
             owner_user_id=user_id,
             loop=orchestrator,
-            max_turns=definition.max_iterations if definition else None,
+            max_turns=(
+                _effective_max_turns(definition.budget, definition.max_iterations)
+                if definition
+                else None
+            ),
         )
         if registration != RunRegistration.REGISTERED:
             raise OpsToolError(
@@ -1752,7 +1769,7 @@ class AgentOpsTool:
             session_id,
             owner_user_id=user_id,
             loop=orchestrator,
-            max_turns=definition.max_iterations,
+            max_turns=_effective_max_turns(definition.budget, definition.max_iterations),
         )
         if registration != RunRegistration.REGISTERED:
             raise OpsToolError(
@@ -2115,7 +2132,7 @@ class AgentOpsTool:
             session_id,
             owner_user_id=user_id,
             loop=orchestrator,
-            max_turns=parent.max_iterations,
+            max_turns=_effective_max_turns(parent.budget, parent.max_iterations),
         )
         if registration != RunRegistration.REGISTERED:
             raise OpsToolError(

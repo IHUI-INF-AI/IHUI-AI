@@ -33,6 +33,7 @@ interface AgentDefinitionDetail {
   model?: string | null
   temperature?: number
   maxTokens?: number | null
+  budget?: Record<string, unknown>
   tools: string[]
   skills: string[]
   concurrencyLimit: number
@@ -102,6 +103,7 @@ export function MasterAgentEditor({
   const modelListId = `master-agent-models-${useId()}`
   const [temperature, setTemperature] = useState('')
   const [concurrency, setConcurrency] = useState('2')
+  const [maxTurns, setMaxTurns] = useState('')
   const [isDispatchable, setIsDispatchable] = useState(true)
   const [systemPrompt, setSystemPrompt] = useState('')
   const [tools, setTools] = useState<string[]>([])
@@ -119,6 +121,8 @@ export function MasterAgentEditor({
     setModel(view.model ?? '')
     setTemperature(typeof view.temperature === 'number' ? String(view.temperature) : '')
     setConcurrency(String(view.concurrencyLimit ?? 2))
+    const budgetMaxTurns = view.budget?.maxTurns
+    setMaxTurns(typeof budgetMaxTurns === 'number' ? String(budgetMaxTurns) : '')
     setIsDispatchable(view.isDispatchable !== false)
     setSystemPrompt(view.systemPrompt ?? '')
     setTools(Array.isArray(view.tools) ? view.tools : [])
@@ -182,6 +186,14 @@ export function MasterAgentEditor({
     setSaving(true)
     setError('')
     try {
+      // O73 预算维:轮次上限写进已持久化的 budget JSON 列(保留 timeout_s 等其余键);
+      // 留空＝删掉 maxTurns 键,执行层回落智能体默认轮次。
+      const nextBudget: Record<string, unknown> = { ...(detail.budget ?? {}) }
+      if (maxTurns.trim()) {
+        nextBudget.maxTurns = Math.min(100, Math.max(1, Math.round(Number(maxTurns) || 1)))
+      } else {
+        delete nextBudget.maxTurns
+      }
       const updated = await api<AgentDefinitionDetail>(
         `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}`,
         {
@@ -194,6 +206,7 @@ export function MasterAgentEditor({
             model: model.trim() ? model.trim() : null,
             ...(temperature.trim() ? { temperature: Number(temperature) } : {}),
             concurrencyLimit: Math.min(8, Math.max(1, Number(concurrency) || 2)),
+            budget: nextBudget,
             isDispatchable,
             systemPrompt,
             tools,
@@ -389,6 +402,21 @@ export function MasterAgentEditor({
                   />
                 </Field>
               </div>
+
+              <Field label="轮次上限">
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={maxTurns}
+                  onChange={(event) => setMaxTurns(event.target.value)}
+                  placeholder="留空按默认轮次"
+                  className={inputClass}
+                />
+                <span className="mt-1 block text-size-caption text-master-ink-muted">
+                  单个任务最多跑多少轮；设了就用这个上限，留空跟随智能体默认。
+                </span>
+              </Field>
 
               <label className="flex items-center gap-2 text-size-label text-master-ink-muted">
                 <input
