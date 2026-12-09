@@ -17,6 +17,7 @@ import {
 } from './support-styles'
 import { GlassPage } from '../../components/GlassPage'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /** 工单状态/优先级(与后端 /api/customer-service 同域;共享层不依赖 api-client,独立声明)。 */
 export type SupportTicketStatus = 'pending' | 'open' | 'resolved' | 'closed' | 'rejected'
@@ -492,28 +493,17 @@ export function SupportScreen({
           </View>
         )}
 
-        <View style={styles.tabRow}>
-          <TouchableOpacity
-            style={[styles.tabBtn, tab === 'list' && styles.tabBtnActive]}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            onPress={() => setTab('list')}
-          >
-            <Text style={[styles.tabText, tab === 'list' && styles.tabTextActive]}>
-              {t('supportPage.tabList')}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.tabBtn, tab === 'new' && styles.tabBtnActive]}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            onPress={() => setTab('new')}
-          >
-            <Text style={[styles.tabText, tab === 'new' && styles.tabTextActive]}>
-              {t('supportPage.tabNew')}
-            </Text>
-          </TouchableOpacity>
-        </View>
+        <SegmentedTabs
+          items={[
+            { id: 'list', label: t('supportPage.tabList') },
+            { id: 'new', label: t('supportPage.tabNew') },
+          ]}
+          value={tab}
+          onChange={(id) => setTab(id as 'list' | 'new')}
+          colorScheme={colorScheme}
+          style={styles.tabRowSpacing}
+          testID="support-tab-switch"
+        />
 
         {tab === 'new' ? (
           <View style={styles.card}>
@@ -539,7 +529,6 @@ export function SupportScreen({
               onSelect={setCategoryId}
               colorScheme={colorScheme}
 
-
               testID="support-category-bar"
             />
 
@@ -549,7 +538,6 @@ export function SupportScreen({
               selectedId={priority}
               onSelect={(id) => setPriority(id as SupportTicketPriority)}
               colorScheme={colorScheme}
-
 
               testID="support-priority-bar"
             />

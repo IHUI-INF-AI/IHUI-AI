@@ -219,6 +219,25 @@ export function buildCloneAgentName(source: string, taken: readonly string[] = [
 }
 
 /**
+ * 克隆展示名快捷入口：默认「<源名> 副本」，已被占用则递进「<源名> 副本（2）」「（3）」…
+ * 与 buildCloneAgentName 同一处生成，避免列表里多个克隆副本完全同名、用户分不清。
+ * 纯函数，克隆服务与测试共用这一份，禁止端内各写一套。
+ */
+export function buildCloneAgentDisplayName(
+  sourceDisplayName: string,
+  taken: Iterable<string> = [],
+): string {
+  const base = `${sourceDisplayName} 副本`
+  const takenSet = new Set(taken)
+  if (!takenSet.has(base)) return base
+  let index = 2
+  while (takenSet.has(`${sourceDisplayName} 副本（${index}）`) && index <= 999) {
+    index += 1
+  }
+  return `${sourceDisplayName} 副本（${index}）`
+}
+
+/**
  * 新建智能体时机器名的唯一生成处（2026-12-09 从 Web 的 master-utils 上收）。
  *
  * 用户只填中文/显示名，机器名由这里出，保证形如 `agent-xxx`；中文没有拼音依赖，

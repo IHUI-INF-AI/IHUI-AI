@@ -256,10 +256,20 @@ export function verifyNotify(params: Record<string, string>): boolean {
   return verify.verify(pub, Buffer.from(sign, 'base64'))
 }
 
-/** 构造已签名 URL(PC/H5 网页支付) */
+/**
+ * 构造已签名 URL(PC/H5 网页支付)。
+ *
+ * 2026-12-09 P0 修复(支付宝网页支付验签失败的真因):
+ * `notify_url` 是 OpenAPI 的**请求公共参数**(与 biz_content 平级),绝不能塞进 biz_content。
+ * 实测证据:同一套密钥下,`biz_content` 不含 notify_url 的链接打开即进收银台(收款方/金额正确);
+ * 只要 biz_content 里多了 `notify_url` 键,网关立即回 `invalid-signature`
+ * (验签字符串里 biz_content 被网关重排,与本地签名原文不再一致)。
+ * 故这里开放第三参 `extraParams` 承载 notify_url 等顶层参数,参与签名后随 URL 传递。
+ */
 export function buildSignedUrl(
   bizContent: Record<string, unknown>,
   method = 'alipay.trade.page.pay',
+  extraParams?: Record<string, string>,
 ): string {
   const params: Record<string, string> = {
     app_id: env.ALIPAY_APP_ID ?? '',
@@ -268,6 +278,7 @@ export function buildSignedUrl(
     sign_type: 'RSA2',
     timestamp: formatTimestamp(new Date()),
     version: '1.0',
+    ...(extraParams ?? {}),
     biz_content: JSON.stringify(bizContent),
   }
   addCertParams(params)

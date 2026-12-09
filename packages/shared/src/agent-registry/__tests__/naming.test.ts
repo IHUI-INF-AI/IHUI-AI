@@ -13,6 +13,7 @@ import {
   BUILTIN_AGENT_NAMES,
   MASTER_AGENT_NAME,
   RESERVED_AGENT_NAMES,
+  buildCloneAgentDisplayName,
   buildCloneAgentName,
   canonicalAgentName,
   isAvailableAgentName,
@@ -145,6 +146,19 @@ describe('名称校验辅助', () => {
   it('buildCloneAgentName 快捷入口', () => {
     expect(buildCloneAgentName('reviewer')).toBe('reviewer-copy')
     expect(buildCloneAgentName('reviewer', ['reviewer-copy'])).toBe('reviewer-copy-2')
+  })
+
+  it('buildCloneAgentDisplayName 副本展示名递进去重', () => {
+    // 未被占用：默认「X 副本」。
+    expect(buildCloneAgentDisplayName('内容策划助手')).toBe('内容策划助手 副本')
+    // 已有一个副本被占用：递进「（2）」。
+    expect(buildCloneAgentDisplayName('内容策划助手', ['内容策划助手 副本'])).toBe(
+      '内容策划助手 副本（2）',
+    )
+    // 连（2）都被占用：再退一格到「（3）」，绝不再冒出完全同名副本。
+    expect(
+      buildCloneAgentDisplayName('内容策划助手', ['内容策划助手 副本', '内容策划助手 副本（2）']),
+    ).toBe('内容策划助手 副本（3）')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -79,7 +79,12 @@ const fundRoutes: FastifyPluginAsync = async (server) => {
         subject: body.description ?? '订单支付',
         product_code: 'FAST_INSTANT_TRADE_PAY',
       }
-      const payUrl = buildSignedUrl(bizContent, 'alipay.trade.page.pay')
+      // 2026-12-09 P0:notify_url 是公共参数(顶层),放 biz_content 会 invalid-signature;此处此前也未带回调
+      const payUrl = buildSignedUrl(
+        bizContent,
+        'alipay.trade.page.pay',
+        env.ALIPAY_NOTIFY_URL ? { notify_url: env.ALIPAY_NOTIFY_URL } : undefined,
+      )
       return reply.send(success({ payUrl, orderId: order.id, orderNo: order.orderNo }))
     },
   )
@@ -136,7 +141,12 @@ const fundRoutes: FastifyPluginAsync = async (server) => {
         subject: body.description ?? '订单支付',
         product_code: 'FAST_INSTANT_TRADE_PAY',
       }
-      const payUrl = buildSignedUrl(bizContent, 'alipay.trade.page.pay')
+      // 2026-12-09 P0:notify_url 是公共参数(顶层),放 biz_content 会 invalid-signature;此处此前也未带回调
+      const payUrl = buildSignedUrl(
+        bizContent,
+        'alipay.trade.page.pay',
+        env.ALIPAY_NOTIFY_URL ? { notify_url: env.ALIPAY_NOTIFY_URL } : undefined,
+      )
       return reply.send(success({ payUrl, orderId: order.id, orderNo: order.orderNo }))
     },
   )

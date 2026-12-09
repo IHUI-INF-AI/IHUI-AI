@@ -633,10 +633,11 @@ export type {
 
 /** 统一分类菜单(唯一组件 CategoryMenu、唯一呈现:收起触发按钮 + 锚定换行面板),两端共用;文案与图标一律由调用方 items 传入 */
 export { CategoryMenu } from './components'
-export type {
-  CategoryMenuProps,
-  CategoryItem,
-} from './components'
+export type { CategoryMenuProps, CategoryItem } from './components'
+
+/** 分段页签(全仓唯一「页面级切换」控件,与分类菜单分工:菜单管筛选、本组件管切换),两端共用 */
+export { SegmentedTabs } from './components'
+export type { SegmentedTabItem, SegmentedTabsProps } from './components'
 
 export { tokens, lightTokens, darkTokens, getTokens } from './theme/tokens'
 export type { AppTokens, AppThemeMode, AppThemeTokens } from './theme/tokens'

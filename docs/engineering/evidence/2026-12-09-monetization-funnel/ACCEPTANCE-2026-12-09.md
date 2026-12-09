@@ -238,4 +238,34 @@ Route POST:/api/vip/enterprise/lead not found
 5. **修复动作**：停止 `auto-deploy-loop.ps1` 的 pwsh 进程（PID 7684）止血，避免再次换位覆盖；原子重写 `api-bluegreen.json` 为 `active="green"`(8843)；重启 `IHUI-API-BLUE`。复测 www/api 两域名 `POST /api/payments/alipay/notify` 六连测全部 **200 body=fail**，`/api/vip/levels` 200。
 6. **结论**：微信侧「下单→扫码→回调→开通」服务端链路全通（唯一缺真实付款端到端验证）；支付宝不可用需后台配置修正；公网回调入口在部署循环切到坏位时必然 504，本轮已止血。**开卖前置待办**：① 李总在支付宝开放平台核对加签方式与应用公钥证书；② 一笔真实微信小额支付完成端到端验收（真实扣款，agent 无法代付，不花用户预算前需李总本人扫码）；③ 蓝绿守护与部署循环需补业务探针（不能只认 `/api/health`）。
 
+## 第二十一轮（2026-12-09 23:00–23:50）：支付宝真因修复 + 免费额度 60 落地 + 蓝绿假健康根因根治
+
+### 1. 支付宝「验签失败」真因（更正此前误判）
+- 对照实验（生产机真实密钥、同一套参数）：`alipay.trade.page.pay` 的 `biz_content` **不含** `notify_url` 时，链接打开直接进收银台（收款方「智汇AGI」、金额正确）；只要往 `biz_content` 里多塞一个 `notify_url` 键，网关立即回 `invalid-signature`。**根因是参数位置错了，不是证书或密钥坏了**（本地证书/私钥配对校验 `PRIV_CERT_PAIR=true`，证书有效期 2026-07-23~2031-07-22）。
+- 修复：`buildSignedUrl` 增加第三参 `extraParams`（顶层公共参数参与签名），`notify_url` 从 `biz_content` 迁到顶层。共 5 个文件：`services/alipay.ts`、`routes/vip.ts`、`routes/payment-gateway.ts`、`routes/payment-extended.ts`（此前完全没带 notify_url，付了钱不会回调开通，本轮补上）、`routes/user/fund-routes.ts`（两处补上）。
+- 实测验证：修复后的生产结构链接（`out_trade_no=VIPFIX202612092340`、`total_amount=19.90`、`notify_url=https://api.aizhs.top/api/payments/alipay/notify` 在顶层）用真实浏览器打开，**正常进收银台**：商品「VIP 会员购买」、收款方「智汇AGI」、19.90 元、二维码区正常。
+
+### 2. 免费额度 20 → 60（李总要求「免费额度再厚一点」落地）
+- 改动：`apps/api/src/constants/daily-credits.ts` 的 `DAILY_GRANT_POINTS` 20→60；`packages/shared/src/monetization/catalog.ts` 免费档 `dailyPoints: 60`（前端对比条取这里）。开发仓 / 部署源 / 生产运行副本三处同步。
+- 生产探针：`DAILY_GRANT_POINTS=60`、`free.dailyPoints=60`；两色 health 200。
+- 公网 `/vip` 真实浏览器（未登录态）读到的页面文本：**「免费版 每天 60 点 → 会员 每天 100 点起（2 倍），每月再送 2,000 点起」**，7 档价格卡正常（创作者月付 ¥69 / 年付 ¥699 折合 ¥58.25/月 / 创始会员 3 年 ¥1,980 折合 ¥53.51/月）。
+- Web 重建：`auto-build.ps1` → BUILD_OK（Next.js 16.4.6 Turbopack，Compiled 67s，1016 静态页）→ `deploy-main.ps1` → web active=green(8852)，8851/8852 `/vip` 均 200。
+
+### 3. 蓝绿「假健康 / 全站 502」根因根治（关键运维修复）
+- 现象：公网 `/api/*` 间歇 502，最后连 `/api/health` 也 ERR，而数据库查询正常（`select count(*) from vip_levels` = 8）。直连 8842/8843 两色均 25s 超时。
+- 真因：**守护调度 pacemaker（PID 7232）跑的是部署源旧版 `api-upstream-guardian.mjs`**（3 秒超时、无业务探针）——tsx 冷启动首请求常超 3 秒 → 每 60 秒被误判不健康 → 反复 restart 两色 API → 两边同时处在 tsx 编译期 → 全站失联。
+- 修复动作：
+  1. 守护脚本新增业务探针 `BUSINESS_PROBE_PATHS = ['/api/vip/levels']`：health 必须 200 且 `status==='ok'`，业务读路径必须 200 且响应体非空，任一失败判不健康；
+  2. 业务探针超时 3s→8s（健康探针仍 3s）；
+  3. 生产运行副本（`D:\DevEnv\ihui-prod\scripts`）与部署源（`D:\IHUI-AI\scripts`）**双份 PATCH**，两处 `--self-test` 均 6 通过 / 0 失败；
+  4. 停旧 pacemaker（PID 7232）→ 重启新版（PID 21868/5888）。
+- 终态：公网 `/api/vip/levels` 连续 **5 次 200（1.1–1.3s）**；`https://api.aizhs.top/api/health` 200；`https://www.aizhs.top/vip` 页面正常渲染（含对比条与价格卡）。
+
+### 4. 遗留与下轮
+- 自动部署循环 `auto-deploy-loop.ps1`（PID 7684）仍停：它曾把 active 写坏、按工作树重建覆盖新构建；恢复前需先确认其不会写坏 active 且会等 tsx 编译完成。
+- **真实扣款端到端仍未做**：微信（`nativePrepay` 返回真实 `code_url`）与支付宝（收银台可打开）服务端链路均已实测可用，但「真实付款→回调→开通→点数到账」需李总本人扫码付一笔小额（agent 不能代付、不花用户预算）。
+- 7 档收敛为 3 主档、价格卡改「结果语言」、自动续费、企业页交付清单/SLA：属定价决策，本轮未动，等李总拍板。
+
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
+

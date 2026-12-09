@@ -3573,10 +3573,34 @@ fn fit_main_to_work_area(win: &tauri::WebviewWindow) {
     let Some((wx, wy, ww, wh)) = current_work_area(win) else {
         return;
     };
-    let x = (wx * scale).round() as i32;
-    let y = (wy * scale).round() as i32;
-    let w = (ww * scale).round() as i32;
-    let h = (wh * scale).round() as i32;
+    // 无边框主窗自带一圈透明缩放边框（实测左8/上1/右8/下8，客户区比外框小一圈）。
+    // 旧实现把**外框**摆到可用区 (0,0,1640,672)，客户区只剩 8..1632 × 1..664：
+    // 右侧和底部各露出 8px 透明边框，透出桌面/任务栏 —— 这就是“右侧、底部漏边”；
+    // 页面本身其实已经铺到客户区边缘。现在按实测边框反推，让**客户区**正好等于
+    // 可用区，透明边框全部落到屏幕外（与系统最大化的摆法一致），任务栏完整可见。
+    use windows::Win32::Foundation::{POINT, RECT};
+    use windows::Win32::Graphics::Gdi::ClientToScreen;
+    use windows::Win32::UI::WindowsAndMessaging::{GetClientRect, GetWindowRect};
+    let (fl, ft, fr, fb) = unsafe {
+        let mut wr: RECT = std::mem::zeroed();
+        let mut cr: RECT = std::mem::zeroed();
+        let mut origin = POINT { x: 0, y: 0 };
+        let _ = GetWindowRect(hwnd, &mut wr);
+        let _ = GetClientRect(hwnd, &mut cr);
+        let _ = ClientToScreen(hwnd, &mut origin);
+        let fl = origin.x - wr.left;
+        let ft = origin.y - wr.top;
+        (
+            fl,
+            ft,
+            (wr.right - wr.left) - cr.right - fl,
+            (wr.bottom - wr.top) - cr.bottom - ft,
+        )
+    };
+    let x = (wx * scale).round() as i32 - fl;
+    let y = (wy * scale).round() as i32 - ft;
+    let w = (ww * scale).round() as i32 + fl + fr;
+    let h = (wh * scale).round() as i32 + ft + fb;
     let ok = unsafe {
         SetWindowPos(
             hwnd,
@@ -3589,7 +3613,7 @@ fn fit_main_to_work_area(win: &tauri::WebviewWindow) {
         )
     };
     log::info!(
-        "[layout] 主窗外框按可用区精确铺满: {w}x{h} at ({x},{y}), scale={scale}, ok={ok:?}"
+        "[layout] 主窗客户区按可用区精确铺满: 外框 {w}x{h} at ({x},{y}), 边框 {fl}/{ft}/{fr}/{fb}, scale={scale}, ok={ok:?}"
     );
 }
 
@@ -7076,13 +7100,15 @@ pub fn run() {
                         return;
                     }
                     // Tauri 的 set_size 是**内尺寸**，Windows 外框还会再加一圈不可见
-                    // DWM 边框。这里用实测量算边框，内尺寸取工作区大小、外框按半圈
-                    // 负偏移贴边：可见内容恰好铺满工作区，且右/下缘不压任务栏。
+                    // DWM 边框（透明，会露出桌面）。按实测边框把外框整体负偏移一圈，
+                    // 让**客户区**正好等于工作区：透明边框全部落到屏幕外，
+                    // 右/下不再露边，也不压任务栏（与 fit_main_to_work_area 同口径）。
                     let frame_w = size.width.saturating_sub(inner.width) as i32;
                     let frame_h = size.height.saturating_sub(inner.height) as i32;
+                    // 左/右边框对称（各 frame_w/2）；上下不对称（上 1px、下其余）。
                     let _ = w.set_position(tauri::PhysicalPosition::new(
                         wa.position.x - frame_w / 2,
-                        wa.position.y - frame_h / 2,
+                        wa.position.y - 1,
                     ));
                     let _ = w.set_size(tauri::PhysicalSize::new(
                         wa.size.width,

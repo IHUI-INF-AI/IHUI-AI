@@ -60,6 +60,7 @@ const mk = (tag: string) =>
       onSubmitEditing,
       onLongPress,
       accessibilityLabel,
+      accessibilityState,
       ref,
       ...rest
     } = props
@@ -96,6 +97,17 @@ const mk = (tag: string) =>
         if (e.key === 'Enter') (onSubmitEditing as () => void)()
       }
     if (typeof accessibilityLabel === 'string') extra['aria-label'] = accessibilityLabel
+    /**
+     * RN 的 accessibilityState 在 DOM 侧对应 aria-selected / aria-disabled(2026-12-09 补):
+     * 页签、分类项这类「选中即状态」的控件,a11y 断言只能查 aria-*,不映射则
+     * getAttribute('aria-selected') 恒为 null —— 断出来的是"替身没这个字段",不是组件错。
+     */
+    if (accessibilityState && typeof accessibilityState === 'object') {
+      const st = accessibilityState as { selected?: boolean; disabled?: boolean; checked?: boolean }
+      if (typeof st.selected === 'boolean') extra['aria-selected'] = String(st.selected)
+      if (typeof st.disabled === 'boolean') extra['aria-disabled'] = String(st.disabled)
+      if (typeof st.checked === 'boolean') extra['aria-checked'] = String(st.checked)
+    }
     /**
      * RN 的 testID 在 DOM 侧对应 data-testid(RTL 的 queryByTestId 默认只认它)。
      * 不映射则 testID 只是一个未知属性被 React DOM 丢掉 —— 任何"按 testID 锚点"

@@ -497,7 +497,12 @@ export const paymentExtendedRoutes: FastifyPluginAsync = async (server) => {
             subject: `连续订阅续费 - ${plan.name}`,
             product_code: 'FAST_INSTANT_TRADE_PAY',
           }
-          const payUrl = buildSignedUrl(bizContent, 'alipay.trade.page.pay')
+          // 2026-12-09 P0:此前该入口完全没带 notify_url(付了钱也不会回调开通);且 notify_url 必须在顶层
+          const payUrl = buildSignedUrl(
+            bizContent,
+            'alipay.trade.page.pay',
+            env.ALIPAY_NOTIFY_URL ? { notify_url: env.ALIPAY_NOTIFY_URL } : undefined,
+          )
           payInfo = { payUrl }
         }
       }

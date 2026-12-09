@@ -74,6 +74,7 @@ export {
   isAvailableAgentName,
   normalizeAgentName,
   buildCloneAgentName,
+  buildCloneAgentDisplayName,
 } from './agent-registry/naming'
 // 2026-12-09 恢复:运行账本视图契约(站内 `MasterRunView`/`MasterRunStep`/状态语义色/脱敏/
 // `toMasterRunView`)是三端总管任务屏共用的出口,空树重建时这一行被漏掉,导致

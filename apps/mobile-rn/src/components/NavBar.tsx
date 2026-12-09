@@ -14,7 +14,7 @@
  *   背景/描边/圆角/阴影与底部 TabBar 同源(theme/glass-bar-surface.ts)
  * - 状态栏:顶距由 App.tsx 的 SafeAreaView 单点注入,本组件不再自加(否则双份)
  */
-import { type ReactNode } from 'react'
+import { type ComponentType, type ReactNode } from 'react'
 import {
   Image,
   StyleSheet,
@@ -234,6 +234,7 @@ export function NavBar({
         {notification.text}
       </Text>
       <TouchableOpacity
+        activeOpacity={0.6}
         onPress={notification.onClose}
         hitSlop={ACTION_HIT_SLOP}
         accessibilityRole="button"
@@ -305,6 +306,7 @@ export function NavBar({
               { label: t('ranking.title'), index: 1 },
             ].map((item) => (
               <TouchableOpacity
+                activeOpacity={0.6}
                 key={item.index}
                 onPress={() => onActiveNav?.(item.index)}
                 accessibilityRole="button"
@@ -373,6 +375,7 @@ export function NavBar({
           ) : null}
           {onJoinClick ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               onPress={onJoinClick}
               hitSlop={ACTION_HIT_SLOP}
               style={styles.joinButton}
@@ -389,6 +392,7 @@ export function NavBar({
           {rightAction ? <View style={styles.legacyRight}>{rightAction}</View> : null}
           {rightText ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               onPress={onRightClick}
               hitSlop={ACTION_HIT_SLOP}
               accessibilityRole="button"
@@ -432,20 +436,22 @@ function NavBarActionButton({ action, showLabel = true }: NavBarActionButtonProp
         </Text>
       )
     }
-    const Icon = action.icon
-    // 墨迹色对齐 web 顶栏/侧边栏按钮的 text-foreground/80 —— RN 对应档是 text.medium
-    // (亮 #404040 / 暗 #D4D4D4,2026-10-15 用户定:全部 NavBar 侧钮图标统一,整行深浅一致)
-    // 2026-12-09 线宽统一(李总真机实拍「四宫格/放大镜/返回键线宽不齐」):
-    // 抽屉钮是 PanelLeftRounded 自绘 1.75,而 lucide 默认 2 ⇒ 三枚并排时粗细肉眼可辨。
-    // 这里把 lucide 侧压到同一档,与 iOS 导航图标的观感线宽对齐(web 侧 lucide 用默认 2,不跨端迁就)。
+    // AppIcon 窄类型只声明 size/color;lucide 图标本体支持 strokeWidth,这里局部放宽到含线宽档,
+    // 不改共享 AppIcon 契约。线宽统一(2026-12-09):抽屉钮自绘 1.75、lucide 默认 2,并排粗细可辨,
+    // 侧钮压到同一档,与 iOS 导航图标观感对齐(web 侧 lucide 用默认 2,不跨端迁就)。
+    const Icon = action.icon as ComponentType<{
+      size?: number
+      color?: string
+      strokeWidth?: number
+    }>
     return <Icon size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} strokeWidth={1.75} />
   }
   return (
     <TouchableOpacity
+      activeOpacity={0.6}
       onPress={action.onPress}
       hitSlop={ACTION_HIT_SLOP}
       style={styles.actionBtn}
-      activeOpacity={0.6}
       accessibilityRole="button"
       accessibilityLabel={action.a11yLabel ?? action.label}
     >

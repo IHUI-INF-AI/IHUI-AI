@@ -177,8 +177,12 @@ async function createVipPrepay(
       subject: 'VIP 会员购买',
       product_code: 'FAST_INSTANT_TRADE_PAY',
     }
-    if (env.ALIPAY_NOTIFY_URL) bizContent.notify_url = env.ALIPAY_NOTIFY_URL
-    const payUrl = buildSignedUrl(bizContent, 'alipay.trade.page.pay')
+    // 2026-12-09 P0:notify_url 是公共参数,放 biz_content 会触发网关 invalid-signature(实测)
+    const payUrl = buildSignedUrl(
+      bizContent,
+      'alipay.trade.page.pay',
+      env.ALIPAY_NOTIFY_URL ? { notify_url: env.ALIPAY_NOTIFY_URL } : undefined,
+    )
     return { mock: false, method: 'alipay', payUrl }
   }
 
