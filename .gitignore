@@ -1281,3 +1281,7 @@ tmp_e2e_stub/
 bundle-cli.old-*
 npm-dist.old-*
 
+
+# 2026-12-09:PowerShell 误重定向会在签出里留一个名为 $null 的空文件
+$null
+
