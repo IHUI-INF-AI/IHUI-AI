@@ -54,6 +54,7 @@ export function CertVerifyScreen({
           onSubmitEditing={() => canSubmit && onVerify(certNo.trim())}
         />
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={[styles.verifyBtn, !canSubmit && styles.btnDisabled]}
           onPress={() => canSubmit && onVerify(certNo.trim())}

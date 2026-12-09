@@ -101,7 +101,12 @@ export function QrCodeScreen({
           <Text style={styles.code}>
             {codeLabel ? `${codeLabel}: ${info.inviteCode}` : info.inviteCode}
           </Text>
-          <TouchableOpacity accessibilityRole="button" style={styles.shareBtn} onPress={onShare}>
+          <TouchableOpacity
+            activeOpacity={0.6}
+            accessibilityRole="button"
+            style={styles.shareBtn}
+            onPress={onShare}
+          >
             <Text style={styles.shareText}>{t('qrCode.share')}</Text>
           </TouchableOpacity>
         </View>
@@ -119,7 +124,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
       alignItems: 'center',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: 'transparent',
     },
@@ -127,7 +132,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 200,
       height: 200,
       borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: 'transparent',
       alignItems: 'center',

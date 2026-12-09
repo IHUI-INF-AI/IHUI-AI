@@ -152,7 +152,6 @@ export function TokenValueScreen({
               onSelect={onSelectTab}
               colorScheme={colorScheme}
 
-
               style={styles.tabRow}
             />
             {error ? (
@@ -250,7 +249,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1.5,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
       alignItems: 'center',
     },
     pkgCardPopular: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
@@ -307,7 +306,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius['2xl'],
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     recordIcon: {
       width: 32,

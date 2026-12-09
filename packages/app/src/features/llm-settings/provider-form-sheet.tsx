@@ -19,7 +19,7 @@
 import { useMemo, useState } from 'react'
 import { Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native'
 import { Check, ChevronDown, ClipboardPaste, FileText, X } from 'lucide-react-native'
-import { rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnControlHeight, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 
@@ -307,7 +307,7 @@ export function LlmProviderFormSheet({
           isDialog
             ? {
                 flex: 1,
-                backgroundColor: 'rgba(0,0,0,0.45)',
+                backgroundColor: rnCssLight.black45,
                 justifyContent: 'center',
                 alignItems: 'center',
                 padding: rnSpacing.lg,

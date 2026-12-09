@@ -315,7 +315,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',

@@ -508,6 +508,127 @@ export async function startResize(
   }
 }
 
+/** 最小窗口尺寸,与 apps/desktop/src-tauri/tauri.conf.json 的 minWidth/minHeight 对齐。 */
+const WINDOW_MIN_W = 1024
+const WINDOW_MIN_H = 560
+
+/**
+ * 网页驱动的窗口缩放(2026-12-10 立:李总实报"想把上下高度缩窄、往下拉缩小不好使")。
+ *
+ * 为什么不能再靠壳里的 start_resize:这扇无边框主窗的四条可缩放边**全都够不着** ——
+ * 顶边框整条落在屏幕第 -1 行、左右 8px 透明边框和整片客户区都被 WebView 盖住、底边框
+ * 压在可用区下面 8px。Windows 的原生量尺循环只认"非客户区"的命中点:同一扇窗上拖顶栏
+ * 能起移动循环,而 WM_NCLBUTTONDOWN/HTTOP 与 WM_SYSCOMMAND/SC_SIZE 都起不来缩放循环
+ * (拿普通 Chrome 窗做对照同样起不来)。所以热区铺得再宽也没用,只能由网页自己缩。
+ *
+ * 做法:按下瞬间取当前外框物理矩形;之后每次 mousemove 用屏幕坐标 × devicePixelRatio
+ * 算出目标外框矩形,调壳命令 `set_window_rect`(SetWindowPos 直接摆外框)应用目标值。
+ * 不依赖原生循环,也不受边框/DPI 反推影响;顶/左边缩到下限时补偿位置,保证对边不动。
+ *
+ * 旧壳(尚未打包该命令,或没授外框读权限)会在第一帧失败后自动回落到 start_resize,
+ * 行为不劣于改造前。
+ */
+export async function beginWindowResize(
+  direction: 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw',
+  ev: MouseEvent,
+): Promise<void> {
+  if (!isTauri()) return
+  // 必须在第一个 await 之前同步拦掉默认行为(mousedown 默认会起文本选择/焦点,
+  // 异步回来再 preventDefault 已经晚了)。
+  ev.preventDefault()
+  const win = getCurrentWindow()
+  const dpr = window.devicePixelRatio || 1
+  const startX = ev.screenX
+  const startY = ev.screenY
+  let base: { x: number; y: number; w: number; h: number }
+  try {
+    const [pos, size] = await Promise.all([win.outerPosition(), win.outerSize()])
+    base = { x: pos.x, y: pos.y, w: size.width, h: size.height }
+  } catch {
+    // 读不到外框(旧壳无授权)⇒ 退回原生通道
+    void startResize(direction)
+    return
+  }
+
+  const west = direction.includes('w')
+  const east = direction.includes('e')
+  const north = direction.includes('n')
+  const south = direction.includes('s')
+  let next = { ...base }
+  let raf = 0
+  let inFlight = false
+  const ac = new AbortController()
+
+  const stop = () => {
+    ac.abort()
+    if (raf) cancelAnimationFrame(raf)
+    raf = 0
+  }
+
+  const apply = async () => {
+    if (inFlight || ac.signal.aborted) return
+    inFlight = true
+    try {
+      await invokeIpc('set_window_rect', {
+        x: Math.round(next.x),
+        y: Math.round(next.y),
+        width: Math.round(next.w),
+        height: Math.round(next.h),
+      })
+    } catch (e) {
+      stop()
+      const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+      console.warn('[window] set_window_rect 不可用,回落 start_resize:', err.code, err.message)
+      void startResize(direction)
+    } finally {
+      inFlight = false
+    }
+  }
+
+  const onMove = (e: MouseEvent) => {
+    if ((e.buttons & 1) === 0) {
+      stop()
+      return
+    }
+    const dx = (e.screenX - startX) * dpr
+    const dy = (e.screenY - startY) * dpr
+    let x = base.x
+    let y = base.y
+    let w = base.w
+    let h = base.h
+    if (west) {
+      x = base.x + dx
+      w = base.w - dx
+    } else if (east) {
+      w = base.w + dx
+    }
+    if (north) {
+      y = base.y + dy
+      h = base.h - dy
+    } else if (south) {
+      h = base.h + dy
+    }
+    if (w < WINDOW_MIN_W) {
+      if (west) x = base.x + (base.w - WINDOW_MIN_W)
+      w = WINDOW_MIN_W
+    }
+    if (h < WINDOW_MIN_H) {
+      if (north) y = base.y + (base.h - WINDOW_MIN_H)
+      h = WINDOW_MIN_H
+    }
+    next = { x, y, w, h }
+    if (!raf) {
+      raf = requestAnimationFrame(() => {
+        raf = 0
+        void apply()
+      })
+    }
+  }
+
+  window.addEventListener('mousemove', onMove, { capture: true, signal: ac.signal })
+  window.addEventListener('mouseup', stop, { capture: true, signal: ac.signal })
+}
+
 /**
  * 切换窗口全屏状态(P2:桌面端标配,2026-07-27 立)。
  * @returns 切换后的全屏状态(true=全屏,false=窗口模式)
@@ -781,6 +902,8 @@ export interface DockedBrowserRect {
   y: number
   width: number
   height: number
+  /** 内容区底部圆角（CSS px）。原生侧按它裁剪宿主窗口的下两角，上两角保持直角。 */
+  radius?: number
 }
 
 /**
@@ -806,6 +929,7 @@ export async function openDockedBrowser(
       y: rect.y,
       width: rect.width,
       height: rect.height,
+      radius: rect.radius,
       navigate,
     })
     return null
@@ -832,6 +956,7 @@ export async function setDockedBrowserBounds(rect: DockedBrowserRect): Promise<v
       y: rect.y,
       width: rect.width,
       height: rect.height,
+      radius: rect.radius,
     })
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)

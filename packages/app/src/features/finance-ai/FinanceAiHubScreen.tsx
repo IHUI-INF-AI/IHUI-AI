@@ -186,6 +186,7 @@ export function FinanceAiHubScreen({
             accessibilityLabel={t(k('txLabel'))}
           />
           <TouchableOpacity
+            activeOpacity={0.6}
             style={[styles.cta, busy ? styles.ctaDisabled : null]}
             disabled={busy !== null}
             accessibilityRole="button"
@@ -225,6 +226,7 @@ export function FinanceAiHubScreen({
               const active = tax.general === opt.general
               return (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   key={opt.label}
                   style={[styles.targetChip, active ? styles.targetChipActive : null]}
                   accessibilityRole="radio"
@@ -300,6 +302,7 @@ export function FinanceAiHubScreen({
             accessibilityLabel={t(k('wagesLabel'))}
           />
           <TouchableOpacity
+            activeOpacity={0.6}
             style={[styles.cta, busy ? styles.ctaDisabled : null]}
             disabled={busy !== null}
             accessibilityRole="button"
@@ -323,6 +326,7 @@ export function FinanceAiHubScreen({
               const active = automation.selected.includes(id)
               return (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   key={id}
                   style={[styles.targetChip, active ? styles.targetChipActive : null]}
                   accessibilityRole="checkbox"
@@ -350,6 +354,7 @@ export function FinanceAiHubScreen({
               const active = automation.submitMode === opt.mode
               return (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   key={opt.mode}
                   style={[styles.targetChip, active ? styles.targetChipActive : null]}
                   accessibilityRole="radio"
@@ -392,6 +397,7 @@ export function FinanceAiHubScreen({
             accessibilityLabel={t(k('portalLabel'))}
           />
           <TouchableOpacity
+            activeOpacity={0.6}
             style={[
               styles.cta,
               busy || automation.selected.length === 0 ? styles.ctaDisabled : null,

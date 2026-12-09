@@ -221,7 +221,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.medium,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -233,7 +233,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     capabilitiesCard: {
       marginTop: rnSpacing.md,
@@ -241,7 +241,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.border.medium,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
     capabilitiesTitle: {

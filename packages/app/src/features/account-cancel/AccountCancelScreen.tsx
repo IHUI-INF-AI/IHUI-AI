@@ -207,13 +207,13 @@ function createStyles(tk: AppThemeTokens) {
     desc: {
       ...rnType.body,
       color: tk.text.secondary,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       padding: rnSpacing.md,
       borderRadius: rnRadius.xl,
     },
     consequenceBox: {
       gap: rnSpacing.xs,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       padding: rnSpacing.md,
       borderRadius: rnRadius.xl,
     },
@@ -300,7 +300,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalContent: {
       width: '100%',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius['2xl'],
       padding: rnSpacing['2xl'],
       gap: rnSpacing.md,

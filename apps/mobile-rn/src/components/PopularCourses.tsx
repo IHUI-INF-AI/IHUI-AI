@@ -25,11 +25,10 @@ import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
  *   - 禁止硬编码颜色/尺寸,类型零 any
  */
 import { tokens, currentRnTheme } from '../theme/active-tokens'
-import { MoreLink } from '@ihui/rn-app'
+import { MoreLink, SegmentedTabs } from '@ihui/rn-app'
 import { useState } from 'react'
 import {
   FlatList,
-  Pressable,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -212,35 +211,15 @@ export default function PopularCourses({
         </View>
       ) : null}
 
-      {/* 双 Tab(对齐原项目 popular-courses-tab-box) */}
-      <View style={styles.tabBox}>
-        {COURSE_TAB_KEYS.map((tabKey, idx) => (
-          // 按压态不得写成「函数形态 style」挂在 Pressable 上:Pressable 注册过 cssInterop,
-          // interop 对非数组声明执行「展开函数」得到空对象 ⇒ 整份内联 style 静默消失(守门 131
-          // 那一型)。外框拿 padding 槽位,面层撑满内容盒并只拿 pressed。
-          <Pressable
-            key={tabKey}
-            style={styles.tabItem}
-            onPress={() => handleTabPress(idx)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: selectedTab === idx }}
-            accessibilityLabel={t(tabKey)}
-          >
-            {({ pressed }) => (
-              <View style={[styles.tabFace, pressed ? styles.tabItemPressed : null]}>
-                <Text
-                  style={[
-                    styles.tabText,
-                    selectedTab === idx ? styles.tabTextActive : styles.tabTextNormal,
-                  ]}
-                >
-                  {t(tabKey)}
-                </Text>
-              </View>
-            )}
-          </Pressable>
-        ))}
-      </View>
+      {/* 双 Tab 走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="popular-courses-tab-switch"
+        colorScheme={currentRnTheme()}
+        value={COURSE_TAB_KEYS[selectedTab] ?? COURSE_TAB_KEYS[0]!}
+        onChange={(id) => handleTabPress(COURSE_TAB_KEYS.indexOf(id))}
+        style={styles.tabSwitch}
+        items={COURSE_TAB_KEYS.map((tabKey) => ({ id: tabKey, label: t(tabKey) }))}
+      />
 
       <FlatList
         data={activeCourses}
@@ -289,34 +268,11 @@ const styles = StyleSheet.create({
   moreBtn: {
     marginLeft: rnSpacing.sm,
   } as ViewStyle,
-  tabBox: {
-    flexDirection: 'row',
-    paddingHorizontal: CONTAINER_PADDING,
-    gap: rnSpacing.lg,
-    paddingTop: rnSpacing.xs,
-    paddingBottom: rnSpacing.sm,
+  tabSwitch: {
+    marginHorizontal: CONTAINER_PADDING,
+    marginTop: rnSpacing.xs,
+    marginBottom: rnSpacing.sm,
   } as ViewStyle,
-  tabItem: {
-    paddingVertical: rnSpacing.xs,
-  } as ViewStyle,
-  // 面层:撑满外框内容盒(外框的 paddingVertical 逐字未动),只承载按压态。
-  tabFace: {
-    width: '100%',
-    height: '100%',
-  } as ViewStyle,
-  tabItemPressed: {
-    opacity: 0.7,
-  } as ViewStyle,
-  tabText: {
-    fontSize: rnType.body.size,
-  } as TextStyle,
-  tabTextActive: {
-    color: tokens.brand.DEFAULT,
-    fontWeight: FONT_WEIGHTS.bold,
-  } as TextStyle,
-  tabTextNormal: {
-    color: tokens.text.secondary,
-  } as TextStyle,
   columnWrapper: {
     paddingHorizontal: CONTAINER_PADDING,
     gap: GRID_GAP,

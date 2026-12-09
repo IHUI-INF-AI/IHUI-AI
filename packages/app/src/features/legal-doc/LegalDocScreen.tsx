@@ -147,7 +147,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     subtitle: { fontSize: rnType.body.size, color: tk.text.secondary },
     updatedAt: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },

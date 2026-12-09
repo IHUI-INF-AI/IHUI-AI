@@ -401,7 +401,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: tk.border.light,
     },
@@ -421,7 +421,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     toggleChipActive: {
       borderColor: tk.stroke.default,

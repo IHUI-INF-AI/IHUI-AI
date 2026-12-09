@@ -62,6 +62,7 @@ import {
   listDefinitionRuns,
   listOwnerRuns,
   listRunArtifacts,
+  summarizeOwnerRuns,
 } from '../services/agent-registry-runs-service.js'
 import { runIdempotent } from '../services/agent-registry-idempotency.js'
 import {
@@ -368,6 +369,13 @@ const ownerRunsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
   excludeHidden: z.enum(['1', '0']).optional(),
+})
+
+/** 我的运行汇总:窗口天数(默认 7、最多 90),可按会话或某个智能体定义收口。 */
+const ownerRunsSummaryQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(90).default(7),
+  sessionId: z.string().min(1).max(64).optional(),
+  definitionId: uuidSchema.optional(),
 })
 
 const runLogsQuerySchema = z.object({
@@ -792,6 +800,17 @@ export const agentRegistryRoutes: FastifyPluginAsync = async (server) => {
         success({ items: result.items, total: result.total, nextCursor: null }),
       ),
     )
+  })
+
+  server.get('/runs/summary', async (request, reply) => {
+    const actor = actorOf(request)
+    const query = parseOrThrow(ownerRunsSummaryQuerySchema, request.query)
+    const result = await summarizeOwnerRuns(actor, {
+      days: query.days,
+      definitionId: query.definitionId,
+      sessionId: query.sessionId,
+    })
+    return reply.send(withRequestId(request, success(result)))
   })
 
   server.get('/runs/:runId', async (request, reply) => {

@@ -90,7 +90,11 @@ function createStyles(tk: AppThemeTokens) {
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     wrongRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     wrongLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
-    wrongCount: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold, color: tk.danger.deepText },
+    wrongCount: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.danger.deepText,
+    },
     empty: {
       paddingVertical: rnSpacing['2xl'],
       alignItems: 'center',
@@ -104,13 +108,17 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     index: { fontSize: rnType.label.size, color: tk.text.medium },
     status: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
     score: { marginLeft: 'auto', fontSize: rnType.label.size, color: tk.text.secondary },
-    cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     line: { fontSize: rnType.label.size, lineHeight: 18 },
   })
 }

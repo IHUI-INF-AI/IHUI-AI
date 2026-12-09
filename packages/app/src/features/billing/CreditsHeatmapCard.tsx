@@ -15,6 +15,7 @@ import {
   type HeatmapViewMode,
 } from '@ihui/shared/chat/element-pack'
 import type { TFunction } from '../../types'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
 /**
@@ -83,29 +84,22 @@ export function CreditsHeatmapCard({
     >
       <View style={styles.header}>
         <Text style={styles.title}>{t('usage.creditsHeatmapTitle')}</Text>
-        <View style={styles.tabs}>
-          {HEATMAP_VIEW_MODES.map((m) => {
-            const active = mode === m
-            return (
-              <TouchableOpacity
-                activeOpacity={0.6}
-                key={m}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                onPress={() => setMode(m)}
-                style={[styles.tab, active && styles.tabActive]}
-              >
-                <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                  {t(
-                    m === 'heatmap'
-                      ? 'usage.creditsHeatmapTabHeatmap'
-                      : 'usage.creditsHeatmapTabSessions',
-                  )}
-                </Text>
-              </TouchableOpacity>
-            )
-          })}
-        </View>
+        {/* 热点图/会话两种视图切换走全仓唯一分段页签 */}
+        <SegmentedTabs
+          testID="credits-heatmap-tab-switch"
+          colorScheme={colorScheme}
+          value={mode}
+          onChange={(id) => setMode(id as (typeof HEATMAP_VIEW_MODES)[number])}
+          style={styles.tabsSwitch}
+          items={HEATMAP_VIEW_MODES.map((m) => ({
+            id: m,
+            label: t(
+              m === 'heatmap'
+                ? 'usage.creditsHeatmapTabHeatmap'
+                : 'usage.creditsHeatmapTabSessions',
+            ),
+          }))}
+        />
       </View>
 
       {mode === 'heatmap' ? (
@@ -194,16 +188,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
-    tabs: { flexDirection: 'row', gap: rnSpacing.xs },
-    tab: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.DEFAULT,
-      backgroundColor: 'transparent',
-    },
-    tabActive: { backgroundColor: tk.surface.muted },
-    tabText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    tabTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
+    tabsSwitch: {},
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     tile: {
       width: rnSpacing['2xl'],

@@ -24,7 +24,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { TextField } from '@ihui/rn-app'
+import { TextField, SegmentedTabs } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -248,20 +248,18 @@ export default function PurchaseScreen() {
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text style={styles.subtitle}>{t('purchase.subtitle')}</Text>
 
-        <View style={styles.tabRow}>
-          {(['subscribe', 'topup'] as const).map((key) => (
-            <TouchableOpacity
-              key={key}
-              style={[styles.tab, tab === key && styles.tabActive]}
-              onPress={() => setTab(key)}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.tabText, tab === key && styles.tabTextActive]}>
-                {t(key === 'subscribe' ? 'purchase.tabSubscribe' : 'purchase.tabTopup')}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        {/* 订阅/充值切换走全仓唯一分段页签 */}
+        <SegmentedTabs
+          testID="purchase-tab-switch"
+          colorScheme={resolvedTheme}
+          value={tab}
+          onChange={(id) => setTab(id as 'subscribe' | 'topup')}
+          style={styles.tabsSwitch}
+          items={[
+            { id: 'subscribe', label: t('purchase.tabSubscribe') },
+            { id: 'topup', label: t('purchase.tabTopup') },
+          ]}
+        />
 
         {tab === 'subscribe' ? (
           subLoading ? (
@@ -439,19 +437,7 @@ function makeStyles() {
     container: { flex: 1, backgroundColor: tokens.surface.bg },
     body: { padding: rnSpacing.md, gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
-    tabRow: { flexDirection: 'row', gap: rnSpacing.sm },
-    tab: {
-      flex: 1,
-      height: rnControlHeight.regular,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tokens.border.medium,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    tabActive: { borderColor: tokens.brandAccent.deep, backgroundColor: tokens.surface.muted },
-    tabText: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
-    tabTextActive: { color: tokens.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
+    tabsSwitch: {},
     stateBox: {
       alignItems: 'center',
       justifyContent: 'center',

@@ -23,7 +23,7 @@ export function createAiWorldDetailStyles(tk: AppThemeTokens) {
     },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
@@ -34,7 +34,7 @@ export function createAiWorldDetailStyles(tk: AppThemeTokens) {
       width: '100%',
       height: 192,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       alignItems: 'center',
       justifyContent: 'center',
     },

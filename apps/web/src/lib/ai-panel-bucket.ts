@@ -129,6 +129,29 @@ export function clampFloatPosition(
 }
 
 /**
+ * 拖动中的「吸附预告」判定(2026-12-10,纯几何):
+ * - top:指针进到视口最上 12px,或已在 24px 内且确实在往上推(≥12px)—— 松手即最大化;
+ *   只按窗口 y 判会误伤:窗口上沿本来就被钳在 8px,贴顶后横拖会被当成"想最大化";
+ * - left/right:窗口已贴到左/右 24px 吸附带(松手会吸住);
+ * - null:不动。
+ */
+export type FloatSnapEdge = 'left' | 'right' | 'top' | null
+
+export function classifyFloatSnap(params: {
+  x: number
+  width: number
+  viewportWidth: number
+  pointerY: number
+  dy: number
+}): FloatSnapEdge {
+  const { x, width, viewportWidth, pointerY, dy } = params
+  if (pointerY <= 12 || (pointerY <= 24 && dy <= -12)) return 'top'
+  if (x <= AI_FLOAT_SNAP_DISTANCE) return 'left'
+  if (x + width >= viewportWidth - AI_FLOAT_SNAP_DISTANCE) return 'right'
+  return null
+}
+
+/**
  * 拖拽收尾的「吸边」:松手时若已进到左右边距的阈值内,直接贴边。
  * - 先钳制再吸附,保证返回值一定合法(不会把面板吸出视口);
  * - 只在阈值内动手 —— 用户刻意停在中间的布局不受影响;

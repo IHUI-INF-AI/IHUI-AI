@@ -4,7 +4,7 @@
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
 import { useEffect, useState } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native'
+import { View, Text, StyleSheet, ScrollView } from 'react-native'
 import {
   AboutScreen,
   ProfileScreen,
@@ -14,6 +14,7 @@ import {
   BusinessCard,
   AgentCard,
   CourseCard,
+  SegmentedTabs,
   tokens,
 } from '@ihui/rn-app'
 import type {
@@ -29,7 +30,7 @@ import { useTheme } from '../context/ThemeContext'
 import { rpx } from '../utils/rpx'
 import { APP_VERSION } from '../lib/config'
 
-import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import { useHostPorts } from '../host/use-host-ports'
 
 type Tab = 'about' | 'profile' | 'settings' | 'cards'
@@ -103,32 +104,20 @@ export function SharedDemoScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.tabs}>
-        <TouchableOpacity
-          style={[styles.tab, tab === 'about' && styles.tabActive]}
-          onPress={() => setTab('about')}
-        >
-          <Text style={styles.tabText}>{t('settings.about')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tab, tab === 'profile' && styles.tabActive]}
-          onPress={() => setTab('profile')}
-        >
-          <Text style={styles.tabText}>{t('profile.title')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tab, tab === 'settings' && styles.tabActive]}
-          onPress={() => setTab('settings')}
-        >
-          <Text style={styles.tabText}>{t('settings.title')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tab, tab === 'cards' && styles.tabActive]}
-          onPress={() => setTab('cards')}
-        >
-          <Text style={styles.tabText}>Cards</Text>
-        </TouchableOpacity>
-      </View>
+      {/* 集成验证页的四格也走全仓唯一分段页签(它是共享组件的活样板,不能自己另立一副脸) */}
+      <SegmentedTabs
+        testID="shared-demo-switch"
+        colorScheme={resolvedTheme}
+        value={tab}
+        onChange={(id) => setTab(id as Tab)}
+        style={styles.tabsSwitch}
+        items={[
+          { id: 'about', label: t('settings.about') },
+          { id: 'profile', label: t('profile.title') },
+          { id: 'settings', label: t('settings.title') },
+          { id: 'cards', label: 'Cards' },
+        ]}
+      />
       {loading ? (
         <Text style={styles.statusText}>{tStatic('about.loading')}</Text>
       ) : !user ? (
@@ -266,15 +255,8 @@ export function SharedDemoScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  tabs: { flexDirection: 'row', padding: rpx(16), gap: rpx(16) },
-  tab: {
-    paddingVertical: rpx(16),
-    paddingHorizontal: rpx(taroSpacing.md),
-    borderRadius: rnRadius.lg,
-    backgroundColor: tokens.surface.card,
-  },
-  tabActive: { backgroundColor: tokens.brand.cta },
-  tabText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium, color: tokens.text.medium },
+  // 切换条外观交给唯一分段页签,这里只留外边距
+  tabsSwitch: { marginHorizontal: rpx(16), marginTop: rpx(16) },
   statusText: {
     padding: rpx(24),
     fontSize: rnType.bodySm.size,

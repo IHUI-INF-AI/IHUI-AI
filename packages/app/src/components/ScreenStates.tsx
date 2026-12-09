@@ -344,7 +344,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     skeletonCard: {
       flexDirection: 'row',
@@ -354,7 +354,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     skeletonAvatar: { width: 44, height: 44, borderRadius: rnRadius.md },
     skeletonLines: { flex: 1, gap: rnSpacing.sm },
@@ -380,7 +380,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius['2xl'], // 与小程序 .ihui-state-glyph-circle 同取 2xl 档(128 设计单位盒 = 64px + var(--radius-2xl));写 50% 会让两端一个圆角方、一个正圆
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     stateGlyph: { fontSize: GLYPH_BOX_SIZES.sm, color: tk.text.medium },
     stateTitle: {
@@ -431,7 +431,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
   })
 }

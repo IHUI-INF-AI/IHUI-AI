@@ -1890,7 +1890,32 @@ async function main(argv = process.argv.slice(2)) {
   //    2026-11-10 提速:pathspec 取各点文件清单的并集(一次),模式由 gitGrep 内部分片;
   //    点归属改由 assignGrepHitsToPoints 按 path 回填。判据 / 取材面 / 失败折值一字未动,
   //    真仓 7 点 × 2 轮与改前逐点整模式扫描对拍 14/14 逐字同(见当日日志)。
-  const rGates = gitGrep(gateNames, 'HEAD', allPathsForGrep, root)
+  //
+  // 2026-12-10 取面例外(与 R8 同一条理由的同一族):`--staged` 档优先读**索引**。
+  //   只读 HEAD 会让"给某道门补注册"这枚提交被自己判红 —— 注册在索引里、HEAD 里没有 ⇒
+  //   五处权威点恒判零命中 ⇒ R2 对每次碰 scripts/ 的提交恒红 ⇒ 逼人跳钩子、连带链上
+  //   其余全部对账对该提交作废(§12e/§12f 同型),形成「先有蛋还是先有鸡」的闭环:
+  //   注册进不了 HEAD,而进 HEAD 必须先过本门。索引里取不到对应文件时退回 HEAD 并如实点名。
+  // 取面例外(见上):--staged 档把"索引此刻的样子"固化成树对象再 grep —— 直接 git grep --cached
+  //   的输出是 `path:match`(没有 rev 段),与 parseGrepHits 的 `rev:path:match` 解析口径不合,
+  //   会把全仓接线点一律判成零命中(实测 97 枚假红)。write-tree 只写一个树对象、不动索引与工作树。
+  const r2FaceBlob = opts.staged ? blobOf(`:${RUNNER_REL}`) : null
+  let rGatesRev = 'HEAD'
+  if (opts.staged && r2FaceBlob !== null) {
+    try {
+      rGatesRev = git(['write-tree'], root, { quiet: true }).trim()
+    } catch (e) {
+      console.error(`❌ 无法判定:索引树固化失败(${String(e?.message || e).split('\n')[0].slice(0, 120)})`)
+      return 2
+    }
+  } else if (opts.staged) {
+    console.log('   ⚠️ 接线点取不到索引版 guardian-runner(索引 blob 不存在)⇒ 退回 HEAD 面')
+  }
+  const rGates = gitGrep(gateNames, rGatesRev, allPathsForGrep, root)
+  if (!rGates.ok) {
+    console.error(`❌ git grep 失败(五处权威点,面=${rGatesRev === '--cached' ? '索引' : 'HEAD'}): ${rGates.err}`)
+    return 2
+  }
   if (!rGates.ok) {
     console.error(`❌ git grep 失败(五处权威点): ${rGates.err}`)
     return 2

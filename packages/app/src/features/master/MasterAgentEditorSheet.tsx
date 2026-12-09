@@ -29,10 +29,7 @@ import {
 import { Check, X } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
-import type {
-  MasterAgentDraft,
-  MasterAgentDraftSnapshot,
-} from './use-master-agents'
+import type { MasterAgentDraft, MasterAgentDraftSnapshot } from './use-master-agents'
 
 export interface MasterAgentEditorSheetProps {
   visible: boolean
@@ -41,11 +38,7 @@ export interface MasterAgentEditorSheetProps {
   onClose: () => void
   onSaved: () => void
   loadDraft: (definitionId: string) => Promise<MasterAgentDraftSnapshot | null>
-  saveDraft: (
-    definitionId: string,
-    version: number,
-    draft: MasterAgentDraft,
-  ) => Promise<boolean>
+  saveDraft: (definitionId: string, version: number, draft: MasterAgentDraft) => Promise<boolean>
 }
 
 const EMPTY_DRAFT: MasterAgentDraft = {
@@ -128,6 +121,7 @@ export function MasterAgentEditorSheet({
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>提示词与模型</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.headerAction}
             onPress={onClose}
             accessibilityRole="button"
@@ -150,7 +144,10 @@ export function MasterAgentEditorSheet({
           >
             <Text style={styles.editorLabel}>显示名</Text>
             <TextInput
-              style={[styles.editorInput, focusedField === 'displayName' ? styles.inputFocused : null]}
+              style={[
+                styles.editorInput,
+                focusedField === 'displayName' ? styles.inputFocused : null,
+              ]}
               value={form.displayName}
               onChangeText={(text) => patch('displayName', text)}
               onFocus={() => setFocusedField('displayName')}
@@ -162,7 +159,10 @@ export function MasterAgentEditorSheet({
 
             <Text style={styles.editorLabel}>一句话描述</Text>
             <TextInput
-              style={[styles.editorInput, focusedField === 'description' ? styles.inputFocused : null]}
+              style={[
+                styles.editorInput,
+                focusedField === 'description' ? styles.inputFocused : null,
+              ]}
               value={form.description}
               onChangeText={(text) => patch('description', text)}
               onFocus={() => setFocusedField('description')}
@@ -205,7 +205,10 @@ export function MasterAgentEditorSheet({
 
             <Text style={styles.editorLabel}>温度（0 到 2，越大越发散）</Text>
             <TextInput
-              style={[styles.editorInput, focusedField === 'temperature' ? styles.inputFocused : null]}
+              style={[
+                styles.editorInput,
+                focusedField === 'temperature' ? styles.inputFocused : null,
+              ]}
               value={form.temperature}
               onChangeText={(text) => patch('temperature', text)}
               onFocus={() => setFocusedField('temperature')}
@@ -217,6 +220,7 @@ export function MasterAgentEditorSheet({
             />
 
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.editorSwitchRow}
               onPress={() => patch('isDispatchable', !form.isDispatchable)}
               accessibilityRole="button"
@@ -228,7 +232,7 @@ export function MasterAgentEditorSheet({
                   form.isDispatchable ? styles.editorSwitchBoxOn : null,
                 ]}
               >
-                {form.isDispatchable ? <Check size={12} color="#ffffff" /> : null}
+                {form.isDispatchable ? <Check size={12} color={tk.brand.ctaForeground} /> : null}
               </View>
               <View style={styles.sessionBody}>
                 <Text style={styles.editorSwitchTitle}>接进总管调度</Text>
@@ -244,6 +248,7 @@ export function MasterAgentEditorSheet({
 
         <View style={styles.editorFooter}>
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.confirmButton}
             onPress={onClose}
             accessibilityRole="button"
@@ -252,6 +257,7 @@ export function MasterAgentEditorSheet({
             <Text style={styles.confirmButtonText}>取消</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            activeOpacity={0.6}
             style={[styles.confirmButton, styles.editorSaveButton]}
             onPress={() => void submit()}
             disabled={loading || saving}
@@ -259,7 +265,7 @@ export function MasterAgentEditorSheet({
             accessibilityLabel="保存"
           >
             {saving ? (
-              <ActivityIndicator color="#ffffff" size="small" />
+              <ActivityIndicator color={tk.brand.ctaForeground} size="small" />
             ) : (
               <Text style={styles.confirmButtonDangerText}>保存</Text>
             )}

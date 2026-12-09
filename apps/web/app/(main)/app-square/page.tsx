@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { GenAppsSubnav } from '@/components/gen-app/gen-apps-subnav'
 import { getSquare, reportSquareApp, toggleFavorite } from '@/gen-app/client'
 import type { GenAppSquareItem, GenAppSquareList } from '@/gen-app/types'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -200,10 +201,11 @@ export default function AppSquarePage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <GenAppsSubnav active="square" />
       <header className="overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 p-6 text-white shadow-elevation-sm sm:p-9">
         <div className="flex items-center gap-2 text-label font-medium text-emerald-200">
           <Compass className="h-4 w-4" />
-          IHUI 应用广场
+          IHUI 生成应用广场
         </div>
         <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
           用一句话，发现别人做出来的应用

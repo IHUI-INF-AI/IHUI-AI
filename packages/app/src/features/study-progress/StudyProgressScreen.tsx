@@ -37,6 +37,7 @@ export function StudyProgressScreen({
       <View style={styles.center}>
         <Text style={styles.error}>{error || t('studyProgress.loadFailed')}</Text>
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={styles.btn}
           onPress={onBack}
@@ -142,7 +143,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       alignItems: 'center',
     },
     statValue: {
@@ -162,7 +163,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.sm,
     },
     cardTitle: {

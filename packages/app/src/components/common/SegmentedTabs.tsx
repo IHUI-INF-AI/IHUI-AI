@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
+import type { ReactNode } from 'react'
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -23,6 +24,13 @@ export interface SegmentedTabItem {
   id: string
   /** 文案(由调用方传 i18n,不在组件内取词) */
   label: string
+  /** 未读数(选填,0/未填不画;>99 显示 99+) */
+  count?: number
+  /**
+   * 前置图标(选填)。教育/法务两处页签原本自带 13px 线图标,统一后仍保留语义,
+   * 但颜色必须跟着选中态走,所以交给调用方按 active 现画,组件只负责排位(图标 → 文案 → 徽章)。
+   */
+  renderIcon?: (args: { active: boolean; colorScheme: ColorSchemeName }) => ReactNode
 }
 
 export interface SegmentedTabsProps {
@@ -53,6 +61,9 @@ export function SegmentedTabs({
 }: SegmentedTabsProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk, colorScheme), [tk, colorScheme])
+  // 五格以上(收藏的 全部/课程/直播/帖子/AIGC/资讯 这类)横向必然挤,收窄内边距并降一档字号,
+  // 保证每格文字不被截断;四格以内维持标准档,不做第二形态。
+  const dense = items.length > 4
 
   return (
     <View style={[styles.track, disabled && styles.trackDisabled, style]} testID={testID}>
@@ -66,16 +77,36 @@ export function SegmentedTabs({
             disabled={disabled}
             onPress={() => onChange(item.id)}
             // 按压态由 Tappable 自持:style 必须是数组——函数形态会被 css-interop 清空整份样式
-            style={[styles.segment, active ? styles.segmentActive : null]}
+            style={[
+              styles.segment,
+              dense ? styles.segmentDense : null,
+              active ? styles.segmentActive : null,
+            ]}
             pressedStyle={active ? styles.segmentActivePressed : styles.segmentPressed}
             testID={testID ? `${testID}-${item.id}` : undefined}
           >
-            <Text
-              numberOfLines={1}
-              style={[styles.segmentText, active ? styles.segmentTextActive : null]}
-            >
-              {item.label}
-            </Text>
+            <View style={styles.segmentInner}>
+              {item.renderIcon ? item.renderIcon({ active, colorScheme }) : null}
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.segmentText,
+                  dense ? styles.segmentTextDense : null,
+                  active ? styles.segmentTextActive : null,
+                ]}
+              >
+                {item.label}
+              </Text>
+              {item.count && item.count > 0 ? (
+                <View style={[styles.countBadge, active ? styles.countBadgeActive : null]}>
+                  <Text
+                    style={[styles.countBadgeText, active ? styles.countBadgeTextActive : null]}
+                  >
+                    {item.count > 99 ? '99+' : item.count}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
           </Tappable>
         )
       })}
@@ -85,8 +116,9 @@ export function SegmentedTabs({
 
 function createStyles(tk: AppThemeTokens, colorScheme: ColorSchemeName) {
   return StyleSheet.create({
-    // 外观基准 = web 客服/工作区那根 tab 条(容器 muted 半透 + 细描边 + 选中胶囊实底),
-    // 不另立黑白反转:分类菜单是「筛选」,黑白反转那是它的选中态,不能挪来给页签用。
+    // 外观基准 = web 那根 tab 条(容器 muted 半透 + 细描边 + 选中胶囊实底)。
+    // 选中态与分类菜单的选中 chip 同一套语言(成对 brand.cta + ctaForeground),两族控件在同一屏
+    // 出现时"选中"永远只有一种画法,区别只在分类菜单多一层收起/浮层。
     track: {
       flexDirection: 'row',
       alignItems: 'stretch',
@@ -95,7 +127,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: ColorSchemeName) {
       borderRadius: rnRadiusFor.control,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.light,
-      backgroundColor: colorScheme === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(235, 235, 235, 0.3)',
+      backgroundColor:
+        colorScheme === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(235, 235, 235, 0.3)',
     },
     trackDisabled: { opacity: 0.5 },
     segment: {
@@ -106,8 +139,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: ColorSchemeName) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['xs-loose'],
     },
-    // 选中格与分类菜单的选中 chip 同一套「黑白反转」语言:亮=黑底白字、暗=白底黑字。
-    // 取 surface.bg 做底在暗色下只有 #242424,和容器几乎同色(实测胶囊填充 35/24 分不开),
+    segmentDense: { paddingHorizontal: rnSpacing.xs },
+    // 选中格与分类菜单的选中 chip 同一套「黑白反转」语言:亮=黑底白字、暗=白底黑字。    // 取 surface.bg 做底在暗色下只有 #242424,和容器几乎同色(实测胶囊填充 35/24 分不开),
     // 所以这里成对取 brand.cta + ctaForeground,两端都不靠猜。
     segmentActive: { backgroundColor: tk.brand.cta },
     segmentActivePressed: { backgroundColor: tk.brand.cta, opacity: 0.9 },
@@ -118,6 +151,28 @@ function createStyles(tk: AppThemeTokens, colorScheme: ColorSchemeName) {
       color: tk.text.secondary,
     },
     segmentTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
+    segmentTextDense: { fontSize: rnType.bodySm.size },
+    // 未读计数徽章:按项目「数字计数徽章模板」收口(h-4/min-w-4/圆角 chip/10 号字/tabular)
+    segmentInner: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
+    countBadge: {
+      minWidth: 16,
+      height: 16,
+      paddingHorizontal: rnSpacing.xs,
+      borderRadius: rnRadiusFor.chip,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: tk.surface.muted,
+    },
+    countBadgeText: {
+      fontSize: rnType.badge.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+      fontVariant: ['tabular-nums'],
+    },
+    // 选中格是实底墨档徽章必须反差,否则深底浅灰数字读不出来
+    countBadgeActive: { backgroundColor: tk.brand.ctaForeground },
+    countBadgeTextActive: { color: tk.brand.cta },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

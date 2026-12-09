@@ -116,8 +116,6 @@ export function ImageGenTemplatesScreen({
       onSelect={onCategoryChange}
       colorScheme={colorScheme}
 
-
-
       testID="image-gen-templates-category-bar"
     />
   )
@@ -391,7 +389,7 @@ function createStyles(tk: AppThemeTokens) {
     sheetContentBox: {
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
       maxHeight: 260,
     },
     sheetContent: {

@@ -410,7 +410,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/h5/share/[code]', spec: { ns: 'h5', key: 'share' } },
   { href: '/help/[slug]', spec: { ns: 'help', key: 'loading' } },
   { href: '/hooks', spec: { ns: 'hooks', key: 'title' } },
-  { href: '/knowledge', spec: { ns: 'knowledgeRag', key: 'title' } },
+  { href: '/knowledge', spec: { ns: 'knowledgeList', key: 'title' } },
   { href: '/knowledge-base/[id]', spec: { ns: 'knowledgeRag', key: 'detail.title' } },
   { href: '/knowledge-base/edit', spec: { ns: 'knowledgeRag', key: 'edit' } },
   { href: '/knowledge-base/edit/[id]', spec: { ns: 'knowledgeRag', key: 'edit' } },

@@ -10,9 +10,10 @@
  * 读权限按 owner / 定义可见性 / 管理员三档，不信任前端传 owner。
  */
 
-import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, gte, inArray, sql } from 'drizzle-orm'
 import { agentDefinitions, agentRunEvents, agentRuns } from '@ihui/database'
 import { httpStatusForErrorCode, type AgentErrorCode, type RunStatus } from '@ihui/shared'
+import { summarizeRuns, type RunSummaryRow } from '@ihui/shared'
 import { ADMIN_ROLE_ID } from '../plugins/require-permission.js'
 import { AppError } from '../errors/AppError.js'
 import { db } from '../db/index.js'
@@ -354,6 +355,54 @@ export async function getAgentRunStats(
     errorCount: errorRows[0]?.count ?? 0,
     artifactCount: run.artifactCount,
     budgetHold: run.metadata.budgetHold ?? null,
+  }
+}
+
+/**
+ * 我的运行汇总（2026-12-09 立）：回答「最近 N 天干得怎么样」。
+ *
+ * 只统计当前账号 owner 的 run（不信任前端传 owner）；可按智能体定义、某次总管会话收口。
+ * 统计口径全部在 @ihui/shared 的 summarizeRuns 里，本函数只负责取数（裁剪列 + 窗口）。
+ * 窗口默认 7 天、最多 90 天；逐行上限 2000 条——足够看清趋势，也不会把账本整表搬进内存。
+ */
+export async function summarizeOwnerRuns(
+  actor: AgentRegistryActor,
+  query: { days?: number; definitionId?: string; sessionId?: string } = {},
+): Promise<ReturnType<typeof summarizeRuns> & { windowDays: number; since: string }> {
+  const windowDays = Math.min(Math.max(query.days ?? 7, 1), 90)
+  const since = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000)
+  const filters = [eq(agentRuns.ownerUserId, actor.userId), gte(agentRuns.createdAt, since)]
+  if (query.definitionId) filters.push(eq(agentRuns.definitionId, query.definitionId))
+  if (query.sessionId) {
+    filters.push(sql`${agentRuns.metadata}->>'masterSessionId' = ${query.sessionId}`)
+  }
+  const rows = await db
+    .select({
+      mode: agentRuns.mode,
+      status: agentRuns.status,
+      startedAt: agentRuns.startedAt,
+      endedAt: agentRuns.endedAt,
+      inputTokens: agentRuns.inputTokens,
+      outputTokens: agentRuns.outputTokens,
+      costPoints: agentRuns.costPoints,
+    })
+    .from(agentRuns)
+    .where(and(...filters))
+    .orderBy(desc(agentRuns.createdAt))
+    .limit(2000)
+  const summaryRows: RunSummaryRow[] = rows.map((row) => ({
+    mode: row.mode,
+    status: row.status,
+    startedAt: row.startedAt?.toISOString() ?? null,
+    endedAt: row.endedAt?.toISOString() ?? null,
+    inputTokens: row.inputTokens,
+    outputTokens: row.outputTokens,
+    costPoints: String(row.costPoints),
+  }))
+  return {
+    windowDays,
+    since: since.toISOString(),
+    ...summarizeRuns(summaryRows),
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -220,7 +220,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
     },
-    statsValue: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    statsValue: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     statsLabel: { marginTop: rnSpacing.xs, fontSize: rnType.caption.size, color: tk.text.medium },
     sectionTitle: {
       fontSize: rnType.subtitle.size,
@@ -234,11 +238,16 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.sm,
     },
     reviewHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
-    question: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
+    question: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
     reviewRight: { fontSize: rnType.caption.size, color: tk.brand.DEFAULT },
     reviewWrong: { fontSize: rnType.caption.size, color: tk.danger.deepText },
     yourAnswer: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
@@ -279,10 +288,14 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.brand.cta,
     },
     actionGhost: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderColor: tk.border.light,
     },
-    actionPrimaryText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    actionPrimaryText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
     actionGhostText: { fontSize: rnType.body.size, color: tk.text.primary },
   })
 }

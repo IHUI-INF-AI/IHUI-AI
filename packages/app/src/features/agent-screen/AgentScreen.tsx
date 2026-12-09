@@ -148,7 +148,6 @@ export function AgentScreen({
       onSelect={(id) => setCategory(toCategoryKey(id))}
       colorScheme={colorScheme}
 
-
       style={styles.categoryBar}
       testID="agent-category-bar"
     />
@@ -293,11 +292,11 @@ function createStyles(tk: AppThemeTokens) {
       // 卡片再高文字也永远挤在中间那一坨。
       alignItems: 'flex-start',
       paddingVertical: rnSpacing['md-loose'],
-      paddingHorizontal: 16,
+      paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     avatar: { width: 48, height: 48, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted },
     avatarFallback: {

@@ -15,7 +15,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { ArrowLeftRight, CheckCircle2, Circle, Crown, Sparkles, X } from 'lucide-react-native'
-import { rnControlHeight, rnRadius, rnSpacing, rnTokens, rnType } from '@ihui/design-tokens'
+import {
+  rnControlHeight,
+  rnRadius,
+  rnSpacing,
+  rnTokens,
+  rnType,
+  rnCssLight,
+} from '@ihui/design-tokens'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 
 export interface LlmCompareModelView {
@@ -91,7 +98,6 @@ export function LlmCompareDialog({
 }: LlmCompareDialogProps) {
   const tone = getTokens(colorScheme)
   const isDialog = layout === 'dialog'
-  const dark = colorScheme === 'dark'
   const [selected, setSelected] = useState<Set<string>>(new Set())
 
   useEffect(() => {
@@ -160,8 +166,8 @@ export function LlmCompareDialog({
     marginBottom: rnSpacing['2xs'],
   }
 
-  const hiBg = dark ? 'rgba(16,185,129,0.18)' : '#dcfce7'
-  const hiFg = dark ? '#6ee7b7' : '#047857'
+  const hiBg = tone.success.lighter
+  const hiFg = tone.success.deepText
 
   const dimensionRows: Array<{
     key: string
@@ -513,7 +519,7 @@ export function LlmCompareDialog({
           isDialog
             ? {
                 flex: 1,
-                backgroundColor: 'rgba(0,0,0,0.45)',
+                backgroundColor: rnCssLight.black45,
                 justifyContent: 'center',
                 alignItems: 'center',
                 padding: rnSpacing.lg,

@@ -522,7 +522,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.medium,
       color: tk.text.primary,
       fontSize: rnType.strong.size,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.inputBg,
     },
     permsHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     permsMeta: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },

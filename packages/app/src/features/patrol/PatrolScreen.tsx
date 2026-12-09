@@ -920,7 +920,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.medium,
       color: tk.text.primary,
       fontSize: rnType.strong.size,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.inputBg,
     },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     chip: {

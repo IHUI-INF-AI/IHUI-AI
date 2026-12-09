@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /** 优惠券/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CouponItem, CouponScreenProps, CouponStatus }
@@ -68,24 +69,15 @@ export function CouponScreen({
         </GlassPage.Header>
       }
     >
-      <View style={styles.tabs}>
-        {TABS.map((s) => {
-          const active = s === activeTab
-          return (
-            <TouchableOpacity
-              activeOpacity={0.6}
-              accessibilityRole="button"
-              key={s}
-              onPress={() => onSelectTab(s)}
-              style={[styles.tab, active && styles.tabActive]}
-            >
-              <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                {t(TAB_KEYS[s]!)}
-              </Text>
-            </TouchableOpacity>
-          )
-        })}
-      </View>
+      {/* 券状态切换走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="coupon-tab-switch"
+        colorScheme={colorScheme}
+        value={activeTab}
+        onChange={(id) => onSelectTab(id as CouponStatus)}
+        style={styles.tabsSwitch}
+        items={TABS.map((s) => ({ id: s, label: t(TAB_KEYS[s]!) }))}
+      />
 
       {error ? (
         <View style={styles.errorBar}>
@@ -168,21 +160,10 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
-    tabs: {
-      flexDirection: 'row',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-      gap: rnSpacing.sm,
+    tabsSwitch: {
+      marginHorizontal: rnSpacing['sm-loose'],
+      marginVertical: rnSpacing.sm,
     },
-    tab: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.card,
-    },
-    tabActive: { backgroundColor: tk.brand.cta },
-    tabText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    tabTextActive: { color: tk.surface.light },
     errorBar: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
@@ -203,7 +184,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: 'transparent',
       overflow: 'hidden',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     cardLeft: {
       width: 96,

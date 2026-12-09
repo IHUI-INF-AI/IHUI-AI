@@ -241,8 +241,6 @@ export function TeamWorkspaceScreen({
           selectedId={activeTab}
           onSelect={(id) => onSelectTab(id as TeamWorkspaceTab)}
           colorScheme={colorScheme}
-
-
         />
 
         {activeTab === 'members' ? (
@@ -458,7 +456,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     infoName: {
       fontSize: rnType.subtitle.size,
@@ -476,7 +474,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     avatarBox: {
       width: 40,
@@ -520,7 +518,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     inviteRow: { flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' },
     inviteBtn: {
@@ -584,7 +582,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.danger.light,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     dangerTitle: {
       fontSize: rnType.body.size,

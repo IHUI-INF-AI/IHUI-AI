@@ -241,7 +241,7 @@ export function MasterAgentCreateSheet({
             accessibilityLabel="创建"
           >
             {busy ? (
-              <ActivityIndicator color="#ffffff" size="small" />
+              <ActivityIndicator color={tk.brand.ctaForeground} size="small" />
             ) : (
               <Text style={styles.confirmButtonDangerText}>创建</Text>
             )}

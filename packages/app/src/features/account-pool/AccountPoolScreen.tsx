@@ -151,7 +151,6 @@ export function AccountPoolScreen({
             onSelect={(id) => onDraftChange({ providerCode: id })}
             colorScheme={colorScheme}
 
-
             testID="account-pool-provider-bar"
           />
           <TextField
@@ -181,6 +180,7 @@ export function AccountPoolScreen({
             style={styles.tokenInput}
           />
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={[styles.submit, !canSave && styles.submitOff]}
             disabled={!canSave}

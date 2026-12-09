@@ -4,12 +4,13 @@
 
 import { useMemo, useState } from 'react'
 import { BookOpen, FileText, Globe, Shield } from 'lucide-react-native'
-import { ScrollView, Text, TouchableOpacity, StyleSheet } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { StyleSheet } from 'react-native'
+import { rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { LegalDocScreen, type LegalDocSection, type LegalDocTagGroup } from './LegalDocScreen'
 import { GlassPage } from '../../components/GlassPage'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /** 法律文档四入口(web /legal/* 四路由,顺序对齐 web layout NAV_ITEMS)。 */
 export type LegalDocKind = 'terms' | 'usagePolicy' | 'supportedRegions' | 'serviceSpecificTerms'
@@ -142,35 +143,24 @@ export function LegalDocsHubScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.tabStrip}
-      >
-        {DOC_ORDER.map((kind) => {
-          const Icon = DOC_ICONS[kind]
-          const active = kind === doc
-          return (
-            <TouchableOpacity
-              key={kind}
-              style={[styles.tab, active ? styles.tabActive : null]}
-              activeOpacity={0.85}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              onPress={() => setDoc(kind)}
-            >
-              <Icon
-                size={13}
-                strokeWidth={2}
-                color={active ? tk.brand.ctaForeground : tk.text.secondary}
-              />
-              <Text style={[styles.tabText, active ? styles.tabActiveText : null]}>
-                {t(`legal.nav.${kind}`)}
-              </Text>
-            </TouchableOpacity>
-          )
-        })}
-      </ScrollView>
+      {/* 三类文书切换走全仓唯一分段页签(原横滑条 2026-12-09 归一) */}
+      <SegmentedTabs
+        testID="legal-docs-switch"
+        colorScheme={colorScheme}
+        value={doc}
+        onChange={(id) => setDoc(id as (typeof DOC_ORDER)[number])}
+        style={styles.tabSwitch}
+        items={DOC_ORDER.map((kind) => ({
+          id: kind,
+          label: t(`legal.nav.${kind}`),
+          renderIcon: ({ active }) => {
+            const Icon = DOC_ICONS[kind]
+            return (
+              <Icon size={13} strokeWidth={2} color={active ? tk.brand.ctaForeground : tk.text.secondary} />
+            )
+          },
+        }))}
+      />
       <LegalDocScreen
         t={t}
         colorScheme={colorScheme}
@@ -189,28 +179,8 @@ export function LegalDocsHubScreen({
 function createHubStyles(tk: ReturnType<typeof getTokens>) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    tabStrip: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm, gap: rnSpacing.sm },
-    tab: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 5,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: 7,
-      borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
-    },
-    tabActive: {
-      backgroundColor: tk.brand.cta,
-      borderColor: tk.brand.cta,
-    },
-    tabText: {
-      fontSize: rnType.label.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.secondary,
-    },
-    tabActiveText: { color: tk.brand.ctaForeground },
+    // 切换条外观交给唯一分段页签,这里只留外边距
+    tabSwitch: { marginHorizontal: rnSpacing.md, marginTop: rnSpacing.sm, marginBottom: rnSpacing.xs },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

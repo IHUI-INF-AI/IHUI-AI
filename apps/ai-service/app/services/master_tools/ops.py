@@ -77,6 +77,7 @@ ACTION_VALUES = [
     "run_history",
     "run_artifacts",
     "run_stats",
+    "run_summary",
     "run_talk",
     "run_pause",
     "run_resume",
@@ -95,6 +96,7 @@ _IMPLEMENTED = frozenset(
         "run_history",
         "run_artifacts",
         "run_stats",
+        "run_summary",
         "run_pause",
         "run_resume",
         "run_talk",
@@ -218,6 +220,17 @@ INPUT_SCHEMA: dict[str, Any] = {
             },
         },
         "runId": {"type": "string", "format": "uuid"},
+        "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90,
+            "default": 7,
+            "description": (
+                "只对 run_summary 生效：统计最近几天的运行（默认 7 天、最多 90 天）。"
+                "返回成功率、平均与第 90 百分位耗时、token/积分总量、按编排模式的分布；"
+                "可再配合 definitionId / sessionId 收口到某个智能体或某次总管对话。"
+            ),
+        },
         "reassignTo": {
             "type": "string",
             "maxLength": 64,
@@ -260,6 +273,8 @@ DESCRIPTION = (
     "每个对话任务再独立拆 subagent 并行执行，并各自落一条子 run（parentRunId 指向父 run），"
     "顶层步骤返回 children 子步骤明细；"
     "run_list/run_get/run_logs/run_artifacts/run_stats 可查；"
+    "run_summary 汇总最近 N 天（days 默认 7、最多 90，可按 definitionId/sessionId 收口）的"
+    "成功率、平均与第 90 百分位耗时、token/积分总量与按模式的分布，用于回答「最近干得怎么样」；"
     "run_history 调阅某个 run 的完整对话历史（user/assistant 原话），用于接手子智能体上下文前先看清它聊过什么；"
     "run_pause/run_resume/run_talk 可操作当前实例的在飞会话；"
     "run_cancel/run_stop 硬取消：本进程直接 cancel，跨进程通过 Redis 取消位通知执行实例；"

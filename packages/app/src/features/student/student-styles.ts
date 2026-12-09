@@ -63,7 +63,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing['sm-loose'],
     },
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
@@ -81,7 +81,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
     statCard: {
       flexGrow: 1,
       flexBasis: '46%',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
@@ -113,7 +113,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['sm-loose'],
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',

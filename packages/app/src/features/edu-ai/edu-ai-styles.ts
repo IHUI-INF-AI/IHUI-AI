@@ -45,29 +45,8 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    tabStrip: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm, gap: rnSpacing.sm },
-    tab: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 5,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: 7,
-      borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
-    },
-    tabActive: {
-      backgroundColor: tk.brand.cta,
-      borderColor: tk.brand.cta,
-    },
-    tabText: {
-      fontSize: rnType.label.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.secondary,
-    },
-    // 配对前景键必须与底键同前缀(tabActive × tabActiveText),门 83 R3 才认得到兄弟对
-    tabActiveText: { color: tk.brand.ctaForeground },
+    // 切换条外观交给唯一分段页签,这里只留外边距
+    tabSwitch: { marginHorizontal: rnSpacing.md, marginTop: rnSpacing.sm, marginBottom: rnSpacing.xs },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     hero: { gap: rnSpacing.xs },
     heroTitle: {
@@ -93,7 +72,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',

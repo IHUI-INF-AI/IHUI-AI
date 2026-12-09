@@ -2,98 +2,63 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ComponentProps } from 'react'
-import { StyleSheet } from 'react-native'
-import { Pressable, Text, View, useColorScheme } from './rn'
-import { getRnTokens, rnRadius } from '@ihui/design-tokens'
-import {
-  TABS_LIST_HEIGHT_PX,
-  TABS_LIST_PADDING_PX,
-  TABS_LIST_RADIUS_TIER,
-  TABS_TRIGGER_FONT_SIZE_PX,
-  TABS_TRIGGER_PADDING_Y_PX,
-  TABS_TRIGGER_RADIUS_TIER,
-} from '@ihui/shared/ui/tabs-spec'
+'use client'
 
-export interface TabItem {
-  value: string
-  label: string
+import Link from 'next/link'
+import type { CSSProperties } from 'react'
+
+/**
+ * 知识二级导航：记忆搜索 / 知识库管理 / RAG 知识库。
+ *
+ * 三个页面以前都叫“知识库”：/knowledge 其实只搜 Agent 记忆，/knowledge-base 是
+ * 文章库，/knowledge-rag 是文档分块与向量检索。先按真实职责把名字分开，
+ * 再给同一套胶囊导航，避免用户点进去才发现不是自己要找的那个“知识库”。
+ */
+const ITEMS = [
+  { key: 'memory', href: '/knowledge', label: '记忆搜索' },
+  { key: 'base', href: '/knowledge-base', label: '知识库管理' },
+  { key: 'rag', href: '/knowledge-rag', label: 'RAG 知识库' },
+] as const
+
+const PILL_BASE: CSSProperties = {
+  borderRadius: 999,
+  padding: '6px 16px',
+  fontSize: 13,
+  lineHeight: 1.5,
+  textDecoration: 'none',
 }
 
-export interface TabsProps extends Omit<ComponentProps<typeof View>, 'children'> {
-  tabs: TabItem[]
-  value?: string
-  onChange?: (value: string) => void
-}
-
-export function Tabs({ tabs, value, onChange, className, style, ...props }: TabsProps) {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light'
-  const tk = getRnTokens(scheme)
+export function KnowledgeSubnav({ active }: { active: 'memory' | 'base' | 'rag' }) {
   return (
-    <View
-      className={className}
-      style={[
-        styles.list,
-        {
-          height: TABS_LIST_HEIGHT_PX,
-          padding: TABS_LIST_PADDING_PX,
-          borderRadius: rnRadius[TABS_LIST_RADIUS_TIER],
-          backgroundColor: tk.surface.muted,
-        },
-        style,
-      ]}
-      accessibilityRole="tablist"
-      {...props}
-    >
-      {tabs.map((tab) => {
-        const active = tab.value === value
-        return (
-          <Pressable
-            key={tab.value}
-            onPress={() => onChange?.(tab.value)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            className="flex-1"
-            style={[
-              styles.trigger,
-              {
-                borderRadius: rnRadius[TABS_TRIGGER_RADIUS_TIER],
-                paddingVertical: TABS_TRIGGER_PADDING_Y_PX,
-              },
-              active && {
-                backgroundColor: scheme === 'dark' ? tk.surface.dark : tk.surface.card,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.label,
-                {
-                  fontSize: TABS_TRIGGER_FONT_SIZE_PX,
-                  color: active ? tk.text.primary : tk.text.secondary,
-                },
-              ]}
-            >
-              {tab.label}
-            </Text>
-          </Pressable>
+    <nav aria-label="知识导航" className="flex gap-2 overflow-x-auto pb-1">
+      {ITEMS.map((item) => {
+        const isActive = item.key === active
+        const style: CSSProperties = isActive
+          ? {
+              ...PILL_BASE,
+              fontWeight: 600,
+              color: '#fff',
+              background: 'var(--color-brand-accent-deep, #4A7A96)',
+            }
+          : {
+              ...PILL_BASE,
+              fontWeight: 500,
+              color: 'var(--color-text-secondary, #66727d)',
+              background: 'var(--color-surface-card, #fff)',
+              border: '1px solid var(--color-border-light, #e8edf2)',
+              whiteSpace: 'nowrap',
+            }
+        return isActive ? (
+          <span key={item.key} aria-current="page" style={style}>
+            {item.label}
+          </span>
+        ) : (
+          <Link key={item.key} href={item.href} style={style}>
+            {item.label}
+          </Link>
         )
       })}
-    </View>
+    </nav>
   )
 }
-
-const styles = StyleSheet.create({
-  list: {
-    flexDirection: 'row',
-  },
-  trigger: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  label: {
-    fontWeight: '500',
-  },
-})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

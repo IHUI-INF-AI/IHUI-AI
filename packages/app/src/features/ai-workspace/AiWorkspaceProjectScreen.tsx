@@ -481,7 +481,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: 1,
       borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       fontSize: rnType.caption.size,
       color: tk.brandAccent.deep,
     },

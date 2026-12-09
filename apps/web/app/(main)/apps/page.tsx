@@ -5,6 +5,7 @@
 import type { Metadata } from 'next'
 
 import { BackButton, PageContainer } from '@/components/common'
+import { GenAppsSubnav } from '@/components/gen-app/gen-apps-subnav'
 import { AppsClient } from './AppsClient'
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ export default function AppsPage() {
   return (
     <PageContainer className="space-y-4">
       <BackButton />
+      <GenAppsSubnav active="mine" />
       <div>
         <h1 className="text-display font-bold leading-tight">我的应用</h1>
         <p className="mt-1 text-body text-muted-foreground">

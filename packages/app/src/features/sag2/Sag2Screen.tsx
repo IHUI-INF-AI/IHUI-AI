@@ -384,7 +384,7 @@ export function Sag2Screen({
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    screen: { flex: 1, backgroundColor: tk.surface.card } as ViewStyle,
+    screen: { flex: 1, backgroundColor: tk.surface.bg } as ViewStyle,
     navBar: {
       flexDirection: 'row',
       alignItems: 'center',

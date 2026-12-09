@@ -114,6 +114,7 @@ export function OrderRefundScreen({
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={styles.outlineBtn}
             onPress={onRefresh}
@@ -171,6 +172,7 @@ export function OrderRefundScreen({
                       const active = reason === option.label
                       return (
                         <TouchableOpacity
+                          activeOpacity={0.6}
                           key={option.id}
                           style={[styles.reasonChip, active && styles.reasonChipActive]}
                           onPress={() => onReasonChange(option.label)}
@@ -196,6 +198,7 @@ export function OrderRefundScreen({
                   {submitError ? <Text style={styles.errorText}>{submitError}</Text> : null}
                   <View style={styles.formActions}>
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       style={[
                         styles.formBtn,
@@ -210,6 +213,7 @@ export function OrderRefundScreen({
                       </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       style={[styles.formBtn, styles.formOutlineBtn]}
                       onPress={onCancel}
@@ -222,6 +226,7 @@ export function OrderRefundScreen({
               ) : (
                 <View style={styles.applyRow}>
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     style={[styles.formBtn, styles.formOutlineBtn, styles.applyBtn]}
                     onPress={() => onSelectOrder(item.id)}
@@ -267,7 +272,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     cardHeaderRow: {
       flexDirection: 'row',
@@ -315,7 +320,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     reasonChipActive: { borderColor: tk.brandAccent.deep },
     reasonText: { fontSize: rnType.body.size, color: tk.text.medium },

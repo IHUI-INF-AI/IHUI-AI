@@ -108,7 +108,12 @@ export function DashboardScreen({
       {error && !isEmpty ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity accessibilityRole="button" style={styles.retryBtn} onPress={onRefresh}>
+          <TouchableOpacity
+            activeOpacity={0.6}
+            accessibilityRole="button"
+            style={styles.retryBtn}
+            onPress={onRefresh}
+          >
             <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
@@ -196,7 +201,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     cardLabel: { fontSize: rnType.label.size, color: tk.text.secondary },
     cardValue: {

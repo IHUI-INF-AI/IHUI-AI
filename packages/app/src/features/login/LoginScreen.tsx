@@ -16,6 +16,7 @@ import {
 import { AlertTriangle, Check, ChevronDown, QrCode, X } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { PasswordField } from '../../components/PasswordField'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { TextField } from '../../components/TextField'
 import {
   ELEVATION_STEPS,
@@ -1386,33 +1387,20 @@ export function LoginScreen(props: LoginScreenProps) {
           </View>
         ) : null}
 
-        {/* 4 tab 切换条(仅多 tab 时显示,单 tab 默认 password 向后兼容) */}
+        {/* 登录方式切换走全仓唯一分段页签(仅多方式时显示,单方式向后兼容) */}
         {showTabBar ? (
-          <View style={styles.tabBar}>
-            {tabsList.map((tab) => {
-              const active = tab === activeTab
-              const fullLabel = t(tabLabelKey(tab))
-              const visibleLabel = compactTabLabels ? t(tabShortLabelKey(tab)) : fullLabel
-              return (
-                <TouchableOpacity
-                  key={tab}
-                  style={[styles.tabItem, active && styles.tabItemActive]}
-                  onPress={() => handleTabChange(tab)}
-                  activeOpacity={0.7}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: active }}
-                >
-                  <Text
-                    style={[styles.tabText, active && styles.tabTextActive]}
-                    accessibilityLabel={fullLabel}
-                    numberOfLines={1}
-                  >
-                    {visibleLabel}
-                  </Text>
-                </TouchableOpacity>
-              )
-            })}
-          </View>
+          <SegmentedTabs
+            testID="login-tab-switch"
+            colorScheme={colorScheme}
+            disabled={false}
+            value={activeTab}
+            onChange={(id) => handleTabChange(id as LoginTab)}
+            style={styles.tabSwitch}
+            items={tabsList.map((tab) => ({
+              id: tab,
+              label: compactTabLabels ? t(tabShortLabelKey(tab)) : t(tabLabelKey(tab)),
+            }))}
+          />
         ) : null}
 
         {/* Tab 内容 */}
@@ -1658,48 +1646,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // 原暗档自立 `tk.gray[700]`(#404040)是端内另取一档,与另两端差 26 个明度级(真机 Redmi 实拍
     // rgb(64,64,64) 对上),2026-09-30 收口。描边同理并到 tk.border.light
     // (#E5E5E5 / #383838 = --color-border 两档逐位同值),不得再取 surface.light/gray.black 自拼 alpha。
-    tabBar: {
-      flexDirection: 'row',
-      gap: rnSpacing.none,
-      marginBottom: rnSpacing.lg,
-      padding: rnSpacing.xs,
-      borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.muted,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-    },
-    tabItem: {
-      flex: 1,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    tabItemActive: {
-      // 2026-09-30 起取成对具名档:tk.selection.DEFAULT = tokens.css --color-selection。
-      // 旧写法在这里自判明暗(`colorScheme === 'dark' ? tk.gray.black : tk.surface.light`)= 端里
-      // 的第二个色源:主题感知归 token 表,不得在端里再判一次(与 §4「RN 侧 dark: 类必须与 App
-      // 主题同源」同一条理由);而同一枚胶囊小程序取的是 --color-card(暗档 #1A1A1A),于是暗色
-      // 档案下两端分叉(真机 Redmi 720x1640 实拍抓到)。亮档取值不变(#FFFFFF),只把暗档归一到纯黑。
-      // 形状取 `selection.DEFAULT` 而非顶层标量:mobile-rn 的 theme/active-tokens.ts 用 clonePalette
-      // 逐命名空间浅拷(`{ ...src[ns] }`),顶层字符串会被摊成字符对象 ⇒ 运行时是不合法颜色
-      // (rn-tokens.ts 的 agentName 记过同一条件)。
-      backgroundColor: tk.selection.DEFAULT,
-    },
-    tabText: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.medium,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-      // 中文字体度量光学居中
-      transform: [{ translateY: -0.75 }],
-    },
-    tabTextActive: {
-      // 与上面成对(§4「实底 + 其上文字必须成对」):tk.selection.foreground
-      // = tokens.css --color-selection-foreground(亮 #0A0A0A / 暗 #FAFAFA,取值与同主题
-      // --color-foreground 逐位相同 ⇒ 观感零变化,但配对可被判据机械认出,不再靠"看着像黑字")。
-      color: tk.selection.foreground,
-    },
+    tabSwitch: { marginBottom: rnSpacing.lg },
     tabContent: {
       gap: rnSpacing.none,
     },
@@ -1795,7 +1742,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       borderWidth: 1,
       borderColor: tk.border.light,
       borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       overflow: 'hidden',
     },
     nationItem: {
@@ -2172,7 +2119,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     // web 端激活态:bg-card text-foreground shadow-sm(白色卡片背景 + 阴影,非品牌色)
     qrPlatformTabActive: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       // 投影:对齐 web shadow-elevation-sm(唯一源 sm 档)
       ...ELEVATION_STEPS.sm,
     },

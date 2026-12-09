@@ -31,6 +31,7 @@ import {
 
 import { MasterDispatchInspector } from './MasterDispatchInspector'
 import { MasterRunControlPanel } from './MasterRunControlPanel'
+import { MasterRunsSummaryCard } from './MasterRunsSummaryCard'
 import {
   isTestDefinition,
   masterStatusLabel,
@@ -672,6 +673,7 @@ export function MasterMyTasksPanel({
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">
+        {hasRuns && <MasterRunsSummaryCard />}
         {loading && !hasRuns ? (
           <p className="py-16 text-center text-size-label text-master-ink-faint">
             正在读取你的任务…

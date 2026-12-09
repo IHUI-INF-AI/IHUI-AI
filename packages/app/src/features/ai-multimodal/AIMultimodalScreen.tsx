@@ -176,7 +176,12 @@ export function AIMultimodalScreen({
             <Text style={styles.sendText}>{t('aiMultimodal.send')}</Text>
           )}
         </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" activeOpacity={0.6} style={styles.clearBtn} onPress={onClear}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          activeOpacity={0.6}
+          style={styles.clearBtn}
+          onPress={onClear}
+        >
           <Text style={styles.clearText}>{t('aiMultimodal.clear')}</Text>
         </TouchableOpacity>
       </View>

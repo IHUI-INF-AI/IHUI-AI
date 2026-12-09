@@ -280,6 +280,15 @@ export type RnThemeTokens = {
    * theme/active-tokens.ts 用 clonePalette 逐命名空间浅拷(`{ ...src[ns] }`),
    * 顶层字符串会被摊成字符对象 ⇒ 运行时是不合法颜色(与 agentName 同一条理由)。 */
   selection: { DEFAULT: string; foreground: string }
+  /**
+   * surface 四层契约(2026-12-09 用户定案,RN 端唯一底色写法):
+   *   L0 页面底 = bg(导航器 sceneStyle 已画,页面根容器只允许这一个)
+   *   L1 区域容器 = 不画底(透明,靠页底;分组用间距/标题,不堆色块)
+   *   L2 卡片/面板/弹层/表单块 = card
+   *   L3 卡片内次级条/输入框 = inputBg;小块标签/头像底 = muted
+   * light 不是容器档:它是「品牌底上的对比白字」(两态恒白/深色近白),
+   * 拿它当容器底会在深色下与页底只差 2 阶、卡片融进背景 —— 守门 check-rn-surface-layers。
+   */
   surface: {
     bg: string
     light: string

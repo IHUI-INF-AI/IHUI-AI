@@ -14,6 +14,7 @@ import {
 } from 'react-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
@@ -551,23 +552,19 @@ export function StudyPublishScreen({
 
   return (
     <View style={styles.root}>
-      <View style={styles.tabRow}>
-        {(['group', 'video'] as const).map((m) => {
-          const active = mode === m
-          const label = m === 'group' ? '合集' : '视频'
-          return (
-            <Tappable
-              key={m}
-              onPress={() => onModeChange(m)}
-              style={[styles.tabItem, active ? styles.tabItemActive : null]}
-              accessibilityRole="button"
-              accessibilityLabel={label}
-            >
-              <Text style={[styles.tabText, active ? styles.tabTextActive : null]}>{label}</Text>
-            </Tappable>
-          )
-        })}
-      </View>
+      {/* 合集/视频发布形态切换走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="study-publish-mode-switch"
+        colorScheme={colorScheme}
+        value={mode}
+        onChange={(id) => onModeChange(id as 'group' | 'video')}
+        style={styles.tabSwitch}
+        items={[
+          // 共享屏不持有 t,文案由平台壳注入;此处沿用原有短标签口径
+          { id: 'group', label: '合集' },
+          { id: 'video', label: '视频' },
+        ]}
+      />
       {mode === 'group' ? (
         <GroupForm
           title={groupTitle}
@@ -617,27 +614,7 @@ export function StudyPublishScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: tk.surface.bg },
-    tabRow: {
-      flexDirection: 'row',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.sm,
-    },
-    tabItem: {
-      flex: 1,
-      height: 48,
-      borderRadius: rnRadius.xl,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.surface.card,
-    },
-    tabItemActive: { backgroundColor: tk.brand.DEFAULT },
-    tabText: { fontSize: rnType.title.size, color: tk.text.secondary },
-    tabTextActive: {
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.surface.light,
-    },
+    tabSwitch: { marginHorizontal: rnSpacing['sm-loose'], marginVertical: rnSpacing.md },
   })
 }
 

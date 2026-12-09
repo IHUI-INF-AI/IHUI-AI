@@ -277,7 +277,6 @@ export function StudyIndexScreen({
           selectedId={activeCategory}
           colorScheme={colorScheme}
           onSelect={onCategoryChange}
-
         />
       </View>
 
@@ -467,7 +466,7 @@ function createStyles(tk: AppThemeTokens) {
     searchBar: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     } as ViewStyle,
     searchInput: {
       height: rnControlHeight.touch,
@@ -481,7 +480,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     // 赛道分类 chip 切换
     scrollTitleWrap: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       paddingVertical: rnSpacing.sm,
     } as ViewStyle,
     // index 预览态容器

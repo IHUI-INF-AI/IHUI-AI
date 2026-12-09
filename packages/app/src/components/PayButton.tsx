@@ -131,7 +131,7 @@ const viewStyles = {
     backgroundColor: tk.overlay.modal,
   }),
   dialog: (tk: AppThemeTokens): CSSProperties => ({
-    backgroundColor: tk.surface.light,
+    backgroundColor: tk.surface.card,
     borderRadius: rnRadius.xl,
     marginLeft: rnSpacing['2xl'],
     marginRight: rnSpacing['2xl'],
@@ -172,7 +172,7 @@ const viewStyles = {
     border: `1px solid ${tk.border.light}`,
     cursor: disabled ? 'not-allowed' : 'pointer',
     opacity: disabled ? 0.5 : 1,
-    backgroundColor: tk.surface.light,
+    backgroundColor: tk.surface.card,
     color: tk.text.primary,
   }),
   payBtn: (tk: AppThemeTokens): CSSProperties => ({

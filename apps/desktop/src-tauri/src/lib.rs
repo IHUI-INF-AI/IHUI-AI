@@ -538,6 +538,64 @@ fn start_resize(
         .map_err(|e| IpcError::internal(format!("start_resize_dragging: {e}")))
 }
 
+/// 按**外框物理矩形**直接摆窗口(2026-12-10 立,李总实报"顶边往下拉缩小不好使")。
+///
+/// 为什么不再指望 Windows 自己缩:这扇无边框主窗的顶边 DWM 框整条落在屏幕第 -1 行,
+/// 客户区 0..672 又被 WebView 整片盖住,左右 8px 透明边框同样落在客户区里,底边框又
+/// 压在工作区下面 8px —— 四条可缩放的边全都够不着。`start_resize` 走的原生量尺循环
+/// 只认"非客户区"的命中点,实测同一扇窗上拖顶栏(HTCAPTION)能起移动循环,而
+/// WM_NCLBUTTONDOWN/HTTOP 与 WM_SYSCOMMAND/SC_SIZE 都起不来缩放循环(拿普通 Chrome
+/// 窗做对照同样起不来),所以网页热区再宽也没用。
+///
+/// 这条命令改用 SetWindowPos 直接摆**外框**物理矩形:网页在 mousedown 取下当前外框,
+/// mousemove 里按屏幕坐标算目标矩形再调这里。不依赖原生循环,也不受边框/DPI 反推影响
+/// (外框坐标就是 Win32 坐标,网页按 devicePixelRatio 换算)。
+#[tauri::command]
+fn set_window_rect(
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+    label: Option<String>,
+    app: tauri::AppHandle,
+) -> Result<(), IpcError> {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::UI::WindowsAndMessaging::{
+            GetAncestor, SetWindowPos, GA_ROOT, SWP_NOACTIVATE, SWP_NOZORDER,
+        };
+        let label = label.as_deref().unwrap_or("main");
+        let webview = app
+            .get_webview_window(label)
+            .ok_or_else(|| IpcError::not_found(format!("window {} not found", label)))?;
+        let win = webview.as_ref().window();
+        // 最大化/全屏下不动(与 start_resize 同一档策略拒绝)。
+        if win.is_maximized().unwrap_or(false) || win.is_fullscreen().unwrap_or(false) {
+            return Err(IpcError::permission("window is maximized or fullscreen"));
+        }
+        let Ok(raw) = win.hwnd() else {
+            return Err(IpcError::internal("set_window_rect: hwnd unavailable"));
+        };
+        let root = unsafe { GetAncestor(raw, GA_ROOT) };
+        if root.0.is_null() {
+            return Err(IpcError::internal("set_window_rect: root hwnd null"));
+        }
+        // 下限兜底(tauri.conf.json minWidth=1024 / minHeight=560),防前端算飞。
+        let width = width.max(1024);
+        let height = height.max(560);
+        unsafe {
+            SetWindowPos(root, None, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE)
+        }
+        .map_err(|e| IpcError::internal(format!("set_window_rect: {e}")))?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (x, y, width, height, label, app);
+        Err(IpcError::internal("set_window_rect: windows only"))
+    }
+}
+
 /// 切换窗口全屏状态(P2:桌面端标配,2026-07-27 立)。
 /// 返回切换后的全屏状态(true=全屏,false=窗口模式)。
 #[tauri::command]
@@ -3601,6 +3659,22 @@ fn fit_main_to_work_area(win: &tauri::WebviewWindow) {
     let y = (wy * scale).round() as i32 - ft;
     let w = (ww * scale).round() as i32 + fl + fr;
     let h = (wh * scale).round() as i32 + ft + fb;
+    // 2026-12-10:用户主动把窗拉小后,启动时别再把它弹回满工作区。
+    // 此前这里无条件铺满,于是"从顶边往下拉缩高"即使做成了,下次启动也会被抹掉。
+    // 判据:当前外框在任一维度上已明显小于可用区目标 ⇒ 说明是用户自定尺寸,尊重现状;
+    // 反之(首次启动 1520x940、或换显示器后超出)照旧铺满。
+    let cur = unsafe {
+        let mut wr: RECT = std::mem::zeroed();
+        let _ = GetWindowRect(hwnd, &mut wr);
+        wr
+    };
+    let (cur_w, cur_h) = (cur.right - cur.left, cur.bottom - cur.top);
+    if cur_w > 0 && cur_h > 0 && (cur_w <= w - 24 || cur_h <= h - 24) {
+        log::info!(
+            "[layout] 主窗已是用户自定尺寸 {cur_w}x{cur_h}(可用区目标 {w}x{h}),跳过强制铺满"
+        );
+        return;
+    }
     let ok = unsafe {
         SetWindowPos(
             hwnd,
@@ -7262,10 +7336,11 @@ pub fn run() {
             update_v2::sync_autostart(app.handle());
             // F-123:标签上限等设置必须在任何建标签路径之前进内存(默认 12/6 不变)。
             browser_settings::init(app.handle());
-            // 2026-12-09 立(页面越出右侧工作区):线上旧前端 chunk 会量到隐藏宿位
-            // 并回传错误 x；桌面端自己每 1.5s 从主 WebView2 DOM 量当前最大可见
-            // 的 [data-ihui-dock-host]，用独立命令回填，压住旧通道的错误矩形。
-            embedded_browser_dock::spawn_dock_layout_watchdog(app.handle().clone());
+            // 2026-12-10 立：原先这里每 1.5s 从主 WebView2 注入 JS 量宿位。
+            // 那条注入链在非主线程上跨线程调 WebView2（阻塞等主线程），与主线程
+            // 持锁路径互等，会把整个进程卡死；而且页面尺寸更新一旦依赖它，链断了
+            // 就表现为"网页不跟着变"。现在改由前端 ResizeObserver 直接量内容区、
+            // 走 embedded_browser_dock_bounds 落位，不再需要原生侧轮询。
             // AUMID 已前移到 run() 顶部(2026-09-02,须早于任何窗口创建)
             // 启动守护在 Builder 之前跑,那时日志插件还没初始化,计数在这里补记。
             let killed_stale = startup_guard::take_killed_stale_count();
@@ -7768,6 +7843,7 @@ pub fn run() {
             restart_app,
             open_admin_window,
             start_resize,
+            set_window_rect,
             toggle_fullscreen,
             toggle_always_on_top,
             screenshot_screen,

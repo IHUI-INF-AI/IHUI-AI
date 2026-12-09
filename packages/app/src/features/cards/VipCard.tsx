@@ -157,7 +157,7 @@ function createStyles(tk: AppThemeTokens) {
       alignSelf: 'flex-start',
     },
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.md,

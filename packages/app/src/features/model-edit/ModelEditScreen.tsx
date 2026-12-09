@@ -85,6 +85,7 @@ export function ModelEditScreen({
         <GlassPage.Header>
           {showCancel ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={onCancel}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}

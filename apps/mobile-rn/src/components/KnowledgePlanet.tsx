@@ -30,7 +30,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { tokens, currentRnTheme } from '../theme/active-tokens'
-import { MoreLink, scaleText } from '@ihui/rn-app'
+import { MoreLink, SegmentedTabs, scaleText } from '@ihui/rn-app'
 import { formatRelativeTime } from '@ihui/shared'
 import { Eye, MessageCircle, Share2, ThumbsUp, type LucideIcon } from 'lucide-react-native'
 
@@ -250,32 +250,15 @@ export function KnowledgePlanet({
       </View>
 
       {/* Tab 切换(对齐原项目 popular-courses-tab-box) */}
-      <View style={styles.tabBox}>
-        {PLANET_TAB_KEYS.map((tabKey, idx) => (
-          <Pressable
-            key={tabKey}
-            style={styles.tabItem}
-            onPress={() => handleTabPress(idx)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: selectedTab === idx }}
-            accessibilityLabel={t(tabKey)}
-          >
-            {/* 同上(守门 131 那一型):按压态落到子 View 的数组形态,外层只留占槽位的布局档 */}
-            {({ pressed }) => (
-              <View style={pressed ? styles.tabItemPressed : null}>
-                <Text
-                  style={[
-                    styles.tabText,
-                    selectedTab === idx ? styles.tabTextActive : styles.tabTextNormal,
-                  ]}
-                >
-                  {t(tabKey)}
-                </Text>
-              </View>
-            )}
-          </Pressable>
-        ))}
-      </View>
+      {/* 双 Tab 走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="knowledge-planet-tab-switch"
+        colorScheme={currentRnTheme()}
+        value={PLANET_TAB_KEYS[selectedTab] ?? PLANET_TAB_KEYS[0]!}
+        onChange={(id) => handleTabPress(PLANET_TAB_KEYS.indexOf(id))}
+        style={styles.tabSwitch}
+        items={PLANET_TAB_KEYS.map((tabKey) => ({ id: tabKey, label: t(tabKey) }))}
+      />
 
       {/* 资讯 / 社区列表(随 Tab 切换) */}
       <FlatList
@@ -331,29 +314,11 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
   } as TextStyle,
-  // ── Tab 切换(对齐原项目 popular-courses-tab-box) ──
-  tabBox: {
-    flexDirection: 'row',
-    paddingHorizontal: LIST_PADDING,
-    gap: rnSpacing.lg,
-    paddingBottom: rnSpacing.sm,
+  // ── Tab 切换:外观交给全仓唯一分段页签 ──
+  tabSwitch: {
+    marginHorizontal: LIST_PADDING,
+    marginBottom: rnSpacing.sm,
   } as ViewStyle,
-  tabItem: {
-    paddingVertical: rnSpacing.xs,
-  } as ViewStyle,
-  tabItemPressed: {
-    opacity: 0.7,
-  } as ViewStyle,
-  tabText: {
-    fontSize: rnType.body.size,
-  } as TextStyle,
-  tabTextActive: {
-    color: tokens.brand.DEFAULT,
-    fontWeight: FONT_WEIGHTS.bold,
-  } as TextStyle,
-  tabTextNormal: {
-    color: tokens.text.secondary,
-  } as TextStyle,
   listContent: {
     padding: LIST_PADDING,
   } as ViewStyle,

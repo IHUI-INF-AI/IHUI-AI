@@ -314,7 +314,7 @@ function createStyles(tk: AppThemeTokens) {
       width: LIVE_DOT_SIZE,
       height: LIVE_DOT_SIZE,
       borderRadius: LIVE_DOT_SIZE / 2,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     liveBadgeText: {
       fontSize: rnType.caption.size,

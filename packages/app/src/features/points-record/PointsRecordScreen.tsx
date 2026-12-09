@@ -10,6 +10,7 @@ import type { PointsRecordItem, PointsRecordScreenProps, PointsRecordType } from
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /** 积分记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PointsRecordItem, PointsRecordScreenProps, PointsRecordType }
@@ -66,22 +67,15 @@ export function PointsRecordScreen({
         <Text style={styles.balanceValue}>{balance}</Text>
       </View>
 
-      <View style={styles.tabs}>
-        {TABS.map((tab) => {
-          const active = tab === activeTab
-          return (
-            <TouchableOpacity
-              accessibilityRole="button"
-              key={tab}
-              onPress={() => onSelectTab(tab)}
-              style={[styles.tab, active && styles.tabActive]}
-              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-            >
-              <Text style={[styles.tabText, active && styles.tabTextActive]}>{tabLabel(tab)}</Text>
-            </TouchableOpacity>
-          )
-        })}
-      </View>
+      {/* 收支类型切换走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="points-record-tab-switch"
+        colorScheme={colorScheme}
+        value={activeTab}
+        onChange={(id) => onSelectTab(id as PointsRecordType)}
+        style={styles.tabsSwitch}
+        items={TABS.map((tab) => ({ id: tab, label: tabLabel(tab) }))}
+      />
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
@@ -149,21 +143,10 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.success.deepText,
     },
-    tabs: {
-      flexDirection: 'row',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.sm,
+    tabsSwitch: {
+      marginHorizontal: rnSpacing['sm-loose'],
+      marginVertical: rnSpacing.md,
     },
-    tab: {
-      paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.card,
-    },
-    tabActive: { backgroundColor: tk.brand.cta },
-    tabText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    tabTextActive: { color: tk.surface.light, fontWeight: FONT_WEIGHTS.semibold },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
@@ -176,7 +159,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
     },
     titleRow: {
       flexDirection: 'row',

@@ -35,6 +35,7 @@ import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/Scre
 import { payModeLabel, providerDisplayName } from './provider-mappings'
 import { PROVIDER_BRAND_COLORS } from './provider-colors'
 import { GlassPage } from '../../components/GlassPage'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /** 模型广场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelPlazaItem, ModelPlazaProvider, ModelPlazaScreenProps }
@@ -207,24 +208,15 @@ export function ModelPlazaScreen({
         </View>
       ) : null}
 
-      <View style={styles.typeTabs}>
-        {TYPE_TABS.map((tab) => {
-          const active = typeFilter === tab.id
-          return (
-            <TouchableOpacity
-              accessibilityRole="button"
-              key={tab.id}
-              style={[styles.typeTab, active && styles.typeTabActive]}
-              onPress={() => onSelectType(tab.id)}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.typeTabText, active && styles.typeTabTextActive]}>
-                {t(tab.labelKey)}
-              </Text>
-            </TouchableOpacity>
-          )
-        })}
-      </View>
+      {/* 模型类型切换走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="model-plaza-tab-switch"
+        colorScheme={colorScheme}
+        value={typeFilter}
+        onChange={(id) => onSelectType(id as ModelPlazaTypeFilter)}
+        style={styles.typeSwitch}
+        items={TYPE_TABS.map((tab) => ({ id: tab.id, label: t(tab.labelKey) }))}
+      />
 
       <FlatList<ModelPlazaItem>
         data={filteredList}
@@ -314,7 +306,7 @@ const shadowCard = {
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    container: { flex: 1, backgroundColor: tk.surface.muted },
+    container: { flex: 1, backgroundColor: tk.surface.bg },
     compareBtn: {
       paddingHorizontal: rnSpacing.md,
       height: rnControlHeight.touch,
@@ -404,25 +396,10 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
-    typeTabs: {
-      flexDirection: 'row',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['sm-loose'],
-      backgroundColor: tk.surface.muted,
+    typeSwitch: {
+      marginHorizontal: rnSpacing.md,
+      marginVertical: rnSpacing['sm-loose'],
     },
-    typeTab: {
-      paddingHorizontal: rnSpacing['md-loose'],
-      height: rnControlHeight.regular,
-      borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.surface.card,
-      alignItems: 'center',
-      justifyContent: 'center',
-      ...shadowSoft,
-    },
-    typeTabActive: { backgroundColor: rnCssLight.black8 },
-    typeTabText: { fontSize: rnType.title.size, color: tk.text.secondary },
-    typeTabTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
     listBody: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingTop: rnSpacing.md,

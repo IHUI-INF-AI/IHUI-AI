@@ -258,7 +258,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
@@ -293,7 +293,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.body.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     textArea: { minHeight: 120, textAlignVertical: 'top' },
     timeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },

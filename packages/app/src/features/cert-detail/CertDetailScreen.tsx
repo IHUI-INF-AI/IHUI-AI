@@ -85,6 +85,7 @@ export function CertDetailScreen({
             ) : null}
           </View>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={styles.verifyBtn}
             onPress={() => onVerify?.(item.certNo)}

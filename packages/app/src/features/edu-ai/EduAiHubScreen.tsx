@@ -37,6 +37,7 @@ import { createEduAiStyles, EDU_AI_PALETTE, type EduAiTone } from './edu-ai-styl
 import { useWrapFocus } from '../../hooks/use-wrap-focus'
 import { GlassPage } from '../../components/GlassPage'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /** 与 web /edu-ai 四目录页同构的四个入口(aigc-tools / certification / courses / policy)。 */
 export type EduAiTab = 'aigc' | 'cert' | 'courses' | 'policy'
@@ -1324,35 +1325,24 @@ export function EduAiHubScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.tabStrip}
-      >
-        {TAB_ORDER.map((kind) => {
-          const Icon = TAB_ICONS[kind]
-          const active = kind === activeTab
-          return (
-            <TouchableOpacity
-              key={kind}
-              style={[styles.tab, active ? styles.tabActive : null]}
-              activeOpacity={0.85}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              onPress={() => onTabChange(kind)}
-            >
-              <Icon
-                size={13}
-                strokeWidth={2}
-                color={active ? tk.brand.ctaForeground : tk.text.secondary}
-              />
-              <Text style={[styles.tabText, active ? styles.tabActiveText : null]}>
-                {t(TAB_LABEL_KEYS[kind])}
-              </Text>
-            </TouchableOpacity>
-          )
-        })}
-      </ScrollView>
+      {/* 四类切换走全仓唯一分段页签(原横滑条 2026-12-09 归一;图标由调用方按选中态现画) */}
+      <SegmentedTabs
+        testID="edu-ai-hub-switch"
+        colorScheme={colorScheme}
+        value={activeTab}
+        onChange={(id) => onTabChange(id as EduAiTab)}
+        style={styles.tabSwitch}
+        items={TAB_ORDER.map((kind) => ({
+          id: kind,
+          label: t(TAB_LABEL_KEYS[kind]),
+          renderIcon: ({ active }) => {
+            const Icon = TAB_ICONS[kind]
+            return (
+              <Icon size={13} strokeWidth={2} color={active ? tk.brand.ctaForeground : tk.text.secondary} />
+            )
+          },
+        }))}
+      />
       {activeTab === 'aigc'
         ? renderAigc()
         : activeTab === 'cert'

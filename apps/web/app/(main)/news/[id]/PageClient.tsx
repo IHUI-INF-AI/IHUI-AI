@@ -111,7 +111,7 @@ export default function NewsDetailPage() {
         // 安全转义:JSON.stringify 不转义 `<`,含 `</script>` 的输入会提前闭合脚本标签导致 XSS
         dangerouslySetInnerHTML={{ __html: jsonLdHtml(articleJsonLd) }}
       />
-      <BackButton />
+      <BackButton fallbackHref="/news" />
       <Breadcrumb
         items={[{ label: t('title'), href: '/news' }, { label: t('detail') }]}
         separator={<ChevronRight className="h-3.5 w-3.5" />}

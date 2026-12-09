@@ -233,6 +233,7 @@ export function SettingsScreen({
 
         <Section title={t('settings.account')} styles={styles}>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={styles.plainRow}
             onPress={openPwdModal}
@@ -242,6 +243,7 @@ export function SettingsScreen({
           </TouchableOpacity>
           {menuItems.map((item) => (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               key={item.key}
               style={styles.plainRow}
@@ -254,6 +256,7 @@ export function SettingsScreen({
         </Section>
 
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={styles.logoutBtn}
           onPress={onLogoutPress}
@@ -310,6 +313,7 @@ export function SettingsScreen({
             />
             <View style={styles.modalActions}>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnSecondary]}
                 onPress={() => setPwdModalVisible(false)}
@@ -318,6 +322,7 @@ export function SettingsScreen({
                 <Text style={styles.modalBtnSecondaryText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnPrimary]}
                 onPress={submitChangePassword}
@@ -436,7 +441,12 @@ function SelectRow({
 }) {
   const Glyph = icon ? THEME_GLYPHS[icon] : null
   return (
-    <TouchableOpacity accessibilityRole="button" style={styles.plainRow} onPress={onPress}>
+    <TouchableOpacity
+      activeOpacity={0.6}
+      accessibilityRole="button"
+      style={styles.plainRow}
+      onPress={onPress}
+    >
       {Glyph ? (
         <View style={styles.rowLead}>
           <Glyph

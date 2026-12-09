@@ -153,7 +153,7 @@ export function UserInfoCard({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       // 角色档 card → lg(8)。用户定档"卡片类一律 lg,不得在任一端单独取 xl/2xl"。
       // 同名元素在 apps/mobile-rn 那一份里本就是 lg(8)、小程序端根容器是 rounded-lg(8),
       // 这一份写 2xl(16) 会让同一个 UserInfoCard 在两个屏上长成两张脸。

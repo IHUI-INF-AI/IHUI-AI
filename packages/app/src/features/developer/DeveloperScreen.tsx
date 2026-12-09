@@ -237,7 +237,12 @@ function InfoRow({ styles, label, value, lines = 1, danger = false, action = nul
         {value}
       </Text>
       {action ? (
-        <TouchableOpacity accessibilityRole="button" onPress={action.onPress} hitSlop={8}>
+        <TouchableOpacity
+          activeOpacity={0.6}
+          accessibilityRole="button"
+          onPress={action.onPress}
+          hitSlop={8}
+        >
           <Text style={[styles.infoAction, danger && styles.dangerText]}>{action.label}</Text>
         </TouchableOpacity>
       ) : null}

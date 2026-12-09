@@ -101,6 +101,7 @@ export function PaymentScreen({
         <View style={styles.channelRow}>
           {(['wechat', 'alipay'] as const).map((key) => (
             <TouchableOpacity
+              activeOpacity={0.6}
               key={key}
               accessibilityRole="button"
               accessibilityState={{ selected: channel === key }}
@@ -121,6 +122,7 @@ export function PaymentScreen({
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={styles.outlineBtn}
             onPress={onRefresh}
@@ -190,6 +192,7 @@ export function PaymentScreen({
               {isPending ? (
                 <View style={styles.actionWrap}>
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     style={[styles.primaryBtn, isActioning && styles.btnDisabled]}
                     onPress={() => onPay(item)}
@@ -201,6 +204,7 @@ export function PaymentScreen({
                   </TouchableOpacity>
                   <View style={styles.secondaryActions}>
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       style={[styles.outlineBtn, styles.flexBtn]}
                       onPress={() => onSync(item.orderNo)}
@@ -209,6 +213,7 @@ export function PaymentScreen({
                       <Text style={styles.outlineBtnText}>{t('payment.syncStatus')}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       style={[styles.outlineBtn, styles.flexBtn]}
                       onPress={() => onCancel(item.orderNo)}
@@ -291,7 +296,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     cardHeaderRow: {
       flexDirection: 'row',

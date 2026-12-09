@@ -42,7 +42,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { NavBar } from '../components/NavBar'
 import Empty from '../components/common/Empty'
-import { SearchInput } from '@ihui/rn-app'
+import { SearchInput, SegmentedTabs } from '@ihui/rn-app'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -278,23 +278,18 @@ export default function DevEnterScreen() {
       </NavChrome>
 
       {/* 一级 Tab(对齐 Uniapp models_bar headTypes) */}
-      <View style={styles.headTabBar}>
-        {HEAD_TABS.map((tab) => {
-          const active = headTab === tab.id
-          return (
-            <TouchableOpacity
-              key={tab.id}
-              style={[styles.headTab, active ? styles.headTabActive : null]}
-              onPress={() => setHeadTab(tab.id)}
-              activeOpacity={0.8}
-            >
-              <Text style={active ? styles.headTabTextActive : styles.headTabText}>
-                {t(tab.labelKey)}
-              </Text>
-            </TouchableOpacity>
-          )
-        })}
-      </View>
+      {/* 一级切换走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="dev-enter-head-switch"
+        colorScheme={resolvedTheme}
+        value={headTab}
+        onChange={(id) => {
+          const next = HEAD_TABS.find((x) => x.id === id)
+          if (next) setHeadTab(next.id)
+        }}
+        style={styles.headSwitch}
+        items={HEAD_TABS.map((tab) => ({ id: tab.id, label: t(tab.labelKey) }))}
+      />
 
       {/* SearchInput 搜索框(对齐 Uniapp SearchInput → searchChange;原 UI 无语音入口故 voiceEnabled 关闭) */}
       <View style={styles.searchRow}>
@@ -313,25 +308,19 @@ export default function DevEnterScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* 二级 Tab(仅待发布组显示,对齐 Uniapp models_bar2 tabbarList) */}
+      {/* 二级 Tab(仅草稿组显示,对齐 Uniapp models_bar2 tabbarList;同一套分段页签,层级靠间距区分) */}
       {headTab === 'draft' ? (
-        <View style={styles.subTabBar}>
-          {SUB_TABS.map((tab) => {
-            const active = subTab === tab.id
-            return (
-              <TouchableOpacity
-                key={tab.id}
-                style={[styles.subTab, active ? styles.subTabActive : null]}
-                onPress={() => setSubTab(tab.id)}
-                activeOpacity={0.8}
-              >
-                <Text style={active ? styles.subTabTextActive : styles.subTabText}>
-                  {t(tab.labelKey)}
-                </Text>
-              </TouchableOpacity>
-            )
-          })}
-        </View>
+        <SegmentedTabs
+          testID="dev-enter-sub-switch"
+          colorScheme={resolvedTheme}
+          value={subTab}
+          onChange={(id) => {
+            const next = SUB_TABS.find((x) => x.id === id)
+            if (next) setSubTab(next.id)
+          }}
+          style={styles.subSwitch}
+          items={SUB_TABS.map((tab) => ({ id: tab.id, label: t(tab.labelKey) }))}
+        />
       ) : null}
 
       <FlatList
@@ -396,30 +385,10 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: tokens.surface.bg,
   } as ViewStyle,
-  headTabBar: {
-    flexDirection: 'row',
-    paddingHorizontal: rpx(taroSpacing['sm-loose']),
-    paddingVertical: rpx(16),
-    gap: rpx(16),
+  headSwitch: {
+    marginHorizontal: rpx(taroSpacing['sm-loose']),
+    marginTop: rpx(16),
   } as ViewStyle,
-  headTab: {
-    paddingHorizontal: rpx(taroSpacing.md),
-    paddingVertical: rpx(10),
-    borderRadius: rnRadius.lg,
-    backgroundColor: tokens.surface.muted,
-  } as ViewStyle,
-  headTabActive: {
-    backgroundColor: tokens.brand.cta,
-  } as ViewStyle,
-  headTabText: {
-    fontSize: rnType.body.size,
-    color: tokens.text.secondary,
-  } as TextStyle,
-  headTabTextActive: {
-    fontSize: rnType.body.size,
-    color: tokens.brand.ctaForeground,
-    fontWeight: FONT_WEIGHTS.semibold,
-  } as TextStyle,
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -443,29 +412,10 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   } as TextStyle,
-  subTabBar: {
-    flexDirection: 'row',
-    paddingHorizontal: rpx(taroSpacing['sm-loose']),
-    paddingBottom: rpx(12),
-    gap: rpx(12),
+  subSwitch: {
+    marginHorizontal: rpx(taroSpacing['sm-loose']),
+    marginBottom: rpx(12),
   } as ViewStyle,
-  subTab: {
-    paddingHorizontal: rpx(taroSpacing.sm),
-    paddingVertical: rpx(6),
-    borderRadius: rnRadius.md,
-  } as ViewStyle,
-  subTabActive: {
-    backgroundColor: tokens.surface.muted,
-  } as ViewStyle,
-  subTabText: {
-    fontSize: rnType.bodySm.size,
-    color: tokens.text.secondary,
-  } as TextStyle,
-  subTabTextActive: {
-    fontSize: rnType.bodySm.size,
-    color: tokens.brand.DEFAULT,
-    fontWeight: FONT_WEIGHTS.semibold,
-  } as TextStyle,
   listContent: {
     paddingHorizontal: rpx(taroSpacing['sm-loose']),
     paddingBottom: rpx(32),

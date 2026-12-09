@@ -5,10 +5,12 @@
 'use client'
 
 import * as React from 'react'
-import { Brain } from 'lucide-react'
+import Link from 'next/link'
+import { Brain, Globe2, Layers, Network, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { KnowledgeList } from '@/components/knowledge/KnowledgeList'
+import { KnowledgeSubnav } from '@/components/knowledge/knowledge-subnav'
 import { fetchAiServiceJson } from '@/lib/api'
 
 interface MemorySearchResult {
@@ -20,9 +22,20 @@ interface MemorySearchResult {
 
 export default function KnowledgePage() {
   const t = useTranslations('knowledgeList')
+  const tCard = useTranslations('knowledgeCard')
+  const tGraph = useTranslations('knowledgeGraph')
+  const tPlanet = useTranslations('knowledgePlanet')
+  const tTeam = useTranslations('teamKnowledge')
   const [items, setItems] = React.useState<MemorySearchResult[]>([])
   const [loading, setLoading] = React.useState(false)
   const [searched, setSearched] = React.useState(false)
+
+  const knowledgeTools = [
+    { href: '/knowledge-cards', title: tCard('title'), icon: Layers },
+    { href: '/knowledge-graph', title: tGraph('title'), icon: Network },
+    { href: '/knowledge-planet', title: tPlanet('title'), icon: Globe2 },
+    { href: '/team-knowledge', title: tTeam('title'), icon: Users },
+  ]
 
   const handleSearch = async (query: string) => {
     setLoading(true)
@@ -54,14 +67,27 @@ export default function KnowledgePage() {
       </div>
       <p className="text-body text-muted-foreground">{t('subtitle')}</p>
 
-      {!searched ? (
-        <div className="flex flex-col items-center gap-3 py-16 text-center">
-          <Brain className="h-12 w-12 text-muted-foreground/30" />
-          <p className="text-body text-muted-foreground">{t('searchHint')}</p>
-        </div>
-      ) : (
-        <KnowledgeList items={items} onSearch={handleSearch} loading={loading} />
-      )}
+      <KnowledgeSubnav active="memory" />
+
+      <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-4">
+        {knowledgeTools.map((tool) => (
+          <Link
+            key={tool.href}
+            href={tool.href}
+            className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-label font-medium transition-colors hover:bg-accent"
+          >
+            <tool.icon className="h-4 w-4 shrink-0 text-primary" />
+            <span>{tool.title}</span>
+          </Link>
+        ))}
+      </div>
+
+      <KnowledgeList
+        items={items}
+        onSearch={handleSearch}
+        loading={loading}
+        hasSearched={searched}
+      />
     </div>
   )
 }

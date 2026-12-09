@@ -63,6 +63,7 @@ export function CertApplyScreen({
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {success ? <Text style={styles.success}>{t('certApply.success')}</Text> : null}
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={[styles.submitBtn, submitting && styles.btnDisabled]}
           onPress={onSubmit}

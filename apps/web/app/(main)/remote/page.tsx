@@ -2736,6 +2736,13 @@ export default function RemotePage() {
               }}
               placeholder="8 位连接码"
               maxLength={10}
+              // 2026-12-09 李总真机验收缺陷：手机输入法见到「8 位」就切成数字键盘，
+              // 而连接码是字母+数字（如 E82R8EVG），字母键被藏起来 ⇒ 码根本打不全。
+              // 显式声明文本键盘 + 字符自动大写，输入法才给字母。
+              inputMode="text"
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
               className="h-8 w-36 rounded-md border border-stroke-field bg-transparent px-2 font-mono tracking-widest"
             />
             <button

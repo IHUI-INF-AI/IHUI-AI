@@ -36,6 +36,7 @@ export function AskDetailScreen({
       <View style={styles.center}>
         <Text style={styles.error}>{error || t('askDetail.loadFailed')}</Text>
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={styles.btn}
           onPress={onBack}
@@ -155,7 +156,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.xl,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.md,
     },
     accepted: { borderColor: tk.success.DEFAULT, backgroundColor: tk.success.light },

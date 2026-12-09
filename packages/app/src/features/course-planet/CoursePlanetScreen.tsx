@@ -22,6 +22,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import type { CoursePlanetScreenProps } from '@ihui/types'
 import { Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 export type { CoursePlanetScreenProps }
 
@@ -122,22 +123,15 @@ export function CoursePlanetScreen({
               <BannerCarousel images={bannerImages} />
             </View>
           ) : null}
-          <View style={styles.typeTabsRow}>
-            {TYPE_TABS.map((tab) => (
-              <TouchableOpacity
-                accessibilityRole="button"
-                key={tab.key}
-                style={[styles.typeTab, selectedType === tab.key && styles.typeTabActive]}
-                onPress={() => onTypeChange(tab.key)}
-              >
-                <Text
-                  style={[styles.typeTabText, selectedType === tab.key && styles.typeTabTextActive]}
-                >
-                  {tab.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          {/* 收费类型切换走全仓唯一分段页签 */}
+          <SegmentedTabs
+            testID="course-planet-tab-switch"
+            colorScheme={colorScheme}
+            value={selectedType}
+            onChange={(id) => onTypeChange(id as (typeof TYPE_TABS)[number]['key'])}
+            style={styles.typeSwitch}
+            items={TYPE_TABS.map((tab) => ({ id: tab.key, label: tab.label }))}
+          />
 
           {menuItems?.length ? (
             <View style={styles.menuGrid}>
@@ -234,28 +228,9 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       color: tk.text.secondary,
     },
-    typeTabsRow: {
-      flexDirection: 'row',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.sm,
-    },
-    typeTab: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.card,
-    },
-    typeTabActive: {
-      backgroundColor: tk.brand.cta,
-    },
-    typeTabText: {
-      fontSize: rnType.body.size,
-      color: tk.text.secondary,
-    },
-    typeTabTextActive: {
-      color: tk.surface.light,
-      fontWeight: FONT_WEIGHTS.semibold,
+    typeSwitch: {
+      marginHorizontal: rnSpacing['sm-loose'],
+      marginVertical: rnSpacing.md,
     },
     section: {
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -278,7 +253,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 140,
       borderRadius: rnRadius.lg,
       overflow: 'hidden',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     courseCover: {
       width: '100%',
