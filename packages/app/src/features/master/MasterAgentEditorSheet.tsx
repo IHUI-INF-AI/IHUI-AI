@@ -265,7 +265,7 @@ export function MasterAgentEditorSheet({
             accessibilityLabel="保存"
           >
             {saving ? (
-              <ActivityIndicator color="#ffffff" size="small" />
+              <ActivityIndicator color={tk.brand.ctaForeground} size="small" />
             ) : (
               <Text style={styles.confirmButtonDangerText}>保存</Text>
             )}
