@@ -17,9 +17,9 @@ import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { appAlert } from '../components/BottomPops'
 import { eduParentChildren } from '@ihui/api-client'
-import { getTokens, GlassPage } from '@ihui/rn-app'
+import { getTokens, GlassPage, SegmentedTabs } from '@ihui/rn-app'
 import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tabs, Tappable } from '@ihui/ui-native'
+import { Tappable } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -124,8 +124,8 @@ function EduParentScreen() {
 
   const tabs = useMemo(
     () => [
-      { value: 'children', label: t('eduParent.child') },
-      { value: 'bills', label: t('eduChildBills.title') },
+      { id: 'children', label: t('eduParent.child') },
+      { id: 'bills', label: t('eduChildBills.title') },
     ],
     [t],
   )
@@ -209,10 +209,12 @@ function EduParentScreen() {
       }
     >
       <View style={styles.tabBar}>
-        <Tabs
-          tabs={tabs}
+        <SegmentedTabs
+          testID="edu-parent-switch"
+          colorScheme={resolvedTheme}
           value={tab}
-          onChange={(v: string) => setTab(v === 'bills' ? 'bills' : 'children')}
+          onChange={(id) => setTab(id === 'bills' ? 'bills' : 'children')}
+          items={tabs}
         />
       </View>
       <View style={styles.flex}>

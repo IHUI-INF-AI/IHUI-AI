@@ -18,6 +18,7 @@ import {
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /**
  * 教育商城共享屏 —— 渲染真相源(web 基准 = apps/web/app/(main)/edu/shop/page.tsx)。
@@ -128,26 +129,18 @@ export function EduShopScreen({
       colorScheme={colorScheme}
       hideHeader={hideHeader}
     >
-      <View style={styles.tabRow}>
-        <Tappable
-          onPress={() => setTab('courses')}
-          style={[styles.tab, tab === 'courses' && styles.tabOn]}
-          accessibilityRole="tab"
-        >
-          <Text style={tab === 'courses' ? styles.tabOnText : styles.tabText}>
-            {t('eduShop.courses')}
-          </Text>
-        </Tappable>
-        <Tappable
-          onPress={() => setTab('orders')}
-          style={[styles.tab, tab === 'orders' && styles.tabOn]}
-          accessibilityRole="tab"
-        >
-          <Text style={tab === 'orders' ? styles.tabOnText : styles.tabText}>
-            {t('eduShop.orders')}
-          </Text>
-        </Tappable>
-      </View>
+      {/* 课程/订单两格走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="edu-shop-switch"
+        colorScheme={colorScheme}
+        value={tab}
+        onChange={(id) => setTab(id === 'orders' ? 'orders' : 'courses')}
+        style={styles.tabSwitch}
+        items={[
+          { id: 'courses', label: t('eduShop.courses') },
+          { id: 'orders', label: t('eduShop.orders') },
+        ]}
+      />
       <ScrollView contentContainerStyle={styles.body}>
         {tabGate ? (
           tabGate
@@ -333,27 +326,8 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: { ...rnType.heading, color: tk.text.primary },
-    tabRow: {
-      flexDirection: 'row',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.lg,
-      paddingBottom: rnSpacing.md,
-    },
-    tab: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-    },
-    tabOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    tabText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    tabOnText: {
-      fontSize: rnType.body.size,
-      color: tk.brand.ctaForeground,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
+    // 切换条外观交给唯一分段页签,这里只留外边距
+    tabSwitch: { marginHorizontal: rnSpacing.lg, marginBottom: rnSpacing.md },
     body: { padding: rnSpacing.lg },
     list: { gap: rnSpacing.md },
     listGrid: {

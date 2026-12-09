@@ -23,30 +23,8 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    tabStrip: {
-      flexDirection: 'row',
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      gap: rnSpacing.sm,
-    },
-    tab: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 5,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: 7,
-      borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.card,
-    },
-    tabActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    tabText: {
-      fontSize: rnType.label.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.secondary,
-    },
-    tabActiveText: { color: tk.brand.ctaForeground },
+    // 切换条外观交给唯一分段页签,这里只留外边距
+    tabSwitch: { marginHorizontal: rnSpacing.md, marginTop: rnSpacing.sm, marginBottom: rnSpacing.xs },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     desc: { fontSize: rnType.label.size, color: tk.text.secondary },
     uploadBox: {

@@ -63,6 +63,10 @@ const S5_LEGACY_TAB_IDS = [
   'tabChipActive',
   'headTabTextActive',
   'subTabTextActive',
+  'tabActive',
+  'tabActiveText',
+  'tabOn',
+  'tabOnText',
 ]
 /** 白名单:仅收「确属异类控件、且已在本票结论中写明理由」的文件-标识符对,不许为消红随意扩表。 */
 const S5_WHITELIST = [
@@ -92,12 +96,24 @@ const segImplsRel = segImpls.map((p) => path.relative(ROOT, p).replace(/\\/g, '/
 if (segImplsRel.length > 1 || (segImplsRel.length === 1 && !segImplsRel[0].endsWith('common/SegmentedTabs.tsx')))
   problems.push(`S7 分段页签出现第二份实现: ${segImplsRel.join(', ')}`)
 
+// S8:设计系统里曾有第二份分段页签 packages/ui-native/src/tabs.tsx(清单 surface.muted 底、
+// 选中只换卡片底,与唯一实现的 brand.cta 反转两副脸;2026-12-09 已删、家校屏改接 SegmentedTabs)
+if (fs.existsSync(path.join(ROOT, 'packages/ui-native/src/tabs.tsx')))
+  problems.push('S8 ui-native 第二份分段页签 tabs.tsx 回潮')
+for (const p of files) {
+  const c = fs.readFileSync(p, 'utf8')
+  if (/import\s*\{[^}]*\bTabs\b[^}]*\}\s*from\s*'@ihui\/ui-native'/.test(c))
+    problems.push(`S8 仍在从 ui-native 取 Tabs: ${path.relative(ROOT, p).replace(/\\/g, '/')}`)
+}
+
 for (const p of files) {
   const c = fs.readFileSync(p, 'utf8')
   const rel = path.relative(ROOT, p).replace(/\\/g, '/')
   if (rel.endsWith('common/SegmentedTabs.tsx')) continue
   for (const id of S5_LEGACY_TAB_IDS) {
-    if (!new RegExp(`\\b${id}\\b`).test(c)) continue
+    // 只认「样式取用 styles.<id>」与「样式键声明 <id>:」两种真形态;散文/注释里提到名字不算(
+    // FollowScreen 注释里就有一句「同文件 tabActive 已用 cta」的历史说明,不该被当残留)。
+    if (!new RegExp(`styles\\.${id}\\b|\\b${id}\\s*:`).test(c)) continue
     const allowed = S5_WHITELIST.some((w) => w.file === rel && w.id === id)
     if (!allowed) problems.push(`S5 旧手写页签标识符残留(${id}): ${rel}`)
   }

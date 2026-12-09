@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
+import type { ReactNode } from 'react'
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -25,6 +26,11 @@ export interface SegmentedTabItem {
   label: string
   /** 未读数(选填,0/未填不画;>99 显示 99+) */
   count?: number
+  /**
+   * 前置图标(选填)。教育/法务两处页签原本自带 13px 线图标,统一后仍保留语义,
+   * 但颜色必须跟着选中态走,所以交给调用方按 active 现画,组件只负责排位(图标 → 文案 → 徽章)。
+   */
+  renderIcon?: (args: { active: boolean; colorScheme: ColorSchemeName }) => ReactNode
 }
 
 export interface SegmentedTabsProps {
@@ -80,6 +86,7 @@ export function SegmentedTabs({
             testID={testID ? `${testID}-${item.id}` : undefined}
           >
             <View style={styles.segmentInner}>
+              {item.renderIcon ? item.renderIcon({ active, colorScheme }) : null}
               <Text
                 numberOfLines={1}
                 style={[
@@ -150,7 +157,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: ColorSchemeName) {
     countBadge: {
       minWidth: 16,
       height: 16,
-      paddingHorizontal: 4,
+      paddingHorizontal: rnSpacing.xs,
       borderRadius: rnRadiusFor.chip,
       alignItems: 'center',
       justifyContent: 'center',
