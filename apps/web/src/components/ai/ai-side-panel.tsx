@@ -31,6 +31,7 @@ import {
   LayoutGrid,
   ChevronDown,
   ChevronUp,
+  RotateCcw,
   SquareTerminal,
   Columns2,
   Loader2,
@@ -148,7 +149,6 @@ import {
   snapFloatPosition,
   useViewportSize,
   type AiFloatRect,
-  type AiFloatSize,
   type FloatResizeEdge,
 } from '@/lib/ai-panel-bucket'
 import { useDesktop } from '@/hooks/use-desktop'
@@ -338,56 +338,56 @@ const FLOAT_RESIZE_HANDLES: ReadonlyArray<{
 }> = [
   {
     edge: 'n',
-    hitClass: '-top-1 left-3 right-3 h-2 cursor-ns-resize',
+    hitClass: '-top-1 left-3 right-3 h-2.5 cursor-ns-resize',
     lineClass: 'left-0 right-0 top-1/2 h-0.5 -translate-y-1/2 ai-float-resize-line--h',
     orientation: 'horizontal',
     keyboard: true,
   },
   {
     edge: 's',
-    hitClass: '-bottom-1 left-3 right-3 h-2 cursor-ns-resize',
+    hitClass: '-bottom-1 left-3 right-3 h-2.5 cursor-ns-resize',
     lineClass: 'left-0 right-0 top-1/2 h-0.5 -translate-y-1/2 ai-float-resize-line--h',
     orientation: 'horizontal',
     keyboard: true,
   },
   {
     edge: 'w',
-    hitClass: '-left-1 top-3 bottom-3 w-2 cursor-ew-resize',
+    hitClass: '-left-1 top-3 bottom-3 w-2.5 cursor-ew-resize',
     lineClass: 'top-0 bottom-0 left-1/2 w-0.5 -translate-x-1/2',
     orientation: 'vertical',
     keyboard: true,
   },
   {
     edge: 'e',
-    hitClass: '-right-1 top-3 bottom-3 w-2 cursor-ew-resize',
+    hitClass: '-right-1 top-3 bottom-3 w-2.5 cursor-ew-resize',
     lineClass: 'top-0 bottom-0 left-1/2 w-0.5 -translate-x-1/2',
     orientation: 'vertical',
     keyboard: true,
   },
   {
     edge: 'nw',
-    hitClass: '-left-1 -top-1 z-20 h-3 w-3 cursor-nwse-resize',
+    hitClass: '-left-1 -top-1 z-20 h-4 w-4 cursor-nwse-resize',
     lineClass: null,
     orientation: 'horizontal',
     keyboard: false,
   },
   {
     edge: 'ne',
-    hitClass: '-right-1 -top-1 z-20 h-3 w-3 cursor-nesw-resize',
+    hitClass: '-right-1 -top-1 z-20 h-4 w-4 cursor-nesw-resize',
     lineClass: null,
     orientation: 'horizontal',
     keyboard: false,
   },
   {
     edge: 'sw',
-    hitClass: '-left-1 -bottom-1 z-20 h-3 w-3 cursor-nesw-resize',
+    hitClass: '-left-1 -bottom-1 z-20 h-4 w-4 cursor-nesw-resize',
     lineClass: null,
     orientation: 'horizontal',
     keyboard: false,
   },
   {
     edge: 'se',
-    hitClass: '-right-1 -bottom-1 z-20 h-3 w-3 cursor-nwse-resize',
+    hitClass: '-right-1 -bottom-1 z-20 h-4 w-4 cursor-nwse-resize',
     lineClass: null,
     orientation: 'horizontal',
     keyboard: false,
@@ -792,25 +792,35 @@ export function AISidePanel() {
   const setFloatSize = useAiPanelStore((s) => s.setFloatSize)
   // FAB 拖拽后的独立位置(null = 跟随浮窗矩形左下角)
   const floatFabPosition = useAiPanelStore((s) => s.floatFabPosition)
+  /* 浮窗「最大化」态(2026-12-09 立,同日二次重构):
+     最大化不再写回 store 尺寸/位置 —— 早先的写法会把铺满后的 1184×984 写进持久化偏好,
+     刷新后浮窗直接顶满整屏(用户调好的 400×600 丢了)。现在最大化只是**渲染期派生**:
+     floatRect 在最大化时直接返回整块可视区,store 里的用户偏好一动不动,还原即回到原样。 */
+  const [floatMaximized, setFloatMaximized] = React.useState(false)
   const viewport = useViewportSize()
   const bucket = getPanelBucket(viewport.width)
   const isSheet = bucket === 'sheet'
   /** 派生形态:本档是否浮窗(下文所有 floatMode 判断都指这个派生值) */
   const floatMode = bucket === 'docked' ? floatModePref : true
   /** 浮窗矩形:仅浮窗态计算(停靠 / SSR 不触碰 document,避免服务端无 window) */
-  const floatRect = React.useMemo(
-    () =>
-      floatMode
-        ? resolveFloatRect(
-            floatPosition,
-            getFloatAnchor(),
-            viewport.width,
-            viewport.height,
-            floatSize,
-          )
-        : null,
-    [floatMode, floatPosition, floatSize, viewport.width, viewport.height],
-  )
+  const floatRect = React.useMemo(() => {
+    if (!floatMode) return null
+    if (floatMaximized) {
+      return {
+        x: AI_FLOAT_MARGIN,
+        y: AI_FLOAT_MARGIN,
+        width: Math.max(0, viewport.width - AI_FLOAT_MARGIN * 2),
+        height: Math.max(0, viewport.height - AI_FLOAT_MARGIN * 2),
+      }
+    }
+    return resolveFloatRect(
+      floatPosition,
+      getFloatAnchor(),
+      viewport.width,
+      viewport.height,
+      floatSize,
+    )
+  }, [floatMode, floatMaximized, floatPosition, floatSize, viewport.width, viewport.height])
   /** 非空视图(零值占位):浮窗外的分支不会消费它的几何字段 */
   const floatBox = floatRect ?? { x: 0, y: 0, width: 0, height: 0 }
 
@@ -855,64 +865,44 @@ export function AISidePanel() {
   const setFloatCollapsed = useAiPanelStore((s) => s.setFloatCollapsed)
   const setFloatPosition = useAiPanelStore((s) => s.setFloatPosition)
 
-  /* 浮窗「最大化」态(2026-12-09 立,用户实报"最小化/最大化/展开按钮都没了"):
-     11-04 那次信息架构重构把 10 枚头部按钮全收进 ⋯ 菜单,线上那份产物里 ⋯ 菜单
-     又弹不出来 ⇒ 用户等于一个窗口控制都没有。现在把窗口三键放回头部常驻:
-     最大化 = 铺满整个可视区(四周留 AI_FLOAT_MARGIN),还原 = 回到最大化前的矩形。
-     只存一份快照,不写持久化 —— 刷新后回到用户自己的拖拽偏好。 */
-  const [floatMaximized, setFloatMaximized] = React.useState(false)
-  const floatMaxRestoreRef = React.useRef<{
-    position: { x: number; y: number }
-    size: AiFloatSize
-  } | null>(null)
-
+  /* 浮窗「最大化」态(2026-12-09 立,同日二次重构):
+     用户实报"之前的最小化/最大化/展开按钮都没了" —— 11-04 那次信息架构重构把 10 枚头部
+     按钮全收进 ⋯ 菜单,而线上产物 ⋯ 菜单又弹不出来,等于一个窗口控制都没有。三键因此
+     放回头部常驻。最大化只是**渲染期派生**(见上方 floatRect),不写回 store:
+     早先的写法会把铺满后的尺寸写成用户偏好,刷新后浮窗顶满整屏,用户调好的 400×600 丢了。 */
   const handleToggleFloatMaximize = React.useCallback(() => {
-    if (floatMaxRestoreRef.current) {
-      const saved = floatMaxRestoreRef.current
-      floatMaxRestoreRef.current = null
-      setFloatMaximized(false)
-      setFloatSize(saved.size)
-      setFloatPosition(saved.position)
-      return
-    }
-    // 点击时现读 store 与视口:不把 floatBox 塞进依赖(它每次渲染都是新对象,
-    // 会让回调每帧重建,也躲不开 exhaustive-deps)
-    const state = useAiPanelStore.getState()
-    const rect = resolveFloatRect(
-      state.floatPosition,
-      getFloatAnchor(),
-      window.innerWidth,
-      window.innerHeight,
-      state.floatSize,
-    )
-    floatMaxRestoreRef.current = {
-      position: { x: rect.x, y: rect.y },
-      size: { width: rect.width, height: rect.height },
-    }
-    setFloatMaximized(true)
-    setFloatSize({
-      width: window.innerWidth - AI_FLOAT_MARGIN * 2,
-      height: window.innerHeight - AI_FLOAT_MARGIN * 2,
-    })
-    setFloatPosition({ x: AI_FLOAT_MARGIN, y: AI_FLOAT_MARGIN })
-  }, [setFloatSize, setFloatPosition])
+    setFloatMaximized((v) => !v)
+  }, [])
 
-  // 最大化期间视口变化(拉浏览器窗口 / 转屏):保持铺满,不留在旧尺寸里露黑边
-  React.useEffect(() => {
-    if (!floatMaximized) return
-    setFloatSize({
-      width: viewport.width - AI_FLOAT_MARGIN * 2,
-      height: viewport.height - AI_FLOAT_MARGIN * 2,
-    })
-    setFloatPosition({ x: AI_FLOAT_MARGIN, y: AI_FLOAT_MARGIN })
-  }, [floatMaximized, viewport.width, viewport.height, setFloatSize, setFloatPosition])
+  // 注:Esc 已由全局浮层栈接管为"关闭面板",这里不再叠加"Esc 还原最大化"——
+  // 两个语义抢同一个键,用户按一下期望还原却整块消失,体验反而更差。
 
   // 离开浮窗档(停靠 / 手机全屏)时摘掉最大化标记,避免下次回浮窗顶着满屏
   React.useEffect(() => {
     if (floatMode) return
-    floatMaxRestoreRef.current = null
     setFloatMaximized(false)
   }, [floatMode])
+
+  /* 双击标题栏空白 = 最大化 / 还原(桌面窗口惯例,2026-12-09)。
+     只认"可拖拽空白区",标题文字/按钮/徽章上的双击不接管,避免与既有交互打架。 */
+  const handleHeaderDoubleClick = React.useCallback(
+    (e: React.MouseEvent) => {
+      if (!floatMode || isSheet) return
+      if (!isDraggableBlankArea(e.target as HTMLElement, '[role="separator"]')) return
+      setFloatMaximized((v) => !v)
+    },
+    [floatMode, isSheet],
+  )
+
+  /* 窗口乱了的一键复位:尺寸回默认 400×600、落点回工作区左下角锚点。
+     ⋯ 菜单里的「重置窗口」用这个;比让用户自己一格一格拖回原位快得多。 */
+  const handleResetFloatWindow = React.useCallback(() => {
+    setFloatMaximized(false)
+    setFloatSize(getFloatSize(window.innerWidth, window.innerHeight, null))
+    setFloatPosition({ x: -1, y: -1 })
+    // 现读 store 而不是引用下面才声明的 setFloatFabPosition(否则是 TDZ 白屏)
+    useAiPanelStore.getState().setFloatFabPosition(null)
+  }, [setFloatSize, setFloatPosition])
 
   const setFloatFabPosition = useAiPanelStore((s) => s.setFloatFabPosition)
   const openPanel = useAiPanelStore((s) => s.openPanel)
@@ -1860,8 +1850,7 @@ export function AISidePanel() {
       // 用户重新拖面板 = 作废图标独立坐标:下次最小化回**固定默认落点**
       // (工作区左下角),而不是停在上一次手动拖它的地方。
       setFloatFabPosition(null)
-      // 手动挪窗同样摘掉「最大化」标记(快照作废,否则下次点"还原"会跳回旧位置)
-      floatMaxRestoreRef.current = null
+      // 手动挪窗 = 退出最大化:先摘标记,下面的 rect 取的是用户自己的偏好矩形
       setFloatMaximized(false)
 
       const rect = resolveFloatRect(
@@ -1977,7 +1966,6 @@ export function AISidePanel() {
       e.preventDefault()
       e.stopPropagation()
       // 手动拉伸 = 退出最大化(保留当前尺寸当新基线,不再提供"还原")
-      floatMaxRestoreRef.current = null
       setFloatMaximized(false)
       const state = useAiPanelStore.getState()
       const origin = resolveFloatRect(
@@ -3100,9 +3088,11 @@ export function AISidePanel() {
             {/* 标题栏(浮窗模式下可拖拽,手机全屏模式禁用拖拽) */}
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 桌面端 Tauri 窗口按下即拖拽(鼠标专属交互,无法用键盘拖拽窗口);键盘用户走窗口原生快捷键 */}
             <header
+              data-testid="ai-panel-header"
               // 停靠态:原生拖拽区(按下即启动窗口移动循环,无 JS 往返延迟);
               // 浮窗态不加——该态标题栏的职责是移动面板自身(handleFloatDragStart)
               data-tauri-drag-region={windowDragFromHeader ? '' : undefined}
+              onDoubleClick={handleHeaderDoubleClick}
               onPointerDown={
                 isMobileSmall && floatMode
                   ? handleSheetSwipeStart
@@ -3215,7 +3205,11 @@ export function AISidePanel() {
                       <IconButton
                         aria-label={tc('collapsePanel')}
                         data-testid="ai-panel-collapse-button"
-                        onClick={() => setFloatCollapsed(true)}
+                        onClick={() => {
+                          // 收起成输入条 = 退出最大化,否则收起条会按满屏宽度渲染
+                          setFloatMaximized(false)
+                          setFloatCollapsed(true)
+                        }}
                       >
                         <ChevronDown />
                       </IconButton>
@@ -3297,6 +3291,31 @@ export function AISidePanel() {
                         <DropdownMenu.Item className={MENU_ITEM_CLASS} onSelect={handleMinimize}>
                           <Minus className={MENU_ITEM_ICON_CLASS} />
                           <span className="truncate">{tc('minimize')}</span>
+                        </DropdownMenu.Item>
+                      )}
+                      {/* 浮窗折叠 / 窗口复位(2026-12-09):头部三键之外的兜底入口 ——
+                          ⋯ 菜单恢复可弹出后,这两个低频动作用文字说清楚比图标更省心。 */}
+                      {floatMode && (
+                        <DropdownMenu.Item
+                          data-testid="ai-panel-collapse-menu-item"
+                          className={MENU_ITEM_CLASS}
+                          onSelect={() => {
+                            setFloatMaximized(false)
+                            setFloatCollapsed(true)
+                          }}
+                        >
+                          <ChevronDown className={MENU_ITEM_ICON_CLASS} />
+                          <span className="truncate">{tc('collapsePanel')}</span>
+                        </DropdownMenu.Item>
+                      )}
+                      {floatMode && (
+                        <DropdownMenu.Item
+                          data-testid="ai-panel-reset-float-window"
+                          className={MENU_ITEM_CLASS}
+                          onSelect={handleResetFloatWindow}
+                        >
+                          <RotateCcw className={MENU_ITEM_ICON_CLASS} />
+                          <span className="truncate">{tc('resetFloatWindow')}</span>
                         </DropdownMenu.Item>
                       )}
                       {/* 工作展示区开关:只有停靠态(≥1280)有「工作区挤压」这回事;

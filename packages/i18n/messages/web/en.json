@@ -10114,6 +10114,7 @@
     "collapsePanel": "Collapse to input bar",
     "maximizeFloat": "Maximize panel",
     "restoreFloat": "Restore panel",
+    "resetFloatWindow": "Reset window size",
     "headerActions": {
       "panelGroupButtons": "Panel action buttons",
       "enterWorkspaceFullscreen": "Enter workspace fullscreen",

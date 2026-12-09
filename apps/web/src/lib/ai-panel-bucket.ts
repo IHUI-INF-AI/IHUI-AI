@@ -57,6 +57,18 @@ export const AI_FLOAT_MARGIN = 8
  *  只剩 163px 消息区,连完整空态(≈323px)都放不下;520 留出 323px,刚好容下整张欢迎卡。 */
 export const AI_FLOAT_MIN_WIDTH = 400
 export const AI_FLOAT_MIN_HEIGHT = 520
+
+/**
+ * 当前视口下的最小高度(2026-12-09 二次调优)。
+ * 520 是"完整欢迎空态(≈323px 消息区)"的理想档,但它在 1366×768 这类笔记本屏上占掉
+ * 68% 屏高 —— 用户在文档/表格上想把浮窗缩到最小都做不到。这里按视口高度 72% 收口,
+ * 下限 360:小屏可缩到 432/504,而空态本身有 ResizeObserver compact 档(见 EmptyState),
+ * 缩到低档时自动隐去吉祥物与口号,不会出现"内容被裁"的老问题。
+ */
+export function getFloatMinHeight(viewportHeight: number): number {
+  const ratioCap = Number.isFinite(viewportHeight) ? Math.round(viewportHeight * 0.72) : 0
+  return Math.max(360, Math.min(AI_FLOAT_MIN_HEIGHT, ratioCap || AI_FLOAT_MIN_HEIGHT))
+}
 /** 松手吸边阈值:拖到距左右边距这么近时自动贴边(避免「差 3px 没贴住」的别扭观感) */
 export const AI_FLOAT_SNAP_DISTANCE = 24
 /** 桌面 FAB(最小化图标)直径,与组件里的 h-12 w-12 对齐;手机 56px 固定左下不参与拖拽 */
@@ -90,7 +102,7 @@ export function getFloatSize(
     preferred && Number.isFinite(preferred.height) ? preferred.height : AI_FLOAT_DEFAULT_HEIGHT
   return {
     width: Math.min(maxWidth, Math.max(AI_FLOAT_MIN_WIDTH, wantWidth)),
-    height: Math.min(maxHeight, Math.max(AI_FLOAT_MIN_HEIGHT, wantHeight)),
+    height: Math.min(maxHeight, Math.max(getFloatMinHeight(viewportHeight), wantHeight)),
   }
 }
 
@@ -161,7 +173,7 @@ export function resizeFloatRect(
   const maxWidth = Math.max(0, viewportWidth - AI_FLOAT_MARGIN * 2)
   const maxHeight = Math.max(0, viewportHeight - AI_FLOAT_MARGIN * 2)
   const minWidth = Math.min(AI_FLOAT_MIN_WIDTH, maxWidth)
-  const minHeight = Math.min(AI_FLOAT_MIN_HEIGHT, maxHeight)
+  const minHeight = Math.min(getFloatMinHeight(viewportHeight), maxHeight)
 
   let width = rect.width
   let height = rect.height

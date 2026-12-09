@@ -49,8 +49,9 @@ export interface ActiveWorkspace {
   techStack?: string[]
 }
 
-/** 浮窗位置哨兵:-1 = 未初始化。真实落点由 lib/ai-panel-bucket 的 resolveFloatRect 解析成
- *  「工作区左下角、向上展开」,并统一做视口收口;不持久化(每次刷新回默认锚点)。 */
+/** 浮窗位置哨兵:-1 = 未初始化。首次落到 lib/ai-panel-bucket 的 resolveFloatRect 解析成
+ *  「工作区左下角、向上展开」;用户手动拖动后会记住落点(2026-12-09 用户要求"深度调整使用方便"),
+ *  位置越界一律由 resolveFloatRect 的 8px 边距收口,所以换小屏也不会跑出视野。 */
 export const FLOAT_DEFAULT_POSITION = { x: -1, y: -1 }
 
 /** 浮窗默认尺寸(首次打开 / 刷新后回默认;用户拖拽任意边角后持久化偏好)。 */
@@ -286,9 +287,14 @@ export const useAiPanelStore = create<AiPanelState>()(
       ...createPersistConfig<AiPanelState>('ihui-ai-panel', (s) => ({
         width: s.width,
         activeWorkspace: s.activeWorkspace,
-        // 浮窗缩放偏好持久化(2026-11-15):用户拉大/缩小的尺寸刷新后保留,
-        // 位置仍按用户规则不持久化(刷新回工作区左下角)。
+        // 浮窗缩放偏好持久化(2026-11-15):用户拉大/缩小的尺寸刷新后保留。
         floatSize: s.floatSize,
+        // 浮窗落点也持久化(2026-12-09):用户拖到右侧/中间后刷新还回到原处,
+        // 不必每次重拖;-1 哨兵(未拖过)不写入,保持"默认回到工作区左下角"的旧观感。
+        floatPosition:
+          s.floatPosition && s.floatPosition.x >= 0 && s.floatPosition.y >= 0
+            ? s.floatPosition
+            : undefined,
         // 会话级工作区映射持久化(2026-09-04):刷新后各对话绑定关系保留
         conversationWorkspaces: s.conversationWorkspaces,
         // 总管会话 ID 持久化(2026-11-30):刷新后能回读同一会话历史与产物，
@@ -330,7 +336,16 @@ export const useAiPanelStore = create<AiPanelState>()(
           // 导致 AI 对话框默认收成 FAB(用户规则:默认展开正常态)
           floatMinimized: false,
           floatCollapsed: false,
-          floatPosition: FLOAT_DEFAULT_POSITION,
+          // 落点:只有"用户真拖过"的合法坐标才恢复;哨兵/脏值一律回默认锚点。
+          // 实际落点仍经 resolveFloatRect 收口(8px 边距),换小屏也不会把浮窗留在视野外。
+          floatPosition:
+            persisted.floatPosition &&
+            Number.isFinite(persisted.floatPosition.x) &&
+            Number.isFinite(persisted.floatPosition.y) &&
+            persisted.floatPosition.x >= 0 &&
+            persisted.floatPosition.y >= 0
+              ? persisted.floatPosition
+              : FLOAT_DEFAULT_POSITION,
           // 尺寸偏好持久化,但必须过视口收口:旧值/手改值超出当前窗口时按最小档与
           // 8px 边距夹住,否则刷新后浮窗会比视口还大(位置收口也救不回来)。
           floatSize: getFloatSize(viewport.width, viewport.height, persisted.floatSize),

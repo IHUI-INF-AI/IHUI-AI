@@ -10143,6 +10143,7 @@
     "collapsePanel": "入力バーに折りたたむ",
     "maximizeFloat": "パネルを最大化",
     "restoreFloat": "パネルを元に戻す",
+    "resetFloatWindow": "ウィンドウサイズをリセット",
     "floatMode": "フロートモード",
     "handleHint": "クリックまたは右にドラッグしてAIワークスペースを開く",
     "history": "チャット",

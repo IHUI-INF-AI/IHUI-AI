@@ -10143,6 +10143,7 @@
     "collapsePanel": "입력 바로 접기",
     "maximizeFloat": "패널 최대화",
     "restoreFloat": "패널 복원",
+    "resetFloatWindow": "창 크기 초기화",
     "floatMode": "플로팅 모드",
     "handleHint": "클릭하거나 오른쪽으로 드래그해 AI 작업공간 열기",
     "history": "채팅",

@@ -157,9 +157,27 @@ describe('D182 锚点层:头部动作组/全屏按钮/门槛态/portal 退出键
     expect(host).toMatch(/snapFabPosition\(/)
     expect(host).toContain('fabClickSinkRef.current')
     // 图标独立坐标跨「展开/最小化」保留:清掉会在下次最小化时回落到面板左下角,
-    // 被浮窗 360 宽度拉回左侧(拖到右缘再展开了又弹回来)。唯一作废点是重新拖面板。
-    expect((host.match(/setFloatFabPosition\(null\)/g) ?? []).length).toBe(1)
+    // 被浮窗 360 宽度拉回左侧(拖到右缘再展开了又弹回来)。作废点只有两处:
+    // 重新拖面板(handleFloatDragStart)与 ⋯ 菜单的「重置窗口大小」(2026-12-09 新增)。
+    expect((host.match(/setFloatFabPosition\(null\)/g) ?? []).length).toBe(2)
     expect(host).toMatch(/handleFloatDragStart[\s\S]{0,3000}?setFloatFabPosition\(null\)/)
+    expect(host).toMatch(/handleResetFloatWindow[\s\S]{0,600}?setFloatFabPosition\(null\)/)
+  })
+
+  it('窗口交互 2.0:双击标题栏最大化/还原 + 重置窗口入口', () => {
+    // header 有稳定 testid,双击空白区切换最大化(桌面窗口惯例)
+    expect(host).toContain('data-testid="ai-panel-header"')
+    expect(host).toContain('onDoubleClick={handleHeaderDoubleClick}')
+    // 双击只认可拖拽空白区,标题按钮/徽章上的双击不接管
+    expect(host).toMatch(/handleHeaderDoubleClick[\s\S]{0,900}?isDraggableBlankArea/)
+    // 最大化是渲染期派生(floatRect 直接铺满),禁止再写回 store 尺寸/位置 ——
+    // 早先那版把 1184×984 写进持久化偏好,刷新后浮窗顶满整屏
+    expect(host).toMatch(/if \(floatMaximized\)[\s\S]{0,400}?AI_FLOAT_MARGIN/)
+    // ⋯ 菜单补「收起成输入条」「重置窗口大小」两个兜底入口
+    expect(host).toContain('data-testid="ai-panel-collapse-menu-item"')
+    expect(host).toContain('data-testid="ai-panel-reset-float-window"')
+    // 收起成输入条前必须退出最大化,否则收起条按满屏宽度渲染
+    expect(host).toMatch(/setFloatMaximized\(false\)[\s\S]{0,80}?setFloatCollapsed\(true\)/)
   })
 
   it('滚动位置保持:捕获阶段持续记账,重开后还原始会话的位置', () => {

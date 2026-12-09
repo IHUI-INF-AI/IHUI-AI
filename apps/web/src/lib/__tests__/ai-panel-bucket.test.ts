@@ -11,6 +11,7 @@ import {
   AI_FLOAT_MIN_WIDTH,
   clampFabPosition,
   clampFloatPosition,
+  getFloatMinHeight,
   getFloatSize,
   getPanelBucket,
   planFormMigration,
@@ -80,6 +81,37 @@ describe('getFloatSize', () => {
     expect(
       getFloatSize(1280, 800, { width: Number.NaN, height: Number.POSITIVE_INFINITY }),
     ).toEqual({ width: AI_FLOAT_DEFAULT_WIDTH, height: AI_FLOAT_DEFAULT_HEIGHT })
+  })
+})
+
+describe('getFloatMinHeight(小屏最小档自适应)', () => {
+  it('常规视口:理想档 520 原样返回', () => {
+    expect(getFloatMinHeight(1000)).toBe(AI_FLOAT_MIN_HEIGHT)
+    expect(getFloatMinHeight(768)).toBe(AI_FLOAT_MIN_HEIGHT) // 72% = 553 → 封顶 520
+  })
+
+  it('矮视口:按 72% 屏高收口,最低 360(空态自动进 compact 档)', () => {
+    expect(getFloatMinHeight(700)).toBe(504)
+    expect(getFloatMinHeight(600)).toBe(432)
+    expect(getFloatMinHeight(400)).toBe(360)
+  })
+
+  it('非法高度回落到理想档,不产生 0 高窗口', () => {
+    expect(getFloatMinHeight(Number.NaN)).toBe(AI_FLOAT_MIN_HEIGHT)
+    expect(getFloatMinHeight(0)).toBe(AI_FLOAT_MIN_HEIGHT)
+  })
+
+  it('接入 getFloatSize / resizeFloatRect:700 屏高时用户想拉更矮也只到 504', () => {
+    expect(getFloatSize(1200, 700, { width: 400, height: 300 }).height).toBe(504)
+    const rect = resizeFloatRect(
+      { x: 8, y: 8, width: 400, height: 520 },
+      's',
+      -1,
+      -900,
+      1200,
+      700,
+    )
+    expect(rect.height).toBe(504)
   })
 })
 
