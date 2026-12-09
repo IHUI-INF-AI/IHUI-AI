@@ -498,6 +498,21 @@ function isRootJunkArtifact(name) {
 }
 
 /**
+ * 运行态瞬态取样件的封闭名族(只认原子构建/部署锁测试产出的那一类)。
+ *
+ * 2026-12-10 实测:`.gitignore` 已登记 `locktest-*.lock.stale-*`,但自治代提交连续两次
+ * `artifact-commit-failed` —— 文件在根目录扫描窗口内被同机文件同步器按原 mtime 重建,
+ * 恰好落在 `check-ignore` 取面与 `readdirSync` 之间,于是被读成"未跟踪 ⇒ 归属无从判定"。
+ * 这不是提交内容,也不是人要交付的文档;在扫描面按名族豁免,才能让提交门不再被瞬态物卡死。
+ * 只放行这一族,且必须是文件;其它任何未跟踪根条目仍照原三档判(不扩大豁免面)。
+ */
+const RUNTIME_LOCK_SAMPLE_PATTERNS = [/^locktest-[0-9a-f]{8,64}\.lock\.stale-\d{10,}$/i]
+
+function isRuntimeLockSample(name, isDir) {
+  return !isDir && RUNTIME_LOCK_SAMPLE_PATTERNS.some((re) => re.test(name))
+}
+
+/**
  * 一级目录扫描(纯 IO + 白名单匹配,不做归属判定)。
  * `readdirSync` 抛错**不在此吞**:那是"取不到被审面",由 main() 显式落 exit 2 未判定,
  * 绝不回落另一个面(§0.4),也绝不枚举成 0 个候选后自称干净(§0.3)。
@@ -514,6 +529,9 @@ function collectViolations(root) {
   for (const name of entries) {
     const isHidden = name.startsWith('.')
     const isDir = statSync(join(root, name)).isDirectory()
+
+    // 原子构建锁取样件是运行态瞬态物；无论 git 忽略层在扫描窗口内是否命中都不参与归属判。
+    if (isRuntimeLockSample(name, isDir)) continue
 
     // 精确豁免:git 已忽略的产物 / git worktree 注册目录(见上「精确豁免」注释)
     if (ignoredEntries.has(name) || worktreeDirs.has(name)) {

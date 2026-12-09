@@ -107,6 +107,21 @@ test('P2 未跟踪的根级违规:--staged 判 exit 2 且照点名(非零仍拦�
   }
 })
 
+test('P2b 原子构建锁取样件即使没进 .gitignore 也不阻塞(2026-12-10 代提交被瞬态物卡死的回归)', () => {
+  const { dir } = makeRepo('g44-lock-sample-race')
+  try {
+    writeFileSync(
+      join(dir, 'locktest-cc2b6145a2a0440a880649469c8eff0d.lock.stale-20261208100922431'),
+      'transient lock sample\n',
+    )
+    const r = gate(dir, ['--staged'])
+    assert.equal(r.code, 0, `锁取样件是运行态瞬态物,不得卡提交,实得 ${r.code}\n${r.text}`)
+    assert.ok(!r.text.includes('locktest-'), '豁免后不应再点名这枚瞬态物')
+  } finally {
+    rmScratch(dir)
+  }
+})
+
 test('P3 干净根目录:exit 0 且**不得**出现"无法判定"(证明 P2 的 2 来自发现,不是恒 2)', () => {
   const { dir } = makeRepo('g44-clean')
   try {
