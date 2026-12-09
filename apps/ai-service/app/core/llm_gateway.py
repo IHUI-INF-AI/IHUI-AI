@@ -219,11 +219,8 @@ if _llm_proxy:
     os.environ["NO_PROXY"] = _merged_no_proxy
     os.environ["no_proxy"] = _merged_no_proxy
     logger.info("LLM 出站代理已启用: %s（本地地址绕行: %s）", _llm_proxy, _merged_no_proxy)
-    logger.info("LLM 出站代理已启用: %s", _llm_proxy)
-    # 全局共享 httpx.AsyncClient 需显式传入 proxy(环境变量对已创建的 client 无效)
-    _PROXY_KWARGS: dict[str, Any] = {"proxy": _llm_proxy}
-else:
-    _PROXY_KWARGS = {}
+    # 2026-12-09:不再保留显式 proxy 常量。显式 proxy= 会让 httpx 忽略 NO_PROXY,
+    # 本地 ollama 因此被代理收走(代理拒绝转发 127.0.0.1 ⇒ 502)。
 
 
 # 全局共享 httpx.AsyncClient(连接池复用,避免每次请求新建 client)
@@ -242,10 +239,9 @@ def get_http_client() -> httpx.AsyncClient:
     if _http_client is None:
         # P3-1:用 stealth client 工厂(含 UA 伪装 + 默认浏览器头)
         # proxy 优先用全局 llm_proxy_url(LiteLLM 也读这个 env var)
-        _http_client = create_stealth_client(
-            timeout=60.0,
-            proxy=_llm_proxy or None,
-        )
+        # 2026-12-09:proxy 交给 HTTP_PROXY/HTTPS_PROXY + NO_PROXY 分流。
+        # 显式 proxy= 会让 httpx 忽略 NO_PROXY ⇒ ollama(127.0.0.1)也被代理收走并 502。
+        _http_client = create_stealth_client(timeout=60.0)
     return _http_client
 
 

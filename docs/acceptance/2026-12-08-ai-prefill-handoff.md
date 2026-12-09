@@ -108,4 +108,12 @@ Web 空态/错误态里的「交给 AI 排查」按钮（`AiAssistButton`，渠�
 - 注册现状：`Register-ScheduledTask` 与 `schtasks /Create` 在本会话均被系统拒绝（`Access is denied`，当前进程非提权，任务计划写入需管理员）。已改注册 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `IHUI-Mobile-Release-Auto`，登录时经 `wscript.exe //B` 调隐藏启动器（`scripts/mobile-release-on-clean-main-hidden.vbs`，567 字节、纯 ASCII、SW_HIDE 零控制台窗口）跑一轮；严格每 2 小时的周期任务需要一次提权注册，本会话不擅自弹 UAC。
 - 兜底入口：任意时刻可一条命令跑一轮 —— `pwsh -File scripts/mobile-release-on-clean-main.ps1`，它自己判定该不该发；`-Force` 可强制出一版验证链路，`-NoPublish` 只出包不发。
 
+## 模型链路修复（2026-12-09 · 本地 Ollama 不再被出站代理收走）
+
+- 根因：共享 httpx client 创建时显式传 `proxy=_llm_proxy`，而 httpx 遇到显式 proxy 参数会忽略 `NO_PROXY`；于是 `127.0.0.1:11434` 也被 `http://127.0.0.1:7897` 收走，代理拒绝转发本地地址 ⇒ 模型调用 502。
+- 修法：`apps/ai-service/app/core/llm_gateway.py` 的 `get_http_client()` 不再显式绑定 proxy，只靠 `HTTP_PROXY/HTTPS_PROXY`（模块导入时已按 `LLM_PROXY_URL` 设置）与 `NO_PROXY`（`127.0.0.1/localhost/::1`）分流；外网 provider 仍走代理，本地运行时直连。
+- 新增判据 `apps/ai-service/tests/test_llm_gateway_local_no_proxy.py`（2 例：配置代理时本地三形态必须在 NO_PROXY 里；`get_http_client()` 创建时不得传 `proxy` 参数），`.venv` 下 `pytest -q` 结果 `2 passed`。
+- ai-service 已用 venv 重启（`pythonw -m uvicorn app.main:app --port 8813`，隐藏窗口），`GET /health` 返回 `200 {"status":"ok","service":"ihui-ai-service"}`。
+- 实测（共享 client 直连本地模型）：环境现读 `NO_PROXY=localhost,127.0.0.1,::1,192.168.*,.aizhs.top`；`GET /api/tags` 200，列出 `qwen3.5:4b`、`qwen2.5:7b-local`、`qwen2.5:3b-local`；`POST /api/chat` 200，`model=qwen3.5:4b`，回复内容「通了」。这证明「AI 真能干活」的最后一段本地链路已通。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
