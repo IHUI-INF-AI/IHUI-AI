@@ -418,6 +418,127 @@ describe('MasterChatPanel', () => {
     expect(screen.getByText('周报已经整理好了')).toBeTruthy()
   })
 
+  it('O74 历史抽屉搜索:按标题/内容客户端过滤,不打额外接口', async () => {
+    const sessionCalls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const u = String(url)
+        if (u.includes('/chat/sessions')) {
+          sessionCalls.push(u)
+          return Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve({
+                code: 0,
+                data: {
+                  total: 2,
+                  sessions: [
+                    {
+                      session_id: 'master-1',
+                      title: '整理周报',
+                      last_message: '已整理完',
+                      updated_at: '2026-12-02T10:00:00Z',
+                    },
+                    {
+                      session_id: 'master-2',
+                      title: '核对运行账本',
+                      last_message: '三个任务在跑',
+                      updated_at: '2026-12-01T10:00:00Z',
+                    },
+                  ],
+                },
+              }),
+          } as Response)
+        }
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ code: 0, data: {} }),
+        } as Response)
+      }),
+    )
+
+    renderPanel()
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('整理周报')
+    expect(screen.getByText('核对运行账本')).toBeTruthy()
+
+    // 输入关键词:只留命中的那条,另一条消失
+    fireEvent.change(screen.getByLabelText('搜索历史对话'), { target: { value: '周报' } })
+    expect(screen.getByText('整理周报')).toBeTruthy()
+    expect(screen.queryByText('核对运行账本')).toBeNull()
+    // 搜索是客户端过滤,不该再发会话列表请求
+    expect(sessionCalls.length).toBe(1)
+
+    // 清空后两条都回来
+    fireEvent.click(screen.getByLabelText('清空搜索'))
+    expect(screen.getByText('核对运行账本')).toBeTruthy()
+  })
+
+  it('O74 历史抽屉改名:行内输入回车发 PATCH,成功后退出改名态', async () => {
+    const patchCalls: Array<{ url: string; body: Record<string, unknown> }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        const u = String(url)
+        if (u.includes('/chat/sessions') && init?.method === 'PATCH') {
+          patchCalls.push({
+            url: u,
+            body: JSON.parse(String(init.body)) as Record<string, unknown>,
+          })
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ code: 0, data: { session_id: 'master-1', title: '本周周报' } }),
+          } as Response)
+        }
+        if (u.includes('/chat/sessions')) {
+          return Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve({
+                code: 0,
+                data: {
+                  total: 1,
+                  sessions: [
+                    {
+                      session_id: 'master-1',
+                      title: '整理周报',
+                      last_message: '已整理完',
+                      updated_at: '2026-12-02T10:00:00Z',
+                    },
+                  ],
+                },
+              }),
+          } as Response)
+        }
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ code: 0, data: {} }),
+        } as Response)
+      }),
+    )
+
+    renderPanel()
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('整理周报')
+
+    // 点改名按钮 → 行内输入出现(不是原生 prompt)
+    fireEvent.click(screen.getByRole('button', { name: '重命名「整理周报」' }))
+    const input = screen.getByLabelText('会话新名称')
+    fireEvent.change(input, { target: { value: '本周周报' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    await waitFor(() => {
+      expect(patchCalls.length).toBe(1)
+    })
+    expect(patchCalls[0]?.url).toContain('/api/master/chat/sessions/master-1')
+    expect(patchCalls[0]?.body).toMatchObject({ title: '本周周报' })
+    // 成功后退出改名态:输入框消失
+    await waitFor(() => {
+      expect(screen.queryByLabelText('会话新名称')).toBeNull()
+    })
+  })
+
   it('失败时显示错误码，不伪造成功', async () => {
     vi.stubGlobal(
       'fetch',

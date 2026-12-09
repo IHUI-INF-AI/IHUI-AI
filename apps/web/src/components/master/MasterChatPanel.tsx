@@ -15,7 +15,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { History, Plus, Trash2 } from 'lucide-react'
+import { Check, History, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import type { ChatAttachmentInput } from '@ihui/types'
 
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
@@ -263,6 +263,12 @@ export function MasterChatPanel({
   // 2026-12-04 立:删除做成两段式 —— 点一次进待删态,3 秒内再点才真删。
   // 不用 window.confirm:本仓禁用原生提示窗;会话删掉只是从列表消失,回滚代价低。
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
+  /** O74 会话搜索:抽屉顶部输入框,客户端按标题+末条消息过滤,不打额外接口。 */
+  const [sessionFilter, setSessionFilter] = useState('')
+  /** O74 会话改名:行内输入(禁原生 prompt),renamingId 标记正在改哪条。 */
+  const [renamingId, setRenamingId] = useState<string | null>(null)
+  const [renamingText, setRenamingText] = useState('')
+  const [renameBusy, setRenameBusy] = useState(false)
 
   /**
    * 读一个会话的历史并将其还原成消息数组(2026-12-04 抽成公共件)。
@@ -337,6 +343,31 @@ export function MasterChatPanel({
       }
     },
     [onSessionIdChange, queryClient, sessionId],
+  )
+
+  /** O74 改一段总管会话的标题:PATCH 成功后失效列表;空标题不发,失败保持原样。 */
+  const renameSession = useCallback(
+    async (sid: string, title: string) => {
+      const text = title.trim()
+      if (!text || renameBusy) return
+      setRenameBusy(true)
+      try {
+        const response = await fetch(`/api/master/chat/sessions/${encodeURIComponent(sid)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: text }),
+        })
+        if (!response.ok) throw new Error(String(response.status))
+        await queryClient.invalidateQueries({ queryKey: ['master-chat-sessions'] })
+        setRenamingId(null)
+        setRenamingText('')
+      } catch {
+        // 失败保持列表原样,行内输入留着让用户重试
+      } finally {
+        setRenameBusy(false)
+      }
+    },
+    [queryClient, renameBusy],
   )
 
   /** 历史列表:只在抽屉打开时拉,避免每次打开面板都扫一遍会话空间。 */
@@ -711,6 +742,14 @@ export function MasterChatPanel({
    * 颜色一律取 token(bg-master-surface / text-master-ink-muted / border-stroke-default),
    * 不写死 hex,暗色主题下与其余界面同源。
    */
+  // O74 搜索:客户端按标题+末条消息过滤(大小写不敏感),零额外接口。
+  const sessionKeyword = sessionFilter.trim().toLowerCase()
+  const visibleSessions = (sessionsQuery.data ?? []).filter((item) =>
+    sessionKeyword
+      ? `${item.title} ${item.last_message}`.toLowerCase().includes(sessionKeyword)
+      : true,
+  )
+
   const sessionBar = (
     <div className="flex items-center justify-between gap-2 px-3 pt-2">
       <div className="relative">
@@ -741,47 +780,130 @@ export function MasterChatPanel({
                 还没有历史对话。从这里开始，你跟我说过的每一段都会记在这。
               </p>
             ) : (
-              <ul className="space-y-0.5">
-                {(sessionsQuery.data ?? []).map((item) => (
-                  <li key={item.session_id} className="relative">
+              <div>
+                <div className="sticky top-0 z-10 mb-1 flex items-center gap-1.5 rounded-md bg-master-soft px-2 py-1.5">
+                  <Search className="h-3.5 w-3.5 shrink-0 text-master-ink-faint" aria-hidden />
+                  <input
+                    value={sessionFilter}
+                    onChange={(event) => setSessionFilter(event.target.value)}
+                    placeholder="搜索对话标题或内容"
+                    aria-label="搜索历史对话"
+                    className="font-[weight:inherit] w-full bg-transparent text-label text-master-ink outline-none placeholder:text-master-ink-faint"
+                  />
+                  {sessionFilter ? (
                     <button
                       type="button"
-                      onClick={() => void switchToSession(item.session_id)}
-                      className={`w-full rounded-md px-2 py-1.5 text-left transition-colors hover:bg-master-soft ${
-                        item.session_id === sessionId ? 'bg-master-soft' : ''
-                      }`}
+                      onClick={() => setSessionFilter('')}
+                      aria-label="清空搜索"
+                      className="shrink-0 rounded p-0.5 text-master-ink-faint transition-colors hover:text-master-ink"
                     >
-                      <span className="block truncate text-label font-medium text-master-ink">
-                        {item.title}
-                      </span>
-                      <span className="font-[weight:inherit] mt-0.5 flex items-center gap-1 text-label text-master-ink-muted">
-                        <span className="truncate">{item.last_message}</span>
-                        <span className="shrink-0">{formatSessionTime(item.updated_at)}</span>
-                      </span>
+                      <X className="h-3 w-3" aria-hidden />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        pendingDeleteId === item.session_id
-                          ? void deleteSession(item.session_id)
-                          : setPendingDeleteId(item.session_id)
-                      }
-                      aria-label={
-                        pendingDeleteId === item.session_id
-                          ? `再点一次确认删除「${item.title}」`
-                          : `删除「${item.title}」`
-                      }
-                      className="absolute right-1 top-1 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-red-soft hover:text-master-red"
-                    >
-                      {pendingDeleteId === item.session_id ? (
-                        <span className="text-size-badge font-medium">确认</span>
-                      ) : (
-                        <Trash2 className="h-3 w-3" aria-hidden />
-                      )}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+                  ) : null}
+                </div>
+                {visibleSessions.length === 0 ? (
+                  <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">
+                    没有匹配的对话。
+                  </p>
+                ) : (
+                  <ul className="space-y-0.5">
+                    {visibleSessions.map((item) => (
+                      <li key={item.session_id} className="relative">
+                        {renamingId === item.session_id ? (
+                          <div className="flex items-center gap-1 rounded-md bg-master-soft px-2 py-1.5">
+                            <input
+                              autoFocus
+                              value={renamingText}
+                              onChange={(event) => setRenamingText(event.target.value)}
+                              onKeyDown={(event) => {
+                                if (event.key === 'Enter')
+                                  void renameSession(item.session_id, renamingText)
+                                if (event.key === 'Escape') {
+                                  setRenamingId(null)
+                                  setRenamingText('')
+                                }
+                              }}
+                              maxLength={60}
+                              aria-label="会话新名称"
+                              className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-master-surface px-1.5 py-0.5 text-label text-master-ink outline-none focus:border-stroke-focus"
+                            />
+                            <button
+                              type="button"
+                              disabled={renameBusy}
+                              onClick={() => void renameSession(item.session_id, renamingText)}
+                              aria-label="保存名称"
+                              className="shrink-0 rounded p-1 text-master-green transition-colors hover:bg-master-green-soft disabled:opacity-50"
+                            >
+                              <Check className="h-3.5 w-3.5" aria-hidden />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRenamingId(null)
+                                setRenamingText('')
+                              }}
+                              aria-label="取消改名"
+                              className="shrink-0 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
+                            >
+                              <X className="h-3.5 w-3.5" aria-hidden />
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => void switchToSession(item.session_id)}
+                              className={`w-full rounded-md px-2 py-1.5 pr-12 text-left transition-colors hover:bg-master-soft ${
+                                item.session_id === sessionId ? 'bg-master-soft' : ''
+                              }`}
+                            >
+                              <span className="block truncate text-label font-medium text-master-ink">
+                                {item.title}
+                              </span>
+                              <span className="font-[weight:inherit] mt-0.5 flex items-center gap-1 text-label text-master-ink-muted">
+                                <span className="truncate">{item.last_message}</span>
+                                <span className="shrink-0">{formatSessionTime(item.updated_at)}</span>
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRenamingId(item.session_id)
+                                setRenamingText(item.title)
+                                setPendingDeleteId(null)
+                              }}
+                              aria-label={`重命名「${item.title}」`}
+                              className="absolute right-7 top-1 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
+                            >
+                              <Pencil className="h-3 w-3" aria-hidden />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                pendingDeleteId === item.session_id
+                                  ? void deleteSession(item.session_id)
+                                  : setPendingDeleteId(item.session_id)
+                              }
+                              aria-label={
+                                pendingDeleteId === item.session_id
+                                  ? `再点一次确认删除「${item.title}」`
+                                  : `删除「${item.title}」`
+                              }
+                              className="absolute right-1 top-1 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-red-soft hover:text-master-red"
+                            >
+                              {pendingDeleteId === item.session_id ? (
+                                <span className="text-size-badge font-medium">确认</span>
+                              ) : (
+                                <Trash2 className="h-3 w-3" aria-hidden />
+                              )}
+                            </button>
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             )}
           </div>
         ) : null}
