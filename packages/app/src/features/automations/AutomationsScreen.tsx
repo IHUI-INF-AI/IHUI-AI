@@ -135,7 +135,7 @@ export function AutomationsScreen({
     ) : (
       <View style={styles.stateWrap}>
         <Text style={styles.errorText}>{text}</Text>
-        <TouchableOpacity accessibilityRole="button" style={styles.outlineBtn} onPress={onRefresh}>
+        <TouchableOpacity accessibilityRole="button" activeOpacity={0.6} style={styles.outlineBtn} onPress={onRefresh}>
           <Text style={styles.outlineBtnText}>{t('common.retry')}</Text>
         </TouchableOpacity>
       </View>
@@ -199,6 +199,7 @@ export function AutomationsScreen({
     >
       {items.map((item) => (
         <TouchableOpacity
+          activeOpacity={0.6}
           key={item.id}
           style={styles.card}
           onPress={() => onOpen(item.id)}

@@ -92,13 +92,13 @@ export function BusinessCardScreen({
       ) : null}
 
       <View style={styles.actionRow}>
-        <TouchableOpacity accessibilityRole="button" style={styles.actionBtn} onPress={onShare}>
+        <TouchableOpacity accessibilityRole="button" activeOpacity={0.6} style={styles.actionBtn} onPress={onShare}>
           <Text style={styles.actionBtnText}>发送好友</Text>
         </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" style={styles.actionBtn} onPress={onSave}>
+        <TouchableOpacity accessibilityRole="button" activeOpacity={0.6} style={styles.actionBtn} onPress={onSave}>
           <Text style={styles.actionBtnText}>{saved ? '已保存' : '保存相册'}</Text>
         </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" style={styles.actionPrimary} onPress={onEdit}>
+        <TouchableOpacity accessibilityRole="button" activeOpacity={0.6} style={styles.actionPrimary} onPress={onEdit}>
           <Text style={styles.actionPrimaryText}>编辑名片</Text>
         </TouchableOpacity>
       </View>
@@ -106,6 +106,7 @@ export function BusinessCardScreen({
       {/* 追加按钮区:定制入口 + 微信/朋友圈分享(对齐原项目 business-card/index.vue) */}
       <View style={styles.customActionRow}>
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={styles.customizeBtn}
           onPress={onCustomize}
@@ -113,6 +114,7 @@ export function BusinessCardScreen({
           <Text style={styles.customizeBtnText}>定制名片</Text>
         </TouchableOpacity>
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={styles.actionBtn}
           onPress={onShareWechat}
@@ -120,6 +122,7 @@ export function BusinessCardScreen({
           <Text style={styles.actionBtnText}>微信好友</Text>
         </TouchableOpacity>
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={styles.actionBtn}
           onPress={onShareMoments}

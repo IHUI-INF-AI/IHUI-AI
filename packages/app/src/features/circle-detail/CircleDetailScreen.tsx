@@ -99,6 +99,7 @@ export function CircleDetailScreen({
           {item.isJoined ? (
             <>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={[styles.actionBtn, styles.actionBtnSecondary]}
                 onPress={onPressMembers}
@@ -106,6 +107,7 @@ export function CircleDetailScreen({
                 <Text style={styles.actionBtnSecondaryText}>{t('circleDetail.membersAction')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={[styles.actionBtn, styles.actionBtnPrimary]}
                 onPress={onPressPost}
@@ -113,6 +115,7 @@ export function CircleDetailScreen({
                 <Text style={styles.actionBtnPrimaryText}>{t('circleDetail.post')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={[styles.actionBtn, styles.actionBtnOutline]}
                 onPress={onLeave}
@@ -122,6 +125,7 @@ export function CircleDetailScreen({
             </>
           ) : (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={[styles.actionBtn, styles.actionBtnPrimary]}
               onPress={onJoin}
