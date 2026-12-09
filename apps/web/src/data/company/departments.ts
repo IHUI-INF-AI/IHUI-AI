@@ -164,7 +164,7 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
             name: '生态市场',
             summary: '应用、广场与外部生态的统一入口。',
             href: '/ecosystem',
-            pages: [p('AI 应用商店', '/agents'), p('广场', '/plaza')],
+            pages: [p('AI应用', '/agents'), p('广场', '/plaza')],
           },
         ],
       },
@@ -475,7 +475,7 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
             summary: '应用商店、广场与生态合作入口。',
             href: '/ecosystem',
             pages: [
-              p('AI 应用商店', '/agents'),
+              p('AI应用', '/agents'),
               p('AI 技能', '/ai-skills'),
               p('技能市场', '/skills/market'),
               p('能力市场', '/capability-market'),
