@@ -45,6 +45,7 @@ fn main() {
             "embedded_browser_agent",
             "embedded_browser_dock_open",
             "embedded_browser_dock_bounds",
+            "embedded_browser_dock_measured",
             "embedded_browser_dock_close",
             "embedded_browser_dock_destroy",
             "embedded_browser_dock_navigate",
