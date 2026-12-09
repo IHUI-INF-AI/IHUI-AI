@@ -206,7 +206,7 @@ export function AppNotFound({ message = '应用不存在或还没有发布' }: {
         className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-body font-medium text-white"
       >
         <ArrowLeft className="h-4 w-4" />
-        去应用广场
+        去生成应用广场
       </a>
     </div>
   )

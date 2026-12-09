@@ -270,7 +270,7 @@ export function GenAppWorkspaceHost() {
             href="/app-square"
             className="font-[weight:inherit] inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-body text-white"
           >
-            应用广场
+            生成应用广场
           </Link>
         </div>
       </div>
