@@ -18,13 +18,16 @@ import { createHash, randomBytes, sign as cryptoSign } from 'node:crypto'
 /** 角色 → 扁平化段标签(上游 remote 会话只收单条 query 文本,多轮靠标签还原) */
 const ROLE_LABELS: Record<string, string> = {
   system: '[System Instructions]',
-  assistant: '[Previous Assistant Response]',
-  tool: '[Tool Result]',
+  // 2026-12-09:原标签 [Previous Assistant Response] / [Tool Result] 让模型把自己的
+  // 上一轮动作读成「别的助手说过的话」,于是对着自己的 tool 结果重跑同一次调用
+  // (Doubao-Seed-2.1-Pro 实测同一表格连续 create 三次)。改成第二人称 "Your"。
+  assistant: '[Your Earlier Response]',
+  tool: '[Your Tool Result]',
   user: '[User]',
 }
 
 /** 未知形状 content → 纯文本(字符串直取;数组取各 part 的 text/content;对象取 text/content) */
-function contentToText(content: unknown): string {
+export function contentToText(content: unknown): string {
   if (typeof content === 'string') return content
   if (Array.isArray(content)) {
     return content
@@ -158,6 +161,37 @@ export function flattenQuery(
     result = join([...keep, ...prefix, ...rest])
   }
   return result
+}
+
+/**
+ * 工具模式下把客户端 system 降级为「任务背景」时的清洗(2026-12-09 立)。
+ *
+ * 背景:Trae remote 协议只收单条 query,工具调用走网关侧 JSON 文本协议
+ * (trae-tool-protocol.ts)。历史做法是把客户端 system 整体丢弃,代价是模型
+ * 同时丢掉「同一件事不要重复创建两次」「同名对象先读取确认」这类行为约束,
+ * 典型症状:同一表格被连续创建三次(工具结果明明已成功回喂)。
+ *
+ * 这里保留 system 的行为约束与业务规则,只剥离会触发 Trae Agent 自带
+ * native 工具(Shell/Write/Python 等)的执行指令行 —— 那类指令一旦出现,
+ * Agent 会绕过 JSON 协议直接开自带工具。
+ */
+export function sanitizeToolModeSystem(text: string, maxChars = 2000): string {
+  const kept = text
+    .split('\n')
+    .filter((line) => {
+      if (line.trim() === '') return true
+      // 只拦「让 Agent 亲手跑命令/调内置工具」的指令;普通的「调用工具」不算。
+      return !(
+        /必须.{0,8}真实调用工具|不能编造文件|不要用自然语言代替|禁用自然语言代替/i.test(line) ||
+        /\b(Shell|Bash|WebSearch|WebFetch|terminal|subprocess)\b/i.test(line) ||
+        /Python\s*脚本|写脚本|终端命令|命令行执行/i.test(line)
+      )
+    })
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+  if (kept === '') return ''
+  return kept.length > maxChars ? `${kept.slice(0, maxChars)}…[system 已压缩]` : kept
 }
 
 // =============================================================================

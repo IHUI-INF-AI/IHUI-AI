@@ -32,6 +32,21 @@
 export const DOOM_LOOP_WINDOW_SIZE = 10
 /** 窗口尾部连续相同调用达到该数即报警(滑动窗口判据)。 */
 export const DOOM_LOOP_REPEAT_THRESHOLD = 3
+/**
+ * 只读工具前缀(2026-12-09 立):幂等只读调用不参与卡死终止 —— read_/list_ 类
+ * 重复是"复核一遍"的正常行为,按 3 次阈值判死会误杀。与 Python
+ * `app/core/doom_loop.py` 的 READONLY_TOOL_PREFIXES / READONLY_REMIND_THRESHOLD 同名同值。
+ */
+export const READONLY_TOOL_PREFIXES = [
+  'read_',
+  'list_',
+  'search_',
+  'describe_',
+  'query_',
+  'inspect_',
+] as const
+/** 只读工具连续同参重复达该数 ⇒ 给一次提醒(不升级终止)。 */
+export const READONLY_REMIND_THRESHOLD = 6
 /** 窗口时间冷却(ms);0 = 不按时间淘汰,只按容量淘汰。 */
 export const DOOM_LOOP_COOLDOWN_MS = 0
 /** 连续第 N 轮触发窗口报警 ⇒ 终止(首轮只反思)。 */
@@ -214,6 +229,11 @@ export function createDoomLoopWindow(options: DoomLoopWindowOptions = {}): DoomL
 export function normalizeErrorSignature(message: string): string {
   const firstLine = (message.split('\n')[0] ?? '').replace(/\d+/g, 'N').trim()
   return firstLine.slice(0, ERROR_SIGNATURE_MAX_LEN)
+}
+
+/** 只读工具判定(按前缀;与 Python is_readonly_tool 同语义)。 */
+export function isReadonlyTool(name: string): boolean {
+  return READONLY_TOOL_PREFIXES.some((prefix) => name.toLowerCase().startsWith(prefix))
 }
 
 export interface ToolCallSignatureInput {
