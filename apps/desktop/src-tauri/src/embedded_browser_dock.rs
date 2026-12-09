@@ -59,18 +59,6 @@ const DOCK_TAB_PREFIX: &str = "ihui-dock-tab-";
 const DOCK_HOME: &str = "https://aizhs.top/";
 const SENTINEL_HOST: &str = "browser.ihui.invalid";
 const BROWSER_PROFILE_DIR: &str = "builtin-browser-profile";
-/// 前端 WorkPanel 内容区的 `p-2` 内边距（CSS 像素）。原生宿位按宿位 div 量，
-/// 会天然缩进 8px，四边留出黑缝；这里把矩形向外补回这 8px，页面才真正贴边。
-const DOCK_CONTENT_PADDING: f64 = 10.0;
-/// 顶部只补前端内容区的 `p-2`。此前试过 16px 想把地址栏下的 8px 缝也吃掉，
-/// 但在“重启后还原尺寸”路径上会把原生页顶到地址栏上、把工具栏盖住 —— 页面
-/// 不能压住地址栏是硬约束，所以回到 10px，保留一条与工具栏同色的 8px 内边距。
-const DOCK_TOP_PADDING: f64 = 24.0;
-/// 面板内容区左缘到工作区可见左缘还差约 18px（WorkPanel 边框 + 容器偏移），
-/// 左侧单独补 18px；之前只补 3px，页面左缘会压到左侧 AI 面板约 23 物理像素。
-const DOCK_LEFT_EXTRA: f64 = 21.5;
-/// 底部除 `p-2` 外再多吃的 CSS 像素，用于抵消面板外层 `bottom-2`（8px）。
-const DOCK_BOTTOM_PADDING: f64 = 20.0;
 /// 浏览器标签栏高度（物理像素）。宿位窗口顶部留出这条原生标签栏，
 /// 子 WebView2 从它下面开始，避免网页盖住标签。
 const NATIVE_TAB_H: i32 = 0;
@@ -232,7 +220,7 @@ fn default_rect(app: &AppHandle) -> DockRect {
     let win = in_window(app).ok();
     let (mut w, mut h) = (1320.0_f64, 820.0_f64);
     if let Some(win) = win {
-        if let (Ok(size), Ok(scale)) = (win.inner_size(), win.scale_factor()) {
+        if let (Ok(size), Ok(scale)) = (win.outer_size(), win.scale_factor()) {
             if scale > 0.0 {
                 w = size.width as f64 / scale;
                 h = size.height as f64 / scale;
@@ -264,7 +252,7 @@ fn clamp_rect(mut rect: DockRect, app: &AppHandle) -> DockRect {
         if win.is_minimized().unwrap_or(false) {
             return rect;
         }
-        if let (Ok(size), Ok(scale)) = (win.inner_size(), win.scale_factor()) {
+        if let (Ok(size), Ok(scale)) = (win.outer_size(), win.scale_factor()) {
             if scale > 0.0 {
                 let max_w = size.width as f64 / scale;
                 let max_h = size.height as f64 / scale;
@@ -280,34 +268,20 @@ fn clamp_rect(mut rect: DockRect, app: &AppHandle) -> DockRect {
     rect
 }
 
-/// 前端宿位 div 在 WorkPanel 的 `p-2` 内容区里，量出来的矩形天然四边各缩 8px。
-/// 向外补回这圈内边距，原生页才能贴住工作区边界；只用于停靠页，不影响其他视图。
-fn expand_content_rect(rect: DockRect) -> DockRect {
-    DockRect {
-        x: rect.x - DOCK_CONTENT_PADDING - DOCK_LEFT_EXTRA,
-        y: rect.y - DOCK_TOP_PADDING,
-        width: rect.width + DOCK_CONTENT_PADDING * 2.0 + DOCK_LEFT_EXTRA,
-        // 面板外层还有 `bottom-2`（8px）退让；只补 p-2 会在页面底部留一条黑边。
-        // 底部再多吃 8px，由主窗子窗裁剪收口，视觉上正好贴住任务栏上沿。
-        height: rect.height + DOCK_TOP_PADDING + DOCK_BOTTOM_PADDING,
-    }
-}
-
 #[cfg(target_os = "windows")]
 fn clamp_to_main_client(app: &AppHandle, rect: DockRect) -> DockRect {
     let Ok(main) = in_window(app) else { return rect };
-    let (Ok(hwnd), Ok(scale)) = (main.hwnd(), main.scale_factor()) else {
+    let Ok(scale) = main.scale_factor() else {
         return rect;
     };
     if scale <= 0.0 {
         return rect;
     }
-    let mut cr = Default::default();
-    if unsafe { GetClientRect(hwnd, &mut cr) }.is_err() {
+    let Ok(size) = main.outer_size() else {
         return rect;
-    }
-    let main_w = cr.right as f64 / scale;
-    let main_h = cr.bottom as f64 / scale;
+    };
+    let main_w = size.width as f64 / scale;
+    let main_h = size.height as f64 / scale;
     if main_w < 80.0 || main_h < 80.0 {
         return rect;
     }
@@ -349,32 +323,21 @@ fn apply_page_zoom(wv: &Webview, url: &str, rect: &DockRect) {
 }
 
 
-fn set_bounds(app: &AppHandle, id: u64, rect: DockRect) {
-    set_bounds_impl(app, id, rect, true);
+fn set_bounds(app: &AppHandle, _id: u64, _rect: DockRect) {
+    // 旧前端只会量到宿位内容框（还带 `p-2` 内缩），任何按它算的 x/宽度都会偏。
+    // 现在一律不信任这份矩形，直接让主 WebView2 从 WorkPanel 外框重新量一次；
+    // 这样线上旧 chunk 也不会再把原生页拉回偏左位置。
+    measure_dock_from_frontend(app);
 }
 
-/// 前端直接量出来的 `[data-ihui-dock-host]` 已经是工作区容器真实边界，
-/// 不能再按内容区 padding 外扩，否则宿位会大一圈、左/右各溢出 13px。
+/// 由主 WebView2 实测出的页面视口（面板外框 + 工具栏下沿）已经是最终边界，
+/// 这里只做落位，不再叠加任何布局常量。
 fn set_bounds_exact(app: &AppHandle, id: u64, rect: DockRect) {
-    set_bounds_impl(app, id, rect, false);
+    set_bounds_impl(app, id, rect);
 }
 
-fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, expand: bool) {
-    let rect = if expand {
-        expand_content_rect(rect)
-    } else {
-        rect
-    };
-    // 页面只能活在主窗客户区里：前端在最大化/还原/缩放切换时可能报出
-    // 比主窗还大的 rect（右侧多 10px、底部多 20px），不夹的话宿主子窗和
-    // WebView2 会画到主窗外面，把任务栏也盖住。这里统一按主窗客户区裁到 0 缝。
+fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect) {
     let mut rect = clamp_to_main_client(app, rect);
-    // 远程前端浏览器工具栏（页签行 + 地址栏）浮在面板顶部，宿位锚点却从
-    // 面板内容顶算起，原生页会盖住地址栏；统一把页面顶下移一档工具栏高度。
-    if rect.height > 240.0 {
-        rect.y += 40.0;
-        rect.height -= 40.0;
-    }
     // 右侧要吃到主窗“外沿”而不是客户区：客户区右侧还有一圈 Windows 非客户区，
     // 只吃 inner_size 会留下 9~18px 的黑边。outer_size 才等于用户看到的窗口右缘。
     if let Ok(win) = in_window(app) {
@@ -480,23 +443,21 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
     let frame_w = (wr.right - wr.left) - cr.right;
     let frame_h = (wr.bottom - wr.top) - cr.bottom;
     let x = (rect.x * scale).round() as i32 - frame_left;
-    let mut y = (rect.y * scale).round() as i32 - frame_top;
-    // 防“网页盖住地址栏”的底线：前端在某些重启/还原路径上会把宿位 div 量到
-    // y≈80（地址栏和浏览器页签之上），原生子窗再按它铺就会把整条工具栏盖掉，
-    // 用户看到只有页面、没有地址栏。这里给一个最小物理 y：108 CSS（当前主窗
-    // 标题栏+工作区标签行+地址栏的安全下沿），正常最大化时 rect.y=108 不受影响，
-    // 异常量到 80 时把页面压回地址栏下方。只对停靠子窗生效，不动独立窗。
-    let min_y = (102.0 * scale).round() as i32;
-    if y < min_y {
-        log::warn!("[embedded-browser-dock] 宿位 y={y} 高于工具栏底线 {min_y}，已下压防止盖住地址栏");
-        y = min_y;
-    }
+    let y = (rect.y * scale).round() as i32 - frame_top;
     let w = (rect.width * scale).round().max(1.0) as i32 + frame_w;
     let h = (rect.height * scale).round().max(1.0) as i32 + frame_h;
-    // 子窗的外框也不能越过主窗客户区，否则 WebView2 的合成面会画到任务栏上。
-    let mut main_client = Default::default();
-    let (cw, ch) = if unsafe { GetClientRect(main_hwnd, &mut main_client) }.is_ok() {
-        (main_client.right, main_client.bottom)
+    // 子窗的外框也不能越过主窗可见外沿，否则 WebView2 的合成面会画到任务栏上。
+    // 注意这里要用主窗 outer 宽高、扣掉主窗客户区原点偏移，而不是 inner_size：
+    // 用户看到的工作区右缘是窗口外沿，客户区右侧还有一圈非客户区。
+    let mut main_window = Default::default();
+    let mut main_client_origin = POINT { x: 0, y: 0 };
+    let (cw, ch) = if unsafe { GetWindowRect(main_hwnd, &mut main_window) }.is_ok()
+        && unsafe { ClientToScreen(main_hwnd, &mut main_client_origin) }.as_bool()
+    {
+        (
+            (main_window.right - main_window.left) - (main_client_origin.x - main_window.left),
+            (main_window.bottom - main_window.top) - (main_client_origin.y - main_window.top),
+        )
     } else {
         (i32::MAX, i32::MAX)
     };
@@ -589,7 +550,7 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     if (!style) {
       style = document.createElement('style');
       style.id = styleId;
-      style.textContent = '[data-testid="web-work-panel"]:has([data-ihui-dock-host]){bottom:0!important;}.work-panel-content:has([data-ihui-dock-host]){position:relative!important;padding:0!important;border-radius:12px!important;overflow:hidden!important;}.ihui-dock-corner-mask{position:absolute!important;inset:0!important;pointer-events:none!important;z-index:20!important;background:radial-gradient(circle at 0 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top left/12px 12px no-repeat,radial-gradient(circle at 100% 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top right/12px 12px no-repeat,radial-gradient(circle at 0 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom left/12px 12px no-repeat,radial-gradient(circle at 100% 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom right/12px 12px no-repeat!important;}[data-ihui-dock-host]{width:calc(100% + 30px)!important;height:calc(100% + 14px)!important;}';
+      style.textContent = '[data-testid="web-work-panel"]:has([data-ihui-dock-host]){bottom:0!important;}.work-panel-content:has([data-ihui-dock-host]){position:relative!important;padding:0!important;border-radius:12px!important;overflow:hidden!important;}.ihui-dock-corner-mask{position:absolute!important;inset:0!important;pointer-events:none!important;z-index:20!important;background:radial-gradient(circle at 0 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top left/12px 12px no-repeat,radial-gradient(circle at 100% 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top right/12px 12px no-repeat,radial-gradient(circle at 0 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom left/12px 12px no-repeat,radial-gradient(circle at 100% 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom right/12px 12px no-repeat!important;}[data-ihui-dock-host]{width:100%!important;height:100%!important;}';
       (document.head || document.documentElement).appendChild(style);
     }
     var shellStyle = document.getElementById('ihui-shell-hide-scrollbar');
@@ -606,19 +567,50 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
       if (r.width < 80 || r.height < 80) continue;
       if (r.right <= 0 || r.bottom <= 0) continue;
       var area = r.width * r.height;
-      if (area > bestArea) { bestArea = area; best = r; }
+      if (area > bestArea) { bestArea = area; best = hosts[i]; }
     }
     if (!best) return;
-    if (best.parentElement) {
-      var content = best.parentElement;
+    var hostRect = best.getBoundingClientRect();
+    var panel = best.closest ? best.closest('[data-testid="web-work-panel"]') : null;
+    if (!panel) panel = document.querySelector('[data-testid="web-work-panel"]');
+    if (!panel) return;
+    var panelRect = panel.getBoundingClientRect();
+    // 面板自身可能被更外层的工作区容器裁剪（左侧边栏/右侧留白都算容器边界），
+    // 所以把面板与全部祖先的可见矩形求交；交出来的才是用户真正看到的工作区。
+    var bounds = {
+      left: panelRect.left,
+      right: panelRect.right,
+      bottom: panelRect.bottom
+    };
+    var clip = panel.parentElement;
+    while (clip && clip !== document.documentElement) {
+      var cr = clip.getBoundingClientRect();
+      if (cr.width > 0 && cr.height > 0) {
+        if (cr.left > bounds.left) bounds.left = cr.left;
+        if (cr.right < bounds.right) bounds.right = cr.right;
+        if (cr.bottom < bounds.bottom) bounds.bottom = cr.bottom;
+      }
+      clip = clip.parentElement;
+    }
+    // 页面视口就是“WorkPanel 可见外框”的左/右/下沿 + 工具栏下沿的 top。
+    // 不再从宿位 div 的内容框加 padding/边框猜测量：外框是容器真实边界，
+    // top 由宿位所在内容区给出，地址栏和页签行始终在它上面。
+    var target = {
+      x: bounds.left,
+      y: hostRect.top,
+      width: bounds.right - bounds.left,
+      height: bounds.bottom - hostRect.top
+    };
+    if (target.width < 80 || target.height < 80) return;
+    var content = best.parentElement;
+    if (content) {
       var mask = content.querySelector('.ihui-dock-corner-mask');
       if (!mask) {
         mask = document.createElement('div');
         mask.className = 'ihui-dock-corner-mask';
         content.appendChild(mask);
       }
-      var panel = document.querySelector('[data-testid="web-work-panel"]');
-      var panelBg = panel ? getComputedStyle(panel).backgroundColor : '';
+      var panelBg = getComputedStyle(panel).backgroundColor;
       if (panelBg && panelBg !== 'rgba(0, 0, 0, 0)') {
         mask.style.setProperty('--ihui-dock-mask', panelBg);
       }
@@ -626,10 +618,10 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     if (!window.__TAURI_INTERNALS__ || !window.__TAURI_INTERNALS__.invoke) return;
     try {
       window.__TAURI_INTERNALS__.invoke('embedded_browser_dock_measured', {
-        x: Math.round(best.left),
-        y: Math.round(best.top),
-        width: Math.round(best.width),
-        height: Math.round(best.height)
+        x: Math.round(target.x),
+        y: Math.round(target.y),
+        width: Math.round(target.width),
+        height: Math.round(target.height)
       }).catch(function () {});
     } catch (e) {}
   } catch (e) {}
@@ -1403,6 +1395,7 @@ fn ensure_open(app: &AppHandle, url: Url, rect: Option<DockRect>, announce: bool
     };
     if let Some(active) = already_active {
         show_only(app, active);
+        measure_dock_from_frontend(app);
         return Ok(());
     }
 
@@ -1431,6 +1424,7 @@ fn ensure_open(app: &AppHandle, url: Url, rect: Option<DockRect>, announce: bool
         if announce {
             emit_open_request(app, url.as_str());
         }
+        measure_dock_from_frontend(app);
         return Ok(());
     }
 
@@ -1466,6 +1460,7 @@ fn ensure_open(app: &AppHandle, url: Url, rect: Option<DockRect>, announce: bool
             );
         }
     }
+    measure_dock_from_frontend(app);
     Ok(())
 }
 
@@ -1824,6 +1819,10 @@ pub fn embedded_browser_dock_measured(
             );
         }
         *measured = Some(anchor);
+    }
+    {
+        let mut s = state(&app);
+        s.rect = Some(rect);
     }
     {
         let mut last = LAST_DOCK_RECT.lock().map_err(|e| e.to_string())?;
