@@ -53,8 +53,7 @@ export function CompanyOverview() {
           </span>
           <h1 className={`${PAGE_TITLE} mt-3`}>我的公司</h1>
           <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>
-            {COMPANY_DEPARTMENTS.length} 个部门，一套 AI 班子。你定方向，部门去执行；重复入口已在导航层归并为主入口，
-            {COMPANY_ROUTE_TOTAL} 个页面一个都没删。
+            {COMPANY_DEPARTMENTS.length} 个部门，一套 AI 班子。你定方向，部门去执行；全公司 {COMPANY_ROUTE_TOTAL} 个页面仍可直达。
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <Button asChild size="sm">
@@ -207,16 +206,15 @@ export function CompanyOverview() {
             <Building2 className={HERO_ICON_GLYPH} aria-hidden />
           </span>
           <div className="min-w-0">
-            <h2 className="text-label font-semibold text-foreground">整合，不删页</h2>
+            <h2 className="text-label font-semibold text-foreground">入口收拢，页面保留</h2>
             <p className="mt-1 text-label leading-relaxed text-muted-foreground">
-              技能与工具、经营看板、教育三套后台、内容社区、对话工作台、设置账户、智能体调试、会员积分、应用广场、多平台发布等重复入口，已在导航层归并为一个主入口
-              + 内页 / 角色视图 / 运维台；原页面全部保留，可从能力卡展开或沿原 URL 进入。
-              <span className="text-foreground"> 0 删除、0 404、能力 100% 保留。</span>
+              技能与工具、经营看板、教育后台、内容社区、对话工作台、设置账户、智能体调试、会员积分、应用广场、多平台发布等入口，已按部门收拢为清晰的主入口；每个原有页面都保留，可从能力卡展开或沿原入口进入。
+              <span className="text-foreground"> 页面不丢失、能力不打折。</span>
             </p>
             <p className="mt-2 text-label text-muted-foreground">
               共 {COMPANY_TOTAL_CAPABILITIES} 项能力，覆盖 {COMPANY_DEPARTMENTS.length}{' '}
-              个部门；能力卡可展开该能力已登记的保留页面，全部 {COMPANY_USER_PAGE_TOTAL}{' '}
-              个用户页面还可在能力库「全部页面」按部门逐项查，未登记的页面不再靠记忆 URL。
+              个部门；能力卡可展开该能力已登记的页面，全部 {COMPANY_USER_PAGE_TOTAL}{' '}
+              个用户页面还可在能力库「全部页面」按部门逐项查找。
             </p>
           </div>
         </div>

@@ -16,6 +16,8 @@ export * from './default-avatar'
 export * from './image-source-pool'
 export * from './sso-client-ids'
 export * from './page-size'
+// 公司十大部门名称/摘要唯一源：Web 公司大厅、小程序公司页、RN 承载页同读
+export * from './company-departments'
 export * from './fallback-models'
 export * from './share'
 export * from './model-catalog'

@@ -26,6 +26,7 @@ import {
   Wallet,
 } from 'lucide-react'
 
+import { COMPANY_DEPARTMENT_META_BY_ID, type CompanyDepartmentId } from '@ihui/shared/constants'
 import { DOMAIN_HUB_GROUPS, NAV_GROUPS, flattenNavItems } from '@/components/sidebar/nav-data'
 import type { NavItem } from '@/components/sidebar/types'
 
@@ -88,13 +89,11 @@ export function companyIcon(href: string, fallback: CompanyIcon): CompanyIcon {
 const p = (name: string, href: string): CompanyPageLink => ({ name, href })
 const pa = (name: string, href: string): CompanyPageLink => ({ name, href, adminOnly: true })
 
-export const COMPANY_DEPARTMENTS: CompanyDepartment[] = [
+const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
   {
     id: 'gm',
-    name: '总经办',
     codename: 'GM',
     lead: '你（董事长）',
-    summary: '看经营、定方向、管制度。所有部门的最终结果都汇总到这里。',
     icon: Building2,
     pageCount: 26,
     sections: [
@@ -173,10 +172,8 @@ export const COMPANY_DEPARTMENTS: CompanyDepartment[] = [
   },
   {
     id: 'edu',
-    name: '教育部',
     codename: 'EDU',
     lead: 'AI 教学总监',
-    summary: '课程、直播、考试、教务与家校沟通，一条教学链路跑通。',
     icon: GraduationCap,
     pageCount: 141,
     sections: [
@@ -339,10 +336,8 @@ export const COMPANY_DEPARTMENTS: CompanyDepartment[] = [
   },
   {
     id: 'content',
-    name: '内容部',
     codename: 'CONTENT',
     lead: 'AI 内容主编',
-    summary: '从选题、创作、发布到社区运营，内容资产统一归口。',
     icon: Newspaper,
     pageCount: 51,
     sections: [
@@ -454,10 +449,8 @@ export const COMPANY_DEPARTMENTS: CompanyDepartment[] = [
   },
   {
     id: 'marketing',
-    name: '市场部',
     codename: 'MKT',
     lead: 'AI 增长负责人',
-    summary: '增长、品牌、市场洞察与销售线索，一条线拉新到转化。',
     icon: Megaphone,
     pageCount: 64,
     sections: [
@@ -569,10 +562,8 @@ export const COMPANY_DEPARTMENTS: CompanyDepartment[] = [
   },
   {
     id: 'sales',
-    name: '销售部',
     codename: 'SALES',
     lead: 'AI 销售总监',
-    summary: '订单、会员、权益、佣金与智能外呼，成交结果统一看。',
     icon: ShoppingBag,
     pageCount: 53,
     sections: [
@@ -674,10 +665,8 @@ export const COMPANY_DEPARTMENTS: CompanyDepartment[] = [
   },
   {
     id: 'finance',
-    name: '财务部',
     codename: 'FIN',
     lead: 'AI 财务主管',
-    summary: '账套、收支、发票、订阅与申报，钱的事一处闭环。',
     icon: Wallet,
     pageCount: 22,
     sections: [
@@ -749,10 +738,8 @@ export const COMPANY_DEPARTMENTS: CompanyDepartment[] = [
   },
   {
     id: 'hr',
-    name: '人事行政部',
     codename: 'HR',
     lead: 'AI 人事经理',
-    summary: '员工自助、人事全周期、组织协作与行政服务。',
     icon: UsersRound,
     pageCount: 17,
     sections: [
@@ -830,10 +817,8 @@ export const COMPANY_DEPARTMENTS: CompanyDepartment[] = [
   },
   {
     id: 'tech',
-    name: '技术研发部',
     codename: 'TECH',
     lead: 'AI 首席架构师',
-    summary: '开发者平台、AI 工程、知识检索与运维设备，全部技术资产归口。',
     icon: Code2,
     pageCount: 160,
     sections: [
@@ -982,10 +967,8 @@ export const COMPANY_DEPARTMENTS: CompanyDepartment[] = [
   },
   {
     id: 'ops',
-    name: '平台运营部',
     codename: 'OPS',
     lead: 'AI 运营总监',
-    summary: '经营看板、内容审核、社区活动、系统发布与 API 运维。',
     icon: Radio,
     pageCount: 134,
     sections: [
@@ -1122,10 +1105,8 @@ export const COMPANY_DEPARTMENTS: CompanyDepartment[] = [
   },
   {
     id: 'cs',
-    name: '客服与合规部',
     codename: 'CS',
     lead: 'AI 客服与合规官',
-    summary: '工单、售后、退款、安全风控与数据合规。',
     icon: LifeBuoy,
     pageCount: 39,
     sections: [
@@ -1220,6 +1201,15 @@ export const COMPANY_DEPARTMENTS: CompanyDepartment[] = [
     ],
   },
 ]
+
+/**
+ * 部门名称与摘要统一从共享常量取，页面对象只保留本部门独有的组织结构。
+ * 这样三端改名只改一处，不会再出现 Web 叫“人事行政部”、手机叫“人事部”的漂移。
+ */
+export const COMPANY_DEPARTMENTS: CompanyDepartment[] = COMPANY_DEPARTMENT_ROWS.map((row) => {
+  const meta = COMPANY_DEPARTMENT_META_BY_ID[row.id as CompanyDepartmentId]
+  return { ...row, name: meta.name, summary: meta.summary }
+})
 
 export const COMPANY_PUBLIC_ASSETS = [
   { href: '/agents', labelKey: 'market' },

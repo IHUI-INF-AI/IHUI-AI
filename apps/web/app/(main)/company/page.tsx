@@ -9,7 +9,7 @@ import { CompanyOverview } from '@/components/company/company-overview'
 export const metadata: Metadata = {
   title: '我的公司 · OPC 一人公司',
   description:
-    '按 10 个部门归口全站能力：总经办、教育、内容、市场、销售、财务、人事行政、技术研发、平台运营、客服与合规。重复入口只整合，页面与能力全部保留。',
+    '按 10 个部门归口全站能力：总经办、教育、内容、市场、销售、财务、人事行政、技术研发、平台运营、客服与合规。部门清晰，页面与能力全部保留。',
 }
 
 export default function CompanyPage() {
