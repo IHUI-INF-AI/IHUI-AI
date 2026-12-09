@@ -784,7 +784,7 @@ export function HomeScreen() {
         rootNav?.navigate('Main', { screen: 'AiMain' })
         break
       case 'plaza':
-        rootNav?.navigate('Main', { screen: 'PlazaMain' })
+        rootNav?.navigate('Plaza')
         break
       case 'news':
         rootNav?.navigate('Main', { screen: 'NewsMain' })
@@ -907,7 +907,7 @@ export function HomeScreen() {
   const handleDrawerNavigate = (tab: DrawerTab): void => {
     // square/share 是 RootStack 路由(Uniapp: 广场/动态)
     if (tab === 'square') {
-      rootNav?.navigate('Main', { screen: 'PlazaMain' })
+      rootNav?.navigate('Plaza')
       return
     }
     if (tab === 'share') {

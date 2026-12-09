@@ -6214,10 +6214,10 @@
     "deleteConfirmDesc": "Delete this webhook?"
   },
   "tabBar": {
-    "market": "AI App Store",
-    "plaza": "Plaza",
-    "chat": "IHUI AI",
-    "feed": "Feed",
+    "market": "AI Apps",
+    "chat": "Community",
+    "company": "Company",
+    "feed": "News",
     "me": "Me"
   },
   "agentShop": {

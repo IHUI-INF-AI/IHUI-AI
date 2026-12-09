@@ -128,7 +128,7 @@ import { ChatScrollFades, useChatScrollFades } from './chat/ChatScrollFades'
 
 // ── 类型定义(强类型,禁用 any) ──
 
-export type DrawerTab = 'home' | 'ai' | 'square' | 'share' | 'mine'
+export type DrawerTab = 'home' | 'ai' | 'company' | 'square' | 'share' | 'mine'
 /**
  * 扩展菜单类型(历史契约保留:ChatScreen 等调用方仍可传 onNavigateExtra;
  * web 同构版无对应入口,本组件不再渲染扩展菜单行,仅保留类型与可选 prop 兼容签名)。

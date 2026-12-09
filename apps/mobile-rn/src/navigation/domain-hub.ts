@@ -254,8 +254,8 @@ export const DOMAIN_HUBS: Record<BaseDomainKey, HubDomain> = {
       {
         labelKey: 'drawer.plaza',
         Icon: LayoutGrid,
-        route: 'PlazaMain',
-        target: { type: 'main', screen: 'PlazaMain' },
+        route: 'Plaza',
+        target: { type: 'route', name: 'Plaza' },
       },
       {
         labelKey: 'menu.articleList',

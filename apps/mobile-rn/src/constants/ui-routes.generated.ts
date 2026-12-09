@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 67f2854b8dc9eda61ab620b48f5503257d3930ca
-// inputsSha256: b7314cd9657e6b0e8e494dd6a1c1f9cdd6c9dc3df4687f4f141fd3054e6da6c0
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 9e77285d8e63b2cb96e73ebd54294a3a8ca4ff0882d581521619b47684ad0090
+// sourceCommit: 5516e3aa6d485d3884673b20098d4eb9a2c4ad4f
+// inputsSha256: a302865bf8cac53a66a3ac411ca32e2376d583fa3d2de134bc11e1d23c63e7c3
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx c8d800c225103a234437a6bbdf04bee98d7d2f4ff12ef1ff8c77d99afb333c21
 // input: apps/mobile-rn/src/navigation/linking.ts bad17db2934d177909d0a4145c67224cc39a8bf8c363d829bc7c9c4c0de1a892
 // skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-09T06:21:37.984Z
+// generatedAt: 2026-12-09T12:40:12.805Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 357 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 360 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -73,6 +73,8 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'MyAgents', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Master', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MasterTasks', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'MasterApprovals', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'MasterArtifacts', tab: false, requiresParams: true, requiredParams: ['sessionId'] },
   { name: 'EduDashboard', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'SecurityCenter', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ApiKeys', tab: false, requiresParams: false, requiredParams: [] },
@@ -147,6 +149,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'ArticleEdit', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ArticleHot', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AskEdit', tab: false, requiresParams: true, requiredParams: ['id'] },
+  { name: 'Plaza', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'PlazaNew', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'BusinessCardEdit', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AiWorldCreate', tab: false, requiresParams: false, requiredParams: [] },
@@ -408,8 +411,8 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Dashboard', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'HrAttendance', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AiMain', tab: true, requiresParams: false, requiredParams: [] },
-  { name: 'PlazaMain', tab: true, requiresParams: false, requiredParams: [] },
   { name: 'HomeMain', tab: true, requiresParams: false, requiredParams: [] },
+  { name: 'CompanyMain', tab: true, requiresParams: false, requiredParams: [] },
   { name: 'NewsMain', tab: true, requiresParams: false, requiredParams: [] },
   { name: 'ProfileMain', tab: true, requiresParams: false, requiredParams: [] },
 ]

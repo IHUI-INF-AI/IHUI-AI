@@ -3360,7 +3360,7 @@ export function ChatScreen() {
   const handleDrawerNavigate = (tab: DrawerTab): void => {
     // square/share 是 RootStack 路由(非 Main),直接 navigate 到根路由
     if (tab === 'square') {
-      navigation.navigate('Main', { screen: 'PlazaMain' })
+      navigation.navigate('Plaza')
       return
     }
     if (tab === 'share') {

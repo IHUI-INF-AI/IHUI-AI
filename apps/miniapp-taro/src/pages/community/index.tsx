@@ -803,31 +803,63 @@ export default function Community() {
                 </Text>
               </View>
               <View
-                ariaRole="button"
-                ariaLabel={tt('community.posts', '帖子')}
-                hoverClass="opacity-60"
-                onClick={() => Taro.navigateTo({ url: '/pkg-content/community/create/index' })}
                 style={{
-                  flexShrink: 0,
-                  height: rpx(68),
-                  marginTop: rpx(8),
-                  padding: `0 ${rpx(24)}`,
                   display: 'flex',
+                  flexShrink: 0,
                   alignItems: 'center',
-                  justifyContent: 'center',
                   gap: rpx(12),
-                  borderRadius: rnRadius.md,
-                  border: '2rpx solid var(--color-border)',
-                  background: 'var(--color-card)',
-                  boxSizing: 'border-box',
+                  marginTop: rpx(8),
                 }}
               >
-                <LineIcon name="plus" size={32} color="var(--color-foreground)" />
-                <Text
-                  style={{ fontSize: taroType.body.fontSize, color: 'var(--color-foreground)' }}
+                {/* 2026-12-09:广场从一级 tab 降为社区内的二级页签；页面与旧 URL 全保留。 */}
+                <View
+                  ariaRole="button"
+                  ariaLabel="广场"
+                  hoverClass="opacity-60"
+                  onClick={() => Taro.navigateTo({ url: '/pages/plaza/index/index' })}
+                  style={{
+                    height: rpx(68),
+                    padding: `0 ${rpx(24)}`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: rnRadius.md,
+                    border: '2rpx solid var(--color-border)',
+                    background: 'var(--color-card)',
+                    boxSizing: 'border-box',
+                  }}
                 >
-                  {tt('community.posts', '帖子')}
-                </Text>
+                  <Text
+                    style={{ fontSize: taroType.body.fontSize, color: 'var(--color-foreground)' }}
+                  >
+                    广场
+                  </Text>
+                </View>
+                <View
+                  ariaRole="button"
+                  ariaLabel={tt('community.posts', '帖子')}
+                  hoverClass="opacity-60"
+                  onClick={() => Taro.navigateTo({ url: '/pkg-content/community/create/index' })}
+                  style={{
+                    height: rpx(68),
+                    padding: `0 ${rpx(24)}`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: rpx(12),
+                    borderRadius: rnRadius.md,
+                    border: '2rpx solid var(--color-border)',
+                    background: 'var(--color-card)',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  <LineIcon name="plus" size={32} color="var(--color-foreground)" />
+                  <Text
+                    style={{ fontSize: taroType.body.fontSize, color: 'var(--color-foreground)' }}
+                  >
+                    {tt('community.posts', '帖子')}
+                  </Text>
+                </View>
               </View>
             </View>
 

@@ -19,7 +19,7 @@ import {
   type VipLevel,
 } from '@ihui/api-client'
 import {
-  CategoryMenu,
+  CategoryInlineBar,
   VipScreen as SharedVipScreen,
   type VipLevelItem2,
   type VipMembershipInfo,
@@ -613,12 +613,12 @@ export function VipScreen() {
       {/* 会员权益价格卡片 + 连续/按月 Tab(对齐 Uniapp introduce-popup/index.vue 行 26-119) */}
       <View style={styles.planCard}>
         {/* Tab 切换(连续包月 vs 按月) */}
-        <CategoryMenu
+        <CategoryInlineBar
           items={TABS.map((tabItem) => ({ id: tabItem.key, label: t(tabItem.labelKey) }))}
           selectedId={planTab}
           onSelect={(id) => setPlanTab(id as PlanTab)}
           colorScheme={resolvedTheme}
-
+          contentPaddingHorizontal={0}
           testID="vip-plan-tab-bar"
         />
 

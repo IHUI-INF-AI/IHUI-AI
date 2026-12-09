@@ -112,8 +112,11 @@ export function LiveScreen() {
       case 'mine':
         navigation.navigate('Main', { screen: 'ProfileMain' })
         break
+      case 'company':
+        navigation.navigate('Main', { screen: 'CompanyMain' })
+        break
       case 'plaza':
-        navigation.navigate('Main', { screen: 'PlazaMain' })
+        navigation.navigate('Plaza')
         break
       case 'news':
         navigation.navigate('Main', { screen: 'NewsMain' })

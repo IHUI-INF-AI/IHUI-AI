@@ -6214,10 +6214,10 @@
     "deleteConfirmDesc": "確定刪除該 Webhook 嗎?"
   },
   "tabBar": {
-    "market": "AI應用商店",
-    "plaza": "廣場",
-    "chat": "智匯AI",
-    "feed": "動態",
+    "market": "AI應用",
+    "chat": "社群",
+    "company": "公司",
+    "feed": "資訊",
     "me": "我的"
   },
   "agentShop": {

@@ -11,13 +11,13 @@
  */
 
 export type MainStackParamList = {
-  /** 智汇AI社区 —— 第三 tab（TabBar `home`） */
-  HomeMain: undefined
-  /** 广场 —— 第二 tab（TabBar `plaza`），独立 tab 保状态，不再压 RootStack */
-  PlazaMain: undefined
-  /** AI 应用商店/助手 —— 第一 tab（TabBar `aiShop`） */
+  /** AI应用 —— 第一 tab（TabBar `aiShop`） */
   AiMain: undefined
-  /** 动态 feed —— 第四 tab（TabBar `news`），独立 tab 保状态，不再压 RootStack */
+  /** 社区 —— 第二 tab（TabBar `home`）；广场降为社区内二级页 */
+  HomeMain: undefined
+  /** 公司 —— 第三 tab（TabBar `company`）；真实 Web /company 承载 */
+  CompanyMain: undefined
+  /** 资讯 —— 第四 tab（TabBar `news`） */
   NewsMain: undefined
   /** 我的 —— 第五 tab（TabBar `mine`） */
   ProfileMain: undefined
@@ -40,12 +40,10 @@ import type { DrawerTab } from '../components/Drawer'
 export const DRAWER_TAB_TO_RN_TAB: Record<DrawerTab, MainTabKey> = {
   home: 'HomeMain',
   ai: 'AiMain',
-  square: 'PlazaMain',
+  company: 'CompanyMain',
+  // 广场已不是一级 tab；旧调用统一由 navigateDrawerTab 转到 RootStack `Plaza`。
+  square: 'HomeMain',
   share: 'NewsMain',
-  /*
-  square: 'PlazaMain', // 2026-11-29:广场=MainTabs.PlazaMain(RootStack 无 Plaza)
-  share: 'NewsMain', // 2026-11-29:动态=MainTabs.NewsMain(RootStack 无 Share)
-  */
   mine: 'ProfileMain',
 }
 
@@ -66,10 +64,10 @@ type NavigateLike =
 
 export function navigateDrawerTab(nav: NavigateLike, tab: DrawerTab): void {
   if (!nav) return
-  // 2026-11-29:RootStack 早已没有 Plaza/Share 路由(旧注释口径过期),原写法静默失效;
-  // 广场/动态实际是 MainTabs 的 PlazaMain/NewsMain,统一改走嵌套 tab。
+  // 2026-12-09:广场降为社区内二级页签，页面与 URL 全保留；旧 Drawer 的 square 入口
+  // 改走 RootStack `Plaza`，不再占 MainTabs 的槽位。
   if (tab === 'square') {
-    nav.navigate('Main', { screen: 'PlazaMain' })
+    nav.navigate('Plaza')
     return
   }
   if (tab === 'share') {

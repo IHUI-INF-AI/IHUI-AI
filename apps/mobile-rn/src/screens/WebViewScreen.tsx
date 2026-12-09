@@ -39,6 +39,13 @@ const WebView = WebViewRN as any
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type RouteProps = RouteProp<RootStackParamList, 'WebView'>
 
+/** 固定地址承载：公司等一级入口直接给 URL，不依赖路由 params（tab 路由没有该参数）。 */
+export interface WebViewScreenProps {
+  fixedUrl?: string
+  fixedTitle?: string
+  fixedImmersive?: boolean
+}
+
 /**
  * 管理后台在手机档的注入修补(2026-11-23)。
  *
@@ -89,12 +96,19 @@ const ADMIN_WEBVIEW_MOBILE_FIX = `(function () {
  * 会话打通:已登录时先调 /api/auth/sso/code 生成 30s 一次性授权码,改走
  * <目标origin>/sso/mobile-auth?sso_code=xxx&redirect=<url>;未登录 / 授权码失败直开。
  */
-export function WebViewScreen() {
+export function WebViewScreen({
+  fixedUrl,
+  fixedTitle,
+  fixedImmersive,
+}: WebViewScreenProps = {}) {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
   const route = useRoute<RouteProps>()
-  const { url, title, immersive } = route.params
+  const params = (route.params ?? {}) as Partial<RootStackParamList['WebView']>
+  const url = fixedUrl ?? params.url ?? ''
+  const title = fixedTitle ?? params.title
+  const immersive = fixedImmersive ?? params.immersive ?? false
   const token = useAuthStore((s) => s.token)
   const [sourceUri, setSourceUri] = useState(url)
   const [loading, setLoading] = useState(true)

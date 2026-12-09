@@ -117,7 +117,7 @@ export default function NewsScreenWrapper() {
         navigation.navigate('Main', { screen: 'HomeMain' })
         break
       case 'plaza':
-        navigation.navigate('Main', { screen: 'PlazaMain' })
+        navigation.navigate('Plaza')
         break
       case 'mine':
         navigation.navigate('Main', { screen: 'ProfileMain' })
@@ -210,7 +210,7 @@ export default function NewsScreenWrapper() {
     (tab: DrawerTab) => {
       setDrawerVisible(false)
       if (tab === 'square') {
-        navigateRoot(rootNav, 'Main', { screen: 'PlazaMain' })
+        navigateRoot(rootNav, 'Plaza')
         return
       }
       if (tab === 'share') return // 已在 AI资讯页,仅收起抽屉

@@ -126,8 +126,8 @@ export default function MemoryNewScreen() {
                 setError('')
               }}
               colorScheme={resolvedTheme}
-
-
+              contentPaddingHorizontal={0}
+              wrap
               testID="memory-new-scope-bar"
             />
             <Text style={styles.hint}>{t(scopeHintKey)}</Text>
@@ -146,8 +146,8 @@ export default function MemoryNewScreen() {
                 setError('')
               }}
               colorScheme={resolvedTheme}
-
-
+              contentPaddingHorizontal={0}
+              wrap
               testID="memory-new-type-bar"
             />
           </View>

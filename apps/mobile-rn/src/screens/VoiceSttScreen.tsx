@@ -191,9 +191,9 @@ export default function VoiceSttScreen() {
               onSelect={(id) => setLanguage(id as LanguageValue)}
               disabled={busy}
               colorScheme={resolvedTheme}
-
-
-
+              contentPaddingHorizontal={0}
+              itemGap={rnSpacing['xs-loose']}
+              wrap
               testID="voice-stt-language-bar"
             />
           </View>

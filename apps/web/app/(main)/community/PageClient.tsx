@@ -13,6 +13,7 @@
  */
 
 import * as React from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -190,7 +191,13 @@ export default function CommunityPageClient() {
   )
 
   return (
-    <CommunityHomeScreen
+    <div>
+      {/* 2026-12-09:社区一级入口内保留「广场」二级页签；/plaza 页面与 URL 原样不动。 */}
+      <div style={{ display: 'flex', gap: 8, maxWidth: 1152, margin: '0 auto', padding: '16px 16px 0' }}>
+        <span aria-current="page" style={{ borderRadius: 999, padding: '6px 16px', fontSize: 13, fontWeight: 600, color: '#fff', background: 'var(--color-brand-accent-deep, #4A7A96)' }}>社区</span>
+        <Link href="/plaza" style={{ borderRadius: 999, padding: '6px 16px', fontSize: 13, fontWeight: 500, textDecoration: 'none', color: 'var(--color-text-secondary, #66727d)', background: 'var(--color-surface-card, #fff)', border: '1px solid var(--color-border-light, #e8edf2)' }}>广场</Link>
+      </div>
+      <CommunityHomeScreen
       labels={labels}
       colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
       keyword={keyword}
@@ -220,6 +227,7 @@ export default function CommunityPageClient() {
       onVoiceHint={() => toast.info(t('voiceHint'))}
       onImageHint={() => toast.info(t('imageHint'))}
     />
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -22,7 +22,7 @@ export default defineAppConfig({
     'pages/index/index',
     'pages/community/index',
     'pages/user/index',
-    'pages/plaza/index/index',
+    'pages/company/index',
     'pages/agent-market/index',
     'pages/news/index',
     // 2026-12-04:AI 总管入口页。放主包 —— 它是"整个应用的总入口",与 agent-market 同级,
@@ -359,6 +359,12 @@ export default defineAppConfig({
       pages: ['index'],
     },
     {
+      // 2026-12-09:广场从一级 tab 降为「社区 → 广场」二级页签，页面本身完整保留。
+      // 路由串仍是 pages/plaza/index/index，任何旧 URL 可直达。
+      root: 'pages/plaza',
+      pages: ['index/index'],
+    },
+    {
       root: 'pkg-mirror',
       pages: [
         'course-catalog/index',
@@ -495,25 +501,25 @@ export default defineAppConfig({
     list: [
       {
         pagePath: 'pages/agent-market/index',
-        text: 'AI应用商店',
+        text: 'AI应用',
         iconPath: 'assets/tabbar/tab-market.png',
         selectedIconPath: 'assets/tabbar/tab-market-active.png',
       },
       {
-        pagePath: 'pages/plaza/index/index',
-        text: '广场',
-        iconPath: 'assets/tabbar/tab-square.png',
-        selectedIconPath: 'assets/tabbar/tab-square-active.png',
-      },
-      {
         pagePath: 'pages/community/index',
-        text: '智汇AI',
+        text: '社区',
         iconPath: 'assets/tabbar/tab-community.png',
         selectedIconPath: 'assets/tabbar/tab-community-active.png',
       },
       {
+        pagePath: 'pages/company/index',
+        text: '公司',
+        iconPath: 'assets/tabbar/tab-company.png',
+        selectedIconPath: 'assets/tabbar/tab-company-active.png',
+      },
+      {
         pagePath: 'pages/news/index',
-        text: '动态',
+        text: '资讯',
         iconPath: 'assets/tabbar/tab-news.png',
         selectedIconPath: 'assets/tabbar/tab-news-active.png',
       },

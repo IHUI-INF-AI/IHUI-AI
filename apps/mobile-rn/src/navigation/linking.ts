@@ -27,12 +27,14 @@ export const linking: LinkingOptions<RootStackParamList> = {
       Main: {
         screens: {
           AiMain: 'ai',
-          PlazaMain: 'plaza',
           HomeMain: '',
+          CompanyMain: 'company',
           NewsMain: 'news',
           ProfileMain: 'profile',
         },
       },
+      // 2026-12-09:广场降为社区内二级页，但 /plaza 深链与页面全保留。
+      Plaza: 'plaza',
       Course: 'course',
       Live: 'live',
       // 共享组件 Demo(对齐 web 端 /shared-demo 路由,跨端 deep link 一致)
@@ -172,8 +174,8 @@ export const linking: LinkingOptions<RootStackParamList> = {
       // 归手写的 /settings/login-security，生成值在此覆盖。
       SecuritySettings: 'settings/login-security',
       // 契约行 /plaza 的 RN 目标是 CircleIndexScreen，生成器因此产出 CircleIndex: 'plaza'，
-      // 与 Main 下的 PlazaMain: 'plaza' 重复，React Navigation 会判定整份 linking 冲突并白屏。
-      // /plaza 归底部广场 tab；CircleIndex 保持手写的 /circle，并把 /circles 并成 alias。
+      // 与根级 Plaza: 'plaza' 重复，React Navigation 会判定整份 linking 冲突并白屏。
+      // /plaza 归社区内二级页 Plaza；CircleIndex 保持手写的 /circle，并把 /circles 并成 alias。
       CircleIndex: { path: 'circle', alias: ['circles'] },
     },
   },

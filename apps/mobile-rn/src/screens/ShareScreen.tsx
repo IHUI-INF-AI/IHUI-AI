@@ -127,7 +127,7 @@ export function ShareScreen() {
   const handleDrawerNavigate = (tab: DrawerTab): void => {
     setDrawerVisible(false)
     if (tab === 'square') {
-      navigation.navigate('Main', { screen: 'PlazaMain' })
+      navigation.navigate('Plaza')
       return
     }
     if (tab === 'share') {

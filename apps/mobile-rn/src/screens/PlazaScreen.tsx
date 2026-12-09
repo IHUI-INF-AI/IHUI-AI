@@ -348,7 +348,7 @@ export function PlazaScreen() {
   const handleDrawerNavigate = (tab: DrawerTab) => {
     setDrawerVisible(false)
     if (tab === 'square') {
-      navigateRoot(rootNav, 'Main', { screen: 'PlazaMain' })
+      navigateRoot(rootNav, 'Plaza')
       return
     }
     if (tab === 'share') {
