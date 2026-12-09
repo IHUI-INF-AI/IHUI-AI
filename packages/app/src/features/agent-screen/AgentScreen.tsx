@@ -287,8 +287,13 @@ function createStyles(tk: AppThemeTokens) {
     },
     card: {
       flexDirection: 'row',
-      alignItems: 'center',
-      padding: rnSpacing['md-loose'],
+      // 2026-12-09 排版二修(李总实拍「三行挤在卡中」):右列改顶部对齐,
+      // 横向 16 / 纵向 14;描述紧贴标题、meta 隔开,形成上紧下松的三段节奏。
+      // 原先 alignItems:'center' 会把 48 图标与三行文字整列压到卡片中线,
+      // 卡片再高文字也永远挤在中间那一坨。
+      alignItems: 'flex-start',
+      paddingVertical: rnSpacing['md-loose'],
+      paddingHorizontal: 16,
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
@@ -308,7 +313,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
-    cardMain: { flex: 1, marginLeft: rnSpacing.md },
+    cardMain: { flex: 1, marginLeft: rnSpacing['md-loose'] },
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     name: {
       flex: 1,
@@ -328,13 +333,20 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.warning.onAmber,
     },
     desc: {
-      marginTop: rnSpacing.sm,
+      // 2026-12-09:标题与描述成组(marginTop 8→4),标题单行后描述紧跟其下,
+      // 视觉上读作"名称+一句说明"一个块,而不是三行等距散排。
+      marginTop: rnSpacing.xs,
       // 2026-11-28:body.size(14)配 bodySm.lineHeight(18)是档位表外的混搭,行距偏挤 → 整档 body(14/20)
       fontSize: rnType.body.size,
       color: tk.text.secondary,
       lineHeight: rnType.body.lineHeight,
     },
-    meta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
+    // 2026-12-09:meta 与描述之间多留一档(8→10),三段节奏为 名称/描述紧、meta 松。
+    meta: {
+      marginTop: rnSpacing['sm-loose'],
+      fontSize: rnType.caption.size,
+      color: tk.text.medium,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
