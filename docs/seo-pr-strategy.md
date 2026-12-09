@@ -25,7 +25,7 @@
 | `/sitemap.xml` | 动态 sitemap,5 语言 hreflang | Googlebot / Bingbot / 百度 |
 | `/robots.txt` | 20+ AI 爬虫显式放行 | 全部 AI 引擎 |
 | `/about` + `/faq` | AboutPage + FAQPage JSON-LD | Google Rich Results + LLM |
-| `/compare/ihui-vs-{dify,agent,fastgpt,n8n}` | 4 个产品对比页(高搜索量长尾) | 全部搜索引擎 + LLM |
+| `/compare/ihui-vs-{dify,agent,fastgpt}` | 4 个产品对比页(高搜索量长尾) | 全部搜索引擎 + LLM |
 | `/use-cases/{customer-support,knowledge-base,code-assistant,content-generation}` | 4 个场景用例页(高搜索量长尾) | 全部搜索引擎 + LLM |
 
 ---
@@ -77,7 +77,7 @@
 | **Product Hunt** | P0 | 完整发布页 + hunter + 社区互动 | ⏳ 待发布 |
 | **BetaList** | P1 | 提交早期访问 | ⏳ 待提交 |
 | **Launching Next** | P1 | 提交发布 | ⏳ 待提交 |
-| **AlternativeTo** | P1 | 标记为 Dify/Agent/FastGPT/n8n 替代品 | ⏳ 待标记 |
+| **AlternativeTo** | P1 | 标记为 Dify/Agent/FastGPT 替代品 | ⏳ 待标记 |
 | **SourceForge** | P2 | 镜像项目页 | ⏳ 待提交 |
 | **Slant** | P2 | 添加到对比列表 | ⏳ 待添加 |
 | **GetApp** | P2 | 添加到商业软件目录 | ⏳ 待添加 |
@@ -167,7 +167,7 @@
 - "Dify alternative"
 - "Agent alternative"
 - "FastGPT alternative"
-- "n8n alternative"
+- "workflow automation alternative"
 - "AI workflow automation"
 - "MCP Model Context Protocol"
 - "knowledge base AI"
@@ -180,7 +180,7 @@
 - "Dify 替代"
 - "Agent 替代"
 - "FastGPT 替代"
-- "n8n 替代"
+- "工作流自动化替代"
 - "企业知识库 RAG"
 - "AI 客服"
 - "MCP 协议"
@@ -242,7 +242,7 @@
 **Description**:
 IHUI AI (智汇 AI) is an open-source, full-stack AI operating system that combines Agent design, knowledge-base RAG, multi-model orchestration, cross-platform distribution, and team collaboration into a single product.
 
-**Why we built it**: Companies adopting AI face a "four-piece problem" — model selection, knowledge base integration, cross-platform distribution, team collaboration and billing. Existing tools (Dify, Agent, FastGPT, n8n) each solve one piece. IHUI AI solves all four in one product.
+**Why we built it**: Companies adopting AI face a "four-piece problem" — model selection, knowledge base integration, cross-platform distribution, team collaboration and billing. Existing tools (Dify, Agent, FastGPT) each solve one piece. IHUI AI solves all four in one product.
 
 **Key features**:
 - 🌍 Six clients from one codebase: Web / Desktop / Mini Programs / Browser Extension / React Native / CLI
@@ -268,7 +268,7 @@ Hi HN,
 
 We're the team behind IHUI AI (https://aizhs.top), an open-source full-stack AI operating system we've been working on since 2024.
 
-The problem we set out to solve: when companies adopt AI, they typically end up stitching together Dify (LLM app dev) + Agent (Agent platform) + FastGPT (knowledge base) + n8n (workflow) + a custom internal dashboard (team/billing). We built IHUI AI to replace that whole toolchain with one open-source product.
+The problem we set out to solve: when companies adopt AI, they typically end up stitching together Dify (LLM app dev) + Agent (Agent platform) + FastGPT (knowledge base) + a custom internal dashboard (team/billing). We built IHUI AI to replace that whole toolchain with one open-source product.
 
 What it does:
 - Visual drag-and-drop Agent builder with 200+ templates
@@ -285,7 +285,6 @@ Comparison pages (so you can see how we stack up against the tools you'd be repl
 - https://aizhs.top/compare/ihui-vs-dify
 - https://aizhs.top/compare/ihui-vs-agent
 - https://aizhs.top/compare/ihui-vs-fastgpt
-- https://aizhs.top/compare/ihui-vs-n8n
 
 We'd love feedback on the Agent marketplace, RAG quality, and the six-client architecture. If you try the Docker Compose quickstart, please let us know how it goes.
 

@@ -197,7 +197,6 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 - 🚀 新功能/改进:Rust 沙箱后端影子接线（Linux，开关 rust|rust_shadow） (44501a1c0)
 - 🚀 新功能/改进:并入 Linux Landlock 后端（独立 crate + 9 项测试） (193a6f823)
 - 🚀 新功能/改进:Low IL 写面收敛（令牌降级 + 可写根标签 + 越界写拦截） (55368d071)
-
 **2026-12-08**
 - 🚀 新功能/改进:续费提醒端点接上共享层判据 (37e46d6b90)
 - 🔧 工程/其他:续费提醒判定三条用例钉住 (e1e6883965)
@@ -534,7 +533,6 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 - 🐞 修复:收敛后校验本地 main 未被丢弃——丢弃即钉 rescue 分支保住对象并记账 (8576c0e28e)
 - 🐞 修复:本地 main 落后时按工作树分支分流——停在 wip/* 只移动 main 引用，不再一律只记账 (d4bb40e5d1)
 - 🔧 工程/其他:在飞快照 — 财务AI单实现收敛与PDF工具页合并，新增变现/VIP额度/监控墙/MCP外框与资金化模块 (c8e5edd9d4)
-
 **2026-12-07**
 - 🐞 修复:豆包签到切网页写腿默认开，能力矩阵同步 (2f03e93c4b)
 - 🐞 修复:部署窗口联动 Alertmanager 静默，阻断性能类误报 (93a73d26b9)
@@ -857,7 +855,6 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 - 🚀 新功能/改进:总管智能体八项补齐——三套实体入工具面、能力搜索、战绩透明、组织视图、新建表单统一 (03656901ff)
 - 🚀 新功能/改进:收编设置中心页 + 清掉 6 个被误提交的合并冲突块(第 34 批) (cffd25e26a)
 - 🚀 新功能/改进:实名审核区分离线格式预审与公安核验 (244ab60126)
-
 **2026-12-06**
 - 🐞 修复:沙箱 worker 加 --preserve-symlinks-main 绕过 EPERM lstat C:\ (Windows AppContainer) (248bf08624)
 - 🔧 工程/其他:收编工具检索基准用例/报告/探针与测试 (94a6afb2c3)
@@ -1180,7 +1177,6 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 - 🐞 修复:创建成功弹窗 grid 列宽溢出修复——去充值/我已保存按钮被推到视口外 (54d91b079e)
 - 🚀 新功能/改进:RN 全局搜索默认收起滑下，结果卡与空态精修（共享 SearchInput） (3b7d250963)
 - 🚀 新功能/改进:总管统一清单接通三套体系，全部视图可直接对话/编辑/停用/删除 (a59b94390b)
-
 **2026-12-05**
 - 🐞 修复:重封根护栏清单对齐实际文件(guardian-runner=6d7283),纠正 397f57383f 封了不存在 hash 导致的生产 fail-closed (8ddfc4d208)
 - 🔧 工程/其他:结清 O13(artifact-committed 8cea915307) (9c9a2a394b)

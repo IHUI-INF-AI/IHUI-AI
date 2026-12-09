@@ -190,7 +190,7 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 - **Agent 开发**(`/docs/agent`):可视化编排 + 模板开发
 - **知识库 RAG**(`/docs/rag`):向量 + BM25 + 知识图谱三路混合检索
 - **多模型调度**(`/docs/models`):101 模型统一调度
-- **工作流编排**(`/docs/workflow`):n8n 风格节点画布
+- **工作流编排**(`/docs/workflow`):节点式画布
 - **团队协作**(`/docs/team`):RBAC + SSO + 审计
 
 **② 工程文档(运行时直读)** — `/feature-center/documents`
@@ -323,7 +323,7 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 - 自媒体工作台(公众号文章 + 口播稿双流水线)+ Skills 系统(content_engine + koubo_workflow)
 - 3838 平台一键自动发布平台 + 38 adapter + AES-256-GCM 凭证加密
 - AI 教育全栈(课程 / 题库 / 考试 / 直播流媒体(SRS) / 报告 / 证书 / 讲师 / 学生端 12 子页)
-- 多智能体市场 + 开发者中心(13 子页)+ Agent SDK 代理 + Crew + N8N
+- 多智能体市场 + 开发者中心(13 子页)+ Agent SDK 代理 + Crew
 - 社区互动(圈子 / 广场 / 私信 / 关注 / 分享)
 - 运营增长(积分 / 签到 / 排行 / 抽奖 / 分销 / 邀请 / 游戏化)
 - 计费交易闭环(VIP / 订阅 / 钱包 / 积分 / 退款 / 发票 / 汇率 / 10 支付网关(含海外 Stripe + PayPal))

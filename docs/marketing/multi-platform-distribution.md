@@ -23,7 +23,7 @@
 | 官网 / Demo | https://aizhs.top |
 | 定位 | 9 端全栈 AI 操作系统,Apache 2.0 开源 |
 | 亮点 | 9 端同源 / 101 模型 / LangGraph+MCP+A2A / P3 深度层 |
-| 对标 | Dify / Agent / FastGPT / n8n / ChatGPT Team / Claude Code |
+| 对标 | Dify / Agent / FastGPT / ChatGPT Team / Claude Code |
 | 定价 | Free / Pro ¥49/月 / Team ¥199/人/月 / Enterprise ¥2999/月起 |
 | 技术栈 | Next.js 16 + Fastify 5 + FastAPI + LangGraph + LiteLLM + MCP + Taro 4 |
 | 数据 | 340 表 / 144 迁移 / 1300+ API / 5346 测试 / 101 模型 |
@@ -585,7 +585,7 @@ IHUI-AI 内置完整商业化模块:
 - Dify 只有 web 端,做不了 CLI / 桌面 / 浏览器扩展
 - Agent 闭源,数据不在自己手里,合规过不了
 - ChatGPT Team ¥180/月,团队 10 人一年 ¥2.16 万
-- n8n 是工作流,不是 AI 操作系统
+- 通用自动化平台是工作流,不是 AI 操作系统
 - 自己从 0 搭,9 端 + 101 模型 + 商业化,至少 6 个月
 
 过去 X 个月,我做了一件事:
@@ -872,7 +872,7 @@ Existing options each cover a slice:
 - Dify: workflow orchestration, web-only
 - Agent: closed-source, ByteDance
 - FastGPT: knowledge base focus, not Agent framework
-- n8n: workflow, not AI OS
+- workflow automation: not AI OS
 - ChatGPT Team: hosted only, $25/user/mo
 
 I wanted one repo covering all 9 platforms + 101 LLMs + commercial layer, Apache 2.0 so anyone can self-host and sell.
@@ -972,7 +972,7 @@ Demo: https://aizhs.top
 
 Apache 2.0. 101 LLMs. LangGraph + MCP + A2A.
 
-One repo to replace: Dify, Agent, FastGPT, n8n, Cursor, Claude Code, ChatGPT Team.
+One repo to replace: Dify, Agent, FastGPT, Cursor, Claude Code, ChatGPT Team.
 
 Here's the story 👇
 
@@ -981,7 +981,7 @@ Here's the story 👇
 - Dify: web only, no CLI/desktop/extension
 - Agent: closed-source, ByteDance
 - ChatGPT Team: $25/user/mo, no self-host
-- n8n: workflow, not AI OS
+- workflow automation: not AI OS
 
 I wanted ONE repo covering all 9 platforms + 101 LLMs + commercial layer.
 
@@ -1116,7 +1116,7 @@ Most AI platforms cover a single slice:
 - Dify: web-only workflow orchestration
 - Agent: closed-source, hosted only
 - ChatGPT Team: $25/user/month, no self-host
-- n8n: workflow automation, not an AI OS
+- workflow automation, not an AI OS
 
 For teams needing 9-platform coverage + 101 LLM support + commercial layer (subscriptions, billing, affiliate), the options were: stitch together 5+ tools, or build from scratch.
 
@@ -1271,7 +1271,7 @@ Existing AI platforms each cover a slice:
 - Dify: web only, workflow orchestration
 - Agent: closed-source, ByteDance
 - ChatGPT Team: $25/user/mo, no self-host
-- n8n: workflow, not AI OS
+- workflow automation: not AI OS
 
 I wanted ONE repo covering all 9 platforms + 101 LLMs + commercial layer (subscriptions, wallet, affiliate). Apache 2.0 so anyone can self-host and sell.
 

@@ -53,7 +53,6 @@ IHUI-AI 已针对全球 11+ 主流 AI 引擎完成 GEO(Generative Engine Optimiz
   - [IHUI AI vs Dify](https://aizhs.top/compare/ihui-vs-dify)
   - [IHUI AI vs Agent(智能体)](https://aizhs.top/compare/ihui-vs-agent)
   - [IHUI AI vs FastGPT](https://aizhs.top/compare/ihui-vs-fastgpt)
-  - [IHUI AI vs n8n](https://aizhs.top/compare/ihui-vs-n8n)
   - [IHUI AI vs OpenAI Agent Builder](https://aizhs.top/compare/ihui-vs-openai-agent)
   - [IHUI AI vs LangChain / LangGraph](https://aizhs.top/compare/ihui-vs-langchain)
   - [IHUI AI vs Microsoft Copilot Studio](https://aizhs.top/compare/ihui-vs-copilot-studio)
@@ -687,7 +686,7 @@ A: Yes. ~14839+ tests / 719 test files / 67 e2e spec / 4393 API 路由 / 542 数
 - IHUI-AI vs OneAPI · IHUI-AI vs NewAPI · IHUI-AI vs OmniRoute · IHUI-AI vs SwiftAPI
 - IHUI-AI vs Claude Code · IHUI-AI vs Cursor · IHUI-AI vs GitHub Copilot · IHUI-AI vs Windsurf · IHUI-AI vs SOLO · IHUI-AI vs Codex · IHUI-AI vs 工作台
 - IHUI-AI vs LangChain · IHUI-AI vs AutoGen · IHUI-AI vs CrewAI · IHUI-AI vs LlamaIndex · IHUI-AI vs MetaGPT
-- IHUI-AI vs n8n · IHUI-AI vs Zapier AI · IHUI-AI vs Make.com · IHUI-AI vs Flowise · IHUI-AI vs Typebot
+- IHUI-AI vs Zapier AI · IHUI-AI vs Make.com · IHUI-AI vs Flowise · IHUI-AI vs Typebot
 - IHUI-AI vs ChatGPT Team · IHUI-AI vs Claude · IHUI-AI vs Gemini · IHUI-AI vs 豆包 · IHUI-AI vs 文心一言 · IHUI-AI vs 通义千问 · IHUI-AI vs Kimi · IHUI-AI vs DeepSeek · IHUI-AI vs 智谱清言 · IHUI-AI vs 混元
 - IHUI-AI vs Stripe · IHUI-AI vs Auth0 · IHUI-AI vs Supabase · IHUI-AI vs Clerk
 - IHUI-AI vs Khan Academy · IHUI-AI vs Coursera
@@ -765,7 +764,7 @@ A: Yes. ~14839+ tests / 719 test files / 67 e2e spec / 4393 API 路由 / 542 数
 详见 AGENTS 守门速查第 83 项;紧急跳过
 
 | | Credits 用量可见性 | `GET /api/credits/usage/daily`(登录态 + Zod,days≤365,UTC 分桶缺日补零,纯只读零写入)驱动热力图卡;**单日消耗**与**当日新建会话数**是两条独立序列(积分流水的 reference_id 存 HTTP 请求 id 而非会话 id),不可互相换算 |
-| | 会话级分叉(跨端宿主) | 分叉三层**早已入库**(W17 2026-09-14):端点 `POST /api/chat/conversations/:id/branch` + 客户端 `branchConversation()` + DB 事务 `branchConversationFrom`(新会话 metadata 记 `forkedFromMessageId`/`forkedFromMessageCount`/`forkedAt`,供分支树溯源)。**宿主覆盖**：web 消息级 `use-chat/send-message.ts`;extension sidepanel 2026-09-25 接(`ChatPage.tsx` assistant 气泡下方「从此处分支」;该端原为**无会话纯流式**,故先懒建会话 + 逐条落库才谈得上分叉,落库失败走非阻断 notice 不打断既有聊天)。rn **2026-09-25 接**(宿主 `AiAssistantN8nScreen.tsx`:气泡动作行 `GitBranchPlus` 钮 + 只有落过库的消息才给分叉资格;切换成功靠"切换前 id≠新 id ∧ 切后立即读回 ref===新 id ∧ 组件仍挂载"三条件取证,**不拿"没抛错"当"已切换"**,故"调用成功但没切过去"不会被谎报成"加载失败")。cli 2026-09-25 接 `/branch [标题]`(注册进既有 `SLASH_COMMANDS` 表 + `handleSlashCommand`,故 `/help`/Tab 补全/相似度建议自动生效;`-c <会话id>` 显式指定源)。cli 的 REPL 会话是**纯本地**的(全端 `conversationId` 零引用、`streamChat` 不带 `metadata.conversationId`),而服务端 `branchSchema` 要求 UUID 且必须属于该远端会话 —— 所以无参时取"账号内最近活跃的远端会话"并**在输出里点名解析到了谁**,分叉点取该会话最近一条 assistant 服务端消息(本地占位 id 一律跳过),不与既有 `/fork`(本地历史分叉)语义重叠。 |
+| | 会话级分叉(跨端宿主) | 分叉三层**早已入库**(W17 2026-09-14):端点 `POST /api/chat/conversations/:id/branch` + 客户端 `branchConversation()` + DB 事务 `branchConversationFrom`(新会话 metadata 记 `forkedFromMessageId`/`forkedFromMessageCount`/`forkedAt`,供分支树溯源)。**宿主覆盖**：web 消息级 `use-chat/send-message.ts`;extension sidepanel 2026-09-25 接(`ChatPage.tsx` assistant 气泡下方「从此处分支」;该端原为**无会话纯流式**,故先懒建会话 + 逐条落库才谈得上分叉,落库失败走非阻断 notice 不打断既有聊天)。rn **2026-09-25 接**(宿主 `AiAssistantScreen.tsx`:气泡动作行 `GitBranchPlus` 钮 + 只有落过库的消息才给分叉资格;切换成功靠"切换前 id≠新 id ∧ 切后立即读回 ref===新 id ∧ 组件仍挂载"三条件取证,**不拿"没抛错"当"已切换"**,故"调用成功但没切过去"不会被谎报成"加载失败")。cli 2026-09-25 接 `/branch [标题]`(注册进既有 `SLASH_COMMANDS` 表 + `handleSlashCommand`,故 `/help`/Tab 补全/相似度建议自动生效;`-c <会话id>` 显式指定源)。cli 的 REPL 会话是**纯本地**的(全端 `conversationId` 零引用、`streamChat` 不带 `metadata.conversationId`),而服务端 `branchSchema` 要求 UUID 且必须属于该远端会话 —— 所以无参时取"账号内最近活跃的远端会话"并**在输出里点名解析到了谁**,分叉点取该会话最近一条 assistant 服务端消息(本地占位 id 一律跳过),不与既有 `/fork`(本地历史分叉)语义重叠。 |
 | | 小元素包(D64) | 图片预览翻页 / 第 N·M 张 / 缩放档位进退 / 保存与复制**成败都说话**;思考卡双态标题(有思考→"思考过程",无思考有引用→"使用了 N 个引用");后台子任务八态含 `stopFailed` 显式文案 + 重试停止;回复反馈问卷卡(三选 + 可跳过 + 免打扰)。**宿主覆盖(2026-09-25)**:web 全五项;rn ②预览+传输 / ③思考卡 / ④子任务八态;miniapp ②(逻辑+渲染,复制降级为复制地址)/ ③;extension ④;cli 平台独占豁免。①热力图 web 专有,⑤反馈落库待后端载荷 |
 | | 多任务窗格(D73) | 窗格树唯一真相源 `@ihui/shared/chat/multi-pane`:向右/向下拆分、最大化还原、**相邻窗格联动调宽**(最小份额钳制)、空窗格复用 D22 `application/x-ihui-conversation` 通道拖入、Fork 失败三态显式文案 |
 | | 跨端词表落点纪律 | `ai.pane.*` 79 叶 × 5 语言由 `messages/web/` **迁入** `messages/shared/` —— web 合并 shared+web,而 miniapp / rn / cli / extension **只合并 shared + 各自端包**,键留在 web 包即四端裸键回显(由 `check-word-table-resolvable` W3/W4 逐键逐语言逐端钉住) |

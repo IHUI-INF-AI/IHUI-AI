@@ -25,7 +25,13 @@
           }
         }
       },
-      "required": ["event_title", "start_time", "duration_minutes", "location", "attendees"],
+      "required": [
+        "event_title",
+        "start_time",
+        "duration_minutes",
+        "location",
+        "attendees"
+      ],
       "additionalProperties": false
     }
   },
@@ -39,7 +45,9 @@
           "type": "string"
         }
       },
-      "required": ["date"],
+      "required": [
+        "date"
+      ],
       "additionalProperties": false
     }
   },
@@ -59,13 +67,17 @@
           "type": "string"
         }
       },
-      "required": ["event_id", "start_time", "location"],
+      "required": [
+        "event_id",
+        "start_time",
+        "location"
+      ],
       "additionalProperties": false
     }
   },
   {
     "name": "create_document",
-    "description": "在指定文件夹创建文档",
+    "description": "在指定文件夹创建文档;同名文档已存在时先 read_document 确认,避免重复创建",
     "parameters": {
       "type": "object",
       "properties": {
@@ -79,7 +91,11 @@
           "type": "string"
         }
       },
-      "required": ["title", "content", "folder"],
+      "required": [
+        "title",
+        "content",
+        "folder"
+      ],
       "additionalProperties": false
     }
   },
@@ -93,7 +109,9 @@
           "type": "string"
         }
       },
-      "required": ["document_id"],
+      "required": [
+        "document_id"
+      ],
       "additionalProperties": false
     }
   },
@@ -110,7 +128,10 @@
           "type": "string"
         }
       },
-      "required": ["document_id", "content"],
+      "required": [
+        "document_id",
+        "content"
+      ],
       "additionalProperties": false
     }
   },
@@ -133,7 +154,11 @@
           }
         }
       },
-      "required": ["spreadsheet_id", "range", "values"],
+      "required": [
+        "spreadsheet_id",
+        "range",
+        "values"
+      ],
       "additionalProperties": false
     }
   },
@@ -150,7 +175,10 @@
           "type": "string"
         }
       },
-      "required": ["spreadsheet_id", "range"],
+      "required": [
+        "spreadsheet_id",
+        "range"
+      ],
       "additionalProperties": false
     }
   },
@@ -170,7 +198,10 @@
           }
         }
       },
-      "required": ["title", "sheet_names"],
+      "required": [
+        "title",
+        "sheet_names"
+      ],
       "additionalProperties": false
     }
   },
@@ -193,7 +224,12 @@
           "type": "string"
         }
       },
-      "required": ["approval_type", "title", "amount", "reason"],
+      "required": [
+        "approval_type",
+        "title",
+        "amount",
+        "reason"
+      ],
       "additionalProperties": false
     }
   },
@@ -208,13 +244,20 @@
         },
         "decision": {
           "type": "string",
-          "enum": ["approve", "reject"]
+          "enum": [
+            "approve",
+            "reject"
+          ]
         },
         "comment": {
           "type": "string"
         }
       },
-      "required": ["request_id", "decision", "comment"],
+      "required": [
+        "request_id",
+        "decision",
+        "comment"
+      ],
       "additionalProperties": false
     }
   },
@@ -228,7 +271,9 @@
           "type": "string"
         }
       },
-      "required": ["department"],
+      "required": [
+        "department"
+      ],
       "additionalProperties": false
     }
   },
@@ -254,7 +299,13 @@
           "type": "string"
         }
       },
-      "required": ["employee_id", "amount", "category", "expense_date", "description"],
+      "required": [
+        "employee_id",
+        "amount",
+        "category",
+        "expense_date",
+        "description"
+      ],
       "additionalProperties": false
     }
   },
@@ -268,7 +319,9 @@
           "type": "string"
         }
       },
-      "required": ["expense_id"],
+      "required": [
+        "expense_id"
+      ],
       "additionalProperties": false
     }
   },
@@ -285,7 +338,10 @@
           "type": "string"
         }
       },
-      "required": ["employee_id", "month"],
+      "required": [
+        "employee_id",
+        "month"
+      ],
       "additionalProperties": false
     }
   },
@@ -311,7 +367,13 @@
           "type": "string"
         }
       },
-      "required": ["contract_title", "counterparty", "amount", "start_date", "end_date"],
+      "required": [
+        "contract_title",
+        "counterparty",
+        "amount",
+        "start_date",
+        "end_date"
+      ],
       "additionalProperties": false
     }
   },
@@ -325,7 +387,9 @@
           "type": "string"
         }
       },
-      "required": ["contract_id"],
+      "required": [
+        "contract_id"
+      ],
       "additionalProperties": false
     }
   },
@@ -345,7 +409,11 @@
           "type": "string"
         }
       },
-      "required": ["contract_id", "field", "new_value"],
+      "required": [
+        "contract_id",
+        "field",
+        "new_value"
+      ],
       "additionalProperties": false
     }
   },
@@ -363,10 +431,19 @@
         },
         "priority": {
           "type": "string",
-          "enum": ["low", "normal", "high", "urgent"]
+          "enum": [
+            "low",
+            "normal",
+            "high",
+            "urgent"
+          ]
         }
       },
-      "required": ["customer_name", "issue", "priority"],
+      "required": [
+        "customer_name",
+        "issue",
+        "priority"
+      ],
       "additionalProperties": false
     }
   },
@@ -380,7 +457,9 @@
           "type": "string"
         }
       },
-      "required": ["ticket_id"],
+      "required": [
+        "ticket_id"
+      ],
       "additionalProperties": false
     }
   },
@@ -397,7 +476,10 @@
           "type": "string"
         }
       },
-      "required": ["ticket_id", "message"],
+      "required": [
+        "ticket_id",
+        "message"
+      ],
       "additionalProperties": false
     }
   },
@@ -417,7 +499,11 @@
           "type": "string"
         }
       },
-      "required": ["customer_id", "status", "start_date"],
+      "required": [
+        "customer_id",
+        "status",
+        "start_date"
+      ],
       "additionalProperties": false
     }
   },
@@ -434,7 +520,10 @@
           "type": "string"
         }
       },
-      "required": ["region", "keyword"],
+      "required": [
+        "region",
+        "keyword"
+      ],
       "additionalProperties": false
     }
   },
@@ -451,7 +540,10 @@
           "type": "string"
         }
       },
-      "required": ["sku", "warehouse"],
+      "required": [
+        "sku",
+        "warehouse"
+      ],
       "additionalProperties": false
     }
   }

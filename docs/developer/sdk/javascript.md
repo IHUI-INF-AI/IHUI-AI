@@ -522,10 +522,6 @@ const agent = await client.user.runAgentWorkflow({
   workflowId: 'agent-123',
   parameters: { ... },
 })
-const n8n = await client.user.runN8nWorkflow({
-  workflowId: 'n8n-123',
-  data: { ... },
-})
 
 // 用量统计
 const usage = await client.user.getUsage()

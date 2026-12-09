@@ -89,7 +89,6 @@ apps/miniapp-taro/src/pages/setting/index.tsx
 apps/miniapp-taro/src/pages/setting/parts.tsx
 apps/miniapp-taro/src/pkg-about/about/help.tsx
 apps/miniapp-taro/src/pkg-ai/ai/permission-stamp.ts
-apps/miniapp-taro/src/pkg-ai/dev-enter/n8n-model/index.tsx
 apps/miniapp-taro/src/pkg-content/carte/index.tsx
 apps/miniapp-taro/src/pkg-content/category-detail/index.tsx
 apps/miniapp-taro/src/pkg-content/community/create/index.tsx

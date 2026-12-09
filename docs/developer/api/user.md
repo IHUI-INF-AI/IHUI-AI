@@ -6,7 +6,7 @@
 
 # 用户、工作区、工作流、统计 API
 
-> 权限点:`user:read`、`workspace:read`、`workflows:read`、`workflows:write`、`stats:read`。本模块覆盖 9 个端点,包括当前用户信息、项目文件、工作流执行(Agent/n8n)、用量统计。
+> 权限点:`user:read`、`workspace:read`、`workflows:read`、`workflows:write`、`stats:read`。本模块覆盖 9 个端点,包括当前用户信息、项目文件、工作流执行(Agent)、用量统计。
 
 ## GET /v1/me
 
@@ -235,41 +235,6 @@ const result = await client.user.runAgentWorkflow({
 })
 ```
 
-## POST /v1/workflows/n8n/run
-
-运行 n8n 工作流。
-
-**权限点**:`workflows:write`
-
-### 请求
-
-```json
-{
-  "workflowId": "n8n-wf-1",
-  "data": {
-    "trigger": "manual",
-    "payload": { "text": "hello" }
-  }
-}
-```
-
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| workflowId | string | 是 | n8n 工作流 ID |
-| data | object | 否 | 触发数据 |
-
-### 响应(200)
-
-返回 n8n 工作流执行结果(结构由 n8n 决定)。
-
-### 代码示例
-
-```typescript
-const result = await client.user.runN8nWorkflow({
-  workflowId: 'n8n-wf-1',
-  data: { trigger: 'manual', payload: { text: 'hello' } },
-})
-```
 
 ## GET /v1/usage
 
@@ -354,7 +319,7 @@ console.log('OpenAI 花费:$', vendorUsage.cost)
 | 403 | 缺少 `user:read` / `workspace:read` / `workflows:read` / `workflows:write` / `stats:read` 权限 |
 | 404 | 项目/工作流不存在 |
 | 429 | 配额超限 |
-| 502 | 上游 Agent/n8n 服务错误 |
+| 502 | 上游 Agent 服务错误 |
 
 ---
 
