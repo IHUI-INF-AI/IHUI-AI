@@ -76,12 +76,19 @@ export default function AllFeaturesPage() {
 
   const filtered = React.useMemo(() => {
     if (!query) return groups
+    const matches = (item: NavItem) =>
+      `${t(item.labelKey)} ${item.dynamicLabel ?? ''} ${item.href}`.toLowerCase().includes(query)
     return groups
       .map((g) => ({
         ...g,
-        items: g.items.filter((i) =>
-          `${t(i.labelKey)} ${i.dynamicLabel ?? ''} ${i.href}`.toLowerCase().includes(query),
-        ),
+        items: g.items
+          .map((item) => {
+            if (matches(item)) return item
+            if (!item.children?.length) return null
+            const children = item.children.filter(matches)
+            return children.length > 0 ? { ...item, children } : null
+          })
+          .filter((item): item is NavItem => item !== null),
       }))
       .filter((g) => g.items.length > 0)
   }, [groups, query, t])
@@ -100,14 +107,14 @@ export default function AllFeaturesPage() {
       <header className="mb-5">
         <h1 className="text-display font-semibold tracking-tight">全部功能</h1>
         <p className="font-[weight:inherit] text-muted-foreground mt-1 text-body">
-          共 {total} 个入口。常用入口在侧栏,其余按分类放这;搜不到就直接回开始页说一句话。
+          共 {total} 个入口。常用入口在侧栏,其余按分类放这;子页面名也能搜,搜不到就直接回开始页说一句话。
         </p>
         <div className="relative mt-4 max-w-md">
           <Search className="text-muted-foreground pointer-events-none absolute top-2.5 left-3 h-4 w-4" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="搜功能名或路径,如 素材 / image-gen"
+            placeholder="搜功能名、子页面名或路径,如 素材 / image-gen"
             className="font-[weight:inherit] border-border bg-background focus:border-foreground w-full rounded-md border py-2 pr-3 pl-9 text-body outline-none"
           />
         </div>
