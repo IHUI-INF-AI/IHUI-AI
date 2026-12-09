@@ -117,6 +117,9 @@ const nextConfig: NextConfig = {
   // 供 config/data 层的站内绝对路径(src/config/base-path.ts 的 withBasePath)使用。
   env: {
     NEXT_PUBLIC_BASE_PATH: basePath,
+    // 静态导出档标记(2026-12-09):供 404 页判断当前是否只能看静态壳,
+    // 从而给出「到线上版打开原地址」的统一兜底入口。
+    NEXT_PUBLIC_STATIC_EXPORT: isStaticExport ? 'true' : 'false',
     // 对外版本号(2026-11-28):真源 app-version.json,读不到时不注入 ⇒ gate 维持旧 fail-open
     ...(appVersionMarketing ? { NEXT_PUBLIC_APP_VERSION: appVersionMarketing } : {}),
   },
