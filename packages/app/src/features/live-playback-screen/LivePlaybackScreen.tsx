@@ -111,6 +111,7 @@ export function LivePlaybackScreen({
             </View>
             <View style={styles.cardFooter}>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={[styles.playBtn, !item.playUrl && styles.playBtnDisabled]}
                 onPress={() => onPressItem(item)}
@@ -148,6 +149,7 @@ export function LivePlaybackScreen({
               ) : null}
             </View>
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.closeBtn}
               onPress={onClosePlayer}
@@ -229,7 +231,7 @@ function createStyles(tk: AppThemeTokens) {
     modalContent: {
       width: '100%',
       maxWidth: 400,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius['2xl'],
       padding: rnSpacing.lg,
     },

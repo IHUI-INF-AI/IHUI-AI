@@ -88,6 +88,7 @@ export function CreditsHeatmapCard({
             const active = mode === m
             return (
               <TouchableOpacity
+                activeOpacity={0.6}
                 key={m}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
@@ -116,6 +117,7 @@ export function CreditsHeatmapCard({
               const active = selectedDay === key
               return (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   key={key}
                   accessibilityRole="button"
                   accessibilityLabel={t('usage.creditsHeatmapDay', { date: key, count })}

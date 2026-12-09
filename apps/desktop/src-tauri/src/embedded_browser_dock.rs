@@ -18,6 +18,22 @@ use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
+
+const TAX_FILL_JS: &str = r#"(function(){
+    function a(){
+        try{
+            if(!location.host || location.host.indexOf('etax.') < 0) return;
+            if(!document.getElementById('ihui-tax-fill')){
+                var s=document.createElement('style');
+                s.id='ihui-tax-fill';
+                s.textContent='html,body{width:100vw!important;min-width:100vw!important;max-width:none!important;min-height:100vh!important;margin:0!important;}html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}html,body{scrollbar-width:none!important;-ms-overflow-style:none!important;overflow-x:hidden!important;}';
+                (document.head||document.documentElement).appendChild(s);
+            }
+        }catch(e){}
+    }
+    if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',a);}else{a();}
+    setTimeout(a,1000);setTimeout(a,3000);
+})()"#;
 use serde_json::{json, Value};
 use tauri::webview::PageLoadEvent;
 use tauri::{
@@ -307,17 +323,25 @@ fn apply_page_zoom(wv: &Webview, url: &str, rect: &DockRect) {
     let is_tax = url.contains("chinatax.gov.cn");
     log::info!("[zoom] url={} rect={:.1} is_tax={}", url, rect.width, is_tax);
     let page_zoom = if is_tax {
-        // 税局是固定 1240px 桌面布局；按宿位宽度等比缩到页签内。
-        (rect.width / 1240.0).clamp(0.45, 1.0)
+        // 税局正文自身按 1180px 的固定桌面布局排版；宿位宽度是最终可视宽度。
+        // 原生 zoom 作为兜底由前端脚本统一校准，避免双倍缩放。
+        1.0
     } else {
         1.0
     };
     let _ = wv.set_zoom(page_zoom);
     if is_tax {
-        let js = format!(
-            "(function(){{try{{var d=document.documentElement;d.style.zoom='{:.4}';d.style.transform='';var st=document.getElementById('ihui-tax-scrollbar');if(!st){{st=document.createElement('style');st.id='ihui-tax-scrollbar';st.textContent='html::-webkit-scrollbar,body::-webkit-scrollbar{{width:0!important;height:0!important;display:none!important}}html,body{{scrollbar-width:none!important;-ms-overflow-style:none!important;}}';document.head.appendChild(st);}}if(document.body){{document.body.style.width='100%';document.body.style.transform='';}}}}catch(e){{}}}})()",
-            1.0f64
-        );
+        let js = r#"(function(){
+            try{
+                var st=document.getElementById('ihui-tax-fill');
+                if(!st){
+                    st=document.createElement('style');
+                    st.id='ihui-tax-fill';
+                    st.textContent='html,body{width:100vw!important;min-width:100vw!important;max-width:none!important;min-height:100vh!important;margin:0!important;}html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}html,body{scrollbar-width:none!important;-ms-overflow-style:none!important;overflow-x:hidden!important;}';
+                    (document.head||document.documentElement).appendChild(st);
+                }
+            }catch(e){}
+        })()"#;
         let _ = wv.eval(js);
     }
 }
@@ -332,20 +356,27 @@ fn set_bounds(app: &AppHandle, _id: u64, _rect: DockRect) {
 
 /// 由主 WebView2 实测出的页面视口（面板外框 + 工具栏下沿）已经是最终边界，
 /// 这里只做落位，不再叠加任何布局常量。
-fn set_bounds_exact(app: &AppHandle, id: u64, rect: DockRect) {
-    set_bounds_impl(app, id, rect);
+fn set_bounds_exact(app: &AppHandle, id: u64, rect: DockRect, extend_to_window: bool) {
+    set_bounds_impl(app, id, rect, extend_to_window);
 }
 
-fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect) {
+fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, extend_to_window: bool) {
     let mut rect = clamp_to_main_client(app, rect);
-    // 右侧要吃到主窗“外沿”而不是客户区：客户区右侧还有一圈 Windows 非客户区，
-    // 只吃 inner_size 会留下 9~18px 的黑边。outer_size 才等于用户看到的窗口右缘。
-    if let Ok(win) = in_window(app) {
-        if let (Ok(size), Ok(scale)) = (win.outer_size(), win.scale_factor()) {
-            if scale > 0.0 {
-                let css_right = size.width as f64 / scale;
-                if css_right > rect.x + 120.0 && rect.x + rect.width < css_right {
-                    rect.width = css_right - rect.x;
+    // 停靠态右侧要吃到主窗“外沿”而不是客户区：客户区右侧还有一圈 Windows
+    // 非客户区，只吃 inner_size 会留下 9~18px 的黑边；底部同理。浮窗/全屏态
+    // 只按面板自己的矩形落位，不能借这个逻辑把页面拉到窗口边缘。
+    if extend_to_window {
+        if let Ok(win) = in_window(app) {
+            if let (Ok(size), Ok(scale)) = (win.outer_size(), win.scale_factor()) {
+                if scale > 0.0 {
+                    let css_right = size.width as f64 / scale;
+                    if css_right > rect.x + 120.0 && rect.x + rect.width < css_right {
+                        rect.width = css_right - rect.x;
+                    }
+                    let css_bottom = size.height as f64 / scale;
+                    if css_bottom > rect.y + 120.0 && rect.y + rect.height < css_bottom {
+                        rect.height = css_bottom - rect.y;
+                    }
                 }
             }
         }
@@ -480,6 +511,11 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
         // 直接盖出四个直角。这里给宿主客户区套同半径圆角区域，坐标按窗口
         // 非客户区偏移换算，页面四角就跟着面板圆角走。SetWindowRgn 之后补
         // RedrawWindow，否则 WebView2 的 DirectComposition 合成面不认新区域。
+        // 圆角区域必须按 SetWindowPos 之后的客户区算。此前用的是移动前的旧客户区，
+        // 窗口一旦变宽/变高，旧区域就把右侧/底部新扩出来的部分整条裁掉，
+        // 表现成页面右侧、底部一条黑带（尺寸一变就漂的根因）。
+        let mut cr = Default::default();
+        let _ = unsafe { GetClientRect(host_hwnd, &mut cr) };
         let radius = (12.0 * scale).round().max(1.0) as i32;
         if cr.right > 1 && cr.bottom > 1 {
             let rgn = CreateRoundRectRgn(
@@ -592,14 +628,18 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
       }
       clip = clip.parentElement;
     }
-    // 页面视口就是“WorkPanel 可见外框”的左/右/下沿 + 工具栏下沿的 top。
-    // 不再从宿位 div 的内容框加 padding/边框猜测量：外框是容器真实边界，
-    // top 由宿位所在内容区给出，地址栏和页签行始终在它上面。
+    // 页面视口就是“WorkPanel 可见外框”的左边 + 工具栏下沿的 top；
+    // 停靠态还要吃到主 WebView 的右/下边缘（MainShell 的 pr-2/pb-2 和面板
+    // bottom-2 只是视觉留白，用户要的是浏览器页铺满工作区，不是再留一圈黑边）。
+    var panelRect = panel.getBoundingClientRect();
+    var isDock = panelRect.width >= window.innerWidth * 0.45;
+    // 宿位在工具条/地址栏下方，hostRect.top 本身就是地址栏下沿，按它落位即可；
+    // 不再加固定让位（加 40 会在地址栏下方压出一条 40px 黑带）。
     var target = {
       x: bounds.left,
       y: hostRect.top,
-      width: bounds.right - bounds.left,
-      height: bounds.bottom - hostRect.top
+      width: Math.max(80, (isDock ? window.innerWidth : bounds.right) - bounds.left),
+      height: Math.max(80, (isDock ? window.innerHeight : bounds.bottom) - hostRect.top)
     };
     if (target.width < 80 || target.height < 80) return;
     var content = best.parentElement;
@@ -621,7 +661,8 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
         x: Math.round(target.x),
         y: Math.round(target.y),
         width: Math.round(target.width),
-        height: Math.round(target.height)
+        height: Math.round(target.height),
+        dock: isDock
       }).catch(function () {});
     } catch (e) {}
   } catch (e) {}
@@ -651,13 +692,13 @@ fn apply_rect_to_all(app: &AppHandle, rect: DockRect) {
     }
 }
 
-fn apply_rect_exact_to_all(app: &AppHandle, rect: DockRect) {
+fn apply_rect_exact_to_all(app: &AppHandle, rect: DockRect, extend_to_window: bool) {
     let ids = {
         let s = state(app);
         s.tabs.iter().map(|t| t.id).collect::<Vec<_>>()
     };
     for id in ids {
-        set_bounds_exact(app, id, rect);
+        set_bounds_exact(app, id, rect, extend_to_window);
     }
 }
 
@@ -1203,6 +1244,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
         // 模式注入,不画页面工具条(标签栏/地址栏由主窗 React 负责)。
         .initialization_script(crate::embedded_browser::bar_js_agent_only(&token))
         .initialization_script(pick_script(&token))
+        .initialization_script(TAX_FILL_JS)
         .on_navigation(move |u| {
             if let Some(data) = is_pick_navigation(u, &token_nav) {
                 let _ = app_nav.emit_to(
@@ -1786,6 +1828,7 @@ pub fn embedded_browser_dock_measured(
     y: f64,
     width: f64,
     height: f64,
+    dock: Option<bool>,
 ) -> Result<(), String> {
     // 前端宿位就是 WorkPanel 内容区的真实边界，和上方地址栏的 `px-2` 内缘
     // 对齐。这里精确落位，不再做任何外扩。
@@ -1828,7 +1871,7 @@ pub fn embedded_browser_dock_measured(
         let mut last = LAST_DOCK_RECT.lock().map_err(|e| e.to_string())?;
         *last = Some(rect);
     }
-    apply_rect_exact_to_all(&app, rect);
+    apply_rect_exact_to_all(&app, rect, dock.unwrap_or(true));
     Ok(())
 }
 

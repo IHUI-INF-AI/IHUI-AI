@@ -193,6 +193,7 @@ export function LiveDetailScreen({
             </View>
           ) : (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={[styles.btnPrimary, subscribing && styles.btnDisabled]}
               onPress={onSubscribe}
@@ -257,6 +258,7 @@ export function LiveDetailScreen({
           onSubmitEditing={onSend}
         />
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={[
             styles.btnPrimary,
@@ -378,7 +380,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     chatItemHeader: {
       flexDirection: 'row',

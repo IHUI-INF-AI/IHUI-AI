@@ -6214,6 +6214,7 @@
     "deleteConfirmDesc": "이 Webhook을 삭제하시겠습니까?"
   },
   "tabBar": {
+    "plaza": "광장",
     "market": "AI 앱",
     "chat": "커뮤니티",
     "company": "회사",

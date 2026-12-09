@@ -151,6 +151,7 @@ export function SubagentDispatchDetailScreen() {
         <View className="flex-1 items-center justify-center px-8">
           <Text className={`mb-3 text-center text-sm ${textSecondary}`}>{error}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             className="rounded-lg bg-orange-500 px-4 py-2"
             onPress={() => void load()}
           >
@@ -207,6 +208,7 @@ export function SubagentDispatchDetailScreen() {
           {/* 取消 */}
           {canCancel ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               className={`mt-4 items-center rounded-xl border py-3 ${
                 resolvedTheme === 'dark' ? 'border-red-800 bg-red-950' : 'border-red-200 bg-red-50'
               }`}

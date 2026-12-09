@@ -879,15 +879,52 @@ export async function cloneAgentDefinition(
     }
   }
 
+  const cloneTeamId =
+    scope === 'team' ? (input.teamId ?? source.teamId ?? null) : null
+  // 机器名唯一索引按归属分三档：个人(owner,name 排除软删)、团队(team,name 排除软删)、
+  // 系统(name 全局不排除软删)。taken 必须同口径 —— 否则「第二次克隆」机器名恒为 `x-copy`
+  // 直接撞唯一索引、报「名称已被占用」，导致一个智能体实际上只能克隆一次（本次修复的正是这个）。
+  const cloneScopeWhere =
+    scope === 'system'
+      ? eq(agentDefinitions.scope, 'system')
+      : scope === 'team'
+        ? and(
+            eq(agentDefinitions.scope, 'team'),
+            eq(agentDefinitions.teamId, cloneTeamId as string),
+            sql`${agentDefinitions.status} <> 'deleted'`,
+          )
+        : and(
+            eq(agentDefinitions.scope, 'personal'),
+            eq(agentDefinitions.ownerUserId, actor.userId),
+            sql`${agentDefinitions.status} <> 'deleted'`,
+          )
+  const existingSiblings = await db
+    .select({ name: agentDefinitions.name, displayName: agentDefinitions.displayName })
+    .from(agentDefinitions)
+    .where(cloneScopeWhere)
+  const takenNames = existingSiblings.map((row) => row.name)
+  const takenDisplayNames = new Set(existingSiblings.map((row) => row.displayName))
+
   const name = input.name
     ? assertScopedNameValid(input.name, false)
-    : buildCloneAgentName(source.name)
+    : buildCloneAgentName(source.name, takenNames)
+
+  // 展示名同样递进去重（「X 副本」/「X 副本（2）」…），避免列表里多个副本完全同名分不清；
+  // 调用方显式给了 displayName 就尊重它，只自动生成时才去重。
+  let cloneDisplayName = `${source.displayName} 副本`
+  if (!input.displayName) {
+    let displayIndex = 2
+    while (takenDisplayNames.has(cloneDisplayName) && displayIndex <= 999) {
+      cloneDisplayName = `${source.displayName} 副本（${displayIndex}）`
+      displayIndex += 1
+    }
+  }
 
   const inserted = await createAgentDefinition(actor, {
     scope,
     teamId: scope === 'team' ? (input.teamId ?? source.teamId) : null,
     name,
-    displayName: input.displayName ?? `${source.displayName} 副本`,
+    displayName: input.displayName ?? cloneDisplayName,
     description: source.description,
     role: source.role as AgentRegistryRole,
     systemPrompt: source.systemPrompt,

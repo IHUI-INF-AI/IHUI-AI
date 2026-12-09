@@ -111,6 +111,7 @@ export function AgentCreateScreen({
         />
         {variant === 'market' ? (
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={styles.publicToggle}
             onPress={onTogglePublic}
@@ -122,6 +123,7 @@ export function AgentCreateScreen({
           </TouchableOpacity>
         ) : null}
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={[styles.submitBtn, saving ? styles.submitBtnDisabled : null]}
           onPress={onSubmit}
@@ -180,7 +182,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       borderRadius: rnRadius.xl,
       padding: rnSpacing['md-loose'],
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     publicLabel: { fontSize: rnType.title.size, color: tk.text.primary },
     publicValue: {

@@ -4,7 +4,7 @@
 
 export default definePageConfig({
   usingComponents: {},
-  navigationBarTitleText: '动态',
+  navigationBarTitleText: '资讯',
   // 共享 ArticleListScreen 自带下拉刷新 RefreshControl;端内也开原生下拉,两腿都落到同一个 refresh
   enablePullDownRefresh: true,
 })

@@ -69,6 +69,7 @@ export function ShareScreen({
             placeholderTextColor={tk.text.secondary}
           />
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={[styles.createBtn, loading && styles.btnDisabled]}
             onPress={onCreate}
@@ -100,7 +101,12 @@ export function ShareScreen({
         renderFooter()
       ) : result ? (
         <View style={styles.shareBtnWrap}>
-          <TouchableOpacity accessibilityRole="button" style={styles.shareBtn} onPress={onShare}>
+          <TouchableOpacity
+            activeOpacity={0.6}
+            accessibilityRole="button"
+            style={styles.shareBtn}
+            onPress={onShare}
+          >
             <Text style={styles.shareText}>{t('share.shareNow')}</Text>
           </TouchableOpacity>
         </View>

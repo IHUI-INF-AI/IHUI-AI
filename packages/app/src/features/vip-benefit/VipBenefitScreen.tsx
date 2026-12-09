@@ -190,6 +190,7 @@ export function VipBenefitScreen({
             <View style={styles.popupHead}>
               <Text style={styles.popupTitle}>{popup.title}</Text>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={popup.onClose}
                 accessibilityLabel={t('common.close')}
@@ -221,6 +222,7 @@ export function VipBenefitScreen({
               )}
             </ScrollView>
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.popupAction}
               onPress={popup.onPrimary}
@@ -277,7 +279,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     entryLabel: {
       fontSize: rnType.label.size,
@@ -289,7 +291,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       borderTopWidth: 1,
       borderTopColor: tk.border.light,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
     },
     upgradeBtn: {
       height: rnControlHeight.touch,
@@ -324,7 +326,7 @@ function createStyles(tk: AppThemeTokens) {
       maxHeight: '82%',
       borderTopLeftRadius: rnRadius.lg,
       borderTopRightRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.lg,
       paddingBottom: rnSpacing.lg,
@@ -378,7 +380,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: 'transparent',
       marginBottom: rnSpacing.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     cardIcon: {
@@ -413,7 +415,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.md,
       overflow: 'hidden',
     },

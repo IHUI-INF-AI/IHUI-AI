@@ -83,6 +83,7 @@ export function ChatPanels({
               <View style={styles.titleSpacer} />
             )}
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.closeBtn}
               hitSlop={4}
@@ -97,6 +98,7 @@ export function ChatPanels({
             {items.map((item: ChatPanelItem) => (
               <View key={item.key} style={styles.cell}>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="tab"
                   style={[
                     styles.cellBtn,
@@ -188,7 +190,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.md,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: tk.border.light,
     },

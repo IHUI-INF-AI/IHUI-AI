@@ -407,13 +407,13 @@ export default function Community() {
 
   // 对齐原项目 tools/index.vue onShareAppMessage / onShareTimeline
   useShareAppMessage(() => ({
-    title: tt('community.text3', 'AI 应用商店 - 智汇AI社区'),
+    title: tt('community.text3', 'AI 应用 - 智汇AI社区'),
     path: '/pages/community/index',
     imageUrl: aizhsUrl('remote-images/share_zhz.png'),
   }))
 
   useShareTimeline(() => ({
-    title: tt('community.text3', 'AI 应用商店 - 智汇AI社区'),
+    title: tt('community.text3', 'AI 应用 - 智汇AI社区'),
   }))
 
   /* ============ 事件处理 ============ */

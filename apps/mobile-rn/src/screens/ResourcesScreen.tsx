@@ -236,6 +236,7 @@ export function ResourcesScreen() {
         <View className="flex-1 items-center justify-center px-6">
           <Text className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">{error}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             onPress={() => void load()}
             className="rounded-md bg-neutral-900 px-4 py-2"
           >
@@ -256,7 +257,7 @@ export function ResourcesScreen() {
         ) : null}
 
         {items.map((item) => (
-          <TouchableOpacity key={item.id} onPress={() => void openDetail(item)}>
+          <TouchableOpacity activeOpacity={0.6} key={item.id} onPress={() => void openDetail(item)}>
             <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
               <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                 {item.title}
@@ -289,6 +290,7 @@ export function ResourcesScreen() {
 
         {hasMore ? (
           <TouchableOpacity
+            activeOpacity={0.6}
             disabled={loadingMore}
             onPress={() => void onLoadMore()}
             className="mx-4 mb-6 items-center rounded-md border border-neutral-300 py-2 dark:border-neutral-700"
@@ -368,6 +370,7 @@ export function ResourcesScreen() {
             </Text>
             {detailRelated.map((related) => (
               <TouchableOpacity
+                activeOpacity={0.6}
                 key={related.id}
                 onPress={() => void openDetail(related)}
                 className="mt-2 flex-row items-center justify-between rounded-md bg-neutral-100 px-3 py-2 dark:bg-neutral-800"
@@ -388,6 +391,7 @@ export function ResourcesScreen() {
 
         {canDownload ? (
           <TouchableOpacity
+            activeOpacity={0.6}
             disabled={downloading}
             onPress={() => onDownload(resource)}
             className="mx-4 mb-6 items-center rounded-md bg-neutral-900 py-2.5 dark:bg-neutral-100"

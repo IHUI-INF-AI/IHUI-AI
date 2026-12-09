@@ -49,7 +49,7 @@ export interface EduNotesScreenProps {
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    container: { flex: 1, backgroundColor: tk.surface.light },
+    container: { flex: 1, backgroundColor: tk.surface.bg },
     title: {
       flex: 1,
       fontSize: rnType.title.size,
@@ -174,7 +174,12 @@ export function EduNotesScreen({
         ) : loading ? (
           <ScreenSkeleton colorScheme={colorScheme} />
         ) : error ? (
-          <TouchableOpacity onPress={onRetry} accessibilityRole="button" style={styles.errorBox}>
+          <TouchableOpacity
+            activeOpacity={0.6}
+            onPress={onRetry}
+            accessibilityRole="button"
+            style={styles.errorBox}
+          >
             <Text style={styles.errorText}>{error}</Text>
           </TouchableOpacity>
         ) : notes.length === 0 ? (
@@ -188,6 +193,7 @@ export function EduNotesScreen({
                     {note.title}
                   </Text>
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     onPress={() => onDelete(note.id)}
                     disabled={deleting}
                     accessibilityRole="button"
@@ -200,7 +206,9 @@ export function EduNotesScreen({
                   {note.content}
                 </Text>
                 <View style={styles.cardMeta}>
-                  <Text style={styles.metaText}>{note.courseName ?? t('eduNotesPage.generalNote')}</Text>
+                  <Text style={styles.metaText}>
+                    {note.courseName ?? t('eduNotesPage.generalNote')}
+                  </Text>
                   <Text style={styles.metaText}>{note.createdAt}</Text>
                 </View>
               </View>

@@ -128,6 +128,7 @@ export function AiPlanCard({
           <Text style={styles.confirmDesc}>{labels.confirmDesc}</Text>
           <View style={styles.confirmRow}>
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.ghostBtn}
               onPress={() => setConfirmOpen(false)}
@@ -135,6 +136,7 @@ export function AiPlanCard({
               <Text style={styles.ghostBtnText}>{labels.cancel}</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.primaryBtn}
               onPress={() => void execute()}
@@ -226,7 +228,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     confirmDesc: { fontSize: rnType.label.size, lineHeight: 17, color: tk.text.secondary },
-    confirmRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm, marginTop: rnSpacing['2xs'] },
+    confirmRow: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      gap: rnSpacing.sm,
+      marginTop: rnSpacing['2xs'],
+    },
     ghostBtn: {
       borderRadius: rnRadius.md,
       borderWidth: 1,

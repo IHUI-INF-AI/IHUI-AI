@@ -121,6 +121,7 @@ export function AskImageField({
         <View key={`${index}-${uri}`} style={styles.tileWrap}>
           <Image source={{ uri }} style={styles.tile} resizeMode="cover" />
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.del}
             onPress={() => onRemove(index)}
             accessibilityRole="button"
@@ -136,6 +137,7 @@ export function AskImageField({
       ))}
       {images.length < maxCount ? (
         <TouchableOpacity
+          activeOpacity={0.6}
           style={styles.add}
           onPress={handleAdd}
           accessibilityRole="button"
@@ -162,7 +164,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     tileWrap: { width: 80, height: 80 },
-    tile: { width: 80, height: 80, borderRadius: rnRadius.lg, backgroundColor: tk.surface.bg },
+    tile: { width: 80, height: 80, borderRadius: rnRadius.lg, backgroundColor: tk.surface.card },
     del: {
       position: 'absolute',
       top: -5,

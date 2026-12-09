@@ -191,6 +191,7 @@ export function DeepResearchScreen() {
               {t('deepResearch.maxIterations')}
             </Text>
             <TouchableOpacity
+              activeOpacity={0.6}
               onPress={() => clampIterations(iterations - 1)}
               className="rounded-md bg-neutral-200 px-2.5 py-1 dark:bg-neutral-800"
             >
@@ -200,6 +201,7 @@ export function DeepResearchScreen() {
               {iterations}
             </Text>
             <TouchableOpacity
+              activeOpacity={0.6}
               onPress={() => clampIterations(iterations + 1)}
               className="rounded-md bg-neutral-200 px-2.5 py-1 dark:bg-neutral-800"
             >
@@ -207,6 +209,7 @@ export function DeepResearchScreen() {
             </TouchableOpacity>
             <View className="flex-1" />
             <TouchableOpacity
+              activeOpacity={0.6}
               disabled={starting || query.trim().length === 0}
               onPress={onStart}
               className={`rounded-md px-4 py-2 ${

@@ -6214,6 +6214,7 @@
     "deleteConfirmDesc": "Delete this webhook?"
   },
   "tabBar": {
+    "plaza": "Plaza",
     "market": "AI Apps",
     "chat": "Community",
     "company": "Company",

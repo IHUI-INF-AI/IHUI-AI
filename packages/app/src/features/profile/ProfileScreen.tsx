@@ -73,6 +73,7 @@ export function ProfileScreen({
           <View style={styles.userHeader}>
             {onAvatarPress ? (
               <TouchableOpacity
+                activeOpacity={0.6}
                 style={styles.avatar}
                 onPress={onAvatarPress}
                 accessibilityRole="button"
@@ -160,6 +161,7 @@ export function ProfileScreen({
             <View style={styles.menuCard}>
               {section.items.map((item) => (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   key={item.key}
                   style={styles.menuItem}
@@ -393,7 +395,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     /** 2× 字号:6 项压一行时每格约 57dp,4 字标签只能显示「我的..」;改为 3×2。 */
     statsGridLarge: {
@@ -437,7 +439,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     menuCard: {
       borderRadius: rnRadius.lg, // 原 10,R1 吸附至 lg(8)
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: 'transparent',
       overflow: 'hidden',
@@ -464,7 +466,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     logoutText: {
       fontSize: rnType.body.size,

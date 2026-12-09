@@ -200,7 +200,11 @@ export default function MyPapersScreen() {
       ) : failed && rows.length === 0 ? (
         <View style={styles.center}>
           <Text style={styles.errorText}>{t('myPapers.loadFailed')}</Text>
-          <TouchableOpacity onPress={() => void load(1, false)} style={styles.retry}>
+          <TouchableOpacity
+            activeOpacity={0.6}
+            onPress={() => void load(1, false)}
+            style={styles.retry}
+          >
             <Text style={styles.retryText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
@@ -242,7 +246,7 @@ export default function MyPapersScreen() {
                 </Text>
               ) : null}
               <View style={styles.actions}>
-                <TouchableOpacity onPress={() => onDelete(item)}>
+                <TouchableOpacity activeOpacity={0.6} onPress={() => onDelete(item)}>
                   <Text style={styles.dangerText}>{t('myPapers.delete')}</Text>
                 </TouchableOpacity>
               </View>
@@ -333,7 +337,11 @@ function makeStyles() {
     meta: { fontSize: rnType.label.size, color: tokens.text.medium },
     reason: { fontSize: rnType.label.size, color: tokens.danger.deepText },
     actions: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: rnSpacing.xs },
-    dangerText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.danger.deepText },
+    dangerText: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.danger.deepText,
+    },
     center: { alignItems: 'center', paddingVertical: rnSpacing['5xl'], gap: rnSpacing.md },
     centerText: {
       textAlign: 'center',

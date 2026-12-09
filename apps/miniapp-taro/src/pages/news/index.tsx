@@ -16,7 +16,7 @@ import { PAGE_SIZE, goBack, goDetail } from './helpers'
 const ALL_CATEGORY = 'all'
 
 /**
- * 2026-11-24:承接底部第 4 个 tab「动态」。
+ * 2026-11-24:承接底部第 4 个 tab「资讯」。
  * 载体 = 端内原生页(自 pkg-user/square 整体迁入主包,tabBar 页必须留主包)。
  * 2026-11-26:UI/交互整屏改为直接渲染共享 ArticleListScreen —— 搜索/分类/置顶/已读/
  * 刷新/空态/错误态/分页页脚与 RN 同一份源码；本页只保留资讯域取数、分类接口、
@@ -42,7 +42,7 @@ export default function SquarePage() {
   const busyRef = useRef(false)
   const listRef = useRef<unknown>(null)
 
-  /** 原生导航栏标题对齐 RN `news.title`（tabBar 文案仍是「动态」） */
+  /** 原生导航栏标题对齐 RN `news.title`（tabBar 文案已统一为「资讯」） */
   useEffect(() => {
     void Taro.setNavigationBarTitle({ title: tt('news.title', 'AI资讯') })
   }, [tt])

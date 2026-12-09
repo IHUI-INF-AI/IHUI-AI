@@ -6214,6 +6214,7 @@
     "deleteConfirmDesc": "この Webhook を削除しますか?"
   },
   "tabBar": {
+    "plaza": "広場",
     "market": "AIアプリ",
     "chat": "コミュニティ",
     "company": "会社",

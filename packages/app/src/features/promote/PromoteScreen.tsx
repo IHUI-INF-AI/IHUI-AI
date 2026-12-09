@@ -114,6 +114,7 @@ export function PromoteScreen({
               </Text>
               <View style={styles.linkActions}>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   style={[styles.linkBtn, styles.copyBtn]}
                   onPress={onCopy}
@@ -123,6 +124,7 @@ export function PromoteScreen({
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   style={[styles.linkBtn, styles.shareBtn]}
                   onPress={onShare}

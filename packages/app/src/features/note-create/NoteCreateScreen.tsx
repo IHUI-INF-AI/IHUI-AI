@@ -92,6 +92,7 @@ export function NoteCreateScreen({
           placeholderTextColor={tk.text.secondary}
         />
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={styles.visibilityRow}
           onPress={onTogglePublic}
@@ -106,6 +107,7 @@ export function NoteCreateScreen({
           </View>
         </TouchableOpacity>
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={[styles.submitBtn, saving && styles.submitDisabled]}
           onPress={onSubmit}
@@ -177,6 +179,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     switchTrackOn: { backgroundColor: tk.success.DEFAULT },
     switchTrackOff: { backgroundColor: tk.text.secondary },
+    // surface-light-ok: 开关旋钮 —— 20px 白圆点压在 success/secondary 轨道上,是控件本体不是区域底色
+    // surface-light-ok: 开关旋钮 —— 20px 白圆点压在 success/secondary 轨道上,是控件本体不是区域底色
     switchThumb: { width: 20, height: 20, borderRadius: 20 / 2, backgroundColor: tk.surface.light },
     switchThumbOn: { alignSelf: 'flex-end' },
     switchThumbOff: { alignSelf: 'flex-start' },

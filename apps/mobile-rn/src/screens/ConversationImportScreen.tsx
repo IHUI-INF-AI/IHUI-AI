@@ -389,20 +389,26 @@ export function ConversationImportScreen() {
           onBack={() => navigation.goBack()}
         />
       </NavChrome>
- <View className="flex-row px-4 dark:">
+      <View className="flex-row px-4 dark:">
         <TouchableOpacity
+          activeOpacity={0.6}
           onPress={() => setTab('cli')}
           className={`mr-4 border-b-2 py-2.5 ${tab === 'cli' ? 'border-neutral-900 dark:border-neutral-100' : 'border-transparent'}`}
         >
-          <Text className={`text-xs ${tab === 'cli' ? 'font-medium text-neutral-900 dark:text-neutral-100' : 'text-neutral-500'}`}>
+          <Text
+            className={`text-xs ${tab === 'cli' ? 'font-medium text-neutral-900 dark:text-neutral-100' : 'text-neutral-500'}`}
+          >
             {t('cliImport.title')}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
+          activeOpacity={0.6}
           onPress={() => setTab('conversation')}
           className={`border-b-2 py-2.5 ${tab === 'conversation' ? 'border-neutral-900 dark:border-neutral-100' : 'border-transparent'}`}
         >
-          <Text className={`text-xs ${tab === 'conversation' ? 'font-medium text-neutral-900 dark:text-neutral-100' : 'text-neutral-500'}`}>
+          <Text
+            className={`text-xs ${tab === 'conversation' ? 'font-medium text-neutral-900 dark:text-neutral-100' : 'text-neutral-500'}`}
+          >
             {t('conversationImport.tab')}
           </Text>
         </TouchableOpacity>
@@ -410,17 +416,17 @@ export function ConversationImportScreen() {
       {tab === 'cli' ? (
         <CliImportPanel />
       ) : (
-      <SharedConversationImportScreen
-        t={t}
-        colorScheme={resolvedTheme}
-        sources={sources}
-        onPickFile={onPickFile}
-        onParse={onParse}
-        onCommit={onCommit}
-        onLoadHistory={onLoadHistory}
-        onOpenConversation={onOpenConversation}
-        onAnalyze={onAnalyze}
-      />
+        <SharedConversationImportScreen
+          t={t}
+          colorScheme={resolvedTheme}
+          sources={sources}
+          onPickFile={onPickFile}
+          onParse={onParse}
+          onCommit={onCommit}
+          onLoadHistory={onLoadHistory}
+          onOpenConversation={onOpenConversation}
+          onAnalyze={onAnalyze}
+        />
       )}
     </View>
   )

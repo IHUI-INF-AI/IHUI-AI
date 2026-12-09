@@ -64,7 +64,12 @@ export function CourseEnrollScreen({
           returnKeyType="search"
           onSubmitEditing={onSearch}
         />
-        <TouchableOpacity accessibilityRole="button" style={styles.searchBtn} onPress={onSearch}>
+        <TouchableOpacity
+          activeOpacity={0.6}
+          accessibilityRole="button"
+          style={styles.searchBtn}
+          onPress={onSearch}
+        >
           <Text style={styles.searchBtnText}>{t('common.search')}</Text>
         </TouchableOpacity>
       </View>
@@ -118,6 +123,7 @@ export function CourseEnrollScreen({
                   {item.isFree ? t('courseEnroll.free') : formatPrice(item)}
                 </Text>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   style={[styles.enrollBtn, isDisabled && styles.enrollBtnDisabled]}
                   onPress={() => onEnroll(item)}
@@ -193,7 +199,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.md,
     },
     cardHeader: {

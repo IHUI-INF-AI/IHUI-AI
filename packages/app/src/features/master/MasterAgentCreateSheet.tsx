@@ -115,6 +115,7 @@ export function MasterAgentCreateSheet({
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>新建智能体</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.headerAction}
             onPress={onClose}
             accessibilityRole="button"
@@ -131,7 +132,10 @@ export function MasterAgentCreateSheet({
         >
           <Text style={styles.editorLabel}>显示名</Text>
           <TextInput
-            style={[styles.editorInput, focusedField === 'displayName' ? styles.inputFocused : null]}
+            style={[
+              styles.editorInput,
+              focusedField === 'displayName' ? styles.inputFocused : null,
+            ]}
             value={form.displayName}
             onChangeText={(text) => patch('displayName', text)}
             onFocus={() => setFocusedField('displayName')}
@@ -143,7 +147,10 @@ export function MasterAgentCreateSheet({
 
           <Text style={styles.editorLabel}>一句话描述</Text>
           <TextInput
-            style={[styles.editorInput, focusedField === 'description' ? styles.inputFocused : null]}
+            style={[
+              styles.editorInput,
+              focusedField === 'description' ? styles.inputFocused : null,
+            ]}
             value={form.description}
             onChangeText={(text) => patch('description', text)}
             onFocus={() => setFocusedField('description')}
@@ -216,6 +223,7 @@ export function MasterAgentCreateSheet({
 
         <View style={styles.editorFooter}>
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.confirmButton}
             onPress={onClose}
             disabled={busy}
@@ -225,6 +233,7 @@ export function MasterAgentCreateSheet({
             <Text style={styles.confirmButtonText}>取消</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            activeOpacity={0.6}
             style={[styles.confirmButton, styles.editorSaveButton]}
             onPress={() => void submit()}
             disabled={busy}

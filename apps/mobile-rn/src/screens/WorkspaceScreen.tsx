@@ -288,7 +288,6 @@ export function WorkspaceScreen() {
           disabled={busyKey !== ''}
           colorScheme={resolvedTheme}
 
-
           testID="workspace-mode-bar"
         />
       </View>
@@ -307,6 +306,7 @@ export function WorkspaceScreen() {
           const active = tab === k
           return (
             <TouchableOpacity
+              activeOpacity={0.6}
               key={k}
               onPress={() => setTab(k)}
               className={`mr-2 rounded-md px-3 py-1.5 ${
@@ -336,6 +336,7 @@ export function WorkspaceScreen() {
           <>
             <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
               <TouchableOpacity
+                activeOpacity={0.6}
                 onPress={() => setFormOpen((v) => !v)}
                 className="self-start rounded-md bg-neutral-900 px-4 py-2 dark:bg-neutral-100"
               >
@@ -365,6 +366,7 @@ export function WorkspaceScreen() {
                     className="mt-2 rounded-md border border-neutral-200 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
                   />
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     disabled={creating}
                     onPress={onSubmitProject}
                     className={`mt-2 self-start rounded-md px-4 py-2 ${
@@ -391,6 +393,7 @@ export function WorkspaceScreen() {
               <View className="mx-4 mb-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950">
                 <Text className="mb-3 text-xs text-red-700 dark:text-red-300">{error}</Text>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   onPress={() => void loadProjects()}
                   className="self-start rounded-md bg-neutral-900 px-4 py-2 dark:bg-neutral-100"
                 >
@@ -417,6 +420,7 @@ export function WorkspaceScreen() {
                   {/* 项目详情入口(web /workspace/[id];2026-10-28 起有原生屏)。整段信息区可点,
                       删除按钮留在此区之外 —— 两个可点区域互不嵌套,避免误删。 */}
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     onPress={() => navigation.navigate('AiWorkspaceProject', { id: item.id })}
                     accessibilityRole="button"
                     accessibilityLabel={item.name}
@@ -435,6 +439,7 @@ export function WorkspaceScreen() {
                     <ChevronRight size={16} color={tokens.text.secondary} strokeWidth={2} />
                   </TouchableOpacity>
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     onPress={() => onDeleteProject(item)}
                     className="mt-3 self-start rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
                   >
@@ -468,6 +473,7 @@ export function WorkspaceScreen() {
               <View className="mx-4 mb-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950">
                 <Text className="mb-3 text-xs text-red-700 dark:text-red-300">{permError}</Text>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   onPress={() => void loadPermissions()}
                   className="self-start rounded-md bg-neutral-900 px-4 py-2 dark:bg-neutral-100"
                 >
@@ -511,6 +517,7 @@ export function WorkspaceScreen() {
                     </Text>
                     {renderModeChips(perm.mode, (mode) => onSwitchMode(perm, mode))}
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       disabled={busyKey === perm.id}
                       onPress={() => onDeletePermission(perm)}
                       className="self-start rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
