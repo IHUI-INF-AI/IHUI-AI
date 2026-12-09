@@ -25,7 +25,7 @@ export async function ensurePointsAvailable(
   if (balance <= 0) {
     reply.status(402).send({
       code: 402,
-      message: '积分不足,请充值后重试',
+      message: '积分不足,请充值或升级会员(会员每日 100 点起,每月再送 2,000 点)后重试',
       data: { balance },
     })
     return false

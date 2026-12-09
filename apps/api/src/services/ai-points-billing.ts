@@ -256,7 +256,7 @@ export async function reserveLlmPoints(input: {
       ok: false,
       status: 402,
       errorCode: 'INSUFFICIENT_POINTS',
-      message: '积分不足,请充值或兑换积分后重试',
+      message: '积分不足,请充值、兑换积分或升级会员(会员每日 100 点起,每月再送 2,000 点)后重试',
       data: {
         balance: reservation.remaining,
         required: quote.points,
