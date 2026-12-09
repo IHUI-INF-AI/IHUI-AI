@@ -191,8 +191,8 @@ export default function ChatTemplatesScreen() {
       selectedId={activeCat}
       onSelect={setActiveCat}
       colorScheme={resolvedTheme}
-
-
+      contentPaddingHorizontal={0}
+      wrap
       testID="chat-templates-category-bar"
     />
   )

@@ -12,22 +12,26 @@
  * 任一页漂移即红。此前三份副本(配置/自绘 tabBar/switchTab 判定)漏判 user/share,
  * 去「我的」误走 navigateTo 整跳失败。
  */
-// 2026-11-24:5 项对齐 RN 端「AI应用商店 / 广场 / 智汇AI / 动态 / 我的」。
-// 旧第三项(square→plaza)与第五项(share)已退役:分享星球自 11-24 起不再占 tab 位,
-// 页面迁入分包 pkg-share,引用方见 ui-action-registry。
+// 2026-12-09 李总定稿：AI应用 / 社区 / 公司 / 资讯 / 我的。
+// 广场降为社区内二级页签，页面与旧路径 pages/plaza/index/index 全保留。
 export const MINI_TAB_PAGE_ROUTES = {
   market: 'pages/agent-market/index',
-  plaza: 'pages/plaza/index/index',
   chat: 'pages/community/index',
+  company: 'pages/company/index',
   feed: 'pages/news/index',
   me: 'pages/user/index',
 } as const
 
 export const MINI_TAB_PAGE_LIST = [
   MINI_TAB_PAGE_ROUTES.market,
-  MINI_TAB_PAGE_ROUTES.plaza,
   MINI_TAB_PAGE_ROUTES.chat,
+  MINI_TAB_PAGE_ROUTES.company,
   MINI_TAB_PAGE_ROUTES.feed,
   MINI_TAB_PAGE_ROUTES.me,
 ] as const
+
+/** 非一级页面的固定路由（不进 tabBar，但旧 URL 仍直达）。 */
+export const MINI_SECONDARY_PAGE_ROUTES = {
+  plaza: 'pages/plaza/index/index',
+} as const
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

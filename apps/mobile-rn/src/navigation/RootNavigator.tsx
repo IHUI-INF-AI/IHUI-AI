@@ -306,6 +306,7 @@ import { LearnScreen } from '../screens/LearnScreen'
 import { Sag2Screen } from '../screens/Sag2Screen'
 import NewsScreen from '../screens/NewsScreen'
 import { PlazaScreen } from '../screens/PlazaScreen'
+import { CompanyMainScreen } from '../screens/CompanyMainScreen'
 import { CoursePlanetScreen } from '../screens/CoursePlanetScreen'
 import { LearnDevelopScreen } from '../screens/LearnDevelopScreen'
 import StudyIndexScreen from '../screens/StudyIndexScreen'
@@ -596,6 +597,8 @@ export type RootStackParamList = {
   ArticleEdit: { id?: string } | undefined
   ArticleHot: undefined
   AskEdit: { id?: string } | undefined
+  /** 广场从一级 tab 降为社区内二级页；页面与 /plaza 路径保留。 */
+  Plaza: undefined
   PlazaNew: undefined
   BusinessCardEdit: { id?: string } | undefined
   AiWorldCreate: undefined
@@ -901,8 +904,8 @@ function MainNavigator() {
       }}
     >
       <MainTabs.Screen name="AiMain" component={AgentScreen} />
-      <MainTabs.Screen name="PlazaMain" component={PlazaScreen} />
       <MainTabs.Screen name="HomeMain" component={CommunityMainScreen} />
+      <MainTabs.Screen name="CompanyMain" component={CompanyMainScreen} />
       <MainTabs.Screen name="NewsMain" component={NewsScreen} />
       <MainTabs.Screen name="ProfileMain" component={ProfileScreen} />
     </MainTabs.Navigator>
@@ -1281,6 +1284,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="ArticleEdit" component={ArticleEditScreen} />
             <RootStack.Screen name="ArticleHot" component={ArticleHotScreen} />
             <RootStack.Screen name="AskEdit" component={AskEditScreen} />
+            <RootStack.Screen name="Plaza" component={PlazaScreen} />
             <RootStack.Screen name="PlazaNew" component={PlazaNewScreen} />
             <RootStack.Screen name="BusinessCardEdit" component={BusinessCardEditScreen} />
             <RootStack.Screen name="AiWorldCreate" component={AiWorldCreateScreen} />

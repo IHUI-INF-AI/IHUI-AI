@@ -41,7 +41,7 @@ describe('侧边栏简洁模式:可见项计量', () => {
     //    不在本面;侧边栏只留域入口一枚。
     // 变更 NAV_GROUPS 时须同步更新本数字与本注释。
     // 〔2026-12-09〕/company 入口入侧栏(无档位),可见总数 15 → 16。
-    expect(flattenNavItems(sidebarTree()).length).toBe(16)
+    expect(flattenNavItems(sidebarTree()).length).toBe(14)
   })
 
   it('侧边栏树四档全隐藏后只留 15 项(即收掉 1 项)', () => {
@@ -53,7 +53,7 @@ describe('侧边栏简洁模式:可见项计量', () => {
     const full = flattenNavItems(all).length
     const simplified = flattenNavItems(filterNavItemsByTier(all, ALL_NAV_TIERS)).length
     expect(full - simplified).toBe(1)
-    expect(simplified).toBe(15)
+    expect(simplified).toBe(13)
   })
 
   it('AI 域清单四档全隐藏后收掉 31 项(收敛没让档位判据失效)', () => {

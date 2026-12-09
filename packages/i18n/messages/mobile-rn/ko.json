@@ -6214,10 +6214,10 @@
     "deleteConfirmDesc": "이 Webhook을 삭제하시겠습니까?"
   },
   "tabBar": {
-    "market": "AI 앱 마켓",
-    "plaza": "플라자",
-    "chat": "IHUI AI",
-    "feed": "피드",
+    "market": "AI 앱",
+    "chat": "커뮤니티",
+    "company": "회사",
+    "feed": "뉴스",
     "me": "내"
   },
   "agentShop": {

@@ -17,7 +17,7 @@ export function PlazaCoverScreen() {
   const navigation = useNavigation<NavigationProp>()
 
   const onEnter = () => {
-    navigation.navigate('Main', { screen: 'PlazaMain' })
+    navigation.navigate('Plaza')
   }
 
   const onPublish = () => {

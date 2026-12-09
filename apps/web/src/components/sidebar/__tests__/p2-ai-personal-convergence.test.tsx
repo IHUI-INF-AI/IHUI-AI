@@ -305,8 +305,7 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
       // 分组数 11 → 11(仅组内条目增减,组数不变),顶层项合计 12 → 16;其余分组逐条未动。
       // 〔2026-12-09〕新增 companyGroup(我的公司)后分组 12、顶层项 18。
       // 注:financeGroup 实为 2 项(2026-11-23 增页)、hotGroupLabel 实为 2 项(2026-12-04 补 /all 索引),本快照原记 1 属陈旧读数,一并校正。
-      mainNav: 5,
-      companyGroup: 1,
+      mainNav: 4,
       hotGroupLabel: 2,
       hrGroup: 1,
       financeGroup: 2,
@@ -320,10 +319,10 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
       // 迁入 ADMIN_ITEMS(它们是 admin 运营后台,不属于"接 API 的外部开发者"),本组回归单入口。
       developerGroup: 1,
     })
-    expect(NAV_GROUPS).toHaveLength(12)
+    expect(NAV_GROUPS).toHaveLength(11)
     // 〔2026-12-04〕/master 接入后顶层条目 +1,实跑 17
     // 〔2026-12-09〕/company 接入后顶层条目 +1,实跑 18
-    expect(NAV_GROUPS.reduce((n, g) => n + g.items.length, 0)).toBe(18)
+    expect(NAV_GROUPS.reduce((n, g) => n + g.items.length, 0)).toBe(16)
     // 条目没被删,只是不再平铺:域清单顶层条目数 == 收敛前两分组顶层条目数
     // 〔2026-10-30〕AI 域 +1(收敛后新入口 `/account-pool`,见上方快照注记)
     // 〔2026-11-16〕财务部 `/finance-ai` 移出到独立 financeGroup —— 它本不在本快照

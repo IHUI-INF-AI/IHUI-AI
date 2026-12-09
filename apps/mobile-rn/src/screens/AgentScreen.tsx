@@ -61,7 +61,7 @@ import RecentAgents, { type RecentAgentItem } from '../components/RecentAgents'
 import MyAgents, { type MyAgentItem } from '../components/MyAgents'
 import IntelligentAssistant from '../components/IntelligentAssistant'
 import { SearchOverlay } from '../components/SearchOverlay'
-import { CategoryMenu, ScrollJumpButton, type CategoryItem } from '@ihui/rn-app'
+import { CategoryInlineBar, ScrollJumpButton, type CategoryItem } from '@ihui/rn-app'
 import { scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 import type { CarouselItem } from '@ihui/ui-native'
 import { useAuth } from '../context/AuthContext'
@@ -680,7 +680,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
       case 'plaza':
         // 2026-11-29:原来 navigate('Plaza') 指向不存在的 root 路由(RootStackParamList
         // 无 Plaza,PlazaScreen 实际挂在 MainTabs.PlazaMain),点击静默失效 → 广场 Tab 打不开。
-        rootNav?.navigate('Main', { screen: 'PlazaMain' })
+        rootNav?.navigate('Plaza')
         break
       case 'news':
         // 2026-11-29:RootStack 无 News 路由(NewsScreen 挂在 MainTabs.NewsMain),
@@ -930,22 +930,22 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
            *  同样铺进状态栏带,而它渲染在 App.tsx `<SafeAreaView edges={['top']}>` 单点之外
            *  (守门 97 M1)。真机实测两行赛道 chip 曾落在 y=10..74,压在时钟/电量下面。 */}
           <View style={[styles.trackContent, { paddingTop: insets.top + TRACK_PADDING_V }]}>
-            <CategoryMenu
+            <CategoryInlineBar
               items={trackCategoryItems}
               selectedId={activeCategory}
               onSelect={handleCategorySelect}
               colorScheme={resolvedTheme}
-
-
+              contentPaddingHorizontal={0}
+              itemGap={6}
               testID="agent-track-bar"
             />
-            <CategoryMenu
+            <CategoryInlineBar
               items={mainCategoryItems}
               selectedId={activeMain}
               onSelect={handleMainSelect}
               colorScheme={resolvedTheme}
-
-
+              contentPaddingHorizontal={0}
+              itemGap={6}
               testID="agent-main-category-bar"
             />
           </View>

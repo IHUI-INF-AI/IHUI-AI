@@ -264,8 +264,8 @@ export default function KnowledgeBaseEditScreen() {
                     selectedId={form.categoryId}
                     onSelect={pickCategory}
                     colorScheme={resolvedTheme}
-
-
+                    contentPaddingHorizontal={0}
+                    wrap
                     testID="kb-edit-category-bar"
                   />
                   {categories.length === 0 ? (
@@ -296,8 +296,8 @@ export default function KnowledgeBaseEditScreen() {
                 selectedId={form.isPublished ? 'published' : 'draft'}
                 onSelect={(id) => patch('isPublished', id === 'published')}
                 colorScheme={resolvedTheme}
-
-
+                contentPaddingHorizontal={0}
+                wrap
                 testID="kb-edit-visibility-bar"
               />
             </View>

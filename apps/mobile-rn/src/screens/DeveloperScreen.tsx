@@ -168,7 +168,7 @@ export default function DeveloperScreen() {
         entryIds={DEVELOPER_SPACE_ENTRIES.map((entry) => entry.id)}
         footerAction={{
           label: t('devSpace.enterPlaza'),
-          onPress: () => navigation.navigate('Main', { screen: 'PlazaMain' }),
+          onPress: () => navigation.navigate('Plaza'),
         }}
         showApiKeyRow
         onBecomeDeveloper={openCover}

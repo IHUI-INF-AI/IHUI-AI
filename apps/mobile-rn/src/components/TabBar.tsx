@@ -132,7 +132,7 @@ export default function TabBar({
   const { resolvedTheme } = useTheme()
   const insets = useSafeAreaInsets()
   const { fontScale } = useWindowDimensions()
-  /** 原生 2× 字号:5 等分每格约 74dp,「AI应用商店」只能显示「AI应用..」;
+  /** 原生 2× 字号:5 等分每格约 74dp,「AI应用」已比旧「AI应用商店」短;
    *  改为横向滚动、每项按标签实际宽度撑开,和 Web 端同一收口口径。 */
   const tabBarScrollable = Platform.OS === 'web' || fontScale >= 1.5
   // 2× 字号下胶囊同步加高,避免标签/图标贴住上下边;内容避让由 tabBarScrollReserve 同源放大。

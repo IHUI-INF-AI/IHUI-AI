@@ -6214,10 +6214,10 @@
     "deleteConfirmDesc": "この Webhook を削除しますか?"
   },
   "tabBar": {
-    "market": "AIアプリストア",
-    "plaza": "プラザ",
-    "chat": "智汇AI",
-    "feed": "フィード",
+    "market": "AIアプリ",
+    "chat": "コミュニティ",
+    "company": "会社",
+    "feed": "ニュース",
     "me": "マイ"
   },
   "agentShop": {

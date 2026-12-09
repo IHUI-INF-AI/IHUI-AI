@@ -210,10 +210,10 @@ function requireNavigationReady(): void {
  * 不给模型一个会失败的"可调用面"。幂等(切到当前 tab 是空操作)、可逆、零网络副作用。
  */
 const TAB_COMMAND_SPECS: readonly { id: string; label: string; screen: string }[] = [
-  { id: 'tab:ai', label: '切到「AI 应用商店」tab', screen: 'AiMain' },
-  { id: 'tab:plaza', label: '切到「广场」tab', screen: 'PlazaMain' },
-  { id: 'tab:home', label: '回到「智汇AI」tab', screen: 'HomeMain' },
-  { id: 'tab:news', label: '切到「动态」tab', screen: 'NewsMain' },
+  { id: 'tab:ai', label: '切到「AI应用」tab', screen: 'AiMain' },
+  { id: 'tab:home', label: '切到「社区」tab', screen: 'HomeMain' },
+  { id: 'tab:company', label: '切到「公司」tab', screen: 'CompanyMain' },
+  { id: 'tab:news', label: '切到「资讯」tab', screen: 'NewsMain' },
   { id: 'tab:profile', label: '切到「我的」tab', screen: 'ProfileMain' },
 ]
 

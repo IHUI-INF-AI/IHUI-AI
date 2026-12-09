@@ -269,7 +269,7 @@ export function ResourcesScreen() {
                   {item.intro}
                 </Text>
               ) : null}
-              <View className="mt-2 flex-row flex- items-center">
+              <View className="mt-2 flex-row flex-wrap items-center">
                 {item.fileType ? (
                   <Text className="mr-3 text-xs text-neutral-500">{item.fileType}</Text>
                 ) : null}
@@ -325,7 +325,7 @@ export function ResourcesScreen() {
             </Text>
           ) : null}
 
-          <View className="mt-3 flex-row flex- items-center">
+          <View className="mt-3 flex-row flex-wrap items-center">
             {categoryName ? (
               <Text className="mr-3 text-xs text-neutral-500">{categoryName}</Text>
             ) : null}
@@ -436,7 +436,7 @@ export function ResourcesScreen() {
                 selectedId={categoryId}
                 onSelect={setCategoryId}
                 colorScheme={resolvedTheme}
-
+                contentPaddingHorizontal={0}
                 testID="resources-category-bar"
               />
             </View>

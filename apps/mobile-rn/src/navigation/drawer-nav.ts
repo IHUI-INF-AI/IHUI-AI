@@ -13,6 +13,7 @@ import {
   Brain,
   Database,
   BriefcaseBusiness,
+  Building2,
   CalendarCheck,
   CalendarDays,
   ChartLine,
@@ -321,9 +322,9 @@ export const DRAWER_HOME_ITEM: DrawerNavItem = {
 }
 
 /**
- * 主导航五入口(web nav-data.ts 的 NAV_GROUPS.mainNav 逐项同序):
- * AI应用商店 / 广场 / 智汇AI / 动态 / 我的。
- * RN 侧由底部五 tab 承载,抽屉里按 web 同款纵向行再列一次,保证两端首屏骨架一致。
+ * 主导航五入口（2026-12-09 李总定稿，与 Web 四格 + 我的同一语义）：
+ * AI应用 / 社区 / 公司 / 资讯 / 我的。
+ * 广场不在一级槽位；页面与 URL 保留，从社区页内进入（RootStack `Plaza`）。
  */
 export const DRAWER_MAIN_ITEMS: readonly DrawerNavItem[] = [
   {
@@ -333,16 +334,16 @@ export const DRAWER_MAIN_ITEMS: readonly DrawerNavItem[] = [
     target: { type: 'drawerTab', tab: 'ai' },
   },
   {
-    labelKey: 'drawer.plaza',
-    Icon: Users,
-    route: 'PlazaMain',
-    target: { type: 'drawerTab', tab: 'square' },
-  },
-  {
-    labelKey: 'community.title',
+    labelKey: 'tabBar.chat',
     Icon: Home,
     route: 'HomeMain',
     target: { type: 'drawerTab', tab: 'home' },
+  },
+  {
+    labelKey: 'tabBar.company',
+    Icon: Building2,
+    route: 'CompanyMain',
+    target: { type: 'drawerTab', tab: 'company' },
   },
   {
     labelKey: 'tabBar.feed',

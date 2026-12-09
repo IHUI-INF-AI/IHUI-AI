@@ -6219,10 +6219,10 @@
     "deleteConfirmDesc": "确定删除该 Webhook 吗?"
   },
   "tabBar": {
-    "market": "AI应用商店",
-    "plaza": "广场",
-    "chat": "智汇AI",
-    "feed": "动态",
+    "market": "AI应用",
+    "chat": "社区",
+    "company": "公司",
+    "feed": "资讯",
     "me": "我的"
   },
   "agentShop": {

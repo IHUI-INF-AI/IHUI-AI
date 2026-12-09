@@ -97,9 +97,8 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
   // SubagentDispatchDetail(2026-12-09 补录):派发详情屏由 783ddcbafef 误删后按 RootNavigator 引用恢复,
   // 屏内渲染 <NavBar>(Nav-route-parity 现读锁);根底色取页面同档 surface.bg,避免状态栏带两截色。
   SubagentDispatchDetail: (t) => t.surface.bg,
-  // 2026-11-27 主 Tab 底栏改组后,PlazaMain / NewsMain 从 RootStack 下移为 MainTabs 屏;
-  // 两屏仍渲染 NavBar,根部取 surface.bg,状态栏 inset 带必须同档(nav-chrome-route-parity 现读锁住)。
-  PlazaMain: (t) => t.surface.bg,
+  // 2026-12-09 主 Tab 改组:公司成为一级 tab（CompanyMain）；广场降为社区二级页（RootStack Plaza）。
+  CompanyMain: (t) => t.surface.bg,
   NewsMain: (t) => t.surface.bg,
   // SecurityCenter(2026-10-21 补录):他人落库该屏时注册了路由却漏登记本表,
   // 屏内确实渲染 <NavBar> ⇒ 按上表判据取 surface.bg 档(与 Home/Settings 同档)。
