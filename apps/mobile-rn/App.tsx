@@ -619,10 +619,16 @@ function AppContent() {
   // 所以第二个条件取 src/lib/video-immersive.ts 那份布尔(它只传布尔,不取色、不碰顶距)。
   // SafeAreaView edges=['top'] 单点注入不变(守门 97):这里只换底色,不碰顶距。
   const [focusedRoute, setFocusedRoute] = useState<string | null>(null)
+  // 2026-12-09：沉浸 WebView（远程控制这类整屏画面）在位时，根级浮窗（赚米/客服/反馈）
+  // 会盖在画面黑边/画面上，必须整块不渲染。判据取路由参数 immersive，回退即恢复。
+  const [immersiveWebview, setImmersiveWebview] = useState(false)
   useEffect(() => {
     const sync = (): void => {
-      setFocusedRoute(
-        navigationRef.isReady() ? (navigationRef.getCurrentRoute()?.name ?? null) : null,
+      const route = navigationRef.isReady() ? navigationRef.getCurrentRoute() : null
+      setFocusedRoute(route?.name ?? null)
+      setImmersiveWebview(
+        route?.name === 'WebView' &&
+          (route.params as { immersive?: boolean } | undefined)?.immersive === true,
       )
     }
     sync()
@@ -678,11 +684,13 @@ function AppContent() {
               2026-10-25 修启动即崩:i18n 扫尾批给它加了 useI18n(accessibilityLabel 取译文),
               却仍挂在本 Provider 之外 ⇒ release 包一启动即抛 useI18n 上下文错误
               (AppConfirmHost 同型问题的第二次发生,真机 boot 崩溃栈实证)。 */}
-          <GlobalFloatBox
-            onPromote={() => goFloat('Promote')}
-            onConsult={() => goFloat('CustomerService')}
-            onFeedback={() => goFloat('Feedback')}
-          />
+          {immersiveWebview ? null : (
+            <GlobalFloatBox
+              onPromote={() => goFloat('Promote')}
+              onConsult={() => goFloat('CustomerService')}
+              onFeedback={() => goFloat('Feedback')}
+            />
+          )}
           <HostToastLayer />
           {/* 首启隐私政策弹窗(RN Modal 恒在最顶层):未同意不可继续使用(对齐历史 App.vue privacy-modal);
               同样吃 useI18n,必须留在 Provider 子树内(与 GlobalFloatBox 同批修)。 */}

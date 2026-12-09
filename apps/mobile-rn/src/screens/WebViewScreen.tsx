@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, BackHandler, Text, TouchableOpacity, View } from 'react-native'
 import WebViewRN, { type WebViewNavigation } from 'react-native-webview'
+import { StatusBar } from 'expo-status-bar'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { generateSsoCode } from '@ihui/api-client'
@@ -280,6 +281,9 @@ export function WebViewScreen() {
       backLabel={t('common.back')}
       colorScheme={resolvedTheme}
     >
+      {/* immersive：整屏交给被控画面，系统状态栏（时间/电量）也一并隐藏，
+          回到普通页面时组件卸载即自动恢复（2026-12-09 真机：状态栏压在画面顶部） */}
+      {immersive ? <StatusBar hidden /> : null}
       {/* immersive：远程控制这类画面要独占屏幕，标题栏会压掉一条画面，直接用浮动返回键 */}
       {immersive ? (
         <View className="absolute left-3 top-3 z-10 rounded-full bg-black/50 p-1">
