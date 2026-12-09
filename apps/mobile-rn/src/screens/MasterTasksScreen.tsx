@@ -13,6 +13,7 @@
  * 屏里就不会散落"取这个字段、忽略那个字段"的判断。
  */
 import { useCallback, useEffect, useState } from 'react'
+import { useNavigation } from '@react-navigation/native'
 
 import { fetchApi } from '@ihui/api-client'
 import { MasterTasksScreen as SharedMasterTasksScreen } from '@ihui/rn-app'
@@ -34,6 +35,7 @@ interface RunListPayload {
 }
 
 export function MasterTasksScreen() {
+  const navigation = useNavigation()
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const [runs, setRuns] = useState<MasterRunView[]>([])
@@ -70,6 +72,8 @@ export function MasterTasksScreen() {
       // 本屏用到的占位只有 {count}，做一次收窄即可，不改端内取词签名。
       t={(key, values) => t(key, values as Record<string, string | number> | undefined)}
       colorScheme={resolvedTheme}
+      // 玻璃页头的返回键:导航栈 headerShown:false,不给 onBack 就等于没有返回入口。
+      onBack={() => navigation.goBack()}
       runs={runs}
       loading={loading}
       error={error}

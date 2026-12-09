@@ -66,6 +66,8 @@ import { MyAgentsScreen } from '../screens/MyAgentsScreen'
 // AI 总管(2026-12-04):屏体在 @ihui/rn-app,本端只做宿主接线
 import { MasterScreen } from '../screens/MasterScreen'
 import { MasterTasksScreen } from '../screens/MasterTasksScreen'
+import { MasterApprovalsScreen } from '../screens/MasterApprovalsScreen'
+import { MasterArtifactsScreen } from '../screens/MasterArtifactsScreen'
 import { PersonalHubScreen } from '../screens/PersonalHubScreen'
 import { EduDashboardScreen } from '../screens/EduDashboardScreen'
 import SecurityCenterScreen from '../screens/SecurityCenterScreen'
@@ -526,6 +528,10 @@ export type RootStackParamList = {
   Master: undefined
   /** 总管派出去的运行账本（只读列表，2026-12-09 立） */
   MasterTasks: undefined
+  /** 总管要动你东西前的审批单（逐字输名批准，2026-12-09 立） */
+  MasterApprovals: undefined
+  /** 这次总管对话真正落盘的产物（2026-12-09 立） */
+  MasterArtifacts: { sessionId: string }
   PersonalHub: undefined
   EduDashboard: undefined
   SecurityCenter: undefined
@@ -1179,6 +1185,16 @@ function RootNavigatorInner() {
             <RootStack.Screen
               name="MasterTasks"
               component={MasterTasksScreen}
+              options={{ headerShown: false }}
+            />
+            <RootStack.Screen
+              name="MasterApprovals"
+              component={MasterApprovalsScreen}
+              options={{ headerShown: false }}
+            />
+            <RootStack.Screen
+              name="MasterArtifacts"
+              component={MasterArtifactsScreen}
               options={{ headerShown: false }}
             />
             <RootStack.Screen name="EduDashboard" component={EduDashboardScreen} />

@@ -42,10 +42,30 @@
       "import": "./src/features/master/use-master-agents.ts",
       "default": "./src/features/master/use-master-agents.ts"
     },
+    "./features/master/use-master-pulse": {
+      "types": "./src/features/master/use-master-pulse.ts",
+      "import": "./src/features/master/use-master-pulse.ts",
+      "default": "./src/features/master/use-master-pulse.ts"
+    },
     "./features/master/master-origin": {
       "types": "./src/features/master/master-origin.ts",
       "import": "./src/features/master/master-origin.ts",
       "default": "./src/features/master/master-origin.ts"
+    },
+    "./features/master/MasterApprovalsScreen": {
+      "types": "./src/features/master/MasterApprovalsScreen.tsx",
+      "import": "./src/features/master/MasterApprovalsScreen.tsx",
+      "default": "./src/features/master/MasterApprovalsScreen.tsx"
+    },
+    "./features/master/MasterArtifactsScreen": {
+      "types": "./src/features/master/MasterArtifactsScreen.tsx",
+      "import": "./src/features/master/MasterArtifactsScreen.tsx",
+      "default": "./src/features/master/MasterArtifactsScreen.tsx"
+    },
+    "./features/master/use-master-artifacts": {
+      "types": "./src/features/master/use-master-artifacts.ts",
+      "import": "./src/features/master/use-master-artifacts.ts",
+      "default": "./src/features/master/use-master-artifacts.ts"
     }
   },
   "scripts": {

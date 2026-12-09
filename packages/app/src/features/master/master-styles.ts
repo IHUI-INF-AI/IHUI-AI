@@ -458,8 +458,6 @@ export function createMasterStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tk.text.primary,
     },
-    // 2026-12-08:编辑面板 5 个输入位共用聚焦描边(main 重构后漏回补)。
-    editorInputFocused: { borderColor: tk.brand.cta },
     editorPromptInput: { minHeight: 160, textAlignVertical: 'top' },
     editorSwitchRow: {
       flexDirection: 'row',
@@ -489,7 +487,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
     sheetError: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
-      color: tk.danger.deepText,
+      color: tk.danger.DEFAULT,
     },
     editorFooter: {
       flexDirection: 'row',

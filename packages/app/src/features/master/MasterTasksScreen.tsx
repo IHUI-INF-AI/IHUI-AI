@@ -76,6 +76,12 @@ export interface MasterTasksScreenProps {
   clearBusy?: boolean
   /** 打开任务详情；不传则卡片点按走 onSelectRun / 内联展开。 */
   onInspect?: (run: MasterRunView) => void
+  /**
+   * 急停/暂停（2026-12-09 补）：由宿主打 `/api/master/runs/{id}/pause|resume|stop`，
+   * 成功后宿主负责刷新列表；屏内只管按钮与忙碌态，不自己发请求。
+   * 不传则不渲染这组按钮 —— 窄屏宿主可以只保留看的能力。
+   */
+  onControlRun?: (runId: string, action: 'pause' | 'resume' | 'stop') => Promise<void> | void
   testID?: string
 }
 
@@ -91,7 +97,7 @@ function toneColor(tk: AppThemeTokens, tone: MasterStatusTone): string {
     case 'danger':
       return tk.danger.deepText
     case 'muted':
-      return tk.text.secondary
+      return tk.text.tertiary
     case 'neutral':
     default:
       return tk.text.secondary
@@ -172,6 +178,7 @@ export function MasterTasksScreen({
   onClearHierarchy,
   clearBusy = false,
   onInspect,
+  onControlRun,
   testID,
 }: MasterTasksScreenProps) {
   const tk = getTokens(colorScheme)
@@ -180,7 +187,8 @@ export function MasterTasksScreen({
   const [steps, setSteps] = useState<Record<string, MasterRunStep[]>>({})
   const [stepsLoading, setStepsLoading] = useState<string | null>(null)
   const [query, setQuery] = useState('')
-  const [searchFocused, setSearchFocused] = useState(false)
+  const [controlBusy, setControlBusy] = useState('')
+  const [controlError, setControlError] = useState<{ runId: string; message: string } | null>(null)
   /** 相对时间只需要区分中英，取词表里有 locale 键就用它，缺省按中文。 */
   const locale = t('masterTasks.locale') === 'en' ? 'en' : 'zh'
 
@@ -304,6 +312,20 @@ export function MasterTasksScreen({
     )
   }
 
+  /** 2026-12-09：手机上也要能卡住任务。请求交给宿主，屏内只表达忙碌与失败。 */
+  const control = async (runId: string, action: 'pause' | 'resume' | 'stop') => {
+    if (!onControlRun || controlBusy) return
+    setControlBusy(`${runId}:${action}`)
+    setControlError(null)
+    try {
+      await onControlRun(runId, action)
+    } catch {
+      setControlError({ runId, message: t('masterTasks.controlFailed') })
+    } finally {
+      setControlBusy('')
+    }
+  }
+
   const renderCard = (run: MasterRunView) => {
     const tone = masterStatusTone(run.status)
     const expanded = expandedId === run.id
@@ -352,6 +374,9 @@ export function MasterTasksScreen({
             {stripInternalIds(run.errorMessage)}
           </Text>
         ) : null}
+        {controlError?.runId === run.id ? (
+          <Text style={styles.errorLine}>{controlError.message}</Text>
+        ) : null}
 
         {expanded ? (
           <View style={styles.steps}>
@@ -369,7 +394,7 @@ export function MasterTasksScreen({
             ) : (
               mine.slice(0, 24).map((step, idx) => (
                 <View key={`${run.id}-${idx}`} style={styles.stepRow}>
-                  <ChevronRight size={12} color={tk.text.secondary} />
+                  <ChevronRight size={12} color={tk.text.tertiary} />
                   <Text style={styles.stepText} numberOfLines={1}>
                     {readableAgentName(step.agent) || t('masterTasks.agentFallback')}
                   </Text>
@@ -386,6 +411,39 @@ export function MasterTasksScreen({
         ) : null}
 
         <View style={styles.cardFoot}>
+          {onControlRun && active ? (
+            <>
+              {run.status === 'paused' ? (
+                <Pressable
+                  onPress={() => void control(run.id, 'resume')}
+                  disabled={controlBusy !== ''}
+                  style={styles.footAction as ViewStyle}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.footActionText}>{t('masterTasks.resume')}</Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  onPress={() => void control(run.id, 'pause')}
+                  disabled={controlBusy !== ''}
+                  style={styles.footAction as ViewStyle}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.footActionText}>{t('masterTasks.pause')}</Text>
+                </Pressable>
+              )}
+              <Pressable
+                onPress={() => void control(run.id, 'stop')}
+                disabled={controlBusy !== ''}
+                style={styles.footAction as ViewStyle}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.footActionText, { color: tk.danger.deepText }]}>
+                  {t('masterTasks.stop')}
+                </Text>
+              </Pressable>
+            </>
+          ) : null}
           {onInspect ? (
             <Pressable
               onPress={() => onInspect(run)}
@@ -516,17 +574,14 @@ export function MasterTasksScreen({
           </Pressable>
         ) : null}
       </View>
-
       {searchable && !empty ? (
-        <View style={[styles.searchBar, searchFocused && styles.inputFocused]}>
-          <Search size={13} color={tk.text.secondary} />
+        <View style={styles.searchBar}>
+          <Search size={13} color={tk.text.tertiary} />
           <TextInput
             value={query}
             onChangeText={setQuery}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => setSearchFocused(false)}
             placeholder={t('masterTasks.searchPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
+            placeholderTextColor={tk.text.tertiary}
             style={styles.searchInput as never}
             accessibilityLabel={t('masterTasks.searchPlaceholder')}
           />
@@ -638,7 +693,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       padding: 0,
     },
-    inputFocused: { borderColor: tk.brand.cta },
     statsRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -648,7 +702,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.sm,
     },
     statItem: { fontSize: rnType.badge.size, color: tk.text.secondary },
-    statTotal: { marginLeft: 'auto', fontSize: rnType.badge.size, color: tk.text.secondary },
+    statTotal: { marginLeft: 'auto', fontSize: rnType.badge.size, color: tk.text.tertiary },
     list: { flex: 1 },
     listContent: {
       paddingHorizontal: rnSpacing.md,
@@ -667,12 +721,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    groupCount: { fontSize: rnType.badge.size, color: tk.text.secondary },
+    groupCount: { fontSize: rnType.badge.size, color: tk.text.tertiary },
     noMatch: {
       paddingVertical: rnSpacing.lg,
       textAlign: 'center',
       fontSize: rnType.caption.size,
-      color: tk.text.secondary,
+      color: tk.text.tertiary,
     },
     hierarchy: {
       gap: rnSpacing.xs,
@@ -688,7 +742,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    hierarchyMeta: { fontSize: rnType.badge.size, color: tk.text.secondary },
+    hierarchyMeta: { fontSize: rnType.badge.size, color: tk.text.tertiary },
     hierarchyClear: {
       marginLeft: 'auto',
       paddingHorizontal: rnSpacing.xs,
@@ -706,7 +760,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     hierarchyWaiting: {
       fontSize: rnType.badge.size,
-      color: tk.text.secondary,
+      color: tk.text.tertiary,
       paddingVertical: rnSpacing.xs,
     },
     hierarchyChild: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.xs },
@@ -714,7 +768,7 @@ function createStyles(tk: AppThemeTokens) {
       minWidth: 18,
       textAlign: 'center',
       fontSize: rnType.badge.size,
-      color: tk.text.secondary,
+      color: tk.text.tertiary,
     },
     hierarchyChildBody: { flex: 1, gap: 2 },
     hierarchyChildTitle: {
@@ -742,14 +796,14 @@ function createStyles(tk: AppThemeTokens) {
     dot: { width: 6, height: 6, borderRadius: 3 },
     badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.medium },
     pulse: { marginLeft: rnSpacing['2xs'] },
-    time: { marginLeft: 'auto', fontSize: rnType.badge.size, color: tk.text.secondary },
+    time: { marginLeft: 'auto', fontSize: rnType.badge.size, color: tk.text.tertiary },
     goal: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rnSpacing.xs },
-    metaItem: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    metaItem: { fontSize: rnType.caption.size, color: tk.text.tertiary },
     errorLine: { fontSize: rnType.caption.size, color: tk.danger.deepText },
     steps: {
       marginTop: rnSpacing.xs,
@@ -770,9 +824,9 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       color: tk.text.secondary,
     },
-    stepStatus: { fontSize: rnType.badge.size, color: tk.text.secondary },
-    stepDuration: { fontSize: rnType.badge.size, color: tk.text.secondary },
-    stepEmpty: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    stepStatus: { fontSize: rnType.badge.size, color: tk.text.tertiary },
+    stepDuration: { fontSize: rnType.badge.size, color: tk.text.tertiary },
+    stepEmpty: { fontSize: rnType.caption.size, color: tk.text.tertiary },
     cardFoot: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -787,7 +841,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
     },
     footActionText: { fontSize: rnType.badge.size, color: tk.text.secondary },
-    openHint: { fontSize: rnType.badge.size, color: tk.text.secondary },
+    openHint: { fontSize: rnType.badge.size, color: tk.text.tertiary },
     expandText: { fontSize: rnType.badge.size, color: tk.text.secondary },
     rotated: { transform: [{ rotate: '180deg' }] },
   })

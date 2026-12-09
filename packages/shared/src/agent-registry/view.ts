@@ -224,6 +224,29 @@ export function isMasterRunActive(status?: string | null): boolean {
   return status === 'queued' || status === 'running' || status === 'paused' || status === 'blocked'
 }
 
+/** 总管三态的原始计数；null = 这一路没取到，不等于 0。 */
+export interface MasterPulseCounts {
+  active: number | null
+  failed: number | null
+  pending: number | null
+}
+
+/**
+ * 三态判定的唯一真相源（Web 悬浮窗、侧栏胶囊、移动端总管头共用）。
+ *
+ * - 任一维有非零值 → busy：如实显示那几个数（其余没取到就不显示，不补 0）；
+ * - 全维显式 0 → quiet：才可以说「空闲」；
+ * - 没有非零值、但有维度没取到 → unknown：说「未同步」，不拿 0 冒充一切正常。
+ */
+export function judgeMasterPulse(counts: MasterPulseCounts): 'busy' | 'quiet' | 'unknown' {
+  const nonzero =
+    (counts.active ?? 0) > 0 || (counts.failed ?? 0) > 0 || (counts.pending ?? 0) > 0
+  if (nonzero) return 'busy'
+  const allKnown =
+    counts.active !== null && counts.failed !== null && counts.pending !== null
+  return allKnown ? 'quiet' : 'unknown'
+}
+
 // ---------------------------------------------------------------------------
 // 阶段话术（流式 stage 事件）
 // ---------------------------------------------------------------------------
