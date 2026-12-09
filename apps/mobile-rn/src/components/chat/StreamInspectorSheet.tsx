@@ -32,8 +32,6 @@ import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { CategoryMenu } from '@ihui/rn-app'
 import { useTheme } from '../../context/ThemeContext'
-import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../../theme/glass-bar-surface'
-import { GlassSheen } from '../GlassSheen'
 
 const RENDER_CAP = 300
 const RAW_PREVIEW_CAP = 2000
@@ -131,8 +129,6 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={styles.sheet}>
-          {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
-          <GlassSheen variant="sheet" />
           <View style={styles.header}>
             <View style={styles.headerText}>
               <Text style={styles.title}>{t('chat.streamInspectorTitle')}</Text>
@@ -288,12 +284,13 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: GLASS_MODAL_SCRIM,
+    backgroundColor: tokens.overlay.modal,
   },
   sheet: {
     maxHeight: Dimensions.get('window').height * 0.88,
-    // 2026-12-09 统一玻璃弹层(底部 sheet):冷调玻璃底 + 上沿圆角 + 外投影,不自写底色
-    ...GLASS_SHEET_SURFACE,
+    backgroundColor: tokens.surface.card,
+    borderTopLeftRadius: rnRadiusFor.panel,
+    borderTopRightRadius: rnRadiusFor.panel,
     paddingHorizontal: rnSpacing.md,
     paddingTop: rnSpacing.md,
     paddingBottom: rnSpacing.lg,

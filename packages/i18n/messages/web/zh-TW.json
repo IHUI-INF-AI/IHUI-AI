@@ -10107,9 +10107,6 @@
     },
     "envInfoButton": "環境資訊",
     "expandConversation": "展開對話",
-    "collapsePanel": "收合成輸入條",
-    "maximizeFloat": "最大化浮窗",
-    "restoreFloat": "還原浮窗",
     "headerActions": {
       "panelGroupButtons": "面板組按鈕",
       "enterWorkspaceFullscreen": "全螢幕顯示工作面",

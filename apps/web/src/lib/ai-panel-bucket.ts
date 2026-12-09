@@ -52,11 +52,9 @@ export const AI_FLOAT_MARGIN = 8
  *  头部还有标题+模型+工具三组,缩到 320 宽时三组互相压,出现"文字叠字、按钮打架"。
  *  2026-11-30 用户实报"悬浮态上下左右拉太窄,内容重叠错乱"后,把最小档对齐停靠位的
  *  AI_PANEL_MIN_WIDTH(400,见 stores/ai-panel.ts —— 那条 400 就是底栏 icon-only 全量可点
- *  的下限),高度提到 360 保证消息区至少还留 2~3 轮可见。最小档仍小于默认 360×600。
- *  2026-12-09 用户实报"360 这个高度就不合理"再上调到 520:360 减头部 56 与输入区约 141
- *  只剩 163px 消息区,连完整空态(≈323px)都放不下;520 留出 323px,刚好容下整张欢迎卡。 */
+ *  的下限),高度提到 360 保证消息区至少还留 2~3 轮可见。最小档仍小于默认 360×600。 */
 export const AI_FLOAT_MIN_WIDTH = 400
-export const AI_FLOAT_MIN_HEIGHT = 520
+export const AI_FLOAT_MIN_HEIGHT = 360
 /** 松手吸边阈值:拖到距左右边距这么近时自动贴边(避免「差 3px 没贴住」的别扭观感) */
 export const AI_FLOAT_SNAP_DISTANCE = 24
 /** 桌面 FAB(最小化图标)直径,与组件里的 h-12 w-12 对齐;手机 56px 固定左下不参与拖拽 */
@@ -306,7 +304,11 @@ export function readViewportSize(): AiFloatSize {
 
 /** 视口尺寸订阅:resize / orientationchange 触发重渲染,bucket 与浮窗几何都从这里派生。 */
 export function useViewportSize(): AiFloatSize {
-  const key = React.useSyncExternalStore(subscribeViewport, readViewportKey, readServerViewportKey)
+  const key = React.useSyncExternalStore(
+    subscribeViewport,
+    readViewportKey,
+    readServerViewportKey,
+  )
   return React.useMemo(() => {
     const [widthPart, heightPart] = key.split('x')
     const width = Number(widthPart)

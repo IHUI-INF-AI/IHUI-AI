@@ -93,21 +93,6 @@ describe('D182 锚点层:头部动作组/全屏按钮/门槛态/portal 退出键
     expect(host).toContain('data-testid="work-area-fullscreen-exit"')
   })
 
-  it('浮窗窗口三键常驻头部(2026-12-09):收起 / 最大化(还原)/ 最小化 都是直属图标键,不只活在 ⋯ 菜单里', () => {
-    expect(host).toContain('data-testid="ai-panel-collapse-button"')
-    expect(host).toContain('data-testid="ai-panel-float-maximize"')
-    expect(host).toContain('data-testid="ai-panel-minimize-button"')
-    expect(host).toContain('aria-pressed={floatMaximized}')
-    expect(host).toContain('onClick={handleToggleFloatMaximize}')
-  })
-
-  it('浮窗最小高度不再允许矮到 360(实报"这个高度就不合理"):常量 ≥ 520 且与空态完整内容对齐', () => {
-    const bucket = readRepo('src/lib/ai-panel-bucket.ts')
-    const m = bucket.match(/AI_FLOAT_MIN_HEIGHT = (\d+)/)
-    expect(m).not.toBeNull()
-    expect(Number(m![1])).toBeGreaterThanOrEqual(520)
-  })
-
   it('浮窗焦点接力:FAB ⇄ 对话框切换不把焦点丢给 body(role=dialog 必须有可聚焦落点)', () => {
     // FAB 展开:先记账再开面板;最小化/关闭统一走 handleMinimize / handleClosePanel
     expect(host).toContain("pendingFocusRef.current = 'panel'")

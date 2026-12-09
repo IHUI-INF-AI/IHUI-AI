@@ -3391,7 +3391,9 @@ export function poolLegs({ promUrl = 'http://127.0.0.1:8815' } = {}) {
   if (lastErr) console.error(`⚠ 号池指标读取失败(已试 2 次):${String(lastErr?.message ?? lastErr).slice(0, 120)}`)
   try {
     const cached = JSON.parse(readFileSync(POOL_LEGS_CACHE, 'utf8'))
-    if (Date.now() - Number(cached?.at ?? 0) < 3600_000 && Array.isArray(cached?.legs)) return cached.legs
+    // 2026-12-09:缓存 TTL 1h→6h。实测 ai-service 重启后指标面会清空(pool-legs 变成空 vector),
+    // 那一刻若缓存也过期,选腿退成"无腿",又回去撞闸门里写死的死腿。6h 内的存量清单仍可用。
+    if (Date.now() - Number(cached?.at ?? 0) < 6 * 3600_000 && Array.isArray(cached?.legs)) return cached.legs
   } catch {
     /* 无缓存 ⇒ 返回空,交调用方按旧口径 */
   }
@@ -4037,9 +4039,14 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         }
       }
       // 2026-12-09:派单前现读号池选腿,不把闸门写死的死腿原样撞上去。
-      const usedModel = preferredSessionModel(gates, { rows: readLedger() })
+      // 2026-12-09 终局:死腿(号池通道执行失败)与限流同等处理 —— 两者都不是"票干不动",
+      // 都是"这条腿此刻不能用",必须当场换腿重试,不能把整轮配额算在死腿上。
+      const isDeadLeg = (r) =>
+        String(r?.providerError ?? '') .includes('号池通道执行失败') ||
+        (r?.exitCode === 1 && Number(r?.tokens ?? 0) === 0 && /号池|pool/i.test(String(r?.why ?? '')))
       let res = dispatchSession(gates, ticket, dryRun, usedModel)
       let quota = isProviderQuotaFailure(res)
+      let dead = isDeadLeg(res)
       record({
         mode: dryRun ? 'dryrun' : 'dispatch',
         action: quota ? 'provider-limited' : res.action,
@@ -4060,22 +4067,23 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         providerError: res.providerError ?? null,
         why: res.why ?? '',
       })
-      if (quota) {
+      if (quota || dead) {
         record({
           mode: 'dispatch',
-          action: 'provider-limited',
+          action: dead ? 'leg-dead' : 'provider-limited',
           ticketKey: key,
           ticketLine: ticket.text.slice(0, 200),
           model: gates.sessionModel,
-          why: '主模型免费额度限制 ⇒ 不计日预算、不计票连败',
+          why: dead ? '号池通道执行失败(死腿)⇒ 当场换腿,不计日预算、不计票连败' : '主模型免费额度限制 ⇒ 不计日预算、不计票连败',
         })
         // 2026-12-09:兜底不再是单条写死腿,而是号池里其余可用腿依次再试(≤4 条);读不到就退回静态兜底。
         const tries = poolFallbackModels({ ...gates, sessionModel: usedModel }, { limit: 4 })
         for (const fallbackModel of tries) {
-          if (quota === false) break
-          console.error(`⏳ ${gates.sessionModel} 额度受限,切换零成本备用 ${fallbackModel} 再试一次`)
+          if (!quota && !dead) break
+          console.error(`⏳ ${usedModel} ${dead ? '死腿' : '额度受限'},切换零成本备用 ${fallbackModel} 再试一次`)
           res = dispatchSession(gates, ticket, dryRun, fallbackModel)
           quota = isProviderQuotaFailure(res)
+          dead = isDeadLeg(res)
           record({
             mode: dryRun ? 'dryrun' : 'dispatch',
             action: quota ? 'provider-limited' : res.action,
@@ -4098,15 +4106,21 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
           })
         }
       }
-      if (quota) {
+      if (quota || dead) {
         record({
           mode: 'dispatch',
-          action: 'provider-limited',
+          action: dead ? 'all-legs-dead' : 'provider-limited',
           ticketKey: key,
           ticketLine: ticket.text.slice(0, 200),
-          why: '全部零成本模型额度受限 ⇒ 本轮不派、不占日预算,下一轮自动再试',
+          why: dead
+            ? '号池里试过的腿全部"通道执行失败" ⇒ 本轮不派、不占日预算,下一轮自动再试'
+            : '全部零成本模型额度受限 ⇒ 本轮不派、不占日预算,下一轮自动再试',
         })
-        console.error('⏳ 全部零成本模型额度受限 ⇒ 本轮不派、不计票连败、不占日预算;下一轮自动再试')
+        console.error(
+          dead
+            ? '⏳ 号池腿全部通道失败 ⇒ 本轮不派、不计票连败、不占日预算;下一轮自动再试'
+            : '⏳ 全部零成本模型额度受限 ⇒ 本轮不派、不计票连败、不占日预算;下一轮自动再试',
+        )
         process.exitCode = 0
         return
       }
