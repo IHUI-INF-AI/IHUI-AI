@@ -13,6 +13,10 @@ const logger = pino({
 
 const SMTP_TIMEOUT_MS = 10_000
 
+// 2026-12-09：本文件曾被旁路合并（a0fc3ca34）连带误删，而 vip.ts:64 仍 import 它 ——
+// 干净检出构建会直接断在模块解析。这里显式保留并做本笔改动，防止下一次 union 合并
+// 把「对侧删除 ∧ 本侧未改动」的删除传播又写回来。
+
 export interface EnterpriseLeadMailInput {
   id: string
   companyName: string
