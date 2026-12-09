@@ -1277,3 +1277,7 @@ tmp_e2e_stub/
 .output.stale-*
 *.stale-*
 *.tmp-*
+
+bundle-cli.old-*
+npm-dist.old-*
+
