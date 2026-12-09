@@ -71,7 +71,11 @@ export function SegmentedTabs({
             disabled={disabled}
             onPress={() => onChange(item.id)}
             // 按压态由 Tappable 自持:style 必须是数组——函数形态会被 css-interop 清空整份样式
-            style={[styles.segment, dense ? styles.segmentDense : null, active ? styles.segmentActive : null]}
+            style={[
+              styles.segment,
+              dense ? styles.segmentDense : null,
+              active ? styles.segmentActive : null,
+            ]}
             pressedStyle={active ? styles.segmentActivePressed : styles.segmentPressed}
             testID={testID ? `${testID}-${item.id}` : undefined}
           >
@@ -88,7 +92,9 @@ export function SegmentedTabs({
               </Text>
               {item.count && item.count > 0 ? (
                 <View style={[styles.countBadge, active ? styles.countBadgeActive : null]}>
-                  <Text style={[styles.countBadgeText, active ? styles.countBadgeTextActive : null]}>
+                  <Text
+                    style={[styles.countBadgeText, active ? styles.countBadgeTextActive : null]}
+                  >
                     {item.count > 99 ? '99+' : item.count}
                   </Text>
                 </View>
@@ -114,7 +120,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: ColorSchemeName) {
       borderRadius: rnRadiusFor.control,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.light,
-      backgroundColor: colorScheme === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(235, 235, 235, 0.3)',
+      backgroundColor:
+        colorScheme === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(235, 235, 235, 0.3)',
     },
     trackDisabled: { opacity: 0.5 },
     segment: {
@@ -150,9 +157,9 @@ function createStyles(tk: AppThemeTokens, colorScheme: ColorSchemeName) {
       backgroundColor: tk.surface.muted,
     },
     countBadgeText: {
-      fontSize: 10,
+      fontSize: rnType.badge.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      lineHeight: 12,
+      lineHeight: rnType.badge.lineHeight,
       color: tk.text.secondary,
       fontVariant: ['tabular-nums'],
     },
