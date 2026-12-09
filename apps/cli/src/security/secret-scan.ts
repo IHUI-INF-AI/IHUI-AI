@@ -134,7 +134,11 @@ const PLACEHOLDER_PATTERNS: readonly RegExp[] = [
 // 上限常量:对齐对照程序 review.shared.diff 三条 + previous_findings_ttl_secs(见文件头注)。
 const MAX_SCAN_BYTES_PER_FILE = 81_920; // 80 KiB
 const MAX_SCAN_TOTAL_BYTES = 409_600; // 400 KiB
-const MAX_SCAN_FILES_PER_REVIEW = 30;
+// 2026-12-09 改:30 → 200。真实成本上限是下面的字节预算(400 KiB),文件数只是"取样够不够看全"。
+// 立因(实证):共享工作树里正常躺着几十枚尚未提交的源文件(当日 53~200+ 枚,全是真代码),
+// 按 30 枚截断必然判 untracked-files-over-cap ⇒ 会话收场审查 undetermined ⇒ CLI 退出 2 ⇒
+// 落账腿整段废掉,自开发"能改文件但永远提交不上去"。抬文件数不增开销,字节预算不变。
+const MAX_SCAN_FILES_PER_REVIEW = 200;
 const FINDINGS_DEDUP_TTL_MS = 3_600_000; // 1h
 const FINDINGS_MEMORY_CAP = 500;
 /**
