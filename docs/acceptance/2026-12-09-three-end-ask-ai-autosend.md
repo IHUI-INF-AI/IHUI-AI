@@ -44,6 +44,14 @@
 - 公网实测：`apk.aizhs.top/fast` 302 → `…/ihui-ai-latest.apk` 302 → `…/ihui-ai-1.29.4-26160134.apk`；`api.aizhs.top/api/app-version/latest` 200 且 `version=1.29.4, buildNumber=26160134`。
 - 过程记录：发布首次在生产登记阶段遇到公网 API 瞬时 502（cloudflared 重连窗口），随即恢复 200；期间触发过一次 `IHUI-AI API-Upstream-Guardian` 计划任务，重跑同一条命令即全绿。
 
+## 防复发设施（同日落地）
+
+- 门 340 `scripts/check-acceptance-assets.mjs`（blocking，stagedTriggers=`docs/acceptance/`）：报告正文引用的 `assets/*.png` 必须在同一判定面存在，缺则逐条点名（报告 + 资产两名俱全）；孤儿资产只报数；三档面 `--staged/HEAD/--worktree` + `--json`；4 例判据测试（`scripts/tests/acceptance-assets.test.mjs`）。
+- `scripts/verify-push-content.mjs` + 探针表 `scripts/data/push-content-probes.json`：推送后逐个到远端 ref 读内容匹配关键行（不只看 sha 相等）。本轮两次「sha 对得上但关键内容被合并回退」正是由它兜住；3 例判据测试（`scripts/tests/push-content.test.mjs`）。
+- 编号更正：初稿误占 339（该号已被 `4662f9a56` 的 wip 快照覆盖检测占用），最终纠正为 340。
+- 门 193 实测修正：两个新脚本的 git 派生调用补齐 `stdio:['ignore','pipe','pipe']` + `windowsHide:true`，索引面判红 7 处 → 5 处（余 5 处为他人存量，差值棘轮不拦）。
+- 拦截链位置：提交链（340）+ 推送后（verify-push-content）两处；下一轮若同类回退再发生，最先在这两处响。
+
 ## 尚未闭环（如实登记）
 
 - 小程序：代码路径 `routeAutoSendPrompt` 已锁（与 Web、RN 同语义），真机/开发者工具回归本机无微信开发者工具 CLI，留待有工具的环境补。
