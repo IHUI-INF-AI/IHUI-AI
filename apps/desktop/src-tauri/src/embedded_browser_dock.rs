@@ -29,9 +29,6 @@ const TAX_FILL_JS: &str = r#"(function(){
                 s.textContent='html,body{width:100vw!important;min-width:100vw!important;max-width:none!important;min-height:100vh!important;margin:0!important;}html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}html,body{scrollbar-width:none!important;-ms-overflow-style:none!important;overflow-x:hidden!important;}';
                 (document.head||document.documentElement).appendChild(s);
             }
-            var old=document.title;
-            document.title='IHUI '+window.innerWidth+'x'+window.innerHeight+' body='+(document.body?Math.round(document.body.getBoundingClientRect().width):0);
-            setTimeout(function(){document.title=old;},15000);
         }catch(e){}
     }
     if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',a);}else{a();}
@@ -514,6 +511,11 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
         // 直接盖出四个直角。这里给宿主客户区套同半径圆角区域，坐标按窗口
         // 非客户区偏移换算，页面四角就跟着面板圆角走。SetWindowRgn 之后补
         // RedrawWindow，否则 WebView2 的 DirectComposition 合成面不认新区域。
+        // 圆角区域必须按 SetWindowPos 之后的客户区算。此前用的是移动前的旧客户区，
+        // 窗口一旦变宽/变高，旧区域就把右侧/底部新扩出来的部分整条裁掉，
+        // 表现成页面右侧、底部一条黑带（尺寸一变就漂的根因）。
+        let mut cr = Default::default();
+        let _ = unsafe { GetClientRect(host_hwnd, &mut cr) };
         let radius = (12.0 * scale).round().max(1.0) as i32;
         if cr.right > 1 && cr.bottom > 1 {
             let rgn = CreateRoundRectRgn(
@@ -631,14 +633,13 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     // bottom-2 只是视觉留白，用户要的是浏览器页铺满工作区，不是再留一圈黑边）。
     var panelRect = panel.getBoundingClientRect();
     var isDock = panelRect.width >= window.innerWidth * 0.45;
-    // 停靠态顶部要让出 React 的地址栏/导航行；原生子窗永远盖在 DOM 之上，
-    // 不让这 40px 就会把地址栏整行吃掉。
-    var chromeTop = isDock ? 40 : 0;
+    // 宿位在工具条/地址栏下方，hostRect.top 本身就是地址栏下沿，按它落位即可；
+    // 不再加固定让位（加 40 会在地址栏下方压出一条 40px 黑带）。
     var target = {
       x: bounds.left,
-      y: hostRect.top + chromeTop,
+      y: hostRect.top,
       width: Math.max(80, (isDock ? window.innerWidth : bounds.right) - bounds.left),
-      height: Math.max(80, (isDock ? window.innerHeight : bounds.bottom) - (hostRect.top + chromeTop))
+      height: Math.max(80, (isDock ? window.innerHeight : bounds.bottom) - hostRect.top)
     };
     if (target.width < 80 || target.height < 80) return;
     var content = best.parentElement;
