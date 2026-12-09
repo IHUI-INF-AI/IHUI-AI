@@ -152,4 +152,39 @@ test('SSE 正常流不受看门狗误杀', async () => {
   for await (const ev of iterateSseEvents(body, { idleTimeoutMs: 300 })) seen.push(ev)
   assert.ok(seen.length >= 1, '正常流必须产出事件')
 })
+
+test('SSE 看门狗网络级证据:真实 HTTP 长连接首块之后不再发数据,300ms 断流', async () => {
+  const http = await import('node:http')
+  const { iterateSseEvents, TraeSseIdleTimeoutError } = await import(
+    '../../apps/api/src/services/upstream-adapters/trae-protocol.ts'
+  )
+  // 假上游：回响应头 + 第一块 SSE 数据，之后保持连接不发也不关（模拟上游 hang）
+  const server = http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' })
+    res.write('data: {"hello":1}\n\n')
+    // 之后既不 write 也不 end，连接挂着
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const port = server.address().port
+  const seen = []
+  let caught = null
+  const t0 = Date.now()
+  try {
+    const resp = await fetch(`http://127.0.0.1:${port}/sse`)
+    // 不 break：第一条事件消费后进入“等第二条”的空闲态，看门狗必须按 300ms 断流
+    for await (const ev of iterateSseEvents(resp.body, { idleTimeoutMs: 300 })) {
+      seen.push(ev)
+    }
+  } catch (e) {
+    caught = e
+  } finally {
+    server.closeAllConnections?.()
+    await new Promise((resolve) => server.close(resolve))
+  }
+  const elapsed = Date.now() - t0
+  assert.ok(seen.length >= 1, '首块真实网络数据必须被解析出来')
+  assert.ok(caught instanceof TraeSseIdleTimeoutError, '挂住的真实 HTTP 流必须抛空闲超时错误')
+  assert.ok(String(caught.message).includes('300'), '错误必须带超时毫秒数')
+  assert.ok(elapsed >= 300, `断流时间必须不早于阈值（实测 ${elapsed}ms）`)
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
