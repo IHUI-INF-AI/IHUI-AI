@@ -33,7 +33,7 @@ import { FloatBox, type FloatBoxType } from '../components/FloatBox'
 import { NavBar, type NavBarAction } from '../components/NavBar'
 import { ExternalLink } from 'lucide-react-native'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
-// 底部导航(对齐原 customTabBar 5 主 Tab,NewsScreen 对应「动态」Tab)
+// 底部导航(对齐三端统一 5 主 Tab,NewsScreen 对应「资讯」Tab)
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { useAuth } from '../context/AuthContext'

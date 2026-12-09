@@ -1788,7 +1788,7 @@ export function HomeScreen() {
         >
           {/* 首屏先给问候 + 高频入口:轮播与 AI 助手卡经共享屏 afterDiscover 槽位下移,
            *  不再在滚动内容最前面叠三层入口,也不再让共享屏自带第二层 ScrollView。 */}
-          {/* 最近使用 / 智汇值卡 / 我的AI APP / 智能体商品列表 只在「AI 应用商店」Tab 呈现,
+          {/* 最近使用 / 智汇值卡 / 我的AI APP / 智能体商品列表 只在「AI应用」Tab 呈现,
            *  首页不重复(2026-10-29 机主定) */}
           <SharedHomeScreen
             t={t}
