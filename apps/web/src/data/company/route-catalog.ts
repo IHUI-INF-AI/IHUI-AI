@@ -256,15 +256,17 @@ const REGISTERED_ANCHORS: { path: string; deptId: CompanyDeptId }[] = (() => {
 })()
 
 function departmentForPath(pathname: string): CompanyDeptId {
+  const top = pathname.split('/')[1] ?? ''
+  const topDept = TOP_DEPT[top]
+  if (topDept) return topDept
+
   let best: { path: string; deptId: CompanyDeptId } | null = null
   for (const anchor of REGISTERED_ANCHORS) {
     if (pathname === anchor.path || pathname.startsWith(`${anchor.path}/`)) {
       if (!best || anchor.path.length > best.path.length) best = anchor
     }
   }
-  if (best) return best.deptId
-  const top = pathname.split('/')[1] ?? ''
-  return TOP_DEPT[top] ?? 'ops'
+  return best?.deptId ?? 'ops'
 }
 
 export const COMPANY_ROUTE_CATALOG: CompanyRouteEntry[] = UI_ROUTES.filter(
