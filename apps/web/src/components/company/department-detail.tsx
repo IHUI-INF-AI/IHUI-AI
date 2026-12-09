@@ -19,7 +19,7 @@ import {
   SECTION_DOT,
   SECTION_TITLE,
 } from '@/components/layout/workspace-tokens'
-import { companyDepartment, companyPageCount, COMPANY_DEPARTMENTS } from '@/data/company/departments'
+import { companyDepartment, companyPageCount, COMPANY_DEPARTMENTS, COMPANY_ROUTE_TOTAL } from '@/data/company/departments'
 
 import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
@@ -150,7 +150,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
       <section className="rounded-xl border border-stroke-subtle bg-muted/40 p-4">
         <p className="text-label leading-relaxed text-muted-foreground">
           本部门页面全部保留：能力卡只做入口整合，展开「另有 N 个页面」即可进入原页面。
-          部门页数含跨部门共用页，因此各部门相加会大于全站 935 页。
+          部门页数含跨部门共用页，因此各部门相加会大于全站 {COMPANY_ROUTE_TOTAL} 页。
         </p>
       </section>
     </div>

@@ -36,8 +36,7 @@ import {
 import { CompanyAiButton } from './company-ai-button'
 import { useCompanyAccess } from './company-access'
 
-const COMPANY_PROMPT =
-  '请以我的公司 OPC 的总管身份，盘点 10 个部门的现状：每个部门最强的能力、最该补的缺口，并按优先级给出本周要推进的 3 件事。第一件请直接开始执行，需要我确认的地方再问我。'
+const COMPANY_PROMPT = `请以我的公司 OPC 的总管身份，盘点 ${COMPANY_DEPARTMENTS.length} 个部门的现状：每个部门最强的能力、最该补的缺口，并按优先级给出本周要推进的 3 件事。第一件请直接开始执行，需要我确认的地方再问我。`
 
 export function CompanyOverview() {
   const t = useTranslations('nav')
@@ -54,8 +53,8 @@ export function CompanyOverview() {
           </span>
           <h1 className={`${PAGE_TITLE} mt-3`}>我的公司</h1>
           <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>
-            10 个部门，一套 AI 班子。你定方向，部门去执行；重复入口已在导航层归并为主入口，
-            935 个页面一个都没删。
+            {COMPANY_DEPARTMENTS.length} 个部门，一套 AI 班子。你定方向，部门去执行；重复入口已在导航层归并为主入口，
+            {COMPANY_ROUTE_TOTAL} 个页面一个都没删。
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <Button asChild size="sm">
@@ -108,7 +107,9 @@ export function CompanyOverview() {
         <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
         <span className="text-label text-muted-foreground">AI 总管</span>
         <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-        <span className="text-label text-muted-foreground">10 个部门</span>
+        <span className="text-label text-muted-foreground">
+          {COMPANY_DEPARTMENTS.length} 个部门
+        </span>
         <span className="text-label text-muted-foreground">
           · 一个目标从总经办下发，部门各自执行并回传结果
         </span>
