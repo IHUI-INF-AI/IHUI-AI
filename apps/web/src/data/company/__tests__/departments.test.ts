@@ -14,6 +14,7 @@ import {
   companyCapabilityCount,
   companyPageCount,
 } from '@/data/company/departments'
+import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
 import { UI_ROUTES } from '@/lib/ui-routes.generated'
 
 /** 全站路由表既含静态路径也含 :param 动态段;公司入口必须至少命中一种。 */
@@ -53,6 +54,22 @@ describe('我的公司:部门与能力登记表', () => {
 
   it('能力总数保持在 100 项(整合不得丢能力)', () => {
     expect(COMPANY_TOTAL_CAPABILITIES).toBe(100)
+  })
+
+  it('部门名称与摘要逐字来自共享常量，三端不再各写一份', () => {
+    expect(
+      COMPANY_DEPARTMENTS.map((dept) => ({
+        id: dept.id,
+        name: dept.name,
+        summary: dept.summary,
+      })),
+    ).toEqual(
+      COMPANY_DEPARTMENT_META.map((dept) => ({
+        id: dept.id,
+        name: dept.name,
+        summary: dept.summary,
+      })),
+    )
   })
 
   it('公司页展示的全站锚点与 UI_ROUTES 用户页数一致，不再沿用早期 935 条体检口径', () => {

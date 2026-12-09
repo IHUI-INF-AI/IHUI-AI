@@ -6,6 +6,8 @@ import { useEffect } from 'react'
 import { Text, View } from '@tarojs/components'
 import { setNavigationBarTitle } from '@tarojs/taro'
 
+import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
+
 import { WEB_BASE_URL } from '@/constants/web-portal'
 import ThemeRoot from '@/components/ThemeRoot'
 import { navigateToWebView } from '@/utils/open-webview'
@@ -17,18 +19,8 @@ import { navigateToWebView } from '@/utils/open-webview'
  * 100 能力 / 559 页面目录整包塞进来。这里做真实原生落点:10 个部门卡 + 完整大厅入口,
  * 每个部门/大厅都跳真实 /company 页面(经 /pages/webview 的 SSO 通道),能力零丢失。
  */
-const DEPARTMENTS = [
-  { id: 'gm', name: '总经办', summary: '看经营、定方向、管制度。' },
-  { id: 'edu', name: '教育部', summary: '课程、直播、考试、教务与家校。' },
-  { id: 'content', name: '内容部', summary: '选题、创作、发布与社区运营。' },
-  { id: 'marketing', name: '市场部', summary: '增长、品牌、市场洞察与线索。' },
-  { id: 'sales', name: '销售部', summary: '订单、会员、权益、佣金与成交。' },
-  { id: 'finance', name: '财务部', summary: '账套、收支、发票、订阅与申报。' },
-  { id: 'hr', name: '人事行政部', summary: '员工自助、人事全周期与行政。' },
-  { id: 'tech', name: '技术研发部', summary: '开发平台、AI 工程、知识检索与运维。' },
-  { id: 'ops', name: '平台运营部', summary: '经营看板、内容审核、社区与发布。' },
-  { id: 'cs', name: '客服与合规部', summary: '工单、售后、退款、风控与合规。' },
-] as const
+// 部门名称/摘要/短摘要统一取自 @ihui/shared/constants，手机端不再维护第二份副本。
+const DEPARTMENTS = COMPANY_DEPARTMENT_META
 
 const cardStyle = {
   background: 'var(--color-surface-card, #ffffff)',
@@ -65,7 +57,7 @@ export default function CompanyPage() {
             color: 'var(--color-text-secondary, #66727d)',
           }}
         >
-          10 个部门 · 全公司能力入口 · 页面一个不删、URL 一个不改
+          {COMPANY_DEPARTMENT_META.length} 个部门 · 全公司能力入口 · 原有页面与入口全部保留
         </Text>
 
         <View
@@ -107,7 +99,7 @@ export default function CompanyPage() {
                 color: 'var(--color-text-secondary, #66727d)',
               }}
             >
-              {department.summary}
+              {department.cardSummary}
             </Text>
           </View>
         ))}
