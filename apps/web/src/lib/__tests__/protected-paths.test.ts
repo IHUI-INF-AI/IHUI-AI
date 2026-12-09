@@ -21,6 +21,9 @@ describe('受保护路径唯一真相源', () => {
     expect(isProtectedPath('/edu/edu-management')).toBe(true)
     expect(isProtectedPath('/edu/edu-management/courses/1')).toBe(true)
     expect(isProtectedPath('/edu/edu-managementx')).toBe(false)
+    expect(isProtectedPath('/api-test')).toBe(true)
+    expect(isProtectedPath('/agent-step-recorder')).toBe(true)
+    expect(isProtectedPath('/api-tester')).toBe(false)
     expect(isProtectedPath('/public')).toBe(false)
   })
 
