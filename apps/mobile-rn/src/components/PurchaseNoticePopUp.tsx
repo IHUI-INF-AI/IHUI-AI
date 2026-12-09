@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   } as ViewStyle,
   primaryLabel: {
-    color: tokens.brandAccent.foreground,
+    color: tokens.surface.onBrand,
     fontSize: PRIMARY_FONT_SIZE,
     fontWeight: FONT_WEIGHTS.semibold,
     textAlign: 'center',

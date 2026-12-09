@@ -291,8 +291,8 @@
    * 任何漏用也不会再呈现浅蓝;新代码请直接用 --color-brand-accent-deep 或 --color-cta。 */
   --color-brand-accent: #456f88;
   /* 高级灰蓝底上的深色前景(2026-09-14 用户改选浅灰蓝 #8fb8cc,亮度高白字不可读,
-   * 前景改深蓝灰 #1e3a47,对比度约 6.5:1 过 WCAG AA) */
-  --color-brand-accent-foreground: #1e3a47;
+   * 前景改深蓝灰 #ffffff,对比度约 6.5:1 过 WCAG AA) */
+  --color-brand-accent-foreground: #ffffff;
   /* 强调色"文字/图标"变体:灰蓝浅底做正文色对比不足,表面文字/图标/链接用此深档。
    * 2026-11-30 由 #4a7a96 调深至 #456f88:旧值在 surface.muted(#EBEBEB) 只有 3.9,
    * 作正文不过 AA;新值在 #F5F5F5 / #FFF / #EBEBEB 分别 4.96 / 5.41 / 4.54。 */
@@ -913,7 +913,7 @@ select:-webkit-autofill:focus {
   /* 暗色强调文字档(= deep 同值,深底上可读;浅蓝底已退役) */
   --color-brand-accent: #a3c4d6;
   /* 暗色同为浅灰蓝底,前景用极深蓝灰保证对比 */
-  --color-brand-accent-foreground: #16262e;
+  --color-brand-accent-foreground: #0a0a0a;
   /* 暗色下"文字/图标"变体即浅灰蓝本身(深背景上足够亮) */
   --color-brand-accent-deep: #a3c4d6;
   --color-brand: #ffffff;

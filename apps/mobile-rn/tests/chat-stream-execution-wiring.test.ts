@@ -346,8 +346,12 @@ describe('reducer 的生产面 importer(票面验收:排除测试面)', () => {
       importedNamesFromChatRenderModel(readFileSync(file, 'utf8')).has(symbol),
     )
 
-  it('applyToolCallEvent 在 src/ 有 ≥1 个生产面 importer(不是只有测试面在引)', () => {
-    expect(importersOf('applyToolCallEvent').length).toBeGreaterThanOrEqual(1)
+  it('执行帧 reducer 在 src/ 有 ≥1 个生产面消费者(直名 reducer 或走唯一 seam,不是只有测试面在引)', () => {
+    const consumers = productionFiles.filter((file) => {
+      const names = importedNamesFromChatRenderModel(readFileSync(file, 'utf8'))
+      return names.has('applyToolCallEvent') || names.has('applyAssistantExecutionFrame')
+    })
+    expect(consumers.length).toBeGreaterThanOrEqual(1)
   })
 
   it('折叠出口的生产面 importer 含主聊天屏 ChatScreen(票面点名"主屏零调用方"那一格)', () => {

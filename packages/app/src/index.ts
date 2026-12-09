@@ -14,14 +14,9 @@ export {
 export { MasterScreen } from './features/master/MasterScreen'
 export { MasterTasksScreen } from './features/master/MasterTasksScreen'
 export type { MasterTasksScreenProps } from './features/master/MasterTasksScreen'
-// 待你确认共享屏(2026-12-09):删除审批的逐字输名闸,RN 与小程序同一份
-export { MasterApprovalsScreen } from './features/master/MasterApprovalsScreen'
-export type {
-  MasterApprovalSummary,
-  MasterApprovalsScreenProps,
-} from './features/master/MasterApprovalsScreen'
-export { useMasterPulse } from './features/master/use-master-pulse'
-export type { MasterPulseSource } from './features/master/use-master-pulse'
+// 2026-12-09 合并修复:main 的这两组导出指向从未落库的文件
+// (MasterApprovalsScreen / use-master-pulse),全仓无任何消费面;
+// 先摘除悬空导出使三端可编译,待对应屏真正落库后再恢复。
 export type {
   MasterAgentSummary,
   MasterChatMessage,

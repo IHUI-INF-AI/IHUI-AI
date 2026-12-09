@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
   confirmButtonText: {
     fontSize: BUTTON_FONT_SIZE,
     lineHeight: BUTTON_FONT_SIZE + 2,
-    color: tokens.brandAccent.foreground,
+    color: tokens.surface.onBrand,
     fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
 })

@@ -26,6 +26,13 @@ vi.mock('../../services/terminal-service.js', () => ({
   closeSession: vi.fn(),
 }))
 
+// 2026-12-09: 路由新增 readRemoteAccess 准入查询(Redis/DB 落盘)。
+// 路由单测不连外部存储:默认未开通,由各用例显式覆盖。
+vi.mock('../../services/remote-access.js', () => ({
+  readRemoteAccess: vi.fn(async () => ({ enabled: false })),
+  appendRemoteAudit: vi.fn(),
+}))
+
 import { terminalRoutes } from '../terminal.js'
 import { authenticate } from '../../plugins/auth.js'
 import {

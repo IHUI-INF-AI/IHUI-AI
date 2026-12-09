@@ -254,6 +254,7 @@ export function AgentTeamsScreen({
               {member.isOwner ? null : (
                 <TouchableOpacity
                   accessibilityRole="button"
+                  accessibilityLabel={`${member.label} ${t('common.remove')}`}
                   onPress={() => onRemoveMember(member)}
                   style={styles.iconBtn}
                   activeOpacity={0.85}
@@ -517,7 +518,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.light,
     },
-    errorText: { fontSize: rnType.bodySm.size, color: tk.danger.DEFAULT },
+    errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     noticeBar: {
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.sm,
@@ -587,7 +588,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
     },
-    failedTag: { fontSize: rnType.label.size, color: tk.danger.DEFAULT },
+    failedTag: { fontSize: rnType.label.size, color: tk.danger.deepText },
     entryText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
     emptyBox: { alignItems: 'center', paddingVertical: rnSpacing.xl, gap: rnSpacing.sm },
     center: { alignItems: 'center', paddingVertical: rnSpacing.xl },
@@ -666,7 +667,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       marginTop: rnSpacing.sm,
     },
-    dangerBtnText: { fontSize: rnType.bodySm.size, color: tk.danger.DEFAULT },
+    dangerBtnText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

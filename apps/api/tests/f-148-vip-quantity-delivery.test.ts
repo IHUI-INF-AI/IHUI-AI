@@ -87,6 +87,15 @@ vi.mock('../src/db/payment-queries.js', () => ({
   listPaidOrdersByDate: vi.fn(),
 }))
 
+// 2026-12-09: /vip/order 现在额外写一条转化漏斗(order stage)。
+// 本用例只钉 user_vips 落卡数量,漏斗写入必须隔离,否则会把 h.db.insert 计数污染成 2。
+vi.mock('../src/db/funnel-queries.js', () => ({
+  recordFunnelEvent: vi.fn(async () => null),
+  getFunnelSummary: vi.fn(),
+  getFunnelDaily: vi.fn(),
+  getFunnelBreakdown: vi.fn(),
+}))
+
 vi.mock('../src/db/oauth-queries.js', () => ({
   listUserBindings: vi.fn(async () => []),
 }))
@@ -134,7 +143,10 @@ vi.mock('../src/services/order-service.js', () => ({
 // 首单折扣会先查历史订单(listUserVips);本用例只钉 quantity,历史固定为空即可。
 vi.mock('../src/db/vip-queries.js', async (importOriginal) => {
   const actual = await importOriginal<typeof VipQueries>()
-  return { ...actual, listUserVips: vi.fn(async () => ({ items: [], total: 0, page: 1, pageSize: 100 })) }
+  return {
+    ...actual,
+    listUserVips: vi.fn(async () => ({ items: [], total: 0, page: 1, pageSize: 100 })),
+  }
 })
 
 import { vipRoutes } from '../src/routes/vip.js'

@@ -40,9 +40,6 @@ export interface EduLeaveScreenProps {
   /** 宿主屏自带的 AI 出口动作（RN 包装屏直接跳 Chat）；不传则走全局桥 */
   onAskAi?: () => void
   colorScheme?: 'light' | 'dark'
-  /** 空态「问 AI」入口(可选):宿主注入文案与回调,屏内不造假按钮 */
-  askAiLabel?: string
-  onAskAi?: () => void
 }
 
 /** 教师请假审批共享屏 —— 对齐 web attendance「请假」Tab:筛选/通过/驳回/删除 */

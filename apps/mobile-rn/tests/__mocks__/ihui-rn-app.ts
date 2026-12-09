@@ -294,3 +294,13 @@ export function BookmarkScreen(props: BookmarkScreenProps) {
 // 2026-12-04:OrderScreen 改从 @ihui/rn-app 桶取 CreditsHeatmapCard;替身必须镜像真实导出面。
 export { CreditsHeatmapCard } from '../../../../packages/app/src/features/billing/CreditsHeatmapCard'
 export type { CreditsHeatmapCardProps } from '../../../../packages/app/src/features/billing/CreditsHeatmapCard'
+
+// 2026-12-08: App 根层注册「问 AI」全局打开器(chat 预填);替身缺此出口时
+// 任何渲染 App 的套件在 effect 挂载即 TypeError(registerAiAskOpener is not a function)。
+// 同上方纪律:直连真实 bridge,不另写假实现。
+export {
+  registerAiAskOpener,
+  subscribeAiAsk,
+  openAiAsk,
+} from '../../../../packages/app/src/components/ai-ask-bridge'
+export type { AiAskOpener } from '../../../../packages/app/src/components/ai-ask-bridge'

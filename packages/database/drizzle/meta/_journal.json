@@ -3658,6 +3658,13 @@
       "when": 1796749200000,
       "tag": "20261208170000_fin_tax_profile_cycle_unique",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 525,
+      "when": 1796781600000,
+      "tag": "20261209100000_monetization_referral_funnel_tables",
+      "breakpoints": true
     }
   ]
 }

@@ -198,6 +198,7 @@ export function TagDetailScreen({
                           key={r.id}
                           onPress={() => onOpenResource(r)}
                           accessibilityRole="button"
+                          accessibilityLabel={r.resourceId}
                           style={styles.resourceRow}
                         >
                           {rowInner}

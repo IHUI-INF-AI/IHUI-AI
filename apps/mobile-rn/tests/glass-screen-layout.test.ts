@@ -101,7 +101,7 @@ describe('统一页头布局', () => {
     const screens = globSync('packages/app/src/features/**/*Screen.tsx', { cwd: REPO })
     const normalized = screens.map((file) => file.replaceAll('\\', '/'))
     const glassPages = normalized.filter((file) => read(file).includes('<GlassPage'))
-    expect(glassPages.length).toBe(258)
+    expect(glassPages.length).toBe(260)
 
     const headerCalls = glassPages.reduce(
       (count, file) => count + (read(file).match(/<GlassPage\.Header/g)?.length ?? 0),
@@ -128,8 +128,8 @@ describe('统一页头布局', () => {
     )
     expect(directTags).toEqual([])
 
-    // 这 28 页不是漏迁:14 个 Tab 根页/NavChrome、4 个宿主 NavBar、10 个嵌入流程或无页头页。
-    // 其余 258 页必须有 GlassPage;少一页就说明有人把页面退回逐页手写页头。
+    // 这 29 页不是漏迁:14 个 Tab 根页/NavChrome、4 个宿主 NavBar、10 个嵌入流程或无页头页。
+    // 其余 260 页必须有 GlassPage;少一页就说明有人把页面退回逐页手写页头。
     const noPageHeader = normalized.filter((file) => !read(file).includes('<GlassPage'))
     expect(noPageHeader.sort()).toEqual(
       [
@@ -149,6 +149,7 @@ describe('统一页头布局', () => {
         'packages/app/src/features/home/HomeScreen.tsx',
         'packages/app/src/features/live-detail/LiveDetailScreen.tsx',
         'packages/app/src/features/login/LoginScreen.tsx',
+        'packages/app/src/features/master/MasterTasksScreen.tsx',
         'packages/app/src/features/patrol/PatrolScreen.tsx',
         'packages/app/src/features/plaza/PlazaScreen.tsx',
         'packages/app/src/features/privacy/PrivacyScreen.tsx',

@@ -225,6 +225,11 @@
       "path": "packages/app/src/features/n8n-model/N8nModelScreen.tsx",
       "reason": "2026-12-09 n8n 功能整体弃用有意删除:这是 n8n 智能体管理屏的共享实现,RN/小程序/Web 的 n8n 入口已全部拆除;门 99 命中的夹具/记账文件只是历史快照,不是运行时消费者。问责复跑:node scripts/check-staged-deletions.mjs --staged。",
       "until": "2027-06-30"
+    },
+    {
+      "path": "apps/api/src/routes/__tests__/openclaw-routes.test.ts",
+      "reason": "PR #299 合 main 后 openclaw 路由已由 7a93e9b0d58 整体下线：本测试仍 import 已删除的 openclaw-routes.js，使 API tsc 直接失败；全仓已无 openclaw 路由/组件消费面，属产品面退役而非误删。删除后以 codex 路由测试与 missing-user-routes 测试承接同域覆盖。",
+      "until": "2026-12-31"
     }
   ]
 }

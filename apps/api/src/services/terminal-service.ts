@@ -25,7 +25,6 @@
 
 import { createRequire } from 'node:module'
 import { randomUUID } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 import IORedis from 'ioredis'
 import { config } from '../config/index.js'
 // 工作区登记根判据(与文件桥同一把尺子):终端的 cwd 只认服务端登记的根
@@ -596,7 +595,8 @@ export function createSession(
     const idleEntries = [...(userSessions.get(userId) ?? [])]
       .map((id) => sessions.get(id))
       .filter(
-        (e): e is PTYEntry => Boolean(e) && e.status === 'active' && e.lastActivityAt <= idleBefore,
+        (e): e is PTYEntry =>
+          e !== undefined && e.status === 'active' && e.lastActivityAt <= idleBefore,
       )
       .sort((a, b) => a.lastActivityAt - b.lastActivityAt)
     for (const idle of idleEntries) {
@@ -726,8 +726,7 @@ function registerLocalSession(
  * @throws Error statusCode=400 + errorCode='ssh_auth_missing'
  */
 export function assertSshAuthPresent(ssh: TerminalSshParams): void {
-  // privateKeyPath 也算"有凭证":私钥正文不进浏览器,服务端按路径读盘
-  if (!ssh.password && !ssh.privateKey && !ssh.privateKeyPath) {
+  if (!ssh.password && !ssh.privateKey) {
     const err = new Error('SSH 认证凭证缺失:password 与 privateKey 至少提供其一') as Error & {
       statusCode?: number
       errorCode?: string
@@ -735,19 +734,6 @@ export function assertSshAuthPresent(ssh: TerminalSshParams): void {
     err.statusCode = 400
     err.errorCode = 'ssh_auth_missing'
     throw err
-  }
-}
-
-/**
- * 读私钥文件(服务端可读路径)。
- * 读不到就带路径与系统错误码抛出 —— 前端把它翻成人话("服务端读不到私钥文件")。
- */
-function readPrivateKeyFile(path: string): Buffer {
-  try {
-    return readFileSync(path)
-  } catch (e) {
-    const code = (e as NodeJS.ErrnoException).code ?? 'UNKNOWN'
-    throw new Error(`私钥文件读取失败(${path}):${code}`)
   }
 }
 
@@ -826,8 +812,6 @@ function createSshSession(
   }
   if (ssh.password) connectOpts.password = ssh.password
   if (ssh.privateKey) connectOpts.privateKey = ssh.privateKey
-  // 私钥路径优先:正文不进浏览器、不过网络,由服务端读盘(跨设备一键连靠的就是这条路径)
-  if (ssh.privateKeyPath) connectOpts.privateKey = readPrivateKeyFile(ssh.privateKeyPath)
   if (ssh.passphrase) connectOpts.passphrase = ssh.passphrase
 
   client.on('ready', () => {
