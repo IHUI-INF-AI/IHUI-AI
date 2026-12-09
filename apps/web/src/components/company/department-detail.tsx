@@ -136,7 +136,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
             </div>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {section.capabilities.map((cap) => (
-                <CapabilityCard key={cap.name} capability={cap} fallbackIcon={dept.icon} />
+                <CapabilityCard key={`${cap.name}-${cap.href}`} capability={cap} fallbackIcon={dept.icon} />
               ))}
             </div>
           </section>
