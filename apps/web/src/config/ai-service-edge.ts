@@ -84,6 +84,16 @@ export const AI_SERVICE_EDGE_ROUTES: readonly AiServiceEdgeRoute[] = [
       '强制鉴权 —— 小程序侧经 getToken() 携带 Bearer(miniapp streaming-recognizer),' +
       '无有效令牌即 401,不等于匿名敞口;限流沿用 ai-service 既有中间件。',
   },
+  {
+    scope: 'voice:tts',
+    method: 'POST',
+    upstreamPath: '/api/voice/tts',
+    rationale:
+      '小程序「朗读总管回复」的合成入口(连续对话:读完自动接回麦克风)。' +
+      '上游 edge-tts 用微软免费音色,零 key 零第三方账单;端点仍由 ai-service 的 ' +
+      'JWTAuthMiddleware + require_request_user_id 强制登录 —— 无有效令牌即 401,' +
+      '公开可达不等于匿名可用。',
+  },
   // 2026-09-28:`connectors:read` 从这张表里**撤掉**了 —— 原先它的理由是"risk=low、
   // thirdPartyEligible=true",而实测两个 handler(`routers/connectors.py::list_connectors`
   // 走 `connector_store.list_all()`、`routers/mcp.py::list_external_servers` 走

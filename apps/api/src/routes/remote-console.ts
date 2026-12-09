@@ -30,6 +30,7 @@ import { execFile } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import net from 'node:net'
+import { Client as SshClient } from 'ssh2'
 import { z } from 'zod'
 import {
   findUserPreferences,
@@ -131,53 +132,13 @@ interface SshProbeResult {
 }
 
 /**
- * ssh2 可选依赖懒加载(2026-12-09 P0):生产实例可能没装该包,顶层 `import ... from 'ssh2'`
- * 会让整个 API 起不来(蓝绿实例重启 → 全员掉登录)。改成用到时才动态加载:
- * 缺包时只有「测一下」这一条腿回中文提示,其它路由零影响。
- */
-interface ProbeStreamLike {
-  on(event: 'data', cb: (chunk: Buffer) => void): void
-  on(event: 'close', cb: () => void): void
-}
-interface ProbeClientLike {
-  on(event: 'ready', cb: () => void): void
-  on(event: 'error', cb: (e: Error) => void): void
-  exec(cmd: string, cb: (err: Error | undefined, stream: ProbeStreamLike) => void): void
-  connect(opts: Record<string, unknown>): void
-  end(): void
-}
-type ProbeClientCtor = new () => ProbeClientLike
-
-let probeClientCtor: ProbeClientCtor | null | undefined
-async function loadProbeClientCtor(): Promise<ProbeClientCtor | null> {
-  if (probeClientCtor !== undefined) return probeClientCtor
-  try {
-    const mod = (await import('ssh2')) as unknown as {
-      Client?: ProbeClientCtor
-      default?: { Client?: ProbeClientCtor }
-    }
-    probeClientCtor = mod.Client ?? mod.default?.Client ?? null
-  } catch {
-    probeClientCtor = null
-  }
-  return probeClientCtor
-}
-
-/**
  * SSH 真连探测:只做"能不能握手 + 取一次 hostname",建完立刻断开,不留常驻会话。
  * 超时给 25s —— 经 Cloudflare Access 隧道冷启动最慢实测 ~16s(与 terminal-service 同口径)。
  */
-async function probeSsh(
-  input: z.infer<typeof probeSchema>,
-  timeoutMs = 25000,
-): Promise<SshProbeResult> {
-  const Ctor = await loadProbeClientCtor()
-  if (!Ctor) {
-    return { ok: false, error: '远程控制台组件未安装(ssh2),「测一下」暂不可用' }
-  }
+function probeSsh(input: z.infer<typeof probeSchema>, timeoutMs = 25000): Promise<SshProbeResult> {
   return new Promise((resolve) => {
     const started = Date.now()
-    const client = new Ctor()
+    const client = new SshClient()
     let settled = false
     const timer = setTimeout(() => {
       finish({ ok: false, error: 'SSH 握手超时(隧道冷启动时首连较慢,可点重试)' })
@@ -500,6 +461,9 @@ export const remoteConsoleRoutes: FastifyPluginAsync = async (server) => {
     if (!request.userId) return
 
     const tunnel = await probeTcp(TUNNEL_PORT)
+    // 本机 SSH 直连兜底:生产的 API 主机自己没有隧道(2222),但开着 OpenSSH(22)。
+    // 只探 32 位以内的真实端口;探不通就回落到隧道口径,保持与通道条一致。
+    const local22 = tunnel.ok ? { ok: false, error: 'skip' } : await probeTcp(22, '127.0.0.1', 2000)
     const home = process.env.USERPROFILE || homedir()
     const candidates = ['ihui_ssh', 'id_ed25519', 'id_rsa', 'id_ecdsa']
     let keyPath: string | null = null
@@ -510,25 +474,37 @@ export const remoteConsoleRoutes: FastifyPluginAsync = async (server) => {
         break
       }
     }
-    const username = process.env.USERNAME || 'Administrator'
+    // SYSTEM 进程的 USERNAME 是计算机账户形态(如「服务器$」),拿它当 SSH 用户名会连不上,
+    // 统一回落到 Administrator;普通用户环境则用真实 USERNAME。
+    const rawUser = process.env.USERNAME || ''
+    const username =
+      !rawUser || rawUser.endsWith('$') || rawUser.toLowerCase() === 'system'
+        ? 'Administrator'
+        : rawUser
+    const useLocalDirect = !tunnel.ok && local22.ok
+    const suggestPort = useLocalDirect ? 22 : TUNNEL_PORT
     const suggestion = keyPath
       ? {
           id: 'local-prod',
           name: '生产服务器',
           host: '127.0.0.1',
-          port: TUNNEL_PORT,
+          port: suggestPort,
           username,
           authMethod: 'keyPath' as const,
           privateKeyPath: keyPath,
           os: 'windows' as const,
-          note: '本机自动检测:经 SSH 隧道连生产服务器',
+          note: useLocalDirect
+            ? '本机自动检测:直连本机 SSH 服务(22 端口)'
+            : tunnel.ok
+              ? '本机自动检测:经 SSH 隧道连生产服务器'
+              : '本机自动检测:直连不通时,先点顶部「一键修复隧道」',
         }
       : null
 
     return reply.send(
       success({
         tunnelOnline: tunnel.ok,
-        port: TUNNEL_PORT,
+        port: suggestPort,
         keyPath,
         username,
         suggestion,

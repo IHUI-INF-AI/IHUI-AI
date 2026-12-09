@@ -249,12 +249,12 @@
 - 严重度：P1
 - 文件与行号：`apps/miniapp-taro/src/pages/community/components/MyAgents.tsx:41-45,49-54`；`RecentAgents.tsx:37-50`；`pages/community/index.tsx:463-466`
 - 触发路径：社区页「我的智能体 / 最近使用」
-- 根因：仍拼 `/pages/tools/ai_assistant(_n8n)`，该路由在 app.config 中已不存在
+- 根因：仍拼 `/pages/tools/ai_assistant(_旧工作流平台)`，该路由在 app.config 中已不存在
 - 证据：目标字符串与页面注册表不符（现行路径为 `pkg-ai` 子包）
 - 影响面：跳转失败或白页
 - 建议修法：从 ui-routes 生成表取目标
 - 当场可修：是
-- 修复：`b776154139`（三处入口迁 `/pkg-ai/ai-assistant/index`、`/pkg-ai/ai-assistant-n8n/index`、`/pkg-ai/ai-group/index`，与 app.config 注册表对齐；夹具 `community-agent-routes.test.ts` 6 条，旧码实测红）
+- 修复：`b776154139`（三处入口迁 `/pkg-ai/ai-assistant/index`、`/pkg-ai/ai-assistant-旧工作流平台/index`、`/pkg-ai/ai-group/index`，与 app.config 注册表对齐；夹具 `community-agent-routes.test.ts` 6 条，旧码实测红）
 
 #### XUI-019 RN 注销二次确认闸门未复位 → 二次点击直接注销
 - 严重度：P1
@@ -993,7 +993,7 @@ for (const rel of [
 
 | 编号 | 曾被怀疑 | 复核结论 |
 |---|---|---|
-| N-1 | RN 全仓无 `navigation.push` / 无 `Platform.select` | 否证（2026-11-08 复核维持）：`navigation.push`/`Platform.select` 在 `apps/mobile-rn/src` 命中 6 个文件，含 `KnowledgeEntryReadingScreen.tsx:127-128`、`LettersScreen.tsx:96`、`ChatMessageList.tsx:230`、`ToolCallCard.tsx:73`、`ChatScreen.tsx:3952`、`AiAssistantN8nScreen.tsx:2395/2407/2414` |
+| N-1 | RN 全仓无 `navigation.push` / 无 `Platform.select` | 否证（2026-11-08 复核维持）：`navigation.push`/`Platform.select` 在 `apps/mobile-rn/src` 命中 6 个文件，含 `KnowledgeEntryReadingScreen.tsx:127-128`、`LettersScreen.tsx:96`、`ChatMessageList.tsx:230`、`ToolCallCard.tsx:73`、`ChatScreen.tsx:3952`、`AiAssistant旧工作流平台Screen.tsx:2395/2407/2414` |
 | N-2 | `packages/*` 的 exports 目标文件缺失 | 否证（2026-11-08 复核，需限定）：脚本按通配展开复核 10 包 108 个目标，仅 `app` 的 `./features/*`（映射 `./src/features/*.tsx`）无直系文件（该目录 245 个全是子目录）；全仓 `@ihui/app/features` 零 import ⇒ 无消费面破坏，仍非缺陷 |
 | N-3 | 生成物 `inputsSha256` 与源码不符 | **判定纠正：现坐实（陈旧钉）**。2026-11-08 逐条复算 1678 条输入：`web ui-routes` 923 条、`mobile-rn ui-routes` 2 条、`extension` 1 条一致；miniapp 侧 50 条不一致 —— i18n 4 语言输入（`en/ja/ko/zh-TW.json`）与 `zh-cn-pack` 输入 `zh-CN.json` 已变而产物未重生成（`remote-locales.gen.ts`/`remote-locale-manifest.gen.ts` 聚合钉 `58e4c4e8→ad4c9239`）；`miniapp ui-routes` 37 个被本轮 P0/P1 编辑过的页面/组件输入也不再匹配（聚合 `4adbac89→d7c5520c`）。处置：`pnpm gen:i18n` + `node apps/miniapp-taro/scripts/generate-ui-routes.mjs` 重生成（本轮按「不跑门」政策未执行，列为 XUI-076） |
 | N-4 | 三端订单/退款状态机真值漂移 | 否证（2026-11-08 复核维持）：Web `PageClient.tsx:47-57` 的 `STATUS_CONFIG` 现含全部 7 个状态（pending/paid/cancelled/refunding/refunded/completed/failed）+ `STATUS_FALLBACK`；原「收缩」问题即 XUI-001，已修 |

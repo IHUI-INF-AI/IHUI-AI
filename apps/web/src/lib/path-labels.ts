@@ -120,6 +120,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   // 2026-11-28:总管工作区(智能体 / 待你确认)不再是侧栏的一级「控制台页」,
   // 但顶栏标签仍要有中文名,不能退化成路由段 "Master"。
   { href: '/master', spec: { ns: 'nav', key: 'masterConsole' }, dynamicLabel: 'AI总管' },
+  { href: '/remote', spec: { ns: 'nav', key: 'remote' }, dynamicLabel: '远程控制' },
   {
     href: '/master/agents',
     spec: { ns: 'nav', key: 'masterConsole' },

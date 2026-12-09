@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { X, ChevronDown, XCircle, Search, Pin, PinOff, Globe } from 'lucide-react'
+import { X, ChevronDown, XCircle, Search, Pin, PinOff } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { MENU_ITEM_CLASS } from '@/lib/menu-item'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
@@ -27,7 +27,7 @@ import { Dropdown } from '@/components/feedback'
 // 2026-12-04 修(报告 P1-26):顶栏纯图标按钮补悬停文字,不再只能靠猜
 import { Tooltip } from '@/components/feedback'
 import { SearchBar } from '@/components/business'
-import { resolvePathLabelSpec, resolvePathDynamicLabel, resolvePathIcon } from '@/lib/path-labels'
+import { resolvePathLabelSpec, resolvePathDynamicLabel } from '@/lib/path-labels'
 import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
 
 /**
@@ -759,13 +759,7 @@ export function TagsView() {
                     draggable && 'cursor-grab active:cursor-grabbing',
                   )}
                 >
-                  {/* 标签图标(2026-08-14):pinned 时显示 Pin 图钉,否则显示路由对应图标。
-                    TOPBAR_BTN_BASE 的 [&>svg]:!h-3.5 [&>svg]:!w-3.5 自动统一图标尺寸为 14px。 */}
-                  {isPinned ? (
-                    <Pin aria-label={tCommon('pin')} className="shrink-0 text-primary/70" />
-                  ) : (
-                    <TagIcon path={tag.path} />
-                  )}
+                  {/* 标签纯文字(2026-12-09 用户定案):不再显示 Pin 图钉或路由图标,只保留文字。 */}
                   {/* 性能修复:TagLabel 子组件内部根据 path 解析到的 ns 只调用 1 次 useTranslations,
                   而非顶层 22 个 translator 全量初始化。React.memo 浅比较 path 避免无关重渲染。 */}
                   <TagLabel path={tag.path} />
@@ -822,7 +816,6 @@ export function TagsView() {
                     : 'bg-tag-inactive-bg text-muted-foreground hover:text-foreground',
                 )}
               >
-                <Globe aria-hidden className="shrink-0 text-primary/70" />
                 <span className="truncate">{tTagsView('browser')}</span>
                 <span
                   role="button"
@@ -950,15 +943,8 @@ const TagLabel = React.memo(function TagLabel({ path }: { path: string }) {
 })
 
 /**
- * 单个标签图标渲染器(2026-08-14)。
- * 根据 path 解析路由对应的 lucide 图标,未匹配时返回 null(不渲染图标)。
- * React.memo 浅比较 path,与 TagLabel 一致避免无关重渲染。
+ * 单个标签图标渲染器已移除(2026-12-09 用户定案):标签栏纯文字,不再渲染路由图标。
  */
-const TagIcon = React.memo(function TagIcon({ path }: { path: string }) {
-  const Icon = resolvePathIcon(path)
-  if (!Icon) return null
-  return <Icon className="shrink-0" />
-})
 
 export default TagsView
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

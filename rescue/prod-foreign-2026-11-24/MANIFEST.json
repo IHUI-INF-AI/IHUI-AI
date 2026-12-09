@@ -399,7 +399,7 @@
       "class": "A 本机工作树同内容"
     },
     {
-      "rel": "apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx",
+      "rel": "apps/mobile-rn/src/screens/AiAssistantRetiredWorkflowScreen.tsx",
       "present": true,
       "bytes": 111029,
       "mtime": "2026-11-24T02:37:12.479Z",

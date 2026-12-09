@@ -24,7 +24,7 @@ versionCode 26112807 / versionName 1.28.1 / 仅 arm64-v8a
 | P0-1 | 官方包启动即崩 | `package.json` 的 expo autolinking 排除了 `expo-notifications`，而 `push.ts` 启动期导入它 | 移除 exclude / 补 `"android": {}` | fixed/fixed2/fixed3/fixed4 冷启均正常 |
 | P0-2 | 所有安卓机被判“不支持端侧模型” | `readMemoryGb()` 用 `Device.getMaxMemoryAsync()`（应用堆上限，约 0.5GB），恒 < 6 | 改用 `Device.totalMemory`；`MIN_MEMORY_GB` 6 → 4，与 model-catalog 的 4GB 对齐 | 5.4GiB 机型进入“可加载”，模型页可用 |
 | P0-3 | “从手机导入”生成 0 字节文件 | `importModelFromUri` 先把目标 `create()` 成空文件，`File.copy` 抛 `DestinationAlreadyExists` | 先删旧目标、不预创建；`File.copy` 失败回落 `LegacyFs.copyAsync`；每步校验字节数 | 2MB 探针显示 2.0MB；1.1GB Qwen3 显示 1056.1MB / 已加载，可离线推理 |
-| P0-4 | 点“最近使用”智能体弹“未登记的路由 target: AiAssistantN8n” | tab 屏里的 `useHostPorts` 用 `useNavigation()` 只拿到 tab 路由表，RootStack 路由被判未登记 | 未登记且非 replace 时回退 `navigationRef` 根容器；根容器也没有才报错 | fixed4 点“金融数据查询”直接进对话页，无红色提示 |
+| P0-4 | 点“最近使用”智能体弹“未登记的路由 target: AiAssistant旧工作流平台” | tab 屏里的 `useHostPorts` 用 `useNavigation()` 只拿到 tab 路由表，RootStack 路由被判未登记 | 未登记且非 replace 时回退 `navigationRef` 根容器；根容器也没有才报错 | fixed4 点“金融数据查询”直接进对话页，无红色提示 |
 
 ---
 
@@ -59,7 +59,7 @@ versionCode 26112807 / versionName 1.28.1 / 仅 arm64-v8a
 
 - 失败证据：`docs/engineering/evidence/1.28.1/a7-share-1.28.3-fail.png`，官方 26112991 分享预览为 `**13800138000**`。
 - 根因：1.28.3 由本地分支 `close-20261129`（`ec40d96d2`）构建，该分支不含 `prepareOutbound`；A7 修复 `cf47dcdd8` 只落在 main `38807bf0f`，构建产物与源码修复脱节。
-- 修复：`close-20261129` 已 cherry-pick `a90364242`、`cf47dcdd8`、`925302364`，并修复 `AiAssistantN8nScreen.tsx` 的 err 收窄类型问题（`9c3e423da`）；三处出口（`ChatMessageList.tsx`、`AiAssistantN8nScreen.tsx`、`ChatScreen.tsx`）均在构建分支可见。
+- 修复：`close-20261129` 已 cherry-pick `a90364242`、`cf47dcdd8`、`925302364`，并修复 `AiAssistant旧工作流平台Screen.tsx` 的 err 收窄类型问题（`9c3e423da`）；三处出口（`ChatMessageList.tsx`、`AiAssistant旧工作流平台Screen.tsx`、`ChatScreen.tsx`）均在构建分支可见。
 - 通过证据（官方包）：`docs/engineering/evidence/1.28.1/a7-share-1.28.6-pass.png` + `.xml`。真机会话中用户气泡为 `13800138000`、助手正文也为明文；点“分享回答”后系统分享面板预览为 `这串数字“138****8000”看起来像是一个手...`，UI dump 全文只出现掩码号，无完整号码。
 - 历史测试包旁证：`a7-share-1.28.3-pass.png` + `.xml`（9.99.9 / VC 26129999，关闭 OTA、本机 API 回环）同样显示 `138****8000`；仅用于证明源码修复路径，已不作为发布证据。
 - 发布链结论：1.28.3 / 26112991 官方包失败是旧构建分支不带 `prepareOutbound`；当前官方 1.28.6 / 26139999 已在真机闭环 A7。发布负责人只需确认 1.28.6 为当前对外版本，无需再回退 1.28.3。

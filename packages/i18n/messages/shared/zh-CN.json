@@ -5923,6 +5923,38 @@
     "noMatch": "没有匹配的任务",
     "stepCount": "已回报 {count} 步"
   },
+  "masterVoice": {
+    "handsFree": "连续对话",
+    "listening": "在听，说完自动发送",
+    "continueAfterReply": "总管回答后自动接着听",
+    "unavailable": "没有麦克风权限，连续对话没开起来",
+    "speak": "朗读",
+    "stopSpeak": "停止朗读"
+  },
+  "masterArtifacts": {
+    "title": "这次对话的产物",
+    "summary": "{count} 个产物",
+    "summaryWithRuns": "{count} 个产物 · {runs} 次运行",
+    "refresh": "刷新",
+    "empty": "这次对话还没有产物",
+    "emptyHint": "在对话里让总管交付文件，产物会出现在这里",
+    "noSession": "先跟总管聊一句",
+    "noSessionHint": "产物跟着对话产生，开始新对话后这里会自动更新",
+    "loadFailed": "产物没取回来，检查网络后重试",
+    "open": "打开",
+    "openFailed": "打不开这个产物，去网页版试试",
+    "draft": "草稿",
+    "published": "已发布",
+    "byAgent": "由 {name} 产出",
+    "updated": "更新于 {time}",
+    "version": "第 {version} 版",
+    "kindFile": "文件",
+    "kindDocument": "文档",
+    "kindReport": "报告",
+    "kindImage": "图片",
+    "kindTable": "表格",
+    "kindSlides": "幻灯片"
+  },
   "masterApprovals": {
     "title": "待你确认",
     "refresh": "刷新",

@@ -28,8 +28,10 @@ faster-whisper 本地推理(CTranslate2 后端,base 模型 74MB,首次下载后�
 
 import asyncio
 import contextlib
+import io
 import logging
 import os
+import wave
 from collections.abc import Iterator
 from pathlib import Path
 from threading import Lock
@@ -402,6 +404,12 @@ from ..utils.upload_read import read_capped as _read_capped
 async def voice_stt(
     file: UploadFile = File(..., description="音频文件(wav/mp3/m4a/webm 等)"),
     language: str | None = Form(None, description="语言提示(如 zh/en/ja,可选)"),
+    raw_pcm: bool = Form(
+        False,
+        description="上传内容是裸 PCM(s16le 单声道),服务端自动封装成 WAV 再转写。"
+        "小程序连续对话用 PCM 录音(端侧要帧数据做静音断句),裸流 whisper 解不了,必须在这里补头。",
+    ),
+    sample_rate: int = Form(16000, ge=8000, le=48000, description="裸 PCM 采样率"),
 ) -> STTResponse:
     """接收音频文件并用 faster-whisper 本地转写为文本。
 
@@ -432,7 +440,16 @@ async def voice_stt(
         return STTResponse(text="", stub=True, model=_DEFAULT_STT_MODEL)
 
     # 本地 faster-whisper 推理
-    suffix = _get_suffix(file.filename or "audio.wav")
+    # 2026-12-09:连续对话的 PCM 录音是裸流(s16le 单声道),必须先封 WAV 头 ——
+    # faster-whisper 的 wave/PyAV 两条解码腿都按文件头判格式,裸 PCM 会当成未知文件。
+    # 若客户端已经自己封了头(RIFF 开头),原样透传,不重复包装。
+    if raw_pcm and not audio_bytes.startswith(b"RIFF"):
+        if len(audio_bytes) % 2:
+            audio_bytes = audio_bytes[:-1]
+        audio_bytes = _wrap_raw_pcm_wav(audio_bytes, sample_rate)
+        suffix = ".wav"
+    else:
+        suffix = _get_suffix(file.filename or "audio.wav")
     # Windows 上 NamedTemporaryFile 默认独占打开,faster-whisper 内部 ffmpeg/av
     # 无法重新打开文件读取。改用 mkstemp:返回 fd + path,先 close fd 释放锁,
     # 让 faster-whisper 自由读取,转写完手动删除。
@@ -480,6 +497,21 @@ async def voice_stt(
         if tmp_path:
             with contextlib.suppress(OSError):
                 os.unlink(tmp_path)
+
+
+def _wrap_raw_pcm_wav(pcm: bytes, sample_rate: int = 16000) -> bytes:
+    """裸 PCM(s16le 单声道)→ 带 RIFF 头的 WAV。
+
+    小程序连续对话用 RecorderManager 的 PCM 格式(端侧要帧数据算音量做自动断句),
+    录出来的临时文件是裸流;这里补头后 ``_decode_wav_to_array`` 才能按标准 WAV 解。
+    """
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sample_rate)
+        w.writeframes(pcm)
+    return buf.getvalue()
 
 
 def _get_suffix(filename: str) -> str:

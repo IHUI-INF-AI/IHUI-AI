@@ -337,6 +337,22 @@ export const CAPABILITY_CATALOG: readonly CapabilityEntry[] = [
     routes: ['POST /api/voice/stt'],
     host: 'ai-service',
   }),
+  // ===== 语音合成(2026-12-09 为小程序「朗读总管回复」公网可达而登记)=====
+  // 与 voice:stt 同型单列:host 是 ai-service,edge 表按 host 现算期望集合。
+  // 引擎是 edge-tts(微软免费在线音色,零 key 零账单);端点本身要求登录
+  // (`voice_tts.py` 的 Depends(require_request_user_id)),公开可达不等于匿名可用。
+  c({
+    scope: 'voice:tts',
+    domain: 'multimodal',
+    dataClass: 'compute',
+    risk: 'low',
+    billable: false,
+    thirdPartyEligible: true,
+    idempotencyRequired: false,
+    description: '语音合成(edge-tts 免费音色,零 key、零第三方账单)',
+    routes: ['POST /api/voice/tts'],
+    host: 'ai-service',
+  }),
   c({
     scope: 'images:write',
     domain: 'multimodal',

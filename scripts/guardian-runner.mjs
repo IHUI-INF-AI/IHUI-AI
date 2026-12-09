@@ -7017,6 +7017,25 @@ const checks = [
       '     应急放行:HUSKY_SKIP_AI_SUPER_APP_ACCEPTANCE=1 git commit ...(不推荐;跳过会留痕)',
     ].join('\n'),
   },
+  // 340:验收报告引用的证据资产必须真实存在(2026-12-09 立)。
+  // 立因:真机截图资产被并发提交批量摘除,报告引用的证据在远端悬空,全链无人拦截。
+  // 判据单源 = 报告正文引用;孤儿资产只报数;取不到面 ⇒ exit 2 未判定(§0.3)。
+  // 注:本门初稿误占 339(339 已被 wip 快照覆盖检测占用,见 4662f9a56),此处纠正为 340。
+  {
+    id: '340',
+    label: '🖼️ 验收证据资产完整性(报告引用的截图/图片必须真在仓库里)',
+    script: 'check-acceptance-assets.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['docs/acceptance/'],
+    skipEnv: 'HUSKY_SKIP_ACCEPTANCE_ASSETS',
+    onFailHint: [
+      '  💡 红 = docs/acceptance 的报告引用了某个 assets/ 文件，但仓库里没有它。',
+      '     改法：把证据补回 docs/acceptance/assets/（禁止用占位图冒充），或删掉报告里那处引用。',
+      '     自检：node scripts/check-acceptance-assets.mjs --file 不适用，直接跑 --worktree 看点名。',
+      '     应急放行：HUSKY_SKIP_ACCEPTANCE_ASSETS=1 git commit ...（不推荐；跳过会留痕）',
+    ].join('\n'),
+  },
   // 335:桌面端内置浏览器「动作面」三处对账(2026-12-04 立)。
   // 立因:动作白名单散在 Rust/web/ai-service 三门语言里,此前只有注释要求"逐项一致",
   // 实测漂移已发生 —— desktop_agent_bridge.rs 的能力上报清单只列了 15 个基础动作,

@@ -579,6 +579,121 @@ class OllamaLLM:
         return {"content": message.get("content") or "", "tool_calls": calls or None}
 
 
+class OpenAICompatLLM:
+    """把主循环的 (messages, tools, tool_choice) 适配到 OpenAI 兼容端点。
+
+    2026-12-09 立:本地弱模型封顶后用外部强模型对照(openrouter :free 等)。
+    与 OllamaLLM 的差异只在协议面:tool 消息带 tool_call_id、assistant 的
+    tool_calls 用 OpenAI 形状(arguments 为 JSON 字符串),tool_choice 不下传
+    (OpenAI 兼容面不认 "required")。
+    """
+
+    def __init__(
+        self, model: str, base_url: str, api_key: str, api_secret: str = ""
+    ) -> None:
+        self.model = model
+        self.base_url = base_url.rstrip("/")
+        self.api_key = api_key
+        # 2026-12-09 号池网关试点:ihui_ 主 Key 走双因子,secret 由 --api-secret-env 注入。
+        self.api_secret = api_secret
+        self.calls = 0
+
+    _tool_payload = staticmethod(OllamaLLM._tool_payload)
+
+    @staticmethod
+    def _messages_payload(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for message in messages:
+            role = str(message.get("role") or "user")
+            if role == "developer":
+                role = "system"
+            payload: dict[str, Any] = {"role": role}
+            content = _content_text(message.get("content"))
+            if role == "assistant" and message.get("tool_calls"):
+                payload["content"] = content or None
+                payload["tool_calls"] = [
+                    {
+                        "id": call.get("id") or f"call_{index}",
+                        "type": "function",
+                        "function": {
+                            "name": call.get("name") or "",
+                            "arguments": json.dumps(
+                                call.get("args") or {}, ensure_ascii=False
+                            ),
+                        },
+                    }
+                    for index, call in enumerate(message["tool_calls"])
+                ]
+            else:
+                payload["content"] = content
+                if role == "tool":
+                    payload["tool_call_id"] = message.get("tool_call_id") or ""
+                    if message.get("name"):
+                        payload["name"] = message["name"]
+            out.append(payload)
+        return out
+
+    async def __call__(self, messages, tools, tool_choice=None, **kwargs) -> dict[str, Any]:
+        self.calls += 1
+        body: dict[str, Any] = {
+            "model": self.model,
+            "messages": self._messages_payload(messages),
+            "stream": False,
+            "temperature": 0,
+        }
+        tool_payload = self._tool_payload(tools)
+        if tool_payload:
+            body["tools"] = tool_payload
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": "https://aizhs.top",
+            "X-Title": "IHUI fc-bench",
+        }
+        if self.api_secret:
+            headers["X-Api-Secret"] = self.api_secret
+        # 2026-12-09 外部通道稳定性:429/5xx 退避重试 3 次(免费模型上游限流常见)。
+        last_error = ""
+        response = None
+        for attempt in range(4):
+            async with httpx.AsyncClient(timeout=300) as client:
+                response = await client.post(
+                    f"{self.base_url}/chat/completions", json=body, headers=headers
+                )
+            if response.status_code == 200:
+                break
+            last_error = f"openai_compat_http_{response.status_code}: {response.text[:200]}"
+            if (
+                response.status_code in (429, 500, 502, 503, 504)
+                and attempt < 3
+            ):
+                await asyncio.sleep(3 * (attempt + 1))
+                continue
+            raise RuntimeError(last_error)
+        if response is None or response.status_code != 200:
+            raise RuntimeError(last_error or "openai_compat_no_response")
+        choices = response.json().get("choices") or [{}]
+        message = (choices[0] or {}).get("message") or {}
+        raw_calls = message.get("tool_calls") or []
+        calls = []
+        for index, raw in enumerate(raw_calls):
+            fn = raw.get("function") or {}
+            arguments = fn.get("arguments")
+            if isinstance(arguments, str):
+                try:
+                    arguments = json.loads(arguments)
+                except json.JSONDecodeError:
+                    arguments = {}
+            calls.append(
+                {
+                    "id": raw.get("id") or f"call_{self.calls}_{index}",
+                    "name": fn.get("name", ""),
+                    "args": arguments or {},
+                }
+            )
+        return {"content": message.get("content") or "", "tool_calls": calls or None}
+
+
 def _disable_guidance() -> None:
     """关掉入口指导语注入,让两档对照只差"守卫"这一个变量。"""
     for name in (
@@ -597,10 +712,15 @@ def _disable_guidance() -> None:
         setattr(AgentLoopV2, name, lambda self, messages: None)
 
 
-async def _run_case(case: dict[str, Any], model: str, max_iterations: int) -> dict[str, Any]:
+async def _run_once(
+    case: dict[str, Any],
+    effective_model: str,
+    max_iterations: int,
+    llm_factory: Any = None,
+) -> dict[str, Any]:
     world = World()
     tools = _build_tools(world)
-    llm = OllamaLLM(model)
+    llm = llm_factory(effective_model) if llm_factory is not None else OllamaLLM(effective_model)
     loop = AgentLoopV2(llm, tools, max_iterations=max_iterations)
     messages: list[dict[str, Any]] = [{"role": "system", "content": SYSTEM_PROMPT}]
 
@@ -610,6 +730,7 @@ async def _run_case(case: dict[str, Any], model: str, max_iterations: int) -> di
         if expect and expect not in IMPLEMENTED:
             return {
                 "id": case.get("id"),
+                "model": effective_model,
                 "status": "unsupported_tool",
                 "detail": f"{expect} 未实现",
             }
@@ -636,6 +757,9 @@ async def _run_case(case: dict[str, Any], model: str, max_iterations: int) -> di
                 "iterations": len(result.iterations or []),
                 "success": bool(result.success),
                 "stopReason": str(getattr(result, "stop_reason", "") or ""),
+                # 2026-12-09 外部对照期间发现 samename/revise 两题"空回不调工具",
+                # 落最终回复文本便于定位是模型话术还是解析丢失(截 300 字)。
+                "reply": str(getattr(result, "final_response", "") or "")[:300],
                 "error": str(getattr(result, "error", "") or ""),
                 "duration_ms": round((time.time() - started) * 1000),
             }
@@ -643,6 +767,7 @@ async def _run_case(case: dict[str, Any], model: str, max_iterations: int) -> di
     full_pass = all(turn["passed"] for turn in turns) if turns else False
     return {
         "id": case.get("id"),
+        "model": effective_model,
         "status": "ok",
         "fullPass": full_pass,
         "turns": turns,
@@ -650,13 +775,70 @@ async def _run_case(case: dict[str, Any], model: str, max_iterations: int) -> di
     }
 
 
+async def _run_case(
+    case: dict[str, Any],
+    model: str,
+    max_iterations: int,
+    model_per_domain: dict[str, str] | None = None,
+    llm_factory: Any = None,
+    cascade: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    # 2026-12-09 路由试点:按场景 domain 选模型(表内没有就回落 --model)。
+    effective_model = (
+        model_per_domain.get(str(case.get("domain") or ""), model)
+        if model_per_domain
+        else model
+    )
+    result = await _run_once(case, effective_model, max_iterations, llm_factory)
+    # 2026-12-09 级联试点:首选模型整题失败且有升级档 ⇒ 用升级模型重跑同一题,
+    # 状态机整体重建(不沿用首跑的世界,避免脏状态);结果以升级档为准并留痕。
+    escalate = str((cascade or {}).get("escalate") or "")
+    if (
+        escalate
+        and escalate != effective_model
+        and result.get("status") == "ok"
+        and not result.get("fullPass")
+    ):
+        escalated = await _run_once(case, escalate, max_iterations, llm_factory)
+        escalated["escalatedFrom"] = effective_model
+        escalated["cascadeTried"] = [effective_model, escalate]
+        return escalated
+    result["cascadeTried"] = [effective_model]
+    return result
+
+
 async def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default=os.environ.get("BENCH_MODEL", "qwen3.5:4b"))
+    parser.add_argument(
+        "--model-per-domain",
+        default="",
+        help='按场景 domain 选模型的 JSON,例:{"表格":"qwen3.5:4b"};缺省回落 --model',
+    )
     parser.add_argument("--guard", choices=["on", "off"], default="on")
     parser.add_argument("--case-ids", default=",".join(DEFAULT_CASES))
     parser.add_argument("--max-iterations", type=int, default=6)
     parser.add_argument("--repeat", type=int, default=1)
+    parser.add_argument(
+        "--base-url",
+        default="",
+        help="OpenAI 兼容端点 base(如 https://openrouter.ai/api/v1);缺省走本地 Ollama 原生",
+    )
+    parser.add_argument(
+        "--api-key-env",
+        default="",
+        help="从哪个环境变量读 API key(仅 --base-url 给定时用到)",
+    )
+    parser.add_argument(
+        "--api-secret-env",
+        default="",
+        help="从哪个环境变量读第二因子 secret(号池网关 X-Api-Secret;可选)",
+    )
+    parser.add_argument(
+        "--cascade",
+        default="",
+        help='级联升级档的 JSON,例:{"escalate":"qwen2.5:7b-local"};首选整题失败才升级重跑',
+    )
     parser.add_argument("--out", default="")
     args = parser.parse_args()
 
@@ -664,6 +846,30 @@ async def main() -> int:
         os.environ["AGENT_CONTINUATION_GUARD"] = "off"
     else:
         os.environ.pop("AGENT_CONTINUATION_GUARD", None)
+
+    model_per_domain: dict[str, str] = {}
+    if args.model_per_domain:
+        try:
+            loaded = json.loads(args.model_per_domain)
+        except json.JSONDecodeError as exc:
+            print(f"--model-per-domain 不是合法 JSON: {exc}", file=sys.stderr)
+            return 2
+        if not isinstance(loaded, dict):
+            print("--model-per-domain 必须是 JSON 对象", file=sys.stderr)
+            return 2
+        model_per_domain = {str(key): str(value) for key, value in loaded.items()}
+
+    cascade: dict[str, str] = {}
+    if args.cascade:
+        try:
+            loaded_cascade = json.loads(args.cascade)
+        except json.JSONDecodeError as exc:
+            print(f"--cascade 不是合法 JSON: {exc}", file=sys.stderr)
+            return 2
+        if not isinstance(loaded_cascade, dict):
+            print("--cascade 必须是 JSON 对象", file=sys.stderr)
+            return 2
+        cascade = {str(key): str(value) for key, value in loaded_cascade.items()}
 
     case_ids = [item.strip() for item in args.case_ids.split(",") if item.strip()]
     all_cases = {item["id"]: item for item in _load_json("multiturn-cases.json")}
@@ -674,10 +880,34 @@ async def main() -> int:
 
     _disable_guidance()
     repeat = max(1, int(args.repeat))
+    llm_factory = None
+    base_url = str(args.base_url or "").strip()
+    if base_url:
+        key_env = str(args.api_key_env or "").strip()
+        api_key = os.environ.get(key_env, "").strip() if key_env else ""
+        if not api_key:
+            print(f"api key 未配置(env {key_env or '(未指定)'}),拒绝空跑", file=sys.stderr)
+            return 2
+        secret_env = str(args.api_secret_env or "").strip()
+        api_secret = os.environ.get(secret_env, "").strip() if secret_env else ""
+
+        def llm_factory(model: str) -> Any:
+            return OpenAICompatLLM(model, base_url, api_key, api_secret)
+
+        payload_extra = {"baseUrl": base_url}
+    else:
+        payload_extra = {}
     results = []
     for case_id in case_ids:
         for run_index in range(repeat):
-            result = await _run_case(all_cases[case_id], args.model, args.max_iterations)
+            result = await _run_case(
+                all_cases[case_id],
+                args.model,
+                args.max_iterations,
+                model_per_domain,
+                llm_factory,
+                cascade,
+            )
             result["run"] = run_index
             results.append(result)
             print(
@@ -709,6 +939,9 @@ async def main() -> int:
     payload = {
         "bench": "agentloop-multiturn",
         "model": args.model,
+        "modelPerDomain": model_per_domain,
+        "cascade": cascade,
+        **payload_extra,
         "guard": args.guard,
         "repeat": repeat,
         "cases": len(per_case),

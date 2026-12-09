@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { createHash } from 'node:crypto'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -13,7 +14,7 @@ import {
   getDiffMode,
   parseDiffSummary,
 } from '../src/services/diff-bridge.js'
-import { compareTextFiles } from '../src/services/diff-service.js'
+import { compareBinaryFiles, compareTextFiles } from '../src/services/diff-service.js'
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -67,6 +68,35 @@ describe('Rust 行级差异旁路', () => {
       expect(out.changesList).toEqual([
         { lineNumber: 1, content: 'b', diffType: 'delete' },
         { lineNumber: 2, content: 'd', diffType: 'add' },
+      ])
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('二进制比较走流式 SHA-256，内容一致/尺寸差异口径与整文件哈希相同', async () => {
+    vi.stubEnv('IHUI_HASH_MODE', 'off')
+    vi.stubEnv('IHUI_HASH_BIN', '')
+    const dir = await mkdtemp(join(tmpdir(), 'ihui-binary-diff-'))
+    try {
+      const bytes = Buffer.from([0, 1, 2, 3, 0, 255, 128, 7])
+      const from = join(dir, 'from.bin')
+      const same = join(dir, 'same.bin')
+      const bigger = join(dir, 'bigger.bin')
+      await writeFile(from, bytes)
+      await writeFile(same, bytes)
+      await writeFile(bigger, Buffer.concat([bytes, Buffer.from([9, 9, 9])]))
+
+      const expectedPrefix = createHash('sha256').update(bytes).digest('hex').slice(0, 16)
+      const equalOut = await compareBinaryFiles(from, same)
+      expect(equalOut).toMatchObject({ additions: 0, deletions: 0, changes: 0, similarity: 1 })
+      expect(equalOut.fromContent).toBe(`Binary (hash: ${expectedPrefix}, size: ${bytes.length})`)
+      expect(equalOut.changesList).toEqual([])
+
+      const changedOut = await compareBinaryFiles(from, bigger)
+      expect(changedOut).toMatchObject({ additions: 3, deletions: 0, changes: 1, similarity: 0 })
+      expect(changedOut.changesList).toEqual([
+        { lineNumber: 0, content: 'Binary changed, size diff: 3 bytes', diffType: 'modify' },
       ])
     } finally {
       await rm(dir, { recursive: true, force: true })

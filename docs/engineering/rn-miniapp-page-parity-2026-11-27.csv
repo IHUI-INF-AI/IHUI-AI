@@ -156,7 +156,7 @@
 "packages/app/src/features/student/MyCommentsScreen.tsx","pkg-mirror2/my-comments/index","hosted","6","6","100.0%","","",""
 "packages/app/src/features/student/MyLessonsScreen.tsx","pkg-mirror2/my-lessons/index","hosted","4","4","100.0%","","",""
 "packages/app/src/features/student/MyResourcesScreen.tsx","pkg-mirror2/my-resources/index","hosted","5","5","100.0%","","",""
-"packages/app/src/features/n8n-model/N8nModelScreen.tsx","pkg-ai/dev-enter/n8n-model/index","hosted","11","11","100.0%","","",""
+"packages/app/src/features/retiredWorkflow-model/RetiredWorkflowModelScreen.tsx","pkg-ai/dev-enter/retiredWorkflow-model/index","hosted","11","11","100.0%","","",""
 "packages/app/src/features/news/NewsArticleScreen.tsx","pkg-content/news-article/index","hosted","6","6","100.0%","","",""
 "packages/app/src/features/community/NewsCategoryScreen.tsx","pkg-mirror/news-category/index","hosted","10","10","100.0%","","",""
 "packages/app/src/features/news/NewsCategoryScreen.tsx","pkg-content/news-category/index","hosted","9","9","100.0%","","",""

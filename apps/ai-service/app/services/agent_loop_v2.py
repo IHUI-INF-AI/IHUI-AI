@@ -94,6 +94,9 @@ from ..core.budget_reason import (
     scope_for_budget_reason,
 )
 from ..core.env_flags import flag_enabled
+# 2026-12-09:枚举同义词归一(批准→approve、紧急→urgent)在执行器入射前兜一层,
+# 只改"命中同义词表且值不在工具 enum 内"的字段,其余原样。
+from ..utils.enum_aliases import coerce_enum_args
 
 # 429 重试 gap 收口(2026-11-16 立):_classify_error 的文本启发式把 429 归 http_4xx
 # → 误判 terminal。此处接线 classify_error_structured_first,让 ProviderError.status_code
@@ -8665,7 +8668,7 @@ class AgentLoopV2:
         )
         try:
             new_result = await asyncio.wait_for(
-                tool.executor(tc.args),
+                tool.executor(self._enum_coerced_args(tool, tc.args)),
                 timeout=_budget.loop_timeout_s,
             )
         except TimeoutError:
@@ -8816,7 +8819,7 @@ class AgentLoopV2:
         )
         try:
             new_result = await asyncio.wait_for(
-                tool.executor(tc.args),
+                tool.executor(self._enum_coerced_args(tool, tc.args)),
                 timeout=_budget.loop_timeout_s,
             )
         except TimeoutError:
@@ -9820,6 +9823,17 @@ class AgentLoopV2:
             return content.strip()[:80]
         return tool_name[:80] or "unknown"
 
+    @staticmethod
+    def _enum_coerced_args(tool: ToolDefinition, args: dict[str, Any]) -> dict[str, Any]:
+        """按工具 schema 的 enum 归一参数(2026-12-09 立)。
+
+        模型把「批准/驳回/紧急」这类中文同义词写进 enum 字段时,执行器按 schema
+        校验会直接拒绝。只改"命中同义词表且值不在 enum 内"的字段,其余原样返回;
+        入参对象不被修改(返回新字典)。
+        """
+        props = (getattr(tool, "parameters", None) or {}).get("properties")
+        return coerce_enum_args(props, args)
+
     def _open_tool_executor(
         self,
         executor: Callable[..., Any],
@@ -10743,7 +10757,11 @@ class AgentLoopV2:
                     ):
                         result = await asyncio.wait_for(
                             self._wait_interruptible(
-                                self._open_tool_executor(tool.executor, tc.args, cancel_event),
+                                self._open_tool_executor(
+                                    tool.executor,
+                                    self._enum_coerced_args(tool, tc.args),
+                                    cancel_event,
+                                ),
                                 cancel_event,
                             ),
                             timeout=_budget.loop_timeout_s,

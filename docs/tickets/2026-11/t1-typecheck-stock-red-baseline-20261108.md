@@ -32,7 +32,7 @@ node scripts/check-typecheck.mjs    # T1: 全量 typecheck(staged-scope 降级�
 ## 完整 error TS 原文（15 条，rc=2）
 
 ```text
-apps/miniapp-taro: src/pkg-ai/dev-enter/n8n-model/list-view.tsx(8,72): error TS2307: Cannot find module './workflow-card' or its corresponding type declarations.
+apps/miniapp-taro: src/pkg-ai/dev-enter/旧工作流平台-model/list-view.tsx(8,72): error TS2307: Cannot find module './workflow-card' or its corresponding type declarations.
 apps/miniapp-taro: src/pkg-shop/vip-trader/index/index.tsx(15,34): error TS2307: Cannot find module '@rn-shells/VipTraderScreen' or its corresponding type declarations.
 apps/miniapp-taro: src/utils/streaming-recognizer.ts(72,3): error TS2393: Duplicate function implementation.
 apps/miniapp-taro: src/utils/streaming-recognizer.ts(93,3): error TS2393: Duplicate function implementation.

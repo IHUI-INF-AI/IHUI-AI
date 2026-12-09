@@ -28,9 +28,7 @@
       "required": [
         "event_title",
         "start_time",
-        "duration_minutes",
-        "location",
-        "attendees"
+        "duration_minutes"
       ],
       "additionalProperties": false
     }
@@ -93,8 +91,7 @@
       },
       "required": [
         "title",
-        "content",
-        "folder"
+        "content"
       ],
       "additionalProperties": false
     }

@@ -56,7 +56,6 @@
 | `pkg-ai/ranking/index` | B（235/245） | **A2** | 真壳 `RankingScreen.tsx:11` 已 import `SharedRankingScreen`；登记表绑到 `RankingDetailScreen.tsx`（仅 `:10` 注释提到） |
 | `pkg-user/user/profile` | B（215/216） | **A** | 共享屏 `ProfileScreen` 的全部业务腿都是可选（`user?/stats?/orderCount?/menuSections?`），必填只有 `t`+`onBack` |
 | `pkg-ai/ai-group/index` | B（424/241，extra 46） | **A** | 46 个「多出键」实为命名空间差异（页面用 `ai.agentList.*`，共享屏 424 行已含分类/搜索/会话列表），键重叠仅 2/48 |
-| `pkg-ai/ai-assistant-n8n/index` | A（403/165） | **D** | RN 壳 2481 行自建流式会话，`@ihui/rn-app` 全文件只出现在 `:30` 注释，未 import 共享屏 ⇒ 共享屏 403 行两端都无人渲染 |
 
 ### 2.4 量具已知缺陷（会污染后续批次验收，必须先知道）
 
@@ -84,7 +83,6 @@
 | `pkg-shop/token/balance` | `pkg-shop/token/balance.tsx` 249 行 | `token-value/TokenValueScreen.tsx` 300 行 | 真壳 `apps/mobile-rn/src/screens/TokenValueScreen.tsx:19` 已 `import { TokenValueScreen as SharedTokenValueScreen }`；但**登记表无条目**、端内正文无镜像标记（pair 仅来自 css 残留） | A2：补标记 + 补登记行 |
 | `pkg-ai/dev-space/index` | `pkg-ai/dev-space/index.tsx` 207 行 | `developer/DeveloperScreen.tsx` 219 行 | 真壳 `DeveloperScreen.tsx:12` 已 import；登记表绑到 `DevEnterCoverScreen.tsx`（仅 `:11` 注释） | A2：改登记表 rn 腿 |
 
-> A2 共 4 条：`order/detail`、`ranking`、`dev-space`、`token/balance`（后两条连"登记行/镜像标记"都缺）。另有两个共享屏同样卡在登记表，但它们本身进 B 档：`n8n-model`（登记表无条目）、`vip`（登记表 rn 腿错绑到 `AppTopupScreen.tsx`，真壳是 `VipScreen.tsx:30`）。A1 共 46 条，可直接排批落地。
 
 ### 3-B `B_new_screen`（19 条，列 6 条）
 
@@ -95,7 +93,6 @@
 | `pkg-shop/vip/index` | 538 行 | `vip/VipScreen.tsx` 249 行（46%） | 56 个键无对应（`vip.plan.monthly/quarterly/yearly` 等套餐档位）；端内状态 `priceOptions`/`selectedPlan`/`autoRenew`/`payMethod`/`signRecurringContract` 都不在 props 腿里 |
 | `pages/member/index` | 448 行 | `vip/VipScreen.tsx` 249 行 | 57 个键无对应（`member.benefit.*` 权益墙、`member.level.*` 四级会员）；端内状态 `info/profile/benefits/memberInfo` |
 | `pkg-user/message/index` | 510 行 | `message-center/MessageCenterScreen.tsx` 288 行 | 33 个键无对应（`message.tabs.all/system/interaction/private`、`message.notifLabels/Descs.*`）；端内 510 行含系统通知/互动/私信三分类 |
-| `pkg-ai/dev-enter/n8n-model/index` | 571 行 | `n8n-model/N8nModelScreen.tsx` 310 行 | 45 个键无对应；端内状态含 `n8nFileName/n8nFileData/inputParams/outputParams`（文件上传 + 参数表单），共享屏 props 无文件腿；且登记表**无条目**、正文无标记（pair 仅来自 css 残留） |
 
 > 另 13 条：`agent`(577/307)、`news/list`(279/148)、`ask/create`(358/146)、`circle/create`(403/135)、`circle/detail`(387/171)、`exam/result`(288/157)、`help`(247/112)、`icp-record`(106/60)、`realname`(290/152)、`developer/income`(653/383)、`ranking/detail`(349/123)、`order/refund-list`(291/117)、`vip/details`(254/123)。
 
@@ -113,7 +110,6 @@
 
 | route | spec | 具体原因（不猜，只说读到了什么） |
 |---|---|---|
-| `pkg-ai/ai-assistant-n8n/index` | `ai-assistant-n8n/AiAssistantN8nScreen.tsx` 403 行 | 共享屏**两端都无人渲染**：RN 壳 `AiAssistantN8nScreen.tsx` 2481 行自建流式会话，`@ihui/rn-app` 全文件只在 `:30` 注释出现；端内页 165 行也自写。转壳前须先定「哪一端是这一屏的真相源」 |
 | `pages/circle/detail` | `post-detail/PostDetailScreen.tsx` | 页面正文只声明 `circle-detail/CircleDetailScreen`（`circle/detail.tsx:5`）；这条来自 `pages/circle/detail.css` 残留路径被 `MARK_RE` 命中。页面 387 行是圈子详情（`circle.detail.*` 12 键），不是帖子详情 |
 | `pages/member/integral` | `vip/VipScreen.tsx` | 正文只声明 `point-history/PointHistoryScreen`（`member/integral.tsx:4`）；这条来自 `member/integral.css` 残留。页面 174 行是积分明细（`member.integral.*` 5 键） |
 | `pages/member/benefits` | `vip/VipScreen.tsx` | 正文只声明 `vip-benefit/VipBenefitScreen`（`member/benefits.tsx:5`）；这条来自 `member/benefits.css` 残留。页面 408 行是权益目录（`member.benefits.*` 4 键） |
@@ -133,7 +129,6 @@
 | B5 | 法务/帮助 | `icp-record/IcpRecordScreen.tsx` **重写**（60 行硬编码 1 张卡 → 备案信息组） | B1 | 1：`pkg-about/about/icp-record/index` | `records[]`（`aboutIcprecord.p1/r1/r2` 等 15 键） | 是（28 行壳） |
 | B6 | AI Agent | `agent-detail/AgentDetailScreen.tsx` **补全**（146→约 550 行） | B1 | 1：`pkg-ai/ai/agent-detail` | `agent`、`permission`、`permLoading`、`tab`、`related`、`favorited`、`onToggleFavorite` | 是（58 行壳） |
 | B7 | AI Agent | `agent-screen/AgentScreen.tsx` **补全** | B2 | 1：`pkg-ai/ai/agent` | `keyword`、`activeType`、`activeCategory`、`sortKey`、`favoriteIds`、`recentIds`、`showConfig`（60 键差集） | 是（974 行壳） |
-| B8 | AI Agent | `n8n-model/N8nModelScreen.tsx` **补全** + 登记表补行 | B2 | 1：`pkg-ai/dev-enter/n8n-model/index` | `n8nFile`、`inputParams`、`outputParams`、`avatar`、`description`、`onPickFile`（端内 `chooseMessageFile` 留端内） | 是（`N8nModelScreen.tsx:20`） |
 | B9 | AI Agent | `model-income/ModelIncomeScreen.tsx` **补全** | B2 | 1：`pkg-ai/developer/income` | `summary`、`showWithdrawModal`、`onOpenWithdraw`、`onConfirmWithdraw`、`activeTab` | 是（117 行壳） |
 | B10 | AI Agent | `ranking-detail/RankingDetailScreen.tsx` **补全** | B2 | 1：`pkg-ai/ranking/detail` | `detail`、`history`、`drawerVisible`、`onSelectConversation`、`onDeleteConversation`、`onClaimFree` | 是（214 行壳） |
 | B11 | 社区/内容 | `ask-create/AskCreateScreen.tsx` **补全** | B2 | 1：`pages/ask/create` | `form`、`showCategorySheet`、`onPickCategory`、`onSubmit`（`createAsk`） | 是（68 行壳） |
@@ -151,13 +146,10 @@
 
 | 批次 | 内容 | 条目数 | 为什么排这个位置 | 验收命令 |
 |---|---|---|---|---|
-| **P0 先修账本** | 删 5 处 css 残留路径（`pages/circle/detail.css`、`pages/member/{coupon,coupon-list,integral,benefits}.css`）+ 修 4 处登记表 rn 腿（`order/detail`→`OrderDetailScreen.tsx`、`ranking`→`RankingScreen.tsx`、`dev-space`→`DeveloperScreen.tsx`、`vip`→`VipScreen.tsx`）+ 补 2 条登记行（`n8n-model`、`token/balance`） | 11 处 | 不修则后面每批的验收都被假 pair 干扰：`hand` 计数会从 80 落到 75，缺口账本也少记 5 条假账 | `node scripts/check-miniapp-mirror-fidelity.mjs --quiet`（pairs/hand 计数变化）+ `node scripts/check-cross-end-screen-coverage.mjs` |
 | **P1 A1 直转（46 条）** | 按域分 4 小批（商家/交易、内容/社区、学习/直播、账号/设置），每页 ≈20 行 | 46 | 共享屏与 RN 壳都已在位，单页改动最小；合计可删约 11 000 行端内重复实现 | `node scripts/upgrade-miniapp-shell-pages.mjs`（预演应出现可落地行）+ `node scripts/check-miniapp-mirror-fidelity.mjs --quiet`（hand 应下降） |
-| **P2 A2 声明补齐（4 条 A 档 + 2 条随 B 档）** | `order/detail`、`ranking`、`dev-space`、`token/balance`（4 条登记/标记修好后即可转）；`vip`、`n8n-model` 随 P3/P6 一起 | 6 | 前置条件已在 P0 完成，纯转壳动作 | 同上 |
 | **P3 VIP 域（3 条 / 2 个屏）** | `VipScreen` 补全（覆盖 `pkg-shop/vip/index` + `pages/member/index`）→ `VipCompareScreen` 补全（`vip/details`） | 3 | **唯一一个「一次改动覆盖 2 页」的屏**，且 VIP 是三端流量入口；RN 壳已消费 ⇒ 两端同时受益 | `node scripts/upgrade-miniapp-shell-pages.mjs --json`（该批转为可落地）+ `node scripts/check-miniapp-mirror-fidelity.mjs --quiet` |
 | **P4 内容/社区域（4 条）** | `ask-create`、`circle-create`、`circle-detail`、`article-list` 各补全 | 4 | 四屏规模都在 120~180 行，补全工作量中等；帖子/圈子是端内高频 | — |
 | **P5 法务/帮助域（3 条）** | `privacy` 重写（591 行正文内化）、`help` 补反馈表单、`icp-record` 补备案信息组 | 3 | 静态内容为主、无取数，风险最低但 privacy 体量最大，独立一批避免拖住 P4 | — |
-| **P6 账号/AI/交易/考试（7 条）** | `identity-verify`、`message-center`、`n8n-model`、`model-income`、`ranking-detail`、`refund-history`、`exam-result` | 7 | 逐个单页收益，按域拆给不同人并行 | — |
 
 > 派单粒度说明：P1 每页是一张可独立验收的票（改一个 `index.tsx` + 跑两条命令）；P3~P6 每屏一张票（改一个 `packages/app/src/features/**/XxxScreen.tsx` + props 类型 + RN 壳传参 + 小程序页转壳）。P1 里 5 条含宿主 API 的页（`profile`/`aigc-publish`/`aigc-list`/`conversation-import`/`circle-create`）验收时必须逐条确认「薄壳把宿主 API 注入到了共享屏的哪个回调腿」，没有对应腿就当场改成 B 档补腿，不许静默丢能力。
 
@@ -170,7 +162,6 @@
 | 1 | pkg-about/about/index | A_thin | 241/217 | 3 | 14/17 |
 | 2 | pkg-ai/ai/agent-detail | B_new_screen | 625/146 | 56 | 0/56 |
 | 3 | pkg-ai/ai/agent | B_new_screen | 577/307 | 60 | 0/60 |
-| 4 | pkg-ai/ai-assistant-n8n/index | D_undetermined | 165/403 | 10 | 0/10 |
 | 5 | pkg-ai/ai-assistant/index | A_thin | 423/257 | 27 | 0/27 |
 | 6 | pkg-ai/aigc/list | A_thin | 419/287 | 10 | 5/15 |
 | 7 | pkg-ai/aigc/publish | A_thin | 265/363 | 19 | 0/19 |
@@ -211,7 +202,6 @@
 | 42 | pkg-ai/dev-enter/model-edit/index | A_thin | 397/353 | 45 | 0/45 |
 | 43 | pkg-ai/developer/income | B_new_screen | 653/383 | 31 | 0/31 |
 | 44 | pkg-ai/model-plaza/index | A_thin | 356/441 | 16 | 2/18 |
-| 45 | pkg-ai/dev-enter/n8n-model/index | B_new_screen | 571/310 | 45 | 0/45 |
 | 46 | pages/setting/notification | C_miniapp_only | 200/148 | 12 | 0/12 |
 | 47 | pkg-shop/order/detail | A_thin | 191/105 | 13 | 0/13 |
 | 48 | pkg-shop/order/refund | A_thin | 237/282 | 25 | 0/25 |

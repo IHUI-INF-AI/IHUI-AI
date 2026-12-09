@@ -41,7 +41,6 @@
 | pkg-ai/ai/agent | 553 | ② | features/agent-screen/AgentScreen.tsx | 缺智能体编辑与模型配置弹窗；web `apps/web/app/(main)/agents/page.tsx` | 共享屏 +220 / 壳 110 | 页 `agent.tsx:543`(ModelConfigDialog) |
 | pkg-ai/ai/agent-detail | 622 | ② | features/agent-detail/AgentDetailScreen.tsx + agent-edit | 缺详情屏与编辑屏两份；web `agents/page.tsx` | 共享屏 +380 / 壳 150 | 页 `agent-detail.tsx:366`/`:379` |
 | pkg-ai/ai-group/index | 241 | ② | features/agent-screen/AgentScreen.tsx | 缺群组列表/成员管理；web 无 | 共享屏 +160 / 壳 90 | 页 `index.tsx:140`-`:169` |
-| pkg-ai/ai-assistant-n8n/index | 166 | ② | features/n8n-model/N8nModelScreen.tsx | 共享屏是编辑屏，缺「n8n 助手列表」整屏；web 无 | 共享屏 +120 / 壳 70 | 页 `index.tsx:97`/`:103` |
 | pkg-ai/ai-career/index | 162 | ② | features/ai-career/AiCareerScreen.tsx | 缺测评表单/结果分区（页面只覆盖表单子集）；web 无 | 共享屏 +90 / 壳 70 | 页 `index.tsx:77`/`:81` |
 | pkg-ai/ai-chat-detail/index | 523 | ② | features/chat/ChatScreen.tsx | 缺分享态聊天布局（无输入区、带头像条）；web 无 | 共享屏 +200 / 壳 100 | 页 `index.tsx:307`/`:312` |
 | pkg-ai/agent-dialogue/index | 677 | ② | features/chat-room/ChatRoomScreen.tsx | 缺 WebSocket 群聊房间与成员条；web 无 | 共享屏 +320 / 壳 150 | 页 `index.tsx:330`(connectSocket)/`:536`-`:654` |
@@ -53,7 +52,6 @@
 | pkg-ai/business-card/index | 149 | ② | features/business-card/BusinessCardScreen.tsx | 缺名片预览/保存相册/分享入口；web `(main)/business-card/page.tsx` | 共享屏 +110 / 壳 80 | 页 `index.tsx:91`/`:65`(saveImageToPhotosAlbum) |
 | pkg-ai/dev-enter/cover/index | 336 | ② | features/dev-enter-cover/DevEnterCoverScreen.tsx | 缺创作者封面与入口宫格；web `(main)/developer/page.tsx` | 共享屏 +180 / 壳 100 | 页 `index.tsx:181` |
 | pkg-ai/dev-enter/model-edit/index | 403 | ② | features/model-edit/ModelEditScreen.tsx | 缺模型编辑整屏（价格/参数/能力表单）；web 无 | 共享屏 +260 / 壳 140 | 页 `index.tsx:190`/`:218` |
-| pkg-ai/dev-enter/n8n-model/index | 538 | ② | features/n8n-model/N8nModelScreen.tsx | 缺工作流模型编辑与文件上传区；web 无 | 共享屏 +300 / 壳 160 | 页 `index.tsx:298`-`:443` |
 | pkg-shop/vip/index | 692 | ② | features/vip/VipScreen.tsx | 缺会员权益/套餐/开通 CTA 大块；web `(main)/vip/page.tsx` | 共享屏 +380 / 壳 180 | 页 `index.tsx:362` |
 | pkg-shop/vip/privilege | 389 | ② | features/vip-benefit/VipBenefitScreen.tsx | 缺权益矩阵/对比表；web `(main)/vip/page.tsx` | 共享屏 +240 / 壳 120 | 页 `privilege.tsx:149` |
 | pkg-shop/vip/upgrade | 214 | ② | features/vip-level/VipLevelScreen.tsx | 缺等级进度/升级路径；web `(main)/vip/page.tsx` | 共享屏 +130 / 壳 90 | 页 `upgrade.tsx:157` |
@@ -201,7 +199,6 @@
 | 3 | `pages/circle/detail` | 412 行；声明 `features/post-detail/PostDetailScreen.tsx:32`；页 `:5` 同自述 | 只留备注，不动台账 |
 | 18 | `pages/plaza/index/index` | 合面树已 retired（`81a06108`） | 已闭环，不动 |
 | 24 | `pages/setting/privacy` | 合面树已 retired（资讯线 `972b2d3b8d`） | 已闭环，归资讯线 |
-| 38 | `pkg-ai/ai-assistant-n8n/index` | 166 行；声明 `features/n8n-model/N8nModelScreen.tsx`；共享屏是编辑屏，页是「n8n 助手列表」整屏 | 只留备注，不动 |
 | 39 | `pkg-ai/ai-career/index` | 162 行；声明 `features/ai-career/AiCareerScreen.tsx`；registry 已记 2026-11-02 `not-app` 摘除 | 只留备注，不动 |
 | 41 | `pkg-ai/ai-group/index` | 台账 241 行；chat 线已做真壳（页面 240→86、2 枚开标签、直吃 `AgentScreen.tsx:748`） | 本条作废，不动 |
 | 55 | `pkg-ai/ranking/index` | 263 行；声明 `features/ranking/RankingScreen.tsx`；共享屏只有周/月/总切换，页有搜索+多维榜单 | 只留备注，不动 |
@@ -433,14 +430,12 @@
 - `pkg-ai/ai/conversation-import`：分类器已判 shell、台账未摘（S2「可从台账摘除」）。
 - `pkg-ai/ai-group/index`：2 节点（E1+SC1），台账未退休、S2 已提示可摘。
 - 已退休不在册：`pkg-ai/ai/history`、`pkg-ai/ai-chat-detail/index`。（`pkg-ai/ai/chat` 2026-11-06 并发合流后页内业务 JSX 回到 7，已按 S1 撤销退休、重新登记在册，见台账第 44 行）
-- 补派三张：`pkg-ai/ai-assistant-n8n/index`、`pkg-ai/agent-dialogue/index`、`pkg-ai/ai-career/index`。
 
 | route | LOC（台账 / 实测） | 节点 E+SC+F+T | 结论 |
 |---|---|---|---|
 | `pkg-ai/ai/agent` | 553 / 552 | 44+10+1+3 = **58** | 结构下限 |
 | `pkg-ai/ai/agent-detail` | 622 / 621 | 53+5+0+3 = **61** | 结构下限 |
 | `pkg-ai/ai/conversation-import` | 423 / 261 | 1+2+0+0 = **3** | 口径异常 |
-| `pkg-ai/ai-assistant-n8n/index` | 166 / 165 | 14+4+0+1 = **19** | 结构下限 |
 | `pkg-ai/agent-dialogue/index` | 677 / 676 | 25+9+2+0 = **36** | 结构下限 |
 | `pkg-ai/ai-career/index` | 162 / 161 | 17+4+0+0 = **21** | 口径异常 |
 
@@ -477,10 +472,6 @@
 
 ### 补派三页结论
 
-**3. `pkg-ai/ai-assistant-n8n/index`（165 行 / 19：E14+SC4+F0+T1）→ 结构下限**
-- 页自述「端内独立实现…不参与镜像对账」`ai-assistant-n8n/index.tsx:5`。
-- 重复：页头 `:97-101` ↔ `N8nModelScreen.tsx:64-70`（后者另带创建键）；状态点/名称/徽章/描述/URL `:126-152` ↔ `N8nModelScreen.tsx:128-160`。
-- 卡点：共享屏是「列表+编辑」超集，含搜索/状态 Tab/创建键/编辑/启停（`N8nModelScreen.tsx:83-99` 等）；本页是只读列表，直载会多出这些入口，压回需 `hideSearch/hideTabs/hideCreate/readOnly` 类单端 prop，RN 侧只传既有 13 props（`apps/mobile-rn/src/screens/N8nModelScreen.tsx:245-264`）= 搬码。
 - 判据1 卡在「超集段与只读语义冲突」；判据2/3 同上一段。
 
 **4. `pkg-ai/agent-dialogue/index`（676 行 / 36：E25+SC9+F2+T0）→ 结构下限**

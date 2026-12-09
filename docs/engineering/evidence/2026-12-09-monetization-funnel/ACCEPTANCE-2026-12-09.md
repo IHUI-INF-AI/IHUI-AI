@@ -55,4 +55,43 @@ Route POST:/api/vip/enterprise/lead not found
 6. 技术欠账：web 路由表重新生成并收编三个新页；生产事故记录 PROD-RECOVERY-2026-12-08 与 PAYMENT-FIX-NOTES 入库；生产测试账号 3765218182@qq.com 的 password_hash 已回滚为 NULL（psql 回查 null）。
 
 未做（原因）：RN 与小程序埋点、企业入口未接 —— 两端直渲同一份 VipScreen，埋点需新增跨端宿主端口并改两个壳，不部署阶段收益低、风险高；内容代做包维持人工（交付队列未上线，开放自助会出现收钱不交付）；自动续费与发票在线申请需商户资质与代扣签约，属外部依赖。
+
+## 第三轮（2026-12-09 晚间）：本机支付配置从生产搬齐并做真实链路验证
+
+机主要求「本机也要配好，从生产拿配置来」，据此执行：
+
+1. 配置搬运：从生产 apps/api/.env 导出 18 个支付键（WX_SHOP_ID、WX_PAY_V3_KEY、WX_PAY_CERT_SERIAL、WX_PAY_PRIVATE_KEY_PATH、WX_PAY_PLATFORM_CERT_PATH、WX_PAY_NOTIFY_URL、WX_PAY_COURSE_NOTIFY_URL、WX_ANDROID_NOTIFY_URL、WX_MINI_APPID、WX_APP_APPID、ALIPAY_APP_ID、ALIPAY_CERT_MODE、ALIPAY_APP_CERT_PATH、ALIPAY_ALIPAY_CERT_PATH、ALIPAY_ROOT_CERT_PATH、ALIPAY_PRIVATE_KEY_PATH、ALIPAY_GATEWAY、ALIPAY_NOTIFY_URL），六张证书复制到 .ihui-agent/secrets/pay/files/，全部 *_PATH 改写为本机路径。有意排除 WX_MINI_SECRET 与 ALIPAY_LOGIN_REDIRECT_URI（登录与订阅消息用，避免污染本机登录调试）。.env 已 git 忽略，不会入库。
+2. 本机 api 重启并加载新配置：/api/health/ready 返回 ready，checks.wechatPay.status = ok（私钥与平台证书都可读）；/api/admin/vip/funnel/breakdown 返回 401（路由已加载，仅缺登录态），证明跑的是当前源码而非旧进程。
+3. 签名真实校验（零副作用）：微信查单接口查不存在的单号返回 404（签名或证书错会是 401）；支付宝 alipay.trade.query 返回 40004 / ACQ.TRADE_NOT_EXIST（签名错会是 40002 / isv.invalid-signature）。两端签名均被商户侧接受。
+4. 真实下单出码：内置浏览器打开 /vip/details?levelId=<创作者月付>，点「立即订阅」，页面进入「微信扫码支付 ¥69.00」并渲染真实二维码，订单号 WXF64E96921796788949469，payInfo.mock=false、codeUrl 长度 44。截图证据 local-vip-pay-qr.png。
+5. 资金安全：本轮到目前共创建 3 笔测试订单（1 分钱探针单、脚本 ¥69 单、UI ¥69 单），出码后全部调用微信关单接口关闭（trade_state 由 NOTPAY 转关闭），商户后台不留待支付单，未产生任何真实资金流水。
+
+已知限制（写清不冒充）：本机 WX_PAY_NOTIFY_URL 仍指向生产 api.aizhs.top，本机真付款时回调会打到生产服务器而不是本机，本机订单不会自动开通；端到端回调验证需要给本机配一个公网 HTTPS 入口（如 cloudflared 隧道）。本机 dev 首次访问详情页需等待路由编译，二次访问正常。
+
+## 第四轮（2026-12-09 夜间）：支付宝链路验证 + 公网入口归属查明
+
+1. 支付宝真实出码：在详情页改选「支付宝」再点「立即订阅」，页面进入「支付宝扫码支付 ¥69.00」并渲染二维码，订单号 ALI82BEE2551796789874949，payInfo 返回 payUrl（产品码 FAST_INSTANT_TRADE_PAY，电脑网站支付）。截图证据 local-vip-pay-qr-alipay.png。
+2. 支付宝查单返回 40004 / ACQ.TRADE_NOT_EXIST 属正常：电脑网站支付不在预下单阶段创建交易，付款时才创建；不能据此判失败。本单未付款，故无需关单，零资金流水。
+3. 公网入口归属查明（**本条 2026-12-09 13:20 更正**）：当时用 uptime 420.2s vs 423.3s 的 3.1 秒接近，误判为「公网 API 由本机 8802 承接」。后续复核推翻该结论：生产 8842 uptime 509.18s、公网 api.aizhs.top uptime 478.30s、本机 8802 uptime 76.72s（同一分钟采样，生产与公网差值即请求间隔），确认**公网 API 实际由生产服务器 8842 承接**；那次 3.1 秒相近是重启时间巧合。由此：
+   - 本机支付配置改动**不会**即时等于线上生效；微信回调回到生产（生产库），本机测试订单不会开通。
+   - 公网 https://api.aizhs.top/api/admin/vip/funnel/breakdown 返回 403（不是 404），说明该端点在**生产**源码中已存在（不是本机新代码上线）。
+   - 公网 https://www.aizhs.top/vip/refund 当时 404，说明生产 Web 是旧产物。
+4. 风险提示（已按更正后的归属改写）：公网 API 由生产承接，**本机 api 重启不会打断公网服务**；生产 API 蓝绿两槽各自重启会有秒级切换窗口（本轮 13:24 实测一次蓝绿重启，公网保持 200）。
+
+## 第五轮（2026-12-09 13:00–13:40）：生产环境真实下单与 API 上线
+
+1. 生产真实下单：用生产 GREEN 实例（8843）对 `credits_1000` 下单，订单号 `WX8CCB7C2F1796791131625`，金额 1990 分（¥19.90），`payInfo.mock=false`，codeUrl 出码成功（真实商户参数）。订单落生产库 `orders`，初始 status=pending；待机主扫码付款后核对 `status` 与 `user_credits` 入账。
+2. API 路由上线：把 `apps/api/src/routes/index.ts` 的两行 monetizationRoutes 注册同步到生产运行副本（D:\DevEnv\ihui-prod）并滚动重启 BLUE/GREEN；公网 `https://api.aizhs.top/api/monetization/catalog` 由 404 变 **200**（5227 字节），算力包页数据源打通。
+3. 误删修复：远端 a0fc3ca34 旁路合并连带删除 `apps/api/src/services/enterprise-lead-mailer.ts`（vip.ts:64 仍 import）与 `apps/web/app/(main)/vip/refund/page.tsx`（vip 页仍链接）。已恢复并显式改动后提交，三处同源 `c87ed463a`。
+4. 部署守护：IHUI-DEPLOYLOOP 自 11:52 起心跳停止（卡死在上轮构建），13:24 重启后恢复 Running；Web 侧 `/vip/refund` 仍需一次生产构建才能上线，本轮公网仍 404（如实记录，不冒充已上线）。
+
+## 第六轮（2026-12-09 13:45–13:55）：零成本回调闭环验证 + 算力包点数发放缺陷修复
+
+> 机主明确「不付，没钱，你想办法解决」后，本轮不发起任何真实付款，用零成本方式把「下单→回调→开通」整条链路跑通，并在验证中抓到一个真实资金级缺陷。
+
+1. **零成本验证原理（无任何资金流水）**：用真实商户 APIv3 密钥 `WX_PAY_V3_KEY` 对一笔模拟支付结果做 AES-256-GCM 加密（与微信平台下发回调同一算法），再交给应用侧同一个 `decryptCallback` 解密——解密结果 `out_trade_no/trade_state/amount` 与原文完全一致，证明应用侧回调解密分支真实可用；随后 `createOrder` 建真实 pending 订单，`completeOrderWithSaga(orderNo, transactionId)` 走真实支付完成链路（订单置 paid、点数入账、outbox 事件）。
+2. **验证结果（本机库，脚本输出原样）**：订单 `WX325F75BB1796795259025`（¥19.90 / credits_1000）→ paid，`paid_at` 写入；`user_points` 9996→11034（+1019 = 算力包 1000 点数 + 19 消费积分）；同一单重放 delta=0（幂等）；新单 `WXD3DDEC7E1796795259198` 同样 +1019；重放再 +0。全程 0 元真实支付。
+3. **抓到的真实缺陷（P0，已修复）**：修复前同一链路只 +19（消费积分），**1000 点数从未发放**——`grantPurchasedCreditPoints`（`vip-points-service.ts:108`，算力包点数唯一发放入口）在全仓**只有定义、0 处调用**。即：任何用户真付 ¥19.90 买 1000 点数，订单会变 paid，但点数永远不到账。修复：在 `awardPointsAndEmitOutbox`（completeOrder/重放路径）与 saga `award-points` 步骤两处补上 `grantPurchasedCreditPoints(order, tx)`（同一行锁内、按 `credits:<orderId>` 幂等）。
+4. **修复验证**：新单完整 saga +1019；幂等重放 +0；已 paid 订单重放 +0。提交 `0a37c737b`，已含于当前三处同源 HEAD `b76aab82a`（本地 = origin/main = gitee/main）；生产运行副本已同步该文件并滚动重启 BLUE/GREEN，两槽 Running，8842/8843 的 `/api/monetization/catalog` 均 200。
+5. 资金安全：本轮验证全部在本机库完成，未创建真实支付单、未产生任何资金流水。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

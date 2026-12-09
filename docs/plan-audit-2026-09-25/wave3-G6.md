@@ -16,7 +16,7 @@
 ## 票 D111
 
 - 台账位置(HEAD 行号):
-  - L3060 `- [x] ✅(2026-09-24) **D111 移动端完全没有权限模式可见性(G-159 / G-160;…)**`(1819 字符,行尾多一句 `**对账改判(2026-09-24,HEAD 取证)**:miniapp-taro/pkg-ai/ai/{chat.tsx,permission-stamp.ts,permission-tier-text.ts} + mobile-rn/{ChatDisclosure.tsx,AiAssistantN8nScreen.tsx}`)
+  - L3060 `- [x] ✅(2026-09-24) **D111 移动端完全没有权限模式可见性(G-159 / G-160;…)**`(1819 字符,行尾多一句 `**对账改判(2026-09-24,HEAD 取证)**:miniapp-taro/pkg-ai/ai/{chat.tsx,permission-stamp.ts,permission-tier-text.ts} + mobile-rn/{ChatDisclosure.tsx,AiAssistant旧工作流平台Screen.tsx}`)
   - L7305 `- [ ] **D111 移动端完全没有权限模式可见性…**`(2066 字符)
   - 全量搜该票只这两行:`grep -nE "G-159|G-160"` → 3060 / 7305;`grep -c "移动端完全没有权限模式"` → 2。
 - 复跑命令与实测:
@@ -25,11 +25,11 @@
   - 实现面(判"已存在"必须被消费):
     - `git ls-tree -r --name-only HEAD | grep -i permission` → 命中 `apps/miniapp-taro/src/pkg-ai/ai/permission-stamp.ts`、`apps/miniapp-taro/src/pkg-ai/ai/permission-tier-text.ts`、`apps/mobile-rn/src/components/ChatDisclosure.tsx`(经 grep 证) 、`apps/extension/entrypoints/sidepanel/components/AgentRuntimePanel.tsx`。
     - 消费点:`git grep -n "resolvePermissionTierText" HEAD -- apps/miniapp-taro` → `chat.tsx:46` import、`:1035` 调用、`:1083` 渲染 `{tierText.label}: {tierText.title} · {tierText.desc}` ⇒ 小程序端**已装车**。
-    - `git grep -n "PermissionTierRow" HEAD` → 定义 `apps/mobile-rn/src/components/ChatDisclosure.tsx:182`;消费 `apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx:115`(import)+ `:1805`(渲染);extension 侧 `WorkspacePermissionTierRow` 定义 `AgentRuntimePanel.tsx:89`、渲染 `:286`,测试 `apps/extension/tests/agent-runtime-panel.test.tsx:43` 标题即 "D111:权限档交代行"。
+    - `git grep -n "PermissionTierRow" HEAD` → 定义 `apps/mobile-rn/src/components/ChatDisclosure.tsx:182`;消费 `apps/mobile-rn/src/screens/AiAssistant旧工作流平台Screen.tsx:115`(import)+ `:1805`(渲染);extension 侧 `WorkspacePermissionTierRow` 定义 `AgentRuntimePanel.tsx:89`、渲染 `:286`,测试 `apps/extension/tests/agent-runtime-panel.test.tsx:43` 标题即 "D111:权限档交代行"。
     - **但**:`git grep -nE "PermissionTierRow|ChatDisclosure" HEAD -- apps/mobile-rn/src/screens/ChatScreen.tsx` 只回 `:125 import { CitationList, InjectionDisclosure, SteerNoticeList } from '../components/ChatDisclosure'` —— RN **主聊天屏没有**取用 `PermissionTierRow`(见文末"需主代理复核")。
   - 守门 57 连带实测:`node scripts/check-chat-element-coverage.mjs` → `✅ 清单 132 条(G-ID 93 + 已实现锚点 39)、planned 任务 200 行`;该门按"PLAN 里未勾的 `- [ ] **Dnn …(G-xx)**` 行"实时算 planned,所以 L7305 这枚未勾孪生行正在**替 D111 虚占一个 planned 名额**。
 - 判决:
-  - **L7305 = 裸副本**(D111 段与已勾的 L3060 同题,且 L3060 是更新版);依据:上面"包含关系实测"+ 实现面已被 `chat.tsx:1083` / `AiAssistantN8nScreen.tsx:1805` 消费。
+  - **L7305 = 裸副本**(D111 段与已勾的 L3060 同题,且 L3060 是更新版);依据:上面"包含关系实测"+ 实现面已被 `chat.tsx:1083` / `AiAssistant旧工作流平台Screen.tsx:1805` 消费。
   - **L3060 = 现行条目,不动勾选态**;依据:实现 + 消费点双证(上列 grep 命中清单)。
   - ⚠️ 结构缺陷需同时修:L7305 与 L7306 之间不是"重复行",而是"D111 行与 D64⑥ 行粘连成一行"。只把 L7305 改写为指针行而**不插回换行**,会把别人已勾的 D64⑥ 登记一起吃进指针句。
 - 建议改写文本(整行成品;主代理执行时按下面两步,**不得整行替换**):
@@ -157,7 +157,7 @@
 
 | 票 | 未勾行(HEAD) | 判决 | 一句依据 |
 | --- | --- | --- | --- |
-| D111 | L7305(与 D64⑥ **粘连成同一行**) | 裸副本 | L3060 已勾且为更新版(带对账改判落点);实现被 `miniapp chat.tsx:1083` / `mobile-rn AiAssistantN8nScreen.tsx:1805` / `extension AgentRuntimePanel.tsx:286` 消费 |
+| D111 | L7305(与 D64⑥ **粘连成同一行**) | 裸副本 | L3060 已勾且为更新版(带对账改判落点);实现被 `miniapp chat.tsx:1083` / `mobile-rn AiAssistant旧工作流平台Screen.tsx:1805` / `extension AgentRuntimePanel.tsx:286` 消费 |
 | O13b | L2354 | 保留未勾 | `check-admin-gate-consistency` 报「裸roleId比较=1 存量白名单命中=1/1」+ 末句属部署机动作(本机 8810/8802 无监听) |
 | O13b | L2356 / L2358 | 裸副本 | 与 L2354 **逐字节相同**(md5 `28dc6f60…` ×3) |
 | O13b | L6719 / L7025 | 裸副本 | 两两 md5 相同(`fccaaa62…`),与 L2354 仅差 `（进行中）` 标记,且都在"合并回捞"注释块内 |
@@ -177,7 +177,7 @@
 
 ## 我这路没做完 / 需主代理复核
 
-1. **D111 的 ✅ 本身可能被判"过实"**:HEAD 实测 `PermissionTierRow` 只在 `apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx:1805` 被渲染,`ChatScreen.tsx:125` 从 `ChatDisclosure` 只 import `CitationList / InjectionDisclosure / SteerNoticeList`,**主聊天屏未见权限档交代行**。我按"已被消费"判了裸副本(至少一屏真渲染,不算"造好没装车"),但"移动端权限可见性"是否要求主聊天屏覆盖属票面验收语义,请主代理定夺;若要,应另立新票而非把 L7305 留作欠项。另:`ChatScreen.tsx` 与 `packages/types/src/agent-control.ts` 正被并行会话改动,本条结论一律取 HEAD,不代表工作树。
+1. **D111 的 ✅ 本身可能被判"过实"**:HEAD 实测 `PermissionTierRow` 只在 `apps/mobile-rn/src/screens/AiAssistant旧工作流平台Screen.tsx:1805` 被渲染,`ChatScreen.tsx:125` 从 `ChatDisclosure` 只 import `CitationList / InjectionDisclosure / SteerNoticeList`,**主聊天屏未见权限档交代行**。我按"已被消费"判了裸副本(至少一屏真渲染,不算"造好没装车"),但"移动端权限可见性"是否要求主聊天屏覆盖属票面验收语义,请主代理定夺;若要,应另立新票而非把 L7305 留作欠项。另:`ChatScreen.tsx` 与 `packages/types/src/agent-control.ts` 正被并行会话改动,本条结论一律取 HEAD,不代表工作树。
 2. **O13b 末句的处置口径**:本机实测无 8802/8810 监听 ⇒ 本 checkout 是开发机(AGENTS §5b 2026-09-24 就地更正与此一致)。"部署机需运维 ALTER ROLE + DATABASE_APP_URL"这条**在另一台机器上**是否已做,我无从取证;若 owner 确认部署机已完成,则 ① 之外的唯一欠项消失,L2354 可只挂"① 剩 1 处 + 该处属独立票"。
 3. **O20f L7870 的改写幅度未定**:给的两版(压成短句指针 / 保留 491 字符正文后追加指针)取舍会影响守门 71 之外的可读性。我倾向后者(保留正文),但**保留正文就等于这条仍会被人类当待办读**;请主代理二选一并统一,不要两版混用。
 4. **未跑的验证**(耗时/需连库,均非判据缺口):`pnpm --filter @ihui/api test`(O13b 契约测试 o13b-batch{2,3,4} 我只做了静态在位核验,未复跑);`node scripts/check-migration-from-zero.mjs`(需 PG,本机无端口);O25① 的"补后国内事务邮件才开始真发"需生产 .env + 重启 IHUI-API,本机不可做。

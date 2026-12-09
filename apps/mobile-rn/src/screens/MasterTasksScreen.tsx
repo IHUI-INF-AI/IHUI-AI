@@ -74,6 +74,16 @@ export function MasterTasksScreen() {
       showStats
       grouped
       onRefresh={() => void load()}
+      // 2026-12-09：手机上也要能暂停/继续/停止。控制面与 Web 同一条；
+      // 成功后刷新账本，按钮不用再让用户手动点一次刷新。
+      onControlRun={async (runId, action) => {
+        const res = await fetchApi(
+          `${WEB_BASE_URL}/api/master/runs/${encodeURIComponent(runId)}/${action}`,
+          { method: 'POST' },
+        )
+        if (!res.success) throw new Error(res.error)
+        await load()
+      }}
       testID="master-tasks-screen"
     />
   )

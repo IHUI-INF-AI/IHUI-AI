@@ -55,6 +55,7 @@ function matches(entry: Entry, query: string): boolean {
 export function CapabilityLibrary() {
   const access = useCompanyAccess()
   const [query, setQuery] = useState('')
+  const [deptId, setDeptId] = useState<string>('all')
 
   const entries: Entry[] = COMPANY_DEPARTMENTS.flatMap((dept) =>
     dept.sections.flatMap((section) =>
@@ -65,14 +66,17 @@ export function CapabilityLibrary() {
       })),
     ),
   )
-  const visible = entries.filter(
-    (entry) => access.can(entry.capability) && matches(entry, query.trim()),
+  const accessible = entries.filter((entry) => access.can(entry.capability))
+  const visible = accessible.filter(
+    (entry) =>
+      (deptId === 'all' || entry.dept.id === deptId) && matches(entry, query.trim()),
   )
 
   const groups = COMPANY_DEPARTMENTS.map((dept) => ({
     dept,
     items: visible.filter((entry) => entry.dept.id === dept.id),
   })).filter((group) => group.items.length > 0)
+  const activeDept = deptId === 'all' ? null : COMPANY_DEPARTMENTS.find((dept) => dept.id === deptId)
 
   return (
     <div className="space-y-6 px-4 py-6 min-[768px]:px-6 min-[768px]:py-8">
@@ -110,6 +114,42 @@ export function CapabilityLibrary() {
         </div>
       </section>
 
+      <section aria-label="按部门筛选能力" className="flex gap-2 overflow-x-auto pb-1">
+        <button
+          type="button"
+          onClick={() => setDeptId('all')}
+          aria-pressed={deptId === 'all'}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-label transition-colors ${
+            deptId === 'all'
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-stroke-default bg-card text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          <span>全部部门</span>
+          <span className="tabular-nums opacity-80">{accessible.length}</span>
+        </button>
+        {COMPANY_DEPARTMENTS.map((dept) => {
+          const count = accessible.filter((entry) => entry.dept.id === dept.id).length
+          const active = deptId === dept.id
+          return (
+            <button
+              key={dept.id}
+              type="button"
+              onClick={() => setDeptId(dept.id)}
+              aria-pressed={active}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-label transition-colors ${
+                active
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-stroke-default bg-card text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <span>{dept.name}</span>
+              <span className="tabular-nums opacity-80">{count}</span>
+            </button>
+          )
+        })}
+      </section>
+
       {groups.length > 0 ? (
         groups.map((group) => (
           <section key={group.dept.id} className="space-y-3">
@@ -143,17 +183,32 @@ export function CapabilityLibrary() {
           <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <Search className="h-5 w-5" aria-hidden />
           </span>
-          <h2 className="mt-3 text-heading font-bold text-foreground">没有匹配的能力</h2>
+          <h2 className="mt-3 text-heading font-bold text-foreground">
+            {activeDept ? `「${activeDept.name}」没有匹配的能力` : '没有匹配的能力'}
+          </h2>
           <p className="mx-auto mt-1 max-w-md text-label text-muted-foreground">
-            换个关键词，或让 AI 按你的目标反查该去哪个部门、用哪项能力。
+            {activeDept
+              ? `当前筛选在「${activeDept.name}」内。可以切回全部部门，或换个关键词再搜。`
+              : '换个关键词，或让 AI 按你的目标反查该去哪个部门、用哪项能力。'}
           </p>
           <div className="mt-4 flex justify-center">
-            <CompanyAiButton
-              prompt={`我在公司能力库里没搜到「${query.trim() || '目标能力'}」。请按我的目标反查应该去哪个部门、用哪项能力，并直接给出下一步操作。`}
-              label="让 AI 帮我找"
-              variant="default"
-              size="sm"
-            />
+            {activeDept ? (
+              <button
+                type="button"
+                onClick={() => setDeptId('all')}
+                className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
+              >
+                <span>切回全部部门</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            ) : (
+              <CompanyAiButton
+                prompt={`我在公司能力库里没搜到「${query.trim() || '目标能力'}」。请按我的目标反查应该去哪个部门、用哪项能力，并直接给出下一步操作。`}
+                label="让 AI 帮我找"
+                variant="default"
+                size="sm"
+              />
+            )}
           </div>
         </section>
       )}

@@ -42,6 +42,18 @@ export function createMasterStyles(tk: AppThemeTokens) {
     listContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
     bubbleRowUser: { flexDirection: 'row', justifyContent: 'flex-end' },
     bubbleRowAssistant: { flexDirection: 'row', justifyContent: 'flex-start' },
+    // 总管回复改为竖排容器(2026-12-09):气泡下面要挂一颗朗读小喇叭;
+    // 只给助手侧换成 column,用户气泡仍是单行靠右,视觉不变。
+    assistantBlock: { alignItems: 'flex-start', gap: rnSpacing['2xs'] },
+    // 朗读按钮刻意做得很轻:12px 图标、无底无边,不让它抢气泡本身的注意力;
+    // 触摸区仍按 32×32 撑开,手指点得中。
+    speakButton: {
+      width: 32,
+      height: 32,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: rnRadius.md,
+    },
     bubble: {
       maxWidth: '86%',
       paddingHorizontal: rnSpacing.md,
@@ -148,6 +160,60 @@ export function createMasterStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     originBarText: {
+      fontSize: rnType.caption.size,
+      color: tk.text.secondary,
+    },
+    // ── 会话产物速览(2026-12-09)──
+    // 只在有产物时出现一条,不挤页头也不占常驻空间:用户瞥一眼就知道这次对话出了东西。
+    artifactsBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      marginHorizontal: rnSpacing.md,
+      marginBottom: rnSpacing.xs,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      backgroundColor: tk.surface.card,
+    },
+    artifactsBarText: {
+      flex: 1,
+      fontSize: rnType.caption.size,
+      color: tk.text.primary,
+    },
+    // ── 语音输入(2026-12-09)──
+    // 点按切换,不做长按:小程序的 Touchable 没有稳定的 onPressIn/Out 语义,
+    // 用一次 onPress 开始/结束的契约全端一致,手指也不用一直按着。
+    voiceButton: {
+      width: 32,
+      height: 32,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+    },
+    voiceButtonActive: {
+      backgroundColor: tk.danger.deepText,
+      borderColor: tk.danger.deepText,
+    },
+    // 连续对话开启态:品牌实底 + CTA 反白(与全局主按钮同源,tokens 一处改三端同动)
+    voiceButtonHandsFree: {
+      backgroundColor: tk.brand.cta,
+      borderColor: tk.brand.cta,
+    },
+    // 中性语音状态条:与错误条同位置但更轻,不做成红色告警(正常态不是故障)
+    voiceStatusBar: {
+      marginHorizontal: rnSpacing.md,
+      marginBottom: rnSpacing.sm,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.card,
+    },
+    voiceStatusText: {
       fontSize: rnType.caption.size,
       color: tk.text.secondary,
     },

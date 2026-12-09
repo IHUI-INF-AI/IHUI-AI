@@ -95,6 +95,8 @@ import authPasskeyRoutes from './auth-passkey.js'
 import { authSsoRoutes } from './auth-sso.js'
 import { authCarrierRoutes } from './auth-carrier.js'
 import { vipRoutes, adminVipRoutes } from './vip.js'
+// 盈利模式目录：公开价目表 + 管理员毛利看板（2026-12-09 补注册：此前文件存在但未接线，算力包页因此 404）
+import { monetizationRoutes, adminMonetizationRoutes } from './monetization.js'
 // P0-3a/b 配套:AI 模型定价公开查询(/api/ai-pricing, /api/ai-pricing/stats, /api/ai-pricing/:modelId)
 import aiPricingRoutes from './ai-pricing.js'
 import { developerPortalRoutes } from './developer-portal.js'
@@ -194,6 +196,7 @@ import { zhsOrganizationRoutes, adminZhsOrganizationRoutes } from './zhs-organiz
 import { organizationRoutes } from './organization.js'
 import { userAgentFreeTimesRoutes, adminUserAgentFreeTimesRoutes } from './user-agent-free-times.js'
 import { masterProfileRoutes } from './master-profile.js'
+import { masterRunsRoutes } from './master-runs.js'
 import { serviceCatalogRoutes, adminServiceCatalogRoutes } from './service-catalog.js'
 import { serviceInquiryRoutes } from './service-inquiry.js'
 import { shareContentRoutes } from './share-content.js'
@@ -862,6 +865,8 @@ export function registerRoutes(server: FastifyInstance) {
   // VIP 会员：等级/购买/我的 + admin（R1 补完）
   server.register(vipRoutes, { prefix: '/api' })
   server.register(adminVipRoutes, { prefix: '/api/admin' })
+  server.register(monetizationRoutes, { prefix: '/api' })
+  server.register(adminMonetizationRoutes, { prefix: '/api/admin' })
   // AI 模型定价公开查询（P0-3a/b 配套,定价页用,/api/ai-pricing）
   server.register(aiPricingRoutes, { prefix: '/api' })
   // 开发者门户公开元信息（P0-4a/b 配套,开发者门户页用）
@@ -1035,6 +1040,10 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(adminUserAgentFreeTimesRoutes, { prefix: '/api/admin/agent-free-times' })
   // 总管显示名：/api/master/profile（不触碰 /api/master/chat 的 AI 代理）
   server.register(masterProfileRoutes, { prefix: '/api/master' })
+  // 总管运行控制转发：/api/master/runs/{runId}/{pause|resume|stop|talk}
+  // 2026-12-09 补：三端控制按钮此前打到这条不存在的路由（实测 404），
+  // 上游执行语义留在 ai-service master_runs.py，本层只透传身份与响应。
+  server.register(masterRunsRoutes, { prefix: '/api/master' })
   // 服务注册发现：/api/service-catalog/* + /api/admin/service-catalog/*
   server.register(serviceCatalogRoutes, { prefix: '/api/service-catalog' })
   server.register(adminServiceCatalogRoutes, { prefix: '/api/admin/service-catalog' })

@@ -388,7 +388,7 @@ HEAD:packages/shared/src/chat/index.ts:13:export * from './mcp-tool-activity'
 ```
 HEAD:apps/miniapp-taro/src/pkg-ai/ai/permission-stamp.ts:2
 HEAD:apps/miniapp-taro/src/pkg-ai/ai/permission-tier-text.ts:4
-HEAD:apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx:3
+HEAD:apps/mobile-rn/src/screens/AiAssistant旧工作流平台Screen.tsx:3
 ```
 
 2. miniapp 渲染消费点(不只有工具函数):
@@ -406,7 +406,7 @@ HEAD:apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx:3
 
 ```
 HEAD:apps/mobile-rn/src/components/ChatDisclosure.tsx:182:export function PermissionTierRow({ mode }: { mode: string | null }): React.JSX.Element | null {
-HEAD:apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx:1805:      <PermissionTierRow mode={stampedTier ?? workspaceTier} />
+HEAD:apps/mobile-rn/src/screens/AiAssistant旧工作流平台Screen.tsx:1805:      <PermissionTierRow mode={stampedTier ?? workspaceTier} />
 HEAD:apps/extension/entrypoints/sidepanel/components/AgentRuntimePanel.tsx:286:      <WorkspacePermissionTierRow tier={workspaceTier} />
 ```
 
@@ -417,7 +417,7 @@ HEAD:apps/extension/entrypoints/sidepanel/components/AgentRuntimePanel.tsx:286: 
 HEAD:apps/api/src/routes/ai-callback.ts:15:} from '../services/message-permission-stamp.js'
 HEAD:apps/api/src/routes/ai-chat-stream.ts:629:            '[permission-stamp] 会话工作区绑定失败(不阻塞对话)',
 ```
-mobile-rn 的取值优先级(盖章 > 工作区默认)在 `AiAssistantN8nScreen.tsx:1802` 注释与 `:1805` 表达式处。
+mobile-rn 的取值优先级(盖章 > 工作区默认)在 `AiAssistant旧工作流平台Screen.tsx:1802` 注释与 `:1805` 表达式处。
 
 5. 两端各有的用例(票面验收 1):
 `git ls-tree -r --name-only HEAD | grep -iE "permission-tier-pack|permission-tier-text|agent-runtime-permission"`

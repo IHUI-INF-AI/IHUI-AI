@@ -129,7 +129,7 @@ IHUI-AI 是 8 端全栈 AI 操作系统(Web / API / AI Service / CLI / Desktop /
 
 ### 对标
 
-ChatGPT Team / Dify / Agent / FastGPT / n8n 的开源替代方案,价格仅 ChatGPT 的 30%。
+ChatGPT Team / Dify / Agent / FastGPT 的开源替代方案,价格仅 ChatGPT 的 30%。
 ```
 
 ---

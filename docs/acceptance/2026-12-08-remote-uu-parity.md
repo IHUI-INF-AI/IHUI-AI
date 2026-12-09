@@ -165,13 +165,14 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 - 系统小窗真实验收（2026-12-09 补）：另外启动可见的 Chrome 153（独立 profile，`--remote-debugging-port=9223`），用连接码连上真机（`real-e2e`）进入直连传输；点击工具条「小窗」后 `documentPictureInPicture.window` 真实存在（481×323，内部画布 960×540），按钮 `aria-pressed=true`，系统桌面截图 `pip-window.png`（629,137B，2560×1440）可见独立置顶小窗窗口并承载被控端实时画面。至此「系统级小窗需人工确认」一条闭环：在可见浏览器里按钮点击即可弹出，自动化不可见实例的失败属环境限制。
 - 生产部署两处阻塞与修复：① 共享工作树的 `apps/web/node_modules/next` 是独立副本，与根 `.pnpm/next@16.4.6_@babel+core@7.2…` 实体不同源，TypeScript 把同版本解析成两个模块（`NEXT-TYPE-CONFLICT`）⇒ 删除副本、改为 junction 指向 `.pnpm` 实体（`LinkType=Junction` 已验）。② 工作树里 6 个未跟踪半成品（`PageClient.tsx`/`GroupSidebar.tsx`/`CopyModelDialog.tsx`/`ModelFormDialog.tsx`/`ProviderFormDialog.tsx`/`BulkImportExportDialog.tsx`）引用断链 `TS2307` ⇒ `git checkout` 已跟踪 + `git clean -f` 该目录未跟踪（逐文件名单已记录），工作树回到 HEAD 干净面。部署环已重启并重新构建。
 
-## 生产部署阻塞链（2026-12-09 续）
+## 净面构建被永久关闭的根因（2026-12-09 12:00 定位）
 
-- 部署第二轮（05:10 起，sha `abbbe62e7b`）修复了 TypeScript 双模块冲突后，构建在静态生成阶段超时：`/(main)/download/[platform]/page`（/download/mobile）与 `/downloads.json/route` 各「超过 60 秒」重试 3 次失败。根因是该下载页在构建期调用 GitHub API 取版本元数据（页面注释自述「未认证上限 60 次/小时/IP」），6 个 worker 并发生成 1005 个静态页时被限流等待，触发 Next 默认 60 秒上限。修法：给该页加 `export const dynamic = 'force-dynamic'` 改运行期渲染，提交 `428ae215b5d3bc5ba3318368beff25c4dbefd272`，双远端已同源。
-- 部署第三轮（06:14 起，ff 成功到 `8446e58c7f`）构建 1/2 再次失败：webpack `module-not-found`，导入链 `./app/(main)/circles/PageClient.tsx`。该文件属于构建源码面 —— 共享工作树 `D:\IHUI-AI`，而该树当前有十余个被跟踪文件处于其他会话的未提交半成品状态（desktop offline 资源、miniapp/rn 页面、router.mjs 等）。
-- 蓝绿切流侧另有一次误判：05:41 起的 green 实例在 05:44 被判「未能就绪」而停止，事后手动 `net start IHUI-WEB-GREEN` 后 `GET /` 200、`GET /api/health` 返回 `{"status":"ok"}`、next 日志 `Ready in 235ms`，说明实例本身健康，判定失败属探针时序/冷启动窗口问题，非代码缺陷。
-- 生产仓 `D:\DevEnv\ihui-prod` 的未提交外来改动（`apps/api/src/routes/remote-console.ts`、`apps/api/src/routes/remote-tuneup.ts`、`apps/web/tsconfig.json`、`deploy/win/ihui-api-router.mjs`）多次挡住 `--ff-only` 合并；已按既有「外来改动落仓」口径全量留档到 `D:\DevEnv\ihui-prod\rescue\prod-foreign-20261209\all-tracked.diff` 并复位工作树。
-- 结构结论（事实，不含建议动作）：现行部署环以「共享工作树」为构建源码面，而该树同时是多个活跃会话的编辑现场，任何一方的半成品都会让构建 `module-not-found` 或类型断链；仓库内已有净面 `D:\DevEnv\ihui-deploy-build\clean-build-wt` 与 `clean-build-purge.ps1` 具备独立构建能力。线上 `https://www.aizhs.top` 全程由 blue 旧实例继续服务，本轮所有失败均未切流，线上无损。
+- 病根不在代码，在服务环境变量：`IHUI-DEPLOYLOOP` 的 `AppEnvironmentExtra` 里有 `IHUI_DEPLOY_CLEAN_BUILD=0`。该变量是 `ihui-deploy.ps1` 的净面总开关，置 0 等于让每轮构建都退回共享工作树 `D:\IHUI-AI`（它与多个会话的编辑现场共用），于是别人的任何半成品都会变成部署失败。日志里长期出现的「源码面=共享工作树」正是它。
+- 来源链：12-07 13:26 净面首次报 `[CLEAN-BUILD] FALLBACK 净面不可用(导出面 pnpm install 失败 exit=-4048)`，之后有人把开关拨到 0 把回退态固化，净面自那以后从未再启用——回退本应是「本轮降级」，被写成了「永久降级」。
+- 处理：先把整个环境块原样备份到 `D:\DevEnv\logs\deployloop-env-backup-20261209.txt`，再把 `IHUI_DEPLOY_CLEAN_BUILD=0` 改回 `1`（其余变量 `IHUI_ADMIN_PASSWORD`/`IHUI_DEPLOY_CLEAN_WT`/`IHUI_DEPLOY_CLEAN_WT_KEEP` 等逐条核对仍在位）。
+- 净面自证可用：在 `D:\DevEnv\ihui-deploy-build\clean-build-wt` 手动跑 `pnpm install --frozen-lockfile --prefer-offline --config.confirm-modules-purge=false`，274 毫秒完成、退出码 0（12-07 的 -4048 已不复现），依赖闭包完整。
+- 改后首轮结果：`--ff-only` 合并成功，构建首次打出 `源码面=净面:D:\DevEnv\ihui-deploy-build\clean-build-wt`，说明隔离面真正生效；但该轮在 `[CACHE-SEED] 复用活跃色构建缓存(.next-green)` 之后 20 分钟零输出、守护心跳也停更（11:52:45 后日志再无写入），判定为构建停摆，已终止进程树并重启服务。未切流，线上仍由 blue 旧实例服务，无损。
+- 净面缓存复用开关（`IHUI_DEPLOY_WEB_CACHE_SEED=0|false|off` 可关）与净面路径的兼容性尚未验证成功：跨路径移植 `.next-*` 缓存可能带绝对路径依赖，这是下一轮要观察的唯一变量。
 
 ## 后续工作
 

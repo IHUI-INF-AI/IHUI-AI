@@ -91,7 +91,9 @@ cargo run -p ihui-hash -- <file> [--chunk-kb N]
   `{"sha256":"…","md5":"…","bytes":N}`，错误 stderr + 退出码 2。
 - Node 旁路：`apps/api/src/services/hash-bridge.ts`，`IHUI_HASH_BIN` 指定二进制、
   `IHUI_HASH_MODE=off|shadow|on` 默认 off；影子双跑只记差异、返回 Node 基线；
-  `upload-integrity.ts::hashFile` 在 on 模式以 Rust 为准，失败自动回落。
+  `upload-integrity.ts::hashFile` 与 `diff-service.ts::compareBinaryFiles` 共用
+  `sha256File`：on 模式以 Rust 为准，失败或 off 时回落流式 Node crypto，
+  不再用 `readFileSync` 把二进制整份读进内存。
 - 256MB 文件实测：Rust 约 0.62–0.63s，Node crypto 约 1.11–1.18s（约 1.8×）。
 - 测试：`cargo test -p ihui-hash -- --test-threads=1`（4 单元 + 3 CLI 契约）。
 
@@ -107,9 +109,9 @@ cargo run -p ihui-diff -- <from-file> <to-file> [--max-cells N]
 - stdout 单行 JSON：
   `{"additions":N,"deletions":N,"similarity":0.95,"changesList":[{"lineNumber":N,"content":"…","diffType":"add|delete"}]}`；
   错误 stderr + 退出码 2。`changesList` 只回前 100 条非 equal 行，计数仍是全量。
-- `similarity` = LCS 命中行数 / 较大行数；两侧都空为 1，单侧空为 0。原路由在
-  `compareFiles` 之后还要再跑一次 `getSimilarity`，现在一次 LCS 同时产出差异与相似度，
-  不再二次阻塞事件循环。
+- `similarity` = LCS 命中行数 / 较大行数；两侧都空为 1，单侧空为 0。旧版路由在
+  `compareFiles` 之后还要再跑一次 `getSimilarity`，现在一次 LCS 同时产出差异与相似度；
+  该重复实现已从 `diff-service.ts` 删除，避免未来口径漂移，也不再二次阻塞事件循环。
 - 预算与 Node 一致：单侧 5000 行、LCS 4,000,000 单元格；超限显式拒绝。
 - Node 旁路：`apps/api/src/services/diff-bridge.ts`，`IHUI_DIFF_BIN` 指定二进制、
   `IHUI_DIFF_MODE=off|shadow|on` 默认 off；`compareTextFiles` 在 on 模式以 Rust 为准，
@@ -180,6 +182,7 @@ WebSocket 升级与证据账本，等价重写风险远高于收益。因此 P3 
 | 候选 | 结论 | 依据 |
 | --- | --- | --- |
 | `diff-service` 行级差异 + 相似度 | 已下沉 | LCS 是同步 CPU 活；2,000 行原路由两次 LCS 约 293ms，Rust 47ms 且不占事件循环 |
+| `diff-service` 二进制比较 | 已下沉 | 原实现 `readFileSync` 整份读入再哈希，大文件阻塞事件循环；现复用 `sha256File`，on 走 `ihui-hash`、off 走流式 Node crypto |
 | 工作区全文索引界面 | 已装车 | 命令与 bridge 早已存在，缺的是用户可达入口；已补按钮/搜索/三态/五语言/17 项组件用例 |
 | ExcelJS 导入/导出 | 不迁 | 要保留合并单元格、公式对象、富文本、样式、列宽、公式缓存的等价语义，docparse 只覆盖读文本/矩阵，重写面远大于收益 |
 | pdfkit / pdf-lib | 不迁 | 中文字体嵌入、分页、表格布局都在 JS 侧；Rust PDF 库不是等价替换，换库会改文档外观 |

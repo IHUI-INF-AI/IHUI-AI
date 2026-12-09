@@ -31,6 +31,7 @@ import { RemoteEmptyState } from './RemoteEmptyState'
 import { RemoteTuneupPanel, type TuneupState } from './RemoteTuneupPanel'
 import type { ChannelState, ProbeState, SuggestState } from './remote-types'
 import { RemoteChannelBar, StatusDot, describeAgo } from './RemoteChannelBar'
+import { useRemoteAccess } from './use-remote-access'
 
 /**
  * 远程终端控制台(2026-12-08 立,2026-12-09 升级为「配一次、任何设备一键连」)。
@@ -161,33 +162,25 @@ export function RemoteConsole() {
     }
   }, [])
 
+  // 账号级开通状态:见 use-remote-access.ts(fail-closed:未确认开通前不渲染主机区、不探通道、不发连接)
+  const {
+    access,
+    checked: accessChecked,
+    error: accessError,
+    retry: retryAccess,
+  } = useRemoteAccess(userId)
+
+  // 未确认开通前不探测通道:既不向未开通账号暴露运维面,也避免 502 窗口里的无效请求
   React.useEffect(() => {
+    if (!accessChecked || !access?.enabled) return
     void checkChannel()
     const timer = setInterval(() => void checkChannel(), 15000)
     return () => clearInterval(timer)
-  }, [checkChannel])
-
-  // 账号级开通状态(2026-12-09):普通账号默认关,管理员逐个开。未开通时本页只给提示,不发连接。
-  const [access, setAccess] = React.useState<{ enabled: boolean; admin: boolean } | null>(null)
-  React.useEffect(() => {
-    if (!userId) return
-    let cancelled = false
-    void (async () => {
-      try {
-        const result = await fetchApi<{ enabled: boolean; admin: boolean }>('/remote/access')
-        if (!cancelled && result.success)
-          setAccess({ enabled: result.data.enabled, admin: result.data.admin })
-      } catch {
-        /* 取不到就当未知,不误拦 */
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [userId])
+  }, [checkChannel, accessChecked, access?.enabled])
 
   // 主机库为空时问一次本机能用的配置:目的是让第一次进来的人不用填表也能连
   React.useEffect(() => {
+    if (!accessChecked || !access?.enabled) return
     if (hostsLoading || hosts.length > 0 || !userId) return
     let cancelled = false
     void (async () => {
@@ -201,7 +194,7 @@ export function RemoteConsole() {
     return () => {
       cancelled = true
     }
-  }, [hosts.length, hostsLoading, userId])
+  }, [hosts.length, hostsLoading, userId, accessChecked, access?.enabled])
 
   const repairChannel = async () => {
     setChannelBusy(true)
@@ -304,7 +297,8 @@ export function RemoteConsole() {
   }
 
   const connect = async (h: RemoteHost) => {
-    if (access && !access.enabled) {
+    // fail-closed:权限没确认(含接口 502/超时)一律不发起连接
+    if (!accessChecked || !access?.enabled) {
       setLocalError('当前账号未开通远程终端,请联系管理员在「用户管理」里开通')
       return
     }
@@ -456,7 +450,26 @@ export function RemoteConsole() {
 
   return (
     <div className="flex h-full flex-col gap-2">
-      {(!access || access.enabled) && (
+      {!accessChecked && (
+        <div className="font-[weight:inherit] rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-label leading-5 text-amber-700">
+          {accessError ? (
+            <>
+              远程终端权限状态读取失败({accessError})。为安全起见,确认开通前不发起任何连接。
+              <button
+                type="button"
+                onClick={retryAccess}
+                className="ml-1 underline underline-offset-2 hover:text-amber-900"
+              >
+                重试
+              </button>
+            </>
+          ) : (
+            '正在核验远程终端权限…'
+          )}
+        </div>
+      )}
+
+      {accessChecked && access?.enabled && (
         <RemoteChannelBar
           channel={channel}
           busy={channelBusy}
@@ -467,318 +480,332 @@ export function RemoteConsole() {
         />
       )}
 
-      {access && !access.enabled && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-700">
+      {accessChecked && access && !access.enabled && (
+        <div className="font-[weight:inherit] rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-label leading-5 text-amber-700">
           远程终端是生产服务器上的一条真 shell,默认只对管理员开放。当前账号还未开通:
           请管理员在「用户管理」里为你的账号打开「远程终端」开关,开通后刷新本页即可使用。
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 gap-3">
-        <aside className="flex w-[300px] shrink-0 flex-col rounded-xl border border-stroke-subtle bg-card">
-          <div className="flex items-center justify-between px-3 py-2.5">
-            <div className="flex items-center gap-2">
-              <Server className="h-4 w-4 text-muted-foreground" />
-              <span className="text-sm font-medium text-foreground">主机</span>
-              <span className="text-xs text-muted-foreground">{hosts.length}</span>
+      {accessChecked && access?.enabled ? (
+        <div className="flex min-h-0 flex-1 gap-3">
+          <aside className="flex w-[300px] shrink-0 flex-col rounded-xl border border-stroke-subtle bg-card">
+            <div className="flex items-center justify-between px-3 py-2.5">
+              <div className="flex items-center gap-2">
+                <Server className="h-4 w-4 text-muted-foreground" />
+                <span className="text-body font-medium text-foreground">主机</span>
+                <span className="font-[weight:inherit] text-label text-muted-foreground">
+                  {hosts.length}
+                </span>
+              </div>
+              <div className="flex items-center gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => void refresh()}
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                  aria-label="刷新主机库"
+                >
+                  <RefreshCw className={cn('h-3.5 w-3.5', hostsLoading && 'animate-spin')} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLocalError(null)
+                    setDraft(createDraft())
+                  }}
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                  aria-label="新建远程连接"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-0.5">
-              <button
-                type="button"
-                onClick={() => void refresh()}
-                className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-                aria-label="刷新主机库"
-              >
-                <RefreshCw className={cn('h-3.5 w-3.5', hostsLoading && 'animate-spin')} />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
+
+            <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 pb-2">
+              {hosts.length === 0 && !hostsLoading && (
+                <div className="font-[weight:inherit] rounded-lg bg-muted/40 px-3 py-6 text-center text-label leading-5 text-muted-foreground">
+                  还没有保存的主机
+                  <br />
+                  点右上角 + 新建一条,配一次以后换设备也能一键连
+                </div>
+              )}
+              {sortedHosts.map((h) => {
+                const probe = probes[h.id]
+                const isActive = typeof sessionId === 'string' && activeHost?.id === h.id
+                return (
+                  <div
+                    key={h.id}
+                    className={cn(
+                      'group rounded-lg border border-transparent px-2.5 py-2 transition-colors',
+                      isActive ? 'border-stroke-subtle bg-accent' : 'hover:bg-accent/60',
+                    )}
+                  >
+                    <div className="flex items-start gap-2">
+                      <div className="mt-0.5">
+                        <StatusDot
+                          tone={
+                            isActive
+                              ? 'online'
+                              : probe
+                                ? probe.ok
+                                  ? 'online'
+                                  : probe.error === '检测中…'
+                                    ? 'busy'
+                                    : 'offline'
+                                : 'idle'
+                          }
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        className="min-w-0 flex-1 text-left"
+                        onClick={() => void connect(h)}
+                        disabled={busy}
+                      >
+                        <span className="font-[weight:inherit] block w-full truncate text-body text-foreground">
+                          {h.name || `${h.username}@${h.host}`}
+                        </span>
+                        <span className="font-[weight:inherit] block w-full truncate text-label text-muted-foreground">
+                          {h.username}@{h.host}:{h.port}
+                          {probe?.ok && typeof probe.latencyMs === 'number'
+                            ? ` · ${probe.latencyMs}ms`
+                            : ''}
+                          {probe && !probe.ok && probe.error && probe.error !== '检测中…'
+                            ? ` · ${probe.error}`
+                            : ''}
+                        </span>
+                        {h.note && (
+                          <span className="mt-0.5 block w-full truncate text-[11px] text-muted-foreground">
+                            {h.note}
+                          </span>
+                        )}
+                        {h.lastConnectedAt ? (
+                          <span className="mt-0.5 block w-full truncate text-[11px] text-muted-foreground/70">
+                            {describeAgo(h.lastConnectedAt)}
+                          </span>
+                        ) : null}
+                        {h.lastTuneup ? (
+                          <span
+                            className={cn(
+                              'mt-0.5 block w-full truncate text-[11px]',
+                              h.lastTuneup.warn > 0 ? 'text-amber-600' : 'text-muted-foreground/70',
+                            )}
+                          >
+                            上次体检:
+                            {h.lastTuneup.warn > 0 ? `${h.lastTuneup.warn} 项待修` : '全部正常'} ·
+                            {describeAgo(h.lastTuneup.at)}
+                          </span>
+                        ) : null}
+                      </button>
+                    </div>
+                    <div className="mt-1 flex items-center gap-1 pl-4">
+                      <button
+                        type="button"
+                        onClick={() => void probeHost(h)}
+                        className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
+                      >
+                        测一下
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void runTuneup(h)}
+                        className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
+                      >
+                        体检
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLocalError(null)
+                          setDraft({ ...h })
+                        }}
+                        className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
+                      >
+                        编辑
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          // 不用原生 confirm(项目禁用原生弹窗):改成"再点一次才算删"
+                          if (pendingDeleteId === h.id) {
+                            setPendingDeleteId(null)
+                            void removeHost(h.id)
+                          } else {
+                            setPendingDeleteId(h.id)
+                            window.setTimeout(
+                              () => setPendingDeleteId((cur) => (cur === h.id ? null : cur)),
+                              3000,
+                            )
+                          }
+                        }}
+                        className={cn(
+                          'ml-auto flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-opacity hover:bg-background hover:text-foreground group-hover:opacity-100',
+                          pendingDeleteId === h.id &&
+                            'bg-destructive/10 text-destructive opacity-100',
+                        )}
+                        aria-label={pendingDeleteId === h.id ? '再点一次确认删除' : '删除'}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            <div className="border-t border-stroke-subtle px-3 py-2 text-[11px] leading-4 text-muted-foreground">
+              <Shield className="mr-1 inline h-3 w-3" />
+              密码/私钥正文只留本机浏览器;私钥路径由服务端读盘,所以换设备也能连。
+            </div>
+          </aside>
+
+          <section className="flex min-w-0 flex-1 flex-col rounded-xl border border-stroke-subtle bg-card">
+            {sessionId ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stroke-subtle px-3 py-1.5">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <StatusDot tone="online" />
+                    <span className="truncate text-body font-medium text-foreground">
+                      {activeHost?.name || activeHost?.host}
+                    </span>
+                    {activeProbe?.ok && activeProbe.hostname && (
+                      <span className="font-[weight:inherit] truncate text-label text-muted-foreground">
+                        {activeProbe.hostname}
+                      </span>
+                    )}
+                    {activeProbe?.ok && typeof activeProbe.latencyMs === 'number' && (
+                      <span className="font-[weight:inherit] text-label text-muted-foreground">
+                        {activeProbe.latencyMs}ms
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => (activeHost ? void runTuneup(activeHost) : undefined)}
+                      className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+                      aria-label="被控端体检"
+                    >
+                      <Shield className="h-3.5 w-3.5" />
+                      被控端
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void reconnect()}
+                      className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      重连
+                    </button>
+                    <button
+                      type="button"
+                      onClick={disconnect}
+                      className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+                    >
+                      <Unplug className="h-3.5 w-3.5" />
+                      断开
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1 border-b border-stroke-subtle bg-muted/20 px-2 py-1">
+                  <div className="contents">
+                    {quickCommands.map((q) => (
+                      <button
+                        key={q.id}
+                        type="button"
+                        onClick={() => runQuick(q)}
+                        title={q.command}
+                        className={cn(
+                          'flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors',
+                          q.danger
+                            ? 'text-destructive hover:bg-destructive/10'
+                            : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                          pendingCommandId === q.id && 'bg-destructive/15 text-destructive',
+                        )}
+                      >
+                        {COMMAND_ICON_BY_ID[q.id] ?? <Command className="h-3.5 w-3.5" />}
+                        {pendingCommandId === q.id ? '再点一次确认' : q.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setCmdPanelOpen((v) => !v)}
+                      className="flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                      aria-label="管理常用命令"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      常用命令
+                    </button>
+                    {toast && (
+                      <span className="ml-auto truncate text-[11px] text-muted-foreground">
+                        {toast}
+                      </span>
+                    )}
+                  </div>
+
+                  <RemoteCommandsPanel
+                    open={cmdPanelOpen}
+                    commands={customCommands}
+                    onClose={() => setCmdPanelOpen(false)}
+                    onRemove={(id) => void removeCommand(id)}
+                    onSave={saveCommand}
+                  />
+                </div>
+
+                {(localError ?? error) && (
+                  <div className="font-[weight:inherit] border-b border-stroke-subtle bg-destructive/10 px-3 py-1.5 text-label text-destructive">
+                    {humanizeError(localError ?? error)}
+                  </div>
+                )}
+
+                <div className="min-h-0 flex-1">
+                  <TerminalViewport
+                    sessionId={sessionId}
+                    paneId={`${sessionId}-remote`}
+                    fontSize={fontSize}
+                    onFontSizeChange={setFontSize}
+                    onSplitRequest={() => {}}
+                    onClosePane={() => {}}
+                    canClosePane={false}
+                    isActive
+                    onFocusPane={() => {}}
+                  />
+                </div>
+              </>
+            ) : draft ? (
+              <RemoteHostForm
+                draft={draft}
+                busy={busy}
+                loading={loading}
+                errorText={humanizeError(localError ?? error)}
+                onPatch={patch}
+                onSubmit={(e) => void submit(e)}
+                onClose={() => setDraft(null)}
+              />
+            ) : (
+              <RemoteEmptyState
+                suggest={suggest}
+                busy={busy}
+                loading={loading}
+                onAddSuggestion={() => void addSuggestionAndConnect()}
+                onManual={() => {
                   setLocalError(null)
                   setDraft(createDraft())
                 }}
-                className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-                aria-label="新建远程连接"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 pb-2">
-            {hosts.length === 0 && !hostsLoading && (
-              <div className="rounded-lg bg-muted/40 px-3 py-6 text-center text-xs leading-5 text-muted-foreground">
-                还没有保存的主机
-                <br />
-                点右上角 + 新建一条,配一次以后换设备也能一键连
-              </div>
+              />
             )}
-            {sortedHosts.map((h) => {
-              const probe = probes[h.id]
-              const isActive = typeof sessionId === 'string' && activeHost?.id === h.id
-              return (
-                <div
-                  key={h.id}
-                  className={cn(
-                    'group rounded-lg border border-transparent px-2.5 py-2 transition-colors',
-                    isActive ? 'border-stroke-subtle bg-accent' : 'hover:bg-accent/60',
-                  )}
-                >
-                  <div className="flex items-start gap-2">
-                    <div className="mt-0.5">
-                      <StatusDot
-                        tone={
-                          isActive
-                            ? 'online'
-                            : probe
-                              ? probe.ok
-                                ? 'online'
-                                : probe.error === '检测中…'
-                                  ? 'busy'
-                                  : 'offline'
-                              : 'idle'
-                        }
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      className="min-w-0 flex-1 text-left"
-                      onClick={() => void connect(h)}
-                      disabled={busy}
-                    >
-                      <span className="block w-full truncate text-sm text-foreground">
-                        {h.name || `${h.username}@${h.host}`}
-                      </span>
-                      <span className="block w-full truncate text-xs text-muted-foreground">
-                        {h.username}@{h.host}:{h.port}
-                        {probe?.ok && typeof probe.latencyMs === 'number'
-                          ? ` · ${probe.latencyMs}ms`
-                          : ''}
-                        {probe && !probe.ok && probe.error && probe.error !== '检测中…'
-                          ? ` · ${probe.error}`
-                          : ''}
-                      </span>
-                      {h.note && (
-                        <span className="mt-0.5 block w-full truncate text-[11px] text-muted-foreground">
-                          {h.note}
-                        </span>
-                      )}
-                      {h.lastConnectedAt ? (
-                        <span className="mt-0.5 block w-full truncate text-[11px] text-muted-foreground/70">
-                          {describeAgo(h.lastConnectedAt)}
-                        </span>
-                      ) : null}
-                      {h.lastTuneup ? (
-                        <span
-                          className={cn(
-                            'mt-0.5 block w-full truncate text-[11px]',
-                            h.lastTuneup.warn > 0 ? 'text-amber-600' : 'text-muted-foreground/70',
-                          )}
-                        >
-                          上次体检:
-                          {h.lastTuneup.warn > 0 ? `${h.lastTuneup.warn} 项待修` : '全部正常'} ·
-                          {describeAgo(h.lastTuneup.at)}
-                        </span>
-                      ) : null}
-                    </button>
-                  </div>
-                  <div className="mt-1 flex items-center gap-1 pl-4">
-                    <button
-                      type="button"
-                      onClick={() => void probeHost(h)}
-                      className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
-                    >
-                      测一下
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void runTuneup(h)}
-                      className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
-                    >
-                      体检
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLocalError(null)
-                        setDraft({ ...h })
-                      }}
-                      className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
-                    >
-                      编辑
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        // 不用原生 confirm(项目禁用原生弹窗):改成"再点一次才算删"
-                        if (pendingDeleteId === h.id) {
-                          setPendingDeleteId(null)
-                          void removeHost(h.id)
-                        } else {
-                          setPendingDeleteId(h.id)
-                          window.setTimeout(
-                            () => setPendingDeleteId((cur) => (cur === h.id ? null : cur)),
-                            3000,
-                          )
-                        }
-                      }}
-                      className={cn(
-                        'ml-auto flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-opacity hover:bg-background hover:text-foreground group-hover:opacity-100',
-                        pendingDeleteId === h.id &&
-                          'bg-destructive/10 text-destructive opacity-100',
-                      )}
-                      aria-label={pendingDeleteId === h.id ? '再点一次确认删除' : '删除'}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-
-          <div className="border-t border-stroke-subtle px-3 py-2 text-[11px] leading-4 text-muted-foreground">
-            <Shield className="mr-1 inline h-3 w-3" />
-            密码/私钥正文只留本机浏览器;私钥路径由服务端读盘,所以换设备也能连。
-          </div>
-        </aside>
-
-        <section className="flex min-w-0 flex-1 flex-col rounded-xl border border-stroke-subtle bg-card">
-          {sessionId ? (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stroke-subtle px-3 py-1.5">
-                <div className="flex min-w-0 items-center gap-2">
-                  <StatusDot tone="online" />
-                  <span className="truncate text-sm font-medium text-foreground">
-                    {activeHost?.name || activeHost?.host}
-                  </span>
-                  {activeProbe?.ok && activeProbe.hostname && (
-                    <span className="truncate text-xs text-muted-foreground">
-                      {activeProbe.hostname}
-                    </span>
-                  )}
-                  {activeProbe?.ok && typeof activeProbe.latencyMs === 'number' && (
-                    <span className="text-xs text-muted-foreground">{activeProbe.latencyMs}ms</span>
-                  )}
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => (activeHost ? void runTuneup(activeHost) : undefined)}
-                    className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-                    aria-label="被控端体检"
-                  >
-                    <Shield className="h-3.5 w-3.5" />
-                    被控端
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void reconnect()}
-                    className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    重连
-                  </button>
-                  <button
-                    type="button"
-                    onClick={disconnect}
-                    className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-                  >
-                    <Unplug className="h-3.5 w-3.5" />
-                    断开
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1 border-b border-stroke-subtle bg-muted/20 px-2 py-1">
-                <div className="contents">
-                  {quickCommands.map((q) => (
-                    <button
-                      key={q.id}
-                      type="button"
-                      onClick={() => runQuick(q)}
-                      title={q.command}
-                      className={cn(
-                        'flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors',
-                        q.danger
-                          ? 'text-destructive hover:bg-destructive/10'
-                          : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                        pendingCommandId === q.id && 'bg-destructive/15 text-destructive',
-                      )}
-                    >
-                      {COMMAND_ICON_BY_ID[q.id] ?? <Command className="h-3.5 w-3.5" />}
-                      {pendingCommandId === q.id ? '再点一次确认' : q.label}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => setCmdPanelOpen((v) => !v)}
-                    className="flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                    aria-label="管理常用命令"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    常用命令
-                  </button>
-                  {toast && (
-                    <span className="ml-auto truncate text-[11px] text-muted-foreground">
-                      {toast}
-                    </span>
-                  )}
-                </div>
-
-                <RemoteCommandsPanel
-                  open={cmdPanelOpen}
-                  commands={customCommands}
-                  onClose={() => setCmdPanelOpen(false)}
-                  onRemove={(id) => void removeCommand(id)}
-                  onSave={saveCommand}
-                />
-              </div>
-
-              {(localError ?? error) && (
-                <div className="border-b border-stroke-subtle bg-destructive/10 px-3 py-1.5 text-xs text-destructive">
-                  {humanizeError(localError ?? error)}
-                </div>
-              )}
-
-              <div className="min-h-0 flex-1">
-                <TerminalViewport
-                  sessionId={sessionId}
-                  paneId={`${sessionId}-remote`}
-                  fontSize={fontSize}
-                  onFontSizeChange={setFontSize}
-                  onSplitRequest={() => {}}
-                  onClosePane={() => {}}
-                  canClosePane={false}
-                  isActive
-                  onFocusPane={() => {}}
-                />
-              </div>
-            </>
-          ) : draft ? (
-            <RemoteHostForm
-              draft={draft}
-              busy={busy}
-              loading={loading}
-              errorText={humanizeError(localError ?? error)}
-              onPatch={patch}
-              onSubmit={(e) => void submit(e)}
-              onClose={() => setDraft(null)}
-            />
-          ) : (
-            <RemoteEmptyState
-              suggest={suggest}
-              busy={busy}
-              loading={loading}
-              onAddSuggestion={() => void addSuggestionAndConnect()}
-              onManual={() => {
-                setLocalError(null)
-                setDraft(createDraft())
-              }}
-            />
-          )}
-        </section>
-      </div>
+          </section>
+        </div>
+      ) : (
+        <div className="flex min-h-0 flex-1 items-center justify-center rounded-xl border border-stroke-subtle bg-card">
+          <p className="max-w-md px-6 text-center font-[weight:inherit] text-label leading-6 text-muted-foreground">
+            {accessChecked
+              ? '当前账号未开通远程终端,主机与终端区域不加载。'
+              : '权限未确认,主机与终端区域暂不加载。'}
+          </p>
+        </div>
+      )}
 
       <RemoteTuneupPanel
         open={tuneupOpen}
@@ -797,3 +824,4 @@ export function RemoteConsole() {
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

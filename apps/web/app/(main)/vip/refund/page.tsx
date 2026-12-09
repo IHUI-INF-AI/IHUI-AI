@@ -25,7 +25,7 @@ export default function VipRefundPage() {
             <RotateCcw className="h-5 w-5 text-brand" />
             <span className="text-lg font-semibold">退款与发票说明</span>
           </div>
-          <div className="text-sm text-text-secondary">
+          <div className="font-[weight:inherit] text-body text-text-secondary">
             这份说明长期有效，适用于本站所有会员、算力包与代做服务。有争议时以本页为准。
           </div>
         </CardContent>
@@ -33,8 +33,8 @@ export default function VipRefundPage() {
 
       <Card>
         <CardContent className="space-y-3 py-6">
-          <div className="text-sm font-semibold">一、会员与算力包</div>
-          <ul className="space-y-2 text-sm text-text-secondary">
+          <div className="text-body font-semibold">一、会员与算力包</div>
+          <ul className="font-[weight:inherit] space-y-2 text-body text-text-secondary">
             <li>
               · 付款后 7 天内、且点数一次都没用过：可申请全额退款，原路退回。
             </li>
@@ -49,8 +49,8 @@ export default function VipRefundPage() {
             </li>
           </ul>
 
-          <div className="text-sm font-semibold">二、内容代做与操盘手服务</div>
-          <ul className="space-y-2 text-sm text-text-secondary">
+          <div className="text-body font-semibold">二、内容代做与操盘手服务</div>
+          <ul className="font-[weight:inherit] space-y-2 text-body text-text-secondary">
             <li>
               · 尚未开始交付：可全额退款，不扣手续费。
             </li>
@@ -62,8 +62,8 @@ export default function VipRefundPage() {
             </li>
           </ul>
 
-          <div className="text-sm font-semibold">三、企业版</div>
-          <ul className="space-y-2 text-sm text-text-secondary">
+          <div className="text-body font-semibold">三、企业版</div>
+          <ul className="font-[weight:inherit] space-y-2 text-body text-text-secondary">
             <li>
               · 企业版按合同执行；合同未约定退款条款时，参照本页第一条与第二条。
             </li>
@@ -78,15 +78,15 @@ export default function VipRefundPage() {
         <CardContent className="space-y-3 py-6">
           <div className="flex items-center gap-2">
             <Receipt className="h-5 w-5 text-brand" />
-            <span className="text-sm font-semibold">发票</span>
+            <span className="text-body font-semibold">发票</span>
           </div>
-          <ul className="space-y-2 text-sm text-text-secondary">
+          <ul className="font-[weight:inherit] space-y-2 text-body text-text-secondary">
             <li>· 支持开具增值税电子普通发票，金额为实付金额。</li>
             <li>· 需要提供：发票抬头、纳税人识别号、接收邮箱。</li>
             <li>· 申请后 3 个工作日内开出；跨月订单也可以补开。</li>
             <li>· 退款成功的订单，对应发票同步作废或红冲。</li>
           </ul>
-          <div className="text-sm text-text-secondary">
+          <div className="font-[weight:inherit] text-body text-text-secondary">
             退款或发票申请，发邮件到{' '}
             <a className="text-brand underline-offset-2 hover:underline" href="mailto:502319984@qq.com">
               502319984@qq.com
@@ -96,7 +96,7 @@ export default function VipRefundPage() {
         </CardContent>
       </Card>
 
-      <div className="text-xs text-text-medium">
+      <div className="font-[weight:inherit] text-label text-text-medium">
         本页与{' '}
         <Link className="text-brand hover:underline" href="/agreement?type=user">
           用户协议

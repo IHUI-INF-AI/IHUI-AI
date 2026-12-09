@@ -7,16 +7,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // 录音器与上传接口全部打桩:判的是识别器自己的会话状态机,不是 Taro/网络。
 const hoisted = vi.hoisted(() => {
   const stopCallbacks: Array<(res: { tempFilePath: string }) => void> = []
+  const frameCallbacks: Array<(res: { frameBuffer: ArrayBuffer }) => void> = []
   const recorder = {
     start: vi.fn(),
     stop: vi.fn(),
     onStop: (cb: (res: { tempFilePath: string }) => void) => {
       stopCallbacks.push(cb)
     },
+    onFrameRecorded: (cb: (res: { frameBuffer: ArrayBuffer }) => void) => {
+      frameCallbacks.push(cb)
+    },
     onError: vi.fn(),
   }
   const upload = vi.fn()
-  return { stopCallbacks, recorder, upload }
+  return { stopCallbacks, frameCallbacks, recorder, upload }
 })
 
 vi.mock('@tarojs/taro', () => ({
@@ -29,11 +33,16 @@ vi.mock('@/i18n', () => ({ t: (key: string) => key }))
 vi.mock('../auth', () => ({ getToken: () => 'test-token' }))
 vi.mock('../api-config', () => ({ AI_SERVICE_BASE_URL: 'http://default-ai.local' }))
 
-import { StreamingRecognizer } from '../streaming-recognizer'
+import { StreamingRecognizer, pcmFrameDb } from '../streaming-recognizer'
 
 /** 模拟 Taro 在录音真正停止后回调 onStop(可能晚于 cancel/卸载) */
 function emitStop(tempFilePath: string) {
   for (const cb of hoisted.stopCallbacks) cb({ tempFilePath })
+}
+
+/** 模拟 Taro 达到 frameSize 后回调录音分片 */
+function emitFrame(frameBuffer: ArrayBuffer) {
+  for (const cb of hoisted.frameCallbacks) cb({ frameBuffer })
 }
 
 /** 让上传 Promise 与会话复核逻辑走完一轮微任务 */
@@ -44,6 +53,7 @@ function flush() {
 beforeEach(() => {
   vi.clearAllMocks()
   hoisted.stopCallbacks.length = 0
+  hoisted.frameCallbacks.length = 0
   hoisted.upload.mockReset()
 })
 
@@ -133,6 +143,21 @@ describe('StreamingRecognizer 取消竞态', () => {
     expect(recognizer.getResult()).toBe('')
     expect(onFinal).not.toHaveBeenCalled()
   })
+
+  it('空结果也触发 done 收尾：没有文字时宿主仍能把转写态复位', async () => {
+    const recognizer = new StreamingRecognizer()
+    const onDone = vi.fn()
+    recognizer.on('done', onDone)
+
+    await recognizer.startRecognizing()
+    hoisted.upload.mockResolvedValueOnce('')
+    recognizer.stopRecognizing()
+    emitStop('empty.mp3')
+    await flush()
+
+    expect(recognizer.getResult()).toBe('')
+    expect(onDone).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('StreamingRecognizer.configure', () => {
@@ -170,6 +195,44 @@ describe('StreamingRecognizer.configure', () => {
         language: 'en',
       }),
     )
+  })
+})
+
+describe('StreamingRecognizer 连续对话静音断句', () => {
+  /** 10KB 帧 = 5120 个 s16le 样本 ≈ 0.32 秒 @16k */
+  const SPEECH_FRAME = new Int16Array(5120).fill(3000).buffer
+  const SILENCE_FRAME = new ArrayBuffer(10 * 1024)
+
+  it('连续模式改用 PCM 录音并开帧回调：mp3 帧算不了音量', async () => {
+    const recognizer = new StreamingRecognizer()
+    await recognizer.startRecognizing({ autoStopOnSilenceMs: 1200 })
+
+    expect(hoisted.recorder.start).toHaveBeenCalledWith(
+      expect.objectContaining({ format: 'PCM', frameSize: 10, duration: 60_000 }),
+    )
+  })
+
+  it('说过话后连续静音够久自动停止，不需要用户再点一下', async () => {
+    const recognizer = new StreamingRecognizer()
+    await recognizer.startRecognizing({ autoStopOnSilenceMs: 1200 })
+
+    emitFrame(SPEECH_FRAME)
+    for (let i = 0; i < 4; i += 1) emitFrame(SILENCE_FRAME)
+    // 4 帧 × 0.32s = 1.28s ≥ 1.2s，触发 stop（onStop 由 mock 手动模拟）
+    expect(hoisted.recorder.stop).toHaveBeenCalledTimes(1)
+  })
+
+  it('一直没开口不自动停：刚开启连续对话不能被切掉', async () => {
+    const recognizer = new StreamingRecognizer()
+    await recognizer.startRecognizing({ autoStopOnSilenceMs: 1200 })
+
+    for (let i = 0; i < 5; i += 1) emitFrame(SILENCE_FRAME)
+    expect(hoisted.recorder.stop).not.toHaveBeenCalled()
+  })
+
+  it('pcmFrameDb:说话帧在阈值之上，静音帧被判 -160', () => {
+    expect(pcmFrameDb(SPEECH_FRAME)).toBeGreaterThan(-40)
+    expect(pcmFrameDb(SILENCE_FRAME)).toBe(-160)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

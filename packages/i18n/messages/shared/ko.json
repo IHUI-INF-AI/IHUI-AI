@@ -5923,6 +5923,38 @@
     "noMatch": "일치하는 작업이 없습니다",
     "stepCount": "{count}단계 보고됨"
   },
+  "masterVoice": {
+    "handsFree": "연속 대화",
+    "listening": "듣는 중, 말이 끝나면 자동 전송",
+    "continueAfterReply": "마스터가 답한 뒤 자동으로 다시 듣습니다",
+    "unavailable": "마이크 권한이 없어 연속 대화를 시작하지 못했습니다",
+    "speak": "읽어 주기",
+    "stopSpeak": "읽기 중지"
+  },
+  "masterArtifacts": {
+    "title": "이 대화의 산출물",
+    "summary": "산출물 {count}개",
+    "summaryWithRuns": "산출물 {count}개 · 실행 {runs}회",
+    "refresh": "새로고침",
+    "empty": "이 대화에는 아직 산출물이 없습니다",
+    "emptyHint": "대화에서 총관에게 파일 생성을 요청하면 여기에 표시됩니다",
+    "noSession": "먼저 총관과 대화하세요",
+    "noSessionHint": "산출물은 대화를 따라 생성됩니다. 새 대화를 시작하면 여기가 자동으로 갱신됩니다",
+    "loadFailed": "산출물을 불러오지 못했습니다. 네트워크를 확인한 뒤 다시 시도하세요",
+    "open": "열기",
+    "openFailed": "이 산출물을 열 수 없습니다. 웹 버전에서 시도하세요",
+    "draft": "초안",
+    "published": "게시됨",
+    "byAgent": "{name} 생성",
+    "updated": "{time} 업데이트",
+    "version": "{version}판",
+    "kindFile": "파일",
+    "kindDocument": "문서",
+    "kindReport": "보고서",
+    "kindImage": "이미지",
+    "kindTable": "표",
+    "kindSlides": "슬라이드"
+  },
   "masterApprovals": {
     "title": "확인 대기",
     "refresh": "새로고침",

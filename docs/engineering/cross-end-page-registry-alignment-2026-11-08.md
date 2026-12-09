@@ -122,7 +122,7 @@ mp 缺承载: 0 / 承载路由在配置里不存在: 0 / 未判定(映射缺失)
 
 | 门/检查 | 读数（单独跑） | 位置 |
 | --- | --- | --- |
-| miniapp `tsc --noEmit` | 3 error | `pkg-ai/dev-enter/n8n-model/list-view.tsx:8` 引用已在 `2c2f5d8e8b` 删除的 `workflow-card`；`utils/streaming-recognizer.ts` 重复实现 ×2 |
+| miniapp `tsc --noEmit` | 3 error | `pkg-ai/dev-enter/旧工作流平台-model/list-view.tsx:8` 引用已在 `2c2f5d8e8b` 删除的 `workflow-card`；`utils/streaming-recognizer.ts` 重复实现 ×2 |
 | web `tsc --noEmit` | 4 error | 均非收藏相关文件（本支改动文件不在其中） |
 | 门 288（跨端 props 配对） | 红：映射表体检 3 处（重复项） | 见 `check-cross-end-component-props-parity.mjs` 输出 |
 

@@ -77,7 +77,7 @@
  *     唯一事实是**渲染嵌套**(`<View style={styles.card}>` 里出现 `<Text style={styles.bankName}>`)。
  *     立因两例(2026-09-25 人工改稿,门当时完全看不见):
  *       packages/app/src/features/bank-card/BankCardScreen.tsx               card × bankName / cardNumber
- *       packages/app/src/features/ai-assistant-n8n/AiAssistantN8nScreen.tsx  messageBubbleUser × messageTextUser
+ *       packages/app/src/features/ai-assistant-retiredWorkflow/AiAssistantRetiredWorkflowScreen.tsx  messageBubbleUser × messageTextUser
  *     另含内联在图标上的 `color={…}`(`<Plus color={tk.surface.card}/>` 在 cta 悬浮钮里)——
  *     这一型 R1/R4 结构上永远不可能看见(它根本不在 style 对象里)。
  *     **归属规则是这条判据的全部精度**:一个前景只归给**最近的、自身带背景的祖先**(含中间层
@@ -758,7 +758,7 @@ export function extractNamedStyleChunks(lines) {
 //   card:      { backgroundColor: tk.brand.cta }     // 底
 //   bankName:  { color: tk.surface.light }           // 渲染在 <View style={styles.card}> **之内**
 //
-//   // packages/app/src/features/ai-assistant-n8n/AiAssistantN8nScreen.tsx
+//   // packages/app/src/features/ai-assistant-retiredWorkflow/AiAssistantRetiredWorkflowScreen.tsx
 //   messageBubbleUser: { backgroundColor: tk.brand.cta }
 //   messageTextUser:   { color: tk.surface.light }
 //
@@ -2521,7 +2521,7 @@ function selfTest() {
     ) === 'card×bankName×surface.light',
     'R7-P1 阳性对照:card(cta) × bankName(surface.light) 必命中(真仓 BankCardScreen 原样形态)',
   )
-  // (P2) 真仓形态:AiAssistantN8nScreen 的消息气泡 —— 名字同样毫无关系
+  // (P2) 真仓形态:AiAssistantRetiredWorkflowScreen 的消息气泡 —— 名字同样毫无关系
   assert(
     sig(
       findR7Violations([

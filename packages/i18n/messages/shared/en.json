@@ -5923,6 +5923,38 @@
     "noMatch": "No matching tasks",
     "stepCount": "{count} steps reported"
   },
+  "masterVoice": {
+    "handsFree": "Hands-free",
+    "listening": "Listening — stops and sends when you finish",
+    "continueAfterReply": "Master will listen again after replying",
+    "unavailable": "No microphone permission, hands-free didn't start",
+    "speak": "Read aloud",
+    "stopSpeak": "Stop reading"
+  },
+  "masterArtifacts": {
+    "title": "Artifacts from this conversation",
+    "summary": "{count} artifacts",
+    "summaryWithRuns": "{count} artifacts · {runs} runs",
+    "refresh": "Refresh",
+    "empty": "No artifacts in this conversation yet",
+    "emptyHint": "Ask the Master to deliver a file in chat and it will show up here",
+    "noSession": "Chat with the Master first",
+    "noSessionHint": "Artifacts follow the conversation; this list updates when a new chat starts",
+    "loadFailed": "Couldn't load artifacts. Check your network and retry",
+    "open": "Open",
+    "openFailed": "Can't open this artifact here. Try the web app",
+    "draft": "Draft",
+    "published": "Published",
+    "byAgent": "Produced by {name}",
+    "updated": "Updated {time}",
+    "version": "v{version}",
+    "kindFile": "File",
+    "kindDocument": "Document",
+    "kindReport": "Report",
+    "kindImage": "Image",
+    "kindTable": "Table",
+    "kindSlides": "Slides"
+  },
   "masterApprovals": {
     "title": "Waiting for you",
     "refresh": "Refresh",

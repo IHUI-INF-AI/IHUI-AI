@@ -432,7 +432,7 @@ export function collectParentMissing(data, parents, root = ROOT) {
 /**
  * 承接面归属:`--report` 用,把"某帧已覆盖"落到**具体文件**上。
  * 起因(本会话登记在 PROJECT_PLAN 的盲区):本门只按端聚合命中,所以 mobile-rn 的
- * `budget` 只在 N8n 助手屏注册过、主聊天屏仍一帧不接,矩阵上却与"全端已接"同形。
+ * `budget` 只在 RetiredWorkflow 助手屏注册过、主聊天屏仍一帧不接,矩阵上却与"全端已接"同形。
  * 判据不变(不计红),只把归因摊开给人看。
  */
 export function collectSurfaceMap(data, callbacks, basis = 'head', readBody = null) {

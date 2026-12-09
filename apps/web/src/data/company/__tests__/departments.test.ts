@@ -13,6 +13,24 @@ import {
   companyCapabilityCount,
   companyPageCount,
 } from '@/data/company/departments'
+import { UI_ROUTES } from '@/lib/ui-routes.generated'
+
+/** 全站路由表既含静态路径也含 :param 动态段;公司入口必须至少命中一种。 */
+function matchesUiRoute(href: string): boolean {
+  return UI_ROUTES.some((route) => {
+    if (route.path === href) return true
+    if (!route.param) return false
+    const pattern = route.path
+      .split('/')
+      .map((segment) => {
+        if (segment.startsWith(':')) return '[^/]+'
+        if (segment === '*') return '.*'
+        return segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      })
+      .join('/')
+    return new RegExp(`^${pattern}$`).test(href)
+  })
+}
 
 describe('我的公司:部门与能力登记表', () => {
   it('10 个部门 id 唯一且与部门大厅一一对应', () => {
@@ -89,6 +107,20 @@ describe('我的公司:部门与能力登记表', () => {
   it('能力库登记入口不少于 200 个，且部门页数上界不小于登记面', () => {
     expect(COMPANY_REGISTERED_PAGES).toBeGreaterThanOrEqual(200)
     expect(COMPANY_TOTAL_PAGES).toBeGreaterThanOrEqual(COMPANY_REGISTERED_PAGES)
+  })
+
+  it('公司板块每个主入口与保留页面都能命中全站真实路由', () => {
+    const hrefs = new Set<string>()
+    for (const dept of COMPANY_DEPARTMENTS) {
+      for (const section of dept.sections) {
+        for (const cap of section.capabilities) {
+          hrefs.add(cap.href)
+          for (const page of cap.pages ?? []) hrefs.add(page.href)
+        }
+      }
+    }
+    const dead = [...hrefs].filter((href) => !matchesUiRoute(href))
+    expect(dead).toEqual([])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

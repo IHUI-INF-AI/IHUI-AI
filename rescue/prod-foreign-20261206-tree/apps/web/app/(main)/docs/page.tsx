@@ -102,7 +102,7 @@ const docsJsonLd = {
           position: 9,
           name: '工作流编排',
           url: 'https://aizhs.top/docs/workflow',
-          description: 'n8n 风格节点画布使用指南',
+          description: 'retiredWorkflow 风格节点画布使用指南',
         },
         {
           '@type': 'ListItem',
@@ -195,7 +195,7 @@ const docSections = [
       { name: '知识库 RAG', href: '/docs/rag', desc: '向量 + BM25 + 知识图谱' },
       { name: '多模型调度', href: '/docs/models', desc: '100+ 模型统一调度' },
       { name: 'MCP 工具集成', href: '/docs/mcp', desc: '原生 MCP 协议' },
-      { name: '工作流编排', href: '/docs/workflow', desc: 'n8n 风格节点画布' },
+      { name: '工作流编排', href: '/docs/workflow', desc: 'retiredWorkflow 风格节点画布' },
     ],
   },
   {

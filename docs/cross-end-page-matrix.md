@@ -85,7 +85,6 @@
 | `pages/ai/agent-detail` ↔ AgentDetailScreen | AgentDetailScreen | ✅ | ✅ | Agent 详情 |
 | `pages/agent-dialogue/index` ↔ AgentChatScreen | AgentChatScreen | ✅ | ✅ | Agent 对话 |
 | `pages/ai-assistant/index` ↔ AiAssistantScreen | AiAssistantScreen | ✅ | ✅ | AI 助手 |
-| `pages/ai-assistant-n8n/index` ↔ AiAssistantN8nScreen | AiAssistantN8nScreen | ✅ | ✅ | n8n 助手 |
 | `pages/ai-group/index` ↔ AiGroupScreen | AiGroupScreen | ✅ | ✅ | AI 群聊/协作 |
 | `pages/ai-career/index` ↔ AiCareerScreen | AiCareerScreen | ✅ | ✅ | AI 职业规划 |
 | `pages/ai-circle/index` ↔ — | — | ✅ | 🔴 | AI 圈 RN 缺失 |
@@ -282,7 +281,6 @@
 | `pages/developer/subscribe` ↔ — | — | ✅ | 🔴 | 开发者订阅 RN 缺失 |
 | `pages/dev-enter/cover/index` ↔ DevEnterCoverScreen | DevEnterCoverScreen | ✅ | ✅ | 模型上架封面 |
 | `pages/dev-enter/model-edit/index` ↔ ModelEditScreen | ModelEditScreen | ✅ | ✅ | 模型编辑 |
-| `pages/dev-enter/n8n-model/index` ↔ N8nModelScreen | N8nModelScreen | ✅ | ✅ | n8n 模型 |
 | `pages/business-card/index` ↔ BusinessCardScreen | BusinessCardScreen | ✅ | ✅ | 名片 |
 | `pages/recruitment/index/index` ↔ RecruitmentScreen | RecruitmentScreen | ✅ | ✅ | 招募 |
 | — ↔ DevEnterScreen | DevEnterScreen | — | 🟡 | 模型上架入口聚合页，小程序由三子页直入 |

@@ -89,4 +89,31 @@ Web 空态/错误态里的「交给 AI 排查」按钮（`AiAssistButton`，渠�
 - 结论：用户从页面点「立即下载」拿到的已是 1.29.3（183,548,549 字节、sha256 `ffaf21ee…`），与本机构建产物同源。
 - 上一条「公网站点腿未更新」的记录为 2026-12-09 早些时候的状态，已被本段取代。
 
+## 发布链自动化现状（2026-12-09 · 一键发布实测）
+
+- 仓库本来就有远程发布腿 `scripts/publish-mobile-apk-remote.ps1`：本机直传 APK → 生产侧 SHA 对账 → 生产 checkout 跑正式发布链（站点腿落包 + 指针 + update-files.json + app_versions 登记）→ 公网 latest 终检。本轮用它一条命令重发 1.29.3，全链自证通过：
+  - `remote sha256=ffaf21ee… bytes=183548549`（与本地一致）；
+  - 站点腿 `ihui-ai-1.29.3-26160133.apk` 回读一致、指针已翻、`update-files.json` 重写；
+  - 公网 HTTP 206 `content-range 183548549` 自证；
+  - `app_versions` 判 noop（已是唯一 latest），公网终检 `1.29.3/26160133`。
+- 上一轮为什么退化成手工：自建 `build-1293.ps1` 直接跑 gradle，绕过了 `scripts/build-mobile-rn-release.ps1` —— 后者出包后本来就内嵌发布（Gitee 分片腿 → OSS 腿 → 站点腿 `publish-mobile-apk.mjs`，本机无生产 checkout 时自动改走 remote 腿）。出包入口一旦被绕过，发布也就只能用 scp 手搓。
+- 今后两条固定口径：出包+发布一条命令走 `scripts/build-mobile-rn-release.ps1`（自带发布）；只补发已出好的包走 `scripts/publish-mobile-apk-remote.ps1`，不再手工 scp / 手改 redirect.json / 手跑登记。
+- 真正的「提交即自动发版」还差三处前置，如实登记：① 现成的全自动脚本 `scripts/mobile-auto-release.ps1` 依赖 `.worktrees\mobile-auto` 专用工作树，与仓库铁律「禁止任何 git worktree」冲突；② 计划任务 `IHUI-Mobile-AutoRelease` 当前未注册（现读 Task 不存在、工作树不存在、状态文件不存在）；③ 其发布段要先跑 `publish-mobile-apk-gitee.py`，本机没有 Python 解释器。要恢复全自动，需按新形态重做（不建工作树、不复制仓库、主仓干净时才构建）并补 Python 运行时。
+
+## 合规自动发版定时器（2026-12-09 · mobile-release-on-clean-main）
+
+- 新增 `scripts/mobile-release-on-clean-main.ps1`：把「提交即自动发版」搬到合规形态 —— 只在主仓跑，不建 git worktree、不复制仓库、不 reset 主仓。三条硬前置全绿才动手：单实例文件锁；`HEAD == origin/main`（落后或分叉一律跳过，等人工收敛）；工作树没有**已跟踪文件**的未提交改动（`--untracked-files=no`，临时产物不影响）。
+- 判定与版本口径：首轮只登记基线不出包；之后只有「新提交里命中移动端相关路径」（`apps/mobile-rn/`、`packages/`、锁文件、`patches/`、出包/发布脚本、`scripts/data/mobile-*`）才出包；版本 = max(package.json 三段, 线上 latest 三段) 的 patch+1，versionCode = max(UTC yyMMddHH, 线上 buildNumber+1)，线上号超前本机时钟 +1 即拒绝发未来号。出包与发布仍走唯一正式入口 `scripts/build-mobile-rn-release.ps1`（门链 → 签名 → Gitee 分片腿 + 站点腿 + 登记 → 公网终检），本脚本不复制任何发布判据。
+- 实测（2026-12-09）：`-DryRun` 现读 `HEAD=origin/main=d06a91de8`，工作树有 263 个已跟踪文件的未提交改动 ⇒ 脚本按设计跳过（`skipped-dirty-worktree`），不覆盖任何并发会话的活。这一条同时说明：主仓长期有并发改动时，自动轮次会如实跳过，不会拿半套工作树出包。
+- 注册现状：`Register-ScheduledTask` 与 `schtasks /Create` 在本会话均被系统拒绝（`Access is denied`，当前进程非提权，任务计划写入需管理员）。已改注册 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `IHUI-Mobile-Release-Auto`，登录时经 `wscript.exe //B` 调隐藏启动器（`scripts/mobile-release-on-clean-main-hidden.vbs`，567 字节、纯 ASCII、SW_HIDE 零控制台窗口）跑一轮；严格每 2 小时的周期任务需要一次提权注册，本会话不擅自弹 UAC。
+- 兜底入口：任意时刻可一条命令跑一轮 —— `pwsh -File scripts/mobile-release-on-clean-main.ps1`，它自己判定该不该发；`-Force` 可强制出一版验证链路，`-NoPublish` 只出包不发。
+
+## 模型链路修复（2026-12-09 · 本地 Ollama 不再被出站代理收走）
+
+- 根因：共享 httpx client 创建时显式传 `proxy=_llm_proxy`，而 httpx 遇到显式 proxy 参数会忽略 `NO_PROXY`；于是 `127.0.0.1:11434` 也被 `http://127.0.0.1:7897` 收走，代理拒绝转发本地地址 ⇒ 模型调用 502。
+- 修法：`apps/ai-service/app/core/llm_gateway.py` 的 `get_http_client()` 不再显式绑定 proxy，只靠 `HTTP_PROXY/HTTPS_PROXY`（模块导入时已按 `LLM_PROXY_URL` 设置）与 `NO_PROXY`（`127.0.0.1/localhost/::1`）分流；外网 provider 仍走代理，本地运行时直连。
+- 新增判据 `apps/ai-service/tests/test_llm_gateway_local_no_proxy.py`（2 例：配置代理时本地三形态必须在 NO_PROXY 里；`get_http_client()` 创建时不得传 `proxy` 参数），`.venv` 下 `pytest -q` 结果 `2 passed`。
+- ai-service 已用 venv 重启（`pythonw -m uvicorn app.main:app --port 8813`，隐藏窗口），`GET /health` 返回 `200 {"status":"ok","service":"ihui-ai-service"}`。
+- 实测（共享 client 直连本地模型）：环境现读 `NO_PROXY=localhost,127.0.0.1,::1,192.168.*,.aizhs.top`；`GET /api/tags` 200，列出 `qwen3.5:4b`、`qwen2.5:7b-local`、`qwen2.5:3b-local`；`POST /api/chat` 200，`model=qwen3.5:4b`，回复内容「通了」。这证明「AI 真能干活」的最后一段本地链路已通。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

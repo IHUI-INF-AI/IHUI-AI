@@ -50,7 +50,7 @@
  *      该键在「全部消息源 × 5 语言」的叶子路径**后缀全集**里查不到 ⇒ 它从来没被任何语言包收录过。
  *      为什么按后缀:本仓 `*Key` 的取值有两套约定 —— 绝对路径(RN/Taro/shared)与
  *      命名空间相对(web `useTranslations('ns')` + `t('a.b')`,甚至命名空间在**另一个文件**里,
- *      如 footer-data.ts 的 `nameKey:'platforms.n8n'` 由 BrandMarquee 的 ns 兜住)。
+ *      如 footer-data.ts 的 `nameKey:'platforms.retiredWorkflow'` 由 BrandMarquee 的 ns 兜住)。
  *      按绝对路径判会一次产出数百枚假红(实测 696),而后缀口径把"相对取词"整类吸收掉,
  *      只留下"这个键根本不存在"这一条硬事实 —— 正是本次事故的形态。
  *      **已知不覆盖**(如实登记):键存在但只在部分语言/部分端缺失(那一类仍由 W1–W4 逐键硬拦,
@@ -1939,14 +1939,14 @@ function selfTest() {
   // ── W6 散落取词(2026-09-25 补):形状 / 后缀吸收 / 棘轮 / 真实事故文件 ──
   // 宇宙按 buildKeyUniverse 同一套后缀构造铺(自检不得另立第二份真相)
   const w6universe = new Set(
-    ['footer.platforms.n8n', 'search.title', 'history.title'].flatMap((p) => keySuffixes(p)),
+    ['footer.platforms.retiredWorkflow', 'search.title', 'history.title'].flatMap((p) => keySuffixes(p)),
   )
   const w6src = [
     'const MENU_ITEMS: HomeMenuItem[] = [',
     "  { key: 'Search', labelKey: 'menu.search', icon: Search },",
     "  { key: 'History', labelKey: 'menu.history', icon: History },",
     "  { key: 'Ok', labelKey: 'search.title', icon: Ok },",
-    "  { key: 'Rel', nameKey: 'platforms.n8n', icon: Rel },",
+    "  { key: 'Rel', nameKey: 'platforms.retiredWorkflow', icon: Rel },",
     "  { key: 'Bare', key: 'Search', label: 'title' },",
     "  { id: 'q', queryKey: 'not.i18n.at.all' },",
     ']',
@@ -1978,8 +1978,8 @@ function selfTest() {
       ![...w6keys].some((k) => k.includes('dyn')),
   )
   t(
-    'W6 反例:命名空间相对取词按后缀吸收(platforms.n8n 只在 footer.* 下有)',
-    !w6keys.has('platforms.n8n'),
+    'W6 反例:命名空间相对取词按后缀吸收(platforms.retiredWorkflow 只在 footer.* 下有)',
+    !w6keys.has('platforms.retiredWorkflow'),
   )
   t(
     'W6 反例:裸 key/label(不含点)与 queryKey 这类非取词属性不判',

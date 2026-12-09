@@ -163,7 +163,7 @@ import BusinessCardScreen from '../screens/BusinessCardScreen'
 import RecruitmentScreen from '../screens/RecruitmentScreen'
 import VipTraderScreen from '../screens/VipTraderScreen'
 import DevEnterScreen from '../screens/DevEnterScreen'
-import N8nModelScreen from '../screens/N8nModelScreen'
+import RetiredWorkflowModelScreen from '../screens/RetiredWorkflowModelScreen'
 import ModelIncomeScreen from '../screens/ModelIncomeScreen'
 import AiCareerScreen from '../screens/AiCareerScreen'
 import AssistantScreen from '../screens/AssistantScreen'
@@ -176,7 +176,7 @@ import TeamDetailScreen from '../screens/TeamDetailScreen'
 import DistributionOrderListScreen from '../screens/DistributionOrderListScreen'
 import EarnCommissionScreen from '../screens/EarnCommissionScreen'
 import StudyPublishScreen from '../screens/StudyPublishScreen'
-import AiAssistantN8nScreen from '../screens/AiAssistantN8nScreen'
+import AiAssistantRetiredWorkflowScreen from '../screens/AiAssistantRetiredWorkflowScreen'
 import { MoreCourseScreen } from '../screens/MoreCourseScreen'
 // H20 补齐:类型已声明但未注册的路由对应 Screen(此前 navigate 即崩)
 import { CourseDetailScreen } from '../screens/CourseDetailScreen'
@@ -419,7 +419,7 @@ export type RootStackParamList = {
   Recruitment: undefined
   VipTrader: undefined
   DevEnter: undefined
-  N8nModel: undefined
+  RetiredWorkflowModel: undefined
   ModelIncome: { agentId?: string }
   AiCareer: undefined
   // 2026-09-05:Assistant 重写为对齐 Uniapp pagesA/assistant/index.vue 的 IM 聊天室(列表/聊天两态),roomId 等参数可选兼容旧调用
@@ -435,7 +435,7 @@ export type RootStackParamList = {
   DistributionOrderList: undefined
   EarnCommission: undefined
   StudyPublish: undefined
-  AiAssistantN8n: { agentId?: string; title?: string }
+  AiAssistantRetiredWorkflow: { agentId?: string; title?: string }
   // H19 新增路由(对齐 Uniapp pagesA 缺失页面)
   MoreCourse: undefined
   DevEnterCover: undefined
@@ -783,7 +783,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Recruitment" component={RecruitmentScreen} />
             <RootStack.Screen name="VipTrader" component={VipTraderScreen} />
             <RootStack.Screen name="DevEnter" component={DevEnterScreen} />
-            <RootStack.Screen name="N8nModel" component={N8nModelScreen} />
+            <RootStack.Screen name="RetiredWorkflowModel" component={RetiredWorkflowModelScreen} />
             <RootStack.Screen name="ModelIncome" component={ModelIncomeScreen} />
             <RootStack.Screen name="AiCareer" component={AiCareerScreen} />
             <RootStack.Screen name="Assistant" component={AssistantScreen} />
@@ -799,7 +799,7 @@ function RootNavigatorInner() {
             />
             <RootStack.Screen name="EarnCommission" component={EarnCommissionScreen} />
             <RootStack.Screen name="StudyPublish" component={StudyPublishScreen} />
-            <RootStack.Screen name="AiAssistantN8n" component={AiAssistantN8nScreen} />
+            <RootStack.Screen name="AiAssistantRetiredWorkflow" component={AiAssistantRetiredWorkflowScreen} />
             {/* H19 新增 Screen(对齐 Uniapp pagesA 缺失页面) */}
             <RootStack.Screen name="MoreCourse" component={MoreCourseScreen} />
             <RootStack.Screen name="DevEnterCover" component={DevEnterCoverScreen} />

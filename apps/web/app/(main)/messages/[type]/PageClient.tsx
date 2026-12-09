@@ -23,17 +23,7 @@ import { NoticeDetailDialog } from '@/components/feature-center'
 import { useNavigateWithProgress } from '@/stores/navigation'
 import { useChatStore } from '@/stores/chat'
 import { AiAssistButton } from '@/components/ai/ai-assist'
-
-type MessageType = 'notice' | 'like' | 'favorite' | 'comment' | 'fans' | 'private-letter'
-
-const VALID_TYPES: MessageType[] = [
-  'notice',
-  'like',
-  'favorite',
-  'comment',
-  'fans',
-  'private-letter',
-]
+import { isMessageType, type MessageType } from '@/lib/message-types'
 
 const NOTI_API_TYPE: Record<Exclude<MessageType, 'private-letter'>, string> = {
   notice: 'system',
@@ -106,7 +96,7 @@ export default function MessageTypePage() {
   /** 2026-11-27 三端统一:点通知行 = 打开全文弹窗(此前只发已读请求,点了看不到完整内容) */
   const [detail, setDetail] = React.useState<NoticeDetailData | null>(null)
 
-  const isValid = VALID_TYPES.includes(type)
+  const isValid = isMessageType(rawType)
   const isPrivateLetter = type === 'private-letter'
 
   const PAGE_SIZE = 10

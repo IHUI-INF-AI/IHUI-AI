@@ -146,6 +146,46 @@ class TestVoiceSttFallback:
         assert "sk-secret" not in data["text"]
 
 
+class TestRawPcmUpload:
+    """连续对话的裸 PCM(s16le 单声道)必须先封 WAV 头再转写(2026-12-09)。"""
+
+    async def test_raw_pcm_is_wrapped_into_wav_before_transcribe(
+        self, client, reset_whisper_singleton, monkeypatch
+    ):
+        captured: dict[str, bytes] = {}
+
+        def fake_transcribe(model, tmp_path, language, *, vad=True):
+            with open(tmp_path, "rb") as f:
+                captured["head"] = f.read(4)
+            return "raw 结果"
+
+        monkeypatch.setattr(voice_stt, "_get_whisper_model", lambda: MagicMock())
+        monkeypatch.setattr(voice_stt, "_transcribe_sync", fake_transcribe)
+
+        files = {"file": ("voice.pcm", b"\x00\x01" * 100, "application/octet-stream")}
+        resp = await client.post(
+            "/api/voice/stt",
+            files=files,
+            data={"raw_pcm": "1", "sample_rate": "16000"},
+        )
+        assert resp.status_code == 200
+        assert resp.json()["text"] == "raw 结果"
+        # 交给转写的临时文件必须是带 RIFF 头的 WAV，而不是裸 PCM
+        assert captured["head"] == b"RIFF"
+
+    def test_wrap_raw_pcm_wav_keeps_samples(self):
+        import io
+        import wave
+
+        wav = voice_stt._wrap_raw_pcm_wav(b"\x00\x00" * 320, 16000)
+        assert wav[:4] == b"RIFF"
+        with wave.open(io.BytesIO(wav), "rb") as wf:
+            assert wf.getnchannels() == 1
+            assert wf.getsampwidth() == 2
+            assert wf.getframerate() == 16000
+            assert wf.getnframes() == 320
+
+
 class TestGetSuffix:
     """测试 _get_suffix() 从文件名提取扩展名。"""
 

@@ -377,7 +377,7 @@
       "sha256": "529670217948e8ff4875b8c21b257ad5fe1c6e722e2fca73c8ea42b9de14cce0"
     },
     {
-      "rel": "apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx",
+      "rel": "apps/mobile-rn/src/screens/AiAssistantRetiredWorkflowScreen.tsx",
       "xy": " M",
       "present": true,
       "bytes": 111029,

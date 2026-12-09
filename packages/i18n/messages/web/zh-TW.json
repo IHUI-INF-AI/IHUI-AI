@@ -7784,9 +7784,9 @@
     "paletteTitle": "任務節點",
     "addNode": "新增 {type} 節點",
     "paletteHint": "拖曳或點擊節點加入畫布,從底部圓點拉線連接下一個任務。",
-    "typeAgent": "Agent",
-    "typeTool": "Tool",
-    "typeReview": "Review",
+    "typeAgent": "智慧體",
+    "typeTool": "工具",
+    "typeReview": "審查",
     "typeAgentDesc": "呼叫 AI 智能體執行子任務",
     "typeToolDesc": "呼叫 MCP 工具/命令列",
     "typeReviewDesc": "人工審核中斷(HITL)",
@@ -9526,96 +9526,96 @@
           "action": "檢查連接器寫入權限"
         },
         "AGENT_DISPATCH_FAILED": {
-          "title": "Could not dispatch this subtask",
-          "action": "Adjust and try again"
+          "title": "無法派發這個子任務",
+          "action": "調整後重試"
         },
         "AGENT_RUN_CANCELED": {
-          "title": "This run was cancelled",
-          "action": "Start it again if needed"
+          "title": "這次執行已取消",
+          "action": "如需要請重新開始"
         },
         "AIHOT_ARG_INVALID": {
-          "title": "Trending search filters are invalid",
-          "action": "Change the keyword or board"
+          "title": "熱搜篩選條件無效",
+          "action": "換個關鍵詞或榜單"
         },
         "AIHOT_NETWORK_ERROR": {
-          "title": "Trending service is unreachable",
-          "action": "Try again shortly"
+          "title": "熱搜服務暫不可達",
+          "action": "稍後再試"
         },
         "CLOUD_EXECUTOR_DISABLED": {
-          "title": "Cloud executor is turned off",
-          "action": "Enable it in settings first"
+          "title": "雲端執行器已關閉",
+          "action": "先到設定裡開啟"
         },
         "CLOUD_EXECUTOR_UNAUTHORIZED": {
-          "title": "Cloud executor is not authorized",
-          "action": "Sign in again or ask an admin"
+          "title": "雲端執行器未授權",
+          "action": "重新登入或聯絡管理員"
         },
         "CONFIRM_REQUIRED": {
-          "title": "This step needs your confirmation",
-          "action": "Confirm now"
+          "title": "這一步需要你確認",
+          "action": "現在確認"
         },
         "COPY_TABLE_FAILED": {
-          "title": "Table content was not copied",
-          "action": "Retry or export instead"
+          "title": "表格內容沒複製成功",
+          "action": "重試或改用匯出"
         },
         "EMPTY_CLIPBOARD": {
-          "title": "Clipboard is empty",
-          "action": "Copy some text first"
+          "title": "剪貼簿是空的",
+          "action": "先複製一段文字"
         },
         "EXTRACT_DOM_FAILED": {
-          "title": "Could not read the page content",
-          "action": "Refresh the page and retry"
+          "title": "頁面內容沒讀出來",
+          "action": "重新整理後重試"
         },
         "HANDOFF_REQUIRED": {
-          "title": "This step needs you to take over",
-          "action": "Follow the on-page prompt"
+          "title": "這一步需要你接手",
+          "action": "按頁面上的提示操作"
         },
         "HUB_ACTION_FAILED": {
-          "title": "Browser action did not succeed",
-          "action": "Retry or rephrase the request"
+          "title": "瀏覽器操作沒成功",
+          "action": "重試或換個說法"
         },
         "HUB_SESSION_FAILED": {
-          "title": "Browser session could not start",
-          "action": "Retry or reopen the page"
+          "title": "瀏覽器會話沒起來",
+          "action": "重試或重新開啟頁面"
         },
         "LAST_TAB": {
-          "title": "This is the last tab",
-          "action": "Open a new tab before closing"
+          "title": "只剩最後一個分頁",
+          "action": "關閉前先開新分頁"
         },
         "MASTER_NOTIFY_EMPTY": {
-          "title": "Nothing to notify about",
-          "action": "Add the content to push first"
+          "title": "沒有可通知的內容",
+          "action": "先把要推送的內容補上"
         },
         "NO_TABLE_CANVAS": {
-          "title": "No readable table on this page",
-          "action": "Open a page with a table first"
+          "title": "目前頁面沒有可讀表格",
+          "action": "先開啟帶表格的頁面"
         },
         "SCROLL_FAILED": {
-          "title": "Page scroll did not take effect",
-          "action": "Retry or jump straight to it"
+          "title": "頁面捲動沒生效",
+          "action": "重試或直接定位到目標"
         },
         "SELECT_OPTION_FAILED": {
-          "title": "Dropdown option was not selected",
-          "action": "Retry or pick it manually"
+          "title": "下拉選項沒選上",
+          "action": "重試或手動選擇"
         },
         "SELECTOR_NOT_FOUND": {
-          "title": "Target element not found on the page",
-          "action": "Make sure the page is loaded"
+          "title": "頁面上沒找到目標元素",
+          "action": "確認頁面已載入完成"
         },
         "TAB_INDEX_OUT_OF_RANGE": {
-          "title": "Tab index is out of range",
-          "action": "Use a tab count that exists"
+          "title": "分頁序號超出範圍",
+          "action": "改用實際存在的分頁數"
         },
         "TOOL_NOT_READ_ONLY": {
-          "title": "This tool is unavailable in read-only mode",
-          "action": "Switch to a writable mode"
+          "title": "唯讀模式下這個工具不可用",
+          "action": "切換到可寫模式"
         },
         "WAIT_TIMEOUT": {
-          "title": "Timed out waiting for the page to change",
-          "action": "Retry or relax the wait condition"
+          "title": "等待頁面變化逾時",
+          "action": "重試或放寬等待條件"
         }
       },
       "worktree": {
-        "title": "Worktree",
+        "title": "工作樹",
         "state": {
           "creating": "建立中",
           "ready": "已建立",
@@ -10728,7 +10728,7 @@
       "getApiKey": "獲取 API Key",
       "highlight": "核心亮點",
       "inputPrice": "輸入價格",
-      "license": "License",
+      "license": "授權條款",
       "maxOutput": "最大輸出",
       "noCapabilityData": "暫無能力評分數據",
       "noQuickImport": "暫不支持一鍵導入",
@@ -18880,7 +18880,7 @@
       },
       "subtitle": "工程嚴謹 · 智能降本 · 企業安全 · 三棧合一",
       "title": "核心優勢 · 對標行業標桿",
-      "titleEn": "CORE ADVANTAGES"
+      "titleEn": "核心優勢"
     },
     "brand": "品牌",
     "comparison": {
@@ -18931,7 +18931,7 @@
       "row8Us": "5+ 職能",
       "subtitle": "智匯 AI vs Claude Code vs Cursor vs ChatGPT · 8 端 + 100+ LLM + 三棧合一 + 智能體廣場",
       "title": "競品對比 · 多維對標",
-      "titleEn": "COMPETITIVE COMPARISON"
+      "titleEn": "競品對比"
     },
     "connect": "聯系我們",
     "content": "內容",
@@ -18982,7 +18982,7 @@
       },
       "subtitle": "8 端全覆蓋 · 100+ 大模型 · 自研 CLI · 工業級工程嚴謹",
       "title": "核心能力 · 全棧覆蓋",
-      "titleEn": "POWERFUL FEATURES",
+      "titleEn": "強大功能",
       "workflow": {
         "benefit": "替代 5+ SaaS",
         "description": "2 大 LangGraph 工作流 + 11 個 MCP 工具 + 5 個 A2A 端點 + 6 個 ACP 擴展,三棧合一行業罕見",
@@ -19006,7 +19006,7 @@
       "tagHot": "熱門",
       "tagNews": "資訊",
       "title": "最新資訊",
-      "titleEn": "LATEST NEWS",
+      "titleEn": "最新動態",
       "error": "資訊載入失敗,請稍後重試",
       "retry": "重試",
       "viewMore": "查看更多"
@@ -19083,7 +19083,7 @@
       "recommended": "推薦",
       "subtitle": "靈活的定價方案,滿足不同需求",
       "title": "選擇適合您的方案",
-      "titleEn": "CHOOSE YOUR PLAN"
+      "titleEn": "選擇方案"
     },
     "qrAlt": "小程式二維碼",
     "roi": {
@@ -19137,7 +19137,7 @@
       },
       "subtitle": "智匯 AI 社區為決策者帶來的可量化收益 · 詳細計算公式 · 數據來自真實用戶案例與行業基準",
       "title": "可量化收益 · ROI 數據",
-      "titleEn": "QUANTIFIED ROI"
+      "titleEn": "量化收益"
     },
     "scanTip": "掃碼體驗小程式",
     "scenarios": {
@@ -19173,7 +19173,7 @@
       },
       "subtitle": "痛點 → 收益 · 讓 AI 真正落地產生 ROI",
       "title": "決策者場景 · 痛點 → 收益",
-      "titleEn": "DECISION-MAKER SCENARIOS"
+      "titleEn": "決策場景"
     },
     "stats": {
       "models": "+ LLM 大模型接入",
@@ -21586,7 +21586,7 @@
     "unknown": "未知",
     "forge": "研發流水線",
     "moreGroupLabel": "更多",
-    "marketShort": "Market"
+    "marketShort": "市場"
   },
   "news": {
     "allCategories": "全部分類",
