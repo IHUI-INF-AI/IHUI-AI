@@ -68,7 +68,7 @@ const DOCK_CONTENT_PADDING: f64 = 10.0;
 const DOCK_TOP_PADDING: f64 = 24.0;
 /// 面板内容区左缘到工作区可见左缘还差约 18px（WorkPanel 边框 + 容器偏移），
 /// 左侧单独补 18px；之前只补 3px，页面左缘会压到左侧 AI 面板约 23 物理像素。
-const DOCK_LEFT_EXTRA: f64 = 18.0;
+const DOCK_LEFT_EXTRA: f64 = 21.5;
 /// 底部除 `p-2` 外再多吃的 CSS 像素，用于抵消面板外层 `bottom-2`（8px）。
 const DOCK_BOTTOM_PADDING: f64 = 20.0;
 /// 浏览器标签栏高度（物理像素）。宿位窗口顶部留出这条原生标签栏，
