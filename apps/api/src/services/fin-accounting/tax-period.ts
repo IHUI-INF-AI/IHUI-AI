@@ -69,19 +69,6 @@ export function dueDateOf(period: string, dueDay: number, dueMonthOffset = 1): s
   return `${month}-${String(day).padStart(2, '0')}`
 }
 
-/**
- * 申报截止日(含周末/法定节假日顺延)。
- * nominal 是自然截止日,date 是实际顺延后的截止日;调用方应将 date 写入任务。
- */
-export function dueDateOfPostponed(
-  period: string,
-  dueDay: number,
-  dueMonthOffset = 1,
-): PostponeResult & { nominal: string } {
-  const nominal = dueDateOf(period, dueDay, dueMonthOffset)
-  return { nominal, ...postponeToWorkday(nominal) }
-}
-
 /** 期间的下一个月的第一天所属月(申报所在月) */
 export function monthAfterPeriod(period: string): string {
   if (/^\d{4}$/.test(period)) return `${Number(period) + 1}-01`

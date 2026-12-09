@@ -8,21 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-<<<<<<< HEAD
-// sourceCommit: 9fd06f8d99e4cf94df19811b14eabd293d5e2fef
-// inputsSha256: 1946706a81b0898337da1ce62e2827b346cbbaa7a712de6e359c19b67a2d190d
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 3f65ab46cfbce337726cb31618f7872bed12b132ca2e0c7aff6f2e9a3f80df61
-// input: apps/mobile-rn/src/navigation/linking.ts bad17db2934d177909d0a4145c67224cc39a8bf8c363d829bc7c9c4c0de1a892
-// skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-08T08:15:33.209Z
-=======
-// sourceCommit: bdea9fc30a5baed28d19f443d70648be8c19654b
+// sourceCommit: 62459874bd011431ab0f521326802a4a9259951a
 // inputsSha256: b7314cd9657e6b0e8e494dd6a1c1f9cdd6c9dc3df4687f4f141fd3054e6da6c0
 // input: apps/mobile-rn/src/navigation/RootNavigator.tsx 9e77285d8e63b2cb96e73ebd54294a3a8ca4ff0882d581521619b47684ad0090
 // input: apps/mobile-rn/src/navigation/linking.ts bad17db2934d177909d0a4145c67224cc39a8bf8c363d829bc7c9c4c0de1a892
 // skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-08T22:39:45.335Z
->>>>>>> ghp/main
+// generatedAt: 2026-12-09T03:52:54.951Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -37,11 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-<<<<<<< HEAD
-/** 全量白名单:前 356 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
-=======
 /** 全量白名单:前 357 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
->>>>>>> ghp/main
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },

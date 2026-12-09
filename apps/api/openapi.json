@@ -43835,6 +43835,15 @@
         }
       }
     },
+    "/api/admin/vip/funnel/breakdown": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/admin/vip/funnel/daily": {
       "get": {
         "responses": {
@@ -43916,8 +43925,6 @@
         }
       }
     },
-<<<<<<< HEAD
-=======
     "/api/admin/vip/referral/settleable": {
       "get": {
         "responses": {
@@ -43936,7 +43943,6 @@
         }
       }
     },
->>>>>>> ghp/main
     "/api/admin/vip/users": {
       "get": {
         "responses": {
@@ -191109,6 +191115,33 @@
         }
       }
     },
+    "/api/remote/access": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/remote/access/grant": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/remote/access/list": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/remote/agent/favorite": {
       "post": {
         "responses": {
@@ -191147,6 +191180,15 @@
       }
     },
     "/api/remote/agent/hot": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/remote/audit": {
       "get": {
         "responses": {
           "200": {
