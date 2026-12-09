@@ -232,7 +232,7 @@ export function MasterAgentEditorSheet({
                   form.isDispatchable ? styles.editorSwitchBoxOn : null,
                 ]}
               >
-                {form.isDispatchable ? <Check size={12} color="#ffffff" /> : null}
+                {form.isDispatchable ? <Check size={12} color={tk.brand.ctaForeground} /> : null}
               </View>
               <View style={styles.sessionBody}>
                 <Text style={styles.editorSwitchTitle}>接进总管调度</Text>
