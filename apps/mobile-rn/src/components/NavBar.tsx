@@ -435,7 +435,10 @@ function NavBarActionButton({ action, showLabel = true }: NavBarActionButtonProp
     const Icon = action.icon
     // 墨迹色对齐 web 顶栏/侧边栏按钮的 text-foreground/80 —— RN 对应档是 text.medium
     // (亮 #404040 / 暗 #D4D4D4,2026-10-15 用户定:全部 NavBar 侧钮图标统一,整行深浅一致)
-    return <Icon size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
+    // 2026-12-09 线宽统一(李总真机实拍「四宫格/放大镜/返回键线宽不齐」):
+    // 抽屉钮是 PanelLeftRounded 自绘 1.75,而 lucide 默认 2 ⇒ 三枚并排时粗细肉眼可辨。
+    // 这里把 lucide 侧压到同一档,与 iOS 导航图标的观感线宽对齐(web 侧 lucide 用默认 2,不跨端迁就)。
+    return <Icon size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} strokeWidth={1.75} />
   }
   return (
     <TouchableOpacity
