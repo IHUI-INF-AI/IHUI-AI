@@ -59,27 +59,41 @@ export function exitCodeFor(action, ok) {
 }
 
 /**
- * 从 `schtasks /query /tn <name> /fo csv /nh` 的一行解析任务状态(2026-12-09 立)。
- * 立因:本机 Windows PowerShell(5.1) 与 pwsh 都没有 ScheduledTasks 模块,
- * `Get-ScheduledTask` 恒报"不是可识别的 cmdlet" ⇒ 看门狗把在位任务读成 Absent,
- * 心跳一过期就只能退出 3,永远拉不起来。schtasks.exe 是系统自带、无模块依赖的唯一稳入口。
+ * 计划任务状态码 → 语义(2026-12-09 二修)。
+ * 一修用 schtasks CSV,实测 Node 按 UTF-8 解 GBK 控制台输出 ⇒ 状态词被打成"����",
+ * 正则恒不中(本机实测 status 读成 Unknown)。Task Scheduler COM 的 State 是**整数枚举**,
+ * 与语言/代码页/模块安装都无关:0 Unknown / 1 Disabled / 2 Queued / 3 Ready / 4 Running。
+ * 本机没有 ScheduledTasks 模块是事实,但 COM 在 Windows PowerShell 5.1 与 pwsh 都可用。
  */
-export function parseTaskStatusCsv(line) {
-  const m = String(line ?? '').match(/"(Ready|Running|Disabled)"/i)
-  return m ? m[1].replace(/^./, (c) => c.toUpperCase()) : 'Unknown'
+export const TASK_STATE_MAP = {
+  0: 'Unknown',
+  1: 'Disabled',
+  2: 'Queued',
+  3: 'Ready',
+  4: 'Running',
+}
+
+export function mapTaskStateCode(code) {
+  return TASK_STATE_MAP[Number(code)] ?? 'Unknown'
 }
 
 function queryTaskStatus() {
   try {
-    const out = execFileSync('schtasks.exe', ['/query', '/tn', TASK, '/fo', 'csv', '/nh'], {
-      encoding: 'utf8',
-      windowsHide: true,
-      timeout: 60_000,
-    }).trim()
-    const last = out.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).pop() || ''
-    const s = parseTaskStatusCsv(last)
-    // 查得到但状态词不认识 ⇒ Unknown(不猜成 Absent,避免把"读不懂"写成"不存在")。
-    return s === 'Unknown' ? 'Unknown' : s
+    const out = execFileSync(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-Command',
+        `$s=New-Object -ComObject Schedule.Service; $s.Connect(); $s.GetFolder("\\").GetTask("${TASK}").State`,
+      ],
+      { encoding: 'utf8', windowsHide: true, timeout: 60_000 },
+    ).trim()
+    const code = out.split(/\r?\n/).pop()
+    // 读不到整数 ⇒ Unknown(不猜 Absent,避免把"读不懂"写成"不存在")。
+    if (!/^\d+$/.test(String(code))) return 'Unknown'
+    return mapTaskStateCode(code)
   } catch {
     return 'Absent'
   }
@@ -168,10 +182,11 @@ function selfTest() {
   assert('过期 + Running 只观察', decide(7200, 20, 'Running') === 'none')
   assert('缺失心跳视为过期', decide(null, 20, 'Ready') === 'run')
   assert('任务不存在判 absent', decide(7200, 20, 'Absent') === 'absent')
-  assert('csv Ready', parseTaskStatusCsv('"\\IHUI-Guardian-Pacemaker","2026/12/9 20:40:00","Ready"') === 'Ready')
-  assert('csv Running', parseTaskStatusCsv('"\\IHUI-Guardian-Pacemaker","2026/12/9 20:40:00","Running"') === 'Running')
-  assert('csv Disabled', parseTaskStatusCsv('"\\IHUI-Guardian-Pacemaker","N/A","Disabled"') === 'Disabled')
-  assert('csv 不认识不冒充', parseTaskStatusCsv('"x","y","Weird"') === 'Unknown')
+  assert('COM 3=Ready', mapTaskStateCode(3) === 'Ready')
+  assert('COM 4=Running', mapTaskStateCode(4) === 'Running')
+  assert('COM 1=Disabled', mapTaskStateCode(1) === 'Disabled')
+  assert('COM 0=Unknown', mapTaskStateCode(0) === 'Unknown')
+  assert('COM 未知码不冒充', mapTaskStateCode(99) === 'Unknown')
 
   assert('absent 退出码 3', exitCodeFor('absent', false) === 3)
   assert('动作失败退出码 1', exitCodeFor('run', false) === 1)
