@@ -75,7 +75,7 @@ export function MasterCockpit() {
                 className={cn(
                   'inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition',
                   active
-                    ? 'bg-master-ink font-medium text-white'
+                    ? 'bg-master-ink font-medium text-master-ink-foreground'
                     : 'text-master-ink-muted hover:bg-master-soft',
                 )}
               >
@@ -111,7 +111,7 @@ export function MasterCockpit() {
         <button
           type="button"
           onClick={openLightMaster}
-          className="inline-flex h-8 items-center gap-1 rounded-md bg-master-ink px-2.5 text-xs font-medium text-white transition hover:opacity-90"
+          className="inline-flex h-8 items-center gap-1 rounded-md bg-master-ink px-2.5 text-xs font-medium text-master-ink-foreground transition hover:opacity-90"
         >
           <PanelRightOpen className="h-3.5 w-3.5" aria-hidden />
           轻总管
