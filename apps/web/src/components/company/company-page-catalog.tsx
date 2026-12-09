@@ -38,7 +38,7 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
         </span>
         <h2 className="mt-3 text-heading font-bold text-foreground">没有匹配的页面</h2>
         <p className="mx-auto mt-1 max-w-md text-label text-muted-foreground">
-          换个页面名或路径关键词；也可以切回「全部部门」按部门浏览。
+          换个页面名或关键词；也可以切回「全部部门」按部门浏览。
         </p>
       </section>
     )

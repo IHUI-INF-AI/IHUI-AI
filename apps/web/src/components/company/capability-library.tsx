@@ -120,7 +120,7 @@ export function CapabilityLibrary() {
             </span>
             <h1 className={`${PAGE_TITLE} mt-3`}>全公司能力库</h1>
             <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>
-              {COMPANY_TOTAL_CAPABILITIES} 项能力按部门归口，搜索能力名、页面名或路径都能直达；
+              {COMPANY_TOTAL_CAPABILITIES} 项能力按部门归口，搜索能力名、页面名或关键词都能直达；
               每项能力下保留的页面一个不少。
             </p>
           </div>
@@ -129,7 +129,7 @@ export function CapabilityLibrary() {
               icon={Search}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="搜能力、页面或路径，例如：批改 / 退款 / /admin/edu"
+              placeholder="搜能力或页面，例如：批改 / 退款 / 发票"
               aria-label="搜索公司能力"
             />
           </div>

@@ -52,9 +52,9 @@ import { useI18n } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
 
 // ── tabbar 图标(对齐 history static/tabbar/ 11 图标,语义与 customTabBar/index.vue 一致) ──
-// 原 5 Tab:AI应用商店(tabbar_1)/广场(tabbar_2)/智汇AI(tabbar_3)/动态(tabbar_4)/我的(tabbar_5)
+// 旧 5 Tab(AI应用商店/广场/智汇AI/动态/我的)→ 2026-12-09 统一为 AI应用/社区/公司/资讯/我的
 
-/** Tab 标识符(对齐原 customTabBar 5 主 Tab:AI应用商店/广场/智汇AI/动态/我的) */
+/** Tab 标识符(2026-12-09 三端统一:AI应用/社区/公司/资讯/我的) */
 export type TabBarKey = 'aiShop' | 'company' | 'home' | 'news' | 'mine'
 
 /** Tab 渲染数据(全部双图模式,对齐原 tabbar_1~5 图标) */
@@ -88,7 +88,7 @@ export interface TabBarProps {
 }
 
 const TABS: readonly TabBarItemConfig[] = [
-  // 对齐原 customTabBar 5 主 Tab 顺序:AI应用商店/广场/智汇AI/动态/我的
+  // 2026-12-09 三端统一顺序:AI应用/社区/公司/资讯/我的
   {
     key: 'aiShop',
     label: 'tabBar.market',

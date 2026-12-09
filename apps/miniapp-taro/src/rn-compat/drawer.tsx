@@ -10,7 +10,7 @@
  * 把 RN Drawer 的 props 面翻译成 Taro 侧栏能消费的菜单/会话/用户数据：
  *  - 菜单键仍使用 `home / ai / square / share / mine`，点击后回调 RN 调用方的 onNavigate；
  *  - 会话列表按模型/日期分组，点击/删除分别回调 onSelectConversation / onDeleteConversation；
- *  - 一人公司 / 领取资料 / 创建新对话 / 设置 / 消息 走原回调；
+ *  - 我的公司 / 领取资料 / 创建新对话 / 设置 / 消息 走原回调；
  *  - 关闭态不挂树，打开态才挂 Taro 侧栏。
  *
  * 平台特有：Taro 组件与 i18n / LineIcon 只能在本层使用，不进共享包。
