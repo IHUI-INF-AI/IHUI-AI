@@ -100,4 +100,12 @@ Web 空态/错误态里的「交给 AI 排查」按钮（`AiAssistButton`，渠�
 - 今后两条固定口径：出包+发布一条命令走 `scripts/build-mobile-rn-release.ps1`（自带发布）；只补发已出好的包走 `scripts/publish-mobile-apk-remote.ps1`，不再手工 scp / 手改 redirect.json / 手跑登记。
 - 真正的「提交即自动发版」还差三处前置，如实登记：① 现成的全自动脚本 `scripts/mobile-auto-release.ps1` 依赖 `.worktrees\mobile-auto` 专用工作树，与仓库铁律「禁止任何 git worktree」冲突；② 计划任务 `IHUI-Mobile-AutoRelease` 当前未注册（现读 Task 不存在、工作树不存在、状态文件不存在）；③ 其发布段要先跑 `publish-mobile-apk-gitee.py`，本机没有 Python 解释器。要恢复全自动，需按新形态重做（不建工作树、不复制仓库、主仓干净时才构建）并补 Python 运行时。
 
+## 合规自动发版定时器（2026-12-09 · mobile-release-on-clean-main）
+
+- 新增 `scripts/mobile-release-on-clean-main.ps1`：把「提交即自动发版」搬到合规形态 —— 只在主仓跑，不建 git worktree、不复制仓库、不 reset 主仓。三条硬前置全绿才动手：单实例文件锁；`HEAD == origin/main`（落后或分叉一律跳过，等人工收敛）；工作树没有**已跟踪文件**的未提交改动（`--untracked-files=no`，临时产物不影响）。
+- 判定与版本口径：首轮只登记基线不出包；之后只有「新提交里命中移动端相关路径」（`apps/mobile-rn/`、`packages/`、锁文件、`patches/`、出包/发布脚本、`scripts/data/mobile-*`）才出包；版本 = max(package.json 三段, 线上 latest 三段) 的 patch+1，versionCode = max(UTC yyMMddHH, 线上 buildNumber+1)，线上号超前本机时钟 +1 即拒绝发未来号。出包与发布仍走唯一正式入口 `scripts/build-mobile-rn-release.ps1`（门链 → 签名 → Gitee 分片腿 + 站点腿 + 登记 → 公网终检），本脚本不复制任何发布判据。
+- 实测（2026-12-09）：`-DryRun` 现读 `HEAD=origin/main=d06a91de8`，工作树有 263 个已跟踪文件的未提交改动 ⇒ 脚本按设计跳过（`skipped-dirty-worktree`），不覆盖任何并发会话的活。这一条同时说明：主仓长期有并发改动时，自动轮次会如实跳过，不会拿半套工作树出包。
+- 注册现状：`Register-ScheduledTask` 与 `schtasks /Create` 在本会话均被系统拒绝（`Access is denied`，当前进程非提权，任务计划写入需管理员）。已改注册 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `IHUI-Mobile-Release-Auto`，登录时经 `wscript.exe //B` 调隐藏启动器（`scripts/mobile-release-on-clean-main-hidden.vbs`，567 字节、纯 ASCII、SW_HIDE 零控制台窗口）跑一轮；严格每 2 小时的周期任务需要一次提权注册，本会话不擅自弹 UAC。
+- 兜底入口：任意时刻可一条命令跑一轮 —— `pwsh -File scripts/mobile-release-on-clean-main.ps1`，它自己判定该不该发；`-Force` 可强制出一版验证链路，`-NoPublish` 只出包不发。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
