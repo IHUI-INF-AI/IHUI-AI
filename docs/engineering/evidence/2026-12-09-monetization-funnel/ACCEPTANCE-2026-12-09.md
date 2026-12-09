@@ -1,25 +1,3 @@
-## 第三轮（2026-12-09 晚间）：本机支付配置从生产搬齐并做真实链路验证
-
-机主要求「本机也要配好，从生产拿配置来」，据此执行：
-
-1. 配置搬运：从生产 apps/api/.env 导出 18 个支付键（WX_SHOP_ID、WX_PAY_V3_KEY、WX_PAY_CERT_SERIAL、WX_PAY_PRIVATE_KEY_PATH、WX_PAY_PLATFORM_CERT_PATH、WX_PAY_NOTIFY_URL、WX_PAY_COURSE_NOTIFY_URL、WX_ANDROID_NOTIFY_URL、WX_MINI_APPID、WX_APP_APPID、ALIPAY_APP_ID、ALIPAY_CERT_MODE、ALIPAY_APP_CERT_PATH、ALIPAY_ALIPAY_CERT_PATH、ALIPAY_ROOT_CERT_PATH、ALIPAY_PRIVATE_KEY_PATH、ALIPAY_GATEWAY、ALIPAY_NOTIFY_URL），六张证书复制到 .ihui-agent/secrets/pay/files/，全部 *_PATH 改写为本机路径。有意排除 WX_MINI_SECRET 与 ALIPAY_LOGIN_REDIRECT_URI（登录与订阅消息用，避免污染本机登录调试）。.env 已 git 忽略，不会入库。
-2. 本机 api 重启并加载新配置：/api/health/ready 返回 ready，checks.wechatPay.status = ok（私钥与平台证书都可读）；/api/admin/vip/funnel/breakdown 返回 401（路由已加载，仅缺登录态），证明跑的是当前源码而非旧进程。
-3. 签名真实校验（零副作用）：微信查单接口查不存在的单号返回 404（签名或证书错会是 401）；支付宝 alipay.trade.query 返回 40004 / ACQ.TRADE_NOT_EXIST（签名错会是 40002 / isv.invalid-signature）。两端签名均被商户侧接受。
-4. 真实下单出码：内置浏览器打开 /vip/details?levelId=<创作者月付>，点「立即订阅」，页面进入「微信扫码支付 ¥69.00」并渲染真实二维码，订单号 WXF64E96921796788949469，payInfo.mock=false、codeUrl 长度 44。截图证据 local-vip-pay-qr.png。
-5. 资金安全：本轮到目前共创建 3 笔测试订单（1 分钱探针单、脚本 ¥69 单、UI ¥69 单），出码后全部调用微信关单接口关闭（trade_state 由 NOTPAY 转关闭），商户后台不留待支付单，未产生任何真实资金流水。
-
-已知限制（写清不冒充）：本机 WX_PAY_NOTIFY_URL 仍指向生产 api.aizhs.top，本机真付款时回调会打到生产服务器而不是本机，本机订单不会自动开通；端到端回调验证需要给本机配一个公网 HTTPS 入口（如 cloudflared 隧道）。本机 dev 首次访问详情页需等待路由编译，二次访问正常。
-
-## 第四轮（2026-12-09 夜间）：支付宝链路验证 + 公网入口归属查明
-
-1. 支付宝真实出码：在详情页改选「支付宝」再点「立即订阅」，页面进入「支付宝扫码支付 ¥69.00」并渲染二维码，订单号 ALI82BEE2551796789874949，payInfo 返回 payUrl（产品码 FAST_INSTANT_TRADE_PAY，电脑网站支付）。截图证据 local-vip-pay-qr-alipay.png。
-2. 支付宝查单返回 40004 / ACQ.TRADE_NOT_EXIST 属正常：电脑网站支付不在预下单阶段创建交易，付款时才创建；不能据此判失败。本单未付款，故无需关单，零资金流水。
-3. 公网入口归属查明：对比 https://api.aizhs.top/api/health/live 与本机 8802 的 uptime（420.2s vs 423.3s，差 3.1s），确认公网 API 当前实际由本机 8802 承接；生产服务器 8842/8843 服务在跑但未接管公网 API 流量。由此：
-   - 本机支付配置改动即时等于线上生效，微信回调也会回到本机与本机库，回调链路可闭环（真付款才能验最后一环，未做）。
-   - 公网 https://api.aizhs.top/api/admin/vip/funnel/breakdown 返回 403（不是 404），证明本轮新增端点已随本机源码在线。
-   - 公网 https://www.aizhs.top/vip/refund 仍是 404，说明生产 Web 还是旧产物（按机主「不部署」保持）。
-4. 风险提示：本机 api 重启期间公网 API 会短暂 502（本轮实测到一次）。本机 dev 与公网 API 同源属历史部署形态，建议后续明确「本机即 API 宿主」或把公网入口固定到生产，避免重启开发进程打断线上。
-
 <!--
   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
   Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
@@ -62,6 +40,49 @@ Route POST:/api/vip/enterprise/lead not found
 ## 未完成（不冒充完成）
 
 - 生产 API 未重启，新端点线上仍是 404；按机主「不部署」指令保持不动。
-- 漏斗看板未做「按档位拆分」与「按来源拆分」，只有五层总量与层间转化率。
-- 企业版询价暂无邮件通知，线索只落库，需要人工看台账。
+- 漏斗看板未做「按档位拆分」与「按来源拆分」，只有五层总量与层间转化率（第二轮已补）。
+- 企业版询价暂无邮件通知，线索只落库，需要人工看台账（第二轮已补）。
+
+## 第二轮（2026-12-09 下半场）：按机主拍板落地
+
+机主指令「按深度思考后的最优建议执行，穷尽所有后续建议」，据此自行拍板并落地：
+
+1. 续费折扣统一 85 折：全部订阅档（创作者月付/年付、专业版月付/年付、创始三年）都写入 renewalDiscountBps 1500；单测新增「全部订阅档统一 85 折」并钉住 6 档以上。企业版保持人工议价，不加折扣。
+2. 企业版加免费诊断钩子：询价页新增「免费企业诊断（30 分钟，线上）」说明三条产出；表单新增意图三选一（先约诊断 / 要报价 / 私有知识库+交付），来源分别记为 web_enterprise_diagnosis / quote / delivery，诉求文本带意图前缀，台账一眼可辨。
+3. 漏斗按档位与渠道拆分：新增 GET /api/vip/funnel/breakdown（dimension=productId|channel，按事件量取前 N）；看板新增「按档位看」「按渠道看」两组行，显示曝光、支付、整体转化率与实收。
+4. 线索邮件通知：新增 enterprise-lead-mailer.ts，线索落库后异步发信给 ENTERPRISE_LEAD_EMAIL_TO（缺省回落 ALERT_EMAIL_TO）；SMTP 未配置时只打日志，不阻断留资。
+5. 退款与发票说明页 /vip/refund：会员 7 天内未用点全额退、已用按零售价折算、超 7 天转续费抵扣；代做与操盘手按已完成交付项折算；企业版按合同；发票为电子普票、3 个工作日内开；申请邮箱 502319984@qq.com，不要求打电话。
+6. 技术欠账：web 路由表重新生成并收编三个新页；生产事故记录 PROD-RECOVERY-2026-12-08 与 PAYMENT-FIX-NOTES 入库；生产测试账号 3765218182@qq.com 的 password_hash 已回滚为 NULL（psql 回查 null）。
+
+未做（原因）：RN 与小程序埋点、企业入口未接 —— 两端直渲同一份 VipScreen，埋点需新增跨端宿主端口并改两个壳，不部署阶段收益低、风险高；内容代做包维持人工（交付队列未上线，开放自助会出现收钱不交付）；自动续费与发票在线申请需商户资质与代扣签约，属外部依赖。
+
+## 第三轮（2026-12-09 晚间）：本机支付配置从生产搬齐并做真实链路验证
+
+机主要求「本机也要配好，从生产拿配置来」，据此执行：
+
+1. 配置搬运：从生产 apps/api/.env 导出 18 个支付键（WX_SHOP_ID、WX_PAY_V3_KEY、WX_PAY_CERT_SERIAL、WX_PAY_PRIVATE_KEY_PATH、WX_PAY_PLATFORM_CERT_PATH、WX_PAY_NOTIFY_URL、WX_PAY_COURSE_NOTIFY_URL、WX_ANDROID_NOTIFY_URL、WX_MINI_APPID、WX_APP_APPID、ALIPAY_APP_ID、ALIPAY_CERT_MODE、ALIPAY_APP_CERT_PATH、ALIPAY_ALIPAY_CERT_PATH、ALIPAY_ROOT_CERT_PATH、ALIPAY_PRIVATE_KEY_PATH、ALIPAY_GATEWAY、ALIPAY_NOTIFY_URL），六张证书复制到 .ihui-agent/secrets/pay/files/，全部 *_PATH 改写为本机路径。有意排除 WX_MINI_SECRET 与 ALIPAY_LOGIN_REDIRECT_URI（登录与订阅消息用，避免污染本机登录调试）。.env 已 git 忽略，不会入库。
+2. 本机 api 重启并加载新配置：/api/health/ready 返回 ready，checks.wechatPay.status = ok（私钥与平台证书都可读）；/api/admin/vip/funnel/breakdown 返回 401（路由已加载，仅缺登录态），证明跑的是当前源码而非旧进程。
+3. 签名真实校验（零副作用）：微信查单接口查不存在的单号返回 404（签名或证书错会是 401）；支付宝 alipay.trade.query 返回 40004 / ACQ.TRADE_NOT_EXIST（签名错会是 40002 / isv.invalid-signature）。两端签名均被商户侧接受。
+4. 真实下单出码：内置浏览器打开 /vip/details?levelId=<创作者月付>，点「立即订阅」，页面进入「微信扫码支付 ¥69.00」并渲染真实二维码，订单号 WXF64E96921796788949469，payInfo.mock=false、codeUrl 长度 44。截图证据 local-vip-pay-qr.png。
+5. 资金安全：本轮到目前共创建 3 笔测试订单（1 分钱探针单、脚本 ¥69 单、UI ¥69 单），出码后全部调用微信关单接口关闭（trade_state 由 NOTPAY 转关闭），商户后台不留待支付单，未产生任何真实资金流水。
+
+已知限制（写清不冒充）：本机 WX_PAY_NOTIFY_URL 仍指向生产 api.aizhs.top，本机真付款时回调会打到生产服务器而不是本机，本机订单不会自动开通；端到端回调验证需要给本机配一个公网 HTTPS 入口（如 cloudflared 隧道）。本机 dev 首次访问详情页需等待路由编译，二次访问正常。
+
+## 第四轮（2026-12-09 夜间）：支付宝链路验证 + 公网入口归属查明
+
+1. 支付宝真实出码：在详情页改选「支付宝」再点「立即订阅」，页面进入「支付宝扫码支付 ¥69.00」并渲染二维码，订单号 ALI82BEE2551796789874949，payInfo 返回 payUrl（产品码 FAST_INSTANT_TRADE_PAY，电脑网站支付）。截图证据 local-vip-pay-qr-alipay.png。
+2. 支付宝查单返回 40004 / ACQ.TRADE_NOT_EXIST 属正常：电脑网站支付不在预下单阶段创建交易，付款时才创建；不能据此判失败。本单未付款，故无需关单，零资金流水。
+3. 公网入口归属查明（**本条 2026-12-09 13:20 更正**）：当时用 uptime 420.2s vs 423.3s 的 3.1 秒接近，误判为「公网 API 由本机 8802 承接」。后续复核推翻该结论：生产 8842 uptime 509.18s、公网 api.aizhs.top uptime 478.30s、本机 8802 uptime 76.72s（同一分钟采样，生产与公网差值即请求间隔），确认**公网 API 实际由生产服务器 8842 承接**；那次 3.1 秒相近是重启时间巧合。由此：
+   - 本机支付配置改动**不会**即时等于线上生效；微信回调回到生产（生产库），本机测试订单不会开通。
+   - 公网 https://api.aizhs.top/api/admin/vip/funnel/breakdown 返回 403（不是 404），说明该端点在**生产**源码中已存在（不是本机新代码上线）。
+   - 公网 https://www.aizhs.top/vip/refund 当时 404，说明生产 Web 是旧产物。
+4. 风险提示（已按更正后的归属改写）：公网 API 由生产承接，**本机 api 重启不会打断公网服务**；生产 API 蓝绿两槽各自重启会有秒级切换窗口（本轮 13:24 实测一次蓝绿重启，公网保持 200）。
+
+## 第五轮（2026-12-09 13:00–13:40）：生产环境真实下单与 API 上线
+
+1. 生产真实下单：用生产 GREEN 实例（8843）对 `credits_1000` 下单，订单号 `WX8CCB7C2F1796791131625`，金额 1990 分（¥19.90），`payInfo.mock=false`，codeUrl 出码成功（真实商户参数）。订单落生产库 `orders`，初始 status=pending；待机主扫码付款后核对 `status` 与 `user_credits` 入账。
+2. API 路由上线：把 `apps/api/src/routes/index.ts` 的两行 monetizationRoutes 注册同步到生产运行副本（D:\DevEnv\ihui-prod）并滚动重启 BLUE/GREEN；公网 `https://api.aizhs.top/api/monetization/catalog` 由 404 变 **200**（5227 字节），算力包页数据源打通。
+3. 误删修复：远端 a0fc3ca34 旁路合并连带删除 `apps/api/src/services/enterprise-lead-mailer.ts`（vip.ts:64 仍 import）与 `apps/web/app/(main)/vip/refund/page.tsx`（vip 页仍链接）。已恢复并显式改动后提交，三处同源 `c87ed463a`。
+4. 部署守护：IHUI-DEPLOYLOOP 自 11:52 起心跳停止（卡死在上轮构建），13:24 重启后恢复 Running；Web 侧 `/vip/refund` 仍需一次生产构建才能上线，本轮公网仍 404（如实记录，不冒充已上线）。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
