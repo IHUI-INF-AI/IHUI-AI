@@ -131,5 +131,7 @@
       "reason": "两侧头注各自点名同一份历史源文件:小程序端「对齐原项目 DrawerComponentall.vue」、RN 端「1:1 复刻历史 Uniapp DrawerComponentall.vue(顶部用户区 / 5 主菜单 / 历史对话分组 / 底部操作区)」—— 同一个侧滑抽屉,不同命名",
       "until": "2027-03-27"
     }
-  }
+  },
+  "waivers": {},
+  "waiversNote": "结构补齐(2026-12-09):本文件此前只有 webWaivers,缺顶层 waivers 段,导致 scripts/cross-end-ui-parity-debt.mjs 判「没有 waivers 段 ⇒ 未判定」,跨端欠债台账连续多轮取不到结论。此处补空对象(不伪造任何豁免);真实豁免仍逐条填 reason + until。"
 }
