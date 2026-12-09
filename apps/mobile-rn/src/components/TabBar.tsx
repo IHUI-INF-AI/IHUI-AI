@@ -23,7 +23,7 @@ import {
 } from 'react-native'
 import { BlurView, backdropSourceFor } from '@/platform/blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Building2 } from 'lucide-react-native'
+import { Building2, Newspaper, Users } from 'lucide-react-native'
 import * as Haptics from 'expo-haptics'
 
 import { tokens } from '../theme/active-tokens'
@@ -400,6 +400,8 @@ interface TabBarIconProps {
 
 function TabBarIcon({ tab, isActive }: TabBarIconProps) {
   // 双图模式:各自独立 inactive/active 资源(对齐原 tabbar_1~5 图标)。
+  // 2026-12-09 语义对齐:社区 Users、公司 Building2、资讯 Newspaper 改用矢量线稿,
+  // 与小程序新图标同义;AI应用仍用应用袋、我的仍用用户剪影,不额外改素材。
   // 2026-10-20 用户定稿:选中态**不染色** —— `_act` 素材自带浅紫。
   // 2026-12-09 二次返修:连两层光晕 View 也删掉。真机截图里选中图标左上出现一条
   // 3dp 高的实色蓝条(44×6px 的 View),几何正是 44dp 光晕被父级裁出的顶边;
@@ -417,11 +419,19 @@ function TabBarIcon({ tab, isActive }: TabBarIconProps) {
       useNativeDriver: true,
     }).start()
   }, [isActive, scale])
+  const GlyphIcon =
+    tab.key === 'company'
+      ? Building2
+      : tab.key === 'home'
+        ? Users
+        : tab.key === 'news'
+          ? Newspaper
+          : null
   return (
     <View style={tabBarStyleSheet.iconSlot}>
-      {tab.key === 'company' ? (
+      {GlyphIcon ? (
         <Animated.View style={{ transform: [{ scale }] }}>
-          <Building2
+          <GlyphIcon
             size={24}
             color={isActive ? tokens.brand.DEFAULT : tokens.text.secondary}
             strokeWidth={1.9}
