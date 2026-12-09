@@ -258,8 +258,8 @@ export function ProfileScreen() {
       case 'home':
         navigation.navigate('HomeMain')
         break
-      case 'plaza':
-        rootNav?.navigate('Plaza')
+      case 'company':
+        rootNav?.navigate('Main', { screen: 'CompanyMain' })
         break
       case 'news':
         rootNav?.navigate('Main', { screen: 'NewsMain' })

@@ -677,10 +677,8 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
       case 'home':
         rootNav?.navigate('Main', { screen: 'HomeMain' })
         break
-      case 'plaza':
-        // 2026-11-29:原来 navigate('Plaza') 指向不存在的 root 路由(RootStackParamList
-        // 无 Plaza,PlazaScreen 实际挂在 MainTabs.PlazaMain),点击静默失效 → 广场 Tab 打不开。
-        rootNav?.navigate('Plaza')
+      case 'company':
+        rootNav?.navigate('Main', { screen: 'CompanyMain' })
         break
       case 'news':
         // 2026-11-29:RootStack 无 News 路由(NewsScreen 挂在 MainTabs.NewsMain),

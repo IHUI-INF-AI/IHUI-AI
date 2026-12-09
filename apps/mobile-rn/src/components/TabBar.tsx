@@ -4,9 +4,8 @@
 
 /**
  * TabBar 底部导航组件 (mobile-rn 端)
- * 对齐历史项目 customTabBar/index.vue 5 主 Tab 结构与 static/tabbar/ 图标:
- *   - AI应用商店 (tabbar_1) / 广场 (tabbar_2) / 智汇AI (tabbar_3) /
- *     动态 (tabbar_4) / 我的 (tabbar_5)
+ * 对齐历史项目 customTabBar/index.vue 5 主 Tab 结构，现行顺序:
+ *   - AI应用 / 社区 / 公司 / 资讯 / 我的
  * 液态玻璃停靠栏(2026-10-27 用户定稿):玻璃面板从图标行延伸到屏幕底边,
  * 手势区收进面板内 —— 删掉原先图标行下面独立的白色透明带。
  * 平台特有:依赖 react-native Image require + SafeAreaView,不适合共享层。
@@ -24,6 +23,7 @@ import {
 } from 'react-native'
 import { BlurView, backdropSourceFor } from '@/platform/blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Building2 } from 'lucide-react-native'
 import * as Haptics from 'expo-haptics'
 
 import { tokens } from '../theme/active-tokens'
@@ -55,7 +55,7 @@ import { Tappable } from '@ihui/ui-native'
 // 原 5 Tab:AI应用商店(tabbar_1)/广场(tabbar_2)/智汇AI(tabbar_3)/动态(tabbar_4)/我的(tabbar_5)
 
 /** Tab 标识符(对齐原 customTabBar 5 主 Tab:AI应用商店/广场/智汇AI/动态/我的) */
-export type TabBarKey = 'aiShop' | 'plaza' | 'home' | 'news' | 'mine'
+export type TabBarKey = 'aiShop' | 'company' | 'home' | 'news' | 'mine'
 
 /** Tab 渲染数据(全部双图模式,对齐原 tabbar_1~5 图标) */
 export interface TabBarItemConfig {
@@ -96,8 +96,8 @@ const TABS: readonly TabBarItemConfig[] = [
     iconActive: TABBAR_ICON_DATA.AI_SHOP_ACTIVE,
   },
   {
-    key: 'plaza',
-    label: 'tabBar.plaza',
+    key: 'company',
+    label: 'tabBar.company',
     iconInactive: TABBAR_ICON_DATA.PLAZA_INACTIVE,
     iconActive: TABBAR_ICON_DATA.PLAZA_ACTIVE,
   },
@@ -419,11 +419,21 @@ function TabBarIcon({ tab, isActive }: TabBarIconProps) {
   }, [isActive, scale])
   return (
     <View style={tabBarStyleSheet.iconSlot}>
-      <Animated.Image
-        source={{ uri: isActive ? tab.iconActive : tab.iconInactive }}
-        style={[tabBarStyleSheet.icon, { transform: [{ scale }] }]}
-        tintColor={isActive ? undefined : tokens.text.secondary}
-      />
+      {tab.key === 'company' ? (
+        <Animated.View style={{ transform: [{ scale }] }}>
+          <Building2
+            size={24}
+            color={isActive ? tokens.brand.DEFAULT : tokens.text.secondary}
+            strokeWidth={1.9}
+          />
+        </Animated.View>
+      ) : (
+        <Animated.Image
+          source={{ uri: isActive ? tab.iconActive : tab.iconInactive }}
+          style={[tabBarStyleSheet.icon, { transform: [{ scale }] }]}
+          tintColor={isActive ? undefined : tokens.text.secondary}
+        />
+      )}
     </View>
   )
 }

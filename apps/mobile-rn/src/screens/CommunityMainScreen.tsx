@@ -310,9 +310,6 @@ export default function CommunityMainScreen(): React.JSX.Element {
         case 'company':
           rootNav?.navigate('Main', { screen: 'CompanyMain' })
           break
-        case 'plaza':
-          rootNav?.navigate('Plaza')
-          break
         case 'news':
           rootNav?.navigate('Main', { screen: 'NewsMain' })
           break
