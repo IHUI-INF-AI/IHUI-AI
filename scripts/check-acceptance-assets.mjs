@@ -71,7 +71,13 @@ export function judgeReports(reports, hasAsset) {
 }
 
 function git(args) {
-  return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' })
+  // §5b：派生 git 必须显式接管 stdio（门 193），并 windowsHide 防弹窗
+  return execFileSync('git', args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+  })
 }
 
 /** @param {Face} face */
