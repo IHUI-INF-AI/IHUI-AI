@@ -17,10 +17,17 @@ import { useCompanyAccess } from './company-access'
 interface CapabilityCardProps {
   capability: CompanyCapability
   fallbackIcon: CompanyIcon
+  /** 跨部门共用同一入口时，标注全部归属部门；不传或只有 1 个时不显示。 */
+  departmentNames?: readonly string[]
   className?: string
 }
 
-export function CapabilityCard({ capability, fallbackIcon, className }: CapabilityCardProps) {
+export function CapabilityCard({
+  capability,
+  fallbackIcon,
+  departmentNames,
+  className,
+}: CapabilityCardProps) {
   const access = useCompanyAccess()
   if (!access.can(capability)) return null
 
@@ -43,6 +50,11 @@ export function CapabilityCard({ capability, fallbackIcon, className }: Capabili
           <p className="mt-1 text-label leading-relaxed text-muted-foreground">
             {capability.summary}
           </p>
+          {departmentNames && departmentNames.length > 1 ? (
+            <p className="mt-2 text-label leading-relaxed text-muted-foreground/80">
+              跨部门共用 · {departmentNames.join('、')}
+            </p>
+          ) : null}
         </div>
       </div>
 
