@@ -44,7 +44,8 @@ export function openDrawerMenu(key: string, tt: DrawerNavTt): void {
 /** 抽屉标签项(company / freebie);newChat 由各页面自己接(语义不同,不进本表) */
 export function openDrawerLabel(key: string, tt: DrawerNavTt): void {
   if (key === 'company') {
-    Taro.navigateTo({ url: DRAWER_COMPANY_ROUTE, fail: () => toastUnconfigured(tt) })
+    // 公司页已是 tabBar 一级页，navigateTo 打 tab 页在微信端必失败，必须 switchTab。
+    Taro.switchTab({ url: DRAWER_COMPANY_ROUTE, fail: () => toastUnconfigured(tt) })
     return
   }
   if (key === 'freebie') {

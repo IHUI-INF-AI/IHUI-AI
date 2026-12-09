@@ -5,7 +5,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { TARO_UI_ROUTES } from '../src/constants/ui-routes.generated'
-import { DRAWER_MENU_ROUTES, DRAWER_ROUTE_TARGETS } from '../src/utils/drawer-routes'
+import {
+  DRAWER_COMPANY_ROUTE,
+  DRAWER_MENU_ROUTES,
+  DRAWER_ROUTE_TARGETS,
+} from '../src/utils/drawer-routes'
 
 /**
  * 抽屉跳转目标的锚点(2026-11-26 立)。
@@ -36,6 +40,11 @@ describe('左抽屉跳转目标', () => {
       if (route.tab) continue
       expect(tabRoutes.has(route.url), `${key} 未标 tab,但 ${route.url} 是 tabBar 页`).toBe(false)
     }
+  })
+
+  it('我的公司走 tabBar 公司页，抽屉点击必须 switchTab', () => {
+    expect(DRAWER_COMPANY_ROUTE).toBe('/pages/company/index')
+    expect(tabRoutes.has(DRAWER_COMPANY_ROUTE)).toBe(true)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
