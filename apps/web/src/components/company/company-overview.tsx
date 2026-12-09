@@ -97,7 +97,7 @@ export function CompanyOverview() {
 
       <p className="text-label text-muted-foreground">
         能力库已登记 {COMPANY_REGISTERED_PAGES} 个关键入口；{COMPANY_USER_PAGE_TOTAL}{' '}
-        个用户页面已在能力库「全部页面」逐项可搜，长尾页面不再靠记 URL。
+        个用户页面已在能力库「全部页面」逐项可搜，冷门页面也能直接找到。
       </p>
 
       <section className="flex flex-wrap items-center gap-2 rounded-xl border border-stroke-subtle bg-muted/40 px-4 py-3">

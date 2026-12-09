@@ -1606,8 +1606,8 @@ export function Drawer(props: DrawerProps) {
                     ) : null}
                   </View>
 
-                  {/* 4. 主导航五入口(web NAV_GROUPS.mainNav 逐项同序):
-                      AI应用商店 / 广场 / 智汇AI / 动态 / 我的
+                  {/* 4. 主导航五入口(2026-12-09 三端统一):
+                      AI应用 / 社区 / 公司 / 资讯 / 我的
                       web 卡片 326 → 首行 330 = 4px(卡片自带 mb-1 4),这里不再补外边距。 */}
                   <View>
                     {mainRows.map((row) => (

@@ -18,18 +18,20 @@ import { getMessages } from '@/i18n'
 export * from '@/i18n'
 
 /**
- * RN 壳的底栏/卡片文案键在小程序的精简词典里没有收录（词典只保证 tabBar.community/agent/
- * square/user/share 五枚），壳直接取键名会露 `tabBar.market`。这里把 RN 底栏五键补进
- * 端内 zh-CN 词典对象，仍是同一份词典实例（`getMessages('zh-CN')` 返回引用），不另立真相源。
+ * RN 壳的底栏/卡片文案键在小程序的精简词典里没有收录（词典只保证 tabBar 五枚），
+ * 壳直接取键名会露 `tabBar.market`。这里把 RN 底栏与广场词条补进端内 zh-CN 词典对象，
+ * 仍是同一份词典实例（`getMessages('zh-CN')` 返回引用），不另立真相源。
+ * 2026-12-09 三端统一：AI应用 / 社区 / 公司 / 资讯 / 我的。
  */
 const zhPack = getMessages('zh-CN') as unknown as Record<string, unknown>
 try {
   const tabBar = (zhPack.tabBar ?? {}) as Record<string, string>
   Object.assign(tabBar, {
-    market: 'AI应用商店',
+    market: 'AI应用',
     plaza: '广场',
-    chat: '智汇AI',
-    feed: '动态',
+    chat: '社区',
+    company: '公司',
+    feed: '资讯',
     me: '我的',
   })
   zhPack.tabBar = tabBar
