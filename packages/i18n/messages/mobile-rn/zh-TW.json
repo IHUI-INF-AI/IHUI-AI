@@ -6214,6 +6214,7 @@
     "deleteConfirmDesc": "確定刪除該 Webhook 嗎?"
   },
   "tabBar": {
+    "plaza": "廣場",
     "market": "AI應用",
     "chat": "社群",
     "company": "公司",
