@@ -74,6 +74,7 @@ export function SearchHistoryScreen({
           </View>
           {rows.length > 0 && !loginRequiredText ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.clearBtn}
               onPress={onClearAll}
@@ -107,6 +108,7 @@ export function SearchHistoryScreen({
               <View key={item.id} style={styles.row}>
                 <Clock size={15} color={tk.text.secondary} />
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={!onSelect}
                   onPress={() => onSelect?.(item.query)}
@@ -116,6 +118,7 @@ export function SearchHistoryScreen({
                   <Text style={styles.rowMeta}>{item.metaText}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   style={styles.deleteBtn}
                   onPress={() => onDelete(item.id)}

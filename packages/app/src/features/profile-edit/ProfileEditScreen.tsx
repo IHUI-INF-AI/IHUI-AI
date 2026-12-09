@@ -73,6 +73,7 @@ export function AvatarEditor({
         <View style={styles.avatarActions}>
           {onPickFromAlbum ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={[styles.avatarActionBtn, uploading && styles.btnDisabled]}
               onPress={onPickFromAlbum}
@@ -84,6 +85,7 @@ export function AvatarEditor({
           ) : null}
           {onPickFromCamera ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={[styles.avatarActionBtn, styles.avatarActionBtnOutline]}
               onPress={onPickFromCamera}
@@ -113,6 +115,7 @@ export function AvatarEditor({
             autoCorrect={false}
           />
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={[styles.avatarUrlBtn, uploading && styles.btnDisabled]}
             onPress={() => onUpload(urlInput.trim())}
@@ -142,7 +145,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
       width: 96,
       height: 96,
       borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     avatarFallback: {
       alignItems: 'center',
@@ -171,7 +174,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     avatarActionBtnOutline: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: tk.border.light,
     },
@@ -186,7 +189,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       minHeight: 50,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       fontSize: rnType.body.size,
       color: tk.text.primary,
     },
@@ -309,6 +312,7 @@ export function ProfileEditScreen({
           <View style={styles.genderRow}>
             {GENDERS.map((g) => (
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 key={g.value}
                 onPress={() => onGenderChange(g.value)}
@@ -345,6 +349,7 @@ export function ProfileEditScreen({
         ) : null}
 
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={[styles.saveBtn, saving && styles.btnDisabled]}
           onPress={onSave}
@@ -363,11 +368,11 @@ export function ProfileEditScreen({
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    container: { flex: 1, backgroundColor: tk.surface.muted },
+    container: { flex: 1, backgroundColor: tk.surface.bg },
     backBtn: { marginRight: rnSpacing.md },
     title: { ...rnType.heading, color: tk.text.primary },
     fieldCard: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       padding: rnSpacing.md,
     },
@@ -399,7 +404,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: tk.border.light,
       alignItems: 'center',

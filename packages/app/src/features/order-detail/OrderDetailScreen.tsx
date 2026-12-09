@@ -96,7 +96,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     label: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     value: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, color: tk.text.primary },

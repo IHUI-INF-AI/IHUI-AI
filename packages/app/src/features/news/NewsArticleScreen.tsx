@@ -335,7 +335,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     tagText: {
       fontSize: rnType.caption.size,

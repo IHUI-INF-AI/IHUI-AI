@@ -102,7 +102,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',

@@ -234,7 +234,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       bottom: 0,
       width: '82%',
       maxWidth: 360,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
       borderLeftWidth: 1,
       borderLeftColor: tk.border.light,
     },

@@ -169,7 +169,7 @@ function createStyles(tk: AppThemeTokens) {
     memberCard: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.md,
@@ -196,7 +196,7 @@ function createStyles(tk: AppThemeTokens) {
     metaText: { fontSize: rnType.body.size, color: tk.text.secondary },
     statsRow: {
       flexDirection: 'row',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.xl,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,

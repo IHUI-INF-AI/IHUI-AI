@@ -933,7 +933,7 @@ function createStyles(tk: AppThemeTokens) {
     cardHalf: { width: '48%' },
     cardOff: { opacity: 0.6 },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    cardHeadMain: { flex: 1, minWidth: 0, gap: 2 },
+    cardHeadMain: { flex: 1, minWidth: 0, gap: rnSpacing['2xs'] },
     cardName: { ...rnType.title, color: tk.text.primary },
     badgeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rnSpacing.xs },
     badgeOn: {
@@ -1005,7 +1005,7 @@ function createStyles(tk: AppThemeTokens) {
       flexShrink: 1,
     },
     modelCtx: { fontSize: rnType.label.size, color: tk.text.secondary },
-    modelOps: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+    modelOps: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
     modelEmpty: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -1024,7 +1024,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
       padding: rnSpacing.sm,
     },
-    upstreamList: { gap: 2 },
+    upstreamList: { gap: rnSpacing['2xs'] },
     upstreamRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     upstreamName: {
       fontSize: rnType.label.size,
@@ -1072,7 +1072,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       borderRadius: rnRadius.md,
     },
-    linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+    linkBtn: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
     linkText: {
       fontSize: rnType.label.size,
       color: tk.brand.cta,

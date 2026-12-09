@@ -128,7 +128,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     tableCard: { paddingVertical: rnSpacing.sm },
     label: { fontSize: rnType.body.size, color: tk.text.medium, marginBottom: rnSpacing.sm },

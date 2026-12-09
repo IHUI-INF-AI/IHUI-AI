@@ -46,7 +46,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
     },
 
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
@@ -80,7 +80,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
       fontSize: rnType.body.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.inputBg,
     },
     textarea: { minHeight: 72, textAlignVertical: 'top' },
 

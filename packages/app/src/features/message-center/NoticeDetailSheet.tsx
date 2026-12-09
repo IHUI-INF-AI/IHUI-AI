@@ -66,6 +66,7 @@ export function NoticeDetailSheet({
             <View style={styles.header}>
               <Text style={styles.headerTitle}>{t('messageDetail.title')}</Text>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={onClose}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -98,6 +99,7 @@ export function NoticeDetailSheet({
             <View style={styles.footer}>
               {onDelete && (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   style={styles.dangerBtn}
                   onPress={() => onDelete(detail)}
@@ -107,6 +109,7 @@ export function NoticeDetailSheet({
               )}
               {onCopy && (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   style={styles.secondaryBtn}
                   onPress={handleCopy}
@@ -119,6 +122,7 @@ export function NoticeDetailSheet({
               )}
               {detail.sessionId && onOpenSession && (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   style={styles.primaryBtn}
                   onPress={() => onOpenSession(detail.sessionId as string)}
@@ -148,7 +152,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sheet: {
       maxHeight: '82%',
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
       borderTopLeftRadius: rnRadiusFor.card,
       borderTopRightRadius: rnRadiusFor.card,
       paddingHorizontal: rnSpacing.lg,

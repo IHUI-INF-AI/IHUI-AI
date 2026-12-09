@@ -398,7 +398,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     field: { gap: rnSpacing['2xs'] },
     label: { fontSize: rnType.body.size, color: tk.text.secondary },
-    input: { color: tk.text.primary, backgroundColor: tk.surface.bg },
+    input: { color: tk.text.primary, backgroundColor: tk.surface.inputBg },
     toggleRow: {
       flexDirection: 'row',
       alignItems: 'center',

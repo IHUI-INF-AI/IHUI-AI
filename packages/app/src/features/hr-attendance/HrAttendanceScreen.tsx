@@ -131,6 +131,7 @@ export function HrAttendanceScreen({
             autoCapitalize="none"
           />
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={[styles.submit, !canCheckIn && styles.submitOff]}
             disabled={!canCheckIn}

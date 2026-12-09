@@ -96,6 +96,7 @@ export function QuickNotesScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('quickNotes.title')}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.addBtn}
             onPress={onStartCreate}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -121,6 +122,7 @@ export function QuickNotesScreen({
       </View>
 
       <TouchableOpacity
+        activeOpacity={0.6}
         style={styles.archivedToggle}
         onPress={onToggleShowArchived}
         accessibilityRole="button"
@@ -165,6 +167,7 @@ export function QuickNotesScreen({
             </Text>
             <View style={styles.cardActions}>
               <TouchableOpacity
+                activeOpacity={0.6}
                 style={styles.insertBtn}
                 onPress={() => onInsert(item)}
                 accessibilityRole="button"
@@ -174,6 +177,7 @@ export function QuickNotesScreen({
                 <Text style={styles.insertBtnText}>{t('quickNotes.insert')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                activeOpacity={0.6}
                 style={styles.iconBtn}
                 onPress={() => onStartEdit(item)}
                 accessibilityRole="button"
@@ -182,6 +186,7 @@ export function QuickNotesScreen({
                 <Pencil size={15} color={tk.text.secondary} />
               </TouchableOpacity>
               <TouchableOpacity
+                activeOpacity={0.6}
                 style={styles.iconBtn}
                 onPress={() => onToggleArchive(item)}
                 accessibilityRole="button"
@@ -196,6 +201,7 @@ export function QuickNotesScreen({
                 )}
               </TouchableOpacity>
               <TouchableOpacity
+                activeOpacity={0.6}
                 style={styles.iconBtn}
                 onPress={() => onDelete(item)}
                 accessibilityRole="button"

@@ -38,6 +38,7 @@ export function DevEnterCoverScreen({
           <Text style={styles.planLabel}>选择入驻方案</Text>
           <View style={styles.planList}>
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={[styles.planCard, planType === 'month' && styles.planCardActive]}
               onPress={() => onSelectPlan('month')}
@@ -50,6 +51,7 @@ export function DevEnterCoverScreen({
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={[styles.planCard, planType === 'year' && styles.planCardActive]}
               onPress={() => onSelectPlan('year')}
@@ -64,6 +66,7 @@ export function DevEnterCoverScreen({
           </View>
         </View>
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={[styles.submitBtn, loading && styles.btnDisabled]}
           onPress={onNavigate}
@@ -109,12 +112,12 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       alignItems: 'center',
     },
     planCardActive: {
       borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     planName: {
       fontSize: rnType.title.size,

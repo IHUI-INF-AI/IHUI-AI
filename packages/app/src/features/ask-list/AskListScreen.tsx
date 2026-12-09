@@ -69,6 +69,7 @@ export function AskListScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('askList.title')}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={onCreate}
             accessibilityLabel={t('common.add')}
@@ -131,7 +132,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.md,
     },
     cardTitle: {

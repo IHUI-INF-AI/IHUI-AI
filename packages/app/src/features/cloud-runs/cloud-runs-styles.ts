@@ -23,7 +23,11 @@ export function createCloudRunsStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     headerActions: {
       marginLeft: 'auto',
       flexDirection: 'row',
@@ -40,7 +44,7 @@ export function createCloudRunsStyles(tk: AppThemeTokens) {
 
     card: {
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
       padding: rnSpacing.md,
@@ -92,7 +96,7 @@ export function createCloudRunsStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.medium,
     },
@@ -105,7 +109,7 @@ export function createCloudRunsStyles(tk: AppThemeTokens) {
     emptyText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
     errorBox: {
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
       padding: rnSpacing.md,

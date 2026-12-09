@@ -88,7 +88,7 @@ function createStyles(tk: AppThemeTokens) {
     scroll: { flex: 1 },
     scrollContent: { padding: rnSpacing['md-loose'] },
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.md,
@@ -96,9 +96,17 @@ function createStyles(tk: AppThemeTokens) {
     row1: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     logo: { width: 64, height: 64, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted },
     logoFallback: { alignItems: 'center', justifyContent: 'center' },
-    logoText: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    logoText: {
+      fontSize: rnType.display.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     titleDesc: { flex: 1, gap: rnSpacing['xs-loose'] },
-    title: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     desc: {
       fontSize: rnType.body.size,
       color: tk.text.secondary,

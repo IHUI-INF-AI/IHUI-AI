@@ -86,6 +86,7 @@ export function AgentSettingScreen({
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {toast ? <Text style={styles.toast}>{toast}</Text> : null}
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={[styles.saveBtn, saving ? styles.saveBtnDisabled : null]}
             onPress={onSave}

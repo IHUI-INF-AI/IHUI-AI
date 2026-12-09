@@ -127,7 +127,6 @@ export function AgentEditScreen({
         <Text style={styles.label}>{t('agentEdit.fieldCategory')}</Text>
         {/* 分类/状态选择统一走 CategoryMenu 下拉形态(自带触发器+弹层+返回键收口) */}
         <CategoryMenu
-
           items={categories.map((c) => ({ id: c.id, label: c.name }))}
           selectedId={form.categoryId || null}
           onSelect={(id) => onChange('categoryId', id)}
@@ -138,7 +137,6 @@ export function AgentEditScreen({
 
         <Text style={styles.label}>{t('agentEdit.fieldStatus')}</Text>
         <CategoryMenu
-
           items={statusOptions.map((s) => ({ id: s, label: t(statusKeyOf(s)) }))}
           selectedId={form.status}
           onSelect={(id) => onChange('status', id)}
@@ -260,7 +258,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     toggleLabel: { fontSize: rnType.title.size, color: tk.text.primary },
     toggleValue: {

@@ -249,7 +249,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     } as ViewStyle,
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       overflow: 'hidden',
     } as ViewStyle,
@@ -285,7 +285,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.lg,
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     } as ViewStyle,
     planetHeader: {
       flexDirection: 'row',

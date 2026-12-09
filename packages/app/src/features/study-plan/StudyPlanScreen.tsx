@@ -157,7 +157,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.sm,
     },
     cardHead: {
@@ -217,7 +217,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.md,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: tk.border.light,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
     },
   })
 }

@@ -41,7 +41,7 @@ const ICONS = {
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    container: { flex: 1, backgroundColor: tk.surface.light, paddingHorizontal: rnSpacing.md },
+    container: { flex: 1, backgroundColor: tk.surface.bg, paddingHorizontal: rnSpacing.md },
     title: {
       flex: 1,
       fontSize: rnType.heading.size,
@@ -62,7 +62,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,
     },
-    iconBox: { padding: rnSpacing.sm, borderRadius: rnRadius.md, backgroundColor: tk.surface.muted },
+    iconBox: {
+      padding: rnSpacing.sm,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.muted,
+    },
     body: { flex: 1, gap: rnSpacing['2xs'] },
     entryTitle: {
       fontSize: rnType.body.size,
@@ -106,6 +110,7 @@ export function SettingsHubScreen({
             const Icon = ICONS[e.icon] ?? Settings
             return (
               <TouchableOpacity
+                activeOpacity={0.6}
                 key={e.key}
                 onPress={() => onPressEntry(e)}
                 accessibilityRole="button"

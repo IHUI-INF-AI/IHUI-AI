@@ -359,7 +359,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',

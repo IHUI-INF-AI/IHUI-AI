@@ -46,6 +46,7 @@ export function CourseQAListScreen({
           <Text style={styles.title}>{t('courseQAList.title')}</Text>
           {onAsk ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={onAsk}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -118,7 +119,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     cardTitle: {
       fontSize: rnType.title.size,

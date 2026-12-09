@@ -239,7 +239,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     userAvatar: { width: 48, height: 48, borderRadius: 24 },
     userAvatarPlaceholder: {
@@ -295,7 +295,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.xl,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       gap: rnSpacing.xs,
     },
     rateTitle: {
@@ -323,12 +323,12 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       alignItems: 'center',
     },
     amountCardActive: {
       borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     amountText: {
       fontSize: rnType.title.size,
@@ -359,7 +359,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.xl,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     payItemActive: {
       borderColor: tk.brandAccent.deep,

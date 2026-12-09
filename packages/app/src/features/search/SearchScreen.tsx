@@ -194,6 +194,7 @@ export function SearchScreen({
             ItemSeparatorComponent={() => <View style={styles.separator} />}
             renderItem={({ item }) => (
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={styles.card}
                 onPress={() => onPressItem(item)}

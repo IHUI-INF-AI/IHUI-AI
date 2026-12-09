@@ -589,7 +589,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     agentVarImageBtn: {
       width: FILE_BOX,
@@ -664,7 +664,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     toggleChipActive: {
       borderColor: tk.stroke.default,
@@ -702,7 +702,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       // 静息无描边(2026-11-23):AI 输入框文字容器只留填充底,聚焦才现墨档环。
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: rnSpacing['xs-loose'],
       gap: rnSpacing['sm-loose'],

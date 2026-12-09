@@ -74,6 +74,7 @@ export function KnowledgeCreateScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.titleText}>{t('knowledgeCreate.title')}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={onSubmit}
             disabled={submitting}

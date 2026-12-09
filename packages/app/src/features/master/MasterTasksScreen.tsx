@@ -780,7 +780,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.badge.size,
       color: tk.text.tertiary,
     },
-    hierarchyChildBody: { flex: 1, gap: 2 },
+    hierarchyChildBody: { flex: 1, gap: rnSpacing['2xs'] },
     hierarchyChildTitle: {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.medium,

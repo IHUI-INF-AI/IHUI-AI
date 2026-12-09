@@ -55,7 +55,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     tabActive: {
       backgroundColor: tk.brand.cta,
@@ -93,7 +93,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',

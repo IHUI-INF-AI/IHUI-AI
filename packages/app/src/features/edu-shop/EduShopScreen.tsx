@@ -149,7 +149,9 @@ export function EduShopScreen({
         </Tappable>
       </View>
       <ScrollView contentContainerStyle={styles.body}>
-        {tabGate ? tabGate : tab === 'courses' ? (
+        {tabGate ? (
+          tabGate
+        ) : tab === 'courses' ? (
           coursesError ? (
             <ErrorState
               message={coursesError}
@@ -165,65 +167,65 @@ export function EduShopScreen({
             />
           ) : (
             <>
-            <View style={[styles.list, cols > 1 && styles.listGrid]}>
-              {courses.map((c) => (
-                <View key={c.id} style={[styles.card, cols > 1 && styles.gridCard]}>
-                  {c.coverImage ? (
-                    <Image source={{ uri: c.coverImage }} style={styles.cover} />
-                  ) : null}
-                  <View style={styles.cardBody}>
-                    <Text style={styles.courseTitle}>{c.title}</Text>
-                    {c.lecturerName || c.lessonCount ? (
-                      <Text style={styles.meta}>
-                        {[
-                          c.lecturerName,
-                          (c.lessonCount ?? 0) > 0
-                            ? t('eduShop.lessons', { n: c.lessonCount ?? 0 })
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </Text>
+              <View style={[styles.list, cols > 1 && styles.listGrid]}>
+                {courses.map((c) => (
+                  <View key={c.id} style={[styles.card, cols > 1 && styles.gridCard]}>
+                    {c.coverImage ? (
+                      <Image source={{ uri: c.coverImage }} style={styles.cover} />
                     ) : null}
-                    <View style={styles.priceRow}>
-                      {c.isFree ? (
-                        <Text style={styles.freeBadge}>{t('eduShop.free')}</Text>
-                      ) : (
-                        <>
-                          <Text style={styles.price}>{c.price ?? '—'}</Text>
-                          {c.originalPrice ? (
-                            <Text style={styles.originalPrice}>{c.originalPrice}</Text>
-                          ) : null}
-                        </>
-                      )}
-                      <Tappable
-                        onPress={() => onBuy(c)}
-                        disabled={actionPending}
-                        style={[styles.buyBtn, actionPending && styles.btnDisabled]}
-                        pressedStyle={styles.btnPressed}
-                        accessibilityRole="button"
-                      >
-                        <ShoppingCart size={14} color={tk.brand.ctaForeground} />
-                        <Text style={styles.buyBtnText}>{t('eduShop.buy')}</Text>
-                      </Tappable>
+                    <View style={styles.cardBody}>
+                      <Text style={styles.courseTitle}>{c.title}</Text>
+                      {c.lecturerName || c.lessonCount ? (
+                        <Text style={styles.meta}>
+                          {[
+                            c.lecturerName,
+                            (c.lessonCount ?? 0) > 0
+                              ? t('eduShop.lessons', { n: c.lessonCount ?? 0 })
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </Text>
+                      ) : null}
+                      <View style={styles.priceRow}>
+                        {c.isFree ? (
+                          <Text style={styles.freeBadge}>{t('eduShop.free')}</Text>
+                        ) : (
+                          <>
+                            <Text style={styles.price}>{c.price ?? '—'}</Text>
+                            {c.originalPrice ? (
+                              <Text style={styles.originalPrice}>{c.originalPrice}</Text>
+                            ) : null}
+                          </>
+                        )}
+                        <Tappable
+                          onPress={() => onBuy(c)}
+                          disabled={actionPending}
+                          style={[styles.buyBtn, actionPending && styles.btnDisabled]}
+                          pressedStyle={styles.btnPressed}
+                          accessibilityRole="button"
+                        >
+                          <ShoppingCart size={14} color={tk.brand.ctaForeground} />
+                          <Text style={styles.buyBtnText}>{t('eduShop.buy')}</Text>
+                        </Tappable>
+                      </View>
                     </View>
                   </View>
-                </View>
-              ))}
-              {coursesLoading ? <ActivityIndicator color={tk.brand.cta} /> : null}
-              {hasMoreCourses && !coursesLoading ? (
-                <Tappable
-                  onPress={onLoadMoreCourses}
-                  style={styles.moreBtn}
-                  pressedStyle={styles.btnPressed}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.moreBtnText}>{t('eduShop.loadMore')}</Text>
-                </Tappable>
-              ) : null}
-            </View>
-            {renderPager?.('courses')}
-          </>
+                ))}
+                {coursesLoading ? <ActivityIndicator color={tk.brand.cta} /> : null}
+                {hasMoreCourses && !coursesLoading ? (
+                  <Tappable
+                    onPress={onLoadMoreCourses}
+                    style={styles.moreBtn}
+                    pressedStyle={styles.btnPressed}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.moreBtnText}>{t('eduShop.loadMore')}</Text>
+                  </Tappable>
+                ) : null}
+              </View>
+              {renderPager?.('courses')}
+            </>
           )
         ) : ordersError ? (
           <ErrorState
@@ -236,49 +238,49 @@ export function EduShopScreen({
           <EmptyState title={t('eduShop.emptyOrders')} colorScheme={colorScheme} />
         ) : (
           <>
-          <View style={styles.list}>
-            {orders.map((o) => (
-              <View key={o.id} style={styles.card}>
-                <View style={styles.cardHeadRow}>
-                  <Text style={styles.courseTitle} numberOfLines={1}>
-                    {o.targetTitle ?? o.orderNo}
+            <View style={styles.list}>
+              {orders.map((o) => (
+                <View key={o.id} style={styles.card}>
+                  <View style={styles.cardHeadRow}>
+                    <Text style={styles.courseTitle} numberOfLines={1}>
+                      {o.targetTitle ?? o.orderNo}
+                    </Text>
+                    <Text style={styles.statusBadge}>
+                      {orderStatusLabel ? orderStatusLabel(o.status) : o.status}
+                    </Text>
+                  </View>
+                  <Text style={styles.meta}>
+                    {o.orderNo} · x{o.quantity} · {fmt(o.createdAt ?? null)}
                   </Text>
-                  <Text style={styles.statusBadge}>
-                    {orderStatusLabel ? orderStatusLabel(o.status) : o.status}
-                  </Text>
+                  <View style={styles.priceRow}>
+                    <Text style={styles.price}>{o.payAmount ?? '—'}</Text>
+                    {renderOrderExtra?.(o)}
+                    {o.status === 'pending' ? (
+                      <Tappable
+                        onPress={() => setCancelTarget(o)}
+                        style={styles.minorBtn}
+                        pressedStyle={styles.btnPressed}
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.minorBtnText}>{t('eduShop.cancelOrder')}</Text>
+                      </Tappable>
+                    ) : null}
+                  </View>
                 </View>
-                <Text style={styles.meta}>
-                  {o.orderNo} · x{o.quantity} · {fmt(o.createdAt ?? null)}
-                </Text>
-                <View style={styles.priceRow}>
-                  <Text style={styles.price}>{o.payAmount ?? '—'}</Text>
-                  {renderOrderExtra?.(o)}
-                  {o.status === 'pending' ? (
-                    <Tappable
-                      onPress={() => setCancelTarget(o)}
-                      style={styles.minorBtn}
-                      pressedStyle={styles.btnPressed}
-                      accessibilityRole="button"
-                    >
-                      <Text style={styles.minorBtnText}>{t('eduShop.cancelOrder')}</Text>
-                    </Tappable>
-                  ) : null}
-                </View>
-              </View>
-            ))}
-            {ordersLoading ? <ActivityIndicator color={tk.brand.cta} /> : null}
-            {hasMoreOrders && !ordersLoading ? (
-              <Tappable
-                onPress={onLoadMoreOrders}
-                style={styles.moreBtn}
-                pressedStyle={styles.btnPressed}
-                accessibilityRole="button"
-              >
-                <Text style={styles.moreBtnText}>{t('eduShop.loadMore')}</Text>
-              </Tappable>
-            ) : null}
-          </View>
-          {renderPager?.('orders')}
+              ))}
+              {ordersLoading ? <ActivityIndicator color={tk.brand.cta} /> : null}
+              {hasMoreOrders && !ordersLoading ? (
+                <Tappable
+                  onPress={onLoadMoreOrders}
+                  style={styles.moreBtn}
+                  pressedStyle={styles.btnPressed}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.moreBtnText}>{t('eduShop.loadMore')}</Text>
+                </Tappable>
+              ) : null}
+            </View>
+            {renderPager?.('orders')}
           </>
         )}
       </ScrollView>
@@ -354,13 +356,19 @@ function createStyles(tk: AppThemeTokens) {
     },
     body: { padding: rnSpacing.lg },
     list: { gap: rnSpacing.md },
-    listGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 0, rowGap: rnSpacing.md, justifyContent: 'space-between' },
+    listGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 0,
+      rowGap: rnSpacing.md,
+      justifyContent: 'space-between',
+    },
     gridCard: { width: '32%' },
     card: {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       overflow: 'hidden',
       gap: rnSpacing.sm,
     },
@@ -447,7 +455,7 @@ function createStyles(tk: AppThemeTokens) {
     modalCard: {
       width: '100%',
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       padding: rnSpacing.lg,
       gap: rnSpacing.md,
     },

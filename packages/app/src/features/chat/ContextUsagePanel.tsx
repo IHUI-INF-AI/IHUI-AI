@@ -300,7 +300,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.xs,
       padding: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     detailRow: {
       flexDirection: 'row',

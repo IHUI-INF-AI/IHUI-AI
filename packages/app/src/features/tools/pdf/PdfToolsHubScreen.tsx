@@ -327,6 +327,7 @@ export function PdfToolsHubScreen({
         <Text style={styles.fileMeta}>{formatSize(file.size, t('pdfToolsPage.unitKb'))}</Text>
       </View>
       <TouchableOpacity
+        activeOpacity={0.6}
         style={styles.iconBtn}
         hitSlop={{ top: 6, bottom: 6 }}
         accessibilityRole="button"
@@ -392,6 +393,7 @@ export function PdfToolsHubScreen({
           </View>
           <View style={styles.orderBtns}>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.iconBtn}
               hitSlop={{ top: 6, bottom: 6 }}
               accessibilityRole="button"
@@ -401,6 +403,7 @@ export function PdfToolsHubScreen({
               <ChevronUp size={16} color={tk.text.secondary} strokeWidth={2} />
             </TouchableOpacity>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.iconBtn}
               hitSlop={{ top: 6, bottom: 6 }}
               accessibilityRole="button"
@@ -411,6 +414,7 @@ export function PdfToolsHubScreen({
             </TouchableOpacity>
           </View>
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.iconBtn}
             hitSlop={{ top: 6, bottom: 6 }}
             accessibilityRole="button"

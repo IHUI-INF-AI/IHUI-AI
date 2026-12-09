@@ -225,6 +225,7 @@ export function ChatVoicePanel({
           <View style={styles.panelHeader}>
             <Text style={styles.panelTitle}>{t('chat.menuToVoice')}</Text>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.closeButton}
               hitSlop={8}
               onPress={onClose}
@@ -431,4 +432,3 @@ function createStyles(tokens: AppThemeTokens) {
     },
   })
 }
-

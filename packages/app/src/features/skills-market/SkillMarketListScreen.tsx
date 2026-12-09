@@ -89,6 +89,7 @@ export function SkillMarketListScreen({
           ) : null}
           {onOpenPurchases ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.purchasesLink}
               onPress={onOpenPurchases}
               accessibilityRole="button"
@@ -118,7 +119,12 @@ export function SkillMarketListScreen({
           autoCapitalize="none"
           autoCorrect={false}
         />
-        <TouchableOpacity style={styles.searchBtn} onPress={onSearch} accessibilityRole="button">
+        <TouchableOpacity
+          activeOpacity={0.6}
+          style={styles.searchBtn}
+          onPress={onSearch}
+          accessibilityRole="button"
+        >
           <Text style={styles.searchBtnText}>{t('common.search')}</Text>
         </TouchableOpacity>
       </View>
@@ -129,6 +135,7 @@ export function SkillMarketListScreen({
           contentContainerStyle={styles.tagRow}
         >
           <TouchableOpacity
+            activeOpacity={0.6}
             style={[styles.tagChip, tag === '' ? styles.tagChipActive : null]}
             onPress={() => onTagChange('')}
             accessibilityRole="button"
@@ -139,6 +146,7 @@ export function SkillMarketListScreen({
           </TouchableOpacity>
           {tags.map((item) => (
             <TouchableOpacity
+              activeOpacity={0.6}
               key={item}
               style={[styles.tagChip, tag === item ? styles.tagChipActive : null]}
               onPress={() => onTagChange(item)}
@@ -256,6 +264,7 @@ export function SkillMarketListScreen({
           totalPages > 1 ? (
             <View style={styles.pager}>
               <TouchableOpacity
+                activeOpacity={0.6}
                 style={[styles.pagerBtn, page <= 1 ? styles.pagerBtnDisabled : null]}
                 onPress={() => onPageChange(page - 1)}
                 disabled={page <= 1}
@@ -267,6 +276,7 @@ export function SkillMarketListScreen({
                 {t('skillsMarket.pageIndicator', { page, total: totalPages })}
               </Text>
               <TouchableOpacity
+                activeOpacity={0.6}
                 style={[styles.pagerBtn, page >= totalPages ? styles.pagerBtnDisabled : null]}
                 onPress={() => onPageChange(page + 1)}
                 disabled={page >= totalPages}

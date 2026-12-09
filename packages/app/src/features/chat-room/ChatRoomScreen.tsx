@@ -422,7 +422,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       height: 44,
       paddingHorizontal: rnSpacing['sm-loose'],
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
     },
     headerBackBtn: {
       width: rnGeometry.tapBox,

@@ -89,6 +89,7 @@ export function ChatHeader({
       <View style={styles.left}>
         {hasModel ? (
           <TouchableOpacity
+            activeOpacity={0.6}
             onPress={onModelPress}
             disabled={onModelPress === undefined}
             style={styles.modelRow}
@@ -120,6 +121,7 @@ export function ChatHeader({
           <>
             {navItems?.map((item) => (
               <TouchableOpacity
+                activeOpacity={0.6}
                 key={item.key}
                 onPress={item.onPress}
                 disabled={item.onPress === undefined}
@@ -141,6 +143,7 @@ export function ChatHeader({
             ))}
             {agentName ? (
               <TouchableOpacity
+                activeOpacity={0.6}
                 onPress={onAgentPress}
                 disabled={onAgentPress === undefined}
                 hitSlop={{
@@ -158,6 +161,7 @@ export function ChatHeader({
             ) : null}
             {onHelpPress ? (
               <TouchableOpacity
+                activeOpacity={0.6}
                 onPress={onHelpPress}
                 hitSlop={{
                   top: rnSpacing.sm,
@@ -173,6 +177,7 @@ export function ChatHeader({
             ) : null}
             {onHistoryPress ? (
               <TouchableOpacity
+                activeOpacity={0.6}
                 onPress={onHistoryPress}
                 hitSlop={{
                   top: rnSpacing.sm,
@@ -187,6 +192,7 @@ export function ChatHeader({
             ) : null}
             {showClear && onClearPress ? (
               <TouchableOpacity
+                activeOpacity={0.6}
                 onPress={onClearPress}
                 hitSlop={{
                   top: rnSpacing.sm,
@@ -220,6 +226,7 @@ export function ChatCollapsibleCard({
   return (
     <View style={styles.card}>
       <TouchableOpacity
+        activeOpacity={0.6}
         onPress={onToggle}
         style={styles.cardButton}
         hitSlop={{
@@ -273,7 +280,11 @@ function createStyles(tk: AppThemeTokens) {
     left: { flexDirection: 'row', alignItems: 'center' },
     modelRow: { flexDirection: 'row', alignItems: 'center' },
     modelLabel: { fontSize: rnType.label.size, color: tk.text.secondary },
-    modelName: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    modelName: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     chevron: {
       marginLeft: rnSpacing['2xs'],
       fontSize: rnType.label.size,
@@ -290,7 +301,11 @@ function createStyles(tk: AppThemeTokens) {
     navItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
     navText: { fontSize: rnType.body.size, color: tk.text.secondary },
     agentText: { fontSize: rnType.label.size, color: tk.text.secondary, maxWidth: 90 },
-    helpText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    helpText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     card: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing['2xs'] },
     // 2026-11-23 改:原实现是一行裸文字「关闭卡片/查看卡片」贴左 —— 既不像按钮也不说明在干什么,
     // 实测被读成"这行字是什么"。改成胶囊切换件(与上方上下文条同一族),文字仍是同一 i18n 键。
@@ -317,7 +332,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
     },
-    bannerTitle: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    bannerTitle: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     bannerMessage: { fontSize: rnType.label.size, color: tk.text.secondary },
   })
 }

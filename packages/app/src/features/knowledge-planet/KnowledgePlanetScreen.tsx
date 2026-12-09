@@ -149,7 +149,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       borderRadius: rnRadius.lg,
       overflow: 'hidden',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       gap: rnSpacing.md,
     } as ViewStyle,
     itemCover: {
@@ -185,7 +185,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     } as ViewStyle,
     planetIcon: {
       width: 48,

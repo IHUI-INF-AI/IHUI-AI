@@ -358,7 +358,7 @@ function createStyles(tk: AppThemeTokens) {
       // 档位表单源:panel 角色档 = xl(12px),不得写死数字(守门 77 B1 / §4 圆角单一源头)
       borderTopLeftRadius: rnRadius.xl,
       borderTopRightRadius: rnRadius.xl,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
     },
     header: {
       flexDirection: 'row',

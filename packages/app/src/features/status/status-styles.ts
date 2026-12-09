@@ -42,7 +42,7 @@ export function createStatusStyles(tk: AppThemeTokens) {
     },
     heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',

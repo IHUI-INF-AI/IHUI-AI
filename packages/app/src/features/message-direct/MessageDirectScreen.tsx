@@ -108,7 +108,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     titleRow: {
       flexDirection: 'row',

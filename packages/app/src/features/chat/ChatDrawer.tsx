@@ -120,6 +120,7 @@ export function ChatDrawer({
           <View style={styles.header}>
             <Text style={styles.headerTitle}>{t('drawer.history')}</Text>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.closeButton}
               hitSlop={8}
               onPress={onClose}

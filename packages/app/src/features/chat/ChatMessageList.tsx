@@ -197,6 +197,7 @@ export function ChatMessageBubble({
       >
         {reasoning ? (
           <TouchableOpacity
+            activeOpacity={0.6}
             onPress={() => setReasoningOpen((v) => !v)}
             style={styles.reasoningToggle}
             accessibilityRole="button"
@@ -219,6 +220,7 @@ export function ChatMessageBubble({
                   <Text style={styles.codeLang}>{seg.lang || 'code'}</Text>
                   {onCopyText ? (
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       onPress={() => onCopyText(seg.value)}
                       accessibilityRole="button"
                     >
@@ -226,6 +228,7 @@ export function ChatMessageBubble({
                     </TouchableOpacity>
                   ) : null}
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     onPress={() => setOpenCode((prev) => ({ ...prev, [i]: !expanded }))}
                   >
@@ -241,6 +244,7 @@ export function ChatMessageBubble({
           if (seg.kind === 'image') {
             return (
               <TouchableOpacity
+                activeOpacity={0.6}
                 key={`img-${i}`}
                 onPress={() => setPreviewUri(seg.uri)}
                 accessibilityRole="imagebutton"
@@ -501,7 +505,7 @@ function createStyles(tk: AppThemeTokens) {
     codeWrap: {
       marginVertical: rnSpacing.xs,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.light,
       overflow: 'hidden',

@@ -149,10 +149,7 @@ export function VipTraderScreen({
 
   /** 权益列表 = 注入条目 + 赠点条(赠点紧随权益,不在宿主里重复拼) */
   const displayBenefits = useMemo<VipTraderBenefit[]>(
-    () => [
-      ...benefits,
-      { id: 'computing', title: t('vipTrader.pointsIncluded', { points }) },
-    ],
+    () => [...benefits, { id: 'computing', title: t('vipTrader.pointsIncluded', { points }) }],
     [benefits, points, t],
   )
 
@@ -279,7 +276,10 @@ export function VipTraderScreen({
           <View style={styles.footLeft}>
             <Text style={styles.footSymbol}>¥</Text>
             <Text style={styles.footPrice}>{price}</Text>
-            <Text style={styles.footHint}> {t('vipTrader.termHint', { days: String(termDays) })}</Text>
+            <Text style={styles.footHint}>
+              {' '}
+              {t('vipTrader.termHint', { days: String(termDays) })}
+            </Text>
           </View>
           <TouchableOpacity
             accessibilityRole="button"
@@ -412,7 +412,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       // 底部固定栏向上投影:方向取反(负 offset),色/透明度/半径/高程仍走 lg 档
       ...ELEVATION_STEPS.lg,
       shadowOffset: { width: 0, height: -4 },

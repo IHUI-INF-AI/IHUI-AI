@@ -164,7 +164,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     cardRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.md },
     cardBody: { flex: 1, minWidth: 0 },

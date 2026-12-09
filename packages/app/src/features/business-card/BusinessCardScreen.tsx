@@ -92,13 +92,28 @@ export function BusinessCardScreen({
       ) : null}
 
       <View style={styles.actionRow}>
-        <TouchableOpacity accessibilityRole="button" activeOpacity={0.6} style={styles.actionBtn} onPress={onShare}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          activeOpacity={0.6}
+          style={styles.actionBtn}
+          onPress={onShare}
+        >
           <Text style={styles.actionBtnText}>发送好友</Text>
         </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" activeOpacity={0.6} style={styles.actionBtn} onPress={onSave}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          activeOpacity={0.6}
+          style={styles.actionBtn}
+          onPress={onSave}
+        >
           <Text style={styles.actionBtnText}>{saved ? '已保存' : '保存相册'}</Text>
         </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" activeOpacity={0.6} style={styles.actionPrimary} onPress={onEdit}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          activeOpacity={0.6}
+          style={styles.actionPrimary}
+          onPress={onEdit}
+        >
           <Text style={styles.actionPrimaryText}>编辑名片</Text>
         </TouchableOpacity>
       </View>
@@ -146,7 +161,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing.lg,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: 'transparent',
     },
@@ -246,7 +261,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     customizeBtnText: {
       fontSize: rnType.body.size,
