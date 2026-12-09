@@ -2684,10 +2684,10 @@
     "square": "スクエア",
     "user": "マイページ",
     "share": "シェア",
-    "market": "AIアプリストア",
+    "market": "AIアプリ",
     "plaza": "プラザ",
-    "chat": "智汇AI",
-    "feed": "フィード",
+    "chat": "コミュニティ",
+    "feed": "ニュース",
     "me": "マイ"
   },
   "BottomActionBar": {

@@ -2684,10 +2684,10 @@
     "square": "Square",
     "user": "Me",
     "share": "Share Planet",
-    "market": "AI App Store",
+    "market": "AI Apps",
     "plaza": "Plaza",
-    "chat": "IHUI AI",
-    "feed": "Feed",
+    "chat": "Community",
+    "feed": "News",
     "me": "Me"
   },
   "BottomActionBar": {
