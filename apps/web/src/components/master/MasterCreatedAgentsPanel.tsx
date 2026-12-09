@@ -482,12 +482,30 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
     setNotice('')
     try {
       const source = (item.displayName?.trim() || item.name).slice(0, 56)
-      await api(`/api/agent-registry/definitions/${item.id}/clone`, {
-        method: 'POST',
-        body: JSON.stringify({ displayName: `${source} 副本`, reason: '从我的智能体列表复制' }),
-      })
-      setNotice(`已复制「${source}」，新的一份在列表里。`)
+      // 接口回的就是克隆出来的新定义本身；拿它的 id 就能像新建一样「立即派活」。
+      const cloned = await api<AgentChatTarget>(
+        `/api/agent-registry/definitions/${item.id}/clone`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ displayName: `${source} 副本`, reason: '从我的智能体列表复制' }),
+        },
+      )
+      const target: AgentChatTarget = {
+        id: cloned.id,
+        name: cloned.name?.trim() || item.name,
+        displayName: cloned.displayName?.trim() || `${source} 副本`,
+        description: cloned.description ?? (item.description || undefined),
+        role: cloned.role ?? (item.role || 'custom'),
+      }
+      // 与新建同一条 O71 体验：复制出来的也是一份「新智能体」，别只丢一句提示就完事。
+      // 在「我创建的」视图给带直达按钮的成功条；在「全部」视图只留一句提示（成功条只在该视图渲染）。
+      if (view === 'active') {
+        setJustCreated(target)
+      } else {
+        setNotice(`已复制「${source}」，新的一份已进列表。`)
+      }
       await load(true)
+      await loadUnified(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : '复制失败')
     } finally {
@@ -856,6 +874,19 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                                     >
                                       <Pencil className="h-3.5 w-3.5" />
                                       编辑
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void copyDefinition(reg)}
+                                      disabled={copyingId === reg.id}
+                                      className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-40"
+                                    >
+                                      {copyingId === reg.id ? (
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                      ) : (
+                                        <Copy className="h-3.5 w-3.5" />
+                                      )}
+                                      复制
                                     </button>
                                     <button
                                       type="button"

@@ -151,6 +151,17 @@ beforeEach(() => {
           displayName: '上架机器人',
         })
       }
+      // 克隆：接口回的是新定义本身，前端拿它给「立即派活」直达。
+      if (url.includes('/clone')) {
+        return ok({
+          ...activeDefinition,
+          id: 'd-copy-1',
+          name: 'content-planner-copy',
+          displayName: '内容策划助手 副本',
+          status: 'active',
+          version: 1,
+        })
+      }
       if (url.endsWith('/precheck-delete')) {
         return ok({ precheckToken: 'pc_token_1234567890' })
       }
@@ -477,6 +488,48 @@ describe('MasterCreatedAgentsPanel', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: /立即派活/ })).toBeNull())
     const drawer = await screen.findByRole('dialog', { name: '派活对话抽屉' })
     expect(within(drawer).getByText('周报整理员')).toBeTruthy()
+  })
+
+  it('复制出副本后直接给「立即派活」，不用回列表里再找它', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getAllByRole('button', { name: /复制/ })[0]!)
+
+    await waitFor(() => {
+      const clone = calls.find((call) => call.url.endsWith('/definitions/d-active/clone'))
+      expect(clone).toBeTruthy()
+      expect(JSON.parse(String(clone?.init?.body))).toMatchObject({
+        displayName: '内容策划助手 副本',
+      })
+    })
+
+    // 复制也要像新建一样：成功条带「立即派活」直达，点开就是对准副本的派活对话。
+    const dispatch = await screen.findByRole('button', { name: /立即派活/ })
+    expect(
+      screen.getByText(/「内容策划助手 副本」建好了，现在就能给它派第一件活/),
+    ).toBeTruthy()
+
+    fireEvent.click(dispatch)
+    await waitFor(() => expect(screen.queryByRole('button', { name: /立即派活/ })).toBeNull())
+    const drawer = await screen.findByRole('dialog', { name: '派活对话抽屉' })
+    expect(within(drawer).getByText('内容策划助手 副本')).toBeTruthy()
+  })
+
+  it('全部（三套）视图里注册表项也能一键复制', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    expect(await screen.findByText('共 3 个')).toBeTruthy()
+
+    // 注册表那组卡片此前只有对话/编辑/停用/删除，复制按钮缺一条腿，这里补上并钉住。
+    fireEvent.click(screen.getByRole('button', { name: /复制/ }))
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.url.endsWith('/definitions/d-active/clone'))).toBe(true)
+    })
+    expect(await screen.findByText(/已复制「内容策划助手」/)).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
