@@ -45,7 +45,7 @@ import {
 } from '@ihui/database'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { batchWriteOutcome } from '../utils/batch-outcome.js'
-import { completeOrderWithSaga } from '../services/order-service.js'
+import { completeOrderWithSaga, refundOrder } from '../services/order-service.js'
 import { logAction } from '../services/audit-service.js'
 
 const ADMIN_ROLE_ID = 1
@@ -1288,6 +1288,14 @@ export const adminOrderRoutes: FastifyPluginAsync = async (server) => {
       // 这里提前校验给出明确错误信息。
       if (!['approved', 'processing', 'failed'].includes(existing.status)) {
         return reply.status(400).send(error(400, `当前退款状态(${existing.status})不允许处理`))
+      }
+      // 2026-12-09 P0:退款完成必须先走退款副作用(权益/点数/佣金/赠点回收 + 订单置 refunded),
+      // 原实现只把状态改成 refunded —— 钱退了,会员权益/算力包点数/佣金还留在账上。
+      if (body.data.status === 'completed' && existing.orderNo) {
+        const result = await refundOrder(existing.orderNo)
+        if (!result.success && result.reason !== '订单状态(refunded)不可退款') {
+          throw new Error(`退款副作用执行失败: ${result.reason ?? 'unknown'}`)
+        }
       }
       const refund = await handleRefund(parsed.data.id, body.data.status, body.data.handleMessage)
       if (!refund) {

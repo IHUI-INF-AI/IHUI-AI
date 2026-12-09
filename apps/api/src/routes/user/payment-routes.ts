@@ -18,6 +18,7 @@ import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { success, error } from '../../utils/response.js'
 import { requireAdmin } from '../../plugins/require-permission.js'
+import { refundOrder } from '../../services/order-service.js'
 import {
   findOrderByOrderNo,
   findPaymentByOrderId,
@@ -194,8 +195,19 @@ const paymentRoutes: FastifyPluginAsync = async (server) => {
           status?: 'processing' | 'completed' | 'failed'
           message?: string
         } | null) ?? {}
-      const refund = await handleRefund(refundNo, body.status ?? 'processing', body.message ?? null)
-      if (!refund) return reply.status(400).send(error(400, '退款记录不存在或状态不允许处理'))
+      const refund = await (async () => {
+        const existing = await findRefundById(refundNo)
+        // 2026-12-09 P0:退款完成必须先走退款副作用(权益/点数/佣金/赠点回收 + 订单置 refunded),
+        // 原实现直接改状态 —— 钱退了,权益与点数还留在用户账上。
+        if ((body.status ?? 'processing') === 'completed' && existing?.orderNo) {
+          const result = await refundOrder(existing.orderNo)
+          if (!result.success && result.reason !== '订单状态(refunded)不可退款') {
+            throw new Error(`退款副作用执行失败: ${result.reason ?? 'unknown'}`)
+          }
+        }
+        return handleRefund(refundNo, body.status ?? 'processing', body.message ?? null)
+      })().catch(() => null)
+      if (!refund) return reply.status(400).send(error(400, '退款记录不存在、状态不允许处理或退款副作用失败'))
       return reply.send(success({ success: !!refund, refund }))
     },
   )
