@@ -963,10 +963,10 @@ export default function RemotePage() {
         const body =
           kind === 'term_error' || !Boolean(msg.ok)
             ? String(msg.message ?? '命令没能执行')
-            : ([String(msg.stdout ?? ''), String(msg.stderr ?? '')]
+            : [String(msg.stdout ?? ''), String(msg.stderr ?? '')]
                 .filter((s) => s.trim())
                 .join('\n')
-                .trim() || '（没有输出）')
+                .trim() || '（没有输出）'
         const tail =
           kind === 'term_output' && Boolean(msg.ok)
             ? `\n[退出码 ${Number(msg.code ?? 0)} · ${Number(msg.ms ?? 0)}ms]`
@@ -1227,7 +1227,8 @@ export default function RemotePage() {
         const cv = win.document.createElement('canvas')
         cv.width = 960
         cv.height = 540
-        cv.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair'
+        cv.style.cssText =
+          'display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair'
         cv.addEventListener('pointerdown', (e) => {
           const r = cv.getBoundingClientRect()
           sendInput({
@@ -2081,15 +2082,17 @@ export default function RemotePage() {
   const autoLandscapeRef = React.useRef(false)
   React.useEffect(() => {
     if (typeof window === 'undefined') return
-    if (phase !== 'streaming') {
+    if (phase !== 'streaming' && phase !== 'waiting') {
       autoLandscapeRef.current = false
       return
     }
-    // 双向同步（2026-12-09 真机实拍）：
-    //  · 竖屏 + 电脑是横屏画面 → 自动开 90°（李总要的"进画面就横屏"）；
-    //  · 系统已经真横屏（用户把手机横过来）→ 一律撤掉 90°，否则横屏视口里再转
-    //    90° 等于双重旋转，画面又竖回去。
-    // 不用 stats（MSE 路径 width/height 恒 0），直接读 video 真实解码尺寸。
+    // 永久强制横屏（2026-12-09 李总定档）：
+    //  · 进远控会话（waiting 连接中 / streaming 出画面）即锁 90° 铺满；
+    //  · 不再等 video 首帧尺寸——MSE 首帧要 1-3s 才就绪，等它会先露一段竖屏黑边，
+    //    真机上表现就是"根本没强制横屏"（2026-12-09 生产版实拍）；
+    //  · 系统真横屏（用户把手机横过来）时撤掉 90°，避免双重旋转；
+    //  · 转回竖屏自动恢复 90°，怎么拿手机都是横屏画面。
+    // 不用 stats（MSE 路径 width/height 恒 0），也不再依赖 video 尺寸。
     const syncOrientation = () => {
       const portrait = window.innerHeight > window.innerWidth
       if (!portrait) {
@@ -2098,13 +2101,8 @@ export default function RemotePage() {
         return
       }
       if (autoLandscapeRef.current) return
-      const v = document.querySelector('video')
-      const vw = v?.videoWidth ?? 0
-      const vh = v?.videoHeight ?? 0
-      if (vw > vh && vh > 0) {
-        autoLandscapeRef.current = true
-        setCssRotate(true)
-      }
+      autoLandscapeRef.current = true
+      setCssRotate(true)
     }
     syncOrientation()
     // 600ms 轮询兜住"视频头两帧尺寸还没就绪"；15s 后停轮询，
