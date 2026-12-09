@@ -783,8 +783,8 @@ export function HomeScreen() {
       case 'aiShop':
         rootNav?.navigate('Main', { screen: 'AiMain' })
         break
-      case 'plaza':
-        rootNav?.navigate('Plaza')
+      case 'company':
+        rootNav?.navigate('Main', { screen: 'CompanyMain' })
         break
       case 'news':
         rootNav?.navigate('Main', { screen: 'NewsMain' })

@@ -187,9 +187,6 @@ export function CourseScreenView({
       case 'company':
         navigation.navigate('Main', { screen: 'CompanyMain' })
         break
-      case 'plaza':
-        navigation.navigate('Plaza')
-        break
       case 'news':
         navigation.navigate('Main', { screen: 'NewsMain' })
         break

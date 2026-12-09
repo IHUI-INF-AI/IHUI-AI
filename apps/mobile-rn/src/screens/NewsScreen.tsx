@@ -116,8 +116,8 @@ export default function NewsScreenWrapper() {
       case 'home':
         navigation.navigate('Main', { screen: 'HomeMain' })
         break
-      case 'plaza':
-        navigation.navigate('Plaza')
+      case 'company':
+        navigation.navigate('Main', { screen: 'CompanyMain' })
         break
       case 'mine':
         navigation.navigate('Main', { screen: 'ProfileMain' })

@@ -175,8 +175,9 @@ export function PlazaScreen() {
       case 'mine':
         navigation.navigate('Main', { screen: 'ProfileMain' })
         break
-      case 'plaza':
-        break // 当前 Tab
+      case 'company':
+        navigation.navigate('Main', { screen: 'CompanyMain' })
+        break
     }
   }
 
@@ -659,7 +660,7 @@ export function PlazaScreen() {
       </Modal>
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
       <TabBar
-        activeTab="plaza"
+        activeTab="home"
         onChange={handleTabChange}
         blurTarget={tabBarBlurTargetRef}
         docked
