@@ -5,6 +5,10 @@
   "defaultFace": "auto",
   "note": "门体同代自检的判面声明表;未登记的脚本在派发时会 exit 2(未声明判面),必须先登记再跑",
   "entries": {
+    "scripts/check-acceptance-assets.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面(--worktree 仅供人读档);门内 readFace 单入口解析报告与资产两面;2026-12-09 建门时登记"
+    },
     "scripts/check-adapter-style-parity.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"

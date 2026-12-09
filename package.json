@@ -66,6 +66,8 @@
     "check:host-integrity": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ops/check-host-integrity.ps1",
     "check:task-claims": "node scripts/check-task-claims.mjs --check-gate",
     "check:ai-acceptance": "node scripts/check-ai-super-app-acceptance.mjs",
+    "check:acceptance-assets": "node scripts/check-acceptance-assets.mjs",
+    "verify:push-content": "node scripts/verify-push-content.mjs",
     "check:aasa-health": "node scripts/check-aasa-public-health.mjs",
     "check:aasa-health:json": "node scripts/check-aasa-public-health.mjs --json",
     "check:callback-redirect": "node scripts/check-public-path-probe.mjs --callback-redirect",
