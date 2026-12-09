@@ -26,6 +26,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from ...services.master_persona_prefs import clear_persona_cache, get_master_persona
 from ...agents.master_profile import (
     MASTER_DISPLAY_NAME,
     MASTER_TOOL_NAMES,
@@ -89,8 +90,9 @@ async def _agent_catalog_section(user_id: str | None) -> str:
 
 
 async def _master_system_prompt(display_name: str, user_id: str | None) -> str:
-    """总管人格 + 当前智能体目录；目录为空时就是原人格，不多一个空段。"""
-    base = build_master_system_prompt(display_name)
+    """总管人格 + 沟通偏好 + 当前智能体目录；没设过的段一个都不多。"""
+    persona = await get_master_persona(user_id)
+    base = build_master_system_prompt(display_name, persona)
     catalog = await _agent_catalog_section(user_id)
     return f"{base}\n\n{catalog}" if catalog else base
 
@@ -579,4 +581,31 @@ async def master_chat_history(
         "message": "ok",
         "data": {"session_id": session_id, "messages": messages},
     }
+
+
+class PersonaInvalidateRequest(BaseModel):
+    """设置保存后由 Node 侧调用的失效请求。"""
+
+    userId: str | None = Field(None, description="目标主体；缺省为当前登录用户")
+
+
+@router.post("/persona/invalidate")
+async def invalidate_master_persona(
+    req: PersonaInvalidateRequest, request: Request
+) -> dict[str, Any]:
+    """让该用户刚改的沟通偏好立刻生效（2026-12-09）。
+
+    偏好原本有进程内缓存，改完设置要等下一轮对话才重新读库；Node 侧保存成功
+    后调这里把这一格清掉，下一句对话直接按新偏好。只清本人 —— 票主体与
+    目标不一致一律 403，不开「管理员清别人」的暗门。
+    """
+    principal = await require_request_user_id(request)
+    caller = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    target = (req.userId or "").strip() or (caller or "")
+    if not target:
+        raise HTTPException(status_code=401, detail="需要登录后才能刷新沟通偏好")
+    if caller and target.lower() != caller.lower():
+        raise HTTPException(status_code=403, detail="只能刷新自己的沟通偏好")
+    clear_persona_cache(target)
+    return {"code": 0, "message": "ok", "data": {"userId": target}}
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

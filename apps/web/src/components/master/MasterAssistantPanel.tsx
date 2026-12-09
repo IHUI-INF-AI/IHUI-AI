@@ -21,6 +21,7 @@ import { ListTodo, PackageOpen, ShieldCheck, Users, UsersRound } from 'lucide-re
 
 import { MasterChatPanel } from './MasterChatPanel'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
+import { MasterPersonaSettings, type MasterPersonaValue } from './MasterPersonaSettings'
 import { useAiPanelStore } from '@/stores/ai-panel'
 
 interface MasterProfileView {
@@ -28,6 +29,10 @@ interface MasterProfileView {
   defaultDisplayName?: string
   maxLength?: number
   isCustom?: boolean
+  style?: MasterPersonaValue['style']
+  proactivity?: MasterPersonaValue['proactivity']
+  preferredName?: string | null
+  preferredNameMax?: number
 }
 
 interface ApiBody<T> {
@@ -60,6 +65,11 @@ export function MasterAssistantPanel() {
   const [maxLength, setMaxLength] = useState(24)
   const [pending, setPending] = useState(0)
   const [running, setRunning] = useState(0)
+  const [persona, setPersona] = useState<MasterPersonaValue>({
+    style: null,
+    proactivity: null,
+    preferredName: null,
+  })
 
   useEffect(() => {
     let alive = true
@@ -69,6 +79,11 @@ export function MasterAssistantPanel() {
         if (!alive) return
         setMasterName(profile.displayName || DEFAULT_MASTER_NAME)
         if (profile.maxLength) setMaxLength(profile.maxLength)
+        setPersona({
+          style: profile.style ?? null,
+          proactivity: profile.proactivity ?? null,
+          preferredName: profile.preferredName ?? null,
+        })
       } catch {
         // 未登录/接口暂不可用时保持默认名,不阻断对话。
       }
@@ -116,6 +131,25 @@ export function MasterAssistantPanel() {
     const profile = await api<MasterProfileView>('/api/master/profile', { method: 'DELETE' })
     setMasterName(profile.displayName || DEFAULT_MASTER_NAME)
     if (profile.maxLength) setMaxLength(profile.maxLength)
+    setPersona({ style: null, proactivity: null, preferredName: null })
+  }
+
+  async function savePersona(next: MasterPersonaValue): Promise<MasterPersonaValue> {
+    const profile = await api<MasterProfileView>('/api/master/profile', {
+      method: 'PUT',
+      body: JSON.stringify({
+        style: next.style,
+        proactivity: next.proactivity,
+        preferredName: next.preferredName,
+      }),
+    })
+    const saved: MasterPersonaValue = {
+      style: profile.style ?? null,
+      proactivity: profile.proactivity ?? null,
+      preferredName: profile.preferredName ?? null,
+    }
+    setPersona(saved)
+    return saved
   }
 
   return (
@@ -129,6 +163,7 @@ export function MasterAssistantPanel() {
         onRename={renameMaster}
         onReset={resetMaster}
       />
+      <MasterPersonaSettings value={persona} onSave={savePersona} />
 
       <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 px-4 pb-1 pt-3">
         <Link

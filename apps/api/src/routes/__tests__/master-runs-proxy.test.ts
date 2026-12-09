@@ -65,7 +65,10 @@ describe('POST /api/master/runs/:runId/:action', () => {
 
   it('talk 把 message 原样带到上游', async () => {
     const calls: FetchCall[] = []
-    stubFetch(calls, new Response(JSON.stringify({ code: 0, data: { outcome: 'steered' } }), { status: 200 }))
+    stubFetch(
+      calls,
+      new Response(JSON.stringify({ code: 0, data: { outcome: 'steered' } }), { status: 200 }),
+    )
     const app = await buildApp()
     const res = await app.inject({
       method: 'POST',
@@ -102,7 +105,10 @@ describe('POST /api/master/runs/:runId/:action', () => {
     const unknown = await app.inject({ method: 'POST', url: '/api/master/runs/run-4/explode' })
     expect(unknown.statusCode).toBe(404)
 
-    const badId = await app.inject({ method: 'POST', url: `/api/master/runs/${encodeURIComponent('../etc')}/pause` })
+    const badId = await app.inject({
+      method: 'POST',
+      url: `/api/master/runs/${encodeURIComponent('../etc')}/pause`,
+    })
     expect(badId.statusCode).toBe(400)
 
     expect(calls).toHaveLength(0)

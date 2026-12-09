@@ -7,6 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MasterCreatedAgentsPanel } from '../MasterCreatedAgentsPanel'
 
+// 空态里的「交给 AI」按钮依赖 next-intl provider（真站有，单测没有）；本文件只验列表与接口接缝。
+vi.mock('@/components/ai/ai-assist', () => ({ AiAssistButton: () => null }))
+
 interface FetchCall {
   url: string
   init?: RequestInit

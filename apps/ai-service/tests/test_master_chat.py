@@ -491,4 +491,51 @@ def test_finalize_without_limit_does_not_add_fields() -> None:
     assert "hit_iteration_limit" not in out
     assert "max_iterations" not in out
     assert out["final_response"] == "办好了。"
+
+
+@pytest.mark.asyncio
+async def test_persona_invalidate_clears_only_caller(monkeypatch: pytest.MonkeyPatch) -> None:
+    """设置保存后的失效只清本人缓存，下一句就按新偏好，不动别人的格子。"""
+    from app.services import master_persona_prefs as prefs
+
+    caller = "11111111-1111-1111-1111-111111111111"
+    other = "22222222-2222-2222-2222-222222222222"
+
+    async def fake_require(_request: Request) -> str:
+        return caller
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    prefs._cache.clear()
+    prefs._cache[caller] = (float("inf"), prefs.MasterPersona(style="brief"))
+    prefs._cache[other] = (float("inf"), prefs.MasterPersona(style="detailed"))
+
+    request = Request(
+        {"type": "http", "method": "POST", "path": "/api/v1/ai/master/persona/invalidate"}
+    )
+    body = await module.invalidate_master_persona(module.PersonaInvalidateRequest(), request)
+
+    assert body["data"]["userId"] == caller
+    assert caller not in prefs._cache
+    assert other in prefs._cache
+    prefs.clear_persona_cache()
+
+
+@pytest.mark.asyncio
+async def test_persona_invalidate_rejects_other_user(monkeypatch: pytest.MonkeyPatch) -> None:
+    """票主体不能替别人刷偏好：不做「管理员清他人」的暗门。"""
+    from fastapi import HTTPException
+
+    async def fake_require(_request: Request) -> str:
+        return "11111111-1111-1111-1111-111111111111"
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    request = Request(
+        {"type": "http", "method": "POST", "path": "/api/v1/ai/master/persona/invalidate"}
+    )
+    with pytest.raises(HTTPException) as exc:
+        await module.invalidate_master_persona(
+            module.PersonaInvalidateRequest(userId="22222222-2222-2222-2222-222222222222"),
+            request,
+        )
+    assert exc.value.status_code == 403
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

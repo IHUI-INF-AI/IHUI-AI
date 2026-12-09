@@ -19,6 +19,7 @@ import { Loader2 } from 'lucide-react'
 import { AGENT_ROLE_VALUES } from '@ihui/shared'
 
 import { Field, TokenListField, inputClass } from './master-form-fields'
+import { AGENT_TEMPLATES, seedAgentDraft, type AgentDraftSeed } from './master-agent-draft'
 import { masterRoleLabel } from './master-utils'
 import { fetchMyTeams, type KanbanTeamOption } from '@/lib/agent-kanban-api'
 
@@ -63,6 +64,17 @@ export function MasterAgentCreateForm({
   const [teams, setTeams] = useState<KanbanTeamOption[]>([])
   const [teamsError, setTeamsError] = useState('')
   const [localError, setLocalError] = useState('')
+  const [oneLiner, setOneLiner] = useState('')
+  const [draftNote, setDraftNote] = useState('')
+
+  const applySeed = (seed: AgentDraftSeed) => {
+    setDisplayName(seed.displayName)
+    setRole(seed.role)
+    setDescription(seed.description)
+    setSystemPrompt(seed.systemPrompt)
+    setSkills(seed.skills)
+    setDraftNote(seed.note)
+  }
 
   // 团队下拉的数据源就是团队任务板那一份（/api/teams），不另建接口。
   useEffect(() => {
@@ -111,6 +123,51 @@ export function MasterAgentCreateForm({
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-size-label font-medium text-master-ink">新建智能体</p>
         <p className="text-size-badge text-master-ink-faint">建完立刻能被总管派活</p>
+      </div>
+
+      {/* 2026-12-09：一句话起草。先给用户一份能落地的草案，比让他先想清角色/工具/提示词省事。 */}
+      <div className="mt-3 rounded-md border border-master-line-2 bg-master-surface p-2.5">
+        <label
+          htmlFor="master-agent-one-liner"
+          className="mb-1 block text-size-caption font-medium text-master-ink-muted"
+        >
+          一句话说你要它干什么
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <input
+            id="master-agent-one-liner"
+            value={oneLiner}
+            onChange={(event) => setOneLiner(event.target.value)}
+            placeholder="例如：把一周的群消息整理成一份周报"
+            maxLength={120}
+            className={`${inputClass} min-w-0 flex-1`}
+          />
+          <button
+            type="button"
+            onClick={() => applySeed(seedAgentDraft(oneLiner))}
+            className="rounded-md bg-master-ink px-3 py-1.5 text-size-caption text-master-canvas transition hover:opacity-90"
+          >
+            生成草案
+          </button>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1">
+          {AGENT_TEMPLATES.map((template) => (
+            <button
+              key={template.id}
+              type="button"
+              onClick={() => {
+                setOneLiner(template.oneLiner)
+                applySeed(seedAgentDraft(template.oneLiner))
+              }}
+              className="rounded-md border border-master-line bg-master-canvas px-2 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
+            >
+              {template.label}
+            </button>
+          ))}
+        </div>
+        {draftNote && (
+          <p className="mt-1.5 text-size-badge text-master-ink-faint">{draftNote}</p>
+        )}
       </div>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">

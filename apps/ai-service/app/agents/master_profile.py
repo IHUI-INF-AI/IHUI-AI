@@ -13,6 +13,8 @@ import re
 from pathlib import Path
 from typing import Final
 
+from ..services.master_persona_prefs import MasterPersona, render_persona_section
+
 MASTER_AGENT_NAME: Final = "master"
 MASTER_DISPLAY_NAME: Final = "总管"
 MASTER_DISPLAY_NAME_MAX: Final = 24
@@ -45,20 +47,27 @@ def normalize_master_display_name(value: str | None) -> str:
     return name
 
 
-def build_master_system_prompt(display_name: str | None = None) -> str:
-    """固定人格 + 可选显示名。
+def build_master_system_prompt(
+    display_name: str | None = None,
+    persona: "MasterPersona | None" = None,
+) -> str:
+    """固定人格 + 可选显示名 + 可选沟通偏好。
 
-    显示名只影响自称与界面，不改变工具边界、审批纪律或任何安全规则。
+    显示名只影响自称与界面，不改变工具边界、审批纪律或任何安全规则；
+    沟通偏好同样只影响表达与主动性，段首自带“冲突时以固定规则为准”的声明。
     """
     name = normalize_master_display_name(display_name)
     if name == MASTER_DISPLAY_NAME:
-        return MASTER_SYSTEM_PROMPT
-    return (
-        f"{MASTER_SYSTEM_PROMPT}\n\n"
-        "## 你的显示名\n\n"
-        f"用户在界面给你起的名字是「{name}」。自称时用这个名字；"
-        "这个名字只影响称呼，不改变以上任何规则、工具边界或审批纪律。"
-    )
+        base = MASTER_SYSTEM_PROMPT
+    else:
+        base = (
+            f"{MASTER_SYSTEM_PROMPT}\n\n"
+            "## 你的显示名\n\n"
+            f"用户在界面给你起的名字是「{name}」。自称时用这个名字；"
+            "这个名字只影响称呼，不改变以上任何规则、工具边界或审批纪律。"
+        )
+    section = render_persona_section(persona)
+    return f"{base}\n\n{section}" if section else base
 
 
 def load_master_prompt() -> str:

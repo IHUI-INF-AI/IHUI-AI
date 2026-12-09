@@ -22,6 +22,12 @@ import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 import { ChatPaneProvider } from '@/stores/chat-pane-context'
 import type { ChatMessage } from '@/stores/chat'
 import { MasterNudge } from './MasterNudge'
+import { useMasterFollowupStore } from '@/stores/master-followup'
+import {
+  buildPlanConfirmText,
+  CONFIRM_PLAN_EVENT,
+  type DispatchPlan,
+} from './MasterDispatchPlanCard'
 import { MasterSessionTasks } from './MasterSessionTasks'
 import { masterStageText } from './master-utils'
 
@@ -675,6 +681,28 @@ export function MasterChatPanel({
     },
     [masterName, model, nextMessageId, onSessionIdChange, pageContext, sessionId, queryClient],
   )
+
+  // 2026-12-09:方案卡确认。卡片只广播方案，不直接调派发接口 ——
+  // 真派的上下文（会话、权限、模型）都在总管这一轮里，交回给总管最稳。
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const onConfirmPlan = (event: Event) => {
+      const detail = (event as CustomEvent<{ plan?: DispatchPlan }>).detail
+      if (!detail?.plan) return
+      sendMessage(buildPlanConfirmText(detail.plan))
+    }
+    window.addEventListener(CONFIRM_PLAN_EVENT, onConfirmPlan)
+    return () => window.removeEventListener(CONFIRM_PLAN_EVENT, onConfirmPlan)
+  }, [sendMessage])
+
+  // 2026-12-09:失败任务卡的「重试 / 换人重跑 / 我接手」把一句人话放进队列。
+  // 这里的口径：不打断正在流式的那一轮；等它结束（sending=false）再取队头发出去。
+  const followupPending = useMasterFollowupStore((state) => state.pending)
+  useEffect(() => {
+    if (!followupPending || sending) return
+    const next = useMasterFollowupStore.getState().consume()
+    if (next) sendMessage(next)
+  }, [followupPending, sending, sendMessage])
 
   /**
    * 面板顶部的一行会话工具(2026-12-04 立,对应"总管对话找不回来"这条)。

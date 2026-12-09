@@ -25,11 +25,7 @@ import {
   Wallet,
 } from 'lucide-react'
 
-import {
-  DOMAIN_HUB_GROUPS,
-  NAV_GROUPS,
-  flattenNavItems,
-} from '@/components/sidebar/nav-data'
+import { DOMAIN_HUB_GROUPS, NAV_GROUPS, flattenNavItems } from '@/components/sidebar/nav-data'
 import type { NavItem } from '@/components/sidebar/types'
 
 /** 与侧边栏同源的图标类型：只约定 className，避免第二套图标契约。 */

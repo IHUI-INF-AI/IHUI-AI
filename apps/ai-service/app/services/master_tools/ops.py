@@ -215,12 +215,28 @@ INPUT_SCHEMA: dict[str, Any] = {
             },
         },
         "runId": {"type": "string", "format": "uuid"},
+        "reassignTo": {
+            "type": "string",
+            "maxLength": 64,
+            "description": (
+                "只对 run_retry 生效：换一个执行者按原目标重跑。填智能体名字或 definitionId；"
+                "仅 single 模式支持，多参与者请重新 dispatch 并显式指定参与者。"
+            ),
+        },
         "message": {"type": "string", "maxLength": 4000},
         "executionTarget": {
             "type": "string",
             "enum": ["local", "cloud"],
             "default": "local",
             "description": "dispatch 执行位置：local 本实例；cloud 转发到 CLOUD_EXECUTOR_URL 指定的云端执行器",
+        },
+        "planOnly": {
+            "type": "boolean",
+            "default": False,
+            "description": (
+                "只出方案、不执行：校验与真派完全相同，返回模式、参与者、步骤、预计运行次数，"
+                "但不建 run、不落账本、不调模型。大任务先预演给用户看，确认后再真派。"
+            ),
         },
         "delivery": {"type": "string", "enum": ["auto", "steer", "queue", "continue"]},
         "reason": {"type": "string", "maxLength": 500},
@@ -243,7 +259,10 @@ DESCRIPTION = (
     "run_list/run_get/run_logs/run_artifacts/run_stats 可查；"
     "run_pause/run_resume/run_talk 可操作当前实例的在飞会话；"
     "run_cancel/run_stop 硬取消：本进程直接 cancel，跨进程通过 Redis 取消位通知执行实例；"
-    "run_retry 按创建 run 时保存的 dispatchPayload 重建新 run。"
+    "run_retry 按创建 run 时保存的 dispatchPayload 重建新 run；"
+    "传 reassignTo（名字或 definitionId）可换一个执行者重跑，仅 single 或单参与者编排，多参与者会被拒绝。"
+    "dispatch 传 planOnly=true 只回方案（模式/参与者/步骤/预计次数），不建 run、不调模型，"
+    "适合大任务先给用户确认。"
     "health 查运行时。"
 )
 
@@ -322,6 +341,57 @@ def _resolve_dispatchable(provider: Any, ref: str) -> Any:
             details={"definitionId": definition.id},
         )
     return definition
+
+
+def _definition_plan_row(definition: Any) -> dict[str, Any]:
+    """方案卡里的一行参与者：只给身份与能力，不带提示词原文。"""
+    return {
+        "id": definition.id,
+        "name": definition.name,
+        "displayName": definition.display_name,
+        "role": definition.role,
+        "tools": list(definition.tools),
+    }
+
+
+_MODE_LABELS: dict[str, str] = {
+    "single": "单人执行",
+    "parallel": "并行分工",
+    "pipeline": "流水线接力",
+    "debate": "多轮辩论",
+    "vote": "投票定案",
+    "critique": "互相评审",
+    "team": "团队协作",
+    "recursive": "分段递归",
+    "decomposed": "自动拆解",
+    "hierarchical": "两级分层",
+}
+
+
+def _build_dispatch_plan(
+    *,
+    mode: str,
+    goal: str,
+    participants: list[Any],
+    parent: Any | None = None,
+    steps: list[dict[str, Any]] | None = None,
+    estimated_runs: int = 1,
+    notes: list[str] | None = None,
+) -> dict[str, Any]:
+    """只回方案、不建 run：让用户动手前看清谁干、怎么干、大概跑几次。"""
+    plan: dict[str, Any] = {
+        "mode": mode,
+        "modeLabel": _MODE_LABELS.get(mode, mode),
+        "goal": goal,
+        "participants": [_definition_plan_row(item) for item in participants],
+        "estimatedRuns": max(1, int(estimated_runs)),
+        "notes": list(notes or []),
+    }
+    if parent is not None:
+        plan["lead"] = _definition_plan_row(parent)
+    if steps:
+        plan["steps"] = steps
+    return {"planOnly": True, "plan": plan}
 
 
 def _truncate(text: str, limit: int = 4000) -> str:
@@ -549,6 +619,7 @@ class AgentOpsTool:
                 user_id=user_id,
                 user_role=user_role,
                 master_session_id=master_session_id,
+                reassign_to=str(payload.get("reassignTo") or "").strip() or None,
             )
 
         if not session_id:
@@ -1238,8 +1309,13 @@ class AgentOpsTool:
         user_id: str,
         user_role: int = 0,
         master_session_id: str | None = None,
+        reassign_to: str | None = None,
     ) -> dict[str, Any]:
-        """按创建 run 时保存的 dispatch 快照重建一次新 run；旧 run 不改状态。"""
+        """按创建 run 时保存的 dispatch 快照重建一次新 run；旧 run 不改状态。
+
+        `reassign_to` 是「换人重跑」：只换执行者，目标与参数原样沿用。多参与者
+        模式下换谁是有歧义的，直接拒绝而不是猜。
+        """
         status = str(run.get("status") or "") if isinstance(run, dict) else ""
         if status not in {"failed", "canceled", "timeout"}:
             raise OpsToolError(
@@ -1268,6 +1344,39 @@ class AgentOpsTool:
             if key not in ("action", "runId") and value is not None
         }
         retry_payload["action"] = "dispatch"
+
+        reassigned_to: str | None = None
+        if reassign_to:
+            mode = str(retry_payload.get("mode") or "single")
+            participants = retry_payload.get("agents")
+            only_one = isinstance(participants, list) and len(participants) <= 1
+            if mode != "single" and not only_one:
+                raise OpsToolError(
+                    "AGENT_REASSIGN_UNSUPPORTED",
+                    "换人重跑只支持 single（或只有一个参与者的编排）；"
+                    "多参与者请重新 dispatch，并显式写明每一步由谁做",
+                    details={"runId": run_id, "mode": mode},
+                )
+            from ..agent_definition_provider import AgentDefinitionProvider
+            from ..agent_registry_client import AgentRegistryClient
+
+            client = AgentRegistryClient(
+                user_id=user_id, base_url=self._base_url, transport=self._transport
+            )
+            provider = AgentDefinitionProvider(client, user_id=user_id)
+            await provider.prepare()
+            definition = _resolve_dispatchable(provider, reassign_to)
+            retry_payload["definitionId"] = definition.id
+            retry_payload["name"] = None
+            participants = retry_payload.get("agents")
+            if isinstance(participants, list) and len(participants) == 1:
+                retry_payload["agents"] = [
+                    {**participants[0], "definitionId": definition.id, "name": None}
+                ]
+            reassigned_to = str(
+                getattr(definition, "display_name", None) or definition.name or reassign_to
+            )
+
         retried = await self._dispatch(
             retry_payload,
             user_id=user_id,
@@ -1277,6 +1386,7 @@ class AgentOpsTool:
         return {
             "retriedFrom": run_id,
             "requestedMode": retry_payload.get("mode") or "single",
+            "reassignedTo": reassigned_to,
             "run": retried,
         }
 
@@ -1454,7 +1564,9 @@ class AgentOpsTool:
         user_role: int = 0,
         master_session_id: str | None = None,
     ) -> dict[str, Any]:
-        if str(payload.get("executionTarget") or "local") == "cloud":
+        if str(payload.get("executionTarget") or "local") == "cloud" and not _truthy(
+            payload.get("planOnly")
+        ):
             return await self._dispatch_cloud(
                 payload,
                 user_id=user_id,
@@ -1515,6 +1627,15 @@ class AgentOpsTool:
         provider = AgentDefinitionProvider(client, user_id=user_id)
         await provider.prepare()
         definition = _resolve_dispatchable(provider, ref)
+
+        if _truthy(payload.get("planOnly")):
+            return _build_dispatch_plan(
+                mode="single",
+                goal=goal,
+                participants=[definition],
+                estimated_runs=1,
+                notes=["预演模式：没有创建 run，也不会调用模型。"],
+            )
 
         run_id = str(uuid.uuid4())
         session_id = f"{run_id}-session"
@@ -1824,6 +1945,47 @@ class AgentOpsTool:
                         ),
                     }
                 )
+
+        if _truthy(payload.get("planOnly")):
+            plan_steps = [
+                {
+                    "index": index + 1,
+                    "name": definition.name,
+                    "displayName": definition.display_name,
+                    "goal": (
+                        str(item.get("inputTemplate") or "{input}")
+                        if mode == "pipeline" and isinstance(item, dict)
+                        else (
+                            str(item.get("goal") or "").strip()
+                            if isinstance(item, dict) and str(item.get("goal") or "").strip()
+                            else goal
+                        )
+                    ),
+                }
+                for index, (item, definition) in enumerate(zip(items, resolved, strict=True))
+            ]
+            estimated = len(resolved)
+            if mode in ("debate", "critique"):
+                default_rounds = 3 if mode == "debate" else 2
+                estimated = len(resolved) * int(payload.get("maxRounds") or default_rounds)
+            elif mode == "hierarchical":
+                estimated = int(payload.get("maxConversationTasks") or 4) * int(
+                    payload.get("maxSubTasks") or 5
+                )
+            elif mode == "recursive":
+                estimated = len(resolved) * max(1, len(payload.get("chunks") or []))
+            return _build_dispatch_plan(
+                mode=mode,
+                goal=goal,
+                participants=resolved,
+                parent=parent,
+                steps=plan_steps,
+                estimated_runs=estimated,
+                notes=[
+                    "预演模式：没有创建 run，也不会调用模型。",
+                    "预计运行次数按当前参数估算，实际以执行结果为准。",
+                ],
+            )
 
         run_id = str(uuid.uuid4())
         session_id = f"{run_id}-session"

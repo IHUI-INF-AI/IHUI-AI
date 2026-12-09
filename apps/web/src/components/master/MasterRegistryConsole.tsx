@@ -9,10 +9,7 @@ import Link from 'next/link'
 import {
   Activity,
   AlertTriangle,
-  Bot,
-  ChevronDown,
   FileText,
-  Folder,
   LayoutTemplate,
   Menu,
   MessageSquare,
@@ -23,9 +20,11 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  UsersRound,
 } from 'lucide-react'
 
 import { MasterChatPanel } from './MasterChatPanel'
+import { MasterConsoleNav, type MasterConsoleNavItem } from './MasterConsoleNav'
 import { MasterConversationArtifactsPanel } from './MasterConversationArtifactsPanel'
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterAgentCreateForm, type AgentCreateDraft } from './MasterAgentCreateForm'
@@ -657,6 +656,14 @@ export function MasterRegistryConsole({
     },
   ]
 
+  const embeddedItems: Array<MasterConsoleNavItem<ConsoleView>> = [
+    { key: 'artifacts', label: '当前对话产物', icon: PackageOpen },
+    { key: 'registry', label: '我的智能体', icon: LayoutTemplate },
+    { key: 'tasks', label: '我的任务', icon: Activity },
+    { key: 'approvals', label: '待你确认', icon: ShieldCheck, count: approvals.length },
+    { key: 'collab', label: '协作团队', icon: UsersRound },
+  ]
+
   const visibleItems = items.filter((item) => !isTestDefinition(item.name))
   const projectItems = visibleItems.slice(0, 4)
   const approvalName = (item: ApprovalView) => approvalDisplayName(item, definitionNames)
@@ -675,7 +682,6 @@ export function MasterRegistryConsole({
         <Link
           href="/workspace"
           aria-label="返回工作空间"
-          title="返回工作空间"
           className="mr-1 flex h-8 w-8 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft-4 hover:text-master-ink-muted"
         >
           <PanelLeft className="h-4 w-4" />
@@ -723,61 +729,18 @@ export function MasterRegistryConsole({
             新建任务
           </button>
 
-          <nav className="mt-1 space-y-0.5">
-            {navItems.map((item) => {
-              const Icon = item.icon
-              const active = view === item.key
-              const isMaster = item.key === 'chat'
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  aria-label={item.label}
-                  aria-current={active ? 'page' : undefined}
-                  onClick={() => setView(item.key)}
-                  className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-size-strong transition ${
-                    active
-                      ? 'bg-master-soft-4 font-medium text-master-ink'
-                      : 'text-master-ink-muted hover:bg-master-soft-4 hover:text-master-ink'
-                  }`}
-                >
-                  {isMaster ? (
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#252b39]">
-                      <Bot className="h-4 w-4 text-master-green-soft" />
-                    </span>
-                  ) : (
-                    <Icon className="h-[18px] w-[18px] shrink-0 text-master-ink-muted" />
-                  )}
-                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  {item.attention && (
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-master-gold" />
-                  )}
-                </button>
-              )
-            })}
-          </nav>
+          <MasterConsoleNav
+            items={navItems}
+            view={view}
+            onSelect={(key) => {
+              setView(key)
+            }}
+            variant="sidebar"
+          />
 
-          <div className="mt-24 flex items-center justify-between px-2 text-size-body-sm text-master-ink-subtle">
-            <span className="inline-flex items-center gap-1">
-              项目
-              <ChevronDown className="h-3.5 w-3.5" />
-            </span>
-            <button
-              type="button"
-              aria-label="新建项目"
-              onClick={toggleCreate}
-              className="flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint transition hover:bg-master-soft-4 hover:text-master-ink-muted"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="mt-3 px-1">
-            <div className="flex items-center gap-2 px-2 py-1.5 text-size-body font-medium text-master-ink-muted">
-              <Folder className="h-4 w-4 text-master-ink-subtle" />
-              IHUI-AI
-            </div>
-            <div className="mt-1 space-y-0.5 pl-6">
+          <div className="mt-6 px-1">
+            <p className="px-2 pb-1 text-size-body-sm text-master-ink-subtle">最近智能体</p>
+            <div className="space-y-0.5">
               {projectItems.map((item) => (
                 <button
                   key={item.id}
@@ -798,27 +761,9 @@ export function MasterRegistryConsole({
                 </button>
               ))}
               {projectItems.length === 0 && (
-                <p className="px-2 py-2 text-size-body-sm text-master-ink-faint">暂无任务</p>
+                <p className="px-2 py-2 text-size-body-sm text-master-ink-faint">还没有智能体</p>
               )}
             </div>
-          </div>
-
-          <div className="mt-auto px-2 pb-1">
-            <div className="flex items-center justify-between py-2 text-size-body-sm text-master-ink-subtle">
-              <span className="inline-flex items-center gap-1">
-                默认
-                <ChevronDown className="h-3.5 w-3.5" />
-              </span>
-              <button
-                type="button"
-                aria-label="新建默认任务"
-                onClick={newConversation}
-                className="flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint transition hover:bg-master-soft-4 hover:text-master-ink-muted"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
-            <p className="px-2 pb-2 pt-1 text-size-body-sm text-master-ink-faint">暂无任务</p>
           </div>
         </aside>
 
@@ -831,44 +776,15 @@ export function MasterRegistryConsole({
             }`}
           >
             {embedded && (
-              <div className="flex h-9 shrink-0 items-center gap-0.5 overflow-x-auto px-3 text-size-label">
-                {(
-                  [
-                    { key: 'artifacts' as const, label: '当前对话产物' },
-                    { key: 'registry' as const, label: '我的智能体' },
-                    { key: 'tasks' as const, label: '我的任务' },
-                    { key: 'approvals' as const, label: '待你确认' },
-                    { key: 'collab' as const, label: '协作团队' },
-                  ] satisfies Array<{ key: ConsoleView; label: string }>
-                ).map((item) => {
-                  const active = view === item.key
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => setView(item.key)}
-                      aria-current={active ? 'page' : undefined}
-                      className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1 transition ${
-                        active
-                          ? 'bg-master-ink font-medium text-white'
-                          : 'text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink'
-                      }`}
-                    >
-                      {item.label}
-                      {item.key === 'approvals' && approvals.length > 0 && (
-                        <span
-                          className={`inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge tabular-nums ${
-                            active
-                              ? 'bg-master-surface/20 text-white'
-                              : 'bg-master-gold-soft text-master-gold'
-                          }`}
-                        >
-                          {approvals.length}
-                        </span>
-                      )}
-                    </button>
-                  )
-                })}
+              <div className="flex h-9 shrink-0 items-center gap-2 px-3">
+                <MasterConsoleNav
+                  items={embeddedItems}
+                  view={view}
+                  onSelect={(key) => {
+                    setView(key)
+                  }}
+                  variant="tabs"
+                />
                 {onCloseWorkspace && !keepPanelOpen && (
                   <button
                     type="button"

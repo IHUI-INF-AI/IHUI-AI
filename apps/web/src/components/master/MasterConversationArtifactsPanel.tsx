@@ -32,6 +32,7 @@ import type { ArtifactStatus, DeliverableKind } from '@ihui/shared/artifact'
 import { fetchAiServiceJson } from '@ihui/api-client'
 
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { Tooltip, TooltipProvider } from '@/components/feedback'
 
 interface ConversationArtifact {
   id: string
@@ -225,12 +226,13 @@ export function MasterConversationArtifactsPanel({
             参与运行 <strong className="font-medium text-master-ink-muted">{runCount}</strong>
           </span>
           {masterSessionId ? (
-            <span
-              className="max-w-[360px] truncate px-1 py-1 text-master-ink-faint"
-              title={masterSessionId}
-            >
-              会话 {masterSessionId.slice(0, 8)}
-            </span>
+            <TooltipProvider>
+              <Tooltip content={masterSessionId}>
+                <span className="max-w-[360px] truncate px-1 py-1 text-master-ink-faint">
+                  会话 {masterSessionId.slice(0, 8)}
+                </span>
+              </Tooltip>
+            </TooltipProvider>
           ) : (
             <span className="px-1 py-1 text-master-ink-faint">等待本次对话建立会话</span>
           )}
@@ -302,9 +304,11 @@ function ArtifactCard({ item, onPreview }: { item: ConversationArtifact; onPrevi
           <Icon className="h-5 w-5 text-master-gold" />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-size-body font-semibold text-master-ink" title={item.name}>
-            {item.name}
-          </h3>
+          <TooltipProvider>
+            <Tooltip content={item.name}>
+              <h3 className="truncate text-size-body font-semibold text-master-ink">{item.name}</h3>
+            </Tooltip>
+          </TooltipProvider>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <span
               className={`rounded-md px-2 py-0.5 text-size-caption ${KIND_CLASSES[item.kind] ?? 'bg-master-soft-3 text-master-ink-muted'}`}
@@ -327,13 +331,14 @@ function ArtifactCard({ item, onPreview }: { item: ConversationArtifact; onPrevi
               {timeText(item.updated_at ?? item.created_at)}
             </span>
           </div>
-          <p
-            className="mt-2 truncate text-size-caption text-master-ink-subtle"
-            title={item.agent_name}
-          >
-            由 {item.agent_name} 产出
-            {item.parent_run_id ? ' · 对话任务' : ''}
-          </p>
+          <TooltipProvider>
+            <Tooltip content={item.agent_name}>
+              <p className="mt-2 truncate text-size-caption text-master-ink-subtle">
+                由 {item.agent_name} 产出
+                {item.parent_run_id ? ' · 对话任务' : ''}
+              </p>
+            </Tooltip>
+          </TooltipProvider>
         </div>
       </div>
       <div className="mt-3 flex items-center gap-2 pt-3">
@@ -353,12 +358,17 @@ function ArtifactCard({ item, onPreview }: { item: ConversationArtifact; onPrevi
           <Download className="h-3.5 w-3.5" />
           下载
         </a>
-        <span
-          className="ml-auto truncate text-size-badge text-master-ink-faint"
-          title={item.run_id ?? undefined}
-        >
-          {item.run_id ? `运行 ${item.run_id.slice(0, 8)}` : '总管直出'}
-        </span>
+        {item.run_id ? (
+          <TooltipProvider>
+            <Tooltip content={item.run_id}>
+              <span className="ml-auto truncate text-size-badge text-master-ink-faint">
+                {`运行 ${item.run_id.slice(0, 8)}`}
+              </span>
+            </Tooltip>
+          </TooltipProvider>
+        ) : (
+          <span className="ml-auto truncate text-size-badge text-master-ink-faint">总管直出</span>
+        )}
       </div>
     </li>
   )

@@ -1391,4 +1391,79 @@ async def test_dispatch_cloud_without_url_is_explicitly_rejected(
 
     assert envelope["ok"] is False
     assert envelope["error"]["code"] == "CLOUD_EXECUTOR_NOT_CONFIGURED"
+
+
+@pytest.mark.asyncio
+async def test_dispatch_plan_only_single_returns_plan_without_run() -> None:
+    """planOnly：校验与真派一致，但不建 run、不落账本、不调模型。"""
+    definition = _raw_definition("11111111-1111-4111-8111-111111111111", "planner")
+    calls: list[tuple[str, str, dict[str, Any]]] = []
+
+    envelope = await _tool(_run_handler([definition], calls)).handle(
+        {
+            "action": "dispatch",
+            "mode": "single",
+            "definitionId": definition["id"],
+            "goal": "检查这次改动",
+            "planOnly": True,
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True, envelope
+    data = envelope["data"]
+    assert data["planOnly"] is True
+    assert data["plan"]["mode"] == "single"
+    assert data["plan"]["modeLabel"] == "单人执行"
+    assert data["plan"]["estimatedRuns"] == 1
+    assert data["plan"]["participants"][0]["displayName"] == "planner"
+    assert not [call for call in calls if call[0] == "POST" and call[1].endswith("/runs")]
+
+
+@pytest.mark.asyncio
+async def test_dispatch_plan_only_hierarchical_estimates_without_runs() -> None:
+    definitions = [
+        _raw_definition("11111111-1111-4111-8111-111111111111", "dec-a"),
+        _raw_definition("22222222-2222-4222-8222-222222222222", "dec-b"),
+    ]
+    calls: list[tuple[str, str, dict[str, Any]]] = []
+
+    envelope = await _tool(_run_handler(definitions, calls)).handle(
+        {
+            "action": "dispatch",
+            "mode": "hierarchical",
+            "definitionId": definitions[0]["id"],
+            "goal": "两级任务",
+            "maxConversationTasks": 2,
+            "maxSubTasks": 3,
+            "agents": [{"definitionId": d["id"]} for d in definitions],
+            "planOnly": True,
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True, envelope
+    plan = envelope["data"]["plan"]
+    assert plan["modeLabel"] == "两级分层"
+    assert plan["estimatedRuns"] == 6
+    assert [row["name"] for row in plan["participants"]] == ["dec-a", "dec-b"]
+    assert not [call for call in calls if call[0] == "POST" and call[1].endswith("/runs")]
+
+
+@pytest.mark.asyncio
+async def test_dispatch_plan_only_still_rejects_missing_participants() -> None:
+    envelope = await _tool(lambda _r: httpx.Response(200, json={"code": 0})).handle(
+        {
+            "action": "dispatch",
+            "mode": "parallel",
+            "definitionId": "def-1",
+            "goal": "做一件小事",
+            "planOnly": True,
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "AGENT_DISPATCH_INPUT_MISSING"
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

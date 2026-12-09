@@ -162,6 +162,7 @@ export default defineAppConfig({
         'task-center/index',
         'master-tasks/index',
         'master-approvals/index',
+        'master-artifacts/index',
         'bill/index',
         'agent-create/index',
         'agent-review-list/index',

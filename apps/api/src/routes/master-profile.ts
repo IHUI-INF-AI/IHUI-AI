@@ -20,18 +20,58 @@ import { requireAuth } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import {
   deleteUserPreference,
+  deleteUserPreferencesByGroup,
   findUserPreferences,
   upsertUserPreference,
   USER_PREFERENCE_GROUPS,
 } from '../db/user-preferences-queries.js'
 import { listConversationRuns } from '../services/agent-registry-runs-service.js'
 import type { AgentRegistryActor } from '../services/agent-registry-service.js'
+import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { artifactsRootDir, collectOwnedArtifacts } from './artifacts.js'
 
 const PROFILE_GROUP = USER_PREFERENCE_GROUPS.masterProfile
-const PROFILE_KEY = 'display_name'
+const DISPLAY_NAME_KEY = 'display_name'
+const STYLE_KEY = 'style'
+const PROACTIVITY_KEY = 'proactivity'
+const PREFERRED_NAME_KEY = 'preferred_name'
+const PROFILE_KEYS = [
+  DISPLAY_NAME_KEY,
+  STYLE_KEY,
+  PROACTIVITY_KEY,
+  PREFERRED_NAME_KEY,
+] as const
 const DEFAULT_DISPLAY_NAME = '总管'
 const MAX_DISPLAY_NAME = 24
+const MAX_PREFERRED_NAME = 12
+const STYLE_VALUES = ['brief', 'detailed'] as const
+const PROACTIVITY_VALUES = ['proactive', 'passive'] as const
+const AI_PERSONA_INVALIDATE_PATH = '/api/v1/ai/master/persona/invalidate'
+
+/**
+ * 设置落库后让 ai-service 立刻丢掉该用户的偏好缓存（2026-12-09）。
+ *
+ * 不做成阻塞门槛：这是「让下一句就用上新设置」的加速腿，保存本身已经成功，
+ * 调用失败只留日志、由 10 秒自愈兜底 —— 绝不把「缓存没刷掉」报成「保存失败」。
+ */
+async function invalidatePersonaCache(
+  request: FastifyRequest,
+  userId: string,
+): Promise<void> {
+  try {
+    const res = await aiServiceFetch(request, AI_PERSONA_INVALIDATE_PATH, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ userId }),
+      timeoutMs: 1000,
+    })
+    if (!res.ok) {
+      request.log.warn({ status: res.status }, 'master persona cache invalidate rejected')
+    }
+  } catch (err) {
+    request.log.warn({ err }, 'master persona cache invalidate failed')
+  }
+}
 
 /**
  * 名字允许中文、英文字母、数字、空格、下划线和中间点。
@@ -44,21 +84,53 @@ const displayNameSchema = z
   .max(MAX_DISPLAY_NAME, `名字最多 ${MAX_DISPLAY_NAME} 个字符`)
   .regex(/^[\u4e00-\u9fffA-Za-z0-9_·\- ]+$/, '名字只能包含中英文、数字、空格、下划线或中间点')
 
-function profileBody(displayName: string, isCustom: boolean) {
+/** 称呼同理：只收可安全拼进提示词的字符，最多 12 字。 */
+const preferredNameSchema = z
+  .string()
+  .trim()
+  .min(1, '称呼不能为空')
+  .max(MAX_PREFERRED_NAME, `称呼最多 ${MAX_PREFERRED_NAME} 个字符`)
+  .regex(/^[\u4e00-\u9fffA-Za-z0-9·\- ]+$/, '称呼只能包含中英文、数字、空格、下划线或中间点')
+
+export interface MasterProfile {
+  displayName: string
+  style: (typeof STYLE_VALUES)[number] | null
+  proactivity: (typeof PROACTIVITY_VALUES)[number] | null
+  preferredName: string | null
+}
+
+function profileBody(profile: MasterProfile) {
   return {
-    displayName,
+    ...profile,
+    isCustom: profile.displayName !== DEFAULT_DISPLAY_NAME,
     defaultDisplayName: DEFAULT_DISPLAY_NAME,
     maxLength: MAX_DISPLAY_NAME,
-    isCustom,
+    preferredNameMax: MAX_PREFERRED_NAME,
+    styleOptions: [...STYLE_VALUES],
+    proactivityOptions: [...PROACTIVITY_VALUES],
   }
 }
 
-async function readDisplayName(userId: string): Promise<string> {
+async function readProfile(userId: string): Promise<MasterProfile> {
   const { list } = await findUserPreferences(userId, PROFILE_GROUP)
-  const row = list.find((item) => item.key === PROFILE_KEY)
-  const value = row?.value?.trim()
-  if (!value || !displayNameSchema.safeParse(value).success) return DEFAULT_DISPLAY_NAME
-  return value
+  const values = new Map(list.map((item) => [item.key, (item.value ?? '').trim()]))
+
+  const rawName = values.get(DISPLAY_NAME_KEY)
+  const displayName =
+    rawName && displayNameSchema.safeParse(rawName).success ? rawName : DEFAULT_DISPLAY_NAME
+  const rawStyle = values.get(STYLE_KEY)
+  const style = (STYLE_VALUES as readonly string[]).includes(rawStyle ?? '')
+    ? (rawStyle as MasterProfile['style'])
+    : null
+  const rawProactivity = values.get(PROACTIVITY_KEY)
+  const proactivity = (PROACTIVITY_VALUES as readonly string[]).includes(rawProactivity ?? '')
+    ? (rawProactivity as MasterProfile['proactivity'])
+    : null
+  const rawPreferred = values.get(PREFERRED_NAME_KEY)
+  const preferredName =
+    rawPreferred && preferredNameSchema.safeParse(rawPreferred).success ? rawPreferred : null
+
+  return { displayName, style, proactivity, preferredName }
 }
 
 /** 运行只读面与产物枚举共用同一套 owner 主体来源(不信任前端传 owner)。 */
@@ -159,8 +231,8 @@ export const masterProfileRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.get('/profile', async (request, reply) => {
-    const displayName = await readDisplayName(request.userId!)
-    return reply.send(success(profileBody(displayName, displayName !== DEFAULT_DISPLAY_NAME)))
+    const profile = await readProfile(request.userId!)
+    return reply.send(success(profileBody(profile)))
   })
 
   server.get('/artifacts', async (request, reply) => {
@@ -181,23 +253,50 @@ export const masterProfileRoutes: FastifyPluginAsync = async (server) => {
 
   server.put('/profile', async (request, reply) => {
     const parsed = z
-      .object({ displayName: displayNameSchema })
+      .object({
+        displayName: displayNameSchema.optional(),
+        style: z.enum(STYLE_VALUES).nullable().optional(),
+        proactivity: z.enum(PROACTIVITY_VALUES).nullable().optional(),
+        preferredName: preferredNameSchema.nullable().optional(),
+      })
       .safeParse(request.body ?? {})
     if (!parsed.success) {
-      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '名字不合法'))
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '设置不合法'))
     }
-    const displayName = parsed.data.displayName
-    if (displayName === DEFAULT_DISPLAY_NAME) {
-      await deleteUserPreference(request.userId!, PROFILE_GROUP, PROFILE_KEY)
-      return reply.send(success(profileBody(DEFAULT_DISPLAY_NAME, false)))
+    const patch = parsed.data
+    const userId = request.userId!
+
+    if ('displayName' in patch) {
+      if (patch.displayName === DEFAULT_DISPLAY_NAME) {
+        await deleteUserPreference(userId, PROFILE_GROUP, DISPLAY_NAME_KEY)
+      } else {
+        await upsertUserPreference(userId, PROFILE_GROUP, DISPLAY_NAME_KEY, patch.displayName!)
+      }
     }
-    await upsertUserPreference(request.userId!, PROFILE_GROUP, PROFILE_KEY, displayName)
-    return reply.send(success(profileBody(displayName, true)))
+    // null 与“恢复默认”同义：删掉这一行，人格回到出厂口径。
+    // 注意这里按**属性名**判存在（preferredName ≠ preferred_name），别拿库键去测。
+    const personaFields = [
+      ['style', STYLE_KEY, patch.style],
+      ['proactivity', PROACTIVITY_KEY, patch.proactivity],
+      ['preferredName', PREFERRED_NAME_KEY, patch.preferredName],
+    ] as const
+    for (const [prop, key, value] of personaFields) {
+      if (!(prop in patch)) continue
+      if (value) await upsertUserPreference(userId, PROFILE_GROUP, key, value)
+      else await deleteUserPreference(userId, PROFILE_GROUP, key)
+    }
+
+    const profile = await readProfile(userId)
+    // 保存成功后立刻让 ai-service 丢缓存：下一句就叫对、按对长短回答。
+    await invalidatePersonaCache(request, userId)
+    return reply.send(success(profileBody(profile)))
   })
 
   server.delete('/profile', async (request, reply) => {
-    await deleteUserPreference(request.userId!, PROFILE_GROUP, PROFILE_KEY)
-    return reply.send(success(profileBody(DEFAULT_DISPLAY_NAME, false)))
+    const userId = request.userId!
+    await deleteUserPreferencesByGroup(userId, PROFILE_GROUP)
+    await invalidatePersonaCache(request, userId)
+    return reply.send(success(profileBody(await readProfile(userId))))
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

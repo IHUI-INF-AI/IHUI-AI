@@ -13,6 +13,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Pencil, RotateCcw } from 'lucide-react'
+import { Tooltip, TooltipProvider } from '@/components/feedback'
 
 interface MasterIdentityHeaderProps {
   name: string
@@ -101,12 +102,13 @@ export function MasterIdentityHeader({
         <MasterPixelAvatar />
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <h1
-              className="max-w-[280px] truncate text-size-heading-sm font-semibold leading-7 text-master-ink"
-              title={name}
-            >
-              {name}
-            </h1>
+            <TooltipProvider>
+              <Tooltip content={name}>
+                <h1 className="max-w-[280px] truncate text-size-heading-sm font-semibold leading-7 text-master-ink">
+                  {name}
+                </h1>
+              </Tooltip>
+            </TooltipProvider>
             <button
               type="button"
               aria-label="重命名"

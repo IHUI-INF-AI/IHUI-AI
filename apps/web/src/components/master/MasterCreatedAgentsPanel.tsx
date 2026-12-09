@@ -29,6 +29,7 @@ import {
   Trash2,
 } from 'lucide-react'
 
+import { Tooltip, TooltipProvider } from '@/components/feedback'
 import {
   isTestDefinition,
   masterAgentSlug,
@@ -767,12 +768,16 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                                         {item.displayName}
                                       </span>
                                       {health && (
-                                        <span
-                                          title={health.hint}
-                                          className={`shrink-0 rounded-md px-1.5 py-0.5 text-size-badge ${health.badgeClass}`}
-                                        >
-                                          {health.label}
-                                        </span>
+                                        <TooltipProvider>
+                                          <Tooltip content={health.hint}>
+                                            <span
+                                              aria-label={health.hint}
+                                              className={`shrink-0 rounded-md px-1.5 py-0.5 text-size-badge ${health.badgeClass}`}
+                                            >
+                                              {health.label}
+                                            </span>
+                                          </Tooltip>
+                                        </TooltipProvider>
                                       )}
                                       <span className="shrink-0 rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
                                         {item.sourceLabel}
@@ -1289,12 +1294,16 @@ function AgentDefinitionCard({
           <div className="flex flex-wrap items-center gap-2">
             <h4 className="truncate text-size-body font-semibold text-master-ink">{name}</h4>
             {health && (
-              <span
-                title={health.hint}
-                className={`rounded-md px-2 py-0.5 text-size-caption ${health.badgeClass}`}
-              >
-                {health.label}
-              </span>
+              <TooltipProvider>
+                <Tooltip content={health.hint}>
+                  <span
+                    aria-label={health.hint}
+                    className={`rounded-md px-2 py-0.5 text-size-caption ${health.badgeClass}`}
+                  >
+                    {health.label}
+                  </span>
+                </Tooltip>
+              </TooltipProvider>
             )}
             <span
               className={`rounded-md px-2 py-0.5 text-size-caption ${

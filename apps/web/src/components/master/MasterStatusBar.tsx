@@ -22,7 +22,7 @@
 
 import * as React from 'react'
 import { Activity, AlertTriangle, ShieldAlert } from 'lucide-react'
-import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
+import { ACTIVE_RUN_STATUSES, judgeMasterPulse } from '@ihui/shared'
 
 import { Tooltip } from '@/components/feedback'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
@@ -148,9 +148,11 @@ export function MasterStatusBar({ className }: MasterStatusBarProps) {
     }
   }, [])
 
-  const quiet = active === 0 && failed === 0 && pending === 0
+  // 三态判据住 @ihui/shared（侧栏、悬浮窗、移动端共用一份，2026-12-09 收口）。
+  const pulseState = judgeMasterPulse({ active, failed, pending })
+  const quiet = pulseState === 'quiet'
   // 三项都没有已知的非零值、又不是「全知全零」⇒ 有维度没取到，如实说未同步。
-  const unknown = !quiet && (active ?? 0) === 0 && (failed ?? 0) === 0 && (pending ?? 0) === 0
+  const unknown = pulseState === 'unknown'
 
   // 收窄后落定数字：unknown 已是布尔判断，TS 不再据此收窄 null，这里显式兜底。
   const activeCount = active ?? 0

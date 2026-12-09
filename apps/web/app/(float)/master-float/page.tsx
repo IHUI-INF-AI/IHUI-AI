@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Minus, X } from 'lucide-react'
 import { MasterChatPanel } from '@/components/master/MasterChatPanel'
 import { MasterStatusBar } from '@/components/master/MasterStatusBar'
+import { MasterVoiceButton } from '@/components/master/MasterVoiceButton'
 import {
   readMasterPage,
   subscribeMasterPage,
@@ -89,6 +90,9 @@ export default function MasterFloatPage() {
           >
             总管
           </span>
+          {/* 走路也能派活：点一下麦克风开录，再点一下结束，转写落进输入框。
+              只派发输入区常驻 VoiceCompanion 已有的全局事件，不另开录音栈。 */}
+          <MasterVoiceButton />
           {/* 总管在看哪一页：用户一眼能确认它的视野，省掉「你现在在哪个页面」这句反问。
               页面上有可见报错/提示时点一个红点，表示"总管也看到那句提示了"，不用另外交代。 */}
           {pageContext ? (
