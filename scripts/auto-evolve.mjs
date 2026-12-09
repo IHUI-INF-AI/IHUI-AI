@@ -3447,7 +3447,10 @@ export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http:/
     return (
       (x.quota === 1 ? 10000 : 0) +
       (tired.has(x.model) ? -8000 : 0) +
-      (wrote.has(x.model) ? 3000 : 0) +
+      // 2026-12-09 终局口径:真实产出证据 > 二手指标。自动发生过的"真写过文件"(writeOk=1)
+      // 权重抬到 12000,高于 quota 档的 10000 —— 让唯一被证明肯动手的那条腿(当日 17:08 用
+      // 台账 model=auto/workbuddy 真写出 package.json+pnpm-lock.yaml 的那条)排在只读高 ratio 腿之前。
+      (wrote.has(x.model) ? 12000 : 0) +
       Math.round(Number(x.ratio) * 1000) +
       cap * 10
     )
