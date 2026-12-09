@@ -29,6 +29,7 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import { gitBinary, gitProcessGuards } from './lib/face-reader.mjs'
 
 const ROOT = process.cwd()
 const REPORT_DIR = 'docs/acceptance'
@@ -71,12 +72,12 @@ export function judgeReports(reports, hasAsset) {
 }
 
 function git(args) {
-  // §5b：派生 git 必须显式接管 stdio（门 193），并 windowsHide 防弹窗
-  return execFileSync('git', args, {
+  // §5b：派生 git 必须显式接管 stdio（门 193），并 windowsHide 防弹窗；二进制路径走判面层单源
+  return execFileSync(gitBinary(), args, {
     cwd: ROOT,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
-    windowsHide: true,
+    ...gitProcessGuards(),
   })
 }
 
@@ -167,7 +168,7 @@ function main() {
   const reports = []
   for (const rel of view.mdFiles) {
     const content = readFileAtFace(face, rel)
-    if (content == null) {
+    if (content === null || content === undefined) {
       const msg = `ACCEPTANCE-ASSETS state=undetermined face=${face} reason=read-failed path=${rel}`
       console.log(msg)
       process.exit(2)
