@@ -20882,6 +20882,7 @@
   },
   "nav": {
     "companyGroup": "My Company",
+    "company": "Company",
     "moreGroupLabel": "More",
     "eduHistoryMgr": "History Records",
     "fontSize": "Text size",
@@ -20893,7 +20894,7 @@
     "market": "AI Apps",
     "marketShort": "Market",
     "aiHome": "Community",
-    "feed": "Feed",
+    "feed": "News",
     "mine": "Me",
     "checkin": "Check-in",
     "ecosystemHub": "Ecosystem Market",

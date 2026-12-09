@@ -55,7 +55,7 @@ import { Tappable } from '@ihui/ui-native'
 // 旧 5 Tab(AI应用商店/广场/智汇AI/动态/我的)→ 2026-12-09 统一为 AI应用/社区/公司/资讯/我的
 
 /** Tab 标识符(2026-12-09 三端统一:AI应用/社区/公司/资讯/我的) */
-export type TabBarKey = 'aiShop' | 'company' | 'home' | 'news' | 'mine'
+export type TabBarKey = 'aiShop' | 'home' | 'company' | 'news' | 'mine'
 
 /** Tab 渲染数据(全部双图模式,对齐原 tabbar_1~5 图标) */
 export interface TabBarItemConfig {
@@ -96,16 +96,16 @@ const TABS: readonly TabBarItemConfig[] = [
     iconActive: TABBAR_ICON_DATA.AI_SHOP_ACTIVE,
   },
   {
-    key: 'company',
-    label: 'tabBar.company',
-    iconInactive: TABBAR_ICON_DATA.PLAZA_INACTIVE,
-    iconActive: TABBAR_ICON_DATA.PLAZA_ACTIVE,
-  },
-  {
     key: 'home',
     label: 'tabBar.chat',
     iconInactive: TABBAR_ICON_DATA.HOME_INACTIVE,
     iconActive: TABBAR_ICON_DATA.HOME_ACTIVE,
+  },
+  {
+    key: 'company',
+    label: 'tabBar.company',
+    iconInactive: TABBAR_ICON_DATA.PLAZA_INACTIVE,
+    iconActive: TABBAR_ICON_DATA.PLAZA_ACTIVE,
   },
   {
     key: 'news',

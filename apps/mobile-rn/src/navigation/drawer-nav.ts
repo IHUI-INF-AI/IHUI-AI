@@ -335,7 +335,7 @@ export const DRAWER_MAIN_ITEMS: readonly DrawerNavItem[] = [
   },
   {
     labelKey: 'tabBar.chat',
-    Icon: Home,
+    Icon: Users,
     route: 'HomeMain',
     target: { type: 'drawerTab', tab: 'home' },
   },

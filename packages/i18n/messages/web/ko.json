@@ -20702,6 +20702,7 @@
   },
   "nav": {
     "companyGroup": "내 회사",
+    "company": "회사",
     "eduHistoryMgr": "기록 관리",
     "fontSize": "글자 크기",
     "upgradePlan": "업그레이드 플랜",
@@ -20711,7 +20712,7 @@
     "workbench": "워크벤치",
     "market": "AI 앱",
     "aiHome": "커뮤니티",
-    "feed": "피드",
+    "feed": "뉴스",
     "mine": "마이",
     "ecosystemHub": "생태 마켓",
     "adminRelayInsights": "인사이트",
