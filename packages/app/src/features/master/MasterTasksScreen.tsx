@@ -35,6 +35,7 @@ import {
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { BackChevron } from '../../components/BackChevron'
 
 /**
  * 「我的任务」共享屏（2026-12-09 立，同日扩容）。
@@ -82,6 +83,8 @@ export interface MasterTasksScreenProps {
    * 不传则不渲染这组按钮 —— 窄屏宿主可以只保留看的能力。
    */
   onControlRun?: (runId: string, action: 'pause' | 'resume' | 'stop') => Promise<void> | void
+  /** 页头返回键；导航栈 headerShown:false 时必须给，否则等于没有返回入口。 */
+  onBack?: () => void
   testID?: string
 }
 
@@ -179,6 +182,7 @@ export function MasterTasksScreen({
   clearBusy = false,
   onInspect,
   onControlRun,
+  onBack,
   testID,
 }: MasterTasksScreenProps) {
   const tk = getTokens(colorScheme)
@@ -561,6 +565,7 @@ export function MasterTasksScreen({
   return (
     <View style={styles.container} testID={testID}>
       <View style={styles.header}>
+        {onBack ? <BackChevron colorScheme={colorScheme} onPress={onBack} /> : null}
         <Text style={styles.headerTitle}>{title ?? t('masterTasks.title')}</Text>
         {onRefresh ? (
           <Pressable

@@ -27,6 +27,7 @@ import { Check, RefreshCw, ShieldAlert, X } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { BackChevron } from '../../components/BackChevron'
 
 export interface MasterApprovalFinding {
   domain?: string
@@ -55,6 +56,8 @@ export interface MasterApprovalsScreenProps {
   error?: string | null
   title?: string
   onRefresh?: () => void
+  /** 页头返回键；导航栈 headerShown:false 时必须给，否则等于没有返回入口。 */
+  onBack?: () => void
   /** 批准：typedName 必须与 definitionName 逐字一致（后端同一道闸） */
   onApprove: (id: string, typedName: string, reason?: string) => Promise<void> | void
   /** 驳回：不删了，原因可空 */
@@ -94,6 +97,7 @@ export function MasterApprovalsScreen({
   error = null,
   title,
   onRefresh,
+  onBack,
   onApprove,
   onReject,
   testID,
@@ -147,6 +151,7 @@ export function MasterApprovalsScreen({
   return (
     <View style={styles.container} testID={testID}>
       <View style={styles.header}>
+        {onBack ? <BackChevron colorScheme={colorScheme} onPress={onBack} /> : null}
         <Text style={styles.headerTitle}>{title ?? t('masterApprovals.title')}</Text>
         {onRefresh ? (
           <Pressable
