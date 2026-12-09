@@ -1284,8 +1284,11 @@ export async function mintSessionCredential({
   if (!found) return { ok: false, why: 'JWT_SECRET 探测不到(候选 .env 均缺或强度不足)' }
   const uid = userId ?? (await resolveMachineUserId())
   if (!uid) return { ok: false, why: '机器账号 userId 取不到(库查不到或连接失败)' }
-  writeSettings(signSessionJwt(found.secret, { userId: uid }))
-  return { ok: true, from: found.from }
+  const token = signSessionJwt(found.secret, { userId: uid })
+  writeSettings(token)
+  // 令牌一并回给派发腿(只进子进程环境,不落日志/台账);CLI 现已优先读加密凭据仓,
+  // 只写 settings.apiKey 不再足以让新会话通过认证(2026-12-09 实测 401)。
+  return { ok: true, from: found.from, token }
 }
 
 /**
@@ -2147,7 +2150,7 @@ function isProviderQuotaFailure(res) {
   return /RateLimitError|rate limit|FREE_LIMIT|Free limit reached|Payment Required|429/.test(text)
 }
 
-function dispatchSession(gates, ticket, dryRun, modelOverride = '') {
+function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken = '') {
   const key = ticketKeyOf(ticket.text)
   if (!gates.sessionCommandTemplate.trim()) {
     return {
@@ -2295,7 +2298,15 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '') {
       windowsHide: true,
       windowsVerbatimArguments: true,
       timeout: gates.maxSessionMinutes * 60_000,
-      env: { ...process.env, IHUI_SKIP_WORKSPACE_DIFF: '1' },
+      env: {
+        ...process.env,
+        IHUI_SKIP_WORKSPACE_DIFF: '1',
+        // 2026-12-09:CLI 的 401 续期不再读 settings.apiKey,而是读加密凭据仓;
+        // 铸出的新票必须同时经环境变量交给子进程,否则上一轮刚签的 JWT 永远不会被用上。
+        // api-url 也由闸门收紧到本机入口,避免子进程继承到旧 HOME/旧公网地址。
+        ...(sessionToken ? { IHUI_API_KEY: sessionToken } : {}),
+        ...(gates.sessionApiUrl ? { IHUI_API_URL: gates.sessionApiUrl } : {}),
+      },
       encoding: 'utf8',
     })
   } finally {
@@ -4049,6 +4060,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         process.exitCode = 2
         return
       }
+      let sessionToken = ''
       if (!dryRun) {
         const mint = await mintSessionCredential()
         if (!mint.ok) {
@@ -4063,16 +4075,17 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
           process.exitCode = 2
           return
         }
+        sessionToken = mint.token
       }
       // 2026-12-09:派单前现读号池选腿,不把闸门写死的死腿原样撞上去。
       const usedModel = preferredSessionModel(gates, { rows: readLedger() })
-      let res = dispatchSession(gates, ticket, dryRun, usedModel)
+      let res = dispatchSession(gates, ticket, dryRun, usedModel, sessionToken)
       // 2026-12-09:发起腿故障先退避 5s 重试一次,再判死。今天 runner-unavailable 4 连发,
       // 而 preflight 的失败很多是瞬时锁/通道没起来;一次重试把"抖一下"与"入口真不存在"分开。
       if (!dryRun && (isNonTicketFailure(res.failureKind) || res.action === 'runner-undetermined')) {
         const first = { action: res.action, failureKind: res.failureKind ?? null, why: res.why ?? '' }
         await new Promise((resolveSleep) => setTimeout(resolveSleep, 5_000))
-        const retry = dispatchSession(gates, ticket, false, usedModel)
+        const retry = dispatchSession(gates, ticket, false, usedModel, sessionToken)
         record({
           mode: 'dispatch',
           action: 'runner-retry',
@@ -4314,7 +4327,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
             model: fallback,
             why: `首轮 ${usedModel} 零写入,换 ${fallback} 重试一次`,
           })
-          const retry = dispatchSession(gates, ticket, false, fallback)
+          const retry = dispatchSession(gates, ticket, false, fallback, sessionToken)
           record({
             mode: 'dispatch',
             action: retry.action,
@@ -4592,6 +4605,11 @@ async function probeSession({ gates, dryRun = false } = {}) {
       windowsVerbatimArguments: true,
       timeout: gates.maxSessionMinutes * 60_000,
       encoding: 'utf8',
+      env: {
+        ...process.env,
+        ...(mint.token ? { IHUI_API_KEY: mint.token } : {}),
+        ...(gates.sessionApiUrl ? { IHUI_API_URL: gates.sessionApiUrl } : {}),
+      },
     })
     try {
       unlinkSync(promptFile)
