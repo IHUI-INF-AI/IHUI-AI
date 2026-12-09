@@ -60,7 +60,12 @@ export function AgentDetailScreen({
           <Text style={styles.category}>{item.category}</Text>
           {/* 编辑入口 — 对齐 web 详情页头右侧的编辑键(PageClient.tsx:193-198)，宿主未接线时不渲染 */}
           {onEdit ? (
-            <TouchableOpacity style={styles.editBtn} onPress={onEdit} accessibilityRole="button">
+            <TouchableOpacity
+              activeOpacity={0.6}
+              style={styles.editBtn}
+              onPress={onEdit}
+              accessibilityRole="button"
+            >
               <Text style={styles.editBtnText}>{t('common.edit')}</Text>
             </TouchableOpacity>
           ) : null}
@@ -177,6 +182,7 @@ export function AgentDetailScreen({
         ) : null}
         {onStartChat ? (
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={styles.cta}
             onPress={() => onStartChat(item.id, item.name)}

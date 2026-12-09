@@ -175,6 +175,7 @@ export function AgentEditScreen({
         </View>
 
         <TouchableOpacity
+          activeOpacity={0.6}
           style={styles.toggleRow}
           onPress={() => onChange('isFree', !form.isFree)}
           accessibilityRole="switch"
@@ -199,6 +200,7 @@ export function AgentEditScreen({
         />
 
         <TouchableOpacity
+          activeOpacity={0.6}
           style={[styles.submitBtn, saving ? styles.submitBtnDisabled : null]}
           onPress={onSubmit}
           disabled={saving}

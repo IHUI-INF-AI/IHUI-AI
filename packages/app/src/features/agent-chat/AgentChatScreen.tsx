@@ -67,6 +67,7 @@ export function AgentChatScreen({
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={styles.backBtn}
           onPress={onBack}
@@ -132,6 +133,7 @@ export function AgentChatScreen({
           />
           {streaming === true && onStopStreaming ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.stopBtn}
               onPress={onStopStreaming}
@@ -141,6 +143,7 @@ export function AgentChatScreen({
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={[styles.sendBtn, !input.trim() || sending ? styles.sendBtnDisabled : null]}
               onPress={onSend}
