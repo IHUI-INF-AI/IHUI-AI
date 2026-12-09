@@ -55,6 +55,11 @@ const DOWN = join(STATE_DIR, 'guardian-down.json')
 const SERVICE = 'IHUI-GIT-GUARD'
 const SYNC = join(HERE, 'mainline-sync.mjs')
 const SYNC_HB = join(STATE_DIR, 'mainline-sync.heartbeat.json')
+// 2026-12-09 互看门:起搏器盯看门狗的台账,看门狗盯起搏器的心跳;任一方死,另一方拉它。
+ // 台账 15 分钟一条,30 分钟没新行才算失联,避开任务正在跑/机器短暂休眠的误判。
+const WATCHDOG_LEDGER = join(STATE_DIR, 'pacemaker-watchdog.jsonl')
+const WATCHDOG_TASK = 'IHUI-Guardian-Pacemaker-Watchdog'
+const WATCHDOG_STALE_SEC = 30 * 60
 // 自检面零副作用：`--self-test` 只跑纯函数，不建目录、不写状态盘（AGENTS §3：判不了就不写）。
 if (!process.argv.includes('--self-test')) mkdirSync(STATE_DIR, { recursive: true })
 
@@ -372,6 +377,46 @@ function logAgeSec() {
   return newest === null ? null : heartbeatAgeSec(Date.now(), newest)
 }
 
+/**
+ * 看门狗台账最后一条的时间年龄;文件缺失/无有效行返回 null(未判定,按"需要拉一把"处理)。
+ * 台账由 pacemaker-watchdog.mjs 每次运行追加,字段 ts 是 ISO 时间。
+ */
+function watchdogAgeSec() {
+  if (!existsSync(WATCHDOG_LEDGER)) return null
+  try {
+    const lines = readFileSync(WATCHDOG_LEDGER, 'utf8').trim().split(/\r?\n/)
+    for (let i = lines.length - 1; i >= 0; i--) {
+      try {
+        const t = Date.parse(JSON.parse(lines[i]).ts)
+        if (Number.isFinite(t)) return heartbeatAgeSec(Date.now(), t)
+      } catch {
+        /* 坏行跳过,继续往前找 */
+      }
+    }
+  } catch {
+    /* 读不到按未判定 */
+  }
+  return null
+}
+
+/** 拉起看门狗:先直接 run;失败则先 enable 再 run;计划任务本身坏了就退回 VBS 直接跑一次。 */
+function rescueWatchdog() {
+  const first = run('schtasks.exe', ['/run', '/tn', WATCHDOG_TASK], 30_000)
+  if (first.status === 0) return { ok: true, detail: 'schtasks-run' }
+  const enable = run('schtasks.exe', ['/change', '/tn', WATCHDOG_TASK, '/enable'], 30_000)
+  const again = run('schtasks.exe', ['/run', '/tn', WATCHDOG_TASK], 30_000)
+  if (again.status === 0) return { ok: true, detail: 'enable+run' }
+  const vbs = join(HERE, 'pacemaker-watchdog-hidden.vbs')
+  if (existsSync(vbs)) {
+    const direct = run('wscript.exe', ['//B', vbs], 60_000)
+    return { ok: direct.status === 0, detail: `direct-vbs rc=${direct.status}` }
+  }
+  return {
+    ok: false,
+    detail: `run rc=${first.status} enable rc=${enable.status} again rc=${again.status}`,
+  }
+}
+
 function runSync() {
   if (!existsSync(SYNC)) return { ok: false, why: 'mainline-sync.mjs missing' }
   // 2026-12-07 根因修复：这里原来只传 --once，mainline-sync 在“本地领先/分叉”时
@@ -435,6 +480,13 @@ function tick(staleMin, doSync) {
   }
 
   let sync = null
+  // 互看门:看门狗台账 30 分钟没新行(或文件缺失) ⇒ 由起搏器拉它;它活着时也会反过来拉起搏器。
+  const wdAge = watchdogAgeSec()
+  if (wdAge === null || wdAge > WATCHDOG_STALE_SEC) {
+    const wr = rescueWatchdog()
+    actions.push({ action: 'rescue-watchdog', ok: wr.ok, detail: wr.detail, ageSec: wdAge })
+  }
+
   if (doSync) sync = runSync()
 
   const after = serviceState()
