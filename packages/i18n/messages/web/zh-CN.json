@@ -7784,9 +7784,9 @@
     "paletteTitle": "任务节点",
     "addNode": "添加 {type} 节点",
     "paletteHint": "拖拽或点击节点加入画布,从底部圆点拉线连接下一个任务。",
-    "typeAgent": "Agent",
-    "typeTool": "Tool",
-    "typeReview": "Review",
+    "typeAgent": "智能体",
+    "typeTool": "工具",
+    "typeReview": "审查",
     "typeAgentDesc": "调用 AI 智能体执行子任务",
     "typeToolDesc": "调用 MCP 工具/命令行",
     "typeReviewDesc": "人工审核中断(HITL)",
@@ -9526,96 +9526,96 @@
           "action": "检查连接器写权限"
         },
         "AGENT_DISPATCH_FAILED": {
-          "title": "Could not dispatch this subtask",
-          "action": "Adjust and try again"
+          "title": "无法派发这个子任务",
+          "action": "调整后重试"
         },
         "AGENT_RUN_CANCELED": {
-          "title": "This run was cancelled",
-          "action": "Start it again if needed"
+          "title": "这次运行已取消",
+          "action": "如需要请重新开始"
         },
         "AIHOT_ARG_INVALID": {
-          "title": "Trending search filters are invalid",
-          "action": "Change the keyword or board"
+          "title": "热搜筛选条件无效",
+          "action": "换个关键词或榜单"
         },
         "AIHOT_NETWORK_ERROR": {
-          "title": "Trending service is unreachable",
-          "action": "Try again shortly"
+          "title": "热搜服务暂不可达",
+          "action": "稍后再试"
         },
         "CLOUD_EXECUTOR_DISABLED": {
-          "title": "Cloud executor is turned off",
-          "action": "Enable it in settings first"
+          "title": "云端执行器已关闭",
+          "action": "先到设置里开启"
         },
         "CLOUD_EXECUTOR_UNAUTHORIZED": {
-          "title": "Cloud executor is not authorized",
-          "action": "Sign in again or ask an admin"
+          "title": "云端执行器未授权",
+          "action": "重新登录或联系管理员"
         },
         "CONFIRM_REQUIRED": {
-          "title": "This step needs your confirmation",
-          "action": "Confirm now"
+          "title": "这一步需要你确认",
+          "action": "现在确认"
         },
         "COPY_TABLE_FAILED": {
-          "title": "Table content was not copied",
-          "action": "Retry or export instead"
+          "title": "表格内容没复制成功",
+          "action": "重试或改用导出"
         },
         "EMPTY_CLIPBOARD": {
-          "title": "Clipboard is empty",
-          "action": "Copy some text first"
+          "title": "剪贴板是空的",
+          "action": "先复制一段文字"
         },
         "EXTRACT_DOM_FAILED": {
-          "title": "Could not read the page content",
-          "action": "Refresh the page and retry"
+          "title": "页面内容没读出来",
+          "action": "刷新页面后重试"
         },
         "HANDOFF_REQUIRED": {
-          "title": "This step needs you to take over",
-          "action": "Follow the on-page prompt"
+          "title": "这一步需要你接手",
+          "action": "按页面上的提示操作"
         },
         "HUB_ACTION_FAILED": {
-          "title": "Browser action did not succeed",
-          "action": "Retry or rephrase the request"
+          "title": "浏览器操作没成功",
+          "action": "重试或换个说法"
         },
         "HUB_SESSION_FAILED": {
-          "title": "Browser session could not start",
-          "action": "Retry or reopen the page"
+          "title": "浏览器会话没起来",
+          "action": "重试或重新打开页面"
         },
         "LAST_TAB": {
-          "title": "This is the last tab",
-          "action": "Open a new tab before closing"
+          "title": "只剩最后一个标签页",
+          "action": "关闭前先开新标签页"
         },
         "MASTER_NOTIFY_EMPTY": {
-          "title": "Nothing to notify about",
-          "action": "Add the content to push first"
+          "title": "没有可通知的内容",
+          "action": "先把要推送的内容补上"
         },
         "NO_TABLE_CANVAS": {
-          "title": "No readable table on this page",
-          "action": "Open a page with a table first"
+          "title": "当前页面没有可读表格",
+          "action": "先打开带表格的页面"
         },
         "SCROLL_FAILED": {
-          "title": "Page scroll did not take effect",
-          "action": "Retry or jump straight to it"
+          "title": "页面滚动没生效",
+          "action": "重试或直接定位到目标"
         },
         "SELECT_OPTION_FAILED": {
-          "title": "Dropdown option was not selected",
-          "action": "Retry or pick it manually"
+          "title": "下拉选项没选上",
+          "action": "重试或手动选择"
         },
         "SELECTOR_NOT_FOUND": {
-          "title": "Target element not found on the page",
-          "action": "Make sure the page is loaded"
+          "title": "页面上没找到目标元素",
+          "action": "确认页面已加载完成"
         },
         "TAB_INDEX_OUT_OF_RANGE": {
-          "title": "Tab index is out of range",
-          "action": "Use a tab count that exists"
+          "title": "标签页序号超出范围",
+          "action": "改用实际存在的标签页数"
         },
         "TOOL_NOT_READ_ONLY": {
-          "title": "This tool is unavailable in read-only mode",
-          "action": "Switch to a writable mode"
+          "title": "只读模式下这个工具不可用",
+          "action": "切换到可写模式"
         },
         "WAIT_TIMEOUT": {
-          "title": "Timed out waiting for the page to change",
-          "action": "Retry or relax the wait condition"
+          "title": "等待页面变化超时",
+          "action": "重试或放宽等待条件"
         }
       },
       "worktree": {
-        "title": "Worktree",
+        "title": "工作树",
         "state": {
           "creating": "创建中",
           "ready": "已创建",
@@ -10728,7 +10728,7 @@
       "getApiKey": "获取 API Key",
       "highlight": "核心亮点",
       "inputPrice": "输入价格",
-      "license": "License",
+      "license": "许可协议",
       "maxOutput": "最大输出",
       "noCapabilityData": "暂无能力评分数据",
       "noQuickImport": "暂不支持一键导入",
@@ -17255,7 +17255,8 @@
     },
     "platforms": {
       "agentPlatform": "智能体",
-      "agent": "Agent"    },
+      "agent": "Agent"
+    },
     "privacyPolicy": "隐私政策",
     "promos": {
       "baidu": "百度",
@@ -30747,10 +30748,10 @@
     "functionCount": "共 {count} 个功能",
     "searchPlaceholder": "搜索功能",
     "empty": "没有匹配的功能",
-    "subItems": "共 {count} 个子项"
-  ,
+    "subItems": "共 {count} 个子项",
     "quickAccess": "常用入口",
-    "recentlyUsed": "最近使用"},
+    "recentlyUsed": "最近使用"
+  },
   "pwaInstall": {
     "title": "安装到桌面",
     "body": "把智汇AI 装到桌面，打开更快，支持离线使用",
