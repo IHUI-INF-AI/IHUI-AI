@@ -523,6 +523,9 @@ try {
   # android/ 是 prebuild 生成物:OkHttp 强制 HTTP/1.1 的注入同样会被 prebuild 重置,故与签名配置一起幂等重打。
   node scripts/patch-rn-okhttp-http1.mjs
   if ($LASTEXITCODE -ne 0) { throw 'patch-rn-okhttp-http1.mjs 失败' }
+  # llama 后端变体最小集合裁剪(CMake 白名单 + 打包排除),同样随 prebuild 重置需幂等重打。
+  node scripts/patch-rn-llama-jni-trim.mjs
+  if ($LASTEXITCODE -ne 0) { throw 'patch-rn-llama-jni-trim.mjs 失败' }
 } finally { Pop-Location }
 }
 
@@ -740,6 +743,8 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'prebuild 后重打 patch-rn-release-signing.mjs 失败' }
   node scripts/patch-rn-okhttp-http1.mjs
   if ($LASTEXITCODE -ne 0) { throw 'prebuild 后重打 patch-rn-okhttp-http1.mjs 失败' }
+  node scripts/patch-rn-llama-jni-trim.mjs
+  if ($LASTEXITCODE -ne 0) { throw 'prebuild 后重打 patch-rn-llama-jni-trim.mjs 失败' }
 } finally { Pop-Location }
 
 # ---- [2.75/5] Gradle wrapper 与 SDK 定位对齐(2026-11-18 立) ---------------------------

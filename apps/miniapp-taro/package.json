@@ -1,6 +1,6 @@
 {
   "name": "@ihui/miniapp-taro",
-  "version": "1.29.2",
+  "version": "1.30.8",
   "license": "BUSL-1.1",
   "private": true,
   "sideEffects": [

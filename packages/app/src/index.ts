@@ -631,12 +631,10 @@ export type {
   TabBarItemConfig,
 } from './components'
 
-/** 统一分类菜单(唯一入口 CategoryMenu:横滑条/换行平铺 + 点击下拉窗),两端共用;文案与图标一律由调用方 items 传入 */
-export { CategoryMenu, CategoryInlineBar, CategoryDropdown } from './components'
+/** 统一分类菜单(唯一组件 CategoryMenu、唯一呈现:收起触发按钮 + 锚定换行面板),两端共用;文案与图标一律由调用方 items 传入 */
+export { CategoryMenu } from './components'
 export type {
   CategoryMenuProps,
-  CategoryInlineBarProps,
-  CategoryDropdownProps,
   CategoryItem,
 } from './components'
 
