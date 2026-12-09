@@ -67,7 +67,14 @@ const TEXT_COLOR = tokens.surface.light
 
 function notifyListeners(): void {
   const snapshot = [...errorLog]
-  for (const listener of listeners) listener(snapshot)
+  // 必须异步通知。console.error 完全可能在某组件的渲染阶段被触发(典型如 ScrollView 的
+  // "VirtualizedLists should never be nested…" 这类渲染期告警),同步回调会让 DevErrorToast
+  // 在别人的 render 里 setState,React 直接报
+  // "Cannot update a component (DevErrorToast) while rendering a different component" ——
+  // 真实报错被这条假红框顶掉,验收截图就没法看了。
+  setTimeout(() => {
+    for (const listener of listeners) listener(snapshot)
+  }, 0)
 }
 
 function pushError(message: string, stack: string | null): void {
