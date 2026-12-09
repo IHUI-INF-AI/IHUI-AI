@@ -61,7 +61,7 @@ import RecentAgents, { type RecentAgentItem } from '../components/RecentAgents'
 import MyAgents, { type MyAgentItem } from '../components/MyAgents'
 import IntelligentAssistant from '../components/IntelligentAssistant'
 import { SearchOverlay } from '../components/SearchOverlay'
-import { CategoryInlineBar, ScrollJumpButton, type CategoryItem } from '@ihui/rn-app'
+import { CategoryMenu, ScrollJumpButton, SegmentedTabs, type CategoryItem } from '@ihui/rn-app'
 import { scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 import type { CarouselItem } from '@ihui/ui-native'
 import { useAuth } from '../context/AuthContext'
@@ -677,12 +677,14 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
       case 'home':
         rootNav?.navigate('Main', { screen: 'HomeMain' })
         break
-      case 'company':
-        rootNav?.navigate('Main', { screen: 'CompanyMain' })
+      case 'plaza':
+        // 2026-11-29:原来 navigate('Plaza') 指向不存在的 root 路由(RootStackParamList
+        // 无 Plaza,PlazaScreen 实际挂在 MainTabs.PlazaMain),点击静默失效 → 广场 Tab 打不开。
+        rootNav?.navigate('Main', { screen: 'PlazaMain' })
         break
       case 'news':
         // 2026-11-29:RootStack 无 News 路由(NewsScreen 挂在 MainTabs.NewsMain),
-        // 原 navigate('News') 同样静默失效 → 资讯 Tab 打不开。
+        // 原 navigate('News') 同样静默失效 → 动态 Tab 打不开。
         rootNav?.navigate('Main', { screen: 'NewsMain' })
         break
       case 'mine':
@@ -776,26 +778,18 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
               onTeamPress={handleTeamPress}
             />
           </View>
-          <View style={styles.tabBar}>
-            <TouchableOpacity
-              style={[styles.tab, viewMode === 'shared' && styles.tabActive]}
-              onPress={() => setViewMode('shared')}
-              activeOpacity={0.8}
-            >
-              <Text style={viewMode === 'shared' ? styles.tabTextActive : styles.tabText}>
-                {t('chat.navAgent')}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.tab, viewMode === 'local' && styles.tabActive]}
-              onPress={() => setViewMode('local')}
-              activeOpacity={0.8}
-            >
-              <Text style={viewMode === 'local' ? styles.tabTextActive : styles.tabText}>
-                {t('home.modelSelectTitle')}
-              </Text>
-            </TouchableOpacity>
-          </View>
+          {/* 视图切换走全仓唯一分段页签(与分类菜单分工:这里切视图,分类菜单管筛选) */}
+          <SegmentedTabs
+            testID="agent-view-switch"
+            colorScheme={resolvedTheme}
+            value={viewMode}
+            onChange={(id) => setViewMode(id as ViewMode)}
+            style={styles.viewSwitch}
+            items={[
+              { id: 'shared', label: t('chat.navAgent') },
+              { id: 'local', label: t('home.modelSelectTitle') },
+            ]}
+          />
           <View style={styles.viewport}>
             {viewMode === 'shared' ? (
               <SharedAgentScreen
@@ -860,11 +854,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         </ScrollView>
       </BlurTargetView>
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome
-        overlay
-        backdropSource={backdropSourceFor(tabBarBlurTargetRef)}
-        blurTarget={tabBarBlurTargetRef}
-      >
+      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)}>
         <NavBar
           title={t('agentScreen.title')}
           // 分类钮(2026-10-28 用户定):FolderOpen「分类」换 LayoutGrid 纯图标去文字,
@@ -928,22 +918,20 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
            *  同样铺进状态栏带,而它渲染在 App.tsx `<SafeAreaView edges={['top']}>` 单点之外
            *  (守门 97 M1)。真机实测两行赛道 chip 曾落在 y=10..74,压在时钟/电量下面。 */}
           <View style={[styles.trackContent, { paddingTop: insets.top + TRACK_PADDING_V }]}>
-            <CategoryInlineBar
+            <CategoryMenu
               items={trackCategoryItems}
               selectedId={activeCategory}
               onSelect={handleCategorySelect}
               colorScheme={resolvedTheme}
               contentPaddingHorizontal={0}
-              itemGap={6}
               testID="agent-track-bar"
             />
-            <CategoryInlineBar
+            <CategoryMenu
               items={mainCategoryItems}
               selectedId={activeMain}
               onSelect={handleMainSelect}
               colorScheme={resolvedTheme}
               contentPaddingHorizontal={0}
-              itemGap={6}
               testID="agent-main-category-bar"
             />
           </View>
@@ -1030,33 +1018,10 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
   },
-  tabBar: {
-    flexDirection: 'row',
-    paddingHorizontal: rpx(taroSpacing.md),
-    paddingTop: rpx(20),
-    paddingBottom: rpx(16),
-    gap: rpx(16),
-    backgroundColor: tokens.surface.bg,
-  },
-  tab: {
-    paddingHorizontal: rpx(taroSpacing['md-loose']),
-    paddingVertical: rpx(12),
-    borderRadius: rnRadius.lg,
-    backgroundColor: tokens.surface.muted,
-  },
-  // 2026-11-26:「智能体 / 模型选择」与下方「推荐 / 办公 / 写作…」两排此前都拿黑底做实底选中,
-  // 同一屏出现**两个主选中**(两个维度同形同权重,实拍一眼分不清哪个是当前视图、哪个是分类)。
-  // 这里把视图切换降一档:选中态改白卡 + 中灰描边 + 墨字加粗,黑底交给分类 chips 独占。
-  tabActive: {
-    backgroundColor: tokens.surface.card,
-    borderWidth: 1,
-    borderColor: tokens.stroke.default,
-  },
-  tabText: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
-  tabTextActive: {
-    fontSize: rnType.bodySm.size,
-    color: tokens.text.primary,
-    fontWeight: FONT_WEIGHTS.semibold,
+  viewSwitch: {
+    marginHorizontal: rpx(taroSpacing.md),
+    marginTop: rpx(20),
+    marginBottom: rpx(16),
   },
   viewport: { minHeight: 400, paddingHorizontal: rpx(taroSpacing['sm-loose']) },
   // 已选模型操作条(模型选择视图下方,消费 selectedModelIds)

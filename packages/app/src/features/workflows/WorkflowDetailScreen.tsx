@@ -22,6 +22,7 @@ import { TextField } from '../../components/TextField'
 import type { WfTriggerType, WorkflowListRow } from './WorkflowListScreen'
 import type { WfInstanceStatus, WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
 import { GlassPage } from '../../components/GlassPage'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 export interface WorkflowInfoInput {
   name: string
@@ -430,31 +431,21 @@ export function WorkflowDetailScreen({
           {actionErr ? <Text style={styles.errorText}>{actionErr}</Text> : null}
         </View>
 
-        <View style={styles.tabRow}>
-          <TouchableOpacity
-            style={[styles.tab, tab === 'instances' && styles.tabActive]}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            onPress={() => {
-              setTab('instances')
-              setEditStepsMode(false)
-            }}
-          >
-            <Text style={[styles.tabText, tab === 'instances' && styles.tabTextActive]}>
-              {t('workflowsPage.tabInstances')}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.tab, tab === 'definition' && styles.tabActive]}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            onPress={() => setTab('definition')}
-          >
-            <Text style={[styles.tabText, tab === 'definition' && styles.tabTextActive]}>
-              {t('workflowsPage.tabDefinition')}
-            </Text>
-          </TouchableOpacity>
-        </View>
+        {/* 运行记录/流程定义切换走全仓唯一分段页签 */}
+        <SegmentedTabs
+          testID="workflow-detail-tab-switch"
+          colorScheme={colorScheme}
+          value={tab}
+          onChange={(id) => {
+            setTab(id as 'instances' | 'definition')
+            if (id === 'instances') setEditStepsMode(false)
+          }}
+          style={styles.tabsSwitch}
+          items={[
+            { id: 'instances', label: t('workflowsPage.tabInstances') },
+            { id: 'definition', label: t('workflowsPage.tabDefinition') },
+          ]}
+        />
 
         {tab === 'instances' ? (
           <View style={styles.card}>
@@ -640,7 +631,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       padding: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
@@ -784,18 +775,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     chipText: { fontSize: rnType.label.size, color: tk.text.secondary },
     chipActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
-    tabRow: { flexDirection: 'row', gap: rnSpacing.sm },
-    tab: {
-      paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
-    },
-    tabActive: { backgroundColor: tk.surface.muted, borderColor: tk.brandAccent.deep },
-    tabText: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
-    tabTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
+    tabsSwitch: { marginBottom: rnSpacing['sm-loose'] },
     instRow: {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing['sm-loose'],

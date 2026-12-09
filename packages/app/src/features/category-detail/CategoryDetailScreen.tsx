@@ -18,6 +18,7 @@ import {
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { CategoryDetailScreenProps } from '@ihui/types'
 import { GlassPage } from '../../components/GlassPage'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 export type { CategoryDetailScreenProps }
 
@@ -80,20 +81,15 @@ export function CategoryDetailScreen({
           <CategoryHeader {...header} colorScheme={colorScheme} />
         </View>
       ) : null}
-      <View style={styles.tabsRow}>
-        {TABS.map((tab, index) => (
-          <TouchableOpacity
-            accessibilityRole="button"
-            key={tab}
-            style={[styles.tab, activeTab === tab && styles.tabActive]}
-            onPress={() => onTabChange(tab)}
-          >
-            <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
-              {tabLabels?.[index] ?? tab}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      {/* 分类内视图切换走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="category-detail-tab-switch"
+        colorScheme={colorScheme}
+        value={activeTab}
+        onChange={(id) => onTabChange(id)}
+        style={styles.tabsSwitch}
+        items={TABS.map((tab, index) => ({ id: tab, label: tabLabels?.[index] ?? tab }))}
+      />
       {loading ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : error ? (
@@ -137,28 +133,9 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.md,
     },
-    tabsRow: {
-      flexDirection: 'row',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.md,
-      gap: rnSpacing.sm,
-    },
-    tab: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
-    },
-    tabActive: {
-      backgroundColor: tk.surface.muted,
-    },
-    tabText: {
-      fontSize: rnType.body.size,
-      color: tk.text.secondary,
-    },
-    tabTextActive: {
-      color: tk.text.primary,
-      fontWeight: FONT_WEIGHTS.semibold,
+    tabsSwitch: {
+      marginHorizontal: rnSpacing['sm-loose'],
+      marginBottom: rnSpacing.md,
     },
     listContent: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xl'] },
     itemCard: {
@@ -166,7 +143,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: 'transparent',
       marginBottom: rnSpacing.md,

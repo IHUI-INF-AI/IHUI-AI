@@ -20,6 +20,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { AiGroupItem, AiGroupScreenProps, AiGroupTab } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -200,22 +201,15 @@ export function AiGroupScreen({
         <Text style={styles.headerSub}>{t('aiGroup.subtitle')}</Text>
       </View>
 
-      <View style={styles.tabRow}>
-        {TABS.map((it) => {
-          const active = tab === it.id
-          return (
-            <TouchableOpacity
-              accessibilityRole="button"
-              key={it.id}
-              style={[styles.tabItem, active && styles.tabItemActive]}
-              onPress={() => onTabChange(it.id)}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.tabText, active && styles.tabTextActive]}>{t(it.labelKey)}</Text>
-            </TouchableOpacity>
-          )
-        })}
-      </View>
+      {/* 群类型切换走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="aigroup-tab-switch"
+        colorScheme={colorScheme}
+        value={tab}
+        onChange={(id) => onTabChange(id as AiGroupTab)}
+        style={styles.tabSwitch}
+        items={TABS.map((it) => ({ id: it.id, label: t(it.labelKey) }))}
+      />
 
       {/* 搜索框(对齐 Uniapp ai_group/index.vue InputArea「搜索AI助手」;未注入回调则不渲染) */}
       {onKeywordChange ? (
@@ -259,13 +253,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     headerSub: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
-    tabRow: {
-      flexDirection: 'row',
-      marginHorizontal: rnSpacing.lg,
-      padding: rnSpacing.xs,
-      borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.card,
-    },
+    tabSwitch: { marginHorizontal: rnSpacing.lg },
     searchRow: { marginHorizontal: rnSpacing.lg, marginTop: rnSpacing['sm-loose'] },
     searchInput: {
       minHeight: rnControlHeight.medium,
@@ -277,22 +265,12 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.primary,
     },
-    tabItem: {
-      flex: 1,
-      height: 34,
-      borderRadius: rnRadius.lg,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    tabItemActive: { backgroundColor: tk.surface.light },
-    tabText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    tabTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     card: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     cardHead: { flexDirection: 'row' },
     cardIcon: {
