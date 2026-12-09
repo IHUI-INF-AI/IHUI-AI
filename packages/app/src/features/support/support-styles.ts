@@ -68,37 +68,14 @@ export function createSupportStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
-    /* 页签(web tab 条同源:容器描边 + 选中胶囊实底;底色/圆角/内衬 2026-12-07 对齐
-       web 自写版的 `bg-muted/30` + `rounded-lg` + `px-3 py-1.5`,原先取 muted 实色
-       比 web 深 14 个亮度、圆角小 2px、内衬各差 1/2px,像素闸实测 3% 主要来源在此) */
-    tabRow: {
-      flexDirection: 'row',
-      gap: rnSpacing.xs,
-      padding: rnSpacing.xs,
-      borderRadius: rnRadius.lg,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.light,
-      /* 对齐 web 原版 bg-muted/30(#ebebeb 30% 叠白 = #f9f9f9,2026-12-07 逐像素收尾) */
-      backgroundColor: 'rgba(235, 235, 235, 0.3)',
+    /* 页签外观由共享组件 SegmentedTabs 自带(与分类菜单同一套令牌),这里只留外层间距,
+       不再各自写一套容器/胶囊/文字样式 */
+    tabRowSpacing: {
+      marginTop: rnSpacing.xs,
+      marginBottom: rnSpacing.sm,
     },
-    tabBtn: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-    },
-    tabBtnActive: {
-      /* 对齐 web 原版 bg-background(#f5f5f5),不是纯白(2026-12-07 逐像素收尾) */
-      backgroundColor: tk.surface.bg,
-    },
-    tabText: {
-      /* 对齐 web 原版 text-body font-medium(14px/500,2026-12-07 逐像素收尾) */
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.secondary,
-    },
-    tabTextActive: { color: tk.selection.foreground },
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',

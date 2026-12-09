@@ -246,6 +246,13 @@ export type {
   CategoryItem,
   CategoryMenuProps,
 } from '../../../../packages/app/src/components/category'
+// 分段页签(全仓唯一「页面级切换」控件):同上方纪律 —— re-export 真实组件,不另写假实现。
+// 缺这条出口时,任何换用它的屏在用例里渲染到就是 "Element type is invalid: got: undefined"。
+export { SegmentedTabs } from '../../../../packages/app/src/components/common/SegmentedTabs'
+export type {
+  SegmentedTabItem,
+  SegmentedTabsProps,
+} from '../../../../packages/app/src/components/common/SegmentedTabs'
 // SearchOverlay(端内)从 '@ihui/rn-app' 取共享 SearchInput —— 替身不导出它则渲染到即
 // 收集期炸(Element type is invalid: got: undefined)。同上方纪律:re-export 真实组件,
 // 不得另写假实现。

@@ -62,6 +62,8 @@ export type { PasswordFieldProps } from './PasswordField'
 
 export { CategoryMenu } from './category/CategoryMenu'
 export type { CategoryMenuProps } from './category/CategoryMenu'
+export { SegmentedTabs } from './common/SegmentedTabs'
+export type { SegmentedTabItem, SegmentedTabsProps } from './common/SegmentedTabs'
 export type { CategoryItem, ColorSchemeName } from './category/types'
 export type {
   ScreenSkeletonProps,

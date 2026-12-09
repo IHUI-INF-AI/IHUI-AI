@@ -23,7 +23,7 @@ import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight } from 'lucide-react-native'
-import { CategoryMenu, TextField } from '@ihui/rn-app'
+import { CategoryMenu, SegmentedTabs, TextField } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import {
   createWorkspace,
@@ -301,31 +301,17 @@ export function WorkspaceScreen() {
         <NavBar title={t('workspace.title')} />
       </NavChrome>
 
-      <View className="flex-row px-4 pb-2">
-        {(['projects', 'permissions'] as const).map((k) => {
-          const active = tab === k
-          return (
-            <TouchableOpacity
-              activeOpacity={0.6}
-              key={k}
-              onPress={() => setTab(k)}
-              className={`mr-2 rounded-md px-3 py-1.5 ${
-                active ? 'bg-neutral-900 dark:bg-neutral-100' : 'bg-neutral-200 dark:bg-neutral-800'
-              }`}
-            >
-              <Text
-                className={`text-xs ${
-                  active
-                    ? 'text-neutral-50 dark:text-neutral-900'
-                    : 'text-neutral-700 dark:text-neutral-300'
-                }`}
-              >
-                {t(k === 'projects' ? 'workspace.tabProjects' : 'workspace.tabPermissions')}
-              </Text>
-            </TouchableOpacity>
-          )
-        })}
-      </View>
+      <SegmentedTabs
+        items={[
+          { id: 'projects', label: t('workspace.tabProjects') },
+          { id: 'permissions', label: t('workspace.tabPermissions') },
+        ]}
+        value={tab}
+        onChange={(id) => setTab(id as TabKey)}
+        colorScheme={resolvedTheme}
+        style={{ marginHorizontal: 16, marginBottom: 8 }}
+        testID="workspace-tab-switch"
+      />
 
       <ScrollView
         keyboardShouldPersistTaps="handled"
