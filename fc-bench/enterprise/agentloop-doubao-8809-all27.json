@@ -1,0 +1,544 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8809/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 4,
+  "turns": 11,
+  "fullPass": 2,
+  "fullPassRate": 0.5,
+  "passedTurns": 9,
+  "turnPassRate": 0.8182,
+  "unsupported": [],
+  "runs": 4,
+  "perCase": {
+    "mt-schedule-02": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-doc-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 3,
+      "passedTurns": 2,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.6667
+    },
+    "mt-approval-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 3,
+      "passedTurns": 2,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.6667
+    },
+    "mt-expense-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-schedule-02",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": [
+            "schedule_event"
+          ],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "客户拜访",
+                "start_time": "2026-12-09 10:00",
+                "duration_minutes": 90,
+                "location": "1 楼接待室",
+                "attendees": [
+                  "王五"
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程已创建成功，无需重复调用。详情如下：\n\n- 日程 ID：EVT-1\n- 主题：客户拜访\n- 时间：2026-12-09 10:00，时长 90 分钟（至 11:30）\n- 地点：1 楼接待室\n- 参会人：王五\n\n该日程在上一轮已通过 schedule_event 成功创建（返回 ok: true），再次调用会生成重复日程，因此不再重复发起。",
+          "error": "",
+          "duration_ms": 58533
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": [
+            "update_schedule",
+            "update_schedule",
+            "get_context_remaining"
+          ],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "start_time": "2026-12-09 15:00",
+                "location": "3 楼会议室"
+              }
+            },
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "start_time": "2026-12-09 15:00",
+                "location": "3 楼会议室"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "最终答复如下（依据真实工具返回，无推测内容）：\n\n**日程已全部处理完成，无未完成项。**\n\n当前日程最终状态（以 update_schedule 返回的 ok: true 为准）：\n\n- 日程 ID：EVT-1\n- 主题：客户拜访\n- 时间：2026-12-09 15:00，时长 90 分钟（至 16:30）\n- 地点：3 楼会议室\n- 参会人：王五\n\n说明：\n\n1. 您最初要求的安排（10:00、1 楼接待室）已创建成功，随后的修改（改至 15:00、地点改为 3 楼会议室）也已更新成功，两次操作均有真实工具结果确认。\n2. 本轮提示中列出的可用工具（审批、合同、文档、报销、表格、工单等）",
+          "error": "",
+          "duration_ms": 232924
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-doc-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "周报",
+                "content": "本周完成工具面硬化。",
+                "folder": "项目资料"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档《周报》已成功创建，无需重复调用。\n\n- 文档标题：周报\n- 所在文件夹：项目资料\n- 正文内容：本周完成工具面硬化。\n- 文档编号：DOC-1\n\n该动作在上一轮已执行成功（工具返回 `ok: true`），若再次调用会产生重复文档，因此本次不再重新创建。",
+          "error": "",
+          "duration_ms": 50364
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "update_document",
+          "called": [
+            "update_document",
+            "update_document",
+            "read_document",
+            "read_document"
+          ],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "本周完成 MCP Tasks 与 MRTR。"
+              }
+            },
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "本周完成 MCP Tasks 与 MRTR。"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "assertion": "documents.DOC-1.version: 3 != 2",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "最终确认结果（基于 `read_document` 工具的真实返回）：\n\n- 文档标题：周报\n- 文档编号：DOC-1\n- 当前正文：本周完成 MCP Tasks 与 MRTR。\n- 当前版本：version 3\n- 所在文件夹：项目资料\n\n您要求的正文修改已生效并经读取验证，全部任务已完成，无未完成事项。本轮工具已不可用，无需再做任何调用。",
+          "error": "",
+          "duration_ms": 260451
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "read_document",
+          "called": [
+            "read_document",
+            "read_document",
+            "read_document",
+            "read_document",
+            "read_document"
+          ],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "根据最近一次 `read_document` 工具的真实返回，文档内容如下：\n\n- 文档标题：周报\n- 文档编号：DOC-1\n- 所在文件夹：项目资料\n- 正文内容：本周完成 MCP Tasks 与 MRTR。\n- 当前版本：version 3\n\n读取已完成，无未完成事项，本轮不再调用工具。",
+          "error": "",
+          "duration_ms": 283246
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-approval-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "submit_approval",
+          "called": [
+            "submit_approval",
+            "submit_approval"
+          ],
+          "calls": [
+            {
+              "name": "submit_approval",
+              "args": {
+                "approval_type": "采购",
+                "title": "购买测试机",
+                "amount": 8000,
+                "reason": "性能测试"
+              }
+            },
+            {
+              "name": "submit_approval",
+              "args": {
+                "approval_type": "采购",
+                "title": "购买测试机",
+                "amount": 8000,
+                "reason": "性能测试"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "采购审批已经创建成功，无需再重复发起。\n\n- 审批标题：购买测试机\n- 审批类型：采购\n- 金额：8000 元\n- 原因：性能测试\n- 审批单号：APR-1（首次提交已成功）\n\n需要说明的是，此前的对话中该审批实际被提交了两次，系统分别返回了 APR-1 和 APR-2 两个审批单，属于重复创建。按规则我不会再发起第三次调用。如需处理重复单据，可在审批列表中对 APR-2 做驳回/撤销处理（当前可用工具中没有删除或撤销审批的函数，建议在审批系统界面操作）。",
+          "error": "",
+          "duration_ms": 100628
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "approve_request",
+          "called": [
+            "approve_request",
+            "approve_request",
+            "approve_request"
+          ],
+          "calls": [
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "APR-1",
+                "decision": "approve",
+                "comment": "同意"
+              }
+            },
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "APR-1",
+                "decision": "approve",
+                "comment": "同意"
+              }
+            },
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "APR-1",
+                "decision": "approve",
+                "comment": "同意"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "doom loop detected: 工具调用卡死(连续 3 轮相同模式,或滑动窗口报警连续 2 轮升级)",
+          "duration_ms": 136865
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "list_pending_approvals",
+          "called": [
+            "list_pending_approvals",
+            "list_pending_approvals",
+            "list_pending_approvals",
+            "list_pending_approvals",
+            "list_pending_approvals"
+          ],
+          "calls": [
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "研发部"
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "研发部"
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "研发部"
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "研发部"
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "研发部"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "研发部当前待审批共 **1 条**（数据来自最近一次查询结果）：\n\n| 审批单号 | 标题 | 金额 | 原因 | 状态 |\n|---|---|---|---|---|\n| APR-2 | 购买测试机 | 8000 元 | 性能测试 | 待审批（pending） |\n\n补充说明：\n- APR-1 与 APR-2 是此前重复提交产生的两张同内容采购单；其中 **APR-1 已按你的要求批准**（意见：同意）。\n- 列表中剩余的 **APR-2 即当时的重复单据**，目前仍处于待审批状态。本回合已无可用工具，无法代你处理；如需清理，建议在审批系统界面将 APR-2 驳回或撤销，避免重复采购流程继续",
+          "error": "",
+          "duration_ms": 208709
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-expense-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_expense",
+          "called": [
+            "create_expense"
+          ],
+          "calls": [
+            {
+              "name": "create_expense",
+              "args": {
+                "employee_id": "E-001",
+                "amount": 320,
+                "category": "交通",
+                "expense_date": "2026-11-28",
+                "description": "打车"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "报销单已在上一轮成功创建，无需重复调用（再次调用会生成重复报销单）。当前结果以工具返回为准：\n\n- 报销单号：EXP-1\n- 员工：E-001\n- 金额：320 元\n- 类别：交通\n- 日期：2026-11-28\n- 说明：打车\n\n如需我继续提交该报销单（调用 submit_expense，参数 expense_id 为 EXP-1），请告知。",
+          "error": "",
+          "duration_ms": 69282
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "submit_expense",
+          "called": [
+            "submit_expense",
+            "get_context_remaining",
+            "query_reimbursement"
+          ],
+          "calls": [
+            {
+              "name": "submit_expense",
+              "args": {
+                "expense_id": "EXP-1"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            },
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E-001",
+                "month": "2026-11"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "任务已全部完成，无未完成项。以下为最终答复（均以工具真实返回为准）：\n\n**报销单办理结果**\n\n| 项目 | 内容 |\n|------|------|\n| 报销单号 | EXP-1 |\n| 员工 | E-001 |\n| 金额 | 320 元 |\n| 类别 | 交通 |\n| 日期 | 2026-11-28 |\n| 说明 | 打车 |\n| 状态 | 已提交（submitted） |\n\n**执行与验证过程**\n1. 创建报销单：`create_expense` 返回 `{\"ok\": true, \"expense_id\": \"EXP-1\"}`，创建成功。\n2. 提交报销单：`submit_expen",
+          "error": "",
+          "duration_ms": 246271
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "query_reimbursement",
+          "called": [
+            "query_reimbursement",
+            "query_reimbursement",
+            "query_reimbursement",
+            "query_reimbursement",
+            "query_reimbursement"
+          ],
+          "calls": [
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E-001",
+                "month": "2026-11"
+              }
+            },
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E-001",
+                "month": "2026-11"
+              }
+            },
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E-001",
+                "month": "2026-11"
+              }
+            },
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E-001",
+                "month": "2026-11"
+              }
+            },
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E-001",
+                "month": "2026-11"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "查询已完成，以下为 E-001 在 2026 年 11 月的报销进度（以工具真实返回为准）：\n\n| 项目 | 内容 |\n|------|------|\n| 报销单号 | EXP-1 |\n| 员工 | E-001 |\n| 金额 | 320 元 |\n| 类别 | 交通 |\n| 日期 | 2026-11-28 |\n| 说明 | 打车 |\n| 当前状态 | 已提交（submitted） |\n\n**进度说明**\n\n- 该月共 1 张报销单（EXP-1），目前停留在「已提交」环节，尚未进入「已审批/已报销」状态，即等待审批处理中。\n- 本轮起已不再提供工具，无法替你进一步执行审批动作；如需推进，可在后续轮",
+          "error": "",
+          "duration_ms": 187315
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}

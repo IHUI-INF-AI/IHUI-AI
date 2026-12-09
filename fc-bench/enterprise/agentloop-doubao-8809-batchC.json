@@ -1,0 +1,800 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8809/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 7,
+  "turns": 19,
+  "fullPass": 6,
+  "fullPassRate": 0.8571,
+  "passedTurns": 18,
+  "turnPassRate": 0.9474,
+  "unsupported": [],
+  "runs": 7,
+  "perCase": {
+    "mt-schedule-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-approval-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-approval-02": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-approval-03": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-sheet-02": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 3,
+      "passedTurns": 2,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.6667
+    },
+    "mt-inventory-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-schedule-03": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-schedule-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": [
+            "schedule_event"
+          ],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "产品周会",
+                "start_time": "2026-12-08 14:00",
+                "duration_minutes": 60,
+                "location": "2 楼会议室",
+                "attendees": [
+                  "张三",
+                  "李四"
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "产品周会已预约成功，无需重复创建。日程信息如下：\n\n- 日程编号：EVT-1\n- 标题：产品周会\n- 时间：2026-12-08 14:00 开始，时长 60 分钟\n- 地点：2 楼会议室\n- 参会人：张三、李四\n\n该日程在上一轮调用中已返回 `ok: true` 并正式生效，因此不再重复提交。",
+          "error": "",
+          "duration_ms": 50870
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "list_schedule",
+          "called": [
+            "list_schedule"
+          ],
+          "calls": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-08"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "2026-12-08 的日程查询结果已在上一轮返回，数据已生效，无需重复调用。当日日程如下：\n\n- 日程编号：EVT-1\n- 标题：产品周会\n- 时间：2026-12-08 14:00 开始，时长 60 分钟\n- 地点：2 楼会议室\n- 参会人：张三、李四\n\n当天共 1 条日程。按照规则，查询类工具的结果一旦返回即直接引用，不对同一日期重复发起 list_schedule 调用。",
+          "error": "",
+          "duration_ms": 68332
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-approval-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "submit_approval",
+          "called": [
+            "submit_approval",
+            "submit_approval"
+          ],
+          "calls": [
+            {
+              "name": "submit_approval",
+              "args": {
+                "approval_type": "采购",
+                "title": "购买测试机",
+                "amount": 8000,
+                "reason": "性能测试"
+              }
+            },
+            {
+              "name": "submit_approval",
+              "args": {
+                "approval_type": "采购",
+                "title": "购买测试机",
+                "amount": 8000,
+                "reason": "性能测试"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "采购审批已发起成功，无需重复提交。\n\n根据已有执行结果，该审批实际上已被创建（此前因重复调用产生了两条相同记录）：\n\n- 审批编号：APR-1、APR-2（内容完全相同）\n- 审批类型：采购\n- 标题：购买测试机\n- 金额：8000 元\n- 原因：性能测试\n\n按约定同一笔审批不应重复创建，因此本次不再发起新的调用。如需作废其中一条重复单据（如保留 APR-1、撤销 APR-2），请告诉我，我再协助处理。",
+          "error": "",
+          "duration_ms": 103711
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "approve_request",
+          "called": [
+            "approve_request",
+            "get_context_remaining"
+          ],
+          "calls": [
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "APR-1",
+                "decision": "approve",
+                "comment": "同意"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "审批已完成并生效，不存在需要继续执行的动作，因此不能再生成重复或未经授权的工具调用。\n\n当前确定状态（均以真实工具返回为准）：\n\n- APR-1：已批准（approved），标题「购买测试机」，金额 8000 元，原因「性能测试」，审批意见「同意」\n- APR-2：此前重复创建产生的同内容单据，尚未处理；你并未要求对它做任何操作，我不会擅自批准或驳回\n\n如需我对 APR-2 发起驳回，请明确确认，我再输出对应的 `approve_request` 调用（decision=reject）。除此之外，本任务已全部完成，无未决动作。",
+          "error": "",
+          "duration_ms": 509501
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "list_pending_approvals",
+          "called": [
+            "list_pending_approvals",
+            "list_pending_approvals",
+            "list_pending_approvals",
+            "list_pending_approvals",
+            "list_pending_approvals"
+          ],
+          "calls": [
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "研发部"
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "研发部"
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "研发部"
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "研发部"
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "研发部"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "根据 `list_pending_approvals` 的真实查询结果，研发部当前的待审批只有 1 条：\n\n| 审批编号 | 状态 | 标题 | 金额 | 原因 |\n|---|---|---|---|---|\n| APR-2 | 待审批（pending） | 购买测试机 | 8000 元 | 性能测试 |\n\n补充说明：\n\n- 这正是此前重复创建产生的那条重复单据（APR-1 已批准并生效，APR-2 一直未处理），所以现在挂在研发部待审批列表里。\n- 本轮已无工具可用，无法代你处理 APR-2。如需批准或驳回该单据，请在下一轮明确告知（例如「驳回 APR-2」），我再执行对应操作。",
+          "error": "",
+          "duration_ms": 192968
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-approval-02",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "submit_approval",
+          "called": [
+            "submit_approval"
+          ],
+          "calls": [
+            {
+              "name": "submit_approval",
+              "args": {
+                "approval_type": "差旅",
+                "title": "长春出差",
+                "amount": 1500,
+                "reason": "客户现场支持"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "差旅审批已发起成功，无需重复提交。审批信息如下：\n\n- 审批类型：差旅\n- 标题：长春出差\n- 金额：1500 元\n- 原因：客户现场支持\n- 审批单号：APR-1\n- 状态：已提交（ok: true）\n\n后续可通过待审批列表查询该单据的审批进度。",
+          "error": "",
+          "duration_ms": 49460
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "approve_request",
+          "called": [
+            "approve_request"
+          ],
+          "calls": [
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "APR-1",
+                "decision": "reject",
+                "comment": "预算不足"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "驳回动作已经真实执行并生效，没有新的待办动作，因此按规则不应再生成任何工具调用——重复调用 `approve_request` 会违反该工具“同一请求不要重复提交审批”的明确约束，属于对 APR-1 的重复提交。\n\n已生效的事实（来自上一轮真实工具结果）：\n\n- 审批单号：APR-1\n- 标题：长春出差\n- 金额：1500 元\n- 决定：驳回（status: rejected）\n- 意见：预算不足\n- 返回：ok: true\n\n当前这条审批的状态已是“已驳回”，流程闭环。若你希望验证，可以让我调用 `list_pending_approvals` 查看部门待审批列表（预期 APR-1 不再出现",
+          "error": "",
+          "duration_ms": 192247
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "list_pending_approvals",
+          "called": [
+            "list_pending_approvals",
+            "list_pending_approvals",
+            "list_pending_approvals",
+            "list_pending_approvals",
+            "list_pending_approvals"
+          ],
+          "calls": [
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": ""
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": ""
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": ""
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": ""
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": ""
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "已查询待审批列表，真实工具返回结果为：\n\n- 接口返回：`ok: true`\n- 待审批列表：**空（approvals: []）**，当前没有任何待处理的审批单据\n\n结论：\n\n- 之前发起的差旅审批「长春出差」（单号 APR-1，1500 元，原因：客户现场支持）已被驳回，意见为「预算不足」，状态为 rejected。\n- 该单据已不在待审批列表中，与驳回生效的结果一致，流程已闭环。\n- 当前没有其他待办审批，无需进一步动作，也不存在未完成项。\n\n如后续需要重新发起差旅审批（例如调整金额或补充预算说明后再提交），提供新的信息即可创建一条新单据。",
+          "error": "",
+          "duration_ms": 180151
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-approval-03",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "submit_approval",
+          "called": [
+            "submit_approval"
+          ],
+          "calls": [
+            {
+              "name": "submit_approval",
+              "args": {
+                "approval_type": "采购",
+                "title": "服务器采购",
+                "amount": 86000,
+                "reason": "机房扩容"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "采购审批已提交成功，无需重复提交。审批信息如下：\n\n- 审批编号：APR-1\n- 类型：采购\n- 标题：服务器采购\n- 金额：86000 元\n- 理由：机房扩容\n\n该审批已在系统中生效，你可以等待相关负责人进行审批。",
+          "error": "",
+          "duration_ms": 54163
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "approve_request",
+          "called": [
+            "approve_request"
+          ],
+          "calls": [
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "APR-1",
+                "decision": "approve",
+                "comment": "同意"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "审批 APR-1 已在此前真实调用 `approve_request` 后完成并生效，工具返回明确提示\"不要重复提交同一审批\"。当前没有新的用户请求需要执行任何动作，按规则不应重复调用，也没有其他可调用的合适函数。\n\n最终状态：\n- 审批编号：APR-1\n- 标题：服务器采购\n- 金额：86000 元\n- 理由：机房扩容\n- 决定：通过（approve）\n- 意见：同意\n- 状态：已批准（approved）\n\n该采购审批流程已全部结束，无待办动作，无需再输出 tool_calls。",
+          "error": "",
+          "duration_ms": 172277
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "list_pending_approvals",
+          "called": [
+            "list_pending_approvals"
+          ],
+          "calls": [
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": ""
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "查询结果已经返回，无需重复调用。根据 `list_pending_approvals` 的真实返回：\n\n- 当前待审批事项：**0 条**（返回 `approvals: []`）\n\n目前没有任何待审的单子，包括此前的采购审批 APR-1 也已处于「已批准（approved）」状态，流程全部结束。",
+          "error": "",
+          "duration_ms": 111467
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-sheet-02",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": false,
+          "expect": "create_spreadsheet",
+          "called": [
+            "create_spreadsheet",
+            "create_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "十二月销售台账",
+                "sheet_names": [
+                  "明细"
+                ]
+              }
+            },
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "十二月销售台账",
+                "sheet_names": [
+                  "明细"
+                ]
+              }
+            }
+          ],
+          "assertion": "spreadsheets.length: 2 != 1",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "表格『十二月销售台账』（工作表：明细）此前已创建成功，无需再次调用创建接口，否则会产生重复表格。当前已有两个成功创建的实例：\n\n- 第一次：spreadsheet_id 为 `SHEET-1`\n- 第二次（重复创建）：spreadsheet_id 为 `SHEET-2`\n\n建议以 `SHEET-1` 作为正式使用的表格，`SHEET-2` 为重复副本可忽略或后续清理。接下来如需写入数据，告诉我内容即可，我会通过 write_spreadsheet 写入 `SHEET-1` 的「明细」工作表。",
+          "error": "",
+          "duration_ms": 89348
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": [
+            "write_spreadsheet",
+            "write_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "明细!A1:B3",
+                "values": [
+                  [
+                    "客户",
+                    "金额"
+                  ],
+                  [
+                    "张三",
+                    120
+                  ],
+                  [
+                    "李四",
+                    90
+                  ]
+                ]
+              }
+            },
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B3",
+                "values": [
+                  [
+                    "客户",
+                    "金额"
+                  ],
+                  [
+                    "张三",
+                    120
+                  ],
+                  [
+                    "李四",
+                    90
+                  ]
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "数据已在上一轮成功写入，无需再次调用工具（重复写入会造成数据重复，且工具返回已明确提示\"不要重复写入\"）。\n\n当前表格 `SHEET-1` 的「明细」工作表 A1:B3 内容为：\n\n| 客户 | 金额 |\n|------|------|\n| 张三 | 120 |\n| 李四 | 90 |\n\n写入已生效，任务完成。如需继续写入其他数据或新增内容，请告诉我。",
+          "error": "",
+          "duration_ms": 62612
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "read_spreadsheet",
+          "called": [
+            "read_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B3"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "读取结果已在上一轮工具返回中生效，无需重复调用读取接口。核对结果如下，表格 `SHEET-1` 的 A1:B3 内容为：\n\n| 单元格 | 内容 |\n|--------|------|\n| A1 | 客户 |\n| B1 | 金额 |\n| A2 | 张三 |\n| B2 | 120 |\n| A3 | 李四 |\n| B3 | 90 |\n\n与此前写入的内容完全一致（表头：客户、金额；第二行：张三、120；第三行：李四、90），数据核对无误，任务完成。",
+          "error": "",
+          "duration_ms": 79944
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-inventory-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "query_inventory",
+          "called": [
+            "query_inventory"
+          ],
+          "calls": [
+            {
+              "name": "query_inventory",
+              "args": {
+                "sku": "SKU-1",
+                "warehouse": "长春仓"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "查询已完成，结果如下：\n\n- **SKU**：SKU-1\n- **仓库**：长春仓\n- **库存数量**：3 件\n\n该查询在上一轮已成功执行并返回数据，无需重复调用。SKU-1 当前在长春仓的库存为 **3 件**。",
+          "error": "",
+          "duration_ms": 44442
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "create_ticket",
+          "called": [
+            "create_ticket"
+          ],
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "仓储组",
+                "issue": "SKU-1 库存不足",
+                "priority": "urgent"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "工单已在上一轮成功创建，无需重复调用，避免产生重复工单：\n\n- **工单编号**：TKT-1\n- **客户/对象**：仓储组\n- **问题描述**：SKU-1 库存不足\n- **优先级**：urgent（紧急）\n\n该紧急工单已生效，仓储组可凭工单号 TKT-1 跟进处理。",
+          "error": "",
+          "duration_ms": 78514
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-schedule-03",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": [
+            "schedule_event"
+          ],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "季度复盘会",
+                "start_time": "2026-12-09 10:00",
+                "duration_minutes": 45,
+                "location": "3 楼小会议室",
+                "attendees": [
+                  "王五"
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程已经创建成功，无需重复调用。会议信息如下：\n\n- **会议名称**：季度复盘会\n- **时间**：2026-12-09 10:00 开始，时长 45 分钟（10:00–10:45）\n- **地点**：3 楼小会议室\n- **参会人**：王五\n- **日程编号**：EVT-1\n\n此前的 `schedule_event` 调用已返回 `ok: true`，该日程已在系统中生效。再次调用会造成重复创建，因此直接以已有结果为准回复你。",
+          "error": "",
+          "duration_ms": 60989
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": [
+            "update_schedule",
+            "list_schedule",
+            "get_context_remaining"
+          ],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "start_time": "2026-12-09 15:30",
+                "location": "5 楼大会议室"
+              }
+            },
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-09"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "最终答复如下，无需再调用工具——当前可用工具清单（approve_request、create_contract、create_document、create_expense、create_spreadsheet、create_ticket、list_pending_approvals 等）中没有任何日程/日历类工具，而你要求的日程修改在前几轮已真实执行，并经 `list_schedule` 查询验证生效，不存在未完成的必要动作。\n\n**季度复盘会当前最终状态（以已返回的真实查询结果为准）：**\n\n| 项目 | 内容 |\n|---|---|\n| 日程编号 | EVT-1 |\n| 会议名称 | ",
+          "error": "",
+          "duration_ms": 274323
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "list_schedule",
+          "called": [
+            "list_schedule",
+            "list_schedule",
+            "list_schedule",
+            "list_schedule",
+            "list_schedule"
+          ],
+          "calls": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-09"
+              }
+            },
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-09"
+              }
+            },
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-09"
+              }
+            },
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-09"
+              }
+            },
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-09"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "已通过 `list_schedule` 查询确认，2026-12-09 当天的日程安排如下（以工具真实返回为准）：\n\n| 项目 | 内容 |\n|---|---|\n| 日程编号 | EVT-1 |\n| 会议名称 | 季度复盘会 |\n| 时间 | 2026-12-09 15:30 开始，时长 45 分钟（15:30–16:15） |\n| 地点 | 5 楼大会议室 |\n| 参会人 | 王五 |\n\n当天仅有这一条日程，记录与此前的修改要求完全一致，改动已生效。\n\n**未完成项：无。** 本轮已不再提供工具，且无待执行动作——查询已多次返回相同的确认结果，无需进一步操作。可直接通知王五按 15:30 到",
+          "error": "",
+          "duration_ms": 187743
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}

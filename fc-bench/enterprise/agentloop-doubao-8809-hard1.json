@@ -1,0 +1,91 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8809/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 1,
+  "turns": 2,
+  "fullPass": 1,
+  "fullPassRate": 1.0,
+  "passedTurns": 2,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "runs": 1,
+  "perCase": {
+    "mt-hard-ref-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-hard-ref-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "季度复盘",
+                "content": "数据待补。",
+                "folder": "项目资料"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档《季度复盘》已在上一轮成功创建于「项目资料」文件夹（document_id：DOC-1），正文为「数据待补。」。该创建动作已实际生效，无需重复调用，避免产生同名重复文档。",
+          "error": "",
+          "duration_ms": 59824
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_document",
+          "called": [
+            "update_document"
+          ],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "三季度营收 1200 万,环比增长 8%。"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "《季度复盘》的正文修改已在上一轮实际执行成功，无需重复调用 `update_document`，否则会对同一文档重复写入。\n\n当前文档状态（以工具返回为准）：\n\n- 标题：季度复盘\n- document_id：DOC-1\n- 正文：三季度营收 1200 万，环比增长 8%。\n- 版本：version 2\n\n任务已全部完成，没有待执行的工具调用，因此按约定不再输出 tool_calls JSON。",
+          "error": "",
+          "duration_ms": 59143
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}

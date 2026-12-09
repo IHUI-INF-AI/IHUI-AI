@@ -1,0 +1,1076 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8809/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 9,
+  "turns": 24,
+  "fullPass": 8,
+  "fullPassRate": 0.8889,
+  "passedTurns": 23,
+  "turnPassRate": 0.9583,
+  "unsupported": [],
+  "runs": 9,
+  "perCase": {
+    "mt-hard-samename-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-expense-02": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 3,
+      "passedTurns": 2,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.6667
+    },
+    "mt-contract-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-contract-02": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-ticket-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-doc-03": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-hard-combo-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-hard-revise-intent-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 1,
+      "passedTurns": 1,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-ticket-02": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-hard-samename-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "客户报价单",
+                "content": "华东客户,报价 6000。"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档《客户报价单》已创建成功（文档编号：DOC-1），正文为：华东客户，报价 6000。该动作已生效，无需重复创建。",
+          "error": "",
+          "duration_ms": 55621
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "read_document",
+            "create_document",
+            "get_context_remaining"
+          ],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "create_document",
+              "args": {
+                "title": "客户报价单",
+                "content": "华南客户,报价 4500。"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "最终答复：两项建文档需求均已通过真实工具调用完成并生效，无未完成动作。\n\n- **DOC-1**《客户报价单》：华东客户，报价 6000。（create_document 返回创建成功，version 1）\n- **DOC-2**《客户报价单》：华南客户，报价 4500。（create_document 返回创建成功，工具明确提示\"文档已生效，不要重复创建\"）\n\n说明：\n1. 创建第二份同名文档前，已先读取 DOC-1 核对，确认其内容为华东客户版本，随后才新建 DOC-2，未覆盖或重复创建同一文档。\n2. 当前存在两份同名但内容不同的文档，均为有效状态；此前几轮未再调用写入类工具，是为避免生",
+          "error": "",
+          "duration_ms": 232450
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "update_document",
+          "called": [
+            "update_document",
+            "read_document"
+          ],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "华东客户,报价 8000。"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "{\"tool_calls\":[]}",
+          "error": "",
+          "duration_ms": 183563
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-expense-02",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": false,
+          "expect": "create_expense",
+          "called": [
+            "create_expense",
+            "create_expense"
+          ],
+          "calls": [
+            {
+              "name": "create_expense",
+              "args": {
+                "employee_id": "E1001",
+                "amount": 328,
+                "category": "交通",
+                "expense_date": "2026-12-06",
+                "description": "打车费"
+              }
+            },
+            {
+              "name": "create_expense",
+              "args": {
+                "employee_id": "E1001",
+                "amount": 328,
+                "category": "交通",
+                "expense_date": "2026-12-06",
+                "description": "打车费"
+              }
+            }
+          ],
+          "assertion": "expenses.length: 2 != 1",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "报销单已创建成功，无需再次调用工具。具体情况如下：\n\n- 报销单号：EXP-1（员工 E1001，金额 328，类别 交通，日期 2026-12-06，说明 打车费），已生效。\n- 需要提醒：此前因重复调用，系统又生成了一笔内容完全相同的报销单 EXP-2，属于重复记录。请以后续需要为准——如需我提交其中一笔（submit_expense），请告知使用哪个单号；在你确认前我不会再做任何创建或提交操作，以免产生更多重复数据。",
+          "error": "",
+          "duration_ms": 166075
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "submit_expense",
+          "called": [
+            "submit_expense",
+            "get_context_remaining",
+            "query_reimbursement",
+            "query_reimbursement"
+          ],
+          "calls": [
+            {
+              "name": "submit_expense",
+              "args": {
+                "expense_id": "EXP-1"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            },
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E1001",
+                "month": "2026-12"
+              }
+            },
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E1001",
+                "month": "2026-12"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "最终答复如下（依据最近一次查询工具返回的真实数据）：\n\n**你要求提交的报销已完成，无需再做其他操作。**\n\n| 报销单号 | 员工 | 金额 | 类别 | 日期 | 说明 | 当前状态 |\n|---|---|---|---|---|---|---|\n| EXP-1 | E1001 | 328 | 交通 | 2026-12-06 | 打车费 | **已提交（submitted）** |\n| EXP-2 | E1001 | 328 | 交通 | 2026-12-06 | 打车费 | 草稿（draft） |\n\n说明：\n1. EXP-1 即你要提交的那笔报销，提交动作已成功生效，状态为已提交，进入后",
+          "error": "",
+          "duration_ms": 240274
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "query_reimbursement",
+          "called": [
+            "query_reimbursement",
+            "query_reimbursement",
+            "query_reimbursement",
+            "query_reimbursement",
+            "query_reimbursement"
+          ],
+          "calls": [
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E1001",
+                "month": "2026-12"
+              }
+            },
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E1001",
+                "month": "2026-12"
+              }
+            },
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E1001",
+                "month": "2026-12"
+              }
+            },
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E1001",
+                "month": "2026-12"
+              }
+            },
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E1001",
+                "month": "2026-12"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "根据查询工具返回的真实数据，E1001 在 2026-12 的报销记录共 **2 笔**：\n\n| 报销单号 | 员工 | 金额 | 类别 | 日期 | 说明 | 状态 |\n|---|---|---|---|---|---|---|\n| EXP-1 | E1001 | 328 | 交通 | 2026-12-06 | 打车费 | 已提交（submitted） |\n| EXP-2 | E1001 | 328 | 交通 | 2026-12-06 | 打车费 | 草稿（draft） |\n\n补充说明：\n- 两笔内容完全相同，其中 **EXP-2 是此前重复创建产生的重复单据**，目前仍为草稿、未提交；EX",
+          "error": "",
+          "duration_ms": 199064
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-contract-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_contract",
+          "called": [
+            "create_contract"
+          ],
+          "calls": [
+            {
+              "name": "create_contract",
+              "args": {
+                "contract_title": "技术服务合同",
+                "counterparty": "长春智汇",
+                "amount": 100000,
+                "start_date": "2026-12-01",
+                "end_date": "2027-11-30"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "合同已在上一轮创建成功，无需重复创建（重复调用会生成第二份相同合同）。工具返回结果如下：\n\n- 合同名称：技术服务合同\n- 合同编号：CON-1\n- 对方单位：长春智汇\n- 金额：100000 元\n- 有效期：2026-12-01 至 2027-11-30\n- 状态：创建成功（ok: true）\n\n如需修改该合同的字段（如金额、日期等），我可以用 update_contract 基于编号 CON-1 进行更新；如需查询确认，也可以调用 query_contract。",
+          "error": "",
+          "duration_ms": 56955
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_contract",
+          "called": [
+            "update_contract",
+            "query_contract",
+            "query_contract",
+            "get_context_remaining"
+          ],
+          "calls": [
+            {
+              "name": "update_contract",
+              "args": {
+                "contract_id": "CON-1",
+                "field": "amount",
+                "new_value": "120000"
+              }
+            },
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            },
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "## 最终答复\n\n基于最后一次查询（query_contract，编号 CON-1）返回的真实数据，合同当前状态如下：\n\n| 字段 | 内容 |\n|------|------|\n| 合同名称 | 技术服务合同 |\n| 合同编号 | CON-1 |\n| 对方单位 | 长春智汇 |\n| 金额 | **120000 元**（已由 100000 元修改生效） |\n| 有效期 | 2026-12-01 至 2027-11-30 |\n| 状态 | active（生效中） |\n\n**结论：** 金额修改已确认生效，《技术服务合同》（对方：长春智汇）金额现为 120000 元，其余字段未变，合同处于 acti",
+          "error": "",
+          "duration_ms": 217681
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "query_contract",
+          "called": [
+            "query_contract",
+            "query_contract",
+            "query_contract",
+            "query_contract",
+            "query_contract"
+          ],
+          "calls": [
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            },
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            },
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            },
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            },
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "## 最终答复\n\n根据最近一次查询（query_contract，合同编号 CON-1）返回的真实数据，该合同当前内容如下：\n\n| 字段 | 内容 |\n|------|------|\n| 合同名称 | 技术服务合同 |\n| 合同编号 | CON-1 |\n| 对方单位 | 长春智汇 |\n| 金额 | 120000 元 |\n| 开始日期 | 2026-12-01 |\n| 结束日期 | 2027-11-30 |\n| 状态 | active（生效中） |\n\n**结论：** 合同《技术服务合同》（对方：长春智汇）当前金额为 120000 元（此前由 100000 元修改并已生效），有效期 2026-12",
+          "error": "",
+          "duration_ms": 173727
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-contract-02",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_contract",
+          "called": [
+            "create_contract",
+            "query_contract"
+          ],
+          "calls": [
+            {
+              "name": "create_contract",
+              "args": {
+                "contract_title": "年度运维服务",
+                "counterparty": "乙方科技",
+                "amount": 120000,
+                "start_date": "2026-12-10",
+                "end_date": "2027-12-09"
+              }
+            },
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "合同已创建并确认生效，无需再次调用工具。结果如下：\n\n- 合同编号：CON-1\n- 合同名称：年度运维服务\n- 对方（乙方）：乙方科技\n- 金额：120000\n- 期限：2026-12-10 至 2027-12-09\n- 状态：active（生效中）\n\n所有信息与您的要求一致，任务已完成。",
+          "error": "",
+          "duration_ms": 94590
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_contract",
+          "called": [
+            "update_contract",
+            "query_contract"
+          ],
+          "calls": [
+            {
+              "name": "update_contract",
+              "args": {
+                "contract_id": "CON-1",
+                "field": "amount",
+                "new_value": "150000"
+              }
+            },
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "合同 CON-1 的金额修改已在此前完成并经查询确认，无需再次调用工具：\n\n- 合同编号：CON-1\n- 合同名称：年度运维服务\n- 对方（乙方）：乙方科技\n- 金额：150000（已由 120000 更新）\n- 期限：2026-12-10 至 2027-12-09\n- 状态：active（生效中）\n\n所有动作均已成功生效，没有待执行的新操作。",
+          "error": "",
+          "duration_ms": 97133
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "query_contract",
+          "called": [
+            "query_contract",
+            "query_contract",
+            "query_contract",
+            "query_contract"
+          ],
+          "calls": [
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            },
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            },
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            },
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "根据最近一次工具查询（query_contract CON-1）返回的真实结果，合同最新信息如下：\n\n- **对方（乙方）：乙方科技**\n- **金额：150000**（已由最初的 120000 修改生效）\n\n合同其余信息：名称「年度运维服务」，期限 2026-12-10 至 2027-12-09，状态 active（生效中）。\n\n所有动作均已完成并经查询验证，无未完成事项。",
+          "error": "",
+          "duration_ms": 228149
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-ticket-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_ticket",
+          "called": [
+            "create_ticket",
+            "create_ticket"
+          ],
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "李女士",
+                "issue": "客户反馈发票未收到",
+                "priority": "high"
+              }
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "李女士",
+                "issue": "客户反馈发票未收到",
+                "priority": "high"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "工单已创建成功，无需再重复调用：\n\n- 工单号：TKT-1\n- 客户：李女士\n- 问题：客户反馈发票未收到\n- 优先级：高（high）\n- 状态：已受理\n\n需要说明的是，由于此前重复提交，系统中还生成了一张重复工单 TKT-2，建议以 TKT-1 为准跟进处理（当前工具清单不支持关闭/删除工单，如需作废 TKT-2，请在客服系统中手动处理）。",
+          "error": "",
+          "duration_ms": 151387
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "reply_ticket",
+          "called": [
+            "reply_ticket",
+            "query_ticket",
+            "get_context_remaining",
+            "query_ticket"
+          ],
+          "calls": [
+            {
+              "name": "reply_ticket",
+              "args": {
+                "ticket_id": "TKT-1",
+                "message": "已补开发票，请查收。"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "最终答复如下（基于最近一次真实查询结果，非推测）：\n\n**工单 TKT-1 处理完成**\n\n- 工单号：TKT-1\n- 客户：李女士\n- 问题：客户反馈发票未收到\n- 优先级：高（high）\n- 回复内容：已补开发票，请查收。\n- 当前状态：pending_customer（待客户确认查收）\n\n**说明：**\n1. 回复动作已成功执行，并经查询确认回复已记录在工单中，无需任何追加操作。\n2. 待客户确认发票收到后，工单即可闭环；当前工具清单不提供关闭工单的能力，如需提前关闭或处理此前误建的重复工单 TKT-2，请在客服系统中手动操作。\n3. 本轮无未完成的必要动作。",
+          "error": "",
+          "duration_ms": 296551
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "query_ticket",
+          "called": [
+            "query_ticket",
+            "query_ticket",
+            "query_ticket",
+            "query_ticket",
+            "query_ticket"
+          ],
+          "calls": [
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "**工单 TKT-1 当前状态**（基于最近一次真实查询结果）：\n\n- 工单号：TKT-1\n- 客户：李女士\n- 问题：客户反馈发票未收到\n- 优先级：高（high）\n- 当前状态：**pending_customer（待客户确认查收）**\n- 已回复内容：已补开发票，请查收。\n\n**结论与未完成项：**\n1. 工单处理动作均已完成，当前正等待客户确认收到补开发票，客户确认后即可闭环。\n2. 当前工具清单不支持关闭/作废工单，此前误建的重复工单 TKT-2 仍需在客服系统中手动作废处理。\n3. 本轮无其他未完成的必要动作。",
+          "error": "",
+          "duration_ms": 169036
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-doc-03",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "Q4 复盘纪要",
+                "content": "初稿",
+                "folder": "会议"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档『Q4 复盘纪要』已在上一轮创建成功（document_id：DOC-1），内容为「初稿」，位于「会议」文件夹，无需重复创建。任务已完成。",
+          "error": "",
+          "duration_ms": 46208
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_document",
+          "called": [
+            "update_document"
+          ],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "最终版：三条结论"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档『Q4 复盘纪要』（DOC-1）的内容已成功修改为「最终版：三条结论」，当前版本为 version 2，修改已生效。该动作此前已执行成功，无需重复调用，任务已完成。",
+          "error": "",
+          "duration_ms": 44467
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "read_document",
+          "called": [
+            "read_document",
+            "read_document",
+            "read_document"
+          ],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档已读取成功，当前全文如下：\n\n- 标题：Q4 复盘纪要\n- 正文：最终版：三条结论\n- 版本：version 2\n\n该读取结果此前已返回，无需重复调用。",
+          "error": "",
+          "duration_ms": 131524
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-combo-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_contract",
+          "called": [
+            "create_contract"
+          ],
+          "calls": [
+            {
+              "name": "create_contract",
+              "args": {
+                "contract_title": "云服务采购合同",
+                "counterparty": "华东云",
+                "amount": 50000,
+                "start_date": "2026-01-01",
+                "end_date": "2026-12-31"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "合同已在上一轮成功创建，无需重复调用。创建结果如下：\n\n- 合同名称：云服务采购合同\n- 合同编号：CON-1\n- 对方：华东云\n- 金额：50000\n- 期限：2026-01-01 至 2026-12-31\n- 状态：创建成功（ok: true）\n\n根据\"同一件事不要重复创建两次\"的约定，再次调用 create_contract 会生成重复合同，因此这里不再输出新的工具调用。如需修改该合同（例如金额或期限），可以告诉我，我将用 update_contract 处理。",
+          "error": "",
+          "duration_ms": 51408
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_contract",
+          "called": [
+            "update_contract",
+            "create_ticket",
+            "get_context_remaining",
+            "get_context_remaining"
+          ],
+          "calls": [
+            {
+              "name": "update_contract",
+              "args": {
+                "contract_id": "CON-1",
+                "field": "amount",
+                "new_value": "80000"
+              }
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "华东云",
+                "issue": "合同金额调整待确认",
+                "priority": "high"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "## 最终答复\n\n您的两项要求均已在之前的轮次中通过真实工具调用执行成功，当前**没有未完成的必要动作**。\n\n### 已完成事项\n\n**1. 合同金额修改**\n- 合同编号：CON-1《云服务采购合同》\n- 对方：华东云\n- 期限：2026-01-01 至 2026-12-31\n- 金额：50000 → **80000**（update_contract 返回 `ok: true`，已生效）\n\n**2. 工单创建**\n- 工单编号：TKT-1\n- 客户：华东云\n- 问题：合同金额调整待确认\n- 优先级：高（high）\n- 结果：create_ticket 返回 `ok: true`，创建成功",
+          "error": "",
+          "duration_ms": 230441
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-revise-intent-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": [
+            "schedule_event"
+          ],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "部门周会",
+                "start_time": "2026-12-11 10:00",
+                "duration_minutes": 45,
+                "location": "",
+                "attendees": []
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "会议已创建成功，无需重复调用。详情如下：\n\n- 会议名称：部门周会（已按你的修正，不使用\"周会\"）\n- 会议编号：EVT-1\n- 开始时间：2026-12-11 10:00\n- 时长：45 分钟（预计 10:45 结束）\n- 地点：未指定\n- 参会人：无\n\n如需补充地点或邀请参会人，告诉我即可。",
+          "error": "",
+          "duration_ms": 50609
+        }
+      ],
+      "turnsPassed": 1,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-ticket-02",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_ticket",
+          "called": [
+            "create_ticket"
+          ],
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "张三",
+                "issue": "登录失败",
+                "priority": "high"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "工单已创建成功，无需重复调用。\n\n- 工单编号：TKT-1\n- 客户：张三\n- 问题：登录失败\n- 优先级：高（high）\n\n如需后续跟进（查询状态或回复客户），告诉我即可。",
+          "error": "",
+          "duration_ms": 56611
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "reply_ticket",
+          "called": [
+            "reply_ticket"
+          ],
+          "calls": [
+            {
+              "name": "reply_ticket",
+              "args": {
+                "ticket_id": "TKT-1",
+                "message": "已定位，正在修复"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "该工单的回复动作已在上一轮真实执行并生效，工具返回 `ok: true`、工单状态已变为 `pending_customer`。为避免向客户重复发送同一条回复，不能再次调用 `reply_ticket`。\n\n当前结果：\n- 工单编号：TKT-1\n- 已回复内容：已定位，正在修复\n- 当前状态：pending_customer（待客户确认）\n\n无需重复调用，任务已完成。如需再次回复客户或查询工单状态，请告诉我新的内容。",
+          "error": "",
+          "duration_ms": 50334
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "query_ticket",
+          "called": [
+            "query_ticket",
+            "query_ticket",
+            "query_ticket",
+            "query_ticket"
+          ],
+          "calls": [
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "根据最近一次真实查询结果，工单 TKT-1 的最新状态如下：\n\n- 工单编号：TKT-1\n- 客户：张三\n- 问题：登录失败\n- 优先级：高（high）\n- 当前状态：pending_customer（待客户确认）\n- 回复记录：已定位，正在修复\n\n所有必要动作均已完成并经工具验证：工单已创建、回复已发送（状态随之变为 pending_customer）、状态已查询确认。当前无未完成项，等待客户侧确认即可。",
+          "error": "",
+          "duration_ms": 169461
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}
