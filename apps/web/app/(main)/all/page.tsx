@@ -70,6 +70,9 @@ export default function AllFeaturesPage() {
   }, [filterNav])
 
   const query = q.trim().toLowerCase()
+  const companySearchHref = q.trim()
+    ? `/company/capabilities#q=${encodeURIComponent(q.trim())}`
+    : '/company/capabilities'
 
   const filtered = React.useMemo(() => {
     if (!query) return groups
@@ -111,9 +114,17 @@ export default function AllFeaturesPage() {
       </header>
 
       {filtered.length === 0 ? (
-        <p className="font-[weight:inherit] text-muted-foreground py-10 text-body">
-          没有匹配的入口。换个词,或回 /start 直接说你要做什么。
-        </p>
+        <div className="py-10">
+          <p className="font-[weight:inherit] text-muted-foreground text-body">
+            没有匹配的入口。换个词，或回 /start 直接说你要做什么。
+          </p>
+          <Link
+            href={companySearchHref}
+            className="text-foreground mt-3 inline-flex items-center gap-1 text-body font-medium underline underline-offset-4"
+          >
+            到「我的公司」能力库按部门、能力或页面路径再搜
+          </Link>
+        </div>
       ) : (
         <div className="space-y-8">
           {filtered.map((group, idx) => (
@@ -159,6 +170,20 @@ export default function AllFeaturesPage() {
           ))}
         </div>
       )}
+
+      {filtered.length > 0 ? (
+        <div className="border-border mt-8 rounded-lg border p-4">
+          <p className="font-[weight:inherit] text-muted-foreground text-label">
+            按业务找功能：公司能力库把关键入口按部门、能力归口，保留页面一个不少。
+          </p>
+          <Link
+            href={companySearchHref}
+            className="text-foreground mt-2 inline-flex items-center gap-1 text-body font-medium underline underline-offset-4"
+          >
+            去「我的公司」能力库
+          </Link>
+        </div>
+      ) : null}
     </div>
   )
 }
