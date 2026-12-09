@@ -508,10 +508,6 @@ export async function startResize(
   }
 }
 
-/** 最小窗口尺寸,与 apps/desktop/src-tauri/tauri.conf.json 的 minWidth/minHeight 对齐。 */
-const WINDOW_MIN_W = 1024
-const WINDOW_MIN_H = 560
-
 /**
  * 网页驱动的窗口缩放(2026-12-10 立:李总实报"想把上下高度缩窄、往下拉缩小不好使")。
  *
@@ -519,114 +515,84 @@ const WINDOW_MIN_H = 560
  * 顶边框整条落在屏幕第 -1 行、左右 8px 透明边框和整片客户区都被 WebView 盖住、底边框
  * 压在可用区下面 8px。Windows 的原生量尺循环只认"非客户区"的命中点:同一扇窗上拖顶栏
  * 能起移动循环,而 WM_NCLBUTTONDOWN/HTTOP 与 WM_SYSCOMMAND/SC_SIZE 都起不来缩放循环
- * (拿普通 Chrome 窗做对照同样起不来)。所以热区铺得再宽也没用,只能由网页自己缩。
+ * (拿普通 Chrome 窗做对照同样起不来)。所以热区铺得再宽也没用,只能自己缩。
  *
- * 做法:按下瞬间取当前外框物理矩形;之后每次 mousemove 用屏幕坐标 × devicePixelRatio
- * 算出目标外框矩形,调壳命令 `set_window_rect`(SetWindowPos 直接摆外框)应用目标值。
- * 不依赖原生循环,也不受边框/DPI 反推影响;顶/左边缩到下限时补偿位置,保证对边不动。
+ * 做法(增量式):按下后只上报"这一次移动了多少"(screenX/screenY 差值 ×
+ * devicePixelRatio),由壳命令 `resize_window_by` 自己 GetWindowRect 取当前外框再叠加
+ * SetWindowPos。刻意不读 outer_position/outer_size —— 这两条在远程 origin 上实测被拒,
+ * 会让人卡在第一个 await 就悄悄回落到那条死掉的原生通道;增量式也让网页完全不碰
+ * 边框/DPR 反推。拖动中的增量按 requestAnimationFrame 合并,一帧最多一条 IPC。
  *
- * 旧壳(尚未打包该命令,或没授外框读权限)会在第一帧失败后自动回落到 start_resize,
- * 行为不劣于改造前。
+ * 旧壳(尚未打包该命令)在首帧失败后自动回落到 start_resize,行为不劣于改造前。
  */
-export async function beginWindowResize(
+export function beginWindowResize(
   direction: 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw',
   ev: MouseEvent,
-): Promise<void> {
+): void {
   if (!isTauri()) return
-  // 必须在第一个 await 之前同步拦掉默认行为(mousedown 默认会起文本选择/焦点,
-  // 异步回来再 preventDefault 已经晚了)。
+  // mousedown 默认会起文本选择/焦点,这里同步拦掉。
   ev.preventDefault()
-  const win = getCurrentWindow()
   const dpr = window.devicePixelRatio || 1
   const startX = ev.screenX
   const startY = ev.screenY
-  let base: { x: number; y: number; w: number; h: number }
-  try {
-    const [pos, size] = await Promise.all([win.outerPosition(), win.outerSize()])
-    base = { x: pos.x, y: pos.y, w: size.width, h: size.height }
-  } catch {
-    // 读不到外框(旧壳无授权)⇒ 退回原生通道
-    void startResize(direction)
-    return
-  }
-
   const west = direction.includes('w')
   const east = direction.includes('e')
   const north = direction.includes('n')
   const south = direction.includes('s')
-  let next = { ...base }
+  // consumed = 已交给壳的累计增量;pending = 还没发出去的差额(= 累计位移 - 已发)。
+  let consumedDx = 0
+  let consumedDy = 0
+  let pendingDx = 0
+  let pendingDy = 0
   let raf = 0
   let inFlight = false
   const ac = new AbortController()
 
-  const stop = () => {
-    ac.abort()
-    if (raf) cancelAnimationFrame(raf)
-    raf = 0
+  const schedule = () => {
+    if (raf || ac.signal.aborted) return
+    raf = requestAnimationFrame(() => {
+      raf = 0
+      void flush()
+    })
   }
 
-  const apply = async () => {
+  const flush = async () => {
     if (inFlight || ac.signal.aborted) return
+    const dx = pendingDx
+    const dy = pendingDy
+    if (dx === 0 && dy === 0) return
+    pendingDx = 0
+    pendingDy = 0
+    consumedDx += dx
+    consumedDy += dy
     inFlight = true
     try {
-      await invokeIpc('set_window_rect', {
-        x: Math.round(next.x),
-        y: Math.round(next.y),
-        width: Math.round(next.w),
-        height: Math.round(next.h),
-      })
+      await invokeIpc('resize_window_by', { direction, dx, dy })
     } catch (e) {
-      stop()
+      ac.abort()
       const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-      console.warn('[window] set_window_rect 不可用,回落 start_resize:', err.code, err.message)
+      console.warn('[window] resize_window_by 失败,回落 start_resize:', err.code, err.message)
       void startResize(direction)
     } finally {
       inFlight = false
+      if (!ac.signal.aborted && (pendingDx !== 0 || pendingDy !== 0)) schedule()
     }
   }
 
   const onMove = (e: MouseEvent) => {
     if ((e.buttons & 1) === 0) {
-      stop()
+      ac.abort()
       return
     }
-    const dx = (e.screenX - startX) * dpr
-    const dy = (e.screenY - startY) * dpr
-    let x = base.x
-    let y = base.y
-    let w = base.w
-    let h = base.h
-    if (west) {
-      x = base.x + dx
-      w = base.w - dx
-    } else if (east) {
-      w = base.w + dx
-    }
-    if (north) {
-      y = base.y + dy
-      h = base.h - dy
-    } else if (south) {
-      h = base.h + dy
-    }
-    if (w < WINDOW_MIN_W) {
-      if (west) x = base.x + (base.w - WINDOW_MIN_W)
-      w = WINDOW_MIN_W
-    }
-    if (h < WINDOW_MIN_H) {
-      if (north) y = base.y + (base.h - WINDOW_MIN_H)
-      h = WINDOW_MIN_H
-    }
-    next = { x, y, w, h }
-    if (!raf) {
-      raf = requestAnimationFrame(() => {
-        raf = 0
-        void apply()
-      })
-    }
+    const totalDx = Math.round((e.screenX - startX) * dpr)
+    const totalDy = Math.round((e.screenY - startY) * dpr)
+    if (west || east) pendingDx = totalDx - consumedDx
+    if (north || south) pendingDy = totalDy - consumedDy
+    if (pendingDx !== 0 || pendingDy !== 0) schedule()
   }
 
   window.addEventListener('mousemove', onMove, { capture: true, signal: ac.signal })
-  window.addEventListener('mouseup', stop, { capture: true, signal: ac.signal })
+  window.addEventListener('mouseup', () => ac.abort(), { capture: true, signal: ac.signal })
 }
 
 /**

@@ -88,7 +88,7 @@ fn main() {
             "restart_app",
             "open_admin_window",
             "start_resize",
-            "set_window_rect",
+            "resize_window_by",
             "toggle_fullscreen",
             "toggle_always_on_top",
             "screenshot_screen",
