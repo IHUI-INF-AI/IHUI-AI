@@ -332,13 +332,18 @@ fn clamp_to_main_client(_app: &AppHandle, rect: DockRect) -> DockRect {
 fn apply_page_zoom(wv: &Webview, url: &str, rect: &DockRect) {
     let is_tax = url.contains("chinatax.gov.cn");
     let zoom = if is_tax {
-        // 税局桌面版布局按 1240px 设计；只按 1180 算会在右缘裁掉“登录”按钮。
-        // 面板被拖窄到 1500 窗口时仍要完整露出登录按钮，因此下限放到 0.45。
-        (rect.width / 1240.0).clamp(0.45, 1.0)
+        // 税局桌面版的实际内容框是 1200px；按 1240 算会让页面只缩到 0.77，
+        // 右侧留下约 30px 的黑缝。按 1200 算，缩放后正好铺满页签内容宽度。
+        (rect.width / 1200.0).clamp(0.45, 1.0)
     } else {
         1.0
     };
     let _ = wv.set_zoom(zoom);
+    if is_tax {
+        // 税局是固定 1200px 桌面布局，交给 WebView2 zoom；清掉前端 FIT 叠加的
+        // CSS zoom，并隐藏竖向滚动条、把 3% 的固定右留白拉回页签内。
+        let _ = wv.eval("(function(){try{var d=document.documentElement;d.style.zoom='';var st=document.getElementById('ihui-tax-scrollbar');if(!st){st=document.createElement('style');st.id='ihui-tax-scrollbar';st.textContent='html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}html,body{scrollbar-width:none!important;-ms-overflow-style:none!important;}';document.head.appendChild(st);}if(document.body){document.body.style.width='100%';document.body.style.transform='scaleX(1.03)';document.body.style.transformOrigin='left top';}}catch(e){}})()");
+    }
 }
 
 fn set_bounds(app: &AppHandle, id: u64, rect: DockRect) {
@@ -390,8 +395,10 @@ fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, expand: bool) {
                 .unwrap_or_default()
         };
         apply_page_zoom(&wv, &url, &rect);
-        // 面板变宽/变窄后让页面自己重算一次适配（只处理横向溢出）。
-        let _ = wv.eval(FIT_TO_PANEL_SCRIPT);
+        // 税局交给 WebView2 的 zoom；其他站点才叠前端 FIT。
+        if !url.contains("chinatax.gov.cn") {
+            let _ = wv.eval(FIT_TO_PANEL_SCRIPT);
+        }
     }
     schedule_native_tabstrip(app);
 }
@@ -561,7 +568,7 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     if (!style) {
       style = document.createElement('style');
       style.id = styleId;
-      style.textContent = '[data-testid="web-work-panel"]:has([data-ihui-dock-host]){bottom:0!important;}.work-panel-content:has([data-ihui-dock-host]){position:relative!important;padding:0!important;border-radius:12px!important;overflow:hidden!important;}.ihui-dock-corner-mask{position:absolute!important;inset:0!important;pointer-events:none!important;z-index:20!important;background:radial-gradient(circle at 0 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top left/12px 12px no-repeat,radial-gradient(circle at 100% 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top right/12px 12px no-repeat,radial-gradient(circle at 0 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom left/12px 12px no-repeat,radial-gradient(circle at 100% 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom right/12px 12px no-repeat!important;}';
+      style.textContent = '[data-testid="web-work-panel"]:has([data-ihui-dock-host]){bottom:0!important;}.work-panel-content:has([data-ihui-dock-host]){position:relative!important;padding:0!important;border-radius:12px!important;overflow:hidden!important;}.ihui-dock-corner-mask{position:absolute!important;inset:0!important;pointer-events:none!important;z-index:20!important;background:radial-gradient(circle at 0 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top left/12px 12px no-repeat,radial-gradient(circle at 100% 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top right/12px 12px no-repeat,radial-gradient(circle at 0 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom left/12px 12px no-repeat,radial-gradient(circle at 100% 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom right/12px 12px no-repeat!important;}[data-ihui-dock-host]{width:calc(100% + 30px)!important;height:calc(100% + 14px)!important;}';
       (document.head || document.documentElement).appendChild(style);
     }
     var shellStyle = document.getElementById('ihui-shell-hide-scrollbar');
@@ -1228,7 +1235,10 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
                 // confirm,这里补上同一批(2026-12-05,与 dock 交收权注入同族修复)。
                 crate::embedded_browser_agent::push_badge(&app);
                 // 文档就绪后再量一次宽度：固定宽页面缩到面板内，响应式页面保持 100%。
-                let _ = wv.eval(FIT_TO_PANEL_SCRIPT);
+                // 税局交给 WebView2 的 zoom，不再叠前端 CSS zoom。
+                if !url.contains("chinatax.gov.cn") {
+                    let _ = wv.eval(FIT_TO_PANEL_SCRIPT);
+                }
                 // 税局：快照里的登录票在首帧前没有覆盖到这个标签的新 profile，
                 // 文档就绪后补种，再刷一次让业务页拿到票，用户不必每次重扫码。
                 // 必须离开 on_page_load 回调线程再做 CookieManager 调用：这里直接
