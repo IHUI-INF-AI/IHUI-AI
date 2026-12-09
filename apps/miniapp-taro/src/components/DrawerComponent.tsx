@@ -33,8 +33,8 @@ import { getTopBarMetrics } from '@/utils/system-info'
  * - side='left'(首页专用):左侧抽屉,对齐原项目 DrawerComponentall.vue:
  *   - 宽 `taroGeometry.drawerWidth`(单源 160px ⇒ 320rpx,与 web 常驻侧栏 SIDEBAR_WIDTH 同值),右圆角取 2xl 档
  *   - 头部 logo + 关闭按钮(矢量)
- *   - 5 个菜单项横排(应用商店/需求广场/灵感/动态/课程)
- *   - 3 个标签(我的一人公司/领取免费资料/创建新对话)
+ *   - 5 个菜单项横排(AI 应用/AI 榜单/灵感/资讯/课程)
+ *   - 3 个标签(我的公司/领取免费资料/创建新对话)
  *   - 历史对话列表(按模型 + 日期分组,scroll-y)
  *   - 底部用户信息(头像 + 昵称 + 设置/消息)
  *
@@ -87,9 +87,9 @@ export interface DrawerComponentProps {
   statusBarHeight?: number
   /** 抽屉 logo 图片 URL */
   logoUrl?: string
-  /** 5 个菜单项(应用商店/需求广场/...) */
+  /** 5 个菜单项(AI 应用/AI 榜单/...) */
   menuItems?: DrawerMenuItem[]
-  /** 3 个标签项(我的一人公司/领取资料/创建新对话)*/
+  /** 3 个标签项(我的公司/领取资料/创建新对话)*/
   labelItems?: DrawerMenuItem[]
   /** 历史对话分组数据(按模型 + 日期) */
   groupedData?: DrawerModelGroup[]
@@ -136,7 +136,7 @@ function openCrossEndChat(conversationId: string, title: string): void {
 }
 
 // 5 个菜单项图标走 LineIcon 矢量(O81 票:原 CDN 位图与 RN 端 lucide 载体不同类;
-// 词表内无同名素材时取近义矢量 —— 应用商店→shopping-cart、需求广场→users、动态→share-2、课程→graduation-cap):
+// 词表内无同名素材时取近义矢量 —— AI 应用→shopping-cart、AI 榜单→users、资讯→share-2、课程→graduation-cap):
 // shopping-cart(AI 应用) / users(AI 榜单) / lightbulb(灵感) / share-2(动态) / graduation-cap(课程)
 const DEFAULT_MENU_ITEMS = (tt: TtFn): DrawerMenuItem[] => [
   // 2026-12-04:AI 总管放首位 —— 它不是某个业务域,而是整个应用的总入口,
@@ -339,7 +339,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
             ))}
           </View>
 
-          {/* 3 个标签项(我的一人公司/领取资料/创建新对话)*/}
+          {/* 3 个标签项(我的公司/领取资料/创建新对话)*/}
           <View className="flex flex-col">
             {labelItems.map((item) => (
               <View
