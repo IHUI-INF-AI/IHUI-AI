@@ -1470,28 +1470,39 @@ export default function RemotePage() {
       // 拿整个 surface 归一化会把黑边也算进去：竖屏点画面最上边只落到桌面 37% 高度。
       // 这里先求出画面真实绘制矩形，再按该矩形换算，落在黑边上的点夹到边缘。
       // cssRotate 兜底态下整个控制台被顺时针转了 90 度：
-      // 视口点 (clientX, clientY) 反解回旋转空间 (cx=clientY, cy=视口宽-clientX)，
-      // 画面矩形在旋转空间里按「宽=视口高、高=视口宽」重新 contain。
+      // 视口点 (clientX, clientY) 反解回旋转空间 (cx=clientY, cy=视口宽-clientX)。
+      // 2026-12-09 修正：不再假设"画面填满整个旋转容器"——按渲染元素的真实
+      // 屏幕矩形反解回本地矩形（本地 left = 屏幕 top，本地 top = 视口宽-屏幕右边界），
+      // 再在该矩形内 contain。原来用 100vh/100vw 假设，真机上有工具栏/留白就整体偏。
       if (cssRotateRef.current) {
-        const CW = window.innerHeight
-        const CH = window.innerWidth
+        const W = window.innerWidth
         const cx = clientY
-        const cy = window.innerWidth - clientX
+        const cy = W - clientX
         const canvasR = canvasRef.current
         const videoR = videoRef.current
         const onVideoR = transportRef.current === 'fmp4' && Boolean(videoR)
         const vwR = onVideoR && videoR ? videoR.videoWidth : (canvasR?.width ?? 0)
         const vhR = onVideoR && videoR ? videoR.videoHeight : (canvasR?.height ?? 0)
+        const nodeR: HTMLElement | null = (onVideoR ? videoR : canvasR) ?? surface
+        const rR = nodeR ? nodeR.getBoundingClientRect() : null
         let oxR = 0
         let oyR = 0
-        let dwR = CW
-        let dhR = CH
-        if (vwR && vhR) {
-          const fitR = Math.min(CW / vwR, CH / vhR)
-          dwR = vwR * fitR
-          dhR = vhR * fitR
-          oxR = (CW - dwR) / 2
-          oyR = (CH - dhR) / 2
+        let dwR = window.innerHeight
+        let dhR = W
+        if (rR && rR.width > 0 && rR.height > 0) {
+          oxR = rR.top
+          oyR = W - (rR.left + rR.width)
+          dwR = rR.height
+          dhR = rR.width
+        }
+        if (vwR && vhR && dwR > 0 && dhR > 0) {
+          const fitR = Math.min(dwR / vwR, dhR / vhR)
+          const dwFit = vwR * fitR
+          const dhFit = vhR * fitR
+          oxR += (dwR - dwFit) / 2
+          oyR += (dhR - dhFit) / 2
+          dwR = dwFit
+          dhR = dhFit
         }
         return {
           x: Math.min(1, Math.max(0, (cx - oxR) / Math.max(1, dwR))),
@@ -1533,27 +1544,39 @@ export default function RemotePage() {
       if (!el) return
       // cssRotate 兜底态：root 带 transform 后 fixed 子元素以 root 为包含块，
       // 光标直接按旋转空间坐标摆位，再自转 -90 度让箭头始终朝上。
+      // 2026-12-09 修正：不再假设"画面填满整个旋转容器"——按渲染元素的真实
+      // 屏幕矩形反解回本地矩形（本地 left = 屏幕 top，本地 top = 视口宽-屏幕右边界），
+      // 再在该矩形内 contain。原来用 100vh/100vw 假设，真机上有工具栏/留白就整体偏。
       if (cssRotateRef.current) {
-        const CWr = window.innerHeight
-        const CHr = window.innerWidth
+        const W = window.innerWidth
         const canvasR2 = canvasRef.current
         const videoR2 = videoRef.current
         const onVideoR2 = transportRef.current === 'fmp4' && Boolean(videoR2)
         const vwR2 = onVideoR2 && videoR2 ? videoR2.videoWidth : (canvasR2?.width ?? 0)
         const vhR2 = onVideoR2 && videoR2 ? videoR2.videoHeight : (canvasR2?.height ?? 0)
-        let oxR2 = 0
-        let oyR2 = 0
-        let dwR2 = CWr
-        let dhR2 = CHr
-        if (vwR2 && vhR2) {
-          const fitR2 = Math.min(CWr / vwR2, CHr / vhR2)
-          dwR2 = vwR2 * fitR2
-          dhR2 = vhR2 * fitR2
-          oxR2 = (CWr - dwR2) / 2
-          oyR2 = (CHr - dhR2) / 2
+        const nodeR2: HTMLElement | null = (onVideoR2 ? videoR2 : canvasR2) ?? surface
+        const r2 = nodeR2 ? nodeR2.getBoundingClientRect() : null
+        let left2 = 0
+        let top2 = 0
+        let w2 = window.innerHeight
+        let h2 = W
+        if (r2 && r2.width > 0 && r2.height > 0) {
+          left2 = r2.top
+          top2 = W - (r2.left + r2.width)
+          w2 = r2.height
+          h2 = r2.width
         }
-        const cxr = oxR2 + x * dwR2
-        const cyr = oyR2 + y * dhR2
+        if (vwR2 && vhR2 && w2 > 0 && h2 > 0) {
+          const fitR2 = Math.min(w2 / vwR2, h2 / vhR2)
+          const dwR2 = vwR2 * fitR2
+          const dhR2 = vhR2 * fitR2
+          left2 += (w2 - dwR2) / 2
+          top2 += (h2 - dhR2) / 2
+          w2 = dwR2
+          h2 = dhR2
+        }
+        const cxr = left2 + x * w2
+        const cyr = top2 + y * h2
         el.style.transform = `translate3d(${Math.round(cxr)}px, ${Math.round(cyr)}px, 0) rotate(-90deg)`
         el.style.visibility = 'visible'
         return
@@ -2012,6 +2035,43 @@ export default function RemotePage() {
     autoDeviceRef.current = wanted
     void connect(wanted)
   }, [devices, connect])
+
+  // 自动横屏（2026-12-09 李总实报）：竖屏手机连横屏电脑时，进画面就把控制台
+  // 顺时针转 90° 铺满整屏，不用再手动点"横屏"。只自动转一次；用户手动切回
+  // 竖屏后不再强转，避免"想竖着看却被按回横屏"。断开重连会重新判定。
+  // 判据不用 stats：stats 的 width/height 只在 WebCodecs/canvas 路径更新，
+  // 手机走 MSE（video）永远是 0，拿它判断等于永不触发（本次实测踩到）。
+  // 直接用 video 的真实解码尺寸 videoWidth/videoHeight。
+  const autoLandscapeRef = React.useRef(false)
+  React.useEffect(() => {
+    if (phase !== 'streaming') {
+      autoLandscapeRef.current = false
+      return
+    }
+    if (autoLandscapeRef.current) return
+    if (typeof window === 'undefined') return
+    if (window.innerHeight <= window.innerWidth) return
+    let timer = 0
+    const tryRotate = () => {
+      if (autoLandscapeRef.current) return
+      if (window.innerHeight <= window.innerWidth) return
+      const v = document.querySelector('video')
+      const vw = v?.videoWidth ?? 0
+      const vh = v?.videoHeight ?? 0
+      if (vw > vh && vh > 0) {
+        autoLandscapeRef.current = true
+        setCssRotate(true)
+        if (timer) window.clearInterval(timer)
+      }
+    }
+    tryRotate()
+    timer = window.setInterval(tryRotate, 600)
+    const stop = window.setTimeout(() => window.clearInterval(timer), 15000)
+    return () => {
+      window.clearInterval(timer)
+      window.clearTimeout(stop)
+    }
+  }, [phase])
 
   return (
     // 层级取 1005：高于浮层档（--z-overlay:1000，AI 面板用的 z-sticky 是 990），

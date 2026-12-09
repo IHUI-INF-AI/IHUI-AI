@@ -21029,6 +21029,7 @@
     "schedulerNextRun": "下次 {time}"
   },
   "nav": {
+    "companyGroup": "我的公司",
     "eduHistoryMgr": "歷史記錄管理",
     "fontSize": "文字大小",
     "upgradePlan": "升級計劃",

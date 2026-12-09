@@ -20877,6 +20877,7 @@
     "schedulerNextRun": "Next {time}"
   },
   "nav": {
+    "companyGroup": "My Company",
     "moreGroupLabel": "More",
     "eduHistoryMgr": "History Records",
     "fontSize": "Text size",
