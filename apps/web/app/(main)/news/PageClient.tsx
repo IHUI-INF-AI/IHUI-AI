@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import { NewsHeader } from './NewsHeader'
 import { NewsList } from './NewsList'
 import { NewsSidebar } from './NewsSidebar'
+import { NewsSubnav } from '@/components/news/news-subnav'
 import { FeaturePageShell } from '@/components/layout'
 import { useTranslations } from 'next-intl'
 import { Newspaper } from 'lucide-react'
@@ -64,6 +65,7 @@ export default function NewsPageClient() {
     // 标题/副标题迁入外壳(取 news.title/subtitle),NewsHeader 只保留搜索栏;
     // 自动带上「教育」返回 chip。
     <FeaturePageShell title={t('title')} description={t('subtitle')} icon={Newspaper} domain="edu">
+      <NewsSubnav active="news" />
       <NewsHeader search={search} onSearchChange={setSearch} />
 
       <div className="flex flex-col gap-6 min-[1024px]:flex-row">
