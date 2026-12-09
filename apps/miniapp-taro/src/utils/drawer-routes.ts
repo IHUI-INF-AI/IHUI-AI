@@ -27,7 +27,7 @@ export const DRAWER_MENU_ROUTES: Readonly<Record<string, DrawerRouteTarget>> = {
   // 「AI 应用」= tabBar 第一项 AI 应用;旧写法打 /pages/index/index(不是 tab 页,
   // switchTab 必失败、navigateTo 又把人送去 AI 对话首页,与标签所指不符)
   appStore: { url: '/pages/agent-market/index', tab: true },
-  // 对齐原项目 square: 跳需求广场
+  // 2026-12-09 标签改为「AI 榜单」，落 AI 工具榜单页；需求广场仍保留在社区/公司目录内
   demand: { url: '/pkg-ai/ranking/index' },
   // 对齐原项目 aigc: 跳 AIGC 创作列表
   inspiration: { url: '/pkg-ai/aigc/list' },

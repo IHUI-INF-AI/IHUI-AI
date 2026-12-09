@@ -61,6 +61,33 @@ function matches(entry: Entry, query: string): boolean {
   return haystack.includes(query.toLowerCase())
 }
 
+/**
+ * 同一入口出现在多个部门时合并为一张卡：保留首个部门作为归属，同时把各部门登记的
+ * 子页面并集带过来，避免去重时丢掉任何已开发页面。
+ */
+function mergeByHref(entries: Entry[]): Entry[] {
+  const map = new Map<string, Entry>()
+  for (const entry of entries) {
+    const existing = map.get(entry.capability.href)
+    if (!existing) {
+      map.set(entry.capability.href, {
+        ...entry,
+        capability: {
+          ...entry.capability,
+          ...(entry.capability.pages ? { pages: [...entry.capability.pages] } : {}),
+        },
+      })
+      continue
+    }
+    const pages = [...(existing.capability.pages ?? [])]
+    for (const page of entry.capability.pages ?? []) {
+      if (!pages.some((item) => item.href === page.href)) pages.push(page)
+    }
+    if (pages.length > 0) existing.capability = { ...existing.capability, pages }
+  }
+  return [...map.values()]
+}
+
 export function CapabilityLibrary() {
   const access = useCompanyAccess()
   const [query, setQuery] = useState('')
@@ -93,10 +120,20 @@ export function CapabilityLibrary() {
     (entry) =>
       (deptId === 'all' || entry.dept.id === deptId) && matches(entry, query.trim()),
   )
+  const uniqueAccessible = mergeByHref(accessible)
+  const uniqueVisible = mergeByHref(visible)
+
+  // 共用入口：按 href 汇总实际可见（已过权限）的归属部门，卡上如实标出，不丢部门关系。
+  const departmentNamesByHref = new Map<string, string[]>()
+  for (const entry of accessible) {
+    const names = departmentNamesByHref.get(entry.capability.href) ?? []
+    if (!names.includes(entry.dept.name)) names.push(entry.dept.name)
+    departmentNamesByHref.set(entry.capability.href, names)
+  }
 
   const groups = COMPANY_DEPARTMENTS.map((dept) => ({
     dept,
-    items: visible.filter((entry) => entry.dept.id === dept.id),
+    items: uniqueVisible.filter((entry) => entry.dept.id === dept.id),
   })).filter((group) => group.items.length > 0)
   const activeDept = deptId === 'all' ? null : COMPANY_DEPARTMENTS.find((dept) => dept.id === deptId)
 
@@ -121,7 +158,7 @@ export function CapabilityLibrary() {
             <h1 className={`${PAGE_TITLE} mt-3`}>全公司能力库</h1>
             <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>
               {COMPANY_TOTAL_CAPABILITIES} 项能力按部门归口，搜索能力名、页面名或关键词都能直达；
-              每项能力下保留的页面一个不少。
+              跨部门共用入口合并展示并标出归属，每项能力下保留的页面一个不少。
             </p>
           </div>
           <div className="w-full max-w-md">
@@ -153,7 +190,7 @@ export function CapabilityLibrary() {
           }`}
         >
           按能力
-          <span className="ml-1 tabular-nums opacity-80">{COMPANY_TOTAL_CAPABILITIES}</span>
+          <span className="ml-1 tabular-nums opacity-80">{uniqueAccessible.length}</span>
         </button>
         <button
           type="button"
@@ -184,14 +221,14 @@ export function CapabilityLibrary() {
         >
           <span>全部部门</span>
           <span className="tabular-nums opacity-80">
-            {view === 'pages' ? COMPANY_USER_PAGE_TOTAL : accessible.length}
+            {view === 'pages' ? COMPANY_USER_PAGE_TOTAL : uniqueAccessible.length}
           </span>
         </button>
         {COMPANY_DEPARTMENTS.map((dept) => {
           const count =
             view === 'pages'
               ? companyDeptRouteCount(dept.id)
-              : accessible.filter((entry) => entry.dept.id === dept.id).length
+              : uniqueAccessible.filter((entry) => entry.dept.id === dept.id).length
           const active = deptId === dept.id
           return (
             <button
@@ -237,6 +274,7 @@ export function CapabilityLibrary() {
                   key={`${entry.dept.id}-${entry.sectionTitle}-${entry.capability.name}`}
                   capability={entry.capability}
                   fallbackIcon={entry.dept.icon}
+                  departmentNames={departmentNamesByHref.get(entry.capability.href)}
                 />
               ))}
             </div>
@@ -282,6 +320,7 @@ export function CapabilityLibrary() {
           能力库是索引，不是另一套页面：点「进入主页面」到该能力的主入口，点「另有 N
           个页面」展开保留页面。 全站 {COMPANY_ROUTE_TOTAL} 页均有原入口；本库归口{' '}
           {COMPANY_TOTAL_CAPABILITIES} 项能力、{COMPANY_REGISTERED_PAGES} 个关键入口。
+          跨部门共用的入口只展示一次，卡上标出共用部门；各部门详情页仍完整保留。
           「全部页面」已逐项收录 {COMPANY_USER_PAGE_TOTAL} 个用户页面；{COMPANY_ADMIN_PAGE_TOTAL}{' '}
           个后台页面由管理后台页面索引单独承载；其余 {COMPANY_EXCLUDED_PAGE_TOTAL}{' '}
           条登录、镜像、短链与内部调试页不属于业务能力。
