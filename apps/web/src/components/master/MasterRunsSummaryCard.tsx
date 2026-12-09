@@ -33,6 +33,9 @@ interface RunsSummary {
   byMode: RunsSummaryMode[]
 }
 
+/** 可选统计窗口：7 天看近期、30 天看一个月的节奏。接口上限 90 天，这里只给最常用的两档。 */
+const WINDOW_CHOICES = [7, 30] as const
+
 const MODE_NAMES: Record<string, string> = {
   single: '单兵',
   parallel: '并行',
@@ -72,9 +75,9 @@ function tokens(value: number): string {
   return String(Math.round(value))
 }
 
-export function MasterRunsSummaryCard({ days = 7 }: { days?: number }) {
+export function MasterRunsSummaryCard({ defaultDays = 7 }: { defaultDays?: number }) {
+  const [days, setDays] = useState(defaultDays)
   const [summary, setSummary] = useState<RunsSummary | null>(null)
-  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -83,14 +86,14 @@ export function MasterRunsSummaryCard({ days = 7 }: { days?: number }) {
         if (alive) setSummary(data)
       })
       .catch(() => {
-        if (alive) setFailed(true)
+        if (alive) setSummary(null)
       })
     return () => {
       alive = false
     }
   }, [days])
 
-  if (failed || !summary || !Number.isFinite(summary.total) || summary.total <= 0) return null
+  if (!summary || !Number.isFinite(summary.total) || summary.total <= 0) return null
 
   const topModes = [...summary.byMode].sort((a, b) => b.total - a.total).slice(0, 3)
 
@@ -98,11 +101,30 @@ export function MasterRunsSummaryCard({ days = 7 }: { days?: number }) {
     <div className="mb-3 rounded-xl border border-master-line-2 bg-master-surface p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-size-label font-medium text-master-ink">近 {summary.windowDays} 天成绩</p>
-        <p className="text-size-badge text-master-ink-subtle">
-          共 <strong className="font-medium text-master-ink">{summary.total}</strong> 次 · 成功{' '}
-          <strong className="font-medium text-master-green">{summary.succeeded}</strong> · 失败{' '}
-          <strong className="font-medium text-master-red">{summary.failed}</strong>
-        </p>
+        <div className="flex items-center gap-2">
+          <div className="flex rounded-md border border-master-line bg-master-surface p-0.5">
+            {WINDOW_CHOICES.map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                onClick={() => setDays(choice)}
+                aria-pressed={days === choice}
+                className={`rounded-md px-2 py-0.5 text-size-badge transition ${
+                  days === choice
+                    ? 'bg-master-soft-3 text-master-ink'
+                    : 'text-master-ink-subtle hover:text-master-ink'
+                }`}
+              >
+                {choice} 天
+              </button>
+            ))}
+          </div>
+          <p className="text-size-badge text-master-ink-subtle">
+            共 <strong className="font-medium text-master-ink">{summary.total}</strong> 次 · 成功{' '}
+            <strong className="font-medium text-master-green">{summary.succeeded}</strong> · 失败{' '}
+            <strong className="font-medium text-master-red">{summary.failed}</strong>
+          </p>
+        </div>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1.5 text-size-caption text-master-ink-subtle">
         <span>
