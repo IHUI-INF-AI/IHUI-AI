@@ -11,6 +11,7 @@ import {
   AI_FLOAT_MIN_WIDTH,
   clampFabPosition,
   clampFloatPosition,
+  classifyFloatSnap,
   getFloatMinHeight,
   getFloatSize,
   getPanelBucket,
@@ -441,6 +442,31 @@ describe('planFormMigration(跨档迁移计划)', () => {
     const plan = planFormMigration('float', { ...base, floatMode: false }, true)
     expect(plan.floatMode).toBe(true)
     expect(plan.autoFloated).toBe(true)
+  })
+})
+
+describe('classifyFloatSnap(拖动吸附预告)', () => {
+  const base = { x: 176, width: 400, viewportWidth: 1200, pointerY: 400, dy: 0 }
+
+  it('指针进入最上 12px ⇒ top(松手最大化)', () => {
+    expect(classifyFloatSnap({ ...base, pointerY: 6 })).toBe('top')
+    expect(classifyFloatSnap({ ...base, pointerY: 12 })).toBe('top')
+  })
+
+  it('已在顶部 24px 内且确实往上推 ⇒ top;横拖不算', () => {
+    expect(classifyFloatSnap({ ...base, pointerY: 20, dy: -14 })).toBe('top')
+    // 窗口上沿被钳在 8px 时,横拖(pointerY 28 / dy≈0)不能被误判成最大化
+    expect(classifyFloatSnap({ ...base, pointerY: 28, dy: 0 })).toBeNull()
+    expect(classifyFloatSnap({ ...base, pointerY: 20, dy: -3 })).toBeNull()
+  })
+
+  it('贴左/右 24px 吸附带 ⇒ left / right', () => {
+    expect(classifyFloatSnap({ ...base, x: 10 })).toBe('left')
+    expect(classifyFloatSnap({ ...base, x: 792 })).toBe('right')
+  })
+
+  it('中间位置不预告', () => {
+    expect(classifyFloatSnap({ ...base, x: 500 })).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

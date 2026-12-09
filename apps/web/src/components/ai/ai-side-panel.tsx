@@ -140,6 +140,7 @@ import {
   AI_FLOAT_MARGIN,
   clampFabPosition,
   clampFloatPosition,
+  classifyFloatSnap,
   getFloatSize,
   getPanelBucket,
   planFormMigration,
@@ -848,6 +849,11 @@ export function AISidePanel() {
   const [modeFx, setModeFx] = React.useState(false)
   /** 正在缩放的方向(仅用于让当前手柄细线在拖拽中保持显现;移动面板时不亮缩放线) */
   const [floatResizeEdge, setFloatResizeEdge] = React.useState<FloatResizeEdge | null>(null)
+  /**
+   * 拖动中的吸附预览(2026-12-10):贴左/右缘亮该侧竖线,贴顶亮整块视口框 —— 松手即吸住 /
+   * 最大化。没有预览时用户不知道"再靠近一点会发生什么",只能靠松手后的结果反推。
+   */
+  const [dragSnap, setDragSnap] = React.useState<'left' | 'right' | 'top' | null>(null)
   const leaveTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   React.useEffect(
     () => () => {
@@ -1859,6 +1865,8 @@ export function AISidePanel() {
     moved: boolean
     /** 起手时若是最大化态:记下满屏矩形,越过阈值才还原并按抓握比例落位 */
     maxRect: { x: number; y: number; width: number; height: number } | null
+    /** 拖动中命中的吸附位(≤24px 贴边 / ≤12px 贴顶);松手据此吸边或最大化 */
+    snap: 'left' | 'right' | 'top' | null
     frame: number | null
     next: { x: number; y: number } | null
   } | null>(null)
@@ -1877,6 +1885,7 @@ export function AISidePanel() {
       // 再额外排除右缘分隔条:它的 pointerdown 属于调宽,不是移窗。
       const target = e.target as HTMLElement
       if (!isDraggableBlankArea(target, '[role="separator"]')) return
+
 
       // 用户重新拖面板 = 作废图标独立坐标:下次最小化回**固定默认落点**
       // (工作区左下角),而不是停在上一次手动拖它的地方。真正起拖后(越过阈值)才清,
@@ -1916,6 +1925,7 @@ export function AISidePanel() {
         size: { width: rect.width, height: rect.height },
         moved: false,
         maxRect,
+        snap: null,
         frame: null,
         next: null,
       }
@@ -1967,7 +1977,21 @@ export function AISidePanel() {
           drag.size,
         )
         drag.next = { x, y }
-        if (drag.frame === null) drag.frame = window.requestAnimationFrame(flush)
+        // 吸附预告:顶(松手最大化)优先,其次左右缘;纯几何在 lib 里有单测
+        const nextSnap = classifyFloatSnap({
+          x,
+          width: drag.size.width,
+          viewportWidth: window.innerWidth,
+          pointerY: ev.clientY,
+          dy,
+        })
+        if (drag.snap !== nextSnap) {
+          drag.snap = nextSnap
+          setDragSnap(nextSnap)
+        }
+        if (drag.frame === null) {
+          drag.frame = window.requestAnimationFrame(flush)
+        }
       }
 
       const finish = (ev?: PointerEvent) => {
@@ -1979,8 +2003,10 @@ export function AISidePanel() {
           drag.frame = null
         }
         // 收尾补一次最终位置(rAF 可能还没跑),避免松手瞬间回弹到上一帧。
-        // 落点统一过 snapFloatPosition:贴到左右边距 24px 内自动吸住,中间位置不动。
-        if (drag.next) {
+        // 贴顶松手 = 最大化(桌面窗口惯例):不写位置,否则位置与最大化态打架。
+        if (drag.moved && drag.snap === 'top') {
+          setFloatMaximized(true)
+        } else if (drag.next) {
           setFloatPosition(
             snapFloatPosition(
               drag.next.x,
@@ -1991,6 +2017,8 @@ export function AISidePanel() {
             ),
           )
         }
+        drag.snap = null
+        setDragSnap(null)
         floatDragRef.current = null
         setResizing(false)
         window.removeEventListener('pointermove', onMove)
@@ -2017,6 +2045,7 @@ export function AISidePanel() {
       setResizing,
       setFloatFabPosition,
       setFloatMaximized,
+      setDragSnap,
       floatRect,
     ],
   )
@@ -3660,13 +3689,33 @@ export function AISidePanel() {
                 </div>
               ))
             : null}
+          {/* 拖动吸附预览(2026-12-10):贴顶=整块虚线框(松手最大化),贴左右缘=该侧高亮竖线。
+              只是"预告",pointer-events-none 不抢拖拽事件。 */}
+          {floatMode && !isMobileSmall && !floatMaximized && dragSnap ? (
+            dragSnap === 'top' ? (
+              <div
+                aria-hidden="true"
+                data-testid="ai-float-snap-preview"
+                className="pointer-events-none fixed inset-2 z-sticky rounded-xl border-2 border-dashed border-brand-accent-deep bg-brand-accent-deep/10"
+              />
+            ) : (
+              <div
+                aria-hidden="true"
+                data-testid="ai-float-snap-edge"
+                className={cn(
+                  'pointer-events-none fixed top-2 bottom-2 z-sticky w-[3px] rounded-full bg-brand-accent-deep',
+                  dragSnap === 'left' ? 'left-1.5' : 'right-1.5',
+                )}
+              />
+            )
+          ) : null}
           {/* 拖拽缩放时的实时尺寸读数(2026-12-09):右下角小气泡显示「宽 × 高」,
               松手即消失。没有它时用户只能凭感觉估当前窗口多大,调不准就来回拖。 */}
           {floatMode && !isMobileSmall && floatResizeEdge ? (
             <div
               aria-hidden="true"
               data-testid="ai-float-size-badge"
-              className="pointer-events-none absolute bottom-2 right-2 z-30 rounded-md bg-popover/95 px-2 py-1 text-xs font-medium tabular-nums text-foreground shadow-md ring-1 ring-stroke-subtle"
+              className="pointer-events-none absolute bottom-2 right-2 z-30 rounded-md bg-popover/95 px-2 py-1 text-label font-medium tabular-nums text-foreground shadow-md ring-1 ring-stroke-subtle"
             >
               {Math.round(floatBox.width)} × {Math.round(floatBox.height)}
             </div>
@@ -3790,3 +3839,4 @@ function WorkspaceNameSync({
 
 export default AISidePanel
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
