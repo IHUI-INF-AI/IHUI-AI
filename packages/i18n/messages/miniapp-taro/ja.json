@@ -1067,7 +1067,7 @@
     "filePickFailed": "ファイル選択に失敗しました",
     "imagePickFailed": "画像選択に失敗しました"
   },
-  "aiAssistantN8n": {
+  "aiAssistantChat": {
     "title": "AIアシスタント",
     "defaultName": "AIアシスタント",
     "empty": "利用可能なアシスタントなし",
@@ -1362,7 +1362,7 @@
     "platformRagDesc": "PDF/Word/Markdown/Web 解析、ベクトル+BM25 ハイブリッド検索、中国語対応、ナレッジグラフ。",
     "platformRagTitle": "ナレッジベース RAG",
     "platformTitle": "フルスタック AI オペレーティングシステム",
-    "platformWorkflowDesc": "n8n スタイルのノードキャンバス、トリガー+LLM+ツール+条件分岐+ヒューマンインザループ。",
+    "platformWorkflowDesc": "ビジュアルノードキャンバス、トリガー+LLM+ツール+条件分岐+ヒューマンインザループ。",
     "platformWorkflowTitle": "ワークフローオーケストレーション",
     "statAgents": "200+",
     "statAgentsDesc": "Agent テンプレート",
@@ -1642,44 +1642,6 @@
     }
   },
   "devEnter": {
-    "n8nModel": {
-      "createTitle": "エージェント作成",
-      "avatarLabel": "エージェントのアバター",
-      "avatarPlaceholder": "タップしてアバターをアップロード",
-      "nameLabel": "エージェント名",
-      "namePlaceholder": "エージェント名を入力",
-      "nameRequired": "エージェント名を入力してください",
-      "descLabel": "エージェントの説明",
-      "descPlaceholder": "エージェントの説明を入力",
-      "descRequired": "エージェントの説明を入力してください",
-      "n8nFileLabel": "n8nバックアップファイル",
-      "n8nFileParseSuccess": "ファイルの解析に成功しました",
-      "n8nFileParseFailed": "JSONファイルの形式エラー",
-      "n8nFileReadFailed": "ファイルの読み込みに失敗しました",
-      "n8nFileRemoved": "ファイルを削除しました",
-      "n8nUrlLabel": "n8nアドレス",
-      "n8nUrlPlaceholder": "n8nアドレスを入力",
-      "inputParamsLabel": "入力パラメータ",
-      "outputParamsLabel": "出力パラメータ",
-      "paramPrefix": "パラメータ",
-      "paramNameLabel": "パラメータ名",
-      "paramNamePlaceholder": "パラメータ名を入力",
-      "paramDescLabel": "パラメータの説明",
-      "paramDescPlaceholder": "パラメータの説明を入力",
-      "paramTypeLabel": "値の型",
-      "paramDefaultLabel": "デフォルト値",
-      "paramDefaultPlaceholder": "デフォルト値を入力",
-      "booleanTrue": "はい",
-      "booleanFalse": "いいえ",
-      "addParam": "パラメータを追加",
-      "deleteParam": "削除",
-      "createSuccess": "エージェントが作成されました",
-      "submitting": "作成中…",
-      "submit": "エージェント作成",
-      "fileSizeExceeded": "ファイルは10MBを超えることはできません",
-      "n8nFilePlaceholder": "n8nバックアップJSONファイルをアップロード",
-      "typeJson": "JSON"
-    },
     "modelEdit": {
       "model": "モデル",
       "saleTypeLimited": "期間限定無料",
@@ -1703,7 +1665,6 @@
     "renew": "継続利用",
     "entryMyAgents": "マイエージェント",
     "entryAgentIncome": "エージェント収益",
-    "entryN8nModel": "n8n エージェント",
     "entryBusinessCard": "クリエイター名刺",
     "faqHeading": "開発者の方によくある質問",
     "faqIncentiveTitle": "開発者インセンティブ計画",
@@ -2959,11 +2920,6 @@
     "d8": "サブトラック 3-2",
     "text1": "メイントラック:",
     "text2": "サブトラック:"
-  },
-  "deventerN8nmodel": {
-    "d1": "数字",
-    "d2": "ブール",
-    "d3": "選択"
   },
   "rankingDetail": {
     "d1": "テスト中",
@@ -5896,16 +5852,6 @@
     },
     "withdrawable": "出金可能",
     "withdrawn": "出金済み"
-  },
-  "n8nModel": {
-    "actionEdit": "編集",
-    "actionStart": "開始",
-    "actionStop": "停止",
-    "calls": "呼び出し回数",
-    "running": "実行中",
-    "searchPlaceholder": "モデルを検索",
-    "stopped": "停止済み",
-    "title": "n8n モデル"
   },
   "orderDetail": {
     "amount": "金額",

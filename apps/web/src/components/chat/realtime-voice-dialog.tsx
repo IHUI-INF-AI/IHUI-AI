@@ -53,7 +53,7 @@ const STATE_TONE: Record<
   { soft: string; core: string; dot: string; line: string }
 > = {
   idle: {
-    soft: 'bg-brand-accent',
+    soft: 'bg-muted',
     core: 'bg-foreground',
     dot: 'bg-muted-foreground',
     line: 'border-foreground/15',

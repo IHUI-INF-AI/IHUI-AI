@@ -70,7 +70,7 @@ describe('Switch 粗野硬阴影 (Neo-Brutalist,2026-08-01 重设计)', () => {
     const thumb = screen.getByTestId('sw').querySelector('span')
     const thumbCls = thumb?.getAttribute('class') ?? ''
     expect(rootCls, 'ON 应为高级灰蓝').toContain(
-      'data-[state=checked]:bg-[var(--color-brand-accent)]',
+      'data-[state=checked]:bg-[var(--color-brand-accent-deep)]',
     )
     expect(thumbCls, 'ON 拇指应变白').toContain('data-[state=checked]:bg-background')
   })

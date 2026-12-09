@@ -250,7 +250,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
     agentMeta: { fontSize: rnType.caption.size, color: tk.text.secondary },
     agentBadge: {
       paddingHorizontal: rnSpacing.xs,
-      paddingVertical: 2,
+      paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.xs,
       backgroundColor: tk.surface.muted,
     },

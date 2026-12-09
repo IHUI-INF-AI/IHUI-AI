@@ -6,13 +6,19 @@ import { eq, desc, and, inArray } from 'drizzle-orm'
 import { db } from './index.js'
 import {
   referralBindings,
+  referralCodes,
   referralCommissions,
   type ReferralBinding,
   type ReferralCommission,
 } from '@ihui/database'
 import {
+  COMMISSION_MIN_PAYOUT_CENTS,
+  COMMISSION_SETTLE_DAYS,
   DISTRIBUTION_COMMISSION_BPS,
   computeCommissionCents,
+  computeSettleableCents,
+  isCommissionMature,
+  normalizeReferralCode,
   resolveReferralAttribution,
   type MonetizationProductKind,
 } from '@ihui/shared'
@@ -120,6 +126,46 @@ export async function settleReferralCommissions(ids: string[]): Promise<number> 
   return rows.length
 }
 
+/** 登记推广人的推广码（幂等）：同一人只留一枚码，重复调用不报错。 */
+export async function ensureReferralCode(code: string, referrerUserId: string): Promise<string> {
+  await db
+    .insert(referralCodes)
+    .values({ code, referrerUserId })
+    .onConflictDoNothing({ target: referralCodes.code })
+  return code
+}
+
+/** 由推广码反查推广人，不存在或码不合法返回 null。 */
+export async function findReferrerByCode(
+  code: string,
+): Promise<{ code: string; referrerUserId: string } | null> {
+  const normalized = normalizeReferralCode(code)
+  if (!normalized) return null
+  const rows = await db
+    .select({ code: referralCodes.code, referrerUserId: referralCodes.referrerUserId })
+    .from(referralCodes)
+    .where(eq(referralCodes.code, normalized))
+    .limit(1)
+  return rows[0] ?? null
+}
+
+/**
+ * 下单时按推广码建立绑定。码不合法、推广人不存在、自绑一律返回 false，
+ * 已绑定过的买家保持原归属，不会被后来的码抢走。
+ */
+export async function bindReferralByCode(params: {
+  code: string
+  buyerUserId: string
+}): Promise<boolean> {
+  const referrer = await findReferrerByCode(params.code)
+  if (!referrer) return false
+  return bindReferral({
+    referrerUserId: referrer.referrerUserId,
+    buyerUserId: params.buyerUserId,
+    code: referrer.code,
+  })
+}
+
 /** 订单退款时按订单号冲销佣金：pending → reversed，已结算的不动（需人工追回）。 */
 export async function reverseReferralCommissionByOrderId(
   orderId: string,
@@ -133,6 +179,46 @@ export async function reverseReferralCommissionByOrderId(
     )
     .returning()
   return rows.length > 0
+}
+
+/** 可结算视图：逐笔标注是否已过等待期，并给出合计（不足门槛时合计为 0）。 */
+export interface SettleableView {
+  rows: Array<ReferralCommission & { mature: boolean }>
+  settleableCents: number
+  thresholdCents: number
+  settleDays: number
+}
+
+/**
+ * 拉取某推广人的可结算视图。等待期与门槛口径住在共享层，这里只做取数与标注，
+ * 不在 API 层重算任何判据。
+ */
+export async function getSettleableView(
+  referrerUserId: string,
+  now: Date = new Date(),
+): Promise<SettleableView> {
+  const list = await db
+    .select()
+    .from(referralCommissions)
+    .where(
+      and(eq(referralCommissions.referrerUserId, referrerUserId), eq(referralCommissions.status, 'pending')),
+    )
+    .orderBy(desc(referralCommissions.createdAt))
+    .limit(200)
+  const rows = list.map((row) => ({ ...row, mature: isCommissionMature(row.createdAt, now) }))
+  return {
+    rows,
+    settleableCents: computeSettleableCents(
+      list.map((row) => ({
+        status: row.status,
+        commissionCents: row.commissionCents,
+        createdAt: row.createdAt,
+      })),
+      now,
+    ),
+    thresholdCents: COMMISSION_MIN_PAYOUT_CENTS,
+    settleDays: COMMISSION_SETTLE_DAYS,
+  }
 }
 
 /** 绑定推广关系：一个买家只绑一次，先到先得；自绑直接拒绝。 */
@@ -164,8 +250,7 @@ export async function findReferralBinding(buyerUserId: string): Promise<Referral
   return rows[0] ?? null
 }
 
-/** 该买家此前是否产生过佣金记录（用来判定「是否首单」）。 */
-async function hasPriorCommission(buyerUserId: string): Promise<boolean> {
+/** 该买家此前是否产生过佣金记录（用来判定「是否首单」）。 */async function hasPriorCommission(buyerUserId: string): Promise<boolean> {
   const rows = await db
     .select({ id: referralCommissions.id })
     .from(referralCommissions)

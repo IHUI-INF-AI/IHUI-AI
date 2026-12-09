@@ -3297,6 +3297,18 @@
           "markdownDescription": "Enables the workspace_fs_write command without any pre-configured scope."
         },
         {
+          "description": "Enables the workspace_fulltext_index command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-workspace-fulltext-index",
+          "markdownDescription": "Enables the workspace_fulltext_index command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the workspace_fulltext_search command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-workspace-fulltext-search",
+          "markdownDescription": "Enables the workspace_fulltext_search command without any pre-configured scope."
+        },
+        {
           "description": "Enables the workspace_index_scan command without any pre-configured scope.",
           "type": "string",
           "const": "allow-workspace-index-scan",
@@ -4261,6 +4273,18 @@
           "type": "string",
           "const": "deny-workspace-fs-write",
           "markdownDescription": "Denies the workspace_fs_write command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the workspace_fulltext_index command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-workspace-fulltext-index",
+          "markdownDescription": "Denies the workspace_fulltext_index command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the workspace_fulltext_search command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-workspace-fulltext-search",
+          "markdownDescription": "Denies the workspace_fulltext_search command without any pre-configured scope."
         },
         {
           "description": "Denies the workspace_index_scan command without any pre-configured scope.",

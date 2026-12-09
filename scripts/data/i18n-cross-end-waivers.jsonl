@@ -21,7 +21,6 @@
 {"key":"aiGroup.title","kind":"different-screen","reason":"实测同名不同屏:小程序侧 pkg-ai/ai-group/index 是端内手写的智能体广场列表,基准侧消费点是 AiGroupScreen 的群聊列表(getGroups/join/cardMembers)","expires":"2027-06-30"}
 {"key":"aiGroup.empty","kind":"different-screen","reason":"同上两屏空态各写自己的对象(智能体 vs 群聊);词包侧亦证 mini 独有 agent/useCount/tabAll,RN 独有 subtitle/join/tabMine","expires":"2027-06-30"}
 {"key":"aiGroup.loadFailed","kind":"different-screen","reason":"同名键服务两个不同屏的失败态,端内那处挂在广场列表错误视图,基准侧挂在群聊屏 setError","expires":"2027-06-30"}
-{"key":"aiAssistantN8n.empty","kind":"different-screen","reason":"端内是 n8n 工作流列表的空态,基准侧同键是助手对话页的引导语(该页另有 emptyNoAgent/placeholder/send),不是同一处 UI","expires":"2027-06-30"}
 {"key":"comment.send","kind":"different-screen","reason":"端内是评论弹窗可见按钮(宿主在册页 study/video-detail),基准侧同键只用作 accessibilityLabel,可见文案另走 article.send,角色不同","expires":"2027-06-30"}
 {"key":"ranking.empty","kind":"different-screen","reason":"同名不同物:端内是 AI 榜单/抽屉空态,基准侧 RankingScreen 是用户积分排行;端内用户榜另用 ranking.noData,已并存两值","expires":"2027-06-30"}
 {"key":"vipTrader.opened","kind":"different-screen","reason":"基准侧该键兼作「已开通态按钮标签」与确认弹窗结果提示两角色,端内只在支付成功 toast 用 ⇒ 键的角色不同,非同一处文案","expires":"2027-06-30"}

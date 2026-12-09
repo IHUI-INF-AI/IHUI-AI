@@ -165,7 +165,6 @@ describe('DeveloperScreen 渲染的是共享层那一份', () => {
     const expected: Record<string, unknown[]> = {
       myAgents: ['DevEnter'],
       agentIncome: ['ModelIncome', { agentId: undefined }],
-      n8nModel: ['N8nModel'],
       businessCard: ['BusinessCard', {}],
     }
     for (const entry of DEVELOPER_SPACE_ENTRIES) {

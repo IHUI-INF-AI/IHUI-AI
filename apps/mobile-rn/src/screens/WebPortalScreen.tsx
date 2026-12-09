@@ -8,7 +8,7 @@
  * 背景:移动端无法原生实现的复杂功能域(edu-ai/教务家长/开发者平台/自媒体/知识图谱/模型管理)
  * 通过本门户按细分 URL 打开 WebViewScreen(替代此前"网页版"整站入口)。
  * 数据源:packages/shared/src/constants/web-portal.ts(经 lib/webview-portal-config.ts 绑底座,
- * 现读 13 组 91 条;两端同源,清单只许那一份 —— 本端不得再抄第二份)。
+ * 两端同源,清单只许那一份 —— 本端不得再抄第二份)。
  */
 // 平台特有:依赖 RN react-native 原语(ScrollView/Pressable)与本端 WebView 路由容器,不适合共享。
 import { rnSpacing, rnType } from '@ihui/design-tokens'
@@ -37,6 +37,12 @@ export function WebPortalScreen() {
   const navigation = useNavigation<NavigationProp>()
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(DEFAULT_EXPANDED))
 
+  /** 语言包未覆盖时回落中文兜底,避免把 titleKey 原样上屏(新增分组无需五语言同步) */
+  const labelOrFallback = (titleKey: string, fallbackLabel: string) => {
+    const label = t(titleKey)
+    return !label || label === titleKey ? fallbackLabel : label
+  }
+
   const toggleSection = (titleKey: string) => {
     setExpanded((prev) => {
       const next = new Set(prev)
@@ -49,7 +55,7 @@ export function WebPortalScreen() {
   const openEntry = (entry: WebPortalEntry) => {
     navigation.navigate('WebView', {
       url: buildWebUrl(entry),
-      title: t(entry.titleKey),
+      title: labelOrFallback(entry.titleKey, entry.fallbackLabel),
     })
   }
 
@@ -82,7 +88,7 @@ export function WebPortalScreen() {
                   className={`font-semibold ${dark ? 'text-neutral-100' : 'text-gray-900'}`}
                   style={{ fontSize: rnType.strong.size }}
                 >
-                  {t(section.titleKey)}
+                  {labelOrFallback(section.titleKey, section.fallbackLabel)}
                 </Text>
                 <View className="flex-row items-center">
                   <Text
@@ -113,7 +119,7 @@ export function WebPortalScreen() {
                         className={`flex-1 ${dark ? 'text-neutral-200' : 'text-gray-800'}`}
                         style={{ fontSize: rnType.body.size }}
                       >
-                        {t(entry.titleKey)}
+                        {labelOrFallback(entry.titleKey, entry.fallbackLabel)}
                       </Text>
                       {/* 行尾与小程序端同形:chevron-right 矢量图标;path 只进跳转 URL,不上屏 */}
                       <ChevronRight size={16} color={tokens.text.secondary} />

@@ -31,7 +31,7 @@ export type DeveloperSpaceEntry = {
 /** 无头像时的默认 logo(对齐原 devlogo.png) */
 export const DEVELOPER_DEFAULT_LOGO_URL = 'https://aizhs.top/sys-mini/xtk/devlogo.png' as const
 
-/** dev_list 四入口(顺序即渲染顺序:我的智能体 → 智能体收入 → n8n智能体 → 创客名片) */
+/** dev_list 三入口(顺序即渲染顺序:我的智能体 → 智能体收入 → 创客名片) */
 export const DEVELOPER_SPACE_ENTRIES: readonly DeveloperSpaceEntry[] = [
   {
     id: 'myAgents',
@@ -42,11 +42,6 @@ export const DEVELOPER_SPACE_ENTRIES: readonly DeveloperSpaceEntry[] = [
     id: 'agentIncome',
     labelKey: 'devSpace.entryAgentIncome',
     iconUrl: 'https://aizhs.top/sys-mini/xtk/my_input.png',
-  },
-  {
-    id: 'n8nModel',
-    labelKey: 'devSpace.entryN8nModel',
-    iconUrl: 'https://aizhs.top/remote-images/n8n.png',
   },
   {
     id: 'businessCard',

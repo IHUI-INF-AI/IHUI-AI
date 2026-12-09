@@ -19,7 +19,7 @@
  *  advancedOnly 直标 21 枚 = developer 5 + relayOps 5 + experimental 10 + advancedAi 1
  *  〔2026-12-07〕relayOps 由 16 降 5:`/models/keys`、`/models/api-docs` 已 308 到
  *  `/developer/relay/keys`、`/developer/api-docs`,模型域十二个假数据页(overview/logs/chats/
- *  users/groups/billing/redeem/referral/openclaw/skills)也整族下线 —— 不是丢档而是入口下线。
+ *  users/groups/billing/redeem/referral/skills)也整族下线 —— 不是丢档而是入口下线。
  *  adminOnly 静态 18 行(17 个唯一 href,/admin/theme 父+子各一行)
  *  permission 'edu:manage' 10 枚
  * 结果面直标 27 枚 developer→1:被剥掉自标的 4 枚(/developer/api-docs、/developer/relay、

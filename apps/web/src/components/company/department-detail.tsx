@@ -1,0 +1,139 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import Link from 'next/link'
+import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react'
+
+import {
+  CHIP,
+  HERO_GLOW,
+  HERO_ICON_GLYPH,
+  HERO_ICON_TILE,
+  HERO_SURFACE,
+  PAGE_DESCRIPTION,
+  PAGE_TITLE,
+  SECTION_COUNT,
+  SECTION_DOT,
+  SECTION_TITLE,
+} from '@/components/layout/workspace-tokens'
+import { companyDepartment, companyPageCount } from '@/data/company/departments'
+
+import { CapabilityCard } from './capability-card'
+import { CompanyAiButton } from './company-ai-button'
+import { useCompanyAccess } from './company-access'
+
+interface DepartmentDetailProps {
+  deptId: string
+}
+
+export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
+  const access = useCompanyAccess()
+  const dept = companyDepartment(deptId)
+  if (!dept) return null
+
+  const sections = dept.sections
+    .map((section) => ({
+      ...section,
+      capabilities: section.capabilities.filter((cap) => access.can(cap)),
+    }))
+    .filter((section) => section.capabilities.length > 0)
+  const visibleCount = sections.reduce((n, section) => n + section.capabilities.length, 0)
+  const registeredPages = companyPageCount(dept)
+  const Icon = dept.icon
+  const prompt = `请以我的公司 OPC 的「${dept.name}」负责人身份，盘点这个部门的 ${visibleCount} 项能力与全部保留页面，找出最影响结果的 3 个缺口，并直接开始执行第一件。需要我确认的地方再问我。`
+
+  return (
+    <div className="space-y-6 px-4 py-6 min-[768px]:px-6 min-[768px]:py-8">
+      <Link
+        href="/company"
+        className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+        <span>返回我的公司</span>
+      </Link>
+
+      <section className={`${HERO_SURFACE} p-6 min-[768px]:p-8`}>
+        <div className={HERO_GLOW} aria-hidden />
+        <div className="relative flex flex-col gap-5 min-[768px]:flex-row min-[768px]:items-start min-[768px]:justify-between">
+          <div className="flex min-w-0 items-start gap-4">
+            <span className={HERO_ICON_TILE}>
+              <Icon className={HERO_ICON_GLYPH} />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className={PAGE_TITLE}>{dept.name}</h1>
+                <span className={CHIP}>{dept.codename}</span>
+              </div>
+              <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>{dept.summary}</p>
+              <p className="mt-2 text-label text-muted-foreground">
+                负责人：{dept.lead} · {visibleCount} 项能力 · 涉及 {dept.pageCount} 页 · 登记{' '}
+                {registeredPages} 个直达入口
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <CompanyAiButton
+              prompt={prompt}
+              label="让 AI 接管这个部门"
+              variant="default"
+              size="sm"
+            />
+            <Link
+              href="/company/capabilities"
+              className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
+            >
+              <span>全公司能力库</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {sections.length > 0 ? (
+        sections.map((section) => (
+          <section key={section.id} className="space-y-3">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className={SECTION_DOT} aria-hidden />
+                  <h2 className={SECTION_TITLE}>{section.title}</h2>
+                  <span className={SECTION_COUNT}>{section.capabilities.length}</span>
+                </div>
+                <p className="mt-1 text-label text-muted-foreground">{section.summary}</p>
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {section.capabilities.map((cap) => (
+                <CapabilityCard key={cap.name} capability={cap} fallbackIcon={dept.icon} />
+              ))}
+            </div>
+          </section>
+        ))
+      ) : (
+        <section className="rounded-2xl border border-stroke-default bg-card p-8 text-center">
+          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Sparkles className="h-5 w-5" aria-hidden />
+          </span>
+          <h2 className="mt-3 text-heading font-bold text-foreground">这个部门暂无可展示能力</h2>
+          <p className="mx-auto mt-1 max-w-md text-label text-muted-foreground">
+            当前账号没有该部门的管理权限。可以让 AI 以主管部门身份接手，或联系管理员开通权限。
+          </p>
+          <div className="mt-4 flex justify-center">
+            <CompanyAiButton prompt={prompt} label="让 AI 接手" variant="default" size="sm" />
+          </div>
+        </section>
+      )}
+
+      <section className="rounded-xl border border-stroke-subtle bg-muted/40 p-4">
+        <p className="text-label leading-relaxed text-muted-foreground">
+          本部门页面全部保留：能力卡只做入口整合，展开「另有 N 个页面」即可进入原页面。
+          部门页数含跨部门共用页，因此各部门相加会大于全站 935 页。
+        </p>
+      </section>
+    </div>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

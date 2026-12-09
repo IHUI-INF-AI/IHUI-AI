@@ -77,7 +77,7 @@ Features: model fallback (auto-switch on rate-limit), cost-based routing, latenc
 
 ### 2.6 Workflow Orchestration (/workflows)
 
-- n8n-style node canvas
+- 节点式 node canvas
 - Triggers: webhook / schedule / email / IM / form submit
 - Nodes: LLM / Code / HTTP / Database / Condition / Loop / Human-in-loop
 - Visual debugging, execution history, replay
@@ -134,7 +134,7 @@ All six share the same React component library (`@ihui/ui`), same API contracts,
 | Agent marketplace | No (community only) | Built-in, with monetization |
 | Multi-model | Yes | Yes + local model + custom endpoint |
 | RAG | Yes | Yes + knowledge graph |
-| Workflow | Yes | Yes + n8n-style + human-in-loop |
+| Workflow | Yes | Yes + 节点式 + human-in-loop |
 | Open source | Yes (Dify) | Yes (Apache 2.0) |
 | Private deploy | Yes | Yes + Kubernetes operator |
 | Chinese optimization | Partial | Full |
@@ -155,9 +155,9 @@ All six share the same React component library (`@ihui/ui`), same API contracts,
 
 **When to choose IHUI AI over FastGPT**: You need more than just Q&A — Agent marketplace, multi-platform distribution, billing, team collaboration.
 
-### 3.4 vs n8n
+### 3.4 vs 通用自动化平台
 
-| Dimension | n8n | IHUI AI |
+| Dimension | 通用自动化平台 | IHUI AI |
 |---|---|---|
 | Primary focus | Workflow automation | AI-first workflow |
 | LLM nodes | Basic | Advanced (multi-model, RAG, Agent) |
@@ -165,7 +165,7 @@ All six share the same React component library (`@ihui/ui`), same API contracts,
 | Clients | Web + self-host | 6 clients |
 | Chinese support | Limited | Full |
 
-**When to choose IHUI AI over n8n**: Your workflows are AI-heavy, you need Agent marketplace and multi-platform distribution.
+**When to choose IHUI AI over 通用自动化平台**: Your workflows are AI-heavy, you need Agent marketplace and multi-platform distribution.
 
 ### 3.5 vs Building from scratch
 

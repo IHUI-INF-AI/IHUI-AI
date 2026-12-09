@@ -5,9 +5,9 @@
 // 平台适配层:为鸿蒙(RNOH + ArkTS 自写桥)留替换点 —— 模糊视图统一从这里取。
 // BlurView/BlurTargetView 是组件类型,必须原样透出才能直接当 JSX 用。
 
-import type { ComponentProps, RefObject } from 'react'
-import { createContext, useContext, useId } from 'react'
-import { StyleSheet, type View } from 'react-native'
+import type { ComponentProps } from 'react'
+import { useId } from 'react'
+import { StyleSheet } from 'react-native'
 import { BlurTargetView as ExpoBlurTargetView, BlurView } from 'expo-blur'
 import {
   hasAndroidNativeGlass,
@@ -18,23 +18,6 @@ import { useTheme } from '../context/ThemeContext'
 import { tokens as tk } from '../theme/active-tokens'
 
 export { BlurView }
-// 抽屉专用取样源:直接取 expo-blur 的 BlurTargetView,不再套 GlassBackdropSource。
-// 全局包一层玻璃取样源会把整棵导航树染上 surface 底色,沉浸屏/透明屏可能露边;
-// 抽屉只需要 expo-blur 的 RenderNode 取样,直接给原生 BlurTargetView 即可。
-export { ExpoBlurTargetView as DrawerBlurTargetView }
-
-/**
- * 全局抽屉取样源(2026-12-07):侧栏是全局 Modal,单屏各自的 BlurTargetView 看不见它;
- * 由 App 在 NavigationContainer 外层包一层 expo-blur 的 BlurTargetView,Drawer 直接取。
- * 这里刻意不套 GlassBackdropSource:抽屉只要 expo-blur 的 RenderNode,不需要玻璃底色。
- * Modal 在 Android 是独立窗口,能否取到主窗口 RenderNode 由原生实现决定 ——
- * 取不到时 BlurView 自身的兜底 + 下面那层压暗仍成立,不会白屏。
- */
-export const DrawerBlurBackdropContext = createContext<RefObject<View | null> | null>(null)
-
-export function useDrawerBlurBackdrop(): RefObject<View | null> | null {
-  return useContext(DrawerBlurBackdropContext)
-}
 
 type BlurTargetViewProps = ComponentProps<typeof ExpoBlurTargetView>
 

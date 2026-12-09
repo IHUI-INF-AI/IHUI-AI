@@ -820,4 +820,46 @@ def test_filter_hides_deprecated_search_web_alias() -> None:
 
     filtered = agents._filter_admin_only_tool_defs([web_search, search_web], 0)
     assert [tool.name for tool in filtered] == ["web_search"]
+
+
+def test_lexicon_covers_colloquial_read_chart_and_write_verbs() -> None:
+    from app.services.tool_search import query_signals, signal_boost
+
+    # "读" 单字曾缺档:README 查询应被认出是读意图,且落在 code 域。
+    sig = query_signals("读一下仓库根目录的 README 文件")
+    assert sig[1] is True and "code" in sig[0]
+
+    # "海报" 曾不在词典:视觉类词应给 image 动作信号。
+    sig = query_signals("生成一张产品海报")
+    assert "media_meta" in sig[0] and "image" in sig[4]
+
+    # 回归:柱状图必须给 chart 信号,且图表工具压过图片工具(宽泛的"画一张"曾把它压下去)。
+    sig = query_signals("帮我画一张柱状图")
+    assert "chart" in sig[4] and "image" not in sig[4]
+    assert signal_boost("帮我画一张柱状图", "generate_chart", sig) > signal_boost(
+        "帮我画一张柱状图", "image_generation", sig
+    )
+
+    # "改" 单字曾缺档:改写类查询应被认出是写意图。
+    sig = query_signals("把这段代码里的变量名改掉")
+    assert sig[2] is True and "code" in sig[0]
+
+    # calc/compute 曾不在写族:计算类查询应被认出是写意图。
+    sig = query_signals("算一下我的个税专项附加扣除")
+    assert sig[2] is True
+
+
+def test_tool_examples_cover_visual_schedule_edu_and_automation() -> None:
+    from app.services import tool_search
+
+    examples = tool_search._load_json("tool-examples.json")
+    assert isinstance(examples, dict)
+    for name in (
+        "image_generation",
+        "schedule_task",
+        "edu_list_tuition_fees",
+        "create_automation",
+    ):
+        assert examples.get(name), f"{name} 缺少口语示例"
+    assert any("海报" in item for item in examples["image_generation"])
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

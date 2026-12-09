@@ -11,6 +11,7 @@
  * 置顶/删除/跳转，以及缺失取词时的中文回落。共享屏本身零平台 API。
  */
 
+// ai-entry-exempt: 空态由共享 ConversationHistoryScreen 的 EmptyState 渲染,AI 出口在该组件 until 2027-03-08
 import { useCallback, useMemo, useState } from 'react'
 import { appAlert } from '../components/BottomPops'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'

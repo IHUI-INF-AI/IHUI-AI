@@ -17,6 +17,10 @@ interface Props {
   deletePending: boolean
   onStatusToggle: (u: MemberUser) => void
   onDelete: (u: MemberUser) => void
+  /** 已开通远程终端的账号 id(管理员恒可用,不受此集合影响) */
+  grantedIds: Set<string>
+  remotePending: boolean
+  onRemoteToggle: (u: MemberUser) => void
 }
 
 export function UserTable({
@@ -26,6 +30,9 @@ export function UserTable({
   deletePending,
   onStatusToggle,
   onDelete,
+  grantedIds,
+  remotePending,
+  onRemoteToggle,
 }: Props) {
   return (
     <div className="overflow-x-auto rounded-lg border">
@@ -36,6 +43,7 @@ export function UserTable({
             <th className="px-4 py-2.5 font-medium">联系方式</th>
             <th className="px-4 py-2.5 font-medium">等级</th>
             <th className="px-4 py-2.5 font-medium">状态</th>
+            <th className="px-4 py-2.5 font-medium">远程终端</th>
             <th className="px-4 py-2.5 font-medium">注册时间</th>
             <th className="px-4 py-2.5 text-right font-medium">操作</th>
           </tr>
@@ -43,13 +51,13 @@ export function UserTable({
         <tbody>
           {isLoading ? (
             <tr>
-              <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+              <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
                 <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
               </td>
             </tr>
           ) : list.length === 0 ? (
             <tr>
-              <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+              <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
                 暂无用户
               </td>
             </tr>
@@ -103,6 +111,22 @@ export function UserTable({
                       />
                       {isCancelled ? '已注销' : isActive ? '正常' : '禁用'}
                     </span>
+                  </td>
+                  <td className="px-4 py-2.5">
+                    {(() => {
+                      const granted = grantedIds.has(u.id)
+                      return (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={remotePending}
+                          onClick={() => onRemoteToggle(u)}
+                          className={granted ? 'text-emerald-600' : 'text-muted-foreground'}
+                        >
+                          {granted ? '已开通' : '未开通'}
+                        </Button>
+                      )
+                    })()}
                   </td>
                   <td className="px-4 py-2.5 text-label text-muted-foreground">
                     {u.createdAt ? formatDateOnly(u.createdAt) : '-'}

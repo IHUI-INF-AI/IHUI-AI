@@ -234,7 +234,6 @@ type DrawerNavRouteName =
   | 'EarnCommission'
   | 'DistributionCompany'
   | 'AgentSetting'
-  | 'N8nModel'
   | 'TokenValue'
   | 'BusinessLicense'
   | 'CustomerService'
@@ -1157,12 +1156,6 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: Settings,
         route: 'AgentSetting',
         target: { type: 'route', name: 'AgentSetting' },
-      },
-      {
-        labelKey: 'n8nModel.title',
-        Icon: Workflow,
-        route: 'N8nModel',
-        target: { type: 'route', name: 'N8nModel' },
       },
       {
         labelKey: 'aiGroup.title',

@@ -34,14 +34,13 @@ const SRC_DIR = join(process.cwd(), 'src')
 const HOOK_RE =
   /dialogContentHeightStyle|useDialogHeightStyle|useDialogMaxHeightStyle|dialogMaxHeightStyle/
 
-/** 既有 6 个消费者(第二轮的 0.7 弹层族,形态保持不变) */
+/** 既有 5 个消费者(第二轮的 0.7 弹层族,形态保持不变) */
 const CONSUMERS = [
   {
     rel: 'screens/ChatScreen.tsx',
     keys: ['styles.listDialogContent', 'styles.materialPopup'],
     min: 5,
   },
-  { rel: 'screens/AiAssistantN8nScreen.tsx', keys: ['pickerStyles.sheet'], min: 1 },
   { rel: 'components/chat/AgentSelector.tsx', keys: ['styles.listDialogContent'], min: 1 },
   { rel: 'components/chat/NotesPanel.tsx', keys: ['styles.listDialogContent'], min: 1 },
   { rel: 'components/chat/SlashCommandPalette.tsx', keys: ['styles.listDialogContent'], min: 1 },

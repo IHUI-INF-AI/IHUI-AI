@@ -9,7 +9,7 @@
  * - FALLBACK_VENDORS 包含全部 11 个原 VENDORS 中的厂商
  * - getVendorCredentials 严格按环境变量名读取
  * - 缺失环境变量时返回 undefined 而非抛错（由 caller service 走 503 流程）
- * - 特殊厂商（JIMENG4/N8N/TENCENT/VOLCENGINE）的双凭据或特殊字段正确解析
+ * - 特殊厂商（JIMENG4/TENCENT/VOLCENGINE）的双凭据或特殊字段正确解析
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
@@ -34,7 +34,7 @@ const { FALLBACK_VENDORS, getVendorCredentials } =
   await import('../src/services/ai-vendor-config-service.js')
 
 describe('FALLBACK_VENDORS', () => {
-  it('包含 11 个原 ai-vendors.ts 中的厂商', () => {
+  it('包含 10 个原 ai-vendors.ts 中的厂商', () => {
     const expected = [
       'dashscope',
       'doubao',
@@ -44,7 +44,6 @@ describe('FALLBACK_VENDORS', () => {
       'agent',
       'bailian',
       'jimeng4',
-      'n8n',
       'tencent',
       'volcengine',
     ]

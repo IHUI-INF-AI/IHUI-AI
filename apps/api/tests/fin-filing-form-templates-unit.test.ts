@@ -20,6 +20,7 @@ describe('templateFor:表样选取', () => {
   it('已登记表样可按代号取到', () => {
     expect(templateFor('vat_main')?.code).toBe('vat_main')
     expect(templateFor('vat_small')?.code).toBe('vat_small')
+    expect(templateFor('vat_2027')?.code).toBe('vat_2027')
     expect(templateFor('surtax_main')?.code).toBe('surtax_main')
     expect(templateFor('cit_a')?.code).toBe('cit_a')
     expect(templateFor('stamp_main')?.code).toBe('stamp_main')
@@ -55,14 +56,30 @@ describe('materializeLines:锚点填数', () => {
     }
   })
 
-  it('小规模:第 1 行取销售额,15/17/19 行取应纳税额', () => {
+  it('小规模:第 1 行取销售额,15/20/22 行取应纳税额,23-25 行算附加税费', () => {
     const lines = materializeLines(templateFor('vat_small')!, amounts)
     const byNo = new Map(lines.map((l) => [l.lineNo, l]))
     expect(byNo.get('1')).toMatchObject({ amount: 1_000_000 })
     expect(byNo.get('15')).toMatchObject({ amount: 30_000 })
-    expect(byNo.get('17')).toMatchObject({ amount: 30_000 })
-    expect(byNo.get('19')).toMatchObject({ amount: 30_000 })
+    expect(byNo.get('20')).toMatchObject({ amount: 30_000 })
+    expect(byNo.get('22')).toMatchObject({ amount: 30_000 })
+    expect(byNo.get('23')).toMatchObject({ amount: 1_050 })
+    expect(byNo.get('24')).toMatchObject({ amount: 450 })
+    expect(byNo.get('25')).toMatchObject({ amount: 300 })
     expect(byNo.get('16')).toMatchObject({ amount: null, source: 'manual' })
+  })
+
+  it('2027 新版:0A00 取销售额,0B01/0B20/0C02 取税额,0D01-0D03 算附加税费', () => {
+    const lines = materializeLines(templateFor('vat_2027')!, amounts)
+    const byNo = new Map(lines.map((l) => [l.lineNo, l]))
+    expect(byNo.get('0A00')).toMatchObject({ amount: 1_000_000 })
+    expect(byNo.get('0B01')).toMatchObject({ amount: 30_000 })
+    expect(byNo.get('0B20')).toMatchObject({ amount: 30_000 })
+    expect(byNo.get('0C02')).toMatchObject({ amount: 30_000 })
+    expect(byNo.get('0D01')).toMatchObject({ amount: 1_050 })
+    expect(byNo.get('0D02')).toMatchObject({ amount: 450 })
+    expect(byNo.get('0D03')).toMatchObject({ amount: 300 })
+    expect(byNo.get('0B02')).toMatchObject({ amount: null, source: 'manual' })
   })
 
   it('附加税费:第 1 行计税依据,第 5 行合计;三项明细留空', () => {
@@ -94,7 +111,7 @@ describe('materializeLines:锚点填数', () => {
   })
 
   it('行次不重复', () => {
-    for (const code of ['vat_main', 'vat_small', 'surtax_main', 'cit_a', 'stamp_main']) {
+    for (const code of ['vat_main', 'vat_small', 'vat_2027', 'surtax_main', 'cit_a', 'stamp_main']) {
       const lines = materializeLines(templateFor(code)!, amounts)
       expect(new Set(lines.map((l) => l.lineNo)).size).toBe(lines.length)
     }

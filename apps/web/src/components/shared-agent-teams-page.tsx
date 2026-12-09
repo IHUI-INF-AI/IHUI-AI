@@ -319,7 +319,7 @@ export function SharedAgentTeamsPage() {
     const joined = new Set(view.members.filter((m) => m.memberKind === 'agent').map((m) => m.memberId))
     return agents
       .filter((item) => !joined.has(item.id))
-      .map((item) => ({ memberId: item.id, label: item.label }))
+      .map((item): AgentTeamsCandidate => ({ memberId: item.id, label: item.label }))
   }, [agents, view])
 
   const entriesForScreen = useMemo<AgentTeamsEntryRow[]>(() => {

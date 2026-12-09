@@ -211,7 +211,7 @@ export function peekIntentSignals(text: string): OnDeviceIntentSignals {
   return cacheGet(text) ?? keyword
 }
 
-/** ChatScreen / AiAssistantN8nScreen 的 agentTools 入口(替换 uiControlToolsFor)。 */
+/** ChatScreen / AI 助手聊天页 的 agentTools 入口(替换 uiControlToolsFor)。 */
 export function resolveAgentToolsFor(text: string): string[] {
   return signalsToTools(peekIntentSignals(text))
 }

@@ -243,7 +243,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.border.medium,
   },
-  retryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  retryText: {
+    fontSize: rnType.bodySm.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   summaryCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -260,10 +264,14 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: tokens.brandAccent.light,
+    backgroundColor: tokens.surface.muted,
   },
   summaryMain: { flex: 1, gap: rnSpacing['2xs'] },
-  summaryLabel: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  summaryLabel: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   summaryHint: { fontSize: rnType.caption.size, color: tokens.text.medium },
   card: {
     borderRadius: rnRadius.lg,
@@ -286,9 +294,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: tokens.surface.muted,
   },
-  stepBadgeText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.secondary },
+  stepBadgeText: {
+    fontSize: rnType.label.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.secondary,
+  },
   cardMain: { flex: 1, gap: rnSpacing.xs },
-  cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  cardTitle: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   cardDesc: { fontSize: rnType.bodySm.size, lineHeight: 19, color: tokens.text.secondary },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
   metaText: { fontSize: rnType.caption.size, color: tokens.text.medium },
@@ -321,7 +337,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.xs,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: tokens.brandAccent.light,
+    backgroundColor: tokens.surface.muted,
   },
   nodeIndexText: {
     fontSize: rnType.caption.size,
@@ -329,7 +345,11 @@ const styles = StyleSheet.create({
     color: tokens.brandAccent.deep,
   },
   nodeMain: { flex: 1, gap: rnSpacing['2xs'] },
-  nodeTitle: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium, color: tokens.text.primary },
+  nodeTitle: {
+    fontSize: rnType.bodySm.size,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.text.primary,
+  },
   nodeDesc: {
     fontSize: rnType.label.size,
     lineHeight: rnType.bodySm.lineHeight,

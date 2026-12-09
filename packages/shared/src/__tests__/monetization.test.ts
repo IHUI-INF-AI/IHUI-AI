@@ -5,6 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   ACTIVE_MONETIZATION_PRODUCTS,
+  COMMISSION_MIN_PAYOUT_CENTS,
+  COMMISSION_SETTLE_DAYS,
   DISTRIBUTION_COMMISSION_BPS,
   MIN_GROSS_MARGIN_BPS,
   MONETIZATION_PRODUCTS,
@@ -12,13 +14,17 @@ import {
   REFERRAL_CODE_LENGTH,
   applyDiscountCents,
   computeCommissionCents,
+  computeSettleableCents,
   estimateProductCostCents,
   generateReferralCode,
   grossMarginBps,
+  isCommissionMature,
   normalizeReferralCode,
   passesMarginFloor,
   resolvePurchaseDiscountBps,
   resolveReferralAttribution,
+  resolveRenewalReminder,
+  resolveFunnelStage,
   toPublicProduct,
 } from '../monetization'
 
@@ -163,7 +169,14 @@ describe('折扣策略的硬约束', () => {
       expect(product.renewalDiscountBps).toBeLessThanOrEqual(3000)
     }
     const renewed = MONETIZATION_PRODUCTS.filter((p) => p.renewalDiscountBps)
-    expect(renewed.length, '所有年付订阅档都提供续费折扣').toBeGreaterThanOrEqual(4)
+    expect(renewed.length, '所有订阅档都提供续费折扣').toBeGreaterThanOrEqual(6)
+  })
+
+  it('全部订阅档统一续费 85 折，月付不能被排除在外', () => {
+    for (const product of MONETIZATION_PRODUCTS) {
+      if (product.kind !== 'subscription') continue
+      expect(product.renewalDiscountBps, `${product.name} 续费折扣应与年付口径一致`).toBe(1500)
+    }
   })
 })
 describe('折扣折算的纯函数口径', () => {
@@ -269,5 +282,85 @@ describe('推广码与归因口径', () => {
     expect(resolveReferralAttribution({ buyerUserId: 'b', referrerUserId: 'r', code, hasPriorPaidOrder: true })).toBe('not_first_order')
     expect(resolveReferralAttribution({ buyerUserId: 'b', referrerUserId: 'r', code: 'bad', hasPriorPaidOrder: false })).toBe('invalid_code')
     expect(resolveReferralAttribution({ buyerUserId: 'b', referrerUserId: null, code, hasPriorPaidOrder: false })).toBe('invalid_code')
+  })
+})
+describe('佣金结算口径', () => {
+  it('满七天等待期才算到期', () => {
+    const base = new Date('2026-12-01T00:00:00Z')
+    expect(COMMISSION_SETTLE_DAYS).toBe(7)
+    expect(isCommissionMature(base, new Date('2026-12-07T23:00:00Z'))).toBe(false)
+    expect(isCommissionMature(base, new Date('2026-12-08T00:00:00Z'))).toBe(true)
+  })
+
+  it('可结算金额只算到期待结,不足百元累计到下期', () => {
+    const now = new Date('2026-12-20T00:00:00Z')
+    const old = new Date('2026-12-01T00:00:00Z')
+    const fresh = new Date('2026-12-19T00:00:00Z')
+    expect(COMMISSION_MIN_PAYOUT_CENTS).toBe(10000)
+    // 两笔到期待结共 10350 分 >= 10000 ⇒ 全额可结
+    expect(
+      computeSettleableCents(
+        [
+          { status: 'pending', commissionCents: 1035, createdAt: old },
+          { status: 'pending', commissionCents: 9315, createdAt: old },
+        ],
+        now,
+      ),
+    ).toBe(10350)
+    // 未到期的不算
+    expect(computeSettleableCents([{ status: 'pending', commissionCents: 20000, createdAt: fresh }], now)).toBe(0)
+    // 已结算/已冲销不参与
+    expect(
+      computeSettleableCents(
+        [
+          { status: 'settled', commissionCents: 20000, createdAt: old },
+          { status: 'reversed', commissionCents: 20000, createdAt: old },
+        ],
+        now,
+      ),
+    ).toBe(0)
+    // 到期但不足门槛 ⇒ 0
+    expect(computeSettleableCents([{ status: 'pending', commissionCents: 5000, createdAt: old }], now)).toBe(0)
+  })
+})
+
+describe('续费提醒口径', () => {
+  const shifted = (daysAhead: number) => new Date(Date.now() + daysAhead * 86400000)
+
+  it('七天之内判到期临近并给出剩余天数,八天之外不提醒', () => {
+    const now = new Date()
+    const soon = resolveRenewalReminder({ expiresAt: shifted(3), now })
+    expect(soon.state).toBe('due_soon')
+    expect(soon.daysLeft).toBe(3)
+    expect(resolveRenewalReminder({ expiresAt: shifted(8), now }).state).toBe('not_due')
+  })
+
+  it('已过期判 expired 且天数为零,并保留该档登记的续费折扣', () => {
+    const expired = resolveRenewalReminder({
+      expiresAt: shifted(-1),
+      now: new Date(),
+      renewalDiscountBps: 1500,
+    })
+    expect(expired.state).toBe('expired')
+    expect(expired.daysLeft).toBe(0)
+    expect(expired.discountBps).toBe(1500)
+  })
+
+  it('没登记续费折扣的档不凭空造优惠', () => {
+    expect(resolveRenewalReminder({ expiresAt: shifted(2), now: new Date() }).discountBps).toBe(0)
+  })
+})
+
+describe('转化漏斗层归一', () => {
+  it('五层原名与别名都归一,大小写与空白不影响', () => {
+    expect(resolveFunnelStage('exposure')).toBe('exposure')
+    expect(resolveFunnelStage('  VIP_ORDER ')).toBe('order')
+    expect(resolveFunnelStage('payment_success')).toBe('paid')
+    expect(resolveFunnelStage('activate')).toBe('activated')
+  })
+
+  it('认不出的事件返回 null,绝不静默归到某一层', () => {
+    expect(resolveFunnelStage('unknown_event')).toBeNull()
+    expect(resolveFunnelStage('')).toBeNull()
   })
 })

@@ -17,16 +17,6 @@ export const MARKET_PLUGINS_PART_10: MarketPlugin[] = [
     free: true,
   },
   {
-    id: 'n8n-cloud',
-    name: 'n8n Cloud',
-    description: 'n8n 官方云端版本,AI 工作流 / Agent / 自动化 / 无需自托管',
-    url: 'https://n8n.io/cloud',
-    fallbackIcon: Workflow,
-    tags: ['自动化', '云端'],
-    category: 'workflow',
-    official: true,
-  },
-  {
     id: 'relay',
     name: 'Relay.app',
     description: 'Relay 现代化自动化平台,AI 步骤 / 人机协作 / 100+ 应用集成',

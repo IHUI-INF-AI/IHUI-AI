@@ -25,9 +25,34 @@ import { and, asc, desc, eq, gte, isNull, lte, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
 import { finClient, finFilingTask, finLedger, finTaxProfile } from '@ihui/database'
-import { FILING_CYCLES, dueDateOf, periodsBetween, type FilingCycle } from './tax-period.js'
+import { FILING_CYCLES, dueDateOfPostponed, periodsBetween, type FilingCycle } from './tax-period.js'
 import { getClient } from './ledger-service.js'
 import { fromCents, toCents } from './money.js'
+
+/** 申报期间的首尾自然日;用于尊重税种核定的 effective_from/effective_to。 */
+function periodBounds(period: string): { start: string; end: string } {
+  if (/^\d{4}$/.test(period)) return { start: `${period}-01-01`, end: `${period}-12-31` }
+  const quarter = /^(\d{4})-Q([1-4])$/.exec(period)
+  if (quarter) {
+    const year = quarter[1]!
+    const q = Number(quarter[2])
+    const startMonth = (q - 1) * 3 + 1
+    const endMonth = startMonth + 2
+    const endDay = new Date(Number(year), endMonth, 0).getDate()
+    return {
+      start: `${year}-${String(startMonth).padStart(2, '0')}-01`,
+      end: `${year}-${String(endMonth).padStart(2, '0')}-${String(endDay).padStart(2, '0')}`,
+    }
+  }
+  const month = /^(\d{4})-(\d{2})$/.exec(period)
+  if (month) {
+    const y = Number(month[1])
+    const m = Number(month[2])
+    const endDay = new Date(y, m, 0).getDate()
+    return { start: `${period}-01`, end: `${period}-${String(endDay).padStart(2, '0')}` }
+  }
+  return { start: period, end: period }
+}
 
 export { dueDateOf, periodsBetween } from './tax-period.js'
 
@@ -128,6 +153,7 @@ export async function upsertTaxProfile(clientId: string, input: TaxProfileInput)
         and(
           eq(finTaxProfile.clientId, clientId),
           eq(finTaxProfile.taxType, input.taxType),
+          eq(finTaxProfile.filingCycle, cycle),
           eq(finTaxProfile.status, 'active'),
           isNull(finTaxProfile.deletedAt),
         ),
@@ -265,7 +291,12 @@ export async function ensureFilingCalendar(
       range.toMonth,
     )
     for (const period of periods) {
-      const dueDate = dueDateOf(period, profile.dueDay, profile.dueMonthOffset)
+      const bounds = periodBounds(period)
+      const effectiveFrom = profile.effectiveFrom ? String(profile.effectiveFrom).slice(0, 10) : null
+      const effectiveTo = profile.effectiveTo ? String(profile.effectiveTo).slice(0, 10) : null
+      if (effectiveFrom && bounds.end < effectiveFrom) continue
+      if (effectiveTo && bounds.start > effectiveTo) continue
+      const dueDate = dueDateOfPostponed(period, profile.dueDay, profile.dueMonthOffset).date
       const existing = await db
         .select({ id: finFilingTask.id, dueDate: finFilingTask.dueDate })
         .from(finFilingTask)

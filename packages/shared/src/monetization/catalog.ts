@@ -99,6 +99,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
       '创作者社群',
     ],
     limits: { monthlyPoints: 2000, customAgents: 20, concurrency: 3 },
+    renewalDiscountBps: 1500,
   },
   {
     id: 'creator_annual',
@@ -147,6 +148,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
       '优先客服',
     ],
     limits: { monthlyPoints: 6000, customAgents: 50, concurrency: 5 },
+    renewalDiscountBps: 1500,
   },
   {
     id: 'pro_annual',
@@ -454,7 +456,6 @@ export function normalizeReferralCode(raw: string | null | undefined): string | 
 
 /** 归因四态：正常归属、自购拒结、非首单拒结、码不合法。 */
 export type ReferralAttribution = 'attributed' | 'self_purchase' | 'not_first_order' | 'invalid_code'
-
 /**
  * 判定一笔订单能否记归因并产生佣金。自购一律拒结，只在买家首笔付费订单上归属，
  * 保证推广人不能靠反复给自己下单套利。
@@ -470,6 +471,41 @@ export function resolveReferralAttribution(params: {
   if (params.referrerUserId === params.buyerUserId) return 'self_purchase'
   if (params.hasPriorPaidOrder) return 'not_first_order'
   return 'attributed'
+}
+
+/** 佣金结算周期：付款满七天且未退款才可结算，给退款留出窗口。 */
+export const COMMISSION_SETTLE_DAYS = 7
+
+/** 最低结算门槛：满一百元才发起结算，低于门槛累计到下期。 */
+export const COMMISSION_MIN_PAYOUT_CENTS = 10000
+
+/** 判定某笔佣金是否已过结算等待期。 */
+export function isCommissionMature(
+  createdAt: Date,
+  now: Date = new Date(),
+  days: number = COMMISSION_SETTLE_DAYS,
+): boolean {
+  if (days < 0) return false
+  const ms = days * 24 * 60 * 60 * 1000
+  return now.getTime() - createdAt.getTime() >= ms
+}
+
+/**
+ * 可结算金额：只算「待结算且已过等待期」的佣金，合计不足门槛则返回 0（累计到下期）。
+ * 已结算与已冲销的不参与，避免重复结算或把冲销的钱算进来。
+ */
+export function computeSettleableCents(
+  rows: Array<{ status: string; commissionCents: number; createdAt: Date }>,
+  now: Date = new Date(),
+): number {
+  let total = 0
+  for (const row of rows) {
+    if (row.status !== 'pending') continue
+    if (!isCommissionMature(row.createdAt, now)) continue
+    if (row.commissionCents <= 0) continue
+    total += row.commissionCents
+  }
+  return total >= COMMISSION_MIN_PAYOUT_CENTS ? total : 0
 }
 
 export interface PublicMonetizationProduct {
@@ -537,5 +573,71 @@ export function findSeatLimitedProductByOffer(offer: {
     const seats = product.limits?.seats
     return typeof seats === 'number' && Number.isInteger(seats) && seats > 0
   })
+}
+
+/** 续费提醒提前量：到期前七天开始提示，正好覆盖一周的决策窗口。 */
+export const RENEWAL_REMINDER_DAYS = 7
+
+export type RenewalReminderState = 'not_due' | 'due_soon' | 'expired'
+
+export interface RenewalReminder {
+  state: RenewalReminderState
+  daysLeft: number
+  discountBps: number
+}
+
+const MS_PER_DAY = 86400000
+
+/**
+ * 判定某个订阅此刻该不该提醒续费。
+ * 到期前七天内算 due_soon，已过期算 expired，其余 not_due；
+ * 折扣只取该商品登记的续费折扣，没登记就是零，不凭空造优惠。
+ */
+export function resolveRenewalReminder(input: {
+  expiresAt: Date
+  now?: Date
+  renewalDiscountBps?: number
+}): RenewalReminder {
+  const now = input.now ?? new Date()
+  const discountBps = input.renewalDiscountBps ?? 0
+  const diffMs = input.expiresAt.getTime() - now.getTime()
+  if (diffMs <= 0) {
+    return { state: 'expired', daysLeft: 0, discountBps }
+  }
+  const daysLeft = Math.ceil(diffMs / MS_PER_DAY)
+  return {
+    state: daysLeft <= RENEWAL_REMINDER_DAYS ? 'due_soon' : 'not_due',
+    daysLeft,
+    discountBps,
+  }
+}
+
+/** 转化漏斗五层，顺序即漏斗顺序：曝光 → 详情 → 下单 → 支付成功 → 权益激活。 */
+export const FUNNEL_STAGES = ['exposure', 'detail', 'order', 'paid', 'activated'] as const
+
+export type FunnelStage = (typeof FUNNEL_STAGES)[number]
+
+export function isFunnelStage(value: string): value is FunnelStage {
+  return (FUNNEL_STAGES as readonly string[]).includes(value)
+}
+
+const FUNNEL_STAGE_ALIASES: Record<string, FunnelStage> = {
+  impression: 'exposure',
+  view: 'exposure',
+  vip_view: 'exposure',
+  vip_detail: 'detail',
+  vip_order: 'order',
+  payment_success: 'paid',
+  activate: 'activated',
+}
+
+/**
+ * 把来源事件名归一到五层。认不出的一律返回 null 由调用方拒收，
+ * 绝不静默塞进某一层——归错层比不收更糟，它会让漏斗数据说谎。
+ */
+export function resolveFunnelStage(raw: string): FunnelStage | null {
+  const key = raw.trim().toLowerCase()
+  if (isFunnelStage(key)) return key
+  return FUNNEL_STAGE_ALIASES[key] ?? null
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

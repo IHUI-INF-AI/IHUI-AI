@@ -29,6 +29,18 @@ export interface TerminalSshParams {
   privateKey?: string
   /** 私钥口令(加密私钥时需要) */
   passphrase?: string
+  /**
+   * 私钥文件路径(服务端可读)。
+   *
+   * 为什么不直接传私钥正文:私钥正文不该进浏览器 localStorage、不该过网络。
+   * 跨设备一键连靠这条路径 —— 文件就在 api 所在机的盘上,由服务端 readFileSync 读取。
+   */
+  privateKeyPath?: string
+  /**
+   * 远端系统。windows 会让服务端在 shell 建立后做中文编码治理,linux 不做。
+   * 缺省按 windows 处理(现有用户几乎都是 Windows 服务器)。
+   */
+  remoteOs?: 'windows' | 'linux'
 }
 
 /** 终端会话信息(REST API 返回 + store 存储) */

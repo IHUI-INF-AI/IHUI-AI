@@ -110,15 +110,40 @@ export function checkManagedEnvFiles({ repoRoot = REPO_ROOT, envFiles = MANAGED_
   return { scanned, missing, inputs: scanned.length }
 }
 
+/** 证书目录候选:production 根自带 cert/ 就用它;否则取受管 .env 里 *_CERT_PATH/_PRIVATE_KEY_PATH 的真实目录。
+ *  2026-12-08 修:生产根 D:\DevEnv\ihui-prod 没有 cert/ 目录,而微信/支付宝证书实际由 .env 指向
+ *  D:/BaiduSyncdisk/密钥/... 且文件在位 —— 旧逻辑按 repoRoot/cert 直接判「目录不存在」error=1,
+ *  于是每天一封「生产资产断链:0 条路径不可达 / 证书错误 1」的假红。取不到真实目录才回落 unjudged,
+ *  既不冒绿也不冒假红。 */
+export function resolveCertDirArgs(repoRoot = REPO_ROOT) {
+  if (existsSync(join(repoRoot, 'cert'))) return []
+  for (const rel of MANAGED_ENVS) {
+    const file = join(repoRoot, rel)
+    if (!existsSync(file)) continue
+    for (const kv of parseEnvText(readFileSync(file, 'utf8'))) {
+      if (!/CERT|KEYSTORE|PRIVATE_KEY|_KEY_/i.test(kv.key)) continue
+      const value = String(kv.value ?? '').trim().replace(/^["']|["']$/g, '')
+      if (!isAbsolutePathValue(value)) continue
+      const dir = dirname(value)
+      if (existsSync(dir)) return ['--dir', dir]
+    }
+  }
+  return null
+}
+
 /** 委托证书到期尺子(单一真相源)。取不到 ⇒ certs.unjudged,不冒绿也不冒红。 */
 export function checkCerts({ repoRoot = REPO_ROOT, runner = null } = {}) {
   const script = join(repoRoot, 'scripts', 'cert-expiry-check.mjs')
   if (!existsSync(script)) return { unjudged: '尺子不在位: scripts/cert-expiry-check.mjs' }
+  const dirArgs = resolveCertDirArgs(repoRoot)
+  if (dirArgs === null) {
+    return { unjudged: '生产根无 cert/ 且受管 .env 未指向可用证书目录(cert 走外部路径,不在本仓)' }
+  }
   try {
     const call =
       typeof runner === 'function'
         ? runner()
-        : { status: 0, stdout: execFileSync(process.execPath, [script, '--json'], { cwd: repoRoot, encoding: 'utf8', windowsHide: true, timeout: 60_000, maxBuffer: 1 << 20, stdio: ['ignore', 'pipe', 'pipe'] }) }
+        : { status: 0, stdout: execFileSync(process.execPath, [script, '--json', ...dirArgs], { cwd: repoRoot, encoding: 'utf8', windowsHide: true, timeout: 60_000, maxBuffer: 1 << 20, stdio: ['ignore', 'pipe', 'pipe'] }) }
     const parsed = JSON.parse(String(call.stdout || ''))
     return { ok: parsed.ok ?? 0, warning: parsed.warning ?? 0, error: parsed.error ?? 0, items: parsed.items ?? [] }
   } catch (e) {

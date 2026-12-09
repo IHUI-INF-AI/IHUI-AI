@@ -187,7 +187,7 @@
       - L4 13. PDF 工具端到端连通 | 3445-3447 (3 行) | `sed -n '3445,3447p' README.md`
       - L4 14. 数据库 G5 → G11 系列修复 | 3448-3453 (6 行) | `sed -n '3448,3453p' README.md`
       - L4 15. 其他重要修复 | 3454-3460 (7 行) | `sed -n '3454,3460p' README.md`
-      - L4 16. OpenClaw/OpenCode 对标 Wave 3 + Wave 4 + Wave 1/2 深度实现 + 鲁棒性 P2 Batch 3(2026-07-22) | 3461-3472 (12 行) | `sed -n '3461,3472p' README.md`
+      - L4 16. 外部 Agent 框架对标 Wave 3 + Wave 4 + Wave 1/2 深度实现 + 鲁棒性 P2 Batch 3(2026-07-22) | 3461-3472 (12 行) | `sed -n '3461,3472p' README.md`
       - L4 17. WorkerPool/CLI 子进程并行执行引擎鲁棒性加固(P0+P1+P2 共 12 项缺陷修复) | 3473-3482 (10 行) | `sed -n '3473,3482p' README.md`
       - L4 18. 三大工作台体验缺口补齐(跨端:web + api + mobile-rn + packages/shared,2026-07-23;2026-07-24 desktop → web 收敛) | 3483-3491 (9 行) | `sed -n '3483,3491p' README.md`
       - L4 19. 资源上游自动同步中心 — MCP/Skill/Plugin/Provider 配置四源拉取 + 双路径触发 + 全量自动更新(跨端:api + web + cli + packages/database + packages/types,2026-07-24) | 3492-3547 (56 行) | `sed -n '3492,3547p' README.md`

@@ -344,14 +344,14 @@ function createStyles(tk: AppThemeTokens) {
     },
     chipActive: {
       borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
     },
     chipText: {
       fontSize: rnType.label.size,
       color: tk.text.secondary,
     },
     chipTextActive: {
-      color: tk.brandAccent.foreground,
+      color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     /* 文章卡 */

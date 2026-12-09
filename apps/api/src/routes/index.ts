@@ -389,8 +389,6 @@ import { miniappCompatRoutes } from './miniapp-compat-routes.js'
 // 小程序支付链后端契约（2026-10-30 立）：可用券列表 / 订单选券改价 / 余额支付
 import { miniappPayRoutes } from './miniapp-pay-routes.js'
 import { publicSocketRoutes } from './public-socket.js'
-// OpenClaw 控制台 8 面板后端端点（memory/skills/automation/channels/tools/gateway/sessions/stats）
-import { openclawRoutes } from './openclaw-routes.js'
 // 补建：文章列表 / 用户签到 / 教育课程作业评分证书 / 学习记录上传
 import { articleRoutes } from './articles.js'
 import { userCheckinRoutes } from './user.js'
@@ -475,7 +473,6 @@ import { createCommandAckRoutes } from './command-acks.js'
 import { createKvFromRedis } from '../services/run-idempotency.js'
 
 // R81 补建：D 盘 旧平台_zhs_py 代理类路由
-import { n8nProxyRoutes } from './n8n-proxy.js'
 import { tencentHunyuan3dRoutes } from './tencent-hunyuan-3d.js'
 
 // P1-3/P1-4 补建：智能体分类字典缓存 + 分类同步 API（迁移自 旧平台_zhs_py/api/agent_category_cache_api.py + category_sync_api.py）
@@ -504,6 +501,9 @@ import { debugRoutes } from './debug.js'
 // P3 深度层 Wave 11:6 大对齐能力(2026-07-22 立)
 // 终端集成(遵循统一工程规范)
 import { terminalRoutes } from './terminal.js'
+// 远程终端控制面(2026-12-09):主机库/常用命令/隧道通道/真连探测。
+// 单独拆文件而不是塞进 terminal.ts —— 这一层管"配置与通道",terminal.ts 管"跑起来的会话"。
+import { remoteConsoleRoutes } from './remote-console.js'
 import { wsTerminal } from '../plugins/terminal-ws.js'
 import terminalCleanup from '../plugins/terminal-cleanup.js'
 // Rules 引擎(文件存储 .ihui-agent/rules/*.md + 热加载 + 4 种匹配)
@@ -1277,7 +1277,7 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(adminInvoicesRoutes, { prefix: '/api/admin' })
 
   // ===== 前端用户端缺失路由补建（54 个路由）=====
-  // 全部空数据桩，覆盖：文章 / 内容生成 / 知识库 / 技能 / 学习记录 / MCP / OpenClaw
+  // 全部空数据桩，覆盖：文章 / 内容生成 / 知识库 / 技能 / 学习记录 / MCP
   // 代理类 / 用户设置 / AI 补充 / 开发者扩展 / 分销 / VIP 权益 / 优惠券 / 通知详情 / 消息详情
   server.register(missingUserRoutes, { prefix: '/api' })
   // 小程序端首页公开 fallback(未登录可访问,返回空数据,2026-07-22 立)
@@ -1291,9 +1291,6 @@ export function registerRoutes(server: FastifyInstance) {
 
   // public_socket 9 端点(迁移自 旧平台_zhs_py/api/public_socket.py:1-663,P0 补齐 2026-07-20)
   server.register(publicSocketRoutes, { prefix: '/api/admin' })
-
-  // OpenClaw 控制台 8 面板后端端点
-  server.register(openclawRoutes, { prefix: '/api' })
 
   // ===== 补桩：文章列表 / 用户签到 / 教育课程扩展 / 学习记录上传 =====
   server.register(articleRoutes, { prefix: '/api' })
@@ -1367,8 +1364,6 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(agentRuntimeRoutes, { prefix: '/api/agent-runtime' })
 
   // ===== R81 补建: D 盘 旧平台_zhs_py 代理类路由 =====
-  // n8n 代理(D 盘 旧平台_zhs_py/api/n8n_proxy.py):workflows 透传 + addAgent 真实写库
-  server.register(n8nProxyRoutes, { prefix: '/api' })
   // 腾讯混元 3D(D 盘 旧平台_zhs_py/api/tencent_hunyuan_3d.py):submit/query/job/admin + video_generation_tasks 落库
   server.register(tencentHunyuan3dRoutes, { prefix: '/api' })
 
@@ -1421,6 +1416,7 @@ export function registerRoutes(server: FastifyInstance) {
   // P3 深度层 Wave 11:6 大对齐能力(2026-07-22 立)
   // 终端集成(REST CRUD + WebSocket 双向流 + 进程退出清理)
   server.register(terminalRoutes, { prefix: '/api' })
+  server.register(remoteConsoleRoutes, { prefix: '/api' })
   server.register(wsTerminal)
   server.register(terminalCleanup)
   // Rules 引擎(CRUD + 测试,文件存储 .ihui-agent/rules/*.md)
@@ -1711,7 +1707,7 @@ export function registerRoutes(server: FastifyInstance) {
     server.register(genAppAiRoutes, { prefix: '/api/gen-apps' })
     server.register(genAppDataRoutes, { prefix: '/api/gen-apps' })
     server.register(genAppAssetRoutes, { prefix: '/api/gen-apps' })
-  server.register(genAppCodeRoutes, { prefix: '/api/gen-apps' })
+    server.register(genAppCodeRoutes, { prefix: '/api/gen-apps' })
     server.register(publicGenAppRoutes, { prefix: '/api/public/gen-apps' })
     server.register(publicGenAppAssetRoutes, { prefix: '/api/public/gen-app-assets' })
     server.register(appSquareRoutes, { prefix: '/api/app-square' })

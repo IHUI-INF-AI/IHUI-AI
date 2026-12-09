@@ -144,8 +144,8 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(2),
     borderRadius: rnRadius.md,
     borderWidth: 1,
-    borderColor: tokens.brandAccent.DEFAULT,
-    backgroundColor: tokens.brandAccent.light,
+    borderColor: tokens.stroke.default,
+    backgroundColor: tokens.surface.muted,
   },
   // 用户气泡(brand.cta 实底)上的芯片:cta/ctaForeground 是**成对**的明暗翻面档,
   // 与 msgBubbleUser / msgTextUser 同一口径,不另取一档色。

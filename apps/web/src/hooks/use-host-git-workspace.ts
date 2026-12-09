@@ -23,10 +23,14 @@ import {
   gitWorkspaceDiff,
   gitWorkspaceStatus,
   isTauri,
+  workspaceFulltextIndex,
+  workspaceFulltextSearch,
   workspaceIndexScan,
   type GitChannelInfoReply,
   type GitWorkspaceDiffReply,
   type GitWorkspaceStatusReply,
+  type WorkspaceFulltextBuildReply,
+  type WorkspaceFulltextSearchReply,
   type WorkspaceIndexEntry,
   type WorkspaceIndexReply,
 } from '@/lib/tauri-bridge'
@@ -50,19 +54,37 @@ export interface UseHostGitWorkspaceResult {
   /** 通道自述(git 二进制 / 允许 base);null = 未取到 */
   info: GitChannelInfoReply | null
   error: HostGitChannelError | null
-  busy: 'authorize' | 'refresh' | 'info' | 'diff' | 'index' | null
   /** 上一次拿到的差异结论;null = 本次会话还没点开过差异(≠ 无差异) */
   diff: GitWorkspaceDiffReply | null
   /** 上一次拿到的索引结论;null = 还没扫过(≠ 目录为空) */
   index: WorkspaceIndexReply | null
+  /** 全文索引建库结论;null = 还没建过(≠ 索引为空) */
+  fulltextBuild: WorkspaceFulltextBuildReply | null
+  /** 全文检索结论;null = 还没搜过(≠ 没有命中) */
+  fulltext: WorkspaceFulltextSearchReply | null
+  busy:
+    | 'authorize'
+    | 'refresh'
+    | 'info'
+    | 'diff'
+    | 'index'
+    | 'fulltext-build'
+    | 'fulltext-search'
+    | null
   authorize: (root: string) => Promise<void>
   refresh: () => Promise<void>
   /** 取差异(传 path 收窄到单路径);结论存 diff,失败存 error,不清 status */
   getDiff: (path?: string) => Promise<void>
   /** 扫文件索引;上次 facts 的 entries 自动作为 previous 传入,结论存 index */
   scanIndex: () => Promise<void>
+  /** 建/更新 Rust 全文索引;成功后清掉上一次检索结果(索引变了,旧命中不再可信) */
+  buildFulltext: () => Promise<void>
+  /** 检索 Rust 全文索引;空查询只清结果,不发请求 */
+  searchFulltext: (query: string) => Promise<void>
   /** 收起差异面板(只清 diff 格,不动 status/index) */
   clearDiff: () => void
+  /** 收起全文检索结果(不动索引本体) */
+  clearFulltext: () => void
 }
 
 function toChannelError(kind: HostGitChannelError['kind'], err: unknown): HostGitChannelError {
@@ -81,11 +103,20 @@ export function useHostGitWorkspace(): UseHostGitWorkspaceResult {
   const [status, setStatus] = React.useState<GitWorkspaceStatusReply | null>(null)
   const [info, setInfo] = React.useState<GitChannelInfoReply | null>(null)
   const [error, setError] = React.useState<HostGitChannelError | null>(null)
-  const [busy, setBusy] = React.useState<'authorize' | 'refresh' | 'info' | 'diff' | 'index' | null>(
-    null,
-  )
+  const [busy, setBusy] = React.useState<
+    | 'authorize'
+    | 'refresh'
+    | 'info'
+    | 'diff'
+    | 'index'
+    | 'fulltext-build'
+    | 'fulltext-search'
+    | null
+  >(null)
   const [diff, setDiff] = React.useState<GitWorkspaceDiffReply | null>(null)
   const [index, setIndex] = React.useState<WorkspaceIndexReply | null>(null)
+  const [fulltextBuild, setFulltextBuild] = React.useState<WorkspaceFulltextBuildReply | null>(null)
+  const [fulltext, setFulltext] = React.useState<WorkspaceFulltextSearchReply | null>(null)
   // 上一次 facts 索引快照(ref 而非 state:它是 scanIndex 的入参,不该触发重渲染)。
   // 宿主刻意不存会话态,delta 的基准只能由前端持有。
   const prevIndexRef = React.useRef<WorkspaceIndexEntry[]>([])
@@ -141,6 +172,8 @@ export function useHostGitWorkspace(): UseHostGitWorkspaceResult {
         // 根变了(或重新授权):旧根的索引快照与结论全部作废,不许跨根冒充
         setDiff(null)
         setIndex(null)
+        setFulltextBuild(null)
+        setFulltext(null)
         prevIndexRef.current = []
       } catch (err) {
         setStatus(null)
@@ -193,6 +226,52 @@ export function useHostGitWorkspace(): UseHostGitWorkspaceResult {
 
   const clearDiff = React.useCallback(() => setDiff(null), [])
 
+  const buildFulltext = React.useCallback(async () => {
+    if (!isTauri()) {
+      setError(toChannelError('not-in-host', 'outside-tauri-host'))
+      return
+    }
+    setBusy('fulltext-build')
+    try {
+      const reply = await workspaceFulltextIndex()
+      setFulltextBuild(reply)
+      // 索引变了，上一次的命中不再能证明是这份索引里的结果。
+      setFulltext(null)
+      setError(null)
+    } catch (err) {
+      setFulltextBuild(null)
+      setFulltext(null)
+      setError(toChannelError('host-rejected', err))
+    } finally {
+      setBusy(null)
+    }
+  }, [])
+
+  const searchFulltext = React.useCallback(async (query: string) => {
+    const trimmed = query.trim()
+    if (!trimmed) {
+      setFulltext(null)
+      return
+    }
+    if (!isTauri()) {
+      setError(toChannelError('not-in-host', 'outside-tauri-host'))
+      return
+    }
+    setBusy('fulltext-search')
+    try {
+      setFulltext(await workspaceFulltextSearch(trimmed))
+      setError(null)
+    } catch (err) {
+      // 检索失败不许把上一次命中冒充成本次结果。
+      setFulltext(null)
+      setError(toChannelError('host-rejected', err))
+    } finally {
+      setBusy(null)
+    }
+  }, [])
+
+  const clearFulltext = React.useCallback(() => setFulltext(null), [])
+
   // 进面板即取一次通道自述:它不需要授权,且能把"为什么判不了"的候选路径先摊开
   React.useEffect(() => {
     if (inHost) void loadInfo()
@@ -206,11 +285,16 @@ export function useHostGitWorkspace(): UseHostGitWorkspaceResult {
     busy,
     diff,
     index,
+    fulltextBuild,
+    fulltext,
     authorize,
     refresh,
     getDiff,
     scanIndex,
+    buildFulltext,
+    searchFulltext,
     clearDiff,
+    clearFulltext,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -740,7 +740,7 @@ export function ChatMessageItem({
         ) : null}
         {/* 票64:用户消息也给这两枚(操作行其余按钮维持既有"只给 AI"的结构不动) */}
         {isUser ? <View style={styles.msgActions}>{flagButtons}</View> : null}
-        {/* G-166 交代区:本轮引用来源 + 带了哪些上下文(与 N8n 屏同一共享组件) */}
+        {/* G-166 交代区:本轮引用来源 + 带了哪些上下文(与 AI 助手聊天页同一共享组件) */}
         {isFailed ? null : (
           <InjectionDisclosure items={(item as ChatScreenMessageWithReasoning).injections ?? []} />
         )}
@@ -762,7 +762,7 @@ export function ChatMessageItem({
             ))}
           </View>
         ) : null}
-        {/* D111 权限档交代行:档名 + 该档后果(与 N8n 屏同一共享组件;null 不渲染) */}
+        {/* D111 权限档交代行:档名 + 该档后果(与 AI 助手聊天页同一共享组件;null 不渲染) */}
         {isFailed ? null : <PermissionTierRow key="permission-tier-row" mode={workspaceTier} />}
         {/* D135 终端任务最小可视态:命令 + 状态 + 耗时(抽至 ToolCallCard,D113/D119 挂载点) */}
         <ToolCallCard

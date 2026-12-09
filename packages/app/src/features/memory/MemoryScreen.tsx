@@ -457,7 +457,9 @@ export function MemoryScreen({
                 desc={t('memory.emptyHint')}
                 colorScheme={colorScheme}
               />
-              {renderEmptyExtra ? <View style={styles.emptyExtra}>{renderEmptyExtra()}</View> : null}
+              {renderEmptyExtra ? (
+                <View style={styles.emptyExtra}>{renderEmptyExtra()}</View>
+              ) : null}
             </View>
           }
           contentContainerStyle={styles.listContent}
@@ -624,7 +626,7 @@ function createStyles(tk: AppThemeTokens) {
       borderBottomColor: 'transparent',
     },
     tabItemActive: {
-      // 与端内其余强调描边同档：brandAccent.DEFAULT 在三种承载面上都低于 3:1，
+      // 与端内其余强调描边同档：brandAccent.DEFAULT 已退役(浅蓝档不得出现)，
       // 激活态下划线会消失；统一取 brandAccent.deep。
       borderBottomColor: tk.brandAccent.deep,
     },

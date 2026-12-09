@@ -285,7 +285,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['2xs'],
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: 1,
       borderRadius: rnRadius.md,

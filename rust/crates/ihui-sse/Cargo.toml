@@ -1,0 +1,25 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+[package]
+name = "ihui-sse"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "IHUI SSE 边车：上游流式代理 + 心跳 + 背压 + 并发上限"
+
+[[bin]]
+name = "ihui-sse"
+path = "src/bin/ihui-sse.rs"
+
+[dependencies]
+async-stream = "0.3"
+axum = "0.7"
+bytes = "1"
+futures-util = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "signal"] }
+url = "2"

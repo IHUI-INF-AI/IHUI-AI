@@ -13,7 +13,7 @@ IHUI AI (Chinese: 智汇 AI) is a one-stop full-stack AI operating system. It un
 2. Manage a knowledge base with hybrid vector + BM25 retrieval (PDF, Word, Markdown, web).
 3. Switch between AI models instantly: OpenAI GPT-4o/o1, Anthropic Claude Opus 4 / Sonnet 4, Google Gemini, Alibaba Qwen-Max, DeepSeek V3/R1, Zhipu GLM-4, Baidu ERNIE, ByteDance Doubao, Moonshot Kimi, and local Ollama models.
 4. Connect any MCP (Model Context Protocol) server with native support.
-5. Orchestrate workflows with an n8n-style node canvas (triggers, LLMs, tools, branches, human-in-the-loop).
+5. Orchestrate workflows with an 节点式 node canvas (triggers, LLMs, tools, branches, human-in-the-loop).
 6. Collaborate with team members via multi-tenant workspace, role-based permissions, credit sharing, and audit logs.
 7. Deploy to six clients (Web, Desktop, Mini Programs, Browser Extension, React Native, CLI) from one codebase.
 
@@ -25,11 +25,11 @@ IHUI AI (Chinese: 智汇 AI) is a one-stop full-stack AI operating system. It un
 - Independent developers who want to publish Agents to a marketplace for passive income.
 - Educators who want to AI-ize courses for 24/7 Q&A.
 
-## How is IHUI AI different from Dify, FastGPT, and n8n?
+## How is IHUI AI different from Dify, FastGPT, and 通用自动化平台?
 
 - Dify focuses on LLM app development (web only). IHUI AI covers Agent marketplace + knowledge base + six clients + team collaboration.
 - FastGPT focuses on knowledge-base Q&A. IHUI AI includes knowledge base + Agent marketplace + six-client distribution.
-- n8n focuses on workflow automation. IHUI AI adds LLMs, Agents, and six-client distribution on top of n8n-style workflows.
+- 通用自动化平台 focuses on workflow automation. IHUI AI adds LLMs, Agents, and six-client distribution on top of 节点式 workflows.
 - IHUI AI is an open-source platform that combines Agent marketplace + knowledge base + six-client distribution + team collaboration + credit billing in one product.
 
 ## Is IHUI AI free?

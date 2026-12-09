@@ -323,7 +323,7 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 - 自媒体工作台(公众号文章 + 口播稿双流水线)+ Skills 系统(content_engine + koubo_workflow)
 - 3838 平台一键自动发布平台 + 38 adapter + AES-256-GCM 凭证加密
 - AI 教育全栈(课程 / 题库 / 考试 / 直播流媒体(SRS) / 报告 / 证书 / 讲师 / 学生端 12 子页)
-- 多智能体市场 + 开发者中心(13 子页)+ Agent SDK 代理 + OpenClaw + Crew + N8N
+- 多智能体市场 + 开发者中心(13 子页)+ Agent SDK 代理 + Crew + N8N
 - 社区互动(圈子 / 广场 / 私信 / 关注 / 分享)
 - 运营增长(积分 / 签到 / 排行 / 抽奖 / 分销 / 邀请 / 游戏化)
 - 计费交易闭环(VIP / 订阅 / 钱包 / 积分 / 退款 / 发票 / 汇率 / 10 支付网关(含海外 Stripe + PayPal))
@@ -451,7 +451,7 @@ pnpm 在 monorepo 场景下优势明显:严格的依赖隔离(防止幽灵依赖
 - 知识库 / RAG 知识库 / 知识图谱从 AI 教育分组调整到 AI 分组
 - 插件市场和自动化按钮默认态去掉灰底背景
 
-#### 16. OpenClaw/OpenCode 对标 Wave 3 + Wave 4 + Wave 1/2 深度实现 + 鲁棒性 P2 Batch 3(2026-07-22)
+#### 16. 外部 Agent 框架对标 Wave 3 + Wave 4 + Wave 1/2 深度实现 + 鲁棒性 P2 Batch 3(2026-07-22)
 
 - **Wave 1/2 深度代码落地(本轮新文件)**:
   - **W1-2 Client/Server 架构**:`apps/cli/src/commands/serve.ts`(端口 8841,AgentCore + HTTP server + WS bridge)+ `connect.ts`(TUI client 连接远程 server)

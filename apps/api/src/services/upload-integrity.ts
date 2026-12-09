@@ -18,6 +18,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, rmSync, createReadStream, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { hashFileWithRust } from './hash-bridge.js'
 import { uploadsRoot } from '../utils/upload-paths.js'
 import { inArray } from 'drizzle-orm'
 import { db } from '../db/index.js'
@@ -228,8 +229,14 @@ export function formatMissingChunkNumbers(
   return `${missing.slice(0, max).join('、')}…(其余 ${missing.length - max} 片略)`
 }
 
-/** 流式实算成品摘要:不把整份文件读进内存(成品可能是几百 MB)。 */
-export function hashFile(filePath: string): Promise<{ sha256: string; md5: string }> {
+/**
+ * 流式实算成品摘要:不把整份文件读进内存(成品可能是几百 MB)。
+ * 先尝试 Rust `ihui-hash`(单遍同时算 sha256+md5),未启用/失败时回落本函数原有实现。
+ */
+export async function hashFile(filePath: string): Promise<{ sha256: string; md5: string }> {
+  const rust = await hashFileWithRust(filePath)
+  if (rust) return rust
+
   return new Promise((resolve, reject) => {
     const sha = createHash('sha256')
     const md5 = createHash('md5')

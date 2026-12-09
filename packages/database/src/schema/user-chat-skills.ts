@@ -19,7 +19,7 @@ import { users } from './users.js'
  * AI 对话框的 Skill 库统一面板允许用户自定义技能,填到 textarea 后即可调用。
  *
  * 字段说明:
- * - category:  来源分类(template / slash / self-media / openclaw / mcp / custom)
+ * - category:  来源分类(template / slash / self-media / extension / mcp / custom)
  * - scenario:  场景分类(writing / coding / media / tool / custom)
  * - prompt:    模板内容(点击 Skill 时填到 textarea 的内容)
  * - icon:      lucide 图标名(前端用 lucide-react 动态解析)

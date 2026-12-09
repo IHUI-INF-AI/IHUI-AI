@@ -126,18 +126,13 @@ export default function AiAssistantScreen() {
         void load()
       }}
       onPressItem={(item) =>
-        // 对齐 Uniapp ai_index.vue selectAgent/pitchHandlea(行 980-1003):智能体点击跳
-        // AI 生成助手对话页 /pages/tools/ai_assistant?modelNamea=&type=&code=。
-        // RN 中该语义由 AiAssistantN8nScreen 承载:它是唯一支持 agentId 绑定流式对话的页面
-        // (streamChat({ agentId })),title 即 Uniapp 的 modelNamea(智能体名);
-        // ChatScreen(ai_index 社区主屏移植)不消费 agentId,进入后对话不绑定该智能体,故不适用。
+        // 智能体点击进入通用智能体对话页(AgentChat),由 agentId 绑定流式对话。
         // 开始对话前弹确认(aiAssistant.chat.title/message)。
         appAlert(t('aiAssistant.chat.title'), t('aiAssistant.chat.message', { name: item.name }), [
           { text: t('common.cancel'), style: 'cancel' },
           {
             text: t('common.confirm'),
-            onPress: () =>
-              navigation.navigate('AiAssistantN8n', { agentId: item.id, title: item.name }),
+            onPress: () => navigation.navigate('AgentChat', { agentId: item.id, name: item.name }),
           },
         ])
       }

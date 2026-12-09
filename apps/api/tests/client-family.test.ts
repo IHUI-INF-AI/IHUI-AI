@@ -28,7 +28,6 @@ const FIXTURES: Array<[ClientFamily, string]> = [
     'agent-tool',
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) TraeCN/1.107.1 Chrome/142.0.7',
   ],
-  ['agent-tool', 'openclaw-provider-scout'],
   ['agent-tool', 'agentwebmap-bot/0.2 (+https://agentwebmap.com)'],
   [
     'ai-crawler',

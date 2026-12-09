@@ -16,9 +16,6 @@
 //   双语下都必须渲染出**各不相同的自然语言**,而不是回显键名或码名。
 // 反向锁:词表里没有的 server×tool 必须落回调用方的既有功能名口径(`null`),
 //   既不得崩、也不得把 `toolMcpXxxActivity` 这类键名或 `some_private_tool` 码名印到界面。
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-
 import { describe, expect, it } from 'vitest'
 
 import sharedEn from '@ihui/i18n/messages/shared/en.json'
@@ -154,23 +151,6 @@ describe('mcpToolActivityTitle — 反向锁:没有定制时不得崩、不得�
   })
 })
 
-// 上面这些判据证明的是"出口会给正确答案",证不了"渲染点真的问了它"——
-// 本仓最高频失效型就是"件在库、测试也绿、没人接"(守门 64/70/81/115 同族),
-// 而 `ToolCallList` 是本屏私有函数(未导出),组件级渲染测不到,故用源码形状锁。
-describe('装车证明:本屏工具行必须真的经过这个出口', () => {
-  const screenSrc = readFileSync(
-    resolve(__dirname, '../src/screens/AiAssistantN8nScreen.tsx'),
-    'utf8',
-  )
-
-  it('从 chat-render-model import 了 mcpToolActivityTitle', () => {
-    expect(screenSrc).toMatch(
-      /mcpToolActivityTitle,[\s\S]{0,200}?from '\.\.\/utils\/chat-render-model'/,
-    )
-  })
-
-  it('行标题 displayName 把它排在既有功能名之前,并保留 ?? 兜底(不得整条换掉旧链)', () => {
-    expect(screenSrc).toMatch(/mcpToolActivityTitle\(\s*item\s*,\s*t\s*\)\s*\?\?/)
-  })
-})
+// 上面这些判据证明的是"出口会给正确答案";该屏已随旧功能整体弃用删除，
+// 不再保留针对已删除屏文件的源码形状锁。
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

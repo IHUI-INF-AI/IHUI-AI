@@ -71,9 +71,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing['sm-loose']),
     paddingVertical: rpx(12),
     borderRadius: rnRadius.lg,
-    backgroundColor: tokens.brandAccent.light,
+    backgroundColor: tokens.surface.muted,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.brandAccent.DEFAULT,
+    borderColor: tokens.stroke.default,
   },
   header: {
     flexDirection: 'row',

@@ -259,6 +259,30 @@ def _run_case(row: dict[str, Any], base: str, token: str) -> dict[str, Any]:
     return out
 
 
+def _repeat_total(value: int) -> int:
+    """--repeat 的归一化：0/负数退化为 1（保持旧行为，不因误传 0 而空跑）。"""
+    return max(1, value)
+
+
+def _aggregate_stability(results: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """per-case 稳定性聚合：runs/passes 只计有效结果，stable = runs>0 且全过。
+
+    transport_error / infra_error 不计 runs——否则"从没跑成"会被错标成"不稳定"，
+    语义上更接近"未判定"。单次跑也输出（runs=1、stable=pass），不改变旧读者的
+    字段语义。
+    """
+    stability: dict[str, dict[str, Any]] = {}
+    for result in results:
+        stat = stability.setdefault(str(result["id"]), {"runs": 0, "passes": 0})
+        if result.get("transport_error") or result.get("infra_error"):
+            continue
+        stat["runs"] += 1
+        stat["passes"] += int(bool(result["task_pass"]))
+    for stat in stability.values():
+        stat["stable"] = stat["runs"] > 0 and stat["passes"] == stat["runs"]
+    return stability
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=0)
@@ -271,6 +295,19 @@ def main() -> None:
         help="逗号分隔的域(如 finance_hr,code,hr),只跑这些域;空 = 全部",
     )
     parser.add_argument("--retries", type=int, default=0)
+    # 2026-12-08(第十二轮续):第八轮 task-auto-toolpack 报 failed、第十轮复测直接 pass,
+    # 单次 pass 无法区分"真修好了"与"模型/服务版本恰好这次好"。--repeat N 把同一
+    # case 连跑 N 次,每条结果带 repeat_index,summary 给 per-case stability
+    # (runs/passes/stable),两次都过才算稳定转绿。
+    parser.add_argument(
+        "--repeat",
+        type=int,
+        default=1,
+        help=(
+            "同一用例连跑 N 次(稳定性复测),每条结果带 repeat_index 字段;"
+            "summary 输出 per-case stability(runs/passes/stable)。默认 1 = 旧行为"
+        ),
+    )
     parser.add_argument(
         "--skip-passed",
         default="",
@@ -347,47 +384,53 @@ def main() -> None:
     summary_path = REPORTS / f"task-suite-{stamp}-summary.json"
     results: list[dict[str, Any]] = []
     consecutive_budget_stops = 0
+    repeat_total = _repeat_total(args.repeat)
     with jsonl_path.open("w", encoding="utf-8") as fh:
-        for index, row in enumerate(rows, 1):
-            result = None
-            attempts = 0
-            for attempt in range(args.retries + 1):
-                attempts = attempt + 1
-                result = _run_case(row, base, token)
-                if not result.get("transport_error") or attempt >= args.retries:
-                    break
-                time.sleep(30 * (attempt + 1))
-            assert result is not None
-            result["attempts"] = attempts
-            results.append(result)
-            fh.write(json.dumps(result, ensure_ascii=False) + "\n")
-            # 必须立刻落盘：40 条一轮要跑半小时，进程中途被杀时没有 flush 的那批
-            # 记录会整批消失（2026-12-06 实测第一轮就是这么丢掉 1 条的）。
-            fh.flush()
-            print(
-                f"[{index}/{len(rows)}] {row['id']}: "
-                f"pass={result['task_pass']} status={result['status']} "
-                f"iters={result['iterations']} elapsed={result['elapsed_s']}s "
-                f"attempts={attempts} infra={result.get('infra_error', False)} "
-                f"transport={result.get('transport_error', False)} "
-                f"missing={result['missing']}",
-                flush=True,
-            )
-            if "硬停止" in str(result.get("error") or ""):
-                consecutive_budget_stops += 1
-            else:
-                consecutive_budget_stops = 0
-            if (
-                args.stop_after_budget_stops
-                and consecutive_budget_stops >= args.stop_after_budget_stops
-            ):
+        grand_total = len(rows) * repeat_total
+        run_no = 0
+        for repeat_index in range(repeat_total):
+            for row in rows:
+                run_no += 1
+                result = None
+                attempts = 0
+                for attempt in range(args.retries + 1):
+                    attempts = attempt + 1
+                    result = _run_case(row, base, token)
+                    if not result.get("transport_error") or attempt >= args.retries:
+                        break
+                    time.sleep(30 * (attempt + 1))
+                assert result is not None
+                result["attempts"] = attempts
+                result["repeat_index"] = repeat_index
+                results.append(result)
+                fh.write(json.dumps(result, ensure_ascii=False) + "\n")
+                # 必须立刻落盘：40 条一轮要跑半小时，进程中途被杀时没有 flush 的那批
+                # 记录会整批消失（2026-12-06 实测第一轮就是这么丢掉 1 条的）。
+                fh.flush()
                 print(
-                    f"[stop] 连续 {consecutive_budget_stops} 条撞预算硬停,"
-                    "当前小时窗口额度已尽,提前收工(下个整点再跑)",
+                    f"[{run_no}/{grand_total}] r{repeat_index + 1}/{repeat_total} {row['id']}: "
+                    f"pass={result['task_pass']} status={result['status']} "
+                    f"iters={result['iterations']} elapsed={result['elapsed_s']}s "
+                    f"attempts={attempts} infra={result.get('infra_error', False)} "
+                    f"transport={result.get('transport_error', False)} "
+                    f"missing={result['missing']}",
                     flush=True,
                 )
-                break
-            time.sleep(2)
+                if "硬停止" in str(result.get("error") or ""):
+                    consecutive_budget_stops += 1
+                else:
+                    consecutive_budget_stops = 0
+                if (
+                    args.stop_after_budget_stops
+                    and consecutive_budget_stops >= args.stop_after_budget_stops
+                ):
+                    print(
+                        f"[stop] 连续 {consecutive_budget_stops} 条撞预算硬停,"
+                        "当前小时窗口额度已尽,提前收工(下个整点再跑)",
+                        flush=True,
+                    )
+                    break
+                time.sleep(2)
     total = len(results)
     valid_results = [
         result
@@ -431,6 +474,9 @@ def main() -> None:
         stat["total"] += 1
         stat["passed"] += int(bool(result["task_pass"]))
     summary["by_domain"] = domains
+    # 2026-12-08(第十二轮续):per-case 稳定性聚合,抽出 _aggregate_stability 以便单测
+    # 钉住语义边界(infra/transport 不算 runs、runs=0 ⇒ stable=False、单次跑也输出)。
+    summary["stability"] = _aggregate_stability(results)
     summary_path.write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
     )

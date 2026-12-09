@@ -42,6 +42,7 @@ import {
   getAgentRunStats,
   listAgentRunEvents,
   listDefinitionRuns,
+  listOwnerRuns,
   listRunArtifacts,
 } from '../services/agent-registry-runs-service.js'
 import {
@@ -241,6 +242,9 @@ const registryOpsSchema = z
       .optional(),
     afterSeq: z.number().int().min(0).optional(),
     limit: z.number().int().min(1).max(100).default(20),
+    /** 只列某次总管会话派出去的 run；不传就是该账号全部任务。 */
+    sessionId: z.string().min(1).max(64).optional(),
+    offset: z.number().int().min(0).max(10000).optional(),
     cursor: z.string().max(256).optional(),
     includeVersions: z.boolean().default(false),
   })
@@ -459,11 +463,22 @@ export async function agentRegistryInternalRoutes(server: FastifyInstance): Prom
         result = await restoreAgentDefinition(actor, requireField(body.id, 'id'))
         break
       case 'run_list':
-        result = await listDefinitionRuns(actor, requireField(body.definitionId, 'definitionId'), {
-          status: body.runStatus,
-          limit: body.limit,
-          offset: 0,
-        })
+        // 两种口径：给了 definitionId 就按那个智能体列（注册表控制台用）；
+        // 没给就按当前 owner 列「我的任务」——移动端任务屏走这条，
+        // 因为它没有 definition 上下文，只有"我派出去的事"。
+        result = body.definitionId
+          ? await listDefinitionRuns(actor, requireField(body.definitionId, 'definitionId'), {
+              status: body.runStatus,
+              limit: body.limit,
+              offset: body.offset,
+            })
+          : await listOwnerRuns(actor, {
+              sessionId: typeof body.sessionId === 'string' ? body.sessionId : undefined,
+              status: body.runStatus,
+              limit: body.limit,
+              offset: body.offset,
+              excludeHidden: true,
+            })
         break
       case 'run_get':
         result = await getAgentRun(actor, requireField(body.runId, 'runId'))

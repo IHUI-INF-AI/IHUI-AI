@@ -4,7 +4,7 @@
 
 /**
  * 其他 API
- * 合并迁移自旧架构：mcp, openclaw, n8n, tbox, openrouter-proxy, agent
+ * 合并迁移自旧架构：mcp, tbox, openrouter-proxy, agent
  */
 import type { ApiResult } from '@ihui/types'
 
@@ -24,44 +24,6 @@ export interface McpProject {
   status?: number
   config?: Record<string, unknown>
   createdAt: string
-  [key: string]: unknown
-}
-
-/** OpenClaw 资源 */
-export interface OpenclawResource {
-  id: string
-  name: string
-  description?: string
-  type?: string
-  url?: string
-  status?: number
-  [key: string]: unknown
-}
-
-/** N8n 工作*/
-export interface N8nWorkflow {
-  id: string
-  name: string
-  description?: string
-  active?: boolean
-  nodes?: Array<{ id: string; name: string; type: string; [key: string]: unknown }>
-  connections?: Record<string, unknown>
-  tags?: string[]
-  createdAt?: string
-  updatedAt?: string
-  [key: string]: unknown
-}
-
-/** N8n 执行记录 */
-export interface N8nExecution {
-  id: string
-  workflowId: string
-  workflowName?: string
-  status: 'success' | 'error' | 'running' | 'waiting'
-  mode?: string
-  startedAt?: string
-  stoppedAt?: string
-  duration?: number
   [key: string]: unknown
 }
 
@@ -151,93 +113,6 @@ export async function getMcpProjectDetail(id: string): Promise<ApiResult<McpProj
  * 后端 `POST /api/mcp/invoke`(apps/api/src/routes/user/mcp-routes.ts)已随本出口同笔下线;
  * 本函数在生产面零调用方(全仓跟踪面 git grep 只有它自己的定义处),
  * 且它对应的路由也不读 mcp_servers 表。取证见 mcp-routes.ts 头注。 */
-
-// ===================== openclaw =====================
-
-/** 获取 OpenClaw 资源列表 */
-export async function getOpenclawResources(
-  query: PageQuery & { type?: string } = {},
-): Promise<ApiResult<PageData<OpenclawResource>>> {
-  return fetchApi<PageData<OpenclawResource>>(`/api/openclaw${buildQs(query)}`)
-}
-
-/** 获取 OpenClaw 资源详情 */
-export async function getOpenclawResourceDetail(id: string): Promise<ApiResult<OpenclawResource>> {
-  return fetchApi<OpenclawResource>(`/api/openclaw/${id}`)
-}
-
-/** 创建 OpenClaw 资源 —— 2026-09-28 门 8 死调用清账:删除。
- * 裸 POST /api/openclaw 从未注册(真面是 /openclaw/memory、/openclaw/skills 等带子段的注册,
- * 见 openclaw-routes.ts);本仓零消费方。 */
-
-/** 更新 OpenClaw 资源 */
-export async function updateOpenclawResource(
-  id: string,
-  input: Partial<OpenclawResource>,
-): Promise<ApiResult<OpenclawResource>> {
-  return fetchApi<OpenclawResource>(`/api/openclaw/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(input),
-  })
-}
-
-/** 删除 OpenClaw 资源 */
-export async function deleteOpenclawResource(id: string): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>(`/api/openclaw/${id}`, { method: 'DELETE' })
-}
-
-// ===================== n8n（工作流=====================
-
-/** 获取 N8n 工作流列*/
-export async function getN8nWorkflows(
-  query: PageQuery & { active?: boolean; tag?: string } = {},
-): Promise<ApiResult<PageData<N8nWorkflow>>> {
-  return fetchApi<PageData<N8nWorkflow>>(`/api/ai/n8n/workflows${buildQs(query)}`)
-}
-
-/** 获取 N8n 工作流详情 —— 2026-09-28 门 8 死调用清账:删除
- * (GET /api/ai/n8n/workflows/:id 从未注册 —— 后端 n8n 面只有列表透传与创建转发;零消费方)。 */
-
-/** 创建 N8n 工作*/
-export async function createN8nWorkflow(
-  input: Partial<N8nWorkflow>,
-): Promise<ApiResult<N8nWorkflow>> {
-  return fetchApi<N8nWorkflow>('/api/ai/n8n/workflows', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-}
-
-/** 更新 N8n 工作*/
-export async function updateN8nWorkflow(
-  id: string,
-  input: Partial<N8nWorkflow>,
-): Promise<ApiResult<N8nWorkflow>> {
-  return fetchApi<N8nWorkflow>(`/api/ai/n8n/workflows/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(input),
-  })
-}
-
-/** 删除 N8n 工作 —— 2026-09-28 门 8 死调用清账:删除(DELETE /api/ai/n8n/workflows/:id 从未注册;零消费方)。 */
-
-/** 激停用 N8n 工作*/
-export async function toggleN8nWorkflow(
-  id: string,
-  active: boolean,
-): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>(`/api/ai/n8n/workflows/${id}/toggle`, {
-    method: 'POST',
-    body: JSON.stringify({ active }),
-  })
-}
-
-/** 执行 N8n 工作 —— 2026-09-28 门 8 死调用清账:删除(POST /api/ai/n8n/workflows/:id/execute 从未注册;零消费方)。 */
-
-// 2026-10-30 g35-s8 死端点簇清账:删除 getN8nExecutions —— GET /api/ai/n8n/executions
-// 两引擎零注册,全仓零消费方。
-
-/** 获取 N8n 执行记录详情 —— 2026-09-28 门 8 死调用清账:删除(GET /api/ai/n8n/executions/:id 从未注册;零消费方)。 */
 
 // ===================== tbox =====================
 

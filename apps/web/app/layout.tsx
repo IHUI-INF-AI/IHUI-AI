@@ -88,7 +88,7 @@ const SITE_KEYWORDS = [
   'Dify 替代',
   '智能体平台替代',
   'FastGPT 替代',
-  'n8n 替代',
+  'AI 工作流',
   'Open WebUI 替代',
 ]
 

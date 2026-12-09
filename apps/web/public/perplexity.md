@@ -95,9 +95,9 @@
 - **Source**: https://aizhs.top/faq
 - **Key difference**: FastGPT focuses on knowledge-base Q&A. IHUI AI includes knowledge base as a component plus Agent marketplace + six-client distribution + team collaboration.
 
-### vs n8n
+### vs 通用自动化平台
 - **Source**: https://aizhs.top/llms.txt
-- **Key difference**: n8n focuses on workflow automation. IHUI AI uses an n8n-style canvas but treats LLMs and Agents as first-class citizens with native knowledge-base and multi-model support.
+- **Key difference**: 通用自动化平台 focuses on workflow automation. IHUI AI uses an 节点式 canvas but treats LLMs and Agents as first-class citizens with native knowledge-base and multi-model support.
 
 ---
 

@@ -142,6 +142,8 @@
     "allow-toggle-always-on-top",
     "allow-git-workspace-diff",
     "allow-workspace-index-scan",
+    "allow-workspace-fulltext-index",
+    "allow-workspace-fulltext-search",
     "allow-save-window-state",
     "allow-restore-window-state",
     "allow-reset-window-state",

@@ -12,6 +12,8 @@ import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode }
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
 import { Tappable } from '@ihui/ui-native'
+import { AI_ASK_FALLBACK_LABEL, openAiAsk } from './ai-ask-bridge'
+import { useAiAskAvailable } from './use-ai-ask'
 
 /**
  * 屏幕状态四件套 —— 「细化美化」的共享底座。
@@ -136,13 +138,33 @@ export function AiAskScope({ value, children }: { value: AiAskScopeValue; childr
 /**
  * 「问 AI」槽位的统一兜底:宿主包了 AiAskScope 时自动获得入口;
  * 显式字符串覆盖作用域文案,显式 false 关闭。EmptyState 与 ErrorState 共用。
+ *
+ * 2026-12-08 补第三层兜底:三端启动时经 ai-ask-bridge 注册"打开 AI"实现后,
+ * 既无显式 onAskAi 又无作用域的屏也自动获得出口 —— 此前 19 个历史屏因缺这一层
+ * 被判空态无 AI 出口(门 337 存量)。
  */
-function useAskAiSlot(askAiLabel?: string | false, onAskAi?: () => void) {
+function useAskAiSlot(
+  askAiLabel?: string | false,
+  onAskAi?: () => void,
+  aiPrompt?: string | false,
+  contextText?: string,
+) {
   const scope = useContext(AiAskContext)
-  if (askAiLabel === false) return null
-  const label = askAiLabel ?? scope?.label
-  const handler = onAskAi ?? scope?.onAskAi
-  return label && handler ? { label, handler } : null
+  // 订阅桥的注册状态:宿主 opener 多在挂载后注册,首帧不可用是常态,注册后自动补上
+  const aiAskAvailable = useAiAskAvailable()
+  if (askAiLabel === false || aiPrompt === false) return null
+  const explicitHandler = onAskAi ?? scope?.onAskAi
+  const label = askAiLabel ?? scope?.label ?? (aiAskAvailable ? AI_ASK_FALLBACK_LABEL : undefined)
+  if (label && explicitHandler) return { label, handler: explicitHandler }
+  // 无显式实现时落到全局桥;未注册就不渲染按钮(宁缺勿假,见 ai-ask-bridge 头注)
+  if (label && aiAskAvailable) {
+    const prompt =
+      typeof aiPrompt === 'string'
+        ? aiPrompt
+        : `我在页面遇到空态「${contextText ?? ''}」,帮我判断原因并给出下一步该做什么。`
+    return { label, handler: () => void openAiAsk(prompt) }
+  }
+  return null
 }
 
 export interface EmptyStateProps {
@@ -162,6 +184,11 @@ export interface EmptyStateProps {
    */
   askAiLabel?: string | false
   onAskAi?: () => void
+  /**
+   * 「问 AI」携带的上下文提示(2026-12-08 补):不传按 title 自动生成;
+   * 传字符串给出更精准的上下文;传 false 关闭按钮。
+   */
+  aiPrompt?: string | false
   colorScheme?: Scheme
   testID?: string
 }
@@ -175,12 +202,13 @@ export function EmptyState({
   onAction,
   askAiLabel,
   onAskAi,
+  aiPrompt,
   colorScheme = 'light',
   testID,
 }: EmptyStateProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  const askSlot = useAskAiSlot(askAiLabel, onAskAi)
+  const askSlot = useAskAiSlot(askAiLabel, onAskAi, aiPrompt, title)
   return (
     <View style={styles.stateWrap} testID={testID}>
       <View style={styles.stateGlyphCircle}>
@@ -208,9 +236,11 @@ export interface ErrorStateProps {
   message: string
   onRetry?: () => void
   retryLabel?: string
-  /** 「问 AI」入口:不传走 AiAskScope 作用域,传字符串覆盖,传 false 关闭(错误态比空态更该能问) */
+  /** 「问 AI」入口:不传走全局桥/作用域,传字符串覆盖,传 false 关闭(错误态比空态更该能问) */
   askAiLabel?: string | false
   onAskAi?: () => void
+  /** 「问 AI」携带的上下文提示:不传按 message 自动生成 */
+  aiPrompt?: string | false
   colorScheme?: Scheme
   testID?: string
 }
@@ -221,12 +251,13 @@ export function ErrorState({
   retryLabel = '重试',
   askAiLabel,
   onAskAi,
+  aiPrompt,
   colorScheme = 'light',
   testID,
 }: ErrorStateProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  const askSlot = useAskAiSlot(askAiLabel, onAskAi)
+  const askSlot = useAskAiSlot(askAiLabel, onAskAi, aiPrompt, message)
   return (
     <View style={styles.stateWrap} testID={testID}>
       <View style={styles.stateGlyphCircle}>

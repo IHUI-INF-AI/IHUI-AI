@@ -969,7 +969,7 @@ export function HomeScreen() {
         break
 
       case 'tools':
-        rootNav?.navigate('AiAssistantN8n', {})
+        rootNav?.navigate('AiAssistant', {})
         break
       default:
         // 未识别的扩展菜单,静默忽略(防御性:防止 EXTRA_MENUS 配置漂移)
@@ -1714,7 +1714,7 @@ export function HomeScreen() {
     (id: string): void => {
       const agent = agentItems.find((a) => a.id === id)
       setShowModelSelect(false)
-      rootNav?.navigate('AiAssistantN8n', { agentId: id, title: agent?.name })
+      rootNav?.navigate('AgentChat', { agentId: id, name: agent?.name ?? '' })
     },
     [agentItems, rootNav],
   )

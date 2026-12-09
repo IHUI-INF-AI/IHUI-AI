@@ -45,6 +45,7 @@ import { AgentScreen } from '../screens/AgentScreen'
 import { RegisterScreen } from '../screens/RegisterScreen'
 import { PaymentScreen } from '../screens/PaymentScreen'
 import { VipScreen } from '../screens/VipScreen'
+import { ReferralCenterScreen } from '../screens/ReferralCenterScreen'
 import { WalletScreen } from '../screens/WalletScreen'
 import { AIMultimodalScreen } from '../screens/AIMultimodalScreen'
 import { CourseEnrollScreen } from '../screens/CourseEnrollScreen'
@@ -64,6 +65,7 @@ import { MemberDashboardScreen } from '../screens/MemberDashboardScreen'
 import { MyAgentsScreen } from '../screens/MyAgentsScreen'
 // AI 总管(2026-12-04):屏体在 @ihui/rn-app,本端只做宿主接线
 import { MasterScreen } from '../screens/MasterScreen'
+import { MasterTasksScreen } from '../screens/MasterTasksScreen'
 import { PersonalHubScreen } from '../screens/PersonalHubScreen'
 import { EduDashboardScreen } from '../screens/EduDashboardScreen'
 import SecurityCenterScreen from '../screens/SecurityCenterScreen'
@@ -323,7 +325,6 @@ import BusinessCardScreen from '../screens/BusinessCardScreen'
 import RecruitmentScreen from '../screens/RecruitmentScreen'
 import VipTraderScreen from '../screens/VipTraderScreen'
 import DevEnterScreen from '../screens/DevEnterScreen'
-import N8nModelScreen from '../screens/N8nModelScreen'
 import ModelIncomeScreen from '../screens/ModelIncomeScreen'
 import AiCareerScreen from '../screens/AiCareerScreen'
 import AssistantScreen from '../screens/AssistantScreen'
@@ -336,7 +337,6 @@ import TeamDetailScreen from '../screens/TeamDetailScreen'
 import DistributionOrderListScreen from '../screens/DistributionOrderListScreen'
 import EarnCommissionScreen from '../screens/EarnCommissionScreen'
 import StudyPublishScreen from '../screens/StudyPublishScreen'
-import AiAssistantN8nScreen from '../screens/AiAssistantN8nScreen'
 import { MoreCourseScreen } from '../screens/MoreCourseScreen'
 // H20 补齐:类型已声明但未注册的路由对应 Screen(此前 navigate 即崩)
 import { CourseDetailScreen } from '../screens/CourseDetailScreen'
@@ -394,6 +394,9 @@ import { PdfToolsScreen } from '../screens/PdfToolsScreen'
 import { WebPortalScreen } from '../screens/WebPortalScreen'
 import { KnowledgeRagScreen } from '../screens/KnowledgeRagScreen'
 import { SubagentsScreen } from '../screens/SubagentsScreen'
+// 派发详情屏在此前一直是"有屏未挂"：SubagentsScreen 点卡片会 navigate 到这里，
+// 而 RootStack 没有这一格，运行时直接抛 "action NAVIGATE was not handled"。
+import { SubagentDispatchDetailScreen } from '../screens/SubagentDispatchDetailScreen'
 import { McpStoreScreen } from '../screens/McpStoreScreen'
 import { ConnectorsScreen } from '../screens/ConnectorsScreen'
 import { RepoWikiScreen } from '../screens/RepoWikiScreen'
@@ -482,6 +485,7 @@ export type RootStackParamList = {
    * 五个 type 取值与历史 vip_info/index.vue 行 59-75 逐一对应。
    */
   Vip: { type?: VipPopupType } | undefined
+  ReferralCenter: undefined
   Certificate: undefined
   Follow: undefined
   Favorite: undefined
@@ -520,6 +524,8 @@ export type RootStackParamList = {
   MyAgents: undefined
   /** AI 总管:整个应用里唯一的"总入口",能调度/新增/删除其余智能体 */
   Master: undefined
+  /** 总管派出去的运行账本（只读列表，2026-12-09 立） */
+  MasterTasks: undefined
   PersonalHub: undefined
   EduDashboard: undefined
   SecurityCenter: undefined
@@ -763,7 +769,6 @@ export type RootStackParamList = {
   Recruitment: undefined
   VipTrader: undefined
   DevEnter: undefined
-  N8nModel: undefined
   ModelIncome: { agentId?: string }
   AiCareer: undefined
   // 2026-09-05:Assistant 重写为对齐 Uniapp pagesA/assistant/index.vue 的 IM 聊天室(列表/聊天两态),roomId 等参数可选兼容旧调用
@@ -779,7 +784,6 @@ export type RootStackParamList = {
   DistributionOrderList: undefined
   EarnCommission: undefined
   StudyPublish: undefined
-  AiAssistantN8n: { agentId?: string; title?: string }
   // H19 新增路由(对齐 Uniapp pagesA 缺失页面)
   MoreCourse: undefined
   DevEnterCover: undefined
@@ -833,6 +837,8 @@ export type RootStackParamList = {
   // SAG2 词法多跳检索工作台(2026-11-13 立,web /sag2 跨端对齐)
   Sag2: undefined
   Subagents: undefined
+  /** 派发详情(SubagentsScreen 点卡片进入)。此前只存在于屏文件,未进参数表 ⇒ 三处 TS 报错 + 运行期导航未处理。 */
+  SubagentDispatchDetail: { id: string }
   McpStore: undefined
   Connectors: undefined
   RepoWiki: undefined
@@ -1134,6 +1140,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="OrderRefund" component={OrderRefundScreen} />
             <RootStack.Screen name="Payment" component={PaymentScreen} />
             <RootStack.Screen name="Vip" component={VipScreen} />
+            <RootStack.Screen name="ReferralCenter" component={ReferralCenterScreen} />
             <RootStack.Screen name="AIMultimodal" component={AIMultimodalScreen} />
             <RootStack.Screen name="CourseEnroll" component={CourseEnrollScreen} />
             <RootStack.Screen name="LivePlayback" component={LivePlaybackScreen} />
@@ -1167,6 +1174,11 @@ function RootNavigatorInner() {
             <RootStack.Screen
               name="Master"
               component={MasterScreen}
+              options={{ headerShown: false }}
+            />
+            <RootStack.Screen
+              name="MasterTasks"
+              component={MasterTasksScreen}
               options={{ headerShown: false }}
             />
             <RootStack.Screen name="EduDashboard" component={EduDashboardScreen} />
@@ -1433,7 +1445,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Recruitment" component={RecruitmentScreen} />
             <RootStack.Screen name="VipTrader" component={VipTraderScreen} />
             <RootStack.Screen name="DevEnter" component={DevEnterScreen} />
-            <RootStack.Screen name="N8nModel" component={N8nModelScreen} />
             <RootStack.Screen name="ModelIncome" component={ModelIncomeScreen} />
             <RootStack.Screen name="AiCareer" component={AiCareerScreen} />
             <RootStack.Screen name="Assistant" component={AssistantScreen} />
@@ -1449,7 +1460,6 @@ function RootNavigatorInner() {
             />
             <RootStack.Screen name="EarnCommission" component={EarnCommissionScreen} />
             <RootStack.Screen name="StudyPublish" component={StudyPublishScreen} />
-            <RootStack.Screen name="AiAssistantN8n" component={AiAssistantN8nScreen} />
             {/* H19 新增 Screen(对齐 Uniapp pagesA 缺失页面) */}
             <RootStack.Screen name="MoreCourse" component={MoreCourseScreen} />
             <RootStack.Screen name="DevEnterCover" component={DevEnterCoverScreen} />
@@ -1491,6 +1501,7 @@ function RootNavigatorInner() {
             {/* SAG2 词法多跳检索工作台(2026-11-13 立,web /sag2 跨端对齐) */}
             <RootStack.Screen name="Sag2" component={Sag2Screen} />
             <RootStack.Screen name="Subagents" component={SubagentsScreen} />
+            <RootStack.Screen name="SubagentDispatchDetail" component={SubagentDispatchDetailScreen} />
             <RootStack.Screen name="McpStore" component={McpStoreScreen} />
             <RootStack.Screen name="Connectors" component={ConnectorsScreen} />
             <RootStack.Screen name="RepoWiki" component={RepoWikiScreen} />

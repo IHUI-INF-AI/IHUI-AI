@@ -22,17 +22,38 @@ import {
   updateVipLevel,
   VIP_MAX_QUANTITY,
 } from '../db/vip-queries.js'
-import { createOrder, findOrderByNo, hasPaidOrderForProduct, updateOrderStatus } from '../db/payment-queries.js'
+import {
+  createOrder,
+  findOrderByNo,
+  hasPaidOrderForProduct,
+  updateOrderStatus,
+} from '../db/payment-queries.js'
 import {
   ACTIVE_MONETIZATION_PRODUCTS,
+  resolveRenewalReminder,
+  resolveFunnelStage,
   applyDiscountCents,
   generateReferralCode,
   resolvePurchaseDiscountBps,
 } from '@ihui/shared'
 import {
+  bindReferralByCode,
+  ensureReferralCode,
+  getSettleableView,
   listReferralCommissions,
   summarizeReferralCommissions,
 } from '../db/referral-queries.js'
+import {
+  getFunnelBreakdown,
+  getFunnelDaily,
+  getFunnelSummary,
+  recordFunnelEvent,
+} from '../db/funnel-queries.js'
+import {
+  createEnterpriseLead,
+  listEnterpriseLeads,
+  updateEnterpriseLeadStatus,
+} from '../db/enterprise-lead-queries.js'
 import {
   activateOrderSubscription,
   completeOrder,
@@ -41,6 +62,7 @@ import {
   VipSeatFullError,
 } from '../services/order-service.js'
 import { grantVipIncludedPoints } from '../services/vip-points-service.js'
+import { sendEnterpriseLeadMail } from '../services/enterprise-lead-mailer.js'
 import { findMonetizationProduct } from '@ihui/shared'
 import {
   isWechatPayConfigured,
@@ -225,6 +247,37 @@ async function resolveOpenId(userId: string, bodyOpenId?: string): Promise<strin
 const ADMIN_ROLE_ID = 1
 
 const idParam = z.object({ id: z.string() })
+const funnelTrackBody = z.object({
+  stage: z.string().min(1).max(16),
+  productId: z.string().max(64).optional(),
+  channel: z.string().max(32).optional(),
+  orderNo: z.string().max(64).optional(),
+  amountCents: z.number().int().min(0).optional(),
+})
+const funnelSummaryQuery = z.object({
+  days: z.coerce.number().int().min(1).max(90).optional().default(7),
+})
+const funnelDailyQuery = z.object({
+  stage: z.string().min(1).max(16),
+  days: z.coerce.number().int().min(1).max(90).optional().default(7),
+})
+const funnelBreakdownQuery = z.object({
+  dimension: z.enum(['productId', 'channel']).optional().default('productId'),
+  days: z.coerce.number().int().min(1).max(90).optional().default(7),
+  limit: z.coerce.number().int().min(1).max(30).optional().default(8),
+})
+const enterpriseLeadBody = z.object({
+  companyName: z.string().min(2).max(120),
+  contactName: z.string().min(1).max(60),
+  contactWay: z.string().min(3).max(120),
+  seats: z.number().int().min(1).max(100000).optional(),
+  needs: z.string().max(2000).optional(),
+  source: z.string().max(32).optional(),
+})
+const enterpriseLeadsQuery = z.object({
+  page: z.coerce.number().int().min(1).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+})
 const purchaseBody = z.object({
   vipLevelId: z.string(),
   paymentMethod: z.string().optional().default('wechat'),
@@ -255,7 +308,8 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     const levels = await listVipLevels(true)
     const items = levels.map((level) => {
       const match = ACTIVE_MONETIZATION_PRODUCTS.find(
-        (product) => product.priceCents === level.price && product.durationDays === level.durationDays,
+        (product) =>
+          product.priceCents === level.price && product.durationDays === level.durationDays,
       )
       return {
         ...level,
@@ -398,6 +452,8 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     // F-148:quantity 决定实付金额,必须有服务端上限,不能只靠前端;0/负数由 min(1) 拒绝。
     quantity: z.number().int().min(1).max(VIP_MAX_QUANTITY).optional().default(1),
     openId: z.string().optional(),
+    // 推广码：可选，下单时建立分销绑定（已绑定过的买家保持原归属）
+    referralCode: z.string().max(16).optional(),
   })
   server.post('/vip/order', async (request, reply) => {
     await authenticate(request)
@@ -405,7 +461,7 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const { vipLevelId, paymentMethod, quantity, openId } = parsed.data
+    const { vipLevelId, paymentMethod, quantity, openId, referralCode } = parsed.data
     const level = await findVipLevel(vipLevelId)
     if (!level || level.status !== 1) {
       return reply.status(404).send(error(404, 'VIP 等级不存在'))
@@ -427,6 +483,12 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
         })
       : 0
     const payableCents = applyDiscountCents(level.price, discountBps)
+    // 推广码归因：下单时建立绑定；码非法/自绑/已绑他人一律静默跳过，不阻断下单
+    if (referralCode) {
+      await bindReferralByCode({ code: referralCode, buyerUserId: request.userId! }).catch(
+        () => false,
+      )
+    }
     let order: Awaited<ReturnType<typeof placeSeatGuardedVipOrder>>
     try {
       order = await placeSeatGuardedVipOrder(
@@ -446,6 +508,14 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
       if (e instanceof VipSeatFullError) return reply.status(409).send(error(409, e.message))
       throw e
     }
+    // 转化漏斗：订单已落库即记一条 order（此时用户已确认购买，剩下的是支付成败）
+    void recordFunnelEvent({
+      userId: request.userId ?? null,
+      stage: 'order',
+      productId: level.id,
+      orderNo: order.orderNo,
+      amountCents: payableCents * quantity,
+    }).catch(() => null)
     // 余额支付不经过微信/支付宝预下单：订单已在 orders 表，客户端拿 orderNo 调
     // POST /api/pay/balance 由同一事务扣款并发货（activateOrderSubscription 覆盖 VIP）。
     if (paymentMethod === 'balance') {
@@ -643,7 +713,22 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
 }
 
 export const adminVipRoutes: FastifyPluginAsync = async (server) => {
+  /**
+   * 用户自助端点与本插件同挂 /vip 前缀，但它们要的是"本人登录"，不是管理员。
+   * 这里按路径显式放行（禁止正则兜底，兜底会把静态子路由一起放出去）。
+   * 不在白名单里的一律继续走管理员校验，新增端点必须手工登记，漏登记即 403，不会静默放行。
+   */
+  const USER_SELF_SERVE_PATHS = [
+    '/vip/referral/me',
+    '/vip/referral/settleable',
+    '/vip/renewal-reminder',
+    '/vip/funnel/track',
+    '/vip/enterprise/lead',
+  ]
+
   server.addHook('preHandler', async (request) => {
+    const path = request.url.split('?')[0] ?? ''
+    if (USER_SELF_SERVE_PATHS.includes(path)) return
     const payload = await authenticate(request)
     if (payload.roleId < ADMIN_ROLE_ID) {
       const err = new Error('需要管理员权限')
@@ -701,11 +786,155 @@ export const adminVipRoutes: FastifyPluginAsync = async (server) => {
     await authenticate(request)
     const userId = request.userId!
     const code = generateReferralCode(userId)
+    // 首次访问即登记自己的推广码，之后别人拿这枚码下单才能反查到本人
+    await ensureReferralCode(code, userId)
     const [commissions, summary] = await Promise.all([
       listReferralCommissions(userId, 50),
       summarizeReferralCommissions(userId),
     ])
     return reply.send(success({ code, summary, commissions }))
+  })
+
+  // 可结算视图：等待期与门槛由共享层判定，本端点只取数与标注
+  server.get('/vip/referral/settleable', async (request, reply) => {
+    await authenticate(request)
+    const view = await getSettleableView(request.userId!)
+    return reply.send(success(view))
+  })
+
+  // 续费提醒：只返回仍有效的卡，是否该提醒与折扣全部来自共享层同一套口径
+  server.get('/vip/renewal-reminder', async (request, reply) => {
+    await authenticate(request)
+    const userId = request.userId!
+    const [levels, { items }] = await Promise.all([
+      listVipLevels(true),
+      listUserVips(1, 20, userId),
+    ])
+    const reminders = items
+      .filter((row) => row.status === 1)
+      .map((row) => {
+        const level = row.vipLevelId ? levels.find((item) => item.id === row.vipLevelId) : undefined
+        const product = level
+          ? ACTIVE_MONETIZATION_PRODUCTS.find(
+              (item) => item.priceCents === level.price && item.durationDays === level.durationDays,
+            )
+          : undefined
+        return {
+          userVipId: row.id,
+          vipLevelId: row.vipLevelId,
+          levelName: level?.levelName ?? null,
+          endTime: row.endTime,
+          ...resolveRenewalReminder({
+            expiresAt: row.endTime,
+            renewalDiscountBps: product?.renewalDiscountBps ?? 0,
+          }),
+        }
+      })
+    return reply.send(success({ reminders }))
+  })
+
+  // 企业版询价线索台账（管理员）：企业版卖的是人，销售要看到排在最前的几条
+  server.get('/vip/enterprise/leads', async (request, reply) => {
+    const { page, limit } = enterpriseLeadsQuery.parse(request.query)
+    const result = await listEnterpriseLeads(page, limit)
+    return reply.send(success(result))
+  })
+
+  server.put('/vip/enterprise/leads/:id/status', async (request, reply) => {
+    const { id } = idParam.parse(request.params)
+    const status = z.coerce.number().int().min(0).max(3).parse(
+      (request.body as { status?: unknown } | null)?.status,
+    )
+    const updated = await updateEnterpriseLeadStatus(id, status)
+    return reply.send(success({ updated }))
+  })
+
+  // 漏斗采集：曝光允许匿名上报（看得见才有得算），其余层若无登录则记为空用户
+  server.post('/vip/funnel/track', async (request, reply) => {
+    const body = funnelTrackBody.parse(request.body)
+    try {
+      await authenticate(request)
+    } catch {
+      // 未登录不阻断：匿名曝光本身就是要统计的量，登录后才有 userId
+    }
+    const stage = await recordFunnelEvent({
+      userId: request.userId ?? null,
+      stage: body.stage,
+      productId: body.productId ?? null,
+      channel: body.channel ?? null,
+      orderNo: body.orderNo ?? null,
+      amountCents: body.amountCents ?? null,
+    })
+    // 认不出的层名不入库（归错层会让漏斗说谎），但要明确告诉调用方被拒了
+    if (!stage) {
+      return reply.code(400).send(error(400, '无法识别的漏斗层名'))
+    }
+    return reply.send(success({ accepted: true, stage }))
+  })
+
+  // 漏斗汇总：五层事件量、层间转化率、实收合计
+  server.get('/vip/funnel/summary', async (request, reply) => {
+    await authenticate(request)
+    const { days } = funnelSummaryQuery.parse(request.query)
+    const to = new Date()
+    const from = new Date(to.getTime() - days * 24 * 60 * 60 * 1000)
+    const summary = await getFunnelSummary({ from, to })
+    return reply.send(success(summary))
+  })
+
+  // 漏斗单层按天趋势
+  server.get('/vip/funnel/daily', async (request, reply) => {
+    await authenticate(request)
+    const { stage, days } = funnelDailyQuery.parse(request.query)
+    const resolved = resolveFunnelStage(stage)
+    if (!resolved) {
+      return reply.code(400).send(error(400, '无法识别的漏斗层名'))
+    }
+    const to = new Date()
+    const from = new Date(to.getTime() - days * 24 * 60 * 60 * 1000)
+    const points = await getFunnelDaily({ stage: resolved, from, to })
+    return reply.send(success({ stage: resolved, points }))
+  })
+
+  // 漏斗拆维：按档位或渠道分别看五层，回答「哪一档最好卖、哪个入口最差」
+  server.get('/vip/funnel/breakdown', async (request, reply) => {
+    await authenticate(request)
+    const { dimension, days, limit } = funnelBreakdownQuery.parse(request.query)
+    const to = new Date()
+    const from = new Date(to.getTime() - days * 24 * 60 * 60 * 1000)
+    const rows = await getFunnelBreakdown({ dimension, from, to, limit })
+    return reply.send(success({ dimension, days, rows }))
+  })
+
+  // 企业版询价：企业客户未必有账号，允许匿名留资；有登录态就顺带记上 userId
+  server.post('/vip/enterprise/lead', async (request, reply) => {
+    const body = enterpriseLeadBody.parse(request.body)
+    try {
+      await authenticate(request)
+    } catch {
+      // 匿名留资是常态，不阻断
+    }
+    const lead = await createEnterpriseLead({
+      companyName: body.companyName,
+      contactName: body.contactName,
+      contactWay: body.contactWay,
+      seats: body.seats ?? null,
+      needs: body.needs ?? null,
+      source: body.source ?? 'web',
+      userId: request.userId ?? null,
+    })
+    // 不留全量联系方式的副本给回执，只回一句"已收到"和编号，避免回执本身成为泄露面
+    // 线索落库后异步通知销售；通知失败不影响留资成功（不留"客户留了资、销售不知道"的死角）
+    void sendEnterpriseLeadMail({
+      id: lead.id,
+      companyName: body.companyName,
+      contactName: body.contactName,
+      contactWay: body.contactWay,
+      seats: body.seats ?? null,
+      needs: body.needs ?? null,
+      source: body.source ?? 'web',
+    })
+    return reply.send(success({ received: true, id: lead.id }))
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

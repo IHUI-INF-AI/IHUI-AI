@@ -113,7 +113,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.md,
       padding: rnSpacing.lg,
-      backgroundColor: tk.brandAccent.DEFAULT,
+      backgroundColor: tk.surface.muted,
       borderTopLeftRadius: rnRadius['2xl'],
       borderTopRightRadius: rnRadius['2xl'],
     },
@@ -122,12 +122,12 @@ function createStyles(tk: AppThemeTokens) {
     heroLead: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: tk.brandAccent.foreground,
+      color: tk.text.primary,
     },
     heroSub: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.body.size,
-      color: tk.brandAccent.foreground,
+      color: tk.text.secondary,
     },
     invite: { marginTop: rnSpacing.lg, paddingHorizontal: rnSpacing.md },
     inviteText: {

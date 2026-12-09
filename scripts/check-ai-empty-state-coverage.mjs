@@ -59,8 +59,21 @@ const ALLOWLIST_PATH = join(ROOT, 'scripts', 'data', 'ai-empty-state-allowlist.j
 
 const EMPTY_PATTERNS = ['暂无', '还没有', '空空如也', '没有找到']
 export const WEB_AI_MARKERS = ['AiAssistButton', 'AiDiagnosisCard', 'AiAlert']
-export const RN_AI_MARKERS = ['EmptyState', 'AiAskScope', 'askAiLabel', 'aiPrompt', 'AiAssistButton']
-export const MINIAPP_AI_MARKERS = ['EmptyState', 'AiAskScope', 'aiPrompt', 'AiAssistButton']
+export const RN_AI_MARKERS = [
+  'EmptyState',
+  'AiAskScope',
+  'askAiLabel',
+  'aiPrompt',
+  'AiAssistButton',
+  'InlineAiAsk',
+]
+export const MINIAPP_AI_MARKERS = [
+  'EmptyState',
+  'AiAskScope',
+  'aiPrompt',
+  'AiAssistButton',
+  'InlineAiAsk',
+]
 const AI_MARKERS = WEB_AI_MARKERS
 const EXPLICIT_OFF_RE = /(?:askAiLabel|aiPrompt)\s*=\s*\{\s*false\s*\}/
 const EXEMPT_RE = /ai-entry-exempt:\s*(\S.{7,})/

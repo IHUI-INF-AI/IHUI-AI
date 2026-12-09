@@ -581,7 +581,7 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     badgeMuted: { backgroundColor: tk.surface.muted, color: tk.text.secondary },
-    badgeBrand: { backgroundColor: tk.brandAccent.light, color: tk.brandAccent.foreground },
+    badgeBrand: { backgroundColor: tk.surface.muted, color: tk.text.primary },
     itemDesc: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 17 },
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rnSpacing.xs },
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },

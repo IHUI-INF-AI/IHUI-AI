@@ -49,10 +49,9 @@ describe('InputDock 对话页统一停靠层', () => {
     expect(Number.parseInt(dock.style.paddingBottom || '0', 10)).toBeGreaterThan(0)
   })
 
-  it('三个对话宿主都从同一生产出口引 InputDock,且不再各自抄一份底部安全区', () => {
+  it('对话宿主都从同一生产出口引 InputDock,且不再各自抄一份底部安全区', () => {
     for (const rel of [
       '../src/components/chat/ChatInputBar.tsx',
-      '../src/screens/AiAssistantN8nScreen.tsx',
       '../src/screens/AgentChatScreen.tsx',
     ]) {
       const code = readSource(rel)
@@ -69,10 +68,7 @@ describe('InputDock 对话页统一停靠层', () => {
   it('Android 键盘升起时宿主要用完整键盘高度补 padding,工具条不能落进键盘后面', () => {
     // 2026-12-07 真机:edge-to-edge 下只靠 adjustResize,输入卡工具条会被键盘/候选词条盖住。
     // 两个不经过 ChatScreen 的宿主必须自己接 InputArea 的键盘高度回调。
-    for (const rel of [
-      '../src/screens/AiAssistantN8nScreen.tsx',
-      '../src/screens/AgentChatScreen.tsx',
-    ]) {
+    for (const rel of ['../src/screens/AgentChatScreen.tsx']) {
       const code = readSource(rel)
       expect(code, `${rel} 没把键盘高度透给 InputArea`).toContain(
         'onKeyboardHeightChange={setKeyboardHeight}',

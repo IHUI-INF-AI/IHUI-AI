@@ -35,7 +35,7 @@ import {
   stopHosting,
 } from '../lib/remote-host'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { GlassPage } from '@ihui/rn-app'
+import { GlassPage, InlineAiAsk } from '@ihui/rn-app'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -275,6 +275,10 @@ export function RemoteScreen() {
             <Text className={`text-center text-xs ${faint}`}>
               桌面端登录后自动进入待命状态，手机端每 3 秒刷新一次
             </Text>
+            <InlineAiAsk
+              prompt="我的账号下还没有待命的电脑,远程控制该怎么用、桌面端要怎么登录待命"
+              colorScheme={resolvedTheme}
+            />
           </View>
         ) : (
           devices.map((device) => (

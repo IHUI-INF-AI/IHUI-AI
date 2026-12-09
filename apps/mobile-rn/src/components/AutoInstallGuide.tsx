@@ -316,7 +316,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: tokens.brandAccent.light,
+    backgroundColor: tokens.surface.muted,
   },
   titleWrap: { flex: 1, minWidth: 0, gap: rnSpacing['2xs'] },
   closeBtn: {

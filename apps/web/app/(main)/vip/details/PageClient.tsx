@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Suspense } from 'react'
+import { Suspense, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery, useMutation } from '@tanstack/react-query'
@@ -19,10 +19,11 @@ import {
   postWebviewBridgeEvent,
 } from '@ihui/shared/constants/webview-bridge'
 import { useAnalytics } from '@/hooks/use-analytics'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { isPermanentVipDuration } from '@ihui/shared'
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
+import { trackFunnelStage } from '@/lib/funnel'
 
 interface VipLevel {
   id: string
@@ -70,9 +71,15 @@ function DetailsContent() {
   const searchParams = useSearchParams()
   const levelId = searchParams.get('levelId') ?? ''
 
+  // 转化漏斗第二层：进到某一档的详情页即记一次详情（带档位 id，才能看出哪档被看没人买）
+  useEffect(() => {
+    trackFunnelStage('detail', levelId ? { productId: levelId } : {})
+  }, [levelId])
+
   const [method, setMethod] = React.useState<PaymentMethod>('wechat')
   const [order, setOrder] = React.useState<OrderResult | null>(null)
   const [paid, setPaid] = React.useState(false)
+  const [referralCode, setReferralCode] = React.useState('')
   const paidNotified = React.useRef(false)
   const { track } = useAnalytics()
 
@@ -97,6 +104,8 @@ function DetailsContent() {
         body: JSON.stringify({
           vipLevelId,
           paymentMethod: method === 'alipay' ? 'alipay' : 'wechat_native',
+          // 推广码：选填，有值才带上去，服务端据此建立分销绑定
+          ...(referralCode.trim() ? { referralCode: referralCode.trim() } : {}),
         }),
       }),
     onSuccess: (data) => {
@@ -338,6 +347,20 @@ function DetailsContent() {
                   />
                 </label>
               ))}
+
+              <div className="pt-3">
+                <label htmlFor="referral-code" className="text-sm text-muted-foreground">
+                  推广码（选填，填了能把佣金算给推荐你的人）
+                </label>
+                <Input
+                  id="referral-code"
+                  className="mt-1"
+                  placeholder="八位推广码"
+                  maxLength={8}
+                  value={referralCode}
+                  onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                />
+              </div>
 
               {orderMut.isError ? (
                 <p className="pt-2 text-body text-destructive">

@@ -25,8 +25,6 @@ export const AI_WORLD_EXTRA_CONTENT: Record<string, string> = {
   poe: 'Quora 推出的 AI 聚合应用，可对话多种模型与自定义 Bot。\n\n官方入口：https://poe.com。适合在一个入口里对比多个模型、使用社区 Bot 和自定义提示词；适合想低成本体验不同模型、又不想分别订阅的用户。\n\n具体套餐、额度与地区可用性以官网为准。',
   recraft:
     '面向品牌与设计师的 AI 图像工具，支持矢量图、图标与风格一致性。\n\n官方入口：https://www.recraft.ai。适合品牌矢量图、图标、插画和风格一致性要求高的设计任务，支持矢量输出；适合品牌、电商和 UI 设计团队。\n\n具体套餐、额度与地区可用性以官网为准。',
-  openclaw:
-    '跨平台通用 AI Agent，可自主完成真实任务，覆盖桌面与云端。\n\n仓库：github.com/openclaw/openclaw；主语言 TypeScript；协议 MIT；目录基线约 395,413 GitHub Stars。适合开发者把 Agent、自动化或编码能力接入现有工作流，或做二次开发。\n\n安装方式、模型与硬件要求以仓库 README 和最新 Release 为准。',
   'hermes-agent':
     '可随使用不断成长的开源 Agent 框架，支持工具调用与长期记忆。\n\n仓库：github.com/NousResearch/hermes-agent；主语言 Python；协议 MIT；目录基线约 266,826 GitHub Stars。适合开发者把 Agent、自动化或编码能力接入现有工作流，或做二次开发。\n\n安装方式、模型与硬件要求以仓库 README 和最新 Release 为准。',
   autogpt:

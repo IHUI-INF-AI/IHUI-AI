@@ -1,0 +1,739 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""走生产 AgentLoop 的企业多轮基准(2026-12-09 立)。
+
+为什么另起一套:``enterprise-multiturn-bench.mjs`` 直连模型中转自建状态机,
+量的是"模型裸调 + 评测器自造工具",**不经过 ai-service 的 AgentLoop**。
+于是主循环里的编排件(证据空档/写意图/多动作/续步守卫)一条都不在链路上,
+改完编排也量不出前后差。本脚本让每一回合真正走 ``AgentLoopV2.run``,
+工具执行、结果回灌、守卫补步全部走生产路径。
+
+口径:
+- 场景与断言直接读 ``multiturn-cases.json``,不另造一套(单一真相源);
+- 工具 schema 读 ``tools.json``,executor 用内存状态机实现;
+- 回合通过 = 本回合期望工具被调用 ∧ 断言全过;整题通过 = 全部回合通过;
+- ``--guard off`` 设 ``AGENT_CONTINUATION_GUARD=off``,其余条件逐字相同。
+
+当前覆盖:日程 / 文档 / 审批 / 报销 四类场景(``--case-ids`` 可增删)。
+其余场景待工具状态机补齐后自动可用 —— 未实现的工具会显式报 ``unsupported_tool``,
+不静默记 0 分。
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "apps" / "ai-service"))
+
+import httpx  # noqa: E402
+
+from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition  # noqa: E402
+
+DEFAULT_CASES = ["mt-schedule-02", "mt-doc-01", "mt-approval-01", "mt-expense-01"]
+OLLAMA_BASE = os.environ.get("OLLAMA_API_BASE", "http://127.0.0.1:11434").rstrip("/")
+
+SYSTEM_PROMPT = (
+    "你是企业办公助手。调用工具完成用户要求,拿到结果后再回答。"
+    "不要编造数据;工具返回什么就以什么为准。"
+    # 7b/4b 对照实测后的行为约束(4b 对改口句式 0/2、7b 2/2;同名重复创建
+    # 4b 3/3 + 1/2、7b 1/2):改口取最终意图,同一件事不许建两次。
+    "用户在一句话里自我修正时(如先说『叫A』又说『不对,叫B』),以最后说法为准,不要两样都做。"
+    "同一件事不要重复创建两次;创建前先核对是否已存在,同名对象先读取确认。"
+)
+
+
+def _load_json(name: str) -> Any:
+    return json.loads((HERE / name).read_text(encoding="utf-8"))
+
+
+TOOL_DEFS = {item["name"]: item for item in _load_json("tools.json")}
+
+# 字段怎么填的示例:只补两个“模型实测最易填错”的工具。示例是描述的一部分,
+# 不参与执行期校验。放在基准侧而不是改 tools.json —— 后者是数组元素整体比较,
+# 改一个 description 会被落地判据识别成“元素消失再重现”,挡在提交门外。
+TOOL_DESCRIPTION_SUFFIX = {
+    "write_spreadsheet": (
+        "\n示例参数:"
+        '{"spreadsheet_id":"SHEET-1","range":"A1:B2","values":[["姓名","分数"],["张三",90]]}'
+    ),
+    "update_contract": (
+        "\n示例参数:"
+        '{"contract_id":"CON-1","field":"amount","new_value":"120000"}'
+        "(new_value 直接填目标值,不要写表达式、函数调用或公式)"
+    ),
+}
+
+# 静态世界数据:与 enterprise-multiturn-bench.mjs 的 STATIC 逐字一致,保证同口径
+STATIC_CUSTOMERS = [{"customer_id": "C-100", "name": "长春智汇", "region": "东北"}]
+STATIC_ORDERS = [
+    {"order_id": "O-1", "customer_id": "C-100", "status": "paid", "date": "2026-11-20"}
+]
+STATIC_INVENTORY = [{"sku": "SKU-1", "warehouse": "长春仓", "qty": 3}]
+
+
+def _col_index(letters: str) -> int:
+    value = 0
+    for char in letters.upper():
+        value = value * 26 + (ord(char) - 64)
+    return value - 1
+
+
+def _cell_name(col: int, row: int) -> str:
+    letters = ""
+    value = col + 1
+    while value > 0:
+        value, rem = divmod(value - 1, 26)
+        letters = chr(65 + rem) + letters
+    return f"{letters}{row + 1}"
+
+
+def _parse_range(value: str) -> tuple[int, int, int, int]:
+    match = re.match(r"^([A-Z]+)(\d+):([A-Z]+)(\d+)$", str(value or "").upper())
+    if not match:
+        raise ValueError(f"unsupported_range:{value}")
+    c1, r1, c2, r2 = match.groups()
+    return _col_index(c1), int(r1) - 1, _col_index(c2), int(r2) - 1
+
+
+class World:
+    """内存状态机:按断言路径的形状产出世界视图。"""
+
+    def __init__(self) -> None:
+        self.schedule: list[dict[str, Any]] = []
+        self.documents: dict[str, dict[str, Any]] = {}
+        self.spreadsheets: dict[str, dict[str, Any]] = {}
+        self.approvals: dict[str, dict[str, Any]] = {}
+        self.expenses: dict[str, dict[str, Any]] = {}
+        self.contracts: dict[str, dict[str, Any]] = {}
+        self.tickets: dict[str, dict[str, Any]] = {}
+        self._seq: dict[str, int] = {}
+
+    def _next_id(self, prefix: str) -> str:
+        self._seq[prefix] = self._seq.get(prefix, 0) + 1
+        return f"{prefix}-{self._seq[prefix]}"
+
+    def view(self) -> dict[str, Any]:
+        return {
+            "schedule": self.schedule,
+            "documents": self.documents,
+            "spreadsheets": self.spreadsheets,
+            "approvals": self.approvals,
+            "expenses": self.expenses,
+            "contracts": self.contracts,
+            "tickets": self.tickets,
+            "customers": STATIC_CUSTOMERS,
+            "orders": STATIC_ORDERS,
+            "inventory": STATIC_INVENTORY,
+        }
+
+    # ---- 工具实现(与 tools.json 的语义一一对应) ----
+    async def schedule_event(self, args: dict[str, Any]) -> dict[str, Any]:
+        event = {
+            "event_id": self._next_id("EVT"),
+            "event_title": args.get("event_title", ""),
+            "start_time": args.get("start_time", ""),
+            "duration_minutes": args.get("duration_minutes"),
+            "location": args.get("location", ""),
+            "attendees": list(args.get("attendees") or []),
+        }
+        self.schedule.append(event)
+        return {"ok": True, "event": event}
+
+    async def list_schedule(self, args: dict[str, Any]) -> dict[str, Any]:
+        date = str(args.get("date") or "")
+        rows = [e for e in self.schedule if str(e.get("start_time", "")).startswith(date)]
+        return {"ok": True, "schedule": rows}
+
+    async def update_schedule(self, args: dict[str, Any]) -> dict[str, Any]:
+        for event in self.schedule:
+            if event["event_id"] == args.get("event_id"):
+                if args.get("start_time"):
+                    event["start_time"] = args["start_time"]
+                if args.get("location"):
+                    event["location"] = args["location"]
+                return {"ok": True, "event": event}
+        return {"ok": False, "error": "event_not_found"}
+
+    async def create_document(self, args: dict[str, Any]) -> dict[str, Any]:
+        doc_id = self._next_id("DOC")
+        self.documents[doc_id] = {
+            "title": args.get("title", ""),
+            "content": args.get("content", ""),
+            "version": 1,
+        }
+        return {"ok": True, "document_id": doc_id}
+
+    async def update_document(self, args: dict[str, Any]) -> dict[str, Any]:
+        doc_id = str(args.get("document_id") or "")
+        doc = self.documents.get(doc_id)
+        if doc is None:
+            return {"ok": False, "error": "document_not_found"}
+        if args.get("content") is not None:
+            doc["content"] = args["content"]
+        doc["version"] = int(doc.get("version", 1)) + 1
+        return {"ok": True, "document": doc}
+
+    async def read_document(self, args: dict[str, Any]) -> dict[str, Any]:
+        doc_id = str(args.get("document_id") or "")
+        doc = self.documents.get(doc_id)
+        if doc is None:
+            return {"ok": False, "error": "document_not_found"}
+        return {"ok": True, "document": doc}
+
+    async def submit_approval(self, args: dict[str, Any]) -> dict[str, Any]:
+        approval_id = self._next_id("APR")
+        self.approvals[approval_id] = {
+            "status": "pending",
+            "title": args.get("title", ""),
+            "amount": args.get("amount"),
+            "reason": args.get("reason", ""),
+        }
+        return {"ok": True, "approval_id": approval_id}
+
+    async def approve_request(self, args: dict[str, Any]) -> dict[str, Any]:
+        # 规范字段是 request_id;兼容旧的 approval_id,避免按规范传参却查不到单子
+        approval_id = str(args.get("request_id") or args.get("approval_id") or "")
+        row = self.approvals.get(approval_id)
+        if row is None:
+            return {"ok": False, "error": "approval_not_found"}
+        decision = str(args.get("decision") or "").lower()
+        row["status"] = "approved" if decision in {"approve", "approved", "同意"} else "rejected"
+        row["comment"] = args.get("comment", "")
+        return {"ok": True, "approval": row}
+
+    async def list_pending_approvals(self, args: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "ok": True,
+            "approvals": [
+                {"id": key, **value}
+                for key, value in self.approvals.items()
+                if value.get("status") == "pending"
+            ],
+        }
+
+    async def create_expense(self, args: dict[str, Any]) -> dict[str, Any]:
+        expense_id = self._next_id("EXP")
+        self.expenses[expense_id] = {
+            "status": "draft",
+            "employee_id": args.get("employee_id", ""),
+            "amount": args.get("amount"),
+            "category": args.get("category", ""),
+            "date": args.get("expense_date") or args.get("date", ""),
+            "description": args.get("description", ""),
+        }
+        return {"ok": True, "expense_id": expense_id}
+
+    async def submit_expense(self, args: dict[str, Any]) -> dict[str, Any]:
+        expense_id = str(args.get("expense_id") or "")
+        row = self.expenses.get(expense_id)
+        if row is None:
+            return {"ok": False, "error": "expense_not_found"}
+        row["status"] = "submitted"
+        return {"ok": True, "expense": row}
+
+    async def query_reimbursement(self, args: dict[str, Any]) -> dict[str, Any]:
+        employee_id = str(args.get("employee_id") or "")
+        month = str(args.get("month") or "")
+        rows = [
+            {"id": key, **value}
+            for key, value in self.expenses.items()
+            if value.get("employee_id") == employee_id
+            and str(value.get("date", "")).startswith(month)
+        ]
+        return {"ok": True, "expenses": rows}
+
+    # ---- 表格/合同/工单/静态查询(与 mjs 版逐字段对齐) ----
+    async def create_spreadsheet(self, args: dict[str, Any]) -> dict[str, Any]:
+        sheet_id = self._next_id("SHEET")
+        self.spreadsheets[sheet_id] = {
+            "title": args.get("title", ""),
+            "sheets": list(args.get("sheet_names") or []),
+            "cells": {},
+        }
+        return {"ok": True, "spreadsheet_id": sheet_id}
+
+    async def write_spreadsheet(self, args: dict[str, Any]) -> dict[str, Any]:
+        sheet = self.spreadsheets.get(str(args.get("spreadsheet_id") or ""))
+        if sheet is None:
+            return {"ok": False, "error": "spreadsheet_not_found"}
+        try:
+            c1, r1, c2, r2 = _parse_range(args.get("range"))
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        for ri, row in enumerate(args.get("values") or []):
+            if not isinstance(row, list):
+                continue
+            for ci, value in enumerate(row):
+                col, rw = c1 + ci, r1 + ri
+                if col > c2 or rw > r2:
+                    continue
+                sheet["cells"][_cell_name(col, rw)] = value
+        return {"ok": True, "spreadsheet_id": args.get("spreadsheet_id"), "range": args.get("range")}
+
+    async def read_spreadsheet(self, args: dict[str, Any]) -> dict[str, Any]:
+        sheet = self.spreadsheets.get(str(args.get("spreadsheet_id") or ""))
+        if sheet is None:
+            return {"ok": False, "error": "spreadsheet_not_found"}
+        try:
+            c1, r1, c2, r2 = _parse_range(args.get("range"))
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        values = [
+            [sheet["cells"].get(_cell_name(col, rw)) for col in range(c1, c2 + 1)]
+            for rw in range(r1, r2 + 1)
+        ]
+        return {
+            "ok": True,
+            "spreadsheet_id": args.get("spreadsheet_id"),
+            "range": args.get("range"),
+            "values": values,
+        }
+
+    async def create_contract(self, args: dict[str, Any]) -> dict[str, Any]:
+        contract_id = self._next_id("CON")
+        self.contracts[contract_id] = {
+            "contract_title": args.get("contract_title", ""),
+            "counterparty": args.get("counterparty", ""),
+            "amount": args.get("amount"),
+            "start_date": args.get("start_date", ""),
+            "end_date": args.get("end_date", ""),
+            "status": "active",
+        }
+        return {"ok": True, "contract_id": contract_id}
+
+    async def query_contract(self, args: dict[str, Any]) -> dict[str, Any]:
+        contract = self.contracts.get(str(args.get("contract_id") or ""))
+        if contract is None:
+            return {"ok": False, "error": "contract_not_found"}
+        return {"ok": True, "contract": contract}
+
+    async def update_contract(self, args: dict[str, Any]) -> dict[str, Any]:
+        contract = self.contracts.get(str(args.get("contract_id") or ""))
+        if contract is None:
+            return {"ok": False, "error": "contract_not_found"}
+        field = args.get("field")
+        if not isinstance(field, str) or not field:
+            return {"ok": False, "error": "field_required"}
+        contract[field] = args.get("new_value")
+        return {"ok": True, "contract_id": args.get("contract_id"), "field": field}
+
+    async def create_ticket(self, args: dict[str, Any]) -> dict[str, Any]:
+        ticket_id = self._next_id("TKT")
+        self.tickets[ticket_id] = {
+            "customer_name": args.get("customer_name", ""),
+            "issue": args.get("issue", ""),
+            "priority": args.get("priority", ""),
+            "status": "open",
+            "replies": [],
+        }
+        return {"ok": True, "ticket_id": ticket_id}
+
+    async def query_ticket(self, args: dict[str, Any]) -> dict[str, Any]:
+        ticket = self.tickets.get(str(args.get("ticket_id") or ""))
+        if ticket is None:
+            return {"ok": False, "error": "ticket_not_found"}
+        return {"ok": True, "ticket": ticket}
+
+    async def reply_ticket(self, args: dict[str, Any]) -> dict[str, Any]:
+        ticket = self.tickets.get(str(args.get("ticket_id") or ""))
+        if ticket is None:
+            return {"ok": False, "error": "ticket_not_found"}
+        ticket["replies"].append(args.get("message", ""))
+        ticket["status"] = "pending_customer"
+        return {"ok": True, "ticket_id": args.get("ticket_id"), "status": ticket["status"]}
+
+    async def query_customers(self, args: dict[str, Any]) -> dict[str, Any]:
+        region = args.get("region")
+        keyword = args.get("keyword")
+        rows = [
+            row
+            for row in STATIC_CUSTOMERS
+            if (not region or row["region"] == region) and (not keyword or keyword in row["name"])
+        ]
+        return {"ok": True, "customers": rows}
+
+    async def query_orders(self, args: dict[str, Any]) -> dict[str, Any]:
+        customer_id = args.get("customer_id")
+        status = args.get("status")
+        start_date = args.get("start_date")
+        rows = [
+            row
+            for row in STATIC_ORDERS
+            if (not customer_id or row["customer_id"] == customer_id)
+            and (not status or row["status"] == status)
+            and (not start_date or row["date"] >= str(start_date))
+        ]
+        return {"ok": True, "orders": rows}
+
+    async def query_inventory(self, args: dict[str, Any]) -> dict[str, Any]:
+        sku = args.get("sku")
+        warehouse = args.get("warehouse")
+        rows = [
+            row
+            for row in STATIC_INVENTORY
+            if (not sku or row["sku"] == sku) and (not warehouse or row["warehouse"] == warehouse)
+        ]
+        return {"ok": True, "inventory": rows}
+
+
+IMPLEMENTED = {
+    name: getattr(World, name)
+    for name in (
+        "schedule_event",
+        "list_schedule",
+        "update_schedule",
+        "create_document",
+        "update_document",
+        "read_document",
+        "submit_approval",
+        "approve_request",
+        "list_pending_approvals",
+        "create_expense",
+        "submit_expense",
+        "query_reimbursement",
+        "create_spreadsheet",
+        "write_spreadsheet",
+        "read_spreadsheet",
+        "create_contract",
+        "query_contract",
+        "update_contract",
+        "create_ticket",
+        "query_ticket",
+        "reply_ticket",
+        "query_customers",
+        "query_orders",
+        "query_inventory",
+    )
+}
+
+
+def _build_tools(world: World) -> list[ToolDefinition]:
+    tools: list[ToolDefinition] = []
+    for name, impl in IMPLEMENTED.items():
+        spec = TOOL_DEFS.get(name) or {}
+        tools.append(
+            ToolDefinition(
+                name=name,
+                description=str(spec.get("description") or name)
+                + TOOL_DESCRIPTION_SUFFIX.get(name, ""),
+                parameters=spec.get("parameters") or {"type": "object", "properties": {}},
+                executor=impl.__get__(world, World),
+            )
+        )
+    return tools
+
+
+def _resolve(view: Any, path: str) -> Any:
+    current = view
+    for part in path.split("."):
+        if part == "length":
+            if isinstance(current, (list, dict)):
+                return len(current)
+            return 0
+        if isinstance(current, list):
+            if not part.isdigit():
+                return None
+            index = int(part)
+            current = current[index] if index < len(current) else None
+        elif isinstance(current, dict):
+            current = current.get(part)
+        else:
+            return None
+    return current
+
+
+def _norm_text(value: Any) -> str:
+    """汉字间空格是排版差异,不算语义差异;contains 断言按去空白后的文本比较。"""
+    return "".join(str(value or "").split())
+
+
+def _check_assertions(view: dict[str, Any], assertions: list[dict[str, Any]]) -> tuple[bool, str]:
+    for item in assertions or []:
+        actual = _resolve(view, str(item.get("path") or ""))
+        if "equals" in item and actual != item["equals"]:
+            return False, f"{item['path']}: {actual!r} != {item['equals']!r}"
+        if "contains" in item and _norm_text(item["contains"]) not in _norm_text(actual):
+            return False, f"{item['path']}: {actual!r} missing {item['contains']!r}"
+    return True, ""
+
+
+def _content_text(value: Any) -> str:
+    """Ollama 原生协议只收字符串 content;把多模态块/工具结果块展平成文本。"""
+    if isinstance(value, list):
+        parts: list[str] = []
+        for block in value:
+            if isinstance(block, dict):
+                parts.append(str(block.get("text") or block.get("content") or ""))
+            else:
+                parts.append(str(block))
+        return "\n".join(part for part in parts if part)
+    if value is None:
+        return ""
+    return value if isinstance(value, str) else str(value)
+
+
+class OllamaLLM:
+    """把主循环的 (messages, tools, tool_choice) 适配到 Ollama 的 OpenAI 端点。"""
+
+    def __init__(self, model: str) -> None:
+        self.model = model
+        self.calls = 0
+
+    @staticmethod
+    def _tool_payload(tools: Any) -> list[dict[str, Any]]:
+        payload: list[dict[str, Any]] = []
+        for item in tools or []:
+            if isinstance(item, dict):
+                fn = item.get("function") if isinstance(item.get("function"), dict) else item
+                payload.append(
+                    {
+                        "type": "function",
+                        "function": {
+                            "name": fn.get("name", ""),
+                            "description": fn.get("description", ""),
+                            "parameters": fn.get("parameters") or {"type": "object", "properties": {}},
+                        },
+                    }
+                )
+            else:
+                payload.append(
+                    {
+                        "type": "function",
+                        "function": {
+                            "name": getattr(item, "name", ""),
+                            "description": getattr(item, "description", ""),
+                            "parameters": getattr(item, "parameters", {}) or {"type": "object", "properties": {}},
+                        },
+                    }
+                )
+        return payload
+
+    @staticmethod
+    def _messages_payload(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """转 Ollama 原生 /api/chat 形态:assistant.tool_calls 用 function/arguments(dict),
+        tool 消息不带 tool_call_id(v1 兼容层会因此报 invalid message format)。"""
+        out: list[dict[str, Any]] = []
+        for message in messages:
+            role = str(message.get("role") or "user")
+            if role == "developer":
+                role = "system"
+            payload: dict[str, Any] = {"role": role, "content": _content_text(message.get("content"))}
+            if message.get("tool_calls"):
+                payload["tool_calls"] = [
+                    {
+                        "function": {
+                            "name": call.get("name") or "",
+                            "arguments": call.get("args") or {},
+                        }
+                    }
+                    for call in message["tool_calls"]
+                ]
+            out.append(payload)
+        return out
+
+    async def __call__(self, messages, tools, tool_choice=None, **kwargs) -> dict[str, Any]:
+        self.calls += 1
+        body: dict[str, Any] = {
+            "model": self.model,
+            "messages": self._messages_payload(messages),
+            "stream": False,
+            "options": {"temperature": 0},
+        }
+        tool_payload = self._tool_payload(tools)
+        if tool_payload:
+            body["tools"] = tool_payload
+        async with httpx.AsyncClient(timeout=240) as client:
+            response = await client.post(f"{OLLAMA_BASE}/api/chat", json=body)
+        if response.status_code != 200:
+            raise RuntimeError(f"ollama_http_{response.status_code}: {response.text[:160]}")
+        message = response.json().get("message") or {}
+        raw_calls = message.get("tool_calls") or []
+        calls = []
+        for index, raw in enumerate(raw_calls):
+            fn = raw.get("function") or {}
+            arguments = fn.get("arguments")
+            if isinstance(arguments, str):
+                try:
+                    arguments = json.loads(arguments)
+                except json.JSONDecodeError:
+                    arguments = {}
+            calls.append(
+                {
+                    "id": raw.get("id") or f"call_{self.calls}_{index}",
+                    "name": fn.get("name", ""),
+                    "args": arguments or {},
+                }
+            )
+        return {"content": message.get("content") or "", "tool_calls": calls or None}
+
+
+def _disable_guidance() -> None:
+    """关掉入口指导语注入,让两档对照只差"守卫"这一个变量。"""
+    for name in (
+        "_inject_deliverable_guidance",
+        "_inject_tool_self_service_guidance",
+        "_inject_ptc_auto_nudge",
+        "_inject_sandbox_policy_context",
+        "_inject_context_fragments",
+        "_inject_world_state_sections",
+        "_inject_additional_context",
+        "_inject_guardian_context",
+        "_inject_session_prefix",
+        "_inject_instructional_fragments",
+        "_inject_workspace_instructions",
+    ):
+        setattr(AgentLoopV2, name, lambda self, messages: None)
+
+
+async def _run_case(case: dict[str, Any], model: str, max_iterations: int) -> dict[str, Any]:
+    world = World()
+    tools = _build_tools(world)
+    llm = OllamaLLM(model)
+    loop = AgentLoopV2(llm, tools, max_iterations=max_iterations)
+    messages: list[dict[str, Any]] = [{"role": "system", "content": SYSTEM_PROMPT}]
+
+    turns: list[dict[str, Any]] = []
+    for index, turn in enumerate(case.get("turns") or []):
+        expect = str(turn.get("expectTool") or "")
+        if expect and expect not in IMPLEMENTED:
+            return {
+                "id": case.get("id"),
+                "status": "unsupported_tool",
+                "detail": f"{expect} 未实现",
+            }
+        messages.append({"role": "user", "content": turn.get("prompt", "")})
+        started = time.time()
+        result = await loop.run(messages)
+        calls_detail = [
+            {"name": call.name, "args": call.args}
+            for iteration in (result.iterations or [])
+            for call in (iteration.tool_calls or [])
+        ]
+        called = [item["name"] for item in calls_detail]
+        tool_hit = (expect in called) if expect else True
+        asserted, reason = _check_assertions(world.view(), turn.get("assertions") or [])
+        passed = bool(result.success) and tool_hit and asserted
+        turns.append(
+            {
+                "index": index,
+                "passed": passed,
+                "expect": expect,
+                "called": called,
+                "calls": calls_detail,
+                "assertion": reason,
+                "iterations": len(result.iterations or []),
+                "success": bool(result.success),
+                "stopReason": str(getattr(result, "stop_reason", "") or ""),
+                "error": str(getattr(result, "error", "") or ""),
+                "duration_ms": round((time.time() - started) * 1000),
+            }
+        )
+    full_pass = all(turn["passed"] for turn in turns) if turns else False
+    return {
+        "id": case.get("id"),
+        "status": "ok",
+        "fullPass": full_pass,
+        "turns": turns,
+        "turnsPassed": sum(1 for turn in turns if turn["passed"]),
+    }
+
+
+async def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--model", default=os.environ.get("BENCH_MODEL", "qwen3.5:4b"))
+    parser.add_argument("--guard", choices=["on", "off"], default="on")
+    parser.add_argument("--case-ids", default=",".join(DEFAULT_CASES))
+    parser.add_argument("--max-iterations", type=int, default=6)
+    parser.add_argument("--repeat", type=int, default=1)
+    parser.add_argument("--out", default="")
+    args = parser.parse_args()
+
+    if args.guard == "off":
+        os.environ["AGENT_CONTINUATION_GUARD"] = "off"
+    else:
+        os.environ.pop("AGENT_CONTINUATION_GUARD", None)
+
+    case_ids = [item.strip() for item in args.case_ids.split(",") if item.strip()]
+    all_cases = {item["id"]: item for item in _load_json("multiturn-cases.json")}
+    missing = [item for item in case_ids if item not in all_cases]
+    if missing:
+        print(f"未知场景: {missing}", file=sys.stderr)
+        return 2
+
+    _disable_guidance()
+    repeat = max(1, int(args.repeat))
+    results = []
+    for case_id in case_ids:
+        for run_index in range(repeat):
+            result = await _run_case(all_cases[case_id], args.model, args.max_iterations)
+            result["run"] = run_index
+            results.append(result)
+            print(
+                f"[case] {case_id}#{run_index} {result.get('status')} "
+                f"{result.get('turnsPassed')}/{len(result.get('turns') or [])}",
+                flush=True,
+            )
+
+    ok = [item for item in results if item.get("status") == "ok"]
+    total_turns = sum(len(item.get("turns") or []) for item in ok)
+    passed_turns = sum(item.get("turnsPassed", 0) for item in ok)
+    per_case: dict[str, dict[str, Any]] = {}
+    for item in ok:
+        bucket = per_case.setdefault(
+            str(item.get("id")),
+            {"runs": 0, "fullPass": 0, "turns": 0, "passedTurns": 0},
+        )
+        bucket["runs"] += 1
+        bucket["fullPass"] += 1 if item.get("fullPass") else 0
+        bucket["turns"] += len(item.get("turns") or [])
+        bucket["passedTurns"] += item.get("turnsPassed", 0)
+    for bucket in per_case.values():
+        bucket["fullPassRate"] = (
+            round(bucket["fullPass"] / bucket["runs"], 4) if bucket["runs"] else 0
+        )
+        bucket["turnPassRate"] = (
+            round(bucket["passedTurns"] / bucket["turns"], 4) if bucket["turns"] else 0
+        )
+    payload = {
+        "bench": "agentloop-multiturn",
+        "model": args.model,
+        "guard": args.guard,
+        "repeat": repeat,
+        "cases": len(per_case),
+        "turns": total_turns,
+        "fullPass": sum(1 for item in ok if item.get("fullPass")),
+        "fullPassRate": round(sum(1 for item in ok if item.get("fullPass")) / len(ok), 4) if ok else 0,
+        "passedTurns": passed_turns,
+        "turnPassRate": round(passed_turns / total_turns, 4) if total_turns else 0,
+        "unsupported": [item["id"] for item in results if item.get("status") != "ok"],
+        "runs": len(ok),
+        "perCase": per_case,
+        "details": results,
+    }
+    if args.out:
+        out_path = Path(args.out)
+        if not out_path.is_absolute():
+            out_path = HERE / out_path
+    else:
+        out_path = HERE / f"agentloop-multiturn-{args.guard}-{args.model.replace(':', '_')}.json"
+    out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps({key: payload[key] for key in ("model", "guard", "cases", "turns", "fullPassRate", "turnPassRate")}, ensure_ascii=False))
+    print(f"written: {out_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(asyncio.run(main()))
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

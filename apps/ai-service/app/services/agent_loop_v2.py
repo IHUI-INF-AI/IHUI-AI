@@ -2601,6 +2601,9 @@ OUTPUT_TOKEN_CONTINUE_PROMPT = (
 #: 有界续写恢复段预算:每个恢复段最多 3 次(与上游 MAX_OUTPUT_TOKEN_CONTINUATIONS 同值)
 MAX_OUTPUT_TOKEN_CONTINUATIONS = 3
 
+#: 空回兜底预算:有工具结果的空回最多重试 2 次(2026-12-09 立;AIS-059 只拦无动作空完成)
+MAX_EMPTY_REPLY_RECOVERIES = 2
+
 #: raw 停止原因家族:OpenAI 兼容代理把各上游原生值透传进 finish_reason 时可能出现
 #: ('length' 之外同判,与上游 OUTPUT_LIMIT_RAW_REASONS / CLI 同集)
 _OUTPUT_LIMIT_RAW_REASONS: frozenset[str] = frozenset(
@@ -3087,6 +3090,10 @@ class AgentLoopV2:
         # 写意图守卫要求"已成功执行过至少一个动作",管不到"一次工具都没调就
         # 宣布没有文件可访问"这种收尾(评测实态:search-deep-import 2 轮 0 工具)。
         self._evidence_gap_nudges: int = 0
+        # 续步守卫(2026-12-08):历史里已有真实工具结果、本回合却只用文本续答时补步。
+        # 既有四道守卫都要求"本轮零动作"或"写任务/多动作目标",跨回合这一档落在射程外
+        # (企业多轮集第三回合整题失败即此型)。判据单源在 core/continuation_intent.py。
+        self._continuation_nudges: int = 0
         self._run_goal: str = ""
         self.tool_timeout = tool_timeout
         self.parallel_tool_calls = parallel_tool_calls
@@ -3445,6 +3452,12 @@ class AgentLoopV2:
         # 也置位本标记 —— 弱模型在"读了但不动手"的场景会连续空转,文字提示无效,
         # 必须让下一轮 tool_choice=required 产出真实工具调用。
         self._force_tool_choice_retry: bool = False
+        # 2026-12-09:空回包兜底已用次数。有工具结果的空回复 ≠ 无动作的空完成,
+        # 允许至多 MAX_EMPTY_REPLY_RECOVERIES 次"请总结"重试;仍空按 AIS-059 判 ERROR。
+        self._empty_reply_recoveries: int = 0
+        # 2026-12-09:最后一轮强制收尾是否已注入(有工具结果且预算只剩 1 轮时,
+        # 撤掉工具只许文本回复;救"动作已完成却继续回查耗尽预算"的弱模型回合)。
+        self._final_answer_forced: bool = False
         # 批 44(turn/steer 对标,2026-09-19):运行中用户转向输入队列。
         # steer(text) 由引擎层在回合 running 时调用;主循环每次 LLM 调用前消费,
         # 把 steer 文本追加进消息历史 → 同一回合继续推理(非排队新回合)。
@@ -3516,12 +3529,15 @@ class AgentLoopV2:
         self._pause_requested = False
         self._cancel_requested = False
         self._force_tool_choice_retry = False
+        self._empty_reply_recoveries = 0
+        self._final_answer_forced = False
         self._current_iteration = 0
         self._executed_tool_signatures = []
         self._attempted_tool_signatures = []
         self._multi_action_nudges = 0
         self._write_intent_nudges = 0
         self._evidence_gap_nudges = 0
+        self._continuation_nudges = 0
         self._run_goal = ""
         # 续跑:尝试序号按 run 重置;resume 分支会按回执 attempt_seq 重新预置,
         # 保证重试得到 attempt_seq+1 而不是从 1 再来。
@@ -3786,6 +3802,65 @@ class AgentLoopV2:
             # 一个动作都没做 ⇒ 纯问答/空谈,交给首轮低信号守卫,不在这里拖轮次。
             return None
         return build_write_intent_nudge(goal, self._executed_tool_signatures)
+
+    def _maybe_continuation_nudge(
+        self,
+        iteration: int,
+        messages: list[dict[str, Any]],
+        tools_schema: list[dict[str, Any]] | None,
+    ) -> str | None:
+        """续步守卫:历史有工具动作、本轮却纯文本收尾时补一轮(2026-12-08 立)。
+
+        与既有四道的分界:
+          - evidence_gap 管"一次工具都没成功调过" ⇒ 本层要求历史确有动作,不与之重叠;
+          - write_intent 管"写任务零写操作" ⇒ 本层只认用户这一轮的续步意图,不判任务类型;
+          - multi_action 管"目标本身是多动作句式" ⇒ 本层跨回合,不看 goal 的句式。
+
+        上限 ``MAX_CONTINUATION_NUDGES``、受 max_iterations 约束;
+        ``AGENT_CONTINUATION_GUARD=off`` 可整体关闭;判据全部来自纯模块,本层不做语义猜测。
+        """
+        from ..core.continuation_intent import (
+            MAX_CONTINUATION_NUDGES,
+            classify_continuation,
+            messages_have_prior_tool_activity,
+        )
+
+        if self._continuation_nudges >= MAX_CONTINUATION_NUDGES:
+            return None
+        if iteration >= self.max_iterations:
+            return None
+        if os.environ.get("AGENT_CONTINUATION_GUARD", "").strip().lower() in {
+            "off",
+            "0",
+            "false",
+            "never",
+            "disabled",
+        }:
+            return None
+        goal = self._run_goal.strip()
+        if not goal:
+            return None
+        # 历史动作:跨回合时本次 run 的 _executed_tool_signatures 尚未累积,
+        # 必须从 messages 里认(role=tool / assistant.tool_calls / tool_result 块)。
+        if not messages_have_prior_tool_activity(messages):
+            return None
+        names = tool_names_of(tools_schema)
+        verdict = classify_continuation(
+            goal,
+            has_prior_tool_activity=True,
+            already_nudged=self._continuation_nudges,
+            tools_hint="、".join(sorted(names)[:8]),
+        )
+        if verdict is None:
+            return None
+        logger.info(
+            "续步意图命中(reason=%s evidence=%s),注入第 %d 次补步提示(iteration=%d)",
+            verdict.reason,
+            ",".join(verdict.evidence),
+            self._continuation_nudges + 1,
+            iteration,
+        )
+        return verdict.nudge
 
     @property
     def trace_id(self) -> str | None:
@@ -6028,6 +6103,28 @@ class AgentLoopV2:
         _retry_policy = self._llm_retry_policy
         _retry_budget = _retry_policy.attempt_limit(self.llm_retry_max)
         _retry_id = retry_id_for(self._session_id, iteration)
+        # 2026-12-09:预算只剩最后一轮且本回合已有工具结果 ⇒ 强制收尾:
+        # 不再给工具(模型只能文本回复),并注入一次"立即给最终答复"的提示。
+        # 救的是"动作已全部完成、却在预算末尾继续回查/空回"的弱模型回合;
+        # 首次调用前不触发(iteration < max_iterations),正常任务不受影响。
+        _final_force_allowed = os.environ.get(
+            "AGENT_FORCE_FINAL_ANSWER", "on"
+        ).strip().lower() not in {"off", "0", "false", "disabled"}
+        _force_final_answer = bool(
+            _final_force_allowed
+            and iteration >= self.max_iterations
+            and self._executed_tool_signatures
+        )
+        _tools_for_call = [] if _force_final_answer else tools_schema
+        if _force_final_answer and not self._final_answer_forced:
+            self._final_answer_forced = True
+            messages.append({
+                "role": "user",
+                "content": (
+                    "轮次预算只剩这一轮,已不再提供工具。请立即给出最终答复;"
+                    "若仍有未完成的必要动作,请在答复中明确说明未完成部分。"
+                ),
+            })
         for attempt in range(_retry_budget + 1 + MAX_OVERFLOW_RECOVERY_ATTEMPTS):
             # G-200:每次尝试重置 finish_reason(重试轮新开请求,旧值不能留);
             # sink 按引用共享,网关在请求面写、此处成功后读。
@@ -6063,7 +6160,7 @@ class AgentLoopV2:
                     result = cast(
                         dict[str, Any],
                         await self._llm_complete(
-                            messages, tools_schema, on_chunk=on_chunk, **_call_params
+                            messages, _tools_for_call, on_chunk=on_chunk, **_call_params
                         ),
                     )
                     result["_streamed"] = True  # 内部标记:本轮已流式发射增量
@@ -6077,7 +6174,7 @@ class AgentLoopV2:
                     return result
                 result = cast(
                     dict[str, Any],
-                    await self._llm_complete(messages, tools_schema, **_call_params),
+                    await self._llm_complete(messages, _tools_for_call, **_call_params),
                 )
                 self._last_finish_reason = _call_params.get("_finish_reason_sink", {}).get(
                     "finish_reason"
@@ -6959,6 +7056,43 @@ class AgentLoopV2:
                 # 2. 无 tool_calls → 循环完成
                 if not tool_calls_raw:
                     if not content:
+                        # 2026-12-09:有动作的空回 ≠ 无动作的空完成。本回合此前已有
+                        # 工具结果时,注入"请总结"提示重试(至多两次);救的是
+                        # "工具已成功、只差收尾句话"的弱模型回合。仍空按 AIS-059 判 ERROR。
+                        _had_tool_prior = any(
+                            bool(getattr(it, "tool_results", None))
+                            for it in iterations
+                        )
+                        _recovery_allowed = os.environ.get(
+                            "AGENT_EMPTY_REPLY_RECOVERY", "on"
+                        ).strip().lower() not in {"off", "0", "false", "disabled"}
+                        # 2026-12-09 二档:有动作空回请"总结";无动作空回(新一轮首响应
+                        # 即空,4b 在 mt-hard-samename-01 T3 实测 2/3 复发)给一次
+                        # "重新理解后作答或调工具"的再想机会。同一预算,仍空按
+                        # AIS-059 判 ERROR —— 不把无动作空完成包装成成功。
+                        if (
+                            _recovery_allowed
+                            and self._empty_reply_recoveries
+                            < MAX_EMPTY_REPLY_RECOVERIES
+                        ):
+                            self._empty_reply_recoveries += 1
+                            iteration.end_time = datetime.now(UTC).isoformat()
+                            iteration.duration_ms = (
+                                (datetime.now(UTC) - iter_start).total_seconds() * 1000
+                            )
+                            iterations.append(iteration)
+                            messages.append({
+                                "role": "user",
+                                "content": (
+                                    "请用一两句话回复完成情况,第一句写“已完成”。"
+                                    if _had_tool_prior
+                                    else (
+                                        "请重新理解上一条用户要求,直接作答或调用"
+                                        "合适的工具执行;不要返回空内容。"
+                                    )
+                                ),
+                            })
+                            continue
                         # AIS-059:空回复(内容过滤/空回包)不得记为成功,避免客户端
                         # 看到"空完成"且不重试。
                         iteration.end_time = datetime.now(UTC).isoformat()
@@ -7054,6 +7188,22 @@ class AgentLoopV2:
                             "任务型目标零工具动作收尾,注入证据补步提示(iteration=%d)",
                             i,
                         )
+                        continue
+
+                    # 续步守卫(2026-12-08):历史有工具动作、本轮却纯文本续答时补一轮。
+                    # 放在证据空档之后:零动作档已被上一道管住,本道只认"有历史动作"。
+                    _continuation_nudge = self._maybe_continuation_nudge(
+                        i, messages, tools_schema
+                    )
+                    if _continuation_nudge is not None:
+                        messages.append(
+                            {"role": "user", "content": _continuation_nudge}
+                        )
+                        self._continuation_nudges += 1
+                        # 与既有四道同档:只给第一次锁 required。弱模型连续空转时,
+                        # 每次 required 会逼出过度调用;只锁首轮既能救回来又不放大动作。
+                        if self._continuation_nudges == 1:
+                            self._force_tool_choice_retry = True
                         continue
 
                     # 写意图收尾守卫(2026-12-04):读一遍就收尾的写任务不记 completed。

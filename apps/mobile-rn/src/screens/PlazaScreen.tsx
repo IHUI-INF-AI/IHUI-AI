@@ -745,7 +745,7 @@ const styles = StyleSheet.create({
   identityBtnOutline: { borderColor: tokens.border.light, backgroundColor: tokens.surface.card },
   identityBtnPrimary: {
     borderColor: tokens.brandAccent.deep,
-    backgroundColor: tokens.brandAccent.DEFAULT,
+    backgroundColor: tokens.brand.cta,
   },
   identityBtnTextOutline: {
     fontSize: rnType.strong.size,
@@ -754,7 +754,7 @@ const styles = StyleSheet.create({
   },
   identityBtnTextPrimary: {
     fontSize: rnType.strong.size,
-    color: tokens.brandAccent.foreground,
+    color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.semibold,
   },
   identityFooter: { marginTop: rpx(36), alignItems: 'center' },

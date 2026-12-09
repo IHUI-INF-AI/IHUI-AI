@@ -170,16 +170,6 @@ export const MARKET_PLUGINS_PART_9: MarketPlugin[] = [
   // ★ 自动化 / 工作流 — 8 项
   // ========================================
   {
-    id: 'n8n-templates',
-    name: 'n8n Templates',
-    description: 'n8n 工作流自动化平台模板市场,数千个 AI 工作流模板一键导入',
-    url: 'https://n8n.io/templates',
-    fallbackIcon: Workflow,
-    tags: ['工作流', '自动化'],
-    category: 'workflow',
-    free: true,
-  },
-  {
     id: 'make-com',
     name: 'Make.com',
     description: 'Make 可视化自动化平台,1500+ 应用集成 / AI 节点 / 场景化模板',

@@ -348,15 +348,6 @@ const VENDOR_CONFIGS: Record<string, VendorCfg> = {
     }),
     streamable: false,
   },
-  n8n: {
-    base: process.env.N8N_BASE_URL ?? '',
-    chatPath: process.env.N8N_WEBHOOK_PATH ?? '/webhook/chat',
-    keyEnv: 'N8N_API_KEY',
-    serviceName: 'N8N',
-    authHeader: (key) => (key ? { 'X-N8N-API-KEY': key } : {}) as Record<string, string>,
-    buildPayload: (model, message) => ({ query: message, model }),
-    streamable: false,
-  },
   agent_workflow: {
     base: process.env.AGENT_API_BASE ?? UPSTREAM_API_BASE,
     chatPath: '/v1/workflow/run',
@@ -889,7 +880,7 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
       if (!cfg) return reply.status(400).send(error(400, `不支持的厂商: ${vendor}`))
       if (!cfg.base) return reply.status(503).send(error(503, `${cfg.serviceName} 服务未配置`))
       const key = process.env[cfg.keyEnv] ?? ''
-      if (cfg.keyEnv !== 'N8N_API_KEY' && !key) {
+      if (!key) {
         return reply.status(503).send(error(503, `${cfg.serviceName} 服务未配置`))
       }
       const { model = 'gpt-3.5-turbo', message } = parsed.data
@@ -946,7 +937,7 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
         continue
       }
       const key = process.env[cfg.keyEnv] ?? ''
-      if (cfg.keyEnv !== 'N8N_API_KEY' && !key) {
+      if (!key) {
         results.push({ vendor: v, ok: false, error: 'not configured' })
         continue
       }

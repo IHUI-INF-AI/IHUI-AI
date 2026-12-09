@@ -91,6 +91,31 @@ export default function AdminMemberUsersPage() {
     },
   })
 
+  // 远程终端按账号开通(2026-12-09):默认全关,管理员在这里逐个开;管理员本人恒可用
+  const { data: remoteAccess } = useQuery({
+    queryKey: ['remote', 'access', 'list'],
+    queryFn: () => apiOrThrow<{ granted: Array<{ userId: string }> }>('/api/remote/access/list'),
+  })
+
+  const grantMut = useMutation({
+    mutationFn: (p: { userId: string; enabled: boolean }) =>
+      apiOrThrow('/api/remote/access/grant', { method: 'POST', body: JSON.stringify(p) }),
+    onSuccess: () => {
+      toast.success('远程终端权限已更新')
+      qc.invalidateQueries({ queryKey: ['remote', 'access', 'list'] })
+    },
+    onError: (e: Error) => toast.error(e.message),
+  })
+
+  const grantedIds = React.useMemo(
+    () => new Set((remoteAccess?.granted ?? []).map((g) => g.userId)),
+    [remoteAccess],
+  )
+
+  const handleRemoteToggle = (u: MemberUser) => {
+    grantMut.mutate({ userId: u.id, enabled: !grantedIds.has(u.id) })
+  }
+
   const list = data?.list ?? []
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -157,6 +182,9 @@ export default function AdminMemberUsersPage() {
         deletePending={deleteMut.isPending}
         onStatusToggle={handleStatusToggle}
         onDelete={setDeleteTarget}
+        grantedIds={grantedIds}
+        remotePending={grantMut.isPending}
+        onRemoteToggle={handleRemoteToggle}
       />
 
       <ListPager

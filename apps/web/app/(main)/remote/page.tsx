@@ -12,6 +12,7 @@ import {
   AppWindow,
   Clipboard,
   FolderUp,
+  Gamepad2,
   Layers,
   Loader2,
   Maximize2,
@@ -19,12 +20,14 @@ import {
   MonitorPlay,
   MonitorSmartphone,
   MoreHorizontal,
+  PictureInPicture2,
   Power,
   Radio,
   RotateCw,
   Shield,
   ShieldOff,
   SlidersHorizontal,
+  SquareTerminal,
   Volume1,
   Volume2,
   VolumeX,
@@ -63,6 +66,18 @@ interface OnlineDevice {
   height: number | null
   connectedAt: number
   viewers: number
+  /** 远程开机用：被控端网卡 MAC 与网段广播（被控端没上报时为 null） */
+  mac: string | null
+  broadcast: string | null
+}
+
+/** 远程开机缓存：设备在线时把 MAC/广播记在本机，关机后才能拼出唤醒包。 */
+interface KnownDevice {
+  deviceId: string
+  name: string
+  mac: string
+  broadcast: string
+  lastSeen: number
 }
 
 /** 画质档位：控制端只选一档，具体 fps/码率/编码宽度随 start 传给被控端。 */
@@ -92,6 +107,15 @@ interface MonitorInfo {
 }
 
 const DEVICE_ID_KEY = 'ihui.remote.deviceId'
+const WOL_CACHE_KEY = 'ihui.remote.wol.devices'
+
+// 游戏键位：开启后 WASD 转成方向键，老游戏/模拟器里直接能走位
+const GAME_KEY_MAP: Record<string, string> = {
+  KeyW: 'ArrowUp',
+  KeyA: 'ArrowLeft',
+  KeyS: 'ArrowDown',
+  KeyD: 'ArrowRight',
+}
 
 /**
  * 本机设备身份：deviceId 落 localStorage 持久化，同一台电脑每次上线都是同一个身份，
@@ -162,6 +186,7 @@ export default function RemotePage() {
   const [monitor, setMonitor] = React.useState(0)
   const [monitors, setMonitors] = React.useState<MonitorInfo[]>([])
   const [clipboardOn, setClipboardOn] = React.useState(false)
+  const [audioOn, setAudioOn] = React.useState(false)
   const [transfer, setTransfer] = React.useState<{
     name: string
     pct: number
@@ -172,7 +197,27 @@ export default function RemotePage() {
   // 桌面端专属：把本机挂成被控端
   const [desktop, setDesktop] = React.useState(false)
   const [hostState, setHostState] = React.useState<'off' | 'connecting' | 'online'>('off')
+  const [pairCode, setPairCode] = React.useState('')
   const [privacyOn, setPrivacyOn] = React.useState(false)
+  // 远程终端：对齐 UU 远程的「远程终端」，在被控电脑上逐条执行命令
+  const [termOpen, setTermOpen] = React.useState(false)
+  const [termLines, setTermLines] = React.useState<
+    { id: number; kind: 'cmd' | 'out' | 'err'; text: string }[]
+  >([])
+  const [termInput, setTermInput] = React.useState('')
+  const termSeqRef = React.useRef(1)
+  // 小窗模式：对齐 UU 远程「小窗」；优先用文档画中画挂成系统级置顶小窗，
+  // 浏览器不支持或用户不授权时回退到页面内右下角小窗。
+  const [miniOn, setMiniOn] = React.useState(false)
+  const [pipOn, setPipOn] = React.useState(false)
+  const miniRef = React.useRef<HTMLCanvasElement>(null)
+  const pipWinRef = React.useRef<Window | null>(null)
+  const pipCanvasRef = React.useRef<HTMLCanvasElement | null>(null)
+  // 游戏模式：手柄映射 + 游戏键位（对齐 UU 远程的游戏键位/手柄）
+  const [padOn, setPadOn] = React.useState(false)
+  const [padInfo, setPadInfo] = React.useState('')
+  const [gameKeys, setGameKeys] = React.useState(false)
+  const [padPanel, setPadPanel] = React.useState(false)
   // 竖屏锁定兜底：浏览器不给方向锁（iOS/部分 WebView）或锁了不生效时，
   // 把整个控制台旋转 90 度铺满竖屏，手机横过来拿就是正常横屏布局。
   const [cssRotate, setCssRotate] = React.useState(false)
@@ -180,6 +225,9 @@ export default function RemotePage() {
   React.useEffect(() => {
     cssRotateRef.current = cssRotate
   }, [cssRotate])
+  React.useEffect(() => {
+    audioOnRef.current = audioOn
+  }, [audioOn])
   const [hostInfo, setHostInfo] = React.useState<HostStatus | null>(null)
 
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
@@ -195,6 +243,10 @@ export default function RemotePage() {
     received: number
     parts: Uint8Array[]
   } | null>(null)
+  // 声音回传：AudioContext 按 24kHz 建（被控端采样后就是 24kHz 单声道），游标记录下一包播放时刻
+  const audioCtxRef = React.useRef<AudioContext | null>(null)
+  const audioCursorRef = React.useRef(0)
+  const audioOnRef = React.useRef(false)
   const videoRef = React.useRef<HTMLVideoElement>(null)
   // 触摸/鼠标坐标统一相对外层画面容器算：canvas 与 video 两种渲染面共用一套手势
   const surfaceRef = React.useRef<HTMLDivElement>(null)
@@ -397,6 +449,10 @@ export default function RemotePage() {
     setLatency(null)
     setTransfer(null)
     downloadRef.current = null
+    const audio = audioCtxRef.current
+    audioCtxRef.current = null
+    audioCursorRef.current = 0
+    if (audio) void audio.close().catch(() => undefined)
     const p2p = p2pRef.current
     p2pRef.current = null
     if (p2p) {
@@ -739,6 +795,34 @@ export default function RemotePage() {
     )
   }, [])
 
+  /** 播放一包系统声音：被控端已降到 24kHz 单声道 s16le，按游标顺序排进 AudioContext。 */
+  const playAudioChunk = React.useCallback((b64: string) => {
+    if (!audioOnRef.current) return
+    let ctx = audioCtxRef.current
+    if (!ctx) {
+      ctx = new AudioContext({ sampleRate: 24000 })
+      audioCtxRef.current = ctx
+      audioCursorRef.current = 0
+    }
+    if (ctx.state === 'suspended') void ctx.resume()
+    const bytes = base64ToBytes(b64)
+    const count = Math.floor(bytes.length / 2)
+    if (count <= 0) return
+    const buffer = ctx.createBuffer(1, count, 24000)
+    const out = buffer.getChannelData(0)
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
+    for (let i = 0; i < count; i += 1) out[i] = view.getInt16(i * 2, true) / 32768
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    source.connect(ctx.destination)
+    const now = ctx.currentTime
+    // 正常按游标续播；落后太多（切后台回来）或积压超过 0.9 秒就跳回近实时
+    let at = audioCursorRef.current
+    if (at < now + 0.02 || at > now + 0.9) at = now + 0.06
+    source.start(at)
+    audioCursorRef.current = at + buffer.duration
+  }, [])
+
   const handleControl = React.useCallback(
     (msg: Record<string, unknown>) => {
       const kind = String(msg.type ?? '')
@@ -838,6 +922,39 @@ export default function RemotePage() {
         if (!msg.ok) setMessage('被控电脑拒绝了剪贴板写入')
         return
       }
+      if (kind === 'audio') {
+        playAudioChunk(String(msg.data ?? ''))
+        return
+      }
+      if (kind === 'audio_error') {
+        setAudioOn(false)
+        audioOnRef.current = false
+        setMessage(String(msg.message ?? '被控端声音不可用'))
+        return
+      }
+      if (kind === 'term_output' || kind === 'term_error') {
+        const failed = kind === 'term_error' || !Boolean(msg.ok)
+        const body =
+          kind === 'term_error' || !Boolean(msg.ok)
+            ? String(msg.message ?? '命令没能执行')
+            : ([String(msg.stdout ?? ''), String(msg.stderr ?? '')]
+                .filter((s) => s.trim())
+                .join('\n')
+                .trim() || '（没有输出）')
+        const tail =
+          kind === 'term_output' && Boolean(msg.ok)
+            ? `\n[退出码 ${Number(msg.code ?? 0)} · ${Number(msg.ms ?? 0)}ms]`
+            : ''
+        setTermLines((prev) => [
+          ...prev.slice(-200),
+          {
+            id: termSeqRef.current++,
+            kind: failed ? ('err' as const) : ('out' as const),
+            text: body + tail,
+          },
+        ])
+        return
+      }
       if (kind === 'file_begin') {
         const id = String(msg.id ?? '')
         const name = String(msg.name ?? '下载文件')
@@ -890,7 +1007,7 @@ export default function RemotePage() {
         setMessage(String(msg.message ?? '被控端报错'))
       }
     },
-    [onFrame, sendStart, setupMse, setLinkState, startP2P],
+    [onFrame, playAudioChunk, sendStart, setupMse, setLinkState, startP2P],
   )
 
   const onMessage = React.useCallback(
@@ -911,6 +1028,40 @@ export default function RemotePage() {
     [handleControl, handleVideoBinary],
   )
 
+  // 控制端通用开流：拿到 URL 就建 WS（票据连与连接码连共用同一套收发）
+  const openViewer = React.useCallback(
+    (url: string, failHint: string) => {
+      const ws = new WebSocket(url)
+      ws.binaryType = 'arraybuffer'
+      wsRef.current = ws
+      ws.onopen = () => {
+        setPhase('waiting')
+        startSentAt.current = 0
+        sendStart()
+        // 连上就问显示器列表，并每 2 秒 ping 一次算往返延迟
+        ws.send(JSON.stringify({ type: 'monitors_get' }))
+        if (pingTimerRef.current) window.clearInterval(pingTimerRef.current)
+        pingTimerRef.current = window.setInterval(() => {
+          const cur = wsRef.current
+          if (cur && cur.readyState === WebSocket.OPEN) {
+            cur.send(JSON.stringify({ type: 'ping', t: performance.now() }))
+          }
+        }, 2000)
+        setLatency(null)
+      }
+      ws.onmessage = onMessage
+      ws.onerror = () => {
+        setMessage(failHint)
+      }
+      ws.onclose = (e) => {
+        if (phaseRef.current === 'idle') return
+        setPhase('error')
+        setMessage((prev) => prev || `连接已关闭（${e.code}）`)
+      }
+    },
+    [onMessage, sendStart],
+  )
+
   const connect = React.useCallback(
     async (targetDeviceId?: string) => {
       teardown()
@@ -924,40 +1075,36 @@ export default function RemotePage() {
           throw new Error(res.error || '换取连接票据失败')
         }
         const pick = targetDeviceId ? `&deviceId=${encodeURIComponent(targetDeviceId)}` : ''
-        const url = `${wsBaseUrl()}/ws/remote?role=viewer&token=${encodeURIComponent(res.data.wsToken)}${pick}`
-        const ws = new WebSocket(url)
-        ws.binaryType = 'arraybuffer'
-        wsRef.current = ws
-        ws.onopen = () => {
-          setPhase('waiting')
-          startSentAt.current = 0
-          sendStart()
-          // 连上就问显示器列表，并每 2 秒 ping 一次算往返延迟
-          ws.send(JSON.stringify({ type: 'monitors_get' }))
-          if (pingTimerRef.current) window.clearInterval(pingTimerRef.current)
-          pingTimerRef.current = window.setInterval(() => {
-            const cur = wsRef.current
-            if (cur && cur.readyState === WebSocket.OPEN) {
-              cur.send(JSON.stringify({ type: 'ping', t: performance.now() }))
-            }
-          }, 2000)
-          setLatency(null)
-        }
-        ws.onmessage = onMessage
-        ws.onerror = () => {
-          setMessage('连接出错，检查网络或登录态')
-        }
-        ws.onclose = (e) => {
-          if (phaseRef.current === 'idle') return
-          setPhase('error')
-          setMessage((prev) => prev || `连接已关闭（${e.code}）`)
-        }
+        openViewer(
+          `${wsBaseUrl()}/ws/remote?role=viewer&token=${encodeURIComponent(res.data.wsToken)}${pick}`,
+          '连接出错，检查网络或登录态',
+        )
       } catch (e) {
         setPhase('error')
         setMessage(e instanceof Error ? e.message : '连接失败')
       }
     },
-    [onMessage, teardown, sendStart],
+    [openViewer, teardown],
+  )
+
+  // 免密协助：不登录也能连 —— 用对方屏幕上那组 8 位连接码换通道
+  const connectWithCode = React.useCallback(
+    (raw: string) => {
+      const code = raw.trim().toUpperCase()
+      if (!/^[A-Z0-9]{6,10}$/.test(code)) {
+        setPhase('error')
+        setMessage('连接码格式不对，应为 6 到 10 位字母或数字')
+        return
+      }
+      teardown()
+      setPhase('connecting')
+      setMessage('')
+      openViewer(
+        `${wsBaseUrl()}/ws/remote?role=viewer&pair=${encodeURIComponent(code)}`,
+        '连接码无效或已过期，请重新读取对方屏幕上的码',
+      )
+    },
+    [openViewer, teardown],
   )
 
   const disconnect = React.useCallback(() => {
@@ -1018,12 +1165,205 @@ export default function RemotePage() {
     [sendStart],
   )
 
+  // 小窗开关：优先系统级画中画（切到别的应用仍置顶可见），不支持则退回页面内小窗
+  const toggleMini = React.useCallback(async () => {
+    if (miniOn) {
+      const win = pipWinRef.current
+      pipWinRef.current = null
+      pipCanvasRef.current = null
+      if (win) {
+        try {
+          win.close()
+        } catch {
+          // 系统已关，忽略
+        }
+      }
+      setPipOn(false)
+      setMiniOn(false)
+      return
+    }
+    const dpip = (
+      window as {
+        documentPictureInPicture?: {
+          requestWindow?: (o: { width: number; height: number }) => Promise<Window>
+        }
+      }
+    ).documentPictureInPicture
+    if (dpip?.requestWindow) {
+      try {
+        const win = await dpip.requestWindow({ width: 480, height: 320 })
+        win.document.body.style.cssText = 'margin:0;background:#000;overflow:hidden'
+        win.document.title = 'IHUI 远程小窗'
+        const cv = win.document.createElement('canvas')
+        cv.width = 960
+        cv.height = 540
+        cv.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair'
+        cv.addEventListener('pointerdown', (e) => {
+          const r = cv.getBoundingClientRect()
+          sendInput({
+            type: 'mouse_move',
+            x: (e.clientX - r.left) / Math.max(1, r.width),
+            y: (e.clientY - r.top) / Math.max(1, r.height),
+          })
+          sendInput({ type: 'mouse_button', button: 'left', down: true })
+        })
+        cv.addEventListener('pointerup', () =>
+          sendInput({ type: 'mouse_button', button: 'left', down: false }),
+        )
+        cv.addEventListener('pointermove', (e) => {
+          if (e.buttons === 0) return
+          const r = cv.getBoundingClientRect()
+          sendInput({
+            type: 'mouse_move',
+            x: (e.clientX - r.left) / Math.max(1, r.width),
+            y: (e.clientY - r.top) / Math.max(1, r.height),
+          })
+        })
+        win.document.body.appendChild(cv)
+        win.addEventListener('pagehide', () => {
+          pipWinRef.current = null
+          pipCanvasRef.current = null
+          setPipOn(false)
+          setMiniOn(false)
+        })
+        pipWinRef.current = win
+        pipCanvasRef.current = cv
+        setPipOn(true)
+        setMiniOn(true)
+        return
+      } catch {
+        // 用户拒绝或浏览器没放开：退回页面内小窗
+      }
+    }
+    setMiniOn(true)
+  }, [miniOn, sendInput])
+
+  // 小窗镜像：每帧把主画面（WebCodecs 的 canvas 或 MSE 的 video）画进小窗
+  React.useEffect(() => {
+    if (!miniOn) return
+    let raf = 0
+    const tick = () => {
+      const mc = pipCanvasRef.current ?? miniRef.current
+      const ctx = mc ? mc.getContext('2d') : null
+      if (mc && ctx) {
+        const src = canvasRef.current
+        const video = videoRef.current
+        if (src && src.width > 0) ctx.drawImage(src, 0, 0, mc.width, mc.height)
+        else if (video && video.videoWidth > 0) ctx.drawImage(video, 0, 0, mc.width, mc.height)
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    tick()
+    return () => cancelAnimationFrame(raf)
+  }, [miniOn])
+
+  // 手柄映射：左摇杆控光标，A/B/X 对应左/右/中键，LB/RB 滚轮，Start 退格，十字键方向键
+  React.useEffect(() => {
+    if (!padOn) return
+    let raf = 0
+    const prev: boolean[] = []
+    const cur = { x: 0.5, y: 0.5 }
+    const DEAD = 0.18
+    const tick = () => {
+      const all =
+        typeof navigator.getGamepads === 'function' ? Array.from(navigator.getGamepads()) : []
+      const gp = all.find((p): p is Gamepad => !!p && p.connected)
+      if (!gp) {
+        setPadInfo('没检测到手柄：先按一下手柄任意键唤醒，再检查 USB / 蓝牙连接')
+      } else {
+        setPadInfo(`已连接 ${gp.id.slice(0, 28)}`)
+        const ax = gp.axes[0] ?? 0
+        const ay = gp.axes[1] ?? 0
+        const nx = Math.abs(ax) > DEAD ? ax : 0
+        const ny = Math.abs(ay) > DEAD ? ay : 0
+        if (nx !== 0 || ny !== 0) {
+          cur.x = Math.min(1, Math.max(0, cur.x + nx * 0.014))
+          cur.y = Math.min(1, Math.max(0, cur.y + ny * 0.014))
+          sendInput({ type: 'mouse_move', x: cur.x, y: cur.y })
+        }
+        const edge = (i: number, pressed: boolean) => {
+          // 首次采样把"当前状态"当作基线：没按下的键不该在开启瞬间补发一次 down=false
+          const before = prev[i] ?? false
+          prev[i] = pressed
+          return before !== pressed
+        }
+        const btn = (i: number) => gp.buttons[i] ?? null
+        const b0 = btn(0)
+        if (b0 && edge(0, b0.pressed))
+          sendInput({ type: 'mouse_button', button: 'left', down: b0.pressed })
+        const b1 = btn(1)
+        if (b1 && edge(1, b1.pressed))
+          sendInput({ type: 'mouse_button', button: 'right', down: b1.pressed })
+        const b2 = btn(2)
+        if (b2 && edge(2, b2.pressed))
+          sendInput({ type: 'mouse_button', button: 'middle', down: b2.pressed })
+        const b4 = btn(4)
+        if (b4 && edge(4, b4.pressed))
+          sendInput({ type: 'mouse_wheel', delta: b4.pressed ? 1 : -1 })
+        const b5 = btn(5)
+        if (b5 && edge(5, b5.pressed))
+          sendInput({ type: 'mouse_wheel', delta: b5.pressed ? -1 : 1 })
+        const b9 = btn(9)
+        if (b9 && edge(9, b9.pressed)) sendInput({ type: 'key', code: 'Escape', down: b9.pressed })
+        const dpad: Array<[number, string]> = [
+          [12, 'ArrowUp'],
+          [13, 'ArrowDown'],
+          [14, 'ArrowLeft'],
+          [15, 'ArrowRight'],
+        ]
+        for (const [i, code] of dpad) {
+          const b = btn(i)
+          if (b && edge(i, b.pressed)) sendInput({ type: 'key', code, down: b.pressed })
+        }
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    const onConn = () => setPadInfo('手柄已连接，可以直接用了')
+    window.addEventListener('gamepadconnected', onConn)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('gamepadconnected', onConn)
+    }
+  }, [padOn, sendInput])
+
+  const toggleAudio = React.useCallback(() => {
+    const next = !audioOn
+    setAudioOn(next)
+    audioOnRef.current = next
+    sendJson({ type: next ? 'audio_start' : 'audio_stop' })
+    if (next) {
+      // 必须在用户手势里建/恢复 AudioContext，否则浏览器会挂起播放
+      const ctx = audioCtxRef.current
+      if (!ctx) {
+        audioCtxRef.current = new AudioContext({ sampleRate: 24000 })
+      } else if (ctx.state === 'suspended') {
+        void ctx.resume()
+      }
+      setMessage('声音已打开：可以听到被控电脑的系统声音')
+    } else {
+      setMessage('')
+    }
+  }, [audioOn, sendJson])
+
   const toggleClipboard = React.useCallback(() => {
     const next = !clipboardOn
     setClipboardOn(next)
     sendJson({ type: 'clipboard_watch', on: next })
     setMessage(next ? '剪贴板同步已开启：电脑复制的内容会同步到本机' : '')
   }, [clipboardOn, sendJson])
+
+  // 远程终端：命令先乐观上屏，被控端执行完再把输出追加进来
+  const runTerm = React.useCallback(() => {
+    const command = termInput.trim()
+    if (!command) return
+    setTermLines((prev) => [
+      ...prev.slice(-200),
+      { id: termSeqRef.current++, kind: 'cmd', text: command },
+    ])
+    setTermInput('')
+    sendJson({ type: 'term_run', command })
+  }, [termInput, sendJson])
 
   const pushClipboard = React.useCallback(async () => {
     try {
@@ -1556,13 +1896,57 @@ export default function RemotePage() {
   // 控制端设备列表：3 秒一轮，展示同账号下正在待命的电脑。
   const [devices, setDevices] = React.useState<OnlineDevice[]>([])
   const [devicesKnown, setDevicesKnown] = React.useState(false)
+  // 远程开机：记住曾经在线过的设备（含 MAC），关机后仍能从这里发唤醒包
+  const [knownDevices, setKnownDevices] = React.useState<KnownDevice[]>([])
+  const [wakeMsg, setWakeMsg] = React.useState('')
+  const [wakingId, setWakingId] = React.useState('')
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(WOL_CACHE_KEY)
+      if (!raw) return
+      const parsed = JSON.parse(raw) as KnownDevice[]
+      if (Array.isArray(parsed)) {
+        setKnownDevices(parsed.filter((k) => k && k.deviceId && typeof k.mac === 'string' && k.mac))
+      }
+    } catch {
+      // 缓存坏了就当没有
+    }
+  }, [])
+  React.useEffect(() => {
+    try {
+      window.localStorage.setItem(WOL_CACHE_KEY, JSON.stringify(knownDevices.slice(0, 20)))
+    } catch {
+      // 隐私模式写不进 localStorage 也不影响在线功能
+    }
+  }, [knownDevices])
   React.useEffect(() => {
     let alive = true
     const pull = async () => {
       try {
         const res = await fetchApi<OnlineDevice[]>('/remote/devices')
         if (!alive) return
-        if (res.success) setDevices(Array.isArray(res.data) ? res.data : [])
+        if (res.success) {
+          const list = Array.isArray(res.data) ? res.data : []
+          setDevices(list)
+          // 在线设备的 MAC/广播顺手记进缓存：等它关机，开机按钮才有据可依
+          if (list.some((d) => d.mac)) {
+            setKnownDevices((prev) => {
+              const map = new Map(prev.map((k) => [k.deviceId, k]))
+              for (const d of list) {
+                if (d.mac) {
+                  map.set(d.deviceId, {
+                    deviceId: d.deviceId,
+                    name: d.name,
+                    mac: d.mac,
+                    broadcast: d.broadcast || '255.255.255.255',
+                    lastSeen: Date.now(),
+                  })
+                }
+              }
+              return [...map.values()].sort((a, b) => b.lastSeen - a.lastSeen)
+            })
+          }
+        }
         setDevicesKnown(true)
       } catch {
         // 未登录或网络抖动：保留上一轮结果，不清空卡片
@@ -1581,6 +1965,41 @@ export default function RemotePage() {
   // 有画面（或正在等画面）时，手机上必须是画面铺满、控件浮层，和 UU 远程一致；
   // 没画面时才退回文档流，方便选设备。
   const immersive = phase === 'streaming' || phase === 'waiting'
+
+  // 远程开机：缓存里记过 MAC、当前又不在线 = 已关机且可唤醒
+  const offlineKnown = React.useMemo(
+    () => knownDevices.filter((k) => !devices.some((d) => d.deviceId === k.deviceId)).slice(0, 6),
+    [knownDevices, devices],
+  )
+  const wakeDevice = React.useCallback(async (k: KnownDevice) => {
+    setWakingId(k.deviceId)
+    setWakeMsg(`正在让同网段的在线设备代发唤醒包给「${k.name}」…`)
+    try {
+      const res = await fetchApi<{ via: string | null; mac: string | null; online: boolean }>(
+        '/remote/wake',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ deviceId: k.deviceId }),
+        },
+      )
+      if (res.success) {
+        if (res.data?.online) {
+          setWakeMsg(`「${k.name}」已经在线了，直接点它连接就行`)
+        } else {
+          setWakeMsg(
+            `已通过「${res.data?.via ?? '同网段设备'}」广播唤醒包（${k.mac}）：目标电脑通常 30-60 秒内开机上线，列表会自动刷新`,
+          )
+        }
+      } else {
+        setWakeMsg(res.error || '唤醒失败：先打开同网段的另一台电脑并登录被控端')
+      }
+    } catch (e) {
+      setWakeMsg(`唤醒请求没发出去：${String(e)}`)
+    } finally {
+      setWakingId('')
+    }
+  }, [])
 
   // 手机 App 点某台设备进来时会带 ?device=<id>：列表一拉到就直接连，
   // 不用在手机上再点一次卡片；同一台只自动连一次，避免掉线后被反复重连。
@@ -1786,6 +2205,60 @@ export default function RemotePage() {
             </button>
             <button
               type="button"
+              onClick={toggleAudio}
+              aria-label={audioOn ? '关闭声音' : '开启声音'}
+              aria-pressed={audioOn}
+              className={
+                'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-body hover:bg-white/10 ' +
+                (audioOn ? 'border-white bg-white/20 text-white' : 'border-white/30 text-white')
+              }
+            >
+              {audioOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+              声音
+            </button>
+            <button
+              type="button"
+              onClick={() => setTermOpen((v) => !v)}
+              aria-label={termOpen ? '关闭远程终端' : '打开远程终端'}
+              aria-pressed={termOpen}
+              className={
+                'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-body hover:bg-white/10 ' +
+                (termOpen ? 'border-white bg-white/20 text-white' : 'border-white/30 text-white')
+              }
+            >
+              <SquareTerminal className="h-4 w-4" />
+              终端
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void toggleMini()
+              }}
+              aria-label={miniOn ? '退出小窗模式' : '进入小窗模式'}
+              aria-pressed={miniOn}
+              className={
+                'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-body hover:bg-white/10 ' +
+                (miniOn ? 'border-white bg-white/20 text-white' : 'border-white/30 text-white')
+              }
+            >
+              <PictureInPicture2 className="h-4 w-4" />
+              小窗
+            </button>
+            <button
+              type="button"
+              onClick={() => setPadPanel((v) => !v)}
+              aria-label="游戏手柄与键位"
+              aria-pressed={padPanel}
+              className={
+                'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-body hover:bg-white/10 ' +
+                (padPanel ? 'border-white bg-white/20 text-white' : 'border-white/30 text-white')
+              }
+            >
+              <Gamepad2 className="h-4 w-4" />
+              手柄
+            </button>
+            <button
+              type="button"
               onClick={() => setSessionMenu(sessionMenu === 'more' ? '' : 'more')}
               aria-label="更多"
               aria-expanded={sessionMenu === 'more'}
@@ -1824,6 +2297,73 @@ export default function RemotePage() {
             {' · '}
             {link === 'p2p' ? 'P2P 直连' : '中继'}
           </span>
+        )}
+        {/* 远程终端：对齐 UU 远程的终端窗口，固定右下角，命令在被控电脑上执行 */}
+        {termOpen && immersive && phase === 'streaming' && (
+          <div className="absolute bottom-3 right-3 z-40 flex h-[min(56vh,420px)] w-[min(92vw,560px)] flex-col overflow-hidden rounded-lg border border-white/20 bg-black/85 text-white shadow-xl backdrop-blur">
+            <div className="flex items-center justify-between px-3 py-2">
+              <span className="inline-flex items-center gap-1.5 text-body text-white/90">
+                <SquareTerminal className="h-4 w-4" />
+                远程终端
+              </span>
+              <button
+                type="button"
+                onClick={() => setTermOpen(false)}
+                aria-label="关闭终端"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-white/70 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto bg-black/40 px-3 py-2 font-mono text-label leading-relaxed">
+              {termLines.length === 0 ? (
+                <p className="text-white/50">
+                  在下面输入命令，回车就在被控电脑上执行。被控端需开启远程终端（环境变量
+                  IHUI_REMOTE_ALLOW_TERMINAL=1）。
+                </p>
+              ) : (
+                termLines.map((line) => (
+                  <pre
+                    key={line.id}
+                    className={
+                      'whitespace-pre-wrap break-words ' +
+                      (line.kind === 'cmd'
+                        ? 'text-white'
+                        : line.kind === 'err'
+                          ? 'text-red-400'
+                          : 'text-white/80')
+                    }
+                  >
+                    {line.kind === 'cmd' ? `$ ${line.text}` : line.text}
+                  </pre>
+                ))
+              )}
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                runTerm()
+              }}
+              className="flex items-center gap-2 bg-black/50 px-3 py-2"
+            >
+              <input
+                value={termInput}
+                onChange={(e) => setTermInput(e.target.value)}
+                placeholder="输入命令，回车执行"
+                aria-label="远程命令"
+                autoComplete="off"
+                spellCheck={false}
+                className="h-8 flex-1 rounded-md border border-white/25 bg-white/5 px-2 font-mono text-label text-white outline-none placeholder:text-white/40 focus:border-white/60"
+              />
+              <button
+                type="submit"
+                disabled={!termInput.trim()}
+                className="inline-flex h-8 items-center rounded-md border border-white/30 px-2.5 text-label text-white hover:bg-white/10 disabled:opacity-40"
+              >
+                执行
+              </button>
+            </form>
+          </div>
         )}
         {/* 会话面板：画质档位 / 文件传输 / 更多设置，挂在顶栏下方 */}
         {sessionMenu && immersive && phase === 'streaming' && (
@@ -2027,12 +2567,78 @@ export default function RemotePage() {
         </div>
       )}
 
-      {!showDevicePicker && devicesKnown && (phase === 'idle' || phase === 'error') && (
-        <div className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stroke-subtle px-3 py-2 text-body text-black/60 dark:text-white/60">
-          <span>
-            账号下还没有在线的电脑。在电脑上打开智汇AI 桌面端并登录，这里就会出现一台可点开的设备。
+      {/* 远程开机：记过 MAC 又不在线的设备，借同网段在线设备发魔术包唤醒 */}
+      {offlineKnown.length > 0 && (phase === 'idle' || phase === 'error') && (
+        <div className="flex flex-col gap-2 rounded-lg border border-stroke-subtle p-3">
+          <span className="text-body font-medium">已关机的设备（可远程开机）</span>
+          <div className="flex flex-wrap gap-2">
+            {offlineKnown.map((k) => (
+              <div
+                key={k.deviceId}
+                className="flex min-w-[220px] items-center gap-3 rounded-md border border-stroke-strong p-3"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-black/5 dark:bg-white/10">
+                  <Power className="h-5 w-5" />
+                </span>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="truncate font-medium">{k.name}</span>
+                  <span className="font-[weight:inherit] truncate text-label text-black/60 dark:text-white/60">
+                    MAC {k.mac}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void wakeDevice(k)}
+                  disabled={wakingId === k.deviceId}
+                  className="ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-stroke-strong px-3 hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
+                >
+                  <Power className="h-4 w-4" />
+                  {wakingId === k.deviceId ? '唤醒中…' : '开机'}
+                </button>
+              </div>
+            ))}
+          </div>
+          {wakeMsg && (
+            <span className="font-[weight:inherit] text-label text-black/60 dark:text-white/60">
+              {wakeMsg}
+            </span>
+          )}
+          <span className="font-[weight:inherit] text-label text-black/50 dark:text-white/50">
+            远程开机要借一台同网段的在线设备代发唤醒包，目标电脑还需在主板/网卡里允许网络唤醒。
           </span>
-          <AiAssistButton ctx={{ channel: 'list', errorCode: 'remote.no_devices' }} />
+        </div>
+      )}
+
+      {!showDevicePicker && devicesKnown && (phase === 'idle' || phase === 'error') && (
+        <div className="font-[weight:inherit] rounded-lg border border-stroke-subtle px-3 py-2 text-body text-black/60 dark:text-white/60">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              账号下还没有在线的电脑。在电脑上打开智汇AI
+              桌面端并登录，这里就会出现一台可点开的设备。
+            </span>
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'remote.no_devices' }} />
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span>对方屏幕上有连接码时，不登录也能直接连过去：</span>
+            <input
+              value={pairCode}
+              onChange={(e) => setPairCode(e.target.value.toUpperCase())}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') connectWithCode(pairCode)
+              }}
+              placeholder="8 位连接码"
+              maxLength={10}
+              className="h-8 w-36 rounded-md border border-stroke-field bg-transparent px-2 font-mono tracking-widest"
+            />
+            <button
+              type="button"
+              onClick={() => connectWithCode(pairCode)}
+              disabled={!/^[A-Z0-9]{6,10}$/.test(pairCode.trim().toUpperCase())}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-stroke-strong px-3 hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
+            >
+              用连接码连
+            </button>
+          </div>
         </div>
       )}
 
@@ -2154,11 +2760,19 @@ export default function RemotePage() {
             onContextMenu={(e) => e.preventDefault()}
             onKeyDown={(e) => {
               e.preventDefault()
-              sendInput({ type: 'key', code: e.code, down: true })
+              sendInput({
+                type: 'key',
+                code: gameKeys ? (GAME_KEY_MAP[e.code] ?? e.code) : e.code,
+                down: true,
+              })
             }}
             onKeyUp={(e) => {
               e.preventDefault()
-              sendInput({ type: 'key', code: e.code, down: false })
+              sendInput({
+                type: 'key',
+                code: gameKeys ? (GAME_KEY_MAP[e.code] ?? e.code) : e.code,
+                down: false,
+              })
             }}
           />
           {/* 手机端没有 WebCodecs，画面由 MSE 播 fMP4；video 与 canvas 共用同一套手势层 */}
@@ -2327,6 +2941,110 @@ export default function RemotePage() {
         Edge 94+）。
       </p>
 
+      {/* 游戏模式面板：手柄映射与游戏键位开关（对齐 UU 远程「游戏键位/手柄」） */}
+      {padPanel && immersive && (
+        <div className="absolute bottom-3 left-3 z-40 w-64 rounded-lg border border-white/20 bg-black/85 p-3 text-label text-white/85 shadow-xl backdrop-blur">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 font-medium text-white">
+              <Gamepad2 className="h-4 w-4" />
+              手柄与键位
+            </span>
+            <button
+              type="button"
+              onClick={() => setPadPanel(false)}
+              aria-label="关闭手柄面板"
+              className="rounded px-1 text-[10px] text-white/60 hover:bg-white/10 hover:text-white"
+            >
+              关闭
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPadOn((v) => !v)}
+            aria-pressed={padOn}
+            className={
+              'flex w-full items-center justify-between rounded-md border px-2 py-1.5 ' +
+              (padOn
+                ? 'border-transparent bg-cta text-cta-foreground'
+                : 'border-white/25 text-white/85 hover:bg-white/10')
+            }
+          >
+            <span>手柄映射</span>
+            <span className="text-[10px]">{padOn ? '已开启' : '已关闭'}</span>
+          </button>
+          <div className="mt-1 min-h-4 text-[10px] text-white/60">
+            {padInfo || '开启后按一下手柄任意键唤醒'}
+          </div>
+          <div className="mt-1 text-[10px] leading-5 text-white/55">
+            左摇杆=光标 · A=左键 · B=右键 · X=中键 · LB/RB=滚轮 · Start=Esc · 十字键=方向键
+          </div>
+          <button
+            type="button"
+            onClick={() => setGameKeys((v) => !v)}
+            aria-pressed={gameKeys}
+            className={
+              'mt-2 flex w-full items-center justify-between rounded-md border px-2 py-1.5 ' +
+              (gameKeys
+                ? 'border-transparent bg-cta text-cta-foreground'
+                : 'border-white/25 text-white/85 hover:bg-white/10')
+            }
+          >
+            <span>游戏键位</span>
+            <span className="text-[10px]">{gameKeys ? 'WASD=方向键' : '已关闭'}</span>
+          </button>
+        </div>
+      )}
+      {/* 小窗模式：对齐 UU 远程「小窗」；支持文档画中画时挂在系统级置顶窗口里，
+          浏览器不支持或用户不授权时，退成右下角一枚页面内浮动小窗 */}
+      {miniOn && !pipOn && immersive && phase === 'streaming' && (
+        <div className="absolute bottom-20 right-3 z-50 overflow-hidden rounded-lg border border-white/30 bg-black shadow-2xl">
+          <canvas
+            ref={miniRef}
+            width={960}
+            height={540}
+            aria-label="小窗画面"
+            className="block w-[min(38vw,320px)] cursor-crosshair touch-none"
+            onPointerDown={(e) => {
+              const r = e.currentTarget.getBoundingClientRect()
+              const p = {
+                x: (e.clientX - r.left) / r.width,
+                y: (e.clientY - r.top) / r.height,
+              }
+              sendInput({ type: 'mouse_move', x: p.x, y: p.y })
+              sendInput({ type: 'mouse_button', button: 'left', down: true })
+            }}
+            onPointerUp={() => sendInput({ type: 'mouse_button', button: 'left', down: false })}
+            onPointerMove={(e) => {
+              // 只在按住拖动时推光标，避免鼠标悬停把小窗当触控板乱动
+              if (e.buttons === 0) return
+              const r = e.currentTarget.getBoundingClientRect()
+              sendInput({
+                type: 'mouse_move',
+                x: (e.clientX - r.left) / r.width,
+                y: (e.clientY - r.top) / r.height,
+              })
+            }}
+            onContextMenu={(e) => {
+              e.preventDefault()
+              sendInput({ type: 'mouse_button', button: 'right', down: true })
+              sendInput({ type: 'mouse_button', button: 'right', down: false })
+            }}
+            onWheel={(e) => {
+              e.preventDefault()
+              sendInput({ type: 'mouse_wheel', delta: e.deltaY > 0 ? -1 : 1 })
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => setMiniOn(false)}
+            aria-label="还原画面"
+            className="absolute right-1 top-1 inline-flex h-6 items-center gap-1 rounded-md bg-black/60 px-1.5 text-[10px] text-white/80 hover:bg-black/80 hover:text-white"
+          >
+            <Maximize2 className="h-3 w-3" />
+            还原
+          </button>
+        </div>
+      )}
       {/* UU 远程同款：侧边悬浮球 + 功能面板。全屏远控时不再常驻工具栏，
           画面本身占满整屏，键鼠模式、缩放、键盘、系统动作全从球里进。 */}
       {immersive && (
@@ -2540,7 +3258,7 @@ export default function RemotePage() {
                   </button>
                 ))}
               </div>
-              <div className="grid grid-cols-2 gap-1">
+              <div className="grid grid-cols-5 gap-1">
                 <button
                   type="button"
                   onClick={toggleClipboard}
@@ -2552,14 +3270,55 @@ export default function RemotePage() {
                       : 'border-white/20 hover:bg-white/10')
                   }
                 >
-                  剪贴板同步{clipboardOn ? '开' : '关'}
+                  剪贴板{clipboardOn ? '开' : '关'}
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleAudio}
+                  aria-pressed={audioOn}
+                  className={
+                    'rounded-lg border px-1 py-1.5 ' +
+                    (audioOn
+                      ? 'border-transparent bg-cta text-cta-foreground'
+                      : 'border-white/20 hover:bg-white/10')
+                  }
+                >
+                  声音{audioOn ? '开' : '关'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTermOpen((v) => !v)}
+                  aria-pressed={termOpen}
+                  className={
+                    'rounded-lg border px-1 py-1.5 ' +
+                    (termOpen
+                      ? 'border-transparent bg-cta text-cta-foreground'
+                      : 'border-white/20 hover:bg-white/10')
+                  }
+                >
+                  终端
                 </button>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
                 >
-                  传文件到电脑
+                  传文件
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void toggleMini()
+                  }}
+                  aria-pressed={miniOn}
+                  className={
+                    'rounded-lg border px-1 py-1.5 ' +
+                    (miniOn
+                      ? 'border-transparent bg-cta text-cta-foreground'
+                      : 'border-white/20 hover:bg-white/10')
+                  }
+                >
+                  小窗
                 </button>
               </div>
               <div className="flex gap-1">

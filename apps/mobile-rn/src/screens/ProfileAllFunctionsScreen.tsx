@@ -47,6 +47,7 @@ interface VisibleSection {
 
 /** 分组视觉图标只属于本页呈现层,菜单全集仍由 profileMenuData 单一提供 */
 const SECTION_ICONS: Record<string, LucideIcon> = {
+  'menu.sectionCompany': LayoutGrid,
   'menu.sectionOrder': Receipt,
   'menu.sectionWallet': Wallet,
   'menu.sectionVip': Crown,
@@ -81,8 +82,11 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
 
   const visibleSections = useMemo<VisibleSection[]>(() => {
     return MENU_SECTIONS.map((section) => {
-      const title = t(section.titleKey)
-      const allItems = section.items.map((item) => ({ ...item, label: t(item.labelKey) }))
+      const title = section.titleText ?? t(section.titleKey)
+      const allItems = section.items.map((item) => ({
+        ...item,
+        label: item.labelText ?? t(item.labelKey),
+      }))
       const titleHit = normalizedQuery.length > 0 && title.toLowerCase().includes(normalizedQuery)
       const items = normalizedQuery
         ? allItems.filter((item) => titleHit || item.label.toLowerCase().includes(normalizedQuery))
@@ -92,6 +96,10 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
   }, [normalizedQuery, t])
 
   const openItem = (key: string) => {
+    if (key === 'CompanyHub') {
+      navigation.navigate('WebView', { url: 'https://aizhs.top/company', title: 'OPC 公司' })
+      return
+    }
     if (key === 'WebViewPortal') {
       navigation.navigate('WebView', { url: 'https://aizhs.top', title: t('menu.webPortal') })
       return

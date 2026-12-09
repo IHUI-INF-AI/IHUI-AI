@@ -1270,3 +1270,4 @@ apps/api/runtime-policy.json.audit.jsonl
 
 # 本地多版本 python venv（3.12 对照 CI）
 apps/ai-service/.venv*/
+tmp_e2e_stub/

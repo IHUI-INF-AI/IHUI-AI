@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Wallet,
   BarChart3,
+  Building2,
   Banknote,
   Landmark,
   Crown,
@@ -81,18 +82,41 @@ type ProfileRoute = keyof RootStackParamList
 type RootRoute = keyof RootStackParamList
 
 /** 特殊菜单 key:M4 WebView 承载入口(非路由名,onNavigate 内单独处理) */
-export type MenuSpecialKey = 'WebViewPortal'
+export type MenuSpecialKey = 'WebViewPortal' | 'CompanyHub'
 
 export type MenuItem =
-  | { key: ProfileRoute; labelKey: string; icon: AppIcon | string; viaParent?: false }
-  | { key: RootRoute | MenuSpecialKey; labelKey: string; icon: AppIcon | string; viaParent: true }
+  | { key: ProfileRoute; labelKey: string; labelText?: string; icon: AppIcon | string; viaParent?: false }
+  | {
+      key: RootRoute | MenuSpecialKey
+      labelKey: string
+      labelText?: string
+      icon: AppIcon | string
+      viaParent: true
+    }
 
 export interface MenuSection {
   titleKey: string
+  /** 语言包未覆盖时的中文兜底标题(新增分组无需同步五语言) */
+  titleText?: string
   items: MenuItem[]
 }
 
 export const MENU_SECTIONS: MenuSection[] = [
+  // 2026-12-09:公司大板块(10 部门/能力库/部门详情)整站入口;移动端不重造原生树,
+  // 统一经 WebView 打开 /company。section 标题用中文兜底,避免新增五语言词条。
+  {
+    titleKey: 'menu.sectionCompany',
+    titleText: '公司',
+    items: [
+      {
+        key: 'CompanyHub',
+        labelKey: 'userCard.company',
+        labelText: 'OPC 公司',
+        icon: Building2,
+        viaParent: true,
+      },
+    ],
+  },
   {
     titleKey: 'menu.sectionOrder',
     items: [

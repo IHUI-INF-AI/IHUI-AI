@@ -1,0 +1,83 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * AI 总管 ·「我的任务」小程序页（2026-12-09 立，同日改为端内自宿）。
+ *
+ * 屏体在 `@ihui/rn-app`（三端同一份），本页只做宿主该做的事：
+ * 取数 → 用 `@ihui/shared` 的 `toMasterRunView` 收敛成视图契约 → 挂共享屏。
+ * 端内不写布局、不写字段映射，源头改一笔这里自动跟随。
+ */
+import { useCallback, useEffect, useState } from 'react'
+
+import { fetchApi } from '@ihui/api-client'
+import { toMasterRunView, type MasterRunView, type RawAgentRunRow } from '@ihui/shared'
+import { MasterTasksScreen as SharedMasterTasksScreen } from '@ihui/rn-app/features/master/MasterTasksScreen'
+
+import ThemeRoot from '@/components/ThemeRoot'
+import { useI18n } from '@/i18n'
+import { useTheme } from '@/rn-compat/theme'
+import { BASE_URL } from '@/utils/api-config'
+
+interface RunListPayload {
+  items?: RawAgentRunRow[]
+  total?: number
+}
+
+function MasterTasksShell() {
+  const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
+  const [runs, setRuns] = useState<MasterRunView[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      // 与 Web、RN 同一条数据面(Node 既有的运行账本端点)。ai-service 的
+      // /api/v1/ai/master/runs 在生产 Node 层没有转发腿,线上会 404。
+      const res = await fetchApi<RunListPayload>(`${BASE_URL}/agent-registry/runs`, {
+        params: { limit: 20, excludeHidden: 1 },
+      })
+      if (!res.success) throw new Error()
+      setRuns((res.data?.items ?? []).map(toMasterRunView))
+    } catch {
+      setError(t('masterTasks.loadFailed'))
+    } finally {
+      setLoading(false)
+    }
+  }, [t])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  return (
+    <SharedMasterTasksScreen
+      // 共享屏的 values 是 Record<string, unknown>，端内取词只接受标量占位；
+      // 本屏用到的占位只有 {count}，做一次收窄即可，不改端内取词签名。
+      t={(key, values) => t(key, values as Record<string, string | number> | undefined)}
+      colorScheme={resolvedTheme}
+      runs={runs}
+      loading={loading}
+      error={error}
+      // 与 Web、RN 对齐：搜索、状态统计、五态分区都是屏内能力，不额外取数。
+      searchable
+      showStats
+      grouped
+      onRefresh={() => void load()}
+      testID="master-tasks-screen"
+    />
+  )
+}
+
+export default function MasterTasksPage() {
+  return (
+    <ThemeRoot>
+      <MasterTasksShell />
+    </ThemeRoot>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

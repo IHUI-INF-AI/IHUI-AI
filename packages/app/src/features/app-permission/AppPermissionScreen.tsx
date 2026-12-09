@@ -155,7 +155,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
       overflow: 'hidden',
     },
-    statusGranted: { color: tk.brandAccent.deep, backgroundColor: tk.brandAccent.light },
+    statusGranted: { color: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
     statusDenied: { color: tk.error.onBg, backgroundColor: tk.error.bg },
     statusUnknown: { color: tk.text.medium, backgroundColor: tk.surface.muted },
     settingButton: {

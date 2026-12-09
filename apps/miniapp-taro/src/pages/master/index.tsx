@@ -109,6 +109,9 @@ export default function MasterPage() {
         onDeleteDefinition={(id) => void agents.removeDefinition(id)}
         definitionDeleteBusyId={agents.definitionDeletingId}
         definitionDeleteError={agents.definitionDeleteError}
+        onOpenTasks={() =>
+          void Taro.navigateTo({ url: '/pkg-user/master-tasks/index' })
+        }
       />
     </ThemeRoot>
   )

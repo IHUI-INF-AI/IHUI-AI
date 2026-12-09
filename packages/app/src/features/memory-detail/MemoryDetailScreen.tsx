@@ -51,7 +51,7 @@ function toneColors(tk: AppThemeTokens, tone: MemoryTypeTone): { bg: string; fg:
   if (tone === 'emerald') return { bg: tk.success.light, fg: tk.success.deepText }
   if (tone === 'rose') return { bg: tk.danger.light, fg: tk.danger.DEFAULT }
   if (tone === 'gray') return { bg: tk.surface.muted, fg: tk.text.secondary }
-  return { bg: tk.brandAccent.light, fg: tk.brandAccent.deep }
+  return { bg: tk.surface.muted, fg: tk.brandAccent.deep }
 }
 
 /**
@@ -140,9 +140,7 @@ export function MemoryDetailScreen({
             <View style={styles.badgeMuted}>
               <Text style={styles.badgeMutedText}>{entry.scopeLabel}</Text>
             </View>
-            <Text style={styles.sourceText}>
-              {`${t('memoryDetail.source')}: ${entry.source}`}
-            </Text>
+            <Text style={styles.sourceText}>{`${t('memoryDetail.source')}: ${entry.source}`}</Text>
           </View>
 
           {editing ? (

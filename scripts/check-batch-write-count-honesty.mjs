@@ -4022,7 +4022,7 @@ const HONEST_MEMORY_MAP_DELETE = h([
   '  }',
   '  return reply.send(success({ removed: true }))',
 ])
-/** 型③之二:整片重置一个内存 store(visit/openclaw 两处的共同形状)。 */
+/** 型③之二:整片重置一个内存 store(会话与外部渠道两处的共同形状)。 */
 const HONEST_MEMORY_STORE_RESET = h([
   '  memoryStore.set(userId, [])',
   '  return reply.send(success({ cleared: true }))',
@@ -4776,7 +4776,7 @@ function selfTest(argv) {
     ],
   )
   eq(
-    'K6 型③之二(openclaw):无条件重置内存 store ⇒ 同样不入 B1 的账,惯例面照点名 cleared',
+    'K6 型③之二(外部渠道):无条件重置内存 store ⇒ 同样不入 B1 的账,惯例面照点名 cleared',
     [b1Of(HONEST_MEMORY_STORE_RESET), ackOf(HONEST_MEMORY_STORE_RESET)],
     [
       [0, 0, 0, 0],

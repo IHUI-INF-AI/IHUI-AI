@@ -1069,7 +1069,15 @@ fn web_base_from(
             return url.origin().ascii_serialization();
         }
     }
-    "http://127.0.0.1:8801".to_string()
+    if cfg!(debug_assertions) {
+        // 开发态(tauri dev / 本地联调)兜底仍指本机后端。
+        "http://127.0.0.1:8801".to_string()
+    } else {
+        // 2026-12-09 立:发布态绝不再回落 127.0.0.1 ——
+        // 真实用户机没有本机后端;且 .aizhs.top 的 httpOnly 登录 cookie 与本机域不匹配
+        // (实测表现就是"界面永远请先登录 + native 拿不到票")。
+        "https://www.aizhs.top".to_string()
+    }
 }
 
 /// 返回托盘菜单 8 项的本地化文案(5 语言全配,与 web 端 i18n 对齐)。
@@ -6896,6 +6904,44 @@ pub fn run() {
                     "[desktop] 系统代理已注入进程环境变量(前端 updater 链与 Rust 链同路): {p}"
                 );
             }
+            // 2026-12-09 立(事故根因防线·发布态):壳窗口必须落在线上主域。
+            // 若内嵌 tauri.conf.json 的窗口地址被打成 127.0.0.1/localhost(本机联调档
+            // 误打进安装包 —— 实测就是"顶不出来 + 恒请先登录"的源头),第一帧后立刻纠正:
+            // .aizhs.top 的 httpOnly 登录 cookie 只有同域页面才带得上,域不对则登录态全丢。
+            // 幂等:线上地址不动;仅纠正本机/回环地址。
+            #[cfg(not(debug_assertions))]
+            {
+                let fix_app = app.handle().clone();
+                std::thread::spawn(move || {
+                    for _ in 0..40 {
+                        std::thread::sleep(std::time::Duration::from_millis(200));
+                        let Some(w) = fix_app.get_webview_window("main") else {
+                            continue;
+                        };
+                        let Ok(u) = w.url() else { continue };
+                        let raw = u.as_str().to_ascii_lowercase();
+                        if !raw.starts_with("http") {
+                            continue;
+                        }
+                        if raw.contains("127.0.0.1")
+                            || raw.contains("localhost")
+                            || raw.contains("[::1]")
+                        {
+                            if let Ok(t) = tauri::Url::parse("https://www.aizhs.top/") {
+                                log::warn!(
+                                    "[desktop] 壳窗口落在本机地址({u})——发布态纠正为线上主域\
+                                     (登录 cookie 与 native 通道同域的前提)"
+                                );
+                                let _ = w.navigate(t);
+                            }
+                            // 纠正后继续轮询,直到真的落在主域才收工 ——
+                            // 首次 navigate 可能被页面自身的重定向/加载竞态盖回本机地址。
+                            continue;
+                        }
+                        break;
+                    }
+                });
+            }
             // 旧安装器链已从 Windows 下线；它的 pending-update.json 回执不再有意义，
             // 不再走 reconcile（否则会误报“自更新未生效”）。
             #[cfg(not(target_os = "windows"))]
@@ -7318,6 +7364,8 @@ pub fn run() {
             git_channel_ipc::git_workspace_status,
             git_channel_ipc::git_workspace_diff,
             git_channel_ipc::workspace_index_scan,
+            git_channel_ipc::workspace_fulltext_index,
+            git_channel_ipc::workspace_fulltext_search,
             workspace_fs_ipc::workspace_pick_root,
             workspace_fs_ipc::workspace_authorize_root,
             workspace_fs_ipc::workspace_fs_info,

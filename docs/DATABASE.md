@@ -250,7 +250,7 @@ export type Database = ReturnType<typeof createDb>
 | `publish-platform.ts` | 多平台发布账号 / 任务 / 历史 |
 | `self-media.ts` | 自媒体文章 + 口播稿 |
 
-### 2.11 资源与文件(files / files-extra / file-versions(在 schema/files.ts) / resource / resource-download / resource-likes / upload-sessions / search-contents / search-hot-words / carousels / faq / agreements / export-tasks / plugin-events / customer-service / service-appointments / business-cards / developer / developer-api-keys / sdks / tools / skills / projects / image-gen-favorites / openclaw-items / ab-tests / demand-square / captcha / email-logs / notes / product-identity / relation-tables / stock / trader / tbox-extended / admin-extended / misc-extended / misc-extended-2 / edu-extended / edu-full / certificate / tour / school-org-supplement / tenant)
+### 2.11 资源与文件(files / files-extra / file-versions(在 schema/files.ts) / resource / resource-download / resource-likes / upload-sessions / search-contents / search-hot-words / carousels / faq / agreements / export-tasks / plugin-events / customer-service / service-appointments / business-cards / developer / developer-api-keys / sdks / tools / skills / projects / image-gen-favorites / ab-tests / demand-square / captcha / email-logs / notes / product-identity / relation-tables / stock / trader / tbox-extended / admin-extended / misc-extended / misc-extended-2 / edu-extended / edu-full / certificate / tour / school-org-supplement / tenant)
 
 剩余业务域文件按命名直观对应,完整索引见 `packages/database/src/schema/index.ts`。
 

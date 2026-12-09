@@ -120,6 +120,14 @@ const menus: ReadonlyArray<{
   webPath?: string
   fallback?: string
 }> = [
+  // 2026-12-09:公司大板块(10 部门/能力库/部门详情)整站入口;与 RN「全部功能」、
+  // 共享 WebView 门户同源,统一打开 web /company,不在小程序重造部门原生树。
+  {
+    icon: 'layout-grid',
+    key: 'menu.opcCompany',
+    fallback: 'OPC 公司',
+    webPath: '/company',
+  },
   // 学习中心(pages/study,含学习计划/排行/考试入口)与考试列表此前只能手敲 URL 到达
   { icon: 'book-open', key: 'study.centerTitle', fallback: '学习中心', path: '/pages/study/index' },
   { icon: 'file-text', key: 'exam.title', path: '/pages/exam/list' },

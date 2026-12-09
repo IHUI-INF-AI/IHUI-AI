@@ -126,6 +126,11 @@ export const HUB_TOKENS = {
   /** 搜索无结果 */
   empty:
     'rounded-xl border border-dashed border-border bg-muted/20 px-4 py-10 text-center text-label text-muted-foreground',
+  /** 常用/最近快捷条:胶囊按钮,与卡片网格区分,不重复抢占主列表注意力 */
+  quickRow: 'flex flex-wrap gap-2',
+  quickChip:
+    'inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-card px-2.5 py-1.5 text-label text-foreground shadow-elevation-sm transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+  quickIcon: 'h-3.5 w-3.5 shrink-0 text-muted-foreground',
 } as const
 
 interface DomainHubSection {
@@ -178,11 +183,54 @@ function useHubLabelGetter() {
   )
 }
 
+/**
+ * 域入口页的「最近使用」只落在本机浏览器:
+ * 不新开偏好接口、不写服务端、不跨设备同步;清缓存即重置。
+ * 因此这里不引入权限/隐私面,也不会把用户路径回传。
+ */
+const RECENT_NAV_KEY = 'ihui.domainHub.recent.v1'
+const RECENT_NAV_LIMIT = 8
+
+function readRecentNav(): string[] {
+  try {
+    const raw = window.localStorage.getItem(RECENT_NAV_KEY)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((href): href is string => typeof href === 'string').slice(0, RECENT_NAV_LIMIT)
+  } catch {
+    return []
+  }
+}
+
+function writeRecentNav(href: string, previous: string[]): string[] {
+  const next = [href, ...previous.filter((item) => item !== href)].slice(0, RECENT_NAV_LIMIT)
+  try {
+    window.localStorage.setItem(RECENT_NAV_KEY, JSON.stringify(next))
+  } catch {
+    // 浏览器禁用存储时只影响快捷条,不影响页面本身
+  }
+  return next
+}
+
 /** 单个入口卡片:图标砖 + 名称 + hover 箭头 */
-function HubCard({ item, label }: { item: NavItem; label: string }) {
+function HubCard({
+  item,
+  label,
+  onVisit,
+}: {
+  item: NavItem
+  label: string
+  onVisit?: (href: string) => void
+}) {
   const Icon = item.icon
   return (
-    <Link href={item.href} className={HUB_TOKENS.card} title={label}>
+    <Link
+      href={item.href}
+      className={HUB_TOKENS.card}
+      title={label}
+      onClick={() => onVisit?.(item.href)}
+    >
       <span className={HUB_TOKENS.cardIcon} aria-hidden="true">
         {Icon && <Icon className={HUB_TOKENS.cardGlyph} />}
       </span>
@@ -190,6 +238,30 @@ function HubCard({ item, label }: { item: NavItem; label: string }) {
         <span className={HUB_TOKENS.cardLabel}>{label}</span>
       </span>
       <ArrowRight className={HUB_TOKENS.cardArrow} aria-hidden="true" />
+    </Link>
+  )
+}
+
+/** 快捷胶囊:只用于常用/最近,不占主网格的卡片位 */
+function QuickChip({
+  item,
+  label,
+  onVisit,
+}: {
+  item: NavItem
+  label: string
+  onVisit: (href: string) => void
+}) {
+  const Icon = item.icon
+  return (
+    <Link
+      href={item.href}
+      className={HUB_TOKENS.quickChip}
+      title={label}
+      onClick={() => onVisit(item.href)}
+    >
+      {Icon && <Icon className={HUB_TOKENS.quickIcon} aria-hidden="true" />}
+      <span className="truncate">{label}</span>
     </Link>
   )
 }
@@ -203,6 +275,15 @@ export function DomainHub({ title, description, icon, sections, className }: Dom
   const t = useTranslations('domainHub')
   const getLabel = useHubLabelGetter()
   const [query, setQuery] = React.useState('')
+  const [recentHrefs, setRecentHrefs] = React.useState<string[]>([])
+
+  React.useEffect(() => {
+    setRecentHrefs(readRecentNav())
+  }, [])
+
+  const recordVisit = React.useCallback((href: string) => {
+    setRecentHrefs((previous) => writeRecentNav(href, previous))
+  }, [])
 
   // 权限过滤:整页统一走一次,与 Sidebar 同一判据(先顶层,再各父项的子项)
   const visibleSections = React.useMemo(
@@ -246,6 +327,45 @@ export function DomainHub({ title, description, icon, sections, className }: Dom
 
   const total = visibleSections.reduce((sum, section) => sum + section.items.length, 0)
   const shown = searchedSections.reduce((sum, section) => sum + section.items.length, 0)
+
+  // 常用入口 + 最近使用:只从当前可见项里取,权限过滤之外不会漏出入口。
+  const visibleByHref = React.useMemo(() => {
+    const map = new Map<string, NavItem>()
+    for (const section of visibleSections) {
+      for (const item of section.items) {
+        if (!map.has(item.href)) map.set(item.href, item)
+        for (const child of item.children ?? []) {
+          if (!map.has(child.href)) map.set(child.href, child)
+        }
+      }
+    }
+    return map
+  }, [visibleSections])
+
+  const quickItems = React.useMemo(() => {
+    const seen = new Set<string>()
+    const result: NavItem[] = []
+    for (const item of visibleByHref.values()) {
+      if (!item.quick || seen.has(item.href)) continue
+      seen.add(item.href)
+      result.push(item)
+      if (result.length >= 6) break
+    }
+    return result
+  }, [visibleByHref])
+
+  const recentItems = React.useMemo(() => {
+    const quickHrefs = new Set(quickItems.map((item) => item.href))
+    const result: NavItem[] = []
+    for (const href of recentHrefs) {
+      if (quickHrefs.has(href)) continue
+      const item = visibleByHref.get(href)
+      if (item) result.push(item)
+      if (result.length >= 6) break
+    }
+    return result
+  }, [quickItems, recentHrefs, visibleByHref])
+
   const HeroIcon = icon ?? LayoutGrid
 
   return (
@@ -284,6 +404,46 @@ export function DomainHub({ title, description, icon, sections, className }: Dom
       </header>
 
       <div className={HUB_TOKENS.body}>
+        {!q && quickItems.length > 0 && (
+          <section className={HUB_TOKENS.section} aria-label={t('quickAccess')}>
+            <div className={HUB_TOKENS.sectionHead}>
+              <span className={HUB_TOKENS.sectionDot} aria-hidden="true" />
+              <h2 className={HUB_TOKENS.sectionTitle}>{t('quickAccess')}</h2>
+              <span className={HUB_TOKENS.sectionCount}>{quickItems.length}</span>
+            </div>
+            <div className={HUB_TOKENS.quickRow}>
+              {quickItems.map((item) => (
+                <QuickChip
+                  key={item.href}
+                  item={item}
+                  label={getLabel(item)}
+                  onVisit={recordVisit}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {!q && recentItems.length > 0 && (
+          <section className={HUB_TOKENS.section} aria-label={t('recentlyUsed')}>
+            <div className={HUB_TOKENS.sectionHead}>
+              <span className={HUB_TOKENS.sectionDot} aria-hidden="true" />
+              <h2 className={HUB_TOKENS.sectionTitle}>{t('recentlyUsed')}</h2>
+              <span className={HUB_TOKENS.sectionCount}>{recentItems.length}</span>
+            </div>
+            <div className={HUB_TOKENS.quickRow}>
+              {recentItems.map((item) => (
+                <QuickChip
+                  key={item.href}
+                  item={item}
+                  label={getLabel(item)}
+                  onVisit={recordVisit}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
         {searchedSections.length === 0 ? (
           <p className={HUB_TOKENS.empty}>{t('empty')}</p>
         ) : (
@@ -307,7 +467,12 @@ export function DomainHub({ title, description, icon, sections, className }: Dom
                 {plainItems.length > 0 && (
                   <div className={HUB_TOKENS.grid}>
                     {plainItems.map((item) => (
-                      <HubCard key={item.href} item={item} label={getLabel(item)} />
+                      <HubCard
+                        key={item.href}
+                        item={item}
+                        label={getLabel(item)}
+                        onVisit={recordVisit}
+                      />
                     ))}
                   </div>
                 )}
@@ -322,7 +487,7 @@ export function DomainHub({ title, description, icon, sections, className }: Dom
                   )
                   return (
                     <div key={`parent-${parent.href}`} className={HUB_TOKENS.parentPanel}>
-                      <Link href={parent.href} className={HUB_TOKENS.parentLink}>
+                      <Link href={parent.href} className={HUB_TOKENS.parentLink} onClick={() => recordVisit(parent.href)}>
                         <span className={HUB_TOKENS.parentIcon} aria-hidden="true">
                           {ParentIcon && <ParentIcon className={HUB_TOKENS.cardGlyph} />}
                         </span>

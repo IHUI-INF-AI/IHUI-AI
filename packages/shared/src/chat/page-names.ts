@@ -361,7 +361,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/agent-runtime': '智能体运行时',
   '/ai-skills': 'AI 技能',
   '/ai-world': 'AI 世界',
-  '/n8n-agents': 'n8n 智能体',
   '/subagents': '子智能体',
   '/super-agent': '超级智能体',
   '/orchestration': '编排',
@@ -423,7 +422,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/use-cases': '场景',
   '/qoder-reset': 'Qoder 重置',
   '/workbuddy-reset': 'WorkBuddy 重置',
-  '/openclaw': 'OpenClaw',
 }
 
 /** 去掉 query/hash/尾斜杠,并归一空路径为 `/`(与 pageNameFromPath 同一口径)。 */

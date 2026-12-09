@@ -22,6 +22,11 @@
       "import": "./src/components/SearchInput.tsx",
       "default": "./src/components/SearchInput.tsx"
     },
+    "./components/ai-ask-bridge": {
+      "types": "./src/components/ai-ask-bridge.ts",
+      "import": "./src/components/ai-ask-bridge.ts",
+      "default": "./src/components/ai-ask-bridge.ts"
+    },
     "./features/*": {
       "types": "./src/features/*.tsx",
       "import": "./src/features/*.tsx",

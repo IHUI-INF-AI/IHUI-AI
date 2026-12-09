@@ -9,7 +9,6 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
   ArrowRight,
-  Bot,
   Code,
   ExternalLink,
   FileText,
@@ -18,6 +17,7 @@ import {
   Newspaper,
   Pencil,
   Plus,
+  Puzzle,
   RefreshCw,
   Trash2,
   X,
@@ -112,7 +112,7 @@ const CATEGORY_ICON: Record<ChatSkillCategory, React.ComponentType<{ className?:
   template: FileText,
   slash: SkillIcon,
   'self-media': Newspaper,
-  openclaw: Bot,
+  extension: Puzzle,
   mcp: Globe,
   custom: SkillIcon,
 }
@@ -164,8 +164,8 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
           return t('tabSlash')
         case 'self-media':
           return t('tabSelfMedia')
-        case 'openclaw':
-          return t('tabOpenclaw')
+        case 'extension':
+          return t('tabExtension')
         case 'mcp':
           return t('tabMcp')
         case 'custom':
@@ -993,7 +993,7 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
           <option value="template">{t('tabTemplate')}</option>
           <option value="slash">{t('tabSlash')}</option>
           <option value="self-media">{t('tabSelfMedia')}</option>
-          <option value="openclaw">OpenClaw</option>
+          <option value="extension">{t('tabExtension')}</option>
           <option value="mcp">MCP</option>
         </select>
         <select

@@ -85,6 +85,12 @@ def description_with_examples(name: str, description: str) -> str:
     return f"{description}\n示例参数:{rendered}"
 
 _NUM_RE = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
+# 2026-12-09 补:弱模型偶尔把数值写成带表达式前缀的串("math:120000" / "=120000" /
+# "calc:120000"),旧实现直接判非数字放行,脏串就落进业务状态。前缀词必须显式命中
+# 才剥,不剥 "12:30" 这类时间串(冒号前不是前缀词,仍视为不可转换)。
+_NUM_PREFIX_RE = re.compile(
+    r"^(?:(?:math|calc|expr|eval|value|num|number)\s*[:=]|=)\s*", re.IGNORECASE
+)
 
 # properties / $defs 这类“名字 → 子 schema”的映射。
 _MAP_KEYS = (
@@ -253,6 +259,42 @@ def _strictify(node: Any) -> bool:
     return False
 
 
+def _unwrap_free_matrix_cells(item_spec: Any, value: list) -> list:
+    """二维表只声明到“每行是数组”、单元格无类型时,模型会把表写变形。
+
+    2026-12-09 立,实测两种形态:
+    - 整表多包一层:values=[[["姓名","分数"],["张三","90"]]](外层只 1 个元素,
+      而它是“行数组的数组”);
+    - 每格再包一层:values=[[["姓名"],["分数"]],[["张三"],[90]]],写进表格就是 ['姓名']。
+    两种都要拆。判定严格贴着形状:整表包层要求外层恰 1 个元素且其内全是数组;
+    格子包层要求每行每格都恰是长度 1 的数组。任一格不符就原样返回。
+    """
+    if not isinstance(item_spec, dict):
+        return value
+    if item_spec.get("type") != "array" or item_spec.get("items"):
+        return value
+    if not value:
+        return value
+    # 形态一:整表被多包一层。
+    if (
+        len(value) == 1
+        and isinstance(value[0], list)
+        and value[0]
+        and all(isinstance(row, list) for row in value[0])
+    ):
+        value = value[0]
+        if not value:
+            return value
+    # 形态二:每格被包成长度 1 的数组。
+    for row in value:
+        if not isinstance(row, list):
+            return value
+        for cell in row:
+            if not (isinstance(cell, list) and len(cell) == 1):
+                return value
+    return [[cell[0] for cell in row] for row in value]
+
+
 def _coerce_value(spec: Any, value: Any) -> Any:
     if not isinstance(spec, dict):
         return value
@@ -281,6 +323,7 @@ def _coerce_value(spec: Any, value: Any) -> Any:
                 return coerce_tool_arguments(spec, value)
             if type_name == "array" and isinstance(value, list):
                 item_spec = spec.get("items")
+                value = _unwrap_free_matrix_cells(item_spec, value)
                 return [_coerce_value(item_spec, item) for item in value]
             return value
 
@@ -295,6 +338,11 @@ _SENTINEL = object()
 
 
 def _try_cast(type_name: str, value: Any, spec: dict[str, Any]) -> Any:
+    # 2026-12-09 补:模型把标量写成单元素数组(["姓名"] / [120000])时,按声明类型拆到
+    # 首元素再试一次。schema 已声明标量,长度 1 的包裹属无歧义写法;声明为 array 的
+    # 参数不受影响(它在前面的 _matches_type 分支已命中,走不到这里)。
+    if isinstance(value, list) and len(value) == 1 and type_name != "array":
+        return _try_cast(type_name, value[0], spec)
     if type_name == "integer":
         if isinstance(value, bool):
             return _SENTINEL
@@ -302,18 +350,22 @@ def _try_cast(type_name: str, value: Any, spec: dict[str, Any]) -> Any:
             return value
         if isinstance(value, float) and value.is_integer():
             return int(value)
-        if isinstance(value, str) and _NUM_RE.match(value.strip()):
-            number = float(value.strip())
-            if number.is_integer():
-                return int(number)
+        if isinstance(value, str):
+            text = _NUM_PREFIX_RE.sub("", value.strip()).strip()
+            if _NUM_RE.match(text):
+                number = float(text)
+                if number.is_integer():
+                    return int(number)
         return _SENTINEL
     if type_name == "number":
         if isinstance(value, bool):
             return _SENTINEL
         if isinstance(value, (int, float)):
             return float(value)
-        if isinstance(value, str) and _NUM_RE.match(value.strip()):
-            return float(value.strip())
+        if isinstance(value, str):
+            text = _NUM_PREFIX_RE.sub("", value.strip()).strip()
+            if _NUM_RE.match(text):
+                return float(text)
         return _SENTINEL
     if type_name == "boolean":
         if isinstance(value, bool):

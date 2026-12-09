@@ -9,6 +9,7 @@ import Taro, { useDidShow, useRouter } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
 import { get, post } from '@/api'
 import ThemeRoot from '@/components/ThemeRoot'
+import EmptyState from '@/components/EmptyState'
 import { getRnTokens } from '@ihui/design-tokens'
 import { useAppTheme } from '@/lib/theme'
 import { onToast } from '@/host/on-toast'
@@ -273,9 +274,10 @@ export default function DeveloperSubscribePage() {
               ))}
             </View>
           ) : (
-            <Text className="block text-center text-body text-muted-foreground py-[96rpx]">
-              {tt('developer.subscribe.noModels', '暂无模型')}
-            </Text>
+            <EmptyState
+              text={tt('developer.subscribe.noModels', '暂无模型')}
+              aiPrompt="这位开发者还没有公开模型,帮我看看怎么联系他、怎么用他的模型"
+            />
           )}
         </View>
 

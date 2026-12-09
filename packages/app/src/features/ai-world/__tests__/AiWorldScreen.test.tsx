@@ -10,12 +10,12 @@ import { AiWorldScreen, type AiWorldEntry, type AiWorldScreenProps } from '../Ai
 const t = ((key: string) => key) as unknown as TFunction
 
 const toolItem: AiWorldEntry = {
-  id: 'tool-openclaw',
+  id: 'tool-github',
   kind: 'tool',
-  title: 'OpenClaw',
-  summary: '开源 AI 工具',
+  title: 'GitHub',
+  summary: '开源协作平台',
   coverImage: null,
-  source: 'openclaw',
+  source: 'github',
   viewCount: 1200,
   region: 'global',
   stars: 395400,
@@ -101,7 +101,7 @@ describe('AiWorldScreen 多端对齐行为', () => {
     render(<AiWorldScreen {...baseProps} />)
 
     expect(screen.getByText(/aiWorld.stars 395.4K/)).toBeTruthy()
-    fireEvent.click(screen.getByText('OpenClaw'))
+    fireEvent.click(screen.getByText('GitHub'))
     expect(baseProps.onPressItem).toHaveBeenCalledWith(toolItem)
   })
 

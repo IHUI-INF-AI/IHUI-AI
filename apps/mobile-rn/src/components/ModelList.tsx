@@ -169,7 +169,7 @@ function EmptyState(): React.ReactElement {
   const { t } = useI18n()
   return (
     <View style={styles.empty}>
-      <Text style={styles.emptyText}>{t('n8nModel.empty')}</Text>
+      <Text style={styles.emptyText}>{t('common.empty')}</Text>
     </View>
   )
 }

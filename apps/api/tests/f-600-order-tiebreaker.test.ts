@@ -47,7 +47,6 @@ vi.mock('../src/services/audit-log-service.js', () => ({ recordAuditLog: vi.fn()
 import { PgDialect } from 'drizzle-orm/pg-core'
 import { findAiFeedPosts } from '../src/db/ai-feed-post-queries.js'
 import { findMcpServers } from '../src/db/mcp-queries.js'
-import { findOpenclawItems } from '../src/db/openclaw-queries.js'
 import { findPrivateLettersForAdmin } from '../src/db/private-letters-admin-queries.js'
 import { findSecurityLogs } from '../src/db/security-logs-queries.js'
 import { findSensitiveWords } from '../src/db/sensitive-words-queries.js'
@@ -122,22 +121,17 @@ describe('F-600 分页 orderBy 主键 tiebreaker', () => {
     ])
   })
 
-  it('mcp / openclaw / 管理端私信 / 安全日志:四处均补主键末键', async () => {
+  it('mcp / 管理端私信 / 安全日志:三处均补主键末键', async () => {
     await findMcpServers({ page: 1, pageSize: 20 })
-    await findOpenclawItems({ page: 1, pageSize: 20 })
     await findPrivateLettersForAdmin({ page: 1, pageSize: 20 })
     await findSecurityLogs('00000000-0000-4000-8000-000000000001', 1, 20)
 
     expect(orderKeysAt(0)).toEqual(['"mcp_servers"."created_at" desc', '"mcp_servers"."id" desc'])
     expect(orderKeysAt(1)).toEqual([
-      '"openclaw_items"."created_at" desc',
-      '"openclaw_items"."id" desc',
-    ])
-    expect(orderKeysAt(2)).toEqual([
       '"message_private_letter"."created_at" desc',
       '"message_private_letter"."id" desc',
     ])
-    expect(orderKeysAt(3)).toEqual([
+    expect(orderKeysAt(2)).toEqual([
       '"security_logs"."created_at" desc',
       '"security_logs"."id" desc',
     ])

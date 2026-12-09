@@ -5,28 +5,34 @@
 'use client'
 
 /**
- * L07 首屏明示条:桥版本不匹配时显示原因,并已通过 state 模块禁用桌面入口。
+ * L07 首屏提示条（2026-12-08 重做，面向最终用户）。
  *
- * 只在 Tauri 运行时执行;浏览器里 `isTauriRuntime()` 为假,组件返回 null,
- * 不会给线上 web 增加任何可见元素。
+ * 事故立因：旧版把 `native 1.28.5 / web 协议 1 / missing=remote_transport_*` 这类
+ * 内部诊断直接 fixed 在 top:0、z-index 9999，既遮挡窗口按钮，又把命令名和协议号
+ * 甩给普通用户；而它本该只回答一件事——「现在哪些功能能用、什么时候恢复」。
+ *
+ * 现在：只在 Tauri 运行时执行；技术细节只进 console（壳侧日志同源），界面只说人话。
+ * 缺个别命令 = 降级（其余桌面能力照常），不再把整条桌面入口判死。
  */
 
 import { useEffect, useState } from 'react'
 import { isLocalWebDevOrigin, isTauriRuntime } from '../lib/api-base-url'
+import { runNativeBridgeHandshake } from '../lib/native-bridge-handshake'
 import {
-  NATIVE_BRIDGE_PROTOCOL_VERSION,
-  runNativeBridgeHandshake,
-  type BridgeHandshakeResult,
-} from '../lib/native-bridge-handshake'
-import { setNativeBridgeFeaturesEnabled } from '../lib/native-bridge-state'
+  setNativeBridgeAvailability,
+  setNativeBridgeFeaturesEnabled,
+} from '../lib/native-bridge-state'
+
+type BridgeUiState = 'ok' | 'degraded' | 'unavailable' | null
 
 export function NativeBridgeBanner() {
-  const [result, setResult] = useState<BridgeHandshakeResult | null>(null)
+  const [state, setState] = useState<BridgeUiState>(null)
+  const [dismissed, setDismissed] = useState(false)
 
   useEffect(() => {
     if (!isTauriRuntime()) return
     // dev 壳(窗口由本机 8801 承载)按设计不在桌面端 remote ACL 里,握手必失败;
-    // 这不是"壳过期",跳过握手并保持桌面入口禁用,避免首屏误报「请更新桌面端」。
+    // 这不是"壳过期",跳过握手并保持桌面入口禁用,避免首屏误报。
     if (isLocalWebDevOrigin()) {
       setNativeBridgeFeaturesEnabled(false)
       return
@@ -37,35 +43,69 @@ export function NativeBridgeBanner() {
       const handshake = await runNativeBridgeHandshake((command) => invoke(command))
       if (!alive) return
       setNativeBridgeFeaturesEnabled(handshake.ok)
-      setResult(handshake)
+      setNativeBridgeAvailability(handshake.available ?? [])
+      if (handshake.ok && !handshake.degraded) {
+        setState('ok')
+        return
+      }
+      // 技术细节留给控制台与壳日志，不渲染给用户。
+      console.warn('[desktop-bridge] 能力降级', {
+        reason: handshake.reason,
+        nativeVersion: handshake.nativeVersion,
+        missing: handshake.missing,
+        detail: handshake.detail,
+      })
+      setState(handshake.ok ? 'degraded' : 'unavailable')
     })()
     return () => {
       alive = false
     }
   }, [])
 
-  if (!result || result.ok) return null
+  if (state === null || state === 'ok' || dismissed) return null
+
+  const message =
+    state === 'degraded'
+      ? '桌面端部分功能正在准备中，更新完成后自动可用。'
+      : '桌面端功能暂时不可用，请重启桌面端后再试。'
 
   return (
     <div
-      role="alert"
+      role="status"
       style={{
         position: 'fixed',
         top: 0,
         left: 0,
         right: 0,
-        zIndex: 9999,
-        padding: '8px 12px',
-        background: '#7f1d1d',
-        color: '#fff',
+        zIndex: 60,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 8,
+        // 右侧留给原生窗控（最小化/最大化/关闭），历史事故：不避让会重叠。
+        padding: '6px 136px 6px 12px',
+        background: 'var(--color-muted, #f5f5f5)',
+        color: 'var(--color-muted-foreground, #525252)',
         fontSize: 'var(--text-body-sm)',
-        lineHeight: 1.5,
+        lineHeight: 1.4,
       }}
     >
-      桌面桥版本不匹配（native {result.nativeVersion ?? '?'} / web 协议{' '}
-      {NATIVE_BRIDGE_PROTOCOL_VERSION}）：{result.detail ?? result.reason}
-      。桌面入口已禁用，请更新桌面端。
-      {result.missing.length > 0 ? ` 缺失命令：${result.missing.join('、')}` : ''}
+      <span style={{ flex: 1, minWidth: 0 }}>{message}</span>
+      <button
+        type="button"
+        onClick={() => setDismissed(true)}
+        style={{
+          flexShrink: 0,
+          padding: '2px 8px',
+          borderRadius: 6,
+          border: 'none',
+          background: 'transparent',
+          color: 'inherit',
+          cursor: 'pointer',
+          font: 'inherit',
+        }}
+      >
+        知道了
+      </button>
     </div>
   )
 }

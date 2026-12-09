@@ -80,6 +80,8 @@ indexmap = { version = "1.9.3", features = ["std"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 # 2026-11-24 稳定 Launcher + 版本目录更新：状态机/feed v2 与启动器同源，避免两套指针逻辑漂移。
 ihui-launcher = { path = "../launcher" }
+# P1-B 工作区全文索引：tantivy 内核独立成 crate，桌面只做胶水与路径收口。
+ihui-index = { path = "../../../rust/crates/ihui-index" }
 # 自研 zip 暂存：只解压，不执行安装器；deflate 足够覆盖 CI 产物。
 zip = { version = "4.6", default-features = false, features = ["deflate"] }
 # 与 tauri-plugin-updater 同版本，复用同一把 minisign 公钥验证 zip。

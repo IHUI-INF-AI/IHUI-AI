@@ -19,6 +19,16 @@ export const vueToNextRedirects = [
   { source: '/admin/refund-audit', destination: '/admin/refund', permanent: true },
   { source: '/admin/course-management', destination: '/admin/edu/course', permanent: true },
   { source: '/admin/agent-management', destination: '/admin/agents', permanent: true },
+  // 2026-12-08:旧 Bot 控制台 8 页无导航入口、能力已由平台自有页面覆盖,
+  // 页面下线并保留旧书签 308 到对应真页,不再维护第二套同质化管理界面。
+  { source: '/admin/clawdbot', destination: '/admin/agents', permanent: true },
+  { source: '/admin/clawdbot/bots', destination: '/admin/agents', permanent: true },
+  { source: '/admin/clawdbot/sessions', destination: '/admin/agent-task', permanent: true },
+  { source: '/admin/clawdbot/messages', destination: '/admin/message-overview', permanent: true },
+  { source: '/admin/clawdbot/permissions', destination: '/admin/permissions', permanent: true },
+  { source: '/admin/clawdbot/tools', destination: '/admin/tool/gen', permanent: true },
+  { source: '/admin/clawdbot/health', destination: '/admin/backend-health', permanent: true },
+  { source: '/admin/clawdbot/analytics', destination: '/admin/behavior-analytics', permanent: true },
   { source: '/admin/payment-management', destination: '/admin/orders', permanent: true },
   { source: '/admin/feedback-management', destination: '/admin/feedbacks', permanent: true },
   { source: '/admin/faq-management', destination: '/admin/help', permanent: true },
@@ -99,7 +109,7 @@ export const vueToNextRedirects = [
   { source: '/admin/sms/template', destination: '/admin/sms', permanent: true },
   { source: '/edu/learn', destination: '/edu/courses', permanent: true },
   { source: '/edu/learn/detail/:courseId', destination: '/edu/courses/:courseId', permanent: true },
-  { source: '/edu/learn/certificate', destination: '/certificate', permanent: true },
+  { source: '/edu/learn/certificate', destination: '/certificate/verify', permanent: true },
   { source: '/edu/member', destination: '/student', permanent: true },
   { source: '/ai-world/detail/:id', destination: '/ai-world/:id', permanent: true },
   // /ai-news 页面已恢复开发(大模型排行榜 + AI 资讯聚合),不再重定向到 /ai-world
@@ -160,10 +170,13 @@ export const vueToNextRedirects = [
   // (InvitationsScreen + 真实 useQuery);先前指去 /wallet/recharge、/wallet 是落点选低了。
   { source: '/models/redeem', destination: '/points/mall', permanent: true },
   { source: '/models/referral', destination: '/invitations', permanent: true },
-  { source: '/models/openclaw', destination: '/models', permanent: true },
   { source: '/models/skills', destination: '/skills/market', permanent: true },
   // 2026-12-08:纯跳转页不再各留一份 page.tsx 在服务端空跑一次 redirect。
   // 这些旧地址仍然可达,统一由 308 配置承接;只保留带参数插值的两条动态壳。
+  // 2026-12-08 修正错误合并目标:处置清单原把 /models/usage 并到 /developer/usage,
+  // 但后者在构建清单里从未存在(线上 404)。用量真页仍是 /models/usage,
+  // 这里把旧目标反向接回真页,避免用户按清单跳转时直接撞死链。
+  { source: '/developer/usage', destination: '/models/usage', permanent: true },
   { source: '/certificate', destination: '/certificate/verify', permanent: true },
   { source: '/developer/keys', destination: '/developer/relay/keys', permanent: true },
   { source: '/download', destination: '/download/desktop', permanent: true },

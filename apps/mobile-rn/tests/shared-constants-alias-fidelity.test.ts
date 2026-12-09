@@ -10,7 +10,7 @@
  * 而那份替身把真实表的两个成员**刻意清空**(`FALLBACK_MODELS = []`、`SSO_CLIENT_IDS = {}`),
  * 另外四个成员是手抄的字面量。本端真实消费方经这两个入口取用:
  * `src/screens/ChatScreen.tsx` 读 `FALLBACK_MODELS[0]!.id`、
- * `src/screens/AiAssistantN8nScreen.tsx` 读 `FALLBACK_MODELS[0]?.value`、
+ * `src/screens/ChatScreen.tsx` 读 `FALLBACK_MODELS[0]?.value`、
  * `src/lib/config.ts` 读 `SSO_CLIENT_IDS.MOBILE_RN` ⇒ 在 vitest 下这些位置拿到的是
  * undefined / 空表,凡是走这条路又没有自带 `vi.mock` 的用例,断言的是虚构数据而不是实现。
  * 同族前两格已按同一写法收口(见 shared-auth-alias-fidelity.test.ts /

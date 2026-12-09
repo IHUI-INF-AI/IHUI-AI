@@ -73,7 +73,6 @@ const LEGACY_PRIORITIES: Record<string, number> = {
   agent: 6,
   bailian: 7,
   jimeng4: 8,
-  n8n: 9,
   tencent: 10,
   volcengine: 11,
 }

@@ -349,7 +349,7 @@ interface ApiError {
 | AI 教育模块 | `ai-education.ts` | `/api/ai-education` |
 | BI Dashboard | `bi-dashboard.ts` | `/api/admin/bi` |
 | AI World | `ai-world.ts` | `/api/ai-world` |
-| 戏剧 / 分销 / 公告 / OpenClaw | `drama.ts` / `distribution.ts` / `announcements.ts` / `openclaw-routes.ts` | `/api/drama` / `/api/distribution` / `/api/announcements` / `/api/openclaw` |
+| 戏剧 / 分销 / 公告 | `drama.ts` / `distribution.ts` / `announcements.ts` | `/api/drama` / `/api/distribution` / `/api/announcements` |
 
 ### 5.14 免费额度与羊毛(free-tokens)
 

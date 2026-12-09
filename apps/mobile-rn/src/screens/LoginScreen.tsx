@@ -1452,7 +1452,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.sm),
     paddingVertical: rpx(8),
     borderRadius: rnRadius.md,
-    backgroundColor: withAlpha(tokens.brandAccent.DEFAULT, 0.85),
+    backgroundColor: tokens.brand.cta,
     zIndex: 999,
     // 豁免类别:调试浮钮的层叠顺序(非阴影层级)—— elevation 999 与 zIndex 配套把按钮顶到最上层,
     // 不属 ELEVATION_STEPS 档位,保留原值。
@@ -1461,7 +1461,7 @@ const styles = StyleSheet.create({
   devFillText: {
     fontSize: rnType.caption.size,
     fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.brandAccent.foreground,
+    color: tokens.brand.ctaForeground,
   },
   // ===== 运营商一键登录按钮(布局;颜色在组件内按主题取 AppThemeTokens) =====
   // 规格对齐主登录按钮 loginBtn(高 40),作为 phone tab 置顶首选 CTA;圆角按角色表 control→sm(4)

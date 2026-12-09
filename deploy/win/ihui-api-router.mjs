@@ -67,6 +67,79 @@ const BROWSER_WS_PORT = Number(process.env.IHUI_BG_BROWSER_WS_PORT || 8803)
 const HEALTH_PATH = process.env.IHUI_BG_HEALTH_PATH || '/api/health'
 const HEALTH_MATCH = process.env.IHUI_BG_HEALTH_MATCH || '"status":"ok"'
 
+// ── 上游连接策略 + 健康熔断 + 响应超时(2026-12-09 立,P0)──────────────────
+// 立因(两条叠加,都是"桌面端顶不出来/恒请先登录"的源头):
+// ① 蓝实例 8842 因可选依赖(ssh2)缺失在启动阶段反复崩,端口连得上却永不响应;
+//    旧逻辑只在 ECONNREFUSED/EHOSTUNREACH 才切另一色 ⇒ 请求挂到客户端 20s 超时。
+// ② Node 19+ 的 globalAgent 默认 keepAlive=true,而上游实例 keepAliveTimeout(默认 5s)
+//    会先关掉空闲连接;router 再从池里取到这些已死连接 ⇒ 批量 ECONNRESET("socket hang up"),
+//    实测 /api/auth/me、/ws/ticket、/v1/chat/completions 全部卡死。
+// 本机回环建连成本可忽略 ⇒ 关闭复用 + 主动探活,比"猜连接还活着"更可靠。
+const UPSTREAM_AGENT = new http.Agent({ keepAlive: false })
+const UPSTREAM_TIMEOUT_MS = Number(process.env.IHUI_BG_UPSTREAM_TIMEOUT_MS || 8000)
+const HEALTH_PROBE_TIMEOUT_MS = Number(process.env.IHUI_BG_HEALTH_PROBE_TIMEOUT_MS || 3000)
+const HEALTH_PROBE_INTERVAL_MS = Number(process.env.IHUI_BG_HEALTH_PROBE_INTERVAL_MS || 10000)
+
+const upstreamHealth = new Map() // port -> { ok, checkedAt, detail }
+
+function probeOnePort(port) {
+  return new Promise((resolve) => {
+    let settled = false
+    const done = (ok, detail) => {
+      if (settled) return
+      settled = true
+      const prev = upstreamHealth.get(port)
+      upstreamHealth.set(port, { ok, checkedAt: Date.now(), detail })
+      if (prev && prev.ok !== ok) {
+        log(ok ? 'info' : 'warn', 'upstream health changed', { port, ok, detail })
+      }
+      resolve(ok)
+    }
+    const req = http.request(
+      {
+        host: UPSTREAM_HOST,
+        port,
+        method: 'GET',
+        path: HEALTH_PATH,
+        agent: UPSTREAM_AGENT,
+        headers: { host: UPSTREAM_HOST, 'user-agent': 'ihui-bg-router-health/1' },
+        timeout: HEALTH_PROBE_TIMEOUT_MS,
+      },
+      (res) => {
+        let body = ''
+        res.setEncoding('utf8')
+        res.on('data', (c) => {
+          if (body.length < 4096) body += c
+        })
+        res.on('end', () =>
+          done(res.statusCode === 200 && body.includes(HEALTH_MATCH), `status=${res.statusCode}`),
+        )
+      },
+    )
+    req.on('timeout', () => {
+      req.destroy()
+      done(false, 'timeout')
+    })
+    req.on('error', (e) => done(false, e.code || String(e.message || e)))
+    req.end()
+  })
+}
+
+async function probeUpstreams() {
+  const ports = [state.blue, state.green].filter(Boolean)
+  await Promise.all(ports.map((p) => probeOnePort(p)))
+}
+
+let healthTimer = null
+function startHealthProbe() {
+  if (healthTimer) return
+  healthTimer = setInterval(() => {
+    probeUpstreams().catch(() => {})
+  }, HEALTH_PROBE_INTERVAL_MS)
+  if (healthTimer.unref) healthTimer.unref()
+  probeUpstreams().catch(() => {})
+}
+
 // ── /v1 直连 API 网关(2026-12-05 立)───────────────────────────────────────
 // 立因:公网 www.aizhs.top/v1/responses 流式必断(实测 3/3 response.failed)。
 // 逐层拆到:Cloudflared → 8801(web router) → 8852(Next 16) 的 rewrite
@@ -394,17 +467,33 @@ fs.watchFile(STATE_FILE, { interval: 1000 }, () => {
   }
 })
 
-/** 主上游优先，另一色兜底（某色进程挂了也不至于全站 502）。 */
+/** 主上游优先，另一色兜底（某色进程挂了也不至于全站 502）。
+ *  2026-12-09:候选顺序再按"健康探测结果"重排 —— 死了但端口还在的实例排到最后,
+ *  判活口径见上方 upstreamHealth。健康状态过期(超过 3 个探测周期)按"未知"处理,
+ *  保留原 active 优先顺序,避免旧结论长期压住已恢复的实例。 */
 function upstreams() {
   const primary = state[state.active]
   const secondary = state[state.active] === 'blue' ? state.green : state.blue
-  if (secondary && secondary !== primary) return [primary, secondary]
-  /* 2026-12-01:状态文件若在切色途中写坏两色同端口,旧实现只重试同一个死端口,
-     8801 会 502 五分钟(svc-web-router.log 实测 primary=8851 secondary=8851)。
-     此时用环境基线里的另一色端口兜底,绝不让热切换窗口变成全站故障。 */
-  const defaultSecondary = state[state.active] === 'blue' ? DEFAULT_PORTS.green : DEFAULT_PORTS.blue
-  if (defaultSecondary && defaultSecondary !== primary) return [primary, defaultSecondary]
-  return [primary, secondary].filter(Boolean)
+  let candidates
+  if (secondary && secondary !== primary) candidates = [primary, secondary]
+  else {
+    /* 2026-12-01:状态文件若在切色途中写坏两色同端口,旧实现只重试同一个死端口,
+       8801 会 502 五分钟(svc-web-router.log 实测 primary=8851 secondary=8851)。
+       此时用环境基线里的另一色端口兜底,绝不让热切换窗口变成全站故障。 */
+    const defaultSecondary = state[state.active] === 'blue' ? DEFAULT_PORTS.green : DEFAULT_PORTS.blue
+    if (defaultSecondary && defaultSecondary !== primary) candidates = [primary, defaultSecondary]
+    else candidates = [primary, secondary]
+  }
+  candidates = candidates.filter(Boolean)
+  if (candidates.length < 2) return candidates
+  const staleAfter = HEALTH_PROBE_INTERVAL_MS * 3
+  const rank = (port) => {
+    const h = upstreamHealth.get(port)
+    if (!h) return 1
+    if (h.ok) return 0
+    return Date.now() - h.checkedAt <= staleAfter ? 2 : 1
+  }
+  return [...candidates].sort((a, b) => rank(a) - rank(b))
 }
 
 function sendJson(res, status, body) {
@@ -527,7 +616,7 @@ function loadEvidence(now) {
   if (evidenceCache.entries && now - evidenceCache.at < EVIDENCE_CACHE_MS) return evidenceCache
   let entries = null
   let anchors = []
-  let notices = {}
+  const notices = {}
   let error = null
   try {
     entries = readJsonLines(EVIDENCE_CHAIN_PATH)
@@ -776,6 +865,9 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
   const upReq = http.request({
     host: fixed ? fixed.host : UPSTREAM_HOST,
     port,
+    // 2026-12-09:关闭 keep-alive 复用 —— 上游 keepAliveTimeout 先关空闲连接,
+    // 复用到死连接就是批量 ECONNRESET(见上方 UPSTREAM_AGENT 立因)。
+    agent: UPSTREAM_AGENT,
     method: req.method,
     path: req.url,
     // 不是 req.headers 原样透传:客户端可整写 IP 类头,原样转给上游等于把
@@ -792,7 +884,43 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
     }),
   })
 
+  // 上游响应超时(2026-12-09):端口在但应用不响应时,旧实现会一直挂着直到客户端放弃。
+  // GET/HEAD 无副作用 ⇒ 可直接切另一色;POST/PUT/DELETE 不重放(可能已落副作用),
+  // 直接 504 让客户端快速失败(配合上方健康熔断,正常不会走到这条路)。
+  // 必须用一次性计时器从"发出请求"计到"收到响应头",不能对 socket 用 setTimeout ——
+  // socket 级空闲计时会误杀复用中的连接。
+  const respTimer = setTimeout(() => {
+    if (wafMidBlocked) return
+    if (res.headersSent) {
+      try {
+        res.destroy()
+      } catch {
+        /* 已断 */
+      }
+      return
+    }
+    const idempotent = req.method === 'GET' || req.method === 'HEAD'
+    try {
+      upReq.destroy()
+    } catch {
+      /* 已断 */
+    }
+    if (idempotent && attempt === 0 && !fixed) {
+      log('warn', 'primary upstream timeout, retrying secondary', {
+        primary: ports[0],
+        secondary: ports[1],
+        url: req.url,
+        timeoutMs: UPSTREAM_TIMEOUT_MS,
+      })
+      proxyHttp(req, res, 1, edgeReason, replay, bodyScanner, fixed)
+      return
+    }
+    log('error', 'proxy timeout', { port, url: req.url, timeoutMs: UPSTREAM_TIMEOUT_MS })
+    sendJson(res, 504, { code: 504, message: 'api upstream timeout' })
+  }, UPSTREAM_TIMEOUT_MS)
+
   upReq.on('response', (upRes) => {
+    clearTimeout(respTimer)
     if (wafMidBlocked) {
       // 已经按体命中判死了(我们主动断了上游),这条响应是竞态里漏出来的,不再往下游送。
       upRes.resume()
@@ -804,6 +932,7 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
   })
 
   upReq.on('error', (err) => {
+    clearTimeout(respTimer)
     // 断上游是我们自己做的,这个 error 是那一下的副产物 —— 不能当成代理故障再回 502,
     // 否则 403 告知页会被一个 502 覆盖掉(或者反过来写两次头)。
     if (wafMidBlocked) return
@@ -993,6 +1122,8 @@ server.on('error', (err) => {
 server.listen(LISTEN_PORT, LISTEN_HOST, () => {
   log('info', 'listening', { addr: `${LISTEN_HOST}:${LISTEN_PORT}` })
   void reconcileActiveAtBoot()
+  // 2026-12-09:起健康探测循环 —— 死实例(端口在、应用不响应)不再吃流量。
+  startHealthProbe()
 })
 
 /**

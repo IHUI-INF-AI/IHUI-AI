@@ -68,14 +68,14 @@ describe('F-261 diff 预算', () => {
     expect(out.some((l) => l.diffType === 'add' && l.content === 'd')).toBe(true)
   })
 
-  it('>2MB 文件在读取前被拒绝', () => {
+  it('>2MB 文件在读取前被拒绝', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'diff-budget-'))
     try {
       const a = join(dir, 'a.txt')
       const b = join(dir, 'b.txt')
       writeFileSync(a, 'a'.repeat(MAX_DIFF_FILE_BYTES + 1))
       writeFileSync(b, 'small')
-      expect(() => compareTextFiles(a, b)).toThrow(DiffTooLargeError)
+      await expect(compareTextFiles(a, b)).rejects.toBeInstanceOf(DiffTooLargeError)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

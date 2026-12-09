@@ -163,7 +163,7 @@ export function TeamWorkspaceScreen({
 
   const roleBadgePalette: Record<TeamWorkspaceRole, { bg: string; fg: string }> = {
     owner: { bg: tk.warning.light, fg: tk.warning.amberText },
-    admin: { bg: tk.brandAccent.light, fg: tk.brandAccent.deep },
+    admin: { bg: tk.surface.muted, fg: tk.brandAccent.deep },
     member: { bg: tk.surface.muted, fg: tk.text.secondary },
   }
 

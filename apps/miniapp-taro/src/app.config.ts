@@ -54,7 +54,6 @@ export default defineAppConfig({
         'ai-skill/detail/index',
         'ai-group/index',
         'ai-assistant/index',
-        'ai-assistant-n8n/index',
         'ai-career/index',
         'ai-circle/index',
         'ai-chat-detail/index',
@@ -74,7 +73,6 @@ export default defineAppConfig({
         'dev-space/index',
         'dev-enter/cover/index',
         'dev-enter/model-edit/index',
-        'dev-enter/n8n-model/index',
         // 三端一致性补齐(2026-11-27):原走 WebView,改为渲染 RN 原生深度研究屏
         'deep-research/index',
       ],
@@ -127,6 +125,7 @@ export default defineAppConfig({
     {
       root: 'pkg-user',
       pages: [
+        'referral-center/index',
         'user/settings',
         'user/orders',
         'user/profile',
@@ -161,6 +160,8 @@ export default defineAppConfig({
         'account-pool/index',
         'check-in/index',
         'task-center/index',
+        'master-tasks/index',
+        'master-approvals/index',
         'bill/index',
         'agent-create/index',
         'agent-review-list/index',
@@ -394,7 +395,6 @@ export default defineAppConfig({
         'knowledge-entry-reading/index',
         'knowledge-base-list/index',
         'news-category/index',
-        'ai-assistant-n8n/index',
         'ai-group/index',
         'ranking/index',
         'master/index',

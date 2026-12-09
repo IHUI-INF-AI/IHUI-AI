@@ -365,6 +365,77 @@ export const referralBindings = pgTable(
 export type ReferralBinding = typeof referralBindings.$inferSelect
 export type NewReferralBinding = typeof referralBindings.$inferInsert
 
+/**
+ * 推广码登记表：码 → 推广人。码由账号标识确定性生成，因此同一人重复登记是幂等的；
+ * 一个人只保留一枚有效码（referrer_user_id 唯一），避免一人多码互相抢归因。
+ */
+export const referralCodes = pgTable(
+  'referral_codes',
+  {
+    code: varchar('code', { length: 16 }).primaryKey(),
+    referrerUserId: uuid('referrer_user_id').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => ({
+    referrerUniq: uniqueIndex('referral_codes_referrer_uniq').on(t.referrerUserId),
+  }),
+)
+
+export type ReferralCode = typeof referralCodes.$inferSelect
+export type NewReferralCode = typeof referralCodes.$inferInsert
+
+/**
+ * 转化漏斗事件。stage 取五层标准值（曝光/详情/下单/支付/激活），
+ * 归一由共享层 resolveFunnelStage 负责，库里只存归一后的标准值。
+ */
+export const funnelEvents = pgTable(
+  'funnel_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id'),
+    stage: varchar('stage', { length: 16 }).notNull(),
+    productId: varchar('product_id', { length: 64 }),
+    channel: varchar('channel', { length: 32 }),
+    orderNo: varchar('order_no', { length: 64 }),
+    amountCents: integer('amount_cents'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    stageTimeIdx: index('funnel_events_stage_time_idx').on(t.stage, t.createdAt),
+    userIdx: index('funnel_events_user_idx').on(t.userId),
+  }),
+)
+
+export type FunnelEvent = typeof funnelEvents.$inferSelect
+
+/**
+ * 企业版询价线索。企业版 ¥19,800 卖给的是"人",不是自助结账——
+ * 客户留公司/人数/需求，销售按线索跟进，库表是唯一真相源。
+ * status: 0 待跟进 / 1 已联系 / 2 已签约 / 3 已放弃。
+ */
+export const enterpriseLeads = pgTable(
+  'enterprise_leads',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    companyName: varchar('company_name', { length: 120 }).notNull(),
+    contactName: varchar('contact_name', { length: 60 }).notNull(),
+    contactWay: varchar('contact_way', { length: 120 }).notNull(),
+    seats: integer('seats'),
+    needs: text('needs'),
+    source: varchar('source', { length: 32 }),
+    userId: uuid('user_id'),
+    status: integer('status').default(0).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    statusTimeIdx: index('enterprise_leads_status_idx').on(t.status, t.createdAt),
+  }),
+)
+
+export type EnterpriseLead = typeof enterpriseLeads.$inferSelect
+export type NewEnterpriseLead = typeof enterpriseLeads.$inferInsert
+export type NewFunnelEvent = typeof funnelEvents.$inferInsert
+
 export type ApiSubscription = typeof apiSubscriptions.$inferSelect
 export type NewApiSubscription = typeof apiSubscriptions.$inferInsert
 export type ApiSubscriptionWindowUsage = typeof apiSubscriptionWindowUsage.$inferSelect

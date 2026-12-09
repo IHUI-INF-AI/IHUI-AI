@@ -59,7 +59,7 @@ import Clipboard from '@react-native-clipboard/clipboard'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as MediaLibrary from '@/platform/media-library'
 import { captureRef } from 'react-native-view-shot'
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { tokens } from '../theme/active-tokens'
 import { prepareOutbound } from '../lib/on-device/facade'
@@ -218,8 +218,8 @@ import { NavChrome } from '../components/NavChrome'
 // 会话失效出口唯一实现:401 流与 SSE auth 错误都必须走它(不落登出标记),见 stores/auth-store.ts
 import { expireAuth, useAuthStore } from '../stores/auth-store'
 import { navigateTo } from '../navigation/navigation-ref'
-// G-166:交代区(RN 端共享组件)—— 引用来源 + 本轮上下文注入,与 N8n 屏同一实现
-// D135(承 V4 #93):任务进度状态条 —— 执行帧折叠结果的可读出口,与 N8n 屏同一组件
+// G-166:交代区(RN 端共享组件)—— 引用来源 + 本轮上下文注入,与 AI 助手聊天页同一实现
+// D135(承 V4 #93):任务进度状态条 —— 执行帧折叠结果的可读出口,与 AI 助手聊天页同一组件
 import { TaskStatusBar } from '../components/ai/TaskStatusBar'
 import {
   appendCitationFrames,
@@ -274,6 +274,8 @@ import { useChatInput } from '../hooks/useChatInput'
 // 跨端判据在 @ihui/shared/chat/user-broadcast-store,本端只做接线与 FloatBox 提示出口适配。
 import { useUserBroadcastSync } from '../hooks/use-user-broadcast-sync'
 import { useChatDraftSync } from '../hooks/use-chat-draft-sync'
+// 共享屏空态「问 AI」待发提示槽(2026-12-08):App.tsx 注册的 opener 写入,ChatScreen 消费
+import { takePendingAskPrompt } from '../lib/ai-ask-pending'
 // 票 #71(2026-10-31):chat 消息面广播 → 共享 store → 本页消息列表。
 // 幂等/四态裁定在 @ihui/shared/chat 的 chat-sync-store(本屏只订阅 + 投影,不复制判据)。
 import { useRemoteChatSyncMessages } from '../stores/chat-sync'
@@ -714,6 +716,16 @@ export function ChatScreen() {
   )
   const chatGoal = useChatGoal(conversationId)
   const [prompt, setPrompt] = useState('')
+  // 共享屏空态「问 AI」:消费待发提示词并预填输入框(不自动发送;用户已有草稿时不覆盖)。
+  // 2026-12-09 改为「每次聚焦」消费:Chat 屏可能被 tab/栈预挂载,只在挂载时取会让
+  // 后续跳转的预填丢失(设备实测:点「问 AI」进聊天屏后输入框仍是 placeholder)。
+  // 槽位 take 即清,无值时返回 null,重复聚焦无副作用。
+  useFocusEffect(
+    useCallback(() => {
+      const pendingAsk = takePendingAskPrompt()
+      if (pendingAsk) setPrompt((prev) => (prev.trim().length > 0 ? prev : pendingAsk))
+    }, []),
+  )
   // I-03:输入草稿三端共享(本端 AsyncStorage 保底 + /api/chat/drafts 跨端)
   useChatDraftSync({ conversationId, value: prompt, setValue: setPrompt })
   useUiTextField({
@@ -729,7 +741,7 @@ export function ChatScreen() {
   // 思考过程展开状态(msgId,对齐 ai_index2 thinking-process:默认收起,点击标题展开/收起)
   const [expandedThinking, setExpandedThinking] = useState<Set<string>>(new Set())
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null)
-  // D114:选中 Agent 痕迹(AgentSelector「当前人格」摘要区数据源;RN 现状选中即跳 N8n,这里只留选中态)
+  // D114:选中 Agent 痕迹(AgentSelector「当前人格」摘要区数据源;RN 现状选中即跳 AI 助手,这里只留选中态)
   const [selectedAgentId, setSelectedAgentId] = useState<string | undefined>(undefined)
   // D43③ 语音笔记面板 / D124 图片标注编辑器(从图片全屏预览进入)
   const [notesVisible, setNotesVisible] = useState(false)
@@ -1134,7 +1146,7 @@ export function ChatScreen() {
   )
 
   // 消息行上的执行面投影与本地流式帧快照合并。
-  // 历史消息 metadata 里的 toolCalls/planSteps 仍由上游水合入口映射,本屏不复制 N8n 私有实现;
+  // 历史消息 metadata 里的 toolCalls/planSteps 仍由上游水合入口映射,本屏不复制 AI 助手私有实现;
   // 本地流式帧优先:同一消息正在本端生成时,SSE 帧是这一格的权威;其余消息读服务端面。
   const derivedExecutionVizById = useMemo(() => {
     const map: Record<string, AssistantExecutionViz> = {}
@@ -1642,7 +1654,7 @@ export function ChatScreen() {
         reasoningBatcher.batch(delta)
       },
       // ── D135(承 V4 #93):23 个缺失回调逐个接线。实现复用 chat-render-model 既有
-      // reducer / N8n 屏同款出口 / 本端既有组件,不在屏内复制任何折叠实现。 ──
+      // reducer / AI 助手屏同款出口 / 本端既有组件,不在屏内复制任何折叠实现。 ──
       // 工具调用可视化:tool-call-start/tool-result 折叠进本轮 viz(TaskStatusBar 渲染)
       onToolCall: (event) => {
         foldExecutionFrame({ kind: 'tool-call', event })
@@ -1683,14 +1695,14 @@ export function ChatScreen() {
       onTerminalStart: (event) => {
         foldExecutionFrame({ kind: 'terminal-start', event })
       },
-      // 终端实时输出增量:主屏无终端面板(N8n 屏才有),最小态 = 计数 + 日志行
+      // 终端实时输出增量:主屏无终端面板(AI 助手屏才有),最小态 = 计数 + 日志行
       onTerminalDelta: (event) => {
         streamDiagRef.current.terminalDelta += 1
         console.info(
           `[chat] terminal-delta #${streamDiagRef.current.terminalDelta} id=${event.terminalId} len=${event.text?.length ?? 0}`,
         )
       },
-      // D151 终端"等待键盘输入"(与 N8n 屏同一帧源):主屏无终端面板,N8n 屏的
+      // D151 终端"等待键盘输入"(与 AI 助手屏同一帧源):主屏无终端面板,AI 助手屏的
       // 降级态(等待行)也长在它的终端面板里,本屏无挂载位 —— 最小态 = 计数 + 日志行
       // (与 onTerminalDelta 同一约定),不接 postTerminalInput(手机上代答是假 affordance)。
       onTerminalInteraction: (event) => {
@@ -1722,7 +1734,7 @@ export function ChatScreen() {
           `[chat] subagent-end #${streamDiagRef.current.subagentEnd} id=${event.id} status=${event.status}`,
         )
       },
-      // token 用量:写进消息 meta.totalTokens(与 N8n 屏 totalTokens 同义,主屏渲染位另行票面)
+      // token 用量:写进消息 meta.totalTokens(与 AI 助手屏 totalTokens 同义,主屏渲染位另行票面)
       // G-403:缓存两维**无条件**接住 —— 不得排在 totalTokens<=0 的早退之后,否则"上游报了缓存、
       // 本轮总量为 0"会被读成"没采到",把三态里已知的一档折成未知。`?? null` 把"字段缺席(旧帧)"
       // 与"显式 null"一并归未知;数字(含 0=真没命中)原样保留,渲染位不造 0。
@@ -1811,14 +1823,14 @@ export function ChatScreen() {
           showToast('warning', t('chat.truncation.maxLengthNotice'))
         }
       },
-      // D39 重试交代:与 N8n 屏同一句词包(否则用户在流上只看到"卡住")
+      // D39 重试交代:与 AI 助手屏同一句词包(否则用户在流上只看到"卡住")
       onRetryScheduled: (event) => {
         // 2026-11-13(中间态收回):"第 N/M 次重试,X 秒后继续"写的是**未来时**,
         // 重试成功后必须撤回,否则这条留痕会一直说"X 秒后",而那个 X 秒早就过去了
         // (与 queued 提示同型的缺陷)。记下留痕 id,正文到达时撤。
         const id = showToast(
           'info',
-          t('aiAssistantN8n.gatewayRetry', {
+          t('aiAssistant.gatewayRetry', {
             attempt: event.attempt,
             max: event.maxRetries,
             seconds: Math.max(1, Math.round(event.retryInMs / 1000)),
@@ -1998,7 +2010,7 @@ export function ChatScreen() {
       },
       // G-166:交代帧在本屏此前 0 注册 —— 后端发了 citations / injection_applied,
       // 端内回调表不认这两个 type 就什么都看不到(与"parser 有帧 ≠ 端内显示"同因)。
-      // 累积口径与 N8n 屏一致:引用**追加+去重**(整替会抹掉流首那批),注入按 kind 幂等追加。
+      // 累积口径与 AI 助手屏一致:引用**追加+去重**(整替会抹掉流首那批),注入按 kind 幂等追加。
       onCitations: (event) => {
         setMessages((prev) => {
           const next = [...prev]
@@ -2034,7 +2046,7 @@ export function ChatScreen() {
       },
       // D106 Steer(中途引导):ai-service 在 tool loop 边界注入引导后下发 steer 事件,
       // 这里逐字段承接(phase/text/timestamp/messageId)累积到最后一条 assistant 消息;
-      // 空文本帧由 appendSteerFrames 整帧丢弃,不渲染空交代(与 N8n 屏同一累积口径)。
+      // 空文本帧由 appendSteerFrames 整帧丢弃,不渲染空交代(与 AI 助手屏同一累积口径)。
       onSteer: (event) => {
         // steerNotices:@ihui/shared ChatMessage 无此字段(types 包只读不扩),
         // 流式期间以本地交集类型承载(落库由 api 侧写 metadata.steerApplied,读回见
@@ -2875,7 +2887,7 @@ export function ChatScreen() {
     [t, showToast, conversationId],
   )
 
-  // D111:工作区权限档(null = 尚未取到/取数失败 → 整行隐藏,不假装知道档位;与 N8n 屏同一取数)。
+  // D111:工作区权限档(null = 尚未取到/取数失败 → 整行隐藏,不假装知道档位;与 AI 助手屏同一取数)。
   const [workspaceTier, setWorkspaceTier] = useState<string | null>(null)
   useEffect(() => {
     let cancelled = false
@@ -3796,12 +3808,12 @@ export function ChatScreen() {
     // 对齐 Uniapp:Agent 选中后跳 AiAssistant 传 agentId 参数
     // (AiAssistant 路由 params 已更新为 { agentId?: string; title?: string })
     // 对齐 Uniapp ai_index.vue handleAgentPitch → /pages/tools/ai_assistant(智能体对话页)
-    onNavigate('AiAssistantN8n', { agentId: id })
+    onNavigate('AgentChat', { agentId: id, name: t('aiAssistant.title') })
   }
   // BottomActionBar 已切换到 prompt 模式(模型条 + 开关 + 输入 + 发送 + 辅助行 + 图标组)
   // bottomActions 旧 API 已移除,所有交互通过 prompt 模式 props 传入
 
-  // 任务进度状态条数据源(对齐 web / N8n 那条口径):plan_updated 权威快照写在
+  // 任务进度状态条数据源(对齐 web / AI 助手那条口径):plan_updated 权威快照写在
   // "那一条 assistant 消息"上,取最后一条带 planSteps 的 assistant 消息(倒序扫描)。
   const planViz = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i--) {
@@ -4004,7 +4016,7 @@ export function ChatScreen() {
             onNavigate={onNavigate}
             onToast={handleOnToast}
             statusSlot={
-              /* D135:任务进度状态条(plan/tool 执行帧折叠结果的可读出口,对齐 web / N8n 位置:输入区上方) */
+              /* D135:任务进度状态条(plan/tool 执行帧折叠结果的可读出口,对齐 web / AI 助手位置:输入区上方) */
               <TaskStatusBar
                 planSteps={planViz?.planSteps ?? []}
                 toolCalls={planViz?.toolCalls}

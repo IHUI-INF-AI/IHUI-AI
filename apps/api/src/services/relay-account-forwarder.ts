@@ -148,6 +148,8 @@ const RISK_COOLDOWN_MS = 30 * 60 * 1000
 const RISK_COOLDOWN_MAX_MS = 6 * 60 * 60 * 1000
 /** 上游限流:60s 软冷却基线(对标 workbuddy CoolSoft);上游自己给了退避时刻就按更长的来 */
 const RATE_COOLDOWN_MS = 60_000
+/** 2026-12-08:409(上游会话/请求冲突)立即冷却 5 分钟 —— 不罚健康态,只把冲突号暂时挪出候选 */
+const CONFLICT_COOLDOWN_MS = 5 * 60 * 1000
 /** 上游退避封顶:一句 `Retry-After: 31536000` 不该把号池锁一年(与 RISK_COOLDOWN_MAX_MS 同族) */
 const RATE_COOLDOWN_MAX_MS = 60 * 60 * 1000
 /** 会话亲和 TTL:30 分钟(同一会话在多轮间保持同号,降低跨号指纹漂移) */
@@ -218,6 +220,7 @@ type FailureKind =
   | 'server'
   | 'client'
   | 'network'
+  | 'conflict'
 
 /** 账号级连续失败计数(进程级启发式;冷却到期本身走 shared-state 跨实例共享) */
 const failureCounts = new Map<string, number>()
@@ -514,6 +517,11 @@ async function selectAccountCandidates(
   const cooling = await getAccountsInCooldown(rows.map((r) => r.id))
   const usable = rows.filter((r) => !cooling.has(r.id))
 
+  // 2026-12-08:degraded(连续失败≥3/风控/额度命中)降为第二档 ——
+  // 只要还有 healthy/unknown 候选就不选它;整池全 degraded 才兜底(否则容量假性归零)。
+  const healthyUsable = usable.filter((r) => r.healthStatus !== 'degraded')
+  const candidateRows = healthyUsable.length > 0 ? healthyUsable : usable
+
   // 会话亲和读取前置到策略管线之前:亲和账号所在域是跨域互兜唯一的「请求域」取材
   // (号池表无 realm/domain 列;域判据 = workbuddy 行 extraMetadata.domain,单源
   // relay-pool-policy.domainKeyOfRow → workbuddy-protocol.resolveRealm)。
@@ -532,7 +540,12 @@ async function selectAccountCandidates(
     requestedDomain = hitRow ? domainKeyOfRow(hitRow) : null
   }
   // 选号管线(credit_floor → 域/显式区过滤 → 确定性/加权随机排序;过滤回空即回落并带标签)
-  const sel = selectPoolOrdered(usable, { policy, rng: opts.rng, requestedDomain, explicitRegion })
+  const sel = selectPoolOrdered(candidateRows, {
+    policy,
+    rng: opts.rng,
+    requestedDomain,
+    explicitRegion,
+  })
   const ordered = sel.rows
 
   // 亲和命中且仍在候选 → 置顶(多轮上下文连续优先于负载均衡;失效则自然 failover)
@@ -551,7 +564,7 @@ async function selectAccountCandidates(
     logger.warn('[relay-account-forwarder] 号池策略过滤回空,已回落未过滤候选集', {
       model: rawModel,
       fallbacks: sel.fallbacks.join(','),
-      poolSize: usable.length,
+      poolSize: candidateRows.length,
     })
   }
   // 2026-12-03:候选必须覆盖多个反代平台,不能 3 个名额全被同一平台的账号吃掉。
@@ -778,6 +791,10 @@ function recordFailure(
     else if (kind === 'rate')
       // 上游说几秒就退避几秒(封顶 RATE_COOLDOWN_MAX_MS);上游没说 ⇒ 常量
       void setAccountCooldown(row.id, now + (backoff?.ms ?? RATE_COOLDOWN_MS))
+    else if (kind === 'conflict')
+      // 2026-12-08:409 不罚健康态,但立即冷却 5 分钟 ——
+      // 旧逻辑要攒满熔断阈值(3 次)才冷却,同一枚冲突号会在期间被连续选中、反复打回。
+      void setAccountCooldown(row.id, now + CONFLICT_COOLDOWN_MS)
     else if (failures >= BREAKER_FAILURES)
       void setAccountCooldown(row.id, now + BREAKER_COOLDOWN_MS)
   }
@@ -834,6 +851,7 @@ function classifyFailure(
   }
   if (adapter.isAuthFailure(status, bodyText)) return 'auth'
   if (status === 429) return 'rate'
+  if (status === 409) return 'conflict'
   if (status === 404) return 'not_found'
   if (status === 400 || status === 413 || status === 422) return 'request'
   if (status >= 500) return 'server'

@@ -73,6 +73,43 @@ export async function getVipLevels(): Promise<ApiResult<{ items: VipLevel[] }>> 
   return fetchApi<{ items: VipLevel[] }>('/api/vip/levels')
 }
 
+/** 佣金台账一行。金额一律按分存储，展示时再换算。 */
+export interface ReferralCommissionRow {
+  id: string
+  orderNo: string | null
+  productId: string | null
+  paidCents: number
+  commissionCents: number
+  commissionBps: number
+  status: string
+  createdAt: string
+}
+
+/** 佣金三档汇总：待结算、已结算、已冲销。 */
+export interface ReferralSummary {
+  pendingCents: number
+  settledCents: number
+  reversedCents: number
+  pendingCount: number
+  settledCount: number
+  reversedCount: number
+}
+
+/** 推广中心整体视图。 */
+export interface ReferralOverview {
+  code: string
+  summary: ReferralSummary
+  commissions: ReferralCommissionRow[]
+}
+
+/**
+ * GET /api/vip/referral/me —— 推广人自助查询（需登录）。
+ * 返回推广码、佣金汇总与最近明细；首次访问会顺带登记本人的推广码。
+ */
+export async function getMyReferral(): Promise<ApiResult<ReferralOverview>> {
+  return fetchApi<ReferralOverview>('/api/vip/referral/me')
+}
+
 /**
  * GET /api/vip-compare —— 三档 VIP 权益对比行。
  * 后端真身 apps/api/src/routes/vip.ts:250-256:`success(rows)`,rows 为裸数组
@@ -170,5 +207,101 @@ export async function getVipOrderPayInfo(
   orderNo: string,
 ): Promise<ApiResult<{ status: string; payInfo?: VipPayInfo }>> {
   return fetchApi<{ status: string; payInfo?: VipPayInfo }>(`/api/vip/order/${orderNo}/payinfo`)
+}
+
+/** 续费提醒单行：状态与折扣由后端按共享层口径算好，端内只负责展示。 */
+export interface RenewalReminderRow {
+  userVipId: string
+  vipLevelId: string | null
+  levelName: string | null
+  endTime: string
+  state: 'not_due' | 'due_soon' | 'expired'
+  daysLeft: number
+  discountBps: number
+}
+
+/**
+ * GET /api/vip/renewal-reminder —— 当前账号仍有效会员卡的到期提醒。
+ * 三端共用同一份判定，禁止端内自行按 endTime 重算天数或折扣。
+ */
+export async function getVipRenewalReminders(): Promise<ApiResult<{ reminders: RenewalReminderRow[] }>> {
+  return fetchApi<{ reminders: RenewalReminderRow[] }>('/api/vip/renewal-reminder')
+}
+
+/** 漏斗五层，顺序即漏斗顺序（与共享层 FUNNEL_STAGES 同一份口径）。 */
+export interface FunnelTrackInput {
+  stage: string
+  productId?: string
+  channel?: string
+  orderNo?: string
+  amountCents?: number
+}
+
+/**
+ * POST /api/vip/funnel/track —— 上报一条漏斗事件。
+ * 曝光允许匿名（未登录也会记一条空用户事件），其余层不带登录态就只是缺 userId。
+ * 端内不判断层名合法性，认不出的层名由后端拒绝并返回 400。
+ */
+export async function trackFunnelEvent(
+  input: FunnelTrackInput,
+): Promise<ApiResult<{ accepted: boolean; stage: string }>> {
+  return fetchApi<{ accepted: boolean; stage: string }>('/api/vip/funnel/track', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export interface FunnelStageStat {
+  stage: string
+  events: number
+  amountCents: number
+}
+
+export interface FunnelConversion {
+  from: string
+  to: string
+  fromEvents: number
+  toEvents: number
+  rate: number
+}
+
+export interface FunnelSummary {
+  from: string
+  to: string
+  stages: FunnelStageStat[]
+  conversions: FunnelConversion[]
+  totalAmountCents: number
+}
+
+/**
+ * GET /api/vip/funnel/summary —— 五层事件量、层间转化率与实收合计。
+ * 转化率一律由后端算，端内不得自行用 events 相除（口径会散）。
+ */
+export async function getFunnelSummary(
+  params: { days?: number } = {},
+): Promise<ApiResult<FunnelSummary>> {
+  return fetchApi<FunnelSummary>(`/api/vip/funnel/summary${buildQs(params)}`)
+}
+
+export interface FunnelBreakdownRow {
+  key: string
+  stages: FunnelStageStat[]
+  totalAmountCents: number
+}
+
+export interface FunnelBreakdown {
+  dimension: 'productId' | 'channel'
+  days: number
+  rows: FunnelBreakdownRow[]
+}
+
+/**
+ * GET /api/vip/funnel/breakdown —— 按档位或渠道拆分五层。
+ * 只返回事件量最高的前 limit 个值，避免看板被长尾噪声淹没。
+ */
+export async function getFunnelBreakdown(
+  params: { dimension?: 'productId' | 'channel'; days?: number; limit?: number } = {},
+): Promise<ApiResult<FunnelBreakdown>> {
+  return fetchApi<FunnelBreakdown>(`/api/vip/funnel/breakdown${buildQs(params)}`)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

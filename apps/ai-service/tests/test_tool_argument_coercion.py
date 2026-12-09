@@ -120,4 +120,131 @@ def test_number_to_string_for_string_field() -> None:
     out = coerce_tool_arguments(schema, {"id": 10086})
 
     assert out == {"id": "10086"}
+
+
+def test_single_element_cell_unwrapped_in_matrix() -> None:
+    """2026-12-09 立:模型把二维表写深一层,单元格被包成长度 1 的数组。
+
+    实测形态 values=[[["姓名"],["分数"]],[["张三"],[90]]],真实业务里若不拆包,
+    写进表格的就是 ['姓名'] 而非 '姓名'(mt-sheet-01 两回合因此判失败)。
+    """
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {
+        "type": "object",
+        "properties": {
+            "values": {
+                "type": "array",
+                "items": {"type": "array", "items": {"type": "string"}},
+            }
+        },
+    }
+    out = coerce_tool_arguments(
+        schema, {"values": [[["姓名"], ["分数"]], [["张三"], [90]]]}
+    )
+
+    assert out == {"values": [["姓名", "分数"], ["张三", "90"]]}
+
+
+def test_well_formed_matrix_untouched() -> None:
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {
+        "type": "object",
+        "properties": {
+            "values": {
+                "type": "array",
+                "items": {"type": "array", "items": {"type": "string"}},
+            }
+        },
+    }
+    out = coerce_tool_arguments(schema, {"values": [["姓名", "分数"]]})
+
+    assert out == {"values": [["姓名", "分数"]]}
+
+
+def test_multi_element_array_is_not_unwrapped() -> None:
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {
+        "type": "object",
+        "properties": {"tags": {"type": "array", "items": {"type": "string"}}},
+    }
+    out = coerce_tool_arguments(schema, {"tags": ["a", "b"]})
+
+    assert out == {"tags": ["a", "b"]}
+
+
+def test_free_matrix_cells_unwrapped_when_no_cell_type_declared() -> None:
+    """values 只声明到“每行是数组”、没有单元格类型时,整表再包一层也拆。"""
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {
+        "type": "object",
+        "properties": {"values": {"type": "array", "items": {"type": "array"}}},
+    }
+    out = coerce_tool_arguments(
+        schema, {"values": [[["姓名"], ["分数"]], [["张三"], [90]]]}
+    )
+
+    assert out == {"values": [["姓名", "分数"], ["张三", 90]]}
+
+
+def test_free_matrix_partially_wrapped_left_alone() -> None:
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {
+        "type": "object",
+        "properties": {"values": {"type": "array", "items": {"type": "array"}}},
+    }
+    out = coerce_tool_arguments(schema, {"values": [["姓名", ["分数"]]]})
+
+    assert out == {"values": [["姓名", ["分数"]]]}
+
+
+def test_free_matrix_whole_table_wrapped_once_is_unwrapped() -> None:
+    """实测第二形态:整表被多包一层,外层恰 1 个元素且其内全是数组。"""
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {
+        "type": "object",
+        "properties": {"values": {"type": "array", "items": {"type": "array"}}},
+    }
+    out = coerce_tool_arguments(
+        schema, {"values": [[["姓名", "分数"], ["张三", "90"]]]}
+    )
+
+    assert out == {"values": [["姓名", "分数"], ["张三", "90"]]}
+
+
+def test_single_row_matrix_is_not_mistaken_for_wrapped_table() -> None:
+    """1 行 2 列的合法表(外层 1 个元素但内层是标量)不得被当成整表包层。"""
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {
+        "type": "object",
+        "properties": {"values": {"type": "array", "items": {"type": "array"}}},
+    }
+    out = coerce_tool_arguments(schema, {"values": [["姓名", "分数"]]})
+
+    assert out == {"values": [["姓名", "分数"]]}
+
+
+def test_expression_prefixed_number_stripped() -> None:
+    """2026-12-09 立:模型把数值写成 "math:120000",旧实现原样放行污染合同金额。"""
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {"type": "object", "properties": {"amount": {"type": "number"}}}
+    out = coerce_tool_arguments(schema, {"amount": "math:120000"})
+
+    assert out == {"amount": 120000.0}
+
+
+def test_time_like_string_not_treated_as_prefixed_number() -> None:
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {"type": "object", "properties": {"amount": {"type": "number"}}}
+    out = coerce_tool_arguments(schema, {"amount": "12:30"})
+
+    assert out == {"amount": "12:30"}
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

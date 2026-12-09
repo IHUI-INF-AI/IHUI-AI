@@ -62,11 +62,6 @@ vi.mock('jose', () => ({
 }))
 vi.mock('../src/utils/swagger.js', () => ({ buildSchema: (o: unknown) => o }))
 vi.mock('../src/utils/crypto-random.js', () => ({ generateCompactId: () => 'gen-id' }))
-vi.mock('../src/utils/n8n-env.js', () => ({
-  readN8nBaseUrl: () => undefined,
-  n8nBaseHint: () => '',
-  resolveN8nWebhookUrl: () => undefined,
-}))
 vi.mock('../src/db/index.js', () => ({
   registerPoolTrackerCleanup: vi.fn(),
   db: {
@@ -112,7 +107,6 @@ vi.mock('../src/routes/ai-vendors/_shared.js', () => ({
   tokenQuery: z.object({ token: z.string().optional() }),
   jimengBody: z.object({}),
   taskIdParam: z.object({ taskId: z.string() }),
-  n8nAgentStore: new Map(),
   genId: (p: string) => `${p}-id`,
 }))
 vi.mock('../src/config/body-limits.js', () => ({ MEDIA_BASE64_BODY_LIMIT: 1024 }))

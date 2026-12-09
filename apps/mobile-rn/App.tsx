@@ -37,9 +37,11 @@ import { DevErrorToast } from './src/components/DevErrorToast'
 import { UpdatePrompt } from './src/components/UpdatePrompt'
 import { UpdateReadyMiniGlobal } from './src/components/UpdateReadyMini'
 import { GlassHeaderProvider, GlassScreenBackdropProvider } from '@ihui/rn-app'
+// 共享屏「问 AI」全局打开器桥(2026-12-08):RN 端注册一次,packages/app 空态/错误态自动有出口
+import { registerAiAskOpener } from '@ihui/rn-app'
+import { setPendingAskPrompt } from './src/lib/ai-ask-pending'
 import { GlassHeaderBackdrop } from './src/components/GlassHeaderBackdrop'
 import { GlassScreenBackdrop } from './src/components/GlassScreenBackdrop'
-import { DrawerBlurTargetView, DrawerBlurBackdropContext } from './src/platform/blur'
 import { RootNavigator } from './src/navigation/RootNavigator'
 import { linking } from './src/navigation/linking'
 import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
@@ -153,7 +155,6 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
   // CheckinAssistant(2026-10-24 补录):签到助手屏入库时注册了路由、屏内渲染 <NavBar> 却漏登记本表
   // ⇒ 状态栏 inset 带与导航行两截色(nav-chrome-route-parity 测试当场判红,信号真实)。按表判据补 surface.bg 档。
   CheckinAssistant: (t) => t.surface.bg,
-  AiAssistantN8n: (t) => t.surface.bg,
   Cart: (t) => t.surface.bg,
   Chat: (t) => t.surface.bg,
   CircleIndex: (t) => t.surface.bg,
@@ -204,7 +205,7 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
   BusinessLicense: (t) => t.surface.muted,
   ModelRecord: (t) => t.surface.muted,
   ProfileEdit: (t) => t.surface.muted,
-  CoursePlanet: (t) => t.brandAccent.light,
+  CoursePlanet: (t) => t.brandAccent.deep,
   // 更多课程页:对齐历史 MoreCourse.vue 的渐变中间色(#93D2F3/#93D2E2/#9bd1d1 取中),两主题同值
   MoreCourse: () => '#93D2E2',
 }
@@ -316,6 +317,15 @@ function ThemedNavigation() {
   const { resolvedTheme } = useTheme()
   const { ready } = useAuth()
   const initialDeepLinkHandled = useRef(false)
+  // 共享屏「问 AI」出口(2026-12-08):提示词先落待发槽,再跳 Chat 屏;
+  // ChatScreen 挂载时 takePendingAskPrompt() 消费一次并预填输入框(不自动发送)。
+  useEffect(() => {
+    return registerAiAskOpener((prompt) => {
+      setPendingAskPrompt(prompt)
+      navigateTo('Chat')
+      return true
+    })
+  }, [])
   useEffect(() => {
     if (!ready || initialDeepLinkHandled.current) return
     initialDeepLinkHandled.current = true
@@ -344,32 +354,29 @@ function ThemedNavigation() {
     })
     return () => sub.remove()
   }, [])
-  const drawerBlurTarget = useRef<View>(null)
+  // 抽屉右侧模糊层已摘除(2026-12-08),全局抽屉取样源一并撤掉:少一层原生取样视图,
+  // 导航树不再为它让路。
   return ready ? (
-    <DrawerBlurBackdropContext.Provider value={drawerBlurTarget}>
-      <DrawerBlurTargetView ref={drawerBlurTarget} style={{ flex: 1 }}>
-        <NavigationContainer
-          ref={navigationRef}
-          linking={linking}
-          theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
-          onReady={() => {
-            reportScreenView(navigationRef.getCurrentRoute()?.name)
-            flushPendingPushNavigation()
-            if (pendingInitialDeepLinkState) {
-              const pending = pendingInitialDeepLinkState
-              pendingInitialDeepLinkState = null
-              // 与 applyDeepLinkUrl 同一条时序:等首屏导航落地再 reset,否则被覆盖
-              InteractionManager.runAfterInteractions(() => {
-                navigationRef.reset(pending)
-              })
-            }
-          }}
-          onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
-        >
-          <RootNavigator />
-        </NavigationContainer>
-      </DrawerBlurTargetView>
-    </DrawerBlurBackdropContext.Provider>
+    <NavigationContainer
+      ref={navigationRef}
+      linking={linking}
+      theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
+      onReady={() => {
+        reportScreenView(navigationRef.getCurrentRoute()?.name)
+        flushPendingPushNavigation()
+        if (pendingInitialDeepLinkState) {
+          const pending = pendingInitialDeepLinkState
+          pendingInitialDeepLinkState = null
+          // 与 applyDeepLinkUrl 同一条时序:等首屏导航落地再 reset,否则被覆盖
+          InteractionManager.runAfterInteractions(() => {
+            navigationRef.reset(pending)
+          })
+        }
+      }}
+      onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
+    >
+      <RootNavigator />
+    </NavigationContainer>
   ) : (
     <View
       className="flex-1 items-center justify-center"

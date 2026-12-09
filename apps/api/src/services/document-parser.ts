@@ -33,6 +33,7 @@ import { extractText, getDocumentProxy } from 'unpdf'
 import { parseXlsx, parseXls, parseCsv } from './xlsx-parser.js'
 import { logger } from '../utils/logger.js'
 import { checkMagicNumber } from '../utils/file-type-validator.js'
+import { parseWithRustDocparse } from './docparse-bridge.js'
 
 /**
  * F-533:声明 MIME → 魔数判据用的扩展名。判据本身仍在 file-type-validator 单源,
@@ -329,12 +330,30 @@ export async function parseDocument(opts: {
   // ---- 旧实现 / 非 anydoc 格式 ----
   if (mime === PDF_MIME) {
     // unpdf 接受 Uint8Array,Node Buffer 是其子类,直接传
+    const rustText = await parseWithRustDocparse({
+      kind: 'pdf',
+      buffer,
+      filename,
+      baseline: async () => {
+        const pdf = await getDocumentProxy(new Uint8Array(buffer))
+        const { text } = await extractText(pdf, { mergePages: true })
+        return Array.isArray(text) ? text.join('\n\n') : text
+      },
+    })
+    if (rustText !== null) return rustText
     const pdf = await getDocumentProxy(new Uint8Array(buffer))
     const { text } = await extractText(pdf, { mergePages: true })
     return Array.isArray(text) ? text.join('\n\n') : text
   }
 
   if (mime === DOCX_MIME) {
+    const rustText = await parseWithRustDocparse({
+      kind: 'docx',
+      buffer,
+      filename,
+      baseline: async () => (await mammoth.extractRawText({ buffer })).value,
+    })
+    if (rustText !== null) return rustText
     const result = await mammoth.extractRawText({ buffer })
     return result.value
   }
@@ -347,9 +366,16 @@ export async function parseDocument(opts: {
     return htmlToText(buffer.toString('utf8'))
   }
 
-  // XLSX / XLSM:exceljs 优先,xlsx 库降级
+  // XLSX / XLSM:exceljs 优先,xlsx 库降级;Rust worker 仅在显式开启时接入
   if (mime === XLSX_MIME || mime === XLSX_MIME_ALT) {
     // F-417:入库只取 text,显式声明避免生成 markdown 副本
+    const rustText = await parseWithRustDocparse({
+      kind: 'xlsx',
+      buffer,
+      filename,
+      baseline: async () => (await parseXlsx(buffer, { formats: ['text'] })).text,
+    })
+    if (rustText !== null) return rustText
     const result = await parseXlsx(buffer, { formats: ['text'] })
     return result.text
   }

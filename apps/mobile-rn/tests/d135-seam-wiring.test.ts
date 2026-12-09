@@ -272,7 +272,7 @@ describe('ChatScreen 屏侧接线(源码级,23 缺口逐名在回调表)', () =>
     expect(SCREEN_SOURCE).toMatch(/isStreaming=\{isStreaming\}/)
   })
 
-  it('跨端取数口径不新立:沿用 web / N8n 那条"最后一条带 planSteps 的 assistant 消息"', () => {
+  it('跨端取数口径不新立:沿用 web / Chat 那条"最后一条带 planSteps 的 assistant 消息"', () => {
     expect(SCREEN_SOURCE).toMatch(/if \(\(viz\?\.planSteps\?\.length \?\? 0\) > 0\) return viz/)
   })
 

@@ -37,7 +37,11 @@ import {
 
 const TRACK_W_CLASS: Record<number, string> = { 36: 'w-9', 44: 'w-11', 52: 'w-[52px]' }
 const TRACK_H_CLASS: Record<number, string> = { 20: 'h-xl', 24: 'h-2xl', 28: 'h-7' }
-const THUMB_SIZE_CLASS: Record<number, string> = { 12: 'h-md w-md', 16: 'h-lg w-lg', 20: 'h-xl w-xl' }
+const THUMB_SIZE_CLASS: Record<number, string> = {
+  12: 'h-md w-md',
+  16: 'h-lg w-lg',
+  20: 'h-xl w-xl',
+}
 const TRACK_RADIUS_CLASS: Record<typeof SWITCH_TRACK_RADIUS_TIER, string> = { md: 'rounded-md' }
 const THUMB_RADIUS_CLASS: Record<typeof SWITCH_THUMB_RADIUS_TIER, string> = { sm: 'rounded-md' }
 const BORDER_CLASS: Record<number, string> = { 1.5: 'border-[1.5px]' }
@@ -86,7 +90,7 @@ export function Switch({
         TRACK_RADIUS_CLASS[SWITCH_TRACK_RADIUS_TIER],
         PADDING_CLASS[SWITCH_TRACK_PADDING_PX],
         BORDER_CLASS[SWITCH_TRACK_BORDER_W_PX],
-        checked ? 'bg-brand-accent' : 'bg-background',
+        checked ? 'bg-brand-accent-deep' : 'bg-background',
         disabled && 'opacity-50',
         className,
       )}

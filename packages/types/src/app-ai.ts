@@ -149,7 +149,7 @@ export interface AgentReviewListScreenProps {
   colorScheme?: 'light' | 'dark'
 }
 
-/** 批次 18(2026-07-29):模型/AIGC 屏(模型广场/n8n 模型管理/模型编辑/AIGC 作品列表) */
+/** 批次 18(2026-07-29):模型/AIGC 屏(模型广场/模型管理/模型编辑/AIGC 作品列表) */
 
 /** 模型类型(对齐 mobile-rn ModelPlazaScreen ModelType) */
 export type ModelPlazaModelType = 'text' | 'image' | 'av'
@@ -205,47 +205,6 @@ export interface ModelPlazaScreenProps {
   onPressItem: (item: ModelPlazaItem) => void
   onBack: () => void
   colorScheme?: 'light' | 'dark'
-}
-
-/** n8n 工作流状态(对齐 mobile-rn N8nModelScreen Status) */
-export type N8nModelStatus = 'running' | 'stopped'
-export type N8nModelTab = 'all' | 'running' | 'stopped'
-
-/** n8n 模型列表项(对齐 mobile-rn N8nModelScreen N8nModel) */
-export interface N8nModelItem {
-  id: string
-  name: string
-  desc: string
-  url: string
-  status: N8nModelStatus
-  calls: number
-  updatedAt: string
-  paramsIn: number
-  paramsOut: number
-}
-
-/** N8nModelScreen props — 注入式 */
-export interface N8nModelScreenProps {
-  t: TFunction
-  items: N8nModelItem[]
-  tab: N8nModelTab
-  keyword: string
-  loading: boolean
-  refreshing: boolean
-  error: string
-  onSelectTab: (tab: N8nModelTab) => void
-  onKeywordChange: (kw: string) => void
-  onRefresh: () => void
-  onRetry: () => void
-  onToggle: (item: N8nModelItem) => void
-  onEdit: (item: N8nModelItem) => void
-  /** 卡片本体按压回调;不传则卡片不可按 */
-  onOpen?: (item: N8nModelItem) => void
-  onCreate: () => void
-  onBack: () => void
-  colorScheme?: 'light' | 'dark'
-  /** 是否渲染计数两行(calls / params);缺省 true。小程序契约无此三字段,显式传 false */
-  showStatistics?: boolean
 }
 
 /** 模型编辑售卖方式(对齐 mobile-rn ModelEditScreen SaleType) */
@@ -1052,89 +1011,4 @@ export interface ModelRecordScreenProps {
   colorScheme?: 'light' | 'dark'
 }
 
-// ============ 批次 39(2026-08-15):AI 助手 N8n(1 屏迁移自 mobile-rn) ============
-
-/** N8n 消息项 */
-export interface N8nMessage {
-  id: string
-  role: 'user' | 'assistant'
-  content: string
-  /** assistant 回复中提取的图片 URL 列表(对齐 Uniapp imgUrlList) */
-  images?: string[]
-}
-
-/** AiAssistantN8nScreen props(wrapper 注入数据+回调) */
-export interface AiAssistantN8nScreenProps {
-  t: TFunction
-  colorScheme?: 'light' | 'dark'
-  messages: N8nMessage[]
-  loading: boolean
-  refreshing: boolean
-  loadingMore: boolean
-  error: string
-  search: string
-  searchInput: string
-  showSearch: boolean
-  selectedModelLabel: string
-  showModelPicker: boolean
-  modelConfigVisible: boolean
-  modelConfig: {
-    temperature: number
-    maxTokens: number
-    topP: number
-    systemPrompt: string
-  }
-  previewImage: string | null
-  toastVisible: boolean
-  toastType: 'info' | 'error' | 'success' | 'warning'
-  toastMessage: string
-  drawerVisible: boolean
-  drawerConversations: Array<{
-    id: string
-    title: string
-    modelConfig?: {
-      id: string
-      name: string
-      icon?: string
-    }
-    createdAt: number
-  }>
-  drawerConversationsLoaded: boolean
-  drawerUser: {
-    avatar?: string
-    nickname: string
-    level: 'vip' | 'normal'
-  }
-  quickSuggestions: readonly string[]
-  sending: boolean
-  onRefresh: () => void
-  onEndReached: () => void
-  onSubmitSearch: () => void
-  onSearchInputChange: (v: string) => void
-  onSend: (text: string) => void
-  onStop: () => void
-  onModelPress: () => void
-  onModelConfigPress: () => void
-  onPreviewImage: (url: string) => void
-  onClosePreview: () => void
-  onCloseModelPicker: () => void
-  onCloseModelConfig: () => void
-  onCloseDrawer: () => void
-  onDrawerNavigate: (tab: string) => void
-  onDrawerNavigateCompany: () => void
-  onDrawerClaimFree: () => void
-  onDrawerCreateNewChat: () => void
-  onDrawerSelectConversation: (id: string) => void
-  onDrawerDeleteConversation: (id: string) => void
-  onDrawerOpenSettings: () => void
-  onDrawerOpenMessages: () => void
-  onDrawerGoHome: () => void
-  onDrawerNavigateExtra: (menu: string) => void
-  onHideToast: () => void
-  retryText: string
-  emptyText: string
-  noMoreText: string
-  loadingText: string
-  loadingMoreText: string
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

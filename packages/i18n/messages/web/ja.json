@@ -599,7 +599,7 @@
     "platformRagDesc": "PDF/Word/Markdown/Web 解析、ベクトル+BM25 ハイブリッド検索、中国語対応、ナレッジグラフ。",
     "platformRagTitle": "ナレッジベース RAG",
     "platformTitle": "フルスタック AI オペレーティングシステム",
-    "platformWorkflowDesc": "n8n スタイルのノードキャンバス、トリガー+LLM+ツール+条件分岐+ヒューマンインザループ。",
+    "platformWorkflowDesc": "ビジュアルノードキャンバス、トリガー+LLM+ツール+条件分岐+ヒューマンインザループ。",
     "platformWorkflowTitle": "ワークフローオーケストレーション",
     "statAgents": "200+",
     "statAgentsDesc": "Agent テンプレート",
@@ -6751,19 +6751,6 @@
     "wecomRobotPastePlaceholder": "https://qyapi.weixin.qq.com/mcp/v2/bot/doc?apikey=...",
     "wecomRobotSubmit": "承認を保存",
     "wecomRobotTools": "利用可能なツール",
-    "wechatClawbotTitle": "WeChat · Clawbot チャンネル",
-    "wechatClawbotBadge": "OpenClaw",
-    "wechatClawbotHint": "Clawbot ゲートウェイ経由で WeChat を AI に接続します。接続後はそのチャンネルでメッセージの送受信が可能です。ペアリングと認証情報は OpenClaw 連携パネルで設定します。",
-    "wechatClawbotLoading": "WeChat チャンネルを読み込み中…",
-    "wechatClawbotEmpty": "WeChat チャンネルがありません。下のボタンから OpenClaw で追加してください。",
-    "wechatClawbotConnected": "接続済み",
-    "wechatClawbotDisconnected": "未接続",
-    "wechatClawbotConnect": "接続",
-    "wechatClawbotDisconnect": "切断",
-    "wechatClawbotConfigure": "OpenClaw 設定を開く",
-    "wechatClawbotNote": "個人用 WeChat には公式データ API がありません。Clawbot はゲートウェイのペアリングでメッセージを中継します。",
-    "wechatClawbotLoadFailed": "チャンネルの読み込みに失敗",
-    "wechatClawbotActionFailed": "操作に失敗しました。再試行してください",
     "wechatHubTitle": "WeChat 自動化 · WeChat Hub",
     "wechatHubBadge": "wechat-hub",
     "wechatHubHint": "完全な WeChat 自動化コンソール：QR ログイン、会話/連絡先/グループ/モーメンツ、自動返信、AI 分析、監査。複数バックエンド（公式 iLink / ローカルブリッジ）。",
@@ -12732,12 +12719,12 @@
       "statusComingSoon": "近日公開",
       "tabCustom": "カスタム",
       "tabMcp": "MCP",
-      "tabOpenclaw": "OpenClaw",
       "tabSelfMedia": "セルフメディア",
       "tabSlash": "コマンド",
       "tabTemplate": "テンプレート",
       "title": "スキルライブラリ",
-      "viewAll": "すべて表示"
+      "viewAll": "すべて表示",
+      "tabExtension": "拡張"
     },
     "sessionDiff": {
       "title": "セッション変更一覧",
@@ -17217,102 +17204,7 @@
     "revisionLabel": "改訂ラベル",
     "revisionPlaceholder": "改訂フィードバックを入力"
   },
-  "floatingChat": {
-    "openclaw": {
-      "addChannel": "チャネルを追加",
-      "addCronJob": "定時タスクを新規作成",
-      "addHook": "Hookを登録",
-      "addMemory": "記憶を追加",
-      "addMemoryPlaceholder": "覚えておく内容を入力",
-      "addWebhook": "Webhookを新規作成",
-      "availableSkills": "インストール可能",
-      "browserBackendTools": "バックエンド登録済みブラウザツール",
-      "browserCurrentPage": "現在のページ",
-      "browserDownloadScreenshot": "ダウンロード",
-      "browserDownloadSuccess": "ダウンロードしました",
-      "browserNavigateError": "開くのに失敗しました",
-      "browserNavigateSuccess": "ページを開きました",
-      "browserOpen": "開く",
-      "browserPanelEmptyHint": "チャット内でAIにウェブページ操作を指示することもできます（例：「URLを開く」「ログインボタンをクリック」「現在のページをスクリーンショット」）。現在ブラウザ操作に対応するモード（MCP / エージェントなど）が有効な場合、AIはブラウザ能力を呼び出して操作を実行します。",
-      "browserPanelIntro": "OpenClawバックエンドに登録された「ブラウザ系」ツール（ウェブページを開く、クリック、入力、スクリーンショット）を表示します。リストが空の場合、バックエンドにこの系統のツールが未設定です。",
-      "browserQuickActions": "クイック操作",
-      "browserScreenshot": "スクリーンショット",
-      "browserScreenshotError": "スクリーンショットに失敗しました",
-      "browserScreenshotSuccess": "スクリーンショットを生成しました",
-      "browserUrlPlaceholder": "URLを入力、例 https://example.com",
-      "browserUrlRequired": "URLを入力してください",
-      "browserView": "ブラウザビュー",
-      "canvasDesc": "キャンバス上でビジュアルデザインとレイアウト、ドラッグとコラボレーションをサポート。",
-      "canvasHint": "キャンバスワークスペースは近日公開",
-      "channelName": "チャネル名",
-      "channelType": "チャネルタイプ",
-      "clearMemory": "現在の会話記憶をクリア",
-      "cleared": "クリアしました",
-      "confirmDeleteChannel": "このチャネルを削除してもよろしいですか？",
-      "confirmDeleteCron": "この定時タスクを削除してもよろしいですか？",
-      "confirmDeleteHook": "このHookを削除してもよろしいですか？",
-      "confirmDeleteWebhook": "このWebhookを削除してもよろしいですか？",
-      "connect": "接続",
-      "connected": "接続済み",
-      "cronJobs": "定時タスク",
-      "cronName": "タスク名",
-      "cronSchedule": "Cron式、例 0 * * * *",
-      "cronTask": "タスク識別子",
-      "currentContext": "現在の会話コンテキスト",
-      "disconnect": "切断",
-      "disconnected": "未接続",
-      "enabled": "有効",
-      "fillCronFields": "名称、Cron式とタスクを入力してください",
-      "fillHookFields": "タイプ、名称とプロセッサーを入力してください",
-      "fillWebhookFields": "名称とコールバック URLを入力してください",
-      "hookHandler": "プロセッサー",
-      "hookName": "名称",
-      "hookType": "タイプ",
-      "hooks": "フック",
-      "install": "インストール",
-      "installed": "インストール済み",
-      "installedSkills": "インストール済み",
-      "integrationsHint": "システム設定でサードパーティ連携を設定できます",
-      "memoriesCount": "計 {n} 件の記憶",
-      "modelsHint": "システム設定でモデル設定を管理できます",
-      "noBrowserTools": "ブラウザツールはありません",
-      "noChannels": "チャネルはありません",
-      "noContext": "コンテキストはありません",
-      "noCronJobs": "定時タスクはありません",
-      "noHooks": "Hooksはありません",
-      "noInstalledSkills": "インストール済みのスキルはありません",
-      "noMatchSkills": "一致するスキルはありません",
-      "noMemory": "一致する記憶はありません",
-      "noModels": "モデルはありません",
-      "noSkills": "利用可能なスキルはありません",
-      "noWebhooks": "Webhookはありません",
-      "openCanvas": "キャンバスを開く",
-      "searchMemory": "記憶を検索",
-      "searchPlaceholder": "キーワードを入力",
-      "searchSkills": "スキル名を検索",
-      "startVoice": "音声を開始",
-      "subtitle": "OpenClaw ゲートウェイ、チャネル、スキル、自動化を管理",
-      "tabAutomation": "オートメーション",
-      "tabBrowser": "ブラウザ",
-      "tabCanvas": "キャンバス",
-      "tabIntegrations": "連携",
-      "tabMemory": "記憶",
-      "tabModels": "モデル",
-      "tabSkills": "スキル",
-      "tabVoice": "音声",
-      "typeEvent": "イベント",
-      "typeFact": "事実",
-      "typePreference": "設定",
-      "uninstall": "アンインストール",
-      "uninstalled": "アンインストール済み",
-      "voiceDesc": "音声でAIと対話、リアルタイム認識と合成をサポートします。",
-      "voiceHint": "音声機能は対応環境で有効にする必要があります",
-      "webhookEndpoint": "コールバック URL",
-      "webhookEvents": "イベント、カンマ区切り",
-      "webhookName": "名称",
-      "webhooks": "ウェブフックス"
-    }
-  },
+  "floatingChat": {},
   "follows": {
     "loading": "読み込み中...",
     "subtitle": "のなドキュメントとAPIリファレンス",
@@ -17384,9 +17276,7 @@
     },
     "platforms": {
       "agentPlatform": "エージェント",
-      "agent": "Agent",
-      "n8n": "n8n"
-    },
+      "agent": "Agent"    },
     "privacyPolicy": "プライバシーポリシー",
     "promos": {
       "baidu": "Baidu",
@@ -20106,47 +19996,6 @@
     "navUsageStats": "使用量",
     "navUser": "ユーザー",
     "navUserMgmt": "ユーザー管理",
-    "openclaw": {
-      "cli": {
-        "title": "コマンドライン例"
-      },
-      "features": {
-        "cache": "キャッシュ",
-        "loadBalance": "ロードバランシング",
-        "monitor": "モニタリング",
-        "multiModel": "マルチモデル",
-        "oneClick": "ワンクリック デプロイ",
-        "scale": "オートスケーリング"
-      },
-      "featuresTitle": "コア機能",
-      "hero": {
-        "deploy": "今すぐデプロイ",
-        "desc": "OpenClaw はオープンソースの AI ゲートウェイで、マルチモデルルーティング、ロードバランシング、キャッシュ加速、監視アラートなどのエンタープライズ級機能を提供します",
-        "docs": "ドキュメントを見る",
-        "title": "OpenClaw - AI デプロイをよりシンプルに"
-      },
-      "steps": [
-        {
-          "desc": "1 行のコマンドで OpenClaw CLI ツールをインストール",
-          "title": "CLI インストール"
-        },
-        {
-          "desc": "API キーで OpenClaw にログイン",
-          "title": "ログイン認証"
-        },
-        {
-          "desc": "デプロイするモデルとリージョンを選択",
-          "title": "モデル設定"
-        },
-        {
-          "desc": "デプロイコマンドを実行し、サービスの準備完了を待機",
-          "title": "ワンクリック起動"
-        }
-      ],
-      "stepsTitle": "デプロイ手順",
-      "subtitle": "オープンソース AI ゲートウェイ、マルチモデルルーティング、ロードバランシング、キャッシュ加速をサポート",
-      "title": "OpenClaw ワンクリックデプロイ"
-    },
     "overview": {
       "quickActions": {
         "browseModels": "モデル閲覧",
@@ -20450,7 +20299,11 @@
       "grid": "グリッド表示",
       "list": "リスト表示"
     },
-    "pricing": "モデル料金"
+    "pricing": "モデル料金",
+    "navChannels": "チャネル",
+    "navAvailable": "利用可能チャネル",
+    "navTrajectory": "呼び出し履歴",
+    "navApiDocs": "API ドキュメント"
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs 先月",
@@ -20608,39 +20461,6 @@
     "deleteConfirm": "Resource？",
     "subtitle": "リソースを管理",
     "title": "マイリソース"
-  },
-  "n8nAgentsPage": {
-    "activeBadge": "{n} 件実行中",
-    "agents": {
-      "alert-notify": {
-        "description": "異常指標を監視し、担当者に自動通知。多段階エスカレーション戦略をサポート。",
-        "name": "アラート通知"
-      },
-      "content-moderation": {
-        "description": "UGCコンテンツを自動モデレーションし、違反テキスト/画像を検出して処理フローをトリガー。",
-        "name": "コンテンツモデレーション"
-      },
-      "customer-service": {
-        "description": "ユーザー問い合わせに自動応答し、ナレッジベースから回答をマッチングし、ヒューマンハンドオフにも対応。",
-        "name": "カスタマーサポートボット"
-      },
-      "data-sync": {
-        "description": "外部データソースをローカルデータベースに定期的に同期し、増分同期と全量同期をサポート。",
-        "name": "データ同期"
-      },
-      "report-generation": {
-        "description": "毎日業務レポートを生成し、指定チャネル(メール、IM、オブジェクトストレージ)にプッシュ。",
-        "name": "レポート生成"
-      }
-    },
-    "cardDescription": "N8N経由でAIエージェントを自動オーケストレーションし、カスタマーサポート、モデレーション、同期、レポート、アラートなどのシナリオを連携してエンドツーエンドの自動化を実現。",
-    "cardTitle": "N8N ワークフロー連携",
-    "createButton": "新規エージェント作成",
-    "lastRunLabel": "最終実行",
-    "metaDescription": "N8N ワークフロー連携：AIエージェントを自動オーケストレーション。カスタマーサポートボット、コンテンツモデレーション、データ同期などに対応。",
-    "runCountLabel": "実行回数",
-    "subtitle": "N8N ワークフロー連携 - N8N経由でAIエージェントを自動オーケストレーション",
-    "totalBadge": "合計 {n} エージェント"
   },
   "cloudRuns": {
     "title": "クラウドエージェント実行",
@@ -21192,7 +21012,6 @@
     "modelsGroups": "グループ",
     "modelsKeys": "キー",
     "modelsLogs": "ログ",
-    "modelsOpenclaw": "OpenClaw",
     "modelsOverview": "概要",
     "modelsPrompts": "プロンプト管理",
     "modelsRedeem": "引き換え",
@@ -21207,7 +21026,6 @@
     "oauthMyAuthorized": "認証済み",
     "oauthPlatform": "OAuthプラットフォーム",
     "openBrowser": "ブラウザを開く",
-    "openclaw": "OpenClaw",
     "orders": "注文",
     "overview": "概要",
     "payment": "支払い",
@@ -26310,7 +26128,7 @@
     "sectionObligations": "ユーザーの義務",
     "sectionObligationsBody": "提出する情報が正確かつ有効であることを保証し、不正行為や他人の権利侵害を行わないでください。"
   },
-  "aiAssistantN8n": {
+  "aiAssistantChat": {
     "placeholder": "質問を入力して会話を始めます…",
     "streaming": "生成中…"
   },
@@ -27388,19 +27206,6 @@
     "output": "出力",
     "perCall": "呼び出しごと"
   },
-  "n8nModel": {
-    "title": "n8n モデル",
-    "create": "作成",
-    "searchPlaceholder": "ワークフロー名または説明を検索",
-    "empty": "n8n ワークフローはありません",
-    "running": "実行中",
-    "stopped": "停止済み",
-    "calls": "{count} 回呼び出し",
-    "params": "入力 {in} · 出力 {out}",
-    "actionStop": "停止",
-    "actionStart": "開始",
-    "actionEdit": "編集"
-  },
   "notificationSettings": {
     "push": "プッシュ通知",
     "message": "メッセージ通知",
@@ -28113,10 +27918,6 @@
     "title": "MCP プロジェクト",
     "store": "MCP 商店",
     "description": "Model Context Protocol のプロジェクト管理"
-  },
-  "n8nAgents": {
-    "title": "n8n Agent",
-    "description": "n8n ワークフロー自動化 Agent"
   },
   "rules": {
     "totalRulesSorted": "合計 {n} 件のルール、優先度の降順で並べ替え",
@@ -30594,7 +30395,9 @@
     "searchPlaceholder": "機能を検索",
     "empty": "一致する機能がありません",
     "subItems": "子項目 {count} 件"
-  },
+  ,
+    "quickAccess": "よく使う機能",
+    "recentlyUsed": "最近使った機能"},
   "pwaInstall": {
     "title": "ホーム画面に追加",
     "body": "IHUI AI をホーム画面に追加すると、起動が速くオフラインでも使えます",
@@ -33257,6 +33060,7 @@
     "totalCerts": "証明書",
     "title": "学習ダッシュボード",
     "recentCourses": "最近の学習",
+    "viewAll": "すべて見る",
     "noCourses": "学習記録はまだありません",
     "progress": "進捗"
   },
@@ -33266,7 +33070,8 @@
     "empty": "誤答はまだありません",
     "wrongCount": "{n} 回間違い",
     "aiExplain": "AI 解説",
-    "markAsResolved": "習得済みにする"
+    "markAsResolved": "習得済みにする",
+    "examIdPlaceholder": "試験 ID で絞り込む"
   },
   "supportPage": {
     "title": "サポートセンター",

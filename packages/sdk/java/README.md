@@ -222,9 +222,6 @@ JsonNode result = client.user.runWorkflow(req);
 
 // Agent 工作流
 JsonNode agentResult = client.user.runAgentWorkflow(req);
-
-// n8n 工作流
-JsonNode n8nResult = client.user.runN8nWorkflow(req);
 ```
 
 ## 异步调用

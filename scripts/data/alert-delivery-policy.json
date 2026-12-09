@@ -295,5 +295,68 @@
     "owner": "git-guardian",
     "reviewBy": "2026-12-24",
     "evidence": ".ihui-agent/state/mail-send-ledger.jsonl 24h: 1 封(服务清单快照与注册表漂移);生产者 scripts/git-guardian.mjs:7646"
+  },
+  {
+    "id": "prod-asset-broken",
+    "prefix": "生产资产断链",
+    "cooldownMs": 86400000,
+    "reason": "线上静态资产不可达是可用性回归，但同一批路径/证书在 24h 内不重复发信；族窗只保留首封 + 抑制计数，逐轮判红仍写台账。",
+    "owner": "git-guardian",
+    "reviewBy": "2026-12-24",
+    "evidence": "node scripts/check-asset-path-health.mjs --json"
+  },
+  {
+    "id": "origin-auth-downgrade",
+    "prefix": "源站回源鉴权",
+    "cooldownMs": 86400000,
+    "reason": "回源鉴权从 on 降档为 off 属安全档位回退，必须可见；但同一回退状态 24h 内只报一次，恢复后再降档算新事件。",
+    "owner": "edge-switch-guard",
+    "reviewBy": "2026-12-24",
+    "evidence": "ops/edge/edge-switch-guard.mjs 状态文件"
+  },
+  {
+    "id": "self-heal-action",
+    "prefix": "服务自愈动作",
+    "cooldownMs": 86400000,
+    "reason": "自愈动作只在 failed/unverified 时发信（成功只记日志）；同一服务的失败自愈在 24h 内合并为一封，避免重启循环逐次报信。",
+    "owner": "git-guardian",
+    "reviewBy": "2026-12-24",
+    "evidence": "git-guardian 自愈台账"
+  },
+  {
+    "id": "prod-checkout-staged-remote-missing",
+    "prefix": "生产签出有已暂存但远端没有",
+    "cooldownMs": 86400000,
+    "reason": "已暂存但远端没有的新文件是落仓待办而非线上故障；按日聚合一次，避免每次守护轮询都提醒。",
+    "owner": "git-guardian",
+    "reviewBy": "2026-12-24",
+    "evidence": "git status --porcelain 对比 origin"
+  },
+  {
+    "id": "webrn-recon-net-add",
+    "prefix": "web→RN 对账净增",
+    "cooldownMs": 86400000,
+    "reason": "跨端对账净增是工程一致性提示，不是线上故障；24h 族窗防止同一批差异反复发信。",
+    "owner": "git-guardian",
+    "reviewBy": "2026-12-24",
+    "evidence": "跨端对账脚本输出"
+  },
+  {
+    "id": "autonomy-leg-blind",
+    "prefix": "发起腿健康判据",
+    "cooldownMs": 86400000,
+    "reason": "判据自身失明（取不到数据/双面自证）属观测缺陷，不代表发起腿真故障；按日聚合，恢复判据后自然停止。",
+    "owner": "auto-evolve",
+    "reviewBy": "2026-12-24",
+    "evidence": "auto-evolve 健康判据台账"
+  },
+  {
+    "id": "entry-breach-endpoint",
+    "prefix": "入口 breach",
+    "cooldownMs": 86400000,
+    "reason": "单端点探测不应答先按族窗收敛；真不可达会由公网路径探测/入口告警族单独升级，避免同一断点两路重复寄信。",
+    "owner": "git-guardian",
+    "reviewBy": "2026-12-24",
+    "evidence": "入口探测脚本 JSON"
   }
 ]

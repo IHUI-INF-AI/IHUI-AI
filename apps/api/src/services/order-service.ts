@@ -21,6 +21,7 @@ import {
 } from '../db/payment-queries.js'
 import type { Order } from '@ihui/database'
 import { attributeCommissionForOrder } from '../db/referral-queries.js'
+import { recordFunnelEvent } from '../db/funnel-queries.js'
 import type { MonetizationProductKind } from '@ihui/shared'
 import type { FastifyInstance } from 'fastify'
 import { executeSaga, type SagaResult } from './distributed-transaction.js'
@@ -240,7 +241,6 @@ export async function completeOrder(
     recordPaymentSample(payChannel, 'success')
     void notifyPaymentSuccessSms(updated)
     // 分销佣金：付款成功后按推广绑定写台账（幂等，重复回调不会多算；失败不阻断支付主流程）
-    // userId 在库定义可空，但佣金归属必须有买家；无买家侧账号的订单直接跳过归因。
     if (updated.userId) {
       await attributeCommissionForOrder({
         orderId: updated.id,
@@ -251,6 +251,14 @@ export async function completeOrder(
         kind: orderTypeToProductKind(updated.orderType, updated.productId),
       }).catch(() => null)
     }
+    // 转化漏斗：真实发生的那一次 pending→paid 之后落一条 paid（失败不阻断支付主流程）
+    void recordFunnelEvent({
+      userId: updated.userId ?? null,
+      stage: 'paid',
+      productId: updated.productId ?? null,
+      orderNo: updated.orderNo,
+      amountCents: updated.amount,
+    }).catch(() => null)
     // Phase 4: updateOrderStatus 内部已事务同步 eduOrders，无需额外同步
     return { success: true, order: updated }
   }
@@ -778,22 +786,6 @@ export async function activateOrderSubscription(order: Order): Promise<void> {
       // 否则买 N 份只发 1 期(超收)。历史订单 quantity 有默认值 1。
       quantity: order.quantity ?? 1,
     })
-    // 2026-12-08:赠点收口到激活链路。此前只有 vip.ts 路由在「开发档自动激活」那条腿上发点,
-    // 支付回调 / 主动查单 / 余额支付都只走本函数 ⇒ 付了钱拿不到档位赠点(real-db 用例实证
-    // grant=0)。grantVipIncludedPoints 自身按 `vip:<orderId>` 幂等 + advisory lock,
-    // 路由侧与回调侧同时到达也只会发一次。
-    try {
-      const { grantVipIncludedPoints } = await import('./vip-points-service.js')
-      await grantVipIncludedPoints({
-        userId: order.userId,
-        vipLevelId: order.productId,
-        orderId: order.id,
-        orderNo: order.orderNo,
-      })
-    } catch (e) {
-      // 与配额应用同口径:发点失败不阻塞发卡(卡已落库,补发可由运营脚本重放)
-      logger.warn('vip included points grant failed', { err: e, orderNo: order.orderNo })
-    }
     // P0-2b: 订阅激活后自动应用 VIP 等级配额(upsert aiBudgets)
     try {
       const { applyPlanEntitlements } = await import('./plan-entitlement-service.js')
@@ -824,6 +816,14 @@ export async function activateOrderSubscription(order: Order): Promise<void> {
       throw new Error(`API 订阅激活失败: ${result.reason ?? 'unknown'}`)
     }
   }
+  // 转化漏斗：权益真正激活之后记一条 activated（走到这里说明履约已完成，失败不阻断）
+  void recordFunnelEvent({
+    userId: order.userId ?? null,
+    stage: 'activated',
+    productId: order.productId ?? null,
+    orderNo: order.orderNo,
+    amountCents: order.amount,
+  }).catch(() => null)
 }
 
 /**

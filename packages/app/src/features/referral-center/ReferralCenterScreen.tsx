@@ -1,0 +1,221 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// i18n-content-exempt-file: 推广中心为新投放屏,文案随佣金规则一同定稿(中文单语),i18n 键待与 referrer 体系合并时统一抽取 until 2027-05-31
+
+import { useMemo } from 'react'
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { InlineAiAsk } from '../../components/InlineAiAsk'
+import { GlassPage } from '../../components/GlassPage'
+
+/** 佣金明细行：金额一律按分，展示时换算。 */
+export interface ReferralCommissionItem {
+  id: string
+  paidCents: number
+  commissionCents: number
+  status: string
+  createdAt: string
+}
+
+/** 三档汇总。 */
+export interface ReferralSummaryView {
+  pendingCents: number
+  settledCents: number
+  reversedCents: number
+  pendingCount: number
+  settledCount: number
+  reversedCount: number
+}
+
+/** 推广中心整体数据，由 wrapper 从 GET /api/vip/referral/me 取回后注入。 */
+export interface ReferralCenterData {
+  code: string
+  summary: ReferralSummaryView
+  commissions: ReferralCommissionItem[]
+}
+
+export interface ReferralCenterScreenProps {
+  data: ReferralCenterData | null
+  loading: boolean
+  error?: string
+  onBack: () => void
+  onRetry?: () => void
+  onCopyCode?: () => void
+  colorScheme?: 'light' | 'dark'
+}
+
+const STATUS_LABEL: Record<string, string> = {
+  pending: '待结算',
+  settled: '已结算',
+  reversed: '已冲销',
+}
+
+/** 分转元，保留两位；只做展示，不参与任何金额判定。 */
+function yuan(cents: number): string {
+  return `¥${(cents / 100).toFixed(2)}`
+}
+
+/**
+ * 推广中心共享屏 — 平台无关
+ *
+ * 平台特定（取数、导航、剪贴板）由 wrapper 通过 props 注入；
+ * 数据形状与 @ihui/api-client 的 ReferralOverview 一致，避免三端各定一套。
+ */
+export function ReferralCenterScreen({
+  data,
+  loading,
+  error,
+  onBack,
+  onRetry,
+  onCopyCode,
+  colorScheme = 'light',
+}: ReferralCenterScreenProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk), [tk])
+
+  if (loading) {
+    return (
+      <View style={styles.container}>
+        <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
+      </View>
+    )
+  }
+
+  if (!data) {
+    return (
+      <GlassPage title="推广中心" onBack={onBack} backLabel="返回" colorScheme={colorScheme}>
+        <View style={styles.body}>
+          {error ? (
+            <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
+          ) : (
+            <Text style={styles.muted}>暂时取不到推广数据，请稍后再试</Text>
+          )}
+        </View>
+      </GlassPage>
+    )
+  }
+
+  const rows = data.commissions ?? []
+  const summary = data.summary
+
+  return (
+    <GlassPage title="推广中心" onBack={onBack} backLabel="返回" colorScheme={colorScheme}>
+      <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+        <View style={styles.body}>
+          <View style={styles.card}>
+            <Text style={styles.label}>我的推广码</Text>
+            <View style={styles.codeRow}>
+              <Text style={styles.code}>{data.code}</Text>
+              {onCopyCode ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  style={styles.copyBtn}
+                  onPress={onCopyCode}
+                >
+                  <Text style={styles.copyText}>复制</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+            <Text style={styles.desc}>
+              把推广码发给朋友，对方下单时填写即可建立推广关系。订阅抽成百分之十五、点数包百分之十、服务类百分之二十，只在对方的首笔付费订单上结算。
+            </Text>
+          </View>
+
+          <View style={styles.statRow}>
+            <View style={[styles.card, styles.statCard]}>
+              <Text style={styles.statLabel}>待结算</Text>
+              <Text style={styles.statValue}>{yuan(summary.pendingCents)}</Text>
+              <Text style={styles.mutedSmall}>{summary.pendingCount} 笔</Text>
+            </View>
+            <View style={[styles.card, styles.statCard]}>
+              <Text style={styles.statLabel}>已结算</Text>
+              <Text style={[styles.statValue, styles.statPositive]}>
+                {yuan(summary.settledCents)}
+              </Text>
+              <Text style={styles.mutedSmall}>{summary.settledCount} 笔</Text>
+            </View>
+            <View style={[styles.card, styles.statCard]}>
+              <Text style={styles.statLabel}>已冲销</Text>
+              <Text style={styles.muted}>{yuan(summary.reversedCents)}</Text>
+              <Text style={styles.mutedSmall}>{summary.reversedCount} 笔</Text>
+            </View>
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.label}>佣金明细</Text>
+            {rows.length === 0 ? (
+              <View style={styles.emptyBox}>
+                <Text style={styles.empty}>还没有佣金记录，先把推广码发出去</Text>
+                <InlineAiAsk
+                  prompt="我的推广中心还没有佣金记录，帮我看下怎么把推广码发出去、第一笔分成怎么结算"
+                  label="问 AI"
+                  colorScheme={colorScheme}
+                />
+              </View>
+            ) : (
+              rows.map((row) => (
+                <View key={row.id} style={styles.row}>
+                  <View style={styles.rowLeft}>
+                    <Text style={styles.rowTitle}>{yuan(row.paidCents)} 成交</Text>
+                    <Text style={styles.mutedSmall}>
+                      {row.createdAt.slice(0, 10)} · {STATUS_LABEL[row.status] ?? row.status}
+                    </Text>
+                  </View>
+                  <Text style={styles.rowAmount}>+{yuan(row.commissionCents)}</Text>
+                </View>
+              ))
+            )}
+          </View>
+        </View>
+      </ScrollView>
+    </GlassPage>
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    container: { flex: 1 },
+    body: { padding: rnSpacing.md, gap: rnSpacing.sm },
+    card: {
+      backgroundColor: tk.surface.muted,
+      borderRadius: rnRadius.lg,
+      padding: rnSpacing.md,
+      gap: rnSpacing.xs,
+    },
+    label: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: 600 },
+    desc: { fontSize: rnType.body.size, color: tk.text.secondary },
+    muted: { fontSize: rnType.body.size, color: tk.text.secondary },
+    mutedSmall: { fontSize: rnType.body.size, color: tk.text.secondary },
+    empty: { fontSize: rnType.body.size, color: tk.text.secondary, textAlign: 'center', paddingVertical: rnSpacing.lg },
+    emptyBox: { alignItems: 'center', gap: rnSpacing.xs },
+    codeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
+    code: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: 700, letterSpacing: 2 },
+    copyBtn: {
+      borderRadius: rnRadius.md,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing['2xs'],
+      borderWidth: 1,
+      borderColor: tk.stroke.default,
+    },
+    copyText: { fontSize: rnType.body.size, color: tk.text.primary },
+    statRow: { flexDirection: 'row', gap: rnSpacing.sm },
+    statCard: { flex: 1 },
+    statLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
+    statValue: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: 600 },
+    statPositive: { color: tk.success.deepText },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: rnSpacing.xs,
+    },
+    rowLeft: { gap: rnSpacing['2xs'] },
+    rowTitle: { fontSize: rnType.body.size, color: tk.text.primary },
+    rowAmount: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: 600 },
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

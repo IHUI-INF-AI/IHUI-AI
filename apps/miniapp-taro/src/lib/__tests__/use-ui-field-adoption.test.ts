@@ -45,10 +45,7 @@ const ADOPTED: readonly string[] = [
   // 采纳语义由壳源负责(与上面 feedback 同一条口径)。
   'pkg-about/about/help.tsx',
   'pkg-ai/aigc/publish.tsx',
-  // 'pkg-ai/dev-enter/n8n-model/index.tsx' 2026-11-06 换成宿主模块:
-  // 页面转薄壳(列表=共享屏 N8nModelScreen,创建=端内 create-view),
-  // 三个登记点随创建表单迁到 create-view.tsx,语义不变、setter 与输入事件同源。
-  'pkg-ai/dev-enter/n8n-model/create-view.tsx',
+  // 'pkg-ai/dev-enter/*' 的历史页面已随旧开发者功能整体弃用删除,不再登记。
   // 'pkg-content/community/create/index.tsx' 2026-11 摘除:生成器转为壳承载形制
   // (端内 23 行薄壳,渲染 = @rn-shells/PostCreateScreen → packages/app PostCreateScreen),
   // 三个登记点随壳源走(shared 屏内已有 useUiField),端内不再有表单代码,移出本锁射程;

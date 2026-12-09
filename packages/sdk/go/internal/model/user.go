@@ -85,15 +85,6 @@ type RunAgentWorkflowRequest struct {
 // RunAgentWorkflowResponse 是 Agent 工作流运行响应(透传上游)。
 type RunAgentWorkflowResponse = map[string]any
 
-// RunN8nWorkflowRequest 是 POST /v1/workflows/n8n/run 请求体。
-type RunN8nWorkflowRequest struct {
-	WorkflowID string         `json:"workflowId"`
-	Data       map[string]any `json:"data,omitempty"`
-}
-
-// RunN8nWorkflowResponse 是 n8n 工作流运行响应(透传上游)。
-type RunN8nWorkflowResponse = map[string]any
-
 // UsageResponse 是 GET /v1/usage 响应体。
 type UsageResponse struct {
 	APIKeyID      string         `json:"apiKeyId"`

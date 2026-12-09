@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   personaMetaChip: {
     paddingHorizontal: rpx(taroSpacing['xs-loose']),
     paddingVertical: rpx(4),
-    backgroundColor: tokens.brandAccent.light,
+    backgroundColor: tokens.surface.muted,
     borderRadius: rnRadius.md,
   },
   personaMetaText: {
@@ -119,7 +119,7 @@ interface AgentSelectorProps {
 
 /**
  * Agent 选择器弹窗(对齐 Uniapp ai_index.vue 行 34 AgentList)。
- * 选中后由 ChatScreen 的 onSelect 负责跳转 AiAssistantN8n。
+ * 选中后由 ChatScreen 的 onSelect 负责跳转 AgentChat。
  */
 export function AgentSelector({
   visible,

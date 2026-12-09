@@ -14,15 +14,16 @@ export default defineConfig({
     jsx: 'automatic',
   },
   resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-      // 共享屏经 @ihui/rn-app/pilot 进入 web 测试面：react-native 必须走 web 承载层，
-      // 否则 Vite 会去解析 RN 包里的 Flow 语法（import typeof）而 Parse failure。
-      // 共享屏的 lucide-react-native 在 web 测试面直接换 web 实现：两套 pnpm 物理副本
-      // 会让 vi.mock 路径对不上，且原生包会拖进 react-native-svg 的 Flow 深导入。
-      'lucide-react-native': 'lucide-react',
-      'react-native': 'react-native-web',
-    },
+    // 2026-12-09(三端一套屏):共享屏是 React Native 源码,生产由 next.config.ts 的三个
+    // alias 转到 web 实现(react-native-web / lucide-react / svg web 版);测试环境缺这三条
+    // 会直接解析到原生 react-native(Flow 语法),Rollup 报
+    // "Expected 'from', got 'typeOf'" 并整份套件加载失败。此处与 next.config.ts 同源同值。
+    alias: [
+      { find: '@', replacement: path.resolve(__dirname, './src') },
+      { find: /^react-native$/, replacement: 'react-native-web' },
+      { find: /^lucide-react-native$/, replacement: 'lucide-react' },
+      { find: /^react-native-svg$/, replacement: 'react-native-svg/lib/module/elements.web.js' },
+    ],
   },
   test: {
     // 2026-10-05:CI 的 Test 步是 `pnpm turbo run test` 并行跑所有包,runner 争用下 vitest 默认 5000ms
@@ -143,7 +144,3 @@ export default defineConfig({
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
-
-
-

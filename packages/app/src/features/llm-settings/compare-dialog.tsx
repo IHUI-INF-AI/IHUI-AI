@@ -1,0 +1,432 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 跨服务商模型对比 —— 三端共享的唯一实现(2026-12-08 立)。
+ *
+ * 立因:Web 侧 `CompareModelsDialog.tsx`(339 行)长期独占,RN 端完全缺失这项深度能力。
+ * 收进本文件后,「比哪些维度」「谁算最优」「上限 4 个」这些判断只此一份。
+ *
+ * 版式取舍:原 Web 版是 `<table>` 转置表,窄屏必横向滚动且读不出列归属。
+ * 这里改为「每个模型一张纵向卡片列」放进横向滚动容器,大字标题压在列顶,
+ * 三端同一形态,窄屏也不用猜哪一格属于谁。
+ */
+import { useEffect, useMemo, useState } from 'react'
+import { Modal, Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
+import { ArrowLeftRight, CheckCircle2, Circle, Crown, Sparkles, X } from 'lucide-react-native'
+import { rnControlHeight, rnRadius, rnSpacing, rnTokens, rnType } from '@ihui/design-tokens'
+import { getTokens, type AppThemeMode } from '../../theme/tokens'
+
+export interface LlmCompareModelView {
+  id: number | string
+  modelId: string
+  displayName?: string | null
+  contextLength?: number | null
+  inputPricePer1k?: string | number | null
+  outputPricePer1k?: string | number | null
+  usage30dTokens?: number | null
+  usage30dCostCents?: number | null
+  enabled?: boolean
+  isDefault?: boolean
+  defaultParams?: Record<string, unknown> | null
+}
+
+export interface LlmCompareProviderView {
+  name: string
+  providerCode?: string
+  apiFormat?: string
+  healthStatus?: string
+}
+
+export interface LlmCompareOption {
+  model: LlmCompareModelView
+  provider: LlmCompareProviderView
+}
+
+export interface LlmCompareDialogProps {
+  visible: boolean
+  t: (key: string, params?: Record<string, string | number>) => string
+  colorScheme?: AppThemeMode
+  options: LlmCompareOption[]
+  initialSelectedIds?: Array<number | string>
+  onClose: () => void
+  layout?: 'sheet' | 'dialog'
+}
+
+const MAX_COMPARE = 4
+
+type BestKey = 'context' | 'inputCheap' | 'outputCheap'
+
+function num(v: string | number | null | undefined): number {
+  if (v == null) return Number.NaN
+  const n = typeof v === 'number' ? v : Number(v)
+  return Number.isFinite(n) ? n : Number.NaN
+}
+
+function paramsSummary(params: Record<string, unknown> | null | undefined, t: LlmCompareDialogProps['t']) {
+  const p = params ?? {}
+  const items: string[] = []
+  if (typeof p.temperature === 'number') items.push(`T=${p.temperature}`)
+  if (typeof p.max_tokens === 'number') items.push(`max=${p.max_tokens}`)
+  if (typeof p.top_p === 'number') items.push(`top_p=${p.top_p}`)
+  if (p.system) items.push('sys')
+  if (p.response_format) items.push('json')
+  if (items.length === 0) return { text: t('llmSettings.v2.compareDialog.noParams'), mono: false }
+  const extra = Object.keys(p).length - items.length
+  return { text: items.join(' · ') + (extra > 0 ? ` +${extra}` : ''), mono: true }
+}
+
+export function LlmCompareDialog({
+  visible,
+  t,
+  colorScheme = 'light',
+  options,
+  initialSelectedIds,
+  onClose,
+  layout = 'sheet',
+}: LlmCompareDialogProps) {
+  const tone = getTokens(colorScheme)
+  const isDialog = layout === 'dialog'
+  const dark = colorScheme === 'dark'
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+
+  useEffect(() => {
+    if (visible) setSelected(new Set((initialSelectedIds ?? []).map(String)))
+  }, [visible, initialSelectedIds])
+
+  const compared = useMemo(
+    () => options.filter((o) => selected.has(String(o.model.id))),
+    [options, selected],
+  )
+
+  const best = useMemo<Record<BestKey, string> | null>(() => {
+    if (compared.length < 2) return null
+    const pick = (key: 'contextLength' | 'inputPricePer1k' | 'outputPricePer1k', dir: 'max' | 'min') => {
+      let winner = ''
+      let bestVal = dir === 'max' ? -Infinity : Infinity
+      for (const c of compared) {
+        const v = num(c.model[key] as string | number | null | undefined)
+        if (Number.isNaN(v)) continue
+        if ((dir === 'max' && v > bestVal) || (dir === 'min' && v < bestVal)) {
+          bestVal = v
+          winner = String(c.model.id)
+        }
+      }
+      return winner
+    }
+    return {
+      context: pick('contextLength', 'max'),
+      inputCheap: pick('inputPricePer1k', 'min'),
+      outputCheap: pick('outputPricePer1k', 'min'),
+    }
+  }, [compared])
+
+  const isBest = (id: number | string, key: BestKey) =>
+    compared.length >= 2 && best?.[key] === String(id)
+
+  const toggle = (id: number | string) => {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      const k = String(id)
+      if (next.has(k)) {
+        next.delete(k)
+      } else {
+        if (next.size >= MAX_COMPARE) {
+          const first = next.values().next().value
+          if (typeof first === 'string') next.delete(first)
+        }
+        next.add(k)
+      }
+      return next
+    })
+  }
+
+  const chipBase: ViewStyle = {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: rnSpacing.xs,
+    paddingVertical: 4,
+    borderRadius: rnRadius.md,
+    borderWidth: 1,
+    marginRight: rnSpacing['2xs'],
+    marginBottom: rnSpacing['2xs'],
+  }
+
+  const hiBg = dark ? 'rgba(16,185,129,0.18)' : '#dcfce7'
+  const hiFg = dark ? '#6ee7b7' : '#047857'
+
+  const dimensionRows: Array<{ key: string; label: string; render: (o: LlmCompareOption) => { text: string; best?: boolean; mono?: boolean } }> = [
+    { key: 'rowProvider', label: t('llmSettings.v2.compareDialog.rowProvider'), render: (o) => ({ text: o.provider.providerCode || o.provider.name }) },
+    { key: 'rowFormat', label: t('llmSettings.v2.compareDialog.rowFormat'), render: (o) => ({ text: o.provider.apiFormat || '—', mono: true }) },
+    {
+      key: 'rowContext',
+      label: t('llmSettings.v2.compareDialog.rowContext'),
+      render: (o) => ({
+        text: Number.isFinite(num(o.model.contextLength)) ? `${(num(o.model.contextLength) / 1000).toFixed(0)}K` : '—',
+        best: isBest(o.model.id, 'context'),
+      }),
+    },
+    {
+      key: 'rowInputPrice',
+      label: t('llmSettings.v2.compareDialog.rowInputPrice'),
+      render: (o) => ({
+        text: Number.isFinite(num(o.model.inputPricePer1k)) ? `$${num(o.model.inputPricePer1k).toFixed(4)}/1K` : '—',
+        best: isBest(o.model.id, 'inputCheap'),
+        mono: true,
+      }),
+    },
+    {
+      key: 'rowOutputPrice',
+      label: t('llmSettings.v2.compareDialog.rowOutputPrice'),
+      render: (o) => ({
+        text: Number.isFinite(num(o.model.outputPricePer1k)) ? `$${num(o.model.outputPricePer1k).toFixed(4)}/1K` : '—',
+        best: isBest(o.model.id, 'outputCheap'),
+        mono: true,
+      }),
+    },
+    { key: 'rowHealth', label: t('llmSettings.v2.compareDialog.rowHealth'), render: (o) => ({ text: o.provider.healthStatus || 'unknown' }) },
+    {
+      key: 'rowUsage30d',
+      label: t('llmSettings.v2.compareDialog.rowUsage30d'),
+      render: (o) => {
+        const v = o.model.usage30dTokens ?? 0
+        return { text: v > 0 ? `${(v / 1000).toFixed(1)}K tok` : '—', mono: true }
+      },
+    },
+    {
+      key: 'rowCost30d',
+      label: t('llmSettings.v2.compareDialog.rowCost30d'),
+      render: (o) => {
+        const v = o.model.usage30dCostCents ?? 0
+        return { text: v > 0 ? `$${(v / 100).toFixed(2)}` : '—', mono: true }
+      },
+    },
+    {
+      key: 'rowEnabled',
+      label: t('llmSettings.v2.compareDialog.rowEnabled'),
+      render: (o) => ({ text: o.model.enabled ? '✓' : '—' }),
+    },
+    {
+      key: 'rowDefault',
+      label: t('llmSettings.v2.compareDialog.rowDefault'),
+      render: (o) => ({ text: o.model.isDefault ? '★' : '—' }),
+    },
+    {
+      key: 'rowParams',
+      label: t('llmSettings.v2.compareDialog.rowParams'),
+      render: (o) => paramsSummary(o.model.defaultParams, t),
+    },
+  ]
+
+  const body = (
+    <>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingHorizontal: rnSpacing.md,
+          paddingVertical: rnSpacing.sm,
+          borderBottomWidth: 1,
+          borderBottomColor: tone.border.light,
+        }}
+      >
+        <Pressable onPress={onClose} style={{ padding: rnSpacing.xs }} hitSlop={8}>
+          <X size={20} color={tone.text.primary} />
+        </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <ArrowLeftRight size={16} color={tone.text.primary} />
+          <Text style={{ fontSize: rnType.title.size, fontWeight: '600', color: tone.text.primary }}>
+            {t('llmSettings.v2.compareDialog.title')}
+          </Text>
+          {compared.length > 0 ? (
+            <View
+              style={{
+                paddingHorizontal: 6,
+                paddingVertical: 1,
+                borderRadius: rnRadius.xs,
+                backgroundColor: tone.surface.muted,
+              }}
+            >
+              <Text style={{ fontSize: rnType.caption.size, color: tone.text.secondary }}>
+                {t('llmSettings.v2.compareDialog.selectedCount', { count: compared.length, max: MAX_COMPARE })}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <View style={{ width: 28 }} />
+      </View>
+
+      <ScrollView contentContainerStyle={{ padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'] }}>
+        <View
+          style={{
+            padding: rnSpacing.sm,
+            borderRadius: rnRadius.md,
+            borderWidth: 1,
+            borderColor: tone.border.light,
+            backgroundColor: tone.surface.muted,
+            marginBottom: rnSpacing.sm,
+          }}
+        >
+          <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary, marginBottom: rnSpacing['2xs'] }}>
+            {t('llmSettings.v2.compareDialog.pickHint', { max: MAX_COMPARE })}
+          </Text>
+          {options.length === 0 ? (
+            <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>{t('llmSettings.v2.compareDialog.noModels')}</Text>
+          ) : (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {options.map((o) => {
+                const checked = selected.has(String(o.model.id))
+                return (
+                  <Pressable
+                    key={String(o.model.id)}
+                    onPress={() => toggle(o.model.id)}
+                    style={{
+                      ...chipBase,
+                      borderColor: checked ? tone.brand.cta : tone.border.light,
+                      backgroundColor: checked ? tone.surface.card : 'transparent',
+                    }}
+                  >
+                    {checked ? (
+                      <CheckCircle2 size={12} color={tone.text.primary} />
+                    ) : (
+                      <Circle size={12} color={tone.text.tertiary} />
+                    )}
+                    <Text style={{ fontSize: rnType.caption.size, color: tone.text.primary }} numberOfLines={1}>
+                      {o.model.displayName || o.model.modelId}
+                    </Text>
+                    <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>· {o.provider.name}</Text>
+                    {/* 默认模型皇冠:金色走单一色源 rnTokens.warning.amber(#f59e0b 亮/#fbbf24 暗),
+                        此前是手抄 #f59e0b 字面量,跨端令牌对账判红。 */}
+                    {o.model.isDefault ? <Crown size={11} color={rnTokens.warning.amber} /> : null}
+                  </Pressable>
+                )
+              })}
+            </View>
+          )}
+        </View>
+
+        {compared.length === 0 ? (
+          <View style={{ alignItems: 'center', paddingVertical: rnSpacing['3xl'] }}>
+            <Sparkles size={24} color={tone.text.tertiary} />
+            <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.tertiary, marginTop: rnSpacing.xs }}>
+              {t('llmSettings.v2.compareDialog.empty')}
+            </Text>
+          </View>
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ gap: rnSpacing.sm }}>
+            {compared.map((o) => (
+              <View
+                key={String(o.model.id)}
+                style={{
+                  width: 168,
+                  borderRadius: rnRadius.md,
+                  borderWidth: 1,
+                  borderColor: tone.border.light,
+                  backgroundColor: tone.surface.card,
+                  overflow: 'hidden',
+                }}
+              >
+                <View style={{ padding: rnSpacing.sm, borderBottomWidth: 1, borderBottomColor: tone.border.light }}>
+                  <Text
+                    numberOfLines={2}
+                    style={{ fontSize: rnType.bodySm.size, fontWeight: '600', color: tone.text.primary }}
+                  >
+                    {o.model.displayName || o.model.modelId}
+                  </Text>
+                  <Text numberOfLines={1} style={{ fontSize: rnType.caption.size, color: tone.text.tertiary, marginTop: 2 }}>
+                    {o.provider.name}
+                  </Text>
+                  <Pressable
+                    onPress={() => toggle(o.model.id)}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 4 }}
+                  >
+                    <X size={10} color={tone.text.tertiary} />
+                    <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>{t('llmSettings.v2.compareDialog.remove')}</Text>
+                  </Pressable>
+                </View>
+                {dimensionRows.map((row) => {
+                  const v = row.render(o)
+                  return (
+                    <View
+                      key={row.key}
+                      style={{
+                        paddingHorizontal: rnSpacing.sm,
+                        paddingVertical: 6,
+                        borderBottomWidth: 1,
+                        borderBottomColor: tone.border.light,
+                        backgroundColor: v.best ? hiBg : 'transparent',
+                      }}
+                    >
+                      <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>{row.label}</Text>
+                      <Text
+                        numberOfLines={2}
+                        style={{
+                          fontSize: rnType.caption.size,
+                          marginTop: 1,
+                          color: v.best ? hiFg : tone.text.primary,
+                          fontWeight: v.best ? '600' : '400',
+                          fontFamily: v.mono ? 'monospace' : undefined,
+                        }}
+                      >
+                        {v.text}
+                      </Text>
+                    </View>
+                  )
+                })}
+              </View>
+            ))}
+          </ScrollView>
+        )}
+      </ScrollView>
+
+      <View
+        style={{
+          paddingHorizontal: rnSpacing.md,
+          paddingVertical: rnSpacing.sm,
+          borderTopWidth: 1,
+          borderTopColor: tone.border.light,
+        }}
+      >
+        <Pressable
+          onPress={onClose}
+          style={{
+            height: rnControlHeight.compact,
+            borderRadius: rnRadius.md,
+            borderWidth: 1,
+            borderColor: tone.border.medium,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.primary }}>{t('llmSettings.v2.compareDialog.close')}</Text>
+        </Pressable>
+      </View>
+    </>
+  )
+
+  return (
+    <Modal visible={visible} animationType={isDialog ? 'fade' : 'slide'} transparent={isDialog} onRequestClose={onClose}>
+      <View
+        style={
+          isDialog
+            ? { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', alignItems: 'center', padding: rnSpacing.lg }
+            : { flex: 1, backgroundColor: tone.surface.bg }
+        }
+      >
+        <View
+          style={
+            isDialog
+              ? { width: '100%', maxWidth: 900, maxHeight: '90%', backgroundColor: tone.surface.bg, borderRadius: rnRadius.lg, overflow: 'hidden' }
+              : { flex: 1 }
+          }
+        >
+          {body}
+        </View>
+      </View>
+    </Modal>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

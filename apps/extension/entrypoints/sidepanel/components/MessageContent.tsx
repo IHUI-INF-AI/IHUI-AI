@@ -550,7 +550,7 @@ function ToolBlockView({
         ) : null}
       </div>
       {/* D113(2026-09-27):文件写类工具的流中 diff 预览。渲染条件与另三端逐字同形
-          —— web tool-call-card.tsx:1160 / RN AiAssistantN8nScreen.tsx:407 /
+          —— web tool-call-card.tsx:1160 / RN ChatScreen.tsx 同口径 /
           小程序 ai-cards.tsx:184 都是 `status==='running' && partialDiff`,
           tool-result 到达即被清,最终 ± 行由上面的徽章与 details 里的 result 接管。
           字号/行高取四端同一档(11px / 16px,对齐 RN monoText 与小程序 22rpx/32rpx),

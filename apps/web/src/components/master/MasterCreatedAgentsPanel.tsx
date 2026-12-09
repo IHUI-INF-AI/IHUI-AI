@@ -42,6 +42,8 @@ import { MasterAgentEditor } from './MasterAgentEditor'
 import { MasterOrgChart } from './MasterOrgChart'
 import type { UnifiedAgentItem, UnifiedAgentPayload } from './master-types'
 import { judgeAgentHealth } from './master-agent-health'
+import { AiAssistButton } from '@/components/ai/ai-assist'
+import type { AiAssistContext } from '@ihui/types/ai-assist'
 
 interface AgentDefinitionView {
   id: string
@@ -708,6 +710,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                   <EmptyState
                     title="三套体系里都还没有智能体"
                     body="跟总管说一句“帮我建一个…”，或者去工作台上架一个；建好后这里会一次列全。"
+                    ctx={{ channel: 'list' }}
                   />
                 ) : layout === 'org' ? (
                   <MasterOrgChart items={unified.items} />
@@ -932,6 +935,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                 ? '被删掉的智能体会在这躺 30 天，期间随时能恢复；这里空着说明没有待恢复的东西。'
                 : '跟总管说一句“帮我建一个…”，或者从 AI 智能体页创建；创建后这里会按当前账号全部列出来。跑过的任务在「我的任务」里。'
             }
+            ctx={view === 'deleted' ? undefined : { channel: 'list' }}
           />
         ) : (
           <>
@@ -1402,7 +1406,15 @@ function AgentDefinitionCard({
   )
 }
 
-function EmptyState({ title, body }: { title: string; body: string }) {
+function EmptyState({
+  title,
+  body,
+  ctx,
+}: {
+  title: string
+  body: string
+  ctx?: AiAssistContext
+}) {
   return (
     <div className="flex flex-col items-center justify-center py-20 text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-master-soft-2">
@@ -1412,6 +1424,11 @@ function EmptyState({ title, body }: { title: string; body: string }) {
       <p className="mt-1.5 max-w-[420px] text-size-label leading-5 text-master-ink-subtle">
         {body}
       </p>
+      {ctx ? (
+        <div className="mt-4">
+          <AiAssistButton ctx={ctx} />
+        </div>
+      ) : null}
     </div>
   )
 }

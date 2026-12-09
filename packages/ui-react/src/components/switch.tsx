@@ -30,13 +30,13 @@ import {
  *   - 投影: 3px 3px 0 foreground — 硬阴影偏移,非柔光弥散
  *   - 按下: 阴影收缩至 1px + 2px 位移 — 实体按键反馈
  *
- * ON 配色: var(--color-brand-accent) (#8fb8cc 亮 / #a3c4d6 暗)
+ * ON 配色: var(--color-brand-accent-deep) (#456f88 亮 / #a3c4d6 暗;浅蓝档已退役)
  *   - 采用项目高级灰蓝,冷色高识别度,与黑投影对比强烈
  *   - 明暗主题自动适配 (tokens.css .dark 覆盖 brand-accent)
  *
  * 状态色:
  *   - OFF: bg-background + border-foreground + thumb bg-foreground
- *   - ON:  bg-brand-accent + border-foreground + thumb bg-background
+ *   - ON:  bg-brand-accent-deep + border-foreground + thumb bg-background
  *
  * 尺寸: sm (20×36 / thumb 12×12) / md (24×44 / thumb 16×16) / lg (28×52 / thumb 20×20)
  * 位移经精确计算: W - 2×1.5(border) - 2×3(padding) - T
@@ -79,7 +79,7 @@ const Switch = React.forwardRef<React.ElementRef<typeof SwitchPrimitives.Root>, 
           ' focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
           'disabled:cursor-not-allowed disabled:opacity-50',
           // ON: 高级灰蓝背景 + 保持同一框色(与硬投影同色才不出现双层描边)
-          'data-[state=checked]:bg-[var(--color-brand-accent)] data-[state=checked]:border-foreground', // border-ink-exempt: ON 态沿用同一新拟态框色,与 3px 硬投影同色才不出现双层描边;属同一定稿,理由同上行 until 2027-09-26
+          'data-[state=checked]:bg-[var(--color-brand-accent-deep)] data-[state=checked]:border-foreground', // border-ink-exempt: ON 态沿用同一新拟态框色,与 3px 硬投影同色才不出现双层描边;属同一定稿,理由同上行 until 2027-09-26
           // 按下: 阴影收缩 + 2px 位移,实体按键反馈
           // 豁免类别:开关拨杆按下态硬边描边(0 模糊),实体按键反馈的立体感
           'active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_var(--color-foreground)]',

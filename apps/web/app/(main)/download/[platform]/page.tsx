@@ -32,6 +32,8 @@ interface DownloadPageProps {
 }
 
 // 静态 metadata(动态 platform 在 DownloadDetailContent 内通过 useTranslations 设置 page title)
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: '下载客户端 — IHUI AI',
   description:

@@ -902,7 +902,7 @@ export interface DeveloperSpaceInfo {
 }
 
 /** 四个功能入口的分派键(与 @ihui/shared/constants/developer-space 同集合) */
-export type DeveloperSpaceEntryId = 'myAgents' | 'agentIncome' | 'n8nModel' | 'businessCard'
+export type DeveloperSpaceEntryId = 'myAgents' | 'agentIncome' | 'businessCard'
 
 /**
  * DeveloperScreen props(平台无关,wrapper 注入数据+回调)

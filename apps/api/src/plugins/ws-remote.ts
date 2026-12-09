@@ -33,6 +33,9 @@ export interface OnlineDevice {
   height: number | null
   connectedAt: number
   viewers: number
+  /** 远程开机用：被控端网卡 MAC 与所在网段广播地址（没上报就是 null） */
+  mac: string | null
+  broadcast: string | null
 }
 
 interface DeviceRoom {
@@ -44,6 +47,9 @@ interface DeviceRoom {
   height: number | null
   connectedAt: number
   viewers: Set<WebSocket>
+  /** 远程开机：本机网卡 MAC 与网段广播地址，由被控端连接参数带上来 */
+  mac: string | null
+  broadcast: string | null
   /**
    * 多连接（lane）支持（2026-12-06）：被控端可以把视频帧轮转从多条 WS 连接发来，
    * 服务端按 frameId 重排后再按原协议（9 字节头 + 整帧负载）转给控制端 ——
@@ -69,6 +75,107 @@ interface ViewerBinding {
 const devicesByUser = new Map<string, Map<string, DeviceRoom>>()
 /** 还没配上设备的控制端 */
 const pendingViewers = new Map<WebSocket, ViewerBinding>()
+
+/**
+ * 免密协助连接码：被控端在自己屏幕上显示一组短码，控制端免登录输入这组码即可建立通道。
+ * 码由被控端生成并通过 WS 上报，服务端只做校验：5 分钟有效、一次性消费。
+ */
+interface PairCodeEntry {
+  userId: string
+  deviceId: string
+  expiresAt: number
+}
+
+const PAIR_CODE_TTL_MS = 5 * 60 * 1000
+const pairCodes = new Map<string, PairCodeEntry>()
+
+/**
+ * 远程开机（WOL）：被控端上线时把网卡 MAC 与所在网段广播地址报上来，按 userId + deviceId 记住。
+ * 设备下线后记录仍保留 —— 没有 MAC 就没法拼魔术包；进程重启后要等设备再上线一次才有。
+ */
+interface WolTarget {
+  mac: string
+  broadcast: string
+  name: string
+  updatedAt: number
+}
+const knownWol = new Map<string, Map<string, WolTarget>>()
+
+/** 允许 AA:BB:CC:DD:EE:FF / AA-BB-... / 纯 12 位十六进制；无效或全零返回 null。 */
+function normalizeMac(raw: string): string | null {
+  const clean = raw.replace(/[^0-9A-Fa-f]/g, '').toUpperCase()
+  if (clean.length !== 12 || clean === '000000000000') return null
+  return clean
+}
+
+export function rememberWolTarget(
+  userId: string,
+  deviceId: string,
+  name: string,
+  macRaw: string,
+  broadcastRaw: string,
+): void {
+  const mac = normalizeMac(macRaw)
+  if (!mac) return
+  const outer = knownWol.get(userId) ?? new Map<string, WolTarget>()
+  outer.set(deviceId, {
+    mac,
+    broadcast: broadcastRaw.trim() || '255.255.255.255',
+    name,
+    updatedAt: Date.now(),
+  })
+  knownWol.set(userId, outer)
+}
+
+/**
+ * 远程开机：给同账号下另一台在线设备下 wol_send 指令，由它在本局域网广播魔术包。
+ * 思路与 UU 一致 —— 关机的电脑只有同网段的网卡能听见，必须借一台在线设备代发。
+ */
+export function requestWake(
+  userId: string,
+  deviceId: string,
+): { ok: boolean; via: string | null; mac: string | null; online?: boolean; reason?: string } {
+  const map = devicesByUser.get(userId)
+  // 目标自己就在线：不用发唤醒包，让控制端直接连
+  const selfRoom = map?.get(deviceId)
+  if (selfRoom && selfRoom.socket.readyState === 1) {
+    return { ok: true, via: null, mac: selfRoom.mac, online: true }
+  }
+  const target = knownWol.get(userId)?.get(deviceId)
+  if (!target) return { ok: false, via: null, mac: null, reason: 'no_mac' }
+  const proxy = [...(map?.values() ?? [])].find(
+    (r) => r.deviceId !== deviceId && r.socket.readyState === 1,
+  )
+  if (!proxy) return { ok: false, via: null, mac: target.mac, reason: 'no_proxy' }
+  sendJson(proxy.socket, { type: 'wol_send', mac: target.mac, broadcast: target.broadcast })
+  return { ok: true, via: proxy.name, mac: target.mac, online: false }
+}
+
+function sweepPairCodes(now = Date.now()): void {
+  for (const [code, entry] of pairCodes) {
+    if (entry.expiresAt <= now) pairCodes.delete(code)
+  }
+}
+
+/** 被控端上报连接码后登记；格式不合法直接忽略，避免脏码占位。 */
+export function registerPairCode(code: string, userId: string, deviceId: string): boolean {
+  const key = code.trim().toUpperCase()
+  if (!/^[A-Z0-9]{6,10}$/.test(key)) return false
+  sweepPairCodes()
+  pairCodes.set(key, { userId, deviceId, expiresAt: Date.now() + PAIR_CODE_TTL_MS })
+  return true
+}
+
+/** 控制端用码换设备；命中即作废（一次性），码过期或已被用掉都返回 null。 */
+export function redeemPairCode(code: string): { userId: string; deviceId: string } | null {
+  const key = (code || '').trim().toUpperCase()
+  if (!key) return null
+  sweepPairCodes()
+  const entry = pairCodes.get(key)
+  if (!entry) return null
+  pairCodes.delete(key)
+  return { userId: entry.userId, deviceId: entry.deviceId }
+}
 
 function userDeviceMap(userId: string): Map<string, DeviceRoom> {
   let map = devicesByUser.get(userId)
@@ -111,6 +218,8 @@ export function listOnlineDevices(userId: string): OnlineDevice[] {
     height: d.height,
     connectedAt: d.connectedAt,
     viewers: d.viewers.size,
+    mac: d.mac,
+    broadcast: d.broadcast,
   }))
 }
 
@@ -215,17 +324,28 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ws/remote',
-    { websocket: true, preValidation: wsUpgradeRequiresCredential(['token']) },
+    { websocket: true, preValidation: wsUpgradeRequiresCredential(['token', 'pair']) },
     async (socket, request) => {
       const query = request.query as Record<string, string | undefined>
-      const userId = await wsAuth(socket, query.token)
-      if (!userId) return
+      const role = query.role === 'host' ? 'host' : 'viewer'
+      // 免密协助：控制端可以不登录，用被控端屏幕上的连接码换到目标设备所在账号
+      let pairTarget: { userId: string; deviceId: string } | null = null
+      let userId: string | null = null
+      if (role === 'viewer' && query.pair) {
+        pairTarget = redeemPairCode(query.pair)
+        if (!pairTarget) {
+          socket.close(WS_CLOSE.INVALID_TOKEN, '连接码无效或已过期')
+          return
+        }
+        userId = pairTarget.userId
+      } else {
+        userId = await wsAuth(socket, query.token)
+        if (!userId) return
+      }
       if (!limiter.acquire(userId)) {
         socket.close(WS_CLOSE.TOO_MANY_CONNECTIONS, '连接数超限')
         return
       }
-
-      const role = query.role === 'host' ? 'host' : 'viewer'
 
       if (role === 'host') {
         const deviceId = text(query.deviceId, 'default')
@@ -279,6 +399,8 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           height: num(query.height),
           connectedAt: Date.now(),
           viewers: prev ? new Set(prev.viewers) : new Set(),
+          mac: normalizeMac(text(query.mac, '')),
+          broadcast: text(query.broadcast, '').trim() || null,
           lanes: new Map([[0, socket]]),
           lanesCount,
           reorder: new Map(),
@@ -291,7 +413,13 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           room.reorderTimer = timer
         }
         map.set(deviceId, room)
-        sendJson(socket, { type: 'host_ready', viewers: room.viewers.size, deviceId, lanes: lanesCount })
+        rememberWolTarget(userId, deviceId, name, text(query.mac, ''), text(query.broadcast, ''))
+        sendJson(socket, {
+          type: 'host_ready',
+          viewers: room.viewers.size,
+          deviceId,
+          lanes: lanesCount,
+        })
         // 已经在等的控制端立刻配过来（否则它们以为对面一直不在，永远不发 start）
         drainPendingViewers(userId, room)
         for (const viewer of room.viewers) {
@@ -303,6 +431,19 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           if (isBinary) {
             handleHostBinary(room, data)
             return
+          }
+          const raw = data.toString()
+          if (raw.startsWith('{')) {
+            try {
+              const msg = JSON.parse(raw) as { type?: string; code?: string }
+              if (msg.type === 'pair_code' && typeof msg.code === 'string') {
+                const ok = registerPairCode(msg.code, userId, deviceId)
+                sendJson(socket, { type: 'pair_code_ack', ok, code: msg.code })
+                return
+              }
+            } catch {
+              // 不是合法 JSON 就当普通控制帧继续转发
+            }
           }
           for (const viewer of room.viewers) {
             if (viewer.readyState === 1) viewer.send(data, { binary: false })
@@ -344,7 +485,11 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
       // 控制端
       const binding: ViewerBinding = {
         userId,
-        wantedDeviceId: query.deviceId ? text(query.deviceId, '') || null : null,
+        wantedDeviceId: pairTarget
+          ? pairTarget.deviceId
+          : query.deviceId
+            ? text(query.deviceId, '') || null
+            : null,
         room: null,
       }
       const map = userDeviceMap(userId)

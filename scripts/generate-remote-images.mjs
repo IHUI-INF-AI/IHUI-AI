@@ -451,7 +451,6 @@ spec('user/zfb.png', 'brand', { src: 'alipaySvg', size: 96 })
 spec('sys-mini/default/wallet.png', 'icon', { glyph: 'wallet' })
 spec('sys-mini/wallet-zf.png', 'icon', { glyph: 'wallet', color: C.blue })
 spec('sys-mini/xtk/wx_wallet.png', 'icon', { glyph: 'wallet', color: C.green })
-spec('remote-images/n8n.png', 'icon', { glyph: 'gear', color: C.green })
 
 // —— 徽章(中文/ASCII 文字)——
 spec('remote-images/vip_label.png', 'badge', { text: 'VIP', from: C.gold, to: '#B45309' })

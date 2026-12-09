@@ -46,7 +46,7 @@ export function getAllRoutesForFeed(): FeedItem[] {
       title: '常见问题 — 智汇 AI FAQ',
       path: '/faq',
       description:
-        '智汇 AI 常见问题:什么是 IHUI AI?与 Dify/FastGPT/n8n 的区别?如何开始?支持私有化吗?数据安全吗?',
+        '智汇 AI 常见问题:什么是 IHUI AI?与 Dify/FastGPT 的区别?如何开始?支持私有化吗?数据安全吗?',
       category: '产品',
       publishedAt: PUBLISHED_BATCH,
     },
@@ -90,14 +90,6 @@ export function getAllRoutesForFeed(): FeedItem[] {
       title: 'IHUI AI vs FastGPT:知识库 + Agent 市场',
       path: '/compare/ihui-vs-fastgpt',
       description: 'FastGPT 专注知识库 Q&A;IHUI AI 含知识库 + Agent 市场 + 六端分发 + 团队协作。',
-      category: '对比',
-      publishedAt: PUBLISHED_BATCH,
-    },
-    {
-      title: 'IHUI AI vs n8n:AI-First 工作流',
-      path: '/compare/ihui-vs-n8n',
-      description:
-        'n8n 偏工作流自动化(LLM 是节点);IHUI AI 在工作流上叠加 LLM + Agent + 六端,AI-First。',
       category: '对比',
       publishedAt: PUBLISHED_BATCH,
     },

@@ -151,13 +151,13 @@ export function ShareScreen() {
   }
   const handleDrawerCreateNewChat = (): void => {
     setDrawerVisible(false)
-    // 对齐 Uniapp addNewChat → ai_assistant 对话页
-    navigation.navigate('AiAssistantN8n', {})
+    // 新建对话进入通用聊天页
+    navigation.navigate('Chat', {})
   }
   const handleDrawerSelectConversation = (id: string): void => {
     setDrawerVisible(false)
     const conv = drawerConversations.find((c) => c.id === id)
-    navigation.navigate('AiAssistantN8n', { agentId: id, title: conv?.title })
+    navigation.navigate('AgentChat', { agentId: id, name: conv?.title ?? '' })
   }
   const handleDrawerDeleteConversation = (id: string): void => {
     const snapshot = drawerConversations

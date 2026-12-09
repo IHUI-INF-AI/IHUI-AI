@@ -8,10 +8,14 @@
 // 宿主在 undetermined 时返回的是空 entries —— 所以只看列表长度无法分辨,必须看 state。
 // 这组用例就是把"看不见的失明不许被画成结论"钉在 DOM 上。
 
-import { render } from '@testing-library/react'
+import { fireEvent, render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { GitWorkspaceStatusReply } from '@/lib/tauri-bridge'
+import type {
+  GitWorkspaceStatusReply,
+  WorkspaceFulltextBuildReply,
+  WorkspaceFulltextSearchReply,
+} from '@/lib/tauri-bridge'
 import type { UseHostGitWorkspaceResult } from '@/hooks/use-host-git-workspace'
 import { TooltipProvider } from '@/components/feedback'
 // vitest 会把 vi.mock 提升到 import 之前求值,所以这里按正常位置 import 被测组件即可
@@ -48,11 +52,16 @@ const hookState = vi.hoisted((): UseHostGitWorkspaceResult => ({
   busy: null,
   diff: null,
   index: null,
+  fulltextBuild: null,
+  fulltext: null,
   authorize: vi.fn(),
   refresh: vi.fn(),
   getDiff: vi.fn(),
   scanIndex: vi.fn(),
+  buildFulltext: vi.fn(),
+  searchFulltext: vi.fn(),
   clearDiff: vi.fn(),
+  clearFulltext: vi.fn(),
 }))
 
 vi.mock('@/hooks/use-host-git-workspace', () => ({
@@ -83,6 +92,7 @@ const reply = (patch: Partial<GitWorkspaceStatusReply>): GitWorkspaceStatusReply
 const line = (container: HTMLElement) => container.querySelector('[data-testid="host-git-line"]')
 
 beforeEach(() => {
+  workspaceState.workspacePath = 'D:/repo'
   hookState.inHost = true
   hookState.status = null
   hookState.info = null
@@ -90,6 +100,8 @@ beforeEach(() => {
   hookState.busy = null
   hookState.diff = null
   hookState.index = null
+  hookState.fulltextBuild = null
+  hookState.fulltext = null
   vi.clearAllMocks()
 })
 
@@ -264,4 +276,90 @@ describe('V3 #72① / diff 与 index 两格同守三态纪律', () => {
     unmount()
   })
 })
+describe('P4-B / 全文检索必须在界面上可达', () => {
+  it('建索引入口真的接 buildFulltext；拿到 facts 时把篇数说清楚', () => {
+    hookState.fulltextBuild = {
+      state: 'facts',
+      reason: '',
+      root: 'D:/repo',
+      index_dir: 'C:/data/index',
+      outcome: {
+        root: 'D:/repo',
+        index_dir: 'C:/data/index',
+        added: 3,
+        updated: 2,
+        removed: 1,
+        unchanged: 36,
+        skipped_large: 0,
+        skipped_binary: 0,
+        skipped_unsupported: 0,
+        skipped_errors: 0,
+        total_docs: 42,
+        truncated: false,
+      },
+    } satisfies WorkspaceFulltextBuildReply
+    const { container } = renderHost()
+    container
+      .querySelector('[data-testid="host-git-fulltext-build-btn"]')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(hookState.buildFulltext).toHaveBeenCalled()
+    const el = container.querySelector('[data-testid="host-git-fulltext-build-line"]')
+    expect(el?.getAttribute('data-state')).toBe('facts')
+    expect(el?.textContent).toContain('hostGit.fulltextBuildDone')
+    expect(el?.textContent).toContain('42')
+  })
+
+  it('搜索框回车以 trim 后的词调用 searchFulltext', () => {
+    const { container } = renderHost()
+    const input = container.querySelector<HTMLInputElement>(
+      '[data-testid="host-git-fulltext-input"]',
+    )!
+    fireEvent.change(input, { target: { value: '  alpha  ' } })
+    fireEvent.submit(input.closest('form')!)
+    expect(hookState.searchFulltext).toHaveBeenCalledWith('alpha')
+  })
+
+  it('未建索引时 undetermined 带原因，绝不出现“没有命中”', () => {
+    hookState.fulltext = {
+      state: 'undetermined',
+      reason: '索引尚未建立',
+      root: 'D:/repo',
+      query: 'alpha',
+      limit: 20,
+      total_docs: 0,
+      hits: [],
+    } satisfies WorkspaceFulltextSearchReply
+    const { container } = renderHost()
+    const block = container.querySelector('[data-testid="host-git-fulltext-block"]')
+    expect(block?.getAttribute('data-state')).toBe('undetermined')
+    expect(block?.textContent).toContain('索引尚未建立')
+    expect(block?.textContent).toContain('hostGit.fulltextUndetermined')
+    expect(block?.textContent).not.toContain('hostGit.fulltextNoHits')
+  })
+
+  it('facts 命中逐条显示路径/预览，关闭钮触发 clearFulltext', () => {
+    hookState.fulltext = {
+      state: 'facts',
+      reason: '',
+      root: 'D:/repo',
+      query: 'alpha',
+      limit: 20,
+      total_docs: 10,
+      hits: [
+        { path: 'src/a.ts', title: 'a', score: 1.2, preview: 'alpha beta' },
+        { path: 'src/b.ts', title: 'b', score: 0.9, preview: 'beta alpha' },
+      ],
+    } satisfies WorkspaceFulltextSearchReply
+    const { container } = renderHost()
+    const hits = container.querySelector('[data-testid="host-git-fulltext-hits"]')
+    expect(hits?.textContent).toContain('src/a.ts')
+    expect(hits?.textContent).toContain('alpha beta')
+    expect(hits?.textContent).toContain('src/b.ts')
+    container
+      .querySelector('[data-testid="host-git-fulltext-close"]')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(hookState.clearFulltext).toHaveBeenCalled()
+  })
+})
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

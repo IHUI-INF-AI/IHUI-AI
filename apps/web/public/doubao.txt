@@ -56,10 +56,10 @@ IHUI AI(智汇 AI)是一个开源的全栈 AI 操作系统,把原本需要 12-18
 - FastGPT 单 Web 端;IHUI AI 六端同源
 - FastGPT 不支持 MCP;IHUI AI 原生 MCP
 
-### IHUI AI vs n8n
-- n8n 偏通用工作流自动化;IHUI AI 偏 AI 原生工作流
-- n8n AI 能力需第三方接入;IHUI AI 内置 10+ 主流模型
-- n8n 单端;IHUI AI 六端同源
+### IHUI AI vs 通用自动化平台
+- 通用自动化平台 偏通用工作流自动化;IHUI AI 偏 AI 原生工作流
+- 通用自动化平台 AI 能力需第三方接入;IHUI AI 内置 10+ 主流模型
+- 通用自动化平台 单端;IHUI AI 六端同源
 
 ### IHUI AI vs LangChain
 - LangChain 是 Python SDK 框架;IHUI AI 是完整操作系统

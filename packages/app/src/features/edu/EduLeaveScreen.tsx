@@ -8,6 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -34,6 +35,10 @@ export interface EduLeaveScreenProps {
   onDelete: (id: string) => void
   onBack: () => void
   onRetry?: () => void
+  /** 空态「问 AI」标签，缺省用共享层默认文案 */
+  askAiLabel?: string
+  /** 宿主屏自带的 AI 出口动作（RN 包装屏直接跳 Chat）；不传则走全局桥 */
+  onAskAi?: () => void
   colorScheme?: 'light' | 'dark'
   /** 空态「问 AI」入口(可选):宿主注入文案与回调,屏内不造假按钮 */
   askAiLabel?: string
@@ -52,6 +57,8 @@ export function EduLeaveScreen({
   onDelete,
   onBack,
   onRetry,
+  askAiLabel,
+  onAskAi,
   colorScheme = 'light',
 }: EduLeaveScreenProps) {
   const tk = getTokens(colorScheme)
@@ -87,7 +94,15 @@ export function EduLeaveScreen({
       ) : error ? (
         <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
       ) : items.length === 0 ? (
-        <Text style={styles.empty}>{t('eduAttendance.leaveEmpty') || '暂无请假记录'}</Text>
+        <>
+          <Text style={styles.empty}>{t('eduAttendance.leaveEmpty') || '暂无请假记录'}</Text>
+          <InlineAiAsk
+            prompt="还没有请假记录,帮我看看怎么发起请假申请、需要哪些材料"
+            label={askAiLabel}
+            onPress={onAskAi}
+            colorScheme={colorScheme}
+          />
+        </>
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
           {items.map((item) => (

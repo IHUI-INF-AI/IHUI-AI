@@ -86,7 +86,8 @@ type ResponsesInputItem =
   | {
       type?: string
       role?: 'user' | 'assistant' | 'system' | 'developer'
-      content?: string | Array<{ type: string; text?: string }>
+      // 2026-12-08:Codex 回传的 reasoning 历史项 content 为 null,类型与 schema 同步放宽
+      content?: string | Array<{ type: string; text?: string }> | null
       [key: string]: unknown
     }
 
@@ -142,6 +143,11 @@ const inputItemSchema = z.union([
         z.string(),
         z.array(z.looseObject({ type: z.string(), text: z.string().optional() })).min(1),
       ])
+      // 2026-12-08:Codex 0.174 会把上一轮的 reasoning 输出项原样塞回 input,形如
+      // {type:'reasoning', id, summary:[...], content: null} —— 旧 schema 不接受 null,
+      // 整条请求在 zod 层就被打回 400「Invalid input」(表现为工具执行成功、结果也回来了,
+      // 第二轮却连上游都没打到)。null 在这里是"该项无正文"的合法表达,按可缺省处理。
+      .nullable()
       .optional(),
   }),
 ])
@@ -191,6 +197,14 @@ function responsesInputToMessages(
     // F-293:历史里的工具项必须转成 Chat Completions 的 assistant.tool_calls / tool 消息,
     // 旧实现把未知 type 当空 user 消息,工具回合上下文整段丢失。
     const itemType = item.type
+    if (itemType === 'reasoning') {
+      // 2026-12-08:Codex 会把上一轮的 reasoning 输出项原样塞回 input(形如
+      // {type:'reasoning', summary:[...]},没有 content 字段)。旧实现按"未知 type → user"
+      // 落成 {role:'user', content: undefined},上游 Trae 直接 400 「Invalid input」——
+      // 表现为工具执行成功、结果也回给了模型,第二轮却整段失败。
+      // Chat 协议没有思维链回传位,这类项直接跳过,不影响上下文。
+      continue
+    }
     if (itemType === 'function_call') {
       const callId = typeof item.call_id === 'string' ? item.call_id : ''
       const name = typeof item.name === 'string' ? item.name : ''
@@ -268,7 +282,7 @@ function toChatCompletionTools(tools: readonly Record<string, unknown>[]): {
 
 /** 从 input item.content 提取纯文本(字符串原样返回,数组逐项拼接 text) */
 function extractContent(
-  content: string | Array<{ type: string; text?: string }> | undefined,
+  content: string | Array<{ type: string; text?: string }> | null | undefined,
 ): string {
   if (typeof content === 'string') return content
   if (Array.isArray(content)) {
@@ -278,6 +292,129 @@ function extractContent(
     return content.map((c) => (typeof c.text === 'string' ? c.text : '')).join('')
   }
   return ''
+}
+
+// =============================================================================
+// 非流式第二档:relay 流式聚合
+// =============================================================================
+
+/**
+ * 2026-12-08:把 relay 的 SSE(Chat Completions chunk 流)聚合成一次完整回包。
+ *
+ * 为什么需要它:非流式分支先试 relay 的 stream:false,但号池里的渠道普遍只认流式
+ * (Trae 侧对 stream:false 的 body 直接 400 ⇒ 旧逻辑回落 ai-service,而 ai-service
+ * 的 /api/llm/complete 对号池模型一律 422,最终表现为「非流式 responses 恒 502」)。
+ * 这里直接用 stream:true 打 relay,手法与流式分支同源,再把 delta 攒成整段。
+ */
+async function aggregateRelayStream(upstream: Response): Promise<{
+  content: string
+  reasoning?: string
+  tool_calls?: Array<{ id?: string; type?: string; function?: { name?: string; arguments?: string } }>
+  usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
+} | null> {
+  const body = upstream.body
+  if (!body) return null
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let content = ''
+  let reasoning = ''
+  let usage: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } | undefined
+  const toolCalls: Array<{
+    index: number
+    id?: string
+    type?: string
+    function?: { name?: string; arguments?: string }
+  }> = []
+
+  const foldDelta = (delta: Record<string, unknown> | undefined): void => {
+    if (!delta) return
+    if (typeof delta.content === 'string') content += delta.content
+    if (typeof delta.reasoning_content === 'string') reasoning += delta.reasoning_content
+    const tcs = delta.tool_calls
+    if (Array.isArray(tcs)) {
+      for (const raw of tcs) {
+        if (!raw || typeof raw !== 'object') continue
+        const tc = raw as {
+          index?: number
+          id?: string
+          type?: string
+          function?: { name?: string; arguments?: string }
+        }
+        const idx = typeof tc.index === 'number' ? tc.index : toolCalls.length
+        let rec = toolCalls.find((t) => t.index === idx)
+        if (!rec) {
+          rec = { index: idx }
+          toolCalls.push(rec)
+        }
+        if (typeof tc.id === 'string' && tc.id) rec.id = tc.id
+        if (typeof tc.type === 'string' && tc.type) rec.type = tc.type
+        if (tc.function) {
+          rec.function = rec.function ?? {}
+          if (typeof tc.function.name === 'string' && tc.function.name) {
+            rec.function.name = tc.function.name
+          }
+          if (typeof tc.function.arguments === 'string' && tc.function.arguments) {
+            rec.function.arguments = (rec.function.arguments ?? '') + tc.function.arguments
+          }
+        }
+      }
+    }
+  }
+
+  const consumeLine = (line: string): void => {
+    const trimmed = line.trim()
+    if (!trimmed.startsWith('data:')) return
+    const payload = trimmed.slice(5).trim()
+    if (!payload || payload === '[DONE]') return
+    let j: {
+      choices?: Array<{ delta?: Record<string, unknown>; message?: Record<string, unknown> }>
+      usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
+    }
+    try {
+      j = JSON.parse(payload) as typeof j
+    } catch {
+      return
+    }
+    const choice = j.choices?.[0]
+    foldDelta(choice?.delta ?? choice?.message)
+    if (j.usage) usage = j.usage
+  }
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      for (;;) {
+        const nl = buffer.indexOf('\n')
+        if (nl < 0) break
+        const line = buffer.slice(0, nl)
+        buffer = buffer.slice(nl + 1)
+        consumeLine(line)
+      }
+    }
+    // 收尾:最后一行可能没有换行符
+    if (buffer.trim().length > 0) consumeLine(buffer)
+  } finally {
+    reader.releaseLock()
+  }
+
+  return {
+    content,
+    reasoning: reasoning || undefined,
+    tool_calls:
+      toolCalls.length > 0
+        ? toolCalls.map((t) => ({
+            id: t.id,
+            type: t.type,
+            function: t.function
+              ? { name: t.function.name, arguments: t.function.arguments }
+              : undefined,
+          }))
+        : undefined,
+    usage,
+  }
 }
 
 // =============================================================================
@@ -333,6 +470,17 @@ async function streamResponses(
   // "OutputTextDelta without active item" 并丢弃全部正文。
   let textItemId: string | null = null
   let textItemAnnounced = false
+  let textOutputIndex = 0
+  /**
+   * 2026-12-08:reasoning(思维链)也必须在首个 delta 前先声明 output item,
+   * 否则 Codex 报 `ReasoningSummaryDelta without active item` 并把这段当无效帧。
+   * 同时三类输出项(reasoning / function_call / message)不能再共抢 output_index=0,
+   * 统一由 nextOutputIndex 递增分配 —— Codex 按 output_index 归档,撞号会错行。
+   */
+  let reasoningItemId: string | null = null
+  let reasoningItemAnnounced = false
+  let reasoningOutputIndex = 0
+  let nextOutputIndex = 0
   /** F-89:只累计真实产出的文本(不含 `[error] ...` 文案),用于判 partial/error 与计费 */
   let billableCompletionChars = 0
   let streamError: string | null = null
@@ -362,22 +510,84 @@ async function streamResponses(
    */
   const streamedToolCalls = new Map<
     number,
-    { id: string; name: string; args: string; itemId: string; started: boolean; done: boolean }
+    {
+      id: string
+      name: string
+      args: string
+      itemId: string
+      started: boolean
+      done: boolean
+      outputIndex?: number
+    }
   >()
+  /**
+   * 2026-12-08:Codex 0.174 的工具（`shell` / `exec_command` 等）对 `justification`
+   * 有一条隐含配伍规则 —— 只要参数里带了 justification、却没同时带 sandbox_permissions,
+   * 客户端 router 直接拒执行并报 "`justification` requires an explicit `sandbox_permissions`"
+   * (模型并不知道这条规则,表现为一上来就十几秒失败、一次命令都没跑)。
+   * 官方报错里给了两种出路,这里取最安全的一种:剥掉 justification(不动
+   * sandbox_permissions,不改变任何执行权限语义)。不限定工具名 —— 实测 Codex 实际
+   * 发的是 `exec_command` 而不是 `shell`,按名字白名单会漏。
+   */
+  const sanitizeToolArgs = (rawArgs: string): string => {
+    if (!rawArgs) return rawArgs
+    try {
+      const parsed = JSON.parse(rawArgs) as Record<string, unknown> | null
+      if (parsed && typeof parsed === 'object' && 'justification' in parsed && !('sandbox_permissions' in parsed)) {
+        delete parsed.justification
+        return JSON.stringify(parsed)
+      }
+    } catch {
+      /* 参数不是合法 JSON 就原样返回,绝不猜 */
+    }
+    return rawArgs
+  }
   const emitToolArgumentsDone = (rec: {
     id: string
     name: string
     args: string
     done: boolean
+    itemId?: string
+    outputIndex?: number
   }): void => {
     if (rec.done) return
     rec.done = true
+    rec.args = sanitizeToolArgs(rec.args)
+    // 2026-12-08 实测:Codex 0.174 靠 `response.function_call_arguments.delta`
+    // 逐片累积工具参数,只发 `.done` 它收不到任何参数 —— 表现为"模型看见了工具、
+    // 却一次都不调用"(豆包/DeepSeek/Step 三个模型全中,连 12,896 词元的轻量档也一样)。
+    // 上游给我们的是整包参数,所以这里一次性把全量当一片 delta 发,再补 `.done`。
+    if (rec.args) {
+      writeEvent('response.function_call_arguments.delta', {
+        type: 'response.function_call_arguments.delta',
+        call_id: rec.id,
+        name: rec.name,
+        delta: rec.args,
+      })
+    }
     writeEvent('response.function_call_arguments.done', {
       type: 'response.function_call_arguments.done',
       call_id: rec.id,
       name: rec.name,
       arguments: rec.args || '{}',
     })
+    // 2026-12-08 第二处缺口:function_call 只发过 `.added` 和参数事件,唯独没发收口帧
+    // `response.output_item.done` —— Codex 靠这一帧把工具调用收进最终 output,缺了它就
+    // 等于"工具调用从未发生"。正文项早就在发这一帧,工具项漏了。
+    if (rec.itemId) {
+      writeEvent('response.output_item.done', {
+        type: 'response.output_item.done',
+        output_index: rec.outputIndex ?? 0,
+        item: {
+          type: 'function_call',
+          id: rec.itemId,
+          status: 'completed',
+          call_id: rec.id,
+          name: rec.name,
+          arguments: rec.args || '{}',
+        },
+      })
+    }
   }
   /** 格②(2026-09-26):首 token 处再取一次样本(原为墙钟 epoch firstTokenTime) */
   const ttftSample: ElapsedSample | null = null
@@ -542,10 +752,32 @@ async function streamResponses(
     if (typeof data.reasoning_content === 'string') {
       responseReasoning = data.reasoning_content
       if (responseReasoning.length > 0) {
+        // 2026-12-08:顺序必须是 item.added → part.added → delta,
+        // 三帧共用同一个 item_id / output_index,Codex 才认它是一条活着的 reasoning 项。
+        reasoningItemId = `rs_${randomUUID()}`
+        reasoningOutputIndex = nextOutputIndex++
+        reasoningItemAnnounced = true
+        writeEvent('response.output_item.added', {
+          type: 'response.output_item.added',
+          output_index: reasoningOutputIndex,
+          item: {
+            type: 'reasoning',
+            id: reasoningItemId,
+            status: 'in_progress',
+            summary: [],
+          },
+        })
+        writeEvent('response.reasoning_summary_part.added', {
+          type: 'response.reasoning_summary_part.added',
+          item_id: reasoningItemId,
+          output_index: reasoningOutputIndex,
+          summary_index: 0,
+          part: { type: 'summary_text', text: '' },
+        })
         writeEvent('response.reasoning_summary_text.delta', {
           type: 'response.reasoning_summary_text.delta',
-          item_id: `rs_${randomUUID()}`,
-          output_index: 0,
+          item_id: reasoningItemId,
+          output_index: reasoningOutputIndex,
           summary_index: 0,
           delta: responseReasoning,
         })
@@ -555,8 +787,9 @@ async function streamResponses(
       upstreamFinishReason = data.finish_reason
     }
     if (Array.isArray(data.tool_calls)) {
-      data.tool_calls.forEach((tc, idx) => {
+      data.tool_calls.forEach((tc) => {
         if (!tc || typeof tc !== 'object') return
+        const callOutputIndex = nextOutputIndex++
         const rec = {
           id: String(tc.id || ''),
           name: String(tc.function?.name || ''),
@@ -564,11 +797,12 @@ async function streamResponses(
           itemId: `fc_${randomUUID()}`,
           started: false,
           done: false,
+          outputIndex: callOutputIndex,
         }
-        streamedToolCalls.set(idx, rec)
+        streamedToolCalls.set(callOutputIndex, rec)
         writeEvent('response.output_item.added', {
           type: 'response.output_item.added',
-          output_index: idx,
+          output_index: callOutputIndex,
           item: {
             type: 'function_call',
             id: rec.itemId,
@@ -584,10 +818,11 @@ async function streamResponses(
     const fullText = typeof data.content === 'string' ? data.content : ''
     if (fullText.length > 0) {
       textItemAnnounced = true
+      textOutputIndex = nextOutputIndex++
       textItemId = `msg-${randomUUID()}`
       writeEvent('response.output_item.added', {
         type: 'response.output_item.added',
-        output_index: 0,
+        output_index: textOutputIndex,
         item: {
           type: 'message',
           id: textItemId,
@@ -599,7 +834,7 @@ async function streamResponses(
       writeEvent('response.content_part.added', {
         type: 'response.content_part.added',
         item_id: textItemId,
-        output_index: 0,
+        output_index: textOutputIndex,
         content_index: 0,
         part: { type: 'output_text', text: '', annotations: [] },
       })
@@ -607,7 +842,7 @@ async function streamResponses(
       billableCompletionChars += fullText.length
       writeEvent('response.output_text.delta', {
         type: 'response.output_text.delta',
-        output_index: 0,
+        output_index: textOutputIndex,
         content_index: 0,
         delta: fullText,
       })
@@ -641,12 +876,14 @@ async function streamResponses(
     if (responseReasoning.length > 0) {
       outputItems.push({
         type: 'reasoning',
-        id: `rs_${randomUUID()}`,
+        id: reasoningItemId || `rs_${randomUUID()}`,
+        status: 'completed',
         summary: [{ type: 'summary_text', text: responseReasoning }],
+        output_index: reasoningOutputIndex,
       })
     }
     // F-293:工具调用项在正文之前独立成项;参数没收完的在这里补 done(客户端才能结束等待)
-    for (const [idx, rec] of streamedToolCalls) {
+    for (const [, rec] of streamedToolCalls) {
       emitToolArgumentsDone(rec)
       outputItems.push({
         type: 'function_call',
@@ -655,7 +892,7 @@ async function streamResponses(
         call_id: rec.id,
         name: rec.name,
         arguments: rec.args || '{}',
-        output_index: idx,
+        output_index: rec.outputIndex ?? 0,
       })
     }
     // 纯工具回合不产空 message 项;有正文或没有工具项时保留 message(既有语义)
@@ -672,6 +909,34 @@ async function streamResponses(
             annotations: [],
           },
         ],
+        output_index: textOutputIndex,
+      })
+    }
+    // 2026-12-08:reasoning 收口三帧(与正文项同形):text.done → part.done → output_item.done
+    if (reasoningItemAnnounced && reasoningItemId) {
+      writeEvent('response.reasoning_summary_text.done', {
+        type: 'response.reasoning_summary_text.done',
+        item_id: reasoningItemId,
+        output_index: reasoningOutputIndex,
+        summary_index: 0,
+        text: responseReasoning,
+      })
+      writeEvent('response.reasoning_summary_part.done', {
+        type: 'response.reasoning_summary_part.done',
+        item_id: reasoningItemId,
+        output_index: reasoningOutputIndex,
+        summary_index: 0,
+        part: { type: 'summary_text', text: responseReasoning },
+      })
+      writeEvent('response.output_item.done', {
+        type: 'response.output_item.done',
+        output_index: reasoningOutputIndex,
+        item: {
+          type: 'reasoning',
+          id: reasoningItemId,
+          status: 'completed',
+          summary: [{ type: 'summary_text', text: responseReasoning }],
+        },
       })
     }
     // 2026-12-05:收尾补 done 事件(Codex 兼容:output_text.done/content_part.done/output_item.done)
@@ -679,20 +944,20 @@ async function streamResponses(
       writeEvent('response.output_text.done', {
         type: 'response.output_text.done',
         item_id: textItemId,
-        output_index: 0,
+        output_index: textOutputIndex,
         content_index: 0,
         text: responseText,
       })
       writeEvent('response.content_part.done', {
         type: 'response.content_part.done',
         item_id: textItemId,
-        output_index: 0,
+        output_index: textOutputIndex,
         content_index: 0,
         part: { type: 'output_text', text: responseText, annotations: [] },
       })
       writeEvent('response.output_item.done', {
         type: 'response.output_item.done',
-        output_index: 0,
+        output_index: textOutputIndex,
         item: {
           type: 'message',
           id: textItemId,
@@ -882,8 +1147,26 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
       preHandler: [requireApiKeyAuth, responsesCapabilityGate, requireApiKeyQuota()],
     },
     async (request: FastifyRequest, reply: FastifyReply) => {
+      // 2026-12-08 临时排障口(默认关,设 CODEX_TRACE_BODY=1 才打):第二轮工具往返
+      // 上游回 400「Invalid input」,需要看客户端真实发了哪些 input 项与转换后的消息形状。
+      if (process.env.CODEX_TRACE_BODY === '1') {
+        const b = request.body as Record<string, unknown> | undefined
+        const items = Array.isArray(b?.input)
+          ? (b.input as Array<Record<string, unknown>>).map((i) => i.type ?? i.role ?? '?')
+          : 'string'
+        request.log.info(
+          { codexTraceItems: items, toolCount: Array.isArray(b?.tools) ? (b.tools as unknown[]).length : 0 },
+          'codex-trace-in',
+        )
+      }
       const parsed = responsesSchema.safeParse(request.body)
       if (!parsed.success) {
+        if (process.env.CODEX_TRACE_BODY === '1') {
+          request.log.info(
+            { codexParseIssues: parsed.error.issues.slice(0, 6) },
+            'codex-trace-parse',
+          )
+        }
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
       const { model, input, instructions, max_output_tokens, temperature, tools, stream } =
@@ -894,6 +1177,19 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
       // 格②(2026-09-26):原 `const startTime = Date.now()` 是墙钟 epoch,换成单调钟表
       const sw = startStopwatch()
       const messages = responsesInputToMessages(input, instructions)
+      if (process.env.CODEX_TRACE_BODY === '1') {
+        request.log.info(
+          {
+            codexTraceMsgs: messages.map((m) => ({
+              role: m.role,
+              contentLen: typeof m.content === 'string' ? m.content.length : Array.isArray(m.content) ? -1 : 0,
+              toolCalls: Array.isArray(m.tool_calls) ? (m.tool_calls as unknown[]).length : 0,
+              toolId: typeof m.tool_call_id === 'string' ? m.tool_call_id : '',
+            })),
+          },
+          'codex-trace-msgs',
+        )
+      }
       const promptText = messages.map((m) => `${m.role}: ${m.content}`).join('\n')
 
       if (apiKey) {
@@ -992,6 +1288,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
         const relayBody: Record<string, unknown> = { ...modifiedOpenaiBody }
         delete relayBody.metadata
         if (billingMode !== 'byok') {
+          // 第一档:relay 非流式(上游返回整段 JSON)
           try {
             const fwd = await forwardToChannel({
               model,
@@ -1006,24 +1303,70 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
             })
             if (fwd && fwd.ok) {
               finalUpstreamStatus = fwd.response.status
-              const j = (await fwd.response.json()) as {
-                model?: string
-                choices?: Array<{
-                  message?: {
-                    content?: string
-                    tool_calls?: ChatLikePayload['tool_calls']
+              const contentType = fwd.response.headers.get('content-type') ?? ''
+              if (contentType.includes('text/event-stream')) {
+                // 2026-12-08:个别渠道对 stream:false 仍回 SSE(忽略 body 里的开关),
+                // 直接 json() 会抛错并把整条请求误判成「渠道异常」;改走聚合。
+                const agg = await aggregateRelayStream(fwd.response)
+                if (agg) {
+                  data = {
+                    content: agg.content,
+                    model,
+                    usage: agg.usage,
+                    tool_calls: agg.tool_calls,
                   }
-                }>
-                usage?: ChatLikePayload['usage']
-              }
-              const msg = j.choices?.[0]?.message
-              if (msg) {
-                data = {
-                  content: msg.content ?? '',
-                  model: j.model,
-                  usage: j.usage,
-                  tool_calls: msg.tool_calls,
                 }
+              } else {
+                const j = (await fwd.response.json()) as {
+                  model?: string
+                  choices?: Array<{
+                    message?: {
+                      content?: string
+                      tool_calls?: ChatLikePayload['tool_calls']
+                    }
+                  }>
+                  usage?: ChatLikePayload['usage']
+                }
+                const msg = j.choices?.[0]?.message
+                if (msg) {
+                  data = {
+                    content: msg.content ?? '',
+                    model: j.model,
+                    usage: j.usage,
+                    tool_calls: msg.tool_calls,
+                  }
+                }
+              }
+            } else if (fwd && !fwd.ok) {
+              // 2026-12-08:号池渠道常见「只认流式」(Trae 侧对 stream:false 的 body 直接 400)。
+              // 非流式失败后先别急着回落 ai-service(它对号池模型一律 422),
+              // 用流式形态打同一渠道并聚合 —— 与流式分支用的是同一条路。
+              try {
+                const fwdStream = await forwardToChannel({
+                  model,
+                  messages:
+                    (modifiedOpenaiBody.messages as
+                      | Array<{ role: string; content?: unknown; [key: string]: unknown }>
+                      | undefined) ?? [],
+                  stream: true,
+                  bodyOverride: { ...relayBody, model, stream: true },
+                  userId: apiKey?.userId,
+                  affinityKey: apiKey?.id,
+                })
+                if (fwdStream && fwdStream.ok) {
+                  finalUpstreamStatus = fwdStream.response.status
+                  const agg = await aggregateRelayStream(fwdStream.response)
+                  if (agg) {
+                    data = {
+                      content: agg.content,
+                      model,
+                      usage: agg.usage,
+                      tool_calls: agg.tool_calls,
+                    }
+                  }
+                }
+              } catch {
+                /* 流式腿也失败 ⇒ 保持 data=null,交给 ai-service 回落 */
               }
             }
           } catch {

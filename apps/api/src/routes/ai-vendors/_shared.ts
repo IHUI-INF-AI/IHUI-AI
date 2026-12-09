@@ -429,12 +429,6 @@ export const VENDORS: Record<string, VendorConfig> = {
     baseUrl: 'https://visual.volcengineapi.com',
     authHeader: () => ({}),
   },
-  n8n: {
-    name: 'N8N(工作流平台)',
-    keyEnv: 'N8N_API_KEY',
-    baseUrl: '',
-    authHeader: (key) => ({ 'X-N8N-API-KEY': key }),
-  },
   tencent: {
     name: 'Tencent(腾讯混元/ARC)',
     keyEnv: 'TENCENT_SECRET_ID',
@@ -1472,7 +1466,6 @@ export const taskStore = new AsyncTaskStore()
 export const aigcStore = new Map<string, AigcRecord>()
 export const timbreStore = new Map<string, Timbre>()
 export const usageStore = new Map<string, UsageStat>()
-export const n8nAgentStore = new Map<string, Record<string, unknown>>()
 export const tencentActiveJobs = new TencentActiveJobStore()
 
 /** 仅测试用:TTL 常量与清空入口(生产路径不使用定时器)。 */

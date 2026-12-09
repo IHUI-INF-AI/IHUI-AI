@@ -16,7 +16,6 @@ export interface CompetitorConfig {
   id:
     | 'dify'
     | 'fastgpt'
-    | 'n8n'
     | 'openai-agent'
     | 'langchain'
     | 'copilot-studio'

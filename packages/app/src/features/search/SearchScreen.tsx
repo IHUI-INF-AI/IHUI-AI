@@ -259,7 +259,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius['2xl'],
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
     },
     discoverHint: {
       maxWidth: 300,
@@ -296,7 +296,7 @@ function createStyles(tk: AppThemeTokens) {
     typeBadge: {
       fontSize: rnType.badge.size,
       color: tk.brandAccent.deep,
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,

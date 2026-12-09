@@ -440,6 +440,10 @@ allowBuilds:
   dtrace-provider: true # native dtrace probe(缓存/instrumentation 依赖)
   llama.rn: true # 端侧模型 llama.rn native binding(2026-11-29 新增依赖)
   less: false
+  # ssh2(远程终端/体检运行时依赖):其 install.js 只尝试编译可选加速件 cpu-features,
+  # 纯 JS 模式能力完整;两边都关,避免 npm/pnpm 把占位符写成无效值(set this to true or false)。
+  ssh2: false
+  cpu-features: false
 
 verifyDepsBeforeRun: false
 

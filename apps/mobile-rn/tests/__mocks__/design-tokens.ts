@@ -40,12 +40,12 @@ export const rnTokens = {
     modal: 'rgba(0,0,0,0.4)',
   },
   brandAccent: {
-    light: '#eaf2f7',
-    DEFAULT: '#8fb8cc',
+    light: '#ebebeb',
+    DEFAULT: '#456f88',
     deep: '#4a7a96',
     foreground: '#1e3a47',
-    gradFrom: '#b8d4e3',
-    gradTo: '#8fb8cc',
+    gradFrom: '#5b7f97',
+    gradTo: '#456f88',
   },
   warning: {
     light: '#fffbeb',
@@ -91,12 +91,12 @@ export const rnLightTokens = {
   error: { bg: '#FEE2E2', text: '#B91C1C' },
   overlay: { modal: 'rgba(0,0,0,0.4)' },
   brandAccent: {
-    light: '#eaf2f7',
-    DEFAULT: '#8fb8cc',
+    light: '#ebebeb',
+    DEFAULT: '#456f88',
     deep: '#4a7a96',
     foreground: '#1e3a47',
-    gradFrom: '#b8d4e3',
-    gradTo: '#8fb8cc',
+    gradFrom: '#5b7f97',
+    gradTo: '#456f88',
   },
   warning: {
     light: '#fffbeb',
@@ -139,11 +139,11 @@ export const rnDarkTokens = {
   error: { bg: '#7F1D1D', text: '#FCA5A5' },
   overlay: { modal: 'rgba(0,0,0,0.6)' },
   brandAccent: {
-    light: '#1e2e36',
+    light: '#262626',
     DEFAULT: '#a3c4d6',
     deep: '#a3c4d6',
     foreground: '#16262e',
-    gradFrom: '#b8d4e3',
+    gradFrom: '#5b7f97',
     gradTo: '#a3c4d6',
   },
   warning: {

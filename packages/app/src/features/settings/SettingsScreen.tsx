@@ -14,7 +14,16 @@ import {
 
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { View, Text, Switch, TouchableOpacity, Modal, StyleSheet, ScrollView, Image } from 'react-native'
+import {
+  View,
+  Text,
+  Switch,
+  TouchableOpacity,
+  Modal,
+  StyleSheet,
+  ScrollView,
+  Image,
+} from 'react-native'
 import { Check, ChevronRight, Moon, RefreshCw, Sun } from 'lucide-react-native'
 import type { SettingsScreenProps, SharedNotificationToggles } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -216,7 +225,7 @@ export function SettingsScreen({
               <Switch
                 value={notifications[row.key]}
                 onValueChange={(v) => onToggleNotification(row.key, v)}
-                trackColor={{ false: tk.border.medium, true: tk.brandAccent.DEFAULT }}
+                trackColor={{ false: tk.border.medium, true: tk.brand.cta }}
               />
             </View>
           ))}
@@ -513,7 +522,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       width: 48,
       height: 48,
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.brandAccent.DEFAULT,
+      backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
       overflow: 'hidden',
@@ -521,7 +530,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     avatarText: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: tk.brandAccent.foreground,
+      color: tk.text.primary,
     },
     userMeta: { flex: 1, gap: rnSpacing['2xs'] },
     nickname: {
@@ -599,7 +608,10 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       padding: rnSpacing['2xl'],
     },
     modalCard: {
-      backgroundColor: tk.surface.bg,
+      // 2026-12-09 统一玻璃弹层
+      backgroundColor: tk.glass.bg,
+      borderWidth: 1,
+      borderColor: tk.border.light,
       borderRadius: rnRadiusFor.panel,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing['sm-loose'],
@@ -637,11 +649,11 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
     },
-    modalBtnPrimary: { backgroundColor: tk.brandAccent.DEFAULT },
+    modalBtnPrimary: { backgroundColor: tk.brand.cta },
     modalBtnPrimaryText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brandAccent.foreground,
+      color: tk.brand.ctaForeground,
     },
   })
 }

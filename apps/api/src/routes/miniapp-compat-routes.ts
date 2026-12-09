@@ -6,8 +6,8 @@
  * 小程序兼容路由(2026-07-24 立,2026-07-26 真实化 /learn/* + /study/*)
  *
  * 2026-08-31 剩余空桩真实化:
- *  - /model/chat POST、/model/chat/:id DELETE、/aigc/publish、/ai/kling/image、
- *    /workflows/n8n* 接入真实逻辑(复用主路由/真实表)
+ *  - /model/chat POST、/model/chat/:id DELETE、/aigc/publish、/ai/kling/image
+ *    接入真实逻辑(复用主路由/真实表)
  *  - 无真实实现的桩(/distribution/wx-code、/agent/creation/share、/settings/cache/*)
  *    保留但响应带 notAvailable: true 标记,不再返回裸空结构
  *
@@ -81,7 +81,6 @@ import { formatMediaTime } from '@ihui/shared'
 import { hashPassword, verifyPassword } from '../utils/password-crypto.js'
 // DB-35:phone/email 列存密文;绑定/换绑的占用检查走 lookup 盲索引,写入加密+维护 lookup
 import { contactWritePair, hashUserContact, normalizeUserContact } from '../utils/user-contact.js'
-import { ensureSafeFetchUrl, safeFetch } from '../utils/ssrf-guard.js'
 import { isUuidString } from '../utils/uuid.js'
 
 // F-167:购买/续费时长必须有上限,否则客户端可用超大 duration 换算出极远的 expiresAt。
@@ -89,7 +88,7 @@ const MAX_AGENT_DURATION_DAYS = 3650
 
 /**
  * 内部路由转发:通过 server.inject 复用同进程已注册的主路由
- * (如 /api/ai/chat、/api/chat/kling/image/generate、/agentZhsApi/n8n/addAgent),
+ * (如 /api/ai/chat、/api/chat/kling/image/generate),
  * 非跨进程 HTTP 自调用;鉴权头透传,由主路由完成参数校验与鉴权。
  * 与 ai-frontend-routes.ts 的 proxyToSelfApi 同模式。
  */
@@ -1301,111 +1300,6 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
     }
 
     return reply.send(success({ days }))
-  })
-
-  // ==========================================================================
-  // /workflows/* (2 个,n8n 工作流 — 2026-08-31 真实化,复用 n8n-proxy.ts 的接入模式)
-  // 列表:配置 N8N_DOMAIN/N8N_API_KEY 环境变量时真实 fetch n8n REST API,
-  //       否则返回带 notAvailable 标记的桩;创建:内部转发到 /agentZhsApi/n8n/addAgent
-  // ==========================================================================
-  server.get('/workflows/n8n', async (request, reply) => {
-    if (!(await checkAuth(request, reply))) return
-    const domain = process.env.N8N_DOMAIN
-    const key = process.env.N8N_API_KEY
-    // 无真实实现可用:未配置 n8n 环境变量,保留桩并带 notAvailable 标记(对齐 n8n-proxy.ts stub 语义)
-    if (!domain || !key) {
-      return reply.send(
-        success({
-          notAvailable: true,
-          reason: '未配置 N8N_DOMAIN/N8N_API_KEY 环境变量,n8n 工作流列表不可用',
-          list: [],
-          total: 0,
-          source: 'unconfigured',
-        }),
-      )
-    }
-    try {
-      const url = `https://${domain.replace(/^https?:\/\//, '')}/api/v1/workflows?active=true`
-      // SSRF 防护:fetch 前校验 URL,拒绝内网/保留地址(对齐 n8n-proxy.ts)
-      try {
-        await ensureSafeFetchUrl(url)
-      } catch (ssrfErr) {
-        return reply
-          .status(400)
-          .send(error(400, `n8n domain blocked: ${(ssrfErr as Error).message}`))
-      }
-      // 重定向落点逐跳复检:domain 用户可控,裸 fetch 默认 follow 会绕过首跳检查。
-      const resp = await safeFetch(url, {
-        method: 'GET',
-        headers: { 'X-N8N-API-KEY': key, Accept: 'application/json' },
-        signal: AbortSignal.timeout(8000),
-      })
-      if (!resp.ok) {
-        return reply.send(
-          success({
-            notAvailable: true,
-            reason: `n8n API 返回 ${resp.status} ${resp.statusText}`,
-            list: [],
-            total: 0,
-            source: 'n8n_api_unreachable',
-          }),
-        )
-      }
-      const raw = (await resp.json()) as { data?: Array<Record<string, unknown>> }
-      const list = (raw.data ?? []).map((w) => ({
-        id: w.id,
-        name: w.name,
-        active: w.active,
-        updatedAt: w.updatedAt,
-      }))
-      return reply.send(
-        success({ notAvailable: false, list, total: list.length, source: 'n8n_live_api' }),
-      )
-    } catch (e) {
-      return reply.send(
-        success({
-          notAvailable: true,
-          reason: `调用 n8n API 失败: ${(e as Error).message}`,
-          list: [],
-          total: 0,
-          source: 'n8n_fetch_error',
-        }),
-      )
-    }
-  })
-
-  // 创建:兼容字段映射后内部转发到主路由 /agentZhsApi/n8n/addAgent
-  // (n8n-proxy.ts 真实 INSERT agents + zhs_agent_examine,提交审核)
-  server.post('/workflows/n8n/create', async (request, reply) => {
-    if (!(await checkAuth(request, reply))) return
-    const parsed = z
-      .object({
-        name: z.string().min(1).max(200).optional(),
-        agentName: z.string().min(1).max(200).optional(),
-        agent_name: z.string().min(1).max(200).optional(),
-        description: z.string().max(2000).optional(),
-        agentDescription: z.string().max(2000).optional(),
-        agent_description: z.string().max(2000).optional(),
-        model: z.string().max(128).optional(),
-        agentModel: z.string().max(128).optional(),
-        avatar: z.string().max(512).optional(),
-        agentAvatar: z.string().max(512).optional(),
-      })
-      .parse(request.body ?? {})
-    const agentName = parsed.agentName ?? parsed.agent_name ?? parsed.name
-    const agentDescription =
-      parsed.agentDescription ?? parsed.agent_description ?? parsed.description
-    if (!agentName || !agentDescription) {
-      return reply.status(400).send(error(400, 'name 与 description 必填'))
-    }
-    return proxyToMainRoute(server, 'POST', '/agentZhsApi/n8n/addAgent', request, reply, {
-      agent_name: agentName,
-      agent_description: agentDescription,
-      connector_user_id: request.userId!,
-      agent_variables: {},
-      agent_model: parsed.agentModel ?? parsed.model ?? 'n8n',
-      agent_avatar: parsed.agentAvatar ?? parsed.avatar ?? undefined,
-    })
   })
 
   // ==========================================================================

@@ -9,7 +9,13 @@ import { fetchApi } from '../client.js'
  * 2026-07-21 新增:Skill 库后端 CRUD
  */
 
-export type ChatSkillCategory = 'template' | 'slash' | 'self-media' | 'openclaw' | 'mcp' | 'custom'
+export type ChatSkillCategory =
+  | 'template'
+  | 'slash'
+  | 'self-media'
+  | 'extension'
+  | 'mcp'
+  | 'custom'
 export type ChatSkillScenario = 'writing' | 'coding' | 'media' | 'tool' | 'custom'
 
 export interface ChatSkill {

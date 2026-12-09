@@ -477,7 +477,7 @@ const AI_APPS_FEATURED_CN: AiWorldCatalogEntry[] = [
     description:
       '腾讯云 CodeBuddy 团队推出的 AI Agent 桌面办公工作台,一句话下达任务,自动规划并交付调研报告、Word/Excel/PPT、代码与设计稿。',
     content:
-      'WorkBuddy 是腾讯云 CodeBuddy 团队推出的 AI Agent 办公工作台,2026-03-09 开启公测。它把“一句话任务”变成“自主规划并交付结果”:可围绕指定主题做深度调研并生成结构化报告,可基于本地文件生成 Word、Excel、PPT、PDF,也能完成代码开发、网页搭建、海报与设计稿。支持多 Agents 并行,覆盖 Windows、macOS、Linux 与鸿蒙,移动端和小程序可远程查看进度、继续任务;兼容 OpenClaw Skills,可复用社区技能扩展能力。官网 workbuddy.cn。',
+      'WorkBuddy 是腾讯云 CodeBuddy 团队推出的 AI Agent 办公工作台,2026-03-09 开启公测。它把“一句话任务”变成“自主规划并交付结果”:可围绕指定主题做深度调研并生成结构化报告,可基于本地文件生成 Word、Excel、PPT、PDF,也能完成代码开发、网页搭建、海报与设计稿。支持多 Agents 并行,覆盖 Windows、macOS、Linux 与鸿蒙,移动端和小程序可远程查看进度、继续任务;兼容通用技能扩展规范,可复用社区技能扩展能力。官网 workbuddy.cn。',
     language: '中文/English',
     license: '闭源',
     topics: ['ai', 'agent', 'office', 'tencent'],
@@ -695,14 +695,6 @@ export const AI_TOOLS: AiWorldCatalogEntry[] = [
     category: 'framework',
     logo: '/brands/ai-world/tools/dify.svg',
     repo: { owner: 'langgenius', repo: 'dify' },
-  },
-  {
-    source: 'n8n',
-    name: 'n8n',
-    url: 'https://github.com/n8n-io/n8n',
-    category: 'framework',
-    logo: '/brands/ai-world/tools/n8n.svg',
-    repo: { owner: 'n8n-io', repo: 'n8n' },
   },
   {
     source: 'flowise',

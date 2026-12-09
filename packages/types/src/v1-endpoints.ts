@@ -974,12 +974,6 @@ export interface V1RunAgentWorkflowRequest {
   parameters: Record<string, unknown>
 }
 
-/** POST /v1/workflows/n8n/run 请求体。 */
-export interface V1RunN8nWorkflowRequest {
-  workflowId: string
-  data?: Record<string, unknown>
-}
-
 /** GET /v1/usage 响应体。 */
 export interface V1UsageResponse {
   apiKeyId: string

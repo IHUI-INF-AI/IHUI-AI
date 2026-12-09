@@ -3,8 +3,25 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 export { AboutScreen } from './features/about/AboutScreen'
+export {
+  ReferralCenterScreen,
+  type ReferralCenterData,
+  type ReferralCenterScreenProps,
+  type ReferralCommissionItem,
+  type ReferralSummaryView,
+} from './features/referral-center/ReferralCenterScreen'
 // AI 总管共享屏(2026-12-04):RN 与小程序同一个屏,数据由各宿主注入
 export { MasterScreen } from './features/master/MasterScreen'
+export { MasterTasksScreen } from './features/master/MasterTasksScreen'
+export type { MasterTasksScreenProps } from './features/master/MasterTasksScreen'
+// 待你确认共享屏(2026-12-09):删除审批的逐字输名闸,RN 与小程序同一份
+export { MasterApprovalsScreen } from './features/master/MasterApprovalsScreen'
+export type {
+  MasterApprovalSummary,
+  MasterApprovalsScreenProps,
+} from './features/master/MasterApprovalsScreen'
+export { useMasterPulse } from './features/master/use-master-pulse'
+export type { MasterPulseSource } from './features/master/use-master-pulse'
 export type {
   MasterAgentSummary,
   MasterChatMessage,
@@ -218,9 +235,8 @@ export { IncomeScreen } from './features/income/IncomeScreen'
 export { InviteScreen } from './features/invite/InviteScreen'
 export { FollowScreen } from './features/follow/FollowScreen'
 export { FavoriteScreen } from './features/favorite/FavoriteScreen'
-/** 批次 18(2026-07-29):模型/AIGC 屏(模型广场/n8n 模型管理/模型编辑/AIGC 作品列表) */
+/** 批次 18(2026-07-29):模型/AIGC 屏(模型广场/模型编辑/AIGC 作品列表) */
 export { ModelPlazaScreen } from './features/model-plaza/ModelPlazaScreen'
-export { N8nModelScreen } from './features/n8n-model/N8nModelScreen'
 export { ModelEditScreen } from './features/model-edit/ModelEditScreen'
 export { AigcListScreen } from './features/aigc-list/AigcListScreen'
 /** 批次 20(2026-07-29):AI/聊天屏(助手管理/AI 群组/AIGC 封面/AIGC 发布,4 屏迁移自 mobile-rn) */
@@ -513,7 +529,7 @@ export type { StudyTrackCategory } from './features/study-index/StudyIndexScreen
 export type { StudyVideoItem } from './features/study-index/StudyIndexScreen'
 export type { StudyModelPreview } from './features/study-index/StudyIndexScreen'
 
-/** 批次 39(2026-08-15):AI 助手 N8n */
+/** 批次 39(2026-08-15):卡片与AI 助手基础组件 */
 
 export { VipCard, UserInfoCard, BusinessCard, AgentCard, CourseCard } from './features/cards'
 export type {
@@ -820,16 +836,12 @@ export type {
   LivePreviewScreenProps,
   LivePlaybackScreenItem,
   LivePlaybackScreenProps,
-  /** 批次 18(2026-07-29):模型/AIGC 屏(模型广场/n8n 模型管理/模型编辑/AIGC 作品列表) */
+  /** 批次 18(2026-07-29):模型/AIGC 屏(模型广场/模型编辑/AIGC 作品列表) */
   ModelPlazaModelType,
   ModelPlazaTypeFilter,
   ModelPlazaProvider,
   ModelPlazaItem,
   ModelPlazaScreenProps,
-  N8nModelStatus,
-  N8nModelTab,
-  N8nModelItem,
-  N8nModelScreenProps,
   ModelEditSaleType,
   ModelEditPayCycle,
   ModelEditAudience,
@@ -1536,6 +1548,19 @@ export {
   PressableCard,
   ScreenSkeleton,
 } from './components/ScreenStates'
+// 「问 AI」全局打开器桥(2026-12-08):三端启动各注册一次,共享屏空态自动获得出口。
+// 门 337 存量 19 屏的根因就是这一层此前缺位。
+export {
+  AI_ASK_FALLBACK_LABEL,
+  hasAiAskOpener,
+  openAiAsk,
+  registerAiAskOpener,
+  subscribeAiAsk,
+} from './components/ai-ask-bridge'
+export type { AiAskOpener } from './components/ai-ask-bridge'
+export { useAiAskAvailable } from './components/use-ai-ask'
+export { InlineAiAsk } from './components/InlineAiAsk'
+export type { InlineAiAskProps } from './components/InlineAiAsk'
 export type {
   AiAskScopeValue,
   EmptyStateProps,

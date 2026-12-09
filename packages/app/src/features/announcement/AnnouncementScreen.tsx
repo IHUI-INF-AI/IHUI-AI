@@ -58,7 +58,7 @@ export function AnnouncementScreen({
   /** 类型 → 徽章底色/字色,对齐 Web 四色(info 主色 / warning 琥珀 / maintenance 橙 / update 翠绿) */
   const typeTone = useMemo(
     () => ({
-      info: { backgroundColor: tk.brandAccent.light, color: tk.brandAccent.deep },
+      info: { backgroundColor: tk.surface.muted, color: tk.brandAccent.deep },
       warning: { backgroundColor: tk.warning.amberLight, color: tk.warning.amberText },
       maintenance: { backgroundColor: tk.warning.orangeLight, color: tk.warning.amber },
       update: { backgroundColor: tk.success.light, color: tk.success.deepText },
@@ -92,9 +92,7 @@ export function AnnouncementScreen({
             const badge = badgeLabels?.[item.id]
             const dateText = formatDate ? formatDate(item.publishTime) : item.publishTime
             const Icon = iconOf(item.type)
-            const tone = item.type
-              ? typeTone[item.type as AnnType] ?? null
-              : null
+            const tone = item.type ? (typeTone[item.type as AnnType] ?? null) : null
             const dateLabel = formatDate
               ? dateText
               : `${t('announcement.publishTime')}: ${dateText}`
@@ -136,9 +134,7 @@ export function AnnouncementScreen({
                     <Text style={styles.cardContent} numberOfLines={3}>
                       {item.content}
                     </Text>
-                    {publishTimeInline ? null : (
-                      <Text style={styles.publishTime}>{dateLabel}</Text>
-                    )}
+                    {publishTimeInline ? null : <Text style={styles.publishTime}>{dateLabel}</Text>}
                   </View>
                 </View>
               </PressableCard>

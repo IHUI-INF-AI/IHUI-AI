@@ -399,7 +399,7 @@ SettingsScreen                    (只注入 navigation / t / API)     (mock 数
 ┌──────────────────────────────────────────▼─────────────────────────────────────────────┐
 │ L3 能力层(Capability) — 15 大模块按角色分组                                            │
 │   A. AI 能力层    :176 模型 / LangGraph+MCP+A2A 三栈 / 多模态 / 数字人 / 资讯聚合       │
-│   B. AI 工作流    :自研 CLI / 工作空间权限 / 智能体市场 / Agent+OpenClaw+Crew 集成        │
+│   B. AI 工作流    :自研 CLI / 工作空间权限 / 智能体市场 / Agent+Crew 集成              │
 │   C. 内容教育     :38 平台发布 / AI 教育全栈 45 表 / 短剧 / 名片                         │
 │   D. 企业运营     :计费交易闭环 / 社区互动 / 运营增长 / 客服工单 / BI 仪表盘             │
 │   E. 工程基础     :安全合规 / 数据库 / i18n / 23 守门 / 测试性能                         │
@@ -486,7 +486,7 @@ IHUI-AI 应用功能全景
 │   │
 │   └── B3. 多智能体业务管理
 │       • 智能体市场(购买/审核/结算/提现/排行/精选)+ 开发者中心(13 子页)
-│       • Agent SDK 代理 · OpenClaw 框架 · CrewAI 集成 · N8N 反向代理
+│       • Agent SDK 代理 · 扩展技能 · CrewAI 集成 · N8N 反向代理
 │       • Skills 系统(content_engine + koubo_workflow 10+ tools)· MCP 扩展 · Persona 注册表
 │       📁 apps/api/src/routes/agent-* · apps/api/src/routes/agent*
 │
@@ -782,7 +782,7 @@ IHUI-AI/
 | **智能体市场**       | 购买 / 审核 / 结算 / 提现 / 分类 / 推荐 / 排行 / 精选 / agent-commerce + agent-billings + agent-reviews                                                                                                                                                     |
 | **开发者中心**       | API Keys / 调用日志 / 团队管理 / 收益分析 / 开发者认证 / 13 子页                                                                                                                                                                                            |
 | **Agent SDK 代理**    | Bot / 对话 / 工作流 / 数据集 / 模板 / 变量 / 工作空间 / OAuth / agent-test + agent-ecosystem + agent-variables                                                                                                                                                 |
-| **OpenClaw**         | 开源 Agent 框架接入 / clawdbot + openclaw-routes + openclaw-items                                                                                                                                                                                           |
+| **扩展技能**         | 平台自有技能扩展 / 技能市场 + 自定义技能                                                                                                                                                                                                                     |
 | **Crew 集成**        | CrewAI 多智能体协作 / crew.ts                                                                                                                                                                                                                               |
 | **N8N 代理**         | N8N 工作流平台反向代理 / n8n-proxy.ts                                                                                                                                                                                                                       |
 | **Skills 系统**      | content_engine(build_gpt56_sol / export_csdn_md / full_audit / publish_pipeline)+ koubo_workflow(10+ tools 含 koubo_quality_gate / koubo_validate / hot_topic_coverage_gate / archive_daily / project_hygiene / pre_publish_check / topic_pool / x_sources) |

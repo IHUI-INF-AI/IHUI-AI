@@ -24,7 +24,7 @@ import {
  * 平台承载差异(规则6,逐条登记):
  *  - 硬投影:web 走 `shadow-[3px_3px_0_var(--color-foreground)]` 类;本端走 style.shadowColor/Offset/Opacity
  *    (RN 无 box-shadow 类通道),色取 foreground(明暗自适应);
- *  - ON 底色:web `bg-[var(--color-brand-accent)]`;本端 `bg-brand-accent`(nativewind 主题色);
+ *  - ON 底色:web `bg-[var(--color-brand-accent-deep)]`;本端 `bg-brand-accent-deep`(nativewind 主题色;浅蓝档已退役);
  *  - 位移:web `data-[state=checked]:translate-x-[Npx]`;本端 Animated translateX(spec 同值驱动);
  *  - 按下位移:web `active:` 伪类;本端无伪类通道,本实现省略(仅保留 ON 位移动画)。
  */
@@ -86,7 +86,7 @@ export function Switch({
         TRACK_RADIUS_CLASS[SWITCH_TRACK_RADIUS_TIER],
         PADDING_CLASS[SWITCH_TRACK_PADDING_PX],
         BORDER_CLASS[SWITCH_TRACK_BORDER_W_PX],
-        checked ? 'bg-brand-accent' : 'bg-background',
+        checked ? 'bg-brand-accent-deep' : 'bg-background',
         'active:opacity-60',
         disabled && 'opacity-50',
         className,

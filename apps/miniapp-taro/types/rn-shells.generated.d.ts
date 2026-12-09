@@ -127,23 +127,6 @@ declare module '@rn-shells/AgreementScreen' {
   export const AgreementScreen: ComponentType<Record<string, unknown>>
 }
 
-declare module '@rn-shells/AiAssistantN8nScreen' {
-  import type { ComponentType } from 'react'
-  /** 真相源 apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx —— 0 必填 props 才可被壳承载(造页器 form=shell 的前置)。 */
-  // props 取开放记录档:本契约保证"模块存在且是组件",逐 props 的强弱由源头那一侧的 d.ts 负责
-  // (把 paths 直接指到源码去要真类型 = 用本包档位编别人的端内源,实测 243 → 2742 条错,两头都不是出路)。
-  const Shell: ComponentType<Record<string, unknown>>
-  export const TERMINAL_LIVE_MAX_CHARS: ComponentType<Record<string, unknown>>
-  export const TERMINAL_LIVE_MAX_KEYS: ComponentType<Record<string, unknown>>
-  export const TerminalTaskList: ComponentType<Record<string, unknown>>
-  export const applyTerminalDeltaToLive: ComponentType<Record<string, unknown>>
-  export const applyTerminalInteraction: ComponentType<Record<string, unknown>>
-  export const clearTerminalWaitingFor: ComponentType<Record<string, unknown>>
-  export const foldTerminalDelta: ComponentType<Record<string, unknown>>
-  export const terminalDisplayOutput: ComponentType<Record<string, unknown>>
-  export default Shell
-}
-
 declare module '@rn-shells/AiGroupScreen' {
   import type { ComponentType } from 'react'
   /** 真相源 apps/mobile-rn/src/screens/AiGroupScreen.tsx —— 0 必填 props 才可被壳承载(造页器 form=shell 的前置)。 */
@@ -1492,6 +1475,14 @@ declare module '@rn-shells/RealNameAuthScreen' {
   // props 取开放记录档:本契约保证"模块存在且是组件",逐 props 的强弱由源头那一侧的 d.ts 负责
   // (把 paths 直接指到源码去要真类型 = 用本包档位编别人的端内源,实测 243 → 2742 条错,两头都不是出路)。
   export const RealNameAuthScreen: ComponentType<Record<string, unknown>>
+}
+
+declare module '@rn-shells/ReferralCenterScreen' {
+  import type { ComponentType } from 'react'
+  /** 真相源 apps/mobile-rn/src/screens/ReferralCenterScreen.tsx —— 0 必填 props 才可被壳承载(造页器 form=shell 的前置)。 */
+  // props 取开放记录档:本契约保证"模块存在且是组件",逐 props 的强弱由源头那一侧的 d.ts 负责
+  // (把 paths 直接指到源码去要真类型 = 用本包档位编别人的端内源,实测 243 → 2742 条错,两头都不是出路)。
+  export const ReferralCenterScreen: ComponentType<Record<string, unknown>>
 }
 
 declare module '@rn-shells/ReferrerScreen' {

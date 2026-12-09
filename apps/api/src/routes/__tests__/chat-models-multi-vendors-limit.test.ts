@@ -10,8 +10,6 @@ vi.hoisted(() => {
   process.env.ZHIPU_API_KEY = 'test-zhipu'
   process.env.OPENROUTER_API_KEY = 'test-openrouter'
   process.env.DASHSCOPE_API_KEY = 'test-dashscope'
-  process.env.N8N_BASE_URL = 'https://n8n.test'
-  process.env.N8N_WEBHOOK_PATH = '/webhook/chat'
   process.env.AGENT_API_KEY = 'test-agent'
   process.env.AGENT_API_BASE = 'https://agent.test'
   process.env.LANGCHAIN_BASE_URL = 'https://langchain.test'
@@ -57,7 +55,6 @@ describe('F-192 /multi/multi vendors 数量上限', () => {
       'zhipu',
       'openrouter',
       'bailian',
-      'n8n',
       'agent_workflow',
       'langchain',
       'vendor7',

@@ -31,13 +31,12 @@ interface DeveloperInfo {
   developerLink?: string
 }
 
-/** 三个开发者入口(小程序数据源;RN 为 DEVELOPER_SPACE_ENTRIES 四入口,少 businessCard) */
-const DEV_ENTRY_IDS = ['myAgents', 'agentIncome', 'n8nModel'] as const
+/** 两个开发者入口(小程序数据源) */
+const DEV_ENTRY_IDS = ['myAgents', 'agentIncome'] as const
 
 const ENTRY_TARGETS: Record<string, string> = {
   myAgents: '/pkg-ai/developer/index',
   agentIncome: '/pkg-ai/developer/income',
-  n8nModel: '/pkg-ai/dev-enter/n8n-model/index',
 }
 
 function asString(v: unknown): string {

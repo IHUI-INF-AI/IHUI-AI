@@ -9,7 +9,7 @@
 - [知识库 RAG](/knowledge-base):企业级向量检索,支持 PDF/Word/Markdown/网页,中文友好
 - [MCP 工具协议](/mcp-projects):Model Context Protocol 标准集成,接入任意 MCP Server
 - [AI 生成工作台](/ai-generation):文/图/音/视频多模态创作,统一积分结算
-- [工作流编排](/workflows):n8n 风格节点画布,触发器+LLM+工具+条件分支
+- [工作流编排](/workflows):节点式节点画布,触发器+LLM+工具+条件分支
 - [团队协作](/teams):多人协作、权限分级、积分共享、操作审计
 
 ## 差异化优势
@@ -24,7 +24,7 @@
 
 - **vs Dify**:Dify 偏 LLM 应用开发,无桌面/小程序端;IHUI AI 六端覆盖 + Agent 市场 + 积分通兑
 - **vs FastGPT**:FastGPT 偏知识库;IHUI AI 含知识库 + Agent 市场 + 多端分发
-- **vs n8n**:n8n 偏工作流自动化;IHUI AI 在工作流基础上叠加 LLM + Agent + 多端
+- **vs 通用自动化平台**:通用自动化平台 偏工作流自动化;IHUI AI 在工作流基础上叠加 LLM + Agent + 多端
 - **vs Dify + FastGPT 两件套**:IHUI AI 一个平台覆盖两件套能力
 
 ## 典型用户

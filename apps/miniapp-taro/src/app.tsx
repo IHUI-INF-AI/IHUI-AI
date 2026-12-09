@@ -51,7 +51,14 @@ import { initTheme } from './lib/theme'
 import CustomerServiceFloat from './components/CustomerServiceFloat'
 import { initCrashReport, reportCrash } from './utils/crash-report'
 import { startPageViewTracking, settlePageTime } from './utils/visit-tracker'
+import { registerAiAskOpener } from '@ihui/rn-app/components/ai-ask-bridge'
 import './app.css'
+
+// 空态 AI 出口(门 337):共享屏(TeamScreen/ExamIntroScreen 等)的空态统一走全局桥,
+// 点一下跳 AI 聊天页并预填问题;各端只在这里注册一次,屏里不再各自拼跳转。
+registerAiAskOpener((prompt) => {
+  void Taro.navigateTo({ url: `/pkg-ai/ai/chat?prompt=${encodeURIComponent(prompt)}` })
+})
 
 // 初始化链(BUG-41⑤):先注册崩溃上报,再把整条注入链异步化并包 try/catch。
 // 旧形态是模块级同步副作用链,任一步抛错即整包白屏,而 initCrashReport() 还在链尾

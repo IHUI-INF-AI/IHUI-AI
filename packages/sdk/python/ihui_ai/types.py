@@ -1200,14 +1200,8 @@ class V1RunAgentWorkflowRequest(TypedDict, total=False):
     parameters: JsonObject
 
 
-class V1RunN8nWorkflowRequest(TypedDict, total=False):
-    workflowId: str
-    data: JsonObject
-
-
-#: Agent/n8n 工作流运行响应(透传上游)。
+#: Agent 工作流运行响应(透传上游)。
 V1RunAgentWorkflowResponse = JsonObject
-V1RunN8nWorkflowResponse = JsonObject
 
 
 class V1UsageResponse(TypedDict, total=False):
@@ -1377,8 +1371,8 @@ __all__ = [
     "V1RunWorkflowResponse",
     "V1RunAgentWorkflowRequest",
     "V1RunAgentWorkflowResponse",
-    "V1RunN8nWorkflowRequest",
-    "V1RunN8nWorkflowResponse",
+    "V1RunAgentWorkflowRequest",
+    "V1RunAgentWorkflowResponse",
     "V1UsageResponse",
     "V1VendorUsageResponse",
 ]

@@ -61,7 +61,7 @@ export const UPDATE_CARD_STYLES = StyleSheet.create({
     borderRadius: UPDATE_PROMPT.icon.radius,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: tokens.brandAccent.light,
+    backgroundColor: tokens.surface.muted,
   },
   title: {
     flex: 1,

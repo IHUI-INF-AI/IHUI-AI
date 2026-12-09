@@ -92,6 +92,7 @@ import {
 } from './jobs/ops-retention-cleanup.js'
 import { startImageTaskWorker, stopImageTaskWorker } from './workers/image-task-worker.js'
 import { startFinInvoiceInboxWorker } from './workers/fin-invoice-inbox-worker.js'
+import { startFinTaxAutomationWorker, stopFinTaxAutomationWorker } from './workers/fin-tax-automation-worker.js'
 import { startBackupCronScheduler, stopBackupCronScheduler } from './jobs/backup-jobs-cron.js'
 import { startHrJobsScheduler, stopHrJobsScheduler } from './jobs/hr-jobs-cron.js'
 import { startFinFilingCronScheduler, stopFinFilingCronScheduler } from './jobs/fin-filing-cron.js'
@@ -436,6 +437,12 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
     server.log.info('fin invoice inbox worker started')
   }
 
+  // 启动报税自动化守护(2026-12-08 立):每 6 小时补齐未来 3 个月申报日历,
+  // 并对 7 天内到期任务按账/票取数生成草稿申报表;只备表,不代提交、不代缴款。
+  if (startFinTaxAutomationWorker(server.log)) {
+    server.log.info('fin tax automation worker started')
+  }
+
   // 启动 LiteLLM 真网 AI 价表同步(启动 30s 后首跑,之后每 24h 一次,
   // 默认开启,AI_LITELLM_PRICE_SYNC_ENABLED=false 禁用)
   if (process.env.AI_LITELLM_PRICE_SYNC_ENABLED !== 'false') {
@@ -572,6 +579,7 @@ async function start() {
       syncStopPhase('stopBackupCronScheduler', stopBackupCronScheduler),
       syncStopPhase('stopHrJobsScheduler', stopHrJobsScheduler),
       syncStopPhase('stopFinFilingCronScheduler', stopFinFilingCronScheduler),
+      syncStopPhase('stopFinTaxAutomationWorker', stopFinTaxAutomationWorker),
       syncStopPhase('stopHrApprovalEscalationScheduler', stopHrApprovalEscalationScheduler),
       syncStopPhase('stopAiTaskCronScheduler', stopAiTaskCronScheduler),
       syncStopPhase('stopNotificationPushRetrySweeper', () => pushRetrySweeper?.stop()),

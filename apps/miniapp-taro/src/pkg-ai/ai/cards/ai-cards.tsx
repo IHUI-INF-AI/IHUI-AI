@@ -6,7 +6,7 @@
  * 小程序端 AI 流式执行过程工具卡片(计划「#12 小程序 AI 增强」核心交付之二)。
  *
  * 对齐 web 端 ai-side-panel 的 PlanStepsCard / SubAgentActivityFeed / 终端卡片,
- * 以及 mobile-rn AiAssistantN8nScreen 的工具卡,原生渲染三类卡片:
+ * 以及 mobile-rn 聊天工具卡,原生渲染三类卡片:
  *  1. 计划步骤(PlanStepsCard)— Codex 三状态(pending / in_progress / completed)
  *  2. 工具调用(ToolCallCard)— 名称 + 状态 + 耗时
  *  3. 终端输出(TerminalCard)— 命令 + 状态 + 输出(可复制)
@@ -189,7 +189,7 @@ function ToolCallCard({ calls }: { calls: ToolCallView[] }) {
                 </View>
                 {/* D113:工具流中 diff 预览(tool-delta 增量帧按 seq 收敛后的累计文本)。仅 running 态且非空才渲染
                     —— tool-result 到达时 partialDiff 已被清,最终 diff 由 result 的 ± 行接管;
-                    与 web tool-call-card / RN AiAssistantN8nScreen 同一条件,不新增文案标签。 */}
+                    与 web tool-call-card / RN 聊天工具卡同一条件,不新增文案标签。 */}
                 {c.status === 'running' && c.partialDiff ? (
                   <View className="ai-card-tool-partial-diff">
                     <Text className="ai-card-tool-partial-diff-text">{c.partialDiff}</Text>

@@ -202,7 +202,11 @@ export function createSupportStyles(tk: AppThemeTokens) {
       borderColor: tk.border.medium,
       backgroundColor: tk.surface.inputBg,
     },
-    secondaryBtnText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.medium },
+    secondaryBtnText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.medium,
+    },
     /* 空态按钮:空态整体居中,按钮不再靠左(2026-12-07 收编,与 Web 原版对齐) */
     emptyBtn: { alignSelf: 'center' },
     /* 对齐 web 原版提交按钮的 mt-1(4px,2026-12-07 逐像素收尾) */
@@ -246,7 +250,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
       gap: rnSpacing['2xs'],
     },
-    commentAdmin: { backgroundColor: tk.brandAccent.light },
+    commentAdmin: { backgroundColor: tk.surface.muted },
     commentUser: { backgroundColor: tk.surface.muted },
     commentMeta: { fontSize: rnType.caption.size, color: tk.text.medium },
     commentRole: {

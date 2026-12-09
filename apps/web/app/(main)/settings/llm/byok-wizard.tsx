@@ -43,128 +43,17 @@ import { Tooltip } from '@/components/feedback'
 import { verifyLlmKey } from '@ihui/api-client'
 import { createProviderV2 } from './helpers-v2'
 import type { ProviderFormState } from './types-v2'
+// 厂商清单来自全仓唯一真相源(共享包),本文件不再抄一份
+import {
+  BYOK_PROVIDERS as PROVIDERS,
+  type ByokProviderEntry as WizardProvider,
+} from '@ihui/rn-app/features/llm-settings/byok-providers'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 // =============================================================================
 // 厂商列表(8+ 厂商,免费/付费徽章)
 // =============================================================================
 
-interface WizardProvider {
-  code: string
-  name: string
-  free: boolean
-  apiFormat: ProviderFormState['apiFormat']
-  baseUrl: string
-  defaultModelId: string
-  signupUrl: string
-}
-
-const PROVIDERS: readonly WizardProvider[] = [
-  {
-    code: 'openai',
-    name: 'OpenAI',
-    free: false,
-    apiFormat: 'openai_chat',
-    baseUrl: 'https://api.openai.com/v1',
-    defaultModelId: 'gpt-4o-mini',
-    signupUrl: 'https://platform.openai.com/api-keys',
-  },
-  {
-    code: 'anthropic',
-    name: 'Anthropic',
-    free: false,
-    apiFormat: 'anthropic_messages',
-    baseUrl: 'https://api.anthropic.com',
-    defaultModelId: 'claude-3-5-sonnet-20241022',
-    signupUrl: 'https://console.anthropic.com/settings/keys',
-  },
-  {
-    code: 'deepseek',
-    name: 'DeepSeek',
-    free: false,
-    apiFormat: 'openai_chat',
-    baseUrl: 'https://api.deepseek.com/v1',
-    defaultModelId: 'deepseek-chat',
-    signupUrl: 'https://platform.deepseek.com/api_keys',
-  },
-  {
-    code: 'zhipu',
-    name: 'Zhipu AI',
-    free: false,
-    apiFormat: 'openai_chat',
-    baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
-    defaultModelId: 'glm-4-flash',
-    signupUrl: 'https://open.bigmodel.cn/usercenter/apikeys',
-  },
-  {
-    code: 'stepfun',
-    name: 'StepFun',
-    free: false,
-    apiFormat: 'openai_chat',
-    baseUrl: 'https://api.stepfun.com/v1',
-    defaultModelId: 'step-1-flash',
-    signupUrl: 'https://platform.stepfun.com/interface-key',
-  },
-  {
-    code: 'groq',
-    name: 'Groq',
-    free: false,
-    apiFormat: 'openai_chat',
-    baseUrl: 'https://api.groq.com/openai/v1',
-    defaultModelId: 'llama-3.1-8b-instant',
-    signupUrl: 'https://console.groq.com/keys',
-  },
-  {
-    code: 'xai',
-    name: 'xAI Grok',
-    free: false,
-    apiFormat: 'openai_chat',
-    baseUrl: 'https://api.x.ai/v1',
-    defaultModelId: 'grok-4.7',
-    signupUrl: 'https://console.x.ai',
-  },
-  {
-    code: 'siliconflow',
-    name: 'SiliconFlow',
-    free: false,
-    apiFormat: 'openai_chat',
-    baseUrl: 'https://api.siliconflow.cn/v1',
-    defaultModelId: 'Qwen/Qwen2.5-7B-Instruct',
-    signupUrl: 'https://cloud.siliconflow.cn/account/ak',
-  },
-  {
-    code: 'agnes',
-    name: 'Agnes',
-    free: false,
-    apiFormat: 'openai_chat',
-    // 2026-10-10:境外域名不可达,改国内网关(/v1/models 实测模型 agnes-2.5-flash 等)
-    baseUrl: 'https://api.agnes-ai.cn/v1',
-    defaultModelId: 'agnes-2.5-flash',
-    signupUrl: 'https://agnes-ai.com',
-  },
-  {
-    code: 'cloudflare',
-    name: 'Cloudflare Workers AI',
-    free: true,
-    apiFormat: 'openai_chat',
-    baseUrl: 'https://api.cloudflare.com/client/v4/accounts',
-    defaultModelId: '@cf/meta/llama-3.1-8b-instruct',
-    signupUrl: 'https://dash.cloudflare.com',
-  },
-  {
-    code: 'github',
-    name: 'GitHub Models',
-    free: true,
-    apiFormat: 'openai_chat',
-    baseUrl: 'https://models.inference.ai.azure.com',
-    defaultModelId: 'gpt-4o-mini',
-    signupUrl: 'https://github.com/settings/tokens',
-  },
-] as const
-
-// =============================================================================
-// 验证结果类型
-// =============================================================================
 
 type VerifyState = 'idle' | 'verifying' | 'success' | 'failed' | 'unavailable'
 

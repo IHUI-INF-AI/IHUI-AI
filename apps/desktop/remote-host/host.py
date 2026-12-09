@@ -25,18 +25,28 @@ import io
 import json
 import os
 import queue
+import re
+import secrets
+import socket
 import subprocess
 import sys
 import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 from ctypes import wintypes
 from fractions import Fraction
 
 import av
 import dxcam
 import numpy as np
+
+# 系统声音回采（WASAPI loopback）：缺库或非 Windows 时音频能力静默降级，不阻断远控。
+try:
+    import soundcard as _soundcard
+except Exception:  # noqa: BLE001 - 没有 soundcard 只是没有声音
+    _soundcard = None
 
 # ────────────────────────── 输入注入（SendInput） ──────────────────────────
 
@@ -474,6 +484,209 @@ def make_encoder(width: int, height: int, fps: int, bitrate_mbps: float):
 # alpha 混合进帧里再编码；光标句柄不变就复用已解析的 RGBA，不重复解析也不重复缩放。
 
 _CURSOR_SHOWING = 0x0001
+
+
+_PAIR_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # 去掉 I/O/0/1 等易混字符
+
+
+def _new_pair_code(length: int = 8) -> str:
+    """免密协助连接码：8 位大写字母数字，控制端输这组码就能找到本机。"""
+    return "".join(secrets.choice(_PAIR_CODE_ALPHABET) for _ in range(length))
+
+
+# ────────────────────────── 远程开机（WOL，对齐 UU 远程「远程开机」） ──────────────────────────
+# 关机的电脑只有同网段的网卡能听见魔术包，所以控制端不直接发，而是让同账号另一台在线
+# 设备（本进程）代发广播 —— 这就是 UU 的「局域网唤醒」思路，不需要任何付费硬件。
+
+_MAC_RE = re.compile(r"[^0-9A-Fa-f]")
+
+
+def primary_mac() -> str:
+    """本机网卡 MAC（AA:BB:CC:DD:EE:FF）。uuid.getnode() 取的是系统主网卡；
+    若只拿到随机地址（第 41 位为 1），当没有 MAC 处理，避免把包发到错误目的地。"""
+    try:
+        node = uuid.getnode()
+        if (node >> 40) & 1:
+            return ""
+        return ":".join(f"{(node >> shift) & 0xFF:02X}" for shift in (40, 32, 24, 16, 8, 0))
+    except Exception:  # noqa: BLE001 - 取不到就不上报，不影响远控
+        return ""
+
+
+def lan_broadcast() -> str:
+    """本机默认网关所在网段的广播地址（如 192.168.1.255）；算不出来回受限广播。"""
+    try:
+        ps = (
+            "$a = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1; "
+            'if ($a) { "$($a.IPv4Address.IPAddress)/$($a.IPv4Address.PrefixLength)" }'
+        )
+        out = subprocess.run(
+            ["powershell.exe", "-NoLogo", "-NoProfile", "-Command", ps],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        lines = [ln.strip() for ln in (out.stdout or "").splitlines() if ln.strip()]
+        if not lines:
+            return "255.255.255.255"
+        addr, _, prefix_text = lines[-1].partition("/")
+        bits = int(prefix_text or "24")
+        octets = [int(part) for part in addr.split(".")]
+        if len(octets) != 4:
+            return "255.255.255.255"
+        mask = [0, 0, 0, 0]
+        for i in range(4):
+            take = max(0, min(8, bits - i * 8))
+            mask[i] = (0xFF << (8 - take)) & 0xFF if take else 0
+        return ".".join(str(octets[i] | (mask[i] ^ 0xFF)) for i in range(4))
+    except Exception:  # noqa: BLE001 - 探测失败不影响远控
+        return "255.255.255.255"
+
+
+def send_magic_packet(mac_raw: str, broadcast: str = "") -> bool:
+    """WOL 魔术包：6 个 0xFF + MAC 重复 16 次，广播到 UDP 9/7。"""
+    clean = _MAC_RE.sub("", str(mac_raw)).upper()
+    if len(clean) != 12:
+        return False
+    payload = b"\xff" * 6 + bytes.fromhex(clean) * 16
+    targets = {"255.255.255.255", lan_broadcast()}
+    if broadcast and broadcast.count(".") == 3 and broadcast != "0.0.0.0":
+        targets.add(broadcast)
+    sent = False
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            for host in targets:
+                for port in (9, 7):
+                    try:
+                        sock.sendto(payload, (host, port))
+                        sent = True
+                    except OSError:
+                        pass
+    except OSError:
+        return False
+    return sent
+
+
+# ────────────────────────── 远程终端（对齐 UU 远程「远程终端」） ──────────────────────────
+# 单条命令执行，不启交互式 PTY：Windows 管道下的交互式 shell 会改走非交互输出、
+# 阻塞读取和编码都不可靠。默认关闭 —— 只有被控端自己允许，控制端才能在本机执行命令。
+TERM_TIMEOUT_SEC = 30
+TERM_MAX_CHARS = 6000
+ALLOW_TERMINAL = os.environ.get("IHUI_REMOTE_ALLOW_TERMINAL", "0").strip() == "1"
+
+
+def _decode_console(raw: bytes) -> str:
+    """PowerShell 在中文系统上按 GBK 写管道，这里两种编码都试一遍。"""
+    if not raw:
+        return ""
+    for enc in ("utf-8", "gbk"):
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", "replace")
+
+
+def run_terminal_command(command: str) -> dict:
+    text = (command or "").strip()
+    if not text:
+        return {"ok": False, "message": "命令为空"}
+    started = time.time()
+    ps = os.path.join(
+        os.environ.get("SystemRoot", r"C:\Windows"),
+        "System32",
+        "WindowsPowerShell",
+        "v1.0",
+        "powershell.exe",
+    )
+    argv = [
+        ps if os.path.exists(ps) else "powershell.exe",
+        "-NoLogo",
+        "-NoProfile",
+        "-Command",
+        text,
+    ]
+    sysroot = os.environ.get("SystemRoot", r"C:\Windows")
+    env = dict(os.environ)
+    env["PATH"] = os.pathsep.join(
+        [
+            os.path.join(sysroot, "System32"),
+            os.path.join(sysroot, "System32", "WindowsPowerShell", "v1.0"),
+            env.get("PATH", ""),
+        ]
+    )
+    try:
+        proc = subprocess.run(
+            argv,
+            env=env,
+            capture_output=True,
+            timeout=TERM_TIMEOUT_SEC,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "message": f"命令超过 {TERM_TIMEOUT_SEC} 秒未结束，已终止"}
+    except Exception as exc:  # noqa: BLE001 - 执行失败原样告诉控制端
+        return {"ok": False, "message": f"命令执行失败：{exc}"}
+    return {
+        "ok": True,
+        "code": int(proc.returncode),
+        "stdout": _decode_console(proc.stdout)[-TERM_MAX_CHARS:],
+        "stderr": _decode_console(proc.stderr)[-TERM_MAX_CHARS:],
+        "ms": int((time.time() - started) * 1000),
+    }
+
+
+AUDIO_OUT_RATE = 24000
+AUDIO_BLOCK_IN = 960  # 48kHz 下 20ms
+AUDIO_OUT_BLOCK = 480  # 降采样到 24kHz 后 20ms
+
+
+class AudioStreamer:
+    """系统声音回采（WASAPI loopback）。
+
+    以 48kHz 采集，2:1 抽样降到 24kHz 单声道 s16le，每 20ms 一包交给回调推送。
+    采集线程与 asyncio 主循环通过队列解耦，采集异常只丢声音、不掐远控画面。
+    """
+
+    def __init__(self, push) -> None:
+        self._push = push
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    def start(self) -> None:
+        if _soundcard is None or sys.platform != "win32":
+            return
+        if self._thread is not None and self._thread.is_alive():
+            return
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._run, name="ihui-audio", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        thread = self._thread
+        if thread is not None:
+            thread.join(timeout=2)
+        self._thread = None
+
+    def _run(self) -> None:
+        try:
+            # soundcard 走 MediaFoundation，后台线程必须先初始化 COM，否则 0x800401f0
+            ctypes.windll.ole32.CoInitialize(None)
+            speaker = _soundcard.default_speaker()
+            loop = _soundcard.get_microphone(id=str(speaker.id), include_loopback=True)
+            with loop.recorder(samplerate=48000, channels=1, blocksize=AUDIO_BLOCK_IN) as rec:
+                while not self._stop.is_set():
+                    chunk = rec.record(numframes=AUDIO_BLOCK_IN)
+                    mono = np.asarray(chunk, dtype=np.float32).reshape(-1)[::2]
+                    pcm = (np.clip(mono, -1.0, 1.0) * 32767).astype(np.int16).tobytes()
+                    self._push(pcm)
+        except Exception as exc:  # noqa: BLE001 - 采集失败只丢声音
+            print(f"[host] 音频采集失败：{exc}", flush=True)
+        finally:
+            ctypes.windll.ole32.CoUninitialize()
 
 
 class _CursorInfo(ctypes.Structure):
@@ -1596,6 +1809,31 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
         raise
 
     main_ws = conns[0]
+
+    # 免密协助（2026-12-08）：生成一次性连接码登记到服务端，未登录的控制端输码即可连本机。
+    # 服务端 5 分钟有效且一次性消费；这里每 4 分钟刷新一枚，屏幕上随时读到的都是新码。
+    pair_code_holder = {"code": _new_pair_code()}
+
+    async def announce_pair_code() -> None:
+        try:
+            await main_ws.send(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
+            print(f"[host] 协助连接码：{pair_code_holder['code']}（5 分钟内有效）", flush=True)
+        except Exception:  # noqa: BLE001
+            return
+
+    async def pair_code_loop() -> None:
+        while True:
+            await asyncio.sleep(240)
+            pair_code_holder["code"] = _new_pair_code()
+            try:
+                await main_ws.send(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
+                print(f"[host] 协助连接码已刷新：{pair_code_holder['code']}", flush=True)
+            except Exception:  # noqa: BLE001
+                return
+
+    await announce_pair_code()
+    asyncio.create_task(pair_code_loop())
+
     send_queues: list[asyncio.Queue] = [asyncio.Queue(maxsize=8) for _ in conns]
     frame_id = 0
     sent = {"frames": 0, "bytes": 0}
@@ -1743,6 +1981,36 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
             except Exception:  # noqa: BLE001
                 pass
 
+    audio_queue: queue.Queue = queue.Queue(maxsize=48)
+    audio_state = {"on": False, "streamer": None}
+
+    async def audio_loop() -> None:
+        """把采集线程塞进来的 20ms PCM 包转成 JSON 推给控制端。"""
+        seq = 0
+        while True:
+            try:
+                pcm = audio_queue.get_nowait()
+            except queue.Empty:
+                await asyncio.sleep(0.01)
+                continue
+            seq += 1
+            try:
+                await main_ws.send(
+                    json.dumps(
+                        {
+                            "type": "audio",
+                            "seq": seq,
+                            "ts": int(time.time() * 1000),
+                            "data": base64.b64encode(pcm).decode(),
+                        },
+                        separators=(",", ":"),
+                    )
+                )
+            except Exception:  # noqa: BLE001 - 连接坏了交给外层重连
+                return
+
+    audio_task = asyncio.create_task(audio_loop())
+
     clipboard_task = asyncio.create_task(clipboard_loop())
 
     try:
@@ -1854,8 +2122,55 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                     pipeline.stop()
                     pipeline = None
                 print("[host] 停止推流", flush=True)
+            elif kind == "audio_start":
+                if _soundcard is None:
+                    await main_ws.send(
+                        json.dumps({"type": "audio_error", "message": "被控端缺少 soundcard，声音不可用"})
+                    )
+                else:
+                    if audio_state["streamer"] is None:
+                        audio_state["streamer"] = AudioStreamer(
+                            lambda pcm: audio_queue.put_nowait(pcm) if not audio_queue.full() else None
+                        )
+                    # 丢弃开启前的陈旧积压，避免一开声先放一段过期音频
+                    while not audio_queue.empty():
+                        try:
+                            audio_queue.get_nowait()
+                        except queue.Empty:
+                            break
+                    audio_state["streamer"].start()
+                    audio_state["on"] = True
+                    print("[host] 声音回传已开启", flush=True)
+            elif kind == "audio_stop":
+                if audio_state["streamer"] is not None:
+                    audio_state["streamer"].stop()
+                audio_state["on"] = False
+                print("[host] 声音回传已关闭", flush=True)
             elif kind == "privacy":
                 set_privacy(bool(event.get("on")))
+            elif kind == "term_run":
+                if not ALLOW_TERMINAL:
+                    await main_ws.send(
+                        json.dumps(
+                            {
+                                "type": "term_error",
+                                "message": "被控端未开启远程终端：在被控电脑设环境变量 IHUI_REMOTE_ALLOW_TERMINAL=1 后重启被控端即可",
+                            }
+                        )
+                    )
+                else:
+                    result = await asyncio.to_thread(
+                        run_terminal_command, str(event.get("command") or "")
+                    )
+                    await main_ws.send(json.dumps({"type": "term_output", **result}))
+            elif kind == "wol_send":
+                # 远程开机：替同网段的关机电脑广播魔术包，本机只是代理
+                ok = await asyncio.to_thread(
+                    send_magic_packet, str(event.get("mac") or ""), str(event.get("broadcast") or "")
+                )
+                await main_ws.send(
+                    json.dumps({"type": "wol_ack", "ok": ok, "mac": str(event.get("mac") or "")})
+                )
             elif kind == "viewer_left":
                 if pipeline:
                     pipeline.stop()
@@ -1880,6 +2195,9 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
         pump.cancel()
         stats_task.cancel()
         clipboard_task.cancel()
+        audio_task.cancel()
+        if audio_state["streamer"] is not None:
+            audio_state["streamer"].stop()
         for item in uploads.values():
             try:
                 item["fh"].close()
@@ -1979,6 +2297,12 @@ def main() -> int:
     w, h, _ox, _oy = virtual_desktop()
     from urllib.parse import quote
 
+    # 远程开机：被控端把自己的网卡 MAC 与网段广播报给服务端存档，关机后读取
+    mac_addr = primary_mac()
+    bcast_addr = lan_broadcast()
+    if mac_addr:
+        print(f"[host] 远程开机就绪：MAC {mac_addr} 广播 {bcast_addr}", flush=True)
+
     lanes = max(1, min(7, args.lanes))
 
     def build_urls(ws_token: str) -> list[str]:
@@ -1986,6 +2310,7 @@ def main() -> int:
             f"{args.ws.rstrip('/')}/ws/remote?role=host&token={ws_token}"
             f"&deviceId={quote(args.device_id)}&name={quote(args.name)}"
             f"&platform=windows&width={w}&height={h}&lanes={lanes}"
+            f"&mac={quote(mac_addr)}&broadcast={quote(bcast_addr)}"
         )
         return [f"{base}&lane={i}" for i in range(lanes)]
 

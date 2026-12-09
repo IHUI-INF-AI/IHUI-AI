@@ -459,7 +459,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.light,
-      gap: 2,
+      gap: rnSpacing['2xs'],
     },
     filterOption: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm, borderRadius: rnRadius.xs },
     filterOptionText: { fontSize: rnType.bodySm.size, color: tk.text.primary },

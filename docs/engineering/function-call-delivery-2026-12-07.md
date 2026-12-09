@@ -833,6 +833,94 @@ completed，不查控制台。根因在 `multi_action_guard`：`is_multi_action_
 `cases/task-suite.jsonl`（invoke-batch 用例 goal/notes）、`fixtures/notes.txt`（新文本
 fixture）、本文档。
 
+## 第十一轮（2026-12-08）
+
+**契约表口径查穿，并补上跨面对账**
+
+上一轮登记的"契约表 184 与工具面 181 差 3 枚"其实不是差 3 枚，是两个几乎不相交的面。现读：`protocol/itcp-registry.json` 184 枚，运行时 `mcp_server._TOOLS` 181 枚，交集只有 61 枚；契约表独有 123 枚（`apps/cli` 的 lsp/memory/subagent/terminal 等一族根本不进 ai-service 运行面），运行面独有 120 枚（全是 `_install_*` 里代码注册的工具族：edu 14、browser 13、computer 10、workbook/image/terminal/workflow 等，零散 51）。
+
+契约表的真实用途是 Python 侧 `tool_contract_registry.py` 的唯一入口：三态（declared / absent / unjudged）供审批谓词（`human_approval_mandated` 等）判定。`absent` 是契约缺席、不参与审批（不是 fail-open）；`unjudged` 则不得按"没契约"处置。那 120 枚 absent 是"代码注册、不走声明契约"的存量，历史上没有任何清单登记过它们。
+
+本轮把它从暗账变成明账：新增 `protocol/itcp-runtime-absent-baseline.json`（120 枚按 16 个工具族分组、每组带理由），`test_tool_contract_registry_sweep.py` 增 `TestRuntimeFaceCoverage` 三类对账——交集不低于下限 55、运行面每枚 lookup 不得回 unjudged、runtime-only 集合与基线逐名等值（差值棘轮：新增无契约工具必须同笔登记、消失必须同笔摘除、基线里已补了契约的必须摘除，任一不成立即红）。
+
+该文件读数 23 passed（原有 20 条 + 新增 3 条）。
+
+**可选参数与 strict 口径收口（同日续）**
+
+`list_tools()` 出口的收口链（`_apply_surface_chain`：additionalProperties 收口 → 自动 outputSchema → strict 合规化）把 required 补齐到全部属性，可选参数靠「可空类型」表达（模型传 null = 不传，dispatch 出口 `_drop_null_arguments` 摘掉）。这条设计与三条旧断言、两份过窄 schema 撞上，逐条对齐：
+
+`test_ops_content_tools.py` 与 `test_app_control_routing.py` 里写死的 `required == [...]` 断言按收口前形态写的（strict 面 required 必然全列），改为断言「required 覆盖全部属性 ∧ 必填项不可空 ∧ 可选三项必须可空」——这个形态比原断言更严，钉住的是"可选参数不得被 strict 变成真必填"。
+
+`special_deduction_calc` 的 `employees` 旧声明只有 `type: string`，而 handler 三形态兼容（数组 / 单对象 / JSON 字符串），模型按直觉传数组会在校验层被 "is not of type 'string'" 拒掉、同一签名连试三次中断；金额四个覆盖参数同理只声明 string、拒绝数字。`social_insurance_calc` 同病。两枚工具的 schema 改为如实声明（`["string","array","object"]` / `["string","number"]`），描述里写明三形态兼容。
+
+读数：`test_tool_schema_matches_handler.py` 12 passed、`test_ops_content_tools.py` 13 passed、`test_app_control_routing.py` 28 passed；回归 `test_strict_tool_schemas` / `test_tool_schema_close` / `test_tool_surface_gate` / `test_tool_output_schema` 52 passed、`test_mcp_server` 188 passed。
+
+## 第十二轮（2026-12-08）：wip 快照整批并入的覆盖检测门
+
+远端长期保存着 `salvage/<线>-wip-<日期>` 快照分支，它们是旧 main 的**整份文件快照**。把快照的文件整批 `cp` 或 `git checkout <wip> -- .` 落到 main，git 不会报冲突：内容"合法"、索引与工作树两面都看不出异常——但凡是 main 侧自分叉点以来也改过的文件，都会被快照的旧内容**静默覆盖**，新版本丢失且无任何痕迹。
+
+现读两支快照分支的存量（`node scripts/check-wip-snapshot-merge.mjs`）：`origin/salvage/main-wip-20261202` 与 `gitee` 同源一份，95 个快照改动里 **40 个双翼都改过 + 37 个 main 已删除会被复活**，只有 12 个单翼安全、6 个两侧同值；`origin/salvage/deploy2-wip-20261202` 26 个改动里 **12 个双翼**。双翼清单包含 `mcp_server.py`、`routers/agents.py`、i18n 五语、README 四语、工具面测试 `test_strict_tool_schemas.py`——本轮刚提交的 strict 口径收口若被整批 checkout，会被 12-02 的旧档直接盖掉。
+
+新增 `scripts/check-wip-snapshot-merge.mjs`，判据是三方 blob sha 比较（merge-base / wip 分支 / HEAD），只读 sha 不读正文：双翼都改过或 main 已删除会被复活 ⇒ 红并逐文件点名；两侧改成同值、wip 侧是删除、main 未动 ⇒ 不算。`--self-test` 用临时假仓库做三组正反对照（双翼判红、复活判红、同值/单翼不误报）全部通过。
+
+本门**有意不进 guardian 周期批**：存量 40+37 是历史事实，按 §12e 恒红门禁令，周期跑只会让每轮报告多一道恒红项。定位是"并入动作发生前的手工门"——动之前跑 `--branch <ref>` 看清单，按文件逐条三方合并，禁止整批 `cp` / `checkout`。
+
+为什么必须三方比较而不是只看看快照自己的 diff：快照分支的 diff 只能证明"快照相对它那代 main 改了什么"，证明不了"当前 main 之后有没有人动过同一批文件"；后者只有 merge-base 三面比较能看见。
+
+## 第十三轮（2026-12-08）：评测稳定性标记（--repeat N）
+
+第八轮 `task-auto-toolpack` 报 failed、第十轮复测直接 pass，单次结果无法区分"真修好了"与"环境恰好这次好"。本轮给评测框架加稳定性维度：`run_task_suite.py` 新增 `--repeat N`，同一用例连跑 N 次，每条结果带 `repeat_index` 字段，汇总输出 per-case `stability`（`runs` / `passes` / `stable`），两次都过才算稳定转绿；infra 失败（预算熔断、传输错）不计入 `runs`，不冒充判过。
+
+复测 `task-auto-toolpack --repeat 2` 两轮均 `infra=True`、`status=failed`、`error=已达硬停止阈值(122.2% ≥ 100%)` —— 今日模型额度已熔断，两轮各在 1 秒内被拒。这同时修正了此前的一个归因：第八轮那次 failed 的成因**不是模型/服务版本变化**，同一现象现读是额度熔断；第十轮那次 pass 发生在额度可用时段。
+
+机制本身已验证：两轮标签（`r1/2`、`r2/2`）、`repeat_index` 字段、`stability` 聚合、`runs=0 ⇒ stable=false` 都按设计输出。"两次都 pass 的绿路径"待额度恢复后补一次实测。
+
+## 第十四轮（2026-12-08）：`--repeat` 语义钉进单测
+
+上一轮把 `--repeat N` 装进 `run_task_suite.py`，但 `tests/test_run_task_suite.py` 原本只有两条预算硬停分类的测试，稳定性聚合是 `main()` 里的内联代码，改坏没有测试拦。本轮把两个纯函数抽出来，用单测钉住语义边界。
+
+`_repeat_total(value)`：`--repeat 0` 或负数退化为 1，不因误传 0 而空跑；`--repeat 1` 保持旧行为。
+
+`_aggregate_stability(results)`：runs / passes 只计有效结果，`infra_error` 与 `transport_error` 都不计 runs；`stable = runs > 0 且 passes == runs`。这条边界的意义是——额度熔断时全部结果都是 `infra=True`，runs=0 ⇒ stable=False，绝不会把"从没跑成"标成"稳定"。
+
+新增 7 条测试：两轮全过 / 一过一败 / 两轮全 infra 失败（runs=0 不 stable）/ transport 失败（runs=0）/ 单次跑保持旧语义 / 多 case 独立聚合 / repeat 归一化（0、负数、1、2、5）。`test_run_task_suite.py` 现跑 **9 passed**（原 2 + 新 7）。
+
+跑整目录时撞出一条存量红：`test_tool_retrieval_single_source.py::test_alias_table_covers_whole_tool_surface` 报"还有工具没有任何中文别名"——点名是 `agent_teams`（当前工具面 174 枚里唯一没别名的）。在 `generate_tool_aliases.py` 的 `CURATED` 补一条后整目录 **50 passed**。
+
+改动面 4 文件（3 个 `.py` + 1 份交付文档），水印 verify 4 枚均"覆盖 1/1、残迹 0、载荷损坏 0"。
+
+## 状态收尾（2026-12-08 终）
+
+**已收口（可复现）**
+
+工具面 181 枚与契约表 184 枚的跨面对账落了 `protocol/itcp-runtime-absent-baseline.json`（120 枚 runtime-only 按 16 组登记）与 `TestRuntimeFaceCoverage` 差值棘轮（交集下限 55 / lookup 不得 unjudged / runtime-only 与基线逐名等值）。
+
+可选参数与 strict 口径收口：`_apply_surface_chain` 的 required 补齐与可空包装、`_validate_tool_arguments` 的 nullable 放宽；`special_deduction_calc` 与 `social_insurance_calc` 两枚 schema 如实声明三形态，三条旧断言按收口后形态重写（比原断言更严）。
+
+多动作补步守卫扩面：并列拆句、单字动词"截"、`build_completion_nudge` 默认按目标自算；`test_multi_action_guard.py` 25 passed。
+
+wip 快照整批并入的覆盖检测门（339）：三方 blob sha 比较，`--self-test` 三组正反对照全过；现读 main-wip 快照 40 双翼 + 37 复活、deploy2 快照 12 双翼。
+
+评测稳定性标记 `--repeat N`：同 case 连跑 N 次、每条结果带 `repeat_index`、汇总给 per-case `stability`（runs / passes / stable），infra 失败不计 runs。
+
+**等外部条件的**
+
+评测"两次都 pass"的绿路径实测：今日模型额度已熔断（硬停止阈值 122.2% ≥ 100%），要等小时窗口恢复后跑 `--repeat 2` 补一次；`task-auto-toolpack` 的稳定性结论同理。
+
+**明确不做（附理由）**
+
+`itcp-export.mjs` 纳入运行时面：导出器是 Node 脚本、读不到 Python 侧 `_TOOLS`；要做得另建 Python 导出器与产物桥，而 `TestRuntimeFaceCoverage` 已把两侧对账钉住，再做一遍属于重复建设，收益低于改动成本。
+
+AGENTS.md 补门 339 点名：AGENTS.md 在 immutable 保护面（27 条），改动需签名追认；README 已点名（门 89 R4 判绿），机械判据不缺口，不重复登记。
+
+工作树里别人的未提交改动（README 四语、mini/RN 族、`src/components/master/*` 等）：不归本轮，由归属会话或 `git-sync-converge` 收。
+
+**环境事实**
+
+`pnpm install` 半成品已自愈：`@testing-library/react`（16.3.2）、`@types/connect-history-api-fallback`（1.5.4）、`@types/serve-static`（1.15.10）、`@types/aws-lambda`（8.10.162）四个此前缺链接的包现均实体完整。
+
+`node_modules/.bin/prettier.cmd` 与 `eslint.cmd` 两个垫片是本轮补的（install 半成品把 `.bin` 整目录删掉，lint-staged 两个任务都因此失败过）；补上后提交链恢复正常。
+
 ## 复现命令
 
 ```powershell

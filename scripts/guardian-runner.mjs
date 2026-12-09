@@ -1329,6 +1329,42 @@ const checks = [
     ].join('\n'),
   },
 
+  // --- 338 (2026-12-08 新增,页面级 AI 协作路径覆盖守门,AGENTS §0b 第 1 条) ---
+  // blocking:全站每个 page.tsx 必须至少有一条 AI 协作路径 ——
+  //   ① 全局骨架:根 layout → GlobalShell → AISidePanel(带 PageAssistChip 页面上下文)
+  //      + 侧栏 AI 入口 + MainShell 手机底栏 AI 按钮,任一环缺失即整站骨架不成立;
+  //   ② 页面级语义入口:page.tsx 或其同目录源码引用 AiAssist / AiAlert / AiDiagnosis;
+  //   ③ GlobalShell.tsx 的 [AI-ENTRY-EXEMPT] 块显式登记的豁免路径(清单单一真相源,
+  //      本门只解析源码不另抄;当前仅 /login 与 /browser-pip,各带理由)。
+  //   现读基线:989 页 / shell 821 / pageLevel 166 / exempt 2 / missing 0 = 100%。
+  //   与门 337 互补 —— 337 判"空态文案有没有 AI 出口"(状态维),本门判"页面有没有
+  //   AI 协作路径"(页面维)。取不到豁免清单或枚举 0 页 ⇒ 显式未判定 exit 2,不记绿。
+  //   应急:HUSKY_SKIP_AI_ENTRY_COVERAGE=1 git commit ...(不推荐;跳过会留痕)
+  {
+    id: '338',
+    label: '🛰️ 页面级 AI 协作路径覆盖守门(每个页面必须有 AI 入口)',
+    script: 'check-ai-entry-coverage.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/web/app/',
+      'apps/web/src/components/layout/',
+      'apps/web/src/components/ai/',
+      'apps/web/src/components/sidebar/',
+    ],
+    skipEnv: 'HUSKY_SKIP_AI_ENTRY_COVERAGE',
+    onFailHint: [
+      '',
+      '  💡 红 = 全站 AI 协作路径有缺口(AGENTS §0b 第 1 条:每个页面/状态都要有 AI 入口)。',
+      '     看 node scripts/check-ai-entry-coverage.mjs --verbose 列出的 [missing] 页面与',
+      '     [shell:*] 断链项:骨架断链改 GlobalShell/AISidePanel/MainShell;',
+      '     页面缺入口接 <AiAssistButton ctx={{ channel: ... }} />;',
+      '     确属刻意无入口的路径(如嵌入 iframe 的登录页)登记进 GlobalShell.tsx 的',
+      '     [AI-ENTRY-EXEMPT] 块并写理由,不得在别处另抄白名单。',
+      '',
+    ].join('\n'),
+  },
+
   // --- 46 (2026-09-09 新增,统一返回键防私接守门) ---
   // blocking:顶栏统一返回键(搜索右侧/加号左侧,动画拉出)是全站返回行为唯一渲染点,
   //   页面私写 router.back()/history.back() 会绕过顶栏(动画/降级/页内 onBack 优先级全部失效),

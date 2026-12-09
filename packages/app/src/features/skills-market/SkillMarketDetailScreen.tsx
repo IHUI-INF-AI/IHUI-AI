@@ -243,7 +243,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
     },
     titleMain: {
       flex: 1,
@@ -265,7 +265,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: 1,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.brand.cta,
     },
     badgePrimaryText: {
       fontSize: rnType.caption.size,

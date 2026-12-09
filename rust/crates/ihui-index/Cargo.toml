@@ -1,0 +1,23 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+[package]
+name = "ihui-index"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "IHUI 工作区全文索引内核：增量索引 + 中文 ngram 检索"
+
+[[bin]]
+name = "ihui-index"
+path = "src/bin/ihui-index.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tantivy = "0.22"
+
+[dev-dependencies]
+tempfile = "3"

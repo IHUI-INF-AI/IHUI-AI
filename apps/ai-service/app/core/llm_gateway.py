@@ -207,6 +207,18 @@ if _llm_proxy:
     os.environ.setdefault("HTTPS_PROXY", _llm_proxy)
     os.environ.setdefault("http_proxy", _llm_proxy)
     os.environ.setdefault("https_proxy", _llm_proxy)
+    # 本地运行时(ollama/lmstudio 等)绝不走代理:出站代理会拒绝转发 127.0.0.1 ⇒ 直接 502
+    # (2026-12-08 本机实测:ollama 服务已起、直连 /v1/chat/completions 通,iHUI 侧仍 502)
+    _local_no_proxy = ("127.0.0.1", "localhost", "::1")
+    _current_no_proxy = os.environ.get("NO_PROXY") or os.environ.get("no_proxy") or ""
+    _entries = [p.strip() for p in _current_no_proxy.split(",") if p.strip()]
+    for _host in _local_no_proxy:
+        if _host not in _entries:
+            _entries.append(_host)
+    _merged_no_proxy = ",".join(_entries)
+    os.environ["NO_PROXY"] = _merged_no_proxy
+    os.environ["no_proxy"] = _merged_no_proxy
+    logger.info("LLM 出站代理已启用: %s（本地地址绕行: %s）", _llm_proxy, _merged_no_proxy)
     logger.info("LLM 出站代理已启用: %s", _llm_proxy)
     # 全局共享 httpx.AsyncClient 需显式传入 proxy(环境变量对已创建的 client 无效)
     _PROXY_KWARGS: dict[str, Any] = {"proxy": _llm_proxy}

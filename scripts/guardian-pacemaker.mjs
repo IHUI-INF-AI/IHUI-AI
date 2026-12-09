@@ -281,10 +281,46 @@ function stopService() {
   return { ok: r.status === 0 || /not started/i.test(out(r)), detail: out(r).slice(-300) }
 }
 
+/**
+ * 心跳状态目录候选(2026-12-08 修):GIT-GUARD 服务跑在别的仓库根时(本机 nssm AppDirectory
+ * 是 D:\DevEnv\ihui-prod),它续写的是**那个根**的 .ihui-agent/state/git-guardian.lock;
+ * 只认本脚本所在仓库,会把活守护读成 19 小时前的心跳 ⇒ 每轮误判 stale、反复 stop/start,
+ * 重启瞬间抢 git index 锁,主仓提交/同步恒 converge-failed、skip-locked。
+ * 修法:显式覆盖 → 服务实际 AppDirectory → 本仓库根,全部候选取最新 mtime;全缺才 null(不猜)。
+ */
+function guardStateDirs() {
+  const dirs = []
+  if (process.env.IHUI_GIT_GUARD_STATE_DIR) dirs.push(process.env.IHUI_GIT_GUARD_STATE_DIR)
+  try {
+    const r = spawnSync(
+      'reg',
+      ['query', `HKLM\\SYSTEM\\CurrentControlSet\\Services\\${SERVICE}\\Parameters`, '/v', 'AppDirectory'],
+      { encoding: 'utf8' },
+    )
+    const m = String(r.stdout ?? '').match(/AppDirectory\s+REG_\w+\s+([^\r\n]+)/i)
+    if (m?.[1]) dirs.push(join(m[1].trim(), '.ihui-agent', 'state'))
+  } catch {
+    /* 取不到就跳过:只是少一个候选,不影响本仓库根判活 */
+  }
+  dirs.push(STATE_DIR)
+  return [...new Set(dirs)]
+}
+
 function logAgeSec() {
-  const f = existsSync(LOCK) ? LOCK : LOG
-  if (!existsSync(f)) return null
-  return heartbeatAgeSec(Date.now(), statSync(f).mtimeMs)
+  let newest = null
+  for (const dir of guardStateDirs()) {
+    const lock = join(dir, 'git-guardian.lock')
+    const log = join(dir, 'git-guardian.log')
+    const f = existsSync(lock) ? lock : existsSync(log) ? log : null
+    if (!f) continue
+    try {
+      const t = statSync(f).mtimeMs
+      if (newest === null || t > newest) newest = t
+    } catch {
+      /* 单个候选读失败不影响其余候选 */
+    }
+  }
+  return newest === null ? null : heartbeatAgeSec(Date.now(), newest)
 }
 
 function runSync() {

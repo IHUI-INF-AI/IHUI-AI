@@ -21,8 +21,9 @@
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { authenticate } from '../plugins/auth.js'
-import { requireAdmin } from '../plugins/require-permission.js'
+import { isSystemAdmin, requireAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
+import { appendRemoteAudit, readRemoteAccess } from '../services/remote-access.js'
 import {
   createSession,
   listSessions,
@@ -49,25 +50,59 @@ export const terminalRoutes: FastifyPluginAsync = async (server) => {
   }
 
   /**
-   * 本地终端访问闸(2026-10-27 加固)。
+   * 终端访问闸(2026-10-27 立,2026-12-09 加账号级开通)。
    *
    * POST /terminal/sessions 起的是**这台服务器上的一个真 shell**(getDefaultShell ⇒
    * cmd/pwsh),而原实现只判 authenticate:任意注册账号拿到一枚 JWT 就能在生产机上执行
-   * 任意命令。现默认只放行管理员;自托管部署确实要把终端开给登录用户时,显式设
-   * `IHUI_TERMINAL_LOCAL_ENABLED=1`(届时退回 requireAuth 语义,而不是悄悄放开)。
+   * 任意命令。现口径:
+   *   - 管理员:永远可用(沿用 requireAdmin,含 TOTP/active 校验,不因快捷判定放宽);
+   *   - 普通账号:默认关闭,管理员在用户管理里按账号开通(feature_flags/remote_terminal);
+   *   - 自托管部署要全开时显式设 `IHUI_TERMINAL_LOCAL_ENABLED=1`(届时退回 requireAuth)。
+   * 每次开通与每次会话都留痕(remote-access 的 jsonl 审计),可追到人。
    */
   const requireTerminalAccess = async (request: FastifyRequest, reply: FastifyReply) => {
     if (process.env.IHUI_TERMINAL_LOCAL_ENABLED === '1') {
       await requireAuth(request, reply)
       return
     }
-    await requireAdmin(request, reply)
+    await requireAuth(request, reply)
+    if (reply.sent || !request.userId) return
+    if (isSystemAdmin(request, { includeInternalChannel: false })) {
+      await requireAdmin(request, reply)
+      return
+    }
+    const access = await readRemoteAccess(request.userId)
+    if (access.enabled) return
+    return reply
+      .status(403)
+      .send(
+        error(
+          403,
+          '远程终端仅对管理员或已开通的账号开放。需要使用时请联系管理员在「用户管理」里开通。',
+        ),
+      )
   }
 
   const createSchema = z.object({
     cwd: z.string().optional(),
     cols: z.number().int().min(1).max(500).optional(),
     rows: z.number().int().min(1).max(200).optional(),
+    /**
+     * SSH 远端会话(2026-12-08 立)可选。给了 ssh 就起远端 shell,不给就是本机 shell。
+     * 私钥优先走 privateKeyPath(服务端读盘):私钥正文不该进浏览器、不该过网络。
+     */
+    ssh: z
+      .object({
+        host: z.string().min(1).max(255),
+        port: z.number().int().min(1).max(65535).optional(),
+        username: z.string().min(1).max(128),
+        password: z.string().max(8192).optional(),
+        privateKey: z.string().max(65536).optional(),
+        privateKeyPath: z.string().max(1024).optional(),
+        passphrase: z.string().max(8192).optional(),
+        remoteOs: z.enum(['windows', 'linux']).optional(),
+      })
+      .optional(),
   })
 
   const resizeSchema = z.object({
@@ -121,6 +156,16 @@ export const terminalRoutes: FastifyPluginAsync = async (server) => {
 
     try {
       const session = createSession(request.userId, parsed.data)
+      // 审计:谁、何时、连哪台(本地 shell 记 host=local)。旁路写盘,失败不阻断。
+      appendRemoteAudit({
+        type: 'session.create',
+        userId: request.userId,
+        sessionId: session.id,
+        host: parsed.data.ssh?.host ?? 'local',
+        username: parsed.data.ssh?.username ?? '',
+        port: parsed.data.ssh?.port ?? 0,
+        via: isSystemAdmin(request, { includeInternalChannel: false }) ? 'admin' : 'granted',
+      })
       return reply.send(success({ session }))
     } catch (e) {
       const msg = (e as Error).message
@@ -180,6 +225,12 @@ export const terminalRoutes: FastifyPluginAsync = async (server) => {
     if (!ok) {
       return reply.status(404).send(error(404, '终端会话不存在或已关闭'))
     }
+    appendRemoteAudit({
+      type: 'session.close',
+      userId: request.userId,
+      sessionId: id,
+      reason: 'user-close',
+    })
     return reply.send(success({ closed: true }))
   })
 

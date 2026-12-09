@@ -11,7 +11,7 @@ import { isTauriRuntime } from './api-base-url'
 // L05:命令名统一从注册表取,调用点不再写字面量
 import { DESKTOP_COMMANDS } from './desktop-commands'
 import { compareVersions } from './app-version-gate'
-import { isNativeBridgeFeaturesEnabled } from './native-bridge-state'
+import { isNativeBridgeCommandAvailable, isNativeBridgeFeaturesEnabled } from './native-bridge-state'
 
 export { formatFileSize } from '@ihui/shared/utils/format'
 
@@ -301,10 +301,24 @@ export function dispatchByIpcCode<T>(
  * 未包一层的地方 `String(e)` 会变成 `[object Object]`,用户看到的是"报错比不报更糟"。
  */
 async function invokeIpc<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-  // L07:桥握手失败(版本/清单/摘要任一不符)后,所有桌面命令统一拒绝,
-  // 不让"点了没反应"再出现;首屏 NativeBridgeBanner 负责把原因显示出来。
+  // L07:桥整体不可用(协议不符/清单损坏)时统一拒绝,不让"点了没反应"再出现。
+  // 2026-12-08:缺少个别命令不再整链拒绝 —— 只关掉这一条能力(单点降级),
+  // 其余桌面功能照常;文案一律业务中文,不把命令名/协议号甩给用户。
   if (!isNativeBridgeFeaturesEnabled()) {
-    throw new Error('桌面桥版本不匹配,入口已禁用(见首屏提示)')
+    throw new DesktopIpcError(
+      'internal',
+      '桌面端功能暂时不可用，请重启桌面端后再试',
+      'fallback',
+      null,
+    )
+  }
+  if (!isNativeBridgeCommandAvailable(cmd)) {
+    throw new DesktopIpcError(
+      'not_found',
+      '当前桌面端版本还不支持这项功能，更新完成后即可使用',
+      'fallback',
+      cmd,
+    )
   }
   try {
     return await invoke<T>(cmd, args)
@@ -1994,6 +2008,57 @@ export async function workspaceIndexScan(
   requireTauri()
   return await invokeIpc<WorkspaceIndexReply>('workspace_index_scan', {
     previous: previous ?? null,
+  })
+}
+
+/** 全文索引建库回包（与 Rust `FullTextBuildReply` 对齐）。 */
+export interface WorkspaceFulltextBuildReply {
+  state: 'facts' | 'undetermined' | 'command_failed'
+  reason: string
+  root: string
+  index_dir: string
+  outcome: {
+    root: string
+    index_dir: string
+    added: number
+    updated: number
+    removed: number
+    unchanged: number
+    skipped_large: number
+    skipped_binary: number
+    skipped_unsupported: number
+    skipped_errors: number
+    total_docs: number
+    truncated: boolean
+  } | null
+}
+
+/** 全文检索回包（与 Rust `FullTextSearchReply` 对齐）。 */
+export interface WorkspaceFulltextSearchReply {
+  state: 'facts' | 'undetermined' | 'command_failed'
+  reason: string
+  root: string
+  query: string
+  limit: number
+  total_docs: number
+  hits: Array<{ path: string; title: string; score: number; preview: string }>
+}
+
+/** 给已授权工作区建/更新全文索引；派生数据落在本机应用数据目录。 */
+export async function workspaceFulltextIndex(): Promise<WorkspaceFulltextBuildReply> {
+  requireTauri()
+  return await invokeIpc<WorkspaceFulltextBuildReply>('workspace_fulltext_index', {})
+}
+
+/** 检索已授权工作区的全文索引；索引未建时宿主返回 undetermined。 */
+export async function workspaceFulltextSearch(
+  query: string,
+  limit?: number,
+): Promise<WorkspaceFulltextSearchReply> {
+  requireTauri()
+  return await invokeIpc<WorkspaceFulltextSearchReply>('workspace_fulltext_search', {
+    query,
+    limit: limit ?? null,
   })
 }
 

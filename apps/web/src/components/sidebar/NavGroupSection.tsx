@@ -44,7 +44,7 @@ const COLLAPSE_UNMOUNT_DELAY_MS = 200
  *    由同一个 useId() 配对。展开时立刻渲染,不等动画。
  */
 interface NavGroupSectionProps {
-  group: { label: string; items: NavItem[] }
+  group: { label: string; labelText?: string; items: NavItem[] }
   collapsed: boolean
   /** 当前活跃路由 href，由父级 Sidebar 通过 useMemo 预计算。
    *  替换 pathname 传递，避免每次路由变化时全部 NavGroupSection 重渲染。
@@ -76,8 +76,8 @@ const NavGroupSection = React.memo(function NavGroupSection({
   // 「管理」在 2026-11-16 收敛为单入口 /domains/admin 后与普通分类同形态,
   // 不再保留可折叠标题 —— 单项分组再套一层折叠开关属于多余层级,点击应直达域页。
   const isCollapsible = !collapsed && group.label === 'hotGroupLabel'
-  // 分组标题:i18n 解析(group.label 是 nav namespace 下的 key,如 'adminGroupLabel' / 'hotGroupLabel')
-  const groupLabel = group.label ? t(group.label) : group.label
+  // 分组标题:labelText(业务板块一次性中文名)优先,否则按 nav namespace 的 key 解析。
+  const groupLabel = group.labelText ?? (group.label ? t(group.label) : group.label)
   // 默认展开的分组(2026-11-15 调整):仅「热门」首帧展开。
   // 「管理」收敛为单入口后不再走折叠分支,此默认值只对「热门」生效。
   const defaultOpen = group.label === 'hotGroupLabel'

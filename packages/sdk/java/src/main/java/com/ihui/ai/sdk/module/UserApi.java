@@ -20,7 +20,6 @@ import com.ihui.ai.sdk.model.WorkflowRequest;
  *   <li>GET  /v1/workflows/:id(工作流详情)</li>
  *   <li>POST /v1/workflows/instances(运行工作流)</li>
  *   <li>POST /v1/workflows/agent/run(Agent 工作流)</li>
- *   <li>POST /v1/workflows/n8n/run(n8n 工作流)</li>
  *   <li>GET  /v1/usage(用量统计)</li>
  *   <li>GET  /v1/usage/:vendor(厂商用量)</li>
  * </ul>
@@ -96,16 +95,6 @@ public final class UserApi {
      */
     public JsonNode runAgentWorkflow(WorkflowRequest req) {
         return client.request("POST", "/workflows/agent/run", req, JsonNode.class);
-    }
-
-    /**
-     * POST /v1/workflows/n8n/run(n8n 工作流)。
-     *
-     * @param req 工作流运行请求
-     * @return 运行结果(JsonNode,透传上游 n8n 响应)
-     */
-    public JsonNode runN8nWorkflow(WorkflowRequest req) {
-        return client.request("POST", "/workflows/n8n/run", req, JsonNode.class);
     }
 
     /**

@@ -144,9 +144,6 @@ export default function DeveloperScreen() {
         case 'agentIncome':
           navigation.navigate('ModelIncome', { agentId: undefined })
           break
-        case 'n8nModel':
-          navigation.navigate('N8nModel')
-          break
         case 'businessCard':
           navigation.navigate('BusinessCard', {})
           break

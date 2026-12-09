@@ -10,7 +10,7 @@
  *
  * 消费面(现读穷举):`getDocumentAsync({ type: string|string[], copyToCacheDirectory, multiple })`
  *   → `{ canceled, type, assets: [{ name, size, uri, mimeType, extension }] }`
- *   (PdfToolsScreen / PublishNewScreen / VoiceSttScreen / ConversationImportScreen / HomeScreen / ChatScreen / AiAssistantN8nScreen)
+ *   (PdfToolsScreen / PublishNewScreen / VoiceSttScreen / ConversationImportScreen / HomeScreen / ChatScreen / AI 助手聊天页)
  *
  * 平台事实与降级(逐处点名,不静默):
  *   · 微信没有"系统文件选取器",只有**从聊天记录选取**(`chooseMessageFile`)⇒ 用户得先把文件发到会话里。

@@ -40,6 +40,7 @@ import {
 import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -402,7 +403,13 @@ export function DistributionScreen({
                     resizeMode="contain"
                   />
                 ) : (
-                  <Text style={styles.qrPlaceholder}>{qrSheet.emptyText ?? ''}</Text>
+                  <>
+                    <Text style={styles.qrPlaceholder}>{qrSheet.emptyText ?? ''}</Text>
+                    <InlineAiAsk
+                      prompt="我的邀请二维码还没有生成,帮我看看邀请链接怎么来、为什么拿不到"
+                      colorScheme={colorScheme}
+                    />
+                  </>
                 )}
               </View>
 

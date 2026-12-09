@@ -10,6 +10,7 @@ import {
   BookOpen,
   Bot,
   Brain,
+  Building2,
   Calendar,
   CalendarCheck,
   CalendarDays,
@@ -166,7 +167,7 @@ const MODELS_CHILDREN: NavItem[] = [
   },
   // 2026-12-07 去假功能:/models/keys、/models/api-docs、/models/overview、/models/logs、
   // /models/chats、/models/users、/models/groups、/models/billing、/models/redeem、
-  // /models/referral、/models/openclaw、/models/skills 这 12 页全都不发请求,数字与名单写死在
+  // /models/referral、/models/skills 这 12 页全都不发请求,数字与名单写死在
   // 页面里(总览页的 ¥128.50 余额、users 页的 alice@example.com 与 Math.random() 余额)。
   // 每页都已 308 到同语义真实现(见 redirects.config.ts),菜单不再留假入口。
   { href: '/models/usage', labelKey: 'modelsUsage', icon: BarChart3 },
@@ -217,14 +218,14 @@ const USER_CHILDREN: NavItem[] = [
 // 不另抄一份 —— 同一件事两个来源必然漂移(§0.6 单一真相源)。
 const EDU_ITEMS: NavItem[] = [
   // 学习模块
-  { href: '/edu/dashboard', labelKey: 'eduDashboard', icon: LayoutDashboard },
+  { href: '/edu/dashboard', labelKey: 'eduDashboard', icon: LayoutDashboard, quick: true },
   // /learn 课程入口不再单列:eduGroup 主体已有 /learn(React key=href,重复项触发 duplicate key 警告且菜单双条目)
-  { href: '/edu/exam', labelKey: 'eduExam', icon: FileCheck },
+  { href: '/edu/exam', labelKey: 'eduExam', icon: FileCheck, quick: true },
   // 2026-12-07 直达修正:/certificate 是 10 行跳转壳(→ /certificate/verify),
   // 入口直接指真页,用户点菜单不再先弹一层再落地。
   { href: '/certificate/verify', labelKey: 'eduCertificates', icon: Award },
   // 课程表
-  { href: '/edu/schedule', labelKey: 'eduSchedule', icon: CalendarDays },
+  { href: '/edu/schedule', labelKey: 'eduSchedule', icon: CalendarDays, quick: true },
   // 管理功能(2026-08-30 教师角色 RBAC 接入):后端 edu-ai-management 守卫已从 requireAdmin
   // 换成 requirePermission('edu:manage'),admin 自动豁免、教师凭 RBAC 权限点放行。
   // 菜单同步用 permission 替代 adminOnly,教师可见,普通用户隐藏(避免点开只见 403)。
@@ -241,7 +242,7 @@ const EDU_ITEMS: NavItem[] = [
     permission: 'edu:manage',
   },
   // 学生本人会见页(我的考勤):所有人可见,不加 permission/adminOnly(数据源按登录者自身过滤)
-  { href: '/edu/attendance', labelKey: 'eduMyAttendance', icon: UserCheck },
+  { href: '/edu/attendance', labelKey: 'eduMyAttendance', icon: UserCheck, quick: true },
   {
     href: '/edu/edu-management/grades',
     labelKey: 'eduGradeMgr',
@@ -303,7 +304,7 @@ const EDU_ITEMS: NavItem[] = [
   // 2026-08-30 注:学习进度聚合统计仪表盘(API /api/edu/progress,总学时/周时长/分类进度),与 /user/learn-record 不同(后者为逐条学习记录明细),两者均保留
   { href: '/edu/progress', labelKey: 'eduProgress', icon: BarChart3 },
   // 2026-08-11 家长端入口(家长-学生绑定管理 + 孩子数据查看)
-  { href: '/edu/parent', labelKey: 'eduParentPortal', icon: UsersRound },
+  { href: '/edu/parent', labelKey: 'eduParentPortal', icon: UsersRound, quick: true },
   // 2026-08-07 AI 教育特色板块 4 入口(政策库/教师认证/AIGC工具/AI课程)
   { href: '/edu-ai/policy', labelKey: 'eduAiPolicy', icon: FileText },
   { href: '/edu-ai/certification', labelKey: 'eduAiCert', icon: GraduationCap },
@@ -354,22 +355,22 @@ export const EDU_HUB_ITEMS: NavItem[] = [
  * 声明须在 MESSAGES_CHILDREN 之后(模块顶层 const 的 TDZ)。
  */
 export const CONTENT_HUB_ITEMS: NavItem[] = [
-  { href: '/plaza', labelKey: 'plaza', icon: LayoutGrid },
+  { href: '/plaza', labelKey: 'plaza', icon: LayoutGrid, quick: true },
   // 2026-12-04 修报告 P1-25:资讯/公告/话题/问答/圈子/资源属于内容域,
   // 此前挂在 EDU_HUB_ITEMS 里导致这些页面面包屑一律显示「教育」。
   // 入口本身随内容域归位,页面与 URL 不变。
-  { href: '/news', labelKey: 'news', icon: Newspaper },
+  { href: '/news', labelKey: 'news', icon: Newspaper, quick: true },
   { href: '/announcements', labelKey: 'announcements', icon: Megaphone },
-  { href: '/topics', labelKey: 'topics', icon: FileText },
+  { href: '/topics', labelKey: 'topics', icon: FileText, quick: true },
   { href: '/asks', labelKey: 'asks', icon: MessageSquare },
   { href: '/circles', labelKey: 'circles', icon: Users },
-  { href: '/resources', labelKey: 'resources', icon: Package },
+  { href: '/resources', labelKey: 'resources', icon: Package, quick: true },
   { href: '/enterprise', labelKey: 'enterprise', icon: Briefcase },
   { href: '/distribution', labelKey: 'distribution', icon: Gift },
   { href: '/teams', labelKey: 'teams', icon: Users },
   // /messages 6 项作为可展开子菜单(原 /messages/layout.tsx 页面级菜单栏,带未读数 badge)
   {
-    href: '/messages',
+    href: '/messages/notice',
     labelKey: 'messages',
     icon: MessageSquare,
     children: MESSAGES_CHILDREN,
@@ -390,7 +391,7 @@ export const CONTENT_HUB_ITEMS: NavItem[] = [
   // 2026-08-07 feature-connect:群组(用户自建群组与成员管理)
   { href: '/groups', labelKey: 'eduAiGroups', icon: UsersRound },
   // 多平台一键发布平台(2026-07-20 新增,支持 md/docx/html/pdf/图片/视频 → 14 平台)
-  { href: '/publish/history', labelKey: 'publishPlatform', icon: Send },
+  { href: '/publish/history', labelKey: 'publishPlatform', icon: Send, quick: true },
   // 技术博客(2026-07-27 新增,docs/blog 10 篇技术文章对外曝光用)
   { href: '/blog', labelKey: 'blog', icon: BookOpen },
 ]
@@ -404,7 +405,7 @@ export const CONTENT_HUB_ITEMS: NavItem[] = [
 
 /** /member 12 项整合到交易组下 */
 const MEMBER_ITEMS: NavItem[] = [
-  { href: '/member/dashboard', labelKey: 'memberDashboard', icon: LayoutDashboard },
+  { href: '/member/dashboard', labelKey: 'memberDashboard', icon: LayoutDashboard, quick: true },
   { href: '/member/benefits', labelKey: 'memberBenefits', icon: Award },
   { href: '/member/coupons', labelKey: 'memberCoupons', icon: Ticket },
   { href: '/member/subscription', labelKey: 'memberSubscription', icon: CreditCard },
@@ -430,7 +431,7 @@ const MEMBER_ITEMS: NavItem[] = [
  * `__tests__/p2-domain-hub-nav.test.ts` 实跑钉住(读代码推断不出这一格)。
  */
 export const TRADE_HUB_ITEMS: NavItem[] = [
-  { href: '/earnings', labelKey: 'earnings', icon: TrendingUp },
+  { href: '/earnings', labelKey: 'earnings', icon: TrendingUp, quick: true },
   // 2026-08-07 feature-connect2:AI 股票分析(输入代码+问题,AI 智能分析)
   { href: '/stock', labelKey: 'eduAiStock', icon: LineChart },
   // 2026-08-07 feature-final:交易员入驻(申请认证交易员)
@@ -439,10 +440,10 @@ export const TRADE_HUB_ITEMS: NavItem[] = [
   { href: '/edu-ai/outbound', labelKey: 'eduAiOutbound', icon: Megaphone },
   // 2026-08-09 moved from edu-ai/fund-data:基金数据(基金列表/详情/净值)
   { href: '/fund-data', labelKey: 'fundData', icon: PieChart },
-  { href: '/vip', labelKey: 'vip', icon: Crown },
-  { href: '/wallet', labelKey: 'wallet', icon: Wallet },
+  { href: '/vip', labelKey: 'vip', icon: Crown, quick: true },
+  { href: '/wallet', labelKey: 'wallet', icon: Wallet, quick: true },
   { href: '/payment', labelKey: 'payment', icon: CreditCard },
-  { href: '/orders', labelKey: 'orders', icon: ShoppingBag },
+  { href: '/orders', labelKey: 'orders', icon: ShoppingBag, quick: true },
   { href: '/invoices', labelKey: 'invoices', icon: Receipt },
   { href: '/activities', labelKey: 'activities', icon: Gift },
   { href: '/points', labelKey: 'points', icon: Star },
@@ -458,17 +459,17 @@ export const TRADE_HUB_ITEMS: NavItem[] = [
  * 三级 children 会在侧边栏静默消失,所以域子清单必须保持扁平(与 MODELS_CHILDREN 同型)。 */
 const DEVELOPER_TOOLS_CHILDREN: NavItem[] = [
   // P0 Playground 内置在线测试页(2026-07-31 立):用当前用户 API Key 走 /v1/chat/completions 在线测试
-  { href: '/playground', labelKey: 'playground', icon: FlaskConical },
+  { href: '/playground', labelKey: 'playground', icon: FlaskConical, quick: true },
   { href: '/developer/webhooks', labelKey: 'developerWebhooks', icon: Webhook },
   { href: '/developer/sandbox', labelKey: 'developerSandbox', icon: FlaskConical },
   { href: '/developer/limits', labelKey: 'developerLimits', icon: Gauge },
-  { href: '/developer/logs', labelKey: 'developerLogs', icon: FileText },
+  { href: '/developer/logs', labelKey: 'developerLogs', icon: FileText, quick: true },
   { href: '/developer/versions', labelKey: 'developerVersions', icon: GitBranch },
   { href: '/developer/subscription', labelKey: 'developerSubscription', icon: CreditCard },
   { href: '/purchase', labelKey: 'purchase', icon: CreditCard },
   { href: '/developer/notifications', labelKey: 'developerNotifications', icon: Bell },
   { href: '/developer/team', labelKey: 'developerTeam', icon: Users },
-  { href: '/developer/billing', labelKey: 'developerBilling', icon: Receipt },
+  { href: '/developer/billing', labelKey: 'developerBilling', icon: Receipt, quick: true },
   { href: '/developer/error-codes', labelKey: 'developerErrorCodes', icon: FileText },
   { href: '/developer/relay/benefits', labelKey: 'developerBenefits', icon: Gift },
   { href: '/developer/settings', labelKey: 'developerSettings', icon: Settings },
@@ -507,8 +508,8 @@ const DEVELOPER_TOOLS_CHILDREN: NavItem[] = [
  * 承接原顶层入口。
  */
 export const DEVELOPER_HUB_ITEMS: NavItem[] = [
-  { href: '/developer', labelKey: 'developer', icon: Terminal },
-  { href: '/developer/api-docs', labelKey: 'developerApiDocs', icon: Code },
+  { href: '/developer', labelKey: 'developer', icon: Terminal, quick: true },
+  { href: '/developer/api-docs', labelKey: 'developerApiDocs', icon: Code, quick: true },
   // 2026-09-13:原 /developer/keys 独立入口与「中转站 → API 密钥」重复且旧页 API 不存在,
   // 统一收敛到 /developer/relay/keys(旧路由保留重定向,见 developer/keys/page.tsx);
   // 原"中转站父项 + 2 子项"随本批收敛摊平为 3 个直接子项。
@@ -620,10 +621,10 @@ const ADVANCED_AI_TOOLS_CHILDREN: NavItem[] = [
 export const AI_HUB_ITEMS: NavItem[] = [
   // /chat 路由已废弃:AI 任务是全局 docked 面板(挂载于 MainShell,与 Sidebar 同级),
   // 顶部"+"按钮即 toggle 面板的入口,不再放可点击的 /chat 导航项。
-  { href: '/chat/history', labelKey: 'chatHistory', icon: MessageSquare },
+  { href: '/chat/history', labelKey: 'chatHistory', icon: MessageSquare, quick: true },
   // /models 整合原 ModelsSidebar 15 项(主功能/业务/财务/资源四组扁平化为三级子菜单)
-  { href: '/models', labelKey: 'models', icon: Bot, children: MODELS_CHILDREN },
-  { href: '/agents', labelKey: 'agents', icon: Bot },
+  { href: '/models', labelKey: 'models', icon: Bot, children: MODELS_CHILDREN, quick: true },
+  { href: '/agents', labelKey: 'agents', icon: Bot, quick: true },
   // 2026-11-28 用户定档:总管不是侧栏里的一个"控制台页",入口在顶部快捷区「新建任务」上方。
   // 工作区里的 /master 只承载智能体与待确认面板,不再作为一级导航项出现。
   // 2026-10-20 简洁模式:`experimental` —— Agent 运行时调试台,是开发期产物,不是用户功能
@@ -656,7 +657,7 @@ export const AI_HUB_ITEMS: NavItem[] = [
     children: ADVANCED_AI_TOOLS_CHILDREN,
   },
   // 对话内媒体任务统一中心(2026-09-09 立):视频/音乐/语音/图片任务查看/播放/取消
-  { href: '/media-tasks', labelKey: 'mediaTasks', icon: Clapperboard },
+  { href: '/media-tasks', labelKey: 'mediaTasks', icon: Clapperboard, quick: true },
   // 网页工具中心(2026-09-09 立):Firecrawl 四件套融合的只读网页抓取
   // 2026-10-20 简洁模式:`experimental` —— 面向抓取/采集场景的技术工具,普通用户无此诉求
   { href: '/web-tools', labelKey: 'webTools', icon: Globe, advancedOnly: 'experimental' },
@@ -676,7 +677,7 @@ export const AI_HUB_ITEMS: NavItem[] = [
   { href: '/checkin', labelKey: 'checkin', icon: CalendarCheck, advancedOnly: 'experimental' },
   // 个人号池(2026-10-23 立):与签到助手同一批第三方账号,归属当前用户,可启停/立即签到/看同步态
   { href: '/account-pool', labelKey: 'accountPool', icon: Wallet, advancedOnly: 'experimental' },
-  { href: '/workspace', labelKey: 'workspace', icon: FolderOpen },
+  { href: '/workspace', labelKey: 'workspace', icon: FolderOpen, quick: true },
   // 2026-11-16 财务部从 AI_HUB_ITEMS 移出,改为侧边栏独立入口(financeGroup)。
   // 页面零 admin API(纯前端 + MCP 工具 ai_bookkeeping/ai_tax_filing,白名单按会话
   // 自动并入,不按角色门),故所有登录用户可用;旧 URL /admin/finance-ai 已随迁页取消。
@@ -686,6 +687,7 @@ export const AI_HUB_ITEMS: NavItem[] = [
     labelKey: 'knowledgeBase',
     icon: BookOpen,
     children: KNOWLEDGE_CHILDREN,
+    quick: true,
   },
 ]
 
@@ -704,6 +706,7 @@ export const PERSONAL_HUB_ITEMS: NavItem[] = [
     href: '/favorites',
     labelKey: 'myLearning',
     icon: BookOpen,
+    quick: true,
     children: [
       { href: '/favorites', labelKey: 'favorites', icon: Star },
       { href: '/following', labelKey: 'following', icon: Users },
@@ -719,12 +722,13 @@ export const PERSONAL_HUB_ITEMS: NavItem[] = [
     labelKey: 'user',
     icon: User,
     children: USER_CHILDREN,
+    quick: true,
   },
-  { href: '/student', labelKey: 'student', icon: GraduationCap },
+  { href: '/student', labelKey: 'student', icon: GraduationCap, quick: true },
   // 2026-10-19 P1 归位:/settings 与 /settings/data-rights 两项移出主侧边栏,归设置页统一管理
   // (逐条核实过不丢入口,见该批提交信息)。
-  { href: '/feedback', labelKey: 'feedback', icon: MessageSquare },
-  { href: '/help', labelKey: 'help', icon: HelpCircle },
+  { href: '/feedback', labelKey: 'feedback', icon: MessageSquare, quick: true },
+  { href: '/help', labelKey: 'help', icon: HelpCircle, quick: true },
 ]
 
 /**
@@ -768,11 +772,11 @@ export const HR_HUB_ITEMS: NavItem[] = [
  * 运行期再追加 useAdminRouters 动态路由)。页面一个不删、URL 一个不改(A 方案)。
  */
 const ADMIN_ITEMS: NavItem[] = [
-  { href: '/admin', labelKey: 'admin', icon: Shield, adminOnly: true },
-  { href: '/admin/statistics', labelKey: 'adminStatistics', icon: BarChart3, adminOnly: true },
-  { href: '/admin/user-center', labelKey: 'userCenter', icon: UserCircle, adminOnly: true },
-  { href: '/members', labelKey: 'members', icon: Users, adminOnly: true },
-  { href: '/admin/workflows', labelKey: 'adminWorkflows', icon: Workflow, adminOnly: true },
+  { href: '/admin', labelKey: 'admin', icon: Shield, adminOnly: true, quick: true },
+  { href: '/admin/statistics', labelKey: 'adminStatistics', icon: BarChart3, adminOnly: true, quick: true },
+  { href: '/admin/user-center', labelKey: 'userCenter', icon: UserCircle, adminOnly: true, quick: true },
+  { href: '/members', labelKey: 'members', icon: Users, adminOnly: true, quick: true },
+  { href: '/admin/workflows', labelKey: 'adminWorkflows', icon: Workflow, adminOnly: true, quick: true },
   { href: '/admin/tags', labelKey: 'adminTags', icon: Tag, adminOnly: true },
   { href: '/admin/logs', labelKey: 'adminLogs', icon: ScrollText, adminOnly: true },
   // /admin/theme 9 项作为可展开子菜单(消除 /admin/theme/layout.tsx 双 aside 嵌套)
@@ -794,7 +798,7 @@ const ADMIN_ITEMS: NavItem[] = [
   ...ADMIN_NAV_GROUPS.map(adminGroupToNavItem),
 ]
 
-export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }[] = [
   // 主导航(2026-11-26 机主拍板):与小程序 tabBar 五主入口对齐 ——
   // AI应用商店(/agents)/ 广场(/plaza)/ 智汇AI(/)/ 动态(/news)/ 我的(/user/profile)。
   // 原「首页」单条目并入本组(智汇AI 即首页),href 不重复;四个新 labelKey 当日已补五语言。
@@ -806,6 +810,22 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: '/community', labelKey: 'aiHome', icon: Home },
       { href: '/news', labelKey: 'feed', icon: Newspaper },
       { href: '/user/profile', labelKey: 'mine', icon: User },
+    ],
+  },
+  // 「我的公司」大板块（2026-12-09 立）：按部门归口全站能力，页面一个不删、URL 一个不改。
+  // 侧边栏只留一枚入口；部门大厅 / 能力库在 /company 内，重复入口由主入口 + 内页承载。
+  // labelText 让业务板块名保持中文（无需为一次性板块再造五语言词条）；
+  // 条目 labelKey 复用既有 enterprise 键，dynamicLabel 优先显示「我的公司」。
+  {
+    label: 'companyGroup',
+    labelText: '公司',
+    items: [
+      {
+        href: '/company',
+        labelKey: 'enterprise',
+        dynamicLabel: '我的公司',
+        icon: Building2,
+      },
     ],
   },
   // 热门分组(2026-08-01 新增):高频常用功能快捷入口,放在首页下方
