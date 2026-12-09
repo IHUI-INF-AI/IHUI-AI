@@ -716,16 +716,8 @@ export function ChatScreen() {
   )
   const chatGoal = useChatGoal(conversationId)
   const [prompt, setPrompt] = useState('')
-  // 共享屏空态「问 AI」:消费待发提示词并预填输入框(不自动发送;用户已有草稿时不覆盖)。
-  // 2026-12-09 改为「每次聚焦」消费:Chat 屏可能被 tab/栈预挂载,只在挂载时取会让
-  // 后续跳转的预填丢失(设备实测:点「问 AI」进聊天屏后输入框仍是 placeholder)。
-  // 槽位 take 即清,无值时返回 null,重复聚焦无副作用。
-  useFocusEffect(
-    useCallback(() => {
-      const pendingAsk = takePendingAskPrompt()
-      if (pendingAsk) setPrompt((prev) => (prev.trim().length > 0 ? prev : pendingAsk))
-    }, []),
-  )
+  // 共享屏空态「问 AI」:待发槽的消费与**自动发送**统一在下方 sendRef 就绪后的 effect 里做
+  // (2026-12-09 三端语义统一:RN 与 Web/小程序一致,拿到提示词即自动发出)。
   // I-03:输入草稿三端共享(本端 AsyncStorage 保底 + /api/chat/drafts 跨端)
   useChatDraftSync({ conversationId, value: prompt, setValue: setPrompt })
   useUiTextField({
@@ -3545,6 +3537,21 @@ export function ChatScreen() {
     }
     void sendRef.current(content)
   }, [route.params?.autoSendVoice, isStreaming, showToast, t])
+
+  /**
+   * 共享屏空态「问 AI」→ **自动发送**(2026-12-09 三端语义统一:Web/小程序早已自动发,RN 跟进)。
+   * 槽位 take 即清,重复聚焦无副作用;先预填保底(未登录/流式/网络失败时输入框仍有原文,
+   * 用户可手点补发),再走与 autoSendVoice 同一个 send 出口(内部负责登录校验、建会话、流式互斥)。
+   * 放在 sendRef 就绪之后:send 未包 useCallback、每轮重建,只能经 sendRef 调。
+   */
+  useFocusEffect(
+    useCallback(() => {
+      const pendingAsk = takePendingAskPrompt()
+      if (!pendingAsk) return
+      setPrompt((prev) => (prev.trim().length > 0 ? prev : pendingAsk))
+      void sendRef.current(pendingAsk)
+    }, []),
+  )
 
   /**
    * /goal 上行出口(与 Web `pushGoalToServer` 同语义):先落本地缓存,再 fire-and-forget
