@@ -113,6 +113,12 @@ interface AiPanelState {
   floatMinimized: boolean
   /** 浮窗折叠态:只显示输入框,点击展开按钮拉出完整面板(对话历史+header) */
   floatCollapsed: boolean
+  /**
+   * 浮窗最大化态(2026-12-09,持久化):与桌面窗口一致 —— 最大化后刷新/切页回来看见的
+   * 仍是最大化,而不是突然缩回 400×600 再让用户点一次。最大化本身不改 floatSize/Position,
+   * 因此还原永远回到用户自己调好的矩形。
+   */
+  floatMaximized: boolean
   /** 浮窗位置(视口坐标,持久化) */
   floatPosition: { x: number; y: number }
   /**
@@ -175,6 +181,7 @@ interface AiPanelState {
   toggleWorkAreaCollapsed: () => void
   setWorkAreaFullscreen: (v: boolean) => void
   setFloatCollapsed: (v: boolean) => void
+  setFloatMaximized: (v: boolean) => void
   setFloatPosition: (pos: { x: number; y: number }) => void
   /** 写入浮窗尺寸(调用方已按 resizeFloatRect 算好;此处再按当前视口兜一次底) */
   setFloatSize: (size: AiFloatSize) => void
@@ -203,6 +210,7 @@ export const useAiPanelStore = create<AiPanelState>()(
       floatMode: false,
       floatMinimized: false,
       floatCollapsed: false,
+      floatMaximized: false,
       floatPosition: FLOAT_DEFAULT_POSITION,
       floatSize: FLOAT_DEFAULT_SIZE,
       floatFabPosition: null,
@@ -276,6 +284,7 @@ export const useAiPanelStore = create<AiPanelState>()(
       toggleWorkAreaCollapsed: () => set((s) => ({ workAreaCollapsed: !s.workAreaCollapsed })),
       setWorkAreaFullscreen: (v: boolean) => set({ workAreaFullscreen: v }),
       setFloatCollapsed: (v: boolean) => set({ floatCollapsed: v }),
+      setFloatMaximized: (v: boolean) => set({ floatMaximized: v }),
       setFloatPosition: (pos: { x: number; y: number }) => set({ floatPosition: pos }),
       setFloatSize: (size) => {
         const vp = readViewportSize()
@@ -295,6 +304,9 @@ export const useAiPanelStore = create<AiPanelState>()(
           s.floatPosition && s.floatPosition.x >= 0 && s.floatPosition.y >= 0
             ? s.floatPosition
             : undefined,
+        // 最大化态**不进 partialize**(2026-12-09):实测 zustand 的 rehydrate 是异步落定的,
+        // 挂载初期若干 effect(viewports/尺寸收口)会先写一次快照,把盘上的 true 冲成 false。
+        // 由 ai-side-panel 用独立键 ihui-ai-panel-float-max 读写,避开这条竞态。
         // 会话级工作区映射持久化(2026-09-04):刷新后各对话绑定关系保留
         conversationWorkspaces: s.conversationWorkspaces,
         // 总管会话 ID 持久化(2026-11-30):刷新后能回读同一会话历史与产物，
@@ -336,6 +348,10 @@ export const useAiPanelStore = create<AiPanelState>()(
           // 导致 AI 对话框默认收成 FAB(用户规则:默认展开正常态)
           floatMinimized: false,
           floatCollapsed: false,
+          // 最大化态不进 partialize(见上方说明),这里保留内存默认 false;
+          // 刷新后由组件从独立键恢复。旧版本盘上残留的 true 也必须在这里挡掉,
+          // 否则 `...persisted` 会把它直接带进内存态。
+          floatMaximized: false,
           // 落点:只有"用户真拖过"的合法坐标才恢复;哨兵/脏值一律回默认锚点。
           // 实际落点仍经 resolveFloatRect 收口(8px 边距),换小屏也不会把浮窗留在视野外。
           floatPosition:

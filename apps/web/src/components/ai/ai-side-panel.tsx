@@ -252,6 +252,9 @@ const BrandIconLazy = React.lazy(() =>
   import('@/components/ai/brand-icon').then((m) => ({ default: m.BrandIcon })),
 )
 
+/** 浮窗最大化态的独立记忆键:不进 store partialize,避开 rehydrate 竞态(详见组件内注释) */
+const AI_FLOAT_MAX_STORAGE_KEY = 'ihui-ai-panel-float-max'
+
 /** 品牌图标的延迟渲染包装:占位与真实图标同尺寸,加载完成时不跳动 */
 function BrandIconDeferred({ size = 16, className, vendor, fallbackIcon }: BrandIconProps) {
   return (
@@ -796,7 +799,8 @@ export function AISidePanel() {
      最大化不再写回 store 尺寸/位置 —— 早先的写法会把铺满后的 1184×984 写进持久化偏好,
      刷新后浮窗直接顶满整屏(用户调好的 400×600 丢了)。现在最大化只是**渲染期派生**:
      floatRect 在最大化时直接返回整块可视区,store 里的用户偏好一动不动,还原即回到原样。 */
-  const [floatMaximized, setFloatMaximized] = React.useState(false)
+  const floatMaximized = useAiPanelStore((s) => s.floatMaximized)
+  const setFloatMaximized = useAiPanelStore((s) => s.setFloatMaximized)
   const viewport = useViewportSize()
   const bucket = getPanelBucket(viewport.width)
   const isSheet = bucket === 'sheet'
@@ -834,7 +838,7 @@ export function AISidePanel() {
   const dockedTransition = mounted && !isResizing ? 'width 0.2s cubic-bezier(0.4,0,0.2,1)' : 'none'
   const floatTransition =
     mounted && !isResizing
-      ? 'width 0.2s cubic-bezier(0.4,0,0.2,1), height 0.2s cubic-bezier(0.4,0,0.2,1), left 0.2s cubic-bezier(0.4,0,0.2,1)'
+      ? 'width 0.2s cubic-bezier(0.4,0,0.2,1), height 0.2s cubic-bezier(0.4,0,0.2,1), left 0.2s cubic-bezier(0.4,0,0.2,1), top 0.2s cubic-bezier(0.4,0,0.2,1)'
       : 'none'
   // 三态切换动效(2026-11-11):最小化 FAB / 浮窗 / 停靠之间是 DOM 与定位的离散跳变,
   // 直接切会「硬闪」。统一用淡入 + 轻微缩放遮住落点变化:
@@ -871,8 +875,8 @@ export function AISidePanel() {
      放回头部常驻。最大化只是**渲染期派生**(见上方 floatRect),不写回 store:
      早先的写法会把铺满后的尺寸写成用户偏好,刷新后浮窗顶满整屏,用户调好的 400×600 丢了。 */
   const handleToggleFloatMaximize = React.useCallback(() => {
-    setFloatMaximized((v) => !v)
-  }, [])
+    setFloatMaximized(!floatMaximized)
+  }, [floatMaximized, setFloatMaximized])
 
   // 注:Esc 已由全局浮层栈接管为"关闭面板",这里不再叠加"Esc 还原最大化"——
   // 两个语义抢同一个键,用户按一下期望还原却整块消失,体验反而更差。
@@ -881,7 +885,30 @@ export function AISidePanel() {
   React.useEffect(() => {
     if (floatMode) return
     setFloatMaximized(false)
-  }, [floatMode])
+  }, [floatMode, setFloatMaximized])
+
+  /* 最大化态跨刷新记忆(2026-12-09):刻意**不走 store 的 partialize**。
+     实测 zustand persist 的 rehydrate 异步落定,挂载初期 viewport/尺寸 effect 先写了一次
+     快照,把盘上的 true 冲成 false;改用独立键,读写只在组件这一层,天然绕开这条竞态。 */
+  const [maxRestored, setMaxRestored] = React.useState(false)
+  React.useEffect(() => {
+    try {
+      if (window.localStorage.getItem(AI_FLOAT_MAX_STORAGE_KEY) === '1') {
+        setFloatMaximized(true)
+      }
+    } catch {
+      // 隐私模式:读不到就当没记忆
+    }
+    setMaxRestored(true)
+  }, [setFloatMaximized])
+  React.useEffect(() => {
+    if (!maxRestored) return
+    try {
+      window.localStorage.setItem(AI_FLOAT_MAX_STORAGE_KEY, floatMaximized ? '1' : '0')
+    } catch {
+      // 写不进不影响当前会话
+    }
+  }, [floatMaximized, maxRestored])
 
   /* 双击标题栏空白 = 最大化 / 还原(桌面窗口惯例,2026-12-09)。
      只认"可拖拽空白区",标题文字/按钮/徽章上的双击不接管,避免与既有交互打架。 */
@@ -889,9 +916,9 @@ export function AISidePanel() {
     (e: React.MouseEvent) => {
       if (!floatMode || isSheet) return
       if (!isDraggableBlankArea(e.target as HTMLElement, '[role="separator"]')) return
-      setFloatMaximized((v) => !v)
+      setFloatMaximized(!floatMaximized)
     },
-    [floatMode, isSheet],
+    [floatMode, isSheet, floatMaximized, setFloatMaximized],
   )
 
   /* 窗口乱了的一键复位:尺寸回默认 400×600、落点回工作区左下角锚点。
@@ -902,7 +929,7 @@ export function AISidePanel() {
     setFloatPosition({ x: -1, y: -1 })
     // 现读 store 而不是引用下面才声明的 setFloatFabPosition(否则是 TDZ 白屏)
     useAiPanelStore.getState().setFloatFabPosition(null)
-  }, [setFloatSize, setFloatPosition])
+  }, [setFloatSize, setFloatPosition, setFloatMaximized])
 
   const setFloatFabPosition = useAiPanelStore((s) => s.setFloatFabPosition)
   const openPanel = useAiPanelStore((s) => s.openPanel)
@@ -1828,6 +1855,10 @@ export function AISidePanel() {
     originY: number
     /** 拖拽起手时的尺寸:移动只改位置,尺寸全程不变(缩放走 handleFloatResizeStart) */
     size: { width: number; height: number }
+    /** 已越过 4px 起拖阈值:此前一律不写位置,避免单击/双击把手抖当成挪窗 */
+    moved: boolean
+    /** 起手时若是最大化态:记下满屏矩形,越过阈值才还原并按抓握比例落位 */
+    maxRect: { x: number; y: number; width: number; height: number } | null
     frame: number | null
     next: { x: number; y: number } | null
   } | null>(null)
@@ -1848,10 +1879,18 @@ export function AISidePanel() {
       if (!isDraggableBlankArea(target, '[role="separator"]')) return
 
       // 用户重新拖面板 = 作废图标独立坐标:下次最小化回**固定默认落点**
-      // (工作区左下角),而不是停在上一次手动拖它的地方。
-      setFloatFabPosition(null)
-      // 手动挪窗 = 退出最大化:先摘标记,下面的 rect 取的是用户自己的偏好矩形
-      setFloatMaximized(false)
+      // (工作区左下角),而不是停在上一次手动拖它的地方。真正起拖后(越过阈值)才清,
+      // 否则单击一下标题栏也会把图标坐标清掉。
+      // 最大化态**不在按下瞬间还原**:用户可能只是点一下标题栏,窗口先缩回 400×600
+      // 再没动,观感像"点一下窗口就塌了"。还原放到 onMove 越过 4px 阈值那一刻。
+      const maxRect = useAiPanelStore.getState().floatMaximized
+        ? {
+            x: floatRect?.x ?? 0,
+            y: floatRect?.y ?? 0,
+            width: floatRect?.width ?? 0,
+            height: floatRect?.height ?? 0,
+          }
+        : null
 
       const rect = resolveFloatRect(
         useAiPanelStore.getState().floatPosition,
@@ -1875,6 +1914,8 @@ export function AISidePanel() {
         originX: rect.x,
         originY: rect.y,
         size: { width: rect.width, height: rect.height },
+        moved: false,
+        maxRect,
         frame: null,
         next: null,
       }
@@ -1892,9 +1933,35 @@ export function AISidePanel() {
       const onMove = (ev: PointerEvent) => {
         const drag = floatDragRef.current
         if (!drag || ev.pointerId !== drag.pointerId) return
+        const dx = ev.clientX - drag.startX
+        const dy = ev.clientY - drag.startY
+        if (!drag.moved) {
+          // 起拖阈值 4px:不足以判定「用户想挪窗」,一律按点击处理(不写位置)
+          if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return
+          drag.moved = true
+          setFloatFabPosition(null)
+          if (drag.maxRect) {
+            // 最大化 → 拖拽还原(桌面窗口惯例):按抓握点在新窗口里的比例落位,
+            // 让指针不会"突然离窗很远"。
+            const pref = resolveFloatRect(
+              useAiPanelStore.getState().floatPosition,
+              getFloatAnchor(),
+              window.innerWidth,
+              window.innerHeight,
+              useAiPanelStore.getState().floatSize,
+            )
+            const ratioX = (drag.startX - drag.maxRect.x) / Math.max(1, drag.maxRect.width)
+            const ratioY = (drag.startY - drag.maxRect.y) / Math.max(1, drag.maxRect.height)
+            drag.size = { width: pref.width, height: pref.height }
+            // 反解 origin:使 originX + (evX - startX) == evX - width*ratioX
+            drag.originX = drag.startX - pref.width * ratioX
+            drag.originY = drag.startY - pref.height * ratioY
+            setFloatMaximized(false)
+          }
+        }
         const { x, y } = clampFloatPosition(
-          drag.originX + (ev.clientX - drag.startX),
-          drag.originY + (ev.clientY - drag.startY),
+          drag.originX + dx,
+          drag.originY + dy,
           window.innerWidth,
           window.innerHeight,
           drag.size,
@@ -1942,7 +2009,16 @@ export function AISidePanel() {
       window.addEventListener('pointercancel', finish)
       el.addEventListener('lostpointercapture', finish)
     },
-    [floatMode, floatMinimized, isSheet, setFloatPosition, setResizing, setFloatFabPosition],
+    [
+      floatMode,
+      floatMinimized,
+      isSheet,
+      setFloatPosition,
+      setResizing,
+      setFloatFabPosition,
+      setFloatMaximized,
+      floatRect,
+    ],
   )
 
   // ─── 浮窗八向缩放(2026-11-15 用户需求:悬浮态支持上下左右拉伸)───
@@ -2060,6 +2136,7 @@ export function AISidePanel() {
       setFloatSize,
       setResizing,
       setFloatResizeEdge,
+      setFloatMaximized,
     ],
   )
 
@@ -2670,6 +2747,9 @@ export function AISidePanel() {
                   hover/按住时变长变深,提示"这里能抓"。 */}
               <div
                 onPointerDown={handleFloatDragStart}
+                // 双击拖拽条 = 展开(2026-12-09):收起态只有一个细手柄可抓,用户的第一直觉
+                // 就是双击它把面板拉回来;原先只能去找输入卡片里的"展开对话"按钮。
+                onDoubleClick={() => setFloatCollapsed(false)}
                 className="mx-4 flex shrink-0 cursor-grab justify-center pb-1.5 pt-1.5 active:cursor-grabbing"
               >
                 <span
@@ -3552,7 +3632,7 @@ export function AISidePanel() {
               命中区跨在面板真实边缘上,不进入 aside(避免 overflow-hidden 裁掉外侧 4px)。
               边缘细线只在命中区 hover / 键盘聚焦 / 拖拽中显现(样式见 globals.css),
               与拖拽移动共用 isResizing:缩放过程中禁用宽高过渡,指针跟手不拖尾。 */}
-          {floatMode && !isMobileSmall
+          {floatMode && !isMobileSmall && !floatMaximized
             ? FLOAT_RESIZE_HANDLES.map((h) => (
                 <div
                   key={h.edge}
@@ -3580,6 +3660,17 @@ export function AISidePanel() {
                 </div>
               ))
             : null}
+          {/* 拖拽缩放时的实时尺寸读数(2026-12-09):右下角小气泡显示「宽 × 高」,
+              松手即消失。没有它时用户只能凭感觉估当前窗口多大,调不准就来回拖。 */}
+          {floatMode && !isMobileSmall && floatResizeEdge ? (
+            <div
+              aria-hidden="true"
+              data-testid="ai-float-size-badge"
+              className="pointer-events-none absolute bottom-2 right-2 z-30 rounded-md bg-popover/95 px-2 py-1 text-xs font-medium tabular-nums text-foreground shadow-md ring-1 ring-stroke-subtle"
+            >
+              {Math.round(floatBox.width)} × {Math.round(floatBox.height)}
+            </div>
+          ) : null}
           {/* 右侧拖拽手柄:外层 8px 命中区 right-[-4px] 居中跨越 aside 右边缘(左右各 4px),
         内层 0.5px 线 left-[calc(50%-0.25px)] -translate-x-1/2 居中在命中区中心,与 aside 右边缘重合。
         手柄置于 aside 外层(父 div),避免 overflow-hidden 裁剪命中区。
