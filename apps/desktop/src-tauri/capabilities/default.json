@@ -81,6 +81,7 @@
     "allow-embedded-browser-agent",
     "allow-embedded-browser-dock-open",
     "allow-embedded-browser-dock-bounds",
+    "allow-embedded-browser-dock-measured",
     "allow-embedded-browser-dock-navigate",
     "allow-embedded-browser-dock-back",
     "allow-embedded-browser-dock-forward",

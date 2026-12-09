@@ -3527,7 +3527,151 @@ fn monitors_touched(window: &tauri::WebviewWindow) -> usize {
     rect_overlap_count((pos.x, pos.y, size.width, size.height), &monitors)
 }
 
-/// 只做"越界校正":尺寸超出可用区就夹回,窗口整体跑到屏幕外就居中;否则不动。
+/// 主窗最大化时，WebView2 的 DirectComposition 合成面会画到主窗客户区之外，
+/// 把任务栏盖住（实测主窗 0..816，页面视觉仍到 864）。Win32 的 SetWindowRgn
+/// 能真正裁掉窗口外那圈合成面；还原时清零，恢复普通窗口阴影/圆角。
+#[cfg(target_os = "windows")]
+fn maximize_main_window(win: &tauri::WebviewWindow) {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetAncestor, IsZoomed, ShowWindow, GA_ROOT, SW_MAXIMIZE,
+    };
+    let Ok(raw) = win.hwnd() else { return };
+    let hwnd = unsafe { GetAncestor(raw, GA_ROOT) };
+    if hwnd.0.is_null() {
+        return;
+    }
+    if unsafe { IsZoomed(hwnd).as_bool() } {
+        return;
+    }
+    // Tauri 的 maximize() 对自定义无边框窗只是 SetWindowPos 到工作区大小，
+    // 窗口并没有真正的 zoom 状态（IsZoomed=false，页面 DirectComposition
+    // 依旧画到 864 盖住任务栏）。这里补一次 Win32 SW_MAXIMIZE，让它进入
+    // 真正的最大化（outer -7..1543 / 823），后面的区域裁剪才有意义。
+    unsafe {
+        let _ = ShowWindow(hwnd, SW_MAXIMIZE);
+    }
+    log::info!("[clip] 补 Win32 SW_MAXIMIZE root={hwnd:?}");
+}
+
+#[cfg(target_os = "windows")]
+fn fit_main_to_work_area(win: &tauri::WebviewWindow) {
+    // 不再用原生 maximize/set_size：自定义无边框窗在 125% 缩放下 set_size
+    // 设的是客户区，外框会多出 14x8（实测 1536x816 变成 1550x824），仍会
+    // 啃掉 8px 任务栏；DirectComposition 最大化后还会画到 864。这里直接用
+    // SetWindowPos 把**外框**精确摆在系统可用区（已扣任务栏），非最大化，
+    // 任务栏天然可见，右侧工作区随 Resized 事件实时 reflow。
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetAncestor, SetWindowPos, GA_ROOT, SWP_NOACTIVATE, SWP_NOZORDER,
+    };
+    let _ = win.unmaximize();
+    let Ok(raw) = win.hwnd() else { return };
+    let hwnd = unsafe { GetAncestor(raw, GA_ROOT) };
+    if hwnd.0.is_null() {
+        return;
+    }
+    let scale = win.scale_factor().unwrap_or(1.0).max(0.01);
+    let Some((wx, wy, ww, wh)) = current_work_area(win) else {
+        return;
+    };
+    let x = (wx * scale).round() as i32;
+    let y = (wy * scale).round() as i32;
+    let w = (ww * scale).round() as i32;
+    let h = (wh * scale).round() as i32;
+    let ok = unsafe {
+        SetWindowPos(
+            hwnd,
+            None,
+            x,
+            y,
+            w,
+            h,
+            SWP_NOZORDER | SWP_NOACTIVATE,
+        )
+    };
+    log::info!(
+        "[layout] 主窗外框按可用区精确铺满: {w}x{h} at ({x},{y}), scale={scale}, ok={ok:?}"
+    );
+}
+
+#[cfg(target_os = "windows")]
+fn clip_main_to_client(win: &tauri::WebviewWindow) {
+    use windows::Win32::Graphics::Gdi::{
+        CreateRectRgn, RedrawWindow, SetWindowRgn, HRGN, RDW_ALLCHILDREN, RDW_FRAME,
+        RDW_INVALIDATE, RDW_UPDATENOW,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, GetClientRect, IsZoomed, GA_ROOT};
+    let Ok(raw) = win.hwnd() else { return };
+    // Tauri 多 webview 下 WebviewWindow::hwnd() 可能是 Tauri App 子窗；
+    // SetWindowRgn 必须落到顶层主窗，才能真正裁掉 DirectComposition 合成面。
+    let hwnd = unsafe { GetAncestor(raw, GA_ROOT) };
+    if hwnd.0.is_null() {
+        return;
+    }
+    // Tauri 的 is_maximized 在自定义无边框窗上实测会一直报 false（Win32 IsZoomed
+    // 才是真的），不能用它判定；否则裁剪区每 5 秒就被清掉，页面继续盖任务栏。
+    if !unsafe { IsZoomed(hwnd).as_bool() } {
+        log::info!("[clip] raw={raw:?} root={hwnd:?} 非最大化，清零裁剪区");
+        unsafe {
+            let _ = SetWindowRgn(hwnd, None, true);
+            let _ = RedrawWindow(
+                Some(hwnd),
+                None,
+                None,
+                RDW_FRAME | RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN,
+            );
+        }
+        return;
+    }
+    let mut client = Default::default();
+    if unsafe { GetClientRect(hwnd, &mut client) }.is_err() {
+        return;
+    }
+    if client.right <= 0 || client.bottom <= 0 {
+        return;
+    }
+    let rgn = unsafe { CreateRectRgn(0, 0, client.right, client.bottom) };
+    if rgn.is_invalid() {
+        return;
+    }
+    unsafe {
+        let result = SetWindowRgn(hwnd, Some(rgn), true);
+        // 只 SetWindowRgn 不够：WebView2 的 DirectComposition 合成面不会立刻
+        // 按新区域重画，任务栏那条要等到下一次强制重绘才消失（实测必须
+        // RedrawWindow 带 FRAME/ALLCHILDREN/UPDATENOW 才会真正切掉）。
+        let _ = RedrawWindow(
+            Some(hwnd),
+            None,
+            None,
+            RDW_FRAME | RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN,
+        );
+        log::info!(
+            "[clip] raw={raw:?} root={hwnd:?} client={}x{} result={result}",
+            client.right,
+            client.bottom
+        );
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn clip_main_to_client(_win: &tauri::WebviewWindow) {}
+
+#[cfg(not(target_os = "windows"))]
+fn fit_main_to_work_area(win: &tauri::WebviewWindow) {
+    let _ = win.unmaximize();
+    let scale = win.scale_factor().unwrap_or(1.0).max(0.01);
+    if let Some((wx, wy, ww, wh)) = current_work_area(win) {
+        let _ = win.set_size(tauri::PhysicalSize::new(
+            (ww * scale).round() as u32,
+            (wh * scale).round() as u32,
+        ));
+        let _ = win.set_position(tauri::PhysicalPosition::new(
+            (wx * scale).round() as i32,
+            (wy * scale).round() as i32,
+        ));
+    }
+}
+
+
 fn enforce_work_area(window: &tauri::WebviewWindow) -> Result<(), String> {
     let Some((_, _, work_w, work_h)) = current_work_area(window) else {
         return Ok(());
@@ -6732,9 +6876,18 @@ pub fn run() {
                 // on_window_event 给的是 tauri::Window,重夹逻辑吃 WebviewWindow,这里换一次句柄。
                 if let Some(win) = window.app_handle().get_webview_window("main") {
                     match event {
-                        tauri::WindowEvent::ScaleFactorChanged { .. } => schedule_reclamp(&win),
+                        tauri::WindowEvent::ScaleFactorChanged { .. } => {
+                            schedule_reclamp(&win);
+                            #[cfg(target_os = "windows")]
+                            embedded_browser_dock::reflow_for_main_resize(window.app_handle());
+                        }
                         tauri::WindowEvent::Moved(_) => on_moved_check_monitor(&win),
                         tauri::WindowEvent::Resized(_) => {
+                            // 主窗尺寸一变就先让右侧停靠页贴住新的客户区右/下缘，
+                            // 不等前端 ResizeObserver / 2s 兜底轮询（拖拽窗口时否则慢半拍）。
+                            #[cfg(target_os = "windows")]
+                            embedded_browser_dock::reflow_for_main_resize(window.app_handle());
+                            clip_main_to_client(&win);
                             // 最大化 → 还原:Windows 还原的是"最大化之前的尺寸",那可能是
                             // 在另一块屏/另一套缩放下的值。翻转这一刻按当前屏重夹一次。
                             let maxed = win.is_maximized().unwrap_or(false);
@@ -6888,6 +7041,70 @@ pub fn run() {
         .setup(|app| {
             #[cfg(target_os = "windows")]
             webview2_runtime::check_and_report(app.handle());
+            // 2026-12-09 立(窗口越界防线):历史 window-state 会把主窗恢复成
+            // 1942×1093 / 2794×1230,而本机真实工作区只有 1920×1020 —— 右侧和底部
+            // 直接压到任务栏外。这里在窗口恢复后做一次“只收缩不放大”的夹取:
+            // 用户自己拉小的窗口保持原样;超出工作区的才贴回工作区。
+            #[cfg(target_os = "windows")]
+            {
+                let fit_app = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(1500));
+                    let Some(w) = fit_app.get_webview_window("main") else {
+                        return;
+                    };
+                    let Ok(Some(mon)) = w.current_monitor() else {
+                        return;
+                    };
+                    // 最大化是 Windows 自己按工作区排的，已经是正确几何；这里只要
+                    // 不碰它，任务栏就不会被压住。旧实现无条件 set_position/set_size
+                    // 会把最大化状态撤销，并把“内尺寸”当成“外尺寸”又放大一圈。
+                    if w.is_maximized().unwrap_or(false) {
+                        return;
+                    }
+                    let wa = mon.work_area();
+                    let Ok(size) = w.outer_size() else { return };
+                    let Ok(inner) = w.inner_size() else { return };
+                    let Ok(pos) = w.outer_position() else { return };
+                    let right = pos.x + size.width as i32;
+                    let bottom = pos.y + size.height as i32;
+                    if right <= wa.position.x + wa.size.width as i32
+                        && bottom <= wa.position.y + wa.size.height as i32
+                        && pos.x >= wa.position.x
+                        && pos.y >= wa.position.y
+                    {
+                        return;
+                    }
+                    // Tauri 的 set_size 是**内尺寸**，Windows 外框还会再加一圈不可见
+                    // DWM 边框。这里用实测量算边框，内尺寸取工作区大小、外框按半圈
+                    // 负偏移贴边：可见内容恰好铺满工作区，且右/下缘不压任务栏。
+                    let frame_w = size.width.saturating_sub(inner.width) as i32;
+                    let frame_h = size.height.saturating_sub(inner.height) as i32;
+                    let _ = w.set_position(tauri::PhysicalPosition::new(
+                        wa.position.x - frame_w / 2,
+                        wa.position.y - frame_h / 2,
+                    ));
+                    let _ = w.set_size(tauri::PhysicalSize::new(
+                        wa.size.width,
+                        wa.size.height,
+                    ));
+                    log::warn!(
+                        "[desktop] 主窗越界已夹回工作区: outer={}x{} inner={}x{} at ({},{}), frame={}x{}, work={}x{} at ({},{})",
+                        size.width,
+                        size.height,
+                        inner.width,
+                        inner.height,
+                        pos.x,
+                        pos.y,
+                        frame_w,
+                        frame_h,
+                        wa.size.width,
+                        wa.size.height,
+                        wa.position.x,
+                        wa.position.y
+                    );
+                });
+            }
             let blank_proxy_env_removed =
                 BLANK_PROXY_ENV_REMOVED.load(std::sync::atomic::Ordering::SeqCst);
             if blank_proxy_env_removed > 0 {
@@ -6942,6 +7159,71 @@ pub fn run() {
                     }
                 });
             }
+            // 2026-12-09 立(李总要求:每回打开桌面端直接进入税局生产登录页,
+            // 不再让右侧工作区停在被裁切的营销首页):启动 6 秒后如果没有已开的
+            // 停靠会话,就按停靠形态打开吉林省电子税务局,并广播给前端激活
+            // 「浏览器」页签。已经恢复浏览器会话时不重复开,保留用户原页面。
+            {
+                let auto_app = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(6));
+                    // 先把主窗夹回可用区（含任务栏）再看有没有浏览器会话：
+                    // 用户报过“窗口比工作区高、任务栏被吃掉”。最大化是用户上次的
+                    // 窗口状态，直接恢复最大化，页面随 reflow 铺到任务栏上方。
+                    if let Some(main) = auto_app.get_webview_window("main") {
+                        // Tauri 的 is_maximized 在窗口恢复后可能仍报 true，但真实
+                        // 窗口 1536×882 已经压到任务栏；这里不信标志，先还原再按
+                        // 系统可用区（已扣任务栏）重设尺寸，最后最大化收口。
+                        let _ = main.unmaximize();
+                        let scale = main.scale_factor().unwrap_or(1.0).max(0.01);
+                        if let Some((wx, wy, ww, wh)) = current_work_area(&main) {
+                            let _ = main.set_size(tauri::PhysicalSize::new(
+                                (ww * scale).round() as u32,
+                                (wh * scale).round() as u32,
+                            ));
+                            let _ = main.set_position(tauri::PhysicalPosition::new(
+                                (wx * scale).round() as i32,
+                                (wy * scale).round() as i32,
+                            ));
+                        }
+                        let _ = main.maximize();
+                        fit_main_to_work_area(&main);
+                        std::thread::sleep(std::time::Duration::from_millis(300));
+                        clip_main_to_client(&main);
+                    }
+                    // Tauri 的 maximize() 返回时 is_maximized 可能还没翻转，第一次
+                    // clip 会被当成“非最大化”清掉。等窗口真的进入最大化再裁一次。
+                    std::thread::sleep(std::time::Duration::from_secs(3));
+                    if let Some(main) = auto_app.get_webview_window("main") {
+                        fit_main_to_work_area(&main);
+                        std::thread::sleep(std::time::Duration::from_millis(200));
+                        clip_main_to_client(&main);
+                    }
+                    // 2026-12-09:已改为可用区精确铺满（非最大化），不再需要
+                    // 每 5 秒 SetWindowRgn 对账；此处常驻线程已撤，避免日志刷屏
+                    // 和重复 RedrawWindow 导致的闪屏。
+                    if embedded_browser_dock::has_tabs(&auto_app) {
+                        return;
+                    }
+                    let url = std::env::var("IHUI_AUTO_OPEN_ETAX_URL").unwrap_or_else(|_| {
+                        "https://etax.jilin.chinatax.gov.cn:8443/".to_string()
+                    });
+                    match tauri::async_runtime::block_on(
+                        embedded_browser_dock::open_default(auto_app.clone(), url),
+                    ) {
+                        Ok(_) => log::info!(
+                            "[desktop] 启动自动打开税局生产登录页(停靠右侧工作区,已广播激活浏览器页签)"
+                        ),
+                        Err(error) => {
+                            log::warn!("[desktop] 启动自动打开税局页失败: {error}")
+                        }
+                    }
+                    std::thread::sleep(std::time::Duration::from_secs(2));
+                    if let Some(main) = auto_app.get_webview_window("main") {
+                        clip_main_to_client(&main);
+                    }
+                });
+            }
             // 旧安装器链已从 Windows 下线；它的 pending-update.json 回执不再有意义，
             // 不再走 reconcile（否则会误报“自更新未生效”）。
             #[cfg(not(target_os = "windows"))]
@@ -6954,6 +7236,10 @@ pub fn run() {
             update_v2::sync_autostart(app.handle());
             // F-123:标签上限等设置必须在任何建标签路径之前进内存(默认 12/6 不变)。
             browser_settings::init(app.handle());
+            // 2026-12-09 立(页面越出右侧工作区):线上旧前端 chunk 会量到隐藏宿位
+            // 并回传错误 x；桌面端自己每 1.5s 从主 WebView2 DOM 量当前最大可见
+            // 的 [data-ihui-dock-host]，用独立命令回填，压住旧通道的错误矩形。
+            embedded_browser_dock::spawn_dock_layout_watchdog(app.handle().clone());
             // AUMID 已前移到 run() 顶部(2026-09-02,须早于任何窗口创建)
             // 启动守护在 Builder 之前跑,那时日志插件还没初始化,计数在这里补记。
             let killed_stale = startup_guard::take_killed_stale_count();
@@ -7182,6 +7468,28 @@ pub fn run() {
             // 应用启动时恢复上次窗口状态(位置/尺寸/最大化)
             // 2026-07-27 立:仅恢复 main 窗口,admin 窗口在 open_admin_window 时恢复
             let _ = restore_window_state(Some("main".to_string()), app.handle().clone());
+            // 2026-12-09 立(任务栏被盖死的根因):restore_window_state 发生在 setup
+            // 末尾，比上面 6 秒线程更晚；它会把窗口恢复成历史非最大化尺寸（如
+            // 1489×824），从而把刚做好的最大化/裁剪全部推翻。这里在恢复之后
+            // 再做一次“真最大化 + 区域裁剪 + 强制重绘”，确保每次启动都落在
+            // 任务栏上方的可用区，而不是靠历史窗口状态。
+            {
+                let fix_app = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(2));
+                    if let Some(main) = fix_app.get_webview_window("main") {
+                        fit_main_to_work_area(&main);
+                        std::thread::sleep(std::time::Duration::from_millis(300));
+                        clip_main_to_client(&main);
+                    }
+                    std::thread::sleep(std::time::Duration::from_secs(8));
+                    if let Some(main) = fix_app.get_webview_window("main") {
+                        fit_main_to_work_area(&main);
+                        std::thread::sleep(std::time::Duration::from_millis(200));
+                        clip_main_to_client(&main);
+                    }
+                });
+            }
             // 2026-11-18 立(用户实报「桌面端默认就在电脑上置顶,切其他程序根本看不到」):
             // tauri.conf.json 是 alwaysOnTop=false,代码里也只有 toggle 一条入口,但窗口的
             // WS_EX_TOPMOST 可能由旧进程/外部工具留下 —— 它不在 tao 的标志账上,只看标志
@@ -7384,6 +7692,7 @@ pub fn run() {
             embedded_browser_agent::embedded_browser_agent,
             embedded_browser_dock::embedded_browser_dock_open,
             embedded_browser_dock::embedded_browser_dock_bounds,
+            embedded_browser_dock::embedded_browser_dock_measured,
             embedded_browser_dock::embedded_browser_dock_close,
             embedded_browser_dock::embedded_browser_dock_destroy,
             embedded_browser_dock::embedded_browser_dock_navigate,
