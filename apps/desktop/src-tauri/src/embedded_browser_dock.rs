@@ -49,7 +49,8 @@ use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, POINT, WPARAM
 use windows::Win32::Graphics::Gdi::ClientToScreen;
 #[cfg(target_os = "windows")]
 use windows::Win32::Graphics::Gdi::{
-    CreateRoundRectRgn, RedrawWindow, SetWindowRgn, RDW_ALLCHILDREN, RDW_FRAME, RDW_INVALIDATE,
+    CombineRgn, CreateRectRgn, CreateRoundRectRgn, DeleteObject, RedrawWindow, SetWindowRgn,
+    HGDIOBJ, RGN_OR, RDW_ALLCHILDREN, RDW_FRAME, RDW_INVALIDATE,
     RDW_UPDATENOW,
 };
 #[cfg(target_os = "windows")]
@@ -493,10 +494,9 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
             h,
             SWP_NOACTIVATE | SWP_SHOWWINDOW,
         );
-        // 工作区面板是 rounded-xl；原生子窗默认方角，会在面板左上/右上/底部
-        // 直接盖出四个直角。这里给宿主客户区套同半径圆角区域，坐标按窗口
-        // 非客户区偏移换算，页面四角就跟着面板圆角走。SetWindowRgn 之后补
-        // RedrawWindow，否则 WebView2 的 DirectComposition 合成面不认新区域。
+        // 工作区面板是 rounded-xl，只有底部两个角露在外面；页面顶边紧贴地址栏，
+        // 顶上两个角必须是直角，否则地址栏下方会露出两个缺口。
+        // 圆角半径与面板一致（12 CSS px × 缩放），只圆下面两角。
         // 圆角区域必须按 SetWindowPos 之后的客户区算。此前用的是移动前的旧客户区，
         // 窗口一旦变宽/变高，旧区域就把右侧/底部新扩出来的部分整条裁掉，
         // 表现成页面右侧、底部一条黑带（尺寸一变就漂的根因）。
@@ -512,7 +512,14 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
                 radius * 2,
                 radius * 2,
             );
-            if !rgn.is_invalid() {
+            let top = CreateRectRgn(
+                frame_left,
+                frame_top,
+                frame_left + cr.right,
+                frame_top + radius + 1,
+            );
+            if !rgn.is_invalid() && !top.is_invalid() {
+                let _ = CombineRgn(Some(rgn), Some(rgn), Some(top), RGN_OR);
                 let _ = SetWindowRgn(host_hwnd, Some(rgn), true);
                 let _ = RedrawWindow(
                     Some(host_hwnd),
@@ -520,6 +527,9 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
                     None,
                     RDW_FRAME | RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN,
                 );
+            }
+            if !top.is_invalid() {
+                let _ = DeleteObject(HGDIOBJ::from(top));
             }
         }
     }
