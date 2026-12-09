@@ -55,10 +55,11 @@ describe('WebView 门户:URL 拼接不再因缺少前导斜杠拼坏', () => {
     }
   })
 
-  it('技能市场条目落到规范页 /skills/market，不再走旧根页', () => {
-    const entry = allEntries().find((item) => item.key === 'skillsMarket')
-    expect(entry?.path).toBe('skills/market')
-    expect(buildWebPortalUrl('https://aizhs.top', entry!)).toBe('https://aizhs.top/skills/market')
+  it('技能市场只登记一个入口，落到规范页 /skills/market，不再走旧根页', () => {
+    const matches = allEntries().filter((item) => item.path.replace(/^\/+/, '') === 'skills/market')
+    expect(matches).toHaveLength(1)
+    expect(matches[0]?.key).toBe('skillsMarketHome')
+    expect(buildWebPortalUrl('https://aizhs.top', matches[0]!)).toBe('https://aizhs.top/skills/market')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
