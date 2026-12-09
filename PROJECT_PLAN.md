@@ -7,6 +7,7 @@
 ## 任务
 - [ ] O93 文档: 生成 2026-12-08 自治环全链路读数日报 docs/engineering/autonomy/2026-12-08.md:**直接 write_file 新建**(目录不存在会自动创建,禁止先 list_dir docs 或 state);只读三处:`guardian-pacemaker.heartbeat.json`、`mainline-sync.heartbeat.json`、`auto-evolve-ledger.jsonl` 末 5 条;最多 3 次读工具,随后必须动笔;报告写四节:守护者/主线/派发/未通过项,每节带读到的 ts 或 mtime;验收:文件存在、读数可回查、不碰业务代码。
 ## 号段租约登记区(取号器专用,千段租约制)
+- [x] D76 〔千段租约〕 本机=lichunchuan-a47da79b 段=D67~D76(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] D94 〔千段租约〕 本机=lichunchuan-a47da79b 段=D85~D94(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] O46 〔千段租约〕 本机=曹禹-669442d6 段=O37~O46(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] O97 〔千段租约〕 本机=WIN-20251101PXT-d4634eb6 段=O88~O97(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)〔同题原号 G-26〕〔同题原号 G-80〕
@@ -27,3 +28,5 @@
 - [ ] D85 [auto-triage] API 5xx 错误签名聚类(POST /v:n/chat/completions 503)(登记@2026-12-09/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 364 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:POST /v1/chat/completions → 503 POST /v1/chat/completions -> 503)
 
 - [ ] D93 [auto-triage] API 5xx 错误签名聚类(POST /v:n/responses 502)(登记@2026-12-09/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 120 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:POST /v1/responses → 502 POST /v1/responses -> 502)
+
+- [ ] D67 [auto-triage] API 5xx 错误签名聚类(GET /api/remote/devices 503)(登记@2026-12-09/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 4 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:GET /api/remote/devices → 503 GET /api/remote/devices -> 503 / FastifyError: Service Unavailable)
