@@ -1043,6 +1043,8 @@
     "notFoundDescription": "お探しのページは存在しないか、削除されています。",
     "notFoundTitle": "ページが見つかりません",
     "open": "開く",
+    "openLiveVersion": "ライブ版で開く",
+    "staticPreviewHint": "こちらは静的プレビューです。詳細ページはライブ版で開いてください。",
     "orderNoLabel": "注文番号",
     "originalPrice": "通常価格",
     "payTime": "支払日時",

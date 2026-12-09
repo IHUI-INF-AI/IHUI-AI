@@ -1157,6 +1157,8 @@
     "notFoundDescription": "您访问的页面不存在或已被移除。",
     "notFoundTitle": "页面未找到",
     "open": "打开",
+    "openLiveVersion": "在线上版打开",
+    "staticPreviewHint": "当前是静态预览站，详情页请到线上版打开。",
     "orderNoLabel": "订单号",
     "originalPrice": "原价",
     "payTime": "支付时间",

@@ -1043,6 +1043,8 @@
     "notFoundDescription": "방문하신 페이지가 존재하지 않거나 삭제되었습니다.",
     "notFoundTitle": "페이지를 찾을 수 없음",
     "open": "열기",
+    "openLiveVersion": "라이브 버전에서 열기",
+    "staticPreviewHint": "현재 정적 미리보기입니다. 상세 페이지는 라이브 버전에서 여세요.",
     "orderNoLabel": "주문 번호",
     "originalPrice": "원래 가격",
     "payTime": "결제 시간",
