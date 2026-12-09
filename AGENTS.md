@@ -65,7 +65,7 @@
 - 后端:新能力先问"智能体怎么调用它",以 tool/API 暴露、可被 agent 编排;不可被调用的能力不算完成。
 - 智能体:入口唯一、上下文贯通;跨页交接必须带上下文(失败原因/渠道/时间)。
 - 验收:新页面/新功能必须回答"它让 AI 多做了什么",答不上来 = 方向错误。
-- **验收载体(2026-12-03 立,门 334)**:模板 `docs/templates/delivery-report.md`(复制到 `docs/acceptance/YYYY-MM-DD-<任务号>-<短名>.md`),判据单源 `scripts/data/ai-super-app-acceptance.json`,自检 `node scripts/check-ai-super-app-acceptance.mjs --file <报告>`;`docs/acceptance/**` 内的报告必须带 `<!-- ai-super-app-acceptance:v1 -->` 并逐条回答五问(缺子节/字数不足逐条点名),「不适用」须附 ≥24 字理由;应急 `HUSKY_SKIP_AI_SUPER_APP_ACCEPTANCE=1`。
+- **验收载体(2026-12-03 立,门 334)**:模板 `docs/templates/delivery-report.md`(复制到 `docs/acceptance/YYYY-MM-DD-<任务号>-<短名>.md`),判据单源 `scripts/data/ai-super-app-acceptance.json`,自检 `node scripts/check-ai-super-app-acceptance.mjs --file <报告>`;`docs/acceptance/**` 内的报告必须带 `<!-- ai-super-app-acceptance:v1 -->` 并逐条回答五问(缺子节/字数不足逐条点名),「不适用」须附 ≥24 字理由;应急 `HUSKY_SKIP_AI_SUPER_APP_ACCEPTANCE=1`。验收资产真实性(截图须真实设备/真实浏览器拍摄,禁预览图/模拟图/合成图冒充)由 `scripts/check-acceptance-assets.mjs` 核验。
 ## 1. 任务计划文档规则(强制)
 - 唯一任务计划文档 = `PROJECT_PLAN.md`(根目录)。所有计划/进度/待办**只写**此文件,禁止在别处新建计划/TODO/ROADMAP 文件(唯一例外:`/goal` 模式的 `.ihui-agent/goal-runtime/STATE.md` + `loop-run-log.md`,以及 `.ihui-agent/skills/SKILL.md`)。
 - **完成即整行删除**(2026-10-28 起结清即删:`live-doc-edit` 把 `[ ]`→`[x]` 默认转成删行;回退 `LIVE_KEEP_CLOSED_ROW=1` 才写已勾形态);新增任务追加到对应优先级末尾;commit message 用 `feat/fix/docs/chore/test/refactor` 前缀。
