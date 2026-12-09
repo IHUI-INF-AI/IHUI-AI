@@ -190,6 +190,17 @@ ok(
 )
 
 ok(
+  'T15b 上游 504 中文包装 ⇒ transport(不记票连败,5s 退避可触发)',
+  (() => {
+    const c = classifySessionFailure({
+      status: 1,
+      stderr: '[server] AI 服务异常: api upstream timeout（504）',
+    })
+    return c.kind === 'transport' && c.sign === 'api upstream timeout' && isNonTicketFailure(c.kind)
+  })(),
+)
+
+ok(
   'T16 变异:真·会话失败仍归 session —— 分型不得把票的失败也一并免掉(否则封票机制形同虚设)',
   classifySessionFailure({ status: 1, stderr: 'typecheck failed in 3 files' }).kind === 'session',
 )

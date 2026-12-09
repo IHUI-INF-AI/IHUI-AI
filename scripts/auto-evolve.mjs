@@ -327,8 +327,10 @@ export function loadGates(readFile = (p) => readFileSync(p, 'utf8')) {
     if (typeof g[k] !== 'boolean') throw new GateShapeError(`闸门形状坏:${k} 必须是 boolean`)
   }
   for (const k of needPosInt) {
+    // dailyDispatchBudget=-1 是机主显式授权的"不设次数上限",不是形状坏。
+    if (k === 'dailyDispatchBudget' && g[k] === -1) continue
     if (!Number.isInteger(g[k]) || g[k] <= 0)
-      throw new GateShapeError(`闸门形状坏:${k} 必须是正整数`)
+      throw new GateShapeError(`闸门形状坏:${k} 必须是正整数(仅 dailyDispatchBudget 可为 -1=不限)`)
   }
   if (g.failureStreakLimit < 2)
     throw new GateShapeError('闸门形状坏:failureStreakLimit 至少为 2(=1 时首败即封票,误伤面过大)')
@@ -3450,6 +3452,9 @@ function poolFallbackModels(gates = {}, { limit = 4, promUrl = 'http://127.0.0.1
 export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http://127.0.0.1:8815' } = {}) {
   const avail = poolLegs({ promUrl })
   if (!avail.length) return gates.sessionModel
+  // 2026-12-09:闸门腿在可用清单里就钉住它,不再按 quota 抢到 qwen 再撞 429。
+  // 选腿的目的是"腿不在位才换",不是每班都重新赌一次上游限流;真坏了再用 poolFallbackModels。
+  if (avail.some((x) => x.model === gates.sessionModel)) return gates.sessionModel
   const now = Date.now()
   // 2026-12-09 二次收口:只读不写的班次(no-write)与零产出(no-progress)同等降权 ——
   // 实证:deepseek-v4-flash ratio=1.0 却被顶上主位,连跑两轮各 16 万 token、writeTried=0,
@@ -3819,10 +3824,12 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
     for (const e of ledger) {
       if (isDispatchedToday(e)) dispatched++
     }
+    const budgetUnlimited = gates.dailyDispatchBudget < 0
+    const budgetLabel = budgetUnlimited ? '∞' : String(gates.dailyDispatchBudget)
     // 池可赢性只在"本轮不派"的两种出口上算 —— 正常派发轮不背这笔 grep 时间。
-    const willNotDispatch = rows.length === 0 || dispatched >= gates.dailyDispatchBudget
+    const willNotDispatch = rows.length === 0 || (!budgetUnlimited && dispatched >= gates.dailyDispatchBudget)
     const summary =
-      `派单面现读 ${allRows.length} 行 / 判期 ${decisionReadout} / 本轮候选 ${rows.length} 行(空转扣住 ${npHeld.length} 行)/ 今日已派 ${dispatched}/${gates.dailyDispatchBudget} 轮` +
+      `派单面现读 ${allRows.length} 行 / 判期 ${decisionReadout} / 本轮候选 ${rows.length} 行(空转扣住 ${npHeld.length} 行)/ 今日已派 ${dispatched}/${budgetLabel} 轮` +
       faceNote +
       (willNotDispatch
         ? ` / ${poolWinnabilityNote(rows.filter((t) => matchWhitelist(t.text, gates.ticketWhitelist, ticketClassesOf(t.text))))}`
@@ -3848,7 +3855,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       )
       return
     }
-    if (dispatched >= gates.dailyDispatchBudget) {
+    if (!budgetUnlimited && dispatched >= gates.dailyDispatchBudget) {
       record({ mode: dryRun ? 'dryrun' : 'dispatch', action: 'budget-exhausted', note: summary })
       console.log(`⏸ ${summary} ⇒ 预算耗尽,停派`)
       if (!dryRun && !escapeThrottled(undefined, 'auto-evolve:budget')) {
@@ -3857,7 +3864,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
           gates,
           'auto-evolve:budget',
           '[auto-evolve] 每日派发预算耗尽',
-          `今日已派 ${dispatched} 轮达上限 ${gates.dailyDispatchBudget}。调度器自动停派至明日;若需放量改 auto-evolve-gates.json 的 dailyDispatchBudget。`,
+          `今日已派 ${dispatched} 轮达上限 ${budgetLabel}。调度器自动停派至明日;若需放量改 auto-evolve-gates.json 的 dailyDispatchBudget。`,
         )
         if (delivered) markEscape(undefined, 'auto-evolve:budget')
       }
@@ -4014,7 +4021,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         )
         continue
       }
-      if (dispatched >= gates.dailyDispatchBudget) {
+      if (!budgetUnlimited && dispatched >= gates.dailyDispatchBudget) {
         console.log(`⏸ 预算耗尽(本轮中)⇒ 停派`)
         break
       }
@@ -4135,7 +4142,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         for (const fallbackModel of tries) {
           if (quota === false) break
           console.error(`⏳ ${gates.sessionModel} 额度受限,切换零成本备用 ${fallbackModel} 再试一次`)
-          res = dispatchSession(gates, ticket, dryRun, fallbackModel)
+          res = dispatchSession(gates, ticket, dryRun, fallbackModel, sessionToken)
           quota = isProviderQuotaFailure(res)
           record({
             mode: dryRun ? 'dryrun' : 'dispatch',
@@ -4245,7 +4252,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         ticketKey: key,
         ticketLine: ticket.text.slice(0, 200),
         budgetCharged,
-        why: `真派第 ${dispatched} 次(预算 ${gates.dailyDispatchBudget}/日)${budgetCharged ? '' : '，施工级故障不占票额'}`,
+        why: `真派第 ${dispatched} 次(预算 ${budgetLabel}/日)${budgetCharged ? '' : '，施工级故障不占票额'}`,
       })
       // ---- 故障分型(2026-11-01 立):发起腿级失败 ≠ 票面失败 ----
       // 环境级(ERR_MODULE_NOT_FOUND/ENOENT/路径不存在)是调度器自己的腿断了:
@@ -4314,42 +4321,54 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         // 2026-12-09:整班零写入先别收口 —— 同一条命令换一个零成本模型再试一次。
         // 立据:闸门注记里 agnes-3.0-flash 实测肯动手、2.5-flash 连班 20 次写类 0 次;
         // 只记一行 session-no-write 等于把"模型不肯动手"算成"票没产出"。
-        const fallback = !dryRun
-          ? poolFallbackModels({ ...gates, sessionModel: usedModel }, { limit: 2 })[0]
-          : null
-        if (fallback) {
-          console.log(`↻ 整班零写入 ⇒ 换模型 ${fallback} 重试一次(票键 ${key})`)
-          record({
-            mode: 'dispatch',
-            action: 'session-no-write-retry',
-            ticketKey: key,
-            ticketLine: ticket.text.slice(0, 200),
-            model: fallback,
-            why: `首轮 ${usedModel} 零写入,换 ${fallback} 重试一次`,
-          })
-          const retry = dispatchSession(gates, ticket, false, fallback, sessionToken)
-          record({
-            mode: 'dispatch',
-            action: retry.action,
-            ticketKey: key,
-            ticketLine: ticket.text.slice(0, 200),
-            model: fallback,
-            exitCode: retry.exitCode ?? null,
-            durationMs: retry.durationMs ?? null,
-            tokens: retry.tokens ?? null,
-            tokensMeasured: retry.tokensMeasured === true,
-            writeOk: retry.writeOk ?? null,
-            writeTried: retry.writeTried ?? null,
-            failureKind: retry.failureKind ?? null,
-            why: retry.why ?? '',
-          })
-          if (retry.action === 'session-ok') {
-            console.log(`✅ 换模型后动手了(${fallback}) ⇒ 继续落账`)
-            res = retry
-          } else {
-            console.log(`⚠ 换模型重试仍未动手(${retry.action}) ⇒ 本轮收口`)
+        const fallbacks = !dryRun
+          ? poolFallbackModels({ ...gates, sessionModel: usedModel }, { limit: 3 })
+          : []
+        if (fallbacks.length) {
+          let picked = null
+          for (const fallback of fallbacks) {
+            console.log(`↻ 整班零写入 ⇒ 换模型 ${fallback} 重试一次(票键 ${key})`)
+            record({
+              mode: 'dispatch',
+              action: 'session-no-write-retry',
+              ticketKey: key,
+              ticketLine: ticket.text.slice(0, 200),
+              model: fallback,
+              why: `首轮 ${usedModel} 零写入,换 ${fallback} 重试一次`,
+            })
+            const retry = dispatchSession(gates, ticket, false, fallback, sessionToken)
+            const quota = isProviderQuotaFailure(retry)
+            record({
+              mode: 'dispatch',
+              action: quota ? 'provider-limited' : retry.action,
+              ticketKey: key,
+              ticketLine: ticket.text.slice(0, 200),
+              model: fallback,
+              exitCode: retry.exitCode ?? null,
+              durationMs: retry.durationMs ?? null,
+              tokens: retry.tokens ?? null,
+              tokensMeasured: retry.tokensMeasured === true,
+              writeOk: retry.writeOk ?? null,
+              writeTried: retry.writeTried ?? null,
+              failureKind: retry.failureKind ?? null,
+              why: retry.why ?? '',
+            })
+            if (retry.action === 'session-ok') {
+              console.log(`✅ 换模型后动手了(${fallback}) ⇒ 继续落账`)
+              picked = retry
+              break
+            }
+            if (!quota) {
+              console.log(`⚠ 换模型重试仍未动手(${retry.action}) ⇒ 本轮收口`)
+              break
+            }
+            console.log(`⚠ ${fallback} 上游限流 ⇒ 继续换下一腿`)
+          }
+          if (!picked) {
+            console.log(`⚠ 换腿重试仍未动手 ⇒ 本轮收口`)
             return
           }
+          res = picked
         } else {
           console.log(`⚠ ${res.why}(票键 ${key};已跳过落账腿,避免同轮双记非推进)`)
           return
@@ -4670,6 +4689,7 @@ function printStatus() {
   }
   const ledger = readLedger()
   const dispatched = ledger.filter((e) => isDispatchedToday(e)).length
+  const budgetLabel = gates.dailyDispatchBudget < 0 ? '∞' : String(gates.dailyDispatchBudget)
   const quarantined = []
   for (const e of ledger) {
     if (e.action !== 'quarantined') continue
@@ -4678,7 +4698,7 @@ function printStatus() {
       quarantined.push({ key: e.ticketKey, until: e.until, line: e.ticketLine })
   }
   console.log(
-    `闸门:enabled=${gates.enabled} 预算 ${dispatched}/${gates.dailyDispatchBudget} 轮(今日) 连败阈值 ${gates.failureStreakLimit} 封禁 ${gates.quarantineHours}h 会话上限 ${gates.maxSessionMinutes}min`,
+    `闸门:enabled=${gates.enabled} 预算 ${dispatched}/${budgetLabel} 轮(今日) 连败阈值 ${gates.failureStreakLimit} 封禁 ${gates.quarantineHours}h 会话上限 ${gates.maxSessionMinutes}min`,
   )
   const pfStatus = preflightSessionRunner(gates.sessionCommandTemplate, ROOT, preflightOpts(gates))
   const pfReadout =

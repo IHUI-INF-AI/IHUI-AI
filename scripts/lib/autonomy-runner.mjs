@@ -271,6 +271,10 @@ export const TRANSPORT_FAILURE_SIGNS = [
   '并发会话数已达上限',
   '登录已过期,请重新登录',
   'Invalid option: expected one of "user"|"assistant"|"system"',
+  // 2026-12-09 实测补:上游 504 被 CLI 包成中文「AI 服务暂时不可用」/「api upstream timeout」，
+  // 原表一条不认 ⇒ failureKind=session ⇒ 5s 退避不触发、票连败被误记。窄串只认上游超时文案。
+  'api upstream timeout',
+  'AI 服务暂时不可用',
 ]
 
 /**
