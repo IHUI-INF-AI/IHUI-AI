@@ -76,6 +76,15 @@ import { SearchInput } from '@ihui/ui-react'
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { useIsMobile } from '@/hooks/use-media-query'
 
+/**
+ * 顶栏双击最小化的排除表：只有"自己握着双击语义"的控件才拦。
+ * 与 window-drag.ts 的 INTERACTIVE_SELECTOR 有意不同 —— 拖窗要排除 <a>(标签自带
+ * HTML5 draggable 排序)，双击最小化不该排除：标签/logo 双击没有原生动作，
+ * 整条顶栏才是用户嘴里的"窗口顶部区域"。
+ */
+const TOP_BAR_DOUBLE_CLICK_EXCLUDE =
+  'button, input, textarea, select, [role="button"], [data-topbar-dblclick-skip]'
+
 type PlusMenuAction = {
   /** 唯一 key,i18n 标签用 `topBar.<key>` 解析 */
   key: 'document' | 'browser' | 'terminal' | 'editor' | 'codeChanges' | 'agent' | 'mcp'
@@ -517,7 +526,8 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
   }
 
   /**
-   * 顶栏空白区双击 → **最小化**(2026-12-09 李总实报"双击窗口顶部区域不能触发最小化")。
+   * 顶栏双击 → **最小化**(2026-12-09 李总实报"双击窗口顶部区域不能触发最小化";
+   * 2026-12-10 二轮把范围从"空白区"放大到"整条顶栏减真控件")。
    *
    * 为什么不用 `onDoubleClick` 收口:顶栏带 `data-tauri-drag-region`,
    * Tauri 注入的 drag.js 在**每个 mousedown** 上就发 `start_dragging` 进原生移动循环,
@@ -540,7 +550,12 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
       if (!(target instanceof HTMLElement)) return
       const bar = dragRegionRef.current
       if (!bar || !bar.contains(target)) return
-      if (!isDraggableBlankArea(target)) return
+      // 2026-12-10 李总二轮反馈"双击顶部区域没反应"：只认"空白区"太窄 ——
+      // 空白区实际只剩标签右侧那一小段（标签是 <a>、logo/按钮都在排除表里），
+      // 用户双击标签行或左半段自然毫无反应。双击收口改为"整条顶栏减去真控件"：
+      // 按钮/输入/下拉/role=button 有自己的单击语义，双击照旧；标签(<a>)与 logo
+      // 双击没有原生语义，直接让位给最小化。
+      if (target.closest(TOP_BAR_DOUBLE_CLICK_EXCLUDE)) return
       const now = Date.now()
       const prev = lastTopbarPressRef.current
       if (
@@ -572,11 +587,13 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
       {/* 桌面端 8 方向 resize 热区(仅桌面端 + 非最大化状态)。
           z-index 与 MainShell 原始实现保持一致:边 9999 / 角 10000 / 窗口控制按钮 10001。
 
-          【2026-12-09 边宽 1px → 6px:李总实报"顶边往下拉缩小不好使"】
+          【2026-12-09 边宽 1px → 6px;2026-12-10 二轮 → 8px 且铺满全宽:李总实报
+          "顶边往下拉缩小不好使"】
           1px 在 100% 缩放下就是 1 个物理像素,鼠标压不中;压不中时落点掉进顶栏那层
           `data-tauri-drag-region`,于是"往下拉"变成整窗下移,而不是把窗口缩矮。
-          取 6px:Windows 自己的可缩放边框是 SM_CYFRAME(100% 下 4px),6px 留 2px 余量;
-          顶栏 pt-2 的 8px 空白正好容纳,不会盖住 36px 按钮行;右缘仍让开窗口按钮的 pr-2(8px)。
+          8px:Windows 自带可缩放边框是 SM_CYFRAME(100% 下 4px),8px 留一倍余量;
+          正好吃满顶栏 pt-2 的 8px 空白,不盖 36px 按钮行。此前左右各留 32px(给 8px 角
+          让位)导致 x∈[8,32] 这段顶着"死区",二轮改成全宽铺满,四角 12px 叠在最上层。
           原生那条路在这扇窗上**结构上不可达**:tao 只在顶边 5px 返回 HTTOP,而这 5px 被
           WebView2 子窗整体覆盖(实测 WindowFromPoint 恒为 Chrome_RenderWidgetHostHWND),
           窗口自身的 DWM 边框又整条落在屏幕上方(窗在 y=-1),所以顶边只能由这层 DOM 热区接手。 */}
@@ -586,49 +603,49 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
             onMouseDown={(e) => {
               if (e.button === 0) void startResize('n')
             }}
-            className="fixed top-0 left-8 right-8 h-1.5 z-notification cursor-n-resize"
+            className="fixed top-0 left-0 right-0 h-2 z-notification cursor-n-resize"
           />
           <div
             onMouseDown={(e) => {
               if (e.button === 0) void startResize('s')
             }}
-            className="fixed bottom-0 left-8 right-8 h-1.5 z-notification cursor-s-resize"
+            className="fixed bottom-0 left-0 right-0 h-2 z-notification cursor-s-resize"
           />
           <div
             onMouseDown={(e) => {
               if (e.button === 0) void startResize('w')
             }}
-            className="fixed left-0 top-8 bottom-8 w-1.5 z-notification cursor-w-resize"
+            className="fixed left-0 top-8 bottom-8 w-2 z-notification cursor-w-resize"
           />
           <div
             onMouseDown={(e) => {
               if (e.button === 0) void startResize('e')
             }}
-            className="fixed right-0 top-8 bottom-8 w-1.5 z-notification cursor-e-resize"
+            className="fixed right-0 top-8 bottom-8 w-2 z-notification cursor-e-resize"
           />
           <div
             onMouseDown={(e) => {
               if (e.button === 0) void startResize('nw')
             }}
-            className="fixed top-0 left-0 w-2 h-2 z-loading cursor-nw-resize"
+            className="fixed top-0 left-0 w-3 h-3 z-loading cursor-nw-resize"
           />
           <div
             onMouseDown={(e) => {
               if (e.button === 0) void startResize('ne')
             }}
-            className="fixed top-0 right-0 w-2 h-2 z-loading cursor-ne-resize"
+            className="fixed top-0 right-0 w-3 h-3 z-loading cursor-ne-resize"
           />
           <div
             onMouseDown={(e) => {
               if (e.button === 0) void startResize('sw')
             }}
-            className="fixed bottom-0 left-0 w-2 h-2 z-loading cursor-sw-resize"
+            className="fixed bottom-0 left-0 w-3 h-3 z-loading cursor-sw-resize"
           />
           <div
             onMouseDown={(e) => {
               if (e.button === 0) void startResize('se')
             }}
-            className="fixed bottom-0 right-0 w-2 h-2 z-loading cursor-se-resize"
+            className="fixed bottom-0 right-0 w-3 h-3 z-loading cursor-se-resize"
           />
         </>
       )}
