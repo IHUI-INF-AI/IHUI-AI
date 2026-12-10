@@ -534,3 +534,50 @@ chat(with tools) -> tool_calls: read_file
 - 生产哈希:llm_gateway.py `1DCF759E...`、llm.py `E80F55BE...`、v1-public.ts `165C4BF9...`,与本机逐一一致。
 - 备份:`*.bak-20261212-fallbackhead`,回滚 = 覆盖 + 重启。
 - 本机测试:文本桥 + 池桥 23 passed;api 侧新增头透传零类型错误(prettier 通过)。
+
+## 12. 豆包渠道工具调用打通(2026-12-12 05:1x 生产闭环)
+
+第 11 章把 doubao 判为「全部 fallback」。本轮把这条腿从**模型登记**到**工具协议**全部打通,结论更正为:**doubao 族 4 个最新模型带工具真通**。
+
+### 12.1 「最新模型没有」的四层根因(逐层实测)
+
+| 层  | 现象                                                | 根因                                                                       | 修法                                                         |
+| --- | --------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| 1   | 直连脚本报「平台 doubao 适配器未注册」              | 诊断脚本漏调 `registerAllRelayAdapters()`(生产启动会调)                    | 补注册;确认生产正常                                          |
+| 2   | 上游 `/chat/models` 返回 20 个模型,本仓只登记 16 个 | `person-minimax-m4`、`person-step-5`、`person-mimo-v2-6-pro/flash` 四款**从未入库** | 同步后 20 行全登记、19 个 enabled                            |
+| 3   | 新模型 `onConflictDoNothing` 返回 0 行,被记成已存在 | 触发器 `trg_block_unpriced_registry_insert` 对无定价模型 `RETURN NULL` 静默丢弃 | 先插 `ai_pricing`(`billing_mode='dynamic_cost'`,0 价)再 sync |
+| 4   | 请求 `person-qwen4-max`,上游永远回主模型            | 适配器 `model_item_key` 三处写死 `'0'`,请求的模型名根本没透传               | `resolveDoubaoModelKey()` 动态解析;三处全部改为请求值        |
+
+### 12.2 选号折损(命中率 2/5 → 6/6)
+
+`relay-pool-policy.effectiveWeightOf` 原只看 `weight + idleBonus`,不看 `consecutiveFailures`——10 个豆包号 9 个限流时,每次请求白烧 1-3 秒才回落。已改为 `base / (1 + 2×fails)`(fails=0 不减,保留探索余量)。生产实测 `qwen4-max` 连测 6 次全部命中,3.1-3.7 秒。
+
+### 12.3 豆包文本工具桥(核心)
+
+**问题**:豆包 `/chat/completion` 只收 system/user/assistant 三种 role,不认 `tools`、不回 `tool_calls`(web 面协议)。此前带 tools 请求返回纯文本直答。
+
+**实现**(`doubao-adapter.ts`,与 Python 侧 `llm_gateway` 的文本桥同源):
+
+1. `buildToolProtocolText()`——把 tools JSON Schema + 调用格式(`[[TOOL_CALL]]{"name":"...","arguments":{...}}[[/TOOL_CALL]]`)注入正文前缀。
+2. `parseDoubaoTextToolCalls()`——解析标记块 → OpenAI `tool_calls`;剥掉标记后剩余文本作为 `content`。
+3. `toolsAllowedByCtx`(WeakMap)——记本轮允许的工具名集合,收尾帧据此过滤幻觉工具名。
+4. **流式**:正文增量在带 tools 时**缓冲不透出**(避免标记块污染正文),`end_type===3` 收尾统一判定——有调用发 `tool_calls` chunk,无调用发清洗后全文。
+5. **非流式**:`translateNonStream` 同源解析。
+6. **工具结果回传**:`flattenMessagesForDoubao` 把 `assistant.tool_calls` + `tool` 结果**按调用 id 配对**压成 `[助手调用工具] get_weather({"city":"上海"})` / `[工具结果] get_weather => 上海晴 26 度`,并在末尾追加「已执行完,直接回答,勿重复调用」指令。缺这一层时模型会重复调同一工具(实测)。
+
+### 12.4 生产真通矩阵(2026-12-12 05:1x,8802 实打)
+
+| 模型                          | 单工具调用      | 结果回传                | 多工具链    | 耗时     |
+| ----------------------------- | --------------- | ----------------------- | ----------- | -------- |
+| `doubao/person-qwen4-max`     | ✅ `tool_calls` | ✅ `finish=stop` 正常答 | ✅ 两轮工具 | 3.3-6.2s |
+| `doubao/person-minimax-m4`    | ✅              | ✅                      | —           | ~4s      |
+| `doubao/person-step-5`        | ✅              | ✅                      | —           | ~4s      |
+| `doubao/person-glm-5-4`       | ✅              | ✅                      | —           | ~4s      |
+| `doubao/person-kimi-k3-1-pro` | ✅              | —                       | —           | ~4s      |
+
+流式与非流式均验证;工具结果回传后 `finish=stop` 且正文为自然语言答案(例:「上海今天晴,气温26度,东南风2级」),证明模型确实读到了真实结果而不是再调一次。
+
+### 12.5 剩余边界
+
+- **710022004 限流**:仍是账号级风控(10 个号中 9 个带此错)。折损策略把命中率从 2/5 拉到 6/6,但不保证 100%;高并发下仍可能回落。长效治理需补请求指纹(`sec-ch-ua`/`accept-language`/`origin`)或增号,本轮只做了选号折损。
+- **豆包模型清单**:`/chat/models` 返回 20 个,当前 19 enabled(`doubao-2.0-pro` 显式停用)。

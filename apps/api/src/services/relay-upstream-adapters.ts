@@ -49,7 +49,17 @@ export interface HealthCheckResult {
 /** 归一化的 chat 请求(OpenAI 形状,由转发层从客户端请求转换而来) */
 export interface NormalizedChatRequest {
   model: string
-  messages: Array<{ role: string; content: unknown }>
+  /**
+   * 消息序列。`tool_calls` / `tool_call_id` 是 OpenAI 工具链的配对字段(2026-12-12 补):
+   * 此前类型只声明 role/content,运行期虽被 `...m` 保留,但适配器按类型取不到 ⇒
+   * 豆包这类"上游不认 tools"的通道压平历史时会丢掉"谁调了什么、结果是谁的"。
+   */
+  messages: Array<{
+    role: string
+    content: unknown
+    tool_calls?: unknown[]
+    tool_call_id?: string
+  }>
   temperature?: number
   maxTokens?: number
   stream: boolean

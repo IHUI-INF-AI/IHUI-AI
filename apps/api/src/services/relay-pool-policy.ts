@@ -391,6 +391,8 @@ export interface PoolCandidateRow {
   priority: number
   /** 基础权重 */
   weight: number
+  /** 连续失败次数(2026-12-12 立:选号折损用;缺省视为 0) */
+  consecutiveFailures?: number
   lastUsedAt: Date | null
   tokenExpiresAt: Date | null
   /** jsonb 明文元数据(积分/域信息住这里;非对象一律按"无信息"处理) */
@@ -483,7 +485,14 @@ function isExpiringSoon(row: PoolCandidateRow, nowMs: number, policy: RelayPoolP
 
 /** 有效权重 = max(基础权重, 0) + 闲置加分(加权随机与确定性排序共用这一把尺) */
 function effectiveWeightOf(row: PoolCandidateRow, nowMs: number, policy: RelayPoolPolicy): number {
-  return Math.max(0, row.weight) + idleBonusOf(row, nowMs, policy)
+  const base = Math.max(0, row.weight) + idleBonusOf(row, nowMs, policy)
+  // 2026-12-12 立:连续失败折损 —— 上游限流(豆包 710022004)/鉴权失败的号,
+  // 权重按 1/(1+2×失败次数) 折,让"最近没失败过"的号排前面(实测 10 号 9 限流时,
+  // 无折损会反复先打限流号、每次请求白烧 1-3 秒才回落)。
+  // 不归零:失败号保留探索余量,整池限流时容量不假性归零。
+  const fails = Math.max(0, Math.trunc(row.consecutiveFailures ?? 0))
+  if (fails === 0) return base
+  return base / (1 + 2 * fails)
 }
 
 // =============================================================================

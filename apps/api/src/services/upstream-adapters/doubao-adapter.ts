@@ -370,6 +370,187 @@ function buildDoubaoDeltaChunk(
   }
 }
 
+// =============================================================================
+// 文本工具调用桥(2026-12-12 立)
+// =============================================================================
+//
+// 背景:豆包 web 面 /chat/completion 的 body 只认文本块(block_type:10000),
+// 上游不解析 OpenAI `tools` / 不回 `tool_calls`。号池对 workbuddy 等原生平台
+// 可以直接透传 tools,但豆包这条腿此前静默丢 tools,模型只能答自然语言。
+//
+// 桥的形状与 ai-service `_build_text_tool_protocol` 同源(同一套 [[TOOL_CALL]] 标记、
+// 同一条"工具已挂载不要拒绝"的措辞),这样两边对同一个模型的行为一致,不产生第二套方言。
+// 区别只在传输:本文件在适配器内闭环(构造提示词 → 缓冲流式正文 → 收尾解析成
+// OpenAI tool_calls 帧),不需要 ai-service 参与。
+
+const DOUBAO_TOOL_CALL_OPEN = '[[TOOL_CALL]]'
+const DOUBAO_TOOL_CALL_CLOSE = '[[/TOOL_CALL]]'
+const DOUBAO_TOOL_HELPER_NAMES = new Set([
+  'get_tool_schema',
+  'read_tool_output',
+  'get_context_remaining',
+])
+
+/** 从 OpenAI tools 数组取函数名(兼容 {type,function:{name}} 与裸 {name} 两种形状) */
+function collectToolNames(tools: unknown[]): string[] {
+  const out: string[] = []
+  for (const raw of tools) {
+    if (!raw || typeof raw !== 'object') continue
+    const t = raw as Record<string, unknown>
+    const fn =
+      t['function'] && typeof t['function'] === 'object'
+        ? (t['function'] as Record<string, unknown>)
+        : t
+    const name = typeof fn['name'] === 'string' ? fn['name'].trim() : ''
+    if (name && !DOUBAO_TOOL_HELPER_NAMES.has(name)) out.push(name)
+  }
+  return out
+}
+
+/**
+ * 把 tools schema 压成提示词(与 ai-service `_build_text_tool_protocol` 同源)。
+ * 宿主辅助工具(get_tool_schema/read_tool_output/get_context_remaining)必须过滤:
+ * 2026-11-30 实测豆包在注入辅助工具后会答"没有可调用工具"并拒绝执行,业务工具被挤出注意力。
+ */
+function buildToolProtocolText(tools: unknown[]): string {
+  const specs: Array<{ name: string; description: string; parameters: unknown }> = []
+  for (const raw of tools) {
+    if (!raw || typeof raw !== 'object') continue
+    const t = raw as Record<string, unknown>
+    const fn =
+      t['function'] && typeof t['function'] === 'object'
+        ? (t['function'] as Record<string, unknown>)
+        : t
+    const name = typeof fn['name'] === 'string' ? fn['name'].trim() : ''
+    if (!name || DOUBAO_TOOL_HELPER_NAMES.has(name)) continue
+    specs.push({
+      name,
+      description: String(fn['description'] ?? '').slice(0, 500),
+      parameters: fn['parameters'] ?? { type: 'object', properties: {} },
+    })
+  }
+  if (specs.length === 0) return ''
+  return [
+    '## 工具调用协议（必须遵守）',
+    '你可以使用以下工具（JSON Schema）：',
+    JSON.stringify(specs),
+    '',
+    '这些工具已经由宿主挂载并可用；不要回答“工具不存在 / 未注册 / 当前环境不可用”。',
+    '需要调用工具时，不要用自然语言描述调用，也不要伪造工具结果；',
+    '只输出下面这种标记块（一次可以输出多个）：',
+    `${DOUBAO_TOOL_CALL_OPEN}{"name":"工具名","arguments":{...}}${DOUBAO_TOOL_CALL_CLOSE}`,
+    '示例（原样照这个形状）：',
+    `${DOUBAO_TOOL_CALL_OPEN}{"name":"${specs[0]!.name}","arguments":{}}${DOUBAO_TOOL_CALL_CLOSE}`,
+    '规则：',
+    '1. name 必须是上面列出的工具名之一；arguments 必须是 JSON 对象。',
+    '2. 不需要工具时，直接正常回答，不要输出标记块。',
+    '3. 输入里出现「[工具结果]」= 该工具**已经执行完**，必须直接基于结果回答，禁止再调同名工具。',
+    '4. 标记块必须严格使用双方括号 [[TOOL_CALL]] 和 [[/TOOL_CALL]]，不要省略闭合标记。',
+    '5. 输入里的「[助手调用工具]」是历史记录（已经调过），不是让你再调一次。',
+    '',
+  ].join('\n')
+}
+
+/** 解析正文里的 [[TOOL_CALL]] 块,返回(去掉标记的正文, OpenAI tool_calls) */
+function parseDoubaoTextToolCalls(
+  answer: string,
+  allowed: Set<string>,
+): {
+  text: string
+  calls: Array<{ name: string; arguments: Record<string, unknown> }>
+} {
+  const spans: Array<[number, number]> = []
+  const calls: Array<{ name: string; arguments: Record<string, unknown> }> = []
+  const re = /\[\[TOOL_CALL\]\]([\s\S]*?)\[\[\/TOOL_CALL\]\]/g
+  let match: RegExpExecArray | null
+  while ((match = re.exec(answer)) !== null) {
+    const payload = (match[1] ?? '').trim()
+    if (!payload) continue
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(payload)
+    } catch {
+      continue
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) continue
+    const rec = parsed as Record<string, unknown>
+    const name = typeof rec['name'] === 'string' ? rec['name'].trim() : ''
+    if (!name || !allowed.has(name)) continue
+    const args = rec['arguments']
+    calls.push({
+      name,
+      arguments:
+        args && typeof args === 'object' && !Array.isArray(args)
+          ? (args as Record<string, unknown>)
+          : {},
+    })
+    spans.push([match.index, match.index + match[0].length])
+  }
+  let cleaned = answer
+  for (const [start, end] of spans.sort((a, b) => b[0] - a[0])) {
+    cleaned = cleaned.slice(0, start) + cleaned.slice(end)
+  }
+  return { text: cleaned.trim(), calls }
+}
+
+/** 构造 OpenAI tool_calls 收尾帧(finish_reason=tool_calls) */
+function buildDoubaoToolCallsChunk(
+  state: StreamState,
+  calls: Array<{ name: string; arguments: Record<string, unknown> }>,
+): Record<string, unknown> {
+  if (typeof state['doubaoChunkId'] !== 'string') {
+    state['doubaoChunkId'] = `chatcmpl-doubao-${Date.now().toString(36)}`
+    state['doubaoCreated'] = Math.floor(Date.now() / 1000)
+  }
+  return {
+    id: state['doubaoChunkId'],
+    object: 'chat.completion.chunk',
+    created: state['doubaoCreated'],
+    model: 'doubao',
+    choices: [
+      {
+        index: 0,
+        delta: {
+          role: 'assistant',
+          content: null,
+          tool_calls: calls.map((c, i) => ({
+            index: i,
+            id: `call_doubao_${Date.now().toString(36)}_${i}`,
+            type: 'function',
+            function: { name: c.name, arguments: JSON.stringify(c.arguments) },
+          })),
+        },
+        finish_reason: 'tool_calls',
+      },
+    ],
+  }
+}
+
+/**
+ * HTTP 与 socket 两条运输共用同一套信封构造(含文本工具桥注入)。
+ * 两条路径的上游语义必须逐字一致 —— 否则 socket 通道迟早与 HTTP 路径漂移。
+ */
+function prepareDoubaoChatBody(ctx: AdapterAccountContext, req: NormalizedChatRequest): string {
+  bindDoubaoSessionKey(ctx, req)
+  const text = flattenMessagesForDoubao(req.messages)
+  const tools = Array.isArray(req.tools) ? req.tools : []
+  const protocol = tools.length > 0 ? buildToolProtocolText(tools) : ''
+  if (protocol) {
+    toolsAllowedByCtx.set(ctx, new Set(collectToolNames(tools)))
+  } else {
+    toolsAllowedByCtx.delete(ctx)
+  }
+  return JSON.stringify(
+    buildChatBody(
+      req,
+      text,
+      lookupCachedConversation(ctx),
+      resolveDoubaoModelKey(req.model),
+      protocol,
+    ),
+  )
+}
+
 /**
  * 实证:chat 面 query 比 IM 面多一组端类型/区域参数(2026-11-10 浏览器抓包独立实现,
  * 纯 Node 复现可通)。故意**不带 `a_bogus`** —— 实测真票下不传也回 200(签名只影响风控评分)。
@@ -528,8 +709,19 @@ function contentToPlainText(content: unknown): string {
  * 多轮 → 单条消息文本(豆包 web 面一条 chat/completion 只收一条用户消息,
  * 多轮上下文靠 conversation_id;本仓没有豆包会话 id 映射 ⇒ 把历史压成一段带角色标签的文本)。
  * 单条 user 消息(最常见)逐字直传,不加任何标签,避免污染 prompt。
+ *
+ * 工具链(2026-12-12 补):`assistant.tool_calls` 与 `tool` 结果必须按调用 id 配对写进文本——
+ * 实测缺这一层时,上游只看到"[工具结果] 上海今天晴"却不知道是谁调的、参数是什么,
+ * 会**重复调用同一个工具**(第一轮 get_weather → 回传结果 → 又调一次 get_weather)。
  */
-function flattenMessagesForDoubao(messages: Array<{ role: string; content: unknown }>): string {
+export function flattenMessagesForDoubao(
+  messages: Array<{
+    role: string
+    content: unknown
+    tool_calls?: unknown[]
+    tool_call_id?: string
+  }>,
+): string {
   if (messages.length === 1 && messages[0]?.role === 'user') {
     return contentToPlainText(messages[0].content)
   }
@@ -539,10 +731,47 @@ function flattenMessagesForDoubao(messages: Array<{ role: string; content: unkno
     if (role === 'tool') return '[工具结果]'
     return '[用户]'
   }
-  return messages
-    .map((m) => `${label(String(m.role))} ${contentToPlainText(m.content)}`.trim())
-    .filter((s) => s !== '' && s !== label(''))
-    .join('\n')
+  const toolNameById = new Map<string, string>()
+  const lines: string[] = []
+  for (const m of messages) {
+    const role = String(m.role)
+    if (role === 'assistant' && Array.isArray(m.tool_calls)) {
+      for (const raw of m.tool_calls) {
+        const call = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : null
+        const fn =
+          call?.['function'] && typeof call['function'] === 'object'
+            ? (call['function'] as Record<string, unknown>)
+            : null
+        const name = typeof fn?.['name'] === 'string' ? fn['name'] : ''
+        const id = typeof call?.['id'] === 'string' ? call['id'] : ''
+        if (id && name) toolNameById.set(id, name)
+        if (!name) continue
+        const args = fn?.['arguments']
+        const argText = typeof args === 'string' ? args : args ? JSON.stringify(args) : '{}'
+        lines.push(`[助手调用工具] ${name}(${argText})`)
+      }
+      const text = contentToPlainText(m.content)
+      if (text) lines.push(`${label(role)} ${text}`)
+      continue
+    }
+    const text = contentToPlainText(m.content)
+    if (role === 'tool') {
+      const id = typeof m.tool_call_id === 'string' ? m.tool_call_id : ''
+      const name = id ? (toolNameById.get(id) ?? '') : ''
+      if (text) lines.push(name ? `[工具结果] ${name} => ${text}` : `[工具结果] ${text}`)
+      continue
+    }
+    const line = `${label(role)} ${text}`.trim()
+    if (line && line !== label('')) lines.push(line)
+  }
+  // 上游不是按 OpenAI tool 协议训练的:光给「[工具结果] 上海晴 26 度」它仍会当成新问题
+  // 再调一次同一工具(2026-12-12 生产实测重复调用)。必须在文本里显式宣告"已执行完"。
+  if (lines.some((l) => l.startsWith('[工具结果]'))) {
+    lines.push(
+      '[系统指令] 上面 [工具结果] 是工具已经执行完的真实返回,请直接基于该结果回答用户,不要再调用同名工具。',
+    )
+  }
+  return lines.join('\n')
 }
 
 // =============================================================================
@@ -567,6 +796,12 @@ const CONVERSATION_TTL_MS = 30 * 60_000
 const CONVERSATION_CACHE_MAX = 5000
 const conversationCache = new Map<string, { convId: string; expiresAt: number }>()
 const sessionKeyByCtx = new WeakMap<AdapterAccountContext, string>()
+/**
+ * 本轮允许的文本桥工具名(2026-12-12 立):只有请求带 tools 时才写;流结束/非流式
+ * 翻译时据此解析 [[TOOL_CALL]] 块 —— 豆包 web 面不认 OpenAI tools 字段,
+ * 这条 WeakMap 是"本轮该不该按工具协议收尾"的唯一判据。ctx 回收即自动清理。
+ */
+const toolsAllowedByCtx = new WeakMap<AdapterAccountContext, Set<string>>()
 
 /** 请求入口调用:把本轮会话键记到 ctx 上(供流式翻译端回写缓存) */
 function bindDoubaoSessionKey(ctx: AdapterAccountContext, req: NormalizedChatRequest): void {
@@ -619,11 +854,32 @@ export function __clearDoubaoConversationCache(): void {
  * sse_recv_event_options.support_chunk_delta` 三个开关缺一不可(缺则不下发 CHUNK_DELTA,
  * 只剩 patch 通道 ⇒ 丢字)。
  */
+/**
+ * 请求模型名 → 豆包 web 的 model_item_key(2026-12-12 立)。
+ *
+ * 豆包 chat body 靠 `conversation_init_ext.model_item_key` 选模型,此前固定 '0'
+ * (豆包主模型) ⇒ 号池里登记的 person-* 最新模型(glm-5-4/qwen4-max/kimi-k3-1-pro 等)
+ * 即使上游通了也永远选不中,请求全部答成主模型 —— 用户报「最新模型咋没有」的第二个根因。
+ *
+ * 判据:转发层已把模型名剥成上游裸名(`person-qwen4-max`);这里再兜一次前缀剥离,
+ * 空串回 '0'(主模型),其余原样透传 —— 上游 `/chat/models` 的 model_item_key
+ * 与 `ai_model_config_models.model_id` 逐字同形(2026-12-12 生产实拉 20 条核对)。
+ */
+function resolveDoubaoModelKey(model: string | undefined): string {
+  const m = (model ?? '').trim()
+  if (!m) return '0'
+  const stripped = m.includes('/') ? m.slice(m.lastIndexOf('/') + 1) : m
+  return stripped || '0'
+}
+
 function buildChatBody(
   req: NormalizedChatRequest,
   text: string,
   cachedConvId?: string,
+  modelItemKey: string = '0',
+  protocolPrefix: string = '',
 ): Record<string, unknown> {
+  const finalText = protocolPrefix ? `${protocolPrefix}${text}` : text
   const now = Date.now()
   const localConvId = `local_${now}`
   const messageId = crypto.randomUUID()
@@ -653,7 +909,7 @@ function buildChatBody(
             block_type: 10000,
             block_id: blockId,
             content: {
-              text_block: { text, icon_url: '', icon_url_dark: '', summary: '' },
+              text_block: { text: finalText, icon_url: '', icon_url_dark: '', summary: '' },
               pc_event_block: '',
             },
             parent_id: '',
@@ -674,12 +930,12 @@ function buildChatBody(
       is_audio: false,
       need_create_conversation: convId === '',
       conversation_init_option: { need_ack_conversation: true },
-      conversation_init_ext: { model_item_key: '0', reasoning_effort: '5', mode_id: '1' },
-      model_config: { model_item_key: '0', model_extra_params: {}, reasoning_effort: 5 },
+      conversation_init_ext: { model_item_key: modelItemKey, reasoning_effort: '5', mode_id: '1' },
+      model_config: { model_item_key: modelItemKey, model_extra_params: {}, reasoning_effort: 5 },
       aggregate_params: {
         conversation_mode: '1',
         mode_id: '1',
-        model_item_key: '0',
+        model_item_key: modelItemKey,
         agent_mode: '2',
         reasoning_effort: '5',
         provider_id: '',
@@ -779,9 +1035,7 @@ export const doubaoAdapter: RelayUpstreamAdapter = {
    * 不认 OpenAI 的 `model` 字段 ⇒ 客户端传的 model 不映射,固定 '0'(见头注 quota/model 边界)。
    */
   buildChatRequest(ctx: AdapterAccountContext, req: NormalizedChatRequest): UpstreamHttpRequest {
-    bindDoubaoSessionKey(ctx, req)
-    const text = flattenMessagesForDoubao(req.messages)
-    const rawBody = JSON.stringify(buildChatBody(req, text, lookupCachedConversation(ctx)))
+    const rawBody = prepareDoubaoChatBody(ctx, req)
     return {
       url: `${DOUBAO_CHAT_URL}?${doubaoChatQuery(ctx)}`,
       method: 'POST',
@@ -813,13 +1067,11 @@ export const doubaoAdapter: RelayUpstreamAdapter = {
     // 复用同一套端点/头/信封构造,只换运输方式:两条路径的上游语义必须逐字一致,
     // 否则 socket 通道会变成"另一个豆包适配器",迟早与 HTTP 路径漂移。
     // (不写 this.buildChatRequest:对象字面量方法的 this 绑定在冻结/解构后不稳)
-    bindDoubaoSessionKey(ctx, req)
-    const text = flattenMessagesForDoubao(req.messages)
     return {
       url: `${DOUBAO_CHAT_URL}?${doubaoChatQuery(ctx)}`,
       method: 'POST',
       headers: chatRequestHeaders(ctx),
-      rawBody: JSON.stringify(buildChatBody(req, text, lookupCachedConversation(ctx))),
+      rawBody: prepareDoubaoChatBody(ctx, req),
       transport: 'sse',
     }
   },
@@ -880,6 +1132,17 @@ export const doubaoAdapter: RelayUpstreamAdapter = {
     const endType = obj['end_type']
     if (typeof endType === 'number') {
       if (endType !== 3) return null // 1=消息完成, 2=答案完成:都不是流终点
+      // 文本工具桥(2026-12-12):带 tools 的请求在流内只累积正文,收尾统一解析
+      // [[TOOL_CALL]] —— 有调用就发 tool_calls 帧,没有就发完整正文后正常收尾。
+      const allowed = toolsAllowedByCtx.get(ctx)
+      if (allowed) {
+        const answer = typeof state['doubaoAnswer'] === 'string' ? state['doubaoAnswer'] : ''
+        const { text: cleaned, calls } = parseDoubaoTextToolCalls(answer, allowed)
+        if (calls.length > 0) {
+          return { openaiChunk: buildDoubaoToolCallsChunk(state, calls), done: true }
+        }
+        return { openaiChunk: buildDoubaoDeltaChunk(state, cleaned, 'stop'), done: true }
+      }
       return {
         openaiChunk: buildDoubaoDeltaChunk(state, '', 'stop'),
         done: true,
@@ -945,15 +1208,45 @@ export const doubaoAdapter: RelayUpstreamAdapter = {
       piece = piece.slice(acc.length)
     }
     state['doubaoAnswer'] = acc + piece
+    // 文本工具桥缓冲:带 tools 时正文可能在 [[TOOL_CALL]] 块里,提前透出会污染正文,
+    // 因此流内只累积、不发送增量;收尾帧统一判定(见 end_type 分支)。
+    if (toolsAllowedByCtx.has(ctx)) return null
     return { openaiChunk: buildDoubaoDeltaChunk(state, piece, null) }
   },
 
   /** 非流式整体透传(推断层;不做字段翻译,§0.6) */
-  translateNonStream(_ctx: AdapterAccountContext, responseBody: unknown): Record<string, unknown> {
-    if (responseBody && typeof responseBody === 'object' && !Array.isArray(responseBody)) {
-      return responseBody as Record<string, unknown>
+  translateNonStream(ctx: AdapterAccountContext, responseBody: unknown): Record<string, unknown> {
+    if (!responseBody || typeof responseBody !== 'object' || Array.isArray(responseBody)) {
+      throw new DoubaoUpstreamError(502, '豆包上游响应非 JSON 对象(形状未实证 ⇒ 未判定)')
     }
-    throw new DoubaoUpstreamError(502, '豆包上游响应非 JSON 对象(形状未实证 ⇒ 未判定)')
+    const body = responseBody as Record<string, unknown>
+    const allowed = toolsAllowedByCtx.get(ctx)
+    if (!allowed) return body
+    // 文本工具桥(2026-12-12):非流式响应与流式收尾同源,同一标记解析成 tool_calls。
+    const choices = Array.isArray(body['choices']) ? body['choices'] : []
+    const first =
+      choices[0] && typeof choices[0] === 'object' ? (choices[0] as Record<string, unknown>) : null
+    const message =
+      first?.['message'] && typeof first['message'] === 'object'
+        ? (first['message'] as Record<string, unknown>)
+        : null
+    const content = typeof message?.['content'] === 'string' ? (message['content'] as string) : ''
+    if (!message || !content) return body
+    const { text: cleaned, calls } = parseDoubaoTextToolCalls(content, allowed)
+    if (calls.length === 0) return body
+    const next = JSON.parse(JSON.stringify(body)) as Record<string, unknown>
+    const nextChoices = next['choices'] as Array<Record<string, unknown>>
+    const nextFirst = nextChoices[0]
+    if (!nextFirst) return body
+    nextFirst['finish_reason'] = 'tool_calls'
+    const nextMessage = nextFirst['message'] as Record<string, unknown>
+    nextMessage['content'] = cleaned || null
+    nextMessage['tool_calls'] = calls.map((c, i) => ({
+      id: `call_doubao_${Date.now().toString(36)}_${i}`,
+      type: 'function',
+      function: { name: c.name, arguments: JSON.stringify(c.arguments) },
+    }))
+    return next
   },
 
   /**
@@ -996,7 +1289,11 @@ export const doubaoAdapter: RelayUpstreamAdapter = {
       )
       const infoText = await infoRes.text().catch(() => '')
       if (infoRes.status === 401 || infoRes.status === 403) {
-        return { ok: false, authFailed: true, error: `account/info HTTP ${infoRes.status}(凭据被拒收)` }
+        return {
+          ok: false,
+          authFailed: true,
+          error: `account/info HTTP ${infoRes.status}(凭据被拒收)`,
+        }
       }
       if (infoRes.ok && infoText) {
         try {
