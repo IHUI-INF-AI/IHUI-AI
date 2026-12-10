@@ -21246,7 +21246,13 @@
     "unknown": "不明",
     "forge": "パイプライン",
     "moreGroupLabel": "その他",
-    "marketShort": "Market"
+    "marketShort": "Market",
+    "membershipNavAria": "メンバーシップと料金",
+    "membershipCenter": "メンバーシップ",
+    "membershipPricing": "会員料金",
+    "modelPricingNav": "モデル料金",
+    "referralCenter": "紹介センター",
+    "traderPlans": "トレーダープラン"
   },
   "news": {
     "allCategories": "All categories",
@@ -25448,7 +25454,11 @@
     "countUnit": "{count} 件",
     "dealSuffix": "{amount} 成約",
     "traderBody": "トレーダー／マルチアカウント向けプランは Enterprise に統合されました。席数と納品内容に応じて個別見積もりとなります。",
-    "viewEnterprise": "Enterprise プランを見る"
+    "viewEnterprise": "Enterprise プランを見る",
+    "creditsPackName": "{points} クレジット",
+    "creditsPromise": "都度購入のクレジット、期限なし",
+    "creditsDeliverableModels": "有効な全モデルで利用可能",
+    "creditsDeliverableExpire": "クレジットは期限なし"
   },
   "wallet": {
     "ledgerTitle": "アカウント明細",
