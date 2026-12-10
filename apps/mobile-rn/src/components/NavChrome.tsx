@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native'
 import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec'
 import { GLASS_HEADER_HEIGHT_PX, GLASS_HEADER_INSET_PX, GlassHeaderSurface } from '@ihui/rn-app'
 import { GlassBarShadow } from './GlassBarShadow'
+import { currentRnTheme } from '../theme/active-tokens'
 
 /**
  * 悬浮顶栏为内容让出的高度(px)。
@@ -29,6 +30,12 @@ export const NAV_CHROME_OVERLAY_HEIGHT = GLASS_HEADER_HEIGHT_PX + TAB_BAR_GAP_TO
  */
 export interface NavChromeProps {
   children: ReactNode
+  /**
+   * 本屏明暗。缺省时取 App 内生效主题(`currentRnTheme()`),而不是系统值。
+   * 2026-12-10 真机实拍:系统亮色 + App 内暗色时,玻璃壳按系统色渲染成亮玻璃,
+   * 压在全黑的智能体页上像贴了一张浅色卡;用户手动切主题后应跟随 App 主题。
+   */
+  colorScheme?: 'light' | 'dark'
   /**
    * Android 13–16 的背景取样源名称。
    *
@@ -55,6 +62,7 @@ export interface NavChromeProps {
 
 export function NavChrome({
   children,
+  colorScheme,
   backdropSource,
   blurTarget,
   overlay = false,
@@ -62,6 +70,7 @@ export function NavChrome({
   return (
     <View style={[styles.wrap, overlay && styles.overlay]}>
       <GlassHeaderSurface
+        colorScheme={colorScheme ?? currentRnTheme()}
         backdropSource={backdropSource}
         blurTarget={blurTarget}
         style={styles.surface}
