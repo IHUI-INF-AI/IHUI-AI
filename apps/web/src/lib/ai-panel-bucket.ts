@@ -71,6 +71,16 @@ export function getFloatMinHeight(viewportHeight: number): number {
 }
 /** 松手吸边阈值:拖到距左右边距这么近时自动贴边(避免「差 3px 没贴住」的别扭观感) */
 export const AI_FLOAT_SNAP_DISTANCE = 24
+
+/**
+ * 当前视口下的吸附带宽度(2026-12-10 三调):固定 24px 在 640 宽的小窗口上等于
+ * 屏宽的 3.75%,手指/鼠标稍微一抖就吸住;宽屏上 24px 又偏窄,想贴边要多推几下。
+ * 按屏宽 2% 取值并收在 [12,24]:1200 → 24,900 → 18,640 → 13。
+ */
+export function snapDistanceFor(viewportWidth: number): number {
+  if (!Number.isFinite(viewportWidth) || viewportWidth <= 0) return AI_FLOAT_SNAP_DISTANCE
+  return Math.max(12, Math.min(AI_FLOAT_SNAP_DISTANCE, Math.round(viewportWidth * 0.02)))
+}
 /** 桌面 FAB(最小化图标)直径,与组件里的 h-12 w-12 对齐;手机 56px 固定左下不参与拖拽 */
 export const AI_FAB_SIZE = 48
 
@@ -107,11 +117,37 @@ export function getFloatSize(
 }
 
 /**
- * 把浮窗左上角收进视口。
+ * 浮窗可停放的横向区间(2026-12-10):左界 = 工作内容区左缘(不压导航栏),
+ * 右界 = 工作内容区右缘(不压在右侧工具列/滚动条上),缺省都是 8px 视口边距。
+ * 区间被窄屏挤到反向时取 left,保证返回值始终合法。
+ */
+export function getFloatXRange(
+  viewportWidth: number,
+  viewportHeight: number,
+  preferred?: AiFloatSize | null,
+  leftBound: number = AI_FLOAT_MARGIN,
+  rightBound?: number | null,
+): { left: number; right: number } {
+  const { width } = getFloatSize(viewportWidth, viewportHeight, preferred)
+  const rightEdge =
+    typeof rightBound === 'number' && Number.isFinite(rightBound)
+      ? rightBound
+      : viewportWidth - AI_FLOAT_MARGIN
+  const left = Math.max(
+    AI_FLOAT_MARGIN,
+    Math.min(leftBound, viewportWidth - width - AI_FLOAT_MARGIN),
+  )
+  const right = Math.max(left, rightEdge - width)
+  return { left, right }
+}
+
+/**
+ * 把浮窗左上角收进合法区间。
  * 历史缺陷:水平钳制误用了**停靠**宽度(480),垂直只留 120px ⇒ 拖到下沿时大半个面板出界。
- * 这里统一按浮窗自身尺寸 + 8px 边距收口,resize 时同样走本函数。
+ * 这里统一按浮窗自身尺寸 + 边距收口,resize 时同样走本函数。
  * preferred:当前缩放尺寸,缺省按默认尺寸收口。
  * leftBound(2026-12-10):左缘不能压住左侧导航栏 —— 传工作内容区的左边界(默认仍是 8px 视口边距)。
+ * rightBound(2026-12-10):右缘不压实右侧内容边界(缺省仍是视口右边距)。
  */
 export function clampFloatPosition(
   x: number,
@@ -120,14 +156,19 @@ export function clampFloatPosition(
   viewportHeight: number,
   preferred?: AiFloatSize | null,
   leftBound: number = AI_FLOAT_MARGIN,
+  rightBound?: number | null,
 ): { x: number; y: number } {
-  const { width, height } = getFloatSize(viewportWidth, viewportHeight, preferred)
-  const maxX = Math.max(AI_FLOAT_MARGIN, viewportWidth - width - AI_FLOAT_MARGIN)
-  // 左侧下限取「工作区左缘」与「右端可容位置」的较小者:窄屏下仍能落在合法区间内
-  const minX = Math.max(AI_FLOAT_MARGIN, Math.min(leftBound, maxX))
+  const { height } = getFloatSize(viewportWidth, viewportHeight, preferred)
+  const { left, right } = getFloatXRange(
+    viewportWidth,
+    viewportHeight,
+    preferred,
+    leftBound,
+    rightBound,
+  )
   const maxY = Math.max(AI_FLOAT_MARGIN, viewportHeight - height - AI_FLOAT_MARGIN)
   return {
-    x: Math.min(Math.max(minX, x), maxX),
+    x: Math.min(Math.max(left, x), right),
     y: Math.min(Math.max(AI_FLOAT_MARGIN, y), maxY),
   }
 }
@@ -149,12 +190,21 @@ export function classifyFloatSnap(params: {
   dy: number
   /** 左缘下限(工作内容区左界);缺省 8px 视口边距 */
   leftBound?: number
+  /** 右缘上限(工作内容区右界);缺省视口右边距 */
+  rightBound?: number | null
+  /** 吸附带宽度;缺省按屏宽自适应(见 snapDistanceFor) */
+  threshold?: number
 }): FloatSnapEdge {
   const { x, width, viewportWidth, pointerY, dy } = params
-  const leftBound = Math.max(AI_FLOAT_MARGIN, params.leftBound ?? AI_FLOAT_MARGIN)
+  const snap = params.threshold ?? snapDistanceFor(viewportWidth)
   if (pointerY <= 12 || (pointerY <= 24 && dy <= -12)) return 'top'
-  if (x <= leftBound + AI_FLOAT_SNAP_DISTANCE) return 'left'
-  if (x + width >= viewportWidth - AI_FLOAT_SNAP_DISTANCE) return 'right'
+  const leftBound = Math.max(AI_FLOAT_MARGIN, params.leftBound ?? AI_FLOAT_MARGIN)
+  const rightEdge =
+    typeof params.rightBound === 'number' && Number.isFinite(params.rightBound)
+      ? params.rightBound
+      : viewportWidth - AI_FLOAT_MARGIN
+  if (x <= leftBound + snap) return 'left'
+  if (x + width >= rightEdge - snap) return 'right'
   return null
 }
 
@@ -172,14 +222,24 @@ export function snapFloatPosition(
   preferred?: AiFloatSize | null,
   threshold: number = AI_FLOAT_SNAP_DISTANCE,
   leftBound: number = AI_FLOAT_MARGIN,
+  rightBound?: number | null,
 ): { x: number; y: number } {
-  const clamped = clampFloatPosition(x, y, viewportWidth, viewportHeight, preferred, leftBound)
-  const { width } = getFloatSize(viewportWidth, viewportHeight, preferred)
-  const left = Math.max(
-    AI_FLOAT_MARGIN,
-    Math.min(leftBound, viewportWidth - width - AI_FLOAT_MARGIN),
+  const clamped = clampFloatPosition(
+    x,
+    y,
+    viewportWidth,
+    viewportHeight,
+    preferred,
+    leftBound,
+    rightBound,
   )
-  const right = Math.max(left, viewportWidth - width - AI_FLOAT_MARGIN)
+  const { left, right } = getFloatXRange(
+    viewportWidth,
+    viewportHeight,
+    preferred,
+    leftBound,
+    rightBound,
+  )
   if (right - left <= threshold * 2) return clamped
   if (clamped.x <= left + threshold) return { x: left, y: clamped.y }
   if (clamped.x >= right - threshold) return { x: right, y: clamped.y }
@@ -199,28 +259,38 @@ export function stickyEdgeOfFloat(
   viewportHeight: number,
   preferred?: AiFloatSize | null,
   leftBound: number = AI_FLOAT_MARGIN,
+  rightBound?: number | null,
 ): FloatStickyEdge {
-  const { width } = getFloatSize(viewportWidth, viewportHeight, preferred)
-  const maxX = Math.max(AI_FLOAT_MARGIN, viewportWidth - width - AI_FLOAT_MARGIN)
-  const left = Math.max(AI_FLOAT_MARGIN, Math.min(leftBound, maxX))
-  if (maxX <= left) return null
+  const { left, right } = getFloatXRange(
+    viewportWidth,
+    viewportHeight,
+    preferred,
+    leftBound,
+    rightBound,
+  )
+  if (right <= left) return null
   if (x <= left + 1) return 'left'
-  if (x >= maxX - 1) return 'right'
+  if (x >= right - 1) return 'right'
   return null
 }
 
-/** 按记住的吸附边算出当前视口下的合法 x(左边贴工作内容区左缘 / 右边贴近视口右缘) */
+/** 按记住的吸附边算出当前视口下的合法 x(左边贴工作内容区左缘 / 右边贴工作内容区右缘) */
 export function floatXForStickyEdge(
   edge: 'left' | 'right',
   viewportWidth: number,
   viewportHeight: number,
   preferred?: AiFloatSize | null,
   leftBound: number = AI_FLOAT_MARGIN,
+  rightBound?: number | null,
 ): number {
-  const { width } = getFloatSize(viewportWidth, viewportHeight, preferred)
-  const maxX = Math.max(AI_FLOAT_MARGIN, viewportWidth - width - AI_FLOAT_MARGIN)
-  const left = Math.max(AI_FLOAT_MARGIN, Math.min(leftBound, maxX))
-  return edge === 'left' ? left : maxX
+  const { left, right } = getFloatXRange(
+    viewportWidth,
+    viewportHeight,
+    preferred,
+    leftBound,
+    rightBound,
+  )
+  return edge === 'left' ? left : right
 }
 
 /**
@@ -286,14 +356,21 @@ export function resolveFloatRect(
   viewportWidth: number,
   viewportHeight: number,
   preferred?: AiFloatSize | null,
+  leftBound: number = AI_FLOAT_MARGIN,
+  rightBound?: number | null,
 ): AiFloatRect {
   const { width, height } = getFloatSize(viewportWidth, viewportHeight, preferred)
   const rawX = position.x < 0 ? anchor.left : position.x
   const rawY = position.y < 0 ? anchor.bottom - height : position.y
-  const { x, y } = clampFloatPosition(rawX, rawY, viewportWidth, viewportHeight, {
-    width,
-    height,
-  })
+  const { x, y } = clampFloatPosition(
+    rawX,
+    rawY,
+    viewportWidth,
+    viewportHeight,
+    { width, height },
+    leftBound,
+    rightBound,
+  )
   return { x, y, width, height }
 }
 
@@ -301,6 +378,7 @@ export function resolveFloatRect(
  * 把 FAB(最小化图标)收进视口。
  * 不能复用 clampFloatPosition:那是 360×600 浮窗的边界,会把 48px 小圆钮锁在
  * 左侧 360px 带内 —— 用户拖到右半屏会「拖不动」。这里只按 FAB 自身尺寸收口。
+ * leftBound/rightBound(2026-12-10):小圆钮同样不该压在左侧导航栏上,也不该压右侧内容边界。
  */
 export function clampFabPosition(
   x: number,
@@ -308,11 +386,21 @@ export function clampFabPosition(
   viewportWidth: number,
   viewportHeight: number,
   size: number = AI_FAB_SIZE,
+  leftBound: number = AI_FLOAT_MARGIN,
+  rightBound?: number | null,
 ): { x: number; y: number } {
-  const maxX = Math.max(AI_FLOAT_MARGIN, viewportWidth - size - AI_FLOAT_MARGIN)
+  const rightEdge =
+    typeof rightBound === 'number' && Number.isFinite(rightBound)
+      ? rightBound
+      : viewportWidth - AI_FLOAT_MARGIN
+  const left = Math.max(
+    AI_FLOAT_MARGIN,
+    Math.min(leftBound, viewportWidth - size - AI_FLOAT_MARGIN),
+  )
+  const right = Math.max(left, rightEdge - size)
   const maxY = Math.max(AI_FLOAT_MARGIN, viewportHeight - size - AI_FLOAT_MARGIN)
   return {
-    x: Math.min(Math.max(AI_FLOAT_MARGIN, x), maxX),
+    x: Math.min(Math.max(left, x), right),
     y: Math.min(Math.max(AI_FLOAT_MARGIN, y), maxY),
   }
 }
@@ -325,10 +413,19 @@ export function snapFabPosition(
   viewportHeight: number,
   size: number = AI_FAB_SIZE,
   threshold: number = AI_FLOAT_SNAP_DISTANCE,
+  leftBound: number = AI_FLOAT_MARGIN,
+  rightBound?: number | null,
 ): { x: number; y: number } {
-  const clamped = clampFabPosition(x, y, viewportWidth, viewportHeight, size)
-  const left = AI_FLOAT_MARGIN
-  const right = Math.max(left, viewportWidth - size - AI_FLOAT_MARGIN)
+  const clamped = clampFabPosition(x, y, viewportWidth, viewportHeight, size, leftBound, rightBound)
+  const rightEdge =
+    typeof rightBound === 'number' && Number.isFinite(rightBound)
+      ? rightBound
+      : viewportWidth - AI_FLOAT_MARGIN
+  const left = Math.max(
+    AI_FLOAT_MARGIN,
+    Math.min(leftBound, viewportWidth - size - AI_FLOAT_MARGIN),
+  )
+  const right = Math.max(left, rightEdge - size)
   if (right - left <= threshold * 2) return clamped
   if (clamped.x <= left + threshold) return { x: left, y: clamped.y }
   if (clamped.x >= right - threshold) return { x: right, y: clamped.y }

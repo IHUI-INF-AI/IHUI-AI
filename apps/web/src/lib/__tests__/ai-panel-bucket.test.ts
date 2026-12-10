@@ -16,10 +16,12 @@ import {
   floatXForStickyEdge,
   getFloatMinHeight,
   getFloatSize,
+  getFloatXRange,
   getPanelBucket,
   planFormMigration,
   resizeFloatRect,
   resolveFloatRect,
+  snapDistanceFor,
   snapFabPosition,
   snapFloatPosition,
   stickyEdgeOfFloat,
@@ -534,6 +536,75 @@ describe('左缘下限(工作内容区左界,leftBound)', () => {
     const base = { width: 400, viewportWidth: vw, pointerY: 400, dy: 0, leftBound: lb }
     expect(classifyFloatSnap({ ...base, x: 150 })).toBe('left')
     expect(classifyFloatSnap({ ...base, x: 300 })).toBeNull()
+  })
+})
+
+describe('右缘上限(工作内容区右界,rightBound)', () => {
+  const vw = 1200
+  const vh = 1000
+  const size = { width: 400, height: 600 }
+  const rb = 1184 // 工作内容区右界(比视口右边距 8px 再收 8px)
+
+  it('钳制与吸附都以 rightBound 为右端,而不是视口右边', () => {
+    expect(clampFloatPosition(9999, 300, vw, vh, size, AI_FLOAT_MARGIN, rb).x).toBe(rb - 400)
+    expect(snapFloatPosition(9999, 300, vw, vh, size, 24, AI_FLOAT_MARGIN, rb).x).toBe(rb - 400)
+  })
+
+  it('右缘记忆与重贴落在 rightBound 推出的位置', () => {
+    const x = floatXForStickyEdge('right', vw, vh, size, AI_FLOAT_MARGIN, rb)
+    expect(x).toBe(rb - 400)
+    expect(stickyEdgeOfFloat(x, vw, vh, size, AI_FLOAT_MARGIN, rb)).toBe('right')
+  })
+
+  it('右吸附预告按 rightBound 判,贴视口右边但越过 rightBound 时也判 right', () => {
+    const base = {
+      width: 400,
+      viewportWidth: vw,
+      pointerY: 400,
+      dy: 0,
+      rightBound: rb,
+      threshold: 24,
+    }
+    expect(classifyFloatSnap({ ...base, x: rb - 400 - 10 })).toBe('right')
+    expect(classifyFloatSnap({ ...base, x: rb - 400 - 300 })).toBeNull()
+  })
+
+  it('左界与右界同时给:区间收窄但仍合法,窄到反向时取 left', () => {
+    const { left, right } = getFloatXRange(vw, vh, size, 200, 480)
+    expect(left).toBe(200)
+    expect(right).toBe(200)
+  })
+})
+
+describe('吸附带宽度随屏宽自适应(snapDistanceFor)', () => {
+  it('宽屏取 24,小窗口收到 13~18,永不小于 12', () => {
+    expect(snapDistanceFor(1920)).toBe(24)
+    expect(snapDistanceFor(1200)).toBe(24)
+    expect(snapDistanceFor(900)).toBe(18)
+    expect(snapDistanceFor(640)).toBe(13)
+    expect(snapDistanceFor(320)).toBe(12)
+    expect(snapDistanceFor(0)).toBe(AI_FLOAT_SNAP_DISTANCE)
+  })
+
+  it('窄屏上 20px 已判定进吸附带,宽屏同距离不吸(不会一碰就贴)', () => {
+    const vw = 640
+    const base = { width: 400, viewportWidth: vw, pointerY: 400, dy: 0 }
+    expect(classifyFloatSnap({ ...base, x: 20 })).toBe('left')
+    // 640 吸带 13(8+13=21 以内算左),1200 吸带 24(8+24=32 以外才算中间)
+    const wide = { width: 400, viewportWidth: 1200, pointerY: 400, dy: 0 }
+    expect(classifyFloatSnap({ ...wide, x: 40 })).toBeNull()
+  })
+})
+
+describe('FAB 也遵守工作区左右界', () => {
+  it('小圆钮不会被拖进左侧导航栏,也不会越过工作区右界', () => {
+    expect(clampFabPosition(2, 300, 1200, 1000, 48, 160, 1184).x).toBe(160)
+    expect(clampFabPosition(9999, 300, 1200, 1000, 48, 160, 1184).x).toBe(1184 - 48)
+  })
+
+  it('FAB 吸边与浮窗同一阈值来源:窄屏用自适应阈值', () => {
+    expect(snapFabPosition(180, 300, 1200, 1000, 48, 24, 160, 1184).x).toBe(160)
+    expect(snapFabPosition(700, 300, 1200, 1000, 48, 24, 160, 1184).x).toBe(700)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

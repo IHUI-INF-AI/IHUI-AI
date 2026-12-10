@@ -138,7 +138,6 @@ import { useProgressJumpStore } from '@/stores/progress-jump-store'
 import {
   AI_FAB_SIZE,
   AI_FLOAT_MARGIN,
-  AI_FLOAT_SNAP_DISTANCE,
   clampFabPosition,
   clampFloatPosition,
   classifyFloatSnap,
@@ -148,6 +147,7 @@ import {
   planFormMigration,
   resizeFloatRect,
   resolveFloatRect,
+  snapDistanceFor,
   snapFabPosition,
   snapFloatPosition,
   stickyEdgeOfFloat,
@@ -816,15 +816,26 @@ export function AISidePanel() {
   /* 左缘下限(2026-12-10):浮窗左边不能压住左侧导航栏 —— 取工作内容区的左边界。
      没有该节点(登录页/独立文档页等)时回落到 8px 视口边距。 */
   const [floatLeftBound, setFloatLeftBound] = React.useState(AI_FLOAT_MARGIN)
+  /* 右缘上限(2026-12-10):与左界同源,取工作内容区右边界再留 8px,浮窗不压实右侧内容。 */
+  const [floatRightBound, setFloatRightBound] = React.useState<number | null>(null)
   React.useEffect(() => {
     if (!floatMode || isSheet) {
       setFloatLeftBound(AI_FLOAT_MARGIN)
+      setFloatRightBound(null)
       return
     }
     const measure = () => {
       const el = document.getElementById('work-area-portal-root')
-      const left = el ? Math.round(el.getBoundingClientRect().left) : AI_FLOAT_MARGIN
+      if (!el) {
+        setFloatLeftBound(AI_FLOAT_MARGIN)
+        setFloatRightBound(null)
+        return
+      }
+      const r = el.getBoundingClientRect()
+      const left = Math.round(r.left)
+      const right = Math.round(r.right) - AI_FLOAT_MARGIN
       setFloatLeftBound(Math.max(AI_FLOAT_MARGIN, left))
+      setFloatRightBound(Number.isFinite(right) ? right : null)
     }
     // 挂载竞态(2026-12-10 实测):本组件挂到 body,首帧 effect 可能早于布局里的
     // #work-area-portal-root 出现,一次量不到就永久停在 8px —— 公网连跑三次里有三次
@@ -841,7 +852,7 @@ export function AISidePanel() {
       }
       measure()
       if (el && typeof ResizeObserver !== 'undefined') {
-        // 侧边栏折叠/展开不改视口宽度,只改工作区左边界 ⇒ 盯住节点自身尺寸变化
+        // 侧边栏折叠/展开不改视口宽度,只改工作区左右边界 ⇒ 盯住节点自身尺寸变化
         ro?.disconnect()
         ro = new ResizeObserver(() => measure())
         ro.observe(el)
@@ -872,12 +883,10 @@ export function AISidePanel() {
       viewport.width,
       viewport.height,
       floatSize,
+      // 手机全屏档不套用工作区边界(铺满视口),桌面浮窗按左右工作区边界收口
+      isSheet ? AI_FLOAT_MARGIN : floatLeftBound,
+      isSheet ? null : floatRightBound,
     )
-    // 历史存下的 x=8(贴视口左缘)会盖住导航栏:渲染期按工作区左缘再收一次
-    if (!isSheet && rect.x < floatLeftBound) {
-      const maxX = Math.max(floatLeftBound, viewport.width - rect.width - AI_FLOAT_MARGIN)
-      return { ...rect, x: Math.min(Math.max(rect.x, floatLeftBound), maxX) }
-    }
     return rect
   }, [
     floatMode,
@@ -887,6 +896,7 @@ export function AISidePanel() {
     viewport.width,
     viewport.height,
     floatLeftBound,
+    floatRightBound,
     isSheet,
   ])
   /** 非空视图(零值占位):浮窗外的分支不会消费它的几何字段 */
@@ -1011,6 +1021,7 @@ export function AISidePanel() {
       viewport.height,
       floatSize,
       floatLeftBound,
+      floatRightBound,
     )
     if (Math.abs(cur.x - x) < 1) return
     setFloatPosition({ x, y: cur.y >= 0 ? cur.y : AI_FLOAT_MARGIN })
@@ -1025,6 +1036,7 @@ export function AISidePanel() {
     viewport.height,
     floatSize,
     floatLeftBound,
+    floatRightBound,
     setFloatPosition,
   ])
 
@@ -1037,6 +1049,61 @@ export function AISidePanel() {
       setFloatMaximized(!floatMaximized)
     },
     [floatMode, isSheet, floatMaximized, setFloatMaximized],
+  )
+
+  /* 键盘挪窗(2026-12-10 a11y):浮窗标题栏可聚焦,Alt + 方向键按 16px 挪一格
+     (Shift 按住 = 48px 大步)。鼠标拖拽是主路径,这条是给不用鼠标/触控板的场景兜底:
+     原本浮窗位置只能靠拖,键盘用户完全挪不动它。 */
+  const handleFloatKeyDown = React.useCallback(
+    (e: React.KeyboardEvent) => {
+      if (!floatMode || isSheet || floatMinimized) return
+      if (!e.altKey) return
+      const step = e.shiftKey ? 48 : 16
+      let dx = 0
+      let dy = 0
+      if (e.key === 'ArrowLeft') dx = -step
+      else if (e.key === 'ArrowRight') dx = step
+      else if (e.key === 'ArrowUp') dy = -step
+      else if (e.key === 'ArrowDown') dy = step
+      else return
+      e.preventDefault()
+      const cur = floatRect ?? useAiPanelStore.getState().floatPosition
+      const base = {
+        x: cur.x < 0 ? getFloatAnchor().left : cur.x,
+        y: cur.y < 0 ? getFloatAnchor().bottom - floatSize.height : cur.y,
+      }
+      const next = clampFloatPosition(
+        base.x + dx,
+        base.y + dy,
+        window.innerWidth,
+        window.innerHeight,
+        floatSize,
+        floatLeftBound,
+        floatRightBound,
+      )
+      setFloatPosition(next)
+      // 键盘挪离边缘后不再贴边:留着记忆会被重贴 effect 拽回去,等于没挪动
+      if (stickyEdge) {
+        setStickyEdge(null)
+        try {
+          window.localStorage.removeItem(AI_FLOAT_EDGE_STORAGE_KEY)
+        } catch {
+          // 隐私模式:忽略
+        }
+      }
+    },
+    [
+      floatMode,
+      isSheet,
+      floatMinimized,
+      floatRect,
+      floatSize,
+      floatLeftBound,
+      floatRightBound,
+      stickyEdge,
+      setFloatPosition,
+      setStickyEdge,
+    ],
   )
 
   /* 窗口乱了的一键复位:尺寸回默认 400×600、落点回工作区左下角锚点。
@@ -1982,6 +2049,8 @@ export function AISidePanel() {
     size: { width: number; height: number }
     /** 本次拖拽用的左缘下限:起手时现测一次(不依赖 state 是否已跟上挂载) */
     bound: number
+    /** 本次拖拽用的右缘上限(工作内容区右界 - 8);null = 按视口右边距 */
+    rightBound: number | null
     /** 已越过 4px 起拖阈值:此前一律不写位置,避免单击/双击把手抖当成挪窗 */
     moved: boolean
     /** 起手时若是最大化态:记下满屏矩形,越过阈值才还原并按抓握比例落位 */
@@ -2032,11 +2101,18 @@ export function AISidePanel() {
       // 左界现测:不依赖 effect 是否已量到(挂载竞态下 state 可能还是 8),
       // 量到就顺手回写 state,让渲染期回收与记忆重贴也用同一个值。
       const workEl = document.getElementById('work-area-portal-root')
-      const liveBound = workEl
-        ? Math.max(AI_FLOAT_MARGIN, Math.round(workEl.getBoundingClientRect().left))
+      const workRect = workEl?.getBoundingClientRect()
+      const liveBound = workRect
+        ? Math.max(AI_FLOAT_MARGIN, Math.round(workRect.left))
         : floatLeftBound
+      const liveRight = workRect ? Math.round(workRect.right) - AI_FLOAT_MARGIN : floatRightBound
       if (liveBound !== floatLeftBound) setFloatLeftBound(liveBound)
-      const rect = { ...resolved, x: Math.max(resolved.x, liveBound) }
+      if (liveRight !== floatRightBound) setFloatRightBound(liveRight)
+      const maxX = Math.max(
+        liveBound,
+        (liveRight ?? window.innerWidth - AI_FLOAT_MARGIN) - resolved.width,
+      )
+      const rect = { ...resolved, x: Math.min(Math.max(resolved.x, liveBound), maxX) }
       const el = e.currentTarget as HTMLElement
       e.preventDefault()
       try {
@@ -2053,6 +2129,7 @@ export function AISidePanel() {
         originY: rect.y,
         size: { width: rect.width, height: rect.height },
         bound: liveBound,
+        rightBound: liveRight,
         moved: false,
         maxRect,
         snap: null,
@@ -2107,9 +2184,11 @@ export function AISidePanel() {
           window.innerHeight,
           drag.size,
           drag.bound,
+          drag.rightBound,
         )
         drag.next = { x, y }
-        // 吸附预告:顶(松手最大化)优先,其次左右缘;纯几何在 lib 里有单测
+        // 吸附预告:顶(松手最大化)优先,其次左右缘;纯几何在 lib 里有单测,
+        // 吸附带宽度随屏宽自适应(见 snapDistanceFor),窄屏不会一碰就吸。
         const nextSnap = classifyFloatSnap({
           x,
           width: drag.size.width,
@@ -2117,6 +2196,7 @@ export function AISidePanel() {
           pointerY: ev.clientY,
           dy,
           leftBound: drag.bound,
+          rightBound: drag.rightBound,
         })
         if (drag.snap !== nextSnap) {
           drag.snap = nextSnap
@@ -2149,8 +2229,9 @@ export function AISidePanel() {
             window.innerWidth,
             window.innerHeight,
             drag.size,
-            AI_FLOAT_SNAP_DISTANCE,
+            snapDistanceFor(window.innerWidth),
             drag.bound,
+            drag.rightBound,
           )
           setFloatPosition(landed)
           // 吸附边记账:落在左/右缘就记住这条边,落在中间则清掉旧记忆
@@ -2160,6 +2241,7 @@ export function AISidePanel() {
             window.innerHeight,
             drag.size,
             drag.bound,
+            drag.rightBound,
           )
           setStickyEdge(edge)
           try {
@@ -2201,6 +2283,7 @@ export function AISidePanel() {
       setDragSnap,
       floatRect,
       floatLeftBound,
+      floatRightBound,
     ],
   )
 
@@ -2233,6 +2316,8 @@ export function AISidePanel() {
         window.innerWidth,
         window.innerHeight,
         state.floatSize,
+        floatLeftBound,
+        floatRightBound,
       )
       const el = e.currentTarget
       try {
@@ -2266,7 +2351,7 @@ export function AISidePanel() {
       const onMove = (ev: PointerEvent) => {
         const drag = floatResizeRef.current
         if (!drag || ev.pointerId !== drag.pointerId) return
-        drag.latest = resizeFloatRect(
+        const raw = resizeFloatRect(
           drag.origin,
           drag.edge,
           ev.clientX - drag.startX,
@@ -2274,6 +2359,11 @@ export function AISidePanel() {
           window.innerWidth,
           window.innerHeight,
         )
+        // 缩放同样不越工作区边界(2026-12-10):拉左边不能拉进导航栏,拉右边不能压出内容区。
+        // 只收位置、不改宽高 —— 宽高是用户明确拖出来的量。
+        const rightEdge = floatRightBound ?? window.innerWidth - AI_FLOAT_MARGIN
+        const maxX = Math.max(floatLeftBound, rightEdge - raw.width)
+        drag.latest = { ...raw, x: Math.min(Math.max(raw.x, floatLeftBound), maxX) }
         if (drag.frame === null) drag.frame = window.requestAnimationFrame(flush)
       }
 
@@ -2315,6 +2405,8 @@ export function AISidePanel() {
       floatMode,
       isMobileSmall,
       floatCollapsed,
+      floatLeftBound,
+      floatRightBound,
       setFloatPosition,
       setFloatSize,
       setResizing,
@@ -2342,6 +2434,8 @@ export function AISidePanel() {
           window.innerWidth,
           window.innerHeight,
           state.floatSize,
+          floatLeftBound,
+          floatRightBound,
         ),
         edge,
         dx * step,
@@ -2349,10 +2443,13 @@ export function AISidePanel() {
         window.innerWidth,
         window.innerHeight,
       )
-      setFloatPosition({ x: rect.x, y: rect.y })
+      // 键盘缩放也收在工作区边界内(与鼠标缩放同一口径)
+      const rightEdge = floatRightBound ?? window.innerWidth - AI_FLOAT_MARGIN
+      const maxX = Math.max(floatLeftBound, rightEdge - rect.width)
+      setFloatPosition({ x: Math.min(Math.max(rect.x, floatLeftBound), maxX), y: rect.y })
       setFloatSize({ width: rect.width, height: rect.height })
     },
-    [setFloatPosition, setFloatSize],
+    [floatLeftBound, floatRightBound, setFloatPosition, setFloatSize],
   )
 
   // ─── FAB(最小化图标)拖拽(2026-11-11 补)───
@@ -2421,6 +2518,9 @@ export function AISidePanel() {
           drag.originY + dy,
           window.innerWidth,
           window.innerHeight,
+          AI_FAB_SIZE,
+          floatLeftBound,
+          floatRightBound,
         )
         if (drag.frame === null) drag.frame = window.requestAnimationFrame(flush)
       }
@@ -2436,7 +2536,16 @@ export function AISidePanel() {
         // 收尾补最终位置并吸边(rAF 可能还没跑,否则松手瞬间回弹一帧)
         if (drag.next) {
           setFloatFabPosition(
-            snapFabPosition(drag.next.x, drag.next.y, window.innerWidth, window.innerHeight),
+            snapFabPosition(
+              drag.next.x,
+              drag.next.y,
+              window.innerWidth,
+              window.innerHeight,
+              AI_FAB_SIZE,
+              snapDistanceFor(window.innerWidth),
+              floatLeftBound,
+              floatRightBound,
+            ),
           )
         }
         if (drag.moved) {
@@ -2463,7 +2572,7 @@ export function AISidePanel() {
       window.addEventListener('pointercancel', finish)
       el.addEventListener('lostpointercapture', finish)
     },
-    [isMobileSmall, setFloatFabPosition],
+    [floatLeftBound, floatRightBound, isMobileSmall, setFloatFabPosition],
   )
 
   // 卸载时兜底:清掉挂起的 rAF,避免卸载后 setState
@@ -2503,18 +2612,36 @@ export function AISidePanel() {
           window.innerWidth,
           window.innerHeight,
           nextSize,
+          floatLeftBound,
+          floatRightBound,
         )
         if (next.x !== pos.x || next.y !== pos.y) setFloatPosition(next)
       }
       const fabPos = state.floatFabPosition
       if (fabPos) {
-        const nextFab = clampFabPosition(fabPos.x, fabPos.y, window.innerWidth, window.innerHeight)
+        const nextFab = clampFabPosition(
+          fabPos.x,
+          fabPos.y,
+          window.innerWidth,
+          window.innerHeight,
+          AI_FAB_SIZE,
+          floatLeftBound,
+          floatRightBound,
+        )
         if (nextFab.x !== fabPos.x || nextFab.y !== fabPos.y) setFloatFabPosition(nextFab)
       }
     }
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
-  }, [floatMode, isSheet, setFloatPosition, setFloatSize, setFloatFabPosition])
+  }, [
+    floatMode,
+    isSheet,
+    floatLeftBound,
+    floatRightBound,
+    setFloatPosition,
+    setFloatSize,
+    setFloatFabPosition,
+  ])
 
   // ─── 浮窗焦点接力(2026-11-11 a11y)───
   // FAB ⇄ 面板是两个互斥的 return 分支,切换时 React 会把焦点丢给 body —— 键盘用户下一次
@@ -2777,6 +2904,8 @@ export function AISidePanel() {
       viewport.width,
       viewport.height,
       fabSize,
+      floatLeftBound,
+      floatRightBound,
     )
     const fabX = !isMobileSmall && floatFabPosition ? floatFabPosition.x : fabDefault.x
     const fabY = !isMobileSmall && floatFabPosition ? floatFabPosition.y : fabDefault.y
@@ -2786,6 +2915,7 @@ export function AISidePanel() {
         <button
           ref={fabRef}
           type="button"
+          data-testid="ai-panel-fab"
           onPointerDown={handleFabDragStart}
           onClick={() => {
             // 拖拽松手补发的 click:吞掉,不展开(否则「拖一下就自己弹开」)
@@ -2814,6 +2944,8 @@ export function AISidePanel() {
                   window.innerWidth,
                   window.innerHeight,
                   state.floatSize,
+                  floatLeftBound,
+                  floatRightBound,
                 ),
               )
             }
@@ -3354,6 +3486,12 @@ export function AISidePanel() {
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 桌面端 Tauri 窗口按下即拖拽(鼠标专属交互,无法用键盘拖拽窗口);键盘用户走窗口原生快捷键 */}
             <header
               data-testid="ai-panel-header"
+              // 键盘可达(2026-12-10):浮窗标题栏可聚焦,Alt+方向键挪窗(见 handleFloatKeyDown)
+              tabIndex={floatMode && !isMobileSmall ? 0 : undefined}
+              aria-label={
+                floatMode && !isMobileSmall ? '对话窗口标题栏:Alt+方向键移动窗口' : undefined
+              }
+              onKeyDown={floatMode && !isMobileSmall ? handleFloatKeyDown : undefined}
               // 停靠态:原生拖拽区(按下即启动窗口移动循环,无 JS 往返延迟);
               // 浮窗态不加——该态标题栏的职责是移动面板自身(handleFloatDragStart)
               data-tauri-drag-region={windowDragFromHeader ? '' : undefined}

@@ -131,6 +131,16 @@ describe('D182 锚点层:头部动作组/全屏按钮/门槛态/portal 退出键
     // 吸附边记忆:松手后按落点判边并持久化,换窗口宽度仍贴同一条边
     expect(host).toContain('stickyEdgeOfFloat(')
     expect(host).toContain('AI_FLOAT_EDGE_STORAGE_KEY')
+    // 左右都是"工作内容区边界"(2026-12-10):左缘不压导航栏、右缘不压右侧内容,
+    // 吸附带宽度随屏宽自适应(窄屏不会一碰就吸);FAB 同样走这两个边界
+    expect(host).toContain('floatRightBound')
+    expect(host).toContain('snapDistanceFor(')
+    expect(host).toMatch(
+      /clampFabPosition\([\s\S]{0,120}?floatLeftBound,[\s\S]{0,40}?floatRightBound,/,
+    )
+    // 键盘可达:浮窗标题栏可聚焦,Alt+方向键挪窗(不用鼠标也能摆位置)
+    expect(host).toContain('handleFloatKeyDown')
+    expect(host).toContain('tabIndex={floatMode && !isMobileSmall ? 0 : undefined}')
     // 下拉手势:move/up/cancel 三路都收(丢失 capture 也不会把面板留在半途)
     expect(host).toContain('handleSheetSwipeStart')
     expect(host).toContain('handleSheetSwipeMove')
