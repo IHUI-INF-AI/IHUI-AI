@@ -530,4 +530,55 @@ Release APK 内 `assets/index.android.bundle`（15,913,972 B）是 Hermes 字节
 - 历史里留有一枚**空提交** `4d5c1202f`（与 `3791c5317` 同标题）：PowerShell 把 `--cacheinfo` 的三段参数吞成一个，tree 未变而提交已生成；按仓库 `ref-rewind-guard` 规则未做回退（回退会连带抹掉中间他会话的 `51f130399`），改在其上补一枚真实提交。该空提交不含任何文件变更。
 - 真实微信/支付宝扫码扣款与余额实扣仍需李总本人持账号操作（agent 不代付、不代登录）；本轮验证到「未登录 → 登录引导」「支付方式可选、零脏下单」为止。
 - 复核新发现（未在本轮改动）：`apps/web/app/(main)/vip/page.tsx` 未登录时「我的会员」区块的 `AuthGatePrompt message="请先登录后查看我的会员"` 是中文硬编码，不随语言切换。
+
+---
+
+## 第三十轮（2026-12-10）：会员详情页支付文案五语言化
+
+### 1. 问题
+
+`/vip/details` 是付款页，上一轮已修好登录闸与余额支付，但**整页文案仍是中文硬编码**：英文 / 日文 / 韩文 / 繁中用户走到这一步，看到的是中文的扫码说明、订单号、失败提示，以及「首单 8.5 折」这种只有中文才成立的折扣表达。共 13 处：
+
+扫码承载慢提示、微信/支付宝扫码标题与说明、等待支付提示、支付通道未开通说明、联系管理员、下单失败、首单折扣、续费折扣、推广码标签、推广码占位符。
+
+### 2. 改法
+
+- 新增 13 个 `vip.*` 键，五语言（zh-CN / zh-TW / en / ja / ko）各一份，键名：`slowHint` `scanTitleWechat` `scanTitleAlipay` `scanHintWechat` `scanHintAlipay` `waitingPay` `payChannelUnavailable` `contactAdmin` `orderFailed` `firstOrderDiscount` `renewalDiscount` `referralLabel` `referralPlaceholder`。
+- 折扣按语言分两种插值参数：中文用 `{off}`（「首单 {off} 折」），英文 / 日文 / 韩文用 `{percent}`（「{percent}% off your first order」/「初回 {percent}% オフ」/「첫 구매 {percent}% 할인」）。原因：中文「8.5 折」直译成「8.5 off」在英文里是**打 8.5 折的反义**（英文表示减 8.5%），必须换算成「15% off」。
+- `/vip/page.tsx` 未登录「我的会员」区块的 `message="请先登录后查看我的会员"` 改为 `message={tc('loginRequired')}`（`common.loginRequired` 五语言早已齐备，零新键）。
+- 不新增依赖、不改数据结构、不改接口；`payment.checkout.balance` 等既有键继续复用。
+
+### 3. 提交
+
+- `977c6d9cb`：五语言中的 zh-CN / zh-TW / en 三份 JSON + `PageClient.tsx` + `page.tsx`，5 文件 74+/25-。
+- `ca609c1d6`：ja / ko 两份 JSON 的 13 键。这两份工作树带着**另一会话未提交的格式修复与 RAG 校译**，无法直接 `git add`，改走对象空间（`git show HEAD:` 取底稿 → 插入 13 键 → `hash-object -w` → 临时 `GIT_INDEX_FILE` + `read-tree` + `update-index --cacheinfo` + `write-tree` + `commit-tree` + CAS `update-ref`），只落这 13 键，不动他人改动。
+- 五语言键一致性自检：13 键在五个语言包中全部为字符串，零缺失（脚本核对输出 `ALL_OK` ×5）。
+
+### 4. 本地校验
+
+- `tsc --noEmit`：全量 24 条存量错误（他人会话公共存量），改动文件零错误。
+- eslint 两文件：exit 0。prettier：两文件已格式化。
+- 水印：改动文件 verify 通过。
+
+### 5. 生产构建与部署（2026-12-10 16:31）
+
+- 7 个文件（5 个 JSON + 2 个 tsx）scp 到生产 `D:\DevEnv\Temp\upload-r30\`，备份到 `D:\DevEnv\Temp\bak-r30-20261210-155930\` 后覆盖，回读关键字命中。
+- **构建坑（记录）**：用 `Start-Process powershell -RedirectStandardOutput` 起的构建，SSH 会话一断开就被回收（日志停在 41 B），连试两轮失败且日志抓不到；改为 `schtasks /create ... /ru SYSTEM` 计划任务跑，构建正常（日志 28,722 B，`BUILD_OK`，退出码 0）。结论：**生产长任务一律走计划任务，不要靠 SSH 会话养进程**。
+- `deploy-main.ps1` → `DEPLOY_EXIT=0`，蓝绿 `active=green`，新 `BUILD_ID = EBvjQ5vekFTNnLar--deq`（上一版 `CawJOZz62Y-EQ2mAKjsCf`），`updatedAt 2026-12-10T16:31:07+08:00`。
+- 探针：`https://api.aizhs.top/api/health` 200、`https://www.aizhs.top/vip` 200。
+
+### 6. 真实浏览器验收（未登录，1280×960）
+
+- **中文态**：`/vip/details?levelId=8c241c5e-…` → 三档支付「微信支付（选中）/ 支付宝 / 余额支付」；推广码标签「推广码（选填，填了能把佣金算给推荐你的人）」+ 占位符「八位推广码」；按钮「登录 · 立即订阅」。无键名泄漏、无 red 报错。
+- **英文态**：同一页 → `VIP Details` / `Back` / `30 days` / `Benefits` / `Exclusive models` / `20 custom agents` / `Choose a Plan` / `WeChat Pay` / `Alipay` / **`Balance`** / **`Referral code (optional — credits the commission to whoever referred you)`** / **`Login · Subscribe`**。新键全部按英文渲染，占位符 `8-character code` 正确。
+- 语言切换机制说明：Web 端 SSG 首帧恒按 zh-CN 出，客户端 `I18nProvider` 从 `localStorage['ihui-language']` 读偏好后动态 import 对应语言包重渲染；因此验收时先切语言再导航到详情页，不能只看首次 reload 的首帧。
+- 截图入库：`prod-vip-details-en-2026-12-10.png`（119,655 B，英文付款页）。
+
+### 7. 未覆盖项（如实登记，未修）
+
+- 同页顶部族切换条（`apps/web/src/components/layout/FamilyNavBar.tsx`）的导航标签仍是中文硬编码（会员中心 / 会员定价 / 模型定价 / 推广中心 / 交易者方案，以及另外十余个族的几十个标签）。该组件是 2026-12-10 另会话新建的全站组件，不在盈亏漏斗范围内，且同时改会与在飞会话冲突，本轮不动。
+- 档位名称「创作者版 · 体验月」来自服务端 `vip_levels.name`（数据库字段，单语言）。要英文化需要给档位加多语言列并回填，属数据层改造。
+- `/vip/page.tsx` 内约 10 处 `locale.startsWith('zh') ? 中文 : English` 二元判断（新客横幅、额度对比、续费提醒、推广/企业入口等）：日韩用户会看到英文而不是日文/韩文。本轮只修了 AuthGatePrompt 一处，其余未动。
+- `/vip/enterprise`（To B 询价页）与 `/vip/trader`（交易者方案页）整页中文硬编码，未做 i18n。
+- 真实微信/支付宝扫码扣款、余额实扣仍需李总本人持账号操作；到期前邮件提醒（站内提醒已有）需另立项接邮件通道。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
