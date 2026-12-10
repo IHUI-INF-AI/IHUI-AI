@@ -15,7 +15,7 @@ import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
-import { inferVipTier } from '@/lib/vip-level-label'
+import { inferVipTier, vipLevelLabel } from '@/lib/vip-level-label'
 import { SocialProof } from './SocialProof'
 import { ComparisonTable } from './ComparisonTable'
 import { Testimonials } from './Testimonials'
@@ -69,9 +69,12 @@ export function PricingContent(): React.JSX.Element {
   const tc = useTranslations('common')
   const locale = useLocale()
   const isZh = locale.startsWith('zh')
-  /** 短档位名：中文沿用旧短名，其余语言走 pricing.tierN */
-  const tierLabel = (v: number) =>
-    isZh ? (TIER_BADGE[v] ?? '') : Number.isFinite(v) && v >= 0 && v <= 3 ? t(`tier${v}`) : ''
+  /** 短档位名：中文沿用旧短名，其余语言走 pricing.tierN；越界档位（如内部测试 SKU）回退数据库名，绝不渲染空标题 */
+  const tierLabel = (level: VipLevel) => {
+    const v = inferVipTier(level)
+    if (isZh) return TIER_BADGE[v] ?? level.levelName
+    return Number.isFinite(v) && v >= 0 && v <= 3 ? t(`tier${v}`) : level.levelName
+  }
 
   const BENEFIT_ROWS: Array<{ key: keyof VipBenefits; label: string; suffix?: string }> = [
     { key: 'dailyTokenLimit', label: t('benefitDailyToken'), suffix: t('perDay') },
@@ -89,7 +92,11 @@ export function PricingContent(): React.JSX.Element {
 
   const levels = React.useMemo(() => {
     if (!data) return []
-    return [...data].filter((l) => l.status === 1).sort((a, b) => a.levelValue - b.levelValue)
+    // 只展示合法档位（tier 0-3）。线上存在内部测试 SKU（level_value=99、0.01 元），
+    // 它在公开定价页只会渲染成一张无标题的 $0.00 卡，必须挡在外。
+    return [...data]
+      .filter((l) => l.status === 1 && inferVipTier(l) >= 0)
+      .sort((a, b) => a.levelValue - b.levelValue)
   }, [data])
 
   // 推荐档:非免费档中的第一档(通常是创作者档)。档位号走 inferVipTier ——
@@ -161,10 +168,10 @@ export function PricingContent(): React.JSX.Element {
                 <CardContent className="min-[640px]:p-3 flex flex-1 flex-col p-3">
                   <div className="flex items-center justify-between">
                     <h2 className="text-lg font-semibold">
-                      {isZh ? level.levelName : tierLabel(inferVipTier(level))}
+                      {vipLevelLabel(level, isZh, t)}
                     </h2>
                     <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
-                      {tierLabel(inferVipTier(level))}
+                      {tierLabel(level)}
                     </span>
                   </div>
 
