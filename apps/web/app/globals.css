@@ -199,6 +199,18 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* 2026-12-11 非中文用户首帧语言守卫（治「英文用户先看到中文十秒」）：
+   本站 output:export，服务端恒渲染 zh-CN，语言由客户端切换。慢网下这段窗口很长，
+   英文/日/韩/繁用户会先读到大段中文再跳变。layout 的 bootstrap 脚本读到非中文偏好时
+   给 <html> 挂 data-i18n-pending，I18nProvider 拿到对应语言包后立刻摘除；
+   脚本另带 8 秒兜底强制摘除 —— 任何异常都不会把页面永久藏起来。 */
+html[data-i18n-pending] body {
+  opacity: 0;
+}
+html[data-i18n-pending] {
+  background: var(--color-surface-bg, #fff);
+}
+
 @font-face {
   font-family: 'HarmonyOS Sans SC';
   font-weight: 100;
@@ -1280,6 +1292,15 @@ iframe::-webkit-scrollbar {
   filter: drop-shadow(
     0 0 3px color-mix(in srgb, color-mix(in srgb, var(--chart-1) 25%, white) 65%, transparent)
   );
+}
+
+/* 驾驶舱三栏的栏宽手柄(2026-12-11):触屏设备(iPad 等)没有 hover 能力,
+   上面那组"悬停才显现"的规则在这类设备上永远不触发 —— 线全程不可见,
+   用户不知道中间栏能拖。这里在无 hover 能力时让它常显。 */
+@media (hover: none) {
+  .master-pane-handle .resize-handle-line {
+    opacity: 1;
+  }
 }
 /* hover 命中区 / 键盘聚焦 / 拖拽中:线条完全显现并带蓝色光晕(明暗统一) */
 .group:hover .resize-handle-line,

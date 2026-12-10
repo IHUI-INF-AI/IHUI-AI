@@ -9975,6 +9975,7 @@
     "title": "AI 生涯指导"
   },
   "aiChat": {
+    "masterTitle": "AI总管",
     "bindIssue": "绑定 Issue",
     "actions": {
       "archive": "归档",
@@ -21113,7 +21114,6 @@
       "courseExam": "课程考试",
       "developer": "开发者中心",
       "finance": "财务管理",
-      "hr": "人事行政",
       "marketing": "营销直播",
       "moderation": "内容审核",
       "operation": "运营管理",
@@ -21440,6 +21440,7 @@
     "tradeGroup": "交易",
     "user": "个人中心",
     "userAsk": "我的提问",
+    "userCenter": "用户中心",
     "userCircle": "我的圈子",
     "userComment": "我的评论",
     "userExam": "我的考试",
@@ -27988,6 +27989,8 @@
     "tier0": "免费版",
     "tier1": "创作者版",
     "tier2": "专业版",
+    "cycleMonthly": "月付",
+    "cycleYearly": "年付",
     "tier3": "企业版"
   },
   "preview": {
@@ -33519,5 +33522,32 @@
     "approvalTitle": "有件事等你点头",
     "approvalBody": "压着 {count} 件删除申请，去「待你确认」处理。",
     "view": "查看"
+  },
+  "modelsPricing": {
+    "title": "模型定价",
+    "subtitle": "对话模型按输入/输出 token 计价（元 / 百万 token）；生图按张、生视频按次或按秒、按次对话按上下文长度分档计价。按厂商分组，支持关键词搜索。",
+    "searchPlaceholder": "搜索模型 ID，如 gpt-4、claude-3、deepseek-chat",
+    "loading": "加载中...",
+    "loadError": "加载模型定价失败",
+    "noMatch": "未找到匹配 “{keyword}” 的模型",
+    "empty": "暂无定价数据",
+    "modelCount": "{count} 个模型",
+    "colModel": "模型 ID",
+    "colInput": "输入价",
+    "colOutput": "输出价",
+    "colCurrency": "货币",
+    "colRegion": "区域系数",
+    "modePerCall": "按次",
+    "modePerImage": "按张",
+    "modePerVideo": "按视频",
+    "perCallSuffix": "/ 次",
+    "perImageSuffix": "/ 张",
+    "videoSecond": "秒",
+    "videoTime": "次",
+    "vendorOther": "其他",
+    "vendorQwen": "阿里 Qwen",
+    "vendorDoubao": "字节豆包",
+    "vendorKimi": "月之暗面 Kimi",
+    "vendorZhipu": "智谱"
   }
 }

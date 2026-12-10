@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, Search } from 'lucide-react'
 import {
@@ -49,23 +50,29 @@ interface AiPricingResponse {
   items: AiPricing[]
 }
 
+/** next-intl 翻译函数类型（模块级函数透传 t 用） */
+type TFunc = ReturnType<typeof useTranslations>
+
 async function fetchAiPricing(): Promise<AiPricing[]> {
   const r = await fetchApi<AiPricingResponse>(`/api/ai-pricing`)
   if (!r.success || !r.data?.items) {
-    throw new Error(r.error ?? '加载模型定价失败')
+    // 哨兵:文案由渲染层用当前语言渲染(本函数在组件外,拿不到 t)
+    throw new Error(r.error ?? 'MODELS_PRICING_LOAD_FAILED')
   }
   return r.data.items
 }
 
+// 2026-12-11 全量 i18n：厂商名里的中文品牌（阿里/字节/月之暗面/智谱）改走词库键，
+// 其余国际品牌名按原名直出（不翻译）。
 const VENDOR_RULES: Array<{ prefixes: string[]; vendor: string }> = [
   { prefixes: ['gpt-', 'o1', 'o3'], vendor: 'OpenAI' },
   { prefixes: ['claude-'], vendor: 'Anthropic' },
   { prefixes: ['gemini-'], vendor: 'Gemini' },
   { prefixes: ['deepseek-'], vendor: 'DeepSeek' },
-  { prefixes: ['qwen'], vendor: '阿里 Qwen' },
-  { prefixes: ['doubao-'], vendor: '字节豆包' },
-  { prefixes: ['moonshot-', 'kimi-'], vendor: '月之暗面 Kimi' },
-  { prefixes: ['glm-'], vendor: '智谱' },
+  { prefixes: ['qwen'], vendor: 'vendorQwen' },
+  { prefixes: ['doubao-'], vendor: 'vendorDoubao' },
+  { prefixes: ['moonshot-', 'kimi-'], vendor: 'vendorKimi' },
+  { prefixes: ['glm-'], vendor: 'vendorZhipu' },
   { prefixes: ['abab'], vendor: 'MiniMax' },
 ]
 
@@ -74,13 +81,18 @@ function detectVendor(modelId: string): string {
   for (const rule of VENDOR_RULES) {
     if (rule.prefixes.some((p) => lower.startsWith(p))) return rule.vendor
   }
-  return '其他'
+  return 'vendorOther'
 }
 
-const BILLING_MODE_LABEL: Record<string, string> = {
-  per_call: '按次',
-  per_image: '按张',
-  per_video: '按视频',
+/** vendor 值可能是词库键（vendorXxx）或国际品牌原名，前者翻译、后者直出 */
+function vendorLabel(vendor: string, t: TFunc): string {
+  return vendor.startsWith('vendor') ? t(vendor) : vendor
+}
+
+const BILLING_MODE_KEY: Record<string, string> = {
+  per_call: 'modePerCall',
+  per_image: 'modePerImage',
+  per_video: 'modePerVideo',
 }
 
 // 分/千 token → 元/百万 token: 乘以 10
@@ -97,17 +109,17 @@ const TIER_LABELS: Array<{ key: string; label: string }> = [
   { key: 'gt512k', label: '>512K' },
 ]
 
-function formatMultimodalPrice(p: AiPricing): string {
+function formatMultimodalPrice(p: AiPricing, t: TFunc): string {
   if (p.billingMode === 'per_call') {
     const tiers = p.tieredCallPrices ?? {}
-    const parts = TIER_LABELS.map((t) => ({ label: t.label, price: tiers[t.key] })).filter(
-      (t): t is { label: string; price: number } => typeof t.price === 'number' && t.price > 0,
+    const parts = TIER_LABELS.map((t2) => ({ label: t2.label, price: tiers[t2.key] })).filter(
+      (x): x is { label: string; price: number } => typeof x.price === 'number' && x.price > 0,
     )
     if (parts.length > 0) {
-      return parts.map((t) => `${t.label} ${formatUnitPrice(t.price, p.currency)}`).join(' / ')
+      return parts.map((x) => `${x.label} ${formatUnitPrice(x.price, p.currency)}`).join(' / ')
     }
     if (p.perUnitPrice !== null && p.perUnitPrice !== undefined && p.perUnitPrice > 0) {
-      return `${formatUnitPrice(p.perUnitPrice, p.currency)} / 次`
+      return `${formatUnitPrice(p.perUnitPrice, p.currency)} ${t('perCallSuffix')}`
     }
     return '—'
   }
@@ -117,7 +129,7 @@ function formatMultimodalPrice(p: AiPricing): string {
     p.perUnitPrice !== undefined &&
     p.perUnitPrice > 0
   ) {
-    return `${formatUnitPrice(p.perUnitPrice, p.currency)} / 张`
+    return `${formatUnitPrice(p.perUnitPrice, p.currency)} ${t('perImageSuffix')}`
   }
   if (
     p.billingMode === 'per_video' &&
@@ -125,12 +137,13 @@ function formatMultimodalPrice(p: AiPricing): string {
     p.perUnitPrice !== undefined &&
     p.perUnitPrice > 0
   ) {
-    return `${formatUnitPrice(p.perUnitPrice, p.currency)} / ${p.videoUnit === 'second' ? '秒' : '次'}`
+    return `${formatUnitPrice(p.perUnitPrice, p.currency)} ${t(p.videoUnit === 'second' ? 'videoSecond' : 'videoTime')}`
   }
   return '—'
 }
 
 export function ModelsPricingContent(): React.JSX.Element {
+  const t = useTranslations('modelsPricing')
   const [keyword, setKeyword] = React.useState('')
 
   const { data, isLoading, error } = useQuery({
@@ -147,19 +160,21 @@ export function ModelsPricingContent(): React.JSX.Element {
       if (!map.has(vendor)) map.set(vendor, [])
       map.get(vendor)!.push(item)
     }
-    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]))
-  }, [data, keyword])
+    // 按“当前语言下的厂商名”排序（原先按中文名排，切语言就乱序）
+    return Array.from(map.entries()).sort((a, b) =>
+      vendorLabel(a[0], t).localeCompare(vendorLabel(b[0], t)),
+    )
+  }, [data, keyword, t])
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-4">
       <BackButton />
       <header className="space-y-2 text-center">
         <h1 className="text-display min-[768px]:text-3xl min-[1024px]:text-4xl font-bold tracking-tight">
-          模型定价
+          {t('title')}
         </h1>
         <p className="mx-auto max-w-2xl text-label text-muted-foreground min-[768px]:text-base">
-          对话模型按输入/输出 token 计价(元 / 百万
-          token);生图按张、生视频按次或按秒、按次对话按上下文长度分档计价。按厂商分组,支持关键词搜索。
+          {t('subtitle')}
         </p>
       </header>
 
@@ -168,7 +183,7 @@ export function ModelsPricingContent(): React.JSX.Element {
         <Input
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
-          placeholder="搜索模型 ID,如 gpt-4、claude-3、deepseek-chat"
+          placeholder={t('searchPlaceholder')}
           className="pl-9"
         />
       </div>
@@ -177,15 +192,17 @@ export function ModelsPricingContent(): React.JSX.Element {
         {isLoading ? (
           <div className="flex items-center justify-center py-8 text-muted-foreground">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            加载中...
+            {t('loading')}
           </div>
         ) : error ? (
           <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-            {(error as Error).message}
+            {(error as Error).message === 'MODELS_PRICING_LOAD_FAILED'
+              ? t('loadError')
+              : (error as Error).message}
           </div>
         ) : grouped.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
-            <span>{keyword.trim() ? `未找到匹配 "${keyword.trim()}" 的模型` : '暂无定价数据'}</span>
+            <span>{keyword.trim() ? t('noMatch', { keyword: keyword.trim() }) : t('empty')}</span>
             <AiAssistButton
               ctx={{
                 channel: keyword.trim() ? 'search' : 'list',
@@ -199,9 +216,9 @@ export function ModelsPricingContent(): React.JSX.Element {
             <Card key={vendor}>
               <CardHeader className="p-3 pb-3">
                 <CardTitle className="flex items-center justify-between gap-2 text-base">
-                  <span className="min-w-0 truncate">{vendor}</span>
+                  <span className="min-w-0 truncate">{vendorLabel(vendor, t)}</span>
                   <span className="shrink-0 whitespace-nowrap text-label font-normal text-muted-foreground tabular-nums">
-                    {items.length} 个模型
+                    {t('modelCount', { count: items.length })}
                   </span>
                 </CardTitle>
               </CardHeader>
@@ -209,11 +226,11 @@ export function ModelsPricingContent(): React.JSX.Element {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>模型 ID</TableHead>
-                      <TableHead className="text-right">输入价</TableHead>
-                      <TableHead className="text-right">输出价</TableHead>
-                      <TableHead>货币</TableHead>
-                      <TableHead>区域系数</TableHead>
+                      <TableHead>{t('colModel')}</TableHead>
+                      <TableHead className="text-right">{t('colInput')}</TableHead>
+                      <TableHead className="text-right">{t('colOutput')}</TableHead>
+                      <TableHead>{t('colCurrency')}</TableHead>
+                      <TableHead>{t('colRegion')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -252,9 +269,9 @@ export function ModelsPricingContent(): React.JSX.Element {
                           ) : (
                             <TableCell colSpan={2} className="text-right tabular-nums">
                               <span className="mr-1.5 inline-block rounded bg-muted px-1.5 py-0.5 align-middle text-size-badge font-normal text-muted-foreground">
-                                {BILLING_MODE_LABEL[mode] ?? mode}
+                                {BILLING_MODE_KEY[mode] ? t(BILLING_MODE_KEY[mode]) : mode}
                               </span>
-                              {formatMultimodalPrice(p)}
+                              {formatMultimodalPrice(p, t)}
                             </TableCell>
                           )}
                           <TableCell className="text-muted-foreground">{p.currency}</TableCell>
