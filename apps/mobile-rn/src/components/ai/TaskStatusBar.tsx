@@ -13,7 +13,7 @@
  * 平台特有:依赖 react-native / lucide-react-native API,不适合共享。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { ChevronDown, ChevronUp, CircleDashed } from 'lucide-react-native'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { humanizeToolText, deriveTaskStatusBar } from '@ihui/shared'
@@ -24,7 +24,7 @@ import { useI18n } from '../../i18n'
 import type { PlanStepItem, ToolCallItem } from '../../utils/chat-render-model'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 export interface TaskStatusBarProps {
   /** 最后一条带 planSteps 的 assistant 消息的步骤快照(plan_updated 权威整体替换) */
@@ -58,7 +58,7 @@ const STEP_GLYPH: Record<PlanStepStatus, StatusGlyph> = {
 function StatusIcon({ glyph, spinning }: { glyph: StatusGlyph; spinning: boolean }) {
   // 运行态用原生 ActivityIndicator 旋转(平台惯例,lucide 静态图标无法自转)
   if (glyph.icon === 'loader' && spinning) {
-    return <ActivityIndicator size="small" color={glyph.color} />
+    return <Loading size={20} color={glyph.color} />
   }
   // 通用语义(check/x/loader)从全端真相源取字形,与 web/extension 同构。
   // dash 是域专属态(idle/interrupted/pending/skipped),保留 CircleDashed。

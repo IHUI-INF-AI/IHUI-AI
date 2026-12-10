@@ -74,7 +74,11 @@ export function GlassHeaderBackdrop({
           cornerRadius={borderRadius}
           variant="clear"
           backdropSource={androidBackdrop}
-          tintColor={withAlpha(glassTint, 0.52)}
+          // 2026-12-10 真机二轮实证(与底栏同一条结论):0.52 档下正文滚到页头背后时
+          // 「智能体 / 模型选择」这类正文标题会与页头标题同屏可读,用户看到两层字叠在
+          // 一起、分不清哪行是页头。抬到与底栏同口径(暗 0.90 / 亮 0.86):正文只留极淡
+          // 色块,页头文字重新成为这一条唯一的可读层,玻璃感仍由 blurRadius+受光层承担。
+          tintColor={withAlpha(glassTint, scheme === 'dark' ? 0.9 : 0.86)}
           blurRadius={24}
           refraction={false}
         />
@@ -104,10 +108,15 @@ export function GlassHeaderBackdrop({
           blurTarget={blurTarget as RefObject<View | null>}
           style={StyleSheet.absoluteFill}
         />
-        {/* 与底栏同一枚冷蓝 tint：模糊层只负责糊，颜色由这层定，顶底才同色。 */}
+        {/* 与底栏同一枚冷蓝 tint：模糊层只负责糊，颜色由这层定，顶底才同色。
+            2026-12-10 与原生玻璃路径同口径抬档(暗 0.90 / 亮 0.86):0.55 档在 dimezis
+            模糊强度不足的机型上仍会读出背后正文,页头标题被抢读。 */}
         <View
           pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(glassTint, 0.55) }]}
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: withAlpha(glassTint, scheme === 'dark' ? 0.9 : 0.86) },
+          ]}
         />
         <GlassBarLighting radius={borderRadius} />
       </View>

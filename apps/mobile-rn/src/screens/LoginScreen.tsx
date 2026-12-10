@@ -13,7 +13,6 @@ import {
   type ReactNode,
 } from 'react'
 import {
-  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -108,7 +107,7 @@ import { WEB_BASE_URL } from '../lib/webview-portal-config'
 // 顶层类型导入(用于 navigation 类型推断)
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 /**
  * mobile-rn 登录页(2026-07-30 重构:3-tab + 协议同意 + 第三方登录区 + 忘记密码 + 注册链接)
@@ -817,7 +816,7 @@ export function LoginScreen() {
         accessibilityRole="button"
         accessibilityLabel={t('login.carrierOneClick')}
       >
-        {carrierLoading ? <ActivityIndicator size="small" color={onCarrierColor} /> : null}
+        {carrierLoading ? <Loading size={20} color={onCarrierColor} /> : null}
         <Text style={[styles.carrierOneKeyText, { color: onCarrierColor }]}>
           {carrierLoading ? t('login.carrierLaunching') : t('login.carrierOneClick')}
         </Text>

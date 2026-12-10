@@ -21,14 +21,14 @@
  *   成功以服务端回读为准 —— 列表刷新交给调用侧(EduMyAttendanceScreen 的 focus 腿)。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { CameraView, useCameraPermissions } from '@/platform/camera'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { QrCode, RefreshCw, ScanLine } from 'lucide-react-native'
 import QRCodeSvg from 'react-native-qrcode-svg'
 import { eduAttendanceQrcode, eduAttendanceQrcodeCheckIn, eduClassList } from '@ihui/api-client'
 import { getTokens, BackChevron, GlassPage } from '@ihui/rn-app'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import {
   FONT_WEIGHTS,
   rnRadius,
@@ -213,7 +213,7 @@ export function EduAttendanceQrScreen() {
     >
       {loadingClasses ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.secondary} />
+          <Loading size={20} color={tk.text.secondary} />
         </View>
       ) : classes.length === 0 ? (
         <View style={styles.emptyBox}>
@@ -248,7 +248,7 @@ export function EduAttendanceQrScreen() {
 
       <View style={styles.qrArea}>
         {generating ? (
-          <ActivityIndicator color={tk.brand.cta} />
+          <Loading size={20} color={tk.brand.cta} />
         ) : qr ? (
           <>
             <View style={styles.qrBox}>
@@ -378,7 +378,7 @@ export function EduAttendanceScanScreen() {
   if (!permission) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={tk.text.secondary} />
+        <Loading size={20} color={tk.text.secondary} />
       </View>
     )
   }

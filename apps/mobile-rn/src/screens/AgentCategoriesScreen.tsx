@@ -19,15 +19,7 @@ import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../lib/use-dialog-height'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  ActivityIndicator,
-  Image,
-  Modal,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { Image, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CreditCard, Sparkles, Tag, X } from 'lucide-react-native'
@@ -38,7 +30,7 @@ import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -146,7 +138,7 @@ export default function AgentCategoriesScreen() {
         <Text style={styles.subtitle}>{t('agentCategories.subtitle')}</Text>
 
         {loading ? (
-          <ActivityIndicator style={styles.stateBox} color={tokens.text.secondary} />
+          <Loading size={20} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('agentCategories.loadFailed')}</Text>
@@ -162,11 +154,7 @@ export default function AgentCategoriesScreen() {
           </View>
         ) : (
           categories.map((cat) => (
-            <Tappable
-              key={cat.categoryId}
-              style={styles.card}
-              onPress={() => void openPanel(cat)}
-            >
+            <Tappable key={cat.categoryId} style={styles.card} onPress={() => void openPanel(cat)}>
               <View style={styles.cardHead}>
                 <View style={styles.iconBox}>
                   {cat.icon && (cat.icon.startsWith('http') || cat.icon.startsWith('/')) ? (
@@ -247,7 +235,7 @@ export default function AgentCategoriesScreen() {
                 </View>
 
                 {agentsLoading ? (
-                  <ActivityIndicator color={tokens.text.secondary} />
+                  <Loading size={20} color={tokens.text.secondary} />
                 ) : agentsFailed ? (
                   <Text style={styles.errorText}>{t('agentCategories.agentsLoadFailed')}</Text>
                 ) : agents.length === 0 ? (
@@ -326,7 +314,11 @@ function makeStyles() {
     },
     iconImage: { width: 40, height: 40 },
     cardMain: { flex: 1, gap: rnSpacing.xs },
-    itemName: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    itemName: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     badgeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexWrap: 'wrap' },
     paidBadge: {
       flexDirection: 'row',
@@ -337,7 +329,11 @@ function makeStyles() {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tokens.warning.amberLight,
     },
-    paidText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.warning.amberText },
+    paidText: {
+      fontSize: rnType.badge.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.warning.amberText,
+    },
     desc: { fontSize: rnType.label.size, color: tokens.text.secondary, lineHeight: 17 },
     meta: { fontSize: rnType.caption.size, color: tokens.text.medium },
     muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 19 },
@@ -347,7 +343,11 @@ function makeStyles() {
       lineHeight: rnType.label.lineHeight,
     },
     errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    retry: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     stateBox: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -392,7 +392,11 @@ function makeStyles() {
       justifyContent: 'space-between',
       marginTop: rnSpacing['xs-loose'],
     },
-    cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    cardTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     agentsEmpty: {
       alignItems: 'center',
       gap: rnSpacing['xs-loose'],
@@ -414,8 +418,16 @@ function makeStyles() {
       overflow: 'hidden',
     },
     agentMain: { flex: 1, gap: rnSpacing['2xs'] },
-    agentName: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
-    price: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    agentName: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
+    price: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     free: { color: tokens.success.deepText },
   })
 }

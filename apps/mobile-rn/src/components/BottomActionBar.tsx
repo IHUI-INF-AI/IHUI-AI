@@ -22,7 +22,6 @@
 import { useEffect, useRef } from 'react'
 import { tokens, currentRnTheme } from '../theme/active-tokens'
 import {
-  ActivityIndicator,
   Animated,
   Image,
   Pressable,
@@ -83,7 +82,7 @@ import {
 // O02 票④(2026-10-31 接线):发送方块控件走共享核心 BottomActionBarControl —— 方块边长唯一源
 // 在核心(boxPx),本壳只供视觉(底色/圆角/禁用态)与 RN 原语注入;与小程序壳同一份核心。
 import { BottomActionBarControl, type BottomActionBarPlatform } from '@ihui/shared/ui'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 // ── 兼容旧 API:简单按钮列表 ──
 
@@ -411,10 +410,7 @@ function LabelButton({ action }: BottomActionBarItemProps) {
       pressedStyle={pressedStyle}
     >
       {isLoading ? (
-        <ActivityIndicator
-          size="small"
-          color={isPrimary ? tokens.surface.light : tokens.text.primary}
-        />
+        <Loading size={20} color={isPrimary ? tokens.surface.light : tokens.text.primary} />
       ) : (
         <Text style={labelStyle} numberOfLines={1}>
           {action.label}
@@ -446,7 +442,7 @@ function IconButton({ action }: BottomActionBarItemProps) {
       pressedStyle={styles.iconButtonPressed}
     >
       {isLoading ? (
-        <ActivityIndicator size="small" color={tokens.text.primary} />
+        <Loading size={20} color={tokens.text.primary} />
       ) : (
         <Text style={styles.iconButtonEmoji} allowFontScaling={false}>
           {icon}
@@ -762,7 +758,7 @@ function ChatInputBar(props: BottomActionBarProps) {
               accessibilityState={{ busy: compactContextLoading }}
             >
               {compactContextLoading ? (
-                <ActivityIndicator size="small" color={tokens.text.secondary} />
+                <Loading size={20} color={tokens.text.secondary} />
               ) : (
                 <Scissors size={rnGeometry.glyphMd} color={tokens.text.secondary} />
               )}

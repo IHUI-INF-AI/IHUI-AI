@@ -14,10 +14,16 @@ const sizeMap: Record<LoadingSize, number> = {
 }
 
 export interface LoadingProps extends Omit<ComponentProps<typeof ActivityIndicator>, 'size'> {
-  size?: LoadingSize
+  /**
+   * 档位名或像素数。
+   * 像素数这一档是给「从裸 ActivityIndicator 收编」用的:RN 的 ActivityIndicator 不传 size
+   * 时是小档(20),而本件的档位表没有 20 —— 不传像素就只能改观感。收编时传 20 即零变化。
+   */
+  size?: LoadingSize | number
 }
 
 export function Loading({ size = 'md', ...props }: LoadingProps) {
-  return <ActivityIndicator size={sizeMap[size] ?? 24} {...props} />
+  const px = typeof size === 'number' ? size : (sizeMap[size] ?? 24)
+  return <ActivityIndicator size={px} {...props} />
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

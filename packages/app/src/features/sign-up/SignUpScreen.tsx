@@ -20,7 +20,7 @@ import { GlassPage } from '../../components/GlassPage'
  * 结构色(容器/文字/边框/底)一律走 tk.* token,零硬编码。
  * 平台无关:取数、Intl 日期格式化、状态文案映射全部由薄壳注入,本屏不碰网络与 i18n 加载。
  */
-export type SignUpStatusView = 'draft' | 'published' | 'rejected' | 'completed'
+export type SignUpStatusView = 'draft' | 'published' | 'rejected' | 'completed' | 'unknown'
 
 export interface SignUpRowView {
   id: string
@@ -55,6 +55,7 @@ const STATUS_TONE: Record<SignUpStatusView, 'muted' | 'emerald' | 'rose' | 'sky'
   published: 'emerald',
   rejected: 'rose',
   completed: 'sky',
+  unknown: 'muted',
 }
 
 /**
@@ -124,7 +125,7 @@ export function SignUpScreen({
         ) : (
           <View style={styles.list}>
             {rows.map((row) => {
-              const tone = SIGN_UP_PALETTE[STATUS_TONE[row.status] ?? 'draft']
+              const tone = SIGN_UP_PALETTE[STATUS_TONE[row.status] ?? 'unknown']
               return (
                 <View key={row.id} style={styles.card}>
                   <Text style={styles.cardTitle} numberOfLines={2}>

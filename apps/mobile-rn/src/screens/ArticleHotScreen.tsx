@@ -3,16 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import {
-  ActivityIndicator,
-  Image,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Image, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Eye, Flame, Newspaper } from 'lucide-react-native'
@@ -93,17 +85,14 @@ export default function ArticleHotScreen() {
 
       {loading ? (
         <View style={styles.stateBox}>
-          <ActivityIndicator color={tokens.text.secondary} />
+          <Loading size={20} color={tokens.text.secondary} />
           <Text style={styles.muted}>{t('articleHot.loading')}</Text>
         </View>
       ) : error ? (
         <View style={styles.body}>
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
-            <Tappable
-              style={styles.retryBtn}
-              onPress={() => void load()}
-            >
+            <Tappable style={styles.retryBtn} onPress={() => void load()}>
               <Text style={styles.retryText}>{t('articleHot.retry')}</Text>
             </Tappable>
           </View>
@@ -112,10 +101,7 @@ export default function ArticleHotScreen() {
         <View style={styles.stateBox}>
           <Flame size={32} color={tokens.text.secondary} />
           <Text style={styles.muted}>{t('articleHot.empty')}</Text>
-          <Tappable
-            style={styles.retryBtn}
-            onPress={() => void load(true)}
-          >
+          <Tappable style={styles.retryBtn} onPress={() => void load(true)}>
             <Text style={styles.retryText}>{t('articleHot.refresh')}</Text>
           </Tappable>
         </View>
@@ -214,7 +200,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.border.medium,
   },
-  retryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  retryText: {
+    fontSize: rnType.label.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -234,10 +224,18 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.bg,
   },
   rankTop: { backgroundColor: tokens.surface.chrome },
-  rankText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold, color: tokens.text.medium },
+  rankText: {
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.bold,
+    color: tokens.text.medium,
+  },
   rankTextTop: { color: tokens.brandAccent.deep },
   rowMain: { flex: 1, gap: 3 },
-  title: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  title: {
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   summary: { fontSize: rnType.label.size, color: tokens.text.secondary },
   metaRow: {
     flexDirection: 'row',

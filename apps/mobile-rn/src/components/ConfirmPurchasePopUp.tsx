@@ -25,7 +25,6 @@ import type { AppIcon } from '@ihui/types'
 import { useState } from 'react'
 import { Check, ShoppingCart } from 'lucide-react-native'
 import {
-  ActivityIndicator,
   Modal,
   Pressable,
   StyleSheet,
@@ -39,7 +38,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { GLASS_MODAL_SCRIM, GLASS_MODAL_SURFACE } from '../theme/glass-bar-surface'
 import { GlassSheen } from './GlassSheen'
 import { useI18n } from '../i18n'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 export interface ConfirmPurchaseProduct {
   name: string
   price: number
@@ -334,7 +333,7 @@ export function ConfirmPurchasePopUp({
                   ]}
                 >
                   {loading ? (
-                    <ActivityIndicator size="small" color={tokens.surface.light} />
+                    <Loading size={20} color={tokens.surface.light} />
                   ) : (
                     <Text style={styles.confirmButtonText}>{payButtonLabel}</Text>
                   )}

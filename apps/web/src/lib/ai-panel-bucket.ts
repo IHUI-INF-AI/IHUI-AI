@@ -101,6 +101,24 @@ export function defaultFloatHeightFor(viewportHeight: number): number {
   const want = Math.round(viewportHeight * AI_FLOAT_DEFAULT_HEIGHT_RATIO)
   return Math.min(maxHeight, Math.max(getFloatMinHeight(viewportHeight), want))
 }
+
+/**
+ * 浮窗高到这个比例就自动收起(2026-12-10 用户定档:「高度达到一定高度后自动变成
+ * 只显示输入框的收起态,有向上展开按钮再变回去」)。
+ * 取 92%:默认 88% 不会被误触发(否则每次打开都成输入条),只有用户真的把面板往上
+ * 拉到接近满高、几乎盖住整页时才自动收成输入条 —— 这是"再往上拉就是挡路"的临界点。
+ */
+export const AI_FLOAT_AUTO_COLLAPSE_RATIO = 0.92
+
+/** 缩放结束时是否该自动收起:传最终像素高度与视口高度,拿不到视口一律不收(宁可不收)。 */
+export function shouldAutoCollapseFloat(
+  height: number,
+  viewportHeight: number,
+): boolean {
+  if (!Number.isFinite(height) || height <= 0) return false
+  if (!Number.isFinite(viewportHeight) || viewportHeight <= 0) return false
+  return height >= Math.round(viewportHeight * AI_FLOAT_AUTO_COLLAPSE_RATIO)
+}
 /** 松手吸边阈值:拖到距左右边距这么近时自动贴边(避免「差 3px 没贴住」的别扭观感) */
 export const AI_FLOAT_SNAP_DISTANCE = 24
 

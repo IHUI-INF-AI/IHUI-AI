@@ -27,6 +27,7 @@ import {
   snapDistanceFor,
   snapFabPosition,
   snapFloatPosition,
+  shouldAutoCollapseFloat,
   stickyEdgeOfFloat,
   type AiPanelFormSnapshot,
   type AiFloatRect,
@@ -651,6 +652,26 @@ describe('FAB 也遵守工作区左右界', () => {
   it('FAB 吸边与浮窗同一阈值来源:窄屏用自适应阈值', () => {
     expect(snapFabPosition(180, 300, 1200, 1000, 48, 24, 160, 1184).x).toBe(160)
     expect(snapFabPosition(700, 300, 1200, 1000, 48, 24, 160, 1184).x).toBe(700)
+  })
+})
+
+describe('shouldAutoCollapseFloat(拉近满高自动收成输入条)', () => {
+  it('默认 88% 档不触发,否则每次打开都是输入条', () => {
+    expect(shouldAutoCollapseFloat(defaultFloatHeightFor(1000), 1000)).toBe(false)
+    expect(shouldAutoCollapseFloat(defaultFloatHeightFor(800), 800)).toBe(false)
+  })
+
+  it('视口 92% 及以上才收:1000 高屏 919 不收、920 收', () => {
+    expect(shouldAutoCollapseFloat(919, 1000)).toBe(false)
+    expect(shouldAutoCollapseFloat(920, 1000)).toBe(true)
+    expect(shouldAutoCollapseFloat(984, 1000)).toBe(true)
+  })
+
+  it('拿不到视口或高度非法一律不收(宁可不收,不能误收)', () => {
+    expect(shouldAutoCollapseFloat(900, 0)).toBe(false)
+    expect(shouldAutoCollapseFloat(900, Number.NaN)).toBe(false)
+    expect(shouldAutoCollapseFloat(0, 1000)).toBe(false)
+    expect(shouldAutoCollapseFloat(Number.NaN, 1000)).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -9,30 +9,46 @@ import { useI18n } from '../i18n'
  * HandPlatePops 手柄式底部弹出层 (mobile-rn 端)
  *
  * 参考历史 Uniapp hand-plate-pups/index.vue(浅色版会员购买支付弹窗)的弹层结构,
- * 按任务要求实现「手柄式底部弹出层」,并在保留 children 抽屉能力的前提下新增「会员购买」模式:
- * - 从底部弹出的内容卡片,顶部有圆角(12px,borderTopLeftRadius/borderTopRightRadius,AGENTS §4)
- * - 顶部手柄条(grab handle):36×4 圆角短条,可拖拽下拉关闭
+  * 按任务要求实现「手柄式底部弹出层」,
+  并在保留 children 抽屉能力的前提下新增「会员购买」模式:
+ * - 从底部弹出的内容卡片,
+  顶部有圆角(12px,
+  borderTopLeftRadius/borderTopRightRadius,
+  AGENTS §4)
+ * - 顶部手柄条(grab handle):36×4 圆角短条,
+  可拖拽下拉关闭
  * - 标题栏(可选 title):居中标题(会员购买模式默认 "会员购买")
  * - 内容区:默认渲染 children(ScrollView 可滚动);传入 purchase 后渲染会员购买内容
- * - PanResponder 实现下拉关闭:在手柄 + 标题栏区域拖拽,下拉超过阈值(80px)触发 onClose
- * - 玻璃统一遮罩 GLASS_MODAL_SCRIM,点击遮罩关闭
- * - 动画:translateY 屏幕高度 → 0,300ms ease-in-out;关闭保留下滑动画再卸载
+ * - PanResponder 实现下拉关闭:在手柄 + 标题栏区域拖拽,
+  下拉超过阈值(80px)触发 onClose
+ * - 玻璃统一遮罩 GLASS_MODAL_SCRIM,
+  点击遮罩关闭
+ * - 动画:translateY 屏幕高度 → 0,
+  300ms ease-in-out;关闭保留下滑动画再卸载
  *
  * 会员购买模式(purchase)与 ConfirmPurchasePopUp 的差异:
- * - 原版 hand-plate-pups 为「浅色版」会员购买弹窗(浅灰底 + 黑描边按钮),ConfirmPurchasePopUp 为深色版
- * - 本组件复用底部抽屉容器,产品名/价格/划线原价/权益(5条)/微信支付单选/协议勾选/支付按钮同源
+ * - 原版 hand-plate-pups 为「浅色版」会员购买弹窗(浅灰底 + 黑描边按钮),
+  ConfirmPurchasePopUp 为深色版
+ * - 本组件复用底部抽屉容器,
+  产品名/价格/划线原价/权益(5条)/微信支付单选/协议勾选/支付按钮同源
  * - 支付流程:微信支付(createPayOrder→微信支付→checkOrderStatus→updateUserVipStatus)
- *   依赖后端 + 微信支付 SDK,以 onPay 回调预留,待接后端/微信支付,不引入新原生依赖
+ *   依赖后端 + 微信支付 SDK,
+  以 onPay 回调预留,
+  待接后端/微信支付,
+  不引入新原生依赖
  *
- * 浅色优雅风,无渐变 / 无霓虹,系统字体。禁用 rounded-full,禁用分割线。
+ * 浅色优雅风,
+  无渐变 / 无霓虹,
+  系统字体。禁用 rounded-full,
+  禁用分割线。
  *
- * 平台特有:依赖 RN Modal/Animated/PanResponder/useSafeAreaInsets,不适合共享。
+ * 平台特有:依赖 RN Modal/Animated/PanResponder/useSafeAreaInsets,
+  不适合共享。
  */
 import { tokens } from '../theme/active-tokens'
 import { useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react-native'
 import {
-  ActivityIndicator,
   Animated,
   Easing,
   Modal,
@@ -52,7 +68,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../theme/glass-bar-surface'
 import { GlassSheen } from './GlassSheen'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 export interface HandPlatePaymentMethod {
   id: string
@@ -412,7 +428,7 @@ export function HandPlatePops({
                   accessibilityLabel={purchase.payText ?? t('purchase.payNow')}
                 >
                   {purchase.loading ? (
-                    <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />
+                    <Loading size={20} color={tokens.brand.ctaForeground} />
                   ) : (
                     <Text style={styles.purchasePayBtnText}>
                       {purchase.payText ?? `${t('purchase.payNow')} ¥${formatYuan(purchase.price)}`}

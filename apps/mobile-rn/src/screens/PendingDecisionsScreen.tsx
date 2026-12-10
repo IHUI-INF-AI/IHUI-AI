@@ -12,15 +12,8 @@
 // 超时提醒:createdAt 距今超过 30 分钟 → 醒目「超时未处理」标记(纯前端计算,不新增后端)。
 // 落点说明:共享通知屏(packages/app)无头部插槽且本车道禁改,故收件箱落独立屏 + 设置入口。
 import { useCallback, useEffect, useState } from 'react'
-import {
-  ActivityIndicator,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ListTodo } from 'lucide-react-native'
@@ -141,14 +134,11 @@ export default function PendingDecisionsScreen() {
           <Text style={styles.muted}>{t('pendingDecisions.hint')}</Text>
 
           {loading ? (
-            <ActivityIndicator style={styles.loading} color={tokens.text.secondary} />
+            <Loading size={20} style={styles.loading} color={tokens.text.secondary} />
           ) : error ? (
             <View style={styles.centerBox}>
               <Text style={styles.error}>{error}</Text>
-              <Tappable
-                style={styles.outlineButton}
-                onPress={() => void load()}
-              >
+              <Tappable style={styles.outlineButton} onPress={() => void load()}>
                 <Text style={styles.outlineText}>{t('pendingDecisions.retry')}</Text>
               </Tappable>
             </View>
@@ -160,11 +150,7 @@ export default function PendingDecisionsScreen() {
             items.map((item) => {
               const overdue = isPendingDecisionOverdue(item.createdAt, now)
               return (
-                <Tappable
-                  key={item.id}
-                  style={styles.itemRow}
-                  onPress={() => openSource(item)}
-                >
+                <Tappable key={item.id} style={styles.itemRow} onPress={() => openSource(item)}>
                   <View style={styles.itemHead}>
                     <Text style={styles.itemSummary} numberOfLines={2}>
                       {item.summary || (typeKey(item.type) ? t(typeKey(item.type)) : item.type)}
@@ -206,7 +192,11 @@ function makeStyles() {
       gap: rnSpacing.sm,
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     countBadge: {
       minWidth: 18,
       paddingHorizontal: rnSpacing.xs,
@@ -223,7 +213,11 @@ function makeStyles() {
     error: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
     loading: { paddingVertical: rnSpacing.lg },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
-    emptyTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    emptyTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     outlineButton: {
       height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
@@ -257,7 +251,11 @@ function makeStyles() {
       borderColor: tokens.danger.DEFAULT,
       backgroundColor: tokens.surface.card,
     },
-    overdueText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.bold, color: tokens.danger.deepText },
+    overdueText: {
+      fontSize: rnType.badge.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tokens.danger.deepText,
+    },
     itemMetaRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     typeChip: {
       paddingHorizontal: rnSpacing['xs-loose'],

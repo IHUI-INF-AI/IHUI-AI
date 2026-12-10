@@ -79,7 +79,7 @@ export default function UserSignUpPage(): React.JSX.Element {
     const raw = s.status ?? ''
     const status = (KNOWN_STATUS as readonly string[]).includes(raw)
       ? (raw as SignUpStatusView)
-      : 'draft'
+      : 'unknown'
     return {
       id: s.id,
       targetTitle: s.targetTitle,

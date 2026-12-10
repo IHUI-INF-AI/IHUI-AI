@@ -14,7 +14,7 @@
  */
 
 import * as React from 'react'
-import { ActivityIndicator, Animated, StyleSheet, Text, View } from 'react-native'
+import { Animated, StyleSheet, Text, View } from 'react-native'
 import { Download, X } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
@@ -25,7 +25,7 @@ import {
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import {
   applyApkUpdate,
   cancelApkDownload,
@@ -151,7 +151,7 @@ export function ApkUpdatePromptView({
           <View style={UPDATE_CARD_STYLES.header}>
             <View style={UPDATE_CARD_STYLES.iconBadge}>
               {installing ? (
-                <ActivityIndicator size="small" color={tokens.brandAccent.deep} />
+                <Loading size={20} color={tokens.brandAccent.deep} />
               ) : (
                 <Download size={UPDATE_PROMPT.icon.glyph} color={tokens.brandAccent.deep} />
               )}
@@ -220,7 +220,12 @@ export function ApkUpdatePromptView({
                           : t('appUpdate.apkHint'),
                         [
                           { text: t('appUpdate.close'), style: 'cancel' },
-                          { text: inApp ? t('appUpdate.apkAction') : t('appUpdate.apkActionBrowser'), onPress: () => void applyApkUpdate() },
+                          {
+                            text: inApp
+                              ? t('appUpdate.apkAction')
+                              : t('appUpdate.apkActionBrowser'),
+                            onPress: () => void applyApkUpdate(),
+                          },
                         ],
                       )
                     }

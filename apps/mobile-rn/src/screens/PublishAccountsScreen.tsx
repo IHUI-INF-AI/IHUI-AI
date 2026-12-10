@@ -21,20 +21,19 @@
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  ActivityIndicator,
-  Image,
-  Modal,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { Image, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { AlertCircle, QrCode, Trash2, X } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -43,7 +42,7 @@ import { useI18n } from '../i18n'
 import { API_BASE_URL } from '../lib/config'
 import { ensureFreshToken } from '../lib/token'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -323,7 +322,7 @@ export default function PublishAccountsScreen() {
         <Text style={styles.subtitle}>{t('publishAccounts.subtitle')}</Text>
 
         {loading ? (
-          <ActivityIndicator style={styles.stateBox} color={tokens.text.secondary} />
+          <Loading size={20} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('publishAccounts.loadFailed')}</Text>
@@ -405,14 +404,11 @@ export default function PublishAccountsScreen() {
                     onError={onQrError}
                   />
                 ) : (
-                  <ActivityIndicator color={tokens.text.secondary} />
+                  <Loading size={20} color={tokens.text.secondary} />
                 )}
                 <Text style={styles.hint}>{t('publishAccounts.scanHint')}</Text>
                 {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
-                <Tappable
-                  style={styles.outlineBtn}
-                  onPress={closePanel}
-                >
+                <Tappable style={styles.outlineBtn} onPress={closePanel}>
                   <Text style={styles.outlineBtnText}>{t('publish.accounts.cancelScan')}</Text>
                 </Tappable>
               </View>
@@ -446,10 +442,7 @@ export default function PublishAccountsScreen() {
                   </Text>
                 </Tappable>
                 {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
-                <Tappable
-                  style={styles.dangerBtn}
-                  onPress={() => onUnbind(panel)}
-                >
+                <Tappable style={styles.dangerBtn} onPress={() => onUnbind(panel)}>
                   <Trash2 size={14} color={tokens.danger.DEFAULT} />
                   <Text style={styles.dangerText}>{t('publishAccounts.unbind')}</Text>
                 </Tappable>
@@ -484,9 +477,17 @@ function makeStyles() {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tokens.text.secondary },
+    avatarText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tokens.text.secondary,
+    },
     itemMain: { flex: 1, gap: rnSpacing['2xs'] },
-    itemName: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    itemName: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     itemDesc: { fontSize: rnType.label.size, color: tokens.text.secondary },
     meta: { fontSize: rnType.caption.size, color: tokens.text.medium },
     pill: {
@@ -511,7 +512,11 @@ function makeStyles() {
       lineHeight: rnType.label.lineHeight,
     },
     errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    retry: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     overlay: { flex: 1, justifyContent: 'flex-end' },
     mask: {
       position: 'absolute',
@@ -550,7 +555,11 @@ function makeStyles() {
       justifyContent: 'center',
       gap: rnSpacing['xs-loose'],
     },
-    outlineBtnText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    outlineBtnText: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     primaryBtn: {
       height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
@@ -572,7 +581,11 @@ function makeStyles() {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    dangerText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.danger.deepText },
+    dangerText: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.danger.deepText,
+    },
     disabled: { opacity: 0.5 },
   })
 }

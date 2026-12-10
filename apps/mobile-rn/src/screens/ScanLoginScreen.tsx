@@ -4,7 +4,7 @@
 
 // 平台特有:依赖 expo-camera 相机与条码扫描 API,不进共享层。
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { CameraView, useCameraPermissions } from '@/platform/camera'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -17,7 +17,7 @@ import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -101,7 +101,7 @@ export function ScanLoginScreen() {
   if (!permission) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={tokens.text.secondary} />
+        <Loading size={20} color={tokens.text.secondary} />
       </View>
     )
   }

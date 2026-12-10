@@ -42,6 +42,8 @@ vi.mock('@ihui/ui-native', () => ({
   // mock 只给 Card 会让该引用在运行时抛 'No Tappable export is defined'。
   Tappable: (props: { children?: ReactNode; onPress?: () => void }) =>
     createElement('div', { onClick: props.onPress }, props.children),
+  // 加载态单源;订单屏的判据在数据与结算链,不在转圈外观
+  Loading: () => null,
 }))
 
 import { OrderScreen } from '../src/screens/OrderScreen'
