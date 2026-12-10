@@ -25598,7 +25598,13 @@
     "quotaVipMultiple": " ({multiple}x)",
     "quotaMonthlyBonus": ", plus {points} pts/month",
     "referEarn": "Refer & Earn",
-    "enterpriseQuote": "Enterprise quote"
+    "enterpriseQuote": "Enterprise quote",
+    "badgeRecurringMonthly": "Recurring monthly",
+    "trialDaysHint": "{days}-day trial",
+    "cardMonthlyEquivalent": "{price}/month",
+    "cardSavePercent": ", save {percent}% vs monthly",
+    "cardFirstOrderOff": "{percent}% off first order",
+    "cardRenewalOff": "{percent}% off renewal"
   },
   "wallet": {
     "ledgerTitle": "Account ledger",

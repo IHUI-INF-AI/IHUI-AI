@@ -25749,7 +25749,13 @@
     "quotaVipMultiple": "（{multiple} 倍）",
     "quotaMonthlyBonus": "，每月再送 {points} 點起",
     "referEarn": "推廣賺佣金",
-    "enterpriseQuote": "企業版詢價（團隊／席位方案）"
+    "enterpriseQuote": "企業版詢價（團隊／席位方案）",
+    "badgeRecurringMonthly": "連續包月",
+    "trialDaysHint": "前 {days} 天試用",
+    "cardMonthlyEquivalent": "折合 {price}/月",
+    "cardSavePercent": "，比月付省 {percent}%",
+    "cardFirstOrderOff": "首單 {off} 折",
+    "cardRenewalOff": "續費 {off} 折"
   },
   "wallet": {
     "ledgerTitle": "帳戶流水",

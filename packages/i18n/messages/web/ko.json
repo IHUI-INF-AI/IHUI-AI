@@ -25417,7 +25417,13 @@
     "quotaVipMultiple": " ({multiple}배)",
     "quotaMonthlyBonus": ", 매월 {points} 포인트 추가",
     "referEarn": "추천 수익",
-    "enterpriseQuote": "엔터프라이즈 견적(팀/시트)"
+    "enterpriseQuote": "엔터프라이즈 견적(팀/시트)",
+    "badgeRecurringMonthly": "매월 갱신",
+    "trialDaysHint": "{days}일 체험",
+    "cardMonthlyEquivalent": "월 환산 {price}",
+    "cardSavePercent": ", 월간 대비 {percent}% 절약",
+    "cardFirstOrderOff": "첫 구매 {percent}% 할인",
+    "cardRenewalOff": "갱신 {percent}% 할인"
   },
   "wallet": {
     "ledgerTitle": "계정 내역",
