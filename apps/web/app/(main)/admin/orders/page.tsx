@@ -6,14 +6,13 @@
 
 import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
-import { ShoppingCart, RotateCcw, FileText } from 'lucide-react'
+import { ShoppingCart, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { OrdersTab } from './OrdersTab'
 import { RefundsTab } from './RefundsTab'
-import { InvoicesTab } from './InvoicesTab'
 import { BackButton } from '@/components/common'
 
-type Tab = 'orders' | 'refunds' | 'invoices'
+type Tab = 'orders' | 'refunds'
 
 export default function AdminOrdersPage() {
   const t = useTranslations('admin.orders')
@@ -43,7 +42,6 @@ export default function AdminOrdersPage() {
           [
             { value: 'orders', icon: ShoppingCart, label: t('tabOrders') },
             { value: 'refunds', icon: RotateCcw, label: t('tabRefunds') },
-            { value: 'invoices', icon: FileText, label: t('tabInvoices') },
           ] as { value: Tab; icon: React.ComponentType<{ className?: string }>; label: string }[]
         ).map((tb) => (
           <button
@@ -66,9 +64,6 @@ export default function AdminOrdersPage() {
         {tab === 'orders' && <OrdersTab t={t} dateFmt={dateFmt} currencyFmt={currencyFmt} />}
         {tab === 'refunds' && (
           <RefundsTab t={t} tc={tc} dateFmt={dateFmt} currencyFmt={currencyFmt} />
-        )}
-        {tab === 'invoices' && (
-          <InvoicesTab t={t} tc={tc} dateFmt={dateFmt} currencyFmt={currencyFmt} />
         )}
       </div>
     </div>

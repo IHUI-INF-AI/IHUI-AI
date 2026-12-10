@@ -8,6 +8,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { listAutomations, type UserAutomation } from '@ihui/api-client'
 import {
   getTokens,
+  GlassPage,
   WorkflowsScreen as SharedWorkflowsScreen,
   type WorkflowItem,
 } from '@ihui/rn-app'
@@ -83,17 +84,26 @@ export function WorkflowsScreen() {
   )
 
   return (
-    <SharedWorkflowsScreen
-      t={t}
-      tk={getTokens(resolvedTheme)}
-      items={items}
-      loading={loading}
-      refreshing={refreshing}
-      error={error}
-      onOpen={handleOpen}
-      onRefresh={load}
-      onRetry={load}
-    />
+    // 2026-12-10 真机:RootStack 全局 headerShown:false,共享屏不画页头 => 进去出不来。包 GlassPage。
+    <GlassPage
+      style={{ flex: 1 }}
+      title={t('workflows.title')}
+      onBack={() => navigation.goBack()}
+      backLabel={t('common.back')}
+      colorScheme={resolvedTheme}
+    >
+      <SharedWorkflowsScreen
+        t={t}
+        tk={getTokens(resolvedTheme)}
+        items={items}
+        loading={loading}
+        refreshing={refreshing}
+        error={error}
+        onOpen={handleOpen}
+        onRefresh={load}
+        onRetry={load}
+      />
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
