@@ -1880,6 +1880,7 @@
     "recent": "最近使用",
     "recentHint": "最近用过",
     "recentEmpty": "还没有使用记录，去挑一个智能体吧",
+    "recommendedEmpty": "没有匹配的智能体，换个关键词或分类试试",
     "myAgents": "我的智能体",
     "recommended": "智能体推荐",
     "unknownAgent": "未知智能体",
@@ -6365,6 +6366,17 @@
     "close": "关闭评论"
   },
   "businesscard": {
+    "screenTitle": "电子名片",
+    "phone": "电话",
+    "wechat": "微信",
+    "email": "邮箱",
+    "location": "地区",
+    "scanTip": "扫码添加名片",
+    "sendFriend": "发送好友",
+    "saved": "已保存",
+    "saveAlbum": "保存相册",
+    "editCard": "编辑名片",
+    "customize": "定制名片",
     "delete": "删除",
     "unnamed": "未命名",
     "loadFailBody": "加载失败",
@@ -8116,6 +8128,8 @@
     }
   },
   "businessCardManage": {
+    "aiAskCreate": "我还没有名片,帮我看看怎么创建一张名片并分享出去",
+    "aiAskFavorite": "我还没有收藏任何名片,帮我看看名片收藏怎么用、去哪里发现值得收藏的名片",
     "title": "我的名片",
     "myCards": "我的名片",
     "favorites": "收藏的名片",

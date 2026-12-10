@@ -1880,6 +1880,7 @@
     "recent": "최근 사용",
     "recentHint": "최근 사용함",
     "recentEmpty": "아직 사용 기록이 없습니다. 에이전트를 선택해 시작하세요",
+    "recommendedEmpty": "일치하는 에이전트가 없습니다. 다른 키워드나 카테고리로 시도해 보세요",
     "myAgents": "내 에이전트",
     "recommended": "추천 에이전트",
     "unknownAgent": "알 수 없는 에이전트",
@@ -6366,6 +6367,17 @@
     "close": "댓글 닫기"
   },
   "businesscard": {
+    "screenTitle": "전자 명함",
+    "phone": "전화",
+    "wechat": "위챗",
+    "email": "이메일",
+    "location": "지역",
+    "scanTip": "스캔하여 명함 추가",
+    "sendFriend": "친구에게 보내기",
+    "saved": "저장됨",
+    "saveAlbum": "앨범에 저장",
+    "editCard": "명함 편집",
+    "customize": "명함 맞춤 설정",
     "delete": "삭제",
     "unnamed": "미상",
     "loadFailBody": "로드 실패",
@@ -8117,6 +8129,8 @@
     }
   },
   "businessCardManage": {
+    "aiAskCreate": "아직 명함이 없습니다. 명함을 만들고 공유하는 방법을 알려주세요",
+    "aiAskFavorite": "아직 즐겨찾기한 명함이 없습니다. 즐겨찾기 사용법과 저장할 만한 명함을 찾는 방법을 알려주세요",
     "title": "내 명함",
     "myCards": "내 명함",
     "favorites": "즐겨찾는 명함",

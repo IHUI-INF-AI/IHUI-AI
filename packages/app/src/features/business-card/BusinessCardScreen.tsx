@@ -40,17 +40,17 @@ export function BusinessCardScreen({
 
   const contacts = card
     ? [
-        { label: '电话', value: card.phone },
-        { label: '微信', value: card.wechat },
-        { label: '邮箱', value: card.email },
-        { label: '地区', value: card.location },
+        { label: t('businesscard.phone'), value: card.phone },
+        { label: t('businesscard.wechat'), value: card.wechat },
+        { label: t('businesscard.email'), value: card.email },
+        { label: t('businesscard.location'), value: card.location },
       ]
     : []
 
   return (
     <GlassPage
       style={styles.container}
-      title="电子名片"
+      title={t('businesscard.screenTitle')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
@@ -86,7 +86,7 @@ export function BusinessCardScreen({
             <View style={styles.qrBox}>
               <Text style={styles.qrPlaceholder}>QR</Text>
             </View>
-            <Text style={styles.qrTip}>扫码添加名片</Text>
+            <Text style={styles.qrTip}>{t('businesscard.scanTip')}</Text>
           </View>
         </View>
       ) : null}
@@ -98,7 +98,7 @@ export function BusinessCardScreen({
           style={styles.actionBtn}
           onPress={onShare}
         >
-          <Text style={styles.actionBtnText}>发送好友</Text>
+          <Text style={styles.actionBtnText}>{t('businesscard.sendFriend')}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           accessibilityRole="button"
@@ -106,7 +106,9 @@ export function BusinessCardScreen({
           style={styles.actionBtn}
           onPress={onSave}
         >
-          <Text style={styles.actionBtnText}>{saved ? '已保存' : '保存相册'}</Text>
+          <Text style={styles.actionBtnText}>
+            {saved ? t('businesscard.saved') : t('businesscard.saveAlbum')}
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           accessibilityRole="button"
@@ -114,7 +116,7 @@ export function BusinessCardScreen({
           style={styles.actionPrimary}
           onPress={onEdit}
         >
-          <Text style={styles.actionPrimaryText}>编辑名片</Text>
+          <Text style={styles.actionPrimaryText}>{t('businesscard.editCard')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -126,7 +128,7 @@ export function BusinessCardScreen({
           style={styles.customizeBtn}
           onPress={onCustomize}
         >
-          <Text style={styles.customizeBtnText}>定制名片</Text>
+          <Text style={styles.customizeBtnText}>{t('businesscard.customize')}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           activeOpacity={0.6}
@@ -134,7 +136,7 @@ export function BusinessCardScreen({
           style={styles.actionBtn}
           onPress={onShareWechat}
         >
-          <Text style={styles.actionBtnText}>微信好友</Text>
+          <Text style={styles.actionBtnText}>{t('businesscard.shareWechat')}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           activeOpacity={0.6}
@@ -142,7 +144,7 @@ export function BusinessCardScreen({
           style={styles.actionBtn}
           onPress={onShareMoments}
         >
-          <Text style={styles.actionBtnText}>朋友圈</Text>
+          <Text style={styles.actionBtnText}>{t('businesscard.shareMoments')}</Text>
         </TouchableOpacity>
       </View>
     </GlassPage>

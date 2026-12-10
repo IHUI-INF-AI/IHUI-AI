@@ -1880,6 +1880,7 @@
     "recent": "Recently used",
     "recentHint": "Last used recently",
     "recentEmpty": "No usage yet — pick an agent to get started",
+    "recommendedEmpty": "No matching agents — try another keyword or category",
     "myAgents": "My agents",
     "recommended": "Recommended agents",
     "unknownAgent": "Unknown agent",
@@ -6366,6 +6367,17 @@
     "close": "Close comments"
   },
   "businesscard": {
+    "screenTitle": "Digital business card",
+    "phone": "Phone",
+    "wechat": "WeChat",
+    "email": "Email",
+    "location": "Location",
+    "scanTip": "Scan to add this card",
+    "sendFriend": "Send to friend",
+    "saved": "Saved",
+    "saveAlbum": "Save to album",
+    "editCard": "Edit card",
+    "customize": "Customize card",
     "delete": "Delete",
     "unnamed": "Unnamed",
     "loadFailBody": "Load failed",
@@ -8117,6 +8129,8 @@
     }
   },
   "businessCardManage": {
+    "aiAskCreate": "I don't have a business card yet — help me create one and share it",
+    "aiAskFavorite": "I haven't saved any business cards yet — show me how favorites work and where to find cards worth saving",
     "title": "My Business Card",
     "myCards": "My Cards",
     "favorites": "Favorite Cards",

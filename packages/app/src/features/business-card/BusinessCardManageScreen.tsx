@@ -66,7 +66,7 @@ export function BusinessCardManageScreen({
   return (
     <GlassPage
       style={styles.container}
-      title={t('businessCardManage.title') || '我的名片'}
+      title={t('businessCardManage.title')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
@@ -78,25 +78,20 @@ export function BusinessCardManageScreen({
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
           <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle}>{t('businessCardManage.myCards') || '我的名片'}</Text>
+            <Text style={styles.sectionTitle}>{t('businessCardManage.myCards')}</Text>
             <TouchableOpacity
               activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.createBtn}
               onPress={onCreate}
             >
-              <Text style={styles.createBtnText}>
-                {t('businessCardManage.create') || '新建名片'}
-              </Text>
+              <Text style={styles.createBtnText}>{t('businessCardManage.create')}</Text>
             </TouchableOpacity>
           </View>
           {cards.length === 0 ? (
             <>
-              <Text style={styles.empty}>{t('businessCardManage.emptyMine') || '还没有名片'}</Text>
-              <InlineAiAsk
-                prompt="我还没有名片,帮我看看怎么创建一张名片并分享出去"
-                colorScheme={colorScheme}
-              />
+              <Text style={styles.empty}>{t('businessCardManage.emptyMine')}</Text>
+              <InlineAiAsk prompt={t('businessCardManage.aiAskCreate')} colorScheme={colorScheme} />
             </>
           ) : (
             cards.map((card) => (
@@ -125,14 +120,14 @@ export function BusinessCardManageScreen({
                     onPress={() => onShare(card.id)}
                     accessibilityRole="button"
                   >
-                    <Text style={styles.actionText}>{t('businessCardManage.share') || '分享'}</Text>
+                    <Text style={styles.actionText}>{t('businessCardManage.share')}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     activeOpacity={0.6}
                     onPress={() => onEdit(card.id)}
                     accessibilityRole="button"
                   >
-                    <Text style={styles.actionText}>{t('businessCardManage.edit') || '编辑'}</Text>
+                    <Text style={styles.actionText}>{t('businessCardManage.edit')}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     activeOpacity={0.6}
@@ -140,7 +135,7 @@ export function BusinessCardManageScreen({
                     accessibilityRole="button"
                   >
                     <Text style={[styles.actionText, styles.dangerText]}>
-                      {t('businessCardManage.delete') || '删除'}
+                      {t('businessCardManage.delete')}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -149,15 +144,13 @@ export function BusinessCardManageScreen({
           )}
 
           <Text style={[styles.sectionTitle, styles.favTitle]}>
-            {t('businessCardManage.favorites') || '收藏的名片'}
+            {t('businessCardManage.favorites')}
           </Text>
           {favorites.length === 0 ? (
             <>
-              <Text style={styles.empty}>
-                {t('businessCardManage.emptyFavorites') || '还没有收藏的名片'}
-              </Text>
+              <Text style={styles.empty}>{t('businessCardManage.emptyFavorites')}</Text>
               <InlineAiAsk
-                prompt="我还没有收藏任何名片,帮我看看名片收藏怎么用、去哪里发现值得收藏的名片"
+                prompt={t('businessCardManage.aiAskFavorite')}
                 colorScheme={colorScheme}
               />
             </>
@@ -179,9 +172,7 @@ export function BusinessCardManageScreen({
                   onPress={() => onUnfavorite(card.id)}
                   accessibilityRole="button"
                 >
-                  <Text style={styles.actionText}>
-                    {t('businessCardManage.unfavorite') || '取消收藏'}
-                  </Text>
+                  <Text style={styles.actionText}>{t('businessCardManage.unfavorite')}</Text>
                 </TouchableOpacity>
               </View>
             ))

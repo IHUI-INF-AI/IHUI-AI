@@ -130,6 +130,7 @@ export default function CommunityPageClient() {
       recentEmpty: t('recentEmpty'),
       myAgents: t('myAgents'),
       recommended: t('recommended'),
+      recommendedEmpty: t('recommendedEmpty'),
       more: tc('more'),
       unknownAgent: t('unknownAgent'),
       voiceHint: t('voiceHint'),
@@ -193,35 +194,35 @@ export default function CommunityPageClient() {
     <div>
       {/* 「广场」页签由工作区顶部的族导航承担；/plaza 页面与 URL 原样不动。 */}
       <CommunityHomeScreen
-      labels={labels}
-      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-      keyword={keyword}
-      onKeywordChange={setKeyword}
-      onSearch={() => setDebounced(keyword.trim())}
-      banners={banners}
-      categories={categories}
-      activeCategoryId={activeCategoryId ?? undefined}
-      recent={recent}
-      myAgents={myAgentItems}
-      recommended={recommended}
-      recommendedLoading={agentsQuery.isLoading}
-      onPressBanner={(banner) => {
-        const row = (bannerQuery.data ?? []).find((b) => String(b.id) === banner.id)
-        const raw = row?.linkUrl || row?.link || row?.url || '/agents'
-        router.push(LEGACY_BANNER_HREFS[raw] ?? raw)
-      }}
-      onPressCategory={(c) => {
-        setActiveCategoryId((prev) => (prev === c.id ? null : c.id))
-      }}
-      onPressRecent={(agent) => router.push(`/agents/${agent.id}`)}
-      onPressMyAgent={(agent) => router.push(`/agents/${agent.id}`)}
-      onPressRecommended={(agent) => router.push(`/agents/${agent.id}`)}
-      onPressPosts={() => router.push('/plaza/new')}
-      onPressMore={() => router.push('/agents')}
-      onPressMoreMyAgents={() => router.push('/agents/my')}
-      onVoiceHint={() => toast.info(t('voiceHint'))}
-      onImageHint={() => toast.info(t('imageHint'))}
-    />
+        labels={labels}
+        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        onSearch={() => setDebounced(keyword.trim())}
+        banners={banners}
+        categories={categories}
+        activeCategoryId={activeCategoryId ?? undefined}
+        recent={recent}
+        myAgents={myAgentItems}
+        recommended={recommended}
+        recommendedLoading={agentsQuery.isLoading}
+        onPressBanner={(banner) => {
+          const row = (bannerQuery.data ?? []).find((b) => String(b.id) === banner.id)
+          const raw = row?.linkUrl || row?.link || row?.url || '/agents'
+          router.push(LEGACY_BANNER_HREFS[raw] ?? raw)
+        }}
+        onPressCategory={(c) => {
+          setActiveCategoryId((prev) => (prev === c.id ? null : c.id))
+        }}
+        onPressRecent={(agent) => router.push(`/agents/${agent.id}`)}
+        onPressMyAgent={(agent) => router.push(`/agents/${agent.id}`)}
+        onPressRecommended={(agent) => router.push(`/agents/${agent.id}`)}
+        onPressPosts={() => router.push('/plaza/new')}
+        onPressMore={() => router.push('/agents')}
+        onPressMoreMyAgents={() => router.push('/agents/my')}
+        onVoiceHint={() => toast.info(t('voiceHint'))}
+        onImageHint={() => toast.info(t('imageHint'))}
+      />
     </div>
   )
 }

@@ -1,3 +1,37 @@
 {
-  "$note": "圆角角色档一致性锚点(键 = 文件|角色,值 = 该文件该角色在被审面上的存量违规数)。只拦\"这次改动把该族的绕档加回来了\",存量另计批清偿;键消失即视为台账被回写,拒绝落盘。"
+  "$note": "圆角角色档一致性锚点(键 = 文件|角色,值 = 该文件该角色在被审面上的存量违规数)。只拦\"这次改动把该族的绕档加回来了\",存量另计批清偿;键消失即视为台账被回写,拒绝落盘。",
+  "anchors": {
+    "apps/miniapp-taro/src/components/ModelConfigDialog.css|control": 1,
+    "apps/mobile-rn/src/components/spec/SpecAdvancedPanel.tsx|control": 5,
+    "apps/mobile-rn/src/components/spec/SpecAdvancedPanel.tsx|panel": 1,
+    "apps/mobile-rn/src/components/spec/SpecGeneratePanel.tsx|panel": 1,
+    "apps/mobile-rn/src/components/spec/SpecGeneratePanel.tsx|control": 3,
+    "apps/mobile-rn/src/components/spec/SpecOpsPanel.tsx|control": 1,
+    "apps/mobile-rn/src/screens/TokenValueScreen.tsx|control": 1,
+    "apps/web/app/(main)/admin/monitor/wallboard/deploy-progress-card.tsx|card": 1,
+    "apps/web/app/(main)/remote/page.tsx|control": 21,
+    "apps/web/app/(main)/vip/enterprise/page.tsx|control": 1,
+    "apps/web/src/components/ai/ai-assist.tsx|card": 3,
+    "apps/web/src/components/ai/ai-input-bar.tsx|popover": 1,
+    "apps/web/src/components/company/capability-card.tsx|card": 1,
+    "apps/web/src/components/data/DataTable.tsx|capsule": 1,
+    "apps/web/src/components/master/MasterMemoryPanel.tsx|control": 3,
+    "apps/web/src/components/master/MasterRunsSummaryCard.tsx|card": 1,
+    "apps/web/src/components/master/agent-create-seed-panel.tsx|panel": 1,
+    "apps/web/src/components/master/my-tasks-runs.tsx|control": 3,
+    "apps/web/src/components/remote/RemoteConsole.tsx|control": 4,
+    "apps/web/src/components/sidebar/CustomNavDialog.tsx|panel": 1,
+    "packages/app/src/features/app-topup/AppTopupScreen.tsx|control": 2,
+    "packages/app/src/features/billing/CreditsHeatmapCard.tsx|chip": 1,
+    "packages/app/src/features/chat/ConversationHistoryScreen.tsx|control": 1,
+    "packages/app/src/features/live-list/LiveListScreen.tsx|chip": 1,
+    "packages/app/src/features/master/master-screen-persona-sheet.tsx|panel": 1,
+    "packages/app/src/features/master/master-styles-agents.ts|chip": 1,
+    "packages/app/src/features/master/master-styles-bar.ts|control": 1,
+    "packages/app/src/features/master/master-styles-editor.ts|card": 1,
+    "packages/app/src/features/master/master-styles-menu.ts|panel": 2,
+    "packages/app/src/features/master/master-styles.ts|control": 2,
+    "packages/app/src/features/plaza/PlazaScreen.tsx|control": 2,
+    "packages/app/src/features/settings-hub/SettingsHubScreen.tsx|card": 1
+  }
 }

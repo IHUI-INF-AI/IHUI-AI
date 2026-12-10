@@ -28096,6 +28096,7 @@
     "recent": "Recently used",
     "recentHint": "Last used recently",
     "recentEmpty": "No usage yet — pick an agent to get started",
+    "recommendedEmpty": "No matching agents — try another keyword or category",
     "myAgents": "My agents",
     "recommended": "Recommended agents",
     "unknownAgent": "Unknown agent",

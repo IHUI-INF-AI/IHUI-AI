@@ -18,6 +18,7 @@
  * 小米平台要求:隐私政策弹窗必须显示在最顶层,不可绕过,必须用户同意后才能继续使用。
  * 故 onRequestClose 返回空函数,阻止 Android 返回键关闭弹窗。
  */
+import { useEffect, useState } from 'react'
 import {
   BackHandler,
   Modal,
@@ -78,6 +79,19 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
   // 卡片高度取六档真相源的 tall 档({height,maxHeight} 恒等),不再手抄第七份 0.8。
   const cardHeightStyle = useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.tall)
 
+  /**
+   * 本地收起兜底(2026-12-11 真机「同意并继续」连点两次无反应)。
+   *
+   * 本组件是受控的(visible 来自父组件),若 onAgree 内部任何一环抛错/挂起,
+   * 父组件的 setPrivacyVisible(false) 就轮不到执行,弹窗纹丝不动、用户以为卡死。
+   * 这里加一层本地 dismissed:点击瞬间先把自己从渲染里摘掉(用户立刻看到进入登录页),
+   * 再由父组件持久化;父组件若恢复 visible,本层自动复位。
+   */
+  const [selfDismissed, setSelfDismissed] = useState(false)
+  useEffect(() => {
+    if (!visible) setSelfDismissed(false)
+  }, [visible])
+
   const handleDisagree = () => {
     // 2026-12-11 真机缺陷修复(原实现 = appAlert 二层弹窗,按钮点不动):
     // 本组件自身就是一个 RN Modal(独立 Window),原实现在它之上再弹 appAlert 的
@@ -90,12 +104,14 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
   }
 
   const handleAgree = () => {
+    // 先本地收起,再交给父组件持久化 —— 顺序不可倒:父组件回调若抛错也不能让用户卡住。
+    setSelfDismissed(true)
     onAgree()
   }
 
   return (
     <Modal
-      visible={visible}
+      visible={visible && !selfDismissed}
       transparent
       animationType="fade"
       // 空函数阻止 Android 返回键关闭(复刻 Uniapp preventClose 不可绕过语义)
@@ -103,7 +119,6 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
       statusBarTranslucent
     >
       <View style={styles.overlay}>
-        <Tappable style={styles.overlayPressable} onPress={handleDisagree} />
         <View style={[styles.card, cardHeightStyle]}>
           {/* 顶部:shield 图标 + 标题 + 副标题(对齐 web 端) */}
           <View style={styles.header}>
@@ -134,6 +149,9 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
             <Tappable
               style={styles.disagreeButton}
               onPress={handleDisagree}
+              // 触控热区外扩 10:真机「同意并继续」连点无反应的排查中,先排除"手指落在
+              // 按钮描边外 1-2px"这一类坐标问题;两个按钮同档,不改变视觉。
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               accessibilityRole="button"
               accessibilityLabel={t('privacy.disagreeA11y')}
             >
@@ -142,6 +160,7 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
             <Tappable
               style={styles.agreeButton}
               onPress={handleAgree}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               accessibilityRole="button"
               accessibilityLabel={t('privacy.agreeA11y')}
             >
@@ -163,9 +182,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['2xl'],
     paddingVertical: rnSpacing.xl,
     backgroundColor: OVERLAY_BG,
-  } as ViewStyle,
-  overlayPressable: {
-    ...StyleSheet.absoluteFill,
   } as ViewStyle,
   card: {
     width: CARD_WIDTH_RATIO,
