@@ -15,6 +15,7 @@ import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
+import { inferVipTier } from '@/lib/vip-level-label'
 import { SocialProof } from './SocialProof'
 import { ComparisonTable } from './ComparisonTable'
 import { Testimonials } from './Testimonials'
@@ -91,8 +92,9 @@ export function PricingContent(): React.JSX.Element {
     return [...data].filter((l) => l.status === 1).sort((a, b) => a.levelValue - b.levelValue)
   }, [data])
 
-  // 推荐档:非免费档中的第一档(通常是个人档)
-  const popularIdx = levels.findIndex((l) => l.levelValue === 1)
+  // 推荐档:非免费档中的第一档(通常是创作者档)。档位号走 inferVipTier ——
+  // 线上 level_value 历史数据全为 1,不能直接用。
+  const popularIdx = levels.findIndex((l) => inferVipTier(l) === 1)
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-4">
@@ -135,7 +137,7 @@ export function PricingContent(): React.JSX.Element {
         ) : (
           levels.map((level, idx) => {
             const isPopular = idx === popularIdx
-            const isFree = level.levelValue === 0
+            const isFree = inferVipTier(level) === 0
             const monthlyPrice = level.price
             const displayPrice = isFree ? 0 : monthlyPrice
             const benefits = level.benefits ?? {}
@@ -159,10 +161,10 @@ export function PricingContent(): React.JSX.Element {
                 <CardContent className="min-[640px]:p-3 flex flex-1 flex-col p-3">
                   <div className="flex items-center justify-between">
                     <h2 className="text-lg font-semibold">
-                      {isZh ? level.levelName : tierLabel(level.levelValue)}
+                      {isZh ? level.levelName : tierLabel(inferVipTier(level))}
                     </h2>
                     <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
-                      {tierLabel(level.levelValue)}
+                      {tierLabel(inferVipTier(level))}
                     </span>
                   </div>
 
