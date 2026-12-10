@@ -4,7 +4,14 @@
 
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+import {
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native'
 import { Tappable } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -56,6 +63,20 @@ export interface SegmentedTabsProps {
   testID?: string
 }
 
+/** 页签两侧留白(屏幕左右各 12dp 页面内边距),用于从窗口宽度反推真条可用宽度 */
+const TRACK_INSET = 24
+
+/** 页签档位判据(纯函数,供真机/用例直接钉行为):项数多于五格,或每格可用宽度不足 100dp 即落紧凑档 */
+export function computeTabDensity(itemCount: number, windowWidth: number): {
+  dense: boolean
+  perItemWidth: number
+} {
+  const available = windowWidth - TRACK_INSET
+  const perItemWidth =
+    available > 0 ? (available - rnSpacing.xs * (itemCount + 1)) / itemCount : Infinity
+  return { dense: itemCount > 4 || perItemWidth < 100, perItemWidth }
+}
+
 export function SegmentedTabs({
   items,
   value,
@@ -67,9 +88,13 @@ export function SegmentedTabs({
 }: SegmentedTabsProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk, colorScheme), [tk, colorScheme])
-  // 五格以上(收藏的 全部/课程/直播/帖子/AIGC/资讯 这类)横向必然挤,收窄内边距并降一档字号,
-  // 保证每格文字不被截断;四格以内维持标准档,不做第二形态。
-  const dense = items.length > 4
+  // 档位判据按「每格实际可用宽度」而不是只看项数(2026-12-10 真机实测):
+  // 竖屏(320 密度、720px 宽 = 360dp 窗口)下四格中文页签每格只分到约 79dp,减去内边距与图标后只够两个汉字,标准档的 4 字标签被压成「服务…」;
+  // 横屏(1640px 宽 = 820dp)同样四格却绰绰有余。窗口宽度用 useWindowDimensions 现读(旋转即时更新,
+  // 不依赖 onLayout 的首帧 0 宽度),窄了落紧凑档:收窄内边距、降一档字号、让图标让位给文字
+  // (文字可读性优先),始终只有「标准/紧凑」两档,不做第三形态。
+  const { width: windowWidth } = useWindowDimensions()
+  const { dense } = computeTabDensity(items.length, windowWidth)
 
   return (
     <View style={[styles.track, disabled && styles.trackDisabled, style]} testID={testID}>
@@ -92,7 +117,7 @@ export function SegmentedTabs({
             testID={testID ? `${testID}-${item.id}` : undefined}
           >
             <View style={styles.segmentInner}>
-              {item.renderIcon ? item.renderIcon({ active, colorScheme }) : null}
+              {!dense && item.renderIcon ? item.renderIcon({ active, colorScheme }) : null}
               <Text
                 numberOfLines={1}
                 style={[

@@ -636,7 +636,7 @@ export { CategoryMenu } from './components'
 export type { CategoryMenuProps, CategoryItem } from './components'
 
 /** 分段页签(全仓唯一「页面级切换」控件,与分类菜单分工:菜单管筛选、本组件管切换),两端共用 */
-export { SegmentedTabs } from './components'
+export { SegmentedTabs, computeTabDensity } from './components'
 export type { SegmentedTabItem, SegmentedTabsProps } from './components'
 
 export { tokens, lightTokens, darkTokens, getTokens } from './theme/tokens'

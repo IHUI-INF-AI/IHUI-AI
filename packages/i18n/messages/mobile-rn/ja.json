@@ -7070,7 +7070,27 @@
     "videoSubtitle": "プロンプトから脚本・素材・合成・字幕を全自動生成",
     "videoTaskId": "タスク ID",
     "videoTitle": "AI 動画編成",
-    "viewDetail": "詳細を表示"
+    "viewDetail": "詳細を表示",
+    "tabAigc": "AIGC",
+    "tabCert": "認定資格",
+    "tabCourses": "コース",
+    "tabPolicy": "政策",
+    "aigcAll": "すべての種類",
+    "aigcText": "テキスト",
+    "aigcImage": "画像",
+    "aigcVideo": "動画",
+    "aigcAudio": "音声",
+    "aigcCode": "コード",
+    "aigc3d": "3D",
+    "aigcAgent": "エージェント",
+    "certAllLevels": "すべてのレベル",
+    "certPrimary": "初級",
+    "certIntermediate": "中級",
+    "certAdvanced": "高等",
+    "policyAllLevels": "すべてのレベル",
+    "policyNational": "国家級",
+    "policyMinisterial": "省部級",
+    "policyLocal": "地方"
   },
   "planPage": {
     "title": "プラン",
@@ -8202,4 +8222,3 @@
     "deleting": "削除中…"
   }
 }
-

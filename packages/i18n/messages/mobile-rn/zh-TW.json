@@ -7070,7 +7070,27 @@
     "videoSubtitle": "一句話生成腳本、素材、合成與字幕，全流程 AI 自動完成",
     "videoTaskId": "任務 ID",
     "videoTitle": "AI 視頻編排",
-    "viewDetail": "查看詳情"
+    "viewDetail": "查看詳情",
+    "tabAigc": "AIGC",
+    "tabCert": "認證",
+    "tabCourses": "課程",
+    "tabPolicy": "政策",
+    "aigcAll": "全部類型",
+    "aigcText": "文字",
+    "aigcImage": "圖片",
+    "aigcVideo": "影片",
+    "aigcAudio": "音訊",
+    "aigcCode": "程式碼",
+    "aigc3d": "3D",
+    "aigcAgent": "智慧體",
+    "certAllLevels": "全部級別",
+    "certPrimary": "初級",
+    "certIntermediate": "中級",
+    "certAdvanced": "高級",
+    "policyAllLevels": "全部級別",
+    "policyNational": "國家級",
+    "policyMinisterial": "部級",
+    "policyLocal": "地方"
   },
   "planPage": {
     "title": "計劃",
@@ -8202,4 +8222,3 @@
     "deleting": "刪除中…"
   }
 }
-

@@ -7070,7 +7070,27 @@
     "videoSubtitle": "프롬프트 하나로 대본·소재·합성·자막 전 과정 자동화",
     "videoTaskId": "작업 ID",
     "videoTitle": "AI 영상 편성",
-    "viewDetail": "자세히 보기"
+    "viewDetail": "자세히 보기",
+    "tabAigc": "AIGC",
+    "tabCert": "인증",
+    "tabCourses": "과정",
+    "tabPolicy": "정책",
+    "aigcAll": "모든 유형",
+    "aigcText": "텍스트",
+    "aigcImage": "이미지",
+    "aigcVideo": "동영상",
+    "aigcAudio": "오디오",
+    "aigcCode": "코드",
+    "aigc3d": "3D",
+    "aigcAgent": "에이전트",
+    "certAllLevels": "모든 등급",
+    "certPrimary": "초급",
+    "certIntermediate": "중급",
+    "certAdvanced": "고급",
+    "policyAllLevels": "모든 등급",
+    "policyNational": "국가급",
+    "policyMinisterial": "부급",
+    "policyLocal": "지방"
   },
   "planPage": {
     "title": "계획",
@@ -8202,4 +8222,3 @@
     "deleting": "삭제 중…"
   }
 }
-
