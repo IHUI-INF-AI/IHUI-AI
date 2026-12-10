@@ -109,6 +109,26 @@ interface MonitorInfo {
 const DEVICE_ID_KEY = 'ihui.remote.deviceId'
 const WOL_CACHE_KEY = 'ihui.remote.wol.devices'
 
+/**
+ * 服务端 5xx 的英文原文（Internal Server Error / Bad Gateway…）不能直接甩给用户
+ * ——2026-12-10 真机上就出现过页面上孤零零一行 "Internal Server Error"。
+ * 连不上时人只需要知道「现在连不上，等会儿自动重试」。
+ */
+function friendlyError(raw: unknown): string {
+  const text = raw instanceof Error ? raw.message : String(raw ?? '')
+  const t = text.trim()
+  if (!t) return '连接失败，请稍后重试'
+  if (
+    /^(internal server error|bad gateway|service unavailable|gateway time-?out|failed to fetch|network error)$/i.test(
+      t,
+    ) ||
+    /^error:\s*(internal server error|bad gateway|service unavailable|failed to fetch)$/i.test(t)
+  ) {
+    return '服务暂时不可用，正在自动重试…'
+  }
+  return t.length > 120 ? `${t.slice(0, 120)}…` : t
+}
+
 // 游戏键位：开启后 WASD 转成方向键，老游戏/模拟器里直接能走位
 const GAME_KEY_MAP: Record<string, string> = {
   KeyW: 'ArrowUp',
@@ -413,8 +433,12 @@ export default function RemotePage() {
   const manualCloseRef = React.useRef(false) // 手动断开时置位，阻止自动重连
   const connectModeRef = React.useRef<'ticket' | 'pair'>('ticket')
   const reconnectTimerRef = React.useRef(0)
+  // 断线自愈：记住这次连的是哪台设备、重试了几轮，避免重连后连到同账号下另一台机器。
+  const targetDeviceIdRef = React.useRef('')
+  const retryCountRef = React.useRef(0)
+  const lastAttemptAtRef = React.useRef(0)
   const sendStartRef = React.useRef<(force?: boolean) => void>(() => {})
-  const connectRef = React.useRef<() => Promise<void>>(async () => {})
+  const connectRef = React.useRef<(targetDeviceId?: string) => Promise<void>>(async () => {})
 
   // ── P2P 打洞（2026-12-07）──
   // 浏览器原生 WebRTC：信令走现有 WS 通道，视频帧与控制事件走 DataChannel（UDP 直连）。
@@ -477,20 +501,57 @@ export default function RemotePage() {
       // 断流/冻屏自愈（2026-12-10 李总实报「连上后画面不刷新、帧率 0」）：状态还挂着
       // 「传输中」但连续收不到新帧 —— 先让被控端重发 start 重建推流，8 秒仍无帧就整条
       // 重连（票据模式可自动，连接码模式只能提示重新输码）。
-      if (phaseRef.current !== 'streaming') return
-      const silent = Date.now() - lastFrameAtRef.current
-      if (linkRef.current === 'relay' && silent > 4000) sendStartRef.current(true)
-      if (silent > 8000) {
-        if (connectModeRef.current === 'pair') {
-          setMessage('画面停住了：请重新输入对方屏幕上的连接码')
-        } else if (!reconnectTimerRef.current) {
-          setMessage('画面停住了，正在自动重连…')
-          reconnectTimerRef.current = window.setTimeout(() => {
-            reconnectTimerRef.current = 0
-            void connectRef.current()
-          }, 120)
+      if (phaseRef.current === 'streaming') {
+        const silent = Date.now() - lastFrameAtRef.current
+        if (linkRef.current === 'relay' && silent > 4000) sendStartRef.current(true)
+        if (silent > 8000) {
+          if (connectModeRef.current === 'pair') {
+            setMessage('画面停住了：请重新输入对方屏幕上的连接码')
+          } else if (!reconnectTimerRef.current) {
+            setMessage('画面停住了，正在自动重连…')
+            reconnectTimerRef.current = window.setTimeout(() => {
+              reconnectTimerRef.current = 0
+              void connectRef.current()
+            }, 120)
+          }
         }
       }
+      // 断线自愈兜底（2026-12-10 李总实报「对面刷新不动」的余波）：票据模式下只要不是
+      // 手动断开，通道真的死了就自己重连——别把用户停在一个再也不动的「连接异常」上。
+      // 被控端重启属于「通道还活着、对面不在」，那条走服务端等待队列，不在这里重连。
+      if (manualCloseRef.current || connectModeRef.current !== 'ticket') return
+      if (phaseRef.current === 'idle' || phaseRef.current === 'connecting') return
+      const cur = wsRef.current
+      const wsAlive =
+        Boolean(cur) &&
+        (cur!.readyState === WebSocket.OPEN || cur!.readyState === WebSocket.CONNECTING)
+      if (wsAlive) {
+        // 通道活着但一直等不到被控端：12 秒还没画面就换一条新票据重挂一次
+        // （服务端等待队列万一没把我们挂回去，这条腿兜住，最多 12 秒一次，不刷屏）。
+        if (
+          phaseRef.current === 'waiting' &&
+          Date.now() - lastFrameAtRef.current > 12000 &&
+          Date.now() - lastAttemptAtRef.current > 12000
+        ) {
+          lastAttemptAtRef.current = Date.now()
+          retryCountRef.current += 1
+          void connectRef.current(targetDeviceIdRef.current || undefined)
+        }
+        return
+      }
+      if (retryCountRef.current >= 15) {
+        if (phaseRef.current !== 'error') {
+          setPhase('error')
+          setMessage('连接中断，自动重连多次没成功，请点「重试」再试一次')
+        }
+        return
+      }
+      if (Date.now() - lastAttemptAtRef.current < 4000) return
+      lastAttemptAtRef.current = Date.now()
+      retryCountRef.current += 1
+      setPhase('waiting')
+      setMessage('连接中断，正在自动重连…')
+      void connectRef.current(targetDeviceIdRef.current || undefined)
     }, 1000)
     return () => window.clearInterval(timer)
   }, [])
@@ -891,6 +952,7 @@ export default function RemotePage() {
       if (kind === 'ready') {
         // 新一轮推流开始：重置冻屏看门狗的基准，避免 start 还没出帧就被判定断流
         lastFrameAtRef.current = Date.now()
+        retryCountRef.current = 0
         const codec = String(msg.codec ?? 'avc1.42E01E')
         if (String(msg.transport ?? '') === 'fmp4' || transportRef.current === 'fmp4') {
           // 手机端没有 WebCodecs：用 MSE 播被控端打好的 fMP4 分片
@@ -959,7 +1021,9 @@ export default function RemotePage() {
         return
       }
       if (kind === 'host_offline') {
-        setMessage('被控端已离线')
+        // 被控端重启/断网：通道还活着就等它自己回来（服务端会把我们转回等待队列，
+        // 新连接一上线自动挂回）；真掉线由下方每秒巡检兜底重连。
+        setMessage('被控端已离线，正在等它重新上线…画面恢复前不用手动操作')
         setPhase('waiting')
         return
       }
@@ -1103,6 +1167,8 @@ export default function RemotePage() {
       ws.onopen = () => {
         setPhase('waiting')
         startSentAt.current = 0
+        // 等待画面从这里重新计时：断线巡检别把「刚连上还没出帧」当成等太久
+        lastFrameAtRef.current = Date.now()
         sendStart()
         // 连上就问显示器列表，并每 2 秒 ping 一次算往返延迟
         ws.send(JSON.stringify({ type: 'monitors_get' }))
@@ -1147,7 +1213,11 @@ export default function RemotePage() {
   const connect = React.useCallback(
     async (targetDeviceId?: string) => {
       connectModeRef.current = 'ticket'
+      if (targetDeviceId) targetDeviceIdRef.current = targetDeviceId
       teardown()
+      // teardown 会把「手动断开」标记置位（用于压住旧 socket 的 onclose），
+      // 这次是自动/主动重连，取票据失败时也要让下方巡检能继续接手重试。
+      manualCloseRef.current = false
       setPhase('connecting')
       setMessage('')
       try {
@@ -1164,7 +1234,7 @@ export default function RemotePage() {
         )
       } catch (e) {
         setPhase('error')
-        setMessage(e instanceof Error ? e.message : '连接失败')
+        setMessage(friendlyError(e) || '连接失败')
       }
     },
     [openViewer, teardown],
@@ -1200,6 +1270,8 @@ export default function RemotePage() {
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ type: 'stop' }))
     }
+    targetDeviceIdRef.current = ''
+    retryCountRef.current = 0
     teardown()
     setPhase('idle')
     setMessage('')
@@ -2115,10 +2187,14 @@ export default function RemotePage() {
           )
         }
       } else {
-        setWakeMsg(res.error || '唤醒失败：先打开同网段的另一台电脑并登录被控端')
+        setWakeMsg(
+          res.error
+            ? friendlyError(res.error)
+            : '唤醒失败：先打开同网段的另一台电脑并登录被控端',
+        )
       }
     } catch (e) {
-      setWakeMsg(`唤醒请求没发出去：${String(e)}`)
+      setWakeMsg(`唤醒请求没发出去：${friendlyError(e)}`)
     } finally {
       setWakingId('')
     }

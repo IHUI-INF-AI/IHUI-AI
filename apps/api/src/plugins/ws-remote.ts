@@ -469,7 +469,11 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
             room.reorderTimer = null
           }
           room.reorder.clear()
+          // 同一设备的新连接接管时，旧房间已经被替换：控制端此刻挂在新房间里，
+          // 再给它们发 host_offline 会把好好的画面打断（重启被控端时正好撞上）。
+          const stillCurrent = userDeviceMap(userId).get(deviceId) === room
           forgetDevice(userId, room)
+          if (!stillCurrent) return
           for (const viewer of room.viewers) {
             sendJson(viewer, { type: 'host_offline', deviceId })
             // 被控端重启（更新/断网重连）时，活着的控制端转回等待队列：
