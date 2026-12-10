@@ -2916,6 +2916,27 @@ def _is_subagent_tool_name(name: str | None) -> bool:
     return bool(name) and name in _SUBAGENT_TOOL_NAMES
 
 
+def _unknown_tool_error(name: str | None, visible_names: Iterable[str]) -> str:
+    """未知工具的回灌文案:可见面内就近给候选,只建议、绝不自动执行候选。
+
+    弱模型拼错工具名(如 query_order / query_orders)时,只回"不存在"让它无从纠偏;
+    这里从**当前可见面**取编辑/子串最近的至多 3 个名字附在提示里。候选源 = 传入的
+    visible_names(调用方传 self._tools 键),看不见的工具不会被建议出来。无候选时
+    退回原始"不存在"语义,error_type 仍由调用方判为 unknown,不改分类。
+    """
+    base = f"工具 {name} 不存在"
+    if not name:
+        return base
+    try:
+        from .tool_search import suggest_tool_names
+    except Exception:  # noqa: BLE001 —— 检索器不可用时降级为原始文案,不阻断执行
+        return base
+    cands = suggest_tool_names(name, visible_names, limit=3)
+    if not cands:
+        return base
+    return f"{base};可见工具里最接近的是: {', '.join(cands)}。请改用其中一个准确名称,不要凭拼写猜测。"
+
+
 def _is_dirty_tool_name(name: str) -> bool:
     """脏工具判定(检索/浏览/列表/命令族):结果体量大、结论占比低。单源。"""
     if not name:
@@ -11078,7 +11099,7 @@ class AgentLoopV2:
                 tool_call_id=tc.id,
                 name=tc.name,
                 result=None,
-                error=f"工具 {tc.name} 不存在",
+                error=_unknown_tool_error(tc.name, self._tools.keys()),
                 duration_ms=0,
                 error_type="unknown",
             )
