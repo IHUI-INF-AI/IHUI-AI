@@ -16,7 +16,7 @@ import { MembersTable } from './MembersTable'
 import { MemberCreateDialog } from './MemberCreateDialog'
 import { MemberImportDialog } from './MemberImportDialog'
 import { MemberResetPwdDialog } from './MemberResetPwdDialog'
-import { BackButton, ListPager } from '@/components/common'
+import { BackButton } from '@/components/common'
 
 export default function AdminMembersPage() {
   const t = useTranslations('admin.members')
@@ -54,7 +54,6 @@ export default function AdminMembersPage() {
   })
 
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const members = data?.list ?? []
 
   return (
@@ -101,18 +100,11 @@ export default function AdminMembersPage() {
         isLoading={isLoading}
         error={error}
         levelMap={levelMap}
-        onReset={setResetTarget}
-      />
-
-      <ListPager
-        summary={t('total', { total })}
         page={page}
-        totalPages={totalPages}
-        pageLabel={t('page', { page, total: totalPages })}
-        prevLabel={t('prev')}
-        nextLabel={t('next')}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        pageSize={PAGE_SIZE}
+        total={total}
+        onPageChange={setPage}
+        onReset={setResetTarget}
       />
 
       <MemberCreateDialog
