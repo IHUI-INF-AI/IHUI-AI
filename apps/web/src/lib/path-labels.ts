@@ -300,6 +300,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   {
     href: '/admin/resources/product-categories',
     spec: { ns: 'admin.resources', key: 'published' },
+    dynamicLabel: '商品分类树',
   },
   { href: '/admin/resources/products', spec: { ns: 'admin.resources', key: 'updateSuccess' } },
   { href: '/admin/saas/metrics', spec: { ns: 'admin.saas.metrics', key: 'pageTitle' } },
