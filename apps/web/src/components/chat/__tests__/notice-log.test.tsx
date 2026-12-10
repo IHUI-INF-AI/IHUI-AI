@@ -48,14 +48,33 @@ describe('ChatNoticeEntries', () => {
     const { getByText, container } = render(
       <ChatNoticeEntries
         notices={[
-          notice({ id: 'a', kind: 'warning', text: '桌面端部分功能正在准备中', ts: 100 }),
-          notice({ id: 'b', kind: 'warning', text: '桌面端部分功能正在准备中', ts: 200 }),
-          notice({ id: 'c', kind: 'warning', text: '桌面端部分功能正在准备中', ts: 300 }),
+          notice({ id: 'a', kind: 'warning', text: '正在重连服务', ts: 100 }),
+          notice({ id: 'b', kind: 'warning', text: '正在重连服务', ts: 200 }),
+          notice({ id: 'c', kind: 'warning', text: '正在重连服务', ts: 300 }),
         ]}
       />,
     )
     expect(container.querySelectorAll('[data-notice-kind]')).toHaveLength(1)
-    expect(getByText('桌面端部分功能正在准备中 ×3')).toBeTruthy()
+    expect(getByText('正在重连服务 ×3')).toBeTruthy()
+  })
+
+  it('历史噪声不进入对话流;真实错误照常显示', () => {
+    const { queryByText, getByText } = render(
+      <ChatNoticeEntries
+        notices={[
+          notice({
+            id: 'a',
+            kind: 'warning',
+            text: '桌面端部分功能正在准备中，更新完成后自动可用。',
+          }),
+          notice({ id: 'b', kind: 'error', text: '请先完成人机验证' }),
+          notice({ id: 'c', kind: 'error', text: '按模板监看 · 浏览器内核已断开' }),
+        ]}
+      />,
+    )
+    expect(queryByText(/桌面端部分功能正在准备中/)).toBeNull()
+    expect(queryByText('请先完成人机验证')).toBeNull()
+    expect(getByText('按模板监看 · 浏览器内核已断开')).toBeTruthy()
   })
 
   it('不连续的同文不合并', () => {

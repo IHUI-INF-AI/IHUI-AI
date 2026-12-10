@@ -156,6 +156,24 @@ export interface ChatNoticeEntry extends ChatNotice {
 }
 
 /**
+ * 历史噪声判据(2026-12-10 立):两类提示不是"系统故障",不该继续占据对话流。
+ *
+ * - 「桌面端部分功能正在准备中…」:旧版桌面壳每次启动都会重复播报同一句环境降级,
+ *   用户截图里同一晚出现 7 条。真正的缺能力提示已下沉到具体按钮的禁用态,
+ *   启动播报本身没有信息增量。
+ * - 「请先完成人机验证」:这是表单填写引导,不是错误;现改为验证控件旁的
+ *   内联提示(见 LoginWithTurnstile),不再写进留痕。
+ *
+ * 只在**展示时**过滤,不删存储:历史记录仍可追溯,但不再把噪声顶到用户眼前。
+ */
+const LEGACY_NOISE_PREFIXES: readonly string[] = ['桌面端部分功能正在准备中', '请先完成人机验证']
+
+/** 是否为已知的历史噪声提示(展示层过滤用;不修改原始记录) */
+export function isLegacyNoticeNoise(notice: Pick<ChatNotice, 'text'>): boolean {
+  return LEGACY_NOISE_PREFIXES.some((prefix) => notice.text.startsWith(prefix))
+}
+
+/**
  * 展示层折叠:只合并**连续且同类型同文案**的提示(如桌面端桥接降级反复刷屏)。
  *
  * 为什么不在存储层合并:`appendNotice` 的连续同文去重是"插入时刻"语义,读回排序后
@@ -165,6 +183,7 @@ export interface ChatNoticeEntry extends ChatNotice {
 export function groupNoticesForDisplay(list: readonly ChatNotice[]): ChatNoticeEntry[] {
   const out: ChatNoticeEntry[] = []
   for (const n of list) {
+    if (isLegacyNoticeNoise(n)) continue
     const last = out[out.length - 1]
     if (last && last.kind === n.kind && last.text === n.text) {
       out[out.length - 1] = { ...n, count: last.count + 1 }

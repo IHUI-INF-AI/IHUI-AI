@@ -805,7 +805,17 @@ export function findUnknownFlag(argv = process.argv) {
 }
 
 
-export function declarationArgs(argv = process.argv) {
+/**
+ * 纯 CLI 声明抽取(只认"人这一行命令行里写了什么":不去重、不并持久档)。
+ *
+ * 为什么与 `declarationArgs` 分成两层(2026-12-10 修镜像测试契约错位):
+ * ①–⑦ 钉的是**人的动作面** —— 命令行里的声明有没有原样送达、顺序变没变、
+ * 重复写两遍是否还留两遍。持久档(2026-11-11 立)是**另一份输入**:它按文件
+ * 生效、与本次命令行无关。两者挤进同一个返回值后,上面那些断言测到的就成了
+ * "命令行 ∪ 持久档"的合成面 ⇒ 实测 ①–⑦ 全红,而生产行为本身无罪(声明照样
+ * 送达,持久档也照样并入)。所以把人的面抽成这一个函数,合成只留在下面那层。
+ */
+export function cliDeclarationArgs(argv = process.argv) {
   const list = Array.isArray(argv) ? argv : []
   const out = []
   for (let i = 2; i < list.length; i++) {
@@ -816,6 +826,15 @@ export function declarationArgs(argv = process.argv) {
     out.push(flag, value)
     i++
   }
+  return out
+}
+
+/**
+ * 派生给 union-converge 的**合成**声明面 = CLI(去重后) ∪ 持久档(见 PERSISTED_DECLARATIONS_REL)。
+ * 生产派生点(本文件 main)只走这一层;镜像测试测"人的动作"时走上面那层。
+ */
+export function declarationArgs(argv = process.argv) {
+  const out = cliDeclarationArgs(argv)
   const seen = new Set()
   const merged = []
   for (let i = 0; i < out.length; i += 2) {

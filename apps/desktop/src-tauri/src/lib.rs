@@ -38,6 +38,7 @@ mod embedded_browser;
 // 走 WebView2 ExecuteScript 取回结构化结果;与 Browser Hub 的服务端 CDP 分属两条线。
 mod embedded_browser_agent;
 mod embedded_browser_dock;
+mod borderless_main;
 mod browser_store;
 // 2026-12-01 立:正式发布壳的“桌面工作台”页面不挂 useAgentControl,能力上报/WS 消费
 // 改由主进程原生完成;执行仍落 embedded_browser_agent 的同一套 WebView2 动作。
@@ -3495,7 +3496,7 @@ fn reclamp_to_current_monitor(window: &tauri::WebviewWindow, use_memory: bool) -
         }
     }
     let cur = window.inner_size().map_err(|e| e.to_string())?;
-    let (cw, ch) = clamp_dynamic(window, cur.width, cur.height);
+    let (cw, ch) = clamp_to_work_area(window, cur.width, cur.height);
     // 跨两块屏的窗口不夹(用户故意的宽窗),只保留"整体跑到屏外"的兜底
     if monitors_touched(window) < 2 && (cw != cur.width || ch != cur.height) {
         window
@@ -3718,8 +3719,15 @@ fn fit_main_to_work_area(win: &tauri::WebviewWindow) {
         return;
     }
     let scale = win.scale_factor().unwrap_or(1.0).max(0.01);
-    let Some((wx, wy, ww, wh)) = current_work_area(win) else {
-        return;
+    // 可用区优先取 Win32 物理真值(见 physical_work_area 立因),再折回逻辑口径,
+    // 沿用下面 ×scale 的外框反推;取不到显示器才退回 Tauri 逻辑可用区。
+    let (wx, wy, ww, wh) = if let Some((rx, ry, rw, rh)) = physical_work_area(hwnd) {
+        (rx as f64 / scale, ry as f64 / scale, rw as f64 / scale, rh as f64 / scale)
+    } else {
+        let Some((wx, wy, ww, wh)) = current_work_area(win) else {
+            return;
+        };
+        (wx, wy, ww, wh)
     };
     // 无边框主窗自带一圈透明缩放边框（实测左8/上1/右8/下8，客户区比外框小一圈）。
     // 旧实现把**外框**摆到可用区 (0,0,1640,672)，客户区只剩 8..1632 × 1..664：
@@ -3749,55 +3757,9 @@ fn fit_main_to_work_area(win: &tauri::WebviewWindow) {
     let y = (wy * scale).round() as i32 - ft;
     let w = (ww * scale).round() as i32 + fl + fr;
     let h = (wh * scale).round() as i32 + ft + fb;
-    // 2026-12-10:用户主动把窗拉小后,启动时别再把它弹回满工作区。
-    // 此前这里无条件铺满,于是"从顶边往下拉缩高"即使做成了,下次启动也会被抹掉。
-    // 判据:当前外框在任一维度上已明显小于可用区目标 ⇒ 说明是用户自定尺寸,尊重现状;
-    // 反之(首次启动 1520x940、或换显示器后超出)照旧铺满。
-    let cur = unsafe {
-        let mut wr: RECT = std::mem::zeroed();
-        let _ = GetWindowRect(hwnd, &mut wr);
-        wr
-    };
-    let (cur_w, cur_h) = (cur.right - cur.left, cur.bottom - cur.top);
-    if cur_w > 0 && cur_h > 0 && (cur_w <= w - 24 || cur_h <= h - 24) {
-        log::info!(
-            "[layout] 主窗已是用户自定尺寸 {cur_w}x{cur_h}(可用区目标 {w}x{h}),跳过强制铺满"
-        );
-        // 2026-12-10 五轮:跳过铺满 ≠ 放任压住任务栏。历史 window-state 里存过 813 高的
-        // 外框(可用区只到 805),底边 8px 落到任务栏上,底边缩放热区点不到。这里只做
-        // "收回可用区"的最小修正:尺寸超了就收,左上角越界就夹回,尺寸本身不动。
-        let wl = (wx * scale).round() as i32;
-        let wt = (wy * scale).round() as i32;
-        let wr = ((wx + ww) * scale).round() as i32;
-        let wb = ((wy + wh) * scale).round() as i32;
-        let mut cw = cur_w.min(wr - wl);
-        let mut ch = cur_h.min(wb - wt);
-        cw = cw.max(1);
-        ch = ch.max(1);
-        let cl = cur.left.clamp(wl, (wr - cw).max(wl));
-        let ct = cur.top.clamp(wt, (wb - ch).max(wt));
-        if cl != cur.left || ct != cur.top || cw != cur_w || ch != cur_h {
-            let ok = unsafe {
-                SetWindowPos(
-                    hwnd,
-                    None,
-                    cl,
-                    ct,
-                    cw,
-                    ch,
-                    SWP_NOZORDER | SWP_NOACTIVATE,
-                )
-            };
-            log::info!(
-                "[layout] 主窗几何越出可用区,已收回: ({},{}) {}x{} -> ({cl},{ct}) {cw}x{ch}, ok={ok:?}",
-                cur.left,
-                cur.top,
-                cur_w,
-                cur_h
-            );
-        }
-        return;
-    }
+    // 启动/换显示器后一律按系统可用区把外框铺满:历史 window-state 里存的小尺寸
+    // 可能是上一次漂移/拖出来的残留,不能让它把窗口留在右侧/底部留缝。会话内用户
+    // 手动缩放由 Resized/记忆链路另管,这里不做"记住小尺寸跳过铺满"。
     let ok = unsafe {
         SetWindowPos(
             hwnd,
@@ -3902,7 +3864,7 @@ fn enforce_work_area(window: &tauri::WebviewWindow) -> Result<(), String> {
     let spans_multiple = monitors_touched(window) >= 2;
     // 客户区口径(理由同 reclamp:外框永远比可用区上限大一圈边框,会每轮都判越界)
     let cur = window.inner_size().map_err(|e| e.to_string())?;
-    let (cw, ch) = clamp_dynamic(window, cur.width, cur.height);
+    let (cw, ch) = clamp_to_work_area(window, cur.width, cur.height);
     if !spans_multiple && (cw != cur.width || ch != cur.height) {
         window
             .set_size(tauri::PhysicalSize::new(cw, ch))
@@ -4303,6 +4265,73 @@ fn clamp_dynamic(window: &tauri::WebviewWindow, w: u32, h: u32) -> (u32, u32) {
         w.clamp(min_w, cap_w.max(min_w)),
         h.clamp(min_h, cap_h.max(min_h)),
     )
+}
+
+/// 窗口所在显示器的可用区，**纯物理像素**(Win32 直取，不经 Tauri 的
+/// work_area()/scale_factor() 换算)。
+///
+/// 2026-12-10 立:启动早期 `window.scale_factor()` 可能失真、`monitor.work_area()`
+/// 会给出幻影值，两者相乘/相除后窗口尺寸在两个值之间跳。可用区只认系统真值。
+#[cfg(target_os = "windows")]
+fn physical_work_area(hwnd: windows::Win32::Foundation::HWND) -> Option<(i32, i32, i32, i32)> {
+    use windows::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+    };
+    if hwnd.0.is_null() {
+        return None;
+    }
+    unsafe {
+        let hmon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        if hmon.0.is_null() {
+            return None;
+        }
+        let mut mi: MONITORINFO = std::mem::zeroed();
+        mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        if !GetMonitorInfoW(hmon, &mut mi).as_bool() {
+            return None;
+        }
+        let r = mi.rcWork;
+        let w = r.right - r.left;
+        let h = r.bottom - r.top;
+        if w < 320 || h < 240 {
+            return None;
+        }
+        Some((r.left, r.top, w, h))
+    }
+}
+
+/// 防御性重夹用的边界:只把窗口收进当前显示器**可用区**,**不套自适应默认值的
+/// 0.96 上限**。
+///
+/// 2026-12-10 立(用户实报"铺满的窗口右侧留一条缝、又漂移"):`fit_main_to_work_area`
+/// 会把窗口外框铺满物理可用区;旧的看门狗/重夹路径复用 `clamp_dynamic` 的 0.96 自适应
+/// 上限,每 30s 把铺满的窗口按 96% 宽裁回去 —— 1920 宽被砍成 1843(右留 77px 缝)。
+/// 防御夹取只负责"越界收边",不许主动把铺满的窗口缩小。
+#[cfg(target_os = "windows")]
+fn clamp_to_work_area(window: &tauri::WebviewWindow, w: u32, h: u32) -> (u32, u32) {
+    use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, GA_ROOT};
+    let scale = window.scale_factor().unwrap_or(1.0).max(0.01);
+    let Some((_, _, work_w, work_h)) = current_work_area(window) else {
+        return (w, h);
+    };
+    let (ml, mh) = adaptive_min_logical(work_w, work_h);
+    let min_w = ((ml * scale) as u32).max(1);
+    let min_h = ((mh * scale) as u32).max(1);
+    let Ok(raw) = window.hwnd() else {
+        return (w, h);
+    };
+    let hwnd = unsafe { GetAncestor(raw, GA_ROOT) };
+    let Some((_, _, ww, wh)) = physical_work_area(hwnd) else {
+        return (w, h);
+    };
+    let cap_w = ww.max(min_w as i32) as u32;
+    let cap_h = wh.max(min_h as i32) as u32;
+    (w.clamp(min_w, cap_w), h.clamp(min_h, cap_h))
+}
+
+#[cfg(not(target_os = "windows"))]
+fn clamp_to_work_area(window: &tauri::WebviewWindow, w: u32, h: u32) -> (u32, u32) {
+    clamp_dynamic(window, w, h)
 }
 
 /// 物理屏幕尺寸(Win32,不经过 Tauri monitor 的逻辑/物理换算)。
@@ -7262,6 +7291,27 @@ pub fn run() {
         .setup(|app| {
             #[cfg(target_os = "windows")]
             webview2_runtime::check_and_report(app.handle());
+            // 2026-12-10 立(底部/右侧黑边根治):decorations=false 的窗口仍保留
+            // WS_THICKFRAME,那圈 8px 的 DWM 缩放边框在客户区之外,WebView2 画不到,
+            // 窗口化时永远露一圈深色带。去掉它让客户区=外框,再用子类化补回边缘拖拽。
+            #[cfg(target_os = "windows")]
+            if let Some(w) = app.get_webview_window("main") {
+                borderless_main::strip_resize_frame(&w);
+            }
+            // 再补一次:窗口 show、window-state 恢复、越界夹取都会重设样式与尺寸。
+            // 2.6s 后按真实屏幕再归一一次,确保最终落定"客户区=外框=屏幕"。
+            #[cfg(target_os = "windows")]
+            {
+                let norm_app = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(2600));
+                    if let Some(w) = norm_app.get_webview_window("main") {
+                        borderless_main::strip_resize_frame(&w);
+                    }
+                });
+            }
+            // 停靠宿位实测看门狗:前端探针每 1.5s 回填权威宿位,前端旧上报只做校准。
+            embedded_browser_dock::spawn_dock_layout_watchdog(app.handle().clone());
             // 2026-12-09 立(窗口越界防线):历史 window-state 会把主窗恢复成
             // 1942×1093 / 2794×1230,而本机真实工作区只有 1920×1020 —— 右侧和底部
             // 直接压到任务栏外。这里在窗口恢复后做一次“只收缩不放大”的夹取:
@@ -7394,22 +7444,10 @@ pub fn run() {
                     // 用户报过“窗口比工作区高、任务栏被吃掉”。最大化是用户上次的
                     // 窗口状态，直接恢复最大化，页面随 reflow 铺到任务栏上方。
                     if let Some(main) = auto_app.get_webview_window("main") {
-                        // Tauri 的 is_maximized 在窗口恢复后可能仍报 true，但真实
-                        // 窗口 1536×882 已经压到任务栏；这里不信标志，先还原再按
-                        // 系统可用区（已扣任务栏）重设尺寸，最后最大化收口。
-                        let _ = main.unmaximize();
-                        let scale = main.scale_factor().unwrap_or(1.0).max(0.01);
-                        if let Some((wx, wy, ww, wh)) = current_work_area(&main) {
-                            let _ = main.set_size(tauri::PhysicalSize::new(
-                                (ww * scale).round() as u32,
-                                (wh * scale).round() as u32,
-                            ));
-                            let _ = main.set_position(tauri::PhysicalPosition::new(
-                                (wx * scale).round() as i32,
-                                (wy * scale).round() as i32,
-                            ));
-                        }
-                        let _ = main.maximize();
+                        // fit 内部先 unmaximize，再按 Win32 物理可用区把外框精确铺满
+                        // (非最大化);不再走 maximize/set_size/set_position —— 那条链路
+                        // 在 125% 缩放下把内尺寸当外尺寸,还会重新触发最大化,是启动
+                        // 阶段尺寸跳动/露边的来源。
                         fit_main_to_work_area(&main);
                         std::thread::sleep(std::time::Duration::from_millis(300));
                         clip_main_to_client(&main);

@@ -59,6 +59,8 @@ export function ChatNoticeEntries({
 }): ReactElement | null {
   if (notices.length === 0) return null
   const entries = groupNoticesForDisplay(notices)
+  // 整簇都是已知历史噪声时，不要留下一个空的 flex 占位（会把相邻消息间距撑开）。
+  if (entries.length === 0) return null
   return (
     <div className="my-1 flex flex-col items-center gap-1" data-testid="chat-notice-entries">
       {entries.map((n) => {

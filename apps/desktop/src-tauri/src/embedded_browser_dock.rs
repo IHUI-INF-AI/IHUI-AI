@@ -19,21 +19,6 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-const TAX_FILL_JS: &str = r#"(function(){
-    function a(){
-        try{
-            if(!location.host || location.host.indexOf('etax.') < 0) return;
-            if(!document.getElementById('ihui-tax-fill')){
-                var s=document.createElement('style');
-                s.id='ihui-tax-fill';
-                s.textContent='html,body{width:100vw!important;min-width:100vw!important;max-width:none!important;min-height:100vh!important;margin:0!important;}html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}html,body{scrollbar-width:none!important;-ms-overflow-style:none!important;overflow-x:hidden!important;}';
-                (document.head||document.documentElement).appendChild(s);
-            }
-        }catch(e){}
-    }
-    if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',a);}else{a();}
-    setTimeout(a,1000);setTimeout(a,3000);
-})()"#;
 use serde_json::{json, Value};
 use tauri::webview::PageLoadEvent;
 use tauri::{
@@ -119,6 +104,9 @@ static LAST_DOCK_RECT: Mutex<Option<DockRect>> = Mutex::new(None);
 /// 窗口下报 449，正确是 576，页面左边直接压进左侧 AI 面板 159px）。以这份
 /// 实测值为准，旧通道偏离超过 8px 的矩形直接丢弃，不让它把页面拉回去。
 static MEASURED_DOCK_RECT: Mutex<Option<DockRect>> = Mutex::new(None);
+/// 停靠页右缘相对主窗客户区右缘预留的间距（CSS px）。与工作区卡片 `pr-2`、
+/// 底部 `bottom-2` 同为 0.5rem(8px)：右侧和底部保留同一条卡片留白，不贴到窗口边框。
+const DOCK_RIGHT_GAP: f64 = 8.0;
 /// 实测宿位到主窗客户区右/下缘的间距（CSS px）。窗口尺寸变化时沿用，
 /// 页面右/下边始终与工作区容器留同样间距，不贴到窗口边框上。
 static DOCK_EDGE_GAP: Mutex<(f64, f64)> = Mutex::new((8.0, 8.0));
@@ -133,6 +121,12 @@ static DOCK_CORNER_RADIUS: Mutex<f64> = Mutex::new(8.0);
 /// 前端最近一次上报的原始矩形（未换算、未夹取）。校准脚本量出真实内容区后，
 /// 用它反推「上报 → 真实边界」的偏差。
 static LAST_REPORTED: Mutex<Option<DockRect>> = Mutex::new(None);
+/// 页内实测环最近一次有效落位的时间戳。
+/// 只有一个权威源：实测环活着的时候，前端 `embedded_browser_dock_bounds` 的上报
+/// 只记录不落位——两套测量各写各的，页面就会在两个矩形之间来回跳（用户看到的"漂移"）。
+static LAST_MEASURED_AT: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+/// 实测环超过这个时长没回来，才允许前端上报接手（页面重载/注入失败时的兜底）。
+const MEASURED_FRESH: std::time::Duration = std::time::Duration::from_millis(2500);
 /// 上报矩形到工作区真实内容区的偏差（左 / 上 / 宽 / 高，CSS px）。
 /// 由主 WebView2 的 DOM 实测校准一次得出，之后所有上报都按这个偏差换算；
 /// 校准前也不套用任何固定布局常量，页面就按前端给的原值落位。
@@ -363,10 +357,13 @@ fn clamp_to_main_client(app: &AppHandle, rect: DockRect) -> DockRect {
     }
     let x = rect.x.max(0.0);
     let y = rect.y.max(0.0);
+    // 右缘收到客户区右缘内侧一条预留间距(DOCK_RIGHT_GAP,与底部留白同值)；
+    // 上报矩形本身就更窄时不会被多扣，只在它顶到右缘时把宽度收进来。
+    let right_limit = main_w - DOCK_RIGHT_GAP;
     DockRect {
         x,
         y,
-        width: rect.width.min((main_w - x).max(80.0)),
+        width: rect.width.min((right_limit - x).max(80.0)),
         height: rect.height.min((main_h - y).max(80.0)),
     }
 }
@@ -376,41 +373,34 @@ fn clamp_to_main_client(_app: &AppHandle, rect: DockRect) -> DockRect {
     rect
 }
 
-/// 税局页面是固定约 1180px 宽的桌面版；
-/// 面板窄于这个宽度时按比例缩到可视区，
-/// 否则右侧“环境检测/登录”等会被裁掉。其他站点保持 100%，避免响应式页面被误缩。
+/// 税局页面是固定宽桌面版(实测常见 1200~1220 设计宽,这里按 1280 留余量)。
+/// 面板窄于这个宽度时按保守设计宽等比缩放,保证右侧定宽列整列不被裁;面板宽
+/// ≥ 1280 时不缩。其他站点保持 100%,避免响应式页面被误缩。
 fn apply_page_zoom(wv: &Webview, url: &str, rect: &DockRect) {
     let is_tax = url.contains("chinatax.gov.cn");
     // 前端 ResizeObserver 在拖拽/缩放时每帧都会上报，宽度没实际变化就不再往
     // 页面里重复注入样式表 —— 反复 eval 会让税局这种重排版站点一直闪。
-    static LAST_W: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-    let w_key = rect.width.round() as u32;
-    if LAST_W.swap(w_key, std::sync::atomic::Ordering::Relaxed) == w_key {
-        return;
-    }
-    log::info!("[zoom] url={} rect={:.1} is_tax={}", url, rect.width, is_tax);
+    static LAST_W: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    // 第三方站点 CSP 会拦截 ipc.localhost,页面内拿不到真实排版宽度回传,
+    // 所以按保守设计宽等比缩放,保证右侧定宽列整列不被裁;面板宽 ≥ 1280 时不缩。
+    const TAX_DESIGN_W: f64 = 1280.0;
     let page_zoom = if is_tax {
-        // 税局正文自身按 1180px 的固定桌面布局排版；宿位宽度是最终可视宽度。
-        // 原生 zoom 作为兜底由前端脚本统一校准，避免双倍缩放。
-        1.0
+        (rect.width / TAX_DESIGN_W).clamp(0.5, 1.0)
     } else {
         1.0
     };
-    let _ = wv.set_zoom(page_zoom);
-    if is_tax {
-        let js = r#"(function(){
-            try{
-                var st=document.getElementById('ihui-tax-fill');
-                if(!st){
-                    st=document.createElement('style');
-                    st.id='ihui-tax-fill';
-                    st.textContent='html,body{width:100vw!important;min-width:100vw!important;max-width:none!important;min-height:100vh!important;margin:0!important;}html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}html,body{scrollbar-width:none!important;-ms-overflow-style:none!important;overflow-x:hidden!important;}';
-                    (document.head||document.documentElement).appendChild(st);
-                }
-            }catch(e){}
-        })()"#;
-        let _ = wv.eval(js);
+    let key = rect.width.round().max(0.0) as u64;
+    if LAST_W.swap(key, std::sync::atomic::Ordering::Relaxed) == key {
+        return;
     }
+    log::info!(
+        "[zoom] url={} rect={:.1} is_tax={} zoom={:.3}",
+        url,
+        rect.width,
+        is_tax,
+        page_zoom
+    );
+    let _ = wv.set_zoom(page_zoom);
 }
 
 
@@ -699,6 +689,17 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     var panel = best.closest ? best.closest('[data-testid="web-work-panel"]') : null;
     if (!panel) panel = document.querySelector('[data-testid="web-work-panel"]');
     if (!panel) return;
+    // 停靠档面板和工作区卡片必须共用同一条右留白：卡片的右 8px 来自 MainShell 的
+    // pr-2，面板却是 absolute inset-x-0 直接铺到窗口右缘，于是"工作区右侧相对程序
+    // 最右侧的预留间距"整条消失。这里把停靠档（position:absolute）的面板右缘收回到
+    // 同一个 0.5rem，页面跟着容器一起收，卡片里不会出现黑边；full/float 两档不动。
+    try {
+      if (getComputedStyle(panel).position === 'absolute') {
+        panel.style.setProperty('right', '8px', 'important');
+      } else if (panel.style.getPropertyValue('right')) {
+        panel.style.removeProperty('right');
+      }
+    } catch (e) {}
     var panelRect = panel.getBoundingClientRect();
     // 面板自身可能被更外层的工作区容器裁剪（左侧边栏/右侧留白都算容器边界），
     // 所以把面板与全部祖先的可见矩形求交；交出来的才是用户真正看到的工作区。
@@ -1411,7 +1412,6 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
         // 模式注入,不画页面工具条(标签栏/地址栏由主窗 React 负责)。
         .initialization_script(crate::embedded_browser::bar_js_agent_only(&token))
         .initialization_script(pick_script(&token))
-        .initialization_script(TAX_FILL_JS)
         .on_navigation(move |u| {
             if let Some(data) = is_pick_navigation(u, &token_nav) {
                 let _ = app_nav.emit_to(
@@ -2037,6 +2037,14 @@ pub fn embedded_browser_dock_bounds(
     if let Ok(mut rep) = LAST_REPORTED.lock() {
         *rep = Some(DockRect { x, y, width, height });
     }
+    // 单一权威源：页内实测环 2.5s 内有有效回传时，这份上报只用于校准，不参与落位。
+    if let Ok(g) = LAST_MEASURED_AT.lock() {
+        if let Some(t) = *g {
+            if t.elapsed() < MEASURED_FRESH {
+                return Ok(());
+            }
+        }
+    }
     let rect = clamp_rect(dock_rect_from_frontend(x, y, width, height, radius.is_some()), &app);
     // 记下内容区到主窗客户区右/下缘的间距（窗口尺寸变化时 reflow 沿用），
     // 页面右/下边才不会贴到窗口边框上。
@@ -2123,6 +2131,9 @@ pub fn embedded_browser_dock_measured(
             }
         }
         return Ok(());
+    }
+    if let Ok(mut t) = LAST_MEASURED_AT.lock() {
+        *t = Some(std::time::Instant::now());
     }
     let was_hidden = DOCK_HIDDEN.swap(false, Ordering::SeqCst);
     if let Some(r) = radius.filter(|r| r.is_finite() && *r >= 0.0 && *r <= 40.0) {

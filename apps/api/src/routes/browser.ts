@@ -161,6 +161,23 @@ export const browserRoutes: FastifyPluginAsync = async (server) => {
     return forwardTemplateResponse(resp, reply, '模板保存失败')
   })
 
+  // 2026-12-10 补:一键按模板开监看。此前只代理了模板 CRUD，走 8802 的链路会 404；
+  // AI-service 的启动接口同时承担「复用会话/自动建会话 + 绑定任务」，不能缺这一跳。
+  server.post('/task-templates/:templateId/start', async (request, reply) => {
+    if (!(await checkAuth(request, reply))) return
+    const templateId = (request.params as { templateId: string }).templateId
+    const resp = await aiServiceFetch(
+      request,
+      `/api/browser/task-templates/${encodeURIComponent(templateId)}/start`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request.body ?? {}),
+      },
+    )
+    return forwardTemplateResponse(resp, reply, '模板启动失败')
+  })
+
   server.delete('/task-templates/:templateId', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
     const templateId = (request.params as { templateId: string }).templateId

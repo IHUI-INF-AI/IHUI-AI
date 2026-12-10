@@ -63,6 +63,7 @@ function fmtTime(ts: number): string {
 export function NoticeLog({ notices }: { notices: readonly ChatNotice[] }): ReactElement | null {
   if (notices.length === 0) return null
   const entries = groupNoticesForDisplay(notices)
+  if (entries.length === 0) return null
   return (
     <View style={styles.wrap}>
       {entries.map((n) => {
