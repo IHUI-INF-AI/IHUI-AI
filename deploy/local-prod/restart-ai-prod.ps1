@@ -13,12 +13,6 @@
 $ErrorActionPreference = 'Stop'
 $Port = 8803
 
-$principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
-if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    Write-Host '需要管理员权限:请用「以管理员身份运行」执行本脚本(降权会话停不掉在役实例)。'
-    exit 2
-}
-
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $Log = Join-Path $Root 'logs\prod-stack.log'
 
@@ -33,6 +27,7 @@ foreach ($procId in (Get-OwnerPids $Port)) {
         Add-Content -LiteralPath $Log -Value ("{0:o} restart-ai: stopped pid={1}" -f (Get-Date), $procId)
     } catch {
         Write-Host ("停止 pid={0} 失败: {1}" -f $procId, $_.Exception.Message)
+        Write-Host '该实例属于更高权限(例如系统侧拉起),请用「以管理员身份运行」重跑本脚本。'
         exit 3
     }
 }

@@ -14,6 +14,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { ArrowLeftRight, CheckCircle2, Circle, Crown, Sparkles, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
@@ -268,7 +269,7 @@ export function LlmCompareDialog({
           borderBottomColor: tone.border.light,
         }}
       >
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel={t('a11y.close')}
           onPress={onClose}
@@ -276,11 +277,15 @@ export function LlmCompareDialog({
           hitSlop={8}
         >
           <X size={20} color={tone.text.primary} />
-        </Pressable>
+        </Tappable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <ArrowLeftRight size={16} color={tone.text.primary} />
           <Text
-            style={{ fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tone.text.primary }}
+            style={{
+              fontSize: rnType.title.size,
+              fontWeight: FONT_WEIGHTS.semibold,
+              color: tone.text.primary,
+            }}
           >
             {t('llmSettings.v2.compareDialog.title')}
           </Text>
@@ -430,7 +435,7 @@ export function LlmCompareDialog({
                   >
                     {o.provider.name}
                   </Text>
-                  <Pressable
+                  <Tappable
                     accessibilityRole="button"
                     onPress={() => toggle(o.model.id)}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 4 }}
@@ -439,7 +444,7 @@ export function LlmCompareDialog({
                     <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>
                       {t('llmSettings.v2.compareDialog.remove')}
                     </Text>
-                  </Pressable>
+                  </Tappable>
                 </View>
                 {dimensionRows.map((row) => {
                   const v = row.render(o)

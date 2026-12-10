@@ -15,7 +15,8 @@
  * 产品定案:分数只能由 AI 生成,页面不提供任何手工填分入口。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Camera, Check, Images, Sparkles } from 'lucide-react-native'
@@ -289,7 +290,7 @@ function ModelRow({
   auto?: boolean
 }) {
   return (
-    <Pressable
+    <Tappable
       style={[styles.modelRow, selected ? styles.modelRowSelected : null]}
       onPress={onPress}
       accessibilityRole="button"
@@ -307,7 +308,7 @@ function ModelRow({
         {label}
       </Text>
       {selected ? <Check size={15} color={tokens.brand.ctaForeground} /> : null}
-    </Pressable>
+    </Tappable>
   )
 }
 

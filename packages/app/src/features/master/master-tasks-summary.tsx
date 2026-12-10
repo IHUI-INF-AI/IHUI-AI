@@ -9,7 +9,8 @@
  * 两者都是"只在列表上面占一条"的东西，跟取数、分区、搜索没有关系；
  * 屏里留着它们会把主逻辑挤到 250 行之外。
  */
-import { Pressable, Text, View, type ViewStyle } from 'react-native'
+import { Text, View, type ViewStyle } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { RefreshCw } from 'lucide-react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -41,7 +42,7 @@ export function MasterTasksHeader({
       {onBack ? <BackChevron colorScheme={colorScheme} onPress={onBack} /> : null}
       <Text style={styles.headerTitle}>{title ?? t('masterTasks.title')}</Text>
       {onRefresh ? (
-        <Pressable
+        <Tappable
           onPress={onRefresh}
           style={styles.headerAction as ViewStyle}
           accessibilityRole="button"
@@ -49,7 +50,7 @@ export function MasterTasksHeader({
         >
           <RefreshCw size={14} color={tk.text.secondary} />
           <Text style={styles.headerActionText}>{t('masterTasks.refresh')}</Text>
-        </Pressable>
+        </Tappable>
       ) : null}
     </View>
   )

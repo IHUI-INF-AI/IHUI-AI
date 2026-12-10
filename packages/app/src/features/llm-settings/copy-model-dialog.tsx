@@ -13,6 +13,7 @@
  */
 import { useEffect, useState } from 'react'
 import { Modal, Pressable, ScrollView, Switch, Text, View, type ViewStyle } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { Copy, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
@@ -136,7 +137,7 @@ export function LlmCopyModelDialog({
           borderBottomColor: tone.border.light,
         }}
       >
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel={t('a11y.close')}
           onPress={onClose}
@@ -144,7 +145,7 @@ export function LlmCopyModelDialog({
           hitSlop={8}
         >
           <X size={20} color={tone.text.primary} />
-        </Pressable>
+        </Tappable>
         <Text style={{ fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold }}>
           {t('llmSettings.v2.copyDialog.title')}
         </Text>
@@ -233,7 +234,7 @@ export function LlmCopyModelDialog({
           borderTopColor: tone.border.light,
         }}
       >
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           onPress={() => void submit()}
           disabled={targetId === null || busy}
@@ -255,7 +256,7 @@ export function LlmCopyModelDialog({
           >
             {t('llmSettings.v2.copyDialog.confirm')}
           </Text>
-        </Pressable>
+        </Tappable>
       </View>
     </>
   )

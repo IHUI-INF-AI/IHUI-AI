@@ -5,7 +5,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Modal,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -915,7 +914,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         onRequestClose={() => setTagWrapVisible(false)}
       >
         <View style={styles.trackOverlay}>
-          <Pressable style={{ flex: 1 }} onPress={() => setTagWrapVisible(false)} />
+          <Tappable style={{ flex: 1 }} onPress={() => setTagWrapVisible(false)} />
           {/* 顶距自加 `insets.top`:targetSdk 36 起 Android 强制 edge-to-edge,本 Modal 的窗口
            *  同样铺进状态栏带,而它渲染在 App.tsx `<SafeAreaView edges={['top']}>` 单点之外
            *  (守门 97 M1)。真机实测两行赛道 chip 曾落在 y=10..74,压在时钟/电量下面。 */}

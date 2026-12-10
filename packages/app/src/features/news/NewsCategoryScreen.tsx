@@ -7,7 +7,6 @@ import {
   ActivityIndicator,
   FlatList,
   Image,
-  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -15,6 +14,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { Eye, Newspaper, Pin } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { NewsCategoryArticle, NewsCategoryScreenProps } from '@ihui/types'
@@ -89,23 +89,23 @@ export function NewsCategoryScreen({
   const nextDisabled = !pagerReady || curPage >= lastPage
   const pager = pagerReady ? (
     <View style={styles.pagerRow}>
-      <Pressable
+      <Tappable
         accessibilityRole="button"
         disabled={prevDisabled}
         onPress={() => (prevDisabled ? undefined : onPageChange?.(curPage - 1))}
         style={[styles.pagerBtn, prevDisabled && styles.pagerBtnDisabled]}
       >
         <Text style={styles.pagerText}>{t('news.prev')}</Text>
-      </Pressable>
+      </Tappable>
       <Text style={styles.pagerText}>{`${curPage} / ${lastPage}`}</Text>
-      <Pressable
+      <Tappable
         accessibilityRole="button"
         disabled={nextDisabled}
         onPress={() => (nextDisabled ? undefined : onPageChange?.(curPage + 1))}
         style={[styles.pagerBtn, nextDisabled && styles.pagerBtnDisabled]}
       >
         <Text style={styles.pagerText}>{t('news.next')}</Text>
-      </Pressable>
+      </Tappable>
     </View>
   ) : null
 

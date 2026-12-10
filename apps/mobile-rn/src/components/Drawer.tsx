@@ -1379,7 +1379,7 @@ export function Drawer(props: DrawerProps) {
                               </Text>
                             </View>
                           ) : null}
-                          <Pressable
+                          <Tappable
                             onPress={() => {
                               setHistorySearchOpen((v) => !v)
                               if (historySearchOpen) setHistoryQuery('')
@@ -1395,8 +1395,8 @@ export function Drawer(props: DrawerProps) {
                             ) : (
                               <Search size={12} color={tokens.text.secondary} />
                             )}
-                          </Pressable>
-                          <Pressable
+                          </Tappable>
+                          <Tappable
                             onPress={() => {
                               setBatchMode((v) => !v)
                               setSelectedIds([])
@@ -1411,8 +1411,8 @@ export function Drawer(props: DrawerProps) {
                               size={12}
                               color={batchMode ? tokens.brand.DEFAULT : tokens.text.secondary}
                             />
-                          </Pressable>
-                          <Pressable
+                          </Tappable>
+                          <Tappable
                             onPress={() => setHistoryNewestFirst((v) => !v)}
                             accessibilityRole="button"
                             accessibilityLabel={
@@ -1432,7 +1432,7 @@ export function Drawer(props: DrawerProps) {
                                 historyNewestFirst ? tokens.text.secondary : tokens.brand.DEFAULT
                               }
                             />
-                          </Pressable>
+                          </Tappable>
                         </View>
                       ) : null}
                     </View>
@@ -1574,7 +1574,7 @@ export function Drawer(props: DrawerProps) {
                     </ScrollView>
 
                     {isLoggedIn && visibleConversations.length > 0 ? (
-                      <Pressable
+                      <Tappable
                         onPress={() => {
                           onClose()
                           navigation.navigate('ConversationHistory')
@@ -1613,7 +1613,7 @@ export function Drawer(props: DrawerProps) {
                             {historyCount}
                           </Text>
                         ) : null}
-                      </Pressable>
+                      </Tappable>
                     ) : null}
                   </View>
 
@@ -1713,7 +1713,7 @@ export function Drawer(props: DrawerProps) {
                             )}
                           </View>
                         </Pressable>
-                        <Pressable
+                        <Tappable
                           onPress={openAllFunctions}
                           accessibilityRole="button"
                           accessibilityLabel={t('drawer.customEmptyHint')}
@@ -1721,10 +1721,10 @@ export function Drawer(props: DrawerProps) {
                           style={styles.historyHeaderIcon}
                         >
                           <Plus size={16} color={tokens.text.secondary} />
-                        </Pressable>
+                        </Tappable>
                       </View>
                       {customOpen ? (
-                        <Pressable
+                        <Tappable
                           onPress={openAllFunctions}
                           accessibilityRole="button"
                           className="flex-row items-center active:opacity-60"
@@ -1747,7 +1747,7 @@ export function Drawer(props: DrawerProps) {
                           >
                             {t('drawer.customEmptyHint')}
                           </Text>
-                        </Pressable>
+                        </Tappable>
                       ) : null}
                     </View>
                   ) : null}
@@ -1925,12 +1925,12 @@ export function Drawer(props: DrawerProps) {
                 placeholderTextColor={tokens.text.medium}
               />
               <View className="mt-3 flex-row justify-end gap-3">
-                <Pressable onPress={() => setRenameTarget(null)} className="px-3 py-2">
+                <Tappable onPress={() => setRenameTarget(null)} className="px-3 py-2">
                   <Text style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}>
                     {t('drawer.cancel')}
                   </Text>
-                </Pressable>
-                <Pressable onPress={confirmRename} className="px-3 py-2">
+                </Tappable>
+                <Tappable onPress={confirmRename} className="px-3 py-2">
                   <Text
                     style={{
                       color: tokens.brand.DEFAULT,
@@ -1940,7 +1940,7 @@ export function Drawer(props: DrawerProps) {
                   >
                     {t('common.confirm')}
                   </Text>
-                </Pressable>
+                </Tappable>
               </View>
             </View>
           </View>
