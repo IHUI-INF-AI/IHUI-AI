@@ -69,7 +69,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     HWND_TOP, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     SWP_NOZORDER, SWP_SHOWWINDOW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_NCDESTROY, WM_NOTIFY,
     WS_CAPTION, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_MAXIMIZEBOX, WS_MINIMIZEBOX,
-    WS_POPUP, WS_SYSMENU, WS_THICKFRAME, WS_VISIBLE,
+    WS_POPUP, WS_SYSMENU, WS_THICKFRAME, WS_VISIBLE, WM_NCCALCSIZE,
 };
 
 const DOCK_TAB_PREFIX: &str = "ihui-dock-tab-";
@@ -488,6 +488,28 @@ fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: 
 /// 页面就会露到工作区外面，或者被当成独立窗。改成 child 后由 Windows 统一裁剪，
 /// 主窗最小化/移动/关闭时自动跟随，任务栏里也不会多出一个窗口。
 #[cfg(target_os = "windows")]
+const DOCK_NC_SUBCLASS_ID: usize = 0xD0CC;
+
+/// 宿主窗口的 WM_NCCALCSIZE 一律返回 0：客户区 = 整个窗口矩形。
+/// 否则 DWM 会给它留一圈非客户区（实测左 11px、上 2px），WebView2 只能画在
+/// 客户区里，页面就永远比容器小一圈，右/下露出卡片底色（用户反复说的"黑边"）。
+#[cfg(target_os = "windows")]
+unsafe extern "system" fn dock_nc_proc(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+    _id: usize,
+    _ref: usize,
+) -> LRESULT {
+    if msg == WM_NCCALCSIZE && wparam.0 != 0 {
+        return LRESULT(0);
+    }
+    DefSubclassProc(hwnd, msg, wparam, lparam)
+}
+
+/// 把停靠宿主窗当主窗客户区的子控件摆位：去边框、改 style、再按 rect 落位。
+#[cfg(target_os = "windows")]
 fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
     let Ok(main) = in_window(app) else { return };
     let (Ok(main_hwnd), Ok(host_hwnd), Ok(scale)) =
@@ -522,6 +544,20 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED | SWP_NOACTIVATE,
             );
         }
+    }
+    // 客户区必须是整个窗口矩形：DWM 默认给宿主窗留的非客户区会让页面比容器
+    // 少一圈（实测右 11px、下 13px），露出的就是工作区卡片底色。
+    unsafe {
+        let _ = SetWindowSubclass(host_hwnd, Some(dock_nc_proc), DOCK_NC_SUBCLASS_ID, 0);
+        let _ = SetWindowPos(
+            host_hwnd,
+            None,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED | SWP_NOACTIVATE,
+        );
     }
     // 宿主是 Tauri 的 Window，即使去掉 CAPTION/THICKFRAME，仍保留一圈
     // 不可见非客户区（实测左 9px、上 1px）。WebView2 子窗只能画在客户区里，
@@ -627,7 +663,7 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     if (!style) {
       style = document.createElement('style');
       style.id = styleId;
-      style.textContent = '.work-panel-content:has([data-ihui-dock-host]){position:relative!important;padding:0!important;border-radius:12px!important;overflow:hidden!important;}.ihui-dock-flush-bottom{bottom:0!important;}.ihui-dock-corner-mask{position:absolute!important;inset:0!important;pointer-events:none!important;z-index:20!important;background:radial-gradient(circle at 0 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top left/12px 12px no-repeat,radial-gradient(circle at 100% 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top right/12px 12px no-repeat,radial-gradient(circle at 0 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom left/12px 12px no-repeat,radial-gradient(circle at 100% 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom right/12px 12px no-repeat!important;}[data-ihui-dock-host]{width:100%!important;height:100%!important;}';
+      style.textContent = '.work-panel-content:has([data-ihui-dock-host]){position:relative!important;padding:0!important;border-radius:12px!important;overflow:hidden!important;}.ihui-dock-corner-mask{position:absolute!important;inset:0!important;pointer-events:none!important;z-index:20!important;background:radial-gradient(circle at 0 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top left/12px 12px no-repeat,radial-gradient(circle at 100% 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top right/12px 12px no-repeat,radial-gradient(circle at 0 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom left/12px 12px no-repeat,radial-gradient(circle at 100% 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom right/12px 12px no-repeat!important;}[data-ihui-dock-host]{width:100%!important;height:100%!important;}';
       (document.head || document.documentElement).appendChild(style);
     }
     var shellStyle = document.getElementById('ihui-shell-hide-scrollbar');
@@ -662,16 +698,6 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     var panel = best.closest ? best.closest('[data-testid="web-work-panel"]') : null;
     if (!panel) panel = document.querySelector('[data-testid="web-work-panel"]');
     if (!panel) return;
-    // 停靠面板默认 bottom-2（离工作区底 8px），页面按容器铺到底就永远差那 8px，
-    // 用户看到的就是"底部一条黑边"。停靠态（absolute）下把面板底直接压到 0，
-    // 容器与窗口底沿重合；浮窗/全屏态不动。
-    try {
-      if (getComputedStyle(panel).position === 'absolute') {
-        panel.classList.add('ihui-dock-flush-bottom');
-      } else {
-        panel.classList.remove('ihui-dock-flush-bottom');
-      }
-    } catch (e) {}
     var panelRect = panel.getBoundingClientRect();
     // 面板自身可能被更外层的工作区容器裁剪（左侧边栏/右侧留白都算容器边界），
     // 所以把面板与全部祖先的可见矩形求交；交出来的才是用户真正看到的工作区。
