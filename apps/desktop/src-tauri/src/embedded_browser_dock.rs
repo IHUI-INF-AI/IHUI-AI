@@ -13,7 +13,7 @@
 // 本模块的写命令都是 async（或只在非主线程调用），避免死锁。
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -70,30 +70,18 @@ static STALL_REPAIRED: OnceLock<Mutex<std::collections::HashSet<String>>> = Once
 /// 子 WebView2 从它下面开始，避免网页盖住标签。
 const NATIVE_TAB_H: i32 = 0;
 
-/// 只对“真的比面板宽”的页面做适配：先量 scrollWidth，只有溢出才把根元素
-/// 按比例 zoom 到面板宽度；响应式页面（scrollWidth == innerWidth）保持 100%，
-/// 不会被无差别缩小而留下右侧空白。页面内部再监听 resize，面板拖动时自动重算。
+/// 页面适配只允许走 WebView2 原生 zoom，禁止再对页面根节点写 `style.zoom`。
+/// 2026-12-11 真机事故：`body/html` 的 CSS zoom 会让“看到的字符位置”和
+/// Chromium 的命中坐标错开（税局登录页点密码框落偏），叠加系统 DPI 与
+/// WebView2 自带 zoom 后必现。这里只做旧版本残留清理，不再改任何尺寸。
 const FIT_TO_PANEL_SCRIPT: &str = r#"
 (function(){
-  if (window.__IHUI_FIT_TO_PANEL__) { window.__IHUI_FIT_TO_PANEL__(); return; }
-  function fit(){
-    var d=document.documentElement; if(!d) return;
-    var st=document.getElementById('ihui-hide-scrollbar');
-    if(!st){ st=document.createElement('style'); st.id='ihui-hide-scrollbar';
-      st.textContent='html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}html,body{scrollbar-width:none!important;-ms-overflow-style:none!important;overflow-x:hidden!important}';
-      (document.head||d).appendChild(st);
-    }
-    if (document.body) { document.body.style.width = 'calc(100% + 24px)'; }
-    d.style.zoom='';
-    var w=Math.max(d.scrollWidth||0, document.body?document.body.scrollWidth:0, window.innerWidth||0);
-    var z=Math.min(1, (window.innerWidth||1)/(w||1));
-    if (z < 0.985) d.style.zoom=String(Math.max(0.55, z));
-  }
-  window.__IHUI_FIT_TO_PANEL__=fit;
-  window.addEventListener('resize', fit);
-  setTimeout(fit, 600);
-  setTimeout(fit, 2200);
-  fit();
+  var d=document.documentElement;
+  if(d && d.style && d.style.zoom) d.style.zoom='';
+  if(document.body && document.body.style.zoom) document.body.style.zoom='';
+  var st=document.getElementById('ihui-hide-scrollbar');
+  if(st && st.parentNode) st.parentNode.removeChild(st);
+  if(document.body && document.body.style.width) document.body.style.width='';
 })();
 "#;
 #[cfg(target_os = "windows")]
@@ -118,6 +106,24 @@ static DOCK_EDGE_GAP: Mutex<(f64, f64)> = Mutex::new((8.0, 8.0));
 /// 工作区当前是否可见。前端量不到可见宿位（工作区被折叠/收起）时置 true，
 /// 原生页随即隐藏并且不再被窗口 reflow 重新摆出来；量到有效宿位后恢复。
 static DOCK_HIDDEN: AtomicBool = AtomicBool::new(false);
+/// 用户缩放倍率（千分之一，1000 = 100%）。真实浏览器必须让用户能放大/缩小；
+/// 这里只保存一个进程内倍率，所有标签共用，重启回到 100%。页面本身的
+/// 停靠适配（税局 1280 定宽）仍由 `apply_page_zoom` 算出的基准倍率承担，
+/// 两者相乘，不再写任何 CSS zoom。
+static USER_ZOOM_MILLI: AtomicU32 = AtomicU32::new(1000);
+const USER_ZOOM_MIN: f64 = 0.5;
+const USER_ZOOM_MAX: f64 = 2.5;
+const USER_ZOOM_STEP: f64 = 0.1;
+
+fn user_zoom_factor() -> f64 {
+    USER_ZOOM_MILLI.load(Ordering::Relaxed) as f64 / 1000.0
+}
+
+fn set_user_zoom_factor(factor: f64) -> f64 {
+    let clamped = factor.clamp(USER_ZOOM_MIN, USER_ZOOM_MAX);
+    USER_ZOOM_MILLI.store((clamped * 1000.0).round() as u32, Ordering::Relaxed);
+    clamped
+}
 /// 页面底部两个圆角的半径（CSS px），由前端按工作区承载面自身的圆角实测回传；
 /// 原生侧落位时按当前缩放换算成物理像素裁剪宿主，保证与工作区圆角一致。
 /// 初始值取工作区内容区的实测圆角 8：线上旧前端还没开始回传 radius 的那几秒，
@@ -389,20 +395,33 @@ fn apply_page_zoom(wv: &Webview, url: &str, rect: &DockRect) {
     // 第三方站点 CSP 会拦截 ipc.localhost,页面内拿不到真实排版宽度回传,
     // 所以按保守设计宽等比缩放,保证右侧定宽列整列不被裁;面板宽 ≥ 1280 时不缩。
     const TAX_DESIGN_W: f64 = 1280.0;
-    let page_zoom = if is_tax {
+    let base_zoom = if is_tax {
         (rect.width / TAX_DESIGN_W).clamp(0.5, 1.0)
     } else {
         1.0
     };
-    let key = rect.width.round().max(0.0) as u64;
+    // 用户缩放与停靠适配相乘：税局页先按面板宽度缩到能整列显示，再叠加
+    // Ctrl+/- 的倍率；普通站点 base=1，只受用户倍率影响。
+    let user_zoom = user_zoom_factor();
+    let page_zoom = (base_zoom * user_zoom).clamp(0.25, 3.0);
+    // 缓存键必须带标签和用户倍率：只按宽度缓存会让新标签/刚改完缩放的那一帧
+    // 被误判为“宽度没变”而跳过 set_zoom，用户看到快捷键没反应。
+    let label_key = wv.label().bytes().fold(0xcbf29ce484222325u64, |h, b| {
+        (h ^ b as u64).wrapping_mul(0x100000001b3)
+    });
+    let key = label_key
+        ^ (rect.width.round().max(0.0) as u64)
+        ^ ((user_zoom * 1000.0).round().max(0.0) as u64).rotate_left(32);
     if LAST_W.swap(key, std::sync::atomic::Ordering::Relaxed) == key {
         return;
     }
     log::info!(
-        "[zoom] url={} rect={:.1} is_tax={} zoom={:.3}",
+        "[zoom] url={} rect={:.1} is_tax={} base={:.3} user={:.3} zoom={:.3}",
         url,
         rect.width,
         is_tax,
+        base_zoom,
+        user_zoom,
         page_zoom
     );
     let _ = wv.set_zoom(page_zoom);
@@ -1372,6 +1391,94 @@ fn seed_tax_session(app: &AppHandle, wv: &Webview) -> bool {
     applied > 0 || ls_count > 0
 }
 
+/// 把“页面有焦点时”的浏览器快捷键接住：WebView2 子窗吃掉键盘事件，父 React
+/// 的 onKeyDown 根本收不到。这里在 controller 的 AcceleratorKeyPressed 上拦截
+/// Ctrl+F / Ctrl+加减0 / Ctrl+T/W/Tab，转成主窗事件，由停靠面板执行同一套动作。
+/// 不在这里直接调导航/缩放：事件回调线程不是命令线程，转给前端最稳。
+#[cfg(target_os = "windows")]
+fn install_dock_accelerator(app: &AppHandle, wv: &Webview) {
+    use webview2_com::{AcceleratorKeyPressedEventHandler, NewWindowRequestedEventHandler};
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN, COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN,
+    };
+    use windows::core::PWSTR;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_SHIFT};
+
+    let app = app.clone();
+    let _ = wv.with_webview(move |pw| {
+        let controller = pw.controller();
+        let handler = AcceleratorKeyPressedEventHandler::create(Box::new(move |_sender, args| {
+            let Some(args) = args else {
+                return Ok(());
+            };
+            let kind = unsafe { args.KeyEventKind()? };
+            if kind != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN
+                && kind != COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN
+            {
+                return Ok(());
+            }
+            let ctrl = unsafe { GetKeyState(VK_CONTROL.0 as i32) } < 0;
+            if !ctrl {
+                return Ok(());
+            }
+            let shift = unsafe { GetKeyState(VK_SHIFT.0 as i32) } < 0;
+            let vk = unsafe { args.VirtualKey()? };
+            let action = match vk {
+                0x46 => Some("find"),                 // F
+                0xBB | 0x6B => Some("zoom-in"),       // OEM + / 小键盘 +
+                0xBD | 0x6D => Some("zoom-out"),      // OEM - / 小键盘 -
+                0x30 | 0x60 => Some("zoom-reset"),    // 0 / 小键盘 0
+                0x54 => Some(if shift { "reopen-tab" } else { "new-tab" }), // T
+                0x57 => Some("close-tab"),            // W
+                0x09 => Some(if shift { "prev-tab" } else { "next-tab" }), // Tab
+                _ => None,
+            };
+            if let Some(action) = action {
+                let _ = app.emit_to(
+                    "main",
+                    "embedded-browser://dock-shortcut",
+                    json!({ "action": action }),
+                );
+                let _ = unsafe { args.SetHandled(true) };
+            }
+            Ok(())
+        }));
+        let mut token = 0i64;
+        let _ = unsafe { controller.add_AcceleratorKeyPressed(&handler, &mut token) };
+
+        // target=_blank / window.open：不弹独立窗，交给停靠面板新建内部标签。
+        // 事件回调里直接 add_child 会跨线程等主线程，故只发事件，前端调 new_tab。
+        let Ok(core) = (unsafe { controller.CoreWebView2() }) else {
+            return;
+        };
+        let app_new = app.clone();
+        let new_window_handler =
+            NewWindowRequestedEventHandler::create(Box::new(move |_sender, args| {
+                let Some(args) = args else {
+                    return Ok(());
+                };
+                let mut raw = PWSTR::null();
+                unsafe { args.Uri(&mut raw)? };
+                let uri = unsafe { raw.to_string() }.unwrap_or_default();
+                if uri.is_empty() {
+                    return Ok(());
+                }
+                let _ = app_new.emit_to(
+                    "main",
+                    "embedded-browser://dock-new-window",
+                    json!({ "url": uri }),
+                );
+                let _ = unsafe { args.SetHandled(true) };
+                Ok(())
+            }));
+        let mut token2 = 0i64;
+        let _ = unsafe { core.add_NewWindowRequested(&new_window_handler, &mut token2) };
+    });
+}
+
+#[cfg(not(target_os = "windows"))]
+fn install_dock_accelerator(_app: &AppHandle, _wv: &Webview) {}
+
 fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> {
     let id = {
         let mut s = state(app);
@@ -1585,6 +1692,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
         ),
     ) {
         Ok(wv) => {
+            install_dock_accelerator(app, &wv);
             if let (Ok(pos), Ok(size)) = (wv.position(), wv.size()) {
                 log::info!(
                     "[embedded-browser-dock] add_child ok id={id} pos=({:.0},{:.0}) size=({:.0},{:.0})",
@@ -2460,6 +2568,62 @@ pub fn embedded_browser_dock_devtools(app: AppHandle) -> Result<(), String> {
         let _ = wv;
         Err("当前构建未启用 DevTools".to_string())
     }
+}
+
+/// 用户缩放（真实浏览器能力）：action = in / out / reset / get，返回新的百分比倍率。
+/// 只改 WebView2 原生 zoom，不碰页面 CSS；所有标签共用同一个倍率，切标签会重新应用。
+#[tauri::command]
+pub fn embedded_browser_dock_zoom(app: AppHandle, action: String) -> Result<f64, String> {
+    let current = user_zoom_factor();
+    let next = match action.as_str() {
+        "in" => set_user_zoom_factor(current + USER_ZOOM_STEP),
+        "out" => set_user_zoom_factor(current - USER_ZOOM_STEP),
+        "reset" => set_user_zoom_factor(1.0),
+        "get" => current,
+        other => return Err(format!("不支持的缩放动作: {other}")),
+    };
+    if action == "get" {
+        return Ok(next);
+    }
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let rect = rect_of(&handle);
+        let tabs: Vec<(u64, String)> = {
+            let s = state(&handle);
+            s.tabs.iter().map(|t| (t.id, t.url.clone())).collect()
+        };
+        for (id, url) in tabs {
+            if let Some(wv) = handle.get_webview(&tab_label(id)) {
+                apply_page_zoom(&wv, &url, &rect);
+            }
+        }
+    });
+    Ok(next)
+}
+
+/// 页内查找（真实浏览器能力）：调用 Chromium 原生 `window.find`，循环查找/滚动定位。
+/// 不注入任何可见 UI，查找条由停靠面板绘制；空文本表示清除当前选区。
+#[tauri::command]
+pub fn embedded_browser_dock_find(
+    app: AppHandle,
+    text: String,
+    forward: Option<bool>,
+    match_case: Option<bool>,
+) -> Result<(), String> {
+    if text.is_empty() {
+        return eval_active(
+            &app,
+            "try{window.getSelection&&window.getSelection().removeAllRanges();}catch(e){}",
+        );
+    }
+    let needle = serde_json::to_string(&text).map_err(|e| format!("查找文本编码失败: {e}"))?;
+    let backwards = !forward.unwrap_or(true);
+    let case_sensitive = match_case.unwrap_or(false);
+    // 参数顺序：文本、区分大小写、向后、循环、全词、跨 frame、显示对话框。
+    let js = format!(
+        "try{{window.find({needle},{case_sensitive},{backwards},true,false,false,false);}}catch(e){{}}"
+    );
+    eval_active(&app, &js)
 }
 
 #[cfg(test)]

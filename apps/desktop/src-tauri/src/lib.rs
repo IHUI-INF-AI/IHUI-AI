@@ -7976,6 +7976,8 @@ pub fn run() {
             embedded_browser_dock::embedded_browser_dock_history_clear,
             embedded_browser_dock::embedded_browser_dock_popout,
             embedded_browser_dock::embedded_browser_dock_devtools,
+            embedded_browser_dock::embedded_browser_dock_zoom,
+            embedded_browser_dock::embedded_browser_dock_find,
             browser_pip_window::open_browser_pip_window,
             browser_pip_window::close_browser_pip_window,
             browser_pip_window::set_browser_pip_collapsed,

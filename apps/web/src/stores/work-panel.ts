@@ -79,11 +79,15 @@ function isSafeUrl(href: string): boolean {
 }
 
 /** 规范化 URL:无协议补 https://,搜索词转搜索引擎 */
-function normalizeUrl(input: string): string {
+export function normalizeUrl(input: string): string {
   const trimmed = input.trim()
   if (!trimmed) return ''
   if (/^https?:\/\//i.test(trimmed)) return trimmed
   if (trimmed.startsWith('/')) return trimmed
+  // 本机地址在真实浏览器里算 URL，不是搜索词；端口和 IPv6 都要认。
+  if (/^(localhost|127(?:\.\d{1,3}){3}|\[::1\])(?::\d+)?(?:[/?#]|$)/i.test(trimmed)) {
+    return `http://${trimmed}`
+  }
   if (/^[\w-]+(\.[\w-]+)+/.test(trimmed) && !/\s/.test(trimmed)) {
     return `https://${trimmed}`
   }
