@@ -5,10 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import { Suspense, useEffect } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useEffect } from 'react'
 import Link from 'next/link'
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { QRCodeCanvas } from 'qrcode.react'
 import { Crown, Check, Loader2, ArrowLeft, CheckCircle2 } from 'lucide-react'
@@ -68,8 +67,22 @@ function DetailsContent() {
   const t = useTranslations('vip')
   const tc = useTranslations('common')
   const tp = useTranslations('payment')
-  const searchParams = useSearchParams()
-  const levelId = searchParams.get('levelId') ?? ''
+  // 2026-12-10:不用 useSearchParams —— 该页被 Next 当成静态预渲染页,useSearchParams 会触发
+  // CSR bailout:线上 HTML 只带 Suspense 兜底(Loader),客户端不恢复渲染,表现为永久
+  // 「加载中」且不发 /api/vip/levels 请求。改从 window.location.search 读,水合后一次
+  // setState 即得真实档位 id,页面回到普通静态页形态(不再需要任何 Suspense 边界)。
+  // SSR 阶段没有 window,返回 null;浏览器端首帧就同步读出真实档位 id,不再等一次 effect
+  // —— 2026-12-10 生产验收实测:靠 effect 赋值会让详情页白等十几秒才出内容。
+  const [levelId, setLevelId] = React.useState<string | null>(() =>
+    typeof window === 'undefined'
+      ? null
+      : new URLSearchParams(window.location.search).get('levelId') ?? '',
+  )
+  React.useEffect(() => {
+    // 兜底:SSR 首帧为 null 的极端路径,水合后补一次(正常浏览器端不会走到这里)
+    if (levelId !== null) return
+    setLevelId(new URLSearchParams(window.location.search).get('levelId') ?? '')
+  }, [levelId])
 
   // 转化漏斗第二层：进到某一档的详情页即记一次详情（带档位 id，才能看出哪档被看没人买）
   useEffect(() => {
@@ -88,12 +101,37 @@ function DetailsContent() {
     { id: 'alipay', label: tp('checkout.alipay') },
   ]
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['vip-levels'],
-    queryFn: () => apiOrThrow<{ items: VipLevel[] }>('/api/vip/levels'),
-  })
+  // 2026-12-10:不用 useQuery —— 生产实测该页在「工作区右侧视图」里时,它的订阅更新
+  // 不触发重渲染:数据 3 秒就到了,页面却要等 15 秒兜底计时器顶一下才出内容。
+  // 改成组件自己 fetch + setState,数据一到就渲染。
+  const [levels, setLevels] = React.useState<VipLevel[]>([])
+  const [loadingLevels, setLoadingLevels] = React.useState(true)
+  const [levelError, setLevelError] = React.useState<string | null>(null)
+  const loadLevels = React.useCallback(async () => {
+    setLoadingLevels(true)
+    setLevelError(null)
+    try {
+      const res = await apiOrThrow<{ items: VipLevel[] }>('/api/vip/levels')
+      setLevels(res.items ?? [])
+    } catch (e) {
+      setLevelError((e as Error).message)
+    } finally {
+      setLoadingLevels(false)
+    }
+  }, [])
 
-  const levels = data?.items ?? []
+  React.useEffect(() => {
+    void loadLevels()
+  }, [loadLevels])
+
+  // 15 秒仍未出结果就给「重试」出口 —— 用户永远不会看到一个不动的转圈。
+  const [slow, setSlow] = React.useState(false)
+  React.useEffect(() => {
+    if (!loadingLevels && levelId !== null) return
+    const timer = setTimeout(() => setSlow(true), 15000)
+    return () => clearTimeout(timer)
+  }, [loadingLevels, levelId])
+
   const level = levels.find((l) => l.id === levelId)
 
   const orderMut = useMutation({
@@ -157,19 +195,35 @@ function DetailsContent() {
 
   const benefits = level && Array.isArray(level.benefits) ? level.benefits : []
 
-  if (isLoading) {
+  if (loadingLevels || levelId === null) {
     return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
+      <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        {t('loading')}
+        {slow ? (
+          <>
+            <span>加载有点慢</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSlow(false)
+                void loadLevels()
+              }}
+            >
+              重试
+            </Button>
+          </>
+        ) : (
+          t('loading')
+        )}
       </div>
     )
   }
 
-  if (error) {
+  if (levelError) {
     return (
       <div className="ui-card rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-        {(error as Error).message}
+        {levelError}
       </div>
     )
   }
@@ -349,7 +403,7 @@ function DetailsContent() {
               ))}
 
               <div className="pt-3">
-                <label htmlFor="referral-code" className="text-sm text-muted-foreground">
+                <label htmlFor="referral-code" className="font-[weight:inherit] text-body text-muted-foreground">
                   推广码（选填，填了能把佣金算给推荐你的人）
                 </label>
                 <Input
@@ -386,16 +440,8 @@ function DetailsContent() {
 }
 
 export default function VipDetailsPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        </div>
-      }
-    >
-      <DetailsContent />
-    </Suspense>
-  )
+  // 2026-12-10:原先这里套了一层 <Suspense>。页内已不依赖 useSearchParams,该边界不再
+  // 承担 CSR bailout 兜底,反而会让未恢复的兜底 HTML 一直留在页面上。直接渲染。
+  return <DetailsContent />
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

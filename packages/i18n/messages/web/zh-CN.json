@@ -25681,7 +25681,14 @@
       "founderRights3y": "3 年创作者版权益",
       "founderBadge": "创始会员标识",
       "founderBuildGroup": "产品共建群",
-      "renewalPriceLock": "续费同价锁定"
+      "renewalPriceLock": "续费同价锁定",
+      "scripts30Monthly": "每月 30 条口播稿",
+      "covers100Monthly": "每月 100 张封面/配图",
+      "annual360Scripts": "全年 360 条口播稿产能",
+      "covers1200Yearly": "全年 1,200 张封面产出",
+      "monthly6000Points": "每月 6,000 点产能",
+      "matrix3Accounts": "3 个账号矩阵日更",
+      "deepDiagnosis2": "2 次深度诊断"
     },
     "benefits": "权益",
     "buyButton": "立即开通",
@@ -25714,7 +25721,7 @@
     "purchaseSuccess": "购买成功",
     "renewNow": "立即续费",
     "subscribe": "立即订阅",
-    "subtitle": "选择适合您的方案，解锁更多权益",
+    "subtitle": "不卖点数，卖能交付的产出：口播稿 / 封面 / 矩阵日更",
     "title": "VIP 会员",
     "traderPlan": "操盘手方案",
     "retry": "重试",
@@ -33228,13 +33235,13 @@
     "nextPage": "下一页",
     "pageIndicator": "第 {page}/{total} 页",
     "myPurchases": "我的购买"
-  }
-,
+  },
   "masterGlobal": {
-    "untitled": "刚才那件"
-  ,
+    "untitled": "刚才那件",
     "runDone": "做完了，点开看结果与产物。",
     "runFailed": "没跑成，点开看原因，或让总管换个做法。",
     "approvalTitle": "有件事等你点头",
     "approvalBody": "压着 {count} 件删除申请，去「待你确认」处理。",
-    "view": "查看"}}
+    "view": "查看"
+  }
+}

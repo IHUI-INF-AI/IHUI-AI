@@ -115,23 +115,42 @@ export default function VipPage() {
     month: '2-digit',
     day: '2-digit',
   })
-  const popularIdx = levels.length > 1 ? Math.floor(levels.length / 2) : 0
+  // 价格卡只摆三个主档（创作者月付 / 创作者年付 / 专业年付）。
+  // 体验月是首单引流入口，走上面的"新客首月 ¥19.9"横幅；0.01 测试档仅供内部扫码验收。
+  const cardLevels = levels.filter(
+    (l) => !l.levelName.includes('体验') && !l.levelName.includes('测试'),
+  )
+  const triallevel = levels.find((l) => l.levelName.includes('体验'))
+  const popularIdx = cardLevels.length > 1 ? Math.floor(cardLevels.length / 2) : 0
   const renewalDue = (renewalData?.reminders ?? []).find((row) => row.state === 'due_soon')
   const renewalOff = renewalDue
     ? ((10000 - renewalDue.discountBps) / 1000).toFixed(1).replace('.0', '')
     : '0'
 
-  // 免费 vs 会员额度对比:免费数额取 shared 货架 free 档单源,会员数额取 /api/vip/levels 的档位预算,
-  // 不在页面里硬编码数字,避免与后端发放口径漂移。体验档是一次性 500 点,不参与"每月送"对比。
+  // 免费 vs 会员额度对比:两侧数额都取 shared 货架单源(与后端 ai_budget_defaults 同口径),
+  // 不在页面里硬编码数字,避免与后端发放口径漂移。/api/vip/levels 的同名字段只作兜底 ——
+  // 2026-12-10 该字段曾在个别构建里读不到,主源改成 catalog 后对比条不再依赖运行时字段。
+  // 体验档是一次性 500 点,不参与"每月送"对比。
   const freeDailyPoints = Number(
     (MONETIZATION_PRODUCTS.find((p) => p.id === 'free')?.limits?.dailyPoints as
-      number | undefined) ?? 20,
+      number | undefined) ?? 60,
   )
   const cheapestPaidLevel = levels
-    .filter((l) => l.levelValue >= 1 && !l.levelName.includes('体验'))
+    .filter(
+      (l) => l.levelValue >= 1 && !l.levelName.includes('体验') && !l.levelName.includes('测试'),
+    )
     .sort((a, b) => a.price - b.price)[0]
-  const paidDailyPoints = Number(cheapestPaidLevel?.aiBudgetDefaults?.dailyPoints ?? 0)
-  const paidMonthlyPoints = Number(cheapestPaidLevel?.aiBudgetDefaults?.includedPoints ?? 0)
+  const creatorMonthly = MONETIZATION_PRODUCTS.find((p) => p.id === 'creator_monthly')
+  const paidDailyPoints = Number(
+    ((creatorMonthly?.limits?.dailyPoints as number | undefined) ??
+      cheapestPaidLevel?.aiBudgetDefaults?.dailyPoints) ??
+      0,
+  )
+  const paidMonthlyPoints = Number(
+    ((creatorMonthly?.limits?.monthlyPoints as number | undefined) ??
+      cheapestPaidLevel?.aiBudgetDefaults?.includedPoints) ??
+      0,
+  )
   const quotaMultiple =
     paidDailyPoints > 0 && freeDailyPoints > 0 ? Math.round(paidDailyPoints / freeDailyPoints) : 0
 
@@ -170,29 +189,51 @@ export default function VipPage() {
         </div>
       )}
 
-      {/* 立即购买 VIP — 跳转收款落地页(支付宝支付) */}
+      {/* 首单引流：新客首月 ¥19.9（每人限一次）；无体验档时回落原立即开通入口 */}
       {!myVip && (
         <div className="flex flex-col items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-50/40 p-3 min-[640px]:flex-row">
           <div className="flex items-center gap-2 text-body">
             <Sparkles className="h-4 w-4 shrink-0 text-amber-500" />
-            <span className="font-medium text-amber-700">{t('limitedOffer')}</span>
-            <span className="text-muted-foreground">{t('buyPrompt')}</span>
+            {triallevel ? (
+              <>
+                <span className="font-medium text-amber-700">
+                  {locale.startsWith('zh') ? '新客专享：首月 ¥19.9' : 'New user: ¥19.9 first month'}
+                </span>
+                <span className="text-muted-foreground">
+                  {locale.startsWith('zh')
+                    ? '30 天创作者版权益，每人限一次'
+                    : '30-day creator plan, once per user'}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="font-medium text-amber-700">{t('limitedOffer')}</span>
+                <span className="text-muted-foreground">{t('buyPrompt')}</span>
+              </>
+            )}
           </div>
           <Button asChild className="shrink-0">
-            <a
-              href="https://api.aizhs.top/landing"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() =>
-                track({
-                  name: 'vip_buy_landing_click',
-                  props: { location: 'vip_page', target: 'landing' },
-                })
-              }
-            >
-              <Crown className="h-4 w-4" />
-              {t('buyButton')}
-            </a>
+            {triallevel ? (
+              <Link href={`/vip/details?levelId=${triallevel.id}`}>
+                <Crown className="h-4 w-4" />
+                {locale.startsWith('zh') ? '以 ¥19.9 开通' : 'Get it for ¥19.9'}
+              </Link>
+            ) : (
+              <a
+                href="https://api.aizhs.top/landing"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() =>
+                  track({
+                    name: 'vip_buy_landing_click',
+                    props: { location: 'vip_page', target: 'landing' },
+                  })
+                }
+              >
+                <Crown className="h-4 w-4" />
+                {t('buyButton')}
+              </a>
+            )}
           </Button>
         </div>
       )}
@@ -268,21 +309,21 @@ export default function VipPage() {
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
           {(error as Error).message}
         </div>
-      ) : levels.length === 0 ? (
+      ) : cardLevels.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <Crown className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3 min-[1024px]:items-stretch">
-          {levels.map((level, idx) => {
+          {cardLevels.map((level, idx) => {
             const isPopular = idx === popularIdx
             const isPermanent = isPermanentVipDuration(level.durationDays)
             const benefits = Array.isArray(level.benefits) ? level.benefits : []
             const months = !isPermanent ? Math.max(1, Math.round(level.durationDays / 30)) : 0
             const monthlyLevel =
               !isPermanent && months > 1
-                ? levels.find(
+                ? cardLevels.find(
                     (l) =>
                       l.levelValue === level.levelValue &&
                       l.durationDays <= 31 &&

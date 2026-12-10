@@ -73,13 +73,13 @@ export default function VipEnterprisePage() {
     contactWay.trim().length >= 3 &&
     !mutation.isPending
 
-  // 席位估算:年费与人均成本,数字全部来自 shared 货架单源(企业版/专业版),不在页面硬编码
+  // 席位估算:年费与人均成本,数字全部来自 shared 货架单源(企业版/专业年付),不在页面硬编码
   const seatsNum = Number(seats.trim())
   const enterpriseProduct = MONETIZATION_PRODUCTS.find((p) => p.id === 'enterprise_annual')
-  const proMonthlyProduct = MONETIZATION_PRODUCTS.find((p) => p.id === 'pro_monthly')
+  const proAnnualProduct = MONETIZATION_PRODUCTS.find((p) => p.id === 'pro_annual')
   const enterpriseYearYuan = (enterpriseProduct?.priceCents ?? 1980000) / 100
   const enterprisePoints = Number(enterpriseProduct?.pointsIncluded ?? 360000)
-  const proMonthlyYuan = (proMonthlyProduct?.priceCents ?? 19900) / 100
+  const proMonthlyYuan = (proAnnualProduct?.priceCents ?? 169900) / 100 / 12
   const seatsValid = Number.isInteger(seatsNum) && seatsNum >= 1 && seatsNum <= 10000
   const enterprisePerSeatMonthly = seatsValid ? enterpriseYearYuan / 12 / seatsNum : 0
   const proAnnualTotal = seatsValid ? proMonthlyYuan * seatsNum * 12 : 0
@@ -141,6 +141,20 @@ export default function VipEnterprisePage() {
           <div className="font-[weight:inherit] text-label text-text-medium">
             留下团队名称与联系方式即可排队，通常一个工作日内约时间。
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="space-y-2 py-5">
+          <div className="text-body font-semibold">企业版交付清单与服务承诺</div>
+          <ul className="font-[weight:inherit] space-y-1 text-body text-text-secondary">
+            <li>· 5 个席位起，可加席位；团队共享 360,000 点 / 年算力</li>
+            <li>· 私有知识库 1 个：公司资料、产品手册、话术库变成 AI 可调用的知识</li>
+            <li>· 专属交付群：工作日 2 小时内响应，上线首月每周 1 次陪跑</li>
+            <li>· 每季度 1 次业务复盘：按数据给下季度内容与获客动作清单</li>
+            <li>· 数据保障：账号数据每日备份，合同期内可随时导出</li>
+            <li>· 验收标准：签约后 10 个工作日内完成知识库上线与首批 3 个场景跑通</li>
+          </ul>
         </CardContent>
       </Card>
 

@@ -18223,7 +18223,7 @@
       "titleLabel": "タイトル(任意)",
       "titlePlaceholder": "空欄の場合ファイル名を使用"
     },
-    "title": "ナレッジベース",
+    "title": "RAGナレッジベース",
     "edit": "ナレッジを編集",
     "search": "ナレッジを検索",
     "metaTitle": "RAG 知識検索 — ベクトル + BM25 + 知識グラフ | IHUI AI",
@@ -30142,7 +30142,7 @@
     "deleteKeyDesc": "「{name}」を削除しますか?削除するとこのキーは即時に失効し、復元できません。"
   },
   "knowledgeList": {
-    "title": "ナレッジベース",
+    "title": "記憶検索",
     "subtitle": "セマンティック検索で記憶ライブラリの知識コンテンツを検索します",
     "searchPlaceholder": "ナレッジベースを検索...",
     "searchAriaLabel": "ナレッジベースを検索",

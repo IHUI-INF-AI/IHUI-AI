@@ -509,6 +509,93 @@ export async function startResize(
 }
 
 /**
+ * 网页驱动的窗口缩放(2026-12-10 立:李总实报"想把上下高度缩窄、往下拉缩小不好使")。
+ *
+ * 为什么不能再靠壳里的 start_resize:这扇无边框主窗的四条可缩放边**全都够不着** ——
+ * 顶边框整条落在屏幕第 -1 行、左右 8px 透明边框和整片客户区都被 WebView 盖住、底边框
+ * 压在可用区下面 8px。Windows 的原生量尺循环只认"非客户区"的命中点:同一扇窗上拖顶栏
+ * 能起移动循环,而 WM_NCLBUTTONDOWN/HTTOP 与 WM_SYSCOMMAND/SC_SIZE 都起不来缩放循环
+ * (拿普通 Chrome 窗做对照同样起不来)。所以热区铺得再宽也没用,只能自己缩。
+ *
+ * 做法(增量式):按下后只上报"这一次移动了多少"(screenX/screenY 差值 ×
+ * devicePixelRatio),由壳命令 `resize_window_by` 自己 GetWindowRect 取当前外框再叠加
+ * SetWindowPos。刻意不读 outer_position/outer_size —— 这两条在远程 origin 上实测被拒,
+ * 会让人卡在第一个 await 就悄悄回落到那条死掉的原生通道;增量式也让网页完全不碰
+ * 边框/DPR 反推。拖动中的增量按 requestAnimationFrame 合并,一帧最多一条 IPC。
+ *
+ * 旧壳(尚未打包该命令)在首帧失败后自动回落到 start_resize,行为不劣于改造前。
+ */
+export function beginWindowResize(
+  direction: 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw',
+  ev: MouseEvent,
+): void {
+  if (!isTauri()) return
+  // mousedown 默认会起文本选择/焦点,这里同步拦掉。
+  ev.preventDefault()
+  const dpr = window.devicePixelRatio || 1
+  const startX = ev.screenX
+  const startY = ev.screenY
+  const west = direction.includes('w')
+  const east = direction.includes('e')
+  const north = direction.includes('n')
+  const south = direction.includes('s')
+  // consumed = 已交给壳的累计增量;pending = 还没发出去的差额(= 累计位移 - 已发)。
+  let consumedDx = 0
+  let consumedDy = 0
+  let pendingDx = 0
+  let pendingDy = 0
+  let raf = 0
+  let inFlight = false
+  const ac = new AbortController()
+
+  const schedule = () => {
+    if (raf || ac.signal.aborted) return
+    raf = requestAnimationFrame(() => {
+      raf = 0
+      void flush()
+    })
+  }
+
+  const flush = async () => {
+    if (inFlight || ac.signal.aborted) return
+    const dx = pendingDx
+    const dy = pendingDy
+    if (dx === 0 && dy === 0) return
+    pendingDx = 0
+    pendingDy = 0
+    consumedDx += dx
+    consumedDy += dy
+    inFlight = true
+    try {
+      await invokeIpc('resize_window_by', { direction, dx, dy })
+    } catch (e) {
+      ac.abort()
+      const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+      console.warn('[window] resize_window_by 失败,回落 start_resize:', err.code, err.message)
+      void startResize(direction)
+    } finally {
+      inFlight = false
+      if (!ac.signal.aborted && (pendingDx !== 0 || pendingDy !== 0)) schedule()
+    }
+  }
+
+  const onMove = (e: MouseEvent) => {
+    if ((e.buttons & 1) === 0) {
+      ac.abort()
+      return
+    }
+    const totalDx = Math.round((e.screenX - startX) * dpr)
+    const totalDy = Math.round((e.screenY - startY) * dpr)
+    if (west || east) pendingDx = totalDx - consumedDx
+    if (north || south) pendingDy = totalDy - consumedDy
+    if (pendingDx !== 0 || pendingDy !== 0) schedule()
+  }
+
+  window.addEventListener('mousemove', onMove, { capture: true, signal: ac.signal })
+  window.addEventListener('mouseup', () => ac.abort(), { capture: true, signal: ac.signal })
+}
+
+/**
  * 切换窗口全屏状态(P2:桌面端标配,2026-07-27 立)。
  * @returns 切换后的全屏状态(true=全屏,false=窗口模式)
  */
@@ -781,6 +868,8 @@ export interface DockedBrowserRect {
   y: number
   width: number
   height: number
+  /** 内容区底部圆角（CSS px）。原生侧按它裁剪宿主窗口的下两角，上两角保持直角。 */
+  radius?: number
 }
 
 /**
@@ -806,6 +895,7 @@ export async function openDockedBrowser(
       y: rect.y,
       width: rect.width,
       height: rect.height,
+      radius: rect.radius,
       navigate,
     })
     return null
@@ -832,6 +922,7 @@ export async function setDockedBrowserBounds(rect: DockedBrowserRect): Promise<v
       y: rect.y,
       width: rect.width,
       height: rect.height,
+      radius: rect.radius,
     })
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
