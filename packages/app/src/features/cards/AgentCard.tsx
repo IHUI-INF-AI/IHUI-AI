@@ -175,7 +175,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: 'transparent',
     },
-    pressed: { opacity: 0.85 },
+    pressed: { opacity: 0.6 },
     headRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     iconBox: {
       width: 48,

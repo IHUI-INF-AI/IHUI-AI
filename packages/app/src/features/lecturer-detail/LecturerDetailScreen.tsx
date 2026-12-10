@@ -401,7 +401,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md, // rpx(24)
     },
     pressed: {
-      opacity: 0.85,
+      opacity: 0.6,
     },
     /* 顶部导航行 */
     headerBar: {

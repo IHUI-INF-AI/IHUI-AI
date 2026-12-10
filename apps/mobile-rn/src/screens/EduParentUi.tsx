@@ -50,7 +50,7 @@ export function createParentStyles(tk: AppThemeTokens) {
       padding: rnSpacing.lg,
       gap: rnSpacing.sm,
     },
-    pressed: { opacity: 0.8 },
+    pressed: { opacity: 0.6 },
     row: {
       flexDirection: 'row',
       alignItems: 'center',

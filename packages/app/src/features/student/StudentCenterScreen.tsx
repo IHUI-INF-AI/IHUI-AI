@@ -130,7 +130,7 @@ export function StudentCenterScreen({
           {onRefresh ? (
             <TouchableOpacity
               style={styles.refreshBtn}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('studentPage.retry')}
               onPress={onRefresh}
@@ -179,7 +179,7 @@ export function StudentCenterScreen({
               <TouchableOpacity
                 key={format}
                 style={styles.exportBtn}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 disabled={exporting || !onExport}
                 accessibilityRole="button"
                 accessibilityLabel={t(labelKey)}
@@ -280,7 +280,7 @@ export function StudentCenterScreen({
               <TouchableOpacity
                 key={key}
                 style={styles.quickItem}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t(`studentPage.${key}`)}
                 onPress={() => onQuickLink?.(key)}

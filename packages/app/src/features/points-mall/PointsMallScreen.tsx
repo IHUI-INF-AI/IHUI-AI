@@ -105,7 +105,7 @@ export function PointsMallScreen({
                   style={[styles.redeemBtn, !canRedeem && styles.redeemBtnDisabled]}
                   onPress={() => onRedeem(item)}
                   disabled={!canRedeem || isRedeeming}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <Text style={styles.redeemBtnText}>
                     {isRedeeming ? t('common.loading') : t('pointsMall.redeem')}

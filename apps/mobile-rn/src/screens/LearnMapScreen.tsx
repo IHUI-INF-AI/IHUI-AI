@@ -120,7 +120,7 @@ export default function LearnMapScreen() {
             <TouchableOpacity
               style={styles.retryBtn}
               onPress={() => void load()}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.retryText}>{t('learnMap.retry')}</Text>
             </TouchableOpacity>
@@ -150,7 +150,7 @@ export default function LearnMapScreen() {
                   <TouchableOpacity
                     style={styles.cardHead}
                     onPress={() => setExpandedId(expanded ? null : item.id)}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     accessibilityState={{ expanded }}
                   >

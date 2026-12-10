@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   cardPressed: {
-    opacity: 0.7,
+    opacity: 0.6,
   },
   cardHead: {
     flexDirection: 'row',

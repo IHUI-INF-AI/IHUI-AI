@@ -306,7 +306,7 @@ export function SupportScreen({
         <TouchableOpacity
           key={n}
           disabled={!editable}
-          activeOpacity={0.8}
+          activeOpacity={0.6}
           accessibilityRole="button"
           accessibilityLabel={`评分 ${n} 星`}
           onPress={() => editable && setStars(n)}
@@ -341,7 +341,7 @@ export function SupportScreen({
         >
           <TouchableOpacity
             style={styles.secondaryBtn}
-            activeOpacity={0.85}
+            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={closeDetail}
           >
@@ -418,7 +418,7 @@ export function SupportScreen({
                 <View style={styles.formActions}>
                   <TouchableOpacity
                     style={[styles.primaryBtn, (!reply.trim() || replying) && styles.btnDisabled]}
-                    activeOpacity={0.85}
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     disabled={replying || !reply.trim()}
                     onPress={() => void handleSendReply()}
@@ -452,7 +452,7 @@ export function SupportScreen({
                   <View style={styles.formActions}>
                     <TouchableOpacity
                       style={[styles.primaryBtn, ratingBusy && styles.btnDisabled]}
-                      activeOpacity={0.85}
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       disabled={ratingBusy}
                       onPress={() => void handleSubmitRating()}
@@ -559,7 +559,7 @@ export function SupportScreen({
             <View style={styles.formActions}>
               <TouchableOpacity
                 style={styles.secondaryBtn}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={submitting}
                 onPress={() => setTab('list')}
@@ -568,7 +568,7 @@ export function SupportScreen({
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.primaryBtn, submitting && styles.btnDisabled]}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={submitting}
                 onPress={() => void handleSubmit()}
@@ -582,7 +582,7 @@ export function SupportScreen({
             <Text style={styles.errorText}>{error}</Text>
             <TouchableOpacity
               style={styles.secondaryBtn}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={onRefresh}
             >
@@ -602,7 +602,7 @@ export function SupportScreen({
             {emptyAssistLabel && onEmptyAssist ? (
               <TouchableOpacity
                 style={[styles.secondaryBtn, styles.emptyBtn, styles.assistBtn]}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={onEmptyAssist}
               >
@@ -613,7 +613,7 @@ export function SupportScreen({
             ) : null}
             <TouchableOpacity
               style={[styles.secondaryBtn, styles.emptyBtn, styles.submitBtnGap]}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={() => setTab('new')}
             >
@@ -625,7 +625,7 @@ export function SupportScreen({
             <TouchableOpacity
               key={ticket.id}
               style={styles.card}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={() => void openDetail(ticket.id)}
             >

@@ -207,6 +207,7 @@ export function KnowledgeRagScreen() {
         />
       </View>
       <TouchableOpacity
+        activeOpacity={0.6}
         onPress={() => {
           void onSearch()
         }}
@@ -221,7 +222,11 @@ export function KnowledgeRagScreen() {
   const renderError = (msg: string, onRetry: () => void) => (
     <View className="flex-1 items-center justify-center px-6">
       <Text className="mb-3 text-center text-sm text-gray-500">{msg}</Text>
-      <TouchableOpacity onPress={onRetry} className="rounded-md bg-gray-200 px-4 py-2">
+      <TouchableOpacity
+        activeOpacity={0.6}
+        onPress={onRetry}
+        className="rounded-md bg-gray-200 px-4 py-2"
+      >
         <Text className="text-sm">{t('knowledgeBase.retry')}</Text>
       </TouchableOpacity>
     </View>
@@ -275,6 +280,7 @@ export function KnowledgeRagScreen() {
               const expanded = expandedChunkIds.has(item.id)
               return (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   onPress={() => toggleChunk(item.id)}
                   className={`mb-3 rounded-lg border p-3 ${cardCls}`}
                 >
@@ -344,7 +350,10 @@ export function KnowledgeRagScreen() {
               contentContainerStyle={{ padding: rnSpacing.lg }}
               renderItem={({ item }) => (
                 <View className={`mb-3 ui-card rounded-lg border p-4 ${cardCls}`}>
-                  <TouchableOpacity onPress={() => void openDetail(item.id, 'docs')}>
+                  <TouchableOpacity
+                    activeOpacity={0.6}
+                    onPress={() => void openDetail(item.id, 'docs')}
+                  >
                     <Text className={`text-base font-medium ${titleCls}`} numberOfLines={1}>
                       {item.title}
                     </Text>
@@ -354,6 +363,7 @@ export function KnowledgeRagScreen() {
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     onPress={() => onDelete(item)}
                     disabled={deleting}
                     className="mt-2 self-start rounded-md border border-red-200 px-2 py-1"
@@ -384,6 +394,7 @@ export function KnowledgeRagScreen() {
             contentContainerStyle={{ padding: rnSpacing.lg }}
             renderItem={({ item }) => (
               <TouchableOpacity
+                activeOpacity={0.6}
                 onPress={() => void openDetail(item.docId, 'search')}
                 className={`mb-3 ui-card rounded-lg border p-4 ${cardCls}`}
               >

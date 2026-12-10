@@ -15,7 +15,6 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import {
-  ActivityIndicator,
   FlatList,
   Image,
   Pressable,
@@ -26,6 +25,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
+import { Loading } from '@ihui/ui-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Hash, Search } from 'lucide-react-native'
@@ -39,7 +39,7 @@ import {
   taroSpacing,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
-import { CategoryMenu, EmptyState, TextField } from '@ihui/rn-app'
+import { CategoryMenu, EmptyState, ScreenSkeleton, TextField } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
@@ -233,10 +233,9 @@ export function TopicListScreen() {
         }
         ListEmptyComponent={
           loading ? (
-            <View style={styles.center}>
-              <ActivityIndicator color={tk.text.secondary} />
-              <Text style={styles.emptyText}>{t('topic.list.loading')}</Text>
-            </View>
+            // 2026-12-10:首屏加载此前是「转圈 + 一行字」,与列表最终形状无关,切页时整块跳变。
+            // 改用共享 ScreenSkeleton 的列表档:骨架行与真实行同高同序,内容到位只换字不换版。
+            <ScreenSkeleton variant="list" count={4} colorScheme={resolvedTheme} />
           ) : (
             // 2026-11-26:此前这里是裸 <Text> 一行灰字(实拍 topics 页只有「暂无话题」),
             // 而同端 circle 用的是图标+文案+按钮、「我的创作」是图标+灰字 —— 三种空态形态。
@@ -252,7 +251,7 @@ export function TopicListScreen() {
         ListFooterComponent={
           loadingMore ? (
             <View style={styles.footer}>
-              <ActivityIndicator color={tk.text.secondary} />
+              <Loading size="sm" color={tk.text.secondary} />
               <Text style={styles.footerText}>{t('topic.list.loadingMore')}</Text>
             </View>
           ) : null
@@ -307,7 +306,7 @@ const createStyles = (tk: RnThemeTokens) =>
       backgroundColor: tk.surface.card,
     },
     cardPressed: {
-      opacity: 0.85,
+      opacity: 0.6,
     },
     cover: {
       width: rpx(100),
@@ -345,16 +344,6 @@ const createStyles = (tk: RnThemeTokens) =>
     },
     meta: {
       fontSize: rnType.caption.size,
-      color: tk.text.medium,
-    },
-    center: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: rpx(120),
-      gap: rpx(16),
-    },
-    emptyText: {
-      fontSize: rnType.bodySm.size,
       color: tk.text.medium,
     },
     footer: {

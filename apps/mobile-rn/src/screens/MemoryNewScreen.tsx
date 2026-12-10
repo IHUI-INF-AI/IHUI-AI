@@ -209,7 +209,7 @@ export default function MemoryNewScreen() {
             style={[styles.primaryBtn, saving && styles.disabled]}
             onPress={() => void submit()}
             disabled={saving}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
           >
             {saving ? <ActivityIndicator size="small" color={tokens.brand.ctaForeground} /> : null}
             <Text style={styles.primaryBtnText}>

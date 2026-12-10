@@ -230,7 +230,7 @@ export function NotificationSettingsScreen() {
         ) : error ? (
           <View style={styles.centerBox}>
             <Text style={styles.errorText}>{error}</Text>
-            <TouchableOpacity onPress={reload} activeOpacity={0.7}>
+            <TouchableOpacity onPress={reload} activeOpacity={0.6}>
               <Text style={styles.retryText}>{t('common.retry')}</Text>
             </TouchableOpacity>
           </View>

@@ -199,7 +199,7 @@ export function ProfileScreen({
           <TouchableOpacity
             style={styles.logoutBtn}
             onPress={onLogout}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={t('profile.logout')}
           >

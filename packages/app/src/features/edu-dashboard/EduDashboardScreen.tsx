@@ -136,7 +136,7 @@ export function EduDashboardScreen({
               {onPressViewAll ? (
                 <TouchableOpacity
                   onPress={onPressViewAll}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={viewAllLabel ?? t('eduDashboard.recentCourses')}
                 >
@@ -166,7 +166,7 @@ export function EduDashboardScreen({
             <TouchableOpacity
               style={styles.row}
               onPress={() => onPressCourse(item.id)}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={item.title}
             >

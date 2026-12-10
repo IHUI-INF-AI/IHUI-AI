@@ -129,7 +129,7 @@ export function KnowledgeBaseScreen({
             <TouchableOpacity
               onPress={() => onToggleSelect?.(item.id)}
               hitSlop={11}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               style={[styles.checkBox, selected && styles.checkBoxOn]}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: selected }}
@@ -236,7 +236,7 @@ export function KnowledgeBaseScreen({
                 <TouchableOpacity
                   onPress={onBatchDelete}
                   disabled={selectedIds.length === 0 || batchDeleting}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                   style={[
                     styles.batchBtn,
                     (selectedIds.length === 0 || batchDeleting) && styles.batchBtnDisabled,

@@ -105,7 +105,7 @@ export function VipBenefitScreen({
                   key={entry.id}
                   style={styles.entry}
                   onPress={entry.onPress}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <EntryIcon size={28} color={VIP_GOLD} />
                   <Text style={styles.entryLabel}>{entry.label}</Text>
@@ -177,7 +177,7 @@ export function VipBenefitScreen({
             accessibilityRole="button"
             style={styles.upgradeBtn}
             onPress={upgrade.onPress}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
           >
             <Text style={styles.upgradeText}>{upgrade.label}</Text>
           </TouchableOpacity>

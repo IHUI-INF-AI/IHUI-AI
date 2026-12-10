@@ -100,7 +100,7 @@ export function VipLevelsSection({
                     style={[styles.purchaseBtn, isPurchasing && styles.purchaseBtnDisabled]}
                     onPress={() => onPurchase?.(level)}
                     disabled={isPurchasing || isBalancePurchasing}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                   >
                     <Text style={styles.purchaseBtnText}>
                       {isPurchasing ? t('common.loading') : t('vip.purchase')}
@@ -113,7 +113,7 @@ export function VipLevelsSection({
                     style={[styles.balanceBtn, isBalancePurchasing && styles.purchaseBtnDisabled]}
                     onPress={() => onBalancePurchase?.(level)}
                     disabled={isPurchasing || isBalancePurchasing}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                   >
                     <Text style={styles.balanceBtnText}>
                       {isBalancePurchasing ? t('common.loading') : t('vip.balancePay')}

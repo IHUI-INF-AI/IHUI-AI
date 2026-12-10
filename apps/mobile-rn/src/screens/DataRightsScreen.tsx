@@ -3,15 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useEffect, useState } from 'react'
-import {
-  ActivityIndicator,
-  Linking,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Loading as Spinner } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Download, FileJson, Share2, Trash2 } from 'lucide-react-native'
@@ -262,10 +255,10 @@ export default function DataRightsScreen() {
                 style={[styles.button, (pkgCreating || !user) && styles.disabled]}
                 onPress={() => void onCreatePackage()}
                 disabled={pkgCreating || !user}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 {pkgCreating ? (
-                  <ActivityIndicator color={tokens.brand.ctaForeground} />
+                  <Spinner size="sm" color={tokens.brand.ctaForeground} />
                 ) : (
                   <Text style={styles.buttonText}>{t('dataRights.exportPackageCreate')}</Text>
                 )}
@@ -290,7 +283,7 @@ export default function DataRightsScreen() {
                     <TouchableOpacity
                       style={[styles.outlineButton, styles.flex1]}
                       onPress={() => onDownloadPackage(pkg.url!)}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                     >
                       <Text style={styles.outlineText}>
                         {t('dataRights.exportPackageDownload')}
@@ -300,10 +293,10 @@ export default function DataRightsScreen() {
                       style={[styles.button, styles.flex1]}
                       onPress={() => void onCreatePackage()}
                       disabled={pkgCreating}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                     >
                       {pkgCreating ? (
-                        <ActivityIndicator color={tokens.brand.ctaForeground} />
+                        <Spinner size="sm" color={tokens.brand.ctaForeground} />
                       ) : (
                         <Text style={styles.buttonText}>
                           {t('dataRights.exportPackageRecreate')}
@@ -328,10 +321,10 @@ export default function DataRightsScreen() {
                   void onExport()
                 }}
                 disabled={exporting}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 {exporting ? (
-                  <ActivityIndicator color={tokens.brand.ctaForeground} />
+                  <Spinner size="sm" color={tokens.brand.ctaForeground} />
                 ) : (
                   <Text style={styles.buttonText}>{t('dataRights.exportButton')}</Text>
                 )}
@@ -364,10 +357,10 @@ export default function DataRightsScreen() {
                   void onPortability()
                 }}
                 disabled={portLoading}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 {portLoading ? (
-                  <ActivityIndicator color={tokens.brand.ctaForeground} />
+                  <Spinner size="sm" color={tokens.brand.ctaForeground} />
                 ) : (
                   <Text style={styles.buttonText}>{t('dataRights.portabilityButton')}</Text>
                 )}
@@ -412,7 +405,7 @@ export default function DataRightsScreen() {
                     setConfirmText('')
                     setEraseOpen(true)
                   }}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <Text style={styles.dangerText}>{t('dataRights.eraseButton')}</Text>
                 </TouchableOpacity>
@@ -442,7 +435,7 @@ export default function DataRightsScreen() {
                         setEraseError(null)
                       }}
                       disabled={erasing}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                     >
                       <Text style={styles.outlineText}>{t('common.cancel')}</Text>
                     </TouchableOpacity>
@@ -450,10 +443,10 @@ export default function DataRightsScreen() {
                       style={[styles.dangerButton, styles.flex1, !canErase && styles.disabled]}
                       onPress={() => void onErase()}
                       disabled={!canErase}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                     >
                       {erasing ? (
-                        <ActivityIndicator color={tokens.brand.ctaForeground} />
+                        <Spinner size="sm" color={tokens.brand.ctaForeground} />
                       ) : (
                         <Text style={styles.buttonText}>{t('common.confirm')}</Text>
                       )}

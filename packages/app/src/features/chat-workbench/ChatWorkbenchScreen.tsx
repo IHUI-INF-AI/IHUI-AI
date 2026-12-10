@@ -110,7 +110,7 @@ export function ChatWorkbenchScreen({
           {onOpenWebWorkbench ? (
             <TouchableOpacity
               style={styles.headBtn}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('chatWorkbenchPage.openWebWorkbench')}
               onPress={onOpenWebWorkbench}
@@ -121,7 +121,7 @@ export function ChatWorkbenchScreen({
             {onOpenHistory ? (
               <TouchableOpacity
                 style={styles.headBtn}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('chatWorkbenchPage.history')}
                 onPress={onOpenHistory}
@@ -132,7 +132,7 @@ export function ChatWorkbenchScreen({
             {onNewConversation ? (
               <TouchableOpacity
                 style={styles.headBtn}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('chatWorkbenchPage.newConversation')}
                 onPress={onNewConversation}

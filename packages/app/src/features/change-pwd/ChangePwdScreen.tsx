@@ -110,7 +110,7 @@ export function ChangePwdScreen({
         {onForgotOld ? (
           <TouchableOpacity
             style={styles.forgotRow}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             onPress={onForgotOld}
             accessibilityRole="button"
           >
@@ -119,7 +119,7 @@ export function ChangePwdScreen({
         ) : null}
         <TouchableOpacity
           style={[styles.submitBtn, submitting && styles.submitDisabled]}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
           disabled={submitting}
           onPress={() => {
             setSubmitAttempted(true)

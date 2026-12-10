@@ -3,20 +3,27 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * Empty 通用空状态 (mobile-rn 端)
+ * Empty 通用空状态 (mobile-rn 端) —— 2026-12-10 收口为共享件的薄壳
  *
- * 对齐历史项目 common/Empty.vue:
- * - 居中图标(emoji 或图片 URL)+ 文字 + 可选操作按钮。
- * - 默认图标 📭 + 文案"暂无数据"。
- * - 传入 actionText + onAction 时渲染操作按钮(对齐历史 action-btn)。
- * - 浅色优雅风;颜色走 theme/active-tokens 的主题 token。
- * - 类型零 any,精确标注。
+ * 为什么改:此前本端"空态"有三份实现 —— 本件(4 处引用)、共享层 EmptyState
+ * (全仓 1 处)、以及 22 个屏里手写的「暂无…」文案。三份并存的结果是同一个
+ * "没数据"在三个屏长三个样,改一次文案要翻三个地方。
+ *
+ * 现改为**唯一实现是共享层 EmptyState**(packages/app/src/components/ScreenStates.tsx),
+ * 本件只做参数适配,保住历史 props 形状(text/icon/actionText/onAction)以免动 4 个调用点:
+ * - text      → EmptyState.title
+ * - actionText+onAction → actionLabel + onAction
+ * - icon: string 且是 http(s) → 传 <Image>(保持历史图片空态)
+ * - icon: string 非 URL(emoji) → 传 glyph
+ * - icon: lucide 组件 → 传 icon 节点
+ *
+ * 新代码请直接用 `import { EmptyState } from '@ihui/rn-app'`,不要再经本件;
+ * 本件仅为历史调用点保命,不再接受新能力(要加能力就加在共享层)。
  */
 import { tokens } from '../../theme/active-tokens'
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Image, StyleSheet, type ImageStyle } from 'react-native'
 import { PackageOpen, type LucideIcon } from 'lucide-react-native'
-
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { EmptyState } from '@ihui/rn-app'
 import { useI18n } from '../../i18n'
 
 export interface EmptyProps {
@@ -25,6 +32,8 @@ export interface EmptyProps {
   icon?: string | LucideIcon
   actionText?: string
   onAction?: () => void
+  /** 紧凑档:列表格 / 面板内用(不占满屏、密度低一档)。整屏空态不要传。 */
+  dense?: boolean
 }
 
 const DEFAULT_ICON = PackageOpen
@@ -38,66 +47,40 @@ export default function Empty({
   icon = DEFAULT_ICON,
   actionText,
   onAction,
+  dense = false,
 }: EmptyProps): React.JSX.Element {
   const { t } = useI18n()
   const text = textProp ?? t('common.empty')
-  const showAction = Boolean(actionText && onAction)
-  const IconNode = typeof icon === 'string' ? null : icon
+
+  let glyph: string | undefined
+  let iconNode: React.ReactNode
+  if (typeof icon === 'string') {
+    if (isUrl(icon)) {
+      iconNode = <Image source={{ uri: icon }} style={styles.image} resizeMode="contain" />
+    } else {
+      glyph = icon
+    }
+  } else {
+    const IconNode = icon
+    iconNode = <IconNode size={40} color={tokens.text.secondary} />
+  }
+
   return (
-    <View style={styles.root}>
-      {typeof icon === 'string' ? (
-        isUrl(icon) ? (
-          <Image source={{ uri: icon }} style={styles.image} resizeMode="contain" />
-        ) : (
-          <Text style={styles.emoji}>{icon}</Text>
-        )
-      ) : IconNode ? (
-        <IconNode size={48} color={tokens.text.secondary} />
-      ) : null}
-      <Text style={styles.text}>{text}</Text>
-      {showAction ? (
-        <TouchableOpacity
-          style={styles.actionBtn}
-          activeOpacity={0.7}
-          onPress={onAction}
-          accessibilityRole="button"
-        >
-          <Text style={styles.actionText}>{actionText}</Text>
-        </TouchableOpacity>
-      ) : null}
-    </View>
+    <EmptyState
+      icon={iconNode}
+      glyph={glyph}
+      title={text}
+      actionLabel={actionText}
+      onAction={actionText && onAction ? onAction : undefined}
+      dense={dense}
+    />
   )
 }
 
 const styles = StyleSheet.create({
-  root: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: rnSpacing['5xl'],
-    paddingHorizontal: rnSpacing['2xl'],
-    gap: rnSpacing.md,
-  },
-  emoji: {
-    fontSize: GLYPH_BOX_SIZES['2xl'],
-  },
   image: {
-    width: 100,
-    height: 100,
-  },
-  text: {
-    fontSize: rnType.body.size,
-    color: tokens.text.secondary,
-  },
-  actionBtn: {
-    paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.brand.cta,
-  },
-  actionText: {
-    fontSize: rnType.body.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.brand.ctaForeground,
-  },
+    width: 88,
+    height: 88,
+  } satisfies ImageStyle,
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

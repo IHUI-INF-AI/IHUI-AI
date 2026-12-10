@@ -645,7 +645,7 @@ function createStyles(tk: AppThemeTokens) {
       // CTA 成对取档:品牌实底 + 其上文字
       backgroundColor: tk.brand.cta,
     },
-    ctaPressed: { opacity: 0.88 },
+    ctaPressed: { opacity: 0.6 },
     ctaText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

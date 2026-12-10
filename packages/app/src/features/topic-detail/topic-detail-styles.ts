@@ -68,7 +68,7 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.card,
     },
-    cardPressed: { opacity: 0.85 },
+    cardPressed: { opacity: 0.6 },
     postUser: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     avatar: {
       width: 32,

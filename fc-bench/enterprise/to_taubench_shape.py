@@ -39,7 +39,7 @@ from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_CASES = ("longchain-cases.json", "ultrachain-cases.json")
+DEFAULT_CASES = ("longchain-cases.json", "ultrachain-cases.json", "reject-branch-cases.json")
 DEFAULT_OUT = "taubench-shape-cases.json"
 SHAPE_VERSION = "ihui-fc-taubench-shape-v1"
 

@@ -147,7 +147,7 @@ export function ChatVoiceTurn({
         {onCancel && phase === 'listening' ? (
           <TouchableOpacity
             style={styles.actionButton}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             onPress={onCancel}
             accessibilityRole="button"
           >
@@ -158,7 +158,7 @@ export function ChatVoiceTurn({
         {onRetry && phase === 'error' ? (
           <TouchableOpacity
             style={styles.actionButton}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             onPress={onRetry}
             accessibilityRole="button"
           >
@@ -169,7 +169,7 @@ export function ChatVoiceTurn({
         {onClose ? (
           <TouchableOpacity
             style={styles.actionButton}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             onPress={onClose}
             accessibilityRole="button"
           >
@@ -243,7 +243,7 @@ export function ChatVoicePanel({
                 <TouchableOpacity
                   key={tone.key}
                   style={[styles.toneButton, active ? styles.toneButtonActive : null]}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                   onPress={onToneChange ? () => onToneChange(tone.key) : undefined}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
@@ -258,7 +258,7 @@ export function ChatVoicePanel({
 
           <TouchableOpacity
             style={styles.confirmButton}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             onPress={onConfirm}
             accessibilityRole="button"
           >
@@ -267,7 +267,7 @@ export function ChatVoicePanel({
 
           <TouchableOpacity
             style={styles.cancelButton}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             onPress={onClose}
             accessibilityRole="button"
           >

@@ -666,7 +666,7 @@ export function ProfileScreen() {
                 <TouchableOpacity
                   onPress={() => void loadProfileStats()}
                   style={styles.tabRetryBtn}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <Text style={styles.tabRetryText}>{t('profile.clickRetry')}</Text>
                 </TouchableOpacity>
@@ -713,7 +713,7 @@ export function ProfileScreen() {
                         普通用户找不到；UU 远程这类产品都是一级可见，这里对齐。 */}
                     <TouchableOpacity
                       style={styles.remoteCard}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                       onPress={() =>
                         user ? rootNav?.navigate('Remote') : rootNav?.navigate('Login')
                       }
@@ -740,7 +740,7 @@ export function ProfileScreen() {
                         <TouchableOpacity
                           key={action.key}
                           style={[styles.quickItem, largeText && styles.quickItemLarge]}
-                          activeOpacity={0.7}
+                          activeOpacity={0.6}
                           onPress={action.onPress}
                           accessibilityRole="button"
                           accessibilityLabel={action.label}
@@ -755,7 +755,7 @@ export function ProfileScreen() {
                       ))}
                       <TouchableOpacity
                         style={styles.quickAllRow}
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                         onPress={() => rootNav?.navigate('ProfileAllFunctions')}
                         accessibilityRole="button"
                         accessibilityLabel={t('profile.allFunctions')}
@@ -777,7 +777,7 @@ export function ProfileScreen() {
                     <View style={styles.accountActions}>
                       <TouchableOpacity
                         style={[styles.accountAction, styles.accountActionGhost]}
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                         onPress={() => setEditProfileVisible(true)}
                         accessibilityRole="button"
                         accessibilityLabel={t('profile.editProfile')}
@@ -789,7 +789,7 @@ export function ProfileScreen() {
                         <>
                           <TouchableOpacity
                             style={[styles.accountAction, styles.accountActionPrimary]}
-                            activeOpacity={0.7}
+                            activeOpacity={0.6}
                             onPress={() => rootNav?.navigate('Wallet')}
                             accessibilityRole="button"
                             accessibilityLabel={t('wallet.recharge')}
@@ -801,7 +801,7 @@ export function ProfileScreen() {
                           </TouchableOpacity>
                           <TouchableOpacity
                             style={[styles.accountAction, styles.accountActionGhost]}
-                            activeOpacity={0.7}
+                            activeOpacity={0.6}
                             onPress={() => setUnsubscribeVisible(true)}
                             accessibilityRole="button"
                             accessibilityLabel={t('uiText.unsubscribe')}
@@ -813,7 +813,7 @@ export function ProfileScreen() {
                         <>
                           <TouchableOpacity
                             style={[styles.accountAction, styles.accountActionOutline]}
-                            activeOpacity={0.7}
+                            activeOpacity={0.6}
                             onPress={() => rootNav?.navigate('Wallet')}
                             accessibilityRole="button"
                             accessibilityLabel={t('wallet.recharge')}
@@ -825,7 +825,7 @@ export function ProfileScreen() {
                           </TouchableOpacity>
                           <TouchableOpacity
                             style={[styles.accountAction, styles.accountActionPrimary]}
-                            activeOpacity={0.7}
+                            activeOpacity={0.6}
                             onPress={() => rootNav?.navigate('Vip')}
                             accessibilityRole="button"
                             accessibilityLabel={t('vipTrader.openTitle')}
@@ -845,7 +845,7 @@ export function ProfileScreen() {
                         styles.accountActionPrimary,
                         styles.accountActionGuest,
                       ]}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                       onPress={() => rootNav?.navigate('Login')}
                       accessibilityRole="button"
                       accessibilityLabel={t('uiText.oneTapLogin')}
@@ -861,7 +861,7 @@ export function ProfileScreen() {
                     <TouchableOpacity
                       style={styles.membershipHeaderMain}
                       onPress={() => setShowMembershipBenefits((v) => !v)}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                       accessibilityLabel={t('profile.switchBenefit')}
                       accessibilityRole="button"
                     >
@@ -880,7 +880,7 @@ export function ProfileScreen() {
                     <TouchableOpacity
                       style={styles.levelIntroLink}
                       onPress={() => setLevelIntroVisible(true)}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       accessibilityLabel={t('profile.levelIntro')}
                     >
@@ -912,7 +912,7 @@ export function ProfileScreen() {
                         <TouchableOpacity
                           style={styles.membershipUpgradeLink}
                           onPress={() => rootNav?.navigate('Vip')}
-                          activeOpacity={0.7}
+                          activeOpacity={0.6}
                           accessibilityRole="button"
                           accessibilityLabel={t(
                             user?.isVip === 1 ? 'menu.vip' : 'vipTrader.openTitle',
@@ -1182,7 +1182,7 @@ function EditProfileModal({
           {/* 头像(点击更换 — 相册选图 → 上传 → 更新用户信息) */}
           <View style={styles.editProfileAvatarSection}>
             <TouchableOpacity
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               onPress={() => void handlePickAvatar()}
               disabled={avatarUpdating}
               style={styles.editProfileAvatarBtn}
@@ -1249,7 +1249,7 @@ function EditProfileModal({
           <View style={styles.editProfileBtnRow}>
             <TouchableOpacity
               style={styles.editProfileCancelBtn}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               onPress={onClose}
               disabled={saving}
             >
@@ -1257,7 +1257,7 @@ function EditProfileModal({
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.editProfileSaveBtn, saving ? styles.editProfileSaveBtnDisabled : null]}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               onPress={handleSave}
               disabled={saving}
             >
@@ -1346,7 +1346,7 @@ function LevelIntroModal({ visible, onClose }: LevelIntroModalProps): React.JSX.
               </View>
             ))}
           </ScrollView>
-          <TouchableOpacity style={styles.levelIntroCloseBtn} activeOpacity={0.7} onPress={onClose}>
+          <TouchableOpacity style={styles.levelIntroCloseBtn} activeOpacity={0.6} onPress={onClose}>
             <Text style={styles.levelIntroCloseBtnText}>{t('home.closeBtn')}</Text>
           </TouchableOpacity>
         </View>
@@ -1385,14 +1385,14 @@ function UnsubscribeModal({
           <View style={styles.unsubscribeBtnRow}>
             <TouchableOpacity
               style={styles.unsubscribeCancelBtn}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               onPress={onClose}
             >
               <Text style={styles.unsubscribeCancelBtnText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.unsubscribeConfirmBtn}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               onPress={onConfirm}
             >
               <Text style={styles.unsubscribeConfirmBtnText}>{t('profile.unsubTitle')}</Text>
@@ -1597,7 +1597,7 @@ function ProfileContentSection(): React.JSX.Element {
           <TouchableOpacity
             style={styles.creationToggle}
             onPress={() => setExpanded((v) => !v)}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={
               expanded ? t('profile.showLessCreations') : t('profile.viewAllCreations')
@@ -1633,7 +1633,7 @@ function ProfileContentSection(): React.JSX.Element {
         ) : error ? (
           <View style={styles.tabErrorWrap}>
             <Text style={styles.tabErrorText}>{error}</Text>
-            <TouchableOpacity onPress={onRetry} style={styles.tabRetryBtn} activeOpacity={0.7}>
+            <TouchableOpacity onPress={onRetry} style={styles.tabRetryBtn} activeOpacity={0.6}>
               <Text style={styles.tabRetryText}>{t('profile.retryShort')}</Text>
             </TouchableOpacity>
           </View>
@@ -1738,7 +1738,7 @@ function ImageTabContent({ list, onPreview }: ImageTabProps): React.JSX.Element 
               {item.imageList.map((url, idx) => (
                 <TouchableOpacity
                   key={`${url}-${idx}`}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   onPress={() => onPreview(item.imageList, idx)}
                   style={styles.imageColumnItem}
                   accessibilityRole="imagebutton"
@@ -1801,7 +1801,7 @@ function VideoTabContent({ list, onPlay }: VideoTabProps): React.JSX.Element {
             </View>
             <View style={styles.contentBody}>
               <TouchableOpacity
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 onPress={() => onPlay(item.videoUrl)}
                 style={styles.videoPosterContainer}
                 accessibilityRole="button"
@@ -1935,7 +1935,7 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
             <TouchableOpacity
               onPress={togglePlay}
               style={styles.audioPlayBtn}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               accessibilityLabel={status.playing ? t('player.pause') : t('player.play')}
             >
               {status.playing ? (
@@ -1970,7 +1970,7 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
               hitSlop={2}
               onPress={onDownload}
               style={styles.audioDownloadBtn}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               accessibilityLabel={t('profile.downloadAudio')}
               disabled={downloading}
             >
@@ -2027,12 +2027,12 @@ function ImagePreviewModal({
         <TouchableOpacity
           onPress={onShare}
           style={styles.previewShareBtn}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
           accessibilityLabel={t('profile.shareImage')}
         >
           <Text style={styles.previewShareText}>{t('profile.shareBtn')}</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={onClose} style={styles.previewCloseBtn} activeOpacity={0.7}>
+        <TouchableOpacity onPress={onClose} style={styles.previewCloseBtn} activeOpacity={0.6}>
           <Text style={styles.previewCloseText}>×</Text>
         </TouchableOpacity>
         {images.length > 0 ? (
@@ -2135,7 +2135,7 @@ function ImageSharePopup({ visible, imageUrl, onClose }: ImageSharePopupProps): 
             hitSlop={3}
             onPress={onClose}
             style={styles.sharePopupClose}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             accessibilityLabel={t('profile.closeShare')}
           >
             <Text style={styles.sharePopupCloseText}>×</Text>
@@ -2148,7 +2148,7 @@ function ImageSharePopup({ visible, imageUrl, onClose }: ImageSharePopupProps): 
           <View style={styles.sharePopupBtnRow}>
             <TouchableOpacity
               style={styles.sharePopupSaveBtn}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               onPress={onSaveToAlbum}
               disabled={saving}
               accessibilityLabel={t('imageGen.saveToAlbum')}
@@ -2159,7 +2159,7 @@ function ImageSharePopup({ visible, imageUrl, onClose }: ImageSharePopupProps): 
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.sharePopupShareBtn}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               onPress={onShare}
               accessibilityLabel={t('profile.shareBtn')}
             >
@@ -2221,7 +2221,7 @@ function VideoPlayerModal({ url, visible, onClose }: VideoPlayerModalProps): Rea
               <TouchableOpacity
                 onPress={onClose}
                 style={styles.videoModalClose}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <Text style={styles.videoModalCloseText}>×</Text>
               </TouchableOpacity>

@@ -176,7 +176,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: 'transparent',
     },
-    pressed: { opacity: 0.85 },
+    pressed: { opacity: 0.6 },
     cover: { width: '100%', height: 128, backgroundColor: tk.surface.card },
     body: { padding: rnSpacingFor.cardPad, gap: rnSpacing.sm },
     title: {

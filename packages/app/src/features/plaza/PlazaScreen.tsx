@@ -25,7 +25,7 @@ import type { PlazaItem, PlazaScreenProps, StatusChip } from '@ihui/types'
 
 export type { PlazaScreenProps } from '@ihui/types'
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { PlazaIdentitySheet } from './PlazaIdentitySheet'
@@ -404,10 +404,10 @@ function createStyles(tk: AppThemeTokens) {
     searchInput: {
       borderWidth: 1,
       borderColor: tk.border.light,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
+      borderRadius: rnRadius.xl,
+      backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['md-loose'],
+      paddingVertical: rnSpacing['sm-loose'],
       fontSize: rnType.title.size,
       color: tk.text.primary,
     } as TextStyle,
@@ -437,9 +437,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['5xl'],
       gap: rnSpacing.md,
     } as ViewStyle,
-    emptyIcon: {
-      fontSize: GLYPH_BOX_SIZES['2xl'],
-    } as TextStyle,
     emptyText: {
       fontSize: rnType.title.size,
       color: tk.text.secondary,
@@ -458,7 +455,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       paddingHorizontal: rnSpacing['2xl'],
       paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadius.xl,
       backgroundColor: tk.brand.cta,
     } as ViewStyle,
     emptyBtnText: {
@@ -559,7 +556,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     } as ViewStyle,
     chatBtnPressed: {
-      opacity: 0.75,
+      opacity: 0.6,
     } as ViewStyle,
     chatBtnText: {
       fontSize: rnType.caption.size,
@@ -586,7 +583,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 50,
     } as ViewStyle,
     fabPressed: {
-      opacity: 0.8,
+      opacity: 0.6,
     } as ViewStyle,
     fabCircle: {
       width: 50,

@@ -7,13 +7,13 @@ import { defaultFloatHeightFor, readViewportSize } from '@/lib/ai-panel-bucket'
 import { useAiPanelStore } from '@/stores/ai-panel'
 
 /**
- * 浮窗默认高度 = 屏高 80%(2026-12-10 用户定档「现在这高度太低了」)。
+ * 浮窗默认高度 = 屏高 88%(2026-12-10 用户定档「现在这高度太低了」)。
  * 守三件事:
- * ① 尺寸来源有独立标记 —— 没调过就永远跟随屏高 80%,调过就死守用户绝对值;
+ * ① 尺寸来源有独立标记 —— 没调过就永远跟随屏高 88%,调过就死守用户绝对值;
  * ② 盘上没有这一位的老档,只有"原封 400×600"算没调过(否则会抹掉用户自己拉的窗口);
  * ③ 标记必须进 partialize,否则刷新后又变回"没调过"、把用户尺寸覆盖掉。
  */
-describe('ai-panel · 默认高度 = 屏高 80%', () => {
+describe('ai-panel · 默认高度 = 屏高 88%', () => {
   const options = useAiPanelStore.persist.getOptions()
   const original = useAiPanelStore.getState()
 
@@ -21,7 +21,7 @@ describe('ai-panel · 默认高度 = 屏高 80%', () => {
     useAiPanelStore.setState({ floatSize: original.floatSize })
   })
 
-  it('未自定义尺寸时,merge 按当前视口 80% 给高度', () => {
+  it('未自定义尺寸时,merge 按当前视口 88% 给高度', () => {
     const vp = readViewportSize()
     const merged = options.merge!(
       { floatSize: { width: 400, height: 600 }, floatSizeCustomized: false },

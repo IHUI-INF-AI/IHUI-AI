@@ -168,7 +168,7 @@ function MaterialRow({
   if (item.type === 'text') {
     return (
       <TouchableOpacity
-        activeOpacity={0.7}
+        activeOpacity={0.6}
         onPress={() => onPress?.(item.id)}
         onLongPress={() => onDelete?.(item)}
         style={styles.row}
@@ -207,7 +207,7 @@ function MaterialRow({
 
   return (
     <TouchableOpacity
-      activeOpacity={0.7}
+      activeOpacity={0.6}
       onPress={() => onPress?.(item.id)}
       onLongPress={() => onDelete?.(item)}
       style={[styles.row, styles.rowWithThumb]}
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   headerClosePressed: {
-    opacity: 0.5,
+    opacity: 0.6,
   },
   headerTitle: {
     fontSize: rnType.title.size,

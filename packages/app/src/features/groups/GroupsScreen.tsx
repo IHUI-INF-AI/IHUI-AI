@@ -240,7 +240,7 @@ export function GroupsScreen({
           style={[styles.button, (creating || !name.trim()) && styles.buttonDisabled]}
           onPress={() => void handleCreate()}
           disabled={creating || !name.trim()}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
         >
           <Plus size={16} color={tk.brand.ctaForeground} />
           <Text style={styles.buttonText}>{t('eduAi.groups.createGroup')}</Text>
@@ -272,7 +272,7 @@ export function GroupsScreen({
               style={[styles.secondaryButton, saving && styles.buttonDisabled]}
               onPress={() => setEditing(null)}
               disabled={saving}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.secondaryButtonText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
@@ -285,7 +285,7 @@ export function GroupsScreen({
               ]}
               onPress={() => void handleUpdate()}
               disabled={saving || !editName.trim()}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.buttonText}>{t('eduAi.groups.save')}</Text>
             </TouchableOpacity>
@@ -301,7 +301,7 @@ export function GroupsScreen({
               key={item}
               style={[styles.chip, filter === item && styles.chipOn]}
               onPress={() => setFilter(item)}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={[styles.chipText, filter === item && styles.chipOnText]}>
                 {item === 'all' ? t('eduAi.groups.allGroups') : t('eduAi.groups.title')}
@@ -320,7 +320,7 @@ export function GroupsScreen({
             <TouchableOpacity
               accessibilityRole="button"
               onPress={() => void onRefresh()}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.retry}>{t('common.retry')}</Text>
             </TouchableOpacity>
@@ -412,7 +412,7 @@ export function GroupsScreen({
                           ]}
                           onPress={() => void handleAddMember(group)}
                           disabled={adding || !memberId.trim()}
-                          activeOpacity={0.7}
+                          activeOpacity={0.6}
                         >
                           <UserPlus size={14} color={tk.text.primary} />
                           <Text style={styles.smallButtonText}>{t('eduAi.groups.addMember')}</Text>
@@ -430,7 +430,7 @@ export function GroupsScreen({
                       accessibilityRole="button"
                       style={[styles.secondaryButton, styles.actionGrow]}
                       onPress={() => togglePanel(group)}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                     >
                       <Text style={styles.secondaryButtonText}>{t('eduAi.groups.memberList')}</Text>
                       {expanded ? (
@@ -442,7 +442,7 @@ export function GroupsScreen({
                     <TouchableOpacity
                       style={[styles.secondaryButton, styles.iconSquare]}
                       onPress={() => startEdit(group)}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       accessibilityLabel={t('eduAi.groups.edit')}
                     >
@@ -456,7 +456,7 @@ export function GroupsScreen({
                       ]}
                       onPress={() => void handleDelete(group)}
                       disabled={busy}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       accessibilityLabel={t('eduAi.groups.delete')}
                     >

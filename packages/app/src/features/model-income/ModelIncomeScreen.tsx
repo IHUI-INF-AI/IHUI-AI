@@ -112,7 +112,7 @@ export function ModelIncomeScreen({
             style={[styles.withdrawBtn, withdrawDisabled && styles.withdrawBtnDisabled]}
             onPress={onOpenWithdraw}
             disabled={withdrawDisabled}
-            activeOpacity={0.8}
+            activeOpacity={0.6}
           >
             <Text style={styles.withdrawBtnText}>{t('modelIncome.withdrawBtn')}</Text>
           </TouchableOpacity>
@@ -255,7 +255,7 @@ export function ModelIncomeScreen({
               {t('modelIncome.withdrawModal.subtitle')} ¥{withdrawable.toFixed(2)}
             </Text>
             {/*
-              唯一渠道、不可切换 —— 这里原本是带 activeOpacity={0.8} 的 TouchableOpacity,
+              唯一渠道、不可切换 —— 这里原本是带 activeOpacity={0.6} 的 TouchableOpacity,
               却没有 onPress:按下去有按压反馈、松手什么也不发生,用户只会以为卡了。
               右侧单选圈本来就是实心(brand 底 + brandAccent 描边)= 已选中态,
               所以静态展示才和事实一致:不是"选项",是"本次只能走微信"。
@@ -274,7 +274,7 @@ export function ModelIncomeScreen({
               accessibilityRole="button"
               style={styles.modalBtn}
               onPress={onConfirmWithdraw}
-              activeOpacity={0.8}
+              activeOpacity={0.6}
             >
               <Text style={styles.modalBtnText}>{t('modelIncome.withdrawModal.confirm')}</Text>
             </TouchableOpacity>

@@ -191,6 +191,8 @@ export interface EmptyStateProps {
   aiPrompt?: string | false
   colorScheme?: Scheme
   testID?: string
+  /** 紧凑档(列表格/面板内用):不 flex、内边距一档、圆底 44、标题走 bodySm。不传即整屏档。 */
+  dense?: boolean
 }
 
 export function EmptyState({
@@ -205,16 +207,17 @@ export function EmptyState({
   aiPrompt,
   colorScheme = 'light',
   testID,
+  dense = false,
 }: EmptyStateProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const askSlot = useAskAiSlot(askAiLabel, onAskAi, aiPrompt, title)
   return (
-    <View style={styles.stateWrap} testID={testID}>
-      <View style={styles.stateGlyphCircle}>
+    <View style={[styles.stateWrap, dense && styles.stateWrapDense]} testID={testID}>
+      <View style={[styles.stateGlyphCircle, dense && styles.stateGlyphCircleDense]}>
         {icon ?? <Text style={styles.stateGlyph}>{glyph}</Text>}
       </View>
-      <Text style={styles.stateTitle}>{title}</Text>
+      <Text style={[styles.stateTitle, dense && styles.stateTitleDense]}>{title}</Text>
       {desc ? <Text style={styles.stateDesc}>{desc}</Text> : null}
       {actionLabel && onAction ? (
         <Tappable style={styles.stateBtn} onPress={onAction} accessibilityRole="button">
@@ -243,6 +246,13 @@ export interface ErrorStateProps {
   aiPrompt?: string | false
   colorScheme?: Scheme
   testID?: string
+  /**
+   * 紧凑档(2026-12-10 补):整屏档是 flex:1 + 最小高度 + 64 圆底,塞进列表格的
+   * ListEmptyComponent 或面板里会撑开行密度。dense 只降密度(不 flex、内边距一档、
+   * 圆底 44、标题走 bodySm),语义与文案来源不变;不传即原样(默认 false),
+   * 与 web/小程序的整屏档互不影响。
+   */
+  dense?: boolean
 }
 
 export function ErrorState({
@@ -254,16 +264,17 @@ export function ErrorState({
   aiPrompt,
   colorScheme = 'light',
   testID,
+  dense = false,
 }: ErrorStateProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const askSlot = useAskAiSlot(askAiLabel, onAskAi, aiPrompt, message)
   return (
-    <View style={styles.stateWrap} testID={testID}>
-      <View style={styles.stateGlyphCircle}>
+    <View style={[styles.stateWrap, dense && styles.stateWrapDense]} testID={testID}>
+      <View style={[styles.stateGlyphCircle, dense && styles.stateGlyphCircleDense]}>
         <Text style={styles.stateGlyph}>!</Text>
       </View>
-      <Text style={styles.stateTitle}>{message}</Text>
+      <Text style={[styles.stateTitle, dense && styles.stateTitleDense]}>{message}</Text>
       {onRetry ? (
         <Tappable style={styles.stateBtn} onPress={onRetry} accessibilityRole="button">
           <Text style={styles.stateBtnText}>{retryLabel}</Text>
@@ -382,6 +393,15 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.surface.card,
     },
+    // 紧凑档:只降密度,不改语义(列表格/面板内的空态与错误态)
+    stateWrapDense: {
+      flex: 0,
+      minHeight: 0,
+      padding: rnSpacing.xl,
+      gap: rnSpacing.sm,
+    },
+    stateGlyphCircleDense: { width: 44, height: 44 },
+    stateTitleDense: { fontSize: rnType.bodySm.size },
     stateGlyph: { fontSize: GLYPH_BOX_SIZES.sm, color: tk.text.medium },
     stateTitle: {
       fontSize: rnType.strong.size,

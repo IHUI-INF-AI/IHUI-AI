@@ -308,7 +308,7 @@ export function PdfToolsHubScreen({
   const uploadBox = (label: string, onPress: () => void) => (
     <TouchableOpacity
       style={styles.uploadBox}
-      activeOpacity={0.85}
+      activeOpacity={0.6}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
@@ -365,7 +365,7 @@ export function PdfToolsHubScreen({
           <Text style={styles.resultHint}>{t('pdfToolsPage.resultHint')}</Text>
           <TouchableOpacity
             style={styles.downloadRow}
-            activeOpacity={0.85}
+            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={t('pdfToolsPage.download')}
             onPress={() => onDownload(state.taskId as string)}
@@ -432,7 +432,7 @@ export function PdfToolsHubScreen({
             styles.submitBtn,
             mergeItems.length < 2 || proc.merge.loading ? styles.submitBtnDisabled : null,
           ]}
-          activeOpacity={0.85}
+          activeOpacity={0.6}
           accessibilityRole="button"
           onPress={submitMerge}
         >
@@ -461,7 +461,7 @@ export function PdfToolsHubScreen({
             <TouchableOpacity
               key={m.key}
               style={[styles.chip, mode === m.key ? styles.chipActive : null]}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={() => setMode(m.key)}
             >
@@ -509,7 +509,7 @@ export function PdfToolsHubScreen({
             styles.submitBtn,
             !splitFile || proc.split.loading ? styles.submitBtnDisabled : null,
           ]}
-          activeOpacity={0.85}
+          activeOpacity={0.6}
           accessibilityRole="button"
           onPress={submitSplit}
         >
@@ -600,7 +600,7 @@ export function PdfToolsHubScreen({
             <TouchableOpacity
               key={p.key}
               style={[styles.posCell, wmPosition === p.key ? styles.posCellActive : null]}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={() => setWmPosition(p.key)}
             >
@@ -639,7 +639,7 @@ export function PdfToolsHubScreen({
             styles.submitBtn,
             !wmFile || proc.watermark.loading ? styles.submitBtnDisabled : null,
           ]}
-          activeOpacity={0.85}
+          activeOpacity={0.6}
           accessibilityRole="button"
           onPress={submitWm}
         >

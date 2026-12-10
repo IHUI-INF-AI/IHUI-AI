@@ -240,7 +240,7 @@ function createScreenStyles(tk: ReturnType<typeof getTokens>) {
       color: tk.text.primary,
       fontSize: rnType.body.size,
     },
-    pressed: { opacity: 0.85 },
+    pressed: { opacity: 0.6 },
   })
 }
 

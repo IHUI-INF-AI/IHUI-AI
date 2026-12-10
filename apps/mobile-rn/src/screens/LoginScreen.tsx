@@ -815,7 +815,7 @@ export function LoginScreen() {
         style={[styles.carrierOneKeyBtn, { backgroundColor: tk.brand.cta }]}
         onPress={handleCarrierOneClickLogin}
         disabled={carrierLoading}
-        activeOpacity={0.8}
+        activeOpacity={0.6}
         accessibilityRole="button"
         accessibilityLabel={t('login.carrierOneClick')}
       >
@@ -1352,7 +1352,7 @@ export function LoginScreen() {
               <TouchableOpacity
                 style={styles.agreementModalCancelBtn}
                 onPress={closeAgreementModal}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('common.cancel')}
               >
@@ -1361,7 +1361,7 @@ export function LoginScreen() {
               <TouchableOpacity
                 style={styles.agreementModalConfirmBtn}
                 onPress={confirmAgreement}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('login.agree')}
               >
@@ -1417,7 +1417,7 @@ export function LoginScreen() {
               <TouchableOpacity
                 style={styles.agreementModalCancelBtn}
                 onPress={cancel2fa}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('auth.twoFactorCancel')}
               >
@@ -1426,7 +1426,7 @@ export function LoginScreen() {
               <TouchableOpacity
                 style={styles.agreementModalConfirmBtn}
                 onPress={submit2fa}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('auth.twoFactorSubmit')}
               >

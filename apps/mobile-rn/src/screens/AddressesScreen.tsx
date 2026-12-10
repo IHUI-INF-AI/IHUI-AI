@@ -247,7 +247,7 @@ export default function AddressesScreen() {
             <TouchableOpacity
               style={styles.checkRow}
               onPress={() => set('isDefault', !form.isDefault)}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <View style={[styles.checkbox, form.isDefault && styles.checkboxOn]}>
                 {form.isDefault ? (
@@ -260,7 +260,7 @@ export default function AddressesScreen() {
               style={[styles.button, saving && styles.buttonDisabled]}
               onPress={onSave}
               disabled={saving}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.buttonText}>
                 {saving ? t('addresses.saving') : t('common.save')}
@@ -272,14 +272,14 @@ export default function AddressesScreen() {
                 setForm(null)
                 setEditId(null)
               }}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.ghostButtonText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </View>
         ) : (
           <>
-            <TouchableOpacity style={styles.button} onPress={startCreate} activeOpacity={0.7}>
+            <TouchableOpacity style={styles.button} onPress={startCreate} activeOpacity={0.6}>
               <View style={styles.buttonInner}>
                 <Plus size={16} color={tokens.brand.ctaForeground} />
                 <Text style={styles.buttonText}>{t('addresses.add')}</Text>
@@ -291,7 +291,7 @@ export default function AddressesScreen() {
             ) : failed ? (
               <View style={styles.stateBox}>
                 <Text style={styles.errorText}>{t('addresses.loadFailed')}</Text>
-                <TouchableOpacity onPress={() => void load()} activeOpacity={0.7}>
+                <TouchableOpacity onPress={() => void load()} activeOpacity={0.6}>
                   <Text style={styles.retry}>{t('common.retry')}</Text>
                 </TouchableOpacity>
               </View>
@@ -320,18 +320,18 @@ export default function AddressesScreen() {
                       <TouchableOpacity
                         onPress={() => void onSetDefault(a)}
                         disabled={busyId === a.id}
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                       >
                         <Text style={styles.actionText}>{t('addresses.setDefault')}</Text>
                       </TouchableOpacity>
                     ) : null}
-                    <TouchableOpacity onPress={() => startEdit(a)} activeOpacity={0.7}>
+                    <TouchableOpacity onPress={() => startEdit(a)} activeOpacity={0.6}>
                       <Text style={styles.actionText}>{t('addresses.edit')}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       onPress={() => onDelete(a)}
                       disabled={busyId === a.id}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                     >
                       <Text style={styles.dangerText}>{t('common.delete')}</Text>
                     </TouchableOpacity>

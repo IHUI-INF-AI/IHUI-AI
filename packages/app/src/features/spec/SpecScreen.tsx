@@ -178,7 +178,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     pressed: {
-      opacity: 0.7,
+      opacity: 0.6,
     },
     /* 顶部导航行 */
     headerBar: {
@@ -264,7 +264,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted, // bg-gray-100 dark:bg-neutral-800
     },
     idBadgeText: {
-      fontSize: rnType.badge.size, // text-[10px]
+      fontSize: rnType.badge.size, // text-badge
       color: tk.text.secondary, // text-gray-500 dark:text-neutral-400
     },
     tplDesc: {
@@ -285,7 +285,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted, // bg-orange-50 dark:bg-orange-900/30 → 共享层强调色浅底
     },
     tagText: {
-      fontSize: rnType.badge.size, // text-[10px]
+      fontSize: rnType.badge.size, // text-badge
       color: tk.brandAccent.deep, // text-orange-600 dark:text-orange-300
     },
   } satisfies Record<string, ViewStyle | TextStyle>)

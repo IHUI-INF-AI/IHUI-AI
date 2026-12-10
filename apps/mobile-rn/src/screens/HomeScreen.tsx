@@ -674,7 +674,7 @@ function NavShareImageButton({ onPress, a11yLabel }: { onPress: () => void; a11y
     <TouchableOpacity
       onPress={onPress}
       hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
-      activeOpacity={0.7}
+      activeOpacity={0.6}
       accessibilityRole="button"
       accessibilityLabel={a11yLabel}
       style={navShareStyles.btn}

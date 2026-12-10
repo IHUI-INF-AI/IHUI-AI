@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
     // 投影:主行动按钮(小控件)→ 档位 sm
     ...ELEVATION_STEPS.sm,
   },
-  actionBtnPressed: { opacity: 0.85 },
+  actionBtnPressed: { opacity: 0.6 },
   actionText: {
     color: tokens.brand.ctaForeground,
     fontSize: rnType.bodySm.size,

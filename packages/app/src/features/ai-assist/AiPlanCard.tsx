@@ -149,7 +149,7 @@ export function AiPlanCard({
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityState={{ disabled: running }}
-          activeOpacity={0.8}
+          activeOpacity={0.6}
           disabled={running}
           onPress={() => {
             if (writeCount > 0) setConfirmOpen(true)

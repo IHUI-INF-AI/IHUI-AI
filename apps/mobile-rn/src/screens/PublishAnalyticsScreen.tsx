@@ -148,7 +148,7 @@ export default function PublishAnalyticsScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('publishAnalytics.loadFailed')}</Text>
-            <TouchableOpacity onPress={() => void load(period)} activeOpacity={0.7}>
+            <TouchableOpacity onPress={() => void load(period)} activeOpacity={0.6}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
             </TouchableOpacity>
           </View>

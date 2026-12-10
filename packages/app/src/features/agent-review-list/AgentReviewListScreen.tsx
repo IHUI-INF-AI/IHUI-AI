@@ -107,7 +107,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
     },
-    cardPressed: { opacity: 0.85 },
+    cardPressed: { opacity: 0.6 },
     cardHead: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -269,7 +269,7 @@ export default function PublishNewScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('publishNew.accountLoadFailed')}</Text>
-            <TouchableOpacity onPress={() => void load()} activeOpacity={0.7}>
+            <TouchableOpacity onPress={() => void load()} activeOpacity={0.6}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
             </TouchableOpacity>
           </View>
@@ -316,7 +316,7 @@ export default function PublishNewScreen() {
                     style={[styles.outlineBtn, uploading && styles.disabled]}
                     onPress={() => void pickFile()}
                     disabled={uploading}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                   >
                     <Upload size={14} color={tokens.text.primary} />
                     <Text style={styles.outlineBtnText}>
@@ -329,7 +329,7 @@ export default function PublishNewScreen() {
                       <Text style={styles.fileName} numberOfLines={1}>
                         {file.filename}
                       </Text>
-                      <TouchableOpacity onPress={() => setFile(null)} activeOpacity={0.7}>
+                      <TouchableOpacity onPress={() => setFile(null)} activeOpacity={0.6}>
                         <Text style={styles.removeFile}>{t('publishNew.removeFile')}</Text>
                       </TouchableOpacity>
                     </View>
@@ -352,7 +352,7 @@ export default function PublishNewScreen() {
                     key={a.id}
                     style={[styles.accountRow, on && styles.accountRowOn]}
                     onPress={() => toggleAccount(a.id)}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                   >
                     <View style={[styles.check, on && styles.checkOn]}>
                       {on ? <Check size={12} color={styles.checkOn.color} /> : null}
@@ -388,10 +388,10 @@ export default function PublishNewScreen() {
               {scheduleAt ? (
                 <View style={styles.quickRow}>
                   <Text style={styles.scheduleValue}>{fmtDateTime(scheduleAt, locale)}</Text>
-                  <TouchableOpacity onPress={() => quickSchedule(24)} activeOpacity={0.7}>
+                  <TouchableOpacity onPress={() => quickSchedule(24)} activeOpacity={0.6}>
                     <Text style={styles.quickText}>{t('publishNew.quickTomorrow')}</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => quickSchedule(168)} activeOpacity={0.7}>
+                  <TouchableOpacity onPress={() => quickSchedule(168)} activeOpacity={0.6}>
                     <Text style={styles.quickText}>{t('publishNew.quickNextWeek')}</Text>
                   </TouchableOpacity>
                 </View>
@@ -402,7 +402,7 @@ export default function PublishNewScreen() {
               style={[styles.primaryBtn, (submitting || accounts.length === 0) && styles.disabled]}
               onPress={() => void onSubmit()}
               disabled={submitting || accounts.length === 0}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               {submitting ? (
                 <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />

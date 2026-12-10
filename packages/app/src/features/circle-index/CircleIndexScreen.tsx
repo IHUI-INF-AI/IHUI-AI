@@ -241,7 +241,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
     },
     cardPressed: {
-      opacity: 0.86,
+      opacity: 0.6,
     },
     cover: {
       height: rnSpacing['4xl'],
@@ -325,7 +325,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     fabPressed: {
-      opacity: 0.85,
+      opacity: 0.6,
     },
   })
 }

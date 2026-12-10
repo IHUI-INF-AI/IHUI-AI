@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   historyBtnPressed: {
-    opacity: 0.7,
+    opacity: 0.6,
   },
   historyBtnText: {
     fontSize: rnType.body.size,

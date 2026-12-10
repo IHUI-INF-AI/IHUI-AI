@@ -83,7 +83,7 @@ export function AiCareerScreen({
                         key={opt.value}
                         style={[styles.scoreItem, active && styles.optionItemActive]}
                         onPress={() => onSelectOption(q.key, opt.value)}
-                        activeOpacity={0.85}
+                        activeOpacity={0.6}
                       >
                         <Text style={[styles.scoreText, active && styles.optionTextActive]}>
                           {opt.label}
@@ -97,7 +97,7 @@ export function AiCareerScreen({
                       key={opt.value}
                       style={[styles.optionItem, active && styles.optionItemActive]}
                       onPress={() => onSelectOption(q.key, opt.value)}
-                      activeOpacity={0.85}
+                      activeOpacity={0.6}
                     >
                       <Text style={[styles.optionText, active && styles.optionTextActive]}>
                         {opt.label}
@@ -132,7 +132,7 @@ export function AiCareerScreen({
             style={[styles.submitBtn, (submitting || submitDisabled) && styles.submitBtnDisabled]}
             onPress={onSubmit}
             disabled={submitting || submitDisabled}
-            activeOpacity={0.9}
+            activeOpacity={0.6}
           >
             <Text style={styles.submitBtnText}>
               {submitting ? t('common.submitting') : (submitLabel ?? '提交问卷')}
@@ -150,7 +150,7 @@ export function AiCareerScreen({
                   style={[styles.exportBtn, (!result || exporting) && styles.exportBtnDisabled]}
                   onPress={onExport}
                   disabled={!result || exporting}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                 >
                   <Text
                     style={[
@@ -177,7 +177,7 @@ export function AiCareerScreen({
                       style={[styles.formatChip, active && styles.formatChipActive]}
                       onPress={() => onFormatChange(item.value)}
                       disabled={exporting}
-                      activeOpacity={0.85}
+                      activeOpacity={0.6}
                     >
                       <Text style={[styles.formatText, active && styles.formatTextActive]}>
                         {item.label}

@@ -142,7 +142,7 @@ export function WorkflowListScreen({
       <Text>{t('workflowsPage.title')}</Text>
       <TouchableOpacity
         style={styles.createBtn}
-        activeOpacity={0.85}
+        activeOpacity={0.6}
         accessibilityRole="button"
         accessibilityLabel={t('workflowsPage.create')}
         onPress={() => setCreateOpen((o) => !o)}
@@ -203,7 +203,7 @@ export function WorkflowListScreen({
                 <TouchableOpacity
                   key={opt}
                   style={[styles.chip, trigger === opt && styles.chipActive]}
-                  activeOpacity={0.8}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   onPress={() => setTrigger(opt)}
                 >
@@ -230,7 +230,7 @@ export function WorkflowListScreen({
             <View style={styles.formActions}>
               <TouchableOpacity
                 style={styles.secondaryBtn}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={submitting}
                 onPress={() => {
@@ -242,7 +242,7 @@ export function WorkflowListScreen({
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.primaryBtn, submitting && styles.btnDisabled]}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={submitting}
                 onPress={() => void handleSubmit()}
@@ -258,7 +258,7 @@ export function WorkflowListScreen({
             <Text style={styles.errorText}>{error}</Text>
             <TouchableOpacity
               style={styles.secondaryBtn}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={onRefresh}
             >
@@ -281,7 +281,7 @@ export function WorkflowListScreen({
               <TouchableOpacity
                 key={w.id}
                 style={styles.card}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => onOpen(w.id)}
               >

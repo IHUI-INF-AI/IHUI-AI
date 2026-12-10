@@ -137,7 +137,7 @@ export function AiGroupScreen({
             accessibilityRole="button"
             style={styles.enterBtn}
             onPress={() => onEnterChat(selectedItem)}
-            activeOpacity={0.85}
+            activeOpacity={0.6}
           >
             <Text style={styles.enterBtnText}>{t('aiGroup.detailEnter')}</Text>
           </TouchableOpacity>

@@ -149,14 +149,14 @@ export default function DistributionCompanyScreen() {
         <TouchableOpacity
           style={styles.linkRow}
           onPress={() => navigation.navigate('Distribution')}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
         >
           <Text style={styles.linkText}>{t('distributionCompany.openDistribution')}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.linkRow}
           onPress={() => navigation.navigate('Withdraw')}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
         >
           <Text style={styles.linkText}>{t('distributionCompany.openWithdraw')}</Text>
         </TouchableOpacity>

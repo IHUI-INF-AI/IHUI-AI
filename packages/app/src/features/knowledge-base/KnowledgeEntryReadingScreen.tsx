@@ -214,7 +214,7 @@ export function KnowledgeEntryReadingScreen({
                 style={styles.navBtn}
                 onPress={() => onPrev(prev)}
                 accessibilityRole="button"
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <ChevronLeft size={14} color={tk.text.secondary} strokeWidth={2} />
                 <View style={styles.navTextWrap}>
@@ -232,7 +232,7 @@ export function KnowledgeEntryReadingScreen({
                 style={[styles.navBtn, styles.navBtnRight]}
                 onPress={() => onNext(next)}
                 accessibilityRole="button"
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <View style={[styles.navTextWrap, styles.navTextRight]}>
                   <Text style={styles.navLabel}>{t('knowledgeBase.nextEntry')}</Text>

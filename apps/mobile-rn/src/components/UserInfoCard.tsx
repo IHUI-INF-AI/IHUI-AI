@@ -191,7 +191,7 @@ function UserInfoCardNew({
   if (!userInfo.uuid) {
     return (
       <View style={newStyles.loggedOutWrap}>
-        <TouchableOpacity style={newStyles.loginBtn} activeOpacity={0.7} onPress={onLogin}>
+        <TouchableOpacity style={newStyles.loginBtn} activeOpacity={0.6} onPress={onLogin}>
           <Text style={newStyles.loginBtnText}>{tStatic('uiText.oneTapLogin')}</Text>
         </TouchableOpacity>
       </View>
@@ -241,7 +241,7 @@ function UserInfoCardNew({
       <View style={newStyles.header}>
         <TouchableOpacity
           style={newStyles.avatarWrap}
-          activeOpacity={0.8}
+          activeOpacity={0.6}
           onPress={onEdit}
           accessibilityRole="button"
           accessibilityLabel={t('lp.changeAvatarA11y')}
@@ -256,7 +256,7 @@ function UserInfoCardNew({
         </TouchableOpacity>
 
         <View style={newStyles.infoWrap}>
-          <TouchableOpacity style={newStyles.nameRow} activeOpacity={0.7} onPress={onEdit}>
+          <TouchableOpacity style={newStyles.nameRow} activeOpacity={0.6} onPress={onEdit}>
             <Text style={newStyles.name} numberOfLines={1} ellipsizeMode="tail">
               {userInfo.username
                 ? t('uiCard.userGreet', { name: userInfo.username })
@@ -270,7 +270,7 @@ function UserInfoCardNew({
           <View style={newStyles.roleRow}>
             <TouchableOpacity
               style={[newStyles.roleBadge, isVip ? newStyles.roleBadgeVip : null]}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               onPress={handleRoleBadgePress}
             >
               <Text style={[newStyles.roleText, isVip ? newStyles.roleTextVip : null]}>
@@ -285,7 +285,7 @@ function UserInfoCardNew({
       {hasGrowth ? (
         <TouchableOpacity
           style={newStyles.growthRow}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
           onPress={onLevelIntro}
           disabled={!onLevelIntro}
           accessibilityLabel={t('uiCard.growthA11y')}
@@ -310,7 +310,7 @@ function UserInfoCardNew({
           <Text style={newStyles.inviteCode}>{inviteCode}</Text>
           <TouchableOpacity
             style={newStyles.copyBtn}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             onPress={handleCopyInviteCode}
           >
             <Text style={newStyles.copyBtnText}>{tStatic('chat.msg.copy')}</Text>
@@ -322,7 +322,7 @@ function UserInfoCardNew({
       {!isVip && onOpenVip ? (
         <TouchableOpacity
           style={[newStyles.rechargeBtn, newStyles.openVipBtn]}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
           onPress={onOpenVip}
           accessibilityRole="button"
         >
@@ -337,7 +337,7 @@ function UserInfoCardNew({
           <Text style={newStyles.tokenValue}>{tokenStr}</Text>
         </View>
         {showRechargeBtn ? (
-          <TouchableOpacity style={newStyles.rechargeBtn} activeOpacity={0.7} onPress={onRecharge}>
+          <TouchableOpacity style={newStyles.rechargeBtn} activeOpacity={0.6} onPress={onRecharge}>
             <Text style={newStyles.rechargeBtnText}>{tStatic('wallet.recharge')}</Text>
           </TouchableOpacity>
         ) : null}
@@ -347,7 +347,7 @@ function UserInfoCardNew({
       {isVip && onUnsubscribe ? (
         <TouchableOpacity
           style={newStyles.unsubscribeBtn}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
           onPress={onUnsubscribe}
         >
           <Text style={newStyles.unsubscribeText}>{tStatic('uiText.unsubscribe')}</Text>
@@ -388,7 +388,7 @@ function UserInfoCardNew({
             </View>
             <TouchableOpacity
               style={newStyles.modalCloseBtn}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               onPress={() => setLevelModalVisible(false)}
             >
               <Text style={newStyles.modalCloseBtnText}>{tStatic('a11y.close')}</Text>

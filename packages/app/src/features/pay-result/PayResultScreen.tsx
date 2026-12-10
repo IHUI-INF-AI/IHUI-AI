@@ -222,7 +222,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     btnPressed: {
-      opacity: 0.85,
+      opacity: 0.6,
     },
     primaryText: {
       fontSize: rnType.strong.size,

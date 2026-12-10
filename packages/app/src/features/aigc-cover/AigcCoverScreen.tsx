@@ -99,7 +99,7 @@ export function AigcCoverScreen({
                 key={c.id}
                 style={[styles.coverItem, selectedId === c.id && styles.coverItemActive]}
                 onPress={() => onSelectCover(c.id)}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <Image source={{ uri: c.url }} style={styles.coverImage} resizeMode="cover" />
                 <Text style={styles.coverLabel} numberOfLines={1}>
@@ -119,7 +119,7 @@ export function AigcCoverScreen({
           accessibilityRole="button"
           style={styles.aiGenBtn}
           onPress={onGenerateAi}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
         >
           <Text style={styles.aiGenText}>{t('aigcCover.aiGenBtn')}</Text>
         </TouchableOpacity>
@@ -130,7 +130,7 @@ export function AigcCoverScreen({
           accessibilityRole="button"
           style={[styles.confirmBtn, !selected && styles.confirmBtnDisabled]}
           onPress={() => selected && onConfirm(selected)}
-          activeOpacity={0.85}
+          activeOpacity={0.6}
           disabled={!selected}
         >
           <Text style={styles.confirmText}>{t('aigcCover.confirmBtn')}</Text>

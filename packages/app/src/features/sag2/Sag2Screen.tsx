@@ -458,7 +458,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.brandAccent.deep,
       backgroundColor: tk.surface.muted,
     } as ViewStyle,
-    modeBtnPressed: { opacity: 0.7 } as ViewStyle,
+    modeBtnPressed: { opacity: 0.6 } as ViewStyle,
     modeText: { fontSize: rnType.body.size, color: tk.text.secondary } as TextStyle,
     modeTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold } as TextStyle,
     input: {
@@ -484,7 +484,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       fontSize: rnType.body.size,
     } as TextStyle,
-    primaryBtnPressed: { opacity: 0.85 } as ViewStyle,
+    primaryBtnPressed: { opacity: 0.6 } as ViewStyle,
     modelCalls: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
     judgeOff: {
       backgroundColor: tk.surface.muted,
@@ -525,7 +525,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.semibold,
     } as TextStyle,
-    fuseBtnPressed: { opacity: 0.7 } as ViewStyle,
+    fuseBtnPressed: { opacity: 0.6 } as ViewStyle,
     fuseResult: { gap: rnSpacing.xs } as ViewStyle,
     fuseRow: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
 

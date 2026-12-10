@@ -114,7 +114,7 @@ export function TeamsScreen({
         <View style={styles.actionRow}>
           <TouchableOpacity
             style={styles.newBtn}
-            activeOpacity={0.85}
+            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={() => onCreateOpenChange(!createOpen)}
           >
@@ -162,7 +162,7 @@ export function TeamsScreen({
           <View style={styles.formActions}>
             <TouchableOpacity
               style={styles.cancelBtn}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={() => onCreateOpenChange(false)}
             >
@@ -170,7 +170,7 @@ export function TeamsScreen({
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.submitBtn, creating ? styles.btnDisabled : null]}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               disabled={creating}
               onPress={onCreate}
@@ -231,7 +231,7 @@ export function TeamsScreen({
                 </Text>
                 <TouchableOpacity
                   style={styles.enterBtn}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   onPress={() => onEnterTeam(item.id)}
                 >

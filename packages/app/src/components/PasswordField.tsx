@@ -106,7 +106,7 @@ export function PasswordField({
         accessibilityRole="button"
         accessibilityLabel={visible ? hideLabel : showLabel}
         accessibilityState={{ selected: visible, disabled: !editable }}
-        activeOpacity={0.7}
+        activeOpacity={0.6}
         disabled={!editable}
         hitSlop={8}
         onPress={toggle}

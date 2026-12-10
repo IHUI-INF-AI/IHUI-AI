@@ -81,7 +81,7 @@ export function createArtifactStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.light,
     },
-    openPressed: { opacity: 0.65 },
+    openPressed: { opacity: 0.6 },
     openText: {
       fontSize: rnType.badge.size,
       fontWeight: FONT_WEIGHTS.medium,

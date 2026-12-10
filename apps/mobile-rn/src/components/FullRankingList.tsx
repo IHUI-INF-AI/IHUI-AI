@@ -150,7 +150,7 @@ function Row({
   return (
     <TouchableOpacity
       style={styles.row}
-      activeOpacity={pressable ? 0.7 : 1}
+      activeOpacity={pressable ? 0.6 : 1}
       onPress={handlePress}
       disabled={!pressable}
     >

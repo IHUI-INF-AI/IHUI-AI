@@ -21428,7 +21428,13 @@
     "allFeatures": "All features",
     "unknown": "Unknown",
     "forge": "Pipeline",
-    "aiWorldFavorites": "AI World Favorites"
+    "aiWorldFavorites": "AI World Favorites",
+    "membershipNavAria": "Membership & pricing",
+    "membershipCenter": "Membership",
+    "membershipPricing": "Membership pricing",
+    "modelPricingNav": "Model pricing",
+    "referralCenter": "Referral center",
+    "traderPlans": "Trader plans"
   },
   "news": {
     "allCategories": "All Categories",
@@ -25630,7 +25636,11 @@
     "countUnit": "{count} entries",
     "dealSuffix": "{amount} deal",
     "traderBody": "The trader / multi-account plan has been merged into Enterprise. Seats and deliverables are quoted separately.",
-    "viewEnterprise": "View Enterprise plan"
+    "viewEnterprise": "View Enterprise plan",
+    "creditsPackName": "{points} credits",
+    "creditsPromise": "Pay-as-you-go credits that never expire",
+    "creditsDeliverableModels": "Works with all enabled models",
+    "creditsDeliverableExpire": "Credits never expire"
   },
   "wallet": {
     "ledgerTitle": "Account ledger",

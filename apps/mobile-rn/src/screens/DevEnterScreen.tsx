@@ -228,7 +228,7 @@ export default function DevEnterScreen() {
               </Text>
               <View style={styles.cardFooter}>
                 {isPublished ? (
-                  <TouchableOpacity onPress={() => setOfflineTarget(item)} activeOpacity={0.7}>
+                  <TouchableOpacity onPress={() => setOfflineTarget(item)} activeOpacity={0.6}>
                     <Text style={styles.offlineBtn}>{t('devEnter.offlineBtn')}</Text>
                   </TouchableOpacity>
                 ) : isPending ? (
@@ -238,7 +238,7 @@ export default function DevEnterScreen() {
                     {item.status === 'draft' ? (
                       <TouchableOpacity
                         onPress={() => navigation.navigate('ModelEdit', { agentId: item.agentId })}
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                         style={styles.setBtn}
                       >
                         <Text style={styles.setBtnText}>{t('devEnter.setBtn')}</Text>
@@ -303,7 +303,7 @@ export default function DevEnterScreen() {
             voiceEnabled={false}
           />
         </View>
-        <TouchableOpacity style={styles.searchBtn} onPress={handleSearch} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.searchBtn} onPress={handleSearch} activeOpacity={0.6}>
           <Text style={styles.searchBtnText}>{t('devEnter.searchBtn')}</Text>
         </TouchableOpacity>
       </View>

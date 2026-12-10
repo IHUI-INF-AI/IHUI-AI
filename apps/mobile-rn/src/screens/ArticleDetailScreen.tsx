@@ -198,7 +198,7 @@ export function ArticleDetailScreen() {
           <TouchableOpacity
             style={styles.actionItem}
             onPress={handleLike}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={tStatic('articleDetail.likes')}
             accessibilityState={{ selected: liked }}
@@ -213,7 +213,7 @@ export function ArticleDetailScreen() {
           <TouchableOpacity
             style={styles.actionItem}
             onPress={handleComment}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={tStatic('tagsPage.groupComment')}
           >
@@ -224,7 +224,7 @@ export function ArticleDetailScreen() {
           <TouchableOpacity
             style={styles.actionItem}
             onPress={handleShare}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={tStatic('chat.msg.share2')}
           >
@@ -303,7 +303,7 @@ export function ArticleDetailScreen() {
                 ]}
                 onPress={() => void handleCommentSubmit()}
                 disabled={!commentText.trim() || commentSubmitting}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('comment.send')}
               >

@@ -197,7 +197,7 @@ export default function ChatTemplatesScreen() {
   )
 
   const renderCard = ({ item }: { item: ChatTemplate }) => (
-    <TouchableOpacity style={styles.card} onPress={() => openPreview(item)} activeOpacity={0.7}>
+    <TouchableOpacity style={styles.card} onPress={() => openPreview(item)} activeOpacity={0.6}>
       <View style={styles.cardTitleRow}>
         <Sparkles size={16} color={tokens.text.secondary} />
         <Text style={styles.cardTitle} numberOfLines={1}>
@@ -275,7 +275,7 @@ export default function ChatTemplatesScreen() {
                     setLoading(true)
                     void load()
                   }}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <Text style={styles.retryText}>{t('chatTemplates.retry')}</Text>
                 </TouchableOpacity>
@@ -305,7 +305,7 @@ export default function ChatTemplatesScreen() {
               <TouchableOpacity
                 onPress={closePreview}
                 hitSlop={8}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('common.close')}
               >
@@ -324,7 +324,7 @@ export default function ChatTemplatesScreen() {
               onPress={() => {
                 if (preview) void onCopy(preview.content)
               }}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.buttonText}>{t('chatTemplates.copy')}</Text>
             </TouchableOpacity>
@@ -333,7 +333,7 @@ export default function ChatTemplatesScreen() {
               onPress={() => {
                 if (preview) void copyAndChat(preview)
               }}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.secondaryButtonText}>{t('chatTemplates.goChat')}</Text>
             </TouchableOpacity>

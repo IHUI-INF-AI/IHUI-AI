@@ -174,7 +174,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: ColorSchemeName) {
     // 选中格与分类菜单的选中 chip 同一套「黑白反转」语言:亮=黑底白字、暗=白底黑字。    // 取 surface.bg 做底在暗色下只有 #242424,和容器几乎同色(实测胶囊填充 35/24 分不开),
     // 所以这里成对取 brand.cta + ctaForeground,两端都不靠猜。
     segmentActive: { backgroundColor: tk.brand.cta },
-    segmentActivePressed: { backgroundColor: tk.brand.cta, opacity: 0.9 },
+    segmentActivePressed: { backgroundColor: tk.brand.cta, opacity: 0.6 },
     segmentPressed: { backgroundColor: tk.surface.card },
     segmentText: {
       fontSize: rnType.body.size,

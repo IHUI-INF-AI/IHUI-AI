@@ -17279,7 +17279,8 @@
     },
     "platforms": {
       "agentPlatform": "에이전트",
-      "agent": "Agent"    },
+      "agent": "Agent"
+    },
     "privacyPolicy": "개인정보처리방침",
     "promos": {
       "baidu": "Baidu",
@@ -21247,7 +21248,13 @@
     "forge": "파이프라인",
     "moreGroupLabel": "더보기",
     "marketShort": "Market",
-    "aiWorldFavorites": "AI 월드 즐겨찾기"
+    "aiWorldFavorites": "AI 월드 즐겨찾기",
+    "membershipNavAria": "멤버십 및 요금",
+    "membershipCenter": "멤버십 및 요금",
+    "membershipPricing": "멤버십 요금",
+    "modelPricingNav": "모델 요금",
+    "referralCenter": "추천 센터",
+    "traderPlans": "트레이더 플랜"
   },
   "news": {
     "allCategories": "All categories",
@@ -25449,7 +25456,11 @@
     "countUnit": "{count}건",
     "dealSuffix": "{amount} 거래",
     "traderBody": "트레이더/멀티 계정 플랜은 Enterprise로 통합되었습니다. 좌석 수와 제공 내용에 따라 별도 견적을 드립니다.",
-    "viewEnterprise": "Enterprise 플랜 보기"
+    "viewEnterprise": "Enterprise 플랜 보기",
+    "creditsPackName": "{points} 크레딧",
+    "creditsPromise": "필요할 때 충전, 만료 없음",
+    "creditsDeliverableModels": "활성화된 모든 모델 사용",
+    "creditsDeliverableExpire": "크레딧 만료 없음"
   },
   "wallet": {
     "ledgerTitle": "계정 내역",
@@ -30481,10 +30492,10 @@
     "functionCount": "총 {count}개 기능",
     "searchPlaceholder": "기능 검색",
     "empty": "일치하는 기능이 없습니다",
-    "subItems": "하위 항목 {count}개"
-  ,
+    "subItems": "하위 항목 {count}개",
     "quickAccess": "자주 쓰는 기능",
-    "recentlyUsed": "최근 사용"},
+    "recentlyUsed": "최근 사용"
+  },
   "pwaInstall": {
     "title": "홈 화면에 추가",
     "body": "IHUI AI를 홈 화면에 추가하면 더 빠르게 열리고 오프라인에서도 사용할 수 있습니다",
@@ -33294,13 +33305,13 @@
     "nextPage": "다음",
     "pageIndicator": "{page}/{total} 페이지",
     "myPurchases": "내 구매"
-  }
-,
+  },
   "masterGlobal": {
-    "untitled": "방금 그 작업"
-  ,
+    "untitled": "방금 그 작업",
     "runDone": "완료됐어요. 열어 결과와 산출물을 확인하세요.",
     "runFailed": "실패했어요. 열어 원인을 보거나 총관에게 다른 방법을 요청하세요.",
     "approvalTitle": "확인이 필요한 건이 있어요",
     "approvalBody": "삭제 요청 {count}건이 대기 중이에요. '확인 대기'에서 처리하세요.",
-    "view": "보기"}}
+    "view": "보기"
+  }
+}

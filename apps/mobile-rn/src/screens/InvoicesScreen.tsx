@@ -171,7 +171,7 @@ export default function InvoicesScreen() {
           <TouchableOpacity
             style={styles.applyBtn}
             onPress={() => setFormOpen((v) => !v)}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
           >
             <Plus size={14} color={tokens.brand.ctaForeground} />
             <Text style={styles.applyBtnText}>
@@ -190,7 +190,7 @@ export default function InvoicesScreen() {
                   key={type}
                   style={[styles.typeChip, invoiceType === type && styles.typeChipActive]}
                   onPress={() => setInvoiceType(type)}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <Text
                     style={[styles.typeChipText, invoiceType === type && styles.typeChipTextActive]}
@@ -234,7 +234,7 @@ export default function InvoicesScreen() {
               style={[styles.submitBtn, submitting && styles.btnDisabled]}
               onPress={() => void onSubmit()}
               disabled={submitting}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.submitBtnText}>
                 {submitting ? t('invoices.submitting') : t('invoices.submit')}
@@ -248,7 +248,7 @@ export default function InvoicesScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('invoices.loadFailed')}</Text>
-            <TouchableOpacity onPress={() => void load(page)} activeOpacity={0.7}>
+            <TouchableOpacity onPress={() => void load(page)} activeOpacity={0.6}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
             </TouchableOpacity>
           </View>
@@ -288,7 +288,7 @@ export default function InvoicesScreen() {
                   style={[styles.pageBtn, page <= 1 && styles.pageBtnDisabled]}
                   onPress={() => goPage(page - 1)}
                   disabled={page <= 1}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <ChevronLeft size={14} color={tokens.text.primary} />
                   <Text style={styles.pageBtnText}>{t('invoices.prev')}</Text>
@@ -298,7 +298,7 @@ export default function InvoicesScreen() {
                   style={[styles.pageBtn, page >= totalPages && styles.pageBtnDisabled]}
                   onPress={() => goPage(page + 1)}
                   disabled={page >= totalPages}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <Text style={styles.pageBtnText}>{t('invoices.next')}</Text>
                   <ChevronRight size={14} color={tokens.text.primary} />

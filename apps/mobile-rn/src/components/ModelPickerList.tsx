@@ -193,7 +193,7 @@ export default function ModelPickerList({
           <TouchableOpacity
             style={styles.toggle}
             onPress={handleToggle}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityState={{ expanded: showArchive }}
             accessibilityLabel={`${t('chat.modelHistoryToggle')} (${archived.length})`}

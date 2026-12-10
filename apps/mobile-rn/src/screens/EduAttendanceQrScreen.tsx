@@ -517,7 +517,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       textAlign: 'center',
       lineHeight: rnType.caption.lineHeight,
     },
-    pressed: { opacity: 0.85 },
+    pressed: { opacity: 0.6 },
     plainSafe: {
       flex: 1,
       alignItems: 'center',

@@ -267,7 +267,7 @@ export default function PurchaseScreen() {
           ) : subFailed ? (
             <View style={styles.stateBox}>
               <Text style={styles.errorText}>{t('purchase.loadFailed')}</Text>
-              <TouchableOpacity onPress={() => void loadSubscriptions()} activeOpacity={0.7}>
+              <TouchableOpacity onPress={() => void loadSubscriptions()} activeOpacity={0.6}>
                 <Text style={styles.retry}>{t('common.retry')}</Text>
               </TouchableOpacity>
             </View>
@@ -330,7 +330,7 @@ export default function PurchaseScreen() {
                         ]}
                         onPress={() => void onSubscribe(plan)}
                         disabled={current || subscribingId !== null}
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                       >
                         <Text style={styles.payBtnText}>
                           {current
@@ -364,7 +364,7 @@ export default function PurchaseScreen() {
                   key={v}
                   style={[styles.quickChip, amountText === String(v) && styles.quickChipActive]}
                   onPress={() => pickQuick(v)}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <Text
                     style={[styles.quickText, amountText === String(v) && styles.quickTextActive]}
@@ -382,7 +382,7 @@ export default function PurchaseScreen() {
                   key={m}
                   style={[styles.methodChip, method === m && styles.methodChipActive]}
                   onPress={() => setMethod(m)}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <Text style={[styles.methodText, method === m && styles.methodTextActive]}>
                     {t(m === 'wechat' ? 'purchase.wechat' : 'purchase.alipay')}
@@ -400,7 +400,7 @@ export default function PurchaseScreen() {
               style={[styles.payBtn, paying && styles.btnDisabled]}
               onPress={() => void onTopup()}
               disabled={paying}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.payBtnText}>
                 {paying ? t('purchase.creating') : t('purchase.payNow')}

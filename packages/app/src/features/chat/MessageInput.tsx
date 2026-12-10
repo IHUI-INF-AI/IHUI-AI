@@ -128,7 +128,7 @@ export function MessageInput({
                   accessibilityRole="button"
                   style={styles.agentVarImageBtn}
                   onPress={() => onAgentVariableImageChange?.(i)}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   {v.value ? (
                     <Image

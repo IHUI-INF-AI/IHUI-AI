@@ -174,7 +174,7 @@ export default function AiWorldCreateScreen() {
             ) : categoriesError ? (
               <View style={styles.inlineError}>
                 <Text style={styles.errorText}>{categoriesError}</Text>
-                <TouchableOpacity onPress={() => void loadCategories()} activeOpacity={0.7}>
+                <TouchableOpacity onPress={() => void loadCategories()} activeOpacity={0.6}>
                   <Text style={styles.retryText}>{t('aiWorldCreate.retry')}</Text>
                 </TouchableOpacity>
               </View>
@@ -221,7 +221,7 @@ export default function AiWorldCreateScreen() {
             style={[styles.primaryBtn, saving && styles.disabled]}
             onPress={() => void submit()}
             disabled={saving}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
           >
             {saving ? (
               <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />

@@ -204,7 +204,7 @@ export function SubagentsScreen() {
             <TouchableOpacity
               key={item.key}
               onPress={() => setTab(item.key)}
-              activeOpacity={0.8}
+              activeOpacity={0.6}
               className={`flex-1 items-center rounded-lg py-2 ${
                 active
                   ? 'bg-black dark:bg-white'
@@ -233,6 +233,7 @@ export function SubagentsScreen() {
         <View className="flex-1 items-center justify-center px-6">
           <Text className={`mb-3 text-center text-sm ${textSecondary}`}>{error}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             onPress={onRetry}
             className="rounded-md bg-gray-200 px-4 py-2 dark:bg-neutral-700"
           >
@@ -314,10 +315,7 @@ export function SubagentsScreen() {
                 dispatches.map((d) => (
                   // 2026-12-08:详情屏从未落地(路由表里只有 Subagents),原先的 navigate
                   // 指向一枚不存在的路由 ⇒ typecheck 恒红。改成纯展示卡片,等真屏再加回点击。
-                  <View
-                    key={d.id}
-                    className={`mb-3 rounded-lg border p-4 ${cardClass}`}
-                  >
+                  <View key={d.id} className={`mb-3 rounded-lg border p-4 ${cardClass}`}>
                     <View className="flex-row items-center justify-between">
                       <Text
                         className={`flex-1 text-base font-medium ${textPrimary}`}
@@ -343,6 +341,7 @@ export function SubagentsScreen() {
                         {new Date(d.createdAt).toLocaleString()}
                       </Text>
                       <TouchableOpacity
+                        activeOpacity={0.6}
                         onPress={() => onCancelDispatch(d)}
                         disabled={cancellingId === d.id}
                         className="rounded-md border border-red-200 px-3 py-1"

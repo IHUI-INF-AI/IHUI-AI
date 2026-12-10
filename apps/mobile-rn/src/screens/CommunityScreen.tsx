@@ -284,7 +284,11 @@ export function CommunityScreen() {
       {error ? (
         <View style={styles.errorBar}>
           <Text style={[styles.errorText, { color: tk.text.secondary }]}>{error}</Text>
-          <TouchableOpacity onPress={() => void loadAgents(debounced)} accessibilityRole="button">
+          <TouchableOpacity
+            activeOpacity={0.6}
+            onPress={() => void loadAgents(debounced)}
+            accessibilityRole="button"
+          >
             <Text style={[styles.retry, { color: tk.text.primary }]}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>

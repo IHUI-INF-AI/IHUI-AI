@@ -186,7 +186,7 @@ export function WrongQuestionsScreen({
               key={f}
               style={[styles.chip, filter === f && styles.chipOn]}
               onPress={() => onFilterChange(f)}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={wrongQuestionFilterLabel(t, f)}
             >
@@ -254,7 +254,7 @@ export function WrongQuestionsScreen({
                 style={styles.actionBtn}
                 onPress={() => onExplain(item)}
                 disabled={explainingId !== null}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('wrongQuestions.aiExplain')}
               >
@@ -270,7 +270,7 @@ export function WrongQuestionsScreen({
                   style={styles.actionBtn}
                   onPress={() => onResolve(item)}
                   disabled={resolvingId !== null}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('wrongQuestions.markAsResolved')}
                 >
@@ -290,7 +290,7 @@ export function WrongQuestionsScreen({
             <TouchableOpacity
               style={styles.moreBtn}
               onPress={onLoadMore}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('wrongQuestions.loadMore')}
             >

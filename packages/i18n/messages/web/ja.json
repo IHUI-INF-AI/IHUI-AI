@@ -17279,7 +17279,8 @@
     },
     "platforms": {
       "agentPlatform": "エージェント",
-      "agent": "Agent"    },
+      "agent": "Agent"
+    },
     "privacyPolicy": "プライバシーポリシー",
     "promos": {
       "baidu": "Baidu",
@@ -21247,7 +21248,13 @@
     "forge": "パイプライン",
     "moreGroupLabel": "その他",
     "marketShort": "Market",
-    "aiWorldFavorites": "AIワールドお気に入り"
+    "aiWorldFavorites": "AIワールドお気に入り",
+    "membershipNavAria": "メンバーシップと料金",
+    "membershipCenter": "メンバーシップ",
+    "membershipPricing": "会員料金",
+    "modelPricingNav": "モデル料金",
+    "referralCenter": "紹介センター",
+    "traderPlans": "トレーダープラン"
   },
   "news": {
     "allCategories": "All categories",
@@ -25449,7 +25456,11 @@
     "countUnit": "{count} 件",
     "dealSuffix": "{amount} 成約",
     "traderBody": "トレーダー／マルチアカウント向けプランは Enterprise に統合されました。席数と納品内容に応じて個別見積もりとなります。",
-    "viewEnterprise": "Enterprise プランを見る"
+    "viewEnterprise": "Enterprise プランを見る",
+    "creditsPackName": "{points} クレジット",
+    "creditsPromise": "都度購入のクレジット、期限なし",
+    "creditsDeliverableModels": "有効な全モデルで利用可能",
+    "creditsDeliverableExpire": "クレジットは期限なし"
   },
   "wallet": {
     "ledgerTitle": "アカウント明細",
@@ -30481,10 +30492,10 @@
     "functionCount": "全 {count} 機能",
     "searchPlaceholder": "機能を検索",
     "empty": "一致する機能がありません",
-    "subItems": "子項目 {count} 件"
-  ,
+    "subItems": "子項目 {count} 件",
     "quickAccess": "よく使う機能",
-    "recentlyUsed": "最近使った機能"},
+    "recentlyUsed": "最近使った機能"
+  },
   "pwaInstall": {
     "title": "ホーム画面に追加",
     "body": "IHUI AI をホーム画面に追加すると、起動が速くオフラインでも使えます",
@@ -33294,13 +33305,13 @@
     "nextPage": "次へ",
     "pageIndicator": "{page}/{total} ページ",
     "myPurchases": "購入履歴"
-  }
-,
+  },
   "masterGlobal": {
-    "untitled": "さっきの件"
-  ,
+    "untitled": "さっきの件",
     "runDone": "完了しました。開いて結果と成果物を確認できます。",
     "runFailed": "うまくいきませんでした。開いて原因を確認するか、総管に別の方法を頼めます。",
     "approvalTitle": "承認待ちの件があります",
     "approvalBody": "{count} 件の削除申請が保留中です。「確認待ち」で処理してください。",
-    "view": "見る"}}
+    "view": "見る"
+  }
+}

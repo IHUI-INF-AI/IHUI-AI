@@ -189,7 +189,7 @@ export function AboutScreen({
             {onRegister ? (
               <TouchableOpacity
                 style={styles.ctaPrimary}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('about.ctaPrimary')}
                 onPress={onRegister}
@@ -200,7 +200,7 @@ export function AboutScreen({
             {onOpenPortal ? (
               <TouchableOpacity
                 style={styles.ctaSecondary}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('about.ctaSecondary')}
                 onPress={onOpenPortal}
@@ -222,7 +222,7 @@ export function AboutScreen({
                 <TouchableOpacity
                   key={entry.id}
                   style={styles.entryRow}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={entry.label}
                   onPress={entry.onPress}

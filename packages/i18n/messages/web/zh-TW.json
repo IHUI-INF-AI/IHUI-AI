@@ -21579,7 +21579,13 @@
     "forge": "研發流水線",
     "moreGroupLabel": "更多",
     "marketShort": "市場",
-    "aiWorldFavorites": "AI 世界收藏"
+    "aiWorldFavorites": "AI 世界收藏",
+    "membershipNavAria": "會員與定價導覽",
+    "membershipCenter": "會員中心",
+    "membershipPricing": "會員定價",
+    "modelPricingNav": "模型定價",
+    "referralCenter": "推廣中心",
+    "traderPlans": "交易者方案"
   },
   "news": {
     "allCategories": "全部分類",
@@ -25781,7 +25787,11 @@
     "countUnit": "{count} 筆",
     "dealSuffix": "{amount} 成交",
     "traderBody": "操盤手/矩陣帳號方案已併入企業版，按席位與交付內容單獨報價。",
-    "viewEnterprise": "查看企業版方案"
+    "viewEnterprise": "查看企業版方案",
+    "creditsPackName": "{points} 點算力包",
+    "creditsPromise": "點數按量續購，永久不過期",
+    "creditsDeliverableModels": "所有已開通模型可用",
+    "creditsDeliverableExpire": "點數不過期"
   },
   "wallet": {
     "ledgerTitle": "帳戶流水",

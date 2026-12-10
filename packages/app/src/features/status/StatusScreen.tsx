@@ -177,7 +177,7 @@ export function StatusScreen({
           {onRefresh ? (
             <TouchableOpacity
               style={styles.refreshBtn}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('statusPage.refresh')}
               onPress={onRefresh}

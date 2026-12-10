@@ -129,7 +129,7 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
             <TouchableOpacity
               style={styles.disagreeButton}
               onPress={handleDisagree}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('privacy.disagreeA11y')}
             >
@@ -138,7 +138,7 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
             <TouchableOpacity
               style={styles.agreeButton}
               onPress={handleAgree}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('privacy.agreeA11y')}
             >

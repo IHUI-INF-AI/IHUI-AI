@@ -55,7 +55,7 @@ export function AiAssistButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: state === 'pending' }}
-      activeOpacity={0.8}
+      activeOpacity={0.6}
       disabled={state === 'pending'}
       onPress={onPress}
       style={[styles.button, style]}

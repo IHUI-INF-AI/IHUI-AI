@@ -15,7 +15,6 @@ import {
   StyleSheet,
   Image,
   Switch,
-  ScrollView,
 } from 'react-native'
 import { Bell } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'

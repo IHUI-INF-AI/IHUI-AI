@@ -78,7 +78,7 @@ export function InviteScreen({
                     accessibilityRole="button"
                     onPress={onShare}
                     style={styles.shareBtn}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                   >
                     <Text style={styles.shareBtnText}>{t('invite.share')}</Text>

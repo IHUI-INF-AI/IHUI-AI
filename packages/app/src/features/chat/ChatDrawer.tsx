@@ -135,7 +135,7 @@ export function ChatDrawer({
           {showClaimFree && onClaimFree ? (
             <TouchableOpacity
               style={styles.claimFree}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               onPress={onClaimFree}
               accessibilityRole="button"
             >
@@ -157,7 +157,7 @@ export function ChatDrawer({
 
           <TouchableOpacity
             style={styles.newChat}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             accessibilityLabel={t('drawer.newChat')}
             onPress={onCreateNewChat}
             accessibilityRole="button"
@@ -180,7 +180,7 @@ export function ChatDrawer({
                 <View key={conversation.id} style={styles.conversationRow}>
                   <TouchableOpacity
                     style={styles.conversationMain}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     onPress={
                       onSelectConversation ? () => onSelectConversation(conversation.id) : undefined
                     }
@@ -209,7 +209,7 @@ export function ChatDrawer({
                   {onToggleFavorite ? (
                     <TouchableOpacity
                       style={styles.actionButton}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                       onPress={() => onToggleFavorite(conversation.id, !conversation.favorited)}
                       accessibilityRole="button"
                     >
@@ -222,7 +222,7 @@ export function ChatDrawer({
                   {onDeleteConversation ? (
                     <TouchableOpacity
                       style={styles.actionButton}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                       onPress={() => onDeleteConversation(conversation.id)}
                       accessibilityRole="button"
                     >
@@ -238,7 +238,7 @@ export function ChatDrawer({
             {onHandoffToDevice ? (
               <TouchableOpacity
                 style={styles.footerButton}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 onPress={onHandoffToDevice}
                 accessibilityRole="button"
               >
@@ -248,7 +248,7 @@ export function ChatDrawer({
             {onOpenSettings ? (
               <TouchableOpacity
                 style={styles.footerButton}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 onPress={onOpenSettings}
                 accessibilityRole="button"
               >
@@ -258,7 +258,7 @@ export function ChatDrawer({
             {onOpenMessages ? (
               <TouchableOpacity
                 style={styles.footerButton}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 onPress={onOpenMessages}
                 accessibilityRole="button"
               >
@@ -268,7 +268,7 @@ export function ChatDrawer({
             {onGoHome ? (
               <TouchableOpacity
                 style={styles.footerButton}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 onPress={onGoHome}
                 accessibilityRole="button"
               >

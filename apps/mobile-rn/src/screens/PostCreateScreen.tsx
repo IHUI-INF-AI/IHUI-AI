@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   pickBtnPressed: {
-    opacity: 0.7,
+    opacity: 0.6,
   },
   pickBtnText: {
     fontSize: rnType.label.size,

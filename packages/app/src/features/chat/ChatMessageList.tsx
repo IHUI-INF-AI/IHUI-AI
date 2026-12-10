@@ -189,7 +189,7 @@ export function ChatMessageBubble({
     <View style={isUser ? styles.rowUser : styles.rowAi}>
       <TouchableOpacity
         accessibilityRole="button"
-        activeOpacity={0.9}
+        activeOpacity={0.6}
         delayLongPress={500}
         onLongPress={onLongPress}
         disabled={onLongPress === undefined}

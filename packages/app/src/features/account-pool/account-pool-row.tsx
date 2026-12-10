@@ -83,7 +83,7 @@ export function AccountPoolRowCard({
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.action}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
           onPress={() => onDelete(row)}
           accessibilityRole="button"
           accessibilityLabel={t('accountPool.delete')}

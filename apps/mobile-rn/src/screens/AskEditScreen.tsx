@@ -179,7 +179,7 @@ export default function AskEditScreen() {
             <TouchableOpacity
               style={styles.retryBtn}
               onPress={() => void loadDetail()}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.retryText}>{t('askEdit.retry')}</Text>
             </TouchableOpacity>
@@ -240,7 +240,7 @@ export default function AskEditScreen() {
               style={[styles.primaryBtn, saving && styles.disabled]}
               onPress={() => void submit()}
               disabled={saving}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               {saving ? (
                 <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />

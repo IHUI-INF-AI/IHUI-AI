@@ -116,7 +116,7 @@ export function ExamScreen({
               style={[styles.startBtn, !canStart && styles.startBtnDisabled]}
               onPress={() => onStart(item)}
               disabled={!canStart}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.startBtnText}>{t('examList.start')}</Text>
             </TouchableOpacity>

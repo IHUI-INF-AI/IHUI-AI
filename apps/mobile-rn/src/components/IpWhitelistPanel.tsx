@@ -107,7 +107,11 @@ export function IpWhitelistPanel() {
           <ActivityIndicator color={tokens.text.secondary} />
         </View>
       ) : loadError ? (
-        <TouchableOpacity onPress={() => void load()} accessibilityRole="button">
+        <TouchableOpacity
+          activeOpacity={0.6}
+          onPress={() => void load()}
+          accessibilityRole="button"
+        >
           <Text style={styles.errorText}>{loadError}</Text>
         </TouchableOpacity>
       ) : ips.length === 0 ? (
@@ -123,7 +127,7 @@ export function IpWhitelistPanel() {
                 style={styles.removeBtn}
                 onPress={() => onRemove(ip)}
                 disabled={busy}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('common.delete')}
               >
@@ -149,7 +153,7 @@ export function IpWhitelistPanel() {
           style={busy ? [styles.addBtn, styles.addBtnBusy] : styles.addBtn}
           onPress={onAdd}
           disabled={busy || draft.trim() === ''}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
           accessibilityRole="button"
           accessibilityLabel={t('securityCenter.ipAdd')}
         >
@@ -169,7 +173,11 @@ const styles = StyleSheet.create({
     gap: rpx(16),
   },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: rpx(12) },
-  title: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  title: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   hint: { fontSize: rnType.caption.size, lineHeight: rpx(34), color: tokens.text.secondary },
   center: { alignItems: 'center', paddingVertical: rpx(24) },
   empty: {
@@ -190,7 +198,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.border.light,
   },
-  ip: { flex: 1, fontSize: rnType.bodySm.size, color: tokens.text.primary, fontFamily: RN_FONT_FAMILIES.mono },
+  ip: {
+    flex: 1,
+    fontSize: rnType.bodySm.size,
+    color: tokens.text.primary,
+    fontFamily: RN_FONT_FAMILIES.mono,
+  },
   removeBtn: { paddingHorizontal: rpx(taroSpacing['xs-loose']), paddingVertical: rpx(6) },
   removeText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: rpx(12) },
@@ -202,7 +215,11 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.brand.cta,
   },
   addBtnBusy: { opacity: 0.6 },
-  addText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.brand.ctaForeground },
+  addText: {
+    fontSize: rnType.bodySm.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.brand.ctaForeground,
+  },
   errorText: { fontSize: rnType.caption.size, color: tokens.danger.deepText },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

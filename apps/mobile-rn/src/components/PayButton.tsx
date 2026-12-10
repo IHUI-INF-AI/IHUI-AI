@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
-  pressed: { opacity: 0.85 } as ViewStyle,
+  pressed: { opacity: 0.6 } as ViewStyle,
   disabled: { opacity: 0.5 } as ViewStyle,
   text: {
     fontSize: rnType.title.size,

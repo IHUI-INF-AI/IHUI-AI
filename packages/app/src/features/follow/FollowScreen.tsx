@@ -122,7 +122,7 @@ export function FollowScreen({
                 <TouchableOpacity
                   style={styles.emptyAction}
                   onPress={emptyAction.onPress}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={emptyAction.label}
                 >
@@ -171,7 +171,7 @@ export function FollowScreen({
                   accessibilityRole="button"
                   onPress={() => onUnfollow(item)}
                   style={styles.unfollowBtn}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                   hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                 >
                   <Text style={styles.unfollowBtnText}>{t('follow.unfollow')}</Text>

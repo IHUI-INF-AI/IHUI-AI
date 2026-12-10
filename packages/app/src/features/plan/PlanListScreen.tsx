@@ -153,7 +153,7 @@ export function PlanListScreen({
           styles.primaryBtn,
           { paddingVertical: rnSpacing['xs-loose'], paddingHorizontal: rnSpacing.md },
         ]}
-        activeOpacity={0.85}
+        activeOpacity={0.6}
         accessibilityRole="button"
         accessibilityLabel={t('planPage.create')}
         onPress={onCreate}
@@ -199,7 +199,7 @@ export function PlanListScreen({
               <TouchableOpacity
                 key={f.value}
                 style={[styles.filterChip, active && styles.filterChipActive]}
-                activeOpacity={0.8}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => onFilterChange(f.value)}
               >
@@ -225,7 +225,7 @@ export function PlanListScreen({
             <TouchableOpacity
               key={plan.id}
               style={styles.card}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={plan.title}
               onPress={() => onOpenPlan(plan.id)}
@@ -268,7 +268,7 @@ export function PlanListScreen({
               {rows.length === 0 ? (
                 <TouchableOpacity
                   style={styles.primaryBtn}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('planPage.create')}
                   onPress={onCreate}

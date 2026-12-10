@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.24)',
   },
   pressed: {
-    opacity: 0.9,
+    opacity: 0.6,
     transform: [{ scale: 0.95 }],
   },
   global: {

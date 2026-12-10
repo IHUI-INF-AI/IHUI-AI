@@ -75,7 +75,8 @@ export default function ReferralPage() {
   }, [code])
 
   if (!ready) return null
-  if (!allow) return <AuthGatePrompt message={t('referralLoginRequired')} />
+  if (!allow)
+    return <AuthGatePrompt message={t('referralLoginRequired')} actionLabel={tc('login')} />
 
   return (
     <div className="space-y-4 p-4">

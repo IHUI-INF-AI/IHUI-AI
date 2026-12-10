@@ -95,7 +95,7 @@ export function TopupSuccessScreen({
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.secondaryBtn}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             onPress={onViewOrder}
           >
             <Text style={styles.secondaryText}>{secondaryLabel ?? '查看订单'}</Text>
@@ -103,7 +103,7 @@ export function TopupSuccessScreen({
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.primaryBtn}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             onPress={onGoHome}
           >
             <Text style={styles.primaryText}>{primaryLabel ?? '返回首页'}</Text>
@@ -112,7 +112,7 @@ export function TopupSuccessScreen({
             <TouchableOpacity
               accessibilityRole="button"
               style={styles.faqLink}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               onPress={() => onFaqVisibleChange(true)}
             >
               <Text style={styles.faqText}>常见问题 ?</Text>
@@ -123,7 +123,7 @@ export function TopupSuccessScreen({
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.footer}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             onPress={footerLink.onPress}
           >
             <View style={styles.footerMain}>
@@ -163,7 +163,7 @@ function Row({
     <TouchableOpacity
       accessibilityRole="button"
       style={styles.row}
-      activeOpacity={0.7}
+      activeOpacity={0.6}
       onPress={onPress}
       accessibilityLabel={`${label} ${value}`}
     >

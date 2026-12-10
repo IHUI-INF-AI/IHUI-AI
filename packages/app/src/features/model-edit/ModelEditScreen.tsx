@@ -144,7 +144,7 @@ export function ModelEditScreen({
                 onPress={isCategoryReadOnly ? undefined : () => onToggleCategory(c.id)}
                 disabled={isCategoryReadOnly}
                 accessibilityState={{ disabled: isCategoryReadOnly }}
-                activeOpacity={0.8}
+                activeOpacity={0.6}
               >
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>{c.label}</Text>
               </TouchableOpacity>
@@ -171,7 +171,7 @@ export function ModelEditScreen({
                 onPress={isDeptReadOnly ? undefined : () => onChange('dept', d.id)}
                 disabled={isDeptReadOnly}
                 accessibilityState={{ disabled: isDeptReadOnly }}
-                activeOpacity={0.8}
+                activeOpacity={0.6}
               >
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>{d.label}</Text>
               </TouchableOpacity>
@@ -189,7 +189,7 @@ export function ModelEditScreen({
                 key={opt.id}
                 style={[styles.chip, active && styles.chipActive]}
                 onPress={() => onChange('saleType', opt.id)}
-                activeOpacity={0.8}
+                activeOpacity={0.6}
               >
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>
                   {t(opt.labelKey)}
@@ -220,7 +220,7 @@ export function ModelEditScreen({
                     onPress={isCycleReadOnly ? undefined : () => onChange('cycle', c.value)}
                     disabled={isCycleReadOnly}
                     accessibilityState={{ disabled: isCycleReadOnly }}
-                    activeOpacity={0.8}
+                    activeOpacity={0.6}
                   >
                     <Text style={[styles.chipText, active && styles.chipTextActive]}>
                       {c.label}
@@ -263,7 +263,7 @@ export function ModelEditScreen({
                         onPress={isFreeDurReadOnly ? undefined : () => onChange('freeDur', d)}
                         disabled={isFreeDurReadOnly}
                         accessibilityState={{ disabled: isFreeDurReadOnly }}
-                        activeOpacity={0.8}
+                        activeOpacity={0.6}
                       >
                         <Text style={[styles.chipText, active && styles.chipTextActive]}>{d}</Text>
                       </TouchableOpacity>
@@ -295,7 +295,7 @@ export function ModelEditScreen({
                     }
                     disabled={isDiscountReadOnly}
                     accessibilityState={{ disabled: isDiscountReadOnly }}
-                    activeOpacity={0.8}
+                    activeOpacity={0.6}
                   >
                     <Text style={[styles.chipText, active && styles.chipTextActive]}>
                       {d.label}
@@ -326,7 +326,7 @@ export function ModelEditScreen({
                 onPress={isAudienceReadOnly ? undefined : () => onChange('audience', a.value)}
                 disabled={isAudienceReadOnly}
                 accessibilityState={{ disabled: isAudienceReadOnly }}
-                activeOpacity={0.8}
+                activeOpacity={0.6}
               >
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>{a.label}</Text>
               </TouchableOpacity>
@@ -339,7 +339,7 @@ export function ModelEditScreen({
           style={[styles.btn, submitting && styles.btnDisabled]}
           onPress={onSave}
           disabled={submitting}
-          activeOpacity={0.8}
+          activeOpacity={0.6}
         >
           <Text style={styles.btnText}>
             {submitting ? t('modelEdit.submitting') : t('modelEdit.submit')}

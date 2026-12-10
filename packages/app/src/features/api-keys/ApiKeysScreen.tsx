@@ -227,7 +227,7 @@ export function ApiKeysScreen({
               accessibilityRole="button"
               style={[styles.button, styles.secretBtn]}
               onPress={() => onCopy?.(secret.value, 'secret')}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.buttonText}>{t('apiKeys.copySecret')}</Text>
             </TouchableOpacity>
@@ -236,7 +236,7 @@ export function ApiKeysScreen({
               style={[styles.button, styles.secretBtn, !canCloseSecret && styles.disabled]}
               onPress={() => canCloseSecret && onCloseSecret()}
               disabled={!canCloseSecret}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.buttonText}>{t('apiKeys.secretDone')}</Text>
             </TouchableOpacity>
@@ -263,7 +263,7 @@ export function ApiKeysScreen({
           accessibilityRole="button"
           style={styles.permsHead}
           onPress={() => setPermsOpen((v) => !v)}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
         >
           <Text style={styles.label}>{t('apiKeys.permissionsLabel')}</Text>
           <View style={styles.permsMeta}>
@@ -285,7 +285,7 @@ export function ApiKeysScreen({
                     accessibilityRole="button"
                     key={opt.value}
                     onPress={() => togglePerm(opt.value)}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     style={[styles.permChip, checked && styles.permChipOn]}
                   >
                     <Text style={[styles.permText, checked && styles.permTextOn]}>{opt.label}</Text>
@@ -311,7 +311,7 @@ export function ApiKeysScreen({
           style={[styles.button, creating && styles.disabled]}
           onPress={() => void submitCreate()}
           disabled={creating}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
         >
           {creating ? (
             <ActivityIndicator color={tk.brand.ctaForeground} />
@@ -335,7 +335,7 @@ export function ApiKeysScreen({
               accessibilityRole="button"
               style={styles.outlineButton}
               onPress={onReload}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.outlineText}>{t('apiKeys.retry')}</Text>
             </TouchableOpacity>
@@ -373,7 +373,7 @@ export function ApiKeysScreen({
                     accessibilityRole="button"
                     accessibilityLabel={visible[key.id] ? t('common.hide') : t('common.show')}
                     onPress={() => setVisible((v) => ({ ...v, [key.id]: !v[key.id] }))}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
                     {visible[key.id] ? (
@@ -386,7 +386,7 @@ export function ApiKeysScreen({
                     accessibilityRole="button"
                     accessibilityLabel={t('apiKeys.copySecret')}
                     onPress={() => onCopy?.(key.key, 'key')}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
                     <Copy size={13} color={tk.text.secondary} />
@@ -412,7 +412,7 @@ export function ApiKeysScreen({
                   <TouchableOpacity
                     accessibilityRole="button"
                     onPress={() => void toggleUsage(key.id)}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                   >
                     <Text style={styles.link}>{t('apiKeys.usage')}</Text>
                   </TouchableOpacity>
@@ -420,7 +420,7 @@ export function ApiKeysScreen({
                     accessibilityRole="button"
                     onPress={() => void askRotate(key)}
                     disabled={rotatingId === key.id}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                   >
                     <Text style={styles.link}>{t('apiKeys.rotate')}</Text>
                   </TouchableOpacity>
@@ -428,7 +428,7 @@ export function ApiKeysScreen({
                     accessibilityRole="button"
                     onPress={() => void askDelete(key)}
                     disabled={deletingId === key.id}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                   >
                     <View style={styles.trashRow}>
                       <Trash2 size={13} color={tk.danger.deepText} />

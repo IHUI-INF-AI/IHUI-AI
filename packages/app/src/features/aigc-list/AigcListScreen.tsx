@@ -106,7 +106,7 @@ export function AigcListScreen({
           accessibilityRole="button"
           style={styles.textCard}
           onPress={() => onPressItem(item)}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
         >
           <View style={styles.cardHeader}>
             <Text style={styles.cardTitle} numberOfLines={1}>
@@ -133,7 +133,7 @@ export function AigcListScreen({
           accessibilityRole="button"
           style={styles.audioCard}
           onPress={() => onPressItem(item)}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
         >
           <Image source={{ uri: item.coverUrl }} style={styles.audioCover} />
           <View style={styles.audioInfo}>
@@ -144,7 +144,7 @@ export function AigcListScreen({
             <TouchableOpacity
               accessibilityRole="button"
               style={styles.audioPlayBtn}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               onPress={(event) => {
                 // 阻止冒泡:点"播放"不应同时跳到作品详情
                 event.stopPropagation()
@@ -171,7 +171,7 @@ export function AigcListScreen({
           }
           onPressItem(item)
         }}
-        activeOpacity={0.7}
+        activeOpacity={0.6}
       >
         {isVideoPlaying && video && item.fileUrl ? (
           <View style={styles.mediaCover}>
@@ -224,7 +224,7 @@ export function AigcListScreen({
                 key={item.id}
                 testID={`aigc-carousel-${item.id}`}
                 style={styles.carouselCard}
-                activeOpacity={0.8}
+                activeOpacity={0.6}
                 onPress={() => carousel.onPress(item)}
               >
                 {item.coverUrl ? (
@@ -282,7 +282,7 @@ export function AigcListScreen({
         accessibilityRole="button"
         style={styles.fab}
         onPress={onPublish}
-        activeOpacity={0.85}
+        activeOpacity={0.6}
       >
         <Text style={styles.fabText}>{t('aigcList.publish')}</Text>
       </TouchableOpacity>

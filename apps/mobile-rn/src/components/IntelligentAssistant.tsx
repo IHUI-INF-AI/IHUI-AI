@@ -104,7 +104,7 @@ export default function IntelligentAssistant({
               <TouchableOpacity
                 style={styles.rechargeAction}
                 onPress={onRecharge}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('ia.recharge')}
               >

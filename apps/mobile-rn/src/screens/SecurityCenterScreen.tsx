@@ -3,14 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Loading as Spinner } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -335,7 +329,7 @@ export default function SecurityCenterScreen() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t('securityCenter.score.title')}</Text>
           {scoreLoading ? (
-            <ActivityIndicator style={styles.loading} color={tokens.text.secondary} />
+            <Spinner style={styles.loading} size="md" color={tokens.text.secondary} />
           ) : score ? (
             <>
               <View style={styles.scoreRow}>
@@ -370,7 +364,7 @@ export default function SecurityCenterScreen() {
           </View>
 
           {twoFactorLoading ? (
-            <ActivityIndicator style={styles.loading} color={tokens.text.secondary} />
+            <Spinner style={styles.loading} size="md" color={tokens.text.secondary} />
           ) : twoFactor?.enabled ? (
             <>
               <Text style={styles.statusOn}>{t('securityCenter.twoFactor.enabled')}</Text>
@@ -404,7 +398,7 @@ export default function SecurityCenterScreen() {
                 style={[styles.button, styles.dangerButton, busy && styles.buttonDisabled]}
                 onPress={onDisable2fa}
                 disabled={busy || password.length === 0}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <Text style={styles.dangerButtonText}>{t('securityCenter.twoFactor.disable')}</Text>
               </TouchableOpacity>
@@ -433,7 +427,7 @@ export default function SecurityCenterScreen() {
                 style={[styles.button, busy && styles.buttonDisabled]}
                 onPress={onVerify2fa}
                 disabled={busy}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <Text style={styles.buttonText}>{t('securityCenter.twoFactor.verify')}</Text>
               </TouchableOpacity>
@@ -445,7 +439,7 @@ export default function SecurityCenterScreen() {
                 style={[styles.button, busy && styles.buttonDisabled]}
                 onPress={onEnable2fa}
                 disabled={busy}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <Text style={styles.buttonText}>{t('securityCenter.twoFactor.enable')}</Text>
               </TouchableOpacity>
@@ -474,7 +468,7 @@ export default function SecurityCenterScreen() {
             <Text style={styles.cardTitle}>{t('securityCenter.sessions.title')}</Text>
           </View>
           {sessionsLoading ? (
-            <ActivityIndicator style={styles.loading} color={tokens.text.secondary} />
+            <Spinner style={styles.loading} size="md" color={tokens.text.secondary} />
           ) : sessions.length === 0 ? (
             <Text style={styles.muted}>{t('settings.noAuthorizations')}</Text>
           ) : (
@@ -488,7 +482,7 @@ export default function SecurityCenterScreen() {
                     {t('settings.sessionExpiresAt')} {fmt(s.expiresAt, locale)}
                   </Text>
                 </View>
-                <TouchableOpacity onPress={() => onRevoke(s)} activeOpacity={0.7}>
+                <TouchableOpacity onPress={() => onRevoke(s)} activeOpacity={0.6}>
                   <Text style={styles.revoke}>{t('securityCenter.sessions.revoke')}</Text>
                 </TouchableOpacity>
               </View>
@@ -506,7 +500,7 @@ export default function SecurityCenterScreen() {
             <Text style={styles.cardTitle}>{t('securityCenter.logs.title')}</Text>
           </View>
           {logsLoading ? (
-            <ActivityIndicator style={styles.loading} color={tokens.text.secondary} />
+            <Spinner style={styles.loading} size="md" color={tokens.text.secondary} />
           ) : logs.length === 0 ? (
             <Text style={styles.muted}>{t('securityCenter.logs.empty')}</Text>
           ) : (
@@ -527,7 +521,7 @@ export default function SecurityCenterScreen() {
         <TouchableOpacity
           style={styles.linkRow}
           onPress={() => navigation.navigate('SecuritySettings')}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
         >
           <ShieldCheck size={16} color={tokens.text.secondary} />
           <Text style={styles.linkText}>{t('securityCenter.openSwitches')}</Text>
@@ -537,7 +531,7 @@ export default function SecurityCenterScreen() {
         <TouchableOpacity
           style={styles.linkRow}
           onPress={() => navigation.navigate('SecurityAudit')}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
         >
           <ShieldCheck size={16} color={tokens.text.secondary} />
           <Text style={styles.linkText}>{t('securityAudit.title')}</Text>

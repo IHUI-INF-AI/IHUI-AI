@@ -148,7 +148,7 @@ export default function PendingDecisionsScreen() {
               <TouchableOpacity
                 style={styles.outlineButton}
                 onPress={() => void load()}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <Text style={styles.outlineText}>{t('pendingDecisions.retry')}</Text>
               </TouchableOpacity>
@@ -165,7 +165,7 @@ export default function PendingDecisionsScreen() {
                   key={item.id}
                   style={styles.itemRow}
                   onPress={() => openSource(item)}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <View style={styles.itemHead}>
                     <Text style={styles.itemSummary} numberOfLines={2}>

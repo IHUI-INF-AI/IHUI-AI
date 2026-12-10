@@ -141,7 +141,7 @@ export function CourseHomeworkScreen({
                   style={styles.cardHead}
                   onPress={() => onSelect(item.id)}
                   accessibilityRole="button"
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <View style={styles.cardMain}>
                     <Text style={styles.cardTitle}>{item.title}</Text>
@@ -212,7 +212,7 @@ export function CourseHomeworkScreen({
                         style={styles.cancelBtn}
                         onPress={() => onSelect(item.id)}
                         accessibilityRole="button"
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                       >
                         <Text style={styles.cancelText}>{t('common.cancel')}</Text>
                       </TouchableOpacity>
@@ -222,7 +222,7 @@ export function CourseHomeworkScreen({
                         disabled={submitting}
                         accessibilityRole="button"
                         accessibilityState={{ disabled: submitting }}
-                        activeOpacity={0.8}
+                        activeOpacity={0.6}
                       >
                         {submitting ? (
                           <ActivityIndicator color={tk.brand.ctaForeground} size="small" />

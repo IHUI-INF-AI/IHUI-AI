@@ -216,7 +216,7 @@ export function VipTraderScreen({
         <View style={styles.entryRow}>
           <TouchableOpacity
             style={styles.entryBtn}
-            activeOpacity={0.8}
+            activeOpacity={0.6}
             onPress={onPressTeam}
             disabled={!onPressTeam}
             accessibilityRole="button"
@@ -228,7 +228,7 @@ export function VipTraderScreen({
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.entryBtn}
-            activeOpacity={0.8}
+            activeOpacity={0.6}
             onPress={onPressStats}
             disabled={!onPressStats}
             accessibilityRole="button"
@@ -240,7 +240,7 @@ export function VipTraderScreen({
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.entryBtn}
-            activeOpacity={0.8}
+            activeOpacity={0.6}
             onPress={onPressWithdraw}
             disabled={!onPressWithdraw}
             accessibilityRole="button"
@@ -284,7 +284,7 @@ export function VipTraderScreen({
           <TouchableOpacity
             accessibilityRole="button"
             style={[styles.buyBtn, opened && styles.buyBtnDone]}
-            activeOpacity={0.8}
+            activeOpacity={0.6}
             onPress={onOpen}
             disabled={opened}
           >

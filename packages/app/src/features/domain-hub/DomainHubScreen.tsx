@@ -75,7 +75,7 @@ export function DomainHubScreen({
           <TouchableOpacity
             key={item.key}
             style={styles.row}
-            activeOpacity={0.85}
+            activeOpacity={0.6}
             onPress={() => onSelect(item.key)}
             accessibilityRole="button"
             accessibilityLabel={item.label}

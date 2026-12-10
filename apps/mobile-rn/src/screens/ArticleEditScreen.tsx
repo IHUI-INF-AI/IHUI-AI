@@ -200,7 +200,7 @@ export default function ArticleEditScreen() {
               style={styles.switchRow}
               onPress={() => setPublish((v) => !v)}
               disabled={saving}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.label}>{t('articleEdit.publishNow')}</Text>
               <View style={[styles.radio, publish && styles.radioOn]} />
@@ -209,7 +209,7 @@ export default function ArticleEditScreen() {
               style={[styles.submit, saving && styles.submitDisabled]}
               onPress={() => void onSubmit()}
               disabled={saving}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.submitText}>
                 {saving ? t('articleEdit.saving') : t('articleEdit.save')}

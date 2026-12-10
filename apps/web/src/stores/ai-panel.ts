@@ -55,7 +55,7 @@ export interface ActiveWorkspace {
 export const FLOAT_DEFAULT_POSITION = { x: -1, y: -1 }
 
 /** 浮窗默认尺寸(首次打开 / 刷新后回默认;用户拖拽任意边角后持久化偏好)。
- *  高度这一档固定 600 只作"SSR 与服务端首帧"的一致性值:真实默认高度按视口 80% 由
+ *  高度这一档固定 600 只作"SSR 与服务端首帧"的一致性值:真实默认高度按视口 88% 由
  *  ai-side-panel 挂载时用 isStaleDefaultFloatSize 识别旧默认后重算(2026-12-10)。 */
 export const FLOAT_DEFAULT_SIZE: AiFloatSize = {
   width: AI_FLOAT_DEFAULT_WIDTH,
@@ -130,10 +130,10 @@ interface AiPanelState {
    */
   floatSize: AiFloatSize
   /**
-   * 尺寸是否来自用户手动拉伸(2026-12-10,与"默认高度 = 屏高 80%"配套)。
-   * false = 从未调过尺寸 ⇒ 高度每次按当前视口 80% 重算(换屏/缩窗口都跟着比例走);
+   * 尺寸是否来自用户手动拉伸(2026-12-10,与"默认高度 = 屏高 88%"配套)。
+   * false = 从未调过尺寸 ⇒ 高度每次按当前视口 88% 重算(换屏/缩窗口都跟着比例走);
    * true  = 用户自己拉过 ⇒ 死守他调出来的绝对值,不再被默认档覆盖。
-   * 「重置窗口」把这两位一起复位(false + 80%)。
+   * 「重置窗口」把这两位一起复位(false + 88%)。
    */
   floatSizeCustomized: boolean
   /**
@@ -193,7 +193,7 @@ interface AiPanelState {
   setFloatMaximized: (v: boolean) => void
   setFloatPosition: (pos: { x: number; y: number }) => void
   /** 写入浮窗尺寸(调用方已按 resizeFloatRect 算好;此处再按当前视口兜一次底)
-   *  customized:用户手动拉伸结束传 true 锁死绝对值;重置窗口传 false 回"跟随屏高 80%"。 */
+   *  customized:用户手动拉伸结束传 true 锁死绝对值;重置窗口传 false 回"跟随屏高 88%"。 */
   setFloatSize: (size: AiFloatSize, opts?: { customized?: boolean }) => void
   setFloatFabPosition: (pos: { x: number; y: number } | null) => void
 }
@@ -313,7 +313,7 @@ export const useAiPanelStore = create<AiPanelState>()(
         activeWorkspace: s.activeWorkspace,
         // 浮窗缩放偏好持久化(2026-11-15):用户拉大/缩小的尺寸刷新后保留。
         floatSize: s.floatSize,
-        // 尺寸来源(2026-12-10):只有"用户真拉过"才锁绝对值;默认档每次按屏高 80% 重算。
+        // 尺寸来源(2026-12-10):只有"用户真拉过"才锁绝对值;默认档每次按屏高 88% 重算。
         floatSizeCustomized: s.floatSizeCustomized,
         // 浮窗落点也持久化(2026-12-09):用户拖到右侧/中间后刷新还回到原处,
         // 不必每次重拖;-1 哨兵(未拖过)不写入,保持"默认回到工作区左下角"的旧观感。
@@ -346,9 +346,9 @@ export const useAiPanelStore = create<AiPanelState>()(
         if (version < 5 && typeof s.width === 'number') {
           s.width = AI_PANEL_DEFAULT_WIDTH
         }
-        // v5→v6(2026-12-10 用户定档「悬浮态默认高度 = 屏高 80%」):老盘上没有"尺寸来源"
+        // v5→v6(2026-12-10 用户定档「悬浮态默认高度 = 屏高 88%」):老盘上没有"尺寸来源"
         // 这一位。盘上仍是旧的 400×600 原封默认 ⇒ 判定为用户从没调过,标 false 让它跟着
-        // 新默认走 80%;盘上是别的高度 ⇒ 那是用户自己拉出来的,标 true 原样保留。
+        // 新默认走 88%;盘上是别的高度 ⇒ 那是用户自己拉出来的,标 true 原样保留。
         if (version < 6 && typeof s.floatSizeCustomized !== 'boolean') {
           const size = s.floatSize
           s.floatSizeCustomized = !(
@@ -392,7 +392,7 @@ export const useAiPanelStore = create<AiPanelState>()(
               : FLOAT_DEFAULT_POSITION,
           // 尺寸偏好持久化,但必须过视口收口:旧值/手改值超出当前窗口时按最小档与
           // 8px 边距夹住,否则刷新后浮窗会比视口还大(位置收口也救不回来)。
-          // 2026-12-10:只有"用户真拉过"才把盘上的绝对值当偏好;否则传 null 走屏高 80%,
+          // 2026-12-10:只有"用户真拉过"才把盘上的绝对值当偏好;否则传 null 走屏高 88%,
           // 换屏/缩窗口都跟着比例走,而不是把 600 这种旧默认档带回来。
           floatSize: getFloatSize(
             viewport.width,

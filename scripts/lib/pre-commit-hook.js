@@ -384,6 +384,33 @@ if (!process.env.HUSKY_SKIP_FILE_SIZE) {
   }
 }
 
+// 0e. RN 端 UI 单源(2026-12-10 立)───────────────────────────────
+// 立因:本端 706 个源文件里 @ihui/ui-native 的 Button/Sheet/Dialog/Avatar 全被 import 0 次,
+// 屏里散着 168 处裸 ActivityIndicator、65 处裸 <Modal>、341 处 activeOpacity、24 处裸 TextInput。
+// 出口修好(共享件补值导出)之后若不设闸,迁一批的同时会长出两批。
+// 判据单源 `scripts/check-rn-ui-single-source.mjs`:按 HEAD 面逐文件计数做**差值棘轮**,
+// 只拦"本次新增",存量一律只报数(§12e:与本次提交无关的存量不得 blocking)。
+// 面取**索引面**(--staged):与本次真带走的内容同面;工作区混着他席未提交改动,不能拿它判红。
+// 干净仓库上本行必然 exit 0(基线就是从 HEAD 算的),真失败只可能是本次新增了第二条出口。
+// 应急:HUSKY_SKIP_RN_UI_SINGLE_SOURCE=1(判据误报时用,须在提交信息写定向说明)。
+if (!process.env.HUSKY_SKIP_RN_UI_SINGLE_SOURCE) {
+  try {
+    execSync('node scripts/check-rn-ui-single-source.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit UI 单源守门失败:本次改动在 RN 端新增了「同一件事的第二条出口」' +
+        '(裸 ActivityIndicator / 裸 Modal / activeOpacity / 裸 TextInput)。' +
+        '按上文逐条改成共享出口后重试;若确是把存量从 A 文件迁到 B 文件,请对齐基线' +
+        '(node scripts/check-rn-ui-single-source.mjs --update-baseline)并在提交信息里写明迁移意图。',
+    )
+    process.exit(1)
+  }
+}
+
 function run(label, cmd) {
   console.log(label)
   try {

@@ -118,7 +118,7 @@ export function ImageGenGalleryScreen({
           <TouchableOpacity
             style={styles.retryBtn}
             onPress={onRetry}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={t('imageGenGallery.retry')}
           >
@@ -149,7 +149,7 @@ export function ImageGenGalleryScreen({
           <TouchableOpacity
             style={styles.card}
             onPress={() => openItem(item)}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={
               item.imageUrl ? t('imageGenGallery.title') : t('imageGenGallery.noImage')

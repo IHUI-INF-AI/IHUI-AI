@@ -76,7 +76,7 @@ export function WorkbenchSessionRail({
           <TouchableOpacity
             key={item.id}
             style={[styles.row, active ? styles.rowActive : null]}
-            activeOpacity={0.85}
+            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             onPress={() => onSelect(item.id)}

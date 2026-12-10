@@ -867,7 +867,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   } as ViewStyle,
   primaryButtonPressed: {
-    opacity: 0.8,
+    opacity: 0.6,
   } as ViewStyle,
   primaryButtonLabel: {
     fontSize: ACTION_BUTTON_FONT_SIZE,
@@ -1074,7 +1074,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   } as ViewStyle,
   sendBtnPressed: {
-    opacity: 0.85,
+    opacity: 0.6,
   } as ViewStyle,
   sendBtnDisabled: {
     opacity: 0.6,

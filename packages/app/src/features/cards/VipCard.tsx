@@ -164,7 +164,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: 'transparent',
     },
-    pressed: { opacity: 0.85 },
+    pressed: { opacity: 0.6 },
     headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     titleWrap: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     vipBadge: {

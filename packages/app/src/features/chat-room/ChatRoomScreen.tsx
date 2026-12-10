@@ -187,7 +187,7 @@ export function ChatRoomScreen({
             {media === 'image' && mediaUrl ? (
               <TouchableOpacity
                 onPress={() => setPreviewUrl(mediaUrl)}
-                activeOpacity={0.9}
+                activeOpacity={0.6}
                 accessibilityRole="imagebutton"
                 accessibilityLabel="图片消息，点击预览"
               >
@@ -198,7 +198,7 @@ export function ChatRoomScreen({
                 accessibilityRole="button"
                 style={styles.mediaRow}
                 onPress={() => onOpenUrl(mediaUrl)}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <Video size={16} color={tk.text.secondary} />
                 <Text style={styles.mediaLink}>视频消息,点击播放</Text>
@@ -208,7 +208,7 @@ export function ChatRoomScreen({
                 accessibilityRole="button"
                 style={styles.mediaRow}
                 onPress={() => onOpenUrl(mediaUrl)}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <Music size={16} color={tk.text.secondary} />
                 <Text style={styles.mediaLink}>音频消息,点击播放</Text>
@@ -218,7 +218,7 @@ export function ChatRoomScreen({
                 accessibilityRole="button"
                 style={styles.mediaRow}
                 onPress={() => onOpenUrl(mediaUrl)}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <FileText size={16} color={tk.text.secondary} />
                 <Text style={styles.mediaLink}>文件消息,点击查看</Text>
@@ -273,7 +273,7 @@ export function ChatRoomScreen({
               style={styles.previewClose}
               accessibilityLabel="关闭图片预览"
               onPress={() => setPreviewUrl(null)}
-              activeOpacity={0.8}
+              activeOpacity={0.6}
             >
               <X size={20} color={rnCssLight.white95} />
             </TouchableOpacity>
@@ -322,7 +322,7 @@ export function ChatRoomScreen({
             accessibilityRole="button"
             style={styles.roomItem}
             onPress={() => onOpenRoom(item)}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
           >
             <Avatar uri={item.avatar} name={item.name} size={44} styles={styles} />
             <View style={styles.roomContent}>

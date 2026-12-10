@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   } as ViewStyle,
   primaryButtonPressed: {
-    opacity: 0.85,
+    opacity: 0.6,
   } as ViewStyle,
   primaryLabel: {
     color: tokens.brand.ctaForeground,

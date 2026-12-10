@@ -152,7 +152,7 @@ export function ModelPlazaScreen({
             accessibilityRole="button"
             style={styles.compareBtn}
             onPress={onPressCompare}
-            activeOpacity={0.85}
+            activeOpacity={0.6}
           >
             <Text style={styles.compareText}>{t('modelPlaza.compareBtn')}</Text>
           </TouchableOpacity>
@@ -176,7 +176,7 @@ export function ModelPlazaScreen({
                 key={p.id}
                 style={[styles.providerTab, active && styles.providerTabActive]}
                 onPress={() => onSelectProvider(p.id)}
-                activeOpacity={0.8}
+                activeOpacity={0.6}
               >
                 <View style={[styles.providerTabIcon, { backgroundColor: ic.bg }]}>
                   <Text style={styles.providerTabIconText}>{ic.letter}</Text>

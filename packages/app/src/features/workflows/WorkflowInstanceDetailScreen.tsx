@@ -146,7 +146,7 @@ export function WorkflowInstanceDetailScreen({
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity
             style={styles.secondaryBtn}
-            activeOpacity={0.85}
+            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={onRefresh}
           >
@@ -225,7 +225,7 @@ export function WorkflowInstanceDetailScreen({
                 <View key={task.id} style={styles.taskBox}>
                   <TouchableOpacity
                     style={styles.taskHead}
-                    activeOpacity={0.8}
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     onPress={() => setOpenTasks((prev) => ({ ...prev, [task.id]: !open }))}
                   >
@@ -281,7 +281,7 @@ export function WorkflowInstanceDetailScreen({
               <TouchableOpacity
                 key={lv}
                 style={[styles.chip, logLevel === lv && styles.chipActive]}
-                activeOpacity={0.8}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => setLogLevel(lv)}
               >
