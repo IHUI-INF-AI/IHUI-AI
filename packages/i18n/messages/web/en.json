@@ -15872,6 +15872,8 @@
       "itemsTitle": "Per-question results",
       "itemIndex": "Q{index}",
       "itemScore": "Score {score}",
+      "subjectAny": "Not set",
+      "settingsSummary": "Subject: {subject} · Full marks: {maxScore}",
       "itemStudent": "Student answer: ",
       "itemCorrect": "Correct answer: ",
       "itemErrorType": "Error type: ",

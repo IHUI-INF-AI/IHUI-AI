@@ -15902,6 +15902,8 @@
       "itemsTitle": "設問ごとの採点",
       "itemIndex": "第{index}問",
       "itemScore": "得点 {score} 点",
+      "subjectAny": "未指定",
+      "settingsSummary": "教科：{subject} · 満点：{maxScore}",
       "itemStudent": "生徒の解答: ",
       "itemCorrect": "正解: ",
       "itemErrorType": "誤りの原因: ",

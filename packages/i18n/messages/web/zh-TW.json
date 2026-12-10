@@ -15872,6 +15872,8 @@
       "itemsTitle": "逐題批改",
       "itemIndex": "第 {index} 題",
       "itemScore": "得分 {score} 分",
+      "subjectAny": "未指定",
+      "settingsSummary": "學科：{subject} · 滿分：{maxScore}",
       "itemStudent": "學生作答:",
       "itemCorrect": "正確答案:",
       "itemErrorType": "錯因:",
