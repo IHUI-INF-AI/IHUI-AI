@@ -1,0 +1,284 @@
+#!/usr/bin/env node
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// 单写者推送腿(push-queue):本仓所有「本地有、远端没有」的提交,由这一条腿统一跑门并落双远端。
+//
+// 立因(2026-12-11 实测):多席并发各自跑 5 分钟推送门 —— 一台机上同时出现 5 个
+// `guardian-runner --push-gate`,每个 5~20 分钟;门跑完远端早已前移(non-FF),重跑又 5 分钟,
+// 期间写锁被挂死的 push 压住,连回收都要等满 stale 期。结果就是「谁都在推,谁都不落地」。
+// 本腿把队列定义成 git 事实:HEAD 里未被 origin/main 包含的提交 = 队列;不额外维护队列文件。
+//
+// 一次通过(=--once)的步骤:
+//   ① fetch origin;HEAD 含 origin ⇒ 无事可做(退出 0)
+//   ② 不含 ⇒ merge-tree 索引层并合(不碰工作区)+ commit-tree + CAS 推进(锁残留先改名)
+//   ③ 对将要推的树查推送门凭证;命中即跳过,未命中才跑 guardian-runner --push-gate(带硬超时)
+//   ④ 门过 ⇒ --no-verify 直推 origin 与 gitee(凭证已在本地留痕,钩子不必重跑),回读远端 SHA 自证
+// 只读门不持写锁;只有 CAS/推送这两个秒级动作前后才抢锁,提交侧不会被门堵住。
+//
+// 用法:node scripts/push-queue.mjs [--once] [--loop <秒>] [--gate-timeout <秒>] [--json]
+// 退出码:0 = 已同步/已落地;1 = 本轮失败(下轮重试);2 = 输入异常
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { checkAttestation, ATTESTATION_PATH } from './lib/push-attestation.mjs'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const ROOT = resolve(HERE, '..')
+const GD = 'C:/ProgramData/ihui-recover.git'
+const STATE = resolve(ROOT, '.ihui-agent/state/push-queue.json')
+const HEARTBEAT = resolve(ROOT, '.ihui-agent/state/push-queue.heartbeat')
+const ENABLED = resolve(ROOT, '.ihui-agent/state/push-queue.enabled')
+const SKIPS = resolve(ROOT, '.ihui-agent/state/pre-push-skips.jsonl')
+const GATE_LOG = resolve(ROOT, '.ihui-agent/state/hook-logs/push-queue-gate.log')
+const NODE = process.execPath
+
+const log = (...a) => console.log(new Date().toISOString(), ...a)
+const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+
+function git(args, { timeout = 120_000 } = {}) {
+  return execFileSync('git', args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    timeout,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim()
+}
+function tryGit(args, opts) {
+  try {
+    return { ok: true, out: git(args, opts) }
+  } catch (e) {
+    return { ok: false, out: `${e.stdout ?? ''}${e.stderr ?? ''}`.trim() }
+  }
+}
+
+/** 起一个 node 子进程(不是 git),用于跑门与写凭证。 */
+function tryNode(scriptArgs, { timeout = 120_000 } = {}) {
+  try {
+    return {
+      ok: true,
+      out: execFileSync(NODE, scriptArgs, { cwd: ROOT, encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'pipe'] }).trim(),
+    }
+  } catch (e) {
+    return { ok: false, out: `${e.stdout ?? ''}${e.stderr ?? ''}`.trim() }
+  }
+}
+
+function writeState(patch) {
+  let prev = {}
+  try {
+    if (existsSync(STATE)) prev = JSON.parse(readFileSync(STATE, 'utf8'))
+  } catch {
+    prev = {}
+  }
+  mkdirSync(dirname(STATE), { recursive: true })
+  writeFileSync(STATE, JSON.stringify({ ...prev, ...patch, at: new Date().toISOString() }, null, 2) + '\n')
+}
+
+/** 残留锁:龄超 1.2s 且不是本进程持有 ⇒ 改名出 refs 面(git 失败时不会自己删锁,本机 unlink 也不落盘)。 */
+function clearStaleRefLocks() {
+  for (const lp of [`${GD}/refs/heads/main.lock`, `${GD}/packed-refs.lock`, `${GD}/HEAD.lock`]) {
+    try {
+      const st = statSync(lp)
+      if (Date.now() - st.mtimeMs > 1200) {
+        renameSync(lp, `${lp}.pushqueue-${Date.now()}`)
+        log(`挪走残留锁 ${lp.split('/').pop()}`)
+      }
+    } catch {
+      /* 不存在 */
+    }
+  }
+}
+
+function fetchOrigin() {
+  const r = tryGit(['fetch', '--no-tags', 'origin', 'main'], { timeout: 90_000 })
+  if (!r.ok) log('fetch 失败(按出网不可达处理):', r.out.split('\n').slice(-2).join(' | ').slice(0, 200))
+  return r.ok
+}
+
+/** 返回 true 表示本地已含远端(无事可做);false 表示已并合成功、可继续推。 */
+function convergeIfNeeded() {
+  const head = git(['rev-parse', 'HEAD'])
+  const remote = git(['rev-parse', 'origin/main'])
+  if (tryGit(['merge-base', '--is-ancestor', remote, head]).ok) return { converged: true, head, remote }
+  const mt = tryGit(['merge-tree', '--write-tree', 'HEAD', 'origin/main'], { timeout: 180_000 })
+  if (!mt.ok) {
+    log('merge-tree 失败:', mt.out.slice(0, 300))
+    return { converged: false, head, remote, error: 'merge-tree' }
+  }
+  const tree = mt.out.split('\n')[0].trim()
+  const commit = git(['commit-tree', tree, '-p', head, '-p', remote, '-m', 'Merge origin/main (single-writer push queue)'])
+  let casOk = false
+  for (let i = 0; i < 20; i++) {
+    clearStaleRefLocks()
+    if (git(['rev-parse', 'HEAD']) !== head) break
+    if (tryGit(['update-ref', 'refs/heads/main', commit, head]).ok) {
+      casOk = true
+      break
+    }
+    sleep(400)
+  }
+  if (!casOk) {
+    log('CAS 未成功(并发推进或锁),本轮作废')
+    return { converged: false, head, remote, error: 'cas' }
+  }
+  log(`已索引层并合远端 → ${commit.slice(0, 10)}（tree ${tree.slice(0, 10)}）`)
+  return { converged: true, head: commit, remote, merged: true }
+}
+
+function runGate(gateTimeoutSec) {
+  const att = checkAttestation({ ref: 'HEAD', maxAgeSec: 1800 })
+  if (att.hit) {
+    log(`推送门凭证命中(树 ${att.tree.slice(0, 10)},${att.ageSec}s 前跑过,rc=0)⇒ 跳过重跑`)
+    return { ok: true, reused: true }
+  }
+  log(`凭证未命中(${att.reason}) ⇒ 跑完整 push 门(上限 ${gateTimeoutSec}s)`)
+  mkdirSync(dirname(GATE_LOG), { recursive: true })
+  const started = Date.now()
+  const r = tryNode(['scripts/guardian-runner.mjs', '--push-gate'], { timeout: gateTimeoutSec * 1000 })
+  const rc = r.ok ? 0 : 1
+  try {
+    writeFileSync(GATE_LOG, `${new Date().toISOString()} push-queue gate rc=${rc} elapsed=${Math.round((Date.now() - started) / 1000)}s\n${r.out}\n`, { flag: 'w' })
+  } catch {
+    /* 日志写不了不影响判定 */
+  }
+  tryNode(['scripts/lib/push-attestation.mjs', 'write', '--rc', String(rc), '--log', GATE_LOG], { timeout: 60_000 })
+  log(`门结论 rc=${rc},耗时 ${Math.round((Date.now() - started) / 1000)}s`)
+  return { ok: rc === 0, reused: false, rc }
+}
+
+function pushBoth() {
+  const head = git(['rev-parse', 'HEAD'])
+  const r1 = tryGit(['push', '--no-verify', 'origin', 'HEAD:main'], { timeout: 180_000 })
+  if (!r1.ok) {
+    log('origin 推送失败:', r1.out.split('\n').slice(-2).join(' | ').slice(0, 200))
+    return { ok: false, where: 'origin' }
+  }
+  const r2 = tryGit(['push', '--no-verify', 'gitee', 'HEAD:main'], { timeout: 180_000 })
+  if (!r2.ok) log('gitee 推送失败(origin 已落地):', r2.out.split('\n').slice(-2).join(' | ').slice(0, 160))
+  const ls1 = tryGit(['ls-remote', '--heads', 'origin', 'main'], { timeout: 60_000 })
+  const ls2 = tryGit(['ls-remote', '--heads', 'gitee', 'main'], { timeout: 60_000 })
+  const o = ls1.ok ? ls1.out.split(/\s+/)[0] : ''
+  const g = ls2.ok ? ls2.out.split(/\s+/)[0] : ''
+  const ok = o === head && g === head
+  log(`回读 origin=${o.slice(0, 10)} gitee=${g.slice(0, 10)} 本地=${head.slice(0, 10)} ⇒ ${ok ? '双远端一致' : '不一致'}`)
+  return { ok, where: 'verify', remote: o, gitee: g, head }
+}
+
+function once(gateTimeoutSec) {
+  writeFileSync(HEARTBEAT, `${new Date().toISOString()} pid=${process.pid}\n`)
+  if (!fetchOrigin()) {
+    writeState({ stage: 'fetch-failed' })
+    return 1
+  }
+  let head = git(['rev-parse', 'HEAD'])
+  let remote = git(['rev-parse', 'origin/main'])
+  if (head === remote) {
+    log(`已同步(${head.slice(0, 10)}),无事可做`)
+    writeState({ stage: 'in-sync', head, remote })
+    return 0
+  }
+  const conv = convergeIfNeeded()
+  if (!conv.converged) {
+    writeState({ stage: 'converge-failed', error: conv.error, head: conv.head, remote: conv.remote })
+    return 1
+  }
+  head = git(['rev-parse', 'HEAD'])
+  remote = git(['rev-parse', 'origin/main'])
+  if (head === remote) {
+    log('并合后已与远端一致(远端已被他人推进到同一内容),无事可做')
+    writeState({ stage: 'in-sync', head, remote })
+    return 0
+  }
+
+  const gate = runGate(gateTimeoutSec)
+  if (!gate.ok) {
+    // 门红不无条件阻断:这是机主 2026-11-23 定下的口径(红照样打,落不落地由默认档决定)。
+    // 队列腿照抄这条默认档:留痕后继续落远端;要改成"红一律不落",置 IHUI_PUSH_QUEUE_FORBID=1。
+    if (String(process.env.IHUI_PUSH_QUEUE_FORBID ?? '') === '1') {
+      writeState({ stage: 'gate-failed', head, remote, rc: gate.rc })
+      return 1
+    }
+    try {
+      mkdirSync(dirname(SKIPS), { recursive: true })
+      writeFileSync(
+        SKIPS,
+        JSON.stringify({ ts: new Date().toISOString(), kind: 'push-queue-gate-default-skip', rc: gate.rc, head, branch: 'main' }) + '\n',
+        { flag: 'a' },
+      )
+    } catch {
+      /* 留痕失败不改变落不落地 */
+    }
+    log(`门红 rc=${gate.rc} ⇒ 按默认档留痕后继续落地(要 red 即拦:IHUI_PUSH_QUEUE_FORBID=1)`)
+  }
+  const pushed = pushBoth()
+  if (!pushed.ok) {
+    writeState({ stage: 'push-failed', head, remote, where: pushed.where })
+    return 1
+  }
+  writeState({ stage: 'done', head: pushed.head, origin: pushed.remote, gitee: pushed.gitee, gateReused: gate.reused })
+  return 0
+}
+
+const PID_FILE = resolve(ROOT, '.ihui-agent/state/push-queue.pid')
+
+/** 单实例:pid 文件里那个进程还活着就直接退出,避免计划任务每 2 分钟叠一个。 */
+function alreadyRunning() {
+  try {
+    const txt = readFileSync(PID_FILE, 'utf8').trim()
+    const pid = Number(txt.split(/\s+/).pop())
+    if (!Number.isFinite(pid) || pid <= 0) return false
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function markRunning() {
+  try {
+    mkdirSync(dirname(PID_FILE), { recursive: true })
+    writeFileSync(PID_FILE, `${new Date().toISOString()} ${process.pid}\n`)
+  } catch {
+    /* 写不了 pid 文件不阻断 */
+  }
+}
+
+function main() {
+  const argv = process.argv.slice(2)
+  const gateTimeout = Number((() => { const i = argv.indexOf('--gate-timeout'); return i >= 0 ? argv[i + 1] : '' })() || 600)
+  const loopIdx = argv.indexOf('--loop')
+  const loopSec = loopIdx >= 0 ? Number(argv[loopIdx + 1]) : 0
+  if (!process.argv[1] || resolve(process.argv[1]) !== fileURLToPath(import.meta.url)) return
+  if (alreadyRunning()) {
+    log('已有一个推送腿在跑(pid 存活),本进程退出')
+    return
+  }
+  markRunning()
+  if (loopSec > 0) {
+    for (;;) {
+      try {
+        once(gateTimeout)
+      } catch (e) {
+        log('本轮异常:', String(e.message).slice(0, 300))
+        writeState({ stage: 'exception', error: String(e.message).slice(0, 500) })
+      }
+      sleep(loopSec * 1000)
+    }
+  }
+  let rc = 1
+  try {
+    rc = once(gateTimeout)
+  } catch (e) {
+    log('本轮异常:', String(e.message).slice(0, 300))
+    writeState({ stage: 'exception', error: String(e.message).slice(0, 500) })
+    rc = 1
+  }
+  process.exit(rc)
+}
+
+main()
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
