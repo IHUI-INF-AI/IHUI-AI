@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { ContextType, Mention } from '@ihui/shared/context/index'
 
@@ -27,13 +27,13 @@ interface MentionSearchProps {
   className?: string
 }
 
-const TYPE_TABS: Array<{ value: ContextType; label: string }> = [
-  { value: 'file', label: '文件' },
-  { value: 'folder', label: '目录' },
-  { value: 'symbol', label: '符号' },
-  { value: 'database', label: '数据库' },
-  { value: 'web', label: '网页' },
-]
+const TYPE_TABS = [
+  { value: 'file', labelKey: 'typeFile' },
+  { value: 'folder', labelKey: 'typeFolder' },
+  { value: 'symbol', labelKey: 'typeSymbol' },
+  { value: 'database', labelKey: 'typeDatabase' },
+  { value: 'web', labelKey: 'typeWeb' },
+] as const
 
 const TYPE_BADGE: Record<ContextType, string> = {
   file: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
@@ -56,6 +56,7 @@ export function MentionSearch({
   className,
 }: MentionSearchProps) {
   const t = useTranslations('mentionSearch')
+  const tc = useTranslations('contextHub')
   return (
     <div className={cn('flex flex-col gap-3', className)}>
       {/* 全项目统一搜索框(共享 SearchInput 圆角输入井) */}
@@ -63,7 +64,11 @@ export function MentionSearch({
         <SearchInput
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder={`搜索${TYPE_TABS.find((t) => t.value === activeType)?.label ?? ''}…`}
+          placeholder={tc('searchPlaceholder', {
+            type: tc(
+              TYPE_TABS.find((tab) => tab.value === activeType)?.labelKey ?? 'typeFile',
+            ),
+          })}
           aria-label={t('keywordAriaLabel')}
         />
         {isLoading && (
@@ -76,37 +81,37 @@ export function MentionSearch({
         role="tablist"
         aria-label={t('mentionTypeAriaLabel')}
       >
-        {TYPE_TABS.map((t) => (
-          <button
-            key={t.value}
+        {TYPE_TABS.map((tab) => (
+          <TapTarget
+            key={tab.value}
             type="button"
             role="tab"
-            aria-selected={activeType === t.value}
-            onClick={() => onTypeChange(t.value)}
+            aria-selected={activeType === tab.value}
+            onClick={() => onTypeChange(tab.value)}
             className={cn(
               'whitespace-nowrap min-[768px]:shrink-0 rounded-md px-2.5 py-1 text-label font-medium transition-colors',
-              activeType === t.value
+              activeType === tab.value
                 ? 'bg-cta text-cta-foreground'
                 : 'bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground',
             )}
           >
-            {t.label}
-          </button>
+            {tc(tab.labelKey)}
+          </TapTarget>
         ))}
       </div>
 
       <div className="flex items-center justify-between px-1 text-label text-muted-foreground">
-        <span>共 {total ?? results.length} 条结果</span>
+        <span>{tc('resultCount', { count: total ?? results.length })}</span>
       </div>
 
       <div className="max-h-[420px] space-y-1 overflow-y-auto rounded-lg border bg-card p-1.5">
         {results.length === 0 ? (
           <div className="py-6 text-center text-body text-muted-foreground">
-            {isLoading ? '检索中…' : '暂无结果,请输入关键词'}
+            {isLoading ? tc('searching') : tc('noResultHint')}
           </div>
         ) : (
           results.map((m) => (
-            <button
+            <TapTarget
               key={m.id}
               type="button"
               onClick={() => onSelect?.(m)}
@@ -134,7 +139,7 @@ export function MentionSearch({
                   </code>
                 )}
               </div>
-            </button>
+            </TapTarget>
           ))
         )}
       </div>

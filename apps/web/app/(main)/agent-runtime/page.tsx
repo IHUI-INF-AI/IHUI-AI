@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2, RefreshCw, Zap } from 'lucide-react'
 import {
   Button,
@@ -36,12 +37,13 @@ interface Agent {
 }
 
 const TIME_RANGES = [
-  { value: '1h', label: '最近 1 小时' },
-  { value: '24h', label: '最近 24 小时' },
-  { value: '7d', label: '最近 7 天' },
-]
+  { value: '1h', labelKey: 'range1h' },
+  { value: '24h', labelKey: 'range24h' },
+  { value: '7d', labelKey: 'range7d' },
+] as const
 
 export default function AgentRuntimePage() {
+  const t = useTranslations('agentRuntime')
   const [agents, setAgents] = React.useState<Agent[]>([])
   const [agentId, setAgentId] = React.useState('')
   const [timeRange, setTimeRange] = React.useState('24h')
@@ -82,10 +84,10 @@ export default function AgentRuntimePage() {
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
           <Zap className="h-6 w-6 text-primary" />
-          运行时可视化中心
+          {t('pageTitle')}
         </h1>
         <p className="text-label text-muted-foreground">
-          实时监控 Agent 运行状态、工具调用、记忆和会话
+          {t('pageSubtitle')}
         </p>
       </header>
 
@@ -97,7 +99,7 @@ export default function AgentRuntimePage() {
             </label>
             <Select value={agentId} onValueChange={setAgentId}>
               <SelectTrigger id="rt-agent" className="w-48">
-                <SelectValue placeholder="选择 Agent" />
+                <SelectValue placeholder={t('selectAgent')} />
               </SelectTrigger>
               <SelectContent>
                 {agents.map((a) => (
@@ -111,7 +113,7 @@ export default function AgentRuntimePage() {
 
           <div className="flex items-center gap-2">
             <label htmlFor="rt-time" className="text-body text-muted-foreground">
-              时间范围
+              {t('timeRange')}
             </label>
             <Select value={timeRange} onValueChange={setTimeRange}>
               <SelectTrigger id="rt-time" className="w-40">
@@ -120,7 +122,7 @@ export default function AgentRuntimePage() {
               <SelectContent>
                 {TIME_RANGES.map((r) => (
                   <SelectItem key={r.value} value={r.value}>
-                    {r.label}
+                    {t(r.labelKey)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -129,12 +131,12 @@ export default function AgentRuntimePage() {
 
           <Button variant="outline" size="sm" onClick={handleRefresh} className="gap-1.5">
             <RefreshCw className="h-3.5 w-3.5" />
-            刷新
+            {t('refresh')}
           </Button>
 
           <div className="ml-auto flex items-center gap-2">
             <label htmlFor="rt-auto" className="text-body text-muted-foreground">
-              自动刷新(5s)
+              {t('autoRefresh')}
             </label>
             <Switch id="rt-auto" checked={autoRefresh} onCheckedChange={setAutoRefresh} />
           </div>
@@ -145,7 +147,7 @@ export default function AgentRuntimePage() {
         <Card>
           <CardContent className="flex items-center justify-center py-8 text-muted-foreground">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            正在加载 Agent 列表...
+            {t('loadingAgents')}
           </CardContent>
         </Card>
       ) : (
@@ -155,8 +157,8 @@ export default function AgentRuntimePage() {
           <SessionTree agentId={agentId} timeRange={timeRange} refreshKey={refreshKey} />
           <Tabs defaultValue="token">
             <TabsList className="mb-1">
-              <TabsTrigger value="token">Token 消耗</TabsTrigger>
-              <TabsTrigger value="error">错误热力图</TabsTrigger>
+              <TabsTrigger value="token">{t('tabToken')}</TabsTrigger>
+              <TabsTrigger value="error">{t('tabError')}</TabsTrigger>
             </TabsList>
             <TabsContent value="token" className="mt-0">
               <TokenUsageChart agentId={agentId} timeRange={timeRange} refreshKey={refreshKey} />

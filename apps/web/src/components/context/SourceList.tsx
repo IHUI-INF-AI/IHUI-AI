@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { Database, File, Folder, Globe, Code2 } from 'lucide-react'
 import { Switch } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { ContextSource, ContextType } from '@ihui/shared/context/index'
 
@@ -34,6 +35,7 @@ interface SourceListProps {
 }
 
 export function SourceList({ sources, onToggle, onBudgetChange, className }: SourceListProps) {
+  const t = useTranslations('contextHub')
   const enabledTotal = sources.filter((s) => s.enabled).reduce((s, x) => s + x.budgetPercent, 0)
 
   return (
@@ -63,19 +65,19 @@ export function SourceList({ sources, onToggle, onBudgetChange, className }: Sou
                 disabled={!s.enabled}
                 onChange={(e) => onBudgetChange?.(s.type, Number(e.target.value))}
                 className="mt-2 h-1 w-full cursor-pointer appearance-none rounded-md bg-muted accent-primary disabled:cursor-not-allowed disabled:opacity-50"
-                aria-label={`${s.label} 预算百分比`}
+                aria-label={t('budgetPercentAria', { label: s.label })}
               />
             </div>
             <Switch
               checked={s.enabled}
               onCheckedChange={(v) => onToggle?.(s.type, v)}
-              aria-label={`切换 ${s.label} 启用状态`}
+              aria-label={t('toggleAria', { label: s.label })}
             />
           </div>
         )
       })}
       <p className="px-1 text-label text-muted-foreground">
-        已启用源合计预算:
+        {t('totalBudget')}
         <span className="ml-1 font-medium tabular-nums">{enabledTotal}%</span>
       </p>
     </div>

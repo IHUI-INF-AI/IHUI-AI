@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -33,6 +34,7 @@ function cellColor(count: number): string {
 }
 
 export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapProps) {
+  const t = useTranslations('agentRuntime')
   // 登录态门:未就绪/未登录不发注定 401 的运行时查询(登录态门 campaign)
   const { allow } = useAuthGate()
   const [cells, setCells] = React.useState<ErrorCell[]>([])
@@ -84,9 +86,9 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
     <Card className="h-full">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
-          错误热力图
+          {t('tabError')}
           <span className="text-label font-normal text-muted-foreground">
-            共 {totalErrors} 次错误
+            {t('totalErrors', { count: totalErrors })}
           </span>
         </CardTitle>
       </CardHeader>
@@ -94,16 +96,16 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
         {loading ? (
           <div className="flex items-center justify-center py-8 text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            加载中...
+            {t('loading')}
           </div>
         ) : cells.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
-            <p>{error ? '接口暂不可用,暂无数据' : '暂无错误记录'}</p>
+            <p>{error ? t('apiUnavailable') : t('noErrors')}</p>
             <AiAssistButton
               ctx={{
                 channel: 'list',
                 errorCode: 'agent_runtime.errors_empty',
-                errorText: error ? '接口暂不可用,暂无数据' : undefined,
+                errorText: error ? t('apiUnavailable') : undefined,
               }}
             />
           </div>
@@ -155,7 +157,7 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
             </div>
 
             <div className="flex items-center gap-3 text-size-badge text-muted-foreground">
-              <span>错误密度:</span>
+              <span>{t('errorDensity')}</span>
               <span className="flex items-center gap-1">
                 <span className="inline-block h-2 w-3 rounded-md bg-red-500/25" />
                 1-2
@@ -175,10 +177,10 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
                 <div className="font-medium">
                   {hoverCell.tool} @ {hoverCell.time}
                 </div>
-                <div className="text-muted-foreground">错误次数: {hoverCell.count}</div>
+                <div className="text-muted-foreground">{t('errorCount', { count: hoverCell.count })}</div>
                 {hoverCell.lastError && (
                   <div className="mt-1 text-red-600">
-                    最近错误: {hoverCell.lastError.slice(0, 100)}
+                    {t('lastError', { text: hoverCell.lastError.slice(0, 100) })}
                   </div>
                 )}
               </div>

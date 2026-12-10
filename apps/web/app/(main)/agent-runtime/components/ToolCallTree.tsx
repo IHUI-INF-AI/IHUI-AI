@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2, SkipForward, ChevronRight, ChevronDown } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
@@ -29,13 +30,13 @@ interface ToolCallTreeProps {
 
 const STATUS_META: Record<
   ToolCallNode['status'],
-  { icon: React.ComponentType<{ className?: string }>; color: string; label: string }
+  { icon: React.ComponentType<{ className?: string }>; color: string; labelKey: string }
 > = {
   // skipped 域专属保留 SkipForward;其余 1:1 通用语义走真相源。
-  pending: { icon: semanticIconComponent('loading'), color: 'text-blue-500', label: '进行中' },
-  success: { icon: semanticIconComponent('success'), color: 'text-green-600', label: '成功' },
-  failed: { icon: semanticIconComponent('error'), color: 'text-red-600', label: '失败' },
-  skipped: { icon: SkipForward, color: 'text-muted-foreground', label: '跳过' },
+  pending: { icon: semanticIconComponent('loading'), color: 'text-blue-500', labelKey: 'statusPending' },
+  success: { icon: semanticIconComponent('success'), color: 'text-green-600', labelKey: 'statusSuccess' },
+  failed: { icon: semanticIconComponent('error'), color: 'text-red-600', labelKey: 'statusFailed' },
+  skipped: { icon: SkipForward, color: 'text-muted-foreground', labelKey: 'statusSkipped' },
 }
 
 function TreeRow({
@@ -49,6 +50,7 @@ function TreeRow({
   isLast: boolean
   depth: number
 }) {
+  const t = useTranslations('agentRuntime')
   const [expanded, setExpanded] = React.useState(true)
   const [paramsOpen, setParamsOpen] = React.useState(false)
   const meta = STATUS_META[node.status]
@@ -64,7 +66,7 @@ function TreeRow({
           <button
             onClick={() => setExpanded(!expanded)}
             className="shrink-0 text-muted-foreground hover:text-foreground"
-            aria-label={expanded ? '折叠' : '展开'}
+            aria-label={expanded ? t('collapse') : t('expand')}
           >
             {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
           </button>
@@ -81,7 +83,7 @@ function TreeRow({
             onClick={() => setParamsOpen(!paramsOpen)}
             className="text-muted-foreground underline-offset-2 hover:underline"
           >
-            {paramsOpen ? '收起' : '参数'}
+            {paramsOpen ? t('hideParams') : t('params')}
           </button>
         )}
       </div>
@@ -106,6 +108,7 @@ function TreeRow({
 }
 
 export function ToolCallTree({ agentId, timeRange, refreshKey }: ToolCallTreeProps) {
+  const t = useTranslations('agentRuntime')
   // 登录态门:未就绪/未登录不发注定 401 的工具调用查询(登录态门 campaign)
   const { allow } = useAuthGate()
   const [data, setData] = React.useState<ToolCallNode[]>([])
@@ -143,22 +146,22 @@ export function ToolCallTree({ agentId, timeRange, refreshKey }: ToolCallTreePro
   return (
     <Card className="h-full">
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">工具调用流</CardTitle>
+        <CardTitle className="text-base">{t('toolFlow')}</CardTitle>
       </CardHeader>
       <CardContent>
         {loading ? (
           <div className="flex items-center justify-center py-8 text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            加载中...
+            {t('loading')}
           </div>
         ) : data.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
-            <p>{error ? '接口暂不可用,暂无数据' : '暂无工具调用记录'}</p>
+            <p>{error ? t('apiUnavailable') : t('noToolCalls')}</p>
             <AiAssistButton
               ctx={{
                 channel: 'list',
                 errorCode: 'agent_runtime.tool_calls_empty',
-                errorText: error ? '接口暂不可用,暂无数据' : undefined,
+                errorText: error ? t('apiUnavailable') : undefined,
               }}
             />
           </div>

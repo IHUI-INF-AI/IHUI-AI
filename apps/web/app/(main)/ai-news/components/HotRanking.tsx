@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Flame, ExternalLink } from 'lucide-react'
 import { EmptyState } from './EmptyState'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -23,11 +23,12 @@ interface Props {
   sources: Array<{ sourceCode: string; sourceName: string; color: string | null }>
 }
 
-function formatHot(n: number | null): string {
+function formatHot(n: number | null, locale: string): string {
   if (n === null || n === 0) return ''
-  if (n >= 100_000_000) return `${(n / 100_000_000).toFixed(1)}亿`
-  if (n >= 10_000) return `${(n / 10_000).toFixed(1)}万`
-  return String(n)
+  return new Intl.NumberFormat(locale, {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(n)
 }
 
 /** 排名颜色:Top 3 高亮,其余默认 */
@@ -40,6 +41,7 @@ function rankColor(idx: number): string {
 
 export function HotRanking({ items, sources }: Props) {
   const t = useTranslations('aiNews')
+  const locale = useLocale()
   const sourceMap = React.useMemo(() => {
     const m = new Map<string, { sourceName: string; color: string | null }>()
     for (const s of sources) m.set(s.sourceCode, { sourceName: s.sourceName, color: s.color })
@@ -80,7 +82,7 @@ export function HotRanking({ items, sources }: Props) {
         {items.map((it, idx) => {
           const source = sourceMap.get(it.sourceCode)
           const sourceName = source?.sourceName ?? sourceNameFallback(it.sourceCode)
-          const hot = formatHot(it.currentHot)
+          const hot = formatHot(it.currentHot, locale)
           const rank = it.currentRank ?? null
           return (
             <a

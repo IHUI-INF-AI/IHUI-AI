@@ -156,7 +156,7 @@ export function ApiRelaysSection() {
   function handleRelayImport(baseUrl: string, name: string) {
     const payload = encodePrefill({
       providerCode: 'openai',
-      name: `${name} 中转`,
+      name: t('relayNameSuffix', { name }),
       baseUrlOverride: baseUrl,
       apiFormat: 'openai_chat',
     })

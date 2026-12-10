@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2, Brain, Clock, Database, Workflow } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { getMemoryStatus } from '@ihui/api-client'
@@ -38,12 +39,12 @@ interface MemoryPanelProps {
 
 const LAYER_META: Record<
   MemoryLayerName,
-  { label: string; icon: React.ComponentType<{ className?: string }> }
+  { labelKey: string; icon: React.ComponentType<{ className?: string }> }
 > = {
-  working: { label: '工作记忆', icon: Brain },
-  episodic: { label: '情景记忆', icon: Clock },
-  semantic: { label: '语义记忆', icon: Database },
-  procedural: { label: '程序记忆', icon: Workflow },
+  working: { labelKey: 'memWorking', icon: Brain },
+  episodic: { labelKey: 'memEpisodic', icon: Clock },
+  semantic: { labelKey: 'memSemantic', icon: Database },
+  procedural: { labelKey: 'memProcedural', icon: Workflow },
 }
 
 const timeFmt = new Intl.DateTimeFormat('zh-CN', {
@@ -64,6 +65,7 @@ function importanceColor(v: number): string {
 }
 
 function LayerCard({ data }: { data: LayerData }) {
+  const t = useTranslations('agentRuntime')
   const meta = LAYER_META[data.layer]
   const Icon = meta.icon
   return (
@@ -71,9 +73,9 @@ function LayerCard({ data }: { data: LayerData }) {
       <CardHeader className="pb-2 pt-4">
         <CardTitle className="flex items-center gap-1.5 text-body">
           <Icon className="h-4 w-4 text-primary" />
-          {meta.label}
+          {t(meta.labelKey)}
           <span className="ml-auto text-label font-normal text-muted-foreground">
-            {data.count} 条
+            {t('countUnit', { count: data.count })}
           </span>
         </CardTitle>
       </CardHeader>
@@ -96,7 +98,7 @@ function LayerCard({ data }: { data: LayerData }) {
         ))}
         {data.entries.length === 0 && (
           <div className="flex flex-col items-center gap-2 py-2 text-center">
-            <p className="text-label text-muted-foreground">暂无条目</p>
+            <p className="text-label text-muted-foreground">{t('noEntries')}</p>
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'memory.entries_empty' }} />
           </div>
         )}
@@ -106,6 +108,7 @@ function LayerCard({ data }: { data: LayerData }) {
 }
 
 export function MemoryPanel({ agentId, timeRange, refreshKey }: MemoryPanelProps) {
+  const t = useTranslations('agentRuntime')
   // 登录态门:未就绪/未登录不发注定 401 的记忆状态查询(登录态门 campaign)
   const { allow } = useAuthGate()
   const [layers, setLayers] = React.useState<LayerData[]>([])
@@ -150,13 +153,13 @@ export function MemoryPanel({ agentId, timeRange, refreshKey }: MemoryPanelProps
   return (
     <Card className="h-full">
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">记忆状态</CardTitle>
+        <CardTitle className="text-base">{t('memoryState')}</CardTitle>
       </CardHeader>
       <CardContent>
         {loading ? (
           <div className="flex items-center justify-center py-8 text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            加载中...
+            {t('loading')}
           </div>
         ) : (
           <>
@@ -167,7 +170,7 @@ export function MemoryPanel({ agentId, timeRange, refreshKey }: MemoryPanelProps
             </div>
             {error && layers.length === 0 && (
               <p className="mt-3 text-center text-label text-muted-foreground">
-                接口暂不可用,数据显示为 0
+                {t('memUnavailable')}
               </p>
             )}
           </>

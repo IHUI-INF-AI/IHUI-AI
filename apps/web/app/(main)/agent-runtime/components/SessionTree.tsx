@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2, ChevronRight, ChevronDown, MessageSquare } from 'lucide-react'
 import {
   Card,
@@ -41,11 +42,11 @@ interface SessionTreeProps {
   refreshKey: number
 }
 
-const STATUS_BADGE: Record<SessionNode['status'], { label: string; cls: string }> = {
-  active: { label: '进行中', cls: 'bg-blue-500/15 text-blue-600' },
-  completed: { label: '已完成', cls: 'bg-green-500/15 text-green-600' },
-  archived: { label: '已归档', cls: 'bg-muted text-muted-foreground' },
-  error: { label: '异常', cls: 'bg-red-500/15 text-red-600' },
+const STATUS_BADGE: Record<SessionNode['status'], { labelKey: string; cls: string }> = {
+  active: { labelKey: 'sessionActive', cls: 'bg-blue-500/15 text-blue-600' },
+  completed: { labelKey: 'sessionCompleted', cls: 'bg-green-500/15 text-green-600' },
+  archived: { labelKey: 'sessionArchived', cls: 'bg-muted text-muted-foreground' },
+  error: { labelKey: 'sessionError', cls: 'bg-red-500/15 text-red-600' },
 }
 
 const timeFmt = new Intl.DateTimeFormat('zh-CN', {
@@ -70,6 +71,7 @@ function SessionRow({
   isLast: boolean
   depth: number
 }) {
+  const t = useTranslations('agentRuntime')
   const [open, setOpen] = React.useState(false)
   const badge = STATUS_BADGE[node.status]
   const hasChildren = !!node.children && node.children.length > 0
@@ -94,7 +96,7 @@ function SessionRow({
             {node.messageCount}
           </span>
           <span className={`rounded px-1.5 py-0.5 text-size-badge ${badge.cls}`}>
-            {badge.label}
+            {t(badge.labelKey)}
           </span>
         </CollapsibleTrigger>
       </div>
@@ -109,12 +111,12 @@ function SessionRow({
             ))}
             {msgs.length > 6 && (
               <p className="text-size-badge text-muted-foreground">
-                还有 {msgs.length - 6} 条消息...
+                {t('moreMessages', { count: msgs.length - 6 })}
               </p>
             )}
           </div>
         ) : (
-          <p className="mb-1 ml-8 py-1 text-label text-muted-foreground">暂无消息记录</p>
+          <p className="mb-1 ml-8 py-1 text-label text-muted-foreground">{t('noMessages')}</p>
         )}
       </CollapsibleContent>
       {hasChildren &&
@@ -132,6 +134,7 @@ function SessionRow({
 }
 
 export function SessionTree({ agentId, timeRange, refreshKey }: SessionTreeProps) {
+  const t = useTranslations('agentRuntime')
   // 登录态门:未就绪/未登录不发注定 401 的会话查询(登录态门 campaign)
   const { allow } = useAuthGate()
   const [data, setData] = React.useState<SessionNode[]>([])
@@ -169,22 +172,22 @@ export function SessionTree({ agentId, timeRange, refreshKey }: SessionTreeProps
   return (
     <Card className="h-full">
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">会话树</CardTitle>
+        <CardTitle className="text-base">{t('sessionTree')}</CardTitle>
       </CardHeader>
       <CardContent>
         {loading ? (
           <div className="flex items-center justify-center py-8 text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            加载中...
+            {t('loading')}
           </div>
         ) : data.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
-            <p>{error ? '接口暂不可用,暂无数据' : '暂无会话记录'}</p>
+            <p>{error ? t('apiUnavailable') : t('noSessions')}</p>
             <AiAssistButton
               ctx={{
                 channel: 'list',
                 errorCode: 'agent_runtime.sessions_empty',
-                errorText: error ? '接口暂不可用,暂无数据' : undefined,
+                errorText: error ? t('apiUnavailable') : undefined,
               }}
             />
           </div>

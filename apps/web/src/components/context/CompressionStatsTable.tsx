@@ -5,6 +5,7 @@
 'use client'
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ihui/ui-react'
+import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { CompressionStats } from '@ihui/shared/context/index'
 
@@ -13,10 +14,10 @@ interface CompressionStatsTableProps {
   className?: string
 }
 
-function fmtTime(ts: string): string {
+function fmtTime(ts: string, locale: string): string {
   try {
     const d = new Date(ts)
-    return new Intl.DateTimeFormat('zh-CN', {
+    return new Intl.DateTimeFormat(locale, {
       month: '2-digit',
       day: '2-digit',
       hour: '2-digit',
@@ -41,25 +42,27 @@ function qualityClass(score: number): string {
 }
 
 export function CompressionStatsTable({ stats, className }: CompressionStatsTableProps) {
+  const t = useTranslations('contextHub')
+  const locale = useLocale()
   const rows = stats.recent ?? []
   return (
     <div className={cn('rounded-lg border bg-card', className)}>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-[120px]">会话</TableHead>
-            <TableHead className="w-[110px]">时间</TableHead>
-            <TableHead className="text-right">前 Tokens</TableHead>
-            <TableHead className="text-right">后 Tokens</TableHead>
-            <TableHead className="text-center">压缩比</TableHead>
-            <TableHead className="text-right">质量分</TableHead>
+            <TableHead className="w-[120px]">{t('colSession')}</TableHead>
+            <TableHead className="w-[110px]">{t('colTime')}</TableHead>
+            <TableHead className="text-right">{t('colBefore')}</TableHead>
+            <TableHead className="text-right">{t('colAfter')}</TableHead>
+            <TableHead className="text-center">{t('colRatio')}</TableHead>
+            <TableHead className="text-right">{t('colQuality')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {rows.length === 0 ? (
             <TableRow>
               <TableCell colSpan={6} className="py-8 text-center text-body text-muted-foreground">
-                暂无压缩记录
+                {t('noCompressRecords')}
               </TableCell>
             </TableRow>
           ) : (
@@ -72,7 +75,7 @@ export function CompressionStatsTable({ stats, className }: CompressionStatsTabl
                     {short}
                   </TableCell>
                   <TableCell className="text-label text-muted-foreground">
-                    {fmtTime(r.timestamp)}
+                    {fmtTime(r.timestamp, locale)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {r.beforeTokens.toLocaleString()}

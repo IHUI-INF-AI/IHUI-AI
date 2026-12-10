@@ -54,12 +54,12 @@ const TREND_LIST = [
 
 type TitleLang = 'zh' | 'en' | 'ja' | 'ko'
 
-const LANG_LIST: Array<{ key: TitleLang; label: string }> = [
-  { key: 'zh', label: '中' },
-  { key: 'en', label: 'EN' },
-  { key: 'ja', label: '日' },
-  { key: 'ko', label: '한' },
-]
+const LANG_LIST = [
+  { key: 'zh', labelKey: 'langZh' },
+  { key: 'en', labelKey: 'langEn' },
+  { key: 'ja', labelKey: 'langJa' },
+  { key: 'ko', labelKey: 'langKo' },
+] as const
 
 const LLM_CATEGORY_KEY_MAP: Record<string, string> = {
   'ai-models': 'feed.categoryModel',
@@ -288,14 +288,14 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
                   key={lng.key}
                   type="button"
                   onClick={() => setTitleLang(lng.key)}
-                  aria-label={t('feed.langSwitch', { lang: lng.label })}
+                  aria-label={t('feed.langSwitch', { lang: t(lng.labelKey) })}
                   className={`inline-flex h-5 min-w-[24px] items-center justify-center rounded-md px-1.5 text-size-caption font-medium transition-colors ${
                     isActive
                       ? 'bg-foreground text-background'
                       : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                   }`}
                 >
-                  {lng.label}
+                  {t(lng.labelKey)}
                 </TapTarget>
               )
             })}

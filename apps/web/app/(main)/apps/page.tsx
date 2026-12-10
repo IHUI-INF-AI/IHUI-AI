@@ -5,7 +5,7 @@
 import type { Metadata } from 'next'
 
 import { BackButton, PageContainer } from '@/components/common'
-import { AppsClient } from './AppsClient'
+import { AppsClient, AppsHeader } from './AppsClient'
 
 export const metadata: Metadata = {
   title: '我的应用',
@@ -17,12 +17,7 @@ export default function AppsPage() {
   return (
     <PageContainer className="space-y-4">
       <BackButton />
-      <div>
-        <h1 className="text-display font-bold leading-tight">我的应用</h1>
-        <p className="mt-1 text-body text-muted-foreground">
-          AI 生成的页面不装软件、不重启:一份声明式定义,保存后立刻在这里显示和使用。
-        </p>
-      </div>
+      <AppsHeader />
       <AppsClient />
     </PageContainer>
   )

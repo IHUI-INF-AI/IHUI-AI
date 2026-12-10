@@ -8,7 +8,8 @@ import * as React from 'react'
 import type { VisualizationData } from '@ihui/shared/context/index'
 import { formatDateByTemplate } from '@ihui/shared'
 import { rnRadius } from '@ihui/design-tokens'
-import { TOKEN_COLORS, TOKEN_LABELS } from './TokenPieChart'
+import { useTranslations } from 'next-intl'
+import { TOKEN_COLORS, TOKEN_LABEL_KEYS } from './TokenPieChart'
 
 interface TokenHistoryChartProps {
   data: VisualizationData['history']
@@ -21,6 +22,7 @@ type SeriesKey = keyof typeof TOKEN_COLORS
 const SERIES_KEYS: SeriesKey[] = ['history', 'codebase', 'mention', 'web', 'database']
 
 export function TokenHistoryChart({ data, width = 720, height = 240 }: TokenHistoryChartProps) {
+  const t = useTranslations('contextHub')
   const padL = 48
   const padR = 16
   const padT = 16
@@ -65,7 +67,7 @@ export function TokenHistoryChart({ data, width = 720, height = 240 }: TokenHist
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       role="img"
-      aria-label="Token 历史趋势图"
+      aria-label={t('historyAria')}
     >
       {/* Y 轴网格 + 刻度 */}
       {yTicks.map((t, i) => {
@@ -128,7 +130,7 @@ export function TokenHistoryChart({ data, width = 720, height = 240 }: TokenHist
               strokeLinejoin="round"
               strokeLinecap="round"
             >
-              <title>{TOKEN_LABELS[k]}</title>
+              <title>{t(TOKEN_LABEL_KEYS[k])}</title>
             </polyline>
             {points.length <= 30 &&
               points.map((p, i) => (
@@ -165,7 +167,7 @@ export function TokenHistoryChart({ data, width = 720, height = 240 }: TokenHist
               className="fill-muted-foreground"
               style={{ fontSize: 'var(--text-badge)' }}
             >
-              {TOKEN_LABELS[k]}
+              {t(TOKEN_LABEL_KEYS[k])}
             </text>
           </g>
         )
@@ -179,7 +181,7 @@ export function TokenHistoryChart({ data, width = 720, height = 240 }: TokenHist
           className="fill-muted-foreground"
           style={{ fontSize: 'var(--text-label)' }}
         >
-          暂无历史数据
+          {t('historyEmpty')}
         </text>
       )}
     </svg>
