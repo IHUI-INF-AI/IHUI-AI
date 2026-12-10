@@ -31,6 +31,7 @@ import {
 } from 'react-native'
 import { tokens, currentRnTheme } from '../theme/active-tokens'
 import { MoreLink, SegmentedTabs, scaleText } from '@ihui/rn-app'
+import Empty from './common/Empty'
 import { formatRelativeTime } from '@ihui/shared'
 import { Eye, MessageCircle, Share2, ThumbsUp, type LucideIcon } from 'lucide-react-native'
 
@@ -93,8 +94,6 @@ const CATEGORY_BADGE_PADDING_V = rnSpacing['2xs']
 const STAT_ICON_SIZE = 12
 const STAT_GAP = rnSpacing.xs
 const STAT_TEXT_SIZE = 11
-
-const EMPTY_FONT_SIZE = rnType.body.size
 
 /** 星球 Tab(对齐原项目 popular-courses-tab:官方资讯 / 星球社区) */
 const PLANET_TAB_KEYS: ReadonlyArray<string> = [
@@ -278,9 +277,7 @@ export function KnowledgePlanet({
           ) : undefined
         }
         ListEmptyComponent={
-          <View style={styles.emptyWrap}>
-            <Text style={styles.emptyText}>{t('common.emptyContent')}</Text>
-          </View>
+          <Empty bare bareSize="body" bareTone="medium" barePadding="5xl" text={t('common.emptyContent')} />
         }
       />
     </View>
@@ -426,16 +423,6 @@ const styles = StyleSheet.create({
     lineHeight: META_FONT_SIZE + 2,
     color: tokens.surface.light,
     fontWeight: FONT_WEIGHTS.semibold,
-  } as TextStyle,
-  emptyWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: rnSpacing['5xl'],
-  } as ViewStyle,
-  emptyText: {
-    fontSize: EMPTY_FONT_SIZE,
-    lineHeight: EMPTY_FONT_SIZE + 4,
-    color: tokens.text.medium,
   } as TextStyle,
 })
 
