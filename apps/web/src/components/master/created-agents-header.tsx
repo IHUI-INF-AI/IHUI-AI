@@ -17,12 +17,12 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
   return (
     <>
       <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-7 py-6">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[240px] flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-size-headline font-semibold leading-8 text-master-ink">
+            <h2 className="whitespace-nowrap text-size-headline font-semibold leading-8 text-master-ink">
               我的智能体
             </h2>
-            <div className="flex rounded-md border border-master-line bg-master-surface p-0.5">
+            <div className="flex shrink-0 whitespace-nowrap rounded-md border border-master-line bg-master-surface p-0.5">
               <button
                 type="button"
                 onClick={() => {

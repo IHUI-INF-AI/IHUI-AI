@@ -11,7 +11,7 @@ import { Bug, AlertTriangle, AlertOctagon, CheckCircle2, Loader2, Filter } from 
 
 import { fetchApi } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { TruncatedText, BackButton } from '@/components/common'
+import { TruncatedText, BackButton, ListPager } from '@/components/common'
 import { cn } from '@/lib/utils'
 // 展示元数据(中文 label / 词表外「未判定」)同样是单一真相源,页面不得自带一份英文 label。
 import {
@@ -54,12 +54,15 @@ interface AlertRow {
   createdAt: string
 }
 
-/** 后端 success({ list, page, pageSize }) 信封(旧前端把 data 当裸数组用,同样是契约错位) */
+/** 后端 success({ list, total, page, pageSize }) 信封(旧前端把 data 当裸数组用,同样是契约错位) */
 interface AlertsResponse {
   list: AlertRow[]
+  total: number
   page: number
   pageSize: number
 }
+
+const PAGE_SIZE = 20
 
 const DEFAULT_STATS: ErrorStats = { total: 0, today: 0, critical: 0, resolved: 0 }
 
@@ -141,6 +144,12 @@ export default function ErrorDashboardPage() {
   const tc = useTranslations('common')
   const [severityFilter, setSeverityFilter] = React.useState<'all' | MonitorAlertSeverity>('all')
   const [statusFilter, setStatusFilter] = React.useState<'all' | MonitorAlertStatus>('all')
+  const [page, setPage] = React.useState(1)
+
+  // 筛选条件变化后回到第 1 页，避免停在筛选结果的空页。
+  React.useEffect(() => {
+    setPage(1)
+  }, [severityFilter, statusFilter])
 
   const { data: stats = DEFAULT_STATS, isLoading } = useQuery({
     queryKey: ['admin', 'error-dashboard', 'stats'],
@@ -150,21 +159,26 @@ export default function ErrorDashboardPage() {
       return DEFAULT_STATS
     },
   })
-  const { data: alerts = [] } = useQuery<AlertRow[]>({
+  const { data: alertsData } = useQuery<AlertsResponse>({
     // 筛选必须落到服务端查询:真列名 severity/status 由后端过滤,前端筛选不重写这份语义
-    queryKey: ['admin', 'error-dashboard', 'errors', severityFilter, statusFilter],
+    queryKey: ['admin', 'error-dashboard', 'errors', severityFilter, statusFilter, page],
     queryFn: async () => {
       const params = new URLSearchParams()
       if (severityFilter !== 'all') params.set('severity', severityFilter)
       if (statusFilter !== 'all') params.set('status', statusFilter)
+      params.set('page', String(page))
+      params.set('pageSize', String(PAGE_SIZE))
       const qs = params.toString()
-      const r = await fetchApi<AlertsResponse>(
-        `/api/admin/error-dashboard/errors${qs ? `?${qs}` : ''}`,
-      )
+      const r = await fetchApi<AlertsResponse>(`/api/admin/error-dashboard/errors?${qs}`)
       const payload = r.success ? r.data : undefined
-      return payload && Array.isArray(payload.list) ? payload.list : []
+      return payload && Array.isArray(payload.list)
+        ? payload
+        : { list: [], total: 0, page, pageSize: PAGE_SIZE }
     },
   })
+  const alerts = alertsData?.list ?? []
+  const total = alertsData?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   const cards = [
     { label: t('errorDash.total'), value: stats.total, icon: Bug, color: 'text-primary' },
@@ -291,7 +305,8 @@ export default function ErrorDashboardPage() {
             {t('errorDash.noData')}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="space-y-3">
+            <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
                 <tr>
@@ -348,6 +363,17 @@ export default function ErrorDashboardPage() {
                 })}
               </tbody>
             </table>
+            </div>
+            <ListPager
+              summary={`共 ${total} 条`}
+              page={page}
+              totalPages={totalPages}
+              pageLabel={tc('pageOf', { page, total: totalPages })}
+              prevLabel={tc('prevPage')}
+              nextLabel={tc('nextPage')}
+              onPrev={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+            />
           </div>
         )}
       </section>

@@ -10,7 +10,7 @@
  * 所以回归放在纯函数上，不需要起真机。
  */
 import { describe, expect, it } from 'vitest'
-import { groupMemoryRows } from '../use-master-memory'
+import { filterMemoryGroups, groupMemoryRows } from '../use-master-memory'
 import { pickPersona } from '../use-master-persona'
 
 describe('groupMemoryRows', () => {
@@ -36,6 +36,36 @@ describe('groupMemoryRows', () => {
     expect(groups).toHaveLength(1)
     expect(groups[0]?.label).toBe('全局记忆')
     expect(groups[0]?.items[0]?.id).toBe('global-0')
+  })
+})
+
+describe('filterMemoryGroups', () => {
+  const groups = groupMemoryRows([
+    { id: 'a', text: '周报用三段式', scope: 'working' },
+    { id: 'b', text: '周五提交周报', scope: 'working' },
+    { id: 'c', text: '喜欢先看结论', scope: 'user' },
+  ])
+
+  it('空关键词原样返回，不复制数组', () => {
+    expect(filterMemoryGroups(groups, '   ')).toBe(groups)
+  })
+
+  it('命中原文只留该条，被筛空的组整组收起', () => {
+    const result = filterMemoryGroups(groups, '周报')
+    expect(result).toHaveLength(1)
+    expect(result[0]?.label).toBe('工作记忆')
+    expect(result[0]?.items).toHaveLength(2)
+  })
+
+  it('命中分组名时整组保留', () => {
+    const result = filterMemoryGroups(groups, '用户画像')
+    expect(result).toHaveLength(1)
+    expect(result[0]?.items.map((item) => item.id)).toEqual(['c'])
+  })
+
+  it('大小写不敏感', () => {
+    const latin = groupMemoryRows([{ id: 'x', text: 'Weekly Report', scope: 'working' }])
+    expect(filterMemoryGroups(latin, 'weekly')).toHaveLength(1)
   })
 })
 
