@@ -605,7 +605,6 @@ fn resize_window_by(
         let north = direction.contains('n');
         let south = direction.contains('s');
         let right0 = rc.right;
-        let bottom0 = rc.bottom;
         let mut w = rc.right - rc.left;
         let mut h = rc.bottom - rc.top;
         let mut l = rc.left;
@@ -616,6 +615,9 @@ fn resize_window_by(
             w += dx;
         }
         if north {
+            // 2026-12-10 四轮(李总真机复报"从顶边往下拉,整扇窗跟着往下滑,不是把窗口缩矮"):
+            // 顶边只当**高度抓手**,窗顶钉死不跟着光标走,高度按拖拽量增减、底边自己收放。
+            // 旧写法 `t = bottom0 - h` 把底边固定、反推顶边,拖拽时整窗下滑,正是被否掉的那个动作。
             h -= dy;
         } else if south {
             h += dy;
@@ -624,9 +626,6 @@ fn resize_window_by(
         h = h.max(MIN_H);
         if west {
             l = right0 - w;
-        }
-        if north {
-            t = bottom0 - h;
         }
         unsafe { SetWindowPos(root, None, l, t, w, h, SWP_NOZORDER | SWP_NOACTIVATE) }
             .map_err(|e| IpcError::internal(format!("resize_window_by: {e}")))?;

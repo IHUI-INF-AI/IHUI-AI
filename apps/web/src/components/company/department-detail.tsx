@@ -5,7 +5,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react'
+import { ArrowLeft, ArrowRight, LayoutGrid, Sparkles } from 'lucide-react'
 
 import {
   CHIP,
@@ -108,6 +108,16 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
               <span>全部页面 {allPageCount}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
+            {dept.domainHref && (
+              <Link
+                href={dept.domainHref}
+                className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"
+              >
+                <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
+                <span>{dept.domainName ?? ''}工作台</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+            )}
             <Link
               href="/company/capabilities"
               className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-label text-foreground transition-colors hover:bg-accent"

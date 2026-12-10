@@ -27,6 +27,7 @@ export default function EduHubPage() {
     <DomainHub
       title={t('title')}
       description={t('subtitle')}
+      department={{ name: '教育部', href: '/company/departments/edu' }}
       sections={[{ items: EDU_HUB_ITEMS }]}
     />
   )

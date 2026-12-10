@@ -22,6 +22,7 @@ export default function ContentHubPage() {
     <DomainHub
       title={t('title')}
       description={t('subtitle')}
+      department={{ name: '内容部', href: '/company/departments/content' }}
       sections={[{ items: CONTENT_HUB_ITEMS }]}
     />
   )
