@@ -4336,19 +4336,6 @@
       "title": "Menus & permissions",
       "total": "Total {total}"
     },
-    "messageTemplates": {
-      "colActions": "Actions",
-      "colChannel": "Channel",
-      "colCode": "Code",
-      "colStatus": "Status",
-      "colTitle": "Title",
-      "disabled": "Disabled",
-      "edit": "Edit",
-      "enabled": "Enabled",
-      "loading": "Loading...",
-      "noData": "No Data",
-      "title": "Title"
-    },
     "news": {
       "allCategories": "All Categories",
       "allStatus": "All Status",
@@ -5199,34 +5186,6 @@
           "refund": "Refund",
           "withdraw": "Withdraw"
         }
-      },
-      "payments": {
-        "allStatus": "All Status",
-        "next": "Next",
-        "noData": "No order data",
-        "prev": "Previous",
-        "searchPlaceholder": "Search order no / user / product",
-        "ship": "Ship",
-        "status": {
-          "cancelled": "Cancelled",
-          "completed": "Completed",
-          "paid": "Paid",
-          "pending": "Pending",
-          "refunded": "Refunded",
-          "shipped": "Shipped"
-        },
-        "subtitle": "Manage mall orders and shipping status",
-        "table": {
-          "action": "Action",
-          "amount": "Amount",
-          "orderNo": "Order No",
-          "product": "Product",
-          "status": "Status",
-          "time": "Time",
-          "user": "User"
-        },
-        "title": "Payment Orders",
-        "total": "Total {total} records"
       },
       "products": {
         "allStatus": "All Status",
@@ -21360,7 +21319,6 @@
     "apiPlatformBilling": "API platform billing",
     "apiPlatformUsage": "API platform usage",
     "shopProducts": "Shop products",
-    "shopPayments": "Shop payments",
     "shopWithdrawals": "Shop withdrawals",
     "shopFunds": "Shop funds",
     "oauthApps": "OAuth apps",

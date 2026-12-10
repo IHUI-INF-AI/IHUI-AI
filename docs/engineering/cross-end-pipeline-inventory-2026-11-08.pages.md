@@ -718,7 +718,6 @@
 - `admin/menu`［admin/**］
 - `admin/menu-permission`［admin/**］
 - `admin/message-overview`［admin/**］
-- `admin/message-templates`［admin/**］
 - `admin/meta-learner`［admin/**］
 - `admin/mobile-adapter`［admin/**］
 - `admin/model-pricing`［admin/**］
@@ -807,7 +806,6 @@
 - `admin/sensitive-word`［admin/**］
 - `admin/sensitive-words`［admin/**］
 - `admin/shop/funds`［admin/**］
-- `admin/shop/payments`［admin/**］
 - `admin/shop/products`［admin/**］
 - `admin/shop/withdrawals`［admin/**］
 - `admin/signin-rule`［admin/**］

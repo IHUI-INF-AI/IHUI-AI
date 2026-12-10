@@ -366,9 +366,8 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/api-platform/packages', labelKey: 'apiPlatformPackages', icon: Package },
   { href: '/admin/api-platform/billing', labelKey: 'apiPlatformBilling', icon: CreditCard },
   { href: '/admin/api-platform/usage', labelKey: 'apiPlatformUsage', icon: BarChart3 },
-  // 商品管理
+  // 商品管理(支付订单页列表接口不存在,唯一有效动作「发货」已并回订单管理)
   { href: '/admin/shop/products', labelKey: 'shopProducts', icon: ShoppingBag },
-  { href: '/admin/shop/payments', labelKey: 'shopPayments', icon: CreditCard },
   { href: '/admin/shop/funds', labelKey: 'shopFunds', icon: Wallet },
   // OAuth 开放平台
   { href: '/admin/oauth/apps', labelKey: 'oauthApps', icon: Plug },

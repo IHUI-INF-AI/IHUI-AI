@@ -115,6 +115,12 @@ export const vueToNextRedirects = [
   { source: '/admin/setting/carousel', destination: '/admin/carousel', permanent: true },
   { source: '/admin/setting/agreement', destination: '/admin/agreements', permanent: true },
   { source: '/admin/sms/template', destination: '/admin/sms', permanent: true },
+  // 2026-12-11:消息模板页调 /api/admin/message-templates(仓库无此路由)且无导航入口,
+  // 后台唯一在用的模板维护入口是 /admin/sms(真实 auth-sms-temp 接口);旧书签 308 到可用页。
+  { source: '/admin/message-templates', destination: '/admin/sms', permanent: true },
+  // 2026-12-11:支付订单页 GET /api/admin/shop/payments 在仓库无实现(实测 404),
+  // 发货动作已并回 /admin/orders;旧书签 308 到唯一订单管理页。
+  { source: '/admin/shop/payments', destination: '/admin/orders', permanent: true },
   { source: '/edu/learn/detail/:courseId', destination: '/edu/courses/:courseId', permanent: true },
   { source: '/edu/learn/certificate', destination: '/certificate/verify', permanent: true },
   { source: '/edu/member', destination: '/student', permanent: true },
