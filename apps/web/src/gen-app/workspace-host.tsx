@@ -7,6 +7,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -40,6 +41,7 @@ import { AppSettings } from './settings'
 import { AppDataManager } from './data-manager'
 import { parseGenAppPath, genAppHref } from './routes'
 import { GEN_APP_MAX_TABS, useGenAppWorkspace, type GenAppTab } from './workspace-store'
+import { TapTarget } from '@ihui/ui-react'
 
 const WORKSPACE_FULLSCREEN_OVERLAY_ID = 'gen-app-workspace-fullscreen'
 
@@ -99,6 +101,7 @@ function PublicPayloadToDetail(payload: GenAppPublicPayload): GenAppDetail {
 }
 
 export function GenAppWorkspaceHost() {
+  const t = useTranslations('genAppWorkspace')
   const pathname = usePathname()
   const router = useRouter()
   const { ready, allow } = useAuthGate()
@@ -161,7 +164,7 @@ export function GenAppWorkspaceHost() {
       }
     } catch (err) {
       setApp(null)
-      setError(err instanceof Error ? err.message : '应用加载失败')
+      setError(err instanceof Error ? err.message : t('appLoadFailed'))
       setCollections([])
     } finally {
       setLoading(false)
@@ -222,11 +225,11 @@ export function GenAppWorkspaceHost() {
     try {
       await navigator.clipboard.writeText(url)
     } catch {
-      window.prompt('复制这个公开链接', url)
+      window.prompt(t('copyPublicLink'), url)
     }
     setCopied(true)
     window.setTimeout(() => setCopied(false), 1800)
-  }, [app])
+  }, [app, t])
 
   if (!mounted) {
     return null
@@ -238,25 +241,25 @@ export function GenAppWorkspaceHost() {
     return (
       <div className="font-[weight:inherit] flex min-h-[60vh] items-center justify-center gap-2 text-body text-slate-500">
         <Loader2 className="h-4 w-4 animate-spin" />
-        加载登录态…
+        {t('loadingAuth')}
       </div>
     )
   }
   if (!allow) {
-    return <AuthGatePrompt message="请先登录后打开生成式应用" className="min-h-[60vh]" />
+    return <AuthGatePrompt message={t('loginToOpen')} className="min-h-[60vh]" />
   }
   if (loading) {
     return (
       <div className="font-[weight:inherit] flex min-h-[60vh] flex-col items-center justify-center gap-3 text-body text-slate-500">
         <Loader2 className="h-5 w-5 animate-spin" />
-        正在打开应用工作区…
+        {t('openingWorkspace')}
       </div>
     )
   }
   if (error || !app) {
     return (
       <div className="p-6">
-        <AppNotFound message={error || '应用不存在或还没有发布'} />
+        <AppNotFound message={error || t('appNotFound')} />
         <div className="mt-4 flex justify-center gap-2">
           <button
             type="button"
@@ -264,13 +267,13 @@ export function GenAppWorkspaceHost() {
             className="font-[weight:inherit] inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-body text-slate-700"
           >
             <RefreshCw className="h-4 w-4" />
-            重试
+            {t('retry')}
           </button>
           <Link
             href="/app-square"
             className="font-[weight:inherit] inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-body text-white"
           >
-            生成应用广场
+            {t('createAppSquare')}
           </Link>
         </div>
       </div>
@@ -312,13 +315,13 @@ export function GenAppWorkspaceHost() {
       {isFullscreen && (
         <button
           type="button"
-          aria-label="退出全屏"
+          aria-label={t('exitFullscreen')}
           onClick={() => activeTab && setFullscreen(activeTab.key, false)}
           className="group fixed inset-x-0 top-0 z-[9999] flex h-2 items-center justify-center bg-transparent hover:h-9 hover:bg-slate-950/85"
         >
           <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-slate-950/90 px-3 py-1 text-size-caption font-medium text-white opacity-0 transition group-hover:opacity-100">
             <Minimize2 className="h-3 w-3" />
-            退出全屏 · Esc
+            {t('exitFullscreenEsc')}
           </span>
         </button>
       )}
@@ -350,18 +353,18 @@ export function GenAppWorkspaceHost() {
                   <span className="truncate">{tab.title}</span>
                   {tab.mode === 'public' && (
                     <span className="rounded bg-slate-200 px-1 text-size-badge text-slate-500">
-                      公开
+                      {t('publicLabel')}
                     </span>
                   )}
                 </button>
-                <button
+                <TapTarget
                   type="button"
-                  aria-label="关闭标签"
+                  aria-label={t('closeTab')}
                   onClick={() => closeTabAndNavigate(tab.key)}
                   className="rounded p-0.5 opacity-40 hover:bg-slate-200 hover:opacity-100"
                 >
                   <X className="h-3 w-3" />
-                </button>
+                </TapTarget>
               </div>
             )
           })}
@@ -370,20 +373,20 @@ export function GenAppWorkspaceHost() {
               'ml-1 inline-flex shrink-0 items-center gap-1 text-size-caption',
               tabs.length >= GEN_APP_MAX_TABS ? 'text-amber-600' : 'text-slate-400',
             )}
-            title="最多同时打开 5 个应用"
+            title={t('maxTabsTitle', { max: GEN_APP_MAX_TABS })}
           >
             <Lock className="h-3 w-3" />
             {tabs.length}/{GEN_APP_MAX_TABS}
           </span>
         </div>
-        <button
+        <TapTarget
           type="button"
           onClick={() => router.push('/app-square')}
           className="font-[weight:inherit] inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900"
         >
           <Plus className="h-3.5 w-3.5" />
-          广场
-        </button>
+          {t('square')}
+        </TapTarget>
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2 bg-white px-3 py-2">
@@ -392,7 +395,7 @@ export function GenAppWorkspaceHost() {
           className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-label text-slate-400 hover:text-slate-700"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          工作区
+          {t('workspace')}
         </Link>
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-label font-bold text-white">
@@ -409,7 +412,9 @@ export function GenAppWorkspaceHost() {
                 : 'border-amber-200 bg-amber-50 text-amber-700',
             )}
           >
-            {app.status === 'published' ? `已发布 v${app.publishedVersion}` : '草稿'}
+            {app.status === 'published'
+              ? t('publishedVersion', { version: app.publishedVersion })
+              : t('draft')}
           </span>
         </div>
 
@@ -441,15 +446,15 @@ export function GenAppWorkspaceHost() {
         <div className="ml-auto flex flex-wrap items-center gap-1">
           {route.mode === 'edit' && (
             <>
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => router.push(`/apps/${app.id}/settings`)}
                 className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900"
               >
                 <Settings2 className="h-3.5 w-3.5" />
-                设置
-              </button>
-              <button
+                {t('settings')}
+              </TapTarget>
+              <TapTarget
                 type="button"
                 onClick={() =>
                   router.push(`/apps/${app.id}/data/${app.spec.collections[0]?.key ?? ''}`)
@@ -457,15 +462,15 @@ export function GenAppWorkspaceHost() {
                 className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900"
               >
                 <Database className="h-3.5 w-3.5" />
-                数据
-              </button>
+                {t('data')}
+              </TapTarget>
               <button
                 type="button"
                 onClick={() => router.push(`/apps/${app.id}/settings`)}
                 className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-label font-medium text-white hover:bg-slate-800"
               >
                 <Rocket className="h-3.5 w-3.5" />
-                发布
+                {t('publish')}
               </button>
             </>
           )}
@@ -479,13 +484,13 @@ export function GenAppWorkspaceHost() {
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
-            {copied ? '已复制' : '分享'}
+            {copied ? t('copied') : t('share')}
           </button>
           <button
             type="button"
             onClick={() => activeTab && setFullscreen(activeTab.key, !activeTab.fullscreen)}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50"
-            title={isFullscreen ? '退出全屏' : '全屏'}
+            title={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
           >
             {isFullscreen ? (
               <Minimize2 className="h-3.5 w-3.5" />
@@ -521,18 +526,20 @@ export function GenAppWorkspaceHost() {
           <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-elevation-xl">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-slate-900">最多同时打开 5 个应用</h2>
+                <h2 className="text-base font-semibold text-slate-900">
+                  {t('maxTabsTitle', { max: GEN_APP_MAX_TABS })}
+                </h2>
                 <p className="font-[weight:inherit] mt-1 text-body text-slate-500">
-                  先关掉一个旧标签，再打开当前应用。
+                  {t('maxTabsBody')}
                 </p>
               </div>
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => setLimitOpen(false)}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
               >
                 <X className="h-4 w-4" />
-              </button>
+              </TapTarget>
             </div>
             <div className="mt-4 space-y-2">
               {tabs.map((tab) => (
@@ -546,7 +553,7 @@ export function GenAppWorkspaceHost() {
                     onClick={() => closeForLimit(tab.key)}
                     className="font-[weight:inherit] shrink-0 rounded-md bg-rose-50 px-2.5 py-1 text-label text-rose-700"
                   >
-                    关闭
+                    {t('close')}
                   </button>
                 </div>
               ))}

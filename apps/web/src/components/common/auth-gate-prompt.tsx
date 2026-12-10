@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { LogIn } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
@@ -19,7 +20,7 @@ export function AuthGatePrompt({
   message,
   returnTo,
   className,
-  actionLabel = '登录',
+  actionLabel,
 }: {
   /** 提示文案(各页面按自己的 i18n/文案风格传入,如「请先登录后查看收藏」) */
   message: string
@@ -29,6 +30,7 @@ export function AuthGatePrompt({
   /** 按钮文案;缺省「登录」。此前按钮直接复用 message,出现「提示一句、按钮再说一遍」的复读。 */
   actionLabel?: string
 }) {
+  const t = useTranslations('common')
   const handleClick = React.useCallback(() => {
     const target =
       returnTo ??
@@ -45,7 +47,7 @@ export function AuthGatePrompt({
       <LogIn className="h-8 w-8 opacity-40" />
       <p className="text-body">{message}</p>
       <Button size="sm" onClick={handleClick}>
-        {actionLabel}
+        {actionLabel ?? t('login')}
       </Button>
     </div>
   )
