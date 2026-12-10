@@ -328,8 +328,10 @@ export default function TabBar({
                   // 有 BlurView 时只留 62% 底色(2026-12-10 由 28% 提高):28% 时高饱和横幅
                   // 直接透上来，未选中标签读不出；62% 仍透光但标签有稳定底。
                   // 无模糊才用 0.86 保可读。
+                  // 2026-12-10 二轮定谳：与 NativeGlassSurface 同因（内容透上来与标签叠字），
+                  // 兜底档同步抬到 78% / 92%。
                   resolvedTheme === 'dark' ? tokens.surface.dark : '#dbe9f6',
-                  androidBlur ? 0.62 : 0.86,
+                  androidBlur ? 0.78 : 0.92,
                 ),
               },
           ]}
@@ -350,9 +352,19 @@ export default function TabBar({
               variant="clear"
               // 2026-12-10 真机可读性定谳：原 0.52 的冷蓝 tint 在首页红/黄/蓝轮播横幅经过时，
               // 玻璃几乎全透，「公司/资讯/我的」灰标签与底图撞色读不出来（h4/i2/i4/i8 连续四张实拍）。
-              // 提到 0.72：仍看得出底下有内容在动（保住液态玻璃的介质感），但标签始终落在
-              // 一层稳定冷白底上。这是可读性优先于通透感的取舍（AGENTS.md §0 以人为本）。
-              tintColor={withAlpha('#dbe9f6', 0.72)}
+              //
+              // 0.72 后**必须按主题换色**：浅冷蓝在暗色主题下把整条底栏变成发白的横条（p2 实拍，
+              // 与 #0E0E0E 页面底极度割裂，未选中灰字反被白底吃掉）。暗色取页面底色
+              // tokens.surface.dark 再压 0.78 —— 比页底略亮一档，边界看得出来，仍透出背后内容。
+              //
+              // 2026-12-10 二轮真机定谳（q4/q5/q6 三张连续实拍）：0.78 仍不够，资讯页列表第二张卡
+              // 与我的页「我的收藏/我的订单/智汇值」整行文字从玻璃里透上来，和 TabBar 标签叠字。
+              // 导航条是常驻 chrome，不该让内容穿透 —— 暗色抬到 0.90、亮色 0.72→0.84，
+              // 保留一点点透光感，但任何内容都不会再与标签叠在一起。
+              tintColor={withAlpha(
+                resolvedTheme === 'dark' ? tokens.surface.dark : '#dbe9f6',
+                resolvedTheme === 'dark' ? 0.9 : 0.84,
+              )}
               blurRadius={24}
               backdropSource={nativeBackdrop}
               refraction={false}
