@@ -152,6 +152,24 @@ const FAMILIES: Family[] = [
     ],
   },
   {
+    ariaLabel: '会员服务导航',
+    items: [
+      { href: '/member/dashboard', label: '会员概览' },
+      { href: '/member/benefits', label: '会员权益' },
+      { href: '/member/subscription', label: '订阅管理' },
+      { href: '/member/coupons', label: '优惠券' },
+      { href: '/member/favorites', label: '我的收藏' },
+      { href: '/member/history', label: '浏览历史' },
+      { href: '/member/addresses', label: '收货地址' },
+      { href: '/member/exam/sign-up', label: '考试报名' },
+      { href: '/member/exam/record', label: '考试记录' },
+      { href: '/member/settings', label: '会员设置' },
+      { href: '/member/feedback', label: '意见反馈' },
+      { href: '/member/help', label: '帮助中心' },
+    ],
+    extraPrefixes: ['/member'],
+  },
+  {
     ariaLabel: '会员与定价导航',
     items: [
       { href: '/vip', label: '会员中心' },
