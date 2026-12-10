@@ -60,6 +60,9 @@ _JWT_UTF16: Final = re.compile(
     rb"e\x00y\x00J\x00(?:[A-Za-z0-9_-]\x00){10,}\.\x00"
     rb"(?:[A-Za-z0-9_-]\x00){10,}\.\x00(?:[A-Za-z0-9_-]\x00){10,}"
 )
+# WorkBuddy 进程名随客户端版本演进:旧包 workbuddy.exe,现役包 workbuddy-app.exe
+# (2026-12-10 实证:本机 8 个进程全名 WorkBuddy-app.exe,硬编码单名导致内存保活永远扫不到)
+_WORKBUDDY_PROCESS_NAMES: Final = frozenset({"workbuddy.exe", "workbuddy-app.exe"})
 _PROCESS_QUERY_INFORMATION: Final = 0x0400
 _PROCESS_VM_READ: Final = 0x0010
 _MEM_COMMIT: Final = 0x1000
@@ -108,7 +111,7 @@ def _workbuddy_pids() -> list[int]:
     for proc in psutil.process_iter(["pid", "name", "cmdline"]):
         try:
             info = proc.info
-            if str(info.get("name") or "").lower() != "workbuddy.exe":
+            if str(info.get("name") or "").lower() not in _WORKBUDDY_PROCESS_NAMES:
                 continue
             argv = info.get("cmdline") or []
             if any(str(a).startswith("--type=") for a in argv):
