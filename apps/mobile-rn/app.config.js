@@ -86,7 +86,7 @@ function hasLlamaRn() {
  * 直接拒装(只能全删重装,本地登录态全丢)。**每次发版后把 FLOOR 抬到本次号**;
  * 构建命令仍应显式传 IHUI_VERSION_CODE(gradle 侧 -PversionCode),这里是兜底。
  */
-const VERSION_CODE_FLOOR = 26160107
+const VERSION_CODE_FLOOR = 26160157
 const VERSION_CODE_CEILING = 2100000000
 
 function resolveBuildNumber() {
@@ -266,6 +266,9 @@ module.exports = ({ config }) => {
       ],
       // Gradle 内存:android/ 不入仓,1G 默认堆在 CI 两档 ABI 构建后会 OOM(2026-11-29 实测)。
       './plugins/withGradleMemory.cjs',
+      // 共享包变更触发重打 JS bundle:createBundle*JsAndAssets 只跟踪 apps/mobile-rn 自身,
+      // 改 packages/* 会命中 UP-TO-DATE 复用旧 bundle(2026-12-10 真机实证「我的」页整块缺失)。
+      './plugins/withBundleInputs.cjs',
       ...(config.plugins || []),
       ['./plugins/withWechat.cjs', { appId, universalLink, androidPackage }],
       // 运营商一键登录骨架(可选;未配置时 UI 隐藏该入口,走免费自动回填降级)
@@ -363,6 +366,6 @@ module.exports = ({ config }) => {
 // 号段边界随模块导出:守门 scripts/check-mobile-version-code.mjs 与上面的覆盖口检查
 // **同读这两个值**,不写第二份(两处算同一件事必漂移,AGENTS §22c)。 Expo/EAS 只调用
 // 上面的函数,附加属性对它们不可见;本仓守门经 createRequire 以 CJS 载入本模块后读取。
-module.exports.VERSION_CODE_FLOOR = VERSION_CODE_FLOOR // 2026-12-06 起 = 已发布号基线(1.29.1 = 26160107)
+module.exports.VERSION_CODE_FLOOR = VERSION_CODE_FLOOR // 已发布号基线(已装 26160155,本次 ≥26160156 防降级)
 module.exports.VERSION_CODE_CEILING = VERSION_CODE_CEILING // Android/Play 的 versionCode 天花板
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
