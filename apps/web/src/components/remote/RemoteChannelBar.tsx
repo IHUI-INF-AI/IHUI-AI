@@ -14,6 +14,7 @@
 import { Cloud, RefreshCw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { ChannelState } from './remote-types'
+import { TapTarget } from '@ihui/ui-react'
 
 export function describeAgo(ts: number): string {
   const diff = Math.max(0, Date.now() - ts)
@@ -72,14 +73,14 @@ export function RemoteChannelBar({
         )}
       </div>
       <div className="flex items-center gap-1.5">
-        <button
+        <TapTarget
           type="button"
           onClick={onRefresh}
           className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <RefreshCw className={cn('h-3.5 w-3.5', busy && 'animate-spin')} />
           刷新
-        </button>
+        </TapTarget>
         {!online && (
           <button
             type="button"

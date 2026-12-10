@@ -17,6 +17,7 @@ import * as React from 'react'
 import { Loader2, Server, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { RemoteAuthMethod, RemoteHost } from './remote-hosts'
+import { TapTarget } from '@ihui/ui-react'
 
 export const INPUT_CLS =
   'h-9 w-full rounded-md border border-stroke-field bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none'
@@ -62,14 +63,14 @@ export function RemoteHostForm({
           <Server className="h-4 w-4 text-muted-foreground" />
           新建 SSH 连接
         </div>
-        <button
+        <TapTarget
           type="button"
           className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
           onClick={onClose}
           aria-label="关闭"
         >
           <X className="h-4 w-4" />
-        </button>
+        </TapTarget>
       </div>
 
       <Field label="名称(可留空)">
@@ -124,7 +125,7 @@ export function RemoteHostForm({
             ['linux', 'Linux'],
           ] as const
         ).map(([v, label]) => (
-          <button
+          <TapTarget
             key={v}
             type="button"
             onClick={() => onPatch({ os: v })}
@@ -136,7 +137,7 @@ export function RemoteHostForm({
             )}
           >
             {label}
-          </button>
+          </TapTarget>
         ))}
       </div>
 
@@ -148,7 +149,7 @@ export function RemoteHostForm({
             ['privateKey', '私钥正文'],
           ] as const
         ).map(([m, label]) => (
-          <button
+          <TapTarget
             key={m}
             type="button"
             onClick={() => onPatch({ authMethod: m as RemoteAuthMethod })}
@@ -160,7 +161,7 @@ export function RemoteHostForm({
             )}
           >
             {label}
-          </button>
+          </TapTarget>
         ))}
       </div>
 
@@ -228,13 +229,13 @@ export function RemoteHostForm({
           {busy || loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
           保存并连接
         </button>
-        <button
+        <TapTarget
           type="button"
           onClick={onClose}
           className="rounded-md px-3 py-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           取消
-        </button>
+        </TapTarget>
       </div>
     </form>
   )

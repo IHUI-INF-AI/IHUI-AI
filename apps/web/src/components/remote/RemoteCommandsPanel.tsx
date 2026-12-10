@@ -16,6 +16,7 @@ import { createPortal } from 'react-dom'
 import { Loader2, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { QuickCommand } from './remote-commands'
+import { TapTarget } from '@ihui/ui-react'
 
 interface Props {
   open: boolean
@@ -54,14 +55,14 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
     <div className="fixed right-6 top-[180px] z-50 w-[440px] rounded-xl border border-stroke-subtle bg-card p-3 shadow-lg">
       <div className="mb-1.5 flex items-center justify-between">
         <span className="text-sm font-medium text-foreground">常用命令</span>
-        <button
+        <TapTarget
           type="button"
           onClick={onClose}
           className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
           aria-label="关闭常用命令面板"
         >
           <X className="h-3.5 w-3.5" />
-        </button>
+        </TapTarget>
       </div>
       <p className="mb-2 text-[11px] leading-4 text-muted-foreground">
         把自己常跑的命令收进来(部署、看日志、重启某个服务),跟着账号走,换设备也还在。
@@ -82,14 +83,14 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
               <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
                 {c.command}
               </span>
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => onRemove(c.id)}
                 className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground"
                 aria-label={`删除命令 ${c.label}`}
               >
                 <Trash2 className="h-3 w-3" />
-              </button>
+              </TapTarget>
             </div>
           ))}
         </div>

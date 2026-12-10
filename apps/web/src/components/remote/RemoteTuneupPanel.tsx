@@ -17,6 +17,7 @@
 import { createPortal } from 'react-dom'
 import { Shield, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 /** 被控端体检项(/remote/tuneup 返回):一项一条结论,前端只负责画颜色 */
 export interface TuneupItem {
@@ -73,14 +74,14 @@ export function RemoteTuneupPanel({
               <span className="truncate text-xs text-muted-foreground">{hostname}</span>
             ) : null}
           </span>
-          <button
+          <TapTarget
             type="button"
             onClick={onClose}
             className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
             aria-label="关闭被控端体检"
           >
             <X className="h-3.5 w-3.5" />
-          </button>
+          </TapTarget>
         </div>
         <p className="mb-2 text-[11px] leading-4 text-muted-foreground">
           检查被连的那台机器是否顺手:编码、提示符、快速编辑、长路径、时间同步、磁盘余量。只读取设置,不改任何东西。

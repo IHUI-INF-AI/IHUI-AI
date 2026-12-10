@@ -18,6 +18,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Brain, Loader2, RefreshCw } from 'lucide-react'
 import { listMemoryEntries } from '@ihui/api-client'
 import type { MemoryEntry } from '@ihui/types'
+import { TapTarget } from '@ihui/ui-react'
 
 const SCOPE_LABELS: Record<string, string> = {
   working: '工作记忆',
@@ -96,7 +97,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 5 }: Master
             </span>
           ) : null}
         </div>
-        <button
+        <TapTarget
           type="button"
           onClick={() => void load()}
           className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
@@ -107,7 +108,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 5 }: Master
           ) : (
             <RefreshCw className="h-4 w-4" aria-hidden />
           )}
-        </button>
+        </TapTarget>
       </header>
 
       {error ? <p className="px-1 text-[11px] text-master-ink-subtle">读取失败：{error}</p> : null}
