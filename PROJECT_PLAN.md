@@ -32,3 +32,5 @@
 - [ ] G-89 [auto-triage] API 5xx 错误签名聚类(POST /api/auth/sms/send 502)(登记@2026-12-10/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 4 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:POST /api/auth/sms/send → 502 POST /api/auth/sms/send -> 502)
 
 - [ ] O12 [auto-triage] API 5xx 错误签名聚类(GET /api/news/hot 500)(登记@2026-12-10/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 3 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:GET /api/news/hot → 500 GET /api/news/hot -> 500 / TypeError: a.publishedAt.toISOString is not a function)
+
+- [ ] O14 [auto-triage] API 5xx 错误签名聚类(POST /api/auth/email/code 500)(登记@2026-12-10/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 2 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:POST /api/auth/email/code → 500 POST /api/auth/email/code -> 500)
