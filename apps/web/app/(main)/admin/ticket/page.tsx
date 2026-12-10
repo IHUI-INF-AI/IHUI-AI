@@ -14,7 +14,14 @@ import { Button, Input } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useZodForm } from '@/hooks/use-zod-form'
 import { useTicketMachine } from '@/lib/workflows'
-import type { Ticket, TicketListData, TicketStatus, TicketReplyBody } from './types'
+import type {
+  Ticket,
+  TicketListData,
+  TicketStatus,
+  TicketReplyBody,
+  TicketReply,
+  TicketReplyListData,
+} from './types'
 import { BackButton, ListPager } from '@/components/common'
 
 const PAGE_SIZE = 15
@@ -58,6 +65,20 @@ export default function AdminTicketPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const dtf = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
+
+  // 回复历史跟着当前工单一起看:原先只有独立的 /admin/ticket-reply 只读页,
+  // 不带 ticketId 进来永远是空态,已下线;现在在工单行内直接展开对话。
+  const repliesQuery = useQuery({
+    queryKey: ['admin', 'ticket', 'replies', reply?.id],
+    enabled: !!reply?.id,
+    queryFn: async () => {
+      const r = await fetchApi<TicketReplyListData>(
+        `/api/admin/support/tickets/${reply?.id}/replies`,
+      )
+      if (!r.success) throw new Error(r.error)
+      return r.data
+    },
+  })
 
   const statusMut = useMutation({
     mutationFn: ({ id, s }: { id: string; s: TicketStatus }) =>
@@ -205,13 +226,56 @@ export default function AdminTicketPage() {
         onNext={() => setPage((p) => p + 1)}
       />
       {reply && (
-        <ReplyForm
-          pending={replyMut.isPending}
-          onSubmit={(content) =>
-            replyMut.mutate({ id: reply.id, body: { content, isAdmin: true } })
-          }
-          onCancel={() => setReply(null)}
-        />
+        <div className="space-y-2 rounded-lg border bg-card p-3">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-body font-medium">
+              <Reply className="h-4 w-4 text-primary" />
+              工单对话
+            </h2>
+            <span className="text-label text-muted-foreground">
+              {repliesQuery.isLoading
+                ? '读取回复…'
+                : `共 ${repliesQuery.data?.total ?? 0} 条回复`}
+            </span>
+          </div>
+          {repliesQuery.isError ? (
+            <p className="rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
+              回复读取失败：{repliesQuery.error.message}
+            </p>
+          ) : repliesQuery.isLoading ? (
+            <Skeleton className="h-16 w-full" />
+          ) : (repliesQuery.data?.list.length ?? 0) === 0 ? (
+            <p className="rounded-md bg-muted/40 px-3 py-2 text-label text-muted-foreground">
+              暂无回复，直接在下方输入即可。
+            </p>
+          ) : (
+            <ul className="max-h-72 space-y-2 overflow-y-auto pr-1">
+              {repliesQuery.data?.list.map((item: TicketReply) => (
+                <li key={item.id} className="rounded-md border bg-background px-3 py-2">
+                  <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
+                    <span className="font-medium text-foreground">
+                      {item.userName ?? item.userId}
+                    </span>
+                    {item.isAdmin && (
+                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary">
+                        管理员
+                      </span>
+                    )}
+                    <span>{dtf.format(new Date(item.createdAt))}</span>
+                  </div>
+                  <p className="mt-1 whitespace-pre-wrap text-body">{item.content}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <ReplyForm
+            pending={replyMut.isPending}
+            onSubmit={(content) =>
+              replyMut.mutate({ id: reply.id, body: { content, isAdmin: true } })
+            }
+            onCancel={() => setReply(null)}
+          />
+        </div>
       )}
     </div>
   )

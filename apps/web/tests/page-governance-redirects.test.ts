@@ -101,4 +101,8 @@ describe('页面治理 V2 跳转边界', () => {
   it('薄仪表板统计归一到 BI 仪表板', () => {
     expect(bySource.get('/admin/dashboard-stat')).toBe('/admin/bi-dashboard')
   })
+
+  it('脱离上下文的工单回复页归一到工单管理', () => {
+    expect(bySource.get('/admin/ticket-reply')).toBe('/admin/ticket')
+  })
 })
