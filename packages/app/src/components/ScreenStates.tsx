@@ -208,7 +208,7 @@ export interface EmptyStateProps {
   /** 极简档文字色调(默认 medium) */
   bareTone?: 'medium' | 'secondary'
   /** 极简档上下留白(默认 2xl);none 用于外层已有留白的场景(如 palette 的 padding wrapper) */
-  barePadding?: 'none' | 'lg' | 'xl' | '2xl' | '3xl' | '5xl'
+  barePadding?: 'none' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl'
 }
 
 export function EmptyState({
@@ -237,10 +237,23 @@ export function EmptyState({
     const bareOverride = [
       bareSize ? { fontSize: rnType[bareSize].size } : null,
       bareTone ? { color: tk.text[bareTone] } : null,
-      barePadding ? { paddingVertical: rnSpacing[barePadding] } : null,
     ]
+    const padStyle = barePadding ? { paddingVertical: rnSpacing[barePadding] } : null
+    /**
+     * 裸图标档(2026-12-11):端内有一批「32 图标 + 一行灰字」的空态,图标不画圆底 ——
+     * 画上圆底就变成完整档的形状,观感与原样式对不上。图标节点由调用方原样传入
+     * (尺寸/颜色/线宽都保持原样),本档只负责竖排居中与间距。
+     */
+    if (icon) {
+      return (
+        <View style={[styles.stateBareIconBox, padStyle]} testID={testID}>
+          {icon}
+          <Text style={[styles.stateBareText, styles.stateBareTextFlat, bareOverride]}>{title}</Text>
+        </View>
+      )
+    }
     return (
-      <Text style={[styles.stateBareText, bareOverride]} testID={testID}>
+      <Text style={[styles.stateBareText, padStyle, bareOverride]} testID={testID}>
         {title}
       </Text>
     )
@@ -442,6 +455,9 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tk.text.medium,
     },
+    /** 裸图标档:留白已由容器给,文字不再叠加一档 */
+    stateBareTextFlat: { paddingVertical: 0 },
+    stateBareIconBox: { alignItems: 'center', gap: rnSpacing.sm },
     stateGlyph: { fontSize: GLYPH_BOX_SIZES.sm, color: tk.text.medium },
     stateTitle: {
       fontSize: rnType.strong.size,

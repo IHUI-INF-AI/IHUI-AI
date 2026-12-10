@@ -27,6 +27,7 @@ import {
 } from '@ihui/api-client'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
+import Empty from '../components/common/Empty'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -344,12 +345,14 @@ export default function KnowledgeRagManageScreen() {
                 </Tappable>
               </View>
             ) : empty ? (
-              <View style={styles.emptyBox}>
-                <FileText size={32} color={tokens.text.secondary} />
-                <Text style={styles.emptyText}>
-                  {isFiltered ? t('knowledgeRagManage.emptySearch') : t('knowledgeRagManage.empty')}
-                </Text>
-              </View>
+              <Empty
+                bare
+                bareSize="bodySm"
+                bareTone="secondary"
+                barePadding="4xl"
+                icon={<FileText size={32} color={tokens.text.secondary} />}
+                text={isFiltered ? t('knowledgeRagManage.emptySearch') : t('knowledgeRagManage.empty')}
+              />
             ) : null}
           </View>
         }
@@ -436,8 +439,6 @@ const styles = StyleSheet.create({
     borderColor: tokens.border.medium,
   },
   retryText: { fontSize: rnType.bodySm.size, color: tokens.text.primary },
-  emptyBox: { alignItems: 'center', paddingVertical: rnSpacing['4xl'], gap: rnSpacing.sm },
-  emptyText: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
