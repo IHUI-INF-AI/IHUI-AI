@@ -66,13 +66,9 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
   // 新增子页时:正文有 <h1> 就不要加进本清单;正文没有,才加进来。
   const shellTitledPaths = new Set([
     '/user',
-    '/user/articles',
-    '/user/ask',
-    '/user/circle',
     '/user/exam',
     '/user/profile',
     '/user/realname',
-    '/user/resource',
     '/user/sign-up',
   ])
   const cleanPath = pathname.replace(/\/+$/, '')
@@ -89,10 +85,10 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
     {
       label: t('navContent'),
       items: [
-        { href: '/user/articles', label: t('navArticles'), icon: FileText },
-        { href: '/user/ask', label: t('navAsk'), icon: HelpCircle },
+        { href: '/student/my-articles', label: t('navArticles'), icon: FileText },
+        { href: '/student/my-asks', label: t('navAsk'), icon: HelpCircle },
         { href: '/comments', label: t('navComment'), icon: MessageSquare },
-        { href: '/user/circle', label: t('navCircle'), icon: Users },
+        { href: '/student/my-circles', label: t('navCircle'), icon: Users },
       ],
     },
     {
@@ -107,7 +103,7 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
       label: t('navLearning'),
       items: [
         { href: '/user/exam', label: t('navExam'), icon: FileQuestion },
-        { href: '/user/resource', label: t('navResource'), icon: Download },
+        { href: '/student/my-resources', label: t('navResource'), icon: Download },
       ],
     },
   ]

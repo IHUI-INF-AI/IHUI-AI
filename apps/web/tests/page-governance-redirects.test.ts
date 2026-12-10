@@ -57,4 +57,15 @@ describe('页面治理 V2 跳转边界', () => {
     expect(bySource.get('/learn/map')).toBe('/edu-ai/map')
     expect(bySource.get('/student/my-comments')).toBe('/comments')
   })
+
+  it('个人中心同主题内容页只保留学员中心实现', () => {
+    expect(bySource.get('/user/articles')).toBe('/student/my-articles')
+    expect(bySource.get('/user/ask')).toBe('/student/my-asks')
+    expect(bySource.get('/user/circle')).toBe('/student/my-circles')
+    expect(bySource.get('/user/resource')).toBe('/student/my-resources')
+    // 个人中心独有的账号/社交页不能跟着被并走
+    expect(bySource.has('/user/profile')).toBe(false)
+    expect(bySource.has('/user/comment')).toBe(false)
+    expect(bySource.has('/user/fans')).toBe(false)
+  })
 })
