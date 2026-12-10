@@ -70,8 +70,6 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
     '/user/ask',
     '/user/circle',
     '/user/exam',
-    '/user/fans',
-    '/user/follow',
     '/user/profile',
     '/user/realname',
     '/user/resource',
@@ -100,7 +98,7 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
     {
       label: t('navInteraction'),
       items: [
-        { href: '/user/fans', label: t('navFans'), icon: UserCheck },
+        { href: '/following?tab=followers', label: t('navFans'), icon: UserCheck },
         { href: '/user/follow', label: t('navFollow'), icon: UserPlus },
         { href: '/user/sign-up', label: t('navSignUp'), icon: ClipboardList },
       ],

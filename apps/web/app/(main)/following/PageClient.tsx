@@ -36,28 +36,34 @@ const EMPTY_KEY: Record<string, string> = {
   followers: 'empty.followers',
 }
 
+/** 2026-12-10：/user/follow 收敛到本页后，列表必须有分页，不能停在 100 条截断。 */
+const PAGE_SIZE = 30
+
 function FollowingContent() {
   const t = useTranslations('follows')
+  const tc = useTranslations('common')
   const router = useRouter()
   const qc = useQueryClient()
   const searchParams = useSearchParams()
   const initialTab = searchParams.get('tab') === 'followers' ? 'followers' : 'following'
   const [tab, setTab] = React.useState<'following' | 'followers'>(initialTab)
+  const [page, setPage] = React.useState(1)
 
   // 2026-09-30 登录态门
   const { allow } = useAuthGate()
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['follows', tab],
+    queryKey: ['follows', tab, page],
     queryFn: () =>
-      apiOrThrow<{ list: FollowUser[] }>(`/api/follows/${tab}?pageSize=100`).then(
-        (d) => d.list ?? [],
+      apiOrThrow<{ list: FollowUser[]; total?: number }>(
+        `/api/follows/${tab}?page=${page}&pageSize=${PAGE_SIZE}`,
       ),
     enabled: allow,
+    placeholderData: (prev) => prev,
   })
 
   const { data: myFollowing } = useQuery({
-    queryKey: ['follows', 'following'],
+    queryKey: ['follows', 'following', 'ids'],
     queryFn: () =>
       apiOrThrow<{ list: FollowUser[] }>(`/api/follows/following?pageSize=100`).then(
         (d) => d.list ?? [],
@@ -80,7 +86,9 @@ function FollowingContent() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['follows'] }),
   })
 
-  const items = data ?? []
+  const items = data?.list ?? []
+  const total = data?.total ?? items.length
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   return (
     <div className="py-4 mx-auto max-w-3xl space-y-4 px-4">
@@ -97,7 +105,10 @@ function FollowingContent() {
         {(['following', 'followers'] as const).map((value) => (
           <button
             key={value}
-            onClick={() => setTab(value)}
+            onClick={() => {
+              setTab(value)
+              setPage(1)
+            }}
             className={`rounded-md px-3 py-1.5 text-body font-medium transition-colors ${
               tab === value
                 ? 'bg-background text-foreground shadow-elevation-sm'
@@ -129,20 +140,45 @@ function FollowingContent() {
             <p className="text-body">{t(EMPTY_KEY[tab] ?? 'empty.unknown')}</p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {items.map((u) => {
-              const isFollowing = followedIds.has(u.userId)
-              return (
-                <UserCard
-                  key={u.id}
-                  avatar={u.avatar ?? undefined}
-                  name={u.nickname || 'User'}
-                  followed={isFollowing}
-                  onFollow={() => (isFollowing ? unfollowMut : followMut).mutate(u.userId)}
-                  onClick={() => router.push(`/user/${u.userId}`)}
-                />
-              )
-            })}
+          <div className="space-y-4">
+            <div className="space-y-3">
+              {items.map((u) => {
+                const isFollowing = followedIds.has(u.userId)
+                return (
+                  <UserCard
+                    key={u.id}
+                    avatar={u.avatar ?? undefined}
+                    name={u.nickname || 'User'}
+                    followed={isFollowing}
+                    onFollow={() => (isFollowing ? unfollowMut : followMut).mutate(u.userId)}
+                    onClick={() => router.push(`/user/${u.userId}`)}
+                  />
+                )
+              })}
+            </div>
+            {totalPages > 1 && (
+              <div className="flex items-center justify-center gap-3">
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="rounded-md border px-3 py-1.5 text-label text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {tc('prevPage')}
+                </button>
+                <span className="text-label text-muted-foreground">
+                  {tc('pageOf', { page, total: totalPages })}
+                </span>
+                <button
+                  type="button"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="rounded-md border px-3 py-1.5 text-label text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {tc('nextPage')}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
