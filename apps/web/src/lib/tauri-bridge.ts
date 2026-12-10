@@ -11,7 +11,10 @@ import { isTauriRuntime } from './api-base-url'
 // L05:命令名统一从注册表取,调用点不再写字面量
 import { DESKTOP_COMMANDS } from './desktop-commands'
 import { compareVersions } from './app-version-gate'
-import { isNativeBridgeCommandAvailable, isNativeBridgeFeaturesEnabled } from './native-bridge-state'
+import {
+  isNativeBridgeCommandAvailable,
+  isNativeBridgeFeaturesEnabled,
+} from './native-bridge-state'
 
 export { formatFileSize } from '@ihui/shared/utils/format'
 
@@ -452,19 +455,44 @@ export async function unmaximizeWindow(): Promise<void> {
   await invoke('plugin:window|unmaximize', { label })
 }
 
+/** 主窗显示态。全屏也算"已展开"——两者都该显示"还原"图标。 */
+export type WindowDisplayState = 'normal' | 'maximized' | 'fullscreen'
+
+/**
+ * 查询主窗显示态(2026-12-10 立,李总实报"全屏/不全屏时图标不切换")。
+ * 不能再用 `plugin:window|is_maximized`:Tauri 在无边框主窗上恒报 false,
+ * 图标因此永远停在"最大化"那一枚。真相由壳命令 `window_display_state`
+ * (Win32 IsZoomed + Tauri 全屏标志)回答。
+ */
+export async function getWindowDisplayState(): Promise<WindowDisplayState> {
+  if (!isTauri()) return 'normal'
+  try {
+    const s = await invokeIpc<string>('window_display_state')
+    return s === 'maximized' || s === 'fullscreen' ? s : 'normal'
+  } catch {
+    // 旧壳没有这条命令:退回"未展开",至少不把图标锁死在还原态。
+    return 'normal'
+  }
+}
+
 /** 切换最大化/还原(双击标题栏等场景)。非 Tauri 环境静默忽略。 */
 export async function toggleMaximizeWindow(): Promise<boolean> {
   if (!isTauri()) return false
+  const state = await getWindowDisplayState()
+  // 真全屏下"还原"语义 = 退出全屏;否则 toggle_maximize 在无边框窗上等于空转。
+  if (state === 'fullscreen') {
+    await toggleFullscreen()
+    return false
+  }
   const label = getCurrentWindow().label
   await invoke('plugin:window|toggle_maximize', { label })
-  return await invoke<boolean>('plugin:window|is_maximized', { label })
+  return (await getWindowDisplayState()) !== 'normal'
 }
 
-/** 查询主窗口是否已最大化。非 Tauri 环境返回 false。 */
+/** 查询主窗口是否已最大化或全屏。非 Tauri 环境返回 false。 */
 export async function isWindowMaximized(): Promise<boolean> {
   if (!isTauri()) return false
-  const label = getCurrentWindow().label
-  return await invoke<boolean>('plugin:window|is_maximized', { label })
+  return (await getWindowDisplayState()) !== 'normal'
 }
 
 /** 关闭主窗口(实际行为由 Rust 端 on_window_event 决定:最小化到托盘而非退出)。 */

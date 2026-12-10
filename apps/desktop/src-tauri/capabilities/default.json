@@ -139,6 +139,8 @@
     "allow-set-caption-button-theme",
     "allow-open-admin-window",
     "allow-start-resize",
+    "allow-resize-window-by",
+    "allow-window-display-state",
     "allow-toggle-fullscreen",
     "allow-toggle-always-on-top",
     "allow-git-workspace-diff",

@@ -538,6 +538,154 @@ fn start_resize(
         .map_err(|e| IpcError::internal(format!("start_resize_dragging: {e}")))
 }
 
+/// 按**增量**缩放主窗外框(2026-12-10 立,李总实报"想把上下高度缩窄、往下拉缩小不好使")。
+///
+/// 为什么由壳自己读外框、网页只报增量:网页要算绝对矩形就得先拿基准,而
+/// `outer_position/outer_size` 在远程 origin 上实测调不通(热区按下后 JS 在第一个 await
+/// 就被拒,命令体一次都没进)—— 于是改成"网页只报这一次移动了多少,壳自己 GetWindowRect
+/// 取当前外框再叠加"。网页不必知道任何绝对坐标,也不受 DPR/边框反推影响。
+///
+/// 为什么原生量尺循环指望不上:这扇无边框主窗的四条可缩放边全都够不着 —— 顶边框整条落在
+/// 屏幕第 -1 行,左右 8px 透明边框与整片客户区被 WebView 盖住,底边框压在工作区下面 8px。
+/// 实测同一扇窗拖顶栏能起移动循环,而 WM_NCLBUTTONDOWN/HTTOP 与 WM_SYSCOMMAND/SC_SIZE
+/// 都起不来缩放循环(拿普通 Chrome 窗做对照同样起不来),所以网页热区再宽也没用。
+///
+/// 最大/最小尺寸按 tauri.conf.json 的 1024x560;顶/左缩到下限时补偿位置,保证对边不动。
+#[tauri::command]
+fn resize_window_by(
+    direction: String,
+    dx: i32,
+    dy: i32,
+    label: Option<String>,
+    app: tauri::AppHandle,
+) -> Result<(), IpcError> {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::Foundation::RECT;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            GetAncestor, GetWindowRect, IsZoomed, SetWindowPos, GA_ROOT, SWP_NOACTIVATE,
+            SWP_NOZORDER,
+        };
+        const MIN_W: i32 = 1024;
+        const MIN_H: i32 = 560;
+        let label = label.as_deref().unwrap_or("main");
+        let webview = app
+            .get_webview_window(label)
+            .ok_or_else(|| IpcError::not_found(format!("window {} not found", label)))?;
+        let win = webview.as_ref().window();
+        let Ok(raw) = win.hwnd() else {
+            return Err(IpcError::internal("resize_window_by: hwnd unavailable"));
+        };
+        let root = unsafe { GetAncestor(raw, GA_ROOT) };
+        if root.0.is_null() {
+            return Err(IpcError::internal("resize_window_by: root hwnd null"));
+        }
+        // 2026-12-10 真机复测:原来用 `win.is_maximized()`(Tauri 缓存的窗口标志)判,
+        // 这扇窗由启动铺满/最大化来回切之后该标志会与真实 Win32 状态脱节 —— 实测网页热区
+        // 明明压中、命令却在第一行就被拒,前端只能静默回落到原生 start_resize,日志里
+        // 一条 `[resize]` 都看不到(看起来像"命令没生效")。改成直接问 Win32 IsZoomed,
+        // 并且拒绝也记档,让"到底有没有进来"永远可查。
+        let zoomed = unsafe { IsZoomed(root) }.as_bool();
+        let fullscreen = win.is_fullscreen().unwrap_or(false);
+        if zoomed || fullscreen {
+            log::info!("[resize] dir={direction} dx={dx} dy={dy} -> 拒绝(最大化={zoomed} 全屏={fullscreen})");
+            return Err(IpcError::permission("window is maximized or fullscreen"));
+        }
+        let mut rc: RECT = unsafe { std::mem::zeroed() };
+        unsafe { GetWindowRect(root, &mut rc) }
+            .map_err(|e| IpcError::internal(format!("resize_window_by: {e}")))?;
+        if rc.right <= rc.left || rc.bottom <= rc.top {
+            return Err(IpcError::internal("resize_window_by: bad rect"));
+        }
+        // 单次增量收敛在 ±4000:一条坏消息也不该把窗口甩出屏幕。
+        let dx = dx.clamp(-4000, 4000);
+        let dy = dy.clamp(-4000, 4000);
+        let west = direction.contains('w');
+        let east = direction.contains('e');
+        let north = direction.contains('n');
+        let south = direction.contains('s');
+        let right0 = rc.right;
+        let mut w = rc.right - rc.left;
+        let mut h = rc.bottom - rc.top;
+        let mut l = rc.left;
+        let mut t = rc.top;
+        if west {
+            w -= dx;
+        } else if east {
+            w += dx;
+        }
+        if north {
+            // 2026-12-10 四轮(李总真机复报"从顶边往下拉,整扇窗跟着往下滑,不是把窗口缩矮"):
+            // 顶边只当**高度抓手**,窗顶钉死不跟着光标走,高度按拖拽量增减、底边自己收放。
+            // 旧写法 `t = bottom0 - h` 把底边固定、反推顶边,拖拽时整窗下滑,正是被否掉的那个动作。
+            h -= dy;
+        } else if south {
+            h += dy;
+        }
+        w = w.max(MIN_W);
+        h = h.max(MIN_H);
+        if west {
+            l = right0 - w;
+        }
+        // 2026-12-10 五轮(李总"遗留都要解决"):外框必须留在**可用区**里。
+        // 实测本机屏幕 1848x853、任务栏占底部 48px(可用区到 y=805),而主窗外框被写成
+        // 813 高 —— 多出的 8px 正好压进任务栏,于是窗口底边那 12px 缩放热区点到的其实是
+        // 任务栏(WindowFromPoint 命中 explorer 的 "S" 窗),底边上拖永远没反应。
+        // 这里按当前显示器工作区物理坐标收口:先收尺寸,再把左上角夹回去。
+        let scale = webview.scale_factor().unwrap_or(1.0);
+        if let Some((wx, wy, ww, wh)) = current_work_area(&webview) {
+            let wl = (wx * scale).round() as i32;
+            let wt = (wy * scale).round() as i32;
+            let wr = ((wx + ww) * scale).round() as i32;
+            let wb = ((wy + wh) * scale).round() as i32;
+            if wr - wl >= MIN_W && wb - wt >= MIN_H {
+                w = w.min(wr - wl);
+                h = h.min(wb - wt);
+                l = l.clamp(wl, (wr - w).max(wl));
+                t = t.clamp(wt, (wb - h).max(wt));
+            }
+        }
+        unsafe { SetWindowPos(root, None, l, t, w, h, SWP_NOZORDER | SWP_NOACTIVATE) }
+            .map_err(|e| IpcError::internal(format!("resize_window_by: {e}")))?;
+        log::info!("[resize] dir={direction} dx={dx} dy={dy} -> ({l},{t}) {w}x{h}");
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (direction, dx, dy, label, app);
+        Err(IpcError::internal("resize_window_by: windows only"))
+    }
+}
+
+/// 查询主窗"显示态":`normal` / `maximized` / `fullscreen`。
+///
+/// 2026-12-10 立(李总实报"窗口全屏/不全屏时图标不切换"):顶栏那枚窗口按钮原来问的是
+/// `plugin:window|is_maximized`,而 Tauri 在这个无边框主窗上实测恒返回 false(见本文件
+/// clip 段注释),于是图标永远停在"最大化"那一枚、全屏退出也不回头。改由 Win32 IsZoomed
+/// 回答最大化,并把 Tauri 的真全屏一并算作"已展开",网页据此切"还原"图标与 8 向热区。
+#[tauri::command]
+fn window_display_state(label: Option<String>, app: tauri::AppHandle) -> Result<String, String> {
+    let label = label.as_deref().unwrap_or("main");
+    let webview = app
+        .get_webview_window(label)
+        .ok_or_else(|| format!("window {label} not found"))?;
+    let win = webview.as_ref().window();
+    if win.is_fullscreen().unwrap_or(false) {
+        return Ok("fullscreen".to_string());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, IsZoomed, GA_ROOT};
+        if let Ok(raw) = win.hwnd() {
+            let root = unsafe { GetAncestor(raw, GA_ROOT) };
+            if !root.0.is_null() && unsafe { IsZoomed(root) }.as_bool() {
+                return Ok("maximized".to_string());
+            }
+        }
+    }
+    Ok("normal".to_string())
+}
+
 /// 切换窗口全屏状态(P2:桌面端标配,2026-07-27 立)。
 /// 返回切换后的全屏状态(true=全屏,false=窗口模式)。
 #[tauri::command]
@@ -3601,6 +3749,55 @@ fn fit_main_to_work_area(win: &tauri::WebviewWindow) {
     let y = (wy * scale).round() as i32 - ft;
     let w = (ww * scale).round() as i32 + fl + fr;
     let h = (wh * scale).round() as i32 + ft + fb;
+    // 2026-12-10:用户主动把窗拉小后,启动时别再把它弹回满工作区。
+    // 此前这里无条件铺满,于是"从顶边往下拉缩高"即使做成了,下次启动也会被抹掉。
+    // 判据:当前外框在任一维度上已明显小于可用区目标 ⇒ 说明是用户自定尺寸,尊重现状;
+    // 反之(首次启动 1520x940、或换显示器后超出)照旧铺满。
+    let cur = unsafe {
+        let mut wr: RECT = std::mem::zeroed();
+        let _ = GetWindowRect(hwnd, &mut wr);
+        wr
+    };
+    let (cur_w, cur_h) = (cur.right - cur.left, cur.bottom - cur.top);
+    if cur_w > 0 && cur_h > 0 && (cur_w <= w - 24 || cur_h <= h - 24) {
+        log::info!(
+            "[layout] 主窗已是用户自定尺寸 {cur_w}x{cur_h}(可用区目标 {w}x{h}),跳过强制铺满"
+        );
+        // 2026-12-10 五轮:跳过铺满 ≠ 放任压住任务栏。历史 window-state 里存过 813 高的
+        // 外框(可用区只到 805),底边 8px 落到任务栏上,底边缩放热区点不到。这里只做
+        // "收回可用区"的最小修正:尺寸超了就收,左上角越界就夹回,尺寸本身不动。
+        let wl = (wx * scale).round() as i32;
+        let wt = (wy * scale).round() as i32;
+        let wr = ((wx + ww) * scale).round() as i32;
+        let wb = ((wy + wh) * scale).round() as i32;
+        let mut cw = cur_w.min(wr - wl);
+        let mut ch = cur_h.min(wb - wt);
+        cw = cw.max(1);
+        ch = ch.max(1);
+        let cl = cur.left.clamp(wl, (wr - cw).max(wl));
+        let ct = cur.top.clamp(wt, (wb - ch).max(wt));
+        if cl != cur.left || ct != cur.top || cw != cur_w || ch != cur_h {
+            let ok = unsafe {
+                SetWindowPos(
+                    hwnd,
+                    None,
+                    cl,
+                    ct,
+                    cw,
+                    ch,
+                    SWP_NOZORDER | SWP_NOACTIVATE,
+                )
+            };
+            log::info!(
+                "[layout] 主窗几何越出可用区,已收回: ({},{}) {}x{} -> ({cl},{ct}) {cw}x{ch}, ok={ok:?}",
+                cur.left,
+                cur.top,
+                cur_w,
+                cur_h
+            );
+        }
+        return;
+    }
     let ok = unsafe {
         SetWindowPos(
             hwnd,
@@ -7262,10 +7459,11 @@ pub fn run() {
             update_v2::sync_autostart(app.handle());
             // F-123:标签上限等设置必须在任何建标签路径之前进内存(默认 12/6 不变)。
             browser_settings::init(app.handle());
-            // 2026-12-09 立(页面越出右侧工作区):线上旧前端 chunk 会量到隐藏宿位
-            // 并回传错误 x；桌面端自己每 1.5s 从主 WebView2 DOM 量当前最大可见
-            // 的 [data-ihui-dock-host]，用独立命令回填，压住旧通道的错误矩形。
-            embedded_browser_dock::spawn_dock_layout_watchdog(app.handle().clone());
+            // 2026-12-10 立：原先这里每 1.5s 从主 WebView2 注入 JS 量宿位。
+            // 那条注入链在非主线程上跨线程调 WebView2（阻塞等主线程），与主线程
+            // 持锁路径互等，会把整个进程卡死；而且页面尺寸更新一旦依赖它，链断了
+            // 就表现为"网页不跟着变"。现在改由前端 ResizeObserver 直接量内容区、
+            // 走 embedded_browser_dock_bounds 落位，不再需要原生侧轮询。
             // AUMID 已前移到 run() 顶部(2026-09-02,须早于任何窗口创建)
             // 启动守护在 Builder 之前跑,那时日志插件还没初始化,计数在这里补记。
             let killed_stale = startup_guard::take_killed_stale_count();
@@ -7768,6 +7966,8 @@ pub fn run() {
             restart_app,
             open_admin_window,
             start_resize,
+            resize_window_by,
+            window_display_state,
             toggle_fullscreen,
             toggle_always_on_top,
             screenshot_screen,

@@ -2225,6 +2225,15 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-10**
+- 🐞 수정:落账失败真有下一轮补落账,水印门自愈后本器补注入重试 (51ca0acc5d)
+- 🔧 기타:结清 8f37d2669a695ded (594c7b50c8)
+- 🐞 수정:O99 测试: 为自动落账补私有索引路径回归,新建 scripts/tests/auto-evolve-private-index-path.test.mjs; (67ea67c0cc)
+- 🔧 기타:O99 侧车去掉归属占位(可派) (a5259bb37d)
+- 🔧 기타:登记 O99 测试票并归类 (38e2f985ff)
+- 🔧 기타:钉住私有索引路径正斜杠 (8bca36989d)
+- 🐞 수정:私有索引路径统一正斜杠(门234/312最后一米) (e88057014d)
+- 🔧 기타:结清 c16c8864bf9d1f22 (130d081085)
+- 🔧 기타:补 judgeLandingByTicket 回归用例并落计划侧车 (a9218e3d36)
 - 🐞 수정:给验收资产门补判面层导入(门312) (bdf4858dac)
 - 🔧 기타:登记 O98 测试票并归类 (d64a8684cf)
 - 🔧 기타:结清 83e11823a141de20 (e08440ba7c)

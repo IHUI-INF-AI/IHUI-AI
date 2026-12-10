@@ -87,6 +87,15 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-10**
+- 🐞 修复:落账失败真有下一轮补落账,水印门自愈后本器补注入重试 (51ca0acc5d)
+- 🔧 工程/其他:结清 8f37d2669a695ded (594c7b50c8)
+- 🐞 修复:O99 测试: 为自动落账补私有索引路径回归,新建 scripts/tests/auto-evolve-private-index-path.test.mjs; (67ea67c0cc)
+- 🔧 工程/其他:O99 侧车去掉归属占位(可派) (a5259bb37d)
+- 🔧 工程/其他:登记 O99 测试票并归类 (38e2f985ff)
+- 🔧 工程/其他:钉住私有索引路径正斜杠 (8bca36989d)
+- 🐞 修复:私有索引路径统一正斜杠(门234/312最后一米) (e88057014d)
+- 🔧 工程/其他:结清 c16c8864bf9d1f22 (130d081085)
+- 🔧 工程/其他:补 judgeLandingByTicket 回归用例并落计划侧车 (a9218e3d36)
 - 🐞 修复:给验收资产门补判面层导入(门312) (bdf4858dac)
 - 🔧 工程/其他:登记 O98 测试票并归类 (d64a8684cf)
 - 🔧 工程/其他:结清 83e11823a141de20 (e08440ba7c)

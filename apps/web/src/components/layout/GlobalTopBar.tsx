@@ -549,7 +549,14 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
       const target = e.target
       if (!(target instanceof HTMLElement)) return
       const bar = dragRegionRef.current
-      if (!bar || !bar.contains(target)) return
+      if (!bar) return
+      // 2026-12-10 三轮(李总"双击窗口顶部区域"仍偶发没反应):命中范围从"target 落在
+      // 顶栏元素内"改成"顶栏那条水平带"——整宽、clientY ≤ 顶栏下沿即可。原因是新工作区
+      // 布局把工作卡片顶到了 y≈18px,盖住顶栏下半截:双击卡片头部时 target 是卡片元素,
+      // bar.contains(target) 恒为 false,顶部 50px 里只剩最上面一条 10px 缝能用。
+      const barRect = bar.getBoundingClientRect()
+      if (!barRect.height) return
+      if (e.clientY > barRect.bottom) return
       // 2026-12-10 李总二轮反馈"双击顶部区域没反应"：只认"空白区"太窄 ——
       // 空白区实际只剩标签右侧那一小段（标签是 <a>、logo/按钮都在排除表里），
       // 用户双击标签行或左半段自然毫无反应。双击收口改为"整条顶栏减去真控件"：
@@ -596,7 +603,12 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
           让位)导致 x∈[8,32] 这段顶着"死区",二轮改成全宽铺满,四角 12px 叠在最上层。
           原生那条路在这扇窗上**结构上不可达**:tao 只在顶边 5px 返回 HTTOP,而这 5px 被
           WebView2 子窗整体覆盖(实测 WindowFromPoint 恒为 Chrome_RenderWidgetHostHWND),
-          窗口自身的 DWM 边框又整条落在屏幕上方(窗在 y=-1),所以顶边只能由这层 DOM 热区接手。 */}
+          窗口自身的 DWM 边框又整条落在屏幕上方(窗在 y=-1),所以顶边只能由这层 DOM 热区接手。
+
+          【2026-12-10 三轮:底边加高到 12px、底角 16px】真机实测底边有一圈"死带"——
+          窗口保留着 WS_THICKFRAME,系统命中测试在最外 ~6(CSS)px 先返回 HTBOTTOM,页面根本
+          收不到 mousedown,而原 8px 热区整个落在死带里 ⇒ 底边拖动等于没有。抬高到 12px 后,
+          可点区(6~12px)才真正落到页面上;底角同步抬到 16px。 */}
       {isDesktop && !isMaximized && (
         <>
           <div
@@ -609,7 +621,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
             onMouseDown={(e) => {
               if (e.button === 0) void beginWindowResize('s', e)
             }}
-            className="fixed bottom-0 left-0 right-0 h-2 z-notification cursor-s-resize"
+            className="fixed bottom-0 left-0 right-0 h-3 z-notification cursor-s-resize"
           />
           <div
             onMouseDown={(e) => {
@@ -639,13 +651,13 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
             onMouseDown={(e) => {
               if (e.button === 0) void beginWindowResize('sw', e)
             }}
-            className="fixed bottom-0 left-0 w-3 h-3 z-loading cursor-sw-resize"
+            className="fixed bottom-0 left-0 w-4 h-4 z-loading cursor-sw-resize"
           />
           <div
             onMouseDown={(e) => {
               if (e.button === 0) void beginWindowResize('se', e)
             }}
-            className="fixed bottom-0 right-0 w-3 h-3 z-loading cursor-se-resize"
+            className="fixed bottom-0 right-0 w-4 h-4 z-loading cursor-se-resize"
           />
         </>
       )}
