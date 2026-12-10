@@ -27,6 +27,8 @@ import { HasPermi } from '@/components/auth/HasPermi'
 import { Button } from '@ihui/ui-react'
 
 import { RESOURCE, PERM, api } from './helpers'
+import { DepartmentSelect } from './department-select'
+import { inputCls } from './ui'
 import { MonthlyTab, SalaryConfigTab, PayrollTab } from './payroll-tabs'
 import { SyncPanel } from './sync-panel'
 import { PunchFixTab } from './punch-fix-tab'
@@ -54,9 +56,6 @@ type TabKey =
   | 'salaryConfig'
   | 'payroll'
   | 'sync'
-
-const inputCls =
-  'rounded-md border border-input bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
 
 export default function HrAttendancePage() {
   const t = useTranslations('hrAttendance')
@@ -342,10 +341,7 @@ function RuleTab({
   return (
     <Section title={t('tabRule')}>
       <div className="flex items-end gap-2">
-        <label className="font-[weight:inherit] text-body">
-          {t('colDepartment')}
-          <input className={inputCls} value={deptId} onChange={(e) => setDeptId(e.target.value)} />
-        </label>
+        <DepartmentSelect label={t('colDepartment')} value={deptId} onChange={setDeptId} />
       </div>
       {!deptId ? (
         <p className="text-muted-foreground">{t('noData')}</p>
