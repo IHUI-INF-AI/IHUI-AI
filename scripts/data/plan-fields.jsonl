@@ -14,3 +14,4 @@
 {"key":"RP-20#对标落地L10/P1遥测本地默认","owner":"遥测面","waiting":"none","blocking":"无","updatedAt":"2026-11-25T23:55:58.378Z","updatedBy":"plan-fields-extract"}
 {"key":"RP-21#对标落地L14/P1三端共用协议层","owner":"三端协议面","waiting":"none","blocking":"无","updatedAt":"2026-11-25T23:55:58.378Z","updatedBy":"plan-fields-extract"}
 {"key":"RP-23#对标落地L16/P1取证与QA口径固化","owner":"取证口径面","waiting":"none","blocking":"无","updatedAt":"2026-11-25T23:55:58.378Z","updatedBy":"plan-fields-extract"}
+{"key":"O98#O98测试","owner":"自治平台/测试面","waiting":"none","updatedAt":"2026-12-10T09:00:00.000Z","updatedBy":"manual-registration"}
