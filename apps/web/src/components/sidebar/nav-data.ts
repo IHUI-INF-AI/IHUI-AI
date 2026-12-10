@@ -193,7 +193,7 @@ const MESSAGES_CHILDREN: NavItem[] = [
   },
 ]
 
-/** /user 14 项作为 /user/profile 的三级子菜单 */
+/** /user 13 项作为 /user/profile 的三级子菜单 */
 const USER_CHILDREN: NavItem[] = [
   { href: '/user/profile', labelKey: 'userProfile', icon: User },
   { href: '/user/security', labelKey: 'userSecurity', icon: Shield },
@@ -202,12 +202,11 @@ const USER_CHILDREN: NavItem[] = [
   { href: '/user/subscription', labelKey: 'userSubscription', icon: CreditCard },
   // 2026-08-30 注:学习记录明细列表(API /api/learn/records,逐条课程记录),与 /edu/progress 不同(后者为聚合统计仪表盘),两者均保留
   { href: '/user/learn-record', labelKey: 'userLearnRecord', icon: BookOpen },
-  { href: '/user/comment', labelKey: 'userComment', icon: MessageSquare },
-  { href: '/user/fans', labelKey: 'userFans', icon: Users },
-  { href: '/user/follow', labelKey: 'userFollow', icon: UserPlus },
-  { href: '/user/ask', labelKey: 'userAsk', icon: HelpCircle },
-  { href: '/user/circle', labelKey: 'userCircle', icon: CircleIcon },
-  { href: '/user/resource', labelKey: 'userResource', icon: FolderOpen },
+  { href: '/comments', labelKey: 'userComment', icon: MessageSquare },
+  { href: '/following?tab=followers', labelKey: 'userFans', icon: Users },
+  { href: '/student/my-asks', labelKey: 'userAsk', icon: HelpCircle },
+  { href: '/student/my-circles', labelKey: 'userCircle', icon: CircleIcon },
+  { href: '/student/my-resources', labelKey: 'userResource', icon: FolderOpen },
   { href: '/user/exam', labelKey: 'userExam', icon: FileCheck },
   { href: '/user/sign-up', labelKey: 'userSignUp', icon: ClipboardList },
 ]
@@ -693,7 +692,7 @@ export const AI_HUB_ITEMS: NavItem[] = [
  * 个人域条目全清单 —— P2 六大域收敛第二批(2026-10-23,票 L7241)
  *
  * personalGroup 顶层由 5 项收敛为 1 个域入口(/domains/personal),原 5 项连同
- * 「我的学习」3 子项与 USER_CHILDREN 14 子项(flatten 共 22 条)整体移入本清单。
+ * 「我的学习」3 子项与 USER_CHILDREN 13 子项(flatten 共 21 条)整体移入本清单。
  * 本域一项 adminOnly / permission / advancedOnly 都没有 —— 三层判据在本域均不涉及,
  * 收敛不得顺手补标(补了就是给普通用户加门)。
  *
@@ -714,7 +713,7 @@ export const PERSONAL_HUB_ITEMS: NavItem[] = [
       // 现保留 TRADE_HUB_ITEMS 里那一份(会员功能与交易同域),此处不重复登记。
     ],
   },
-  // /user 16 项作为可展开子清单(原 UserNav.tsx 页面级菜单栏)
+  // /user 13 项作为可展开子清单(原 UserNav.tsx 页面级菜单栏)
   {
     href: '/user/profile',
     labelKey: 'user',
