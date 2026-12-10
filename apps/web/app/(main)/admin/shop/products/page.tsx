@@ -20,7 +20,7 @@ import { ProductTable } from './ProductTable'
 import { ProductDialog } from './ProductDialog'
 import { PAGE_SIZE, api, EMPTY_FORM, getExportColumns, productToForm } from './helpers'
 import type { Product, ListData, ProductForm, ProductSearch } from './types'
-import { BackButton, ListPager } from '@/components/common'
+import { BackButton } from '@/components/common'
 
 export default function AdminShopProductsPage() {
   const t = useTranslations('admin.shop')
@@ -160,7 +160,6 @@ export default function AdminShopProductsPage() {
 
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   return (
     <div className="space-y-4 px-4 py-4">
@@ -193,20 +192,13 @@ export default function AdminShopProductsPage() {
         list={list}
         isLoading={isLoading}
         togglePending={toggleMut.isPending}
+        page={page}
+        pageSize={PAGE_SIZE}
+        total={total}
+        onPageChange={setPage}
         onToggle={toggleMut.mutate}
         onEdit={openEdit}
         onDelete={handleDelete}
-      />
-
-      <ListPager
-        summary={t('products.total', { total })}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        prevLabel={t('products.prev')}
-        nextLabel={t('products.next')}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
       />
 
       <ProductDialog

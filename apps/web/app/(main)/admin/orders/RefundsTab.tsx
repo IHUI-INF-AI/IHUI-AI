@@ -24,6 +24,7 @@ import {
   DialogFooter,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { DataTable, type Column } from '@/components/data'
 import {
   type EduRefund,
   type RefundStatus,
@@ -37,7 +38,6 @@ import {
   selectClass,
   textareaClass,
 } from './types'
-import { ListPager } from '@/components/common'
 
 const REFUND_STATUS_TABS: { value: string; labelKey: 'all' | RefundStatus }[] = [
   { value: 'all', labelKey: 'all' },
@@ -125,8 +125,83 @@ export function RefundsTab({
   }
 
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const refunds = data?.list ?? []
+
+  const columns: Column<EduRefund>[] = [
+    {
+      key: 'orderNo',
+      title: t('orderNo'),
+      render: (r) => <span className="font-mono text-label">{r.orderNo}</span>,
+    },
+    {
+      key: 'refundAmount',
+      title: t('refundAmount'),
+      render: (r) => (
+        <span className="font-medium">{currencyFmt.format(Number(r.refundAmount))}</span>
+      ),
+    },
+    {
+      key: 'refundType',
+      title: t('refundType'),
+      render: (r) => (
+        <span className="text-muted-foreground">
+          {t(REFUND_TYPE_KEY[r.refundType] ?? 'refundType_unknown')}
+        </span>
+      ),
+    },
+    {
+      key: 'reason',
+      title: t('reason'),
+      render: (r) => (
+        <span className="block max-w-xs break-words text-muted-foreground">{r.reason ?? '-'}</span>
+      ),
+    },
+    {
+      key: 'status',
+      title: t('status'),
+      render: (r) => (
+        <span
+          className={cn(
+            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+            REFUND_STATUS_CFG[r.status].cls,
+          )}
+        >
+          {t(REFUND_STATUS_KEY[r.status] ?? 'refundStatus_unknown')}
+        </span>
+      ),
+    },
+    {
+      key: 'applyTime',
+      title: t('applyTime'),
+      render: (r) => (
+        <span className="text-muted-foreground">
+          {r.applyTime ? dateFmt.format(new Date(r.applyTime)) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('actions'),
+      align: 'right',
+      render: (r) => (
+        <div className="flex items-center justify-end gap-1">
+          {r.status === 'pending' && (
+            <Button size="sm" variant="outline" onClick={() => openProcess(r)}>
+              {t('process')}
+            </Button>
+          )}
+          {(r.status === 'approved' || r.status === 'processing') && (
+            <Button size="sm" variant="outline" onClick={() => openHandle(r)}>
+              {t('handle')}
+            </Button>
+          )}
+          {!['pending', 'approved', 'processing'].includes(r.status) && (
+            <span className="text-label text-muted-foreground">{t('noAction')}</span>
+          )}
+        </div>
+      ),
+    },
+  ]
 
   return (
     <div className="space-y-4">
@@ -150,99 +225,23 @@ export function RefundsTab({
         ))}
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-body">
-          <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-            <tr>
-              <th className="px-4 py-2.5 font-medium">{t('orderNo')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('refundAmount')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('refundType')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('reason')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('status')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('applyTime')}</th>
-              <th className="px-4 py-2.5 text-right font-medium">{t('actions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </td>
-              </tr>
-            ) : error ? (
-              <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-destructive">
-                  {(error as Error).message}
-                </td>
-              </tr>
-            ) : refunds.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
-                  <RotateCcw className="mx-auto mb-2 h-8 w-8 opacity-40" />
-                  {t('noRefunds')}
-                </td>
-              </tr>
-            ) : (
-              refunds.map((r) => (
-                <tr key={r.id} className="transition-colors hover:bg-muted/30">
-                  <td className="px-4 py-2.5 font-mono text-label">{r.orderNo}</td>
-                  <td className="px-4 py-2.5 font-medium">
-                    {currencyFmt.format(Number(r.refundAmount))}
-                  </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">
-                    {t(REFUND_TYPE_KEY[r.refundType] ?? 'refundType_unknown')}
-                  </td>
-                  <td className="max-w-xs break-words px-4 py-2.5 text-muted-foreground">
-                    {r.reason ?? '-'}
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                        REFUND_STATUS_CFG[r.status].cls,
-                      )}
-                    >
-                      {t(REFUND_STATUS_KEY[r.status] ?? 'refundStatus_unknown')}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">
-                    {r.applyTime ? dateFmt.format(new Date(r.applyTime)) : '-'}
-                  </td>
-                  <td className="px-4 py-2.5 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      {r.status === 'pending' && (
-                        <Button size="sm" variant="outline" onClick={() => openProcess(r)}>
-                          {t('process')}
-                        </Button>
-                      )}
-                      {(r.status === 'approved' || r.status === 'processing') && (
-                        <Button size="sm" variant="outline" onClick={() => openHandle(r)}>
-                          {t('handle')}
-                        </Button>
-                      )}
-                      {!['pending', 'approved', 'processing'].includes(r.status) && (
-                        <span className="text-label text-muted-foreground">{t('noAction')}</span>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <ListPager
-        summary={t('total', { total })}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={t('page', { page, total: totalPages })}
-        prevLabel={t('prev')}
-        nextLabel={t('next')}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={error ? [] : refunds}
+        rowKey={(r) => r.id}
+        loading={isLoading}
+        emptyState={
+          error ? (
+            <div className="text-destructive">{(error as Error).message}</div>
+          ) : (
+            <div className="py-3">
+              <RotateCcw className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              {t('noRefunds')}
+            </div>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
 
       <Dialog open={!!action} onOpenChange={(o) => (!o && !mut.isPending ? close() : null)}>
