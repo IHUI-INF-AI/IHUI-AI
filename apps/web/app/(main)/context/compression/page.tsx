@@ -17,6 +17,7 @@ import { AiAssistButton } from '@/components/ai/ai-assist'
 
 export default function ContextCompressionPage() {
   // 2026-10-15 登录态门(与 knowledge-base 同型):未就绪/未登录不发注定 401 的查询
+  const t = useTranslations('contextHub')
   const tGate = useTranslations('chatHistory')
   const { allow } = useAuthGate()
   const statsQ = useQuery({
@@ -36,11 +37,11 @@ export default function ContextCompressionPage() {
             className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
           >
             <ArrowLeft className="h-3 w-3" />
-            返回上下文总览
+            {t('backToOverview')}
           </Link>
-          <h1 className="mt-1 text-heading font-bold tracking-tight">压缩统计</h1>
+          <h1 className="mt-1 text-heading font-bold tracking-tight">{t('compressTitle')}</h1>
           <p className="mt-0.5 text-body text-muted-foreground">
-            查看平均压缩比、平均质量分与最近 10 次压缩详情
+            {t('compressSubtitle')}
           </p>
         </div>
         <TapTarget
@@ -49,7 +50,7 @@ export default function ContextCompressionPage() {
           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <RotateCw className="h-3 w-3" />
-          刷新
+          {t('refresh')}
         </TapTarget>
       </div>
 
@@ -58,33 +59,33 @@ export default function ContextCompressionPage() {
       ) : statsQ.isLoading ? (
         <div className="flex items-center justify-center py-8 text-muted-foreground">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          加载中…
+          {t('loading')}
         </div>
       ) : statsQ.error ? (
         <div className="flex items-start gap-3 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-body text-destructive">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>加载失败:{(statsQ.error as Error).message}</span>
+          <span>{t('loadFailed')}: {(statsQ.error as Error).message}</span>
         </div>
       ) : !stats ? (
         <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
-          <p>暂无数据</p>
+          <p>{t('noData')}</p>
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.compression_empty' }} />
         </div>
       ) : (
         <>
           <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-3">
             <StatCard
-              label="总压缩次数"
+              label={t('totalCompressions')}
               value={stats.totalCompressions.toLocaleString()}
               tone="default"
             />
             <StatCard
-              label="平均压缩比"
+              label={t('avgRatio')}
               value={`${(stats.avgCompressionRatio * 100).toFixed(1)}%`}
               tone="emerald"
             />
             <StatCard
-              label="平均质量分"
+              label={t('avgQuality')}
               value={`${(stats.avgQualityScore * 100).toFixed(0)}%`}
               tone="amber"
             />
@@ -92,7 +93,7 @@ export default function ContextCompressionPage() {
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-body">最近 {stats.recent.length} 次压缩</CardTitle>
+              <CardTitle className="text-body">{t('recentCompressions', { count: stats.recent.length })}</CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
               <CompressionStatsTable stats={stats} />

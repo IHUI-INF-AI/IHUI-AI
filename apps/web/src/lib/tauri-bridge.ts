@@ -1188,13 +1188,98 @@ export async function dockedBrowserZoom(
   }
 }
 
-/** 停靠浏览器页内查找：调用 Chromium 原生查找，forward=false 表示向上。 */
-export function dockedBrowserFind(
+/** 停靠浏览器页内查找：返回命中总数与当前序号；空文本清除高亮。 */
+export interface DockedFindResult {
+  count: number
+  index: number
+  fallback?: boolean
+}
+
+export async function dockedBrowserFind(
   text: string,
   forward = true,
   matchCase = false,
+): Promise<DockedFindResult | null> {
+  if (!isTauri()) return null
+  try {
+    return await invokeDockIpc<DockedFindResult>('embedded_browser_dock_find', {
+      text,
+      forward,
+      matchCase,
+    })
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    console.warn('[embedded-browser] find failed:', err.code, err.message)
+    return null
+  }
+}
+
+/** 停靠浏览器下载记录（原生接管 DownloadStarting 后推送）。 */
+export interface DockDownload {
+  id: string
+  tabId: number
+  url: string
+  fileName: string
+  path: string
+  total: number
+  received: number
+  state: 'progress' | 'completed' | 'interrupted' | string
+}
+
+export async function getDockedBrowserDownloads(): Promise<DockDownload[]> {
+  if (!isTauri()) return []
+  try {
+    const r = await invokeDockIpc<{ downloads: DockDownload[] }>('embedded_browser_dock_downloads')
+    return r?.downloads ?? []
+  } catch {
+    return []
+  }
+}
+
+export function openDockedBrowserDownload(path: string): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_open_download', { path })
+}
+
+export function revealDockedBrowserDownload(path: string): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_reveal_download', { path })
+}
+
+/** 打开系统打印预览（含“另存为 PDF”）。 */
+export function dockedBrowserPrint(): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_print')
+}
+
+/** 站点权限面板数据。 */
+export interface DockedBrowserPermissions {
+  origin: string
+  permissions: Record<string, boolean>
+}
+
+export async function getDockedBrowserPermissions(): Promise<DockedBrowserPermissions | null> {
+  if (!isTauri()) return null
+  try {
+    return await invokeDockIpc<DockedBrowserPermissions>('embedded_browser_dock_permissions')
+  } catch {
+    return null
+  }
+}
+
+export function setDockedBrowserPermission(
+  origin: string,
+  kind: string,
+  allowed: boolean,
 ): Promise<string | null> {
-  return invokeDockAction('embedded_browser_dock_find', { text, forward, matchCase })
+  return invokeDockAction('embedded_browser_dock_permission_set', { origin, kind, allowed })
+}
+
+/** 拖拽标签后同步原生会话顺序。 */
+export function dockedBrowserReorderTabs(ids: number[]): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_reorder_tabs', { ids })
+}
+
+/** 模态面板打开时临时隐藏原生页，避免 OS 子 WebView 盖住 HTML 面板。 */
+export function setDockedBrowserPageVisible(visible: boolean): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_page_visible', { visible })
 }
 
 /** 停靠浏览器当前落点 URL(登录跳转后地址栏跟随);未打开返回 null。 */
@@ -1370,6 +1455,38 @@ export async function onDockedBrowserTabs(
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
     console.warn('[embedded-browser] listen dock tabs failed:', err.code, err.message)
+    return () => {}
+  }
+}
+
+/** 监听下载列表/进度。 */
+export async function onDockedBrowserDownloads(
+  handler: (downloads: DockDownload[]) => void,
+): Promise<() => void> {
+  if (!isTauri()) return () => {}
+  try {
+    const { listen } = await import('@tauri-apps/api/event')
+    return await listen<{ downloads: DockDownload[] }>(
+      'embedded-browser://dock-downloads',
+      (e) => handler(e.payload?.downloads ?? []),
+    )
+  } catch {
+    return () => {}
+  }
+}
+
+/** 监听“权限被默认拒绝”的提示，用户可去权限面板放行。 */
+export async function onDockedBrowserPermission(
+  handler: (payload: { origin: string; kind: string; allowed: boolean }) => void,
+): Promise<() => void> {
+  if (!isTauri()) return () => {}
+  try {
+    const { listen } = await import('@tauri-apps/api/event')
+    return await listen<{ origin: string; kind: string; allowed: boolean }>(
+      'embedded-browser://dock-permission',
+      (e) => handler(e.payload),
+    )
+  } catch {
     return () => {}
   }
 }
