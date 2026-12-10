@@ -9,13 +9,15 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
-import { loginByAccount, logout as apiLogout, type AuthUser } from '@ihui/api-client'
+import { getProfile, loginByAccount, logout as apiLogout, type AuthUser } from '@ihui/api-client'
 import { initApi, getRefreshToken } from '../lib/token'
 import { getInitialSsoCode, subscribeSsoDeepLink, exchangeSsoCode } from '../lib/sso'
 import { exchangeSsoCodeOnce } from '../lib/sso-exchange-once'
+import { shouldPromptSessionExpired } from '../lib/session-expired'
 import { rnAuthStore, useAuthStore, hydrateAuth } from '../stores/auth-store'
 
 export type { AuthUser }
@@ -29,6 +31,14 @@ interface AuthContextValue {
   user: AuthUser | null
   token: string | null
   ready: boolean
+  /**
+   * 「这次会话是被判死的」而不是「从来没登录过」。
+   *
+   * 判据(2026-12-10 真机取证后定):启动时盘上确有凭据(access 或 refresh token),
+   * 但恢复完成后仍没有登录态 ⇒ 会话失效。全新安装/主动登出(凭据已清)不算,
+   * 所以游客不再被一句「登录已过期」糊脸。
+   */
+  sessionLost: boolean
   login: (account: string, password: string) => Promise<LoginResult>
   loginBySso: () => Promise<LoginResult>
   logout: () => Promise<void>
@@ -52,6 +62,25 @@ const AuthContext = createContext<AuthContextValue | null>(null)
  */
 const INIT_GATE_TIMEOUT_MS = 8000
 
+/**
+ * 等「持久化的 user 落地」的上限(ms)。
+ *
+ * 为什么要等:auth store 的 user 走 zustand persist + AsyncStorage,恢复是**异步**的;
+ * 旧的 `hydrateAuth(); setReady(true)` 只镜像了 token(同步),user 往往晚几十毫秒才回来。
+ * 这段窗口里 `ready && !user` 成立,过期弹窗就在这一帧弹出去、之后再也不收回来
+ * (真机 2026-12-10 取证)。等一下再放行 UI 最省事,也避免白跑一次 /api/auth/me。
+ */
+const USER_HYDRATION_WAIT_MS = 1000
+
+async function waitForUserHydration(maxMs = USER_HYDRATION_WAIT_MS): Promise<void> {
+  const start = Date.now()
+  while (Date.now() - start < maxMs) {
+    const s = rnAuthStore.getState()
+    if (s.user || s.ready) return
+    await new Promise((resolve) => setTimeout(resolve, 40))
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   // 委托 auth-store 作为单一数据源(消除平行 useState),user/token 不再本地持有
   const user = useAuthStore((s) => s.user)
@@ -59,6 +88,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // ready 保持本地:必须等 initApi() 完成且 token 已镜像后才置 true,
   // 避免 persist onRehydrateStorage 提前置 ready=true 导致 token 仍为 null 的窗口
   const [ready, setReady] = useState(false)
+  // 「这份凭据被服务端明确否定(401/403)」才算会话失效:补取用户资料成功不算,网络抖动也不算。
+  const [credentialsRejected, setCredentialsRejected] = useState(false)
+  // 同一份 token 只补取一次用户资料,避免失败后每次渲染都重打 /api/auth/me。
+  const recoveredTokenRef = useRef<string | null>(null)
   // returnUrl:跳登录前记录的原页面路由名,登录成功后回跳(对齐 uniapp returnUrl 机制)
   const [returnUrl, setReturnUrl] = useState<string | null>(null)
 
@@ -97,7 +130,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (alive) {
           // 镜像 tokenStore → auth-store,统一数据源
           hydrateAuth()
-          setReady(true)
+          // 等持久化 user 落地再放行 UI(见 USER_HYDRATION_WAIT_MS 上方注释)
+          await waitForUserHydration()
+          if (alive) setReady(true)
 
           // 冷启动时检查 SSO deep link(若应用因 ihui://sso/callback?sso_code=xxx 唤起)
           const initialCode = await getInitialSsoCode()
@@ -129,6 +164,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (unsub) unsub()
     }
   }, [applySsoCode])
+
+  /**
+   * 「有票没座位」自愈(2026-12-10 真机定性):`/auth/login/email` 只回 userId + 双 token,
+   * 不带 user 对象,于是各登录路径 `setAuth({ user: res.data.user })` 把 user 写成 null,
+   * 冷启动(以及登录后切到个人页)就成了「有凭据、没用户」—— 旧判据把这当成会话过期。
+   * 正确动作是拿凭据把资料补回来,只有服务端**明确否定**这份凭据(401/403)才算失效。
+   * 同一份 token 只补一次;失败(网络/5xx)保持沉默,下一次请求的 401 通道会接管。
+   */
+  useEffect(() => {
+    if (!ready || !token || user) return
+    if (recoveredTokenRef.current === token) return
+    recoveredTokenRef.current = token
+    let cancelled = false
+    void (async () => {
+      const res = await getProfile()
+      if (cancelled) return
+      if (res.success && res.data) {
+        rnAuthStore.getState().setUser(res.data)
+        setCredentialsRejected(false)
+      } else if (res.status === 401 || res.status === 403) {
+        setCredentialsRejected(true)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [ready, token, user])
 
   const login = useCallback(async (account: string, password: string): Promise<LoginResult> => {
     const res = await loginByAccount(account, password)
@@ -170,9 +232,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // 依赖要齐:函数经 useCallback 稳定后,value 只在真实状态变化时换身份,
   // 避免每次渲染新对象把全部 useAuth() 消费者无谓重渲染。
+  const sessionLost = shouldPromptSessionExpired({
+    ready,
+    hasUser: Boolean(user),
+    credentialsRejected,
+  })
   const value = useMemo<AuthContextValue>(
-    () => ({ user, token, ready, login, loginBySso, logout, returnUrl, setReturnUrl }),
-    [user, token, ready, login, loginBySso, logout, returnUrl, setReturnUrl],
+    () => ({
+      user,
+      token,
+      ready,
+      sessionLost,
+      login,
+      loginBySso,
+      logout,
+      returnUrl,
+      setReturnUrl,
+    }),
+    [user, token, ready, sessionLost, login, loginBySso, logout, returnUrl, setReturnUrl],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -18,6 +18,7 @@ import { expireAuth } from '../stores/auth-store'
 // "续期链被打断(reuse)" 与 "本机凭据真的失效",判据单源住在 lib/token.ts。
 import { isAccessTokenUsable, wasLastRefreshReuse } from '../lib/token'
 import { navigateTo, navigationRef } from './navigation-ref'
+import { API_BASE_URL } from '../lib/config'
 import { authArrivalAction } from './auth-arrival'
 import { useNotificationWebSocket } from '../hooks/use-websocket'
 import { useUiControlBridge } from '../hooks/use-ui-control-bridge'
@@ -965,6 +966,21 @@ function RootNavigatorInner() {
         ctx.url.includes('/api/statistics/user-center')
       ) {
         console.warn(`[rn-auth] 非会话级 401 已隔离,不结束会话(来源 ${ctx.method} ${ctx.url})`)
+        return
+      }
+      /**
+       * 非本站(绝对外链/其它域名)的 401 无权裁定本机会话 —— 2026-12-10 真机取证。
+       *
+       * 病灶:`agent-registry` 用绝对地址打生产域 `https://aizhs.top/...`,而不走本机
+       * `API_BASE_URL`;开发机签发的 token 在那边必然 401,这个 401 却走了同一个全局出口,
+       * 结果是**整场会话被清、人直接被踢回登录页**(日志:`会话失效 → 打开登录页(来源 GET
+       * https://aizhs.top/api/agent-registry/runs?...)`)。同一份凭据没被本站否定就不算失效;
+       * 跨域请求自己失败自己报错,不许一票否决本机登录态。
+       */
+      if (/^https?:\/\//i.test(ctx.url) && !ctx.url.startsWith(API_BASE_URL)) {
+        console.warn(
+          `[rn-auth] 跨站请求 401 已隔离,不结束本机会话(来源 ${ctx.method} ${ctx.url})`,
+        )
         return
       }
       /**
