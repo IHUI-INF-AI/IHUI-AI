@@ -12,7 +12,7 @@
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
 // sourceCommit: 320856f8a78b8057aba1b05f3964492db0b43d5a
-// inputsSha256: ef14e3976c9fc48b4363dd616af8c81f85f81d09962b1061b30ff3b2ef2ee22c
+// inputsSha256: 8d21278058d0a9c9211915d29a809e34ff52496f63dc5277e576747b5aea2c2a
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -74,7 +74,6 @@
 // input: apps/web/app/(main)/admin/crew/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/admin/crew/page.tsx 9e36a66c40e1361d3d9bbfc91053824a015b15c44d0d37515e3093783bad286a
 // input: apps/web/app/(main)/admin/customer-service/page.tsx e27681c6a09ded726b0fa5af8b8b4e91969d2b8aa49c4de2fdd93e5436497054
-// input: apps/web/app/(main)/admin/dashboard-stat/page.tsx 96b3ea00a4fa7edc9d2ee54ebe6fe7bed37bd911aa8caadb2d6fcfb22ff22597
 // input: apps/web/app/(main)/admin/database-optimization/page.tsx 3aa308a5a6c6219878ec1ab0d5f930df99238e7931a3857577892831a5beed3d
 // input: apps/web/app/(main)/admin/demand-square/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/admin/demand-square/page.tsx 06eedbb2f324a5393ed777853414ba8af131ba01146e68420bf41fec42ac6eed
@@ -932,7 +931,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx c842453b730d7f1900cb2723349c0f04f3838277459f95b9269ea2cdfb66111f
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-10T18:21:28.979Z
+// generatedAt: 2026-12-10T18:38:38.648Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -994,7 +993,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/crew', param: false, group: 'admin' },
   { path: '/admin/crew/:id', param: true, group: 'admin' },
   { path: '/admin/customer-service', param: false, group: 'admin' },
-  { path: '/admin/dashboard-stat', param: false, group: 'admin' },
   { path: '/admin/database-optimization', param: false, group: 'admin' },
   { path: '/admin/demand-square', param: false, group: 'admin' },
   { path: '/admin/demand-square/:id', param: true, group: 'admin' },

@@ -866,7 +866,9 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     icon: BarChart3,
     items: [
       {
-        href: '/admin/dashboard-stat',
+        // 2026-12-11:旧 /admin/dashboard-stat 只有 3 张图,数据面比 BI 仪表板窄;
+        // 统一到 /admin/bi-dashboard,旧地址 308,不再维护两套数据概览。
+        href: '/admin/bi-dashboard',
         labelKey: 'dashboard',
         icon: BarChart3,
         dynamicLabel: '数据概览',
