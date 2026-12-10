@@ -556,6 +556,14 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: Code2,
         dynamicLabel: '代码生成器',
       },
+      // 2026-12-11:后台 908 个页面里有 100+ 个没有侧栏入口。全站页面索引已存在但也没入口,
+      // 挂到运营管理作为统一兜底检索,不再为每个长尾页硬塞一条侧栏。
+      {
+        href: '/admin/site-map',
+        labelKey: 'dashboard',
+        icon: Files,
+        dynamicLabel: '全站页面索引',
+      },
     ],
   },
   // 内容审核
