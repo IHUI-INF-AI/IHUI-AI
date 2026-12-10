@@ -1514,6 +1514,9 @@ export default function RemotePage() {
   //   三指轻点 = 唤起/收起软键盘
   const [touchMode, setTouchMode] = React.useState<'direct' | 'trackpad' | 'vpointer'>('direct')
   const touchModeRef = React.useRef<'direct' | 'trackpad' | 'vpointer'>('direct')
+  // 桌面指针「虚拟鼠标」模式：用事件增量推光标（对齐 UU 触控板语义），
+  // 而不是把指针位置当绝对落点（那样等于「鼠标指针」模式，一滑就跳）。
+  const lastMouseRef = React.useRef<{ x: number; y: number } | null>(null)
   const [zoom, setZoom] = React.useState(1)
   const zoomRef = React.useRef(1)
   const [pan, setPan] = React.useState({ x: 0, y: 0 })
@@ -2919,11 +2922,32 @@ export default function RemotePage() {
                 ? { width: '100%', height: '100%', objectFit: 'contain' as const }
                 : {}),
             }}
+            onMouseEnter={(e) => {
+              // 指针进入画面时只重置基准位置，避免「移出再移入」产生一次大跳
+              lastMouseRef.current = { x: e.clientX, y: e.clientY }
+            }}
             onMouseMove={(e) => {
+              if (touchModeRef.current === 'vpointer') {
+                const rect = e.currentTarget.getBoundingClientRect()
+                const last = lastMouseRef.current
+                lastMouseRef.current = { x: e.clientX, y: e.clientY }
+                if (!last) return
+                const dx = (e.clientX - last.x) / (rect.width || 1)
+                const dy = (e.clientY - last.y) / (rect.height || 1)
+                if (dx !== 0 || dy !== 0) sendInput({ type: 'mouse_rel', dx, dy })
+                return
+              }
               const p = normalized(e)
               sendInput({ type: 'mouse_move', x: p.x, y: p.y })
             }}
             onMouseDown={(e) => {
+              if (touchModeRef.current === 'vpointer') {
+                // 虚拟鼠标：按下不改光标位置，只在当前光标处按键
+                lastMouseRef.current = { x: e.clientX, y: e.clientY }
+                sendInput({ type: 'mouse_button', button: buttonName(e.button), down: true })
+                e.currentTarget.focus()
+                return
+              }
               const p = normalized(e)
               sendInput({ type: 'mouse_move', x: p.x, y: p.y })
               sendInput({ type: 'mouse_button', button: buttonName(e.button), down: true })
