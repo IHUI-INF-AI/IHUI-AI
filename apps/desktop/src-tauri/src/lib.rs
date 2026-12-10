@@ -563,7 +563,8 @@ fn resize_window_by(
     {
         use windows::Win32::Foundation::RECT;
         use windows::Win32::UI::WindowsAndMessaging::{
-            GetAncestor, GetWindowRect, SetWindowPos, GA_ROOT, SWP_NOACTIVATE, SWP_NOZORDER,
+            GetAncestor, GetWindowRect, IsZoomed, SetWindowPos, GA_ROOT, SWP_NOACTIVATE,
+            SWP_NOZORDER,
         };
         const MIN_W: i32 = 1024;
         const MIN_H: i32 = 560;
@@ -572,16 +573,23 @@ fn resize_window_by(
             .get_webview_window(label)
             .ok_or_else(|| IpcError::not_found(format!("window {} not found", label)))?;
         let win = webview.as_ref().window();
-        // 最大化/全屏下不动(与 start_resize 同一档策略拒绝)。
-        if win.is_maximized().unwrap_or(false) || win.is_fullscreen().unwrap_or(false) {
-            return Err(IpcError::permission("window is maximized or fullscreen"));
-        }
         let Ok(raw) = win.hwnd() else {
             return Err(IpcError::internal("resize_window_by: hwnd unavailable"));
         };
         let root = unsafe { GetAncestor(raw, GA_ROOT) };
         if root.0.is_null() {
             return Err(IpcError::internal("resize_window_by: root hwnd null"));
+        }
+        // 2026-12-10 真机复测:原来用 `win.is_maximized()`(Tauri 缓存的窗口标志)判,
+        // 这扇窗由启动铺满/最大化来回切之后该标志会与真实 Win32 状态脱节 —— 实测网页热区
+        // 明明压中、命令却在第一行就被拒,前端只能静默回落到原生 start_resize,日志里
+        // 一条 `[resize]` 都看不到(看起来像"命令没生效")。改成直接问 Win32 IsZoomed,
+        // 并且拒绝也记档,让"到底有没有进来"永远可查。
+        let zoomed = unsafe { IsZoomed(root) }.as_bool();
+        let fullscreen = win.is_fullscreen().unwrap_or(false);
+        if zoomed || fullscreen {
+            log::info!("[resize] dir={direction} dx={dx} dy={dy} -> 拒绝(最大化={zoomed} 全屏={fullscreen})");
+            return Err(IpcError::permission("window is maximized or fullscreen"));
         }
         let mut rc: RECT = unsafe { std::mem::zeroed() };
         unsafe { GetWindowRect(root, &mut rc) }
