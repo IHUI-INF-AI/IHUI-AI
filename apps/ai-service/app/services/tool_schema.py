@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import re
 from typing import Any
 
@@ -30,6 +31,7 @@ __all__ = [
     "close_object_schemas",
     "coerce_tool_arguments",
     "to_strict_schema",
+    "validate_tool_arguments",
     "STRICT_TOOL_NAMES",
     "TOOL_EXAMPLES",
     "description_with_examples",
@@ -577,4 +579,98 @@ def validate_tool_output(name: str, result: Any) -> str | None:
     except Exception as exc:  # noqa: BLE001 - 契约失败要回填结构化错误
         return str(exc).splitlines()[0][:300]
     return None
+
+
+def validate_tool_arguments(
+    schema: Any, arguments: dict[str, Any], *, tool_name: str = ""
+) -> dict[str, Any] | None:
+    """执行前做 JSON Schema 2020-12 参数校验，返回可重试的结构化错误。
+
+    这不是“替模型改参数”，而是把参数错误从 handler 的 missing_argument /
+    invalid_argument 提前到统一入口：模型能拿到 path/expected/got，下一轮可以
+    自己修正。schema 本身不合法时跳过，不把工具挡在门外；schema 已由装配出口
+    的 `_filter_admin_only_tool_defs` 做过结构校验。
+
+    单一真相源（2026-12-10 下沉）：计划器多步入口、invoke_tool 内层调用、
+    AgentLoopV2 主链直调三处共用本实现，不再各抄一份判据。
+    """
+    if os.environ.get("TOOL_ARG_VALIDATION", "on").strip().lower() in (
+        "off",
+        "0",
+        "false",
+        "no",
+    ):
+        return None
+    if not isinstance(schema, dict):
+        return None
+    # 2026-12-06 修：宿主注入的键（`__user_id` / `__session_id` 等 `__` 前缀）不是
+    # 模型传的参数，必须在 schema 校验前剥掉。此前一律送进 Draft202012Validator，
+    # 而零参工具的 schema 是 `{properties:{}, additionalProperties:false}` —— 注入键
+    # 被判 "Additional properties are not allowed"，于是 `hr_my_payroll_periods` /
+    # `todo_read` / `terminal_list` / `browser_close_tab` / `computer_active_window` /
+    # `edu_my_bills` 这 6 枚零参工具在 agent 直调路径上全部失败。更糟的是错误体
+    # 缺 `tool` 字段，又被输出契约校验拦一次，最后报成"输出不符合 outputSchema"，
+    # 把参数层问题伪装成契约层问题（`task-hr-payroll-periods` 的失败现场）。
+    # 只剥 `__` 前缀：模型真传的额外键仍按 schema 拒。
+    check_args = (
+        {k: v for k, v in arguments.items() if not str(k).startswith("__")}
+        if isinstance(arguments, dict)
+        else arguments
+    )
+    # strict 面把"原可选"参数包成 nullable 并一并写进 required(OpenAI strict 档的
+    # 硬要求)。模型少传这些键时,旧校验按 required 直接判红 —— 而它们的语义就是
+    # "不传 = 用默认值",handler 本来也这么读。2026-12-08 实测:special_deduction_calc
+    # 有 6 个可选字段,弱模型一个都没传,三轮全被 required 挡下,doom loop 中断。
+    # 判据与 strictify 同源:该属性是 nullable ⇔ 它原本可选;原必填项 strictify
+    # 不动它,所以这里也绝不放宽。只改校验用的 required 副本,不改入参。
+    schema_for_check = schema
+    props = schema.get("properties") if isinstance(schema, dict) else None
+    req = schema.get("required") if isinstance(schema, dict) else None
+    if isinstance(props, dict) and isinstance(req, list):
+        relaxed = [
+            key
+            for key in req
+            if key in check_args or not _is_nullable(props.get(key))
+        ]
+        if len(relaxed) != len(req):
+            schema_for_check = {**schema, "required": relaxed}
+    try:
+        from jsonschema import Draft202012Validator
+        from jsonschema.exceptions import ValidationError
+
+        validator = Draft202012Validator(schema_for_check)
+        errors = sorted(
+            validator.iter_errors(check_args),
+            key=lambda err: (list(err.absolute_path), err.message),
+        )
+    except Exception:  # noqa: BLE001 - 坏 schema 已在上层丢弃，这里只降级
+        return None
+    if not errors:
+        return None
+    first: ValidationError = errors[0]
+    path = "$" + "".join(
+        f"[{part}]" if isinstance(part, int) else f".{part}"
+        for part in first.absolute_path
+    )
+    got: Any = arguments
+    for part in first.absolute_path:
+        if isinstance(got, dict):
+            got = got.get(part)
+        elif isinstance(got, list) and isinstance(part, int) and 0 <= part < len(got):
+            got = got[part]
+        else:
+            got = None
+            break
+    return {
+        "ok": False,
+        "errorCode": "INVALID_ARGUMENTS",
+        "error": f"参数校验失败: {path}: {first.message}",
+        "path": path,
+        "expected": str(first.validator),
+        "got": got,
+        "retryable": True,
+        # 2026-12-06：补 tool 名。参数错误体也是工具输出，缺它就会被输出契约
+        # （required 含 tool）再判一次 "输出不符合 outputSchema"，把参数问题说成契约问题。
+        **({"tool": tool_name} if tool_name else {}),
+    }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
