@@ -92,7 +92,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 #[cfg(target_os = "windows")]
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, GetClientRect, GetForegroundWindow, GetWindowLongPtrW,
+    CreateWindowExW, DefWindowProcW, GetAncestor, GetClientRect, GetForegroundWindow,
+    GetWindowLongPtrW,
     GetWindowRect, IsWindowVisible, IsZoomed, KillTimer, LoadCursorW, RegisterClassW, SendMessageW,
     SetForegroundWindow, SetTimer,
     SetWindowLongPtrW, SetWindowPos, ShowWindow, UpdateLayeredWindow, GWLP_USERDATA, GWL_EXSTYLE,
@@ -105,6 +106,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_SETCURSOR, WM_SHOWWINDOW, WM_SYSCOMMAND,
     WM_TIMER, WM_WINDOWPOSCHANGED, WS_CLIPSIBLINGS, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
     WS_EX_TOPMOST,
+    GA_ROOT,
     WS_POPUP,
 };
 
@@ -534,6 +536,8 @@ pub(crate) trait CaptionWindowOps {
     fn cap_label(&self) -> &str;
     fn cap_hwnd(&self) -> Option<HWND>;
     fn cap_is_maximized(&self) -> bool;
+    /// 真全屏态(菜单「全屏」)。全屏时三枚自绘按钮整体收起(2026-12-10 立)。
+    fn cap_is_fullscreen(&self) -> bool;
 }
 
 #[cfg(target_os = "windows")]
@@ -550,7 +554,20 @@ macro_rules! impl_caption_window_ops {
                     }
                 }
             }
-            fn cap_is_maximized(&self) -> bool { self.is_maximized().unwrap_or(false) }
+            // 2026-12-10 立(李总实报"全屏/不全屏时图标不切换"):原来问 tauri 的
+            // `is_maximized()`,而它在这扇无边框主窗上恒 false(与网页侧 `plugin:window|is_maximized`
+            // 同一个坑,壳内早有注释)。判据永远是"没变过" ⇒ 按钮一辈子画单方框。
+            // 改问 Win32 IsZoomed(root) —— 与窗口真实最大化态同源。
+            fn cap_is_maximized(&self) -> bool {
+                match self.cap_hwnd() {
+                    Some(h) => unsafe {
+                        let root = GetAncestor(h, GA_ROOT);
+                        !root.0.is_null() && IsZoomed(root).as_bool()
+                    },
+                    None => false,
+                }
+            }
+            fn cap_is_fullscreen(&self) -> bool { self.is_fullscreen().unwrap_or(false) }
         }
     )+}
 }
@@ -665,6 +682,7 @@ pub fn enable_native_caption_buttons<W: CaptionWindowOps>(window: &W) {
     active_slot(&label).store(true, std::sync::atomic::Ordering::Relaxed);
     maximized_slot(&label)
         .store(window.cap_is_maximized(), std::sync::atomic::Ordering::Relaxed);
+    fullscreen_slot(&label).store(window.cap_is_fullscreen(), std::sync::atomic::Ordering::Relaxed);
     log::info!("[window-chrome] 原生窗控按钮已启用(分层透明窗自绘 Segoe Fluent Icons)");
 }
 
@@ -689,18 +707,48 @@ pub fn refresh_native_caption_buttons<W: CaptionWindowOps>(window: &W) {
     }
 }
 
-/// Resized 事件入口:最大化态翻转才重绘(翻转字形 最大化↔还原)。
+/// Resized 事件入口:最大化态或全屏态翻转才重绘/收放(翻转字形 最大化↔还原)。
+///
+/// 2026-12-10 立:判据换成 Win32 `IsZoomed`(见 `cap_is_maximized`);另外真全屏时
+/// 三枚自绘按钮整体收起 —— 全屏下面那条"最大化"在系统层面无处可去,留着只会
+/// 让李总点了没反应(实报"全屏不全屏图标不切换"的另一半)。
 #[cfg(target_os = "windows")]
 pub fn refresh_on_maximize_toggle<W: CaptionWindowOps>(window: &W) {
     let label = window.cap_label().to_string();
-    let now = window.cap_is_maximized();
-    let slot = maximized_slot(&label);
-    if slot.swap(now, std::sync::atomic::Ordering::Relaxed) != now {
-        let raw = overlay_slot(&label)
-            .load(std::sync::atomic::Ordering::Relaxed);
-        if raw != 0 {
-            unsafe { sync_overlay(HWND(raw as *mut core::ffi::c_void), true) };
+    let now_max = window.cap_is_maximized();
+    let max_flipped = maximized_slot(&label).swap(now_max, std::sync::atomic::Ordering::Relaxed) != now_max;
+    let now_full = window.cap_is_fullscreen();
+    let full_flipped =
+        fullscreen_slot(&label).swap(now_full, std::sync::atomic::Ordering::Relaxed) != now_full;
+    if !max_flipped && !full_flipped {
+        return;
+    }
+    let raw = overlay_slot(&label).load(std::sync::atomic::Ordering::Relaxed);
+    if raw == 0 {
+        return;
+    }
+    let overlay = HWND(raw as *mut core::ffi::c_void);
+    unsafe {
+        if now_full {
+            let _ = ShowWindow(overlay, SW_HIDE);
+        } else {
+            let _ = ShowWindow(overlay, SW_SHOWNOACTIVATE);
+            sync_overlay(overlay, true);
         }
+    }
+    log::info!(
+        "[window-chrome] 窗控字形同步:最大化={now_max} 全屏={now_full} 重绘={}",
+        !now_full
+    );
+}
+
+#[cfg(target_os = "windows")]
+fn fullscreen_slot(label: &str) -> &'static std::sync::atomic::AtomicBool {
+    static MAIN: std::sync::OnceLock<std::sync::atomic::AtomicBool> = std::sync::OnceLock::new();
+    static ADMIN: std::sync::OnceLock<std::sync::atomic::AtomicBool> = std::sync::OnceLock::new();
+    match label {
+        "admin" => ADMIN.get_or_init(|| std::sync::atomic::AtomicBool::new(false)),
+        _ => MAIN.get_or_init(|| std::sync::atomic::AtomicBool::new(false)),
     }
 }
 
