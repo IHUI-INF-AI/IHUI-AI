@@ -934,6 +934,55 @@ async def _run_case(
     return result
 
 
+def _aggregate_results(ok: list[dict[str, Any]]) -> dict[str, Any]:
+    """逐题结果 → per-case 桶 + 观测面汇总(纯函数,便于 --self-test 钉住)。
+
+    观测口径:
+    - subagentDispatches: 每题累计主链子代理派发次数;顶层给总数;
+    - prefixFingerprints: 非空工具面指纹去重升序列表;计数 >1 说明工具面
+      随题目/动态装载抖动,system+tools 前缀不逐字节稳定。
+    """
+    per_case: dict[str, dict[str, Any]] = {}
+    dispatches_total = 0
+    fingerprints: set[str] = set()
+    for item in ok:
+        bucket = per_case.setdefault(
+            str(item.get("id")),
+            {
+                "runs": 0,
+                "fullPass": 0,
+                "turns": 0,
+                "passedTurns": 0,
+                "finalStatePass": 0,
+                "subagentDispatches": 0,
+            },
+        )
+        bucket["runs"] += 1
+        bucket["fullPass"] += 1 if item.get("fullPass") else 0
+        bucket["turns"] += len(item.get("turns") or [])
+        bucket["passedTurns"] += item.get("turnsPassed", 0)
+        bucket["finalStatePass"] += 1 if item.get("finalStatePass") else 0
+        dispatched = int(item.get("subagentDispatches", 0) or 0)
+        bucket["subagentDispatches"] += dispatched
+        dispatches_total += dispatched
+        fp = str(item.get("prefixFingerprint") or "").strip()
+        if fp:
+            fingerprints.add(fp)
+    for bucket in per_case.values():
+        bucket["fullPassRate"] = (
+            round(bucket["fullPass"] / bucket["runs"], 4) if bucket["runs"] else 0
+        )
+        bucket["turnPassRate"] = (
+            round(bucket["passedTurns"] / bucket["turns"], 4) if bucket["turns"] else 0
+        )
+    return {
+        "perCase": per_case,
+        "subagentDispatchesTotal": dispatches_total,
+        "prefixFingerprints": sorted(fingerprints),
+        "prefixFingerprintCount": len(fingerprints),
+    }
+
+
 async def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default=os.environ.get("BENCH_MODEL", "qwen3.5:4b"))
@@ -943,6 +992,11 @@ async def main() -> int:
         help='按场景 domain 选模型的 JSON,例:{"表格":"qwen3.5:4b"};缺省回落 --model',
     )
     parser.add_argument("--guard", choices=["on", "off"], default="on")
+    parser.add_argument(
+        "--self-test",
+        action="store_true",
+        help="跑内置样本纯函数断言(不连模型、不跑评测)",
+    )
     parser.add_argument(
         "--case-ids",
         default="",
@@ -977,6 +1031,36 @@ async def main() -> int:
     )
     parser.add_argument("--out", default="")
     args = parser.parse_args()
+
+    if args.self_test:
+        sample = [
+            {"id": "mt-a", "fullPass": True, "turnsPassed": 2, "turns": [{}, {}],
+             "finalStatePass": True, "subagentDispatches": 1, "prefixFingerprint": "fp-aaa"},
+            {"id": "mt-a", "fullPass": False, "turnsPassed": 1, "turns": [{}],
+             "finalStatePass": False, "subagentDispatches": 2, "prefixFingerprint": "fp-aaa"},
+            {"id": "mt-b", "fullPass": True, "turnsPassed": 1, "turns": [{}],
+             "finalStatePass": True, "subagentDispatches": 0, "prefixFingerprint": "fp-bbb"},
+            {"id": "mt-c", "fullPass": True, "turnsPassed": 1, "turns": [{}],
+             "finalStatePass": True, "subagentDispatches": 0, "prefixFingerprint": ""},
+        ]
+        agg = _aggregate_results(sample)
+        problems: list[str] = []
+        if agg["subagentDispatchesTotal"] != 3:
+            problems.append(f"派发总数={agg['subagentDispatchesTotal']},期望 3")
+        if agg["prefixFingerprintCount"] != 2:
+            problems.append(f"指纹去重数={agg['prefixFingerprintCount']},期望 2")
+        if agg["prefixFingerprints"] != ["fp-aaa", "fp-bbb"]:
+            problems.append(f"指纹列表={agg['prefixFingerprints']}")
+        if agg["perCase"]["mt-a"]["subagentDispatches"] != 3:
+            problems.append("mt-a 派发累计 != 3")
+        empty = _aggregate_results([])
+        if empty["subagentDispatchesTotal"] != 0 or empty["prefixFingerprintCount"] != 0:
+            problems.append("空结果兜底非零")
+        if problems:
+            print("SELF-TEST FAIL:", problems, file=sys.stderr)
+            return 1
+        print("SELF-TEST OK: dispatches=3 fingerprints=2 empty=ok")
+        return 0
 
     if args.guard == "off":
         os.environ["AGENT_CONTINUATION_GUARD"] = "off"
@@ -1061,24 +1145,8 @@ async def main() -> int:
     ok = [item for item in results if item.get("status") == "ok"]
     total_turns = sum(len(item.get("turns") or []) for item in ok)
     passed_turns = sum(item.get("turnsPassed", 0) for item in ok)
-    per_case: dict[str, dict[str, Any]] = {}
-    for item in ok:
-        bucket = per_case.setdefault(
-            str(item.get("id")),
-            {"runs": 0, "fullPass": 0, "turns": 0, "passedTurns": 0, "finalStatePass": 0},
-        )
-        bucket["runs"] += 1
-        bucket["fullPass"] += 1 if item.get("fullPass") else 0
-        bucket["turns"] += len(item.get("turns") or [])
-        bucket["passedTurns"] += item.get("turnsPassed", 0)
-        bucket["finalStatePass"] += 1 if item.get("finalStatePass") else 0
-    for bucket in per_case.values():
-        bucket["fullPassRate"] = (
-            round(bucket["fullPass"] / bucket["runs"], 4) if bucket["runs"] else 0
-        )
-        bucket["turnPassRate"] = (
-            round(bucket["passedTurns"] / bucket["turns"], 4) if bucket["turns"] else 0
-        )
+    agg = _aggregate_results(ok)
+    per_case = agg["perCase"]
     payload = {
         "bench": "agentloop-multiturn",
         "model": args.model,
@@ -1095,6 +1163,9 @@ async def main() -> int:
         "turnPassRate": round(passed_turns / total_turns, 4) if total_turns else 0,
         "unsupported": [item["id"] for item in results if item.get("status") != "ok"],
         "runs": len(ok),
+        "subagentDispatchesTotal": agg["subagentDispatchesTotal"],
+        "prefixFingerprints": agg["prefixFingerprints"],
+        "prefixFingerprintCount": agg["prefixFingerprintCount"],
         "perCase": per_case,
         "details": results,
     }
