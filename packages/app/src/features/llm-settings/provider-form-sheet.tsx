@@ -18,8 +18,16 @@
  */
 import { useMemo, useState } from 'react'
 import { Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { Check, ChevronDown, ClipboardPaste, FileText, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnCssLight,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 
@@ -147,8 +155,10 @@ function PickerSheet({
               paddingVertical: rnSpacing.sm,
             }}
           >
-            <Text style={{ fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold }}>{title}</Text>
-            <Pressable
+            <Text style={{ fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold }}>
+              {title}
+            </Text>
+            <Tappable
               accessibilityRole="button"
               accessibilityLabel={closeLabel}
               onPress={onClose}
@@ -156,11 +166,11 @@ function PickerSheet({
               hitSlop={8}
             >
               <X size={18} color={tone.text.secondary} />
-            </Pressable>
+            </Tappable>
           </View>
           <ScrollView>
             {options.map((o) => (
-              <Pressable
+              <Tappable
                 accessibilityRole="button"
                 key={o.value}
                 onPress={() => {
@@ -179,7 +189,7 @@ function PickerSheet({
                   {o.label}
                 </Text>
                 {o.value === selected ? <Check size={16} color={tone.brand.cta} /> : null}
-              </Pressable>
+              </Tappable>
             ))}
           </ScrollView>
         </Pressable>
@@ -340,7 +350,7 @@ export function LlmProviderFormSheet({
               borderBottomColor: tone.border.light,
             }}
           >
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               accessibilityLabel={t('a11y.close')}
               onPress={onClose}
@@ -348,7 +358,7 @@ export function LlmProviderFormSheet({
               hitSlop={8}
             >
               <X size={20} color={tone.text.primary} />
-            </Pressable>
+            </Tappable>
             <Text style={{ fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold }}>
               {isEdit
                 ? t('llmSettings.v2.providerDialog.titleEdit')
@@ -363,7 +373,7 @@ export function LlmProviderFormSheet({
           >
             <View style={{ marginBottom: rnSpacing.sm }}>
               <FieldLabel text={t('llmSettings.v2.providerDialog.platform')} tone={tone} />
-              <Pressable
+              <Tappable
                 accessibilityRole="button"
                 onPress={() => !isEdit && setPicker('platform')}
                 style={{
@@ -380,9 +390,9 @@ export function LlmProviderFormSheet({
                   {currentTpl?.name || t('llmSettings.v2.providerDialog.platformPlaceholder')}
                 </Text>
                 {isEdit ? null : <ChevronDown size={16} color={tone.text.secondary} />}
-              </Pressable>
+              </Tappable>
               {currentTpl?.docsUrl && onOpenDocs ? (
-                <Pressable
+                <Tappable
                   accessibilityRole="button"
                   onPress={() => onOpenDocs(currentTpl.docsUrl!)}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 }}
@@ -391,7 +401,7 @@ export function LlmProviderFormSheet({
                   <Text style={{ fontSize: rnType.caption.size, color: tone.text.primary }}>
                     {t('llmSettings.v2.providerDialog.docs')}
                   </Text>
-                </Pressable>
+                </Tappable>
               ) : null}
             </View>
 
@@ -425,7 +435,7 @@ export function LlmProviderFormSheet({
                   />
                 </View>
                 {onReadClipboard ? (
-                  <Pressable
+                  <Tappable
                     accessibilityRole="button"
                     accessibilityLabel={t('llmSettings.v2.providerDialog.pasteFromClipboard')}
                     onPress={async () => {
@@ -440,14 +450,14 @@ export function LlmProviderFormSheet({
                     }}
                   >
                     <ClipboardPaste size={15} color={tone.text.primary} />
-                  </Pressable>
+                  </Tappable>
                 ) : null}
               </View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
                 <Text style={{ fontSize: rnType.caption.size, color: tone.text.secondary }}>
                   {isEdit ? t('llmSettings.v2.providerDialog.keyKeepEmpty') : ''}
                 </Text>
-                <Pressable
+                <Tappable
                   accessibilityRole="button"
                   onPress={() => setShowKey((s) => !s)}
                   hitSlop={8}
@@ -457,7 +467,7 @@ export function LlmProviderFormSheet({
                       ? t('llmSettings.v2.providerDialog.hideKey')
                       : t('llmSettings.v2.providerDialog.showKey')}
                   </Text>
-                </Pressable>
+                </Tappable>
               </View>
             </View>
 
@@ -483,7 +493,7 @@ export function LlmProviderFormSheet({
 
             <View style={{ marginBottom: rnSpacing.sm }}>
               <FieldLabel text={t('llmSettings.v2.providerDialog.group')} tone={tone} />
-              <Pressable
+              <Tappable
                 accessibilityRole="button"
                 onPress={() => setPicker('group')}
                 style={{
@@ -499,12 +509,12 @@ export function LlmProviderFormSheet({
                   {draft.groupLabel || draft.providerGroup}
                 </Text>
                 <ChevronDown size={16} color={tone.text.secondary} />
-              </Pressable>
+              </Tappable>
             </View>
 
             <View style={{ marginBottom: rnSpacing.sm }}>
               <FieldLabel text={t('llmSettings.v2.providerDialog.protocol')} tone={tone} />
-              <Pressable
+              <Tappable
                 accessibilityRole="button"
                 onPress={() => setPicker('format')}
                 style={{
@@ -520,7 +530,7 @@ export function LlmProviderFormSheet({
                   {FORMAT_LABEL[draft.apiFormat] ?? draft.apiFormat}
                 </Text>
                 <ChevronDown size={16} color={tone.text.secondary} />
-              </Pressable>
+              </Tappable>
             </View>
 
             <View style={{ marginBottom: rnSpacing.sm }}>
@@ -548,7 +558,7 @@ export function LlmProviderFormSheet({
               <Switch value={draft.enabled} onValueChange={(v) => patch({ enabled: v })} />
             </View>
 
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               onPress={handleSubmit}
               disabled={submitting}
@@ -573,7 +583,7 @@ export function LlmProviderFormSheet({
                   ? t('llmSettings.v2.providerDialog.saving')
                   : t('llmSettings.v2.providerDialog.save')}
               </Text>
-            </Pressable>
+            </Tappable>
           </ScrollView>
 
           <PickerSheet

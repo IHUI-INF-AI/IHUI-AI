@@ -12,6 +12,7 @@ import {
   Text,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -241,14 +242,11 @@ function CategoryPicker({
       {loading ? (
         <ActivityIndicator color={tk.brand.DEFAULT} style={chipStyles.loading} />
       ) : options.length === 0 ? (
-        <Pressable
-          onPress={onAskAi || undefined}
-          accessibilityRole={onAskAi ? 'button' : undefined}
-        >
+        <Tappable onPress={onAskAi || undefined} accessibilityRole={onAskAi ? 'button' : undefined}>
           <Text style={chipStyles.empty}>
             暂无赛道{onAskAi && askAiLabel ? `，${askAiLabel}` : ''}
           </Text>
-        </Pressable>
+        </Tappable>
       ) : (
         <CategoryMenu
           items={options.map((o) => ({ id: o.id, label: o.name }))}

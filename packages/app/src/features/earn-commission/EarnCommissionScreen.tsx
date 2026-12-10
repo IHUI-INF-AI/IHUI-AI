@@ -4,6 +4,7 @@
 
 import { useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { EarnCommissionScreenProps } from '../../types'
 
@@ -121,7 +122,7 @@ export function EarnCommissionScreen({
                   {inviteUrl || t('earnCommission.inviteLinkPlaceholder') || '正在生成邀请链接...'}
                 </Text>
                 {onCopyInvite ? (
-                  <Pressable
+                  <Tappable
                     accessibilityRole="button"
                     accessibilityLabel={t('earnCommission.copy') || '复制'}
                     style={styles.copyBtn}
@@ -133,7 +134,7 @@ export function EarnCommissionScreen({
                         ? t('earnCommission.copied') || '已复制'
                         : t('earnCommission.copy') || '复制'}
                     </Text>
-                  </Pressable>
+                  </Tappable>
                 ) : null}
               </View>
             </View>

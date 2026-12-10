@@ -18,8 +18,16 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { ChevronDown, Code2, Copy, Settings2, Sparkles, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnCssLight,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 
@@ -269,7 +277,7 @@ export function LlmModelFormSheet({
           borderBottomColor: tone.border.light,
         }}
       >
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel={t('a11y.close')}
           onPress={onClose}
@@ -277,8 +285,11 @@ export function LlmModelFormSheet({
           hitSlop={8}
         >
           <X size={20} color={tone.text.primary} />
-        </Pressable>
-        <Text style={{ fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold }} numberOfLines={1}>
+        </Tappable>
+        <Text
+          style={{ fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold }}
+          numberOfLines={1}
+        >
           {t(
             isEdit ? 'llmSettings.v2.modelDialog.editTitle' : 'llmSettings.v2.modelDialog.newTitle',
           )}
@@ -374,13 +385,17 @@ export function LlmModelFormSheet({
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
               <Settings2 size={14} color={tone.text.secondary} />
               <Text
-                style={{ fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tone.text.primary }}
+                style={{
+                  fontSize: rnType.body.size,
+                  fontWeight: FONT_WEIGHTS.semibold,
+                  color: tone.text.primary,
+                }}
               >
                 {t('llmSettings.v2.modelParams.title')}
               </Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Pressable
+              <Tappable
                 accessibilityRole="button"
                 accessibilityLabel={t('a11y.copyCode')}
                 onPress={copyAsJson}
@@ -388,8 +403,8 @@ export function LlmModelFormSheet({
                 hitSlop={6}
               >
                 <Copy size={14} color={tone.text.secondary} />
-              </Pressable>
-              <Pressable
+              </Tappable>
+              <Tappable
                 accessibilityRole="button"
                 onPress={() => setShowAdvanced((s) => !s)}
                 style={{
@@ -413,7 +428,7 @@ export function LlmModelFormSheet({
                   color={tone.text.secondary}
                   style={{ transform: [{ rotate: showAdvanced ? '180deg' : '0deg' }] }}
                 />
-              </Pressable>
+              </Tappable>
             </View>
           </View>
 
@@ -531,7 +546,7 @@ export function LlmModelFormSheet({
           borderTopColor: tone.border.light,
         }}
       >
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           onPress={submit}
           disabled={submitting}
@@ -555,7 +570,7 @@ export function LlmModelFormSheet({
               submitting ? 'llmSettings.v2.modelDialog.saving' : 'llmSettings.v2.modelDialog.save',
             )}
           </Text>
-        </Pressable>
+        </Tappable>
       </View>
     </>
   )
