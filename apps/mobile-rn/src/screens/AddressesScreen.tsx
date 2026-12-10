@@ -3,14 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, MapPin, Plus } from 'lucide-react-native'
@@ -244,10 +238,7 @@ export default function AddressesScreen() {
                 />
               </View>
             ))}
-            <Tappable
-              style={styles.checkRow}
-              onPress={() => set('isDefault', !form.isDefault)}
-            >
+            <Tappable style={styles.checkRow} onPress={() => set('isDefault', !form.isDefault)}>
               <View style={[styles.checkbox, form.isDefault && styles.checkboxOn]}>
                 {form.isDefault ? (
                   <Check size={12} color={styles.checkboxOnText.color} strokeWidth={3} />
@@ -284,7 +275,7 @@ export default function AddressesScreen() {
             </Tappable>
 
             {loading ? (
-              <ActivityIndicator style={styles.stateBox} color={tokens.text.secondary} />
+              <Loading size={20} style={styles.stateBox} color={tokens.text.secondary} />
             ) : failed ? (
               <View style={styles.stateBox}>
                 <Text style={styles.errorText}>{t('addresses.loadFailed')}</Text>
@@ -314,20 +305,14 @@ export default function AddressesScreen() {
                   </Text>
                   <View style={styles.actions}>
                     {!a.isDefault ? (
-                      <Tappable
-                        onPress={() => void onSetDefault(a)}
-                        disabled={busyId === a.id}
-                      >
+                      <Tappable onPress={() => void onSetDefault(a)} disabled={busyId === a.id}>
                         <Text style={styles.actionText}>{t('addresses.setDefault')}</Text>
                       </Tappable>
                     ) : null}
                     <Tappable onPress={() => startEdit(a)}>
                       <Text style={styles.actionText}>{t('addresses.edit')}</Text>
                     </Tappable>
-                    <Tappable
-                      onPress={() => onDelete(a)}
-                      disabled={busyId === a.id}
-                    >
+                    <Tappable onPress={() => onDelete(a)} disabled={busyId === a.id}>
                       <Text style={styles.dangerText}>{t('common.delete')}</Text>
                     </Tappable>
                   </View>

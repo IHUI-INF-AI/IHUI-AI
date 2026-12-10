@@ -112,6 +112,8 @@ vi.mock('@ihui/ui-native', () => ({
     if (typeof accessibilityLabel === 'string') extra['aria-label'] = accessibilityLabel
     return createElement('button', { ...rest, ...extra, onClick: onPress }, children)
   },
+  // 加载态单源;本套件判的是强制更新阻塞层,不判转圈外观
+  Loading: () => null,
 }))
 // 登录页隐藏更新浮层是 2026-12-01 新增行为;本套件钉的是已登录态的 mandatory 呈现,
 // 故给 auth store 一个恒登录的替身,避免真实 SecureStore hydrate 影响用例。

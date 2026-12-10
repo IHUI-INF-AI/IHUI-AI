@@ -41,7 +41,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
-  ActivityIndicator,
   Animated,
   Easing,
   Image,
@@ -130,7 +129,7 @@ import {
   INPUT_AREA_LEGACY_SHADOW_OFFSET_PX,
   INPUT_AREA_LEGACY_GLYPH_LINE_PX,
 } from '@ihui/shared/ui/input-area-spec'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { AI_INPUT_GLOW_SHADOW } from '../theme/ai-input-glow'
 
 /** 图片/视频/文档列表项。对应原 uniapp imgs_list 项(imgUrl / fileType / filename / video_url) */
@@ -499,7 +498,7 @@ export function InputArea({
         accessibilityLabel={sendLabel ?? 'send'}
       >
         {loading ? (
-          <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />
+          <Loading size={20} color={tokens.brand.ctaForeground} />
         ) : (
           <ArrowUp size={rnGeometry.glyphSm} color={tokens.brand.ctaForeground} />
         )}
@@ -592,7 +591,7 @@ export function InputArea({
                   {voiceTranscribing ? (
                     <View style={styles.transcribingRow}>
                       {/* 2026-10-16 黑白定档:转写 spinner 取中性灰,不用红色 */}
-                      <ActivityIndicator size="small" color={tokens.text.secondary} />
+                      <Loading size={20} color={tokens.text.secondary} />
                       <Text style={styles.voiceAreaText}>{tStatic('uiText.transcribing')}</Text>
                     </View>
                   ) : (
@@ -705,7 +704,7 @@ export function InputArea({
                 accessibilityLabel={t('iaa.holdAsk')}
               >
                 {voiceTranscribing ? (
-                  <ActivityIndicator size="small" color={tokens.text.secondary} />
+                  <Loading size={20} color={tokens.text.secondary} />
                 ) : (
                   <Mic
                     size={INPUT_AREA_GLYPH_MD_PX}
@@ -797,7 +796,7 @@ export function InputArea({
             accessibilityLabel={sendLabel ?? 'send'}
           >
             {loading ? (
-              <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />
+              <Loading size={20} color={tokens.brand.ctaForeground} />
             ) : (
               <ArrowUp size={rnGeometry.glyphSm} color={tokens.brand.ctaForeground} />
             )}

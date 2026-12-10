@@ -17,7 +17,6 @@ import { useDialogHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import {
-  ActivityIndicator,
   FlatList,
   Modal,
   Share,
@@ -45,7 +44,7 @@ import { rpx } from '../utils/rpx'
 import { Heart, MessageCircle, Share2 } from 'lucide-react-native'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 type Route = RouteProp<RootStackParamList, 'ArticleDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -251,7 +250,7 @@ export function ArticleDetailScreen() {
               </Tappable>
             </View>
             {commentLoading ? (
-              <ActivityIndicator style={styles.commentLoading} color={tokens.text.secondary} />
+              <Loading size={20} style={styles.commentLoading} color={tokens.text.secondary} />
             ) : (
               <FlatList
                 data={comments}

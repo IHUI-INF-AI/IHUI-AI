@@ -29,7 +29,6 @@
  */
 import { memo, useCallback, useMemo, useRef, useState } from 'react'
 import {
-  ActivityIndicator,
   Modal,
   Pressable,
   ScrollView,
@@ -52,7 +51,7 @@ import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useSearchHistory } from '../hooks/use-search-history'
 import { useAppFrameWidth } from './Carousel'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 /** 面板水平留白(对应 web `calc(100% - 2rem)` 的 2×16px) */
@@ -354,7 +353,7 @@ export const SearchOverlay = memo(function SearchOverlay({
                 </View>
                 {loading ? (
                   <View style={styles.stateBox}>
-                    <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                    <Loading size={20} color={tokens.brand.DEFAULT} />
                     <Text style={styles.stateText}>{t('common.loading')}</Text>
                   </View>
                 ) : null}

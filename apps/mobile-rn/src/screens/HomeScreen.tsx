@@ -11,7 +11,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import QrCodeImage from '../../assets/images/common/qewm.png'
 import ShareZhuanmiImage from '../../assets/images/common/share-zhuanmi.png'
 import {
-  ActivityIndicator,
   Animated,
   Easing,
   Image,
@@ -164,7 +163,7 @@ import {
   taroSpacing,
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>
 type RootNav = NativeStackNavigationProp<RootStackParamList>
@@ -1929,7 +1928,7 @@ export function HomeScreen() {
             key: 'album',
             label: t('home.addAlbum'),
             icon: plusUploading ? (
-              <ActivityIndicator size="small" color={tokens.text.secondary} />
+              <Loading size={20} color={tokens.text.secondary} />
             ) : (
               <ImageIcon size={24} color={tokens.text.secondary} />
             ),
@@ -2222,7 +2221,7 @@ export function HomeScreen() {
             </View>
             <View style={shellStyles.detailDialogBody}>
               {materialDetailLoading ? (
-                <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                <Loading size={20} color={tokens.brand.DEFAULT} />
               ) : materialDetailError ? (
                 <View style={shellStyles.detailDialogErrorWrap}>
                   <Text style={shellStyles.detailDialogErrorText}>{materialDetailError}</Text>

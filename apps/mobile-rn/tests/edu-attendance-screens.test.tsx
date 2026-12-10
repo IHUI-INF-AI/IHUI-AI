@@ -187,6 +187,8 @@ vi.mock('@ihui/ui-native', () => ({
       Array.isArray(v) ? Object.assign({}, ...v.filter(Boolean).map(flat)) : v
     return createElement('button', { ...rest, onClick: onPress, style: flat(style) }, children)
   },
+  // 加载态单源(@ihui/ui-native 的 Loading);本套件判的是取数时机,不判转圈外观
+  Loading: () => null,
 }))
 
 /**

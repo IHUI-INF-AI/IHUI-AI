@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { appAlert, BottomPops, sheetButton } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -15,6 +15,7 @@ import type { WithdrawBankCardOption } from '@ihui/types'
 import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { Loading } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -83,7 +84,9 @@ export function WithdrawScreen() {
             isDefault: card.isDefault,
           })),
         )
-        setSelectedBankCardId((current) => current || usable.find((card) => card.isDefault)?.id || '')
+        setSelectedBankCardId(
+          (current) => current || usable.find((card) => card.isDefault)?.id || '',
+        )
       })
       .catch(() => {
         // 银行卡列表失败不阻断手输卡号；提交时仍可由用户手动填写账户。
@@ -298,7 +301,7 @@ export function WithdrawScreen() {
               {({ pressed }) => (
                 <View style={[styles.pressCell, pressed ? sheetButton.pressDim : null]}>
                   {stepUpBusy ? (
-                    <ActivityIndicator color={tk.brand.ctaForeground} />
+                    <Loading size={20} color={tk.brand.ctaForeground} />
                   ) : (
                     <Text style={sheetButton.primaryText}>{t('withdraw.stepUpSubmit')}</Text>
                   )}

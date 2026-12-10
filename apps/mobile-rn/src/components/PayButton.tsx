@@ -13,19 +13,12 @@
  * - 浅色优雅风;圆角守门(12);无分割线;类型零 any。
  * 平台特有:依赖 react-native Pressable,不适合共享层。
  */
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 
 import { FONT_WEIGHTS, rnRadiusFor, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { Loading } from '@ihui/ui-native'
 
 /** 购买图标形态(对齐 Uniapp pay_btn itemData.type) */
 export type PayButtonType = 'freeuse' | 'freetime' | 'hasbuy' | 'monthly'
@@ -121,7 +114,7 @@ export function PayButton({
           ]}
         >
           {loading ? (
-            <ActivityIndicator color={tokens.brand.ctaForeground} />
+            <Loading size={20} color={tokens.brand.ctaForeground} />
           ) : (
             <Text style={styles.text}>{buttonText}</Text>
           )}

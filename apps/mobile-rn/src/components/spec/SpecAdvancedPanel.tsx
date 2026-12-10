@@ -15,7 +15,7 @@
  * 需求生成在主生成面板内完成；流水线/watch 在 `SpecOpsPanel` 内完成。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from 'react-native'
+import { Platform, Pressable, Text, TextInput, View } from 'react-native'
 import {
   abandonSpecBranch,
   analyzeSpecImpact,
@@ -43,6 +43,7 @@ import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { CategoryMenu } from '@ihui/rn-app'
 import { useTheme } from '../../context/ThemeContext'
+import { Loading } from '@ihui/ui-native'
 
 export interface SpecAdvancedPanelProps {
   t: TFunction
@@ -128,8 +129,8 @@ function ActionButton({
       }`}
     >
       {busy ? (
-        <ActivityIndicator
-          size="small"
+        <Loading
+          size={20}
           color={tone === 'green' || tone === 'red' ? '#fff' : tokens.brand.DEFAULT}
         />
       ) : null}
@@ -533,7 +534,6 @@ export function SpecAdvancedPanel({
           disabled={branchBusy}
           colorScheme={resolvedTheme}
 
-
           testID="spec-advanced-tool-bar"
         />
       </View>
@@ -640,7 +640,7 @@ export function SpecAdvancedPanel({
               ) : null}
               {previewBusy ? (
                 <View className="mt-2 flex-row items-center">
-                  <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                  <Loading size={20} color={tokens.brand.DEFAULT} />
                   <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
                     {t('spec.applyPreviewing')}
                   </Text>
@@ -809,7 +809,7 @@ export function SpecAdvancedPanel({
           </Text>
           {branchesBusy ? (
             <View className="mt-2 flex-row items-center">
-              <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+              <Loading size={20} color={tokens.brand.DEFAULT} />
               <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
                 {t('common.loading')}
               </Text>
@@ -864,7 +864,7 @@ export function SpecAdvancedPanel({
           ))}
           {branchDiffBusy ? (
             <View className="mt-2 flex-row items-center">
-              <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+              <Loading size={20} color={tokens.brand.DEFAULT} />
               <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
                 {t('common.loading')}
               </Text>

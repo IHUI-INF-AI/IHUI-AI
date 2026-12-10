@@ -9,14 +9,8 @@
 // 登录态走既有 SSO 通道（WebView 屏内自动换一次性 code），手机上不用再登一次。
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  ActivityIndicator,
-  RefreshControl,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
@@ -185,11 +179,7 @@ export function RemoteScreen() {
       backLabel="返回"
       colorScheme={resolvedTheme}
       actions={
-        <Tappable
-          onPress={() => void onRefresh()}
-          accessibilityLabel="刷新设备"
-          className="p-2"
-        >
+        <Tappable onPress={() => void onRefresh()} accessibilityLabel="刷新设备" className="p-2">
           <RefreshCw size={18} className={dim} />
         </Tappable>
       }
@@ -242,9 +232,7 @@ export function RemoteScreen() {
               </Tappable>
             </View>
             {hostRunning && !a11yReady ? (
-              <Tappable
-                onPress={() => void openAccessibilitySettings()}
-              >
+              <Tappable onPress={() => void openAccessibilitySettings()}>
                 <Text className="text-xs text-amber-600 dark:text-amber-300">
                   无障碍服务还没开：电脑能看画面但点不动屏幕，点这里去开启
                 </Text>
@@ -267,7 +255,7 @@ export function RemoteScreen() {
 
         {!known ? (
           <View className="items-center py-10">
-            <ActivityIndicator />
+            <Loading size={20} />
           </View>
         ) : devices.length === 0 ? (
           <View className="items-center gap-2 py-10">

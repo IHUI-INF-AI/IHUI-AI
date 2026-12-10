@@ -13,15 +13,8 @@
 // 会话数据源复用移动端既有 listConversations(与 ChatScreen/HomeScreen 同一接口)。
 // 屏体形态对齐 ApiKeysScreen:自包含 RN 组件 + tokens 样式表,不依赖共享层插槽。
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -414,7 +407,7 @@ export default function DevicesScreen() {
             disabled={pairing}
           >
             {pairing ? (
-              <ActivityIndicator color={tokens.brand.ctaForeground} />
+              <Loading size={20} color={tokens.brand.ctaForeground} />
             ) : (
               <Text style={styles.buttonText}>
                 {pair ? t('devices.pairRegenerate') : t('devices.pairGenerate')}
@@ -430,14 +423,11 @@ export default function DevicesScreen() {
             <Text style={styles.cardTitle}>{t('devices.listTitle')}</Text>
           </View>
           {loading ? (
-            <ActivityIndicator style={styles.loading} color={tokens.text.secondary} />
+            <Loading size={20} style={styles.loading} color={tokens.text.secondary} />
           ) : loadError ? (
             <View style={styles.centerBox}>
               <Text style={styles.error}>{loadError}</Text>
-              <Tappable
-                style={styles.outlineButton}
-                onPress={() => void load()}
-              >
+              <Tappable style={styles.outlineButton} onPress={() => void load()}>
                 <Text style={styles.outlineText}>{t('devices.retry')}</Text>
               </Tappable>
             </View>
@@ -477,18 +467,13 @@ export default function DevicesScreen() {
                         <Text style={styles.link}>{t('devices.delegate')}</Text>
                       </View>
                     </Tappable>
-                    <Tappable
-                      onPress={() => void toggleTasks(device.id)}
-                    >
+                    <Tappable onPress={() => void toggleTasks(device.id)}>
                       <View style={styles.actionRow}>
                         <ClipboardList size={13} color={tokens.text.primary} />
                         <Text style={styles.link}>{t('devices.tasks')}</Text>
                       </View>
                     </Tappable>
-                    <Tappable
-                      onPress={() => onRevoke(device)}
-                      disabled={revoking === device.id}
-                    >
+                    <Tappable onPress={() => onRevoke(device)} disabled={revoking === device.id}>
                       <View style={styles.actionRow}>
                         <Trash2 size={13} color={tokens.danger.DEFAULT} />
                         <Text style={styles.dangerLink}>{t('devices.revoke')}</Text>
@@ -514,10 +499,7 @@ export default function DevicesScreen() {
                         autoCorrect={false}
                       />
                       {/* G4:改动先审 —— 执行端跑完把文件级 diff 推上来,人逐文件收下/回退 */}
-                      <Tappable
-                        style={styles.checkRow}
-                        onPress={() => setReviewDiff((v) => !v)}
-                      >
+                      <Tappable style={styles.checkRow} onPress={() => setReviewDiff((v) => !v)}>
                         <View style={[styles.checkBox, reviewDiff ? styles.checkBoxOn : null]}>
                           {reviewDiff ? (
                             <Check size={12} color={tokens.brand.ctaForeground} />
@@ -697,9 +679,7 @@ export default function DevicesScreen() {
                                           </Text>
                                         </View>
                                       </Tappable>
-                                      <Tappable
-                                        onPress={() => void onApproval(task, 'rejected')}
-                                      >
+                                      <Tappable onPress={() => void onApproval(task, 'rejected')}>
                                         <View style={styles.actionRow}>
                                           <XCircle size={13} color={tokens.danger.deepText} />
                                           <Text style={styles.dangerLink}>
@@ -710,9 +690,7 @@ export default function DevicesScreen() {
                                     </View>
                                   </View>
                                 ) : (
-                                  <Tappable
-                                    onPress={() => void onApproval(task)}
-                                  >
+                                  <Tappable onPress={() => void onApproval(task)}>
                                     <View style={styles.actionRow}>
                                       <ClipboardList size={13} color={tokens.text.primary} />
                                       <Text style={styles.link}>{t('devices.diffReviewOpen')}</Text>
@@ -721,17 +699,13 @@ export default function DevicesScreen() {
                                 )
                               ) : (
                                 <View style={styles.actionRow}>
-                                  <Tappable
-                                    onPress={() => void onApproval(task)}
-                                  >
+                                  <Tappable onPress={() => void onApproval(task)}>
                                     <View style={styles.actionRow}>
                                       <ClipboardList size={13} color={tokens.text.primary} />
                                       <Text style={styles.link}>{t('devices.approvalView')}</Text>
                                     </View>
                                   </Tappable>
-                                  <Tappable
-                                    onPress={() => void onApproval(task, 'approved')}
-                                  >
+                                  <Tappable onPress={() => void onApproval(task, 'approved')}>
                                     <View style={styles.actionRow}>
                                       <Check size={13} color={tokens.text.primary} />
                                       <Text style={styles.link}>
@@ -739,9 +713,7 @@ export default function DevicesScreen() {
                                       </Text>
                                     </View>
                                   </Tappable>
-                                  <Tappable
-                                    onPress={() => void onApproval(task, 'rejected')}
-                                  >
+                                  <Tappable onPress={() => void onApproval(task, 'rejected')}>
                                     <View style={styles.actionRow}>
                                       <XCircle size={13} color={tokens.text.primary} />
                                       <Text style={styles.link}>{t('devices.approvalReject')}</Text>
@@ -752,18 +724,14 @@ export default function DevicesScreen() {
                             ) : task.status === 'queued' ||
                               task.status === 'claimed' ||
                               task.status === 'running' ? (
-                              <Tappable
-                                onPress={() => void onTaskAction(task.id, 'cancel')}
-                              >
+                              <Tappable onPress={() => void onTaskAction(task.id, 'cancel')}>
                                 <View style={styles.actionRow}>
                                   <XCircle size={13} color={tokens.text.primary} />
                                   <Text style={styles.link}>{t('devices.taskCancel')}</Text>
                                 </View>
                               </Tappable>
                             ) : task.status === 'failed' || task.status === 'expired' ? (
-                              <Tappable
-                                onPress={() => void onTaskAction(task.id, 'retry')}
-                              >
+                              <Tappable onPress={() => void onTaskAction(task.id, 'retry')}>
                                 <View style={styles.actionRow}>
                                   <RotateCcw size={13} color={tokens.text.primary} />
                                   <Text style={styles.link}>{t('devices.retry')}</Text>

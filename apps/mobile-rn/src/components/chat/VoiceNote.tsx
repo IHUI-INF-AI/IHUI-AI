@@ -37,16 +37,7 @@
  */
 import { useDialogHeightStyle } from '../../lib/use-dialog-height'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  ActivityIndicator,
-  AppState,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { AppState, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   Archive,
   ArchiveRestore,
@@ -88,7 +79,7 @@ import { useVoiceRecorder } from '../../hooks/use-voice-recorder'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../../theme/glass-bar-surface'
 import { GlassSheen } from '../GlassSheen'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 /** RN locale → whisper 语言提示(兜底 zh,与 VoiceInput/useVoiceRecorder 默认同档) */
 const STT_LANGUAGE: Record<string, string> = {
@@ -448,7 +439,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                   testID="voice-note-stop"
                 >
                   {transcribing ? (
-                    <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />
+                    <Loading size={20} color={tokens.brand.ctaForeground} />
                   ) : (
                     <Square size={12} color={tokens.brand.ctaForeground} />
                   )}
@@ -546,7 +537,6 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                 selectedId={groupKey ?? ''}
                 onSelect={(id) => setGroupKey(id === '' ? null : id)}
                 colorScheme={currentRnTheme()}
-
 
                 style={styles.groupRow}
 

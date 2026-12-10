@@ -10,20 +10,23 @@ import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnControlHeight } from '@i
  *
  * 对齐历史项目 pages/table/share/index.vue(AI 资讯 / 分享入口):
  * - Uniapp 原始页面是 AI 资讯内容页(NavigationBars + TitleSwitch + DrawerComponent + float-box)
- * - RN 复刻:从 Loading 占位跳转升级为完整分享页,接入 5 个"写了但没用"组件:
+ * - RN 复刻:从 Loading 占位跳转升级为完整分享页,
+  接入 5 个"写了但没用"组件:
  *   ① AgentRuntimePanel — 展示 AI Agent 运行时内容(可分享的 AI 生成结果)
  *   ② VoiceInput — 语音输入分享描述(expo-audio 录音 + ai-service STT 转文字)
  *   ③ PrivacyPolicyModal — 分享前隐私政策弹窗(用户同意后才执行分享)
  *   ④ FloatBox — 分享结果悬浮提示(success / error / info)
- *   ⑤ Drawer — 侧滑抽屉(对齐 Uniapp share/index.vue DrawerComponentall,NavBar 菜单按钮触发)
- * - 分享功能:接 RN Share API(首次需同意隐私政策,同意后直接分享)
+ *   ⑤ Drawer — 侧滑抽屉(对齐 Uniapp share/index.vue DrawerComponentall,
+  NavBar 菜单按钮触发)
+ * - 分享功能:接 RN Share API(首次需同意隐私政策,
+  同意后直接分享)
  * - 素材选择:expo-image-picker 选图作为分享素材
  * - NavBar(标题「分享」+ 返回)
- * - 浅色优雅风,getRnTokens 支持暗色模式;圆角守门(无 rounded-full);无分割线(gap 间距)
+ * - 浅色优雅风,
+  getRnTokens 支持暗色模式;圆角守门(无 rounded-full);无分割线(gap 间距)
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
@@ -63,6 +66,7 @@ import { rpx } from '../utils/rpx'
 import { FREE_RESOURCE_URL } from '../constants/links'
 import { NavChrome } from '../components/NavChrome'
 import { buildSharePayload } from './share-payload'
+import { Loading } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -395,7 +399,7 @@ export function ShareScreen() {
               {({ pressed }) => (
                 <View style={[styles.shareBtn, pressed ? styles.shareBtnPressed : null]}>
                   {sharing ? (
-                    <ActivityIndicator color={tk.brand.ctaForeground} />
+                    <Loading size={20} color={tk.brand.ctaForeground} />
                   ) : (
                     <Text style={styles.shareBtnText}>{t('share.submit')}</Text>
                   )}

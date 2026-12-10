@@ -16,7 +16,7 @@
  * 没有工作区时如实报错，不伪造本地路径。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from 'react-native'
+import { Platform, Pressable, Text, TextInput, View } from 'react-native'
 import Clipboard from '@react-native-clipboard/clipboard'
 import {
   diffSpec,
@@ -42,6 +42,7 @@ import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { SpecAdvancedPanel } from './SpecAdvancedPanel'
 import { SpecOpsPanel } from './SpecOpsPanel'
+import { Loading } from '@ihui/ui-native'
 
 export interface SpecGeneratePanelProps {
   t: TFunction
@@ -445,7 +446,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
         />
         {preparing ? (
           <View className="mt-2 flex-row items-center">
-            <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+            <Loading size={20} color={tokens.brand.DEFAULT} />
             <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
               {t('spec.workspacePreparing')}
             </Text>
@@ -512,7 +513,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
               : 'bg-neutral-900 dark:bg-neutral-100'
           }`}
         >
-          {busy ? <ActivityIndicator size="small" color={tokens.text.inverse} /> : null}
+          {busy ? <Loading size={20} color={tokens.text.inverse} /> : null}
           <Text className="ml-2 text-sm font-semibold text-white dark:text-neutral-900">
             {busy ? t('spec.generating') : t('spec.generate')}
           </Text>
@@ -617,7 +618,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
               ) : null}
               {historyBusy && history.length === 0 ? (
                 <View className="mt-2 flex-row items-center">
-                  <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                  <Loading size={20} color={tokens.brand.DEFAULT} />
                   <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
                     {t('common.loading')}
                   </Text>
@@ -640,7 +641,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                       {entry.timestamp}
                     </Text>
                     {versionBusy === entry.timestamp ? (
-                      <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                      <Loading size={20} color={tokens.brand.DEFAULT} />
                     ) : null}
                   </View>
                   {entry.summary ? (
@@ -668,7 +669,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
               </Text>
               {diffBusy ? (
                 <View className="mt-2 flex-row items-center">
-                  <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                  <Loading size={20} color={tokens.brand.DEFAULT} />
                   <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
                     {t('spec.diffRunning')}
                   </Text>
@@ -731,7 +732,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
               ) : null}
               {tasksBusy ? (
                 <View className="mt-2 flex-row items-center">
-                  <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                  <Loading size={20} color={tokens.brand.DEFAULT} />
                   <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
                     {t('common.loading')}
                   </Text>
@@ -778,7 +779,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
               </Text>
               {enhanceBusy ? (
                 <View className="mt-2 flex-row items-center">
-                  <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                  <Loading size={20} color={tokens.brand.DEFAULT} />
                   <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
                     {t('common.loading')}
                   </Text>
@@ -863,9 +864,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                     : 'bg-neutral-900 dark:bg-neutral-100'
                 }`}
               >
-                {requirementBusy ? (
-                  <ActivityIndicator size="small" color={tokens.text.inverse} />
-                ) : null}
+                {requirementBusy ? <Loading size={20} color={tokens.text.inverse} /> : null}
                 <Text className="ml-2 text-sm font-semibold text-white dark:text-neutral-900">
                   {t(requirementBusy ? 'spec.requirementRunning' : 'spec.requirementRun')}
                 </Text>

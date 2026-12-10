@@ -16,7 +16,6 @@
 
 import * as React from 'react'
 import {
-  ActivityIndicator,
   Animated,
   AppState,
   Easing,
@@ -60,7 +59,7 @@ import { ApkUpdatePromptView, isApkPromptVisible } from './ApkUpdatePrompt'
 import { UPDATE_CARD_STYLES } from './update-card-styles'
 import { UpdateCardGlow } from './update-card-glow'
 import { hideUpdateMini, showUpdateMini } from '../lib/update-mini'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
 /** 挂载后延迟检查的毫秒数:首屏资源/请求优先,更新检查让路。 */
@@ -275,7 +274,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
         accessibilityLabel={t('appUpdate.installing')}
       >
         <View style={styles.applyingCard}>
-          <ActivityIndicator color={tokens.brandAccent.deep} />
+          <Loading size={20} color={tokens.brandAccent.deep} />
           <Text style={styles.applyingText}>{t('appUpdate.installing')}</Text>
         </View>
       </View>

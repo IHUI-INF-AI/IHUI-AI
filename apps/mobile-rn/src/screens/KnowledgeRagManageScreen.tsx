@@ -14,15 +14,8 @@
  *  - 端点不支持服务端搜索/分页,搜索与"加载更多"都在已取回的数组上做。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  ActivityIndicator,
-  FlatList,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, FileText, Trash2 } from 'lucide-react-native'
@@ -336,7 +329,7 @@ export default function KnowledgeRagManageScreen() {
               </View>
             ) : null}
             {loading ? (
-              <ActivityIndicator style={styles.loading} color={tokens.text.secondary} />
+              <Loading size={20} style={styles.loading} color={tokens.text.secondary} />
             ) : error ? (
               <View style={styles.errorBox}>
                 <Text style={styles.errorText}>{error}</Text>

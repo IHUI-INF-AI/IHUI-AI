@@ -16,14 +16,8 @@
  * 本屏不制造"填了会生效"的假字段。formats: md/html 走正文,docx/pdf/image/video 走上传文件。
  */
 import { useCallback, useEffect, useState } from 'react'
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'
@@ -265,7 +259,7 @@ export default function PublishNewScreen() {
         <Text style={styles.subtitle}>{t('publishNew.subtitle')}</Text>
 
         {loading ? (
-          <ActivityIndicator style={styles.stateBox} color={tokens.text.secondary} />
+          <Loading size={20} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('publishNew.accountLoadFailed')}</Text>
@@ -402,7 +396,7 @@ export default function PublishNewScreen() {
               disabled={submitting || accounts.length === 0}
             >
               {submitting ? (
-                <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />
+                <Loading size={20} color={tokens.brand.ctaForeground} />
               ) : (
                 <Send size={16} color={tokens.brand.ctaForeground} />
               )}

@@ -5,14 +5,8 @@
 // 通知可达性自检：把"能不能收到"拆成可验证的四项，而不是让用户猜。
 
 import { useCallback, useEffect, useState } from 'react'
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as Notifications from 'expo-notifications'
@@ -114,7 +108,7 @@ export function NotificationDiagnosticsScreen() {
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (
           <View style={styles.centerBox}>
-            <ActivityIndicator color={tokens.brandAccent.deep} />
+            <Loading size={20} color={tokens.brandAccent.deep} />
           </View>
         ) : (
           <>

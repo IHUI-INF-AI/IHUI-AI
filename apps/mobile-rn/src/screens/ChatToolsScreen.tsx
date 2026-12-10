@@ -20,8 +20,8 @@
  * 体验:loading 态、web 不可达错误态 + 重试、Android 返回键WebView 内部 canGoBack 优先 goBack。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, BackHandler, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { BackHandler, Text, View } from 'react-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import WebViewRN, { type WebViewNavigation } from 'react-native-webview'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -201,7 +201,7 @@ export function ChatToolsScreen() {
         />
         {loading ? (
           <View className="absolute inset-0 items-center justify-center bg-white dark:bg-neutral-900">
-            <ActivityIndicator size="large" />
+            <Loading size={36} />
             <Text className="mt-3 text-sm text-gray-500">{t('common.loading')}</Text>
           </View>
         ) : null}

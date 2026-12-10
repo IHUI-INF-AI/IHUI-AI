@@ -16,14 +16,7 @@
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useState } from 'react'
-import {
-  ActivityIndicator,
-  Modal,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarDays, Clock, X } from 'lucide-react-native'
@@ -44,7 +37,7 @@ import { appAlert } from '../components/BottomPops'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -238,7 +231,7 @@ export default function PublishCalendarScreen() {
         <Text style={styles.subtitle}>{t('publishCalendar.subtitle')}</Text>
 
         {loading ? (
-          <ActivityIndicator style={styles.stateBox} color={tokens.text.secondary} />
+          <Loading size={20} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('publishCalendar.loadFailed')}</Text>
@@ -357,16 +350,10 @@ export default function PublishCalendarScreen() {
                       style={styles.input}
                     />
                     <View style={styles.quickRow}>
-                      <Tappable
-                        style={styles.quickChip}
-                        onPress={() => quick(1)}
-                      >
+                      <Tappable style={styles.quickChip} onPress={() => quick(1)}>
                         <Text style={styles.quickText}>{t('publishCalendar.quickOneHour')}</Text>
                       </Tappable>
-                      <Tappable
-                        style={styles.quickChip}
-                        onPress={() => quick(24)}
-                      >
+                      <Tappable style={styles.quickChip} onPress={() => quick(24)}>
                         <Text style={styles.quickText}>{t('publishCalendar.quickTomorrow')}</Text>
                       </Tappable>
                     </View>
