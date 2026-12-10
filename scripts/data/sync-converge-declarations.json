@@ -42,6 +42,14 @@
       "reason": "跨端 i18n 文案下发面:以对侧本轮文案为准,派生语言包由生成器重算;本侧独有键由复量判红。"
     },
     {
+      "path": "packages/i18n/messages/web/en.json",
+      "reason": "web 端 i18n 文案面:以对侧本轮译值为准;本轮对账键集两侧 614 枚全等,仅旧译值被远端新译替换,本侧独有键由 lostAddedLines 复量判红。"
+    },
+    {
+      "path": "packages/i18n/messages/web/zh-TW.json",
+      "reason": "web 端 i18n 文案面:以对侧本轮译值为准;本轮对账键集两侧 614 枚全等,仅旧译值被远端新译替换,本侧独有键由 lostAddedLines 复量判红。"
+    },
+    {
       "path": "scripts/data/cross-end-screen-registry.json",
       "reason": "跨端屏表登记下发面:以对侧本轮登记为准,ui-routes.generated.ts 等派生件由生成器重算。"
     },
