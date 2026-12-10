@@ -123,7 +123,7 @@ export function createWebSocketHook<TMessage>(options: WebSocketHookOptions<TMes
     const wsTerminalRef = React.useRef(false)
     /** connect 与 scheduleReconnect 互相引用,经 ref 解环(每渲染刷新为最新闭包) */
     const connectRef = React.useRef<() => void>(() => {})
-    /** 上一枚 token:变更 = 新凭据到手的合法重连机会(demand-audit 换票链路依赖这一点) */
+    /** 上一枚 token:变更 = 新凭据到手的合法重连机会(终端/AI 业务流换票链路依赖这一点) */
     const lastTokenRef = React.useRef<string | null | undefined>(undefined)
 
     const clearTimers = React.useCallback(() => {
@@ -341,7 +341,7 @@ export function createWebSocketHook<TMessage>(options: WebSocketHookOptions<TMes
         return
       }
       if (token) {
-        // 新凭据 = 新的建连机会:demand-audit 换票链路依赖"新票写回 store 后由本 hook
+        // 新凭据 = 新的建连机会:终端/AI 业务流换票链路依赖"新票写回 store 后由本 hook
         // 现取重连",终态不得把这合法的一跳也门死(计数与降级同时复位)。
         if (lastTokenRef.current !== undefined && lastTokenRef.current !== token) {
           resetWsEpisode()

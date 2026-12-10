@@ -69,8 +69,6 @@
 {"web":"admin/customer-service","webPath":"/admin/customer-service","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/dashboard-stat","webPath":"/admin/dashboard-stat","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"admin/database-optimization","webPath":"/admin/database-optimization","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/demand-audit","webPath":"/admin/demand-audit","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/demand-audit/[id]","webPath":"/admin/demand-audit/[id]","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/demand-square","webPath":"/admin/demand-square","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/demand-square/[id]","webPath":"/admin/demand-square/[id]","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/deploy-diagnosis","webPath":"/admin/deploy-diagnosis","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
