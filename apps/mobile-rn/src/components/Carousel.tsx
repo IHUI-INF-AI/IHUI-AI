@@ -198,21 +198,11 @@ export default function Carousel({
   )
 
   if (slides.length === 0) {
-    // 守门 128:此占位文案(text-xs=12)在小程序侧**没有对照元素** —— 小程序空列表 return null。
-    // 它当前与小程序叠加层的 p-3/text-xs 数值巧合相消,不是两端同值;别把这一行读成已收口档
-    // (映射与裁决依据见 @ihui/shared/ui/carousel-spec 头注,O81)。
-    return (
-      // 空态盒与下方主容器共用同一档(hero),否则两端比出来的圆角集合会凭空多出一档。
-      // 它是主容器在"无数据"那一帧的同一屏槽位形态,不是另一种元素。
-      <View
-        className="w-full items-center justify-center rounded-2xl"
-        style={{ height, backgroundColor: tokens.surface.muted }}
-      >
-        <Text className="text-xs" style={{ color: tokens.text.medium }}>
-          {tStatic('uiText.noCarousel')}
-        </Text>
-      </View>
-    )
+    // 空列表整体不渲染 —— 与小程序端同名组件同形(小程序空列表 return null)。
+    // 此前这里返回一整块「暂无轮播图」灰底占位盒:用户视角是一大块空壳压首屏,
+    // 比没有更难看;2026-12-10 真机实拍复现(P1-5),主页/智能体页均可见。
+    // 守门 128 记录过"此占位在小程序侧没有对照元素",删掉它正是两端对齐的方向。
+    return null
   }
 
   return (

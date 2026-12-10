@@ -39,7 +39,7 @@
       }
     },
     "plugins": [
-      "./plugins/withSensorLandscape",
+      "./plugins/withSensorLandscape.cjs",
       [
         "expo-image-picker",
         {

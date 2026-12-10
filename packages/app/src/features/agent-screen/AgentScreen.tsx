@@ -21,6 +21,7 @@ import {
 } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { detectAgentCategory } from '@ihui/shared/social/agent-filter'
+import { Bot } from 'lucide-react-native'
 
 /** Agent 列表共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentScreenProps, AgentScreenItem }
@@ -238,7 +239,11 @@ export function AgentScreen({
         <View style={styles.nestedList}>
           {visibleItems.map((item, index) => renderCard(item, index))}
           {visibleItems.length === 0 ? (
-            <EmptyState title={t('common.empty')} colorScheme={colorScheme} />
+            <EmptyState
+              icon={<Bot size={22} color={getTokens(colorScheme).text.medium} />}
+              title={t('common.empty')}
+              colorScheme={colorScheme}
+            />
           ) : null}
         </View>
       </View>
@@ -260,7 +265,11 @@ export function AgentScreen({
         contentContainerStyle={{ padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-        ListEmptyComponent={<EmptyState title={t('common.empty')} colorScheme={colorScheme} />}
+        ListEmptyComponent={<EmptyState
+              icon={<Bot size={22} color={getTokens(colorScheme).text.medium} />}
+              title={t('common.empty')}
+              colorScheme={colorScheme}
+            />}
         renderItem={({ item }) => renderCard(item)}
       />
     </GlassPage>

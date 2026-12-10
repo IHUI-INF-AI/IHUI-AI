@@ -33,6 +33,7 @@ import {
 } from '../db/queries.js'
 import { recordSecurityEvent } from '../db/security-logs-queries.js'
 import { getUserPermissions } from '../db/rbac-queries.js'
+import { decryptPublicContact } from '../utils/user-contact.js'
 import { findInvitationByCode, markInvitationUsed } from '../db/promotion-queries.js'
 import { earnPoints } from '../services/points-service.js'
 import {
@@ -283,10 +284,14 @@ export function publicUser(
   },
   permissions: string[] = [],
 ) {
+  // DB-35:users.phone / users.email 列存密文(enc:v1:...),直接回给客户端会原样显示
+  // —— 2026-12-10 真机实拍「我的」页手机号显示 `enc****UOg=`。对外响应一律先解密
+  // (解不开降级为 `***`,绝不把密文当明文)。权限档位不变。
+  const contact = decryptPublicContact({ phone: user.phone, email: user.email })
   return {
     id: user.id,
-    phone: user.phone ?? '',
-    email: user.email ?? '',
+    phone: contact.phone ?? '',
+    email: contact.email ?? '',
     username: user.username ?? '',
     nickname: user.nickname ?? '',
     avatar: user.avatar ?? '',
