@@ -14,26 +14,16 @@
  */
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { AGENT_ROLE_VALUES } from '@ihui/shared'
 
 import { Field, TokenListField, inputClass } from './master-form-fields'
-import { AGENT_TEMPLATES, seedAgentDraft, type AgentDraftSeed } from './master-agent-draft'
 import { masterRoleLabel } from './master-utils'
-import { fetchMyTeams, type KanbanTeamOption } from '@/lib/agent-kanban-api'
+import { AgentCreateSeedPanel } from './agent-create-seed-panel'
+import { useAgentCreateModel } from './agent-create-model'
+import type { AgentCreateDraft } from './agent-create-types'
 
-export interface AgentCreateDraft {
-  displayName: string
-  scope: 'personal' | 'team'
-  teamId: string
-  role: string
-  model: string
-  description: string
-  tools: string[]
-  skills: string[]
-  systemPrompt: string
-}
+export type { AgentCreateDraft }
 
 export function MasterAgentCreateForm({
   knownTools,
@@ -52,71 +42,36 @@ export function MasterAgentCreateForm({
   onSubmit: (draft: AgentCreateDraft) => void | Promise<void>
   onCancel: () => void
 }) {
-  const [displayName, setDisplayName] = useState('')
-  const [role, setRole] = useState('custom')
-  const [scope, setScope] = useState<'personal' | 'team'>('personal')
-  const [teamId, setTeamId] = useState('')
-  const [model, setModel] = useState('')
-  const [description, setDescription] = useState('')
-  const [tools, setTools] = useState<string[]>([])
-  const [skills, setSkills] = useState<string[]>([])
-  const [systemPrompt, setSystemPrompt] = useState('')
-  const [teams, setTeams] = useState<KanbanTeamOption[]>([])
-  const [teamsError, setTeamsError] = useState('')
-  const [localError, setLocalError] = useState('')
-  const [oneLiner, setOneLiner] = useState('')
-  const [draftNote, setDraftNote] = useState('')
-
-  const applySeed = (seed: AgentDraftSeed) => {
-    setDisplayName(seed.displayName)
-    setRole(seed.role)
-    setDescription(seed.description)
-    setSystemPrompt(seed.systemPrompt)
-    setSkills(seed.skills)
-    setDraftNote(seed.note)
-  }
-
-  // 团队下拉的数据源就是团队任务板那一份（/api/teams），不另建接口。
-  useEffect(() => {
-    let alive = true
-    fetchMyTeams()
-      .then((list) => {
-        if (alive) setTeams(list ?? [])
-      })
-      .catch(() => {
-        if (alive) setTeamsError('团队列表没读到：可以先建个人范围的智能体')
-      })
-    return () => {
-      alive = false
-    }
-  }, [])
-
-  const toolOptions = useMemo(() => Array.from(new Set(knownTools)).sort(), [knownTools])
-  const skillOptions = useMemo(() => Array.from(new Set(knownSkills)).sort(), [knownSkills])
-
-  async function submit() {
-    const name = displayName.trim()
-    if (!name) {
-      setLocalError('先给它起个中文名，比如「周报整理员」')
-      return
-    }
-    if (scope === 'team' && !teamId) {
-      setLocalError('选了团队范围就得挑一个团队；没团队就先建个人范围')
-      return
-    }
-    setLocalError('')
-    await onSubmit({
-      displayName: name,
-      scope,
-      teamId: scope === 'team' ? teamId : '',
-      role,
-      model: model.trim(),
-      description: description.trim(),
-      tools,
-      skills,
-      systemPrompt,
-    })
-  }
+  const {
+    applySeed,
+    description,
+    displayName,
+    draftNote,
+    localError,
+    model,
+    oneLiner,
+    role,
+    scope,
+    setDescription,
+    setDisplayName,
+    setModel,
+    setOneLiner,
+    setRole,
+    setScope,
+    setSkills,
+    setSystemPrompt,
+    setTeamId,
+    setTools,
+    skillOptions,
+    skills,
+    submit,
+    systemPrompt,
+    teamId,
+    teams,
+    teamsError,
+    toolOptions,
+    tools,
+  } = useAgentCreateModel({ knownTools, knownSkills, onSubmit })
 
   return (
     <div className="mb-3 rounded-lg border border-master-soft-4 bg-master-canvas p-3.5">
@@ -126,49 +81,12 @@ export function MasterAgentCreateForm({
       </div>
 
       {/* 2026-12-09：一句话起草。先给用户一份能落地的草案，比让他先想清角色/工具/提示词省事。 */}
-      <div className="mt-3 rounded-md border border-master-line-2 bg-master-surface p-2.5">
-        <label
-          htmlFor="master-agent-one-liner"
-          className="mb-1 block text-size-caption font-medium text-master-ink-muted"
-        >
-          一句话说你要它干什么
-        </label>
-        <div className="flex flex-wrap gap-2">
-          <input
-            id="master-agent-one-liner"
-            value={oneLiner}
-            onChange={(event) => setOneLiner(event.target.value)}
-            placeholder="例如：把一周的群消息整理成一份周报"
-            maxLength={120}
-            className={`${inputClass} min-w-0 flex-1`}
-          />
-          <button
-            type="button"
-            onClick={() => applySeed(seedAgentDraft(oneLiner))}
-            className="rounded-md bg-master-ink px-3 py-1.5 text-size-caption text-master-canvas transition hover:opacity-90"
-          >
-            生成草案
-          </button>
-        </div>
-        <div className="mt-2 flex flex-wrap gap-1">
-          {AGENT_TEMPLATES.map((template) => (
-            <button
-              key={template.id}
-              type="button"
-              onClick={() => {
-                setOneLiner(template.oneLiner)
-                applySeed(seedAgentDraft(template.oneLiner))
-              }}
-              className="rounded-md border border-master-line bg-master-canvas px-2 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
-            >
-              {template.label}
-            </button>
-          ))}
-        </div>
-        {draftNote && (
-          <p className="mt-1.5 text-size-badge text-master-ink-faint">{draftNote}</p>
-        )}
-      </div>
+      <AgentCreateSeedPanel
+        oneLiner={oneLiner}
+        setOneLiner={setOneLiner}
+        applySeed={applySeed}
+        draftNote={draftNote}
+      />
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Field label="中文名（必填）">
@@ -313,4 +231,3 @@ export function MasterAgentCreateForm({
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
