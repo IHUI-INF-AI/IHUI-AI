@@ -900,7 +900,7 @@ export const WEB_PORTAL_SECTIONS = [
       {
         key: 'admin-withdrawal',
         titleKey: 'webViewPortal.admin.withdrawal',
-        path: '/admin/withdrawal',
+        path: '/admin/shop/withdrawals',
         domain: 'admin',
         fallbackLabel: '提现管理',
       },

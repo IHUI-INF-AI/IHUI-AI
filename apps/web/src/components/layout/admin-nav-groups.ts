@@ -162,7 +162,6 @@ export interface AdminNavItem {
     | 'apiPlatformUsage'
     | 'shopProducts'
     | 'shopPayments'
-    | 'shopWithdrawals'
     | 'shopFunds'
     | 'oauthApps'
     | 'oauthAudit'
@@ -372,7 +371,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   // 商品管理
   { href: '/admin/shop/products', labelKey: 'shopProducts', icon: ShoppingBag },
   { href: '/admin/shop/payments', labelKey: 'shopPayments', icon: CreditCard },
-  { href: '/admin/shop/withdrawals', labelKey: 'shopWithdrawals', icon: Banknote },
   { href: '/admin/shop/funds', labelKey: 'shopFunds', icon: Wallet },
   // OAuth 开放平台
   { href: '/admin/oauth/apps', labelKey: 'oauthApps', icon: Plug },
@@ -617,7 +615,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     icon: Wallet,
     items: [
       {
-        href: '/admin/withdrawal',
+        href: '/admin/shop/withdrawals',
         labelKey: 'dashboard',
         icon: Banknote,
         dynamicLabel: '提现管理',
