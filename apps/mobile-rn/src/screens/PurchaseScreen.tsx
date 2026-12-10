@@ -8,9 +8,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, Crown, Wallet } from 'lucide-react-native'
@@ -267,9 +267,9 @@ export default function PurchaseScreen() {
           ) : subFailed ? (
             <View style={styles.stateBox}>
               <Text style={styles.errorText}>{t('purchase.loadFailed')}</Text>
-              <TouchableOpacity onPress={() => void loadSubscriptions()} activeOpacity={0.6}>
+              <Tappable onPress={() => void loadSubscriptions()}>
                 <Text style={styles.retry}>{t('common.retry')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           ) : (
             <>
@@ -323,14 +323,13 @@ export default function PurchaseScreen() {
                           ? t('purchase.modelWhitelist', { count: plan.modelWhitelist.length })
                           : t('purchase.allModels')}
                       </Text>
-                      <TouchableOpacity
+                      <Tappable
                         style={[
                           styles.payBtn,
                           (current || subscribingId !== null) && styles.btnDisabled,
                         ]}
                         onPress={() => void onSubscribe(plan)}
                         disabled={current || subscribingId !== null}
-                        activeOpacity={0.6}
                       >
                         <Text style={styles.payBtnText}>
                           {current
@@ -339,7 +338,7 @@ export default function PurchaseScreen() {
                               ? t('purchase.creating')
                               : t('purchase.subscribeNow')}
                         </Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     </View>
                   )
                 })
@@ -360,34 +359,32 @@ export default function PurchaseScreen() {
             />
             <View style={styles.quickRow}>
               {QUICK_AMOUNTS.map((v) => (
-                <TouchableOpacity
+                <Tappable
                   key={v}
                   style={[styles.quickChip, amountText === String(v) && styles.quickChipActive]}
                   onPress={() => pickQuick(v)}
-                  activeOpacity={0.6}
                 >
                   <Text
                     style={[styles.quickText, amountText === String(v) && styles.quickTextActive]}
                   >
                     ¥{v}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               ))}
             </View>
 
             <Text style={styles.label}>{t('wallet.rechargeMethod')}</Text>
             <View style={styles.methodRow}>
               {(['wechat', 'alipay'] as const).map((m) => (
-                <TouchableOpacity
+                <Tappable
                   key={m}
                   style={[styles.methodChip, method === m && styles.methodChipActive]}
                   onPress={() => setMethod(m)}
-                  activeOpacity={0.6}
                 >
                   <Text style={[styles.methodText, method === m && styles.methodTextActive]}>
                     {t(m === 'wechat' ? 'purchase.wechat' : 'purchase.alipay')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               ))}
             </View>
 
@@ -396,16 +393,15 @@ export default function PurchaseScreen() {
               <Text style={styles.noteText}>{t('purchase.topupNote')}</Text>
             </View>
 
-            <TouchableOpacity
+            <Tappable
               style={[styles.payBtn, paying && styles.btnDisabled]}
               onPress={() => void onTopup()}
               disabled={paying}
-              activeOpacity={0.6}
             >
               <Text style={styles.payBtnText}>
                 {paying ? t('purchase.creating') : t('purchase.payNow')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
 
             {paid ? (
               <View style={styles.qrBox}>

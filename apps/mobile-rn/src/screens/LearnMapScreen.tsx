@@ -8,9 +8,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BookOpen, ChevronDown, ChevronUp, Map as MapIcon } from 'lucide-react-native'
@@ -117,13 +117,12 @@ export default function LearnMapScreen() {
         ) : error ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
-            <TouchableOpacity
+            <Tappable
               style={styles.retryBtn}
               onPress={() => void load()}
-              activeOpacity={0.6}
             >
               <Text style={styles.retryText}>{t('learnMap.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : empty ? (
           <View style={styles.stateBox}>
@@ -147,10 +146,9 @@ export default function LearnMapScreen() {
               const expanded = expandedId === item.id
               return (
                 <View key={item.id} style={styles.card}>
-                  <TouchableOpacity
+                  <Tappable
                     style={styles.cardHead}
                     onPress={() => setExpandedId(expanded ? null : item.id)}
-                    activeOpacity={0.6}
                     accessibilityRole="button"
                     accessibilityState={{ expanded }}
                   >
@@ -179,7 +177,7 @@ export default function LearnMapScreen() {
                         {expanded ? t('learnMap.collapse') : t('learnMap.expand')}
                       </Text>
                     </View>
-                  </TouchableOpacity>
+                  </Tappable>
 
                   {expanded ? (
                     <View style={styles.nodesBox}>

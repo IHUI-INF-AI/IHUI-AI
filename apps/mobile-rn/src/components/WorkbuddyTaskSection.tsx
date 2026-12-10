@@ -23,7 +23,8 @@
  *  ③ unjudged=true 不冒充成功:reason 原样摆出来;取不到巡检态写「状态未知」,不写成「未启用」。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { ChevronDown, ListChecks } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
@@ -273,8 +274,7 @@ export function WorkbuddyTaskSection({
 
   return (
     <View style={styles.card}>
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         style={styles.head}
         onPress={() => setOpen((v) => !v)}
         accessibilityRole="button"
@@ -290,7 +290,7 @@ export function WorkbuddyTaskSection({
           color={tokens.text.secondary}
           style={open ? styles.chevronOpen : undefined}
         />
-      </TouchableOpacity>
+      </Tappable>
 
       {open ? (
         <View style={styles.body}>
@@ -334,24 +334,21 @@ export function WorkbuddyTaskSection({
           />
 
           <View style={styles.actions}>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={[styles.action, blocked && styles.actionOff]}
               disabled={blocked}
               onPress={() => void loadTasks()}
             >
               <Text style={styles.actionText}>{t('checkinAssistant.taskList')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            </Tappable>
+            <Tappable
               style={[styles.action, blocked && styles.actionOff]}
               disabled={blocked}
               onPress={() => void runAll('dry')}
             >
               <Text style={styles.actionText}>{t('checkinAssistant.taskDryRun')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            </Tappable>
+            <Tappable
               style={[styles.action, styles.actionPrimary, blocked && styles.actionOff]}
               disabled={blocked}
               onPress={() => void runAll('run')}
@@ -359,7 +356,7 @@ export function WorkbuddyTaskSection({
               <Text style={styles.actionPrimaryText}>
                 {busy === 'run' ? t('checkinAssistant.taskRunning') : t('checkinAssistant.taskRun')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
 
           {error ? <Text style={styles.error}>{error}</Text> : null}

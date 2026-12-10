@@ -3,7 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { appAlert, BottomPops } from '../components/BottomPops'
 import { useRefreshOnFocus } from '../hooks'
 import { useNavigation } from '@react-navigation/native'
@@ -201,19 +202,17 @@ export function AiSkillScreen() {
           />
           {importError ? <Text style={styles.importError}>{importError}</Text> : null}
           <View style={styles.importActions}>
-            <TouchableOpacity
+            <Tappable
               style={styles.cancelButton}
               onPress={closeImport}
               disabled={importing}
-              activeOpacity={0.6}
             >
               <Text style={styles.cancelText}>{t('common.cancel')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </Tappable>
+            <Tappable
               style={[styles.successButton, importing ? styles.buttonDisabled : null]}
               onPress={() => void handleImport()}
               disabled={importing}
-              activeOpacity={0.6}
             >
               {importing ? (
                 <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />
@@ -221,7 +220,7 @@ export function AiSkillScreen() {
               <Text style={styles.successText}>
                 {importing ? t('aiSkill.importing') : t('aiSkillDetail.importBtn')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       </BottomPops>

@@ -10,9 +10,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Eye, Flame, Newspaper } from 'lucide-react-native'
@@ -100,26 +100,24 @@ export default function ArticleHotScreen() {
         <View style={styles.body}>
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
-            <TouchableOpacity
+            <Tappable
               style={styles.retryBtn}
               onPress={() => void load()}
-              activeOpacity={0.6}
             >
               <Text style={styles.retryText}>{t('articleHot.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       ) : items.length === 0 ? (
         <View style={styles.stateBox}>
           <Flame size={32} color={tokens.text.secondary} />
           <Text style={styles.muted}>{t('articleHot.empty')}</Text>
-          <TouchableOpacity
+          <Tappable
             style={styles.retryBtn}
             onPress={() => void load(true)}
-            activeOpacity={0.6}
           >
             <Text style={styles.retryText}>{t('articleHot.refresh')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : (
         <ScrollView
@@ -134,10 +132,9 @@ export default function ArticleHotScreen() {
         >
           <Text style={styles.subtitle}>{t('articleHot.subtitle')}</Text>
           {items.map((item, index) => (
-            <TouchableOpacity
+            <Tappable
               key={item.id}
               style={styles.row}
-              activeOpacity={0.6}
               onPress={() => navigation.navigate('ArticleDetail', { id: item.id })}
             >
               <View style={[styles.rank, index < 3 && styles.rankTop]}>
@@ -172,7 +169,7 @@ export default function ArticleHotScreen() {
                   resizeMode="cover"
                 />
               ) : null}
-            </TouchableOpacity>
+            </Tappable>
           ))}
           <View style={styles.footer}>
             <Newspaper size={14} color={tokens.text.secondary} />

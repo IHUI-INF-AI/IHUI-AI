@@ -23,7 +23,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native'
 import { appAlert } from '../components/BottomPops'
@@ -811,11 +810,10 @@ export function LoginScreen() {
     // 对齐主登录按钮;这一档刻意不随主题反转,所以前景不再手算黑白三元式。
     const onCarrierColor = tk.brand.ctaForeground
     return (
-      <TouchableOpacity
+      <Tappable
         style={[styles.carrierOneKeyBtn, { backgroundColor: tk.brand.cta }]}
         onPress={handleCarrierOneClickLogin}
         disabled={carrierLoading}
-        activeOpacity={0.6}
         accessibilityRole="button"
         accessibilityLabel={t('login.carrierOneClick')}
       >
@@ -823,7 +821,7 @@ export function LoginScreen() {
         <Text style={[styles.carrierOneKeyText, { color: onCarrierColor }]}>
           {carrierLoading ? t('login.carrierLaunching') : t('login.carrierOneClick')}
         </Text>
-      </TouchableOpacity>
+      </Tappable>
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 主题切换时重建即可,无需随 delegate 全量重建
   }, [carrierLoading, resolvedTheme])
@@ -1296,8 +1294,7 @@ export function LoginScreen() {
       >
         <View style={styles.carrierWebOverlay}>
           <View style={styles.carrierWebTopBar}>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               onPress={() => setCarrierWebUrl(null)}
               hitSlop={8}
               accessibilityLabel={t('login.closeCarrier')}
@@ -1307,7 +1304,7 @@ export function LoginScreen() {
               >
                 ×
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
           {carrierWebUrl ? (
             <WebView
@@ -1349,24 +1346,22 @@ export function LoginScreen() {
               </View>
             </View>
             <View style={styles.agreementModalFooter}>
-              <TouchableOpacity
+              <Tappable
                 style={styles.agreementModalCancelBtn}
                 onPress={closeAgreementModal}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('common.cancel')}
               >
                 <Text style={styles.agreementModalCancelText}>{t('common.cancel')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </Tappable>
+              <Tappable
                 style={styles.agreementModalConfirmBtn}
                 onPress={confirmAgreement}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('login.agree')}
               >
                 <Text style={styles.agreementModalConfirmText}>{t('login.agree')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </Tappable>
         </Tappable>
@@ -1414,24 +1409,22 @@ export function LoginScreen() {
               {twoFactorErr ? <Text style={styles.twoFactorErr}>{twoFactorErr}</Text> : null}
             </View>
             <View style={styles.agreementModalFooter}>
-              <TouchableOpacity
+              <Tappable
                 style={styles.agreementModalCancelBtn}
                 onPress={cancel2fa}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('auth.twoFactorCancel')}
               >
                 <Text style={styles.agreementModalCancelText}>{t('auth.twoFactorCancel')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </Tappable>
+              <Tappable
                 style={styles.agreementModalConfirmBtn}
                 onPress={submit2fa}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('auth.twoFactorSubmit')}
               >
                 <Text style={styles.agreementModalConfirmText}>{t('auth.twoFactorSubmit')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </Tappable>
         </KeyboardAvoidingView>

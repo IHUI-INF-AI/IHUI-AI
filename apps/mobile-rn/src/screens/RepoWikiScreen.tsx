@@ -16,7 +16,8 @@
  * - 样式与 McpStoreScreen 一致:Tailwind className + resolvedTheme 暗色适配 + NavBar。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { TextField } from '@ihui/rn-app'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { appAlert } from '../components/BottomPops'
@@ -161,8 +162,7 @@ export function RepoWikiScreen() {
             <Text className="flex-1 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
               {viewingTitle}
             </Text>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               onPress={() => {
                 setViewingId('')
                 setDetail('')
@@ -172,7 +172,7 @@ export function RepoWikiScreen() {
               <Text className="text-xs text-neutral-700 dark:text-neutral-300">
                 {t('repoWiki.backToList')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
           {loadingDetail ? (
             <View className="items-center py-10">
@@ -207,8 +207,7 @@ export function RepoWikiScreen() {
                 autoCorrect={false}
                 className="mr-2 h-9 flex-1 rounded-md border border-neutral-300 px-3 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
               />
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 disabled={loading}
                 onPress={onSearch}
                 className="rounded-md bg-neutral-900 px-3 py-2 dark:bg-neutral-100"
@@ -216,7 +215,7 @@ export function RepoWikiScreen() {
                 <Text className="text-xs text-neutral-50 dark:text-neutral-900">
                   {t('repoWiki.searchBtn')}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
             <Text className="mt-2 text-xs text-neutral-500">{t('repoWiki.generateHint')}</Text>
           </View>
@@ -264,8 +263,7 @@ export function RepoWikiScreen() {
                     {t('repoWiki.fileCount', { count: doc.fileCount })}
                   </Text>
                   <View className="mt-3 flex-row items-center">
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <Tappable
                       disabled={loadingDetail}
                       onPress={() => void onView(doc)}
                       className="mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
@@ -273,9 +271,8 @@ export function RepoWikiScreen() {
                       <Text className="text-xs text-neutral-50 dark:text-neutral-900">
                         {t('repoWiki.view')}
                       </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    </Tappable>
+                    <Tappable
                       disabled={busyId === doc.id}
                       onPress={() => onDelete(doc)}
                       className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
@@ -283,7 +280,7 @@ export function RepoWikiScreen() {
                       <Text className="text-xs text-neutral-700 dark:text-neutral-300">
                         {t('repoWiki.delete')}
                       </Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   </View>
                 </View>
               ))}

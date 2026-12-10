@@ -20,7 +20,8 @@
  * 体验:loading 态、web 不可达错误态 + 重试、Android 返回键WebView 内部 canGoBack 优先 goBack。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, BackHandler, Text, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, BackHandler, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import WebViewRN, { type WebViewNavigation } from 'react-native-webview'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -162,8 +163,7 @@ export function ChatToolsScreen() {
         >
           {t('webChat.loginRequired')}
         </Text>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           onPress={() => navigation.navigate('Login')}
           className="mt-6 flex-row items-center gap-2 rounded-lg bg-gray-900 px-6 py-3 dark:bg-white"
           accessibilityRole="button"
@@ -172,7 +172,7 @@ export function ChatToolsScreen() {
           <Text className={`text-sm font-medium ${dark ? 'text-neutral-900' : 'text-white'}`}>
             {t('webChat.loginButton')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
     )
   }
@@ -208,8 +208,7 @@ export function ChatToolsScreen() {
         {failed ? (
           <View className="absolute inset-0 items-center justify-center bg-white dark:bg-neutral-900">
             <Text className="mb-3 text-sm text-gray-500">{t('webView.loadFailed')}</Text>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               onPress={() => {
                 setFailed(false)
                 setLoading(true)
@@ -219,7 +218,7 @@ export function ChatToolsScreen() {
               className="rounded-md bg-gray-200 px-4 py-2"
             >
               <Text className="text-sm">{t('webView.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : null}
       </View>

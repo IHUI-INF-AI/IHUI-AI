@@ -23,9 +23,10 @@
  * 系统字体,无 any,精确类型。
  */
 import { tokens } from '../theme/active-tokens'
-import { FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { FlatList, Image, StyleSheet, Text, View } from 'react-native'
 import type { ListRenderItem } from 'react-native'
 
+import { Tappable } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 
@@ -148,9 +149,8 @@ function Row({
   const pressable = onPress !== undefined
   const handlePress = pressable ? () => onPress(item.id) : undefined
   return (
-    <TouchableOpacity
+    <Tappable
       style={styles.row}
-      activeOpacity={pressable ? 0.6 : 1}
       onPress={handlePress}
       disabled={!pressable}
     >
@@ -196,7 +196,7 @@ function Row({
         <Text style={styles.valueText}>{item.value}</Text>
         <Text style={styles.valueLabel}>{valueLabel ?? t('ranking.pointsUnit')}</Text>
       </View>
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 

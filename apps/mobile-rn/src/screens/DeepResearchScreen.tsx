@@ -15,7 +15,8 @@
  * - 样式与 McpStoreScreen 一致:Tailwind className + resolvedTheme 暗色适配 + NavBar。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { TextField } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -190,26 +191,23 @@ export function DeepResearchScreen() {
             <Text className="mr-2 text-xs text-neutral-600 dark:text-neutral-400">
               {t('deepResearch.maxIterations')}
             </Text>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               onPress={() => clampIterations(iterations - 1)}
               className="rounded-md bg-neutral-200 px-2.5 py-1 dark:bg-neutral-800"
             >
               <Text className="text-xs text-neutral-700 dark:text-neutral-300">-</Text>
-            </TouchableOpacity>
+            </Tappable>
             <Text className="mx-3 min-w-6 text-center text-sm text-neutral-900 dark:text-neutral-100">
               {iterations}
             </Text>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               onPress={() => clampIterations(iterations + 1)}
               className="rounded-md bg-neutral-200 px-2.5 py-1 dark:bg-neutral-800"
             >
               <Text className="text-xs text-neutral-700 dark:text-neutral-300">+</Text>
-            </TouchableOpacity>
+            </Tappable>
             <View className="flex-1" />
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               disabled={starting || query.trim().length === 0}
               onPress={onStart}
               className={`rounded-md px-4 py-2 ${
@@ -227,7 +225,7 @@ export function DeepResearchScreen() {
               >
                 {starting ? t('deepResearch.starting') : t('deepResearch.start')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
 

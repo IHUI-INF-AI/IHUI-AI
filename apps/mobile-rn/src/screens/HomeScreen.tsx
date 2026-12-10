@@ -25,7 +25,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -671,10 +670,9 @@ function NavShareImageButton({ onPress, a11yLabel }: { onPress: () => void; a11y
     return () => loop.stop()
   }, [bob])
   return (
-    <TouchableOpacity
+    <Tappable
       onPress={onPress}
       hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
-      activeOpacity={0.6}
       accessibilityRole="button"
       accessibilityLabel={a11yLabel}
       style={navShareStyles.btn}
@@ -688,7 +686,7 @@ function NavShareImageButton({ onPress, a11yLabel }: { onPress: () => void; a11y
         }}
         resizeMode="contain"
       />
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 

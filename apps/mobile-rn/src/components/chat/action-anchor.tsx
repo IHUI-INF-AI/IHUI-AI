@@ -5,7 +5,8 @@
 // D99 富文本动作锚点:内联语法白名单 + 识别器 + 原生芯片渲染(全 RN 原生组件,零 HTML)。
 
 import { type ReactNode } from 'react'
-import { StyleSheet, Text, TouchableOpacity, type StyleProp, type TextStyle } from 'react-native'
+import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { MousePointerClick } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
 import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
@@ -127,7 +128,7 @@ export function extractActionAnchors(text: string): ActionAnchorPart[] {
 
 const styles = StyleSheet.create({
   // ── D99 动作锚点:文本段内「原文 + 芯片」的行内流容器 ──
-  // 用 row + wrap 而不是 <Text> 内嵌 <View>:RN 里把 TouchableOpacity 塞进 <Text>
+  // 用 row + wrap 而不是 <Text> 内嵌 <View>:RN 里把 Tappable 塞进 <Text>
   // 属"能跑但各端不一致"的写法(iOS/Android 行内视图命中区域与基线对齐都有差异),
   // 这里要的是**可预测的点击区域**,故让文字片段与芯片同为行内块、随行换行。
   anchorParagraph: {
@@ -180,7 +181,7 @@ interface ActionAnchorChipProps {
 }
 
 /**
- * D99 动作芯片:一枚 TouchableOpacity,内容只有「图标 + label」。
+ * D99 动作芯片:一枚 Tappable,内容只有「图标 + label」。
  *
  * 安全口径:label / payload 全都经 RN 原生 <Text> 渲染 —— 无 HTML、无 WebView、
  * 无 dangerouslySetInnerHTML,payload **不渲染**(只随回调透传),避免把长 URL 铺进正文。
@@ -197,8 +198,7 @@ export function ActionAnchorChip({
   }
   const ink = isUser ? tokens.brand.cta : tokens.brandAccent.deep
   return (
-    <TouchableOpacity
-      activeOpacity={0.6}
+    <Tappable
       style={[styles.anchorChip, isUser ? styles.anchorChipUser : null]}
       hitSlop={6}
       onPress={() => {
@@ -211,7 +211,7 @@ export function ActionAnchorChip({
       <Text style={[textStyle, styles.anchorChipLabel, isUser ? styles.anchorChipLabelUser : null]}>
         {anchor.label}
       </Text>
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

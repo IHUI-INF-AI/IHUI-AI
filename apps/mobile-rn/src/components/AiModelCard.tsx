@@ -37,10 +37,10 @@ import {
   Image,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   type GestureResponderEvent,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import type { AiModelData, AiModelUserType } from '@ihui/types'
 import { useI18n, t as tStatic } from '../i18n'
 
@@ -159,7 +159,7 @@ export default function AiModelCard({
   const userTypeIcon = userTypeIcons?.[userType]
 
   return (
-    <TouchableOpacity style={styles.card} activeOpacity={0.6} onPress={() => onPress?.(data)}>
+    <Tappable style={styles.card} onPress={() => onPress?.(data)}>
       {/* 顶部:图标 + 名称/描述/人数 */}
       <View style={styles.header}>
         <View style={styles.iconWrap}>
@@ -220,9 +220,8 @@ export default function AiModelCard({
           </View>
           <View style={styles.groupFooterRight}>
             {GROUP_ACTIONS.map((action) => (
-              <TouchableOpacity
+              <Tappable
                 key={action.key}
-                activeOpacity={0.6}
                 style={styles.actionBtn}
                 onPress={stopBubble(() => actionCallbacks[action.key]?.(data))}
                 accessibilityRole="button"
@@ -237,19 +236,17 @@ export default function AiModelCard({
                   }
                   fill={action.key === 'favorite' && favorited ? tokens.brand.DEFAULT : 'none'}
                 />
-              </TouchableOpacity>
+              </Tappable>
             ))}
             {type === 'buy' ? (
-              <TouchableOpacity
+              <Tappable
                 style={styles.buyBtn}
-                activeOpacity={0.6}
                 onPress={stopBubble(() => onBuyPress?.(data))}
               >
                 <Text style={styles.buyBtnText}>{t('purchase.title')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : hasDetail ? (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 onPress={stopBubble(toggleDetail)}
                 style={styles.payDetailRow}
               >
@@ -267,7 +264,7 @@ export default function AiModelCard({
                     style={{ marginLeft: rnSpacing['2xs'] }}
                   />
                 )}
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
           </View>
         </View>
@@ -276,13 +273,12 @@ export default function AiModelCard({
       {/* model: 设置按钮 */}
       {root === 'model' ? (
         <View style={styles.modelFooter}>
-          <TouchableOpacity
+          <Tappable
             style={styles.settingBtn}
-            activeOpacity={0.6}
             onPress={stopBubble(() => onSettingPress?.(data))}
           >
             <Text style={styles.settingBtnText}>{t('chat.navSettings')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
 
@@ -309,7 +305,7 @@ export default function AiModelCard({
           ) : null}
         </View>
       ) : null}
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 

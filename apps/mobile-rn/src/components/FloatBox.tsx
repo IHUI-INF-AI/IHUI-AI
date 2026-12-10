@@ -24,11 +24,11 @@ import {
   Easing,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { AlertCircle, AlertTriangle, Check, Info, X, type LucideIcon } from 'lucide-react-native'
 import {
   FLOAT_BOX_FONT_SIZE_PX,
@@ -260,8 +260,7 @@ export function FloatBox({
           {message}
         </Text>
       </View>
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel="关闭"
         onPress={dismiss}
@@ -269,7 +268,7 @@ export function FloatBox({
         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
       >
         <X size={16} color={tk.text.secondary} />
-      </TouchableOpacity>
+      </Tappable>
     </Animated.View>
   )
 }

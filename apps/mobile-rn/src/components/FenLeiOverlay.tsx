@@ -14,7 +14,8 @@
  * - 类型零 any;颜色走 theme/active-tokens 的主题 token。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { AgentCategoryItem } from '@ihui/api-client'
 import { CategoryMenu, type CategoryItem } from '@ihui/rn-app'
@@ -121,15 +122,14 @@ export function FenLeiOverlay({
             testID="fenlei-main-bar"
           />
           {/* 确定按钮(任务要求:选中后确定提交并刷新列表) */}
-          <TouchableOpacity
+          <Tappable
             style={styles.confirmBtn}
             onPress={handleConfirm}
-            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={t('common.confirm')}
           >
             <Text style={styles.confirmText}>{t('aigcCover.confirmBtn')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </View>
     </Modal>

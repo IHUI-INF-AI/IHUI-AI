@@ -3,7 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -152,9 +153,8 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
             const SectionIcon = SECTION_ICONS[section.titleKey] ?? LayoutGrid
             return (
               <View key={section.titleKey} style={styles.section}>
-                <TouchableOpacity
+                <Tappable
                   style={styles.sectionHeader}
-                  activeOpacity={0.6}
                   onPress={() => {
                     if (normalizedQuery) return
                     setExpanded((prev) => ({ ...prev, [section.titleKey]: !isOpen }))
@@ -175,16 +175,15 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
                       <ChevronDown size={18} color={tokens.text.secondary} />
                     </View>
                   </View>
-                </TouchableOpacity>
+                </Tappable>
                 {isOpen ? (
                   <View style={styles.card}>
                     {section.items.map((item) => {
                       const Icon = item.icon
                       return (
-                        <TouchableOpacity
+                        <Tappable
                           key={item.key}
                           style={styles.menuRow}
-                          activeOpacity={0.6}
                           onPress={() => openItem(item.key)}
                           accessibilityRole="button"
                           accessibilityLabel={item.label}
@@ -198,7 +197,7 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
                             {item.label}
                           </Text>
                           <ChevronRight size={16} color={tokens.text.medium} />
-                        </TouchableOpacity>
+                        </Tappable>
                       )
                     })}
                   </View>

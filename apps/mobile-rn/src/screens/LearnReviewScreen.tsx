@@ -8,9 +8,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Calendar, CheckCircle2 } from 'lucide-react-native'
@@ -208,13 +208,12 @@ export default function LearnReviewScreen() {
         ) : error ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
-            <TouchableOpacity
+            <Tappable
               style={styles.retryBtn}
               onPress={() => void load()}
-              activeOpacity={0.6}
             >
               <Text style={styles.retryText}>{t('learnReview.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : (
           <>
@@ -284,20 +283,19 @@ export default function LearnReviewScreen() {
                         </View>
                       ))}
                     </View>
-                    <TouchableOpacity
+                    <Tappable
                       style={styles.primaryBtn}
                       onPress={nextQuestion}
-                      activeOpacity={0.6}
                     >
                       <Text style={styles.primaryBtnText}>{t('learnReview.nextQuestion')}</Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   </View>
                 ) : (
                   <View style={styles.answerArea}>
                     <Text style={styles.answerLabel}>{t('learnReview.selfAssess')}</Text>
                     <View style={styles.qualityRow}>
                       {QUALITY_OPTIONS.map((option) => (
-                        <TouchableOpacity
+                        <Tappable
                           key={option.value}
                           style={[
                             styles.qualityBtn,
@@ -306,12 +304,11 @@ export default function LearnReviewScreen() {
                           ]}
                           onPress={() => void submitQuality(option.value)}
                           disabled={submitting}
-                          activeOpacity={0.6}
                         >
                           <Text style={[styles.qualityText, { color: option.fg }]}>
                             {t(option.labelKey)}
                           </Text>
-                        </TouchableOpacity>
+                        </Tappable>
                       ))}
                     </View>
                     {submitting ? (

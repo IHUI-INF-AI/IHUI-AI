@@ -28,7 +28,6 @@ import {
   RefreshControl,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   type ImageStyle,
   type TextStyle,
@@ -228,21 +227,20 @@ export default function DevEnterScreen() {
               </Text>
               <View style={styles.cardFooter}>
                 {isPublished ? (
-                  <TouchableOpacity onPress={() => setOfflineTarget(item)} activeOpacity={0.6}>
+                  <Tappable onPress={() => setOfflineTarget(item)}>
                     <Text style={styles.offlineBtn}>{t('devEnter.offlineBtn')}</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ) : isPending ? (
                   <Text style={styles.statusText}>{t('devEnter.tabPending')}</Text>
                 ) : (
                   <>
                     {item.status === 'draft' ? (
-                      <TouchableOpacity
+                      <Tappable
                         onPress={() => navigation.navigate('ModelEdit', { agentId: item.agentId })}
-                        activeOpacity={0.6}
                         style={styles.setBtn}
                       >
                         <Text style={styles.setBtnText}>{t('devEnter.setBtn')}</Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     ) : (
                       <Text style={styles.statusText}>{t(STATUS_TEXT[item.status])}</Text>
                     )}
@@ -303,9 +301,9 @@ export default function DevEnterScreen() {
             voiceEnabled={false}
           />
         </View>
-        <TouchableOpacity style={styles.searchBtn} onPress={handleSearch} activeOpacity={0.6}>
+        <Tappable style={styles.searchBtn} onPress={handleSearch}>
           <Text style={styles.searchBtnText}>{t('devEnter.searchBtn')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
 
       {/* 二级 Tab(仅草稿组显示,对齐 Uniapp models_bar2 tabbarList;同一套分段页签,层级靠间距区分) */}

@@ -21,11 +21,11 @@ import {
   RefreshControl,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   type ListRenderItem,
 } from 'react-native'
 
+import { Tappable } from '@ihui/ui-native'
 import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 
@@ -101,7 +101,7 @@ function ShopRow({
     item.usageCount !== undefined || item.collectCount !== undefined || item.likeCount !== undefined
 
   return (
-    <TouchableOpacity style={styles.card} activeOpacity={0.6} onPress={() => onItemClick(item.id)}>
+    <Tappable style={styles.card} onPress={() => onItemClick(item.id)}>
       <View style={styles.cardTop}>
         <ShopAvatar name={item.name} avatar={item.avatar} />
       </View>
@@ -138,9 +138,8 @@ function ShopRow({
         {onItemLike || onItemCollect ? (
           <View style={styles.reactionRow}>
             {onItemLike ? (
-              <TouchableOpacity
+              <Tappable
                 style={styles.reactionBtn}
-                activeOpacity={0.6}
                 onPress={() => onItemLike(item.id)}
                 accessibilityRole="button"
                 accessibilityLabel={t('agentShop.likeA11y', { name: item.name })}
@@ -156,12 +155,11 @@ function ShopRow({
                     {` ${item.likeCount ?? 0}`}
                   </Text>
                 </View>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
             {onItemCollect ? (
-              <TouchableOpacity
+              <Tappable
                 style={styles.reactionBtn}
-                activeOpacity={0.6}
                 onPress={() => onItemCollect(item.id)}
                 accessibilityRole="button"
                 accessibilityLabel={t('agentShop.collectA11y', { name: item.name })}
@@ -177,12 +175,12 @@ function ShopRow({
                     {` ${item.collectCount ?? 0}`}
                   </Text>
                 </View>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
           </View>
         ) : null}
       </View>
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 

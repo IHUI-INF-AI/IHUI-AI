@@ -15,7 +15,8 @@
  * 保留错误条与重试出口。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -284,13 +285,12 @@ export function CommunityScreen() {
       {error ? (
         <View style={styles.errorBar}>
           <Text style={[styles.errorText, { color: tk.text.secondary }]}>{error}</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             onPress={() => void loadAgents(debounced)}
             accessibilityRole="button"
           >
             <Text style={[styles.retry, { color: tk.text.primary }]}>{t('common.retry')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
       <CommunityHomeScreen

@@ -13,7 +13,8 @@
  * 文件选择走端内 DocumentPicker;apiKey 永远只留在后端,预览响应已脱敏。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { Check } from 'lucide-react-native'
 import * as DocumentPicker from '@/platform/document-picker'
 import { fetchApi } from '@ihui/api-client'
@@ -217,8 +218,7 @@ export function CliImportPanel() {
             {sources.map((item) => {
               const active = source === item.source
               return (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   key={item.source}
                   onPress={() => {
                     setSource(item.source)
@@ -240,7 +240,7 @@ export function CliImportPanel() {
                   >
                     {item.description || item.source}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               )
             })}
           </ScrollView>
@@ -251,8 +251,7 @@ export function CliImportPanel() {
         <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
           {t('cliImport.fileTitle')}
         </Text>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           onPress={() => void onPickFile()}
           className="mt-3 items-center rounded-md border border-dashed border-neutral-300 py-3 dark:border-neutral-700"
         >
@@ -262,9 +261,8 @@ export function CliImportPanel() {
           {file ? (
             <Text className="mt-1 text-xs text-neutral-500">{formatSize(file.size)}</Text>
           ) : null}
-        </TouchableOpacity>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        </Tappable>
+        <Tappable
           disabled={!source || !file || parsing}
           onPress={() => void onParse()}
           className={`mt-3 items-center rounded-md py-2.5 ${
@@ -276,7 +274,7 @@ export function CliImportPanel() {
           <Text className="text-sm text-neutral-50 dark:text-neutral-900">
             {parsing ? t('cliImport.parsing') : t('cliImport.parse')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
 
       {preview ? (
@@ -285,11 +283,11 @@ export function CliImportPanel() {
             <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
               {t('cliImport.previewTitle', { count: preview.providers.length })}
             </Text>
-            <TouchableOpacity activeOpacity={0.6} onPress={toggleAll}>
+            <Tappable onPress={toggleAll}>
               <Text className="text-xs text-neutral-600 dark:text-neutral-400">
                 {allSelected ? t('cliImport.unselectAll') : t('cliImport.selectAll')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
 
           {preview.globalWarnings.length > 0 ? (
@@ -301,8 +299,7 @@ export function CliImportPanel() {
           {preview.providers.map((provider) => {
             const checked = selected.has(provider.sourceId)
             return (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 key={provider.sourceId}
                 onPress={() =>
                   setSelected((prev) => {
@@ -332,7 +329,7 @@ export function CliImportPanel() {
                     {provider.warnings.join('；')}
                   </Text>
                 ) : null}
-              </TouchableOpacity>
+              </Tappable>
             )
           })}
 
@@ -343,8 +340,7 @@ export function CliImportPanel() {
             {STRATEGIES.map((item) => {
               const active = strategy === item
               return (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   key={item}
                   onPress={() => setStrategy(item)}
                   className={`mr-2 mb-2 rounded-md px-3 py-1.5 ${
@@ -362,13 +358,12 @@ export function CliImportPanel() {
                   >
                     {t(`cliImport.strategy.${item}`)}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               )
             })}
           </View>
 
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             disabled={selected.size === 0 || committing}
             onPress={() => void onCommit()}
             className={`mt-3 items-center rounded-md py-2.5 ${
@@ -382,7 +377,7 @@ export function CliImportPanel() {
                 ? t('cliImport.committing')
                 : t('cliImport.commit', { count: selected.size })}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
 

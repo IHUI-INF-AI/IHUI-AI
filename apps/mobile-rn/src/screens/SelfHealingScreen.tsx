@@ -16,8 +16,9 @@
  * - 样式与 McpStoreScreen 一致:Tailwind className + resolvedTheme 暗色适配 + NavBar。
  */
 import { useCallback, useState } from 'react'
-import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { runSelfHealing, type SelfHealingOutcome } from '@ihui/api-client/endpoints/self-healing'
+import { Tappable } from '@ihui/ui-native'
 import NavBar from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { TextField } from '@ihui/rn-app'
@@ -123,8 +124,7 @@ export function SelfHealingScreen() {
             className={inputClass}
           />
           <Text className="mt-2 text-xs text-neutral-500">{t('selfHealing.durationHint')}</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             disabled={running || !task.trim() || !targetPath.trim()}
             onPress={run}
             className={`mt-3 self-start rounded-md px-4 py-2 ${
@@ -142,7 +142,7 @@ export function SelfHealingScreen() {
             >
               {running ? t('selfHealing.running') : t('selfHealing.run')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
         {needLogin ? (
@@ -276,5 +276,4 @@ export function SelfHealingScreen() {
     </View>
   )
 }
-
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

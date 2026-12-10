@@ -8,9 +8,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, MapPin, Plus } from 'lucide-react-native'
@@ -244,10 +244,9 @@ export default function AddressesScreen() {
                 />
               </View>
             ))}
-            <TouchableOpacity
+            <Tappable
               style={styles.checkRow}
               onPress={() => set('isDefault', !form.isDefault)}
-              activeOpacity={0.6}
             >
               <View style={[styles.checkbox, form.isDefault && styles.checkboxOn]}>
                 {form.isDefault ? (
@@ -255,45 +254,43 @@ export default function AddressesScreen() {
                 ) : null}
               </View>
               <Text style={styles.checkLabel}>{t('memberAddressFormPage.setDefault')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </Tappable>
+            <Tappable
               style={[styles.button, saving && styles.buttonDisabled]}
               onPress={onSave}
               disabled={saving}
-              activeOpacity={0.6}
             >
               <Text style={styles.buttonText}>
                 {saving ? t('addresses.saving') : t('common.save')}
               </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </Tappable>
+            <Tappable
               style={styles.ghostButton}
               onPress={() => {
                 setForm(null)
                 setEditId(null)
               }}
-              activeOpacity={0.6}
             >
               <Text style={styles.ghostButtonText}>{t('common.cancel')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : (
           <>
-            <TouchableOpacity style={styles.button} onPress={startCreate} activeOpacity={0.6}>
+            <Tappable style={styles.button} onPress={startCreate}>
               <View style={styles.buttonInner}>
                 <Plus size={16} color={tokens.brand.ctaForeground} />
                 <Text style={styles.buttonText}>{t('addresses.add')}</Text>
               </View>
-            </TouchableOpacity>
+            </Tappable>
 
             {loading ? (
               <ActivityIndicator style={styles.stateBox} color={tokens.text.secondary} />
             ) : failed ? (
               <View style={styles.stateBox}>
                 <Text style={styles.errorText}>{t('addresses.loadFailed')}</Text>
-                <TouchableOpacity onPress={() => void load()} activeOpacity={0.6}>
+                <Tappable onPress={() => void load()}>
                   <Text style={styles.retry}>{t('common.retry')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ) : list.length === 0 ? (
               <View style={styles.stateBox}>
@@ -317,24 +314,22 @@ export default function AddressesScreen() {
                   </Text>
                   <View style={styles.actions}>
                     {!a.isDefault ? (
-                      <TouchableOpacity
+                      <Tappable
                         onPress={() => void onSetDefault(a)}
                         disabled={busyId === a.id}
-                        activeOpacity={0.6}
                       >
                         <Text style={styles.actionText}>{t('addresses.setDefault')}</Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     ) : null}
-                    <TouchableOpacity onPress={() => startEdit(a)} activeOpacity={0.6}>
+                    <Tappable onPress={() => startEdit(a)}>
                       <Text style={styles.actionText}>{t('addresses.edit')}</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
+                    </Tappable>
+                    <Tappable
                       onPress={() => onDelete(a)}
                       disabled={busyId === a.id}
-                      activeOpacity={0.6}
                     >
                       <Text style={styles.dangerText}>{t('common.delete')}</Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   </View>
                 </View>
               ))

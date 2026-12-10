@@ -19,7 +19,8 @@
  * - 样式与 McpStoreScreen 一致:Tailwind className + resolvedTheme 暗色适配 + NavBar。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { TextField } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -242,8 +243,7 @@ export function AgentRuntimeScreen() {
               const active = probeMode === mode
               const words = permissionTierWordKeys(mode)
               return (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   key={mode}
                   onPress={() => setProbeMode(mode)}
                   className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
@@ -261,7 +261,7 @@ export function AgentRuntimeScreen() {
                   >
                     {t(words.title)}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               )
             })}
           </View>
@@ -273,8 +273,7 @@ export function AgentRuntimeScreen() {
             {DANGER_LEVELS.map((level) => {
               const active = probeLevel === level
               return (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   key={level}
                   onPress={() => setProbeLevel(level)}
                   className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
@@ -292,13 +291,12 @@ export function AgentRuntimeScreen() {
                   >
                     {t(dangerLevelKey(level))}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               )
             })}
           </View>
 
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             disabled={probing || probeTool.trim().length === 0}
             onPress={onProbe}
             className={`mt-1 self-start rounded-md px-4 py-2 ${
@@ -316,7 +314,7 @@ export function AgentRuntimeScreen() {
             >
               {probing ? t('agentRuntime.probeChecking') : t('agentRuntime.probeCheck')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
 
           {probeResult ? (
             <View className="mt-3 rounded-md bg-neutral-100 p-3 dark:bg-neutral-800">
@@ -346,15 +344,14 @@ export function AgentRuntimeScreen() {
         ) : error ? (
           <View className="mx-4 mb-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950">
             <Text className="mb-3 text-xs text-red-700 dark:text-red-300">{error}</Text>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               onPress={() => void load()}
               className="self-start rounded-md bg-neutral-900 px-4 py-2 dark:bg-neutral-100"
             >
               <Text className="text-xs text-neutral-50 dark:text-neutral-900">
                 {t('common.retry')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : sessions.length === 0 ? (
           <View className="items-center py-12">
@@ -365,10 +362,9 @@ export function AgentRuntimeScreen() {
             const live = liveStatus[session.sessionId]
             const expanded = expandedId === session.sessionId
             return (
-              <TouchableOpacity
+              <Tappable
                 key={session.id || session.sessionId}
                 onPress={() => onToggleExpand(session)}
-                activeOpacity={0.6}
                 className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900"
               >
                 <View className="flex-row items-center justify-between">
@@ -399,8 +395,7 @@ export function AgentRuntimeScreen() {
                 ) : null}
 
                 <View className="mt-3 flex-row items-center">
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     disabled={busyKey === session.sessionId}
                     onPress={() => onResume(session)}
                     className="mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
@@ -408,9 +403,8 @@ export function AgentRuntimeScreen() {
                     <Text className="text-xs text-neutral-50 dark:text-neutral-900">
                       {t('agentRuntime.resume')}
                     </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  </Tappable>
+                  <Tappable
                     disabled={busyKey === session.sessionId}
                     onPress={() => onCancel(session)}
                     className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
@@ -418,9 +412,9 @@ export function AgentRuntimeScreen() {
                     <Text className="text-xs text-neutral-700 dark:text-neutral-300">
                       {t('agentRuntime.cancel')}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
-              </TouchableOpacity>
+              </Tappable>
             )
           })
         )}

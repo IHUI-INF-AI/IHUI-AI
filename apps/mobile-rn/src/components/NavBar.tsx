@@ -19,13 +19,13 @@ import {
   Image,
   StyleSheet,
   Text,
-  TouchableOpacity,
   useWindowDimensions,
   View,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { FONT_WEIGHTS, rnCssColor } from '@ihui/design-tokens'
 import { Menu, MessageCircle, Search, X } from 'lucide-react-native'
@@ -233,8 +233,7 @@ export function NavBar({
       >
         {notification.text}
       </Text>
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         onPress={notification.onClose}
         hitSlop={ACTION_HIT_SLOP}
         accessibilityRole="button"
@@ -242,7 +241,7 @@ export function NavBar({
         style={styles.notificationClose}
       >
         <X size={16} color={rnCssColor(currentRnTheme(), 'notificationText')} />
-      </TouchableOpacity>
+      </Tappable>
     </View>
   ) : null
 
@@ -305,8 +304,7 @@ export function NavBar({
               { label: t('NavBar.text1'), index: 0 },
               { label: t('ranking.title'), index: 1 },
             ].map((item) => (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 key={item.index}
                 onPress={() => onActiveNav?.(item.index)}
                 accessibilityRole="button"
@@ -330,7 +328,7 @@ export function NavBar({
                 >
                   {item.label}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             ))}
           </View>
         ) : undefined
@@ -374,8 +372,7 @@ export function NavBar({
             />
           ) : null}
           {onJoinClick ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               onPress={onJoinClick}
               hitSlop={ACTION_HIT_SLOP}
               style={styles.joinButton}
@@ -384,15 +381,14 @@ export function NavBar({
               <Text style={styles.joinButtonText} numberOfLines={1}>
                 {joinText ?? t('NavBar.z1')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           {rightActions?.map((action, index) => (
             <NavBarActionButton key={index} action={action} showLabel={!hideActionLabels} />
           ))}
           {rightAction ? <View style={styles.legacyRight}>{rightAction}</View> : null}
           {rightText ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               onPress={onRightClick}
               hitSlop={ACTION_HIT_SLOP}
               accessibilityRole="button"
@@ -404,7 +400,7 @@ export function NavBar({
               >
                 {rightText}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           {!hasRightContent ? <View style={styles.sidePlaceholder} /> : null}
         </>
@@ -447,8 +443,7 @@ function NavBarActionButton({ action, showLabel = true }: NavBarActionButtonProp
     return <Icon size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} strokeWidth={1.75} />
   }
   return (
-    <TouchableOpacity
-      activeOpacity={0.6}
+    <Tappable
       onPress={action.onPress}
       hitSlop={ACTION_HIT_SLOP}
       style={styles.actionBtn}
@@ -461,7 +456,7 @@ function NavBarActionButton({ action, showLabel = true }: NavBarActionButtonProp
           {action.label}
         </Text>
       ) : null}
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 

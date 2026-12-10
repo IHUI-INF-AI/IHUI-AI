@@ -28,7 +28,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -328,9 +327,9 @@ export default function PublishAccountsScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('publishAccounts.loadFailed')}</Text>
-            <TouchableOpacity onPress={() => void load()} activeOpacity={0.6}>
+            <Tappable onPress={() => void load()}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : accounts.length === 0 ? (
           <View style={styles.stateBox}>
@@ -340,7 +339,7 @@ export default function PublishAccountsScreen() {
           </View>
         ) : (
           accounts.map((a) => (
-            <TouchableOpacity
+            <Tappable
               key={a.id}
               style={styles.card}
               onPress={() => {
@@ -348,7 +347,6 @@ export default function PublishAccountsScreen() {
                 setScanError('')
                 setPanel(a)
               }}
-              activeOpacity={0.6}
             >
               <View style={styles.itemHead}>
                 <View style={styles.avatar}>
@@ -373,7 +371,7 @@ export default function PublishAccountsScreen() {
               <Text style={styles.meta}>
                 {t('publishAccounts.boundAt')}: {fmt(a.createdAt, locale)}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ))
         )}
       </ScrollView>
@@ -411,13 +409,12 @@ export default function PublishAccountsScreen() {
                 )}
                 <Text style={styles.hint}>{t('publishAccounts.scanHint')}</Text>
                 {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
-                <TouchableOpacity
+                <Tappable
                   style={styles.outlineBtn}
                   onPress={closePanel}
-                  activeOpacity={0.6}
                 >
                   <Text style={styles.outlineBtnText}>{t('publish.accounts.cancelScan')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ) : panel ? (
               <View style={styles.panelBody}>
@@ -438,26 +435,24 @@ export default function PublishAccountsScreen() {
                 {panel.status !== 'active' ? (
                   <Text style={styles.hint}>{t('publishAccounts.clearedHint')}</Text>
                 ) : null}
-                <TouchableOpacity
+                <Tappable
                   style={[styles.primaryBtn, starting && styles.disabled]}
                   onPress={() => void onStartScan(panel)}
                   disabled={starting}
-                  activeOpacity={0.6}
                 >
                   <QrCode size={14} color={tokens.brand.ctaForeground} />
                   <Text style={styles.primaryBtnText}>
                     {starting ? t('publishAccounts.scanStarting') : t('publishAccounts.reauth')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
                 {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
-                <TouchableOpacity
+                <Tappable
                   style={styles.dangerBtn}
                   onPress={() => onUnbind(panel)}
-                  activeOpacity={0.6}
                 >
                   <Trash2 size={14} color={tokens.danger.DEFAULT} />
                   <Text style={styles.dangerText}>{t('publishAccounts.unbind')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ) : null}
           </View>

@@ -26,7 +26,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -151,9 +150,9 @@ export default function AgentCategoriesScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('agentCategories.loadFailed')}</Text>
-            <TouchableOpacity onPress={() => void load()} activeOpacity={0.6}>
+            <Tappable onPress={() => void load()}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : categories.length === 0 ? (
           <View style={styles.stateBox}>
@@ -163,11 +162,10 @@ export default function AgentCategoriesScreen() {
           </View>
         ) : (
           categories.map((cat) => (
-            <TouchableOpacity
+            <Tappable
               key={cat.categoryId}
               style={styles.card}
               onPress={() => void openPanel(cat)}
-              activeOpacity={0.6}
             >
               <View style={styles.cardHead}>
                 <View style={styles.iconBox}>
@@ -197,7 +195,7 @@ export default function AgentCategoriesScreen() {
                   {cat.description}
                 </Text>
               ) : null}
-            </TouchableOpacity>
+            </Tappable>
           ))
         )}
       </ScrollView>
@@ -259,14 +257,13 @@ export default function AgentCategoriesScreen() {
                   </View>
                 ) : (
                   agents.map((agent) => (
-                    <TouchableOpacity
+                    <Tappable
                       key={agent.agentId}
                       style={styles.agentRow}
                       onPress={() => {
                         setPanel(null)
                         navigation.navigate('AgentDetail', { id: agent.agentId })
                       }}
-                      activeOpacity={0.6}
                     >
                       {agent.avatar ? (
                         <Image
@@ -292,7 +289,7 @@ export default function AgentCategoriesScreen() {
                           ? t('agentCategories.free')
                           : t('agentCategories.price', { price: agent.price })}
                       </Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   ))
                 )}
               </ScrollView>

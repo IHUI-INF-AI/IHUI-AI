@@ -9,9 +9,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, Eye, FileText } from 'lucide-react-native'
@@ -117,9 +117,9 @@ export default function UserArticlesScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('userArticles.loadFailed')}</Text>
-            <TouchableOpacity onPress={() => void load(page)} activeOpacity={0.6}>
+            <Tappable onPress={() => void load(page)}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : rows.length === 0 ? (
           <View style={styles.stateBox}>
@@ -130,11 +130,10 @@ export default function UserArticlesScreen() {
           <>
             <Text style={styles.total}>{t('userArticles.total', { total })}</Text>
             {rows.map((a) => (
-              <TouchableOpacity
+              <Tappable
                 key={a.id}
                 style={styles.card}
                 onPress={() => navigation.navigate('ArticleDetail', { id: a.id })}
-                activeOpacity={0.6}
               >
                 {a.coverImage ? (
                   <Image source={{ uri: a.coverImage }} style={styles.cover} />
@@ -175,31 +174,29 @@ export default function UserArticlesScreen() {
                     <Text style={styles.metaText}>{fmtDate(a.publishedAt ?? a.createdAt)}</Text>
                   </View>
                 </View>
-              </TouchableOpacity>
+              </Tappable>
             ))}
             {totalPages > 1 ? (
               <View style={styles.pager}>
-                <TouchableOpacity
+                <Tappable
                   style={[styles.pageBtn, page <= 1 && styles.pageBtnDisabled]}
                   onPress={() => goPage(page - 1)}
                   disabled={page <= 1}
-                  activeOpacity={0.6}
                 >
                   <ChevronLeft size={14} color={tokens.text.primary} />
                   <Text style={styles.pageBtnText}>{t('user.articles.prevPage')}</Text>
-                </TouchableOpacity>
+                </Tappable>
                 <Text style={styles.pageInfo}>
                   {t('userArticles.pageInfo', { page, totalPages })}
                 </Text>
-                <TouchableOpacity
+                <Tappable
                   style={[styles.pageBtn, page >= totalPages && styles.pageBtnDisabled]}
                   onPress={() => goPage(page + 1)}
                   disabled={page >= totalPages}
-                  activeOpacity={0.6}
                 >
                   <Text style={styles.pageBtnText}>{t('user.articles.nextPage')}</Text>
                   <ChevronRight size={14} color={tokens.text.primary} />
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ) : null}
           </>

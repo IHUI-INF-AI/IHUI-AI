@@ -5,7 +5,8 @@
 
 import { rnSpacing } from '@ihui/design-tokens'
 import { useState } from 'react'
-import { ScrollView, Share, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, Share, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -120,8 +121,7 @@ export function PdfToolsScreen() {
       >
         <Text className="text-xs text-gray-500 dark:text-neutral-400">{t('pdfTools.hint')}</Text>
 
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           onPress={() => void onPick()}
           disabled={converting}
           className={`mt-3 items-center rounded-md py-3 ${converting ? 'bg-orange-400' : 'bg-orange-600'}`}
@@ -129,7 +129,7 @@ export function PdfToolsScreen() {
           <Text className="text-sm font-medium text-white">
             {converting ? t('pdfTools.converting') : t('pdfTools.pick')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
 
         {fileName ? (
           <Text className="mt-2 text-center text-xs text-gray-400" numberOfLines={1}>
@@ -146,15 +146,14 @@ export function PdfToolsScreen() {
               >
                 {outName}
               </Text>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 onPress={onShare}
                 hitSlop={{ top: 6, bottom: 6 }}
               >
                 <Text className="text-xs text-orange-600 dark:text-orange-400">
                   {t('pdfTools.share')}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
             <View className="mt-2 rounded-md bg-gray-50 p-3 dark:bg-neutral-800">
               <Text selectable className="text-xs leading-4 text-gray-700 dark:text-neutral-200">

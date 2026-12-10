@@ -8,9 +8,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'
@@ -156,30 +156,28 @@ export default function VoiceSttScreen() {
                   </Text>
                   <Text style={styles.fileSize}>{formatFileSize(file.size)}</Text>
                 </View>
-                <TouchableOpacity
+                <Tappable
                   onPress={clearFile}
                   disabled={busy}
                   hitSlop={8}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('voiceStt.clear')}
                 >
                   <X size={18} color={tokens.text.secondary} />
-                </TouchableOpacity>
+                </Tappable>
               </View>
             </View>
           ) : (
-            <TouchableOpacity
+            <Tappable
               style={styles.uploadBox}
               onPress={() => void pickFile()}
               disabled={busy}
-              activeOpacity={0.6}
               accessibilityRole="button"
             >
               <Upload size={30} color={tokens.text.secondary} />
               <Text style={styles.uploadTitle}>{t('voiceStt.selectFile')}</Text>
               <Text style={styles.uploadHint}>{t('voiceStt.supported')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           )}
 
           <View style={styles.field}>
@@ -196,11 +194,10 @@ export default function VoiceSttScreen() {
             />
           </View>
 
-          <TouchableOpacity
+          <Tappable
             style={[styles.primaryBtn, (!file || busy) && styles.disabled]}
             onPress={() => void transcribe()}
             disabled={!file || busy}
-            activeOpacity={0.6}
           >
             {busy ? (
               <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />
@@ -210,15 +207,15 @@ export default function VoiceSttScreen() {
             <Text style={styles.primaryBtnText}>
               {busy ? t('voiceStt.transcribing') : t('voiceStt.transcribe')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
 
           {error ? (
             <View style={styles.errorBox}>
               <Text style={styles.errorText}>{error}</Text>
               {file ? (
-                <TouchableOpacity onPress={() => void transcribe()} activeOpacity={0.6} hitSlop={6}>
+                <Tappable onPress={() => void transcribe()} hitSlop={6}>
                   <Text style={styles.retryText}>{t('voiceStt.retry')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
           ) : null}

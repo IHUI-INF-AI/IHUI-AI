@@ -19,7 +19,7 @@
  *   - 圆角只走 2/4/6/8/12/16 梯度,禁止 rounded-full / 9999px / 50%
  *   - 禁止 divide-y / divide-x / 单边 border 当分割线,用 gap + 背景色对比替代
  *   - 禁止 emoji 当 UI 图标,一律 lucide-react-native
- *   - RN 0.86 Fabric:Pressable 的 backgroundColor 不渲染 → 交互元素用 TouchableOpacity;
+ *   - RN 0.86 Fabric:Pressable 的 backgroundColor 不渲染 → 交互元素用 Tappable;
  *     ScrollView 需要确定高度 → 调用方必须把本组件放进定高/flex 容器,内部列表用 flex:1
  *   - 类型零 any
  *
@@ -39,7 +39,8 @@ import {
 import type { ModelTier, ModelUsageCategory } from '@ihui/types'
 import { tokens, currentRnTheme } from '../theme/active-tokens'
 import { ChevronDown, ChevronUp, History, Search } from 'lucide-react-native'
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import ModelList, { type ModelListItem, type ModelListGroup } from './ModelList'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
@@ -190,10 +191,9 @@ export default function ModelPickerList({
 
       {archived.length > 0 ? (
         <View style={[styles.archiveSection, showArchive ? styles.archiveSectionOpen : null]}>
-          <TouchableOpacity
+          <Tappable
             style={styles.toggle}
             onPress={handleToggle}
-            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityState={{ expanded: showArchive }}
             accessibilityLabel={`${t('chat.modelHistoryToggle')} (${archived.length})`}
@@ -207,7 +207,7 @@ export default function ModelPickerList({
             ) : (
               <ChevronDown size={16} color={tokens.text.secondary} />
             )}
-          </TouchableOpacity>
+          </Tappable>
 
           {showArchive ? (
             <View style={styles.archiveWrap}>
