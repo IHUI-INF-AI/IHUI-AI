@@ -20,6 +20,7 @@ import {
   Text,
   View,
   useWindowDimensions,
+  type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native'
@@ -172,9 +173,23 @@ export default function Carousel({
     autoplay && slides.length > 1,
   )
   const scrollRef = useRef<ScrollView>(null)
-  // slide 步长:调用方传了 itemWidth(容器实际宽)用它,否则退回应用框架实际宽
+  // slide 步长:调用方传了 itemWidth(容器实际宽)用它;否则用本组件 onLayout 量到的
+  // 容器实际宽;首帧还没量到才退回应用框架宽。
+  // 2026-12-10 真机实证:AgentScreen 顶部 banner 的容器有左右 margin(rpx(10)=5dp),
+  // 只退回 appFrameWidth 会让每张 slide 比可视区宽 10dp —— 图片右边缘被裁、下一张从左
+  // 侧漏出一条(真机截到白箭头),而该屏圆角 overflow:hidden 又把漏边遮掉一半,肉眼只
+  // 看到"图右边怪怪的"。量容器宽是唯一不依赖调用方算 margin 的解法。
   const appFrameWidth = useAppFrameWidth()
-  const slideWidth = itemWidth ?? appFrameWidth
+  const [measuredWidth, setMeasuredWidth] = useState(0)
+  const slideWidth = itemWidth ?? (measuredWidth > 0 ? measuredWidth : appFrameWidth)
+  const onLayoutRoot = useCallback(
+    (e: LayoutChangeEvent) => {
+      const w = e.nativeEvent.layout.width
+      // 半像素容差:横竖屏切换/字体缩放的亚像素抖动不该触发重排。
+      if (w > 0 && Math.abs(w - measuredWidth) > 0.5) setMeasuredWidth(w)
+    },
+    [measuredWidth],
+  )
 
   // 有项因失败被摘掉后,current 可能暂时越界(自动播放的下一跳会自己取模收敛),
   // 这里只把这一帧的落点夹回首项,不做任何位移补偿。
@@ -210,7 +225,7 @@ export default function Carousel({
     // 此前 RN 端的圆角落在各屏的外层 wrapper 上,于是:同名组件在两端声明在不同层 →
     // 跨端对账门读到的两个集合恒等而屏幕上并不等;而没包 wrapper 的那一屏干脆是方角。
     // 端内各屏的 wrapper 不再需要补圆角(边距仍归各屏)。
-    <View className="w-full overflow-hidden rounded-2xl" style={{ height }}>
+    <View className="w-full overflow-hidden rounded-2xl" style={{ height }} onLayout={onLayoutRoot}>
       <ScrollView
         ref={scrollRef}
         horizontal
