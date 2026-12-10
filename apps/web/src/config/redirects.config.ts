@@ -126,6 +126,10 @@ export const vueToNextRedirects = [
   // 2026-12-11:工单回复页只是脱离工单上下文的只读回复表,不带 ticketId 时永远空态;
   // /admin/ticket 已内置回复表单与状态流转,旧地址 308 回工单管理。
   { source: '/admin/ticket-reply', destination: '/admin/ticket', permanent: true },
+  // 2026-12-11:用户中心与用户管理同调 /api/admin/users,但只剩基础增删改,
+  // 且“修改身份/分配用户”两个动作调用的 /identity、/assign 后端并不存在;
+  // 统一收敛到功能完整的 /admin/users,旧地址 308。
+  { source: '/admin/user-center', destination: '/admin/users', permanent: true },
   { source: '/edu/learn/detail/:courseId', destination: '/edu/courses/:courseId', permanent: true },
   { source: '/edu/learn/certificate', destination: '/certificate/verify', permanent: true },
   { source: '/edu/member', destination: '/student', permanent: true },

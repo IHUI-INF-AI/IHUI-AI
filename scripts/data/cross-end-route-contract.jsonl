@@ -334,7 +334,6 @@
 {"web":"admin/user-agent-audio","webPath":"/admin/user-agent-audio","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/user-agent-context","webPath":"/admin/user-agent-context","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/user-agent-image","webPath":"/admin/user-agent-image","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/user-center","webPath":"/admin/user-center","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/user-margin","webPath":"/admin/user-margin","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/user-stat","webPath":"/admin/user-stat","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/users","webPath":"/admin/users","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}

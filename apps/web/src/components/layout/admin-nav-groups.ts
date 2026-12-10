@@ -78,7 +78,6 @@ import {
   ClipboardCheck,
   CreditCard as PayIcon,
   ScrollText as LogIcon,
-  UserCog,
   History,
   Hash,
   CalendarClock,
@@ -200,7 +199,6 @@ export interface AdminNavItem {
     | 'authRole'
     | 'authUserVip'
     | 'authVeriCodes'
-    | 'userCenter'
     | 'eduOrganization'
     | 'eduPlatform'
     | 'eduUserPlatform'
@@ -419,7 +417,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   // 2026-12-07 去重:/admin/login-logs 已在 redirects.config 永久 308 到
   // /admin/system/login-logs,且本清单 System 模块下已有同一目标条目。
   // 保留旧路径那条会让后台菜单出现一个点进去必然跳走的死按钮,故删本条。
-  { href: '/admin/user-center', labelKey: 'userCenter', icon: UserCog },
   // 教育模块扩展
   { href: '/admin/edu/organization', labelKey: 'eduOrganization', icon: Building2 },
   { href: '/admin/edu/platform', labelKey: 'eduPlatform', icon: School },
