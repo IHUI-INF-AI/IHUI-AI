@@ -619,6 +619,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         dynamicLabel: '提现管理',
       },
       {
+        href: '/admin/invoices/applications',
+        labelKey: 'dashboard',
+        icon: ClipboardCheck,
+        dynamicLabel: '发票申请',
+      },
+      {
         href: '/admin/invoices/titles',
         labelKey: 'dashboard',
         icon: Receipt,
