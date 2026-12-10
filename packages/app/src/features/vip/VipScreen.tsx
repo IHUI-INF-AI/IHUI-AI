@@ -172,7 +172,9 @@ export function VipScreen({
               const FeatureIcon = feature.icon ?? FEATURE_ICONS[feature.id] ?? Sparkles
               return (
                 <View key={feature.id} style={styles.featureRow}>
-                  <FeatureIcon size={24} color={tk.text.secondary} />
+                  <View style={styles.featureIconWrap}>
+                    <FeatureIcon size={18} color={tk.vip.goldText} />
+                  </View>
                   <View style={styles.featureTextWrap}>
                     <Text style={styles.featureTitle}>{feature.title}</Text>
                     <Text style={styles.featureDesc}>{feature.desc}</Text>
@@ -360,9 +362,15 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.lg,
       padding: rnSpacing.lg,
       borderRadius: rnRadius.xl,
-      borderWidth: 1,
-      borderColor: 'transparent',
       backgroundColor: tk.surface.card,
+    },
+    featureIconWrap: {
+      width: 36,
+      height: 36,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: rnRadius.lg,
+      backgroundColor: tk.surface.muted,
     },
     featuresTitle: {
       ...rnType.title,
@@ -374,11 +382,11 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
+      paddingVertical: rnSpacing['sm-loose'],
     },
     featureTextWrap: { flex: 1 },
     featureTitle: {
-      fontSize: rnType.body.size,
+      fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -418,8 +426,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
-      borderTopWidth: 1,
-      borderTopColor: tk.border.light,
       backgroundColor: tk.surface.card,
     },
     buyPrice: { flexDirection: 'row', alignItems: 'flex-end' },
@@ -515,8 +521,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-start',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: tk.border.light,
     },
     overlayBenefitTextWrap: { flex: 1 },
     overlayBenefitTitle: {

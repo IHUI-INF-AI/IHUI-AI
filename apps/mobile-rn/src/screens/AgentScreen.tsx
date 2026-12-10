@@ -723,11 +723,13 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
             onPress={() => navigation.navigate('Master')}
             accessibilityRole="button"
             accessibilityLabel={t('nav.master')}
-            style={styles.masterEntry}
+            style={({ pressed }) =>
+              pressed ? [styles.masterEntry, styles.masterEntryPressed] : styles.masterEntry
+            }
             android_ripple={{ color: tokens.surface.muted }}
           >
             <View style={styles.masterEntryIcon}>
-              <Sparkles size={18} color={tokens.text.primary} />
+              <Sparkles size={22} color={tokens.brand.ctaForeground} />
             </View>
             <View style={styles.masterEntryText}>
               <Text numberOfLines={1} style={styles.masterEntryTitle}>
@@ -737,7 +739,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
                 {t('nav.masterHint')}
               </Text>
             </View>
-            <ChevronRight size={18} color={tokens.text.medium} />
+            <ChevronRight size={20} color={tokens.text.medium} />
           </Pressable>
           {banners.length > 0 ? (
             <View style={styles.carouselWrap}>
@@ -986,36 +988,39 @@ const styles = StyleSheet.create({
   },
   sectionWrap: { marginHorizontal: rpx(taroSpacing.md), marginTop: rpx(16) },
   // 总管入口卡(2026-12-06):AI 首屏顶部常驻,点一下进 Master 屏
+  // 2026-12-10 抖化:升级为屏级主视觉锚点 —— 品牌反转图标块(黑底白字/白底黑字)、
+  // 标题升一档字号、垂直留白放大;在暗色智能体流里读得出"这是总入口"。
   masterEntry: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(12),
-    marginTop: rpx(16),
+    gap: rpx(14),
+    marginTop: rpx(20),
     marginHorizontal: rpx(taroSpacing.md),
     paddingHorizontal: rpx(taroSpacing.md),
-    paddingVertical: rpx(12),
-    borderRadius: rnRadius.lg,
+    paddingVertical: rpx(16),
+    borderRadius: rnRadius.xl,
     borderWidth: 1,
-    borderColor: tokens.stroke.default,
+    borderColor: tokens.stroke.subtle,
     backgroundColor: tokens.surface.card,
   },
+  masterEntryPressed: { opacity: 0.9, transform: [{ scale: 0.98 }] },
   masterEntryIcon: {
-    width: rpx(36),
-    height: rpx(36),
+    width: rpx(48),
+    height: rpx(48),
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.muted,
+    borderRadius: rnRadius.lg,
+    backgroundColor: tokens.brand.cta,
   },
   masterEntryText: { flex: 1, minWidth: 0 },
   masterEntryTitle: {
-    fontSize: rnType.body.size,
+    fontSize: rnType.subtitle.size,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   masterEntryHint: {
-    marginTop: rpx(2),
-    fontSize: rnType.caption.size,
+    marginTop: rpx(3),
+    fontSize: rnType.bodySm.size,
     color: tokens.text.secondary,
   },
   viewSwitch: {

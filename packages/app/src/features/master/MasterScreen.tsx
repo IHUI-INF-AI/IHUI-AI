@@ -19,6 +19,7 @@ import {
   ListTodo,
   LoaderCircle,
   Mic,
+  MoreHorizontal,
   Pencil,
   Plus,
   Repeat,
@@ -381,6 +382,8 @@ export function MasterScreen({
   const [definitionConfirmId, setDefinitionConfirmId] = useState<string | null>(null)
   const [editingDefinitionId, setEditingDefinitionId] = useState('')
   const [inputFocused, setInputFocused] = useState(false)
+  /** 页头「⋯」溢出菜单(2026-12-10):原 5 个动作按钮挤在一行,低频入口收进底部菜单 */
+  const [moreOpen, setMoreOpen] = useState(false)
   const canSend = draft.trim().length > 0 && !sending
   const canEditDefinition = !!agentDraftLoader && !!agentDraftSaver
 
@@ -638,61 +641,8 @@ export function MasterScreen({
           {onBack ? <BackChevron colorScheme={mode} onPress={onBack} /> : null}
           <Text numberOfLines={1}>{masterName}</Text>
           {pulse ? <MasterPulseInline pulse={pulse} tk={tk} /> : null}
-          {onRefreshAgents ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
-              style={styles.headerAction}
-              onPress={toggleAgents}
-              accessibilityRole="button"
-              accessibilityLabel={agentsLabel}
-            >
-              <Sparkles size={14} color={tk.text.secondary} />
-              <Text style={styles.headerActionText}>{agentsLabel}</Text>
-            </TouchableOpacity>
-          ) : null}
-          {onOpenTasks ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
-              style={styles.headerAction}
-              onPress={onOpenTasks}
-              accessibilityRole="button"
-              accessibilityLabel={tasksLabel}
-            >
-              <ListTodo size={14} color={tk.text.secondary} />
-              <Text style={styles.headerActionText}>{tasksLabel}</Text>
-            </TouchableOpacity>
-          ) : null}
-          {onOpenApprovals ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
-              style={styles.headerAction}
-              onPress={onOpenApprovals}
-              accessibilityRole="button"
-              accessibilityLabel={
-                approvalsCount > 0 ? `${approvalsLabel} ${approvalsCount}` : approvalsLabel
-              }
-            >
-              <ShieldAlert
-                size={14}
-                color={approvalsCount > 0 ? tk.warning.amberText : tk.text.secondary}
-              />
-              <Text style={styles.headerActionText}>
-                {approvalsCount > 0 ? `${approvalsLabel} ${approvalsCount}` : approvalsLabel}
-              </Text>
-            </TouchableOpacity>
-          ) : null}
-          {onRefreshSessions ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
-              style={styles.headerAction}
-              onPress={toggleHistory}
-              accessibilityRole="button"
-              accessibilityLabel={historyLabel}
-            >
-              <History size={14} color={tk.text.secondary} />
-              <Text style={styles.headerActionText}>{historyLabel}</Text>
-            </TouchableOpacity>
-          ) : null}
+          {/* 页头收敛(2026-12-10):只留「新对话」一个主操作 + 「⋯」溢出菜单。
+              低频入口(智能体/任务/待确认/历史)收进底部菜单,标题行不再挤 5 个按钮。 */}
           <TouchableOpacity
             activeOpacity={0.6}
             style={styles.headerAction}
@@ -700,8 +650,17 @@ export function MasterScreen({
             accessibilityRole="button"
             accessibilityLabel={newSessionLabel}
           >
-            <Plus size={14} color={tk.text.secondary} />
+            <Plus size={18} color={tk.text.primary} />
             <Text style={styles.headerActionText}>{newSessionLabel}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            activeOpacity={0.6}
+            style={styles.headerAction}
+            onPress={() => setMoreOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel="更多"
+          >
+            <MoreHorizontal size={20} color={tk.text.secondary} />
           </TouchableOpacity>
         </GlassPage.Header>
       }
@@ -834,6 +793,94 @@ export function MasterScreen({
             <Send size={16} color={tk.brand.ctaForeground} />
           </TouchableOpacity>
         </View>
+
+        {/* 「⋯」溢出菜单(2026-12-10):页头收敛后的低频入口集合,底部抽屉形态,
+            与历史/智能体侧滑同一套遮罩与卡片语言。 */}
+        {moreOpen ? (
+          <>
+            <TouchableOpacity
+              activeOpacity={0.6}
+              style={styles.sheetBackdrop}
+              onPress={() => setMoreOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel="关闭更多菜单"
+            />
+            <View style={styles.moreSheet}>
+              <Text style={styles.moreSheetTitle}>更多</Text>
+              {onRefreshAgents ? (
+                <TouchableOpacity
+                  activeOpacity={0.6}
+                  style={styles.moreRow}
+                  onPress={() => {
+                    setMoreOpen(false)
+                    toggleAgents()
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={agentsLabel}
+                >
+                  <Sparkles size={18} color={tk.text.secondary} />
+                  <Text style={styles.moreRowText}>{agentsLabel}</Text>
+                  <ChevronRight size={16} color={tk.text.tertiary} />
+                </TouchableOpacity>
+              ) : null}
+              {onOpenTasks ? (
+                <TouchableOpacity
+                  activeOpacity={0.6}
+                  style={styles.moreRow}
+                  onPress={() => {
+                    setMoreOpen(false)
+                    onOpenTasks()
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={tasksLabel}
+                >
+                  <ListTodo size={18} color={tk.text.secondary} />
+                  <Text style={styles.moreRowText}>{tasksLabel}</Text>
+                  <ChevronRight size={16} color={tk.text.tertiary} />
+                </TouchableOpacity>
+              ) : null}
+              {onOpenApprovals ? (
+                <TouchableOpacity
+                  activeOpacity={0.6}
+                  style={styles.moreRow}
+                  onPress={() => {
+                    setMoreOpen(false)
+                    onOpenApprovals()
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    approvalsCount > 0 ? `${approvalsLabel} ${approvalsCount}` : approvalsLabel
+                  }
+                >
+                  <ShieldAlert
+                    size={18}
+                    color={approvalsCount > 0 ? tk.warning.amberText : tk.text.secondary}
+                  />
+                  <Text style={styles.moreRowText}>
+                    {approvalsCount > 0 ? `${approvalsLabel} ${approvalsCount}` : approvalsLabel}
+                  </Text>
+                  <ChevronRight size={16} color={tk.text.tertiary} />
+                </TouchableOpacity>
+              ) : null}
+              {onRefreshSessions ? (
+                <TouchableOpacity
+                  activeOpacity={0.6}
+                  style={styles.moreRow}
+                  onPress={() => {
+                    setMoreOpen(false)
+                    toggleHistory()
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={historyLabel}
+                >
+                  <History size={18} color={tk.text.secondary} />
+                  <Text style={styles.moreRowText}>{historyLabel}</Text>
+                  <ChevronRight size={16} color={tk.text.tertiary} />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          </>
+        ) : null}
 
         {historyOpen ? (
           <>

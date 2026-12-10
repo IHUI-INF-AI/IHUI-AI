@@ -57,23 +57,29 @@ export function createMasterStyles(tk: AppThemeTokens) {
     bubble: {
       maxWidth: '86%',
       paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
+      paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadius['2xl'],
     },
-    bubbleUser: { backgroundColor: tk.brand.cta },
+    // 2026-12-10 抖化:iOS 消息气泡的"分侧圆角"语言 —— 用户气泡收右下角、
+    // 助手气泡收左下角,两边的"尾巴"方向一眼可辨,不再是一对对称圆角。
+    bubbleUser: {
+      backgroundColor: tk.brand.cta,
+      borderBottomRightRadius: rnRadius.md,
+    },
     bubbleAssistant: {
       backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: tk.border.light,
+      borderBottomLeftRadius: rnRadius.md,
     },
     bubbleUserText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.body.lineHeight,
+      fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       color: tk.brand.ctaForeground,
     },
     bubbleAssistantText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.body.lineHeight,
+      fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       color: tk.text.primary,
     },
     bubbleErrorText: { color: tk.text.secondary, fontStyle: FONT_STYLES.italic },
@@ -109,14 +115,14 @@ export function createMasterStyles(tk: AppThemeTokens) {
     input: {
       flex: 1,
       maxHeight: 120,
-      minHeight: 40,
+      minHeight: 44,
       paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      paddingVertical: rnSpacing['sm-loose'],
+      borderRadius: rnRadius.xl,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.card,
-      fontSize: rnType.bodySm.size,
+      backgroundColor: tk.surface.inputBg,
+      fontSize: rnType.body.size,
       color: tk.text.primary,
     },
     // 聚焦态:裸 RN TextInput 必须给出可见聚焦反馈(G-978007 普查锁),
@@ -124,10 +130,15 @@ export function createMasterStyles(tk: AppThemeTokens) {
     inputFocused: {
       borderColor: tk.brand.cta,
     },
+    // 2026-12-10 抖化:发送键从"内边距撑出来的矮块"改成 40×40 方形锚点,
+    // 输入条 minHeight 44,按钮 40 在同一条基线上略缩 2dp,视觉更利落;
+    // 圆角取 xl 档(方形),避免纯圆判红。
     sendButton: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      width: 40,
+      height: 40,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: rnRadius.xl,
       backgroundColor: tk.brand.cta,
       opacity: 1,
     },
@@ -187,11 +198,11 @@ export function createMasterStyles(tk: AppThemeTokens) {
     // 点按切换,不做长按:小程序的 Touchable 没有稳定的 onPressIn/Out 语义,
     // 用一次 onPress 开始/结束的契约全端一致,手指也不用一直按着。
     voiceButton: {
-      width: 32,
-      height: 32,
+      width: 38,
+      height: 38,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.border.light,
     },
@@ -216,6 +227,42 @@ export function createMasterStyles(tk: AppThemeTokens) {
     voiceStatusText: {
       fontSize: rnType.caption.size,
       color: tk.text.secondary,
+    },
+    // ── 页头「⋯」溢出菜单(2026-12-10)──
+    // 底部抽屉形态:顶部圆角、四行入口、与侧滑共用同一套遮罩;
+    // 行高按 48 撑开(图标 18 + 垂直 padding),
+    // 与「更多」按钮的 20px 字形形成主次却不抢标题行。
+    moreSheet: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: tk.surface.card,
+      borderTopLeftRadius: rnRadius['2xl'],
+      borderTopRightRadius: rnRadius['2xl'],
+      paddingHorizontal: rnSpacing.md,
+      paddingTop: rnSpacing.md,
+      paddingBottom: rnSpacing['3xl'],
+      gap: rnSpacing.xs,
+    },
+    moreSheetTitle: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.secondary,
+      marginBottom: rnSpacing.xs,
+    },
+    moreRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.md,
+      paddingVertical: rnSpacing.md,
+      paddingHorizontal: rnSpacing.sm,
+      borderRadius: rnRadius.lg,
+    },
+    moreRowText: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      color: tk.text.primary,
     },
     // ── 会话抽屉(2026-12-04)──
     // 覆盖层压在整屏之上,不做页面跳转:翻历史时草稿还在,关掉抽屉能接着打字。
