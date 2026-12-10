@@ -8,7 +8,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, fireEvent, waitFor } from '@testing-library/react'
 
-import { CategoryMenu } from '@ihui/rn-app'
+import { CategoryMenu, computePanelStyle } from '../../../packages/app/src/components/category/CategoryMenu'
 import { getTokens } from '../../../packages/app/src/theme/tokens'
 import type { CategoryItem } from '../../../packages/app/src/components/category/types'
 
@@ -119,6 +119,44 @@ describe('CategoryMenu 唯一呈现:收起触发 + 锚定面板', () => {
     // 回落到首项不算「已激活」,描边仍是 field
     const box = triggerOf(container).querySelector('div') as HTMLElement
     expect(box.style.borderColor).not.toBe(rgbOf(getTokens('light').stroke.selected))
+  })
+})
+
+// 真机 2026-12-10 反例取证:1640×720 横屏、触发器 y=634 时,旧算法把面板画到 y≈40。
+// 判据锁在纯函数上,不再依赖 measureInWindow / jsdom 布局。
+describe('computePanelStyle 锚定落位', () => {
+  const base = { screenWidth: 1640, screenHeight: 720, panelWidth: 240, panelMaxHeight: 320 }
+
+  it('上方空间充足:贴在触发器下沿', () => {
+    const style = computePanelStyle({ ...base, anchor: { x: 16, y: 120, width: 120, height: 32 } })
+    expect(style.top).toBe(156)
+    expect(style.bottom).toBeUndefined()
+  })
+
+  it('下方不足则上翻:bottom 贴触发器上沿,面板底边距触发器 4px', () => {
+    const style = computePanelStyle({ ...base, anchor: { x: 16, y: 634, width: 120, height: 32 } })
+    // 旧算法 top = 634 - 320 - 4 = 310(且实测更离谱),新算法由 bottom 兜底
+    expect(style.top).toBeUndefined()
+    expect(style.bottom).toBe(720 - 634 + 4)
+  })
+
+  it('矮屏上翻时高度按上方可用空间收缩,不越过状态栏', () => {
+    // 400 高的极窄窗口:y=260 上方只剩 248,面板高度必须跟着收
+    const style = computePanelStyle({
+      anchor: { x: 16, y: 260, width: 120, height: 32 },
+      screenWidth: 1640,
+      screenHeight: 400,
+      panelWidth: 240,
+      panelMaxHeight: 320,
+    })
+    expect(style.bottom).toBe(400 - 260 + 4)
+    expect(style.maxHeight).toBe(Math.min(320, Math.max(120, 260 - 12)))
+  })
+
+  it('缺锚点(未测到布局)回落固定落位,不抛异常', () => {
+    const style = computePanelStyle({ ...base, anchor: null })
+    expect(style.top).toBe(96)
+    expect(style.left).toBe(16)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
