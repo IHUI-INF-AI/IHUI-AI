@@ -7,9 +7,10 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, Mail } from 'lucide-react'
+import { Mail } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { BackButton } from '@/components/common'
+import { DataTable, type Column } from '@/components/data'
 import {
   Button,
   Dialog,
@@ -30,74 +31,64 @@ interface PrivateLetter {
   createdAt: string
 }
 
-const th = 'px-4 py-2.5 font-medium'
-
 export default function PrivateLettersPage() {
   const t = useTranslations('admin.privateLetters')
   const tc = useTranslations('common')
-  const [currentPage] = React.useState(1)
   const [detail, setDetail] = React.useState<PrivateLetter | null>(null)
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin', 'private-letters', currentPage],
+    queryKey: ['admin', 'private-letters'],
     queryFn: () => apiOrThrow<{ list: PrivateLetter[] }>('/api/admin/private-letters'),
   })
 
   const list = data?.list ?? []
 
+  const columns: Column<PrivateLetter>[] = [
+    {
+      key: 'senderName',
+      title: t('colSender'),
+      render: (item) => <span className="font-medium">{item.senderName ?? '-'}</span>,
+    },
+    { key: 'receiverName', title: t('colReceiver'), render: (item) => item.receiverName ?? '-' },
+    {
+      key: 'content',
+      title: t('colLastMessage'),
+      render: (item) => (
+        <span className="block max-w-xs break-words text-muted-foreground">{item.content}</span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: t('colUpdatedAt'),
+      render: (item) => <span className="text-muted-foreground">{item.createdAt}</span>,
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      render: (item) => (
+        <button className="text-primary hover:underline" onClick={() => setDetail(item)}>
+          {t('view')}
+        </button>
+      ),
+    },
+  ]
+
   return (
     <div className="space-y-4 px-4 py-4">
       <BackButton />
       <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-body">
-          <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-            <tr>
-              <th className={th}>{t('colSender')}</th>
-              <th className={th}>{t('colReceiver')}</th>
-              <th className={th}>{t('colLastMessage')}</th>
-              <th className={th}>{t('colUpdatedAt')}</th>
-              <th className={th}>{t('colActions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </td>
-              </tr>
-            ) : list.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
-                  <Mail className="mx-auto mb-2 h-8 w-8 opacity-40" />
-                  {t('noData')}
-                </td>
-              </tr>
-            ) : (
-              list.map((item) => (
-                <tr key={item.id} className="hover:bg-muted/30">
-                  <td className="px-4 py-2.5 font-medium">{item.senderName ?? '-'}</td>
-                  <td className="px-4 py-2.5">{item.receiverName ?? '-'}</td>
-                  <td className="px-4 py-2.5 text-muted-foreground max-w-xs break-words">
-                    {item.content}
-                  </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{item.createdAt}</td>
-                  <td className="px-4 py-2.5">
-                    <button
-                      className="text-primary hover:underline"
-                      onClick={() => setDetail(item)}
-                    >
-                      {t('view')}
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        columns={columns}
+        data={list}
+        rowKey={(item) => item.id}
+        loading={isLoading}
+        emptyState={
+          <div className="py-3">
+            <Mail className="mx-auto mb-2 h-8 w-8 opacity-40" />
+            {t('noData')}
+          </div>
+        }
+      />
 
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
         <DialogContent className="max-w-lg">
