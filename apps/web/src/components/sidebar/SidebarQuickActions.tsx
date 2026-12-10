@@ -9,7 +9,12 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Plus, Package, Clock, PackageOpen, Bot } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { BTN_NEW_CONVERSATION_CLASS } from '@/lib/nav-styles'
+import {
+  SIDEBAR_QUICK_ICON_ACTIVE_CLASS,
+  SIDEBAR_QUICK_ICON_CLASS,
+  SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
+  SIDEBAR_QUICK_ITEM_CLASS,
+} from '@/lib/nav-styles'
 import { Tooltip } from '@/components/feedback'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
@@ -84,10 +89,9 @@ export function SidebarQuickActions({
               aria-pressed={masterMode && aiPanelOpen}
               data-testid="quick-master"
               className={cn(
-                'relative flex h-9 w-9 items-center justify-center rounded-md transition-colors',
-                masterMode && aiPanelOpen
-                  ? 'bg-cta text-cta-foreground'
-                  : 'text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground',
+                SIDEBAR_QUICK_ICON_CLASS,
+                'relative',
+                masterMode && aiPanelOpen && SIDEBAR_QUICK_ICON_ACTIVE_CLASS,
               )}
             >
               <Bot className="h-5 w-5" />
@@ -110,10 +114,8 @@ export function SidebarQuickActions({
             aria-pressed={masterMode && aiPanelOpen}
             data-testid="quick-master"
             className={cn(
-              BTN_NEW_CONVERSATION_CLASS,
-              masterMode && aiPanelOpen
-                ? 'bg-cta text-cta-foreground font-semibold'
-                : 'text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground',
+              SIDEBAR_QUICK_ITEM_CLASS,
+              masterMode && aiPanelOpen && SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
             )}
           >
             <Bot className="h-5 w-5 shrink-0" />
@@ -134,8 +136,11 @@ export function SidebarQuickActions({
             2026-07-19 用户反馈:整体偏灰,不再用极端黑/白对比;
             2026-11-11 用户反馈:该按钮与导航项不同,不需要「选中」语义,却常驻灰底,
             看起来像一直处于激活态 —— 与首页误高亮同型观感问题。
-            现改为与下方导航项/快捷钮完全一致的默认透明 + hover 弱底(sidebar-item-hover-bg),
-            不再有常驻底色;文字仍用 text-foreground 保持可读性。
+            现改为与下方导航项/快捷钮完全一致的默认透明 + hover 弱底(sidebar-item-hover-bg)。
+            2026-12-11 根治文字色漂移(用户反馈「新建对话文字跟其他文字色不一致」):
+            本按钮曾写死 text-foreground,是全列唯一常驻正文主色的条目;颜色改由
+            SIDEBAR_QUICK_ITEM_CLASS / SIDEBAR_QUICK_ICON_CLASS 单一真相源供给,
+            与 AI总管/插件市场/自动化/产物同档(默认次级灰,hover 升主色)。
             2026-08-29 迁移整合:AI 面板 header"新建任务"按钮已移除,入口统一到此按钮。
             能力 = 打开 AI 面板 + 新建会话(handleNewTask);流式中禁用(原 header 按钮能力)。 */}
       <div className={cn('mb-1', collapsed && 'flex justify-center')}>
@@ -150,7 +155,10 @@ export function SidebarQuickActions({
               data-testid="quick-new-task"
               // 2026-11-26 起 4px 档删除,control 与 chip 同为 md=6px:
               // 三枚快捷钮与导航项统一取 rounded-md,不再有 sm/md 两档并存。
-              className="flex h-9 w-9 items-center justify-center rounded-md text-foreground transition-colors hover:bg-sidebar-item-hover-bg disabled:cursor-not-allowed disabled:opacity-40"
+              className={cn(
+                SIDEBAR_QUICK_ICON_CLASS,
+                'disabled:cursor-not-allowed disabled:opacity-40',
+              )}
             >
               <Plus className="h-5 w-5" />
             </button>
@@ -163,8 +171,7 @@ export function SidebarQuickActions({
             aria-pressed={aiPanelOpen}
             data-testid="quick-new-task"
             className={cn(
-              BTN_NEW_CONVERSATION_CLASS,
-              'text-foreground hover:bg-sidebar-item-hover-bg',
+              SIDEBAR_QUICK_ITEM_CLASS,
               'disabled:cursor-not-allowed disabled:opacity-40',
             )}
           >
@@ -178,7 +185,8 @@ export function SidebarQuickActions({
             - 默认态无背景(与下方 NavLink 导航项一致),仅 hover 出现 sidebar-item-hover-bg 弱底
             - active 态(/plugins 路由命中):反色锁定(亮色黑底白字 / 暗色白底黑字),提示"正在该页面"
             - 折叠态:36×36 正方形图标按钮,与"新建任务"折叠态对齐
-            - 与新建任务按钮共用 BTN_NEW_CONVERSATION_CLASS(h-9 + gap-2 + translateY 对齐)
+            - 与新建任务按钮共用 SIDEBAR_QUICK_ICON_CLASS / SIDEBAR_QUICK_ITEM_CLASS
+              (h-9 + gap-2.5 + translateY 对齐 + 同一套文字色,hover 仅改底色)
             - 2026-07-22 用户反馈:默认不应与新建任务一样有灰底,改为透明 */}
       <div className={cn('mb-1', collapsed && 'flex justify-center')}>
         {collapsed ? (
@@ -189,10 +197,8 @@ export function SidebarQuickActions({
               aria-label={t('pluginMarket')}
               aria-current={pathname.startsWith('/plugins') ? 'page' : undefined}
               className={cn(
-                'flex h-9 w-9 items-center justify-center rounded-md transition-colors',
-                pathname.startsWith('/plugins')
-                  ? 'bg-cta text-cta-foreground'
-                  : 'text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground',
+                SIDEBAR_QUICK_ICON_CLASS,
+                pathname.startsWith('/plugins') && SIDEBAR_QUICK_ICON_ACTIVE_CLASS,
               )}
             >
               <Package className="h-5 w-5" />
@@ -204,10 +210,8 @@ export function SidebarQuickActions({
             onClick={onCloseMobile}
             aria-current={pathname.startsWith('/plugins') ? 'page' : undefined}
             className={cn(
-              BTN_NEW_CONVERSATION_CLASS,
-              pathname.startsWith('/plugins')
-                ? 'bg-cta text-cta-foreground font-semibold'
-                : 'text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground',
+              SIDEBAR_QUICK_ITEM_CLASS,
+              pathname.startsWith('/plugins') && SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
             )}
           >
             <Package className="h-5 w-5 shrink-0" />
@@ -231,10 +235,8 @@ export function SidebarQuickActions({
               aria-label={t('selfMediaAutomation')}
               aria-current={pathname.startsWith('/self-media/automation') ? 'page' : undefined}
               className={cn(
-                'flex h-9 w-9 items-center justify-center rounded-md transition-colors',
-                pathname.startsWith('/self-media/automation')
-                  ? 'bg-cta text-cta-foreground'
-                  : 'text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground',
+                SIDEBAR_QUICK_ICON_CLASS,
+                pathname.startsWith('/self-media/automation') && SIDEBAR_QUICK_ICON_ACTIVE_CLASS,
               )}
             >
               <Clock className="h-5 w-5" />
@@ -246,10 +248,8 @@ export function SidebarQuickActions({
             onClick={onCloseMobile}
             aria-current={pathname.startsWith('/self-media/automation') ? 'page' : undefined}
             className={cn(
-              BTN_NEW_CONVERSATION_CLASS,
-              pathname.startsWith('/self-media/automation')
-                ? 'bg-cta text-cta-foreground font-semibold'
-                : 'text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground',
+              SIDEBAR_QUICK_ITEM_CLASS,
+              pathname.startsWith('/self-media/automation') && SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
             )}
           >
             <Clock className="h-5 w-5 shrink-0" />
@@ -271,10 +271,8 @@ export function SidebarQuickActions({
               aria-label={tart('navEntry')}
               aria-current={pathname.startsWith('/artifacts') ? 'page' : undefined}
               className={cn(
-                'flex h-9 w-9 items-center justify-center rounded-md transition-colors',
-                pathname.startsWith('/artifacts')
-                  ? 'bg-cta text-cta-foreground'
-                  : 'text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground',
+                SIDEBAR_QUICK_ICON_CLASS,
+                pathname.startsWith('/artifacts') && SIDEBAR_QUICK_ICON_ACTIVE_CLASS,
               )}
             >
               <PackageOpen className="h-5 w-5" />
@@ -286,10 +284,8 @@ export function SidebarQuickActions({
             onClick={onCloseMobile}
             aria-current={pathname.startsWith('/artifacts') ? 'page' : undefined}
             className={cn(
-              BTN_NEW_CONVERSATION_CLASS,
-              pathname.startsWith('/artifacts')
-                ? 'bg-cta text-cta-foreground font-semibold'
-                : 'text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground',
+              SIDEBAR_QUICK_ITEM_CLASS,
+              pathname.startsWith('/artifacts') && SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
             )}
           >
             <PackageOpen className="h-5 w-5 shrink-0" />

@@ -266,11 +266,15 @@ test.describe('icon + 文字垂直对齐守门', () => {
     ).toBeLessThanOrEqual(DELTA_THRESHOLD_PX)
   })
 
-  test('新建任务按钮:Plus icon 与"新建对话"文字对齐', async ({ page }) => {
-    // 顶部"+"按钮(展开态)
+  test('新建任务按钮:Plus icon 与文字对齐(按 testid 定位,不绑死颜色类)', async ({ page }) => {
+    // 顶部"+"按钮(展开态)。
+    // 2026-12-11 修:原选择器 `button[aria-pressed][class*="bg-foreground"]` 绑的是
+    // 早已废弃的黑底反色类 —— 颜色一改测试就定位到 0 个节点、静默失效。
+    // 定位只认语义锚点(data-testid),颜色统一交给
+    // sidebar-quick-action-color-single-source.test.ts 的配色判据。
     const result = await measureAlignment(
       page,
-      'aside#main-sidebar button[aria-pressed][class*="bg-foreground"]',
+      'aside#main-sidebar button[data-testid="quick-new-task"]',
     )
     expect(
       Math.abs(result.delta - result.expectedOffset),

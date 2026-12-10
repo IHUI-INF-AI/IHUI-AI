@@ -61,15 +61,47 @@ export const NAV_ITEM_EXPANDED_CLASS = 'w-full'
 export const NAV_CHILD_CLASS =
   'flex h-9 w-full min-w-0 items-center gap-2.5 rounded-md pl-5 pr-2.5 py-1.5 text-sm font-medium leading-none whitespace-nowrap transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]'
 
-/** 通用按钮:新建任务 / 工具栏触发器
+/** 通用按钮几何类:新建任务 / 工具栏触发器
  *  - h-9 w-full 与导航项高度一致
- *  - 本身不带底色(2026-11-11 起):调用方按语义补 hover/active 态,
- *    避免常驻灰底被误读成「选中」;侧栏内统一用 hover:bg-sidebar-item-hover-bg
+ *  - **只有几何,没有颜色**(2026-11-11 起):底色/文字色由调用方按语义补。
+ *    侧边栏五个快捷入口一律改用 SIDEBAR_QUICK_ITEM_CLASS / SIDEBAR_QUICK_ICON_CLASS,
+ *    不要在调用点再写文字色/悬停色工具类(2026-12-11 颜色漂移就是这么来的)。
+ *  - 本身不带底色:避免常驻灰底被误读成「选中」;侧栏内统一用 hover:bg-sidebar-item-hover-bg
  *  - gap-2.5 + px-2.5 + py-2 与 NAV_ITEM_BASE_CLASS 完全对齐(2026-08-02 修:原 gap-2/px-3 导致文字位置与导航项不一致)
  *  - [&>span]:translate-y-[var(--text-vcenter-offset)] 对齐(默认 0.3px)
  */
 export const BTN_NEW_CONVERSATION_CLASS =
   'flex h-9 min-w-0 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]'
+
+/**
+ * 侧边栏快捷区(展开态)单一真相源 —— 新建任务 / AI总管 / 插件市场 / 自动化 / 产物。
+ *
+ * 2026-12-11 根治颜色漂移(用户反馈「新建对话文字色跟其他文字不一致」):
+ * 此前几何类共用 BTN_NEW_CONVERSATION_CLASS,颜色却由每个调用点各写一套 ——
+ * 新建任务写死 text-foreground(正文主色,亮色 #0a0a0a / 暗色 #fafafa),
+ * 其余四枚写 text-muted-foreground(次级灰,亮色 #666 / 暗色 #a3a3a3),
+ * 于是整列只有它常驻最深一档,读起来像「一直处于选中态」。
+ *
+ * 规则(改色只改这里,调用点不得再写文字色/悬停色工具类):
+ * - 默认:次级灰,与导航项 NavLink 静止态同档;
+ * - hover:弱底 + 文字升主色;
+ * - active(当前所在页 / 总管开启):由下方 ACTIVE 常量反色锁定,hover 不回落。
+ */
+export const SIDEBAR_QUICK_ITEM_CLASS =
+  `${BTN_NEW_CONVERSATION_CLASS} text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground`
+
+/** 快捷区展开态 active:反色锁定(亮色黑底白字 / 暗色白底黑字);hover 也要保持反色,
+ * 否则悬停会从 cta-foreground 跌回 text-foreground,在反色底上变成"看不见的字"。*/
+export const SIDEBAR_QUICK_ITEM_ACTIVE_CLASS =
+  'bg-cta text-cta-foreground font-semibold hover:bg-cta hover:text-cta-foreground'
+
+/** 折叠态 36×36 图标按钮:颜色口径与展开态逐字一致(同默认灰 / 同 hover 提亮) */
+export const SIDEBAR_QUICK_ICON_CLASS =
+  'flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-item-hover-bg hover:text-foreground'
+
+/** 折叠态 active:反色锁定,hover 不回落(同展开态) */
+export const SIDEBAR_QUICK_ICON_ACTIVE_CLASS =
+  'bg-cta text-cta-foreground hover:bg-cta hover:text-cta-foreground'
 
 /** 通用 chip / 可关闭标签
  *  - h-7 = 28px(比主导航项略矮)
