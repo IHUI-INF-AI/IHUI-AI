@@ -43,8 +43,24 @@ export function getPanelBucket(viewportWidth: number): AiPanelBucket {
 }
 
 /** 浮窗默认尺寸(与停靠宽度解耦),四周最少留 8px。
- *  2026-11-30:宽度与最小档对齐 400(见下),避免"默认 360 却小于最小 400"这种自相矛盾档位。 */
+ *  2026-11-30:宽度与最小档对齐 400(见下),避免"默认 360 却小于最小 400"这种自相矛盾档位。
+ *  2026-12-10:400 只作兜底与 SSR 一致值,真实默认宽由 defaultFloatWidthFor(视口) 给。 */
 export const AI_FLOAT_DEFAULT_WIDTH = 400
+/** 默认宽度上限:与停靠态宽度同档(AI_PANEL_DEFAULT_WIDTH = 480) —— 浮窗↔停靠切换时宽度不跳变。 */
+export const AI_FLOAT_MAX_DEFAULT_WIDTH = 480
+/**
+ * 当前视口下的默认宽度(2026-12-10,跟着默认高度 88% 一起定)。
+ * 高度到 88% 后 400×880 是 1:2.2 的"瘦长条",读起来像侧边挂了个窄抽屉;
+ * 按屏宽 45% 给宽并收在 [400, 480]:1200 → 480(1:1.83)、1000 → 450、900 → 405、800 → 400。
+ * 上限取 480 而非更大,是因为再宽就吃掉工作内容区,用户想宽自己拉(自定义后锁绝对值)。
+ */
+export function defaultFloatWidthFor(viewportWidth: number): number {
+  if (!Number.isFinite(viewportWidth) || viewportWidth <= 0) return AI_FLOAT_DEFAULT_WIDTH
+  return Math.min(
+    AI_FLOAT_MAX_DEFAULT_WIDTH,
+    Math.max(AI_FLOAT_DEFAULT_WIDTH, Math.round(viewportWidth * 0.45)),
+  )
+}
 /** 兜底高度:只在"拿不到视口高度"或"旧默认值迁移判定"时用。
  *  真正的默认高度自 2026-12-10 起按视口 88% 走 defaultFloatHeightFor(),不再固定 600。 */
 export const AI_FLOAT_DEFAULT_HEIGHT = 600
@@ -112,7 +128,7 @@ export interface AiFloatRect extends AiFloatSize {
 
 /**
  * 浮窗尺寸:优先用户缩放后的尺寸(2026-11-15 八向拉伸),再按视口收口。
- * - 未传 preferred = 按视口给默认:宽 400、高 = 屏高 88%(2026-12-10 起,不再固定 600);
+ * - 未传 preferred = 按视口给默认:宽 = 屏宽 45% 收在 [400,480]、高 = 屏高 88%(2026-12-10);
  * - 任何视口都不越界(窄屏收窄,矮屏收矮);视口比最小档还小时以视口为准。
  */
 export function getFloatSize(
@@ -123,7 +139,9 @@ export function getFloatSize(
   const maxWidth = Math.max(0, viewportWidth - AI_FLOAT_MARGIN * 2)
   const maxHeight = Math.max(0, viewportHeight - AI_FLOAT_MARGIN * 2)
   const wantWidth =
-    preferred && Number.isFinite(preferred.width) ? preferred.width : AI_FLOAT_DEFAULT_WIDTH
+    preferred && Number.isFinite(preferred.width) && preferred.width > 0
+      ? preferred.width
+      : defaultFloatWidthFor(viewportWidth)
   const wantHeight =
     preferred && Number.isFinite(preferred.height) && preferred.height > 0
       ? preferred.height
