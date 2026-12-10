@@ -296,15 +296,22 @@ export default function GenUiConsolePage() {
   const [importOpen, setImportOpen] = React.useState(false)
   const [importTableId, setImportTableId] = React.useState<number | null>(null)
   const [importName, setImportName] = React.useState('')
+  // 已导入表可能超过 50 张，原先固定 page=1&pageSize=50 会让后面的表永远选不到。
+  const [tablePage, setTablePage] = React.useState(1)
+  const TABLE_PAGE_SIZE = 100
 
   const tablesQuery = useQuery({
-    queryKey: ['gen-ui', 'gen-tables'],
+    queryKey: ['gen-ui', 'gen-tables', tablePage],
     queryFn: () =>
       apiOrThrow<{ list: GenTableRow[]; total: number }>(
-        '/api/gen-table/tables?page=1&pageSize=50',
+        `/api/gen-table/tables?page=${tablePage}&pageSize=${TABLE_PAGE_SIZE}`,
       ),
     enabled: importOpen,
   })
+  const tableTotalPages = Math.max(
+    1,
+    Math.ceil((tablesQuery.data?.total ?? 0) / TABLE_PAGE_SIZE),
+  )
 
   const detailQuery = useQuery({
     queryKey: ['gen-ui', 'gen-table', importTableId],
@@ -757,6 +764,32 @@ export default function GenUiConsolePage() {
           ) : (
             <div className="font-[weight:inherit] text-label text-muted-foreground">
               还没有导入的表。在上方输入业务表名，点“导入并读取结构”即可。
+            </div>
+          )}
+
+          {tablesQuery.data && tablesQuery.data.total > TABLE_PAGE_SIZE && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-label text-muted-foreground">
+              <span>
+                共 {tablesQuery.data.total} 张表，第 {tablePage} / {tableTotalPages} 页
+              </span>
+              <div className="flex items-center gap-1">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={tablePage <= 1}
+                  onClick={() => setTablePage((p) => Math.max(1, p - 1))}
+                >
+                  上一页
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={tablePage >= tableTotalPages}
+                  onClick={() => setTablePage((p) => Math.min(tableTotalPages, p + 1))}
+                >
+                  下一页
+                </Button>
+              </div>
             </div>
           )}
 
