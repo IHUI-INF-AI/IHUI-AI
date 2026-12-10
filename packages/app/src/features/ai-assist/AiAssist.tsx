@@ -9,6 +9,7 @@
  * 契约与执行器单一真相源 = @ihui/types/ai-assist。
  */
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Check, Sparkles } from 'lucide-react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'
 import type { AiAssistContext, AiAssistDiagnosis, AiAssistPlan } from '@ihui/types/ai-assist'
@@ -45,7 +46,7 @@ export function AiAssistButton({
   if (settled) {
     return (
       <View style={[styles.settledRow, style]} testID={testID}>
-        <Text style={styles.settledMark}>✓</Text>
+        <Check size={rnType.label.size} color={tk.text.secondary} />
         <Text style={styles.settledText}>{state === 'sent' ? sentLabel : draftedLabel}</Text>
       </View>
     )
@@ -64,7 +65,7 @@ export function AiAssistButton({
       {state === 'pending' ? (
         <ActivityIndicator size="small" color={tk.text.primary} />
       ) : (
-        <Text style={styles.buttonGlyph}>✦</Text>
+        <Sparkles size={rnType.bodySm.size} color={tk.text.primary} />
       )}
       <Text style={styles.buttonText}>{label}</Text>
       <Text style={styles.buttonArrow}>→</Text>
@@ -153,7 +154,7 @@ export function AiDiagnosisCard({
   if (state === 'anonymous') {
     return (
       <View style={styles.card} testID={testID}>
-        <Text style={styles.cardTitle}>✦ {labels.title}</Text>
+        <Text style={styles.cardTitle}>{labels.title}</Text>
         <Text style={styles.hintText}>{labels.anonymousHint}</Text>
         <View style={styles.actionRow}>
           {onLogin ? (
@@ -224,7 +225,7 @@ export function AiDiagnosisCard({
   return (
     <View style={styles.card} testID={testID}>
       <View style={styles.titleRow}>
-        <Text style={styles.cardTitle}>✦ {labels.title}</Text>
+        <Text style={styles.cardTitle}>{labels.title}</Text>
         <Text style={styles.sourceText}>
           {diagnosis.source === 'ai' ? labels.sourceAi : labels.sourceRules}
         </Text>
@@ -331,7 +332,6 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.compact,
       justifyContent: 'center',
     },
-    buttonGlyph: { fontSize: rnType.bodySm.size, color: tk.text.primary },
     buttonText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.medium,
@@ -347,8 +347,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     ghostBtnText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
-    settledRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    settledMark: { fontSize: rnType.label.size, color: tk.text.secondary },
+    settledRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     settledText: { fontSize: rnType.label.size, color: tk.text.secondary },
     srOnly: { height: 0, opacity: 0 },
   })

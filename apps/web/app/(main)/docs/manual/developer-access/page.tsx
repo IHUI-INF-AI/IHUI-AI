@@ -101,7 +101,7 @@ export default function ManualDeveloperAccessPage() {
               href="#other-clients"
               className="rounded-md bg-primary px-3 py-1.5 text-label font-medium text-primary-foreground hover:opacity-90"
             >
-              🧭 看各客户端怎么填
+              看各客户端怎么填
             </a>
             <a
               href="/developer/relay/keys"

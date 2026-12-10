@@ -25,6 +25,7 @@ import {
 } from '@ihui/shared/ui/float-box-spec'
 import type { ConnectivityBannerKind, ConnectivityReason } from '@ihui/shared/utils/connectivity'
 import { rnRadius } from '@ihui/design-tokens'
+import { scaleText } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { tokens as tk } from '../theme/active-tokens'
 import { GLASS_BAR_SURFACE, GLASS_FLOAT_SHADOW } from '../theme/glass-bar-surface'
@@ -161,7 +162,7 @@ function renderBanner(Icon: LucideIcon, tone: string, label: string, anim: Banne
       </View>
       <Icon size={FLOAT_BOX_ICON_SIZE_PX} color={tone} />
       <Text
-        style={[styles.message, { color: tk.text.primary }]}
+        style={[styles.message, scaleText(styles.message), { color: tk.text.primary }]}
         numberOfLines={3}
         allowFontScaling={false}
       >

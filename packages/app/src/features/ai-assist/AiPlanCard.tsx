@@ -10,6 +10,7 @@
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
+import { Sparkles } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'
 import {
   runAiAssistPlan,
@@ -103,7 +104,7 @@ export function AiPlanCard({
 
   return (
     <View style={[styles.card, style]} testID={testID}>
-      <Text style={styles.title}>✦ {plan.title}</Text>
+      <Text style={styles.title}>{plan.title}</Text>
 
       {plan.steps.map((step) => {
         const state = stepStates[step.id] ?? 'pending'
@@ -161,7 +162,7 @@ export function AiPlanCard({
           {running ? (
             <ActivityIndicator size="small" color={tk.text.primary} />
           ) : (
-            <Text style={styles.runGlyph}>✦</Text>
+            <Sparkles size={rnType.bodySm.size} color={tk.text.primary} />
           )}
           <Text style={styles.runText}>{running ? labels.running : labels.run}</Text>
         </TouchableOpacity>
@@ -210,7 +211,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       minHeight: rnControlHeight.compact,
     },
-    runGlyph: { fontSize: rnType.bodySm.size, color: tk.text.primary },
     runText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.medium,

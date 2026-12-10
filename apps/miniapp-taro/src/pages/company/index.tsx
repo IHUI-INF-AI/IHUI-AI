@@ -7,7 +7,7 @@ import { Text, View } from '@tarojs/components'
 import { setNavigationBarTitle } from '@tarojs/taro'
 
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
-import { FONT_WEIGHTS, taroType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RADIUS_CSS_PX, taroType } from '@ihui/design-tokens'
 
 import { WEB_BASE_URL } from '@/constants/web-portal'
 import ThemeRoot from '@/components/ThemeRoot'
@@ -26,7 +26,7 @@ const DEPARTMENTS = COMPANY_DEPARTMENT_META
 const cardStyle = {
   background: 'var(--color-surface-card, #ffffff)',
   border: '1px solid var(--color-border-light, #e8edf2)',
-  borderRadius: '14px',
+  borderRadius: RADIUS_CSS_PX.xl,
   padding: '14px 16px',
   marginBottom: '10px',
 } as const
@@ -68,7 +68,7 @@ export default function CompanyPage() {
           style={{
             background: 'var(--color-brand-accent-deep, #4a7a96)',
             color: '#fff',
-            borderRadius: '14px',
+            borderRadius: RADIUS_CSS_PX.xl,
             padding: '14px 16px',
             marginBottom: '16px',
             textAlign: 'center',

@@ -626,4 +626,60 @@ Release APK 内 `assets/index.android.bundle`（15,913,972 B）是 Hermes 字节
 - 档位名「创作者版 · 月付 / 年付」「专业版 · 年付」来自数据库 `vip_levels.name`，单语言字段；英文化需加多语言列并回填。
 - `/vip/enterprise`（To B 询价页）与 `/vip/trader`（交易者方案页）整页中文硬编码，未做 i18n。
 - 真实微信 / 支付宝扫码扣款、余额实扣仍需李总本人持账号操作。
+
+---
+
+## 第三十二轮（2026-12-10）：算力包 / 推广中心 / 操盘手三页 25 键 + 会员族导航与商品文案补齐
+
+### 1. 范围与审计结论
+
+- `/vip/credits`（算力包，301 行，227 汉字）：17 处文案。
+- `/vip/referral`（推广中心，170 行，160 汉字）：18 处文案，模块级 `STATUS_LABEL` 移入组件内。
+- `/vip/trader`（操盘手，42 行）：2 处，顺带删掉未使用的 `import * as React`（存量 TS6133）。
+- `/vip/enterprise`（820 汉字）与 `admin/vip-*` 带正式豁免 `i18n-content-exempt-file`（豁免至 2027-06-30），不动。
+- `/vip/refund`（543 汉字）是法律承诺文本，未动；翻译需带「以简体中文原文为准」声明，待拍板。
+
+### 2. 改法
+
+- 新增 25 键 × 五语言（`vip` 59 → 78 → 103），复用既有 `vip.scanTitle*` / `vip.waitingPay` / `common.loading` / `payment.checkout.*` 等。
+- 本轮追加：
+  - `FamilyNavBar.tsx` 会员与定价族 5 个标签 + aria 接 `nav.membership*` 6 键；新增 `labelKey` / `ariaLabelKey` 可选字段，未迁移的族原样中文（安全网）。
+  - `credits` 页商品名 / 承诺 / 交付项来自 DB 单语言字段：中文原样、其余语言走 `vip.creditsPackName` / `creditsPromise` / `creditsDeliverable*` 4 个模板键；千分位按 locale。
+  - `referral` 未登录引导按钮走 `common.login`，不再恒中文。
+  - 删除上一轮排查残留的 `__dbg` 调试输出两处。
+
+### 3. 提交
+
+- `3ee964fd4`：三页 tsx + zh-CN/zh-TW/en（6 文件 172+/61-）。
+- `60e2b645d`：ja/ko 25 键对象空间提交。
+- `de18048af`：本轮六文件（credits / referral / FamilyNavBar + zh-CN / zh-TW / en，91+/24-）。
+- `7407fb0c7`：ja/ko 10 键对象空间提交（blob `b7f54df1f` / `2804470669`，tree `ea0f535ba`）。
+- 本地校验：prettier 六文件通过；eslint 三 tsx 0 error（3 存量 warning）；tsc 16 条存量（FamilyNavBar / credits / referral 零错误；顺修 stripLocale 的 undefined 收窄，17 → 16）。
+
+### 4. 生产
+
+- 构建 / 部署继续走 schtasks 计划任务（`IHUI-Build-M` / `IHUI-Deploy-M`），日志 `build-20261210m.log` 28,724 B。
+- `BUILD_OK` / `BUILD_EXIT=0` / `DEPLOY_EXIT=0`，蓝绿 `active=green`，`BUILD_ID = FmLiJsq9jTqv40J0AJ2h5`（上一版 `uEqnLnm0IzWHOUBnralpQ`），`updatedAt 2026-12-10T18:56:37+08:00`。
+
+### 5. 「生产页永远卡加载中」的真相（重要更正）
+
+前一轮曾判定「生产 `/vip/credits` 永远停在加载中、catalog 请求根本没发出」。本轮用 Playwright Chromium 复核确认：**这是验收环境造成的误判，生产页面本身正常。**
+
+- 内置浏览器（`browserId:'bib'`）所在页面上下文**禁用了 JavaScript**：页面里 136 个 script（99 个外链 + 34 个内联）全部不执行，动态插入 `<script>` 也不执行（`window.__T42` 为 undefined），`window.__next_f` / `window.webpackChunk_N_E` 均 undefined。因此页面只是 SSR 快照，「加载中...」永远不会消失，`getNetworkRequests` 也看不到页面自己发的请求。
+- 换用 Playwright Chromium 后：`window.webpackChunk_N_E` 有 89–112 项、`main` 上出现 React 内部键、页面完整渲染。三次采样显示 `readyState` 从 `interactive`（HTML 流未结束）到 `complete` 需 25–35 秒，随后内容出现。
+- 真实渲染耗时（同城、冷启动）：`/vip/credits` 首次 18–35 秒、二次 9 秒；`/vip/referral` 3 秒；`/vip/trader` 3 秒。**首屏慢是真实体验问题**（HTML 流被某个 Suspense 边界拖住），已记入遗留，不是本轮 i18n 改动引入。
+
+### 6. 真实浏览器验收（Playwright Chromium 1440×1100，未登录）
+
+- **中文态**：导航「会员中心 / 会员定价 / 模型定价 / 推广中心 / 交易者方案」；`/vip/credits` 显示「算力包 / 点数用完随时续购，不绑会员档位，不过期 / 算力包 · 1,000 点 / ¥19.90 / 一次购买 / 含 1,000 点，点数不过期 / 选择支付方式 / 微信支付 / 支付宝 / 立即购买」，`__dbg` 已消失；`/vip/referral` 显示「请先登录后查看推广中心 / 登录」；`/vip/trader` 显示「操盘手方案 / 操盘手/矩阵账号方案已并入企业版，按席位与交付内容单独报价 / 查看企业版方案 / 返回」。
+- **英文态**：导航 `Membership / Membership pricing / Model pricing / Referral center / Trader plans`；credits 显示 `Credits / Top up anytime — no plan lock-in, credits never expire. / 1,000 credits / $2.98 / one-time purchase / Includes 1,000 credits, never expire / Pay-as-you-go credits that never expire / Works with all enabled models / Credits never expire / Choose payment method / WeChat Pay / Alipay / Buy once`；referral 显示 `Please log in to view the referral center / Login`；trader 显示 `Trader Plan / The trader / multi-account plan has been merged into Enterprise... / View Enterprise plan / Back`。
+- 截图（六张，均为真实 Chromium 渲染）：`prod-vip-credits-i18n-2026-12-10.png`（131,801 B）、`prod-vip-credits-i18n-en-2026-12-10.png`（126,565 B）、`prod-vip-referral-i18n-2026-12-10.png`（102,460 B）、`prod-vip-referral-i18n-en-2026-12-10.png`（100,642 B）、`prod-vip-trader-i18n-2026-12-10.png`（113,842 B）、`prod-vip-trader-i18n-en-2026-12-10.png`（108,646 B）。
+
+### 7. 仍未覆盖（如实）
+
+- `FamilyNavBar` 其余 8 个族（知识 / 记忆 / 工具 / 用户 / 发布 / 分销 / 模型 / 钱包 / 收件箱）标签仍中文硬编码，本轮只迁了会员与定价族。
+- 档位名「创作者版 · 月付 / 年付」「专业版 · 年付」与算力包描述来自 DB 单语言字段；算力包已用 i18n 模板兜底，档位名仍需加多语言列。
+- `/vip/refund` 543 汉字法律条款未翻译，需拍板是否加「以简体中文原文为准」。
+- 首屏 HTML 流被 Suspense 拖住导致 9–35 秒才出内容，待定位是哪个边界。
+- 真实微信 / 支付宝扫码扣款、余额实扣仍需李总本人持账号操作。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

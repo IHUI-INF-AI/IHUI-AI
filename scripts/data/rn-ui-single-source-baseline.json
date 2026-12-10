@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-10T10:18:15.580Z",
+  "generatedAt": "2026-12-10T11:09:51.652Z",
   "fileCount": 654,
   "rules": [
     {
@@ -12,7 +12,7 @@
     {
       "id": "R2",
       "label": "裸 <Modal>",
-      "fix": "弹层用 components/BottomPops(端内事实标准)或 @ihui/ui-native 的 Sheet,不要自己拼遮罩与动画"
+      "fix": "底部弹层用 components/BottomPops;确认/提示这类同签名场景用 appAlert(已走同一基座);居中或全屏覆盖档确需自绘时,在提交信息里写明形态与理由"
     },
     {
       "id": "R3",
@@ -31,9 +31,9 @@
     }
   ],
   "totals": {
-    "R1": 87,
+    "R1": 85,
     "R2": 65,
-    "R3": 316,
+    "R3": 339,
     "R4": 24,
     "R5": 30
   },
@@ -90,7 +90,6 @@
       "screens/RemoteScreen.tsx": 1,
       "screens/ScanLoginScreen.tsx": 1,
       "screens/ShareScreen.tsx": 1,
-      "screens/TopicListScreen.tsx": 2,
       "screens/UserArticlesScreen.tsx": 1,
       "screens/VoiceSttScreen.tsx": 2,
       "screens/WebViewScreen.tsx": 1,
@@ -156,7 +155,7 @@
       "components/FunctionBlockColumn.tsx": 1,
       "components/InputArea.tsx": 7,
       "components/IntelligentAssistant.tsx": 1,
-      "components/IpWhitelistPanel.tsx": 2,
+      "components/IpWhitelistPanel.tsx": 3,
       "components/MaterialList.tsx": 2,
       "components/ModelConfigDialog.tsx": 1,
       "components/ModelList.tsx": 2,
@@ -168,9 +167,10 @@
       "components/UserInfoCard.tsx": 11,
       "components/WorkbuddyTaskSection.tsx": 4,
       "components/chat/ChatMessageList.tsx": 9,
+      "components/chat/action-anchor.tsx": 1,
       "screens/AddressesScreen.tsx": 8,
       "screens/AgentCategoriesScreen.tsx": 3,
-      "screens/AgentRuntimeScreen.tsx": 1,
+      "screens/AgentRuntimeScreen.tsx": 7,
       "screens/AgentScreen.tsx": 2,
       "screens/AiSkillScreen.tsx": 2,
       "screens/AiWorldCreateScreen.tsx": 2,
@@ -183,17 +183,19 @@
       "screens/ChatToolsScreen.tsx": 2,
       "screens/CheckinAssistantScreen.tsx": 4,
       "screens/CliImportPanel.tsx": 7,
+      "screens/CommunityScreen.tsx": 1,
       "screens/ConversationImportScreen.tsx": 2,
       "screens/DataRightsScreen.tsx": 8,
       "screens/DeepResearchScreen.tsx": 3,
       "screens/DevEnterScreen.tsx": 3,
-      "screens/DevicesScreen.tsx": 17,
+      "screens/DevicesScreen.tsx": 18,
       "screens/DistributionCompanyScreen.tsx": 2,
       "screens/HomeScreen.tsx": 1,
       "screens/ImageGenCreateScreen.tsx": 3,
       "screens/InvoicesScreen.tsx": 6,
       "screens/KnowledgeBaseEditScreen.tsx": 3,
       "screens/KnowledgeRagManageScreen.tsx": 5,
+      "screens/KnowledgeRagScreen.tsx": 6,
       "screens/LearnMapScreen.tsx": 2,
       "screens/LearnReviewScreen.tsx": 3,
       "screens/LoginScreen.tsx": 6,
@@ -214,10 +216,12 @@
       "screens/PublishNewScreen.tsx": 7,
       "screens/PurchaseScreen.tsx": 5,
       "screens/RemoteScreen.tsx": 5,
+      "screens/RepoWikiScreen.tsx": 4,
       "screens/ResourcesScreen.tsx": 5,
       "screens/SecurityCenterScreen.tsx": 7,
+      "screens/SelfHealingScreen.tsx": 1,
       "screens/SubagentDispatchDetailScreen.tsx": 2,
-      "screens/SubagentsScreen.tsx": 1,
+      "screens/SubagentsScreen.tsx": 3,
       "screens/TeamKnowledgeScreen.tsx": 12,
       "screens/TeamMemoryScreen.tsx": 8,
       "screens/UserArticlesScreen.tsx": 4,

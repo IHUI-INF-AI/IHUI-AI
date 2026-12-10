@@ -131,7 +131,7 @@ export function MemoryDetailScreen({
         </GlassPage.Header>
       }
     >
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.contentWrap}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.contentWrap} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
           <View style={styles.badgeRow}>
             <View style={[styles.badge, { backgroundColor: tc.bg }]}>
@@ -189,7 +189,7 @@ export function MemoryDetailScreen({
               <>
                 <TouchableOpacity
                   style={styles.outlineBtn}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={busy !== null}
                   onPress={() => {
@@ -202,7 +202,7 @@ export function MemoryDetailScreen({
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.primaryBtn, busy !== null && styles.btnDisabled]}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={busy !== null}
                   onPress={() => void handleSave()}
@@ -217,7 +217,7 @@ export function MemoryDetailScreen({
               <>
                 <TouchableOpacity
                   style={styles.outlineBtn}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={busy !== null}
                   onPress={startEdit}
@@ -227,7 +227,7 @@ export function MemoryDetailScreen({
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.dangerBtn}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={busy !== null}
                   onPress={() => void handleDelete()}

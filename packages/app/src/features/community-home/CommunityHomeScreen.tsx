@@ -748,7 +748,7 @@ export function CommunityHomeScreen({
                 accessibilityLabel={a.name}
               >
                 <Text style={[styles.chipText, { color: txt.primary }]} numberOfLines={1}>
-                  🤖 {a.name}
+                  {a.name}
                 </Text>
               </TouchableOpacity>
             ))}

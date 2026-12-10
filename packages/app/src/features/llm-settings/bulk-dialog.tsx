@@ -294,6 +294,7 @@ export function LlmBulkDialog({
       {header}
       <ScrollView
         contentContainerStyle={{ padding: rnSpacing.md, paddingBottom: rnSpacing['2xl'] }}
+        keyboardShouldPersistTaps="handled"
       >
         <View style={{ flexDirection: 'row', gap: rnSpacing.xs, marginBottom: rnSpacing.sm }}>
           <Pressable

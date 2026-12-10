@@ -14,6 +14,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { Check } from 'lucide-react-native'
 import * as DocumentPicker from '@/platform/document-picker'
 import { fetchApi } from '@ihui/api-client'
 import { toFriendlyOr } from '@ihui/shared/utils'
@@ -321,7 +322,7 @@ export function CliImportPanel() {
                   <Text className="mr-2 flex-1 text-xs font-medium text-neutral-900 dark:text-neutral-100">
                     {provider.name}
                   </Text>
-                  <Text className="text-xs text-neutral-500">{checked ? '✓' : ''}</Text>
+                  {checked ? <Check size={14} color="#6b7280" /> : null}
                 </View>
                 <Text className="mt-1 text-xs text-neutral-500" numberOfLines={1}>
                   {provider.baseUrl || provider.providerCode}

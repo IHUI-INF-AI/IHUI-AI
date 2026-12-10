@@ -126,6 +126,7 @@ export function VipScreen({
         style={styles.container}
         contentContainerStyle={styles.body}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        keyboardShouldPersistTaps="handled"
       >
         {children}
 

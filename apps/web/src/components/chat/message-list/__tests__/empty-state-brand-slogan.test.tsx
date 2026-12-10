@@ -11,7 +11,7 @@
  */
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
-import { EmptyState } from '../EmptyState'
+import { EmptyState, emptyStateLayout } from '../EmptyState'
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
@@ -34,6 +34,31 @@ describe('EmptyState · 平台口号', () => {
   it('未传 brandSlogan 时不渲染口号(异常空态不冒品牌话术)', () => {
     render(<EmptyState {...BASE} showTemplates={false} />)
     expect(screen.queryByRole('img', { name: '智汇AI · 不止于办公' })).toBeNull()
+  })
+})
+
+/**
+ * 空态三档布局(2026-12-10):88% 浮窗的消息区约 700 高,纯居中会让上下各留 180px 空洞,
+ * 欢迎块改贴上方 10% 起步;矮容器仍居中,360 档仍 compact。
+ */
+describe('EmptyState · 高度三档布局', () => {
+  it('矮容器(360)→ compact,隐去吉祥物档', () => {
+    expect(emptyStateLayout(360)).toEqual({ compact: false, tall: false, padTop: 0 })
+    expect(emptyStateLayout(300)).toEqual({ compact: true, tall: false, padTop: 0 })
+  })
+
+  it('常规高度(600)→ 仍居中', () => {
+    expect(emptyStateLayout(600)).toEqual({ compact: false, tall: false, padTop: 0 })
+  })
+
+  it('高容器(700 / 880)→ tall,上边距取 10%', () => {
+    expect(emptyStateLayout(700)).toEqual({ compact: false, tall: true, padTop: 70 })
+    expect(emptyStateLayout(880)).toEqual({ compact: false, tall: true, padTop: 88 })
+  })
+
+  it('取不到高度(NaN / 0)→ 走居中,不擅自上移', () => {
+    expect(emptyStateLayout(Number.NaN)).toEqual({ compact: false, tall: false, padTop: 0 })
+    expect(emptyStateLayout(0)).toEqual({ compact: false, tall: false, padTop: 0 })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
