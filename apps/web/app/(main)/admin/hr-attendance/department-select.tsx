@@ -37,7 +37,8 @@ export function DepartmentSelect({
   const list = data?.list ?? EMPTY_DEPARTMENTS
 
   React.useEffect(() => {
-    if (!value && list.length > 0) onChange(list[0].id)
+    const first = list[0]
+    if (!value && first) onChange(first.id)
   }, [value, list, onChange])
 
   return (
