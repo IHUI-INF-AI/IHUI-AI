@@ -377,6 +377,13 @@ fn clamp_to_main_client(_app: &AppHandle, rect: DockRect) -> DockRect {
 /// 否则右侧“环境检测/登录”等会被裁掉。其他站点保持 100%，避免响应式页面被误缩。
 fn apply_page_zoom(wv: &Webview, url: &str, rect: &DockRect) {
     let is_tax = url.contains("chinatax.gov.cn");
+    // 前端 ResizeObserver 在拖拽/缩放时每帧都会上报，宽度没实际变化就不再往
+    // 页面里重复注入样式表 —— 反复 eval 会让税局这种重排版站点一直闪。
+    static LAST_W: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let w_key = rect.width.round() as u32;
+    if LAST_W.swap(w_key, std::sync::atomic::Ordering::Relaxed) == w_key {
+        return;
+    }
     log::info!("[zoom] url={} rect={:.1} is_tax={}", url, rect.width, is_tax);
     let page_zoom = if is_tax {
         // 税局正文自身按 1180px 的固定桌面布局排版；宿位宽度是最终可视宽度。
@@ -428,30 +435,18 @@ fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: 
     // 折叠隐藏期间也要落位，只是不显示页面（place_host 按 DOCK_HIDDEN 决定 show）。
     // 否则折叠时前端的一次上报会把位置和尺寸丢掉，展开后页面停在创建窗口时的默认矩形上。
     let mut rect = clamp_to_main_client(app, rect);
-    // 页面要占满工作区承载面：右/下一直延伸到主窗客户区边沿，底角圆角与
-    // 窗口自身圆角同心 —— 否则页面下面会留一条和窗口圆角错位的空白带。
+    // 页面尺寸 = 工作区容器自己的内容区，只向外盖住容器那圈 6px 左边框和
+    // 8px 底边框，不超过容器外框。
+    //
+    // 这里绝不能再把宽度"延伸"到主窗客户区右边（旧实现 rect.width = client.right - x）：
+    // 那样页面宽度恒等于窗口宽，窗口缩小/放大时 WebView2 只是被裁掉或留白，页面内容
+    // 根本不会重新排版 —— 用户看到的"网页不跟着变尺寸"就是这个。容器宽是随窗口实
+    // 时变化的，页面跟随容器的真实宽高，ResizeObserver 才有意义。
     #[cfg(target_os = "windows")]
-    if let (Some(main), Some(scale)) = (
-        app.get_webview_window("main"),
-        in_window(app).ok().and_then(|w| w.scale_factor().ok()),
-    ) {
-        let mut client = Default::default();
-        if scale > 0.0
-            && main.hwnd().is_ok()
-            && unsafe { GetClientRect(main.hwnd().unwrap_or_default(), &mut client) }.is_ok()
-        {
-            let right = client.right as f64 / scale;
-            let bottom = client.bottom as f64 / scale;
-            if right > rect.x + 40.0 {
-                // 工作区卡片左边有一圈 6px 的描边，页面要连这圈一起铺满，
-                // 左下角的圆角才能和卡片的圆角同心，不至于露出一块灰色三角。
-                rect.x -= 6.0;
-                rect.width = (right - rect.x).max(1.0);
-            }
-            if bottom > rect.y + 40.0 {
-                rect.height = (bottom - rect.y).max(1.0);
-            }
-        }
+    {
+        rect.x -= 6.0;
+        rect.width = (rect.width + 6.0).max(1.0);
+        rect.height = (rect.height + 8.0).max(1.0);
     }
     // 页面只占工作区容器自己的可见外框：右侧、底部与容器留同样的间距，
     // 与左侧 AI 面板上下 8px 间距一致，不再外扩到窗口边框。
