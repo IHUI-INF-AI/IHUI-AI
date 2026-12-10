@@ -25417,7 +25417,13 @@
     "quotaVipMultiple": "（{multiple} 倍）",
     "quotaMonthlyBonus": "、さらに毎月 {points} ポイント",
     "referEarn": "紹介で報酬",
-    "enterpriseQuote": "企業版お見積もり（チーム / シート）"
+    "enterpriseQuote": "企業版お見積もり（チーム / シート）",
+    "badgeRecurringMonthly": "毎月継続",
+    "trialDaysHint": "{days} 日間トライアル",
+    "cardMonthlyEquivalent": "月あたり {price}",
+    "cardSavePercent": "、月払いより {percent}% お得",
+    "cardFirstOrderOff": "初回 {percent}% オフ",
+    "cardRenewalOff": "更新 {percent}% オフ"
   },
   "wallet": {
     "ledgerTitle": "アカウント明細",
