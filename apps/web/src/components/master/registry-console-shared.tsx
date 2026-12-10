@@ -14,6 +14,9 @@ import { hasHan, stripInternalIds } from './master-utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { AlertTriangle } from 'lucide-react'
 
+/** 工作区视图（2026-12-08 补 collab）：抽屉与 /m/master 页签共用这一份枚举。 */
+export type ConsoleView = 'artifacts' | 'chat' | 'tasks' | 'registry' | 'approvals' | 'collab'
+
 export const REGISTRY_DELETE_OVERLAY_ID = 'master-registry-delete-dialog'
 
 export interface DefinitionView {
