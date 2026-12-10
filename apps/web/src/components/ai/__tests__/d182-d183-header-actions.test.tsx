@@ -165,7 +165,9 @@ describe('D182 锚点层:头部动作组/全屏按钮/门槛态/portal 退出键
     // 被浮窗 360 宽度拉回左侧(拖到右缘再展开了又弹回来)。作废点只有两处:
     // 重新拖面板(handleFloatDragStart)与 ⋯ 菜单的「重置窗口大小」(2026-12-09 新增)。
     expect((host.match(/setFloatFabPosition\(null\)/g) ?? []).length).toBe(2)
-    expect(host).toMatch(/handleFloatDragStart[\s\S]{0,3000}?setFloatFabPosition\(null\)/)
+    // 窗口从 3000 放宽到 6000:2026-12-10 起手处多了"左界现测 + 回写"约 10 行,
+    // setFloatFabPosition(null) 仍在本函数内、仍在越过阈值的那一刻被执行。
+    expect(host).toMatch(/handleFloatDragStart[\s\S]{0,6000}?setFloatFabPosition\(null\)/)
     expect(host).toMatch(/handleResetFloatWindow[\s\S]{0,600}?setFloatFabPosition\(null\)/)
   })
 

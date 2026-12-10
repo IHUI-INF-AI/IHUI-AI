@@ -826,9 +826,35 @@ export function AISidePanel() {
       const left = el ? Math.round(el.getBoundingClientRect().left) : AI_FLOAT_MARGIN
       setFloatLeftBound(Math.max(AI_FLOAT_MARGIN, left))
     }
-    measure()
+    // 挂载竞态(2026-12-10 实测):本组件挂到 body,首帧 effect 可能早于布局里的
+    // #work-area-portal-root 出现,一次量不到就永久停在 8px —— 公网连跑三次里有三次
+    // 贴左缘仍压在导航栏上。取不到节点就用 rAF 追若干帧,直到量到为止(上限 ~1s)。
+    let raf = 0
+    let tries = 0
+    const ensure = () => {
+      raf = 0
+      const el = document.getElementById('work-area-portal-root')
+      if (!el && tries < 60) {
+        tries += 1
+        raf = window.requestAnimationFrame(ensure)
+        return
+      }
+      measure()
+      if (el && typeof ResizeObserver !== 'undefined') {
+        // 侧边栏折叠/展开不改视口宽度,只改工作区左边界 ⇒ 盯住节点自身尺寸变化
+        ro?.disconnect()
+        ro = new ResizeObserver(() => measure())
+        ro.observe(el)
+      }
+    }
+    let ro: ResizeObserver | null = null
+    ensure()
     window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf)
+      ro?.disconnect()
+      window.removeEventListener('resize', measure)
+    }
   }, [floatMode, isSheet, viewport.width, viewport.height])
   const floatRect = React.useMemo(() => {
     if (!floatMode) return null
@@ -1954,6 +1980,8 @@ export function AISidePanel() {
     originY: number
     /** 拖拽起手时的尺寸:移动只改位置,尺寸全程不变(缩放走 handleFloatResizeStart) */
     size: { width: number; height: number }
+    /** 本次拖拽用的左缘下限:起手时现测一次(不依赖 state 是否已跟上挂载) */
+    bound: number
     /** 已越过 4px 起拖阈值:此前一律不写位置,避免单击/双击把手抖当成挪窗 */
     moved: boolean
     /** 起手时若是最大化态:记下满屏矩形,越过阈值才还原并按抓握比例落位 */
@@ -2001,7 +2029,14 @@ export function AISidePanel() {
         useAiPanelStore.getState().floatSize,
       )
       // 起手位置同样按工作区左缘收一次(渲染期已收过,这里再兜底历史脏值)
-      const rect = { ...resolved, x: Math.max(resolved.x, floatLeftBound) }
+      // 左界现测:不依赖 effect 是否已量到(挂载竞态下 state 可能还是 8),
+      // 量到就顺手回写 state,让渲染期回收与记忆重贴也用同一个值。
+      const workEl = document.getElementById('work-area-portal-root')
+      const liveBound = workEl
+        ? Math.max(AI_FLOAT_MARGIN, Math.round(workEl.getBoundingClientRect().left))
+        : floatLeftBound
+      if (liveBound !== floatLeftBound) setFloatLeftBound(liveBound)
+      const rect = { ...resolved, x: Math.max(resolved.x, liveBound) }
       const el = e.currentTarget as HTMLElement
       e.preventDefault()
       try {
@@ -2017,6 +2052,7 @@ export function AISidePanel() {
         originX: rect.x,
         originY: rect.y,
         size: { width: rect.width, height: rect.height },
+        bound: liveBound,
         moved: false,
         maxRect,
         snap: null,
@@ -2070,7 +2106,7 @@ export function AISidePanel() {
           window.innerWidth,
           window.innerHeight,
           drag.size,
-          floatLeftBound,
+          drag.bound,
         )
         drag.next = { x, y }
         // 吸附预告:顶(松手最大化)优先,其次左右缘;纯几何在 lib 里有单测
@@ -2080,7 +2116,7 @@ export function AISidePanel() {
           viewportWidth: window.innerWidth,
           pointerY: ev.clientY,
           dy,
-          leftBound: floatLeftBound,
+          leftBound: drag.bound,
         })
         if (drag.snap !== nextSnap) {
           drag.snap = nextSnap
@@ -2114,7 +2150,7 @@ export function AISidePanel() {
             window.innerHeight,
             drag.size,
             AI_FLOAT_SNAP_DISTANCE,
-            floatLeftBound,
+            drag.bound,
           )
           setFloatPosition(landed)
           // 吸附边记账:落在左/右缘就记住这条边,落在中间则清掉旧记忆
@@ -2123,7 +2159,7 @@ export function AISidePanel() {
             window.innerWidth,
             window.innerHeight,
             drag.size,
-            floatLeftBound,
+            drag.bound,
           )
           setStickyEdge(edge)
           try {
