@@ -2758,6 +2758,10 @@ class AgentLoopResult:
     # 调用归还预算)。0 = 未发生续写,消费方按"未发生"处理;同时随 completed
     # checkpoint 落 metadata(output_continuations_used)供会话元数据面读取。
     output_continuations_used: int = 0
+    # 2026-12-10 观测面:本次主链派发子代理的次数(三别名合并计数);前缀指纹用于
+    # 判断 system+tools 前缀是否逐字节稳定。中断/取消等早退路径留默认值,不算缺陷。
+    subagent_dispatches: int = 0
+    tools_prefix_fingerprint: str = ""
 
 
 # ---------------------------------------------------------------------------
@@ -2881,6 +2885,13 @@ _CONTEXT_TIGHT_EXACT = frozenset(
 _CONTEXT_WIDE_PREFIXES = ("read_",)
 _CONTEXT_WIDE_EXACT = frozenset({"get_tool_schema", "present_files"})
 
+# 子代理派发工具的三个历史别名(2026-12-10 观测计数用):注册表新名
+# orchestrate_agents、旧兼容名 dispatch_subagent、引擎内置名 spawn_subagent,
+# 计数必须三者都认,否则换名后采纳率读数会静默归零。
+_SUBAGENT_TOOL_NAMES = frozenset(
+    {"dispatch_subagent", "orchestrate_agents", "spawn_subagent"}
+)
+
 
 def tools_schema_fingerprint(schemas: list[dict[str, Any]] | None) -> str:
     """工具面指纹(2026-12-10):按工具名排序 + 规范序列化后取 sha256 前 12 位.
@@ -2898,6 +2909,11 @@ def tools_schema_fingerprint(schemas: list[dict[str, Any]] | None) -> str:
         sorted(schemas or [], key=_name), ensure_ascii=False, sort_keys=True
     )
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
+
+
+def _is_subagent_tool_name(name: str | None) -> bool:
+    """是否子代理派发工具(三别名合并判定;观测计数单源)."""
+    return bool(name) and name in _SUBAGENT_TOOL_NAMES
 
 
 def _is_dirty_tool_name(name: str) -> bool:
@@ -3327,6 +3343,8 @@ class AgentLoopV2:
         self._dirty_streak: int = 0
         # 2026-12-10:工具面指纹(观测前缀稳定性;空 = 尚未构建 schema)。
         self._tools_prefix_fingerprint: str = ""
+        # 2026-12-10:主链子代理派发计数(观测采纳率;不参与任何执行判据)。
+        self._subagent_dispatches: int = 0
 
         # L5-1 错误恢复:LLM 重试配置(2026-08-12 立)
         self.llm_retry_max = llm_retry_max
@@ -7513,6 +7531,8 @@ class AgentLoopV2:
                         total_tokens_used=total_tokens,
                         stop_reason=TurnStopReason.COMPLETED,
                         output_continuations_used=output_continuations_used,
+                        subagent_dispatches=self._subagent_dispatches,
+                        tools_prefix_fingerprint=self._tools_prefix_fingerprint,
                     )
 
                 # 3. 解析 tool_calls
@@ -10327,6 +10347,11 @@ class AgentLoopV2:
           重执行,拒绝/超时不执行。
         """
         start = time.time()
+
+        # 2026-12-10 观测:三别名合并计数主链子代理派发次数(采纳率分子);
+        # 被守卫/审批拦下的尝试同样计入——采纳看"发起",拦截与否另看 error_type。
+        if _is_subagent_tool_name(tc.name):
+            self._subagent_dispatches += 1
 
         # 弱模型常见 "5" / "true" / JSON 字符串对象入参：按工具 schema 保守纠偏一次。
         # 位置在一切审批/守卫/执行之前，保证三处看到的是同一份参数；纠偏失败保留原值。

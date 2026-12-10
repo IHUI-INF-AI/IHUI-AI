@@ -895,6 +895,10 @@ async def _run_once(
         "turns": turns,
         "turnsPassed": sum(1 for turn in turns if turn["passed"]),
         "iterationsUsed": sum(turn.get("iterations", 0) for turn in turns),
+        # 2026-12-10 观测面透传:子代理派发次数 + 工具面前缀指纹。bench mock 世界
+        # 未注册子代理工具,该计数在本数据集预期为 0;两字段主要给真实会话/生产观测。
+        "subagentDispatches": getattr(result, "subagent_dispatches", 0),
+        "prefixFingerprint": getattr(result, "tools_prefix_fingerprint", ""),
     }
 
 

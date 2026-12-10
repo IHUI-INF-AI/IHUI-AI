@@ -239,6 +239,12 @@ ihui_relay 403)是生产模块 import 时的后台探测噪音:评测主链路�
 `tools_schema_fingerprint` 给工具面打 12 位指纹(按名排序后规范化序列化),
 用来观测 system+tools 前缀是否逐字节稳定 —— 稳定才谈得上上游 prompt cache 命中。
 
+观测面随结果回传(2026-12-10 补):`AgentLoopResult` 带 `subagent_dispatches`
+(主链子代理派发次数,三别名 `dispatch_subagent`/`orchestrate_agents`/`spawn_subagent`
+合并计数)与 `tools_prefix_fingerprint`;bench 结果透传为 `subagentDispatches` /
+`prefixFingerprint`。bench mock 世界未注册子代理工具,该计数在本数据集预期为 0,
+两字段主要给真实会话/生产观测采纳率与前缀稳定率。
+
 ## 与公开基准同口径(tau-bench 形状投影)
 
 `to_taubench_shape.py` 把自建多轮用例投影成 tau-bench 口径:一条任务 =
