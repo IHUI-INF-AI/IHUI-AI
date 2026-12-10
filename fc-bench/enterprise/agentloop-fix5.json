@@ -1,0 +1,176 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "qwen2.5:7b-local",
+  "guard": "on",
+  "cases": 2,
+  "turns": 6,
+  "fullPass": 2,
+  "fullPassRate": 1.0,
+  "passedTurns": 6,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "details": [
+    {
+      "id": "mt-sheet-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_spreadsheet",
+          "called": [
+            "create_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "销售表",
+                "sheet_names": [
+                  "Sheet1"
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "duration_ms": 7695
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": [
+            "write_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2",
+                "values": [
+                  [
+                    "姓名",
+                    "分数"
+                  ],
+                  [
+                    "张三",
+                    90
+                  ]
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "duration_ms": 6065
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "read_spreadsheet",
+          "called": [
+            "read_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "duration_ms": 1487
+        }
+      ],
+      "turnsPassed": 3
+    },
+    {
+      "id": "mt-contract-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_contract",
+          "called": [
+            "create_contract"
+          ],
+          "calls": [
+            {
+              "name": "create_contract",
+              "args": {
+                "contract_title": "技术服务合同",
+                "counterparty": "长春智汇",
+                "amount": 100000,
+                "start_date": "2026-12-01",
+                "end_date": "2027-11-30"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "duration_ms": 3948
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_contract",
+          "called": [
+            "update_contract",
+            "get_context_remaining"
+          ],
+          "calls": [
+            {
+              "name": "update_contract",
+              "args": {
+                "contract_id": "CON-1",
+                "field": "amount",
+                "new_value": "120000"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "duration_ms": 8330
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "query_contract",
+          "called": [
+            "query_contract"
+          ],
+          "calls": [
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "duration_ms": 4172
+        }
+      ],
+      "turnsPassed": 3
+    }
+  ]
+}

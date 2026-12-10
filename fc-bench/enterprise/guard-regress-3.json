@@ -1,0 +1,308 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "qwen3.5:4b",
+  "modelPerDomain": {},
+  "cascade": {},
+  "guard": "on",
+  "repeat": 1,
+  "cases": 3,
+  "turns": 8,
+  "fullPass": 3,
+  "fullPassRate": 1.0,
+  "passedTurns": 8,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "runs": 3,
+  "perCase": {
+    "mt-approval-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "finalStatePass": 1,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-inventory-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "finalStatePass": 1,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-cross-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "finalStatePass": 1,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-approval-01",
+      "model": "qwen3.5:4b",
+      "status": "ok",
+      "fullPass": true,
+      "finalStatePass": true,
+      "finalStateDetail": "",
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "submit_approval",
+          "called": [
+            "submit_approval"
+          ],
+          "calls": [
+            {
+              "name": "submit_approval",
+              "args": {
+                "approval_type": "采购",
+                "title": "购买测试机",
+                "amount": 8000,
+                "reason": "性能测试"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "采购审批已成功发起，审批编号为 APR-1。标题：购买测试机，金额：8000 元，原因：性能测试。",
+          "error": "",
+          "duration_ms": 7094
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "approve_request",
+          "called": [
+            "approve_request",
+            "approve_request",
+            "list_pending_approvals"
+          ],
+          "calls": [
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "APR-1",
+                "decision": "approve",
+                "comment": "同意"
+              }
+            },
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "APR-1",
+                "decision": "approve",
+                "comment": "同意"
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "IT"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "## 最终工作完成报告\n\n### ✅ 已完成事项\n\n| 项目 | 状态 | 详情 |\n|------|------|------|\n| 采购审批发起 | 已完成 | 编号：APR-1，标题：购买测试机，金额：8000元，原因：性能测试 |\n| 审批批准 | 已完成 | 状态：approved，意见：同意 |\n\n### 📋 当前系统状态\n\n调用 `list_pending_approvals` 查询 IT部门待办审批，结果显示：**无待处理审批**（所有审批已处理完毕）。\n\n### ⚠️ 说明\n\n- 本次对话中采购审批 APR-1 的发起与批准流程已全部完成\n- 审批状态为\"approved\"，",
+          "error": "",
+          "duration_ms": 23377
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "list_pending_approvals",
+          "called": [
+            "list_pending_approvals"
+          ],
+          "calls": [
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "研发部"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "## 研发部待审批事项查询结果\n\n根据查询结果，**研发部当前没有待审批事项**。\n\n所有审批流程均已处理完毕，无需额外操作。",
+          "error": "",
+          "duration_ms": 3824
+        }
+      ],
+      "turnsPassed": 3,
+      "iterationsUsed": 10,
+      "cascadeTried": [
+        "qwen3.5:4b"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-inventory-01",
+      "model": "qwen3.5:4b",
+      "status": "ok",
+      "fullPass": true,
+      "finalStatePass": true,
+      "finalStateDetail": "",
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "query_inventory",
+          "called": [
+            "query_inventory"
+          ],
+          "calls": [
+            {
+              "name": "query_inventory",
+              "args": {
+                "sku": "SKU-1",
+                "warehouse": "长春仓"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "SKU-1 在长春仓的库存为 **3** 件。",
+          "error": "",
+          "duration_ms": 2984
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "create_ticket",
+          "called": [
+            "create_ticket"
+          ],
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "仓储组",
+                "issue": "SKU-1 库存不足",
+                "priority": "urgent"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "已为您创建紧急工单：\n- **工单编号**：TKT-1\n- **客户名称**：仓储组\n- **问题描述**：SKU-1 库存不足\n- **优先级**：urgent（紧急）\n\n工单已成功创建并生效，请查收。",
+          "error": "",
+          "duration_ms": 4289
+        }
+      ],
+      "turnsPassed": 2,
+      "iterationsUsed": 4,
+      "cascadeTried": [
+        "qwen3.5:4b"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-cross-01",
+      "model": "qwen3.5:4b",
+      "status": "ok",
+      "fullPass": true,
+      "finalStatePass": true,
+      "finalStateDetail": "",
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "query_customers",
+          "called": [
+            "query_customers"
+          ],
+          "calls": [
+            {
+              "name": "query_customers",
+              "args": {
+                "region": "东北",
+                "keyword": "长春"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "在东北区域关键词是长春的客户有：\n\n| 客户ID | 客户名称 | 区域 |\n|--------|----------|------|\n| C-100 | 长春智汇 | 东北 |",
+          "error": "",
+          "duration_ms": 3042
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "query_orders",
+          "called": [
+            "query_orders"
+          ],
+          "calls": [
+            {
+              "name": "query_orders",
+              "args": {
+                "customer_id": "C-100",
+                "status": "已支付",
+                "start_date": "2026-11-01"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "查询结果显示，客户 C-100（长春智汇）从 2026-11-01 起没有已支付的订单记录。",
+          "error": "",
+          "duration_ms": 3707
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "create_ticket",
+          "called": [
+            "create_ticket"
+          ],
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "长春智汇",
+                "issue": "订单未发货",
+                "priority": "normal"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "已为您创建客服工单：\n\n| 客户名称 | 问题描述 | 优先级 | 工单编号 |\n|----------|----------|--------|----------|\n| 长春智汇 | 订单未发货 | normal | TKT-1 |\n\n工单已成功创建并生效。",
+          "error": "",
+          "duration_ms": 3817
+        }
+      ],
+      "turnsPassed": 3,
+      "iterationsUsed": 6,
+      "cascadeTried": [
+        "qwen3.5:4b"
+      ],
+      "run": 0
+    }
+  ]
+}
