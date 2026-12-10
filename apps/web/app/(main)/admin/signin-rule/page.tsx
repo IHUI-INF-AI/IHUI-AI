@@ -5,10 +5,10 @@
 'use client'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { CalendarCheck, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react'
+import { CalendarCheck, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button, SearchInput } from '@ihui/ui-react'
 import type { SigninRule } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, LogPager } from '@/components/common'
 import { CrudFormDialog, useCrudResource, type CrudField } from '@/components/admin/crud-resource'
 
 const BADGE: Record<number, string> = {
@@ -139,32 +139,15 @@ export default function AdminSigninRulePage() {
           </table>
         </div>
       </div>
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">{t('total', { total })}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={crud.page <= 1}
-            onClick={() => crud.setPage(crud.page - 1)}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            {t('prev')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {crud.page} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={crud.page >= totalPages}
-            onClick={() => crud.setPage(crud.page + 1)}
-          >
-            {t('next')}
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <LogPager
+        summary={t('total', { total })}
+        page={crud.page}
+        totalPages={totalPages}
+        onPrev={() => crud.setPage(crud.page - 1)}
+        onNext={() => crud.setPage(crud.page + 1)}
+        prevLabel={t('prev')}
+        nextLabel={t('next')}
+      />
       <CrudFormDialog
         open={!!crud.dialog}
         mode={crud.dialog?.mode ?? 'create'}
