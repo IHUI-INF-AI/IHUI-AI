@@ -9,13 +9,10 @@ import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import {
   Button,
-  ChevronLeft,
-  ChevronRight,
   Download,
   Edit,
   Input,
   Label,
-  Loader2,
   Plus,
   RotateCcw,
   SearchInput,
@@ -27,8 +24,16 @@ import {
   Trash2,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { DataTable, type Column } from '@/components/data'
 
-import { selectClass, inputSm, FLOW_STATUS, FLOW_STATUS_STYLE, getFlowExport } from './types'
+import {
+  selectClass,
+  inputSm,
+  FLOW_STATUS,
+  FLOW_STATUS_STYLE,
+  getFlowExport,
+  PAGE_SIZE,
+} from './types'
 import type { useWithdrawalFlow } from './useWithdrawalFlow'
 import { formatDate } from '@/lib/date-utils'
 
@@ -44,7 +49,6 @@ export function WithdrawalFlowTable(props: Props) {
     setFPage,
     fList,
     fTotal,
-    fTotalPages,
     fLoading,
     openCreateFlow,
     openEditFlow,
@@ -53,6 +57,82 @@ export function WithdrawalFlowTable(props: Props) {
   } = props
 
   const t = useTranslations('admin.shop')
+
+  const columns: Column<Props['fList'][number]>[] = [
+    { key: 'id', title: 'ID', render: (w) => w.id },
+    { key: 'userId', title: t('withdrawals.flow.table.userId'), render: (w) => w.userId },
+    {
+      key: 'amount',
+      title: t('withdrawals.flow.table.amount'),
+      render: (w) => <span className="font-medium">{w.amount}</span>,
+    },
+    {
+      key: 'outBillNo',
+      title: t('withdrawals.flow.table.outBillNo'),
+      render: (w) => <span className="font-mono text-label">{w.outBillNo}</span>,
+    },
+    {
+      key: 'status',
+      title: t('withdrawals.flow.table.status'),
+      render: (w) => (
+        <span
+          className={cn(
+            'inline-flex items-center rounded-md px-2 py-0.5 text-label',
+            FLOW_STATUS_STYLE[w.status] ?? 'bg-muted text-muted-foreground',
+          )}
+        >
+          {t(FLOW_STATUS[w.status] ?? '')}
+        </span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: t('withdrawals.flow.table.createdAt'),
+      render: (w) => (
+        <span className="text-label text-muted-foreground">
+          {w.createdAt ? formatDate(w.createdAt) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'updatedAt',
+      title: t('withdrawals.flow.table.updatedAt'),
+      render: (w) => (
+        <span className="text-label text-muted-foreground">
+          {w.updatedAt ? formatDate(w.updatedAt) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'transferDetail',
+      title: t('withdrawals.flow.table.transferDetail'),
+      render: (w) => <span className="block max-w-xs break-words">{w.transferDetail ?? '-'}</span>,
+    },
+    {
+      key: 'actions',
+      title: t('withdrawals.flow.table.action'),
+      align: 'right',
+      render: (w) => (
+        <div className="flex justify-end gap-1">
+          <HasPermi code="ai:withdrawal_flow:edit">
+            <Button size="sm" variant="ghost" onClick={() => openEditFlow(w)}>
+              <Edit className="h-4 w-4" />
+            </Button>
+          </HasPermi>
+          <HasPermi code="ai:withdrawal_flow:remove">
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-destructive"
+              onClick={() => handleDeleteFlow(w)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </HasPermi>
+        </div>
+      ),
+    },
+  ]
 
   function handleExport() {
     exportToExcel(
@@ -157,115 +237,15 @@ export function WithdrawalFlowTable(props: Props) {
         </HasPermi>
       </div>
 
-      <div className="overflow-x-auto ui-card rounded-lg border">
-        <table className="w-full text-body">
-          <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-            <tr>
-              <th className="px-4 py-2.5 font-medium">ID</th>
-              <th className="px-4 py-2.5 font-medium">{t('withdrawals.flow.table.userId')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('withdrawals.flow.table.amount')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('withdrawals.flow.table.outBillNo')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('withdrawals.flow.table.status')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('withdrawals.flow.table.createdAt')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('withdrawals.flow.table.updatedAt')}</th>
-              <th className="px-4 py-2.5 font-medium">
-                {t('withdrawals.flow.table.transferDetail')}
-              </th>
-              <th className="px-4 py-2.5 text-right font-medium">
-                {t('withdrawals.flow.table.action')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {fLoading ? (
-              <tr>
-                <td colSpan={9} className="px-4 py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                </td>
-              </tr>
-            ) : fList.length === 0 ? (
-              <tr>
-                <td colSpan={9} className="px-4 py-10 text-center text-muted-foreground">
-                  {t('withdrawals.flow.noData')}
-                </td>
-              </tr>
-            ) : (
-              fList.map((w) => (
-                <tr key={w.id} className="hover:bg-muted/30">
-                  <td className="px-4 py-2.5">{w.id}</td>
-                  <td className="px-4 py-2.5">{w.userId}</td>
-                  <td className="px-4 py-2.5 font-medium">{w.amount}</td>
-                  <td className="px-4 py-2.5 font-mono text-label">{w.outBillNo}</td>
-                  <td className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center rounded-md px-2 py-0.5 text-label',
-                        FLOW_STATUS_STYLE[w.status] ?? 'bg-muted text-muted-foreground',
-                      )}
-                    >
-                      {t(FLOW_STATUS[w.status] ?? '')}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">
-                    {w.createdAt ? formatDate(w.createdAt) : '-'}
-                  </td>
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">
-                    {w.updatedAt ? formatDate(w.updatedAt) : '-'}
-                  </td>
-                  <td className="max-w-xs break-words px-4 py-2.5">{w.transferDetail ?? '-'}</td>
-                  <td className="px-4 py-2.5 text-right">
-                    <div className="flex justify-end gap-1">
-                      <HasPermi code="ai:withdrawal_flow:edit">
-                        <Button size="sm" variant="ghost" onClick={() => openEditFlow(w)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </HasPermi>
-                      <HasPermi code="ai:withdrawal_flow:remove">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-destructive"
-                          onClick={() => handleDeleteFlow(w)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </HasPermi>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {fTotalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <span className="text-body text-muted-foreground">
-            {t('withdrawals.total', { total: fTotal, page: fPage, totalPages: fTotalPages })}
-          </span>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setFPage((p) => Math.max(1, p - 1))}
-              disabled={fPage <= 1}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              {t('withdrawals.prev')}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setFPage((p) => Math.min(fTotalPages, p + 1))}
-              disabled={fPage >= fTotalPages}
-            >
-              {t('withdrawals.next')}
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      )}
+      <DataTable
+        columns={columns}
+        data={fList}
+        rowKey={(w) => w.id}
+        loading={fLoading}
+        emptyState={t('withdrawals.flow.noData')}
+        pagination={{ page: fPage, pageSize: PAGE_SIZE, total: fTotal }}
+        onPageChange={setFPage}
+      />
     </>
   )
 }

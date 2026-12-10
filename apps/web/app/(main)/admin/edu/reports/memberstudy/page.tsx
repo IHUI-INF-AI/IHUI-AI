@@ -10,7 +10,8 @@ import { useQuery } from '@tanstack/react-query'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
 import { useLocale } from 'next-intl'
-import { BackButton, ListPager } from '@/components/common'
+import { BackButton } from '@/components/common'
+import { DataTable, type Column } from '@/components/data'
 import {
   BarChart3,
   BookOpen,
@@ -20,14 +21,7 @@ import {
   CheckCircle,
   ChevronLeft,
   Clock,
-  Loader2,
   SearchInput,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from '@ihui/ui-react'
 
 interface MemberStudyReport {
@@ -67,7 +61,6 @@ export default function EduReportsMemberStudyPage() {
 
   const rows = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const totalCourses = rows.reduce((a, r) => a + r.courseCount, 0)
   const totalCompleted = rows.reduce((a, r) => a + r.completedCount, 0)
   const totalHours = rows.reduce((a, r) => a + r.studyHours, 0)
@@ -78,6 +71,30 @@ export default function EduReportsMemberStudyPage() {
     hour: '2-digit',
     minute: '2-digit',
   })
+
+  const columns: Column<MemberStudyReport>[] = [
+    {
+      key: 'userName',
+      title: '会员',
+      render: (r) => <span className="font-medium">{r.userName ?? r.userId.slice(0, 8)}</span>,
+    },
+    { key: 'courseCount', title: '学习课程', render: (r) => r.courseCount },
+    {
+      key: 'completedCount',
+      title: '已完成',
+      render: (r) => <span className="text-emerald-600">{r.completedCount}</span>,
+    },
+    { key: 'studyHours', title: '学习时长', render: (r) => `${r.studyHours.toFixed(1)}h` },
+    {
+      key: 'lastStudyAt',
+      title: '最后学习',
+      render: (r) => (
+        <span className="text-label text-muted-foreground">
+          {r.lastStudyAt ? dateFmt.format(new Date(r.lastStudyAt)) : '-'}
+        </span>
+      ),
+    },
+  ]
 
   return (
     <div className="space-y-4 px-4 py-4">
@@ -139,71 +156,28 @@ export default function EduReportsMemberStudyPage() {
         />
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
-        <Table>
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">会员</TableHead>
-              <TableHead className="px-4 py-2.5">学习课程</TableHead>
-              <TableHead className="px-4 py-2.5">已完成</TableHead>
-              <TableHead className="px-4 py-2.5">学习时长</TableHead>
-              <TableHead className="px-4 py-2.5">最后学习</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  加载中...
-                </TableCell>
-              </TableRow>
-            ) : noEndpoint ? (
-              <TableRow>
-                <TableCell colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
-                  <BarChart3 className="mx-auto mb-2 h-8 w-8 opacity-40" />
-                  报表接口未配置
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={5} className="px-4 py-10 text-center text-destructive">
-                  {(error as Error).message}
-                </TableCell>
-              </TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
-                  <BarChart3 className="mx-auto mb-2 h-8 w-8 opacity-40" />
-                  暂无数据
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((r) => (
-                <TableRow key={r.id} className="hover:bg-muted/30">
-                  <TableCell className="px-4 py-2.5 font-medium">
-                    {r.userName ?? r.userId.slice(0, 8)}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">{r.courseCount}</TableCell>
-                  <TableCell className="px-4 py-2.5 text-emerald-600">{r.completedCount}</TableCell>
-                  <TableCell className="px-4 py-2.5">{r.studyHours.toFixed(1)}h</TableCell>
-                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                    {r.lastStudyAt ? dateFmt.format(new Date(r.lastStudyAt)) : '-'}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      <ListPager
-        summary={`共 ${total} 条`}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={noEndpoint || error ? [] : rows}
+        rowKey={(r) => r.id}
+        loading={isLoading}
+        emptyState={
+          noEndpoint ? (
+            <div className="py-3">
+              <BarChart3 className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              报表接口未配置
+            </div>
+          ) : error ? (
+            <div className="text-destructive">{(error as Error).message}</div>
+          ) : (
+            <div className="py-3">
+              <BarChart3 className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              暂无数据
+            </div>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
     </div>
   )
