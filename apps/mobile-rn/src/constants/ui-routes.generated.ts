@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 7787110f8a4393a0b89c711ce6b3e06f19306063
-// inputsSha256: 3a74e3409b860a47601420060e4fa7569c2b936c2ff641bdf53b8f345d7d1e44
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx d7a0952308f2a61a6b7dd64a56dacb0bc63ec3e4730a5562680bc34bdd2c74b1
+// sourceCommit: c2fde7e2bb192276eb7dfe38019b20221389fa9b
+// inputsSha256: 5b396ce955eb3731ad3bae154528471b3d3a1cdace927ef12b1326056da3600d
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx cddc22318f61cbebbbd639d65cca8915f2726859430d1fd2f1e21d5bd3f85f67
 // input: apps/mobile-rn/src/navigation/linking.ts 0b50dac14a69e3a6d3d9627a82afd20940dba91fd24d803ef06917738b437502
 // skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-10T03:04:02.398Z
+// generatedAt: 2026-12-10T18:58:26.682Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 360 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 361 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -177,6 +177,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'EduAi', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'FinanceAi', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduAiVideoCompose', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'EduAiMarking', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Plan', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'PlanDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'PlanNew', tab: false, requiresParams: false, requiredParams: [] },

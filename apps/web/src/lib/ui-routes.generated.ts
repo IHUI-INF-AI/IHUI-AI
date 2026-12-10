@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 320856f8a78b8057aba1b05f3964492db0b43d5a
-// inputsSha256: 8d21278058d0a9c9211915d29a809e34ff52496f63dc5277e576747b5aea2c2a
+// sourceCommit: c2fde7e2bb192276eb7dfe38019b20221389fa9b
+// inputsSha256: b25976104675b39e9da73108fd380602ceb95f5d57e48cad89aeef425ee2f0bf
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -291,7 +291,7 @@
 // input: apps/web/app/(main)/admin/shop/products/page.tsx 9166825f023902f6d77116bb1fcfd1a113d039cf49b7b82e883da786c228f50a
 // input: apps/web/app/(main)/admin/shop/withdrawals/page.tsx 432f6fa4f9225fc0b2ffd4011f9cefd621fc336d0b80fe985ed3d1cbf0679781
 // input: apps/web/app/(main)/admin/signin-rule/page.tsx 2f5a9bc8e821ff20cf81d55fb1aab521130d278a7a0955c293f8818e0009601e
-// input: apps/web/app/(main)/admin/site-map/page.tsx 1ca06395ffeefffb15f2df6ff76db7ca7d94a7e13479750cefb184857b66eeca
+// input: apps/web/app/(main)/admin/site-map/page.tsx a13a2004eb3e0119e899987484e02bcb3188277b6a92fba8e353228e9852f462
 // input: apps/web/app/(main)/admin/skill-batch/page.tsx b0e98fc6f14eecfe27c9eb6162987309c415a18d86811a047dd2e7e4a93e4975
 // input: apps/web/app/(main)/admin/skill-categories/page.tsx 1d38feda1ed53edd28b29deed17baf994378c9a987228805b6bce86175336c98
 // input: apps/web/app/(main)/admin/skill-market/page.tsx a8d1b7916d003f9977dec2d7b313315d0b48a8776f8da068bdd8135f6307d609
@@ -553,7 +553,7 @@
 // input: apps/web/app/(main)/edu-ai/certification/page.tsx 3f543c22a94c8efe3c9f7cb9f299eacdf557f3a9200db8eb768f0fc7cd564cb1
 // input: apps/web/app/(main)/edu-ai/courses/page.tsx df985b33553e2b5d0aa15320823d23ccb647e1813dd455f3afa413903b366039
 // input: apps/web/app/(main)/edu-ai/map/page.tsx 8d2a321c066c3cc021fa48f52e96fdf6eb7cd2d3d392955a6494a70e8d326425
-// input: apps/web/app/(main)/edu-ai/marking/page.tsx fd582c5ecde21020379804fb03e27c21ee9cc2afa8e6e44e22c85883b724d547
+// input: apps/web/app/(main)/edu-ai/marking/page.tsx 0858f0b01feca70f764c02cbe250124c4b9fa24840dcd6afc8f0c5fb790a6d18
 // input: apps/web/app/(main)/edu-ai/outbound/page.tsx f210fb3ce2ee2d226e13145605f35862bad608a93fb58ffe95bab84617a035e0
 // input: apps/web/app/(main)/edu-ai/policy/page.tsx f77f2eee127491df855f1a9bf3a524ee68ca1a6ae945e0e6ae33810b2cdbc21e
 // input: apps/web/app/(main)/edu-ai/tbox/page.tsx b444817dca9c8e95459e6d777b39a23da21c2f05b0e96aedebc6160e98ec68d7
@@ -763,7 +763,7 @@
 // input: apps/web/app/(main)/refund/page.tsx 15d77dc25c30d09cc358bc70c25b92de2f90ba676c8b08923addd1fb4ed32845
 // input: apps/web/app/(main)/registry/page.tsx 04eab32eef34691c0a2c764e852702454aa096ae14d2b2ba9b50118a97daf2c0
 // input: apps/web/app/(main)/remote-terminal/page.tsx ee8094697ac3ce3cad15d3eb5341396b30ad5ac71bd7b1018d016894307666c3
-// input: apps/web/app/(main)/remote/page.tsx 3db4d01807a86b698faac40cdae077c7e32c2e934cf41c928d990d27d9f74415
+// input: apps/web/app/(main)/remote/page.tsx 4ba34e3ff83d5007174235def18e54f7b8f910d809ca8344c6de67f34eb02d47
 // input: apps/web/app/(main)/repo-wiki/page.tsx 16902c89489dad0753d65aa1c37c8ddb9e2b43ae37318873acfc12cba89c9afc
 // input: apps/web/app/(main)/resources/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/resources/affiliates/page.tsx 6ee0101f481fe2082729a14b5773d16413f70a44ea2d11bc3f784f6de5a728bd
@@ -931,7 +931,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx c842453b730d7f1900cb2723349c0f04f3838277459f95b9269ea2cdfb66111f
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-10T18:38:38.648Z
+// generatedAt: 2026-12-10T18:58:26.453Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
