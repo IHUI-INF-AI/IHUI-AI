@@ -92,6 +92,40 @@ _NUM_PREFIX_RE = re.compile(
     r"^(?:(?:math|calc|expr|eval|value|num|number)\s*[:=]|=)\s*", re.IGNORECASE
 )
 
+# 2026-12-09 补:模型把全角数字/符号原样抄回来("１２００００"、"１２，０００");
+# 中文输入法下这是高频形态。只归一化"可无歧义转类型"的标点,不碰正文汉字。
+_FULLWIDTH_TRANSLATION: dict[int, str] = {
+    **{0xFF10 + i: str(i) for i in range(10)},
+    ord("．"): ".",
+    ord("，"): ",",
+    ord("－"): "-",
+    ord("＋"): "+",
+    ord("＿"): "_",
+    ord("　"): " ",
+}
+
+# "没有填"的字符串写法:strict 档下可选参数回 null 等价于没填。只认整串,
+# 不做子串替换(否则 "null pointer" 这类正文会被误清)。
+_NULLISH_STRINGS: frozenset[str] = frozenset(
+    {"null", "none", "nil", "undefined", "n/a", "na", "nan"}
+)
+
+# 千分位分隔:1,200 / 1 200(全角空格已归一成半角)。只对纯数字串生效。
+_THOUSANDS_RE = re.compile(r"^[+-]?\d{1,3}(?:[,\s]\d{3})+(?:\.\d+)?$")
+
+# 中文布尔写法。只取整串、语义无歧义的四组,不做"NLP 猜测"。
+_TRUE_WORDS: frozenset[str] = frozenset(
+    {"是", "真", "开", "对", "有", "true", "1", "yes", "y", "on", "enable", "enabled"}
+)
+_FALSE_WORDS: frozenset[str] = frozenset(
+    {"否", "假", "关", "错", "无", "false", "0", "no", "n", "off", "disable", "disabled"}
+)
+
+
+def _normalize_fullwidth(text: str) -> str:
+    """全角数字/符号归一;只用于类型转换前的清洗,绝不回写字符串字段。"""
+    return text.translate(_FULLWIDTH_TRANSLATION)
+
 # properties / $defs 这类“名字 → 子 schema”的映射。
 _MAP_KEYS = (
     "properties",
@@ -147,6 +181,29 @@ def _walk(node: Any) -> None:
             _walk(value)
 
 
+def _declares_string(spec: Any) -> bool:
+    """schema 是否声明了 string 类型(含 anyOf/oneOf 分支)。
+
+    用途:字符串字段的 "null" 可能是用户真要搜的词(比如搜 `null pointer`),不能
+    当"没填"清掉;只有数字/布尔/对象这些字段里出现的 "null" 才是类型写错。
+    """
+    if not isinstance(spec, dict):
+        return False
+    declared = spec.get("type")
+    if declared == "string":
+        return True
+    if isinstance(declared, list) and "string" in declared:
+        return True
+    for key in ("anyOf", "oneOf"):
+        branches = spec.get(key)
+        if isinstance(branches, list) and any(
+            isinstance(branch, dict) and branch.get("type") == "string"
+            for branch in branches
+        ):
+            return True
+    return False
+
+
 def coerce_tool_arguments(schema: Any, args: Any) -> Any:
     """按工具 schema 对模型入参做**保守类型纠偏**(2026-12-03 立)。
 
@@ -165,6 +222,19 @@ def coerce_tool_arguments(schema: Any, args: Any) -> Any:
         if key not in out:
             continue
         # strict 档把可选参数写成 nullable；模型回 null 等价于“没填”，执行前丢掉。
+        # 2026-12-09 补:模型也会把 null 写成字符串 "null"/"None"/"undefined" ——
+        # 只对**非字符串字段**按没填处理;字符串字段上的 "null" 可能是用户真要
+        # 搜索的词,不能被清掉。
+        if (
+            isinstance(out[key], str)
+            and out[key].strip().lower() in _NULLISH_STRINGS
+            and not _declares_string(spec)
+        ):
+            if key in required:
+                out[key] = None
+            else:
+                out.pop(key, None)
+            continue
         if out[key] is None and key not in required:
             out.pop(key, None)
             continue
@@ -351,7 +421,9 @@ def _try_cast(type_name: str, value: Any, spec: dict[str, Any]) -> Any:
         if isinstance(value, float) and value.is_integer():
             return int(value)
         if isinstance(value, str):
-            text = _NUM_PREFIX_RE.sub("", value.strip()).strip()
+            text = _NUM_PREFIX_RE.sub("", _normalize_fullwidth(value).strip()).strip()
+            if _THOUSANDS_RE.match(text):
+                text = text.replace(",", "").replace(" ", "")
             if _NUM_RE.match(text):
                 number = float(text)
                 if number.is_integer():
@@ -363,7 +435,9 @@ def _try_cast(type_name: str, value: Any, spec: dict[str, Any]) -> Any:
         if isinstance(value, (int, float)):
             return float(value)
         if isinstance(value, str):
-            text = _NUM_PREFIX_RE.sub("", value.strip()).strip()
+            text = _NUM_PREFIX_RE.sub("", _normalize_fullwidth(value).strip()).strip()
+            if _THOUSANDS_RE.match(text):
+                text = text.replace(",", "").replace(" ", "")
             if _NUM_RE.match(text):
                 return float(text)
         return _SENTINEL
@@ -373,10 +447,10 @@ def _try_cast(type_name: str, value: Any, spec: dict[str, Any]) -> Any:
         if isinstance(value, int) and value in (0, 1):
             return bool(value)
         if isinstance(value, str):
-            lowered = value.strip().lower()
-            if lowered in ("true", "1", "yes"):
+            lowered = _normalize_fullwidth(value).strip().lower()
+            if lowered in _TRUE_WORDS:
                 return True
-            if lowered in ("false", "0", "no"):
+            if lowered in _FALSE_WORDS:
                 return False
         return _SENTINEL
     if type_name == "string":

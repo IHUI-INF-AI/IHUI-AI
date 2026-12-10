@@ -47,6 +47,7 @@ routers/agents.py 的固定 SSE 订阅列表(它只订阅 tool.before/after 等)
 
 import asyncio
 import contextlib
+import hashlib
 import inspect
 import json
 import logging
@@ -569,6 +570,72 @@ _DEFAULT_HIGH_RISK_TOOLS: frozenset[str] = frozenset({
 # 单动作工具(2026-12-06),同等能力面必须同等门禁 —— 拆分不得成为绕过审批的通道。
 _HIGH_RISK_PREFIXES: tuple[str, ...] = ("computer_", "terminal_")
 
+# "仍在跑"的状态值(2026-12-09):无进展收敛守卫的豁免白名单。轮询后台任务/构建
+# 时连续读到这些值是正常用法,不能算"原地打转"。
+_RUNNING_STATUS_VALUES: frozenset[str] = frozenset(
+    {
+        "running",
+        "pending",
+        "queued",
+        "in_progress",
+        "in-progress",
+        "processing",
+        "waiting",
+        "starting",
+        "not_started",
+        "not-started",
+        "streaming",
+        "building",
+        "deploying",
+    }
+)
+
+# 检索类工具(2026-12-09):它们的返回值里带"候选工具名",是本轮可装载的信号。
+# 只认这三个,不做成"任何结果里出现 name 就装"——文件内容/网页里的名字不该变成工具。
+_TOOL_DISCOVERY_TOOLS: frozenset[str] = frozenset(
+    {"tool_search", "plan_tools", "get_tool_schema"}
+)
+
+# 审批决定类工具(2026-12-09):批准/驳回是**不可撤回**的破坏性动作,必须有用户明确
+# 指令才能做。长链终态评测里实测到一次:用户只说"看看还剩哪些没审",模型顺手把第二
+# 笔也批了 —— 逐回合断言全过,终态却从 pending 变 approved。
+# 判据用名族而不是写死清单(名单会随业务增删漂移):名字含 approve/reject 或
+# 以 _decision 结尾即算;任何新增审批工具自动进入射程。
+_APPROVAL_DECISION_NAME_RE = re.compile(r"(approve|reject|_decision$)", re.IGNORECASE)
+# "用户是不是真的表达了批/驳的意图"。只认动作词,不认"审批"这个名词本身 ——
+# "看看待审批"含名词但没有决定意图。
+_DECISION_INTENT_RE = re.compile(
+    r"(通过|同意|批准|不批|驳回|拒绝|不同意|批了|批一下|批掉|拒掉|过一下|"
+    r"approve|reject|grant)",
+    re.IGNORECASE,
+)
+
+# 只读轮次的写动作守卫(2026-12-09):用户这一轮只说了"查/看/列/读",模型却去建单、
+# 改数据、提交、发送 —— 这类"顺手多做一步"在长链评测里已经抓到过一次(审批)。审批
+# 决定有单独的窄守卫;这里管的是更宽的一类:整轮读请求里出现的业务写动作。
+#
+# 判据刻意保守:**只有"明确是读"且"完全没有写"的句子才算只读轮**。含糊句(没有动词、
+# 或同时带读写词)一律不拦 —— 拦错的代价是正常任务做不下去,比漏拦一次更贵。
+_READ_TURN_READ_RE = re.compile(
+    r"(查|看|列|读|搜|找|多少|哪些|几笔|几条|核对|确认|盘点|统计|还剩|有没)",
+    re.IGNORECASE,
+)
+_READ_TURN_WRITE_RE = re.compile(
+    r"(建|创建|新建|加|添加|改|修改|更新|删|删除|提交|发起|安排|约|预约|发送|发一|"
+    r"发个|退回|驳回|批准|通过|同意|批了|批一下|批掉|写|保存|上传|导入|同步|移动|"
+    r"复制|重命名|导出|生成|整理|录入|登记|提醒|催|通知|回复|分配|关闭|合并|触发|"
+    r"执行|处理|设置|导入)",
+    re.IGNORECASE,
+)
+# 业务写动作的工具名族(引擎级 run_command/terminal/python 不在此列:它们本身可以是
+# 只读的 ls/cat,且已由审批门兜底)。
+_MUTATION_TOOL_RE = re.compile(
+    r"(create|update|delete|submit|send|approve|reject|reply|publish|post|assign|"
+    r"close|merge|import|upload|move|rename|export|schedule|add|insert|save|trigger|"
+    r"write_|edit|remove)",
+    re.IGNORECASE,
+)
+
 # 前缀高危族内的**只读观察豁免**(2026-12-06 立)。
 # 判据只有一条:这个动作读的是"用户屏幕上已经显示的东西",不写入、不发送、不改状态。
 # 命中即免审批,但它仍是能力面登记的一部分 —— 只是不弹窗,不是不可用。
@@ -665,6 +732,46 @@ def _high_risk_tools_from_env() -> frozenset[str]:
     """env TOOL_APPROVAL_HIGH_RISK_TOOLS 追加自定义高危工具(逗号分隔)。"""
     extra = os.environ.get("TOOL_APPROVAL_HIGH_RISK_TOOLS", "")
     return frozenset(extra.split(",")) if extra else frozenset()
+
+
+def _last_user_text(messages: list[dict[str, Any]]) -> str:
+    """取本轮用户原话(最后一条 user 消息)。取不到返回空串。"""
+    for msg in reversed(messages):
+        if msg.get("role") != "user":
+            continue
+        content = msg.get("content")
+        if isinstance(content, str):
+            return content
+        if isinstance(content, list):
+            parts = [
+                str(block.get("text") or "")
+                for block in content
+                if isinstance(block, dict)
+            ]
+            return "\n".join(part for part in parts if part)
+        return ""
+    return ""
+
+
+def _env_flag(name: str, *, default: bool) -> bool:
+    """布尔开关:未设置取 default;显式 0/off/false/no/never/disabled 才关。
+
+    只服务本文件的守卫开关(无进展收敛),刻意不引入 settings 依赖 ——
+    settings 读取失败一次就会把整条执行链拖死。
+    """
+    raw = os.environ.get(name)
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip().lower() not in {"0", "off", "false", "no", "never", "disabled"}
+
+
+def _env_int(name: str, *, default: int, minimum: int, maximum: int) -> int:
+    """整数开关:解析失败/缺省一律回 default,并夹在 [minimum, maximum]。"""
+    try:
+        value = int((os.environ.get(name) or "").strip() or default)
+    except (TypeError, ValueError):
+        return default
+    return max(minimum, min(maximum, value))
 
 
 # ---------------------------------------------------------------------------
@@ -2974,6 +3081,11 @@ class AgentLoopV2:
         # 片段;**只在本次运行内可见**(developer 角色,不回写用户可见历史)。
         # None = 未接线,零行为变化(直接构造本循环的旧路径/测试不受影响)。
         workspace: str | None = None,
+        # 工具面动态装载(2026-12-09):首轮只给"核心 + 高频高危",其余高危工具由
+        # tool_search / get_tool_schema 命中后装进**下一轮**工具面,模型才能按真名
+        # 直接调用(审批门照走,不经 invoke_tool 绕行)。工厂由装配层注入,返回值
+        # 必须已过权限/白名单过滤;None = 关闭,与接线前逐零差异。
+        tool_factory: Callable[[str], Any] | None = None,
     ):
         """
         Args:
@@ -3063,6 +3175,30 @@ class AgentLoopV2:
         # —— 工具在飞时仍等终态路径处理。
         self._stream_text_snapshot: str = ""
         self._tools: dict[str, ToolDefinition] = {t.name: t for t in tools}
+        # 动态装载簿(2026-12-09):只记本次运行装进来的名字。cap 防"检索一次装一打"
+        # 把首轮省下的 token 又全吃回去;按名装载失败只降级,不动已有工具面。
+        self._tool_factory = tool_factory
+        self._dynamic_load_enabled: bool = tool_factory is not None and _env_flag(
+            "AGENT_DYNAMIC_TOOL_LOAD", default=True
+        )
+        self._dynamic_loaded: list[str] = []
+        self._dynamic_load_cap: int = _env_int(
+            "AGENT_DYNAMIC_TOOL_LOAD_CAP", default=12, minimum=1, maximum=40
+        )
+        # 工具面版本号:每装一枚 +1,_run_loop 据此决定是否重建 tools schema
+        # (不在每轮无条件重建 —— 未装载时与"构造一次"逐零差异)。
+        self._tool_surface_version: int = 0
+        # 显式意图守卫(2026-12-09):批准/驳回落款前必须看到用户明确指令。
+        # 只拦"审批决定类"工具,不影响其他写动作(那条仍走审批门)。
+        self._explicit_intent_guard: bool = _env_flag(
+            "AGENT_EXPLICIT_INTENT_GUARD", default=True
+        )
+        self._current_user_text: str = ""
+        # 只读轮次守卫(2026-12-09):整轮只读请求里出现业务写动作就拦。
+        self._readonly_turn_guard: bool = _env_flag(
+            "AGENT_READONLY_TURN_GUARD", default=True
+        )
+        self._turn_is_read_only: bool = False
         # 第七遍对标(2026-11-14):工作区指令链的本次运行状态。
         # _instruction_dirs = 本轮成功的 read/write/edit 触达的目录(深目录发现);
         # _ws_instructions_last = 上一次实际生效的链正文(None=无指令)。
@@ -3086,6 +3222,19 @@ class AgentLoopV2:
         # 去重 —— 否则工具失败后每轮都再逼一次,把短问答拖成重试循环。
         self._attempted_tool_signatures: list[tuple[str, str]] = []
         self._multi_action_nudges: int = 0
+        # 无进展收敛守卫(2026-12-09):同一工具同一组参数连续返回完全相同的结果,
+        # 判为"原地打转"——第 N+1 次不再执行,直接回一条替代路径提示。
+        # 立因:企业多轮集 mt-approval-02 里模型连续 6 轮重复 list_pending_approvals,
+        # 把预算烧光后判失败;旧 detect_loop 只拦写工具,读工具轮询完全在射程外。
+        # 判据刻意避开"仍在运行"的轮询:结果里 status=running/pending 一律不算重复。
+        self._no_progress_enabled: bool = _env_flag(
+            "AGENT_NO_PROGRESS_GUARD", default=True
+        )
+        self._no_progress_threshold: int = _env_int(
+            "AGENT_NO_PROGRESS_THRESHOLD", default=3, minimum=2, maximum=10
+        )
+        self._no_progress_state: dict[str, tuple[int, str]] = {}
+        self._no_progress_blocks: int = 0
         # 写意图收尾守卫(2026-12-04):目标是命令式写任务、工具面有写类工具、
         # 已成功探查但零写操作就收尾时补步。上限两次,避免把短问答拖成循环。
         self._write_intent_nudges: int = 0
@@ -3537,6 +3686,8 @@ class AgentLoopV2:
         self._current_iteration = 0
         self._executed_tool_signatures = []
         self._attempted_tool_signatures = []
+        self._no_progress_state = {}
+        self._no_progress_blocks = 0
         self._multi_action_nudges = 0
         self._write_intent_nudges = 0
         self._evidence_gap_nudges = 0
@@ -6601,10 +6752,20 @@ class AgentLoopV2:
         """
         iterations: list[LoopIteration] = list(prior_iterations)
         total_tokens = prior_tokens
+        # 本轮用户原话(显式意图守卫用):**只在进入循环时取一次**。循环中途会以
+        # user 角色追加补步/纠正类提示("可用工具包括 approve_request…"),逐轮重取
+        # 会把提示当成用户指令 —— 实测就是这样让一次没被要求的审批通过了。
+        self._current_user_text = _last_user_text(messages)
+        self._turn_is_read_only = bool(
+            _READ_TURN_READ_RE.search(self._current_user_text)
+        ) and not bool(_READ_TURN_WRITE_RE.search(self._current_user_text))
         # G-200:本次运行累计有界续写次数(与"每恢复段 ≤3"的上界分开:本值只作
         # 观测/结果面统计,恢复段预算在每轮 LLM 调用处独立起算)。
         output_continuations_used = 0
         tools_schema = self._build_tools_schema()
+        # 动态装载后的工具面版本(2026-12-09):检索命中高危候选 → 装载 → 版本 +1,
+        # 下一轮开场重建 tools schema 发给模型。未装载时版本不动,等于"构造一次"。
+        _tools_schema_version = self._tool_surface_version
         # 最近一次 checkpoint id(供 tool.after 的 rollback 证据引用;初始 None)
         checkpoint_id: str | None = None
 
@@ -6647,6 +6808,12 @@ class AgentLoopV2:
                 )
 
             self._current_iteration = i
+
+            # 工具面变更(动态装载)后重建 schema:模型必须在**本轮**就看到新工具,
+            # 否则它只能看到检索结果里的名字、调不动(高危禁止走 invoke_tool)。
+            if self._tool_surface_version != _tools_schema_version:
+                tools_schema = self._build_tools_schema()
+                _tools_schema_version = self._tool_surface_version
 
             # P0-7(2026-11-27 立):**回合前上下文自检**。三种"静默残缺"都不报错 ——
             # 工具结果被有界环丢了中段(带"中间丢弃 N 字符"标记)、工具返回空串、
@@ -9954,6 +10121,97 @@ class AgentLoopV2:
             error_type=error_type,
         )
 
+    @staticmethod
+    def _tool_signature(tc: ToolCall) -> str:
+        """工具名 + 参数指纹:排序后序列化,消除 dict 顺序噪声。"""
+        try:
+            return f"{tc.name}|" + json.dumps(
+                tc.args or {}, sort_keys=True, ensure_ascii=False, default=str
+            )
+        except Exception:  # noqa: BLE001 - 指纹失败退化为 repr,不阻塞执行
+            return f"{tc.name}|{tc.args!r}"
+
+    @staticmethod
+    def _no_progress_digest(payload: Any) -> str:
+        """结果指纹:只取前 20k 字符做 sha1,避免超大产物把内存拖爆。"""
+        try:
+            text = json.dumps(
+                payload, sort_keys=True, ensure_ascii=False, default=str
+            )[:20000]
+        except Exception:  # noqa: BLE001
+            text = repr(payload)[:20000]
+        return hashlib.sha1(text.encode("utf-8", "ignore")).hexdigest()
+
+    @staticmethod
+    def _payload_is_still_running(payload: Any, depth: int = 0) -> bool:
+        """结果里是否还写着"正在跑"。
+
+        这类结果必须排除在"无进展"判据外:轮询后台任务时连续读到 running 是
+        正常用法,拦了就是误伤(与 detect_loop 只拦写工具同一纪律)。
+        """
+        if depth > 3:
+            return False
+        if isinstance(payload, Mapping):
+            for key in ("status", "state"):
+                value = payload.get(key)
+                if isinstance(value, str) and value.strip().lower() in _RUNNING_STATUS_VALUES:
+                    return True
+            return any(
+                AgentLoopV2._payload_is_still_running(value, depth + 1)
+                for value in list(payload.values())[:20]
+            )
+        if isinstance(payload, (list, tuple)):
+            return any(
+                AgentLoopV2._payload_is_still_running(value, depth + 1)
+                for value in list(payload)[:20]
+            )
+        return False
+
+    def _no_progress_block(self, tc: ToolCall) -> str | None:
+        """同一工具同一组参数已连续返回相同结果 ⇒ 本次不执行,回替代路径。
+
+        阈值语义:``_no_progress_threshold=3`` 表示允许连续 3 次相同结果,
+        第 4 次调用被拦。参数一变就是新指纹,立刻放行;一次 run 内最多拦 8 次,
+        防止模型换着参数刷屏。
+        """
+        if not self._no_progress_enabled:
+            return None
+        if self._no_progress_blocks >= 8:
+            return None
+        state = self._no_progress_state.get(self._tool_signature(tc))
+        if not state or state[0] < self._no_progress_threshold:
+            return None
+        self._no_progress_blocks += 1
+        return (
+            f"{tc.name} 已连续 {state[0]} 次以同一组参数返回完全相同的结果，"
+            "本次不再执行。请换参数、换工具，或直接基于已有结果收尾；"
+            "如果确认这次结果会不同，先说清原因再调用。"
+        )
+
+    def _note_tool_progress(self, tc: ToolCall, result: ToolResult) -> None:
+        """成功结果落账:相同指纹且相同结果就累加,其余一律清零。"""
+        if not self._no_progress_enabled:
+            return
+        if result.error is not None:
+            self._no_progress_state.pop(self._tool_signature(tc), None)
+            return
+        payload = result.result
+        if isinstance(payload, Mapping) and payload.get("ok") is False:
+            self._no_progress_state.pop(self._tool_signature(tc), None)
+            return
+        if self._payload_is_still_running(payload):
+            self._no_progress_state.pop(self._tool_signature(tc), None)
+            return
+        signature = self._tool_signature(tc)
+        digest = self._no_progress_digest(payload)
+        previous = self._no_progress_state.get(signature)
+        count = previous[0] + 1 if previous and previous[1] == digest else 1
+        self._no_progress_state[signature] = (count, digest)
+        if len(self._no_progress_state) > 256:
+            # 长跑进程防堆积:丢最旧的一半(插入序即时间序)。
+            for key in list(self._no_progress_state)[:128]:
+                self._no_progress_state.pop(key, None)
+
     async def _execute_single(self, tc: ToolCall) -> ToolResult:
         """执行单个工具调用(含超时 + 错误处理 + L5-2 瞬时失败自动重试)。
 
@@ -9994,6 +10252,64 @@ class AgentLoopV2:
                 from .tool_schema import coerce_tool_arguments
 
                 tc.args = coerce_tool_arguments(_params, tc.args)
+
+        # 无进展收敛(2026-12-09):同一工具同一组参数已连续返回相同结果时,
+        # 第 N+1 次直接拦下并回替代路径,不再白烧一轮预算。位置在一切审批/守卫
+        # 之前:拦的是"重复动作",不是"危险动作",不需要用户看见。
+        _no_progress_reason = self._no_progress_block(tc)
+        if _no_progress_reason:
+            logger.info(
+                "无进展工具调用拦截: tool=%s, session=%s",
+                tc.name,
+                self._session_id or "",
+            )
+            self._report_tool_error(tc, _no_progress_reason, "no_progress", 0.0)
+            return ToolResult(
+                tool_call_id=tc.id,
+                name=tc.name,
+                result={"ok": False, "no_progress": True},
+                error=_no_progress_reason,
+                duration_ms=0,
+                error_type="no_progress",
+            )
+
+        # 显式意图守卫(2026-12-09):批准/驳回是不可撤回动作,本轮用户没给指令就拦。
+        # 位置在审批门之前:没有意图就不该弹审批窗 —— 弹了等于逼用户为模型的多做一步
+        # 买单,拒绝还会被当成"用户不同意这件事"。
+        _intent_reason = self._explicit_intent_block(tc)
+        if _intent_reason:
+            logger.info(
+                "缺显式意图拦截: tool=%s, session=%s",
+                tc.name,
+                self._session_id or "",
+            )
+            self._report_tool_error(tc, _intent_reason, "needs_explicit_intent", 0.0)
+            return ToolResult(
+                tool_call_id=tc.id,
+                name=tc.name,
+                result={"ok": False, "needs_explicit_intent": True},
+                error=_intent_reason,
+                duration_ms=0,
+                error_type="needs_explicit_intent",
+            )
+
+        # 只读轮次守卫(2026-12-09):整轮只说"查/看/列/读",写动作一律拦下。
+        _readonly_reason = self._readonly_turn_block(tc)
+        if _readonly_reason:
+            logger.info(
+                "只读轮次写动作拦截: tool=%s, session=%s",
+                tc.name,
+                self._session_id or "",
+            )
+            self._report_tool_error(tc, _readonly_reason, "readonly_turn_blocked", 0.0)
+            return ToolResult(
+                tool_call_id=tc.id,
+                name=tc.name,
+                result={"ok": False, "readonly_turn_blocked": True},
+                error=_readonly_reason,
+                duration_ms=0,
+                error_type="readonly_turn_blocked",
+            )
 
         # plan 模式:白名单外工具防御性拦截(不执行、不进审批流、直接 error 回填)。
         # 构造期已将工具集收窄为「传入 tools ∩ READONLY_TOOLS」,此处为双保险再校验。
@@ -10627,6 +10943,11 @@ class AgentLoopV2:
             )
 
         tool = self._tools.get(tc.name)
+        if tool is None and self._dynamic_load_enabled:
+            # 模型没检索就猜名字:工厂认识且已过过滤才装载执行(审批/守卫照走);
+            # 不认识就回落"工具不存在",不会静默执行未授权工具。
+            self._load_tool_by_name(tc.name)
+            tool = self._tools.get(tc.name)
         if self._tool_call_trace_enabled:
             # 批58(接线):trace 里程碑 received(对标 codex tools/call_trace.rs)。
             # 仅含标识符与工具名,绝不含参数或输出(红线);异常隔离不阻塞执行。
@@ -10798,13 +11119,21 @@ class AgentLoopV2:
                             error_type="output_invalid",
                         )
                     self._trace_result_ready(tc)
-                    return ToolResult(
+                    _final_result = ToolResult(
                         tool_call_id=tc.id,
                         name=tc.name,
                         result=result,
                         duration_ms=(time.time() - start) * 1000,
                         retry_count=retry_count,
                     )
+                    # 无进展收敛账本:只有真正成功的终态结果才记账;失败/仍在跑
+                    # 都在 _note_tool_progress 里清零。
+                    self._note_tool_progress(tc, _final_result)
+                    # 动态装载(2026-12-09):检索命中高危候选后装进下一轮工具面,
+                    # 否则模型只能看到名字、无法按真名直接调用(高危禁止走 invoke_tool)。
+                    if tc.name in _TOOL_DISCOVERY_TOOLS:
+                        self._absorb_discovered_tools(result)
+                    return _final_result
                 except _LoopInterrupted:
                     raise
                 except asyncio.CancelledError:
@@ -10946,6 +11275,87 @@ class AgentLoopV2:
             "ok",
             "okay",
         }
+
+    def _readonly_turn_block(self, tc: ToolCall) -> str | None:
+        """整轮读请求里出现业务写动作 → 拦下,不执行也不弹窗。
+
+        用户说"查一下""列一下"时,建单/改数据/提交都是模型自作主张;正确做法是
+        先回报看到的,再问"要不要按这个办"。
+        """
+        if not self._readonly_turn_guard or not self._turn_is_read_only:
+            return None
+        if not _MUTATION_TOOL_RE.search(tc.name):
+            return None
+        return (
+            f"本轮用户只要求查看/查询,但调用了写动作 {tc.name};已拦下不执行。"
+            "先把查到的结果回给用户,需要落库/改动时再请用户确认。"
+        )
+
+    def _explicit_intent_block(self, tc: ToolCall) -> str | None:
+        """审批决定类工具必须有用户明确指令;只说"看看有哪些待审"不算。
+
+        只判名字族与用户原话,不看模型自述理由 —— 否则模型一句"用户已同意"就能
+        自己给自己发许可。
+        """
+        if not self._explicit_intent_guard:
+            return None
+        if not _APPROVAL_DECISION_NAME_RE.search(tc.name):
+            return None
+        if _DECISION_INTENT_RE.search(self._current_user_text or ""):
+            return None
+        return (
+            f"{tc.name} 是审批决定(执行后不可撤回),但本轮用户没有给出批准或驳回指令;"
+            "已拦下不执行。请先向用户确认:要批哪一笔、批还是驳。"
+        )
+
+    def _load_tool_by_name(self, name: str) -> bool:
+        """把一枚按名检索到的工具装进本次运行的可见面(返回是否新装)。
+
+        只认真名:工厂返回的名字与请求名不一致时拒绝(防别名/冒名顶替);装载上限
+        只防"检索一次装一打",不拦正常的多步任务。
+        """
+        if not self._dynamic_load_enabled or not name or name in self._tools:
+            return False
+        if self._tool_factory is None:
+            return False
+        if len(self._dynamic_loaded) >= self._dynamic_load_cap:
+            return False
+        try:
+            tool = self._tool_factory(name)
+        except Exception as e:  # noqa: BLE001 —— 装载失败只降级,不动已有工具面
+            logger.warning("工具面动态装载失败 name=%s: %s", name, e)
+            return False
+        if tool is None or getattr(tool, "name", "") != name:
+            return False
+        self._tools[name] = tool
+        self._dynamic_loaded.append(name)
+        self._tool_surface_version += 1
+        logger.info(
+            "工具面动态装载 name=%s 累计=%s", name, len(self._dynamic_loaded)
+        )
+        return True
+
+    def _absorb_discovered_tools(self, payload: Any) -> None:
+        """检索类工具返回后,把**高危**候选装进下一轮工具面。
+
+        只吸 `tools` 卡片与 get_tool_schema 的顶层 name:不递归扫任意 dict ——
+        文件内容/网页里的 "name" 不该变成工具。非高危工具保持 invoke_tool 路径,
+        不占首轮 token。
+        """
+        if not self._dynamic_load_enabled:
+            return
+        names: list[str] = []
+        if isinstance(payload, dict):
+            cards = payload.get("tools")
+            if isinstance(cards, list):
+                for card in cards:
+                    if isinstance(card, dict) and isinstance(card.get("name"), str):
+                        names.append(str(card["name"]))
+            if isinstance(payload.get("name"), str):
+                names.append(str(payload["name"]))
+        for name in dict.fromkeys(names):
+            if _matches_high_risk_name(name):
+                self._load_tool_by_name(name)
 
     def _build_tools_schema(self) -> list[dict[str, Any]]:
         """构建 tools schema(给 LLM 的 function calling 格式)。

@@ -247,4 +247,89 @@ def test_time_like_string_not_treated_as_prefixed_number() -> None:
     out = coerce_tool_arguments(schema, {"amount": "12:30"})
 
     assert out == {"amount": "12:30"}
+
+
+def test_fullwidth_digits_and_punctuation_normalized() -> None:
+    """中文输入法把数字抄成全角:１２００００ / １２，０００。"""
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {
+        "type": "object",
+        "properties": {"amount": {"type": "integer"}, "ratio": {"type": "number"}},
+    }
+    out = coerce_tool_arguments(schema, {"amount": "１２００００", "ratio": "０．５"})
+
+    assert out == {"amount": 120000, "ratio": 0.5}
+
+
+def test_thousands_separator_numbers() -> None:
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {"type": "object", "properties": {"amount": {"type": "integer"}}}
+    out = coerce_tool_arguments(schema, {"amount": "1,200,000"})
+
+    assert out == {"amount": 1200000}
+
+
+def test_chinese_boolean_words() -> None:
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {
+        "type": "object",
+        "properties": {"force": {"type": "boolean"}, "dry_run": {"type": "boolean"}},
+    }
+    out = coerce_tool_arguments(schema, {"force": "是", "dry_run": "否"})
+
+    assert out == {"force": True, "dry_run": False}
+
+
+def test_nullish_strings_dropped_when_optional() -> None:
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {
+        "type": "object",
+        "properties": {"path": {"type": "string"}, "limit": {"type": "integer"}},
+        "required": ["path"],
+    }
+    out = coerce_tool_arguments(schema, {"path": "a.md", "limit": "null"})
+
+    assert out == {"path": "a.md"}
+
+
+def test_nullish_string_kept_as_none_when_required() -> None:
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {
+        "type": "object",
+        "properties": {"limit": {"type": "integer"}},
+        "required": ["limit"],
+    }
+    out = coerce_tool_arguments(schema, {"limit": "None"})
+
+    assert out == {"limit": None}
+
+
+def test_string_field_null_word_not_dropped() -> None:
+    """字符串字段上的 "null" 可能是用户真要搜的词,不得当"没填"清掉。"""
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {
+        "type": "object",
+        "properties": {"query": {"type": "string"}, "limit": {"type": "integer"}},
+        "required": ["query"],
+    }
+    out = coerce_tool_arguments(schema, {"query": "null", "limit": "null"})
+
+    assert out == {"query": "null"}
+
+
+def test_string_field_text_not_rewritten() -> None:
+    """字符串字段的正文不许被全角归一或 null 清理改写。"""
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {"type": "object", "properties": {"text": {"type": "string"}}}
+    out = coerce_tool_arguments(schema, {"text": "１２点开会，null 指针"})
+
+    assert out == {"text": "１２点开会，null 指针"}
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
