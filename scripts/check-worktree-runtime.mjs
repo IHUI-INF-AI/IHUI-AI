@@ -191,7 +191,10 @@ function preserveUnapproved(row) {
   }
 }
 
-/** 摘注册条目:先 worktree remove;删不动(文件被占用)就 prune 注销,目录残留但不计入违规。 */
+/** 摘注册条目:先 worktree remove;删不动(文件被占用)就 prune 注销。
+ *  2026-12-10 修正:prune 返回 0 不等于真注销——目录还在时 prune 是空转,旧实现据此报
+ *  「deregistered」是假成功(实测 governance 树被报成已注销,下一轮仍以违规出现,把推送
+ *  卡死一轮又一轮)。改为注销后回读注册表复核,路径仍在就判 failed。 */
 function dropRegistration(row) {
   try {
     git(['worktree', 'remove', '--force', '--force', row.path], { timeout: 120_000 })
@@ -201,6 +204,15 @@ function dropRegistration(row) {
   }
   try {
     git(['worktree', 'prune'])
+  } catch {
+    return 'failed'
+  }
+  try {
+    const left = git(['worktree', 'list', '--porcelain'])
+      .split(/\r?\n/)
+      .filter((l) => l.startsWith('worktree '))
+      .map((l) => normPath(l.slice('worktree '.length)))
+    if (left.includes(row.pathNorm)) return 'failed'
     return 'deregistered'
   } catch {
     return 'failed'
