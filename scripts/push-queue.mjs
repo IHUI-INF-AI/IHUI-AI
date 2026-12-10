@@ -129,35 +129,35 @@ function convergeIfNeeded() {
   return { converged: true, head: commit, remote, merged: true }
 }
 
-function runGate(gateTimeoutSec) {
-  const att = checkAttestation({ ref: 'HEAD', maxAgeSec: 1800 })
+function runGate(ref, gateTimeoutSec) {
+  const att = checkAttestation({ ref, maxAgeSec: 1800 })
   if (att.hit) {
     log(`推送门凭证命中(树 ${att.tree.slice(0, 10)},${att.ageSec}s 前跑过,rc=0)⇒ 跳过重跑`)
     return { ok: true, reused: true }
   }
-  log(`凭证未命中(${att.reason}) ⇒ 跑完整 push 门(上限 ${gateTimeoutSec}s)`)
+  log(`凭证未命中(${att.reason}) ⇒ 对 ${ref.slice(0, 10)} 跑完整 push 门(上限 ${gateTimeoutSec}s)`)
   mkdirSync(dirname(GATE_LOG), { recursive: true })
   const started = Date.now()
   const r = tryNode(['scripts/guardian-runner.mjs', '--push-gate'], { timeout: gateTimeoutSec * 1000 })
   const rc = r.ok ? 0 : 1
   try {
-    writeFileSync(GATE_LOG, `${new Date().toISOString()} push-queue gate rc=${rc} elapsed=${Math.round((Date.now() - started) / 1000)}s\n${r.out}\n`, { flag: 'w' })
+    writeFileSync(GATE_LOG, `${new Date().toISOString()} push-queue gate ref=${ref} rc=${rc} elapsed=${Math.round((Date.now() - started) / 1000)}s\n${r.out}\n`, { flag: 'w' })
   } catch {
     /* 日志写不了不影响判定 */
   }
-  tryNode(['scripts/lib/push-attestation.mjs', 'write', '--rc', String(rc), '--log', GATE_LOG], { timeout: 60_000 })
+  tryNode(['scripts/lib/push-attestation.mjs', 'write', '--rc', String(rc), '--log', GATE_LOG, '--ref', ref], { timeout: 60_000 })
   log(`门结论 rc=${rc},耗时 ${Math.round((Date.now() - started) / 1000)}s`)
   return { ok: rc === 0, reused: false, rc }
 }
 
-function pushBoth() {
-  const head = git(['rev-parse', 'HEAD'])
-  const r1 = tryGit(['push', '--no-verify', 'origin', 'HEAD:main'], { timeout: 180_000 })
+function pushBoth(sha) {
+  const head = sha || git(['rev-parse', 'HEAD'])
+  const r1 = tryGit(['push', '--no-verify', 'origin', `${head}:main`], { timeout: 180_000 })
   if (!r1.ok) {
     log('origin 推送失败:', r1.out.split('\n').slice(-2).join(' | ').slice(0, 200))
     return { ok: false, where: 'origin' }
   }
-  const r2 = tryGit(['push', '--no-verify', 'gitee', 'HEAD:main'], { timeout: 180_000 })
+  const r2 = tryGit(['push', '--no-verify', 'gitee', `${head}:main`], { timeout: 180_000 })
   if (!r2.ok) log('gitee 推送失败(origin 已落地):', r2.out.split('\n').slice(-2).join(' | ').slice(0, 160))
   const ls1 = tryGit(['ls-remote', '--heads', 'origin', 'main'], { timeout: 60_000 })
   const ls2 = tryGit(['ls-remote', '--heads', 'gitee', 'main'], { timeout: 60_000 })
@@ -194,19 +194,21 @@ function once(gateTimeoutSec) {
     return 0
   }
 
-  const gate = runGate(gateTimeoutSec)
+  // 钉住进门时的这一枚:门跑多久都不换对象,推的永远是验过的那棵树。
+  const gatedHead = git(['rev-parse', 'HEAD'])
+  const gate = runGate(gatedHead, gateTimeoutSec)
   if (!gate.ok) {
     // 门红不无条件阻断:这是机主 2026-11-23 定下的口径(红照样打,落不落地由默认档决定)。
     // 队列腿照抄这条默认档:留痕后继续落远端;要改成"红一律不落",置 IHUI_PUSH_QUEUE_FORBID=1。
     if (String(process.env.IHUI_PUSH_QUEUE_FORBID ?? '') === '1') {
-      writeState({ stage: 'gate-failed', head, remote, rc: gate.rc })
+      writeState({ stage: 'gate-failed', head: gatedHead, remote, rc: gate.rc })
       return 1
     }
     try {
       mkdirSync(dirname(SKIPS), { recursive: true })
       writeFileSync(
         SKIPS,
-        JSON.stringify({ ts: new Date().toISOString(), kind: 'push-queue-gate-default-skip', rc: gate.rc, head, branch: 'main' }) + '\n',
+        JSON.stringify({ ts: new Date().toISOString(), kind: 'push-queue-gate-default-skip', rc: gate.rc, head: gatedHead, branch: 'main' }) + '\n',
         { flag: 'a' },
       )
     } catch {
@@ -214,12 +216,21 @@ function once(gateTimeoutSec) {
     }
     log(`门红 rc=${gate.rc} ⇒ 按默认档留痕后继续落地(要 red 即拦:IHUI_PUSH_QUEUE_FORBID=1)`)
   }
-  const pushed = pushBoth()
+  const pushed = pushBoth(gatedHead)
   if (!pushed.ok) {
-    writeState({ stage: 'push-failed', head, remote, where: pushed.where })
+    writeState({ stage: 'push-failed', head: gatedHead, remote, where: pushed.where })
     return 1
   }
-  writeState({ stage: 'done', head: pushed.head, origin: pushed.remote, gitee: pushed.gitee, gateReused: gate.reused })
+  // 门跑期间本地若又被推进,这轮只落验过的那枚,其余留给下一轮(2 分钟内续推)。
+  const nowHead = git(['rev-parse', 'HEAD'])
+  writeState({
+    stage: nowHead === gatedHead ? 'done' : 'done-partial',
+    head: gatedHead,
+    queuedBehind: nowHead === gatedHead ? 0 : 1,
+    origin: pushed.remote,
+    gitee: pushed.gitee,
+    gateReused: gate.reused,
+  })
   return 0
 }
 
