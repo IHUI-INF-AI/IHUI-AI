@@ -132,7 +132,6 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
             href: '/admin/org-governance',
             adminOnly: true,
             pages: [
-              p('用户中心', '/admin/user-center'),
               p('成员管理', '/members'),
               p('工作流审批', '/admin/workflows'),
             ],
@@ -821,12 +820,11 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
         capabilities: [
           {
             name: '团队与成员',
-            summary: '团队、企业、成员与用户中心。',
+            summary: '团队、企业与成员。',
             href: '/teams',
             pages: [
               p('企业中心', '/enterprise'),
               pa('成员管理', '/members'),
-              pa('用户中心', '/admin/user-center'),
             ],
           },
           {
@@ -1289,5 +1287,5 @@ export const COMPANY_REGISTERED_PAGES = (() => {
  * 早期 935 条体检清单还含 sso/auth、旧路由等非公司页，已按当前路由表收口。
  * 只作展示锚点，不参与归口计算。
  */
-export const COMPANY_ROUTE_TOTAL = 907
+export const COMPANY_ROUTE_TOTAL = 906
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

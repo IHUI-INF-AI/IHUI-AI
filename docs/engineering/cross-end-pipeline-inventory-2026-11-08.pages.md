@@ -840,7 +840,6 @@
 - `admin/user-agent-audio`［admin/**］
 - `admin/user-agent-context`［admin/**］
 - `admin/user-agent-image`［admin/**］
-- `admin/user-center`［admin/**］
 - `admin/user-margin`［admin/**］
 - `admin/user-stat`［admin/**］
 - `admin/variables`［admin/**］

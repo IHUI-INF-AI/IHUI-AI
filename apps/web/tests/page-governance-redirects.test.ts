@@ -105,4 +105,8 @@ describe('页面治理 V2 跳转边界', () => {
   it('脱离上下文的工单回复页归一到工单管理', () => {
     expect(bySource.get('/admin/ticket-reply')).toBe('/admin/ticket')
   })
+
+  it('同接口且含失效动作的用户中心归一到用户管理', () => {
+    expect(bySource.get('/admin/user-center')).toBe('/admin/users')
+  })
 })
