@@ -243,7 +243,10 @@ ihui_relay 403)是生产模块 import 时的后台探测噪音:评测主链路�
 (主链子代理派发次数,三别名 `dispatch_subagent`/`orchestrate_agents`/`spawn_subagent`
 合并计数)与 `tools_prefix_fingerprint`;bench 结果透传为 `subagentDispatches` /
 `prefixFingerprint`。bench mock 世界未注册子代理工具,该计数在本数据集预期为 0,
-两字段主要给真实会话/生产观测采纳率与前缀稳定率。
+两字段主要给真实会话/生产观测采纳率与前缀稳定率。顶层汇总另出
+`subagentDispatchesTotal`(派发总数)、`prefixFingerprints`(去重指纹列表)与
+`prefixFingerprintCount`(去重数;>1 即工具面随题目/动态装载抖动);汇总由纯函数
+`_aggregate_results` 计算,`--self-test` 内置样本钉住累加、去重与空兜底。
 
 ## 与公开基准同口径(tau-bench 形状投影)
 
