@@ -129,7 +129,6 @@ const NAV_LABEL_KEY: Record<AdminNavItem['labelKey'], string> = {
   authRole: 'nav.authRole',
   authUserVip: 'nav.authUserVip',
   authVeriCodes: 'nav.authVeriCodes',
-  userCenter: 'nav.userCenter',
   eduOrganization: 'nav.eduOrganization',
   eduPlatform: 'nav.eduPlatform',
   eduUserPlatform: 'nav.eduUserPlatform',

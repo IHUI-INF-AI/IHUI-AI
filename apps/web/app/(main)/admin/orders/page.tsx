@@ -4,21 +4,16 @@
 
 'use client'
 
-import * as React from 'react'
+import Link from 'next/link'
 import { useTranslations, useLocale } from 'next-intl'
-import { ShoppingCart, RotateCcw } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { RotateCcw } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 import { OrdersTab } from './OrdersTab'
-import { RefundsTab } from './RefundsTab'
 import { BackButton } from '@/components/common'
-
-type Tab = 'orders' | 'refunds'
 
 export default function AdminOrdersPage() {
   const t = useTranslations('admin.orders')
-  const tc = useTranslations('common')
   const locale = useLocale()
-  const [tab, setTab] = React.useState<Tab>('orders')
 
   const dateFmt = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
@@ -32,40 +27,22 @@ export default function AdminOrdersPage() {
   return (
     <div className="space-y-4 px-4 py-4">
       <BackButton />
-      <div>
-        <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
+          <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+        </div>
+        {/* 2026-12-11:退款原先在订单页内做了一份子集表,与独立退款管理页重复;
+            子集缺少统计与详情,已删除,这里只保留跳转,退款统一走 /admin/refund。 */}
+        <Button asChild variant="outline" size="sm">
+          <Link href="/admin/refund">
+            <RotateCcw className="h-4 w-4" />
+            退款管理
+          </Link>
+        </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-muted/30 p-1">
-        {(
-          [
-            { value: 'orders', icon: ShoppingCart, label: t('tabOrders') },
-            { value: 'refunds', icon: RotateCcw, label: t('tabRefunds') },
-          ] as { value: Tab; icon: React.ComponentType<{ className?: string }>; label: string }[]
-        ).map((tb) => (
-          <button
-            key={tb.value}
-            onClick={() => setTab(tb.value)}
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-body font-medium transition-colors',
-              tab === tb.value
-                ? 'bg-background text-foreground shadow-elevation-sm'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            <tb.icon className="h-4 w-4" />
-            {tb.label}
-          </button>
-        ))}
-      </div>
-
-      <div key={tab} className="animate-in fade-in-0 duration-(--duration-unified) ease-unified">
-        {tab === 'orders' && <OrdersTab t={t} dateFmt={dateFmt} currencyFmt={currencyFmt} />}
-        {tab === 'refunds' && (
-          <RefundsTab t={t} tc={tc} dateFmt={dateFmt} currencyFmt={currencyFmt} />
-        )}
-      </div>
+      <OrdersTab t={t} dateFmt={dateFmt} currencyFmt={currencyFmt} />
     </div>
   )
 }
