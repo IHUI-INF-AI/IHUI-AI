@@ -182,6 +182,10 @@ export const vueToNextRedirects = [
   { source: '/download', destination: '/download/desktop', permanent: true },
   { source: '/edu', destination: '/edu/dashboard', permanent: true },
   { source: '/edu-ai', destination: '/edu-ai/certification', permanent: true },
+  // 2026-12-10:/hr 与 /domains 都只是分组前缀,没有 index 页;直接打开会 404。
+  // 精确根路径回真实落点,子路由 /domains/edu、/domains/hr 等不受影响。
+  { source: '/hr', destination: '/domains/hr', permanent: true },
+  { source: '/domains', destination: '/company', permanent: true },
   { source: '/member', destination: '/member/dashboard', permanent: true },
   { source: '/messages', destination: '/messages/notice', permanent: true },
   { source: '/share', destination: '/', permanent: true },

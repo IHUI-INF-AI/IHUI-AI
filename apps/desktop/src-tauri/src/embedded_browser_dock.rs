@@ -735,11 +735,13 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     var contentTop = cc.top + cbt;
     var sy = hostRect.top - contentTop <= 16 ? contentTop : hostRect.top;
     if (sy < bounds.top) sy = bounds.top;
-    var sright = cc.right - cbr;
-    var sbottom = cc.bottom - cbb;
+    // 右/下沿取面板可见边界；底部再顶到主窗视口底：面板自身还留了一条底距，
+    // 页面停在面板底上，观感就是"没贴住底、底下有条缝"。页面必须真正落到底沿。
+    var sright = bounds.right;
+    var vh = document.documentElement.clientHeight || window.innerHeight || 0;
+    var sbottom = bounds.bottom;
+    if (vh > sbottom) sbottom = vh;
     if (sx < bounds.left) sx = bounds.left;
-    if (sright > bounds.right) sright = bounds.right;
-    if (sbottom > bounds.bottom) sbottom = bounds.bottom;
     // 遮挡裁剪：AI 会话面板等浮层比内容区 z 更高，在 DOM 里盖在宿位上。
     // 只按面板矩形铺，原生页会钻到浮层底下，只露出右半截（用户看到的就是
     // “页面偏左钻到工作区外面”）。这里用 elementsFromPoint 逐点实测该坐标
