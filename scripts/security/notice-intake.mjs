@@ -24,10 +24,11 @@ import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
-import { appendEvidence, readChain, verifyChain } from './lib/evidence-chain.mjs'
+import { appendEvidence, readChain, resolveChainPath, verifyChain } from './lib/evidence-chain.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const CHAIN = join(ROOT, '.ihui-agent', 'state', 'evidence-chain.jsonl')
+// 旧链若已分叉封存,v2 就是当前可写链(选链逻辑在 lib 里,单点)
+const CHAIN = resolveChainPath(ROOT)
 const NOTICE_LOG = process.env.IHUI_BLOCK_NOTICE_LOG || 'D:\\DevEnv\\logs\\block-notice.jsonl'
 
 const args = process.argv.slice(2)

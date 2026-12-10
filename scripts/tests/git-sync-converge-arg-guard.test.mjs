@@ -116,8 +116,13 @@ test('装车锁：闸排在一切动作之前（源码形状：必须先于 --se
   const iSelf = src.indexOf("if (argv.includes('--self-test'))")
   // 锚只认到 `getOpt('--branch'` 为止:第三参 noun 是 G-322 后补的,写死全句会随签名漂移
   // (装车锁自己的失效型:锚烂了 ⇒ indexOf=-1 ⇒ 断言恒假,红得莫名其妙)。
-  const iBranch = src.indexOf("const branch = getOpt('--branch'")
+  // 锚曾钉在 `const branch = getOpt('--branch'` 上,而该默认值口径已被
+  // 「无 --branch ⇒ 从 symbolic-ref HEAD 推导」取代(自检④),锚随之变成 indexOf=-1,
+  // 让这条锁**恒假**了整整一段时间(2026-12-10 实测)。现在改钉当前的第一处取值动作,
+  // 并把"锚必须存在"本身也断言掉:锚烂了要红得明白,不许退化成永久静默。
+  const iBranch = src.indexOf('let branch')
   assert.ok(iBad > 0, 'main 里没有接上闸 ⇒ 清单只是注释（§0.9 造好没装车=没有）')
+  assert.ok(iBranch > 0, '锚失效:源码里已找不到 `let branch`,装车锁失去判据(先修锚再谈位次)')
   assert.ok(iSelf > iBad, '闸必须排在 --self-test 之前')
   assert.ok(iBranch > iBad, '闸必须排在任何取值/动作之前')
   assert.equal([...src.matchAll(/export function findUnknownFlag/g)].length, 1, '闸的实现全仓只许一份')

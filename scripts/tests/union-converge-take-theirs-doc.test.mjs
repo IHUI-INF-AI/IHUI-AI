@@ -121,8 +121,22 @@ function docTakeoverFixture({ theirsDropsDoc = false, numberedOurs = false, thei
  * `get` ⇒ 静默 no-op,五条断言全读成空数组。T-Doc-f 的位序对齐锁给这类"插形参"装了牙:
  * 形状漂了当场红,不允许再以"空数组"的形态安静通过。
  */
-const planWithDoc = (ours, theirs, dir, docs, lenient = false) =>
-  U.plan(ours, theirs, dir, new Set(), new Map(), new Set(), null, null, null, null, null, docs, lenient)
+/**
+ * 按**形参名**装配 plan() 的实参,不再按位序写死。
+ *
+ * 位序写法已经连着栽过两次:先是 `declaredLoss` 插在 foldKeep 与 takeTheirsDocs 之间,
+ * 这次是 `declaredOursLoss` 再插一位 —— 夹具仍按旧位序递 13 个实参,
+ * 声明集被喂进 `declaredOursLoss`、`lenient` 被喂进 `takeTheirsDocs`,五条断言全部读成空数组而"安静通过/安静失败"。
+ * 名字装配后,签名再插形参只会落到 undefined(走缺省),不会把值错位到别的语义槽。
+ */
+const PLAN_PARAMS = argsOf(srcOfTool(), /export function plan\(/).map((a) => a.split('=')[0].trim())
+
+function planArgs(ours, theirs, dir, docs, lenient) {
+  const byName = { ours, theirs, cwd: dir, takeTheirsDocs: docs, lenient }
+  return PLAN_PARAMS.map((name) => (name in byName ? byName[name] : undefined))
+}
+
+const planWithDoc = (ours, theirs, dir, docs, lenient = false) => U.plan(...planArgs(ours, theirs, dir, docs, lenient))
 
 test('T-Doc-a 声明 --take-theirs-doc ⇒ 该活文档整 blob 取对侧、行级 union 不跑(滞后基线不再回灌),且逐条点名', () => {
   const { dir, ours, theirs } = docTakeoverFixture()

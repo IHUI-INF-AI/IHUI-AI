@@ -16,8 +16,8 @@
  * 谁攻击、攻击到哪一步由 kill-chain 判,本文件只管「这条证据有没有被动过」。
  */
 import { createHash, randomUUID } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 
 /** 链头:第一条的 prevHash。用 64 个 0 而不是空串,便于一眼看出「这是起点」。 */
 export const GENESIS = '0'.repeat(64)
@@ -92,21 +92,96 @@ export function readChain(chainPath) {
 }
 
 /**
+ * 追加锁(2026-12-10 立,起因是真事故)。
+ *
+ * 事故面:旧实现是「readChain → seq=entries.length → append」,两步之间没有互斥。
+ * 2026-12-10 02:22 两个写者同刻读到同一链尾,各自算出 seq=1857 并各追加一条,
+ * 接着又各自以 1859 继续 —— 链在 1857/1859 处分叉、1858 整号丢失,
+ * `notice-intake` 由此每轮 exit 2 拒绝入链(实测 seq 断裂:期望 1858 实得 1857)。
+ *
+ * 两条硬约束:
+ *   ① **锁必须是原子 mkdir**。文件存在性检查 + write 不是互斥原语,Windows 上尤甚。
+ *   ② **释放用改名,不用删除**。本机运行时 unlink 不落盘(删了仍在盘上),
+ *      删除会让锁目录永远 EEXIST;改名到 trash 子目录则立刻让出主面。
+ */
+const LOCK_TIMEOUT_MS = 5000
+const LOCK_STALE_MS = 30000
+
+function sleepSync(ms) {
+  const until = Date.now() + ms
+  while (Date.now() < until) {
+    /* 自旋:本模块刻意保持同步语义,调用方是定时任务而非交互路径 */
+  }
+}
+
+function releaseLock(lockPath) {
+  try {
+    const trash = join(dirname(lockPath), '.chain-lock-trash')
+    mkdirSync(trash, { recursive: true })
+    renameSync(lockPath, join(trash, `${Date.now()}-${process.pid}-${randomUUID().slice(0, 8)}`))
+  } catch {
+    /* 释放失败不阻断:陈旧锁由 mtime 判定回收 */
+  }
+}
+
+function acquireLock(lockPath, timeoutMs = LOCK_TIMEOUT_MS) {
+  const start = Date.now()
+  for (;;) {
+    try {
+      mkdirSync(lockPath)
+      return true
+    } catch (err) {
+      if (err?.code !== 'EEXIST') return false
+      try {
+        const st = statSync(lockPath)
+        if (Date.now() - st.mtimeMs > LOCK_STALE_MS) {
+          releaseLock(lockPath)
+          continue
+        }
+      } catch {
+        continue
+      }
+      if (Date.now() - start > timeoutMs) return false
+      sleepSync(15)
+    }
+  }
+}
+
+/**
  * 追加一条证据。payload 只入链摘要;若给了 rawPath,原始内容另存一份。
  * 返回 {ok, entry, error}。写失败不抛 —— 调用方要能继续取证而不是整批中断。
+ *
+ * seq 取「链尾 seq + 1」而不是「条数」:条数在历史出现过分叉时会落后于真实序号,
+ * 继续用条数就会把重复号再写一遍。
  */
 export function appendEvidence(chainPath, payload, { ts = new Date().toISOString(), ref = null } = {}) {
-  const { entries, error } = readChain(chainPath)
-  if (error) return { ok: false, entry: null, error }
-  const prev = entries.length ? entries[entries.length - 1].hash : GENESIS
-  const entry = makeEntry({ seq: entries.length, prevHash: prev, ts, payload, ref })
+  const lockPath = `${chainPath}.lock`
+  if (!acquireLock(lockPath)) return { ok: false, entry: null, error: '证据链正被其他写者占用(锁超时)' }
   try {
-    mkdirSync(dirname(chainPath), { recursive: true })
-    appendFileSync(chainPath, `${JSON.stringify(entry)}\n`, 'utf8')
-    return { ok: true, entry, error: null }
-  } catch (err) {
-    return { ok: false, entry: null, error: String(err?.message ?? err) }
+    const { entries, error } = readChain(chainPath)
+    if (error) return { ok: false, entry: null, error }
+    const last = entries.length ? entries[entries.length - 1] : null
+    const prev = last ? last.hash : GENESIS
+    const seq = last ? Number(last.seq) + 1 : 0
+    const entry = makeEntry({ seq, prevHash: prev, ts, payload, ref })
+    try {
+      mkdirSync(dirname(chainPath), { recursive: true })
+      appendFileSync(chainPath, `${JSON.stringify(entry)}\n`, 'utf8')
+      return { ok: true, entry, error: null }
+    } catch (err) {
+      return { ok: false, entry: null, error: String(err?.message ?? err) }
+    }
+  } finally {
+    releaseLock(lockPath)
   }
+}
+
+/**
+ * 选链:存在 v2 就用 v2(旧链分叉后封存为证物,不重写)。
+ * 调用方拿到的永远是"当前可写的这条"。
+ */
+export function resolveChainPath(root, { v1 = join(root, '.ihui-agent', 'state', 'evidence-chain.jsonl'), v2 = join(root, '.ihui-agent', 'state', 'evidence-chain.v2.jsonl') } = {}) {
+  return existsSync(v2) ? v2 : v1
 }
 
 /**
