@@ -675,7 +675,7 @@ export function WebWorkPanel() {
     if (panelLayout === 'full') return 'fixed inset-0 z-[1000] rounded-none bg-shell-panel'
     if (panelLayout === 'float')
       return 'fixed right-4 top-16 bottom-16 z-[1000] w-[min(920px,72vw)] rounded-xl border border-stroke-default bg-shell-panel shadow-elevation-lg'
-    return 'absolute inset-x-0 top-0 bottom-2 z-[1000] rounded-xl bg-shell-panel'
+    return 'absolute left-0 right-2 top-0 bottom-2 z-[1000] rounded-xl bg-shell-panel'
   }, [panelLayout])
 
   // 2026-08-01 架构改动:删除 maxAvailableWidth / effectiveWidth / handleResize / 空间不足自动关闭逻辑
