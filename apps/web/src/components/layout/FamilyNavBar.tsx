@@ -86,6 +86,31 @@ const FAMILIES: Family[] = [
     ],
   },
   {
+    ariaLabel: '智能体导航',
+    items: [
+      { href: '/agents', label: '智能体' },
+      { href: '/subagents', label: '子智能体' },
+      { href: '/cloud-run', label: '云托管 Agent' },
+      { href: '/super-agent', label: '超级智能体' },
+      { href: '/agent-workbench', label: '工作台' },
+      { href: '/agent-canvas', label: '画布' },
+      { href: '/agent-runtime', label: '运行时' },
+      { href: '/agent-plan', label: '计划' },
+      { href: '/agent-kanban', label: '看板' },
+      { href: '/agent-timeline', label: '活动时间线' },
+      { href: '/agent-step-recorder', label: '步骤记录' },
+    ],
+  },
+  {
+    ariaLabel: '团队导航',
+    items: [
+      { href: '/teams', label: '团队' },
+      { href: '/agent-teams', label: '智能体团队' },
+      { href: '/team-memory', label: '团队记忆' },
+      { href: '/team-knowledge', label: '团队知识库' },
+    ],
+  },
+  {
     ariaLabel: '应用导航',
     items: [
       { href: '/apps', label: '我的应用' },
