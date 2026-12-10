@@ -25391,7 +25391,20 @@
     "purchase": "会員を購入",
     "creditTopUpTitle": "クレジットが足りない？",
     "creditTopUpDesc": "1,000 クレジット ¥19.90。必要な分だけ追加購入、プラン縛りなし。",
-    "creditTopUpCta": "クレジットを購入"
+    "creditTopUpCta": "クレジットを購入",
+    "slowHint": "読み込みに少し時間がかかっています",
+    "scanTitleWechat": "WeChat QR コードで支払う",
+    "scanTitleAlipay": "Alipay QR コードで支払う",
+    "scanHintWechat": "WeChat で QR コードをスキャンして支払いを完了してください",
+    "scanHintAlipay": "Alipay で QR コードをスキャンして支払いを完了してください",
+    "waitingPay": "支払い確認を待っています。支払い完了後、このページは自動的に更新されます",
+    "payChannelUnavailable": "決済チャネルが未開通です（WeChat/Alipay の加盟店設定が未完了）。注文は作成されましたが支払えません。",
+    "contactAdmin": "サーバー側で決済加盟店を設定したうえで再試行してください。管理者にお問い合わせください。",
+    "orderFailed": "注文に失敗しました",
+    "firstOrderDiscount": "初回 {percent}% オフ",
+    "renewalDiscount": "更新 {percent}% オフ",
+    "referralLabel": "紹介コード（任意・入力すると紹介者に報酬が入ります）",
+    "referralPlaceholder": "8 桁のコード"
   },
   "wallet": {
     "ledgerTitle": "アカウント明細",

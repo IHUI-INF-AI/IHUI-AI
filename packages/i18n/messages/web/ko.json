@@ -25391,7 +25391,20 @@
     "purchase": "멤버십 구매",
     "creditTopUpTitle": "크레딧이 부족한가요?",
     "creditTopUpDesc": "1,000 크레딧 ¥19.90. 필요한 만큼 충전, 멤버십 등급과 무관.",
-    "creditTopUpCta": "크레딧 구매"
+    "creditTopUpCta": "크레딧 구매",
+    "slowHint": "로딩이 조금 느립니다",
+    "scanTitleWechat": "WeChat QR 결제",
+    "scanTitleAlipay": "Alipay QR 결제",
+    "scanHintWechat": "WeChat으로 QR 코드를 스캔하여 결제를 완료하세요",
+    "scanHintAlipay": "Alipay로 QR 코드를 스캔하여 결제를 완료하세요",
+    "waitingPay": "결제 확인을 기다리는 중입니다. 결제가 완료되면 이 페이지가 자동으로 갱신됩니다",
+    "payChannelUnavailable": "결제 채널이 아직 개통되지 않았습니다(WeChat/Alipay 가맹점 설정 누락). 주문은 생성되었지만 결제할 수 없습니다.",
+    "contactAdmin": "서버에서 결제 가맹점을 설정한 후 다시 시도해 주세요. 관리자에게 문의하세요.",
+    "orderFailed": "주문 실패",
+    "firstOrderDiscount": "첫 구매 {percent}% 할인",
+    "renewalDiscount": "갱신 {percent}% 할인",
+    "referralLabel": "추천 코드(선택 · 입력하면 추천인에게 수수료가 지급됩니다)",
+    "referralPlaceholder": "8자리 코드"
   },
   "wallet": {
     "ledgerTitle": "계정 내역",
