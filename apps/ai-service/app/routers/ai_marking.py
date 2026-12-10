@@ -22,12 +22,14 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from ..core.db_pool import get_shared_pool
 from ..core.default_model import default_chat_model, is_retired_model
 from ..core.llm_gateway import llm_gateway
 from ..services.ai_tutor import _extract_json, _repair_escapes
@@ -87,16 +89,82 @@ def _load_vision_catalog() -> list[dict[str, str]]:
     return out
 
 
-# 目录之外的视觉候选(2026-12-10 实测):agnes-3.0-flash 在本机网关能看图
-# (真实作业图跑出逐题判定),而目录里 gemini/gpt 档在当前网关分别 404/410。
-# 这里只追加候选,失败照旧往下投,不会因为多一个名字而让批改整体挂掉。
-_VISION_EXTRA_CANDIDATES: tuple[str, ...] = ("agnes/agnes-3.0-flash",)
+# 目录之外的视觉候选(2026-12-10 实测):这几档在本机网关用量都来自 admin 号池
+# (ai_relay_key_pool 的 gemini key),真实作业图能逐题判对;目录里 gemini/gpt 老档
+# 在当前网关分别 404/410、agnes 免费额度已限流,所以把它们排在最前而不是只靠目录。
+_VISION_EXTRA_CANDIDATES: tuple[str, ...] = (
+    "gemini/gemini-flash-lite-latest",
+    "gemini/gemini-3.5-flash",
+    "gemini/gemini-3-flash-preview",
+    "gemini/gemini-3.6-flash",
+    "agnes/agnes-3.0-flash",
+)
+
+# 号池里这些厂商的视觉档优先投:按实测连通率排序,不在表里的排后面。
+_POOL_VISION_PRIORITY: tuple[str, ...] = (
+    "gemini",
+    "openrouter",
+    "zhipu",
+    "siliconflow",
+    "doubao",
+    "qwen",
+    "groq",
+    "llm7",
+    "swiftapi",
+)
+_POOL_VISION_TTL_SECONDS = 300
+_pool_vision_cache: dict[str, Any] = {"at": 0.0, "models": []}
 
 
-def _vision_candidates(explicit: str | None) -> list[str | None]:
-    """视觉调用候选序:显式模型 → 环境变量指定 → 实测可用档 → 目录顺序 → 默认对话档(None)。
+async def _pool_vision_models() -> list[str]:
+    """从 admin 号池读「已启用 + 标了视觉 + 最近一次探测 PASS」的档,带 5 分钟缓存。
 
-    去重且跳过退役档;None 代表「交给网关自动路由」。
+    号池 = ai_model_config(全局配置,owner_uuid 为空) + ai_model_config_models。
+    读不到(库不通/表缺列)一律返回空表,由静态候选兜底,不让批改整体不可用。
+    """
+    now = time.time()
+    cached = _pool_vision_cache.get("models") or []
+    if cached and now - float(_pool_vision_cache.get("at") or 0) < _POOL_VISION_TTL_SECONDS:
+        return list(cached)
+    try:
+        pool = await get_shared_pool()
+        rows = await pool.fetch(
+            "select c.provider_code, m.model_id "
+            "from ai_model_config_models m "
+            "join ai_model_config c on c.id = m.config_id "
+            "where m.supports_vision and m.enabled and c.enabled and c.owner_uuid is null "
+            "and m.last_test_status = 'PASS' "
+            "order by c.provider_code, m.model_id limit 60"
+        )
+    except Exception as e:  # noqa: BLE001 - 号池读不到不该挡住批改
+        logger.warning("ai_marking 读取号池视觉档失败: %s", type(e).__name__)
+        return []
+    ranked: list[tuple[int, str, str]] = []
+    for row in rows:
+        provider = str(row["provider_code"] or "")
+        model_id = str(row["model_id"] or "")
+        if not provider or not model_id:
+            continue
+        rank = (
+            _POOL_VISION_PRIORITY.index(provider)
+            if provider in _POOL_VISION_PRIORITY
+            else len(_POOL_VISION_PRIORITY)
+        )
+        ranked.append((rank, model_id, f"{provider}/{model_id}"))
+    ranked.sort()
+    models = [item[2] for item in ranked]
+    _pool_vision_cache["at"] = now
+    _pool_vision_cache["models"] = models
+    return list(models)
+
+
+def _vision_candidates(
+    explicit: str | None, pool_models: list[str] | None = None
+) -> list[str | None]:
+    """视觉调用候选序:显式模型 → 环境变量 → 号池实测档 → 实测兜底档 → 目录 → None。
+
+    去重且跳过退役档;None 代表「交给网关自动路由」。pool_models 由调用方先查号池传入
+    (号池是 async 读库,这里保持纯函数,便于单测不碰 IO)。
     """
     import os
 
@@ -106,6 +174,7 @@ def _vision_candidates(explicit: str | None) -> list[str | None]:
     env_model = (os.environ.get("AI_MARKING_VISION_MODEL") or "").strip()
     if env_model:
         seq.append(env_model)
+    seq.extend(pool_models or [])
     seq.extend(_VISION_EXTRA_CANDIDATES)
     for row in _load_vision_catalog():
         seq.append(row["id"])
@@ -335,7 +404,7 @@ async def _call_vision(
     """
     last_err: str | None = None
     used_model = ""
-    candidates = _vision_candidates(explicit_model)
+    candidates = _vision_candidates(explicit_model, await _pool_vision_models())
     for idx, model in enumerate(candidates):
         # 每个候选最多试两次(第一次 temperature=0.2,第二次 0.4 提高格式稳定率)
         for attempt in range(2):
@@ -375,15 +444,36 @@ async def _call_vision(
 async def list_vision_models() -> dict[str, Any]:
     """视觉可用模型清单(拍照批改的模型选择器数据源)。
 
-    `default` 为 None 表示「自动」:后端按目录顺序挑第一个能接通的多模态档。
+    先列 admin 号池里探测通过的档(带 provider 名,选中即用该档),再用目录补齐 name;
+    `default` 为 None 表示「自动」:后端按 号池 → 兜底档 → 目录 的顺序挑第一个能接通的。
     """
     import os
 
     catalog = _load_vision_catalog()
-    ids = {row["id"] for row in catalog}
+    names = {row["id"]: row["name"] for row in catalog}
+    models: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for model_id in await _pool_vision_models():
+        if model_id in seen:
+            continue
+        seen.add(model_id)
+        provider = model_id.split("/", 1)[0]
+        models.append(
+            {
+                "id": model_id,
+                "name": names.get(model_id) or model_id.split("/", 1)[-1],
+                "provider": provider,
+            }
+        )
+    for row in catalog:
+        if row["id"] in seen:
+            continue
+        seen.add(row["id"])
+        models.append(row)
+    ids = {row["id"] for row in models}
     env_model = (os.environ.get("AI_MARKING_VISION_MODEL") or "").strip()
     default = env_model if env_model and env_model in ids else None
-    return {"models": catalog, "default": default}
+    return {"models": models, "default": default}
 
 
 class ExamGradeItem(BaseModel):

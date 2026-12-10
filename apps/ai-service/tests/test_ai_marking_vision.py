@@ -122,6 +122,28 @@ class TestVisionCatalog:
         assert len(seq) == len(set(seq))
         assert all(not str(m).startswith("stepfun/") for m in seq if m)
 
+    def test_pool_models_come_right_after_explicit(self):
+        """号池探测通过的档要排在显式模型之后、静态兜底档之前。"""
+        seq = _vision_candidates("my/custom-model", ["gemini/gemini-flash-lite-latest"])
+        assert seq[0] == "my/custom-model"
+        assert seq[1] == "gemini/gemini-flash-lite-latest"
+        assert seq.index("gemini/gemini-flash-lite-latest") < seq.index("agnes/agnes-3.0-flash")
+
+    def test_pool_duplicate_is_deduped(self):
+        """号池档与兜底档重名时只出现一次,不放大重试次数。"""
+        seq = _vision_candidates(None, ["gemini/gemini-flash-lite-latest"])
+        assert seq.count("gemini/gemini-flash-lite-latest") == 1
+
+    async def test_pool_read_failure_degrades_to_empty(self, monkeypatch):
+        """库读不到(号池查询抛错)时返回空表,由静态候选兜底,不让批改整体不可用。"""
+
+        async def boom():
+            raise RuntimeError("db down")
+
+        monkeypatch.setattr(ai_marking, "get_shared_pool", boom)
+        monkeypatch.setattr(ai_marking, "_pool_vision_cache", {"at": 0.0, "models": []})
+        assert await ai_marking._pool_vision_models() == []
+
     def test_catalog_rows_are_usable(self):
         rows = _load_vision_catalog()
         assert rows, "视觉目录不应为空"
