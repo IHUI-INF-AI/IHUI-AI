@@ -9,12 +9,9 @@ import { Minus, X } from 'lucide-react'
 import { MasterChatPanel } from '@/components/master/MasterChatPanel'
 import { MasterStatusBar } from '@/components/master/MasterStatusBar'
 import { MasterVoiceButton } from '@/components/master/MasterVoiceButton'
-import {
-  readMasterPage,
-  subscribeMasterPage,
-  type MasterPageView,
-} from '@/lib/master-page-bridge'
+import { readMasterPage, subscribeMasterPage, type MasterPageView } from '@/lib/master-page-bridge'
 import { entityIdFromPath, pageNameFromPath } from '@/lib/page-context'
+import { useAiPanelStore } from '@/stores/ai-panel'
 import { TapTarget } from '@ihui/ui-react'
 
 /**
@@ -33,6 +30,10 @@ import { TapTarget } from '@ihui/ui-react'
  */
 export default function MasterFloatPage() {
   const [isDesktop, setIsDesktop] = useState(false)
+  // 会话与主窗口的 AI 面板同源(2026-12-11):两边都读写 `ihui-ai-panel` 里的
+  // masterSessionId,所以在悬浮窗说的话,主窗口面板里接着聊;否则它每次唤起都是新对话。
+  const masterSessionId = useAiPanelStore((state) => state.masterSessionId)
+  const setMasterSessionId = useAiPanelStore((state) => state.setMasterSessionId)
   // 主窗口当前所在页(2026-12-05)。悬浮窗是独立窗口，自己读不到主窗口路由，
   // 靠 master-page-bridge 跨窗口广播 —— 先同步读一次（悬浮窗往往比主窗口后开，
   // 只订阅事件会永远等不到第一条），再订阅后续变化。
@@ -138,7 +139,12 @@ export default function MasterFloatPage() {
       </div>
       <div className="flex min-h-0 flex-1 flex-col">
         {/* 唤起即说：光标直接落到输入框，少一次点击。 */}
-        <MasterChatPanel focusOnMount pageContext={pageContext} />
+        <MasterChatPanel
+          focusOnMount
+          pageContext={pageContext}
+          initialSessionId={masterSessionId ?? undefined}
+          onSessionIdChange={setMasterSessionId}
+        />
       </div>
     </div>
   )

@@ -44,7 +44,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   } = ctx
 
   return (
-    <section className={`flex h-full min-h-0 flex-col bg-transparent ${className}`}>
+    <section className={`@container flex h-full min-h-0 flex-col bg-transparent ${className}`}>
       <CreatedAgentsHeader ctx={ctx} />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-8">
@@ -79,7 +79,8 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                     按创建者归属，不按某一次对话裁剪
                   </span>
                 </div>
-                <ul className="grid gap-2.5 md:grid-cols-2">
+                {/* 卡片列数跟容器走、不跟视口走:驾驶舱中间栏可被拖到 300px,那时双列每张只剩 140px。 */}
+                <ul className="grid gap-2.5 @md:grid-cols-2">
                   {visibleDefinitions.map((item) => (
                     <AgentDefinitionCard
                       key={item.id}

@@ -66,12 +66,14 @@ export function MasterPaneHandle({
         }
       }}
       className={cn(
-        'group relative hidden w-2 shrink-0 -mx-2 cursor-col-resize touch-none select-none rounded-full outline-none lg:block',
+        'master-pane-handle group relative hidden w-2 shrink-0 -mx-2 cursor-col-resize touch-none select-none rounded-full outline-none lg:block',
         className,
       )}
     >
       <span
         aria-hidden
+        // 触屏(iPad 等)没有 hover:线常显的规则写在 globals.css 的 @media (hover: none) 里,
+        // Tailwind 的 arbitrary variant 在这个组合下没生成出来。
         className="resize-handle-line absolute inset-y-2 left-1/2 w-0.5 -translate-x-1/2"
       />
     </div>

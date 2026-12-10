@@ -7,18 +7,19 @@
 /**
  * 总管驾驶舱的页头（2026-12-10 O76 第三十六刀），从 MasterCockpit 原样抽出。
  *
- * 一条横栏里塞了两套导航：窄屏的三段胶囊（对话/智能体/动态）与宽屏的四个动作
- * （记忆/偏好/工作区/轻总管）。抽出来之后驾驶舱本体只剩"三栏 + 两个弹层"的骨架。
+ * 一条横栏里塞了两套导航：窄屏的两段胶囊（智能体/动态）与宽屏的四个动作
+ * （记忆/偏好/工作区/总管对话）。对话不在这一页渲染（2026-12-11 起全局面板是唯一入口），
+ * 所以「对话」是一个动作按钮，不是页签。
  */
 import { Brain, LayoutGrid, MessageSquare, PanelRightOpen, SlidersHorizontal } from 'lucide-react'
 
 import { MasterStatusBar } from './MasterStatusBar'
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
-export type CockpitPane = 'chat' | 'agents' | 'pulse'
+export type CockpitPane = 'agents' | 'pulse'
 
 const PANES: Array<{ key: CockpitPane; label: string; icon: typeof MessageSquare }> = [
-  { key: 'chat', label: '对话', icon: MessageSquare },
   { key: 'agents', label: '智能体', icon: LayoutGrid },
   { key: 'pulse', label: '动态', icon: PanelRightOpen },
 ]
@@ -33,7 +34,8 @@ export interface MasterCockpitHeaderProps {
   onOpenMemory: () => void
   onOpenPersona: () => void
   onOpenWorkspace: () => void
-  onOpenLightMaster: () => void
+  /** 打开全局唯一的 AI 面板并切到总管对话（这一页自己不再渲染对话框）。 */
+  onOpenChat: () => void
 }
 
 export function MasterCockpitHeader({
@@ -42,7 +44,7 @@ export function MasterCockpitHeader({
   onOpenMemory,
   onOpenPersona,
   onOpenWorkspace,
-  onOpenLightMaster,
+  onOpenChat,
 }: MasterCockpitHeaderProps) {
   return (
     <header className="flex h-11 shrink-0 items-center gap-2 px-4">
@@ -56,7 +58,7 @@ export function MasterCockpitHeader({
           const Icon = item.icon
           const active = pane === item.key
           return (
-            <button
+            <TapTarget
               key={item.key}
               type="button"
               onClick={() => onPaneChange(item.key)}
@@ -70,7 +72,7 @@ export function MasterCockpitHeader({
             >
               <Icon className="h-3 w-3" aria-hidden />
               {item.label}
-            </button>
+            </TapTarget>
           )
         })}
       </nav>
@@ -96,11 +98,12 @@ export function MasterCockpitHeader({
 
       <button
         type="button"
-        onClick={onOpenLightMaster}
+        onClick={onOpenChat}
+        aria-label="打开总管对话（右侧 AI 面板）"
         className="inline-flex h-8 items-center gap-1 rounded-md bg-master-ink px-2.5 text-xs font-medium text-master-ink-foreground transition hover:opacity-90"
       >
-        <PanelRightOpen className="h-3.5 w-3.5" aria-hidden />
-        轻总管
+        <MessageSquare className="h-3.5 w-3.5" aria-hidden />
+        总管对话
       </button>
     </header>
   )

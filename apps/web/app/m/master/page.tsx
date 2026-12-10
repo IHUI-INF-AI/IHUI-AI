@@ -6,36 +6,32 @@
 
 import Link from 'next/link'
 import { ArrowLeft, ListChecks, Users } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { MasterChatPanel } from '@/components/master/MasterChatPanel'
+import { useAiPanelStore } from '@/stores/ai-panel'
 
-const SESSION_KEY = 'ihui.master.mobile.session'
-
+/**
+ * 手机浏览器里的总管对话（2026-12-04 立；2026-12-11 会话同源）。
+ *
+ * 会话 id 改为读写全局 `ihui-ai-panel` 里的 masterSessionId —— 原来这里自己存
+ * `ihui.master.mobile.session`，和桌面 AI 面板是两套会话：手机上聊完回桌面，
+ * 面板里是另一场对话。同一浏览器/同一域名下现在共用一场。
+ *
+ * 等 persist 水合完再挂面板：本页是直达入口，首帧 store 里还是 null，
+ * 挂早了会把"上一场对话"当成新对话开一个。
+ */
 export default function MobileMasterPage() {
-  const [sessionId, setSessionId] = useState<string | undefined>(undefined)
-  const [ready, setReady] = useState(false)
+  const masterSessionId = useAiPanelStore((state) => state.masterSessionId)
+  const setMasterSessionId = useAiPanelStore((state) => state.setMasterSessionId)
+  const [hydrated, setHydrated] = useState(() => useAiPanelStore.persist.hasHydrated())
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(SESSION_KEY)
-      if (saved) setSessionId(saved)
-    } catch {
-      // localStorage 被禁用时仍可使用新会话，不阻塞页面。
+    if (useAiPanelStore.persist.hasHydrated()) {
+      setHydrated(true)
+      return
     }
-    setReady(true)
-  }, [])
-
-  // 2026-12-04:放宽到 string | null —— 面板里的「新对话」要把会话清掉,
-  // 只接受 string 的话那条路只能传空串,存进 localStorage 后下次打开又是一个假会话。
-  const handleSessionIdChange = useCallback((next: string | null) => {
-    setSessionId(next ?? undefined)
-    try {
-      if (next) window.localStorage.setItem(SESSION_KEY, next)
-      else window.localStorage.removeItem(SESSION_KEY)
-    } catch {
-      // 存不下也不影响当前会话继续。
-    }
+    return useAiPanelStore.persist.onFinishHydration(() => setHydrated(true))
   }, [])
 
   return (
@@ -69,8 +65,11 @@ export default function MobileMasterPage() {
         </Link>
       </header>
       <main className="min-h-0 flex-1">
-        {ready ? (
-          <MasterChatPanel initialSessionId={sessionId} onSessionIdChange={handleSessionIdChange} />
+        {hydrated ? (
+          <MasterChatPanel
+            initialSessionId={masterSessionId ?? undefined}
+            onSessionIdChange={setMasterSessionId}
+          />
         ) : null}
       </main>
     </div>

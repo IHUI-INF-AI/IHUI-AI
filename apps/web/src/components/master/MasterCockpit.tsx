@@ -4,21 +4,19 @@
 
 'use client'
 
- 
-
 /**
- * 总管驾驶舱（2026-12-09 立）。
+ * 总管驾驶舱（2026-12-09 立；2026-12-11 收敛为「无对话工作面」）。
  *
- * 侧边面板只留“轻总管”；这一页是全屏工作面：
- * 左对话、中智能体库、右动态，任务/审批/产物用一个抽屉承载（最多一层）。
- * 窄屏收成三段胶囊，不再把六块面板挤进同一列。
+ * 对话只有一个入口：全局 AI 面板（侧边栏「AI 总管」/ 本页页头「总管对话」都是同一个出口，
+ * 组件是 MasterAssistantPanel）。这一页只放工作面的两块：智能体库 + 动态；
+ * 任务/审批/产物仍用一个抽屉承载（最多一层）。
+ * 窄屏收成两段胶囊，不再把六块面板挤进同一列。
  */
 
 import * as React from 'react'
 import Link from 'next/link'
 import { X } from 'lucide-react'
 
-import { MasterChatPanel } from './MasterChatPanel'
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterPulseRail } from './MasterPulseRail'
 import { MasterRegistryConsole, type ConsoleView } from './MasterRegistryConsole'
@@ -29,16 +27,27 @@ import { usePaneResize } from './use-pane-resize'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterPersona } from '@/hooks/use-master-persona'
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
-export function MasterCockpit() {
-  const [pane, setPane] = React.useState<CockpitPane>('chat')
-  const [opsView, setOpsView] = React.useState<ConsoleView | null>(null)
+export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {}) {
+  const [pane, setPane] = React.useState<CockpitPane>('agents')
+  const [opsView, setOpsView] = React.useState<ConsoleView | null>(initialView ?? null)
   const [personaOpen, setPersonaOpen] = React.useState(false)
   const [memoryOpen, setMemoryOpen] = React.useState(false)
   const { persona, save: savePersona } = useMasterPersona()
-  // 栏宽可拖(2026-12-11):两侧宽度记在本地,大屏不必被迫接受 400/320 的固定比例。
+  // 只剩右栏可拖(2026-12-11):对话收进全局面板后,这一页是「智能体库 | 动态」两栏,
+  // 右边宽度仍记在本地,大屏不必被迫接受 320 的固定比例。
   const panesRef = React.useRef<HTMLDivElement>(null)
-  const { widths, beginDrag, onPointerMove, endDrag, reset, nudge } = usePaneResize(panesRef)
+  const { widths, beginDrag, onPointerMove, endDrag, reset, nudge } = usePaneResize(panesRef, {
+    sides: ['right'],
+  })
+
+  // 对话只有一个入口:全局 AI 面板。进页先把它切成总管形态,
+  // 否则这一页只剩库和动态,用户找不到地方说话。
+  React.useEffect(() => {
+    const store = useAiPanelStore.getState()
+    if (!store.masterMode) store.openMaster()
+  }, [])
 
   // Esc 收起偏好/记忆弹层：只靠点遮罩关，键盘用户会被困在弹层里。
   React.useEffect(() => {
@@ -53,7 +62,7 @@ export function MasterCockpit() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [personaOpen, memoryOpen])
 
-  const openLightMaster = React.useCallback(() => {
+  const openMasterChat = React.useCallback(() => {
     useAiPanelStore.getState().openMaster()
   }, [])
 
@@ -65,7 +74,7 @@ export function MasterCockpit() {
         onOpenMemory={() => setMemoryOpen(true)}
         onOpenPersona={() => setPersonaOpen(true)}
         onOpenWorkspace={() => setOpsView('registry')}
-        onOpenLightMaster={openLightMaster}
+        onOpenChat={openMasterChat}
       />
 
       <div
@@ -74,31 +83,10 @@ export function MasterCockpit() {
         className="flex min-h-0 flex-1 gap-3 px-3 pb-3"
         style={
           {
-            '--pane-left': `${widths.left}px`,
             '--pane-right': `${widths.right}px`,
           } as React.CSSProperties
         }
       >
-        <section
-          className={cn(
-            'flex min-h-0 w-full shrink-0 flex-col overflow-hidden rounded-xl border border-master-line-2 bg-master-surface lg:w-[var(--pane-left)]',
-            pane !== 'chat' && 'max-lg:hidden',
-          )}
-          aria-label="总管对话"
-        >
-          <MasterChatPanel />
-        </section>
-
-        <MasterPaneHandle
-          side="left"
-          value={widths.left}
-          onPointerDown={beginDrag('left')}
-          onPointerMove={onPointerMove}
-          onPointerUp={endDrag}
-          onReset={reset}
-          onNudge={nudge}
-        />
-
         <section
           className={cn(
             'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-master-line-2 bg-master-surface',
@@ -147,14 +135,14 @@ export function MasterCockpit() {
                 >
                   回工作空间
                 </Link>
-                <button
+                <TapTarget
                   type="button"
                   onClick={() => setOpsView(null)}
                   aria-label="收起工作区"
                   className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
                 >
                   <X className="h-4 w-4" aria-hidden />
-                </button>
+                </TapTarget>
               </div>
             </div>
             <div className="min-h-0 flex-1">
