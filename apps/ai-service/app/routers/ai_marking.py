@@ -20,6 +20,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import time
@@ -113,7 +114,16 @@ _POOL_VISION_PRIORITY: tuple[str, ...] = (
     "swiftapi",
 )
 _POOL_VISION_TTL_SECONDS = 300
+# 号池查询硬超时:库连不上时 asyncpg 会把请求挂到 TCP 超时(分钟级),
+# 单 worker 上表现为整个服务连 /health 都不响应。读数一律限时,超时按「读不到」处理。
+_POOL_QUERY_TIMEOUT_SECONDS = 3.0
 _pool_vision_cache: dict[str, Any] = {"at": 0.0, "models": []}
+
+
+async def _pool_fetch(sql: str) -> Any:
+    """取共享连接池并查询,由调用方套 asyncio.wait_for 限时。"""
+    pool = await get_shared_pool()
+    return await pool.fetch(sql)
 
 # 号池里有些档虽然被标了 supports_vision,但实测不适合批改作业图:
 # 直播/机器人/纯文本指令/向量类模型会答非所问。它们排到号池末尾,
@@ -147,14 +157,16 @@ async def _pool_vision_models() -> list[str]:
     if cached and now - float(_pool_vision_cache.get("at") or 0) < _POOL_VISION_TTL_SECONDS:
         return list(cached)
     try:
-        pool = await get_shared_pool()
-        rows = await pool.fetch(
-            "select c.provider_code, m.model_id "
-            "from ai_model_config_models m "
-            "join ai_model_config c on c.id = m.config_id "
-            "where m.supports_vision and m.enabled and c.enabled and c.owner_uuid is null "
-            "and m.last_test_status = 'PASS' "
-            "order by c.provider_code, m.model_id limit 60"
+        rows = await asyncio.wait_for(
+            _pool_fetch(
+                "select c.provider_code, m.model_id "
+                "from ai_model_config_models m "
+                "join ai_model_config c on c.id = m.config_id "
+                "where m.supports_vision and m.enabled and c.enabled and c.owner_uuid is null "
+                "and m.last_test_status = 'PASS' "
+                "order by c.provider_code, m.model_id limit 60"
+            ),
+            timeout=_POOL_QUERY_TIMEOUT_SECONDS,
         )
     except Exception as e:  # noqa: BLE001 - 号池读不到不该挡住批改
         logger.warning("ai_marking 读取号池视觉档失败: %s", type(e).__name__)
@@ -296,14 +308,16 @@ async def _pool_text_models() -> list[str]:
     if cached and now - float(_pool_text_cache.get("at") or 0) < _POOL_TEXT_TTL_SECONDS:
         return list(cached)
     try:
-        pool = await get_shared_pool()
-        rows = await pool.fetch(
-            "select c.provider_code, m.model_id "
-            "from ai_model_config_models m "
-            "join ai_model_config c on c.id = m.config_id "
-            "where m.enabled and c.enabled and c.owner_uuid is null "
-            "and m.last_test_status = 'PASS' "
-            "order by c.provider_code, m.model_id limit 60"
+        rows = await asyncio.wait_for(
+            _pool_fetch(
+                "select c.provider_code, m.model_id "
+                "from ai_model_config_models m "
+                "join ai_model_config c on c.id = m.config_id "
+                "where m.enabled and c.enabled and c.owner_uuid is null "
+                "and m.last_test_status = 'PASS' "
+                "order by c.provider_code, m.model_id limit 60"
+            ),
+            timeout=_POOL_QUERY_TIMEOUT_SECONDS,
         )
     except Exception as e:  # noqa: BLE001 - 号池读不到不该挡住批改
         logger.warning("ai_marking 读取号池对话档失败: %s", type(e).__name__)
