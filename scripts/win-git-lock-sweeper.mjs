@@ -10,6 +10,9 @@
  * DeletePending —— DeleteFile 返回成功、目录项却一直不消失。于是 git 每次写操作
  * 收尾建的 *.lock 永远留着,下一轮 `git commit` 直接 "File exists" 失败。
  * 唯一可用的动作是 rename(Move):把 *.lock 改名成 *.lock.stale-<时间戳>。
+ * **refs/ 下的锁必须移出 refs 命名空间**(gitDir/lost-found/lock-sweep/):原地改名会留下
+ * `refs/heads/main.lock.stale-*` 这类伪引用,0 字节的那枚会让 `git fetch` 报 bad object,
+ * 整条推送链被误判成"出网不可达"(2026-12-11 实测事故)。
  *
  * 安全判据(不可放宽):
  *   - 只清 mtime 距现在 >= minAge 秒的锁(默认 60),更年轻的锁视为可能活跃,跳过;
@@ -24,7 +27,7 @@
  *   node scripts/win-git-lock-sweeper.mjs --self-test
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, utimesSync, writeFileSync, lstatSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 
@@ -74,6 +77,16 @@ export function collectLocks(dir, acc = []) {
   return acc
 }
 
+/** 锁改名目标:refs/ 下的锁一律移出 refs 命名空间(否则改名本身会造出伪引用)。 */
+export function staleTarget(gitDir, lockPath, stamp) {
+  const rel = relative(gitDir, lockPath)
+  const inRefs = rel === 'refs' || rel.startsWith(`refs${sep}`)
+  if (!inRefs) return `${lockPath}.stale-${stamp}`
+  const dir = join(gitDir, 'lost-found', 'lock-sweep')
+  mkdirSync(dir, { recursive: true })
+  return join(dir, `${rel.split(sep).join('__')}.stale-${stamp}`)
+}
+
 /** 只清"够老"的锁:rename 成 *.lock.stale-<yyyyMMddHHmmssfff>。 */
 export function sweepLocks({ gitDir, minAgeSec = DEFAULT_MIN_AGE_SEC, dryRun = false, nowMs = Date.now() } = {}) {
   const result = { gitDir, scanned: 0, swept: [], skippedYoung: [], failed: [] }
@@ -84,8 +97,8 @@ export function sweepLocks({ gitDir, minAgeSec = DEFAULT_MIN_AGE_SEC, dryRun = f
   for (const item of locks) {
     const ageSec = (nowMs - item.mtimeMs) / 1000
     if (ageSec < minAgeSec) { result.skippedYoung.push(item.path); continue }
-    if (dryRun) { result.swept.push({ path: item.path, wouldRename: `${item.path}.stale-${stamp}` }); continue }
-    const target = `${item.path}.stale-${stamp}`
+    const target = staleTarget(gitDir, item.path, stamp)
+    if (dryRun) { result.swept.push({ path: item.path, wouldRename: target }); continue }
     try {
       renameSync(item.path, target)
       result.swept.push({ path: item.path, to: target })
@@ -131,6 +144,14 @@ function selfTest() {
     sweepLocks({ gitDir: sandbox, minAgeSec: 60 })
     const r2 = sweepLocks({ gitDir: sandbox, minAgeSec: 60 })
     push('幂等(第二遍不再清老锁)', r2.swept.length === 0, JSON.stringify(r2.swept))
+
+    // 6) refs/ 下的老锁必须移到 refs 之外 —— 原地改名会造伪引用,0 字节那枚会把 fetch 打断
+    const refLock = join(sandbox, 'refs', 'heads', 'feat-x.lock')
+    writeFileSync(refLock, '')
+    utimesSync(refLock, oldTime, oldTime)
+    const r3 = sweepLocks({ gitDir: sandbox, minAgeSec: 60 })
+    const moved = r3.swept.find((s) => s.path === refLock)
+    push('refs 锁移到 refs 命名空间之外', !!moved && !moved.to.startsWith(join(sandbox, 'refs') + sep) && existsSync(moved.to), moved?.to ?? '')
   } finally {
     // 沙箱在系统临时目录,允许失败;不 delete(本机 unlink 不可靠)
     void sandbox

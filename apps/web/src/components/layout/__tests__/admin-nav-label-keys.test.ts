@@ -158,5 +158,25 @@ describe('ADMIN_NAV 标签键完整性(2026-10-19 根治)', () => {
       expect(typeof navOf(loc).unknown).toBe('string')
     }
   })
+
+  it('⑤ 工作台收敛:定价/分析/用户中心各只保留一个侧栏入口', () => {
+    const all = [...ADMIN_NAV, ...ADMIN_NAV_GROUPS.flatMap((group) => group.items)]
+    const hrefs = all.map((item) => item.href)
+    for (const primary of ['/admin/model-pricing', '/admin/bi-dashboard', '/admin/users']) {
+      expect(hrefs.filter((href) => href === primary), `${primary} 入口数`).toHaveLength(1)
+    }
+    for (const sibling of [
+      '/admin/model-pricing-console',
+      '/admin/ai-pricing',
+      '/admin/visit-trend',
+      '/admin/visit-tracking',
+      '/admin/statistics',
+      '/admin/members',
+      '/admin/member/users',
+      '/admin/auth-user-vip',
+    ]) {
+      expect(hrefs, `${sibling} 应走页内标签,不再单列侧栏`).not.toContain(sibling)
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
