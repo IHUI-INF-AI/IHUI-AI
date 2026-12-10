@@ -5,3 +5,4 @@
 {"key":"ef042255568cae28","id":"O91","classes":["文档"],"note":"O91 审计日报(先写骨架再读)","updatedAt":"2026-12-03T20:16:37.919Z","by":"Administrator"}
 {"key":"83e11823a141de20","id":"O93","classes":["文档"],"note":"2026-12-09 补登记:供给器造的日报票未入票类台账,导致白名单看不见","updatedAt":"2026-12-09T15:36:38.116Z","by":"Administrator"}
 {"key":"c16c8864bf9d1f22","id":"O98","classes":["测试"],"note":"2026-12-10 人工登记: 自动落账 judgeLandingByTicket 回归票","updatedAt":"2026-12-10T00:28:37.413Z","by":"Administrator"}
+{"key":"8f37d2669a695ded","id":"O99","classes":["测试"],"note":"O99 测试: 为自动落账补私有索引路径回归,新建 scripts/tests/auto-evolve-private-index-path.test.mjs;","updatedAt":"2026-12-10T02:18:58.367Z","by":"Administrator"}
