@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 4a58a9dbb47b25951ab469bc7e747224ca826ef7
-// inputsSha256: 8af3047ae0ffc34019cb24718a1244b53febd73a027d1a4e2514505bd5b86874
+// sourceCommit: 206630e38b64b509f279114d60616795dfe29f7d
+// inputsSha256: afaa72c2df43e431850dfd056edd3a804c2b1e99a682598c83be63e5dcbfd671
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -360,7 +360,7 @@
 // input: apps/web/app/(main)/agent-plan/progress/page.tsx 36710f7abda53c0ee11281db5d0cd764c11c1e9fd2092e655a602683c462d92d
 // input: apps/web/app/(main)/agent-runtime/page.tsx e3c11f471373c4122a254ec7f7b598b79d45d501ee522cb2955814e0ed8a2708
 // input: apps/web/app/(main)/agent-step-recorder/page.tsx 1f5b303ba91b84936938b178d5932e339b31d4ac3d9f9d56a930590ab728ba96
-// input: apps/web/app/(main)/agent-teams/page.tsx 2a63ac63cb28b13b769568147814cf946ff6a1eb18c81b0471d1f105a55c5cc3
+// input: apps/web/app/(main)/agent-teams/page.tsx c0314ed8ee010dd0fdfa5ac6a262dcc0e56337440798bb6e259718b264f63ef4
 // input: apps/web/app/(main)/agent-timeline/page.tsx a8c08ab16ac167de3fc897b02760941b9e3060f6a3d3f568f4948b81c83006ce
 // input: apps/web/app/(main)/agent-workbench/page.tsx bc05c179ee26c9f52cf3ca4c53ae57220091a8c8268b398803ca96a3c3c15b05
 // input: apps/web/app/(main)/agents/[id]/page.tsx aa87c22226e7b4f4618429c44041536bd60b8774b1a7109580b93eadb0363876
@@ -782,7 +782,7 @@
 // input: apps/web/app/(main)/refund/page.tsx 15d77dc25c30d09cc358bc70c25b92de2f90ba676c8b08923addd1fb4ed32845
 // input: apps/web/app/(main)/registry/page.tsx 04eab32eef34691c0a2c764e852702454aa096ae14d2b2ba9b50118a97daf2c0
 // input: apps/web/app/(main)/remote-terminal/page.tsx ee8094697ac3ce3cad15d3eb5341396b30ad5ac71bd7b1018d016894307666c3
-// input: apps/web/app/(main)/remote/page.tsx 14f89fa2c1f94d2ffe052f52c08e741cc2d16c33a3746fca8466179a21ab56dc
+// input: apps/web/app/(main)/remote/page.tsx 7dee7046a46542f6ac7978adf015b1bff8d68319cf629193d598dd4dd0d4521a
 // input: apps/web/app/(main)/repo-wiki/page.tsx 16902c89489dad0753d65aa1c37c8ddb9e2b43ae37318873acfc12cba89c9afc
 // input: apps/web/app/(main)/resources/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/resources/affiliates/page.tsx 6ee0101f481fe2082729a14b5773d16413f70a44ea2d11bc3f784f6de5a728bd
@@ -861,7 +861,7 @@
 // input: apps/web/app/(main)/tags/page.tsx 3bde9a4c74f9d2d5b7c47b12c663ace857f439ffcce3b9936f45fb9161548fc8
 // input: apps/web/app/(main)/task-receiver/page.tsx d2f7ec24e0bcc2e4290862e6e996b4e4ea9c9a632e5cc9839b542a31089f718f
 // input: apps/web/app/(main)/team-knowledge/page.tsx 4803178f5f5b7088709f655dfa92189fe99589aa987ca4371bf856eb3f86f4f2
-// input: apps/web/app/(main)/team-memory/page.tsx 8888cf5137c4b0a6fc63f9039233980f1e80599f1ee02fa44eed6a7a096b298f
+// input: apps/web/app/(main)/team-memory/page.tsx dfcef0f28bffe5e14e3dc97913733062e50fe014d7722c6292c5c54759a36cab
 // input: apps/web/app/(main)/teams/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/teams/page.tsx fc3e02efe1bc28d96f7761cf1c82c95f1fef7b1f2c8e8d42a8f204309a2e4bae
 // input: apps/web/app/(main)/token-value/page.tsx 50c469d06c6f561f443ad83cbb202f098e8d0d4a8ad3f461af301844d48711b5
@@ -957,7 +957,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx c842453b730d7f1900cb2723349c0f04f3838277459f95b9269ea2cdfb66111f
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-10T00:46:23.647Z
+// generatedAt: 2026-12-10T01:24:23.510Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
