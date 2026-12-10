@@ -209,7 +209,6 @@ const GROUPED_HREFS = new Set<string>(ADMIN_NAV_GROUPS.flatMap((g) => g.items.ma
 const PINNED_FLAT_HREFS = new Set([
   '/admin',
   '/admin/users',
-  '/admin/members',
   '/admin/orders',
   '/admin/refund',
   '/admin/agents',
@@ -259,8 +258,21 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
+  // 2026-12-11:定价/分析/用户中心收敛后,页内标签的兄弟路由仍要高亮同一个侧栏入口,
+  // 否则从「价目维护」「访问趋势」「VIP 记录」进来时侧栏像丢了当前位置。
+  const WORKSPACE_ACTIVE_HREF: Record<string, string> = {
+    '/admin/model-pricing-console': '/admin/model-pricing',
+    '/admin/ai-pricing': '/admin/model-pricing',
+    '/admin/visit-tracking': '/admin/bi-dashboard',
+    '/admin/visit-trend': '/admin/bi-dashboard',
+    '/admin/statistics': '/admin/bi-dashboard',
+    '/admin/members': '/admin/users',
+    '/admin/member/users': '/admin/users',
+    '/admin/auth-user-vip': '/admin/users',
+  }
+  const activePath = WORKSPACE_ACTIVE_HREF[pathname] ?? pathname
   const isActive = (href: string) =>
-    href === '/admin' ? pathname === '/admin' : pathname.startsWith(href)
+    href === '/admin' ? activePath === '/admin' : activePath.startsWith(href)
 
   // 旧版扁平 nav items:仅保留未归入分组的条目
   const flatItems: AdminNavItem[] = React.useMemo(() => {

@@ -9,6 +9,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import { isSessionLoggedOut } from '@/lib/session-marker'
+import { AdminWorkspaceTabs } from '@/components/layout/admin-workspace-tabs'
 
 /**
  * Admin 布局:客户端鉴权守卫(迁移自 D 盘 edu/admin/admin/src/router/guard.js L260-307 addDynamicRoute)。
@@ -197,6 +198,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div
       className={fullBleed ? 'flex min-h-0 flex-1 flex-col' : 'mx-auto w-full max-w-7xl px-4 py-4'}
     >
+      <AdminWorkspaceTabs />
       {children}
     </div>
   )
