@@ -479,6 +479,7 @@ export type AdminGroupKey =
   | 'operation'
   | 'moderation'
   | 'finance'
+  | 'hr'
   | 'aiAgent'
   | 'marketing'
   | 'courseExam'
@@ -670,6 +671,50 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         dynamicLabel: '发票管理',
       },
       { href: '/admin/tax', labelKey: 'dashboard', icon: FileText, dynamicLabel: '税务管理' },
+      // 2026-12-11:财务账套是客户→账套→凭证→报表→报税的主线,原先侧栏完全没有入口。
+      {
+        href: '/admin/fin-accounting',
+        labelKey: 'dashboard',
+        icon: BookOpen,
+        dynamicLabel: '财务账套',
+      },
+    ],
+  },
+  // 人事行政
+  {
+    groupKey: 'hr',
+    icon: IdCard,
+    items: [
+      {
+        href: '/admin/hr-attendance',
+        labelKey: 'dashboard',
+        icon: ClipboardCheck,
+        dynamicLabel: '考勤总览',
+      },
+      {
+        href: '/admin/hr-approval',
+        labelKey: 'dashboard',
+        icon: FileText,
+        dynamicLabel: '请假审批',
+      },
+      {
+        href: '/admin/hr-data',
+        labelKey: 'dashboard',
+        icon: Database,
+        dynamicLabel: '人事数据中心',
+      },
+      {
+        href: '/admin/hr-lifecycle',
+        labelKey: 'dashboard',
+        icon: Workflow,
+        dynamicLabel: '人事生命周期',
+      },
+      {
+        href: '/admin/post',
+        labelKey: 'dashboard',
+        icon: IdCard,
+        dynamicLabel: '岗位管理',
+      },
     ],
   },
   // AI 智能体
@@ -824,6 +869,32 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: CalendarClock,
         dynamicLabel: '签到规则',
+      },
+      // 2026-12-11:分销、会员分组、积分商城、促销规则原先只有全站索引可搜到,
+      // 都是日常运营动作,归到营销直播组,不再靠记 URL。
+      {
+        href: '/admin/distribution',
+        labelKey: 'dashboard',
+        icon: GitBranch,
+        dynamicLabel: '分销中心',
+      },
+      {
+        href: '/admin/member-groups',
+        labelKey: 'dashboard',
+        icon: Users,
+        dynamicLabel: '会员分组',
+      },
+      {
+        href: '/admin/points-mall',
+        labelKey: 'dashboard',
+        icon: ShoppingBag,
+        dynamicLabel: '积分商城',
+      },
+      {
+        href: '/admin/promotion-rule',
+        labelKey: 'dashboard',
+        icon: Percent,
+        dynamicLabel: '促销规则',
       },
       {
         href: '/admin/live/lecturers',
