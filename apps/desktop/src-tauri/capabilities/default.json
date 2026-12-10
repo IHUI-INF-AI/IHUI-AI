@@ -126,6 +126,8 @@
     "allow-embedded-browser-dock-history-clear",
     "allow-embedded-browser-dock-popout",
     "allow-embedded-browser-dock-devtools",
+    "allow-embedded-browser-dock-zoom",
+    "allow-embedded-browser-dock-find",
     "allow-open-browser-pip-window",
     "allow-close-browser-pip-window",
     "allow-set-browser-pip-collapsed",

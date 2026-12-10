@@ -78,6 +78,13 @@ describe('useWorkPanelStore - newTab / navigate / setActiveTab', () => {
     )
   })
 
+  it('navigate 本机地址按 http 处理，不当搜索词', () => {
+    useWorkPanelStore.getState().navigate('localhost:8801/login', 'user')
+    expect(useWorkPanelStore.getState().tabs[0]?.url).toBe(
+      'http://localhost:8801/login',
+    )
+  })
+
   it('newTab 创建空 tab 并激活', () => {
     useWorkPanelStore.getState().newTab('https://a.com')
     useWorkPanelStore.getState().newTab('https://b.com')
