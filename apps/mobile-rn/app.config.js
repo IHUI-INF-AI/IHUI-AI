@@ -86,7 +86,7 @@ function hasLlamaRn() {
  * 直接拒装(只能全删重装,本地登录态全丢)。**每次发版后把 FLOOR 抬到本次号**;
  * 构建命令仍应显式传 IHUI_VERSION_CODE(gradle 侧 -PversionCode),这里是兜底。
  */
-const VERSION_CODE_FLOOR = 26160157
+const VERSION_CODE_FLOOR = 26160163
 const VERSION_CODE_CEILING = 2100000000
 
 function resolveBuildNumber() {
@@ -269,6 +269,11 @@ module.exports = ({ config }) => {
       // 共享包变更触发重打 JS bundle:createBundle*JsAndAssets 只跟踪 apps/mobile-rn 自身,
       // 改 packages/* 会命中 UP-TO-DATE 复用旧 bundle(2026-12-10 真机实证「我的」页整块缺失)。
       './plugins/withBundleInputs.cjs',
+      // 屏幕方向桥 + 主 Activity 方向合法化（2026-12-11 立）：手写进 android/ 的
+      // OrientationModule.kt、MainActivity=unspecified、application debuggable=false 都在
+      // .gitignore 的生成目录里，官方出包每次 prebuild --clean 会整目录重建 ⇒ 必须由插件重放。
+      // 方向策略：app.json orientation=default（静态竖屏基线）+ 运行时原生桥（仅远控横屏）。
+      './plugins/withScreenOrientationBridge.cjs',
       ...(config.plugins || []),
       ['./plugins/withWechat.cjs', { appId, universalLink, androidPackage }],
       // 运营商一键登录骨架(可选;未配置时 UI 隐藏该入口,走免费自动回填降级)
