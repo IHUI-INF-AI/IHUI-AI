@@ -534,6 +534,7 @@ export function LlmSettingsScreen({
                                   {onTestModel ? (
                                     <Tappable
                                       onPress={() => onTestModel(p, m)}
+                                      hitSlop={4}
                                       style={styles.iconBtn}
                                       pressedStyle={styles.btnPressed}
                                       disabled={
@@ -553,6 +554,7 @@ export function LlmSettingsScreen({
                                   {onCompareModel ? (
                                     <Tappable
                                       onPress={() => onCompareModel(p, m)}
+                                      hitSlop={4}
                                       style={styles.iconBtn}
                                       pressedStyle={styles.btnPressed}
                                       accessibilityRole="button"
@@ -564,6 +566,7 @@ export function LlmSettingsScreen({
                                   {onCopyModel ? (
                                     <Tappable
                                       onPress={() => onCopyModel(p, m)}
+                                      hitSlop={4}
                                       style={styles.iconBtn}
                                       pressedStyle={styles.btnPressed}
                                       accessibilityRole="button"
@@ -575,6 +578,7 @@ export function LlmSettingsScreen({
                                   {onEditModel ? (
                                     <Tappable
                                       onPress={() => onEditModel(p, m)}
+                                      hitSlop={4}
                                       style={styles.iconBtn}
                                       pressedStyle={styles.btnPressed}
                                       accessibilityRole="button"
@@ -586,6 +590,7 @@ export function LlmSettingsScreen({
                                   {onDeleteModel ? (
                                     <Tappable
                                       onPress={() => onDeleteModel(p, m)}
+                                      hitSlop={4}
                                       style={styles.iconBtn}
                                       pressedStyle={styles.btnPressed}
                                       disabled={isPend(`del-model:${p.id}:${m.id}`)}
@@ -691,6 +696,7 @@ export function LlmSettingsScreen({
                         {onDeleteProvider ? (
                           <Tappable
                             onPress={() => onDeleteProvider(p)}
+                            hitSlop={4}
                             style={styles.iconBtn}
                             pressedStyle={styles.btnPressed}
                             disabled={isPend(`del-provider:${p.id}`)}
@@ -1127,7 +1133,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     wizardFooter: { padding: rnSpacing.lg },
     btnDisabled: { opacity: 0.6 },
-    btnPressed: { opacity: 0.8 },
+    btnPressed: { opacity: 0.6 },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -292,7 +292,6 @@ test('⑫ 射程枚举与门体常量同源(三根 src 都在枚举里)', () => 
   assert.equal(GEO_REL, 'packages/design-tokens/src/geometry.js')
   assert.equal(TIER_KEY, 'tapBox', '档位键名换了就必须同步改本门取值处,不许就近吸附成第二个数')
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 test('⑰ H4 内容文字桶已升绝对零:资格锁 + 提交链必须真的引用它', () => {
   const { scanFontLock } = __test__
@@ -362,3 +361,24 @@ test('⑲ 遮罩三格补档正反成对:改名表键/唯一子元素TWF/透明�
   assert.equal(counted.childScrims.length, 1, 'childScrims 桶必须报数')
   assert.equal(counted.fillLayers.filter((v) => v.kind === "transparentHitLayer").length, 1, 'transparentHitLayer 子桶必须报数')
 })
+
+test('⑳ H5 按压档位漂移:杂值进桶、本档放行、与 H2 正交、判序真引用', () => {
+  const T = 36
+  // 字面量杂值必须进 H5 桶
+  assert.equal(scanText('<TouchableOpacity activeOpacity={0.85} onPress={go} />', T).h5.length, 1)
+  // 本档 0.6 放行
+  assert.equal(scanText('<TouchableOpacity activeOpacity={0.6} onPress={go} />', T).h5.length, 0)
+  // className 腿:杂值进、本档放行
+  assert.equal(scanText('<Pressable className="active:opacity-80" onPress={go} />', T).h5.length, 1)
+  assert.equal(scanText('<Pressable className="active:opacity-60" onPress={go} />', T).h5.length, 0)
+  // activeOpacity={1} 归 H2 关反馈射程,H5 不重复判
+  assert.equal(scanText('<TouchableOpacity activeOpacity={1} onPress={go} />', T).h5.length, 0)
+  // 判序必须真的引用 h5(否则"升了档"只写在文案里 = 假账)
+  assert.match(verdictBody(), /r\.h5\.length/, 'H5 升了档却不在判序里引用 ⇒ 文案与判据两份真相')
+  // 资格锁:工作树按压档位漂移必须为 0(绝对零容忍前置,同 H1/H3/H4 口径)
+  const out = run(['--worktree']).stdout
+  const m = /按压档位漂移\(非 0\.6\): (\d+) 处/.exec(out)
+  assert.ok(m, `读不到 H5 计数:${out.slice(0, 200)}`)
+  assert.equal(Number(m[1]), 0, 'H5 已是绝对零容忍 ⇒ 档位回潮先在这里响,而不是堵住所有触碰这些文件的 pre-commit')
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

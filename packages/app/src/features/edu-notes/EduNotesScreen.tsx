@@ -151,7 +151,7 @@ export function EduNotesScreen({
         </GlassPage.Header>
       }
     >
-      <ScrollView contentContainerStyle={styles.body}>
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <View
           style={[styles.searchBox, searchFocused ? { borderColor: tk.text.primary } : undefined]}
         >

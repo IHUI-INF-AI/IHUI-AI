@@ -1246,6 +1246,7 @@ export function Drawer(props: DrawerProps) {
                 onLayout={fades.onLayout}
                 onContentSizeChange={fades.onContentSizeChange}
                 contentContainerStyle={styles.drawerScrollContent}
+                keyboardShouldPersistTaps="handled"
               >
                 <View className="pb-2" style={{ paddingHorizontal: 8, paddingTop: 8 }}>
                   {/* 1b. AI 总管(web SidebarQuickActions 第 1 枚,2026-11-28 定档):
@@ -1386,6 +1387,7 @@ export function Drawer(props: DrawerProps) {
                             accessibilityRole="button"
                             accessibilityLabel={t(drawerActionKey('search'))}
                             accessibilityState={{ expanded: historySearchOpen }}
+                            hitSlop={8}
                             style={styles.historyHeaderIcon}
                           >
                             {historySearchOpen ? (
@@ -1402,6 +1404,7 @@ export function Drawer(props: DrawerProps) {
                             accessibilityRole="button"
                             accessibilityLabel={t(drawerActionKey('multiSelect'))}
                             accessibilityState={{ selected: batchMode }}
+                            hitSlop={8}
                             style={styles.historyHeaderIcon}
                           >
                             <ListChecks
@@ -1420,6 +1423,7 @@ export function Drawer(props: DrawerProps) {
                                   )
                                 : t(drawerActionKey('sort'))
                             }
+                            hitSlop={8}
                             style={styles.historyHeaderIcon}
                           >
                             <ArrowUpDown
@@ -1713,6 +1717,7 @@ export function Drawer(props: DrawerProps) {
                           onPress={openAllFunctions}
                           accessibilityRole="button"
                           accessibilityLabel={t('drawer.customEmptyHint')}
+                          hitSlop={8}
                           style={styles.historyHeaderIcon}
                         >
                           <Plus size={16} color={tokens.text.secondary} />
@@ -1858,7 +1863,7 @@ export function Drawer(props: DrawerProps) {
                   onPress={handleLoginPress}
                   accessibilityRole="button"
                   accessibilityLabel={t('common.login')}
-                  className="flex-row items-center rounded-md active:opacity-80"
+                  className="flex-row items-center rounded-md active:opacity-60"
                 >
                   <LogIn size={rnGeometry.glyphMd} color={tokens.brand.ctaForeground} />
                   <Text

@@ -189,7 +189,7 @@ export function AgentTeamsScreen({
       ) : null}
 
       {selected ? (
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
           <View style={styles.sectionRow}>
             <Text style={styles.sectionTitle}>{t('agentTeamBoard.members')}</Text>
             <View style={styles.sectionActions}>
@@ -197,7 +197,7 @@ export function AgentTeamsScreen({
                 accessibilityRole="button"
                 onPress={() => setAddOpen((open) => !open)}
                 style={styles.ghostBtn}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
               >
                 <Text style={styles.ghostBtnText}>
                   {addOpen ? t('common.cancel') : t('agentTeamBoard.addMember')}
@@ -207,7 +207,7 @@ export function AgentTeamsScreen({
                 accessibilityRole="button"
                 onPress={onRefresh}
                 style={styles.ghostBtn}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
               >
                 <RefreshCw size={12} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
@@ -230,7 +230,7 @@ export function AgentTeamsScreen({
                       setAddOpen(false)
                     }}
                     style={[styles.chip, adding && styles.btnDisabled]}
-                    activeOpacity={0.85}
+                    activeOpacity={0.6}
                   >
                     <Text style={styles.chipText}>+ {candidate.label}</Text>
                   </TouchableOpacity>
@@ -258,7 +258,7 @@ export function AgentTeamsScreen({
                   accessibilityLabel={`${member.label} ${t('common.remove')}`}
                   onPress={() => onRemoveMember(member)}
                   style={styles.iconBtn}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                 >
                   <X size={14} color={tk.text.secondary} strokeWidth={2} />
                 </TouchableOpacity>
@@ -275,7 +275,7 @@ export function AgentTeamsScreen({
                   disabled={readingAll}
                   onPress={onMarkAllRead}
                   style={[styles.ghostBtn, readingAll && styles.btnDisabled]}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                 >
                   <Text style={styles.ghostBtnText}>
                     {readingAll
@@ -288,7 +288,7 @@ export function AgentTeamsScreen({
                 accessibilityRole="button"
                 onPress={onRefreshInbox}
                 style={styles.ghostBtn}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
               >
                 <RefreshCw size={12} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
@@ -366,7 +366,7 @@ export function AgentTeamsScreen({
                     styles.primaryBtn,
                     (dispatching || !dispatchText.trim()) && styles.btnDisabled,
                   ]}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                 >
                   <Send size={14} color={tk.brand.ctaForeground} strokeWidth={2} />
                   <Text style={styles.primaryBtnText}>
@@ -384,7 +384,7 @@ export function AgentTeamsScreen({
             disabled={dissolving}
             onPress={onDissolve}
             style={[styles.dangerBtn, dissolving && styles.btnDisabled]}
-            activeOpacity={0.85}
+            activeOpacity={0.6}
           >
             <Text style={styles.dangerBtnText}>
               {dissolving ? t('agentTeamBoard.dissolving') : t('agentTeamBoard.dissolve')}
@@ -392,7 +392,7 @@ export function AgentTeamsScreen({
           </TouchableOpacity>
         </ScrollView>
       ) : (
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
           <View style={styles.createCard}>
             <TextInput
               value={createName}
@@ -409,7 +409,7 @@ export function AgentTeamsScreen({
               disabled={creating || !createName.trim()}
               onPress={submitCreate}
               style={[styles.primaryBtn, (creating || !createName.trim()) && styles.btnDisabled]}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
             >
               <Text style={styles.primaryBtnText}>
                 {creating ? t('agentTeamBoard.creating') : t('agentTeamBoard.create')}
@@ -433,7 +433,7 @@ export function AgentTeamsScreen({
                 accessibilityRole="button"
                 onPress={() => onSelectTeam(team.id)}
                 style={styles.teamCard}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
               >
                 <View style={styles.teamHead}>
                   <Text style={styles.teamName} numberOfLines={1}>
@@ -460,7 +460,7 @@ export function AgentTeamsScreen({
             accessibilityRole="button"
             onPress={onRefresh}
             style={styles.ghostBtn}
-            activeOpacity={0.85}
+            activeOpacity={0.6}
           >
             <RefreshCw size={12} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>

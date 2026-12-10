@@ -289,6 +289,7 @@ export function LlmModelFormSheet({
 
       <ScrollView
         contentContainerStyle={{ padding: rnSpacing.md, paddingBottom: rnSpacing['2xl'] }}
+        keyboardShouldPersistTaps="handled"
       >
         {hint ? (
           <View

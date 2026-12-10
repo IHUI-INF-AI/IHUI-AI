@@ -148,6 +148,7 @@ export function SkillMarketPurchasesScreen({
         data={items}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
+        keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={styles.summaryRow}>
             <ReceiptText size={16} color={tk.brandAccent.deep} strokeWidth={2} />
