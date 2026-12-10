@@ -250,12 +250,25 @@ function alreadyRunning() {
 }
 
 function markRunning() {
-  try {
-    mkdirSync(dirname(PID_FILE), { recursive: true })
-    writeFileSync(PID_FILE, `${new Date().toISOString()} ${process.pid}\n`)
-  } catch {
-    /* 写不了 pid 文件不阻断 */
+  // 单实例必须用「独占创建」,不能先读后写:2026-12-11 实测计划任务与手工触发撞在一起时,
+  // 两个实例会同时通过"pid 文件不存在"的检查,各跑一个 15 分钟门(CPU 直接对折)。
+  // 独占创建失败 ⇒ 看持有者是否活着;已死则把残件改名让位(本机 unlink 不落盘,只能改名)。
+  for (let i = 0; i < 4; i++) {
+    try {
+      mkdirSync(dirname(PID_FILE), { recursive: true })
+      writeFileSync(PID_FILE, `${new Date().toISOString()} ${process.pid}\n`, { flag: 'wx' })
+      return true
+    } catch (e) {
+      if (e.code !== 'EEXIST') return true
+      if (alreadyRunning()) return false
+      try {
+        renameSync(PID_FILE, `${PID_FILE}.stale-${Date.now()}`)
+      } catch {
+        return false
+      }
+    }
   }
+  return false
 }
 
 function main() {
@@ -264,11 +277,10 @@ function main() {
   const loopIdx = argv.indexOf('--loop')
   const loopSec = loopIdx >= 0 ? Number(argv[loopIdx + 1]) : 0
   if (!process.argv[1] || resolve(process.argv[1]) !== fileURLToPath(import.meta.url)) return
-  if (alreadyRunning()) {
+  if (!markRunning()) {
     log('已有一个推送腿在跑(pid 存活),本进程退出')
     return
   }
-  markRunning()
   if (loopSec > 0) {
     for (;;) {
       try {
