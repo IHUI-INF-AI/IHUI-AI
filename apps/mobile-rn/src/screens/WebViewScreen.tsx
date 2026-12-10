@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BackHandler, Text, View } from 'react-native'
+import { BackHandler, Text, useWindowDimensions, View } from 'react-native'
 import { Loading, Tappable } from '@ihui/ui-native'
 import WebViewRN, { type WebViewNavigation } from 'react-native-webview'
 import { StatusBar } from 'expo-status-bar'
@@ -152,6 +152,15 @@ export function WebViewScreen({
   const hasLoadedRef = useRef(false)
   const paymentCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const dark = resolvedTheme === 'dark'
+  // 2026-12-11 真机定谳:公司页等 tab 根屏的 WebView 在横屏(820dp 容器)下仍按
+  // device-width(360dp)排版 —— 左侧手机图标条常驻、右侧整块黑边,页面只占左半屏。
+  // 页面 viewport 声明 width=device-width,但 Android WebView 解析出的 device-width
+  // 不随容器旋转更新 ⇒ 在文档创建前把 viewport 钉到容器实际逻辑宽度,桌面布局(≥640px)
+  // 才会生效。immersive(远程控制)画面不注入,保持被控端原始比例。
+  const { width: windowWidth } = useWindowDimensions()
+  const viewportFixScript = immersive
+    ? undefined
+    : `(function(){try{var w=${Math.max(320, Math.round(windowWidth))};var m=document.querySelector('meta[name="viewport"]');if(!m){m=document.createElement('meta');m.setAttribute('name','viewport');document.head.appendChild(m);}m.setAttribute('content','width='+w+', initial-scale=1, maximum-scale=1, user-scalable=no');}catch(e){}})();`
 
   /** 签发前的信任闸 + 每次重试都重新换码(不得重放已过期的一次性会话码) */
   const buildSourceUri = useCallback(async (): Promise<string> => {
@@ -370,6 +379,7 @@ export function WebViewScreen({
           domStorageEnabled
           startInLoadingState={false}
           setSupportMultipleWindows={false}
+          injectedJavaScriptBeforeContentLoaded={viewportFixScript}
         />
         {loading ? (
           <View className="absolute inset-0 items-center justify-center bg-white dark:bg-neutral-900">
