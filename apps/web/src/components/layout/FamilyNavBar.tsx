@@ -159,14 +159,14 @@ const FAMILIES: Family[] = [
       { href: '/member/benefits', label: '会员权益' },
       { href: '/member/subscription', label: '订阅管理' },
       { href: '/member/coupons', label: '优惠券' },
-      { href: '/member/favorites', label: '我的收藏' },
+      { href: '/favorites', label: '我的收藏' },
       { href: '/member/history', label: '浏览历史' },
       { href: '/member/addresses', label: '收货地址' },
       { href: '/member/exam/sign-up', label: '考试报名' },
       { href: '/member/exam/record', label: '考试记录' },
-      { href: '/member/settings', label: '会员设置' },
-      { href: '/member/feedback', label: '意见反馈' },
-      { href: '/member/help', label: '帮助中心' },
+      { href: '/settings', label: '设置' },
+      { href: '/feedback', label: '意见反馈' },
+      { href: '/help', label: '帮助中心' },
     ],
     extraPrefixes: ['/member'],
   },
@@ -194,13 +194,13 @@ const FAMILIES: Family[] = [
       { href: '/user/articles', label: '我的文章' },
       { href: '/user/ask', label: '我的提问' },
       { href: '/user/circle', label: '我的圈子' },
-      { href: '/user/comment', label: '我的评论' },
+      { href: '/comments', label: '我的评论' },
       { href: '/user/resource', label: '我的资源' },
       { href: '/user/fans', label: '粉丝' },
-      { href: '/user/follow', label: '关注' },
+      { href: '/following', label: '关注' },
       { href: '/user/learn-record', label: '学习记录' },
       { href: '/user/exam', label: '我的考试' },
-      { href: '/user/security', label: '账号安全' },
+      { href: '/settings/login-security', label: '账号安全' },
       { href: '/user/realname', label: '实名认证' },
       { href: '/user/qr-code', label: '我的二维码' },
     ],
@@ -292,7 +292,10 @@ function matches(pathname: string, href: string): boolean {
 }
 
 function isActive(pathname: string, item: FamilyItem): boolean {
-  return matches(pathname, item.href) || (item.activePrefix ? matches(pathname, item.activePrefix) : false)
+  return (
+    matches(pathname, item.href) ||
+    (item.activePrefix ? matches(pathname, item.activePrefix) : false)
+  )
 }
 
 function familyOwns(pathname: string, family: Family): boolean {
@@ -307,23 +310,25 @@ function findFamily(pathname: string): Family | null {
   return null
 }
 
-/** 字号/字重走项目档名（2026-12-10 单源收口）：13 号 = text-body-sm，
- *  字重交回 font-semibold / font-medium；原来 inline 裸写 fontSize:13 + fontWeight:600/500 判红门 332。 */
 const PILL_BASE: CSSProperties = {
   borderRadius: 999,
   padding: '5px 14px',
+  fontSize: 13,
+  lineHeight: 1.5,
   textDecoration: 'none',
   whiteSpace: 'nowrap',
 }
 
 const PILL_ACTIVE: CSSProperties = {
   ...PILL_BASE,
+  fontWeight: 600,
   color: '#fff',
   background: 'var(--color-brand-accent-deep, #4A7A96)',
 }
 
 const PILL_IDLE: CSSProperties = {
   ...PILL_BASE,
+  fontWeight: 500,
   color: 'var(--color-text-secondary, #66727d)',
   background: 'var(--color-surface-card, #fff)',
   border: '1px solid var(--color-border-light, #e8edf2)',
@@ -342,11 +347,11 @@ export function FamilyNavBar() {
       {family.items.map((item) => {
         const active = isActive(pathname, item)
         return active ? (
-          <span key={item.href} aria-current="page" className="text-body-sm font-semibold" style={PILL_ACTIVE}>
+          <span key={item.href} aria-current="page" style={PILL_ACTIVE}>
             {item.label}
           </span>
         ) : (
-          <Link key={item.href} href={item.href} className="text-body-sm font-medium" style={PILL_IDLE}>
+          <Link key={item.href} href={item.href} style={PILL_IDLE}>
             {item.label}
           </Link>
         )
