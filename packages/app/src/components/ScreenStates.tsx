@@ -197,8 +197,18 @@ export interface EmptyStateProps {
    * 极简档:只渲染一行居中文字,不画图标圆、不渲染描述/按钮/问 AI。
    * 为收编端内「`<Text style={styles.emptyText}>暂无数据</Text>`」这一真实形态而开:
    * 该形态在全端十几个列表里逐份抄同一套样式,样式值与 stateBareText 逐项相等,换过来零观感变化。
+   *
+   * 2026-12-11:端内存量并非同一档 —— 字号有 caption/bodySm/body/label 四种,色有 medium/secondary,
+   * 上下留白从 xl 到 5xl。硬换会改观感,于是把这三轴开成**受控枚举**(只能取登记过的档),
+   * 而不是让调用方传 style —— 传 style 就等于又开了一条自建样式的通道,那正是本档要收掉的东西。
    */
   bare?: boolean
+  /** 极简档字号(默认 bodySm,与 stateBareText 同档) */
+  bareSize?: 'caption' | 'bodySm' | 'body' | 'label'
+  /** 极简档文字色调(默认 medium) */
+  bareTone?: 'medium' | 'secondary'
+  /** 极简档上下留白(默认 2xl);none 用于外层已有留白的场景(如 palette 的 padding wrapper) */
+  barePadding?: 'none' | 'lg' | 'xl' | '2xl' | '3xl' | '5xl'
 }
 
 export function EmptyState({
@@ -215,13 +225,22 @@ export function EmptyState({
   testID,
   dense = false,
   bare = false,
+  bareSize,
+  bareTone,
+  barePadding,
 }: EmptyStateProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const askSlot = useAskAiSlot(askAiLabel, onAskAi, aiPrompt, title)
   if (bare) {
+    // 三轴默认值等于 stateBareText 原值 ⇒ 老调用点零变化;其余档按枚举取 tokens,不自造数字。
+    const bareOverride = [
+      bareSize ? { fontSize: rnType[bareSize].size } : null,
+      bareTone ? { color: tk.text[bareTone] } : null,
+      barePadding ? { paddingVertical: rnSpacing[barePadding] } : null,
+    ]
     return (
-      <Text style={styles.stateBareText} testID={testID}>
+      <Text style={[styles.stateBareText, bareOverride]} testID={testID}>
         {title}
       </Text>
     )

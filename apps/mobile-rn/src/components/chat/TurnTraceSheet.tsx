@@ -28,6 +28,7 @@ import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../../lib/use-dialog-height'
+import { EmptyState } from '@ihui/rn-app'
 
 export interface TurnTraceStripProps {
   messages: readonly TurnTraceMessageLike[]
@@ -158,7 +159,15 @@ export function TurnTraceSheet({
                 onToggle={() => toggleRow(index)}
               />
             )}
-            ListEmptyComponent={<Text style={styles.empty}>{t('chat.traceEmpty')}</Text>}
+            ListEmptyComponent={
+              <EmptyState
+                title={t('chat.traceEmpty')}
+                bare
+                bareSize="bodySm"
+                bareTone="secondary"
+                barePadding="xl"
+              />
+            }
           />
         </View>
       </View>
@@ -591,12 +600,6 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing['2xs'],
     fontSize: rnType.caption.size,
     color: tokens.danger.deepText,
-  },
-  empty: {
-    paddingVertical: rnSpacing.xl,
-    textAlign: 'center',
-    fontSize: rnType.bodySm.size,
-    color: tokens.text.secondary,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

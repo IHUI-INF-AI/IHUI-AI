@@ -9,7 +9,7 @@ import { fetchApi } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import { ShieldCheck } from 'lucide-react-native'
 import { rnType, FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, taroSpacing } from '@ihui/design-tokens'
-import { TextField } from '@ihui/rn-app'
+import { EmptyState, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -112,7 +112,13 @@ export function IpWhitelistPanel() {
           <Text style={styles.errorText}>{loadError}</Text>
         </Tappable>
       ) : ips.length === 0 ? (
-        <Text style={styles.empty}>{t('securityCenter.ipEmpty')}</Text>
+        <EmptyState
+          title={t('securityCenter.ipEmpty')}
+          bare
+          bareSize="label"
+          bareTone="medium"
+          barePadding="lg"
+        />
       ) : (
         <View style={styles.list}>
           {ips.map((ip) => (
@@ -175,12 +181,6 @@ const styles = StyleSheet.create({
   },
   hint: { fontSize: rnType.caption.size, lineHeight: rpx(34), color: tokens.text.secondary },
   center: { alignItems: 'center', paddingVertical: rpx(24) },
-  empty: {
-    fontSize: rnType.label.size,
-    color: tokens.text.medium,
-    textAlign: 'center',
-    paddingVertical: rpx(16),
-  },
   list: { gap: rpx(8) },
   row: {
     flexDirection: 'row',
