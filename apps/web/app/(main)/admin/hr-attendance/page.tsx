@@ -420,10 +420,7 @@ function RecordsTab({
   const list = data?.list ?? []
   return (
     <Section title={t('tabRecords')}>
-      <label className="font-[weight:inherit] text-body">
-        {t('colDepartment')}
-        <input className={inputCls} value={deptId} onChange={(e) => setDeptId(e.target.value)} />
-      </label>
+      <DepartmentSelect label={t('colDepartment')} value={deptId} onChange={setDeptId} />
       {!deptId ? (
         <p className="text-muted-foreground">{t('noData')}</p>
       ) : isLoading ? (
@@ -480,10 +477,7 @@ function StatsTab({
   })
   return (
     <Section title={t('tabStats')}>
-      <label className="font-[weight:inherit] text-body">
-        {t('colDepartment')}
-        <input className={inputCls} value={deptId} onChange={(e) => setDeptId(e.target.value)} />
-      </label>
+      <DepartmentSelect label={t('colDepartment')} value={deptId} onChange={setDeptId} />
       {!deptId ? (
         <p className="text-muted-foreground">{t('noData')}</p>
       ) : isLoading ? (
