@@ -273,7 +273,7 @@ function DetailsContent() {
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         {slow ? (
           <>
-            <span>加载有点慢</span>
+            <span>{t('slowHint')}</span>
             <Button
               variant="outline"
               size="sm"
@@ -282,7 +282,7 @@ function DetailsContent() {
                 void loadLevels()
               }}
             >
-              重试
+              {tp('retry')}
             </Button>
           </>
         ) : (
@@ -318,22 +318,25 @@ function DetailsContent() {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
         <h1 className="text-display font-bold tracking-tight">
-          {isAlipay ? '支付宝扫码支付' : '微信扫码支付'}
+          {isAlipay ? t('scanTitleAlipay') : t('scanTitleWechat')}
         </h1>
         <p className="text-body text-muted-foreground">
-          金额：<span className="font-bold text-foreground">{formatCNY(order.amount)}</span>
+          {tp('amount')}:{' '}
+          <span className="font-bold text-foreground">{formatCNY(order.amount)}</span>
         </p>
         <div className="flex justify-center rounded-lg border border-border bg-white p-3">
           <QRCodeCanvas value={qrValue} size={240} level="M" />
         </div>
         <p className="text-label text-muted-foreground">
-          {isAlipay ? '请用支付宝扫描二维码完成支付' : '请用微信扫描二维码完成支付'}
+          {isAlipay ? t('scanHintAlipay') : t('scanHintWechat')}
         </p>
         <p className="flex items-center justify-center gap-1 text-label text-muted-foreground">
           <Loader2 className="h-3 w-3 animate-spin" />
-          等待支付确认中,支付完成后本页自动更新
+          {t('waitingPay')}
         </p>
-        <p className="text-label text-muted-foreground">订单号：{order.orderNo}</p>
+        <p className="text-label text-muted-foreground">
+          {tp('orderNo')}: {order.orderNo}
+        </p>
         <Button variant="outline" onClick={() => setOrder(null)}>
           {tc('back')}
         </Button>
@@ -345,9 +348,11 @@ function DetailsContent() {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
         <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-4 text-body text-amber-700">
-          支付通道暂未开通（微信/支付宝商户配置缺失），订单已创建但无法支付。
+          {t('payChannelUnavailable')}
           <br />
-          订单号：{order.orderNo}。请联系管理员在服务端配置支付商户后重试。
+          {tp('orderNo')}: {order.orderNo}
+          <br />
+          {t('contactAdmin')}
         </div>
         <Button asChild>
           <Link href="/vip">{tc('back')}</Link>
@@ -360,7 +365,7 @@ function DetailsContent() {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-body text-destructive">
-          下单失败：{order.payInfo.error}
+          {t('orderFailed')}: {order.payInfo.error}
         </div>
         <Button variant="outline" onClick={() => setOrder(null)}>
           {tc('back')}
@@ -413,15 +418,20 @@ function DetailsContent() {
                 </span>
                 {level.firstPurchaseDiscountBps ? (
                   <span className="text-label font-medium text-emerald-600">
-                    首单{' '}
-                    {((10000 - level.firstPurchaseDiscountBps) / 1000).toFixed(1).replace('.0', '')}{' '}
-                    折
+                    {t('firstOrderDiscount', {
+                      off: ((10000 - level.firstPurchaseDiscountBps) / 1000)
+                        .toFixed(1)
+                        .replace('.0', ''),
+                      percent: Math.round((10000 - level.firstPurchaseDiscountBps) / 100),
+                    })}
                   </span>
                 ) : null}
                 {level.renewalDiscountBps ? (
                   <span className="text-label font-medium text-amber-600">
-                    续费 {((10000 - level.renewalDiscountBps) / 1000).toFixed(1).replace('.0', '')}{' '}
-                    折
+                    {t('renewalDiscount', {
+                      off: ((10000 - level.renewalDiscountBps) / 1000).toFixed(1).replace('.0', ''),
+                      percent: Math.round((10000 - level.renewalDiscountBps) / 100),
+                    })}
                   </span>
                 ) : null}
               </div>
@@ -482,12 +492,12 @@ function DetailsContent() {
                   htmlFor="referral-code"
                   className="font-[weight:inherit] text-body text-muted-foreground"
                 >
-                  推广码（选填，填了能把佣金算给推荐你的人）
+                  {t('referralLabel')}
                 </label>
                 <Input
                   id="referral-code"
                   className="mt-1"
-                  placeholder="八位推广码"
+                  placeholder={t('referralPlaceholder')}
                   maxLength={8}
                   value={referralCode}
                   onChange={(e) => setReferralCode(e.target.value.toUpperCase())}

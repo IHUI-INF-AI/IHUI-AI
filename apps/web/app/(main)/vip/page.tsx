@@ -142,13 +142,13 @@ export default function VipPage() {
     .sort((a, b) => a.price - b.price)[0]
   const creatorMonthly = MONETIZATION_PRODUCTS.find((p) => p.id === 'creator_monthly')
   const paidDailyPoints = Number(
-    ((creatorMonthly?.limits?.dailyPoints as number | undefined) ??
-      cheapestPaidLevel?.aiBudgetDefaults?.dailyPoints) ??
+    (creatorMonthly?.limits?.dailyPoints as number | undefined) ??
+      cheapestPaidLevel?.aiBudgetDefaults?.dailyPoints ??
       0,
   )
   const paidMonthlyPoints = Number(
-    ((creatorMonthly?.limits?.monthlyPoints as number | undefined) ??
-      cheapestPaidLevel?.aiBudgetDefaults?.includedPoints) ??
+    (creatorMonthly?.limits?.monthlyPoints as number | undefined) ??
+      cheapestPaidLevel?.aiBudgetDefaults?.includedPoints ??
       0,
   )
   const quotaMultiple =
@@ -270,7 +270,7 @@ export default function VipPage() {
 
       {!allow ? (
         // 2026-09-30 登录态门
-        <AuthGatePrompt message="请先登录后查看我的会员" />
+        <AuthGatePrompt message={tc('loginRequired')} />
       ) : myVip ? (
         <Card className="border-amber-500/40 bg-amber-50/40">
           <CardContent className="min-[640px]:p-3 flex flex-col gap-2 p-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">

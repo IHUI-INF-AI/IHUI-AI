@@ -25733,7 +25733,20 @@
     "purchase": "购买会员",
     "creditTopUpTitle": "点数不够用？",
     "creditTopUpDesc": "1,000 点 ¥19.90，按量续购，不绑会员档位，用完再买。",
-    "creditTopUpCta": "买点数"
+    "creditTopUpCta": "买点数",
+    "slowHint": "加载有点慢",
+    "scanTitleWechat": "微信扫码支付",
+    "scanTitleAlipay": "支付宝扫码支付",
+    "scanHintWechat": "请用微信扫描二维码完成支付",
+    "scanHintAlipay": "请用支付宝扫描二维码完成支付",
+    "waitingPay": "等待支付确认中，支付完成后本页自动更新",
+    "payChannelUnavailable": "支付通道暂未开通（微信/支付宝商户配置缺失），订单已创建但无法支付。",
+    "contactAdmin": "请联系管理员在服务端配置支付商户后重试。",
+    "orderFailed": "下单失败",
+    "firstOrderDiscount": "首单 {off} 折",
+    "renewalDiscount": "续费 {off} 折",
+    "referralLabel": "推广码（选填，填了能把佣金算给推荐你的人）",
+    "referralPlaceholder": "八位推广码"
   },
   "wallet": {
     "ledgerTitle": "账户流水",
