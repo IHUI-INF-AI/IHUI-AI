@@ -287,7 +287,9 @@ function sweepReorder(room: DeviceRoom): void {
       minAt = entry.at
     }
   }
-  if (minId <= room.nextFrameId || Date.now() - minAt <= 2500) return
+  // 800ms（原 2500ms）：多 lane 经 Cloudflare 偶发乱序时，等太久等于整条流被一帧卡死，
+  // 控制端表现就是「画面突然停住」；超时就跳过丢帧继续放行后面的帧。
+  if (minId <= room.nextFrameId || Date.now() - minAt <= 800) return
   for (const id of [...room.reorder.keys()]) {
     if (id < minId) room.reorder.delete(id)
   }

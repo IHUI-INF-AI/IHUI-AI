@@ -405,6 +405,17 @@ export default function RemotePage() {
   // 重复发会让被控端重建一次会话，画面上看就是闪一下。
   const startSentAt = React.useRef(0)
 
+  // ── 断流/冻屏自愈（2026-12-10 李总实报「连上后画面不刷新、帧率 0」）──
+  // 症状：UI 挂着「画面传输中」，但一帧都不再进来；Cloudflare 会偶发「连接活着却不传数据」
+  // 的假死，页面既收不到 close 也收不到帧，只能靠自己数帧发现。这里用两级自愈：
+  // 4 秒无帧先让被控端重发 start（重启推流）；8 秒还没帧就整条重连。
+  const lastFrameAtRef = React.useRef(0) // 最近一次真正解出画面的时刻
+  const manualCloseRef = React.useRef(false) // 手动断开时置位，阻止自动重连
+  const connectModeRef = React.useRef<'ticket' | 'pair'>('ticket')
+  const reconnectTimerRef = React.useRef(0)
+  const sendStartRef = React.useRef<(force?: boolean) => void>(() => {})
+  const connectRef = React.useRef<() => Promise<void>>(async () => {})
+
   // ── P2P 打洞（2026-12-07）──
   // 浏览器原生 WebRTC：信令走现有 WS 通道，视频帧与控制事件走 DataChannel（UDP 直连）。
   // 打洞失败或断开自动回落 WS 中继；只有真连通才把画面/输入的通道切过去。
@@ -463,11 +474,30 @@ export default function RemotePage() {
       }))
       framesRef.current = 0
       bytesRef.current = 0
+      // 断流/冻屏自愈（2026-12-10 李总实报「连上后画面不刷新、帧率 0」）：状态还挂着
+      // 「传输中」但连续收不到新帧 —— 先让被控端重发 start 重建推流，8 秒仍无帧就整条
+      // 重连（票据模式可自动，连接码模式只能提示重新输码）。
+      if (phaseRef.current !== 'streaming') return
+      const silent = Date.now() - lastFrameAtRef.current
+      if (linkRef.current === 'relay' && silent > 4000) sendStartRef.current(true)
+      if (silent > 8000) {
+        if (connectModeRef.current === 'pair') {
+          setMessage('画面停住了：请重新输入对方屏幕上的连接码')
+        } else if (!reconnectTimerRef.current) {
+          setMessage('画面停住了，正在自动重连…')
+          reconnectTimerRef.current = window.setTimeout(() => {
+            reconnectTimerRef.current = 0
+            void connectRef.current()
+          }, 120)
+        }
+      }
     }, 1000)
     return () => window.clearInterval(timer)
   }, [])
 
   const teardown = React.useCallback(() => {
+    // 主动拆连接：置位后 onclose 不再触发自动重连（connect/openViewer 内部会重置回 false）
+    manualCloseRef.current = true
     if (pingTimerRef.current) {
       window.clearInterval(pingTimerRef.current)
       pingTimerRef.current = 0
@@ -647,6 +677,7 @@ export default function RemotePage() {
     }
     frame.close()
     framesRef.current += 1
+    lastFrameAtRef.current = Date.now()
   }, [])
 
   /** 一帧/一分片进解码面：AVCC 喂 WebCodecs，fMP4 进 MSE 队列（WS 与 P2P 共用）。 */
@@ -661,6 +692,7 @@ export default function RemotePage() {
           mseQueueRef.current.splice(0, mseQueueRef.current.length - 120)
         flushMse()
         framesRef.current += 1
+        lastFrameAtRef.current = Date.now()
         return
       }
       if (buffer.byteLength < 9) return
@@ -821,6 +853,10 @@ export default function RemotePage() {
     )
   }, [])
 
+  React.useEffect(() => {
+    sendStartRef.current = sendStart
+  }, [sendStart])
+
   /** 播放一包系统声音：被控端已降到 24kHz 单声道 s16le，按游标顺序排进 AudioContext。 */
   const playAudioChunk = React.useCallback((b64: string) => {
     if (!audioOnRef.current) return
@@ -853,6 +889,8 @@ export default function RemotePage() {
     (msg: Record<string, unknown>) => {
       const kind = String(msg.type ?? '')
       if (kind === 'ready') {
+        // 新一轮推流开始：重置冻屏看门狗的基准，避免 start 还没出帧就被判定断流
+        lastFrameAtRef.current = Date.now()
         const codec = String(msg.codec ?? 'avc1.42E01E')
         if (String(msg.transport ?? '') === 'fmp4' || transportRef.current === 'fmp4') {
           // 手机端没有 WebCodecs：用 MSE 播被控端打好的 fMP4 分片
@@ -1057,6 +1095,8 @@ export default function RemotePage() {
   // 控制端通用开流：拿到 URL 就建 WS（票据连与连接码连共用同一套收发）
   const openViewer = React.useCallback(
     (url: string, failHint: string) => {
+      // 新连接建立：解除手动标记，允许断线自愈接管
+      manualCloseRef.current = false
       const ws = new WebSocket(url)
       ws.binaryType = 'arraybuffer'
       wsRef.current = ws
@@ -1085,6 +1125,18 @@ export default function RemotePage() {
         // 剩延迟统计。别把正常画面报成「连接已关闭」（2026-12-09 真机实报：
         // 画面在播、UI 却挂着连接异常）。
         if (linkRef.current === 'p2p') return
+        // 手动断开（点「断开」）不重连；票据模式断线自动重连 —— Cloudflare 会偶发
+        // 502/断流，让用户对着「连接异常」手动点重连本身就不合理。
+        if (manualCloseRef.current) return
+        if (connectModeRef.current === 'ticket' && !reconnectTimerRef.current) {
+          setPhase('waiting')
+          setMessage('连接中断，正在自动重连…')
+          reconnectTimerRef.current = window.setTimeout(() => {
+            reconnectTimerRef.current = 0
+            void connectRef.current()
+          }, 1500)
+          return
+        }
         setPhase('error')
         setMessage((prev) => prev || `连接已关闭（${e.code}）`)
       }
@@ -1094,6 +1146,7 @@ export default function RemotePage() {
 
   const connect = React.useCallback(
     async (targetDeviceId?: string) => {
+      connectModeRef.current = 'ticket'
       teardown()
       setPhase('connecting')
       setMessage('')
@@ -1117,9 +1170,14 @@ export default function RemotePage() {
     [openViewer, teardown],
   )
 
+  React.useEffect(() => {
+    connectRef.current = connect
+  }, [connect])
+
   // 免密协助：不登录也能连 —— 用对方屏幕上那组 8 位连接码换通道
   const connectWithCode = React.useCallback(
     (raw: string) => {
+      connectModeRef.current = 'pair'
       const code = raw.trim().toUpperCase()
       if (!/^[A-Z0-9]{6,10}$/.test(code)) {
         setPhase('error')
@@ -1750,10 +1808,12 @@ export default function RemotePage() {
           }
         }
       } else if (touchModeRef.current === 'vpointer') {
-        // 虚拟鼠标：手指位移折算成相对移动，光标停在原地不跟手，适合小屏精点
+        // 虚拟鼠标：手指位移折算成相对移动，光标停在原地不跟手，适合小屏精点。
+        // 1:1 映射（手指滑过画面宽度的一半 = 光标走完屏幕一半）—— 之前乘 1.8 再叠加
+        // Windows 鼠标加速，实测 Y 轴只走应走路程的 1/4，手感完全不对（2026-12-10 李总实报）。
         const rect = surface.getBoundingClientRect()
-        const rx = (dx / Math.max(1, rect.width)) * 1.8
-        const ry = (dy / Math.max(1, rect.height)) * 1.8
+        const rx = dx / Math.max(1, rect.width)
+        const ry = dy / Math.max(1, rect.height)
         startX = t.clientX
         startY = t.clientY
         pointer.x = Math.min(1, Math.max(0, pointer.x + rx))

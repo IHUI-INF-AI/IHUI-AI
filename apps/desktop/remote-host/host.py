@@ -247,11 +247,17 @@ def apply_input(event: dict) -> None:
         if flags:
             _mouse(flags)
     elif kind == "mouse_rel":
+        # 虚拟鼠标/Touchpad 的相对位移：落点用 SetCursorPos 的绝对坐标累加，
+        # 不走 SendInput 的 MOUSEEVENTF_MOVE —— 后者会被 Windows「提高指针精确度」
+        # 的指针加速曲线非线性放大，实测 Y 轴只走应走路程的 1/4（2026-12-10 李总实报
+        # 「虚拟鼠标控制还是不对」）。这里先读真实光标位置，再叠加比例增量，位移严格线性。
         _vw, _vh, _ox, _oy = virtual_desktop()
-        _dx = int(round(float(event.get("dx", 0)) * max(1, _vw)))
-        _dy = int(round(float(event.get("dy", 0)) * max(1, _vh)))
-        if _dx or _dy:
-            _mouse(MOUSEEVENTF_MOVE, dx=_dx, dy=_dy)
+        if _vw > 0 and _vh > 0:
+            pt = wintypes.POINT()
+            user32.GetCursorPos(ctypes.byref(pt))
+            nx = (pt.x - _ox) / _vw + float(event.get("dx", 0))
+            ny = (pt.y - _oy) / _vh + float(event.get("dy", 0))
+            move_pointer(min(1.0, max(0.0, nx)), min(1.0, max(0.0, ny)))
     elif kind == "mouse_wheel":
         # 控制端一格 = 1，Windows 一格 = 120
         _mouse(MOUSEEVENTF_WHEEL, data=int(event.get("delta", 0)) * 120)
