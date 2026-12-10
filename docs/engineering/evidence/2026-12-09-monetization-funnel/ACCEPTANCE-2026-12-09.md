@@ -483,4 +483,51 @@ Release APK 内 `assets/index.android.bundle`（15,913,972 B）是 Hermes 字节
 - Web：`BUILD_OK`、`DEPLOY_EXIT=0`、新 BUILD_ID、`/api/health` 200、`/vip` 200、语言包文件回读三键 OK。
 - 19.9 链路：横幅 → 详情页 → 体验月 ¥19.90 + 5 权益 + 微信/支付宝选择，全部 200 渲染。
 - 遗留（如实）：真实微信扫码扣款仍需李总本人；`web/ja.json`、`web/ko.json` 的补齐因工作树混入他会话校译未随提交；生产 `D:\IHUI-AI` 工作树存在多会话未提交改动（未处置，按仓库「生产外来改动留痕」原则不代裁）。
+
+## 第二十九轮（2026-12-10）：付费详情页登录闸 + 余额支付补齐 + 日韩语言键入库
+
+### 1. 定位：未登录点「立即订阅」只弹一行红字（真实漏斗漏点）
+
+- 源码 `apps/web/app/(main)/vip/details/PageClient.tsx`：按钮 `onClick={() => orderMut.mutate(level.id)}` 没有任何登录判断，未登录点击直接 `POST /api/vip/order`，失败后只在按钮上方渲染 `purchaseFail: <message>`。
+- 用户侧观感 = 「点购买 → 一串红字报错」，而不是「去登录」。付费漏斗最贵的一步（详情页 → 下单）断在登录态上。
+
+### 2. 修复一：登录闸（未登录 → 弹登录框，登录后回跳本页）
+
+- 引入 `useAuthGate()`（`ready` / `allow`）与 `openLoginDialogOnce`（全站唯一登录弹窗入口，自带并发去重 guard）。
+- 未登录点击：`openLoginDialogOnce(window.location.pathname + window.location.search)`，不发任何下单请求；登录成功回跳当前详情页（档位参数不丢）。
+- 未登录态按钮文案改为「登录 · 立即订阅」（`common.login` + `vip.subscribe`，不新增语言键）；`authReady` 未就绪时不改文案，避免 SSR/首帧闪烁与 hydration 差异。
+
+### 3. 修复二：Web 端补「余额支付」（端间能力补齐）
+
+- 事实：`POST /api/vip/order` 早已支持 `paymentMethod='balance'`；`POST /api/pay/balance`（`apps/api/src/routes/miniapp-pay-routes.ts`）在**单事务**里完成「置 paid + 条件扣款 + 写流水 + 激活订阅」，零第三方跳转。RN（`apps/mobile-rn/src/screens/VipScreen.tsx` 的 `onBalancePurchase`）与小程序均已使用；**只有 Web 详情页没暴露这一档**，有余额的用户被逼去扫码。
+- 本轮补齐：支付方式加第三档 `{ id: 'balance', label: tp('checkout.balance') }`（`payment.checkout.balance` 五语言已存在，未新增键）；选中后走「下单 → /api/pay/balance → 成功页」直达，免扫码。
+- 失败语义如实：`activated === false`（钱已扣、发货失败）单独提示订单号；`402 余额不足`、`409 订单状态变更` 直接透出后端文案；失败时清空 `order` 状态，避免残留余额订单挡住改选微信/支付宝。
+
+### 4. 日韩语言包 10 键入库（对象空间提交，不碰他会话在改的内容）
+
+- `packages/i18n/messages/web/ja.json` / `ko.json` 各补 10 个 `vip.benefitList` 键（`scripts30Monthly` / `covers100Monthly` / `annual360Scripts` / `covers1200Yearly` / `monthly6000Points` / `matrix3Accounts` / `deepDiagnosis2` / `customAgents50` / `multiAccountMatrix` / `batchExport`），补齐后 `benefitList` 28 → 38 键（`git show HEAD:…` 实测）。
+- 提交方式：`git show HEAD:<path>` 取底稿 → 文本级精确插入（锚点 `renewalPriceLock` 行）→ `hash-object -w` → `GIT_INDEX_FILE` 临时索引 `read-tree` + `update-index --cacheinfo` + `write-tree` + `commit-tree` + `update-ref`（CAS）。**不动工作树里他人的格式修复与 RAG 校译**——提交后这两文件的剩余差异仍只属于他会话。
+- commit `3791c5317`。
+
+### 5. 生产部署（2026-12-10 15:46）
+
+- 本地 `PageClient.tsx`（22,763 B）scp 到生产临时路径，再由 PowerShell 脚本 `Copy-Item` 覆盖 `D:\IHUI-AI\apps\web\app\(main)\vip\details\PageClient.tsx`（原文件备份 `D:\DevEnv\Temp\PageClient.bak-prod.tsx`，19,222 B），回读 7 处关键字命中（`openLoginDialogOnce` / `pay/balance` / `handleSubscribe`）。
+- `auto-build.ps1` → `BUILD_OK`（exit 0）；`deploy-main.ps1` → `DEPLOY_EXIT=0`，蓝绿 `active=green`，新 `BUILD_ID = CawJOZz62Y-EQ2mAKjsCf`（上一版 `-x6n_0cc7cwEixIYP3lGq`），`updatedAt 2026-12-10T15:46:54+08:00`。
+- 探针：`https://api.aizhs.top/api/health` 200（111 B）、`https://www.aizhs.top/vip` 200（144,396 B）、`https://aizhs.top/vip` 200。
+- 部署日志出现 `IHUI-WEB-GREEN: Unexpected status SERVICE_START_PENDING`，但退出码 0、8852 健康、公网 200 —— 属 nssm 启动态竞态告警，不是失败。
+
+### 6. 真实浏览器验收（未登录，1280×960）
+
+- 打开 `https://www.aizhs.top/vip/details?levelId=8c241c5e-86d2-48c7-8d48-5fd55548d17a`：档位「创作者版 · 体验月 ¥19.90 / 30 天」+ 5 条权益正常；支付方式三档：微信支付（默认选中）/ 支付宝 / **余额支付**；按钮文案 **「登录 · 立即订阅」**。
+- 点击按钮 → 弹 `dialog "登录"`（「登录您的账号以继续」，扫码 / 手机 / 邮箱三 Tab），页面无 `purchaseFail` 红字。
+- 网络核查：点击前后 `/api/vip/order` 请求数 **0** —— 未登录不再发注定 401 的下单请求，漏斗埋点也不会被脏请求污染。
+- 选中「余额支付」→ radio `[checked]` 正常切换，无报错。
+- 截图入库：`prod-vip-details-login-gate-2026-12-10.png`（130,470 B，登录框）、`prod-vip-details-balance-option-2026-12-10.png`（126,424 B，三档支付 + 余额选中）。
+
+### 7. 本轮提交与遗留（如实）
+
+- commit `aa227e8d0`（详情页修复，94+/10-，含该文件整体 prettier——该文件 HEAD 本就未格式化，格式门只判改动文件）+ `3791c5317`（日韩 10 键）。双远端 `origin` / `gitee` 与本地 HEAD 逐 sha 同源（`aa227e8d0`）。
+- 历史里留有一枚**空提交** `4d5c1202f`（与 `3791c5317` 同标题）：PowerShell 把 `--cacheinfo` 的三段参数吞成一个，tree 未变而提交已生成；按仓库 `ref-rewind-guard` 规则未做回退（回退会连带抹掉中间他会话的 `51f130399`），改在其上补一枚真实提交。该空提交不含任何文件变更。
+- 真实微信/支付宝扫码扣款与余额实扣仍需李总本人持账号操作（agent 不代付、不代登录）；本轮验证到「未登录 → 登录引导」「支付方式可选、零脏下单」为止。
+- 复核新发现（未在本轮改动）：`apps/web/app/(main)/vip/page.tsx` 未登录时「我的会员」区块的 `AuthGatePrompt message="请先登录后查看我的会员"` 是中文硬编码，不随语言切换。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
