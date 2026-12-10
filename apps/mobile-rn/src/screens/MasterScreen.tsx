@@ -29,6 +29,9 @@ import {
 } from '@ihui/rn-app'
 import { RN_ORIGIN_ROUTES, originFromRoute } from '@ihui/rn-app/features/master/master-origin'
 import { useMasterPulse } from '@ihui/rn-app/features/master/use-master-pulse'
+// 记忆与沟通偏好(2026-12-11)：此前只有 Web 驾驶舱能看/能调，手机端补上同一份数据。
+import { useMasterMemory } from '@ihui/rn-app/features/master/use-master-memory'
+import { useMasterPersona } from '@ihui/rn-app/features/master/use-master-persona'
 
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -56,6 +59,9 @@ export function MasterScreen() {
   const chat = useMasterChat({ request, stream: masterStream, storage })
   // 智能体管理(2026-12-06):清单与删除走共享 hook,屏只负责画。
   const agents = useMasterAgents({ request })
+  // 记忆与沟通偏好(2026-12-11):与 Web 驾驶舱同一对端点,手机改完桌面下一句就生效。
+  const memory = useMasterMemory(request)
+  const persona = useMasterPersona(request)
   // 总管三态(2026-12-09):在跑/待确认/失败常驻，判据与 Web 同源。
   const pulse = useMasterPulse({
     loadRuns: async () => {
@@ -191,6 +197,20 @@ export function MasterScreen() {
       onStopSpeak={tts.stop}
       speakLabel={t('masterVoice.speak')}
       stopSpeakLabel={t('masterVoice.stopSpeak')}
+      memory={{
+        groups: memory.groups,
+        loading: memory.loading,
+        error: memory.error,
+        onRefresh: () => void memory.refresh(),
+      }}
+      memoryLabel="记忆"
+      persona={{
+        value: persona.value,
+        saving: persona.saving,
+        error: persona.error,
+        onSave: persona.save,
+      }}
+      personaLabel="沟通偏好"
       pulse={pulse}
     />
   )

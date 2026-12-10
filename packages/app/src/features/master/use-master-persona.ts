@@ -1,0 +1,94 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 「AI 总管」沟通偏好的取数层（2026-12-11）。
+ *
+ * 与 Web 的 use-master-persona 打同一对端点（GET/PUT /api/master/profile），
+ * 落同一个 user_preferences 分组；保存成功后后端会顺手让 ai-service 丢人格缓存，
+ * 所以这里不需要再通知 ai-service，下一句就按新偏好说。
+ *
+ * 保存走"服务端回传就是最新值"：不拿本地 draft 当真，避免并发改了两端后显示错。
+ */
+import { useCallback, useEffect, useState } from 'react'
+import type { MasterRequest } from './master-chat-types'
+import type { MasterPersonaValue } from './master-screen-types'
+
+const EMPTY_PERSONA: MasterPersonaValue = { style: null, proactivity: null, preferredName: null }
+
+export type ProfileResponse = {
+  style?: 'brief' | 'detailed' | null
+  proactivity?: 'proactive' | 'passive' | null
+  preferredName?: string | null
+}
+
+/** 只认服务端枚举里的值：多一个脏值就归 null（回默认），不让它渗进提示词。 */
+export function pickPersona(raw: ProfileResponse | undefined): MasterPersonaValue {
+  return {
+    style: raw?.style === 'brief' || raw?.style === 'detailed' ? raw.style : null,
+    proactivity:
+      raw?.proactivity === 'proactive' || raw?.proactivity === 'passive' ? raw.proactivity : null,
+    preferredName: (raw?.preferredName ?? '').trim() || null,
+  }
+}
+
+export function useMasterPersona(request?: MasterRequest) {
+  const [value, setValue] = useState<MasterPersonaValue>(EMPTY_PERSONA)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  const reload = useCallback(async () => {
+    if (!request) return
+    setError('')
+    try {
+      const res = await request<ProfileResponse>('/api/master/profile', { method: 'GET' })
+      if (!res.success || !res.data) {
+        setError(res.message || '偏好没取回来，稍后再试。')
+        return
+      }
+      setValue(pickPersona(res.data))
+    } catch {
+      setError('网络不通，偏好没取回来。')
+    }
+  }, [request])
+
+  useEffect(() => {
+    void reload()
+  }, [reload])
+
+  const save = useCallback(
+    async (next: MasterPersonaValue): Promise<boolean> => {
+      if (!request) return false
+      setSaving(true)
+      setError('')
+      try {
+        const res = await request<ProfileResponse>('/api/master/profile', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            // 空值发 null：后端把 null 当"恢复默认"，与留空语义一致。
+            style: next.style,
+            proactivity: next.proactivity,
+            preferredName: next.preferredName,
+          }),
+        })
+        if (!res.success) {
+          setError(res.message || '保存没成功，稍后再试。')
+          return false
+        }
+        setValue(res.data ? pickPersona(res.data) : next)
+        return true
+      } catch {
+        setError('网络不通，保存没成功。')
+        return false
+      } finally {
+        setSaving(false)
+      }
+    },
+    [request],
+  )
+
+  return { value, saving, error, save, reload }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

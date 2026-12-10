@@ -53,6 +53,26 @@ export interface MasterAgentSummary {
 }
 
 /**
+ * 总管记忆的一组（2026-12-11）：按 scope 聚合后的投影，屏只负责画。
+ * 分组与中文标签由数据层折好，共享层不再重复一遍 scope→中文 的映射。
+ */
+export interface MasterMemoryGroup {
+  scope: string
+  label: string
+  items: Array<{ id: string; text: string }>
+}
+
+/**
+ * 总管沟通偏好（2026-12-11）：只改表达方式，不碰固定人格、工具面与审批纪律。
+ * 落 `user_preferences(group='master_profile')`，与 Web 驾驶舱同一份数据。
+ */
+export interface MasterPersonaValue {
+  style: 'brief' | 'detailed' | null
+  proactivity: 'proactive' | 'passive' | null
+  preferredName: string | null
+}
+
+/**
  * 「AI 总管」跨端共享屏(2026-12-04 立)。
  *
  * 为什么下沉到这里:web 端已有完整总管(`components/master/*` + ai-service
@@ -203,4 +223,30 @@ export interface SharedMasterScreenProps {
   onStopSpeak?: () => void
   speakLabel?: string
   stopSpeakLabel?: string
+  /**
+   * 总管记忆（2026-12-11）：移动端此前只有 Web 驾驶舱能看"总管这会儿记得什么"，
+   * 手机上要翻日志才行。注入后「⋯」菜单多一项「记忆」；不注入就不出这一项 ——
+   * 与智能体/任务同一条约定：窄屏宿主不接，屏上不会多一个点不动的入口。
+   */
+  memory?: {
+    groups: MasterMemoryGroup[]
+    loading?: boolean
+    error?: string
+    /** 打开抽屉时重取（记忆会在对话里随时增长） */
+    onRefresh?: () => void
+  }
+  memoryLabel?: string
+  /**
+   * 沟通偏好（2026-12-11）：回答长短、主动程度、怎么称呼你。
+   * 与 Web 走同一个 `GET/PUT /api/master/profile`，存在 master_profile 组。
+   * 注入后「⋯」菜单多一项「沟通偏好」；保存失败由宿主回传 error，不弹原生提示。
+   */
+  persona?: {
+    value: MasterPersonaValue
+    saving?: boolean
+    error?: string
+    /** 保存成功返回 true（屏据此关抽屉）；失败返回 false，错误留在表单上 */
+    onSave: (next: MasterPersonaValue) => Promise<boolean>
+  }
+  personaLabel?: string
 }

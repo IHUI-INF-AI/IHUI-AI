@@ -42,6 +42,16 @@
       "import": "./src/features/master/use-master-agents.ts",
       "default": "./src/features/master/use-master-agents.ts"
     },
+    "./features/master/use-master-memory": {
+      "types": "./src/features/master/use-master-memory.ts",
+      "import": "./src/features/master/use-master-memory.ts",
+      "default": "./src/features/master/use-master-memory.ts"
+    },
+    "./features/master/use-master-persona": {
+      "types": "./src/features/master/use-master-persona.ts",
+      "import": "./src/features/master/use-master-persona.ts",
+      "default": "./src/features/master/use-master-persona.ts"
+    },
     "./features/master/use-master-pulse": {
       "types": "./src/features/master/use-master-pulse.ts",
       "import": "./src/features/master/use-master-pulse.ts",
