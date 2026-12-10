@@ -4,125 +4,105 @@
 
 'use client'
 
-import { Loader2 } from 'lucide-react'
-import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { DataTable, type Column } from '@/components/data'
 import { PAGE_SIZE, STATUS_CLS, STATUS_LABEL, fmtYuan } from './types'
 import type { Order } from './types'
-import { ListPager } from '@/components/common'
 
 interface Props {
   items: Order[]
   isLoading: boolean
   total: number
   page: number
-  totalPages: number
   fmtDate: (v: string | null | undefined) => string
-  onPrev: () => void
-  onNext: () => void
+  onPageChange: (page: number) => void
 }
 
-export function OrdersTable({
-  items,
-  isLoading,
-  total,
-  page,
-  totalPages,
-  fmtDate,
-  onPrev,
-  onNext,
-}: Props) {
-  return (
-    <>
-      <div className="overflow-hidden rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/50">
-              <TableHead className="px-4 py-2.5">订单号</TableHead>
-              <TableHead className="px-4 py-2.5">用户</TableHead>
-              <TableHead className="px-4 py-2.5">商品</TableHead>
-              <TableHead className="px-4 py-2.5 text-right">金额</TableHead>
-              <TableHead className="px-4 py-2.5 text-right">佣金</TableHead>
-              <TableHead className="px-4 py-2.5">状态</TableHead>
-              <TableHead className="px-4 py-2.5">时间</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  加载中...
-                </TableCell>
-              </TableRow>
-            ) : items.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
-                  暂无分销订单
-                </TableCell>
-              </TableRow>
-            ) : (
-              items.map((it) => (
-                <TableRow key={it.id}>
-                  <TableCell className="px-4 py-2.5 font-medium">
-                    {it.orderNo ?? it.orderId ?? it.id}
-                  </TableCell>
-                  <TableCell
-                    className="max-w-[140px] truncate px-4 py-2.5 text-muted-foreground"
-                    title={it.userNickname ?? String(it.userId ?? '')}
-                  >
-                    {it.userNickname ?? it.userId ?? '-'}
-                  </TableCell>
-                  <TableCell
-                    className="max-w-[160px] truncate px-4 py-2.5 text-muted-foreground"
-                    title={it.productName ?? ''}
-                  >
-                    {it.productName ?? '-'}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-right">
-                    {fmtYuan(it.orderAmount ?? it.amount ?? 0)}
-                  </TableCell>
-                  <TableCell
-                    className={cn(
-                      'px-4 py-2.5 text-right font-medium',
-                      (it.commissionAmount ?? 0) >= 0
-                        ? 'text-emerald-600 dark:text-emerald-500'
-                        : 'text-red-600 dark:text-red-500',
-                    )}
-                  >
-                    {fmtYuan(it.commissionAmount ?? 0)}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
-                        STATUS_CLS[it.status] ?? 'bg-muted text-muted-foreground',
-                      )}
-                    >
-                      {STATUS_LABEL[it.status] ?? it.status}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-muted-foreground">
-                    {fmtDate(it.createdAt)}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+export function OrdersTable({ items, isLoading, total, page, fmtDate, onPageChange }: Props) {
+  const columns: Column<Order>[] = [
+    {
+      key: 'orderNo',
+      title: '订单号',
+      render: (it) => <span className="font-medium">{it.orderNo ?? it.orderId ?? it.id}</span>,
+    },
+    {
+      key: 'user',
+      title: '用户',
+      render: (it) => {
+        const name = it.userNickname ?? it.userId ?? '-'
+        return (
+          <span className="block max-w-[140px] truncate text-muted-foreground" title={String(name)}>
+            {name}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'product',
+      title: '商品',
+      render: (it) => (
+        <span
+          className="block max-w-[160px] truncate text-muted-foreground"
+          title={it.productName ?? ''}
+        >
+          {it.productName ?? '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'orderAmount',
+      title: '金额',
+      align: 'right',
+      render: (it) => fmtYuan(it.orderAmount ?? it.amount ?? 0),
+    },
+    {
+      key: 'commissionAmount',
+      title: '佣金',
+      align: 'right',
+      render: (it) => (
+        <span
+          className={cn(
+            'font-medium',
+            (it.commissionAmount ?? 0) >= 0
+              ? 'text-emerald-600 dark:text-emerald-500'
+              : 'text-red-600 dark:text-red-500',
+          )}
+        >
+          {fmtYuan(it.commissionAmount ?? 0)}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (it) => (
+        <span
+          className={cn(
+            'inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
+            STATUS_CLS[it.status] ?? 'bg-muted text-muted-foreground',
+          )}
+        >
+          {STATUS_LABEL[it.status] ?? it.status}
+        </span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: '时间',
+      render: (it) => <span className="text-muted-foreground">{fmtDate(it.createdAt)}</span>,
+    },
+  ]
 
-      {total > PAGE_SIZE && (
-        <ListPager
-          summary={`共 ${total} 条`}
-          page={page}
-          totalPages={totalPages}
-          pageLabel={`${page} / ${totalPages}`}
-          onPrev={onPrev}
-          onNext={onNext}
-        />
-      )}
-    </>
+  return (
+    <DataTable
+      columns={columns}
+      data={items}
+      rowKey={(it) => it.id}
+      loading={isLoading}
+      emptyState={<div className="py-3">暂无分销订单</div>}
+      pagination={{ page, pageSize: PAGE_SIZE, total }}
+      onPageChange={onPageChange}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
