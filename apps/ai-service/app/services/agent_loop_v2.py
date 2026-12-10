@@ -2860,6 +2860,79 @@ def _prune_preview(text: str, budget: int) -> tuple[str, int]:
         return text[:budget], min(budget, len(text))
 
 
+def _tier_env_int(name: str, default: int) -> int:
+    """读正整数 env;非法值回默认(不抛,热路径). 与既有 `_env_int` 分开命名,不得合并."""
+    try:
+        return max(1, int(os.environ.get(name, str(default))))
+    except (TypeError, ValueError):
+        return default
+
+
+# 上下文预算分档(2026-12-10 立):证据面与工作记忆分层。
+# 工具输出**全文**始终落盘(工件 2M 字符上限,read_tool_output 可续读),但"进模型
+# 上下文"的预算按工具类型分档:检索/浏览/命令族体量大、结论占比低,收紧到 1500
+# token(≈6k 字符);读取族保留 4000;其余沿用全局 TOOL_OUTPUT_MAX_TOKENS(8000)。
+# 收紧不是丢数据 —— 被裁的中段仍在工件里,只是不再默认整段塞进上下文。
+# 回滚:TOOL_CONTEXT_TIERING=0 退回"全用全局预算"的历史行为。
+_CONTEXT_TIGHT_PREFIXES = ("search_", "browser_", "list_")
+_CONTEXT_TIGHT_EXACT = frozenset(
+    {"run_command", "run_python", "terminal", "git_operations", "search_codebase"}
+)
+_CONTEXT_WIDE_PREFIXES = ("read_",)
+_CONTEXT_WIDE_EXACT = frozenset({"get_tool_schema", "present_files"})
+
+
+def tools_schema_fingerprint(schemas: list[dict[str, Any]] | None) -> str:
+    """工具面指纹(2026-12-10):按工具名排序 + 规范序列化后取 sha256 前 12 位.
+
+    用途是**观测**前缀是否逐字节稳定 —— 稳定的 system+tools 前缀才能被上游
+    prompt cache / KV 复用命中。指纹只进日志与诊断,不参与任何判据。
+    """
+    import hashlib
+
+    def _name(item: dict[str, Any]) -> str:
+        fn = item.get("function") if isinstance(item, dict) else None
+        return str((fn or {}).get("name", "")) if isinstance(fn, dict) else ""
+
+    canonical = json.dumps(
+        sorted(schemas or [], key=_name), ensure_ascii=False, sort_keys=True
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
+
+
+def _is_dirty_tool_name(name: str) -> bool:
+    """脏工具判定(检索/浏览/列表/命令族):结果体量大、结论占比低。单源。"""
+    if not name:
+        return False
+    return name in _CONTEXT_TIGHT_EXACT or name.startswith(_CONTEXT_TIGHT_PREFIXES)
+
+
+def _delegate_hint(streak: int) -> str | None:
+    """连续脏调用第 3/6/9…次时给一句委派提示;其余返回 None(不刷屏)。"""
+    if streak < 3 or streak % 3:
+        return None
+    return (
+        f"\n…[提示:本轮已累计第 {streak} 次检索/浏览类调用;后续同类工作建议用 "
+        "dispatch_subagent 合并执行,主链只保留结论与工件凭据]"
+    )
+
+
+def _tool_context_budget_tokens(tool_name: str | None, default: int) -> int:
+    """按工具名返回进上下文的 token 预算(单源;两处调用方不得各自算一遍)."""
+    if os.environ.get("TOOL_CONTEXT_TIERING", "1").strip().lower() in (
+        "0", "false", "no", "off",
+    ):
+        return default
+    name = (tool_name or "").strip()
+    if not name:
+        return default
+    if _is_dirty_tool_name(name):
+        return _tier_env_int("TOOL_CONTEXT_TIGHT_TOKENS", 1500)
+    if name in _CONTEXT_WIDE_EXACT or name.startswith(_CONTEXT_WIDE_PREFIXES):
+        return _tier_env_int("TOOL_CONTEXT_WIDE_TOKENS", 4000)
+    return default
+
+
 def bound_tool_result_for_context(
     payload: Any,
     *,
@@ -2885,7 +2958,8 @@ def bound_tool_result_for_context(
     from .tool_output_artifacts import maybe_spill_tool_output, serialize_tool_payload
 
     text = serialize_tool_payload(payload)
-    max_tokens = _get_tool_output_max_tokens()
+    # 2026-12-10:按工具类型分档(脏工具收紧、读取族放宽),默认仍是全局 8000。
+    max_tokens = _tool_context_budget_tokens(tool_name, _get_tool_output_max_tokens())
     if _estimate_tokens_len(text) > max_tokens:
         keep_chars = max_tokens * 4
         if artifact is None:
@@ -3249,6 +3323,10 @@ class AgentLoopV2:
         self._run_goal: str = ""
         self.tool_timeout = tool_timeout
         self.parallel_tool_calls = parallel_tool_calls
+        # 2026-12-10:连续脏工具调用计数(只用于软委派提示,不参与任何判据)。
+        self._dirty_streak: int = 0
+        # 2026-12-10:工具面指纹(观测前缀稳定性;空 = 尚未构建 schema)。
+        self._tools_prefix_fingerprint: str = ""
 
         # L5-1 错误恢复:LLM 重试配置(2026-08-12 立)
         self.llm_retry_max = llm_retry_max
@@ -4890,16 +4968,23 @@ class AgentLoopV2:
 
     def _tool_message_for_result(self, tr: ToolResult) -> dict[str, Any]:
         """工具结果 → provider 协议消息(续跑重放用的就是这条消息本体)。"""
+        content = bound_tool_result_for_context(
+            tr.result if not tr.error else {"error": tr.error},
+            tool_name=tr.name,
+            session_id=self._session_id,
+            artifact=tr.output_artifact,
+        )
+        # 2026-12-10:连续脏调用第 3/6/9…次时给一句委派提示(纯软引导,不改执行)。
+        if _is_dirty_tool_name(tr.name or ""):
+            self._dirty_streak = int(getattr(self, "_dirty_streak", 0)) + 1
+            hint = _delegate_hint(self._dirty_streak)
+            if hint:
+                content = content + hint
         return {
             "role": "tool",
             "tool_call_id": tr.tool_call_id,
             "name": tr.name,
-            "content": bound_tool_result_for_context(
-                tr.result if not tr.error else {"error": tr.error},
-                tool_name=tr.name,
-                session_id=self._session_id,
-                artifact=tr.output_artifact,
-            ),
+            "content": content,
         }
 
     async def _resume_settle_round(
@@ -11376,7 +11461,7 @@ class AgentLoopV2:
         strict_mode = os.getenv("TOOL_STRICT_SCHEMA_MODE", "auto").strip().lower()
         strict_names = set(STRICT_TOOL_NAMES)
         schemas: list[dict[str, Any]] = []
-        for t in self._tools.values():
+        for t in sorted(self._tools.values(), key=lambda x: x.name):
             parameters = t.parameters
             strict = False
             if strict_mode != "off" and (strict_mode != "priority" or t.name in strict_names):
@@ -11406,6 +11491,7 @@ class AgentLoopV2:
                 },
             }
         )
+        self._tools_prefix_fingerprint = tools_schema_fingerprint(schemas)
         return schemas
 
     def _context_tokens_left(self) -> int | None:
