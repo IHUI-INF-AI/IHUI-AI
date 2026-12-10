@@ -20,7 +20,7 @@
 - [ ] G-29 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-08/dep-advisory-radar;证据:pnpm audit critical=27/high=57/moderate=45/low=10)〔同题原号 G-71〕〔同题原号 G-71 G-26〕〔同题原号 G-26〕
 - [ ] G-44 [dep-advisory] decompress 依赖安全通告(critical×4,CWE-22, CWE-59, CWE-732)可升至 >=4.2.2(登记@2026-12-07/dep-advisory-radar;证据:pnpm audit critical=8/high=49/moderate=39/low=10)
 
-- [ ] O76 总管巨组件拆分（三个巨型根组件全部收口、均 ≤250 行：①MasterMyTasksPanel 1193→13（入口只挂载），下挂数据层 my-tasks-data 283、台账板 210／页头 92／层级 223／运行行 207／清空弹层 163／明细弹层 216／工具层 my-tasks-shared 354；②MasterCreatedAgentsPanel 1266→117，下挂数据层 created-agents-data 490／页头 213／全部视图 360／弹层群 258／卡片 280；③MasterRegistryConsole 1241→157，下挂数据层 registry-console-data 479／四视图 132·150·175·80／共同件 243；master 153 例全绿。余：四个数据/工具层仍 283–490 行未到 250 以内，下一刀该按同一套 hook 分层法继续切；MasterChatPanel 981 别席在改不动；登记 2026-12-09，进展 2026-12-10）
+- [ ] O76 总管巨组件拆分（三个巨型根组件全部收口、均 ≤250 行：①MasterMyTasksPanel 1193→13，下挂数据层 210／派生 71／动作 113／接口 102／文案 97／类型 39／格式 57／桶 83，台账板 210／页头 92／层级 223／运行行 207／清空弹层 163／明细弹层 216；②MasterCreatedAgentsPanel 1266→117，下挂装配 45／取数 243／动作 162／删除动作 126／工具候选 26／卡片 223／类型空态 77／页头 213／全部视图 135／条目行 219／分组文案 37／弹层 63／删除弹层 215；③MasterRegistryConsole 1241→157，下挂装配 138／取数 208／副作用 107／动作 146／新建动作 79／类型 55／文案 85／桶 10／删除确认 143／四视图 132·150·175·80；四个数据/工具层原 283–490，现全部 ≤250（45–243），master 153 例全绿，提交 0f53dc66cb225a970edcee5a203f15ab09319384。余：MasterChatPanel 981 别席在改不动；MasterAgentEditor 624／SharedMasterTasksView 593／MasterConversationArtifactsPanel 393／MasterDispatchInspector 388／MasterAgentChatDrawer 350／MasterTeamRunsPanel 349／MasterAgentCreateForm 316／MasterSessionTasks 293／MasterApprovalInbox 283／MasterNudge 272 待按同一 hook 分层法继续切；登记 2026-12-09，进展 2026-12-10）
 
 
 
