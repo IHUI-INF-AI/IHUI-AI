@@ -19,4 +19,3 @@
 - [ ] G-44 [dep-advisory] decompress 依赖安全通告(critical×4,CWE-22, CWE-59, CWE-732)可升至 >=4.2.2(登记@2026-12-07/dep-advisory-radar;证据:pnpm audit critical=8/high=49/moderate=39/low=10)
 - [x] ✅(2026-12-10/自治) O99 测试: 为自动落账补私有索引路径回归,新建 scripts/tests/auto-evolve-private-index-path.test.mjs;验收:node --test scripts/tests/auto-evolve-private-index-path.test.mjs 全绿且不联网。
 - [x] O98 测试: 为自动落账的 judgeLandingByTicket 补回归用例(正常/票键缺失/起点不是祖先),新建 scripts/tests/auto-evolve-ticket-landing.test.mjs;验收:node --test scripts/tests/auto-evolve-ticket-landing.test.mjs 全绿且不联网。
-- [x] ✅(2026-12-10/自治) O100 测试: 为轮末自结清补回归,新建 scripts/tests/autonomy-close-round.test.mjs:静态断言 auto-evolve 轮末调用 autonomy-close 且带 --no-close 闸、autonomy-close 只把 "- [ ]" 翻成 "- [x] ✅(日期/自治)" 且保留题面;验收:node --test scripts/tests/autonomy-close-round.test.mjs 全绿且不联网。
