@@ -25675,7 +25675,10 @@
       "covers1200Yearly": "全年 1,200 張封面產出",
       "monthly6000Points": "每月 6,000 點產能",
       "matrix3Accounts": "3 個帳號矩陣日更",
-      "deepDiagnosis2": "2 次深度診斷"
+      "deepDiagnosis2": "2 次深度診斷",
+      "customAgents50": "50 個自訂智能體",
+      "multiAccountMatrix": "多帳號內容矩陣",
+      "batchExport": "批次匯出"
     },
     "benefits": "權益",
     "buyButton": "立即開通",

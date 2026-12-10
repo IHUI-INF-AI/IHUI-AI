@@ -25524,7 +25524,10 @@
       "covers1200Yearly": "1,200 covers per year",
       "monthly6000Points": "6,000 points monthly capacity",
       "matrix3Accounts": "Daily updates for 3 account matrices",
-      "deepDiagnosis2": "2 in-depth audits"
+      "deepDiagnosis2": "2 in-depth audits",
+      "customAgents50": "50 custom agents",
+      "multiAccountMatrix": "Multi-account content matrix",
+      "batchExport": "Batch export"
     },
     "benefits": "Benefits",
     "buyButton": "Subscribe Now",

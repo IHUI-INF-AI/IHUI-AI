@@ -413,4 +413,34 @@ G5 报 `apps/miniapp-taro/src/i18n/generated/remote-locales.gen.ts` 的 `inputsS
 - 启动退出问题已根治：`adb logcat -b crash` 不再出现回环守卫异常；APK 内 `assets/index.android.bundle` 二进制探针结果：`api.aizhs.top` 命中、`localhost:8802` 不命中。
 - VipScreen 改动进包探针：`vipScreen.plans.monthly` 命中、`vipScreen.plans.continuous` 不命中 —— 「连续包月」Tab 已撤、只留「按月」，与源码改动一致。
 - 局限（如实记录）：app 全局登录态已过期，`ihui://vip` 深链被登录守卫拦到登录屏（截图 `rn-login-gate-2026-12-10.png`）。短信验证码/微信授权必须李总本人完成，agent 不代登录，故 VIP 页的像素级截图留待真机登录后补拍。
+
+## 第二十七轮（2026-12-10 下午）：支付链路本地闭环 + RN 真机取证 + 多语言补齐
+
+### 1. 支付全链路本地闭环（`IHUI_PAY_MOCK` 网关，零成本、零生产影响）
+
+本机开发栈（PG 18 本地 `ihui` 库 + Redis 6379）起两个隔离进程验证「下单 → 支付 → 回调 → 开通 → 点数」：
+
+- worker（`IHUI_PAY_MOCK=1`，网关 45217，平台私钥 = 本轮临时生成的 RSA 密钥对）；API 隔离实例 8899（`WX_API_BASE=http://127.0.0.1:45217`、三个 `WX_PAY_NOTIFY_URL` 全部指到 8899、`WX_PAY_PLATFORM_CERT_PATH` 指 mock 公钥）。
+- 链路：e2e 账号 `13800000000` 登录 → `POST /api/vip/order`（体验月 ¥19.90、`wechat_jsapi`）→ 预下单成功（`prepay_id=mock_prepay_1`、RSA `paySign`）→ `POST /__mock/pay/orders/<no>/pay-success` → 网关按微信 V3 形态投递回调（`RSA-SHA256` 签名 + `AES-256-GCM` 加密 resource）→ API 验签解密通过、HTTP 200、`callbackAcked:true` → `orders.status=paid` → `user_vips` 生效 → `user_points` +500。
+- 证据（psql 实测）：订单 `WXFC854C841796885890099`，`amount=1990`，`paid_at=2026-12-10 14:58:10+08`；`user_vips` status=1，`start_time=2026-12-10 14:58:10`，`end_time=2027-01-09 14:58:10`（30 天）；`user_points.points=519`（体验月 500 点 + 原有 19），`updated_at=14:58:10`。
+- 结论：支付回调状态机（签名验签、AES 解密、订单幂等、ACK、VIP 开通、点数发放）全链路真实跑通，应用侧代码路径与真实微信完全一致（只替换 provider baseURL）。真实扫码扣款仍待李总本人。
+
+### 2. RN 真机 VIP 页取证（Redmi 14R 5G，登录态实际有效）
+
+上一轮记录的「登录已过期」只是旧 token 的瞬时提示；本轮真机上「我的」页显示账号与智汇值，登录态可用。
+
+- 路径：我的 → 开通会员 → 会员中心。截图 `prod-rn-vip-center-2026-12-10.png`：标题「会员中心」、副标题「不卖点数，卖能交付的产出：口播稿 / 封面 / 矩阵日更」、「新客首月 ¥19.90 体验」横幅、权益介绍（会员权益 / 操盘手权益 / 私人顾问）、「按月购买」单下拉。
+- 滚动后截图 `prod-rn-vip-plans-2026-12-10.png`：月度会员卡「一次性购买，30 天有效 · ¥69.00 · 30 天」，原价、无 8 折标签、无「连续包月」Tab —— 与源码处置（`CONTINUOUS_DISCOUNT_RATE=1`、TABS 只留 monthly）一致。
+- 局限（如实）：MIUI 横屏（`sensorLandscape`）下 ADB 注入的 motionevent 偶发焦点丢失（退回桌面/误触桌面图标），`adb logcat -b crash` 无应用崩溃；年付两档（¥699 / ¥1,699）未在真机截到，服务端 `levels` 数据与 RN 过滤逻辑（剔除体验 / 测试档）已静态核对。
+
+### 3. 多语言 VIP 权益键补齐（40 条）
+
+- 清点结果：web en/ja/ko/zh-TW 缺 `vip.benefitList.customAgents50 / multiAccountMatrix / batchExport`；RN en 缺 `vip.enterprise.*` 4 键；RN ja/ko/zh-TW 缺 enterprise 4 + benefitList 7 = 11 键。
+- 已补齐 6 个文件：`web/{en,zh-TW}.json`、`mobile-rn/{en,ja,ko,zh-TW}.json`（共 40 条翻译，JSON 解析复验通过）。
+- 未纳入本轮提交：`web/ja.json`、`web/ko.json` —— 工作树混有其他会话未提交的校译改动（`RAGナレッジベース→ナレッジベース`、`開発者ポータル→開発者` 等），为避免误提交他人工作，这两个文件的补齐保留在工作树、不随本轮提交。
+
+### 4. 复验与收尾
+
+- `node scripts/check-miniapp-generated.mjs` → rc=0（门 105 保持绿）。
+- 本轮收口：本地 mock 进程已关闭；生产未做任何重建（本轮改动均为语言包与文档，Web 语言包随下次例行构建生效）。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

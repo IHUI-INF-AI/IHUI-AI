@@ -3669,7 +3669,14 @@
       "unlimitedChat": "無制限チャット",
       "exclusiveModel": "専用モデル",
       "prioritySupport": "優先サポート",
-      "referral": "紹介報酬"
+      "referral": "紹介報酬",
+      "scripts30Monthly": "毎月 30 本のナレーション原稿",
+      "covers100Monthly": "毎月 100 枚のカバー／挿絵",
+      "annual360Scripts": "年間 360 本のナレーション原稿生産能力",
+      "covers1200Yearly": "年間 1,200 枚のカバー制作",
+      "monthly6000Points": "毎月 6,000 ポイント分の生産能力",
+      "matrix3Accounts": "3 アカウントのマトリクス日次更新",
+      "deepDiagnosis2": "深掘り診断 2 回"
     },
     "subtitle": "会員を開通して、より多くの権益を",
     "retry": "再試行",
@@ -3708,7 +3715,13 @@
     "popSub": "上位コンテンツと専用サービスを解放",
     "viewNow": "今すぐ見る",
     "balancePaid": "残高払いが完了しました。注文 {orderNo}",
-    "balancePay": "残高払い"
+    "balancePay": "残高払い",
+    "enterprise": {
+      "title": "エンタープライズ · チーム／シートプラン",
+      "desc": "無料のエンタープライズ診断（オンライン 30 分）｜プライベートナレッジベース＋専用納品",
+      "points": "年額プランとシート料金はチーム規模により算定、プライベートデプロイ対応",
+      "action": "エンタープライズプランを見る"
+    }
   },
   "vipBenefit": {
     "title": "会員権益"

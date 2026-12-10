@@ -3715,7 +3715,13 @@
     "popSub": "Unlock premium content & services",
     "viewNow": "View now",
     "balancePaid": "Balance payment completed, order {orderNo}",
-    "balancePay": "Balance"
+    "balancePay": "Balance",
+    "enterprise": {
+      "title": "Enterprise · Team & Seat Plans",
+      "desc": "Free enterprise diagnosis (30-min online) | Private knowledge base + dedicated delivery",
+      "points": "Annual and seat pricing depend on team size; private deployment supported",
+      "action": "Explore enterprise plans"
+    }
   },
   "vipBenefit": {
     "title": "Membership Benefits"
