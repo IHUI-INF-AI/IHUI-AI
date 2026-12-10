@@ -10384,6 +10384,42 @@ class AgentLoopV2:
 
                 tc.args = coerce_tool_arguments(_params, tc.args)
 
+        # 统一参数校验(2026-12-10):与计划器多步入口复用同一份 jsonschema 判据
+        # (services.tool_schema.validate_tool_arguments)。此前主链直调路径只纠类型、
+        # 不校验必填/形状,参数错误漏到 handler 抛裸异常,被 _classify_error 归成
+        # unknown,回灌给模型的是无 path/expected/got 的散文;这里提前拦下并回结构化
+        # 错误体,模型下一轮可自行修正。不替模型补参数、不猜枚举;受 TOOL_ARG_VALIDATION
+        # 开关控制(默认 on,off 即跳过回退旧行为)。坏 schema 由校验器内部降级放行。
+        if isinstance(tc.args, dict):
+            _tool_def = self._tools.get(tc.name)
+            _params = getattr(_tool_def, "parameters", None)
+            if isinstance(_params, dict):
+                from .tool_schema import validate_tool_arguments
+
+                _invalid = validate_tool_arguments(
+                    _params, tc.args, tool_name=tc.name
+                )
+                if _invalid is not None:
+                    logger.info(
+                        "参数校验拦截: tool=%s, session=%s",
+                        tc.name,
+                        self._session_id or "",
+                    )
+                    self._report_tool_error(
+                        tc,
+                        str(_invalid.get("error") or "参数校验失败"),
+                        "invalid_arguments",
+                        0.0,
+                    )
+                    return ToolResult(
+                        tool_call_id=tc.id,
+                        name=tc.name,
+                        result=_invalid,
+                        error=str(_invalid.get("error") or "参数校验失败"),
+                        duration_ms=0.0,
+                        error_type="invalid_arguments",
+                    )
+
         # 无进展收敛(2026-12-09):同一工具同一组参数已连续返回相同结果时,
         # 第 N+1 次直接拦下并回替代路径,不再白烧一轮预算。位置在一切审批/守卫
         # 之前:拦的是"重复动作",不是"危险动作",不需要用户看见。

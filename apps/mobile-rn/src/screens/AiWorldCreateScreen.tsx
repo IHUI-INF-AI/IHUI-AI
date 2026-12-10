@@ -8,9 +8,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Globe2, Send } from 'lucide-react-native'
@@ -174,9 +174,9 @@ export default function AiWorldCreateScreen() {
             ) : categoriesError ? (
               <View style={styles.inlineError}>
                 <Text style={styles.errorText}>{categoriesError}</Text>
-                <TouchableOpacity onPress={() => void loadCategories()} activeOpacity={0.6}>
+                <Tappable onPress={() => void loadCategories()}>
                   <Text style={styles.retryText}>{t('aiWorldCreate.retry')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ) : (
               <>
@@ -217,11 +217,10 @@ export default function AiWorldCreateScreen() {
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-          <TouchableOpacity
+          <Tappable
             style={[styles.primaryBtn, saving && styles.disabled]}
             onPress={() => void submit()}
             disabled={saving}
-            activeOpacity={0.6}
           >
             {saving ? (
               <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />
@@ -231,7 +230,7 @@ export default function AiWorldCreateScreen() {
             <Text style={styles.primaryBtnText}>
               {saving ? t('aiWorldCreate.submitting') : t('aiWorldCreate.submit')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </ScrollView>
     </View>

@@ -34,7 +34,6 @@ import {
   SectionList,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   type SectionListData,
   type SectionListRenderItem,
@@ -43,7 +42,7 @@ import {
 } from 'react-native'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
   MODEL_LIST_BADGE_FONT_PX,
@@ -217,9 +216,8 @@ function Row({
 
   return (
     <Animated.View style={{ opacity, transform: [{ translateY }] }}>
-      <TouchableOpacity
+      <Tappable
         style={[styles.row, selected ? styles.rowSelected : null]}
-        activeOpacity={0.6}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityState={{ selected }}
@@ -266,7 +264,7 @@ function Row({
           </View>
         )}
         {selected ? <Check /> : null}
-      </TouchableOpacity>
+      </Tappable>
     </Animated.View>
   )
 }
@@ -280,9 +278,8 @@ function AgentModeRow({
 }): React.ReactElement {
   const { t } = useI18n()
   return (
-    <TouchableOpacity
+    <Tappable
       style={[styles.row, selected ? styles.rowSelected : null]}
-      activeOpacity={0.6}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
@@ -299,7 +296,7 @@ function AgentModeRow({
         <Text style={styles.name}>{t('model.agentMode')}</Text>
       </View>
       {selected ? <Check /> : null}
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 

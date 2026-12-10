@@ -10,11 +10,11 @@
  * 后端依赖回调预留(不引入原生依赖,由父组件注入):
  * - 系统音色:原版 GET /ali/audio/sys(fetchSystemVoices),RN 端由 systemVoices prop 注入
  *
- * 设计:参考 AgentRuntimePanel / ChatScreen 的 Modal+TouchableOpacity 关闭层模式,
+ * 设计:参考 AgentRuntimePanel / ChatScreen 的 Modal+Pressable 关闭层模式,
  *      媒体参数用 Chip 选择器,音色用下拉展开列表(替代旧 Vue picker)。
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Modal, View, Text, Pressable, ScrollView, Switch, TouchableOpacity } from 'react-native'
+import { Modal, View, Text, Pressable, ScrollView, Switch } from 'react-native'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 import type { ModelConfigType } from '@ihui/ui-native'
@@ -674,7 +674,7 @@ function BasicModelConfigDialog({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <TouchableOpacity className="flex-1 bg-black/20" activeOpacity={1} onPress={onClose}>
+      <Pressable className="flex-1 bg-black/20" onPress={onClose}>
         <View className="mt-auto" style={{ backgroundColor: tokens.surface.card }}>
           <View className="flex-row items-center justify-between px-4 py-3">
             <Text className="text-sm font-semibold" style={{ color: tokens.text.primary }}>
@@ -731,7 +731,7 @@ function BasicModelConfigDialog({
             </Pressable>
           </View>
         </View>
-      </TouchableOpacity>
+      </Pressable>
     </Modal>
   )
 }

@@ -10,9 +10,9 @@ import {
   Platform,
   RefreshControl,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -206,8 +206,7 @@ export function KnowledgeRagScreen() {
           className={`rounded-md border px-3 py-2 text-sm ${dark ? 'border-neutral-700 bg-neutral-800 text-white' : 'border-gray-300 bg-white text-black'}`}
         />
       </View>
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         onPress={() => {
           void onSearch()
         }}
@@ -215,20 +214,19 @@ export function KnowledgeRagScreen() {
         className="ml-2 rounded-md bg-orange-600 px-4 py-2"
       >
         <Text className="text-sm text-white">{t('common.search')}</Text>
-      </TouchableOpacity>
+      </Tappable>
     </View>
   )
 
   const renderError = (msg: string, onRetry: () => void) => (
     <View className="flex-1 items-center justify-center px-6">
       <Text className="mb-3 text-center text-sm text-gray-500">{msg}</Text>
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         onPress={onRetry}
         className="rounded-md bg-gray-200 px-4 py-2"
       >
         <Text className="text-sm">{t('knowledgeBase.retry')}</Text>
-      </TouchableOpacity>
+      </Tappable>
     </View>
   )
 
@@ -279,8 +277,7 @@ export function KnowledgeRagScreen() {
             renderItem={({ item }) => {
               const expanded = expandedChunkIds.has(item.id)
               return (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   onPress={() => toggleChunk(item.id)}
                   className={`mb-3 rounded-lg border p-3 ${cardCls}`}
                 >
@@ -294,7 +291,7 @@ export function KnowledgeRagScreen() {
                   <Text className={`mt-1 text-xs ${metaCls}`}>
                     {expanded ? t('knowledgeRag.chunks.showLess') : t('knowledgeRag.expand')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               )
             }}
           />
@@ -350,8 +347,7 @@ export function KnowledgeRagScreen() {
               contentContainerStyle={{ padding: rnSpacing.lg }}
               renderItem={({ item }) => (
                 <View className={`mb-3 ui-card rounded-lg border p-4 ${cardCls}`}>
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     onPress={() => void openDetail(item.id, 'docs')}
                   >
                     <Text className={`text-base font-medium ${titleCls}`} numberOfLines={1}>
@@ -361,9 +357,8 @@ export function KnowledgeRagScreen() {
                       {item.chunkCount} {t('knowledgeBase.chunks')}
                       {item.createdAt ? ` · ${String(item.createdAt).slice(0, 10)}` : ''}
                     </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  </Tappable>
+                  <Tappable
                     onPress={() => onDelete(item)}
                     disabled={deleting}
                     className="mt-2 self-start rounded-md border border-red-200 px-2 py-1"
@@ -371,7 +366,7 @@ export function KnowledgeRagScreen() {
                     <Text className="text-xs text-red-500">
                       {t('knowledgeRag.manage.singleDelete')}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
               )}
             />
@@ -393,8 +388,7 @@ export function KnowledgeRagScreen() {
             }
             contentContainerStyle={{ padding: rnSpacing.lg }}
             renderItem={({ item }) => (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 onPress={() => void openDetail(item.docId, 'search')}
                 className={`mb-3 ui-card rounded-lg border p-4 ${cardCls}`}
               >
@@ -404,7 +398,7 @@ export function KnowledgeRagScreen() {
                 <Text className={`mt-2 text-xs ${metaCls}`}>
                   #{item.chunkIndex + 1} · {t('knowledgeRag.score')} {item.score.toFixed(2)}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             )}
           />
         )}

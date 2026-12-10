@@ -3,8 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { Loading as Spinner } from '@ihui/ui-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Loading as Spinner, Tappable } from '@ihui/ui-native'
 import Loading from '../components/common/Loading'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -187,13 +187,12 @@ export default function KnowledgeBaseEditScreen() {
         <View style={styles.body}>
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{detailError}</Text>
-            <TouchableOpacity
+            <Tappable
               style={styles.retryBtn}
               onPress={() => void loadDetail()}
-              activeOpacity={0.6}
             >
               <Text style={styles.retryText}>{t('knowledgeBaseEdit.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       ) : (
@@ -233,13 +232,12 @@ export default function KnowledgeBaseEditScreen() {
               ) : categoriesError ? (
                 <View style={styles.inlineError}>
                   <Text style={styles.errorText}>{categoriesError}</Text>
-                  <TouchableOpacity
+                  <Tappable
                     onPress={() => void loadCategories()}
-                    activeOpacity={0.6}
                     hitSlop={6}
                   >
                     <Text style={styles.retryText}>{t('knowledgeBaseEdit.retry')}</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
               ) : (
                 <>
@@ -305,11 +303,10 @@ export default function KnowledgeBaseEditScreen() {
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-            <TouchableOpacity
+            <Tappable
               style={[styles.primaryBtn, saving && styles.disabled]}
               onPress={() => void submit()}
               disabled={saving}
-              activeOpacity={0.6}
             >
               {saving ? (
                 <Spinner size="sm" color={tokens.brand.ctaForeground} />
@@ -323,7 +320,7 @@ export default function KnowledgeBaseEditScreen() {
                     ? t('kbEditPage.submitLabel')
                     : t('knowledgeBaseEdit.submitCreate')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </ScrollView>
       )}

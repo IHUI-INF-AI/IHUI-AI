@@ -10,7 +10,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -64,6 +63,7 @@ import { SearchOverlay } from '../components/SearchOverlay'
 import { CategoryMenu, ScrollJumpButton, SegmentedTabs, type CategoryItem } from '@ihui/rn-app'
 import { scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 import type { CarouselItem } from '@ihui/ui-native'
+import { Tappable } from '@ihui/ui-native'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n, t as tStatic } from '../i18n'
@@ -828,30 +828,28 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
                       {tStatic('uiText.selectedModel')}
                       {selectedModelName}
                     </Text>
-                    <TouchableOpacity
+                    <Tappable
                       style={styles.modelStartBtn}
-                      activeOpacity={0.6}
                       onPress={handleStartModelChat}
                       accessibilityRole="button"
                       accessibilityLabel={t('aiAssistant.startChat')}
                     >
                       <Text style={styles.modelStartBtnText}>{t('aiAssistant.startChat')}</Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   </View>
                 ) : null}
               </>
             )}
           </View>
           {viewMode === 'shared' && items.length > visibleCount ? (
-            <TouchableOpacity
+            <Tappable
               style={styles.loadMoreBtn}
-              activeOpacity={0.6}
               onPress={() => setVisibleCount((n) => n + AGENT_PAGE_STEP)}
               accessibilityRole="button"
               accessibilityLabel={t('resources.loadMore')}
             >
               <Text style={styles.loadMoreText}>{t('resources.loadMore')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </ScrollView>
       </BlurTargetView>

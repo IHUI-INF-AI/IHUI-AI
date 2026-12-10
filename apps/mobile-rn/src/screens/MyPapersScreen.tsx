@@ -3,7 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { FileText, Plus } from 'lucide-react-native'
@@ -184,14 +185,13 @@ export default function MyPapersScreen() {
             style={styles.input}
             editable={!saving}
           />
-          <TouchableOpacity
+          <Tappable
             style={[styles.submit, saving && styles.submitDisabled]}
             onPress={() => void onCreate()}
             disabled={saving}
-            activeOpacity={0.6}
           >
             <Text style={styles.submitText}>{t('myPapers.submit')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </ScrollView>
       ) : null}
 
@@ -200,13 +200,12 @@ export default function MyPapersScreen() {
       ) : failed && rows.length === 0 ? (
         <View style={styles.center}>
           <Text style={styles.errorText}>{t('myPapers.loadFailed')}</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             onPress={() => void load(1, false)}
             style={styles.retry}
           >
             <Text style={styles.retryText}>{t('common.retry')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : rows.length === 0 ? (
         <Text style={styles.centerText}>{t('myPapers.empty')}</Text>
@@ -246,9 +245,9 @@ export default function MyPapersScreen() {
                 </Text>
               ) : null}
               <View style={styles.actions}>
-                <TouchableOpacity activeOpacity={0.6} onPress={() => onDelete(item)}>
+                <Tappable onPress={() => onDelete(item)}>
                   <Text style={styles.dangerText}>{t('myPapers.delete')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             </View>
           )}

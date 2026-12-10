@@ -9,9 +9,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarCheck, Check, Plus, Trash2, X } from 'lucide-react-native'
@@ -219,8 +219,7 @@ export default function CheckinAssistantScreen() {
                 </Text>
               ) : null}
               <View style={styles.actions}>
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   style={styles.action}
                   disabled={busyId === acc.id}
                   onPress={() => void checkin(acc)}
@@ -228,9 +227,8 @@ export default function CheckinAssistantScreen() {
                   accessibilityLabel={t('checkinAssistant.checkin')}
                 >
                   <CalendarCheck size={18} color={tokens.text.primary} />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                </Tappable>
+                <Tappable
                   style={styles.action}
                   disabled={busyId === acc.id}
                   onPress={() => void toggle(acc)}
@@ -244,16 +242,15 @@ export default function CheckinAssistantScreen() {
                   ) : (
                     <Check size={18} color={tokens.text.primary} />
                   )}
-                </TouchableOpacity>
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                </Tappable>
+                <Tappable
                   style={styles.action}
                   onPress={() => remove(acc)}
                   accessibilityRole="button"
                   accessibilityLabel={t('checkinAssistant.delete')}
                 >
                   <Trash2 size={18} color={tokens.text.secondary} />
-                </TouchableOpacity>
+                </Tappable>
               </View>
             </View>
           ))
@@ -300,8 +297,7 @@ export default function CheckinAssistantScreen() {
             placeholder={t('checkinAssistant.optional')}
             style={styles.input}
           />
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={[styles.submit, (!name.trim() || !jwt.trim() || adding) && styles.submitOff]}
             disabled={!name.trim() || !jwt.trim() || adding}
             onPress={() => void submit()}
@@ -309,7 +305,7 @@ export default function CheckinAssistantScreen() {
             <Text style={styles.submitText}>
               {adding ? t('checkinAssistant.adding') : t('checkinAssistant.add')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </ScrollView>
     </View>

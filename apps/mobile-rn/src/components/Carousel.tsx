@@ -18,12 +18,12 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 import { useAutoPlay } from '@ihui/shared'
 import {
@@ -221,9 +221,8 @@ export default function Carousel({
         style={StyleSheet.absoluteFill}
       >
         {slides.map((item, index) => (
-          <TouchableOpacity
+          <Tappable
             key={index}
-            activeOpacity={0.6}
             onPress={() => onItemPress?.(item, index)}
             style={{ width: slideWidth, height }}
           >
@@ -247,7 +246,7 @@ export default function Carousel({
                 </Text>
               </View>
             ) : null}
-          </TouchableOpacity>
+          </Tappable>
         ))}
       </ScrollView>
 

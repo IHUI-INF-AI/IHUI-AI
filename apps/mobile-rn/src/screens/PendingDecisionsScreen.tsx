@@ -18,9 +18,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ListTodo } from 'lucide-react-native'
@@ -145,13 +145,12 @@ export default function PendingDecisionsScreen() {
           ) : error ? (
             <View style={styles.centerBox}>
               <Text style={styles.error}>{error}</Text>
-              <TouchableOpacity
+              <Tappable
                 style={styles.outlineButton}
                 onPress={() => void load()}
-                activeOpacity={0.6}
               >
                 <Text style={styles.outlineText}>{t('pendingDecisions.retry')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           ) : items.length === 0 ? (
             <View style={styles.centerBox}>
@@ -161,11 +160,10 @@ export default function PendingDecisionsScreen() {
             items.map((item) => {
               const overdue = isPendingDecisionOverdue(item.createdAt, now)
               return (
-                <TouchableOpacity
+                <Tappable
                   key={item.id}
                   style={styles.itemRow}
                   onPress={() => openSource(item)}
-                  activeOpacity={0.6}
                 >
                   <View style={styles.itemHead}>
                     <Text style={styles.itemSummary} numberOfLines={2}>
@@ -185,7 +183,7 @@ export default function PendingDecisionsScreen() {
                     </View>
                     <Text style={styles.meta}>{fmt(item.createdAt, locale)}</Text>
                   </View>
-                </TouchableOpacity>
+                </Tappable>
               )
             })
           )}

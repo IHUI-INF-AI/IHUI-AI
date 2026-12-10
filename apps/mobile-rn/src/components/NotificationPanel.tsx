@@ -6,7 +6,6 @@ import {
   Modal,
   View,
   Text,
-  TouchableOpacity,
   FlatList,
   Pressable,
   StyleSheet,
@@ -44,15 +43,13 @@ export default function NotificationPanel() {
       animationType="slide"
       onRequestClose={() => setVisible(false)}
     >
-      <TouchableOpacity
+      <Pressable
         className="flex-1 bg-black/20 justify-end"
-        activeOpacity={1}
         onPress={() => setVisible(false)}
       >
-        <TouchableOpacity
+        <Pressable
           className="bg-white dark:bg-neutral-900 max-h-[70%] min-h-[40%]"
           style={{ borderTopLeftRadius: rnRadius.lg, borderTopRightRadius: rnRadius.lg }}
-          activeOpacity={1}
           onPress={(e) => e.stopPropagation()}
         >
           <View className="flex-row items-center justify-between px-4 py-3">
@@ -63,26 +60,23 @@ export default function NotificationPanel() {
               {tStatic('notificationList.title')}
             </Text>
             <View className="flex-row items-center gap-2">
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 className="px-2.5 py-1 rounded-md border border-gray-200 dark:border-neutral-700"
                 onPress={markAllRead}
               >
                 <Text className="text-xs text-gray-700 dark:text-neutral-300">
                   {t('notification.markAllRead')}
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              </Tappable>
+              <Tappable
                 className="px-2.5 py-1 rounded-md border border-gray-200 dark:border-neutral-700"
                 onPress={clearAll}
               >
                 <Text className="text-xs text-gray-700 dark:text-neutral-300">
                   {t('chat.clearOk')}
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              </Tappable>
+              <Tappable
                 className="px-2 py-0.5"
                 onPress={() => setVisible(false)}
               >
@@ -92,7 +86,7 @@ export default function NotificationPanel() {
                 >
                   ×
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
           <FlatList
@@ -131,8 +125,8 @@ export default function NotificationPanel() {
             }
             contentContainerStyle={{ padding: rnSpacing.sm }}
           />
-        </TouchableOpacity>
-      </TouchableOpacity>
+        </Pressable>
+      </Pressable>
     </Modal>
   )
 }

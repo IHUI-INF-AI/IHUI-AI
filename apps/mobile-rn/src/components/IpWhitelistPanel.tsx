@@ -3,7 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import { ShieldCheck } from 'lucide-react-native'
@@ -107,13 +108,12 @@ export function IpWhitelistPanel() {
           <ActivityIndicator color={tokens.text.secondary} />
         </View>
       ) : loadError ? (
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           onPress={() => void load()}
           accessibilityRole="button"
         >
           <Text style={styles.errorText}>{loadError}</Text>
-        </TouchableOpacity>
+        </Tappable>
       ) : ips.length === 0 ? (
         <Text style={styles.empty}>{t('securityCenter.ipEmpty')}</Text>
       ) : (
@@ -123,16 +123,15 @@ export function IpWhitelistPanel() {
               <Text style={styles.ip} numberOfLines={1}>
                 {ip}
               </Text>
-              <TouchableOpacity
+              <Tappable
                 style={styles.removeBtn}
                 onPress={() => onRemove(ip)}
                 disabled={busy}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('common.delete')}
               >
                 <Text style={styles.removeText}>{t('common.delete')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           ))}
         </View>
@@ -149,16 +148,15 @@ export function IpWhitelistPanel() {
           autoCapitalize="none"
           autoCorrect={false}
         />
-        <TouchableOpacity
+        <Tappable
           style={busy ? [styles.addBtn, styles.addBtnBusy] : styles.addBtn}
           onPress={onAdd}
           disabled={busy || draft.trim() === ''}
-          activeOpacity={0.6}
           accessibilityRole="button"
           accessibilityLabel={t('securityCenter.ipAdd')}
         >
           <Text style={styles.addText}>{t('securityCenter.ipAdd')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
       {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
     </View>

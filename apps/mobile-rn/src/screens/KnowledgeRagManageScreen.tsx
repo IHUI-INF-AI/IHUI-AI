@@ -20,9 +20,9 @@ import {
   RefreshControl,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, FileText, Trash2 } from 'lucide-react-native'
@@ -211,17 +211,16 @@ export default function KnowledgeRagManageScreen() {
     const checked = selected.has(item.id)
     return (
       <View style={[styles.card, checked && styles.cardChecked]}>
-        <TouchableOpacity
+        <Tappable
           style={styles.checkHit}
           onPress={() => toggleOne(item.id)}
-          activeOpacity={0.6}
           accessibilityRole="checkbox"
           accessibilityState={{ checked }}
         >
           <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
             {checked ? <Check size={14} color={styles.checkboxChecked.color} /> : null}
           </View>
-        </TouchableOpacity>
+        </Tappable>
         <View style={styles.rowMain}>
           <Text style={styles.title} numberOfLines={1}>
             {item.title}
@@ -238,16 +237,15 @@ export default function KnowledgeRagManageScreen() {
             </Text>
           </View>
         </View>
-        <TouchableOpacity
+        <Tappable
           onPress={() => onDeleteOne(item)}
           disabled={busy}
           hitSlop={8}
-          activeOpacity={0.6}
           accessibilityRole="button"
           accessibilityLabel={t('knowledgeRagManage.delete')}
         >
           <Trash2 size={18} color={tokens.danger.DEFAULT} />
-        </TouchableOpacity>
+        </Tappable>
       </View>
     )
   }
@@ -311,10 +309,9 @@ export default function KnowledgeRagManageScreen() {
             ) : null}
             {!loading && !error && docs.length > 0 ? (
               <View style={styles.toolbar}>
-                <TouchableOpacity
+                <Tappable
                   style={styles.selectAll}
                   onPress={toggleAll}
-                  activeOpacity={0.6}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: allSelected }}
                 >
@@ -324,19 +321,18 @@ export default function KnowledgeRagManageScreen() {
                   <Text style={styles.selectAllText}>
                     {t('knowledgeRagManage.selectAll')} {selected.size}/{docs.length}
                   </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
+                </Tappable>
+                <Tappable
                   style={[
                     styles.dangerButton,
                     (selected.size === 0 || busy) && styles.buttonDisabled,
                   ]}
                   onPress={onBatchDelete}
                   disabled={selected.size === 0 || busy}
-                  activeOpacity={0.6}
                 >
                   <Trash2 size={14} color={tokens.danger.DEFAULT} />
                   <Text style={styles.dangerButtonText}>{t('knowledgeRagManage.batchDelete')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ) : null}
             {loading ? (
@@ -344,16 +340,15 @@ export default function KnowledgeRagManageScreen() {
             ) : error ? (
               <View style={styles.errorBox}>
                 <Text style={styles.errorText}>{error}</Text>
-                <TouchableOpacity
+                <Tappable
                   style={styles.retryBtn}
                   onPress={() => {
                     setLoading(true)
                     void load()
                   }}
-                  activeOpacity={0.6}
                 >
                   <Text style={styles.retryText}>{t('knowledgeRagManage.retry')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ) : empty ? (
               <View style={styles.emptyBox}>

@@ -22,7 +22,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -243,9 +242,9 @@ export default function PublishCalendarScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('publishCalendar.loadFailed')}</Text>
-            <TouchableOpacity onPress={() => void load()} activeOpacity={0.6}>
+            <Tappable onPress={() => void load()}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : tasks.length === 0 ? (
           <View style={styles.stateBox}>
@@ -258,11 +257,10 @@ export default function PublishCalendarScreen() {
             <View key={group.key} style={styles.group}>
               <Text style={styles.groupTitle}>{group.label}</Text>
               {group.items.map((task) => (
-                <TouchableOpacity
+                <Tappable
                   key={`${group.key}-${task.id}`}
                   style={styles.card}
                   onPress={() => openPanel(task)}
-                  activeOpacity={0.6}
                 >
                   <View style={styles.cardHead}>
                     <Text style={styles.itemName} numberOfLines={1}>
@@ -304,7 +302,7 @@ export default function PublishCalendarScreen() {
                       ? ` · ${task.targets.map((tg) => tg.platform).join(' / ')}`
                       : ''}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               ))}
             </View>
           ))
@@ -359,31 +357,28 @@ export default function PublishCalendarScreen() {
                       style={styles.input}
                     />
                     <View style={styles.quickRow}>
-                      <TouchableOpacity
+                      <Tappable
                         style={styles.quickChip}
                         onPress={() => quick(1)}
-                        activeOpacity={0.6}
                       >
                         <Text style={styles.quickText}>{t('publishCalendar.quickOneHour')}</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
+                      </Tappable>
+                      <Tappable
                         style={styles.quickChip}
                         onPress={() => quick(24)}
-                        activeOpacity={0.6}
                       >
                         <Text style={styles.quickText}>{t('publishCalendar.quickTomorrow')}</Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     </View>
-                    <TouchableOpacity
+                    <Tappable
                       style={[styles.primaryBtn, saving && styles.disabled]}
                       onPress={() => void onReschedule()}
                       disabled={saving}
-                      activeOpacity={0.6}
                     >
                       <Text style={styles.primaryBtnText}>
                         {saving ? t('common.submitting') : t('publishCalendar.rescheduleConfirm')}
                       </Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   </View>
                 ) : (
                   <Text style={styles.hint}>{t('publishCalendar.rescheduleNotAllowed')}</Text>

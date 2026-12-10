@@ -24,11 +24,11 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 import { Check } from 'lucide-react-native'
 
@@ -121,9 +121,8 @@ function Row({
   }, [selected, scale])
 
   return (
-    <TouchableOpacity
+    <Tappable
       style={[styles.row, selected ? styles.rowActive : null]}
-      activeOpacity={0.6}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
@@ -170,7 +169,7 @@ function Row({
           </Animated.View>
         ) : null}
       </View>
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 

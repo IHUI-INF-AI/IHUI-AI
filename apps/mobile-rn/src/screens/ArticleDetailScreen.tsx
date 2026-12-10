@@ -23,7 +23,6 @@ import {
   Share,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   type TextStyle,
   type ViewStyle,
@@ -195,10 +194,9 @@ export function ArticleDetailScreen() {
       {/* 底部操作栏(对齐 Uniapp news/detail.vue bottom-bar:点赞/评论/分享) */}
       {article ? (
         <View style={styles.bottomBar}>
-          <TouchableOpacity
+          <Tappable
             style={styles.actionItem}
             onPress={handleLike}
-            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={tStatic('articleDetail.likes')}
             accessibilityState={{ selected: liked }}
@@ -209,27 +207,25 @@ export function ArticleDetailScreen() {
               fill={liked ? tokens.danger.bright : 'transparent'}
             />
             <Text style={styles.actionCount}>{likeCount}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+          </Tappable>
+          <Tappable
             style={styles.actionItem}
             onPress={handleComment}
-            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={tStatic('tagsPage.groupComment')}
           >
             <MessageCircle size={18} color={tokens.text.secondary} />
             {/* 评论数:原 article.comments 字段未在后端 ArticleDetailItem 契约中,暂展示 0 */}
             <Text style={styles.actionCount}>0</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+          </Tappable>
+          <Tappable
             style={styles.actionItem}
             onPress={handleShare}
-            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={tStatic('chat.msg.share2')}
           >
             <Share2 size={18} color={tokens.text.secondary} />
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
 
@@ -296,21 +292,20 @@ export function ArticleDetailScreen() {
                 style={styles.commentInput}
                 multiline
               />
-              <TouchableOpacity
+              <Tappable
                 style={[
                   styles.commentSendBtn,
                   (!commentText.trim() || commentSubmitting) && styles.commentSendBtnDisabled,
                 ]}
                 onPress={() => void handleCommentSubmit()}
                 disabled={!commentText.trim() || commentSubmitting}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('comment.send')}
               >
                 <Text style={styles.commentSendText}>
                   {commentSubmitting ? '…' : t('article.send')}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
         </View>

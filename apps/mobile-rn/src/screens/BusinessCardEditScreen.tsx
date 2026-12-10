@@ -8,9 +8,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CreditCard, Eye, EyeOff, Save } from 'lucide-react-native'
@@ -334,13 +334,12 @@ export default function BusinessCardEditScreen() {
         <View style={styles.body}>
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{loadError}</Text>
-            <TouchableOpacity
+            <Tappable
               style={styles.retryBtn}
               onPress={() => void loadDetail()}
-              activeOpacity={0.6}
             >
               <Text style={styles.retryText}>{t('businessCardEdit.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       ) : (
@@ -427,11 +426,10 @@ export default function BusinessCardEditScreen() {
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-            <TouchableOpacity
+            <Tappable
               style={[styles.primaryBtn, saving && styles.disabled]}
               onPress={() => void submit()}
               disabled={saving}
-              activeOpacity={0.6}
             >
               {saving ? (
                 <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />
@@ -441,7 +439,7 @@ export default function BusinessCardEditScreen() {
               <Text style={styles.primaryBtnText}>
                 {saving ? t('businessCardEdit.submitting') : t('businessCardEdit.submitSave')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </ScrollView>
       )}

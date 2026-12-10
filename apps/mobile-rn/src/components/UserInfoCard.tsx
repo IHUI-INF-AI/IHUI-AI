@@ -24,7 +24,8 @@ import { useI18n, getCurrentLocale, t as tStatic } from '../i18n'
  */
 import { useState } from 'react'
 import { tokens } from '../theme/active-tokens'
-import { Image, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Image, Modal, StyleSheet, Text, Pressable, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { appAlert } from './BottomPops'
 import { formatTokenValue } from '@ihui/shared/utils'
 import { getRoleLabel } from '@ihui/shared/utils'
@@ -191,9 +192,9 @@ function UserInfoCardNew({
   if (!userInfo.uuid) {
     return (
       <View style={newStyles.loggedOutWrap}>
-        <TouchableOpacity style={newStyles.loginBtn} activeOpacity={0.6} onPress={onLogin}>
+        <Tappable style={newStyles.loginBtn} onPress={onLogin}>
           <Text style={newStyles.loginBtnText}>{tStatic('uiText.oneTapLogin')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
     )
   }
@@ -239,9 +240,8 @@ function UserInfoCardNew({
     <View style={newStyles.card}>
       {/* 顶部:头像 + 昵称/角色 */}
       <View style={newStyles.header}>
-        <TouchableOpacity
+        <Tappable
           style={newStyles.avatarWrap}
-          activeOpacity={0.6}
           onPress={onEdit}
           accessibilityRole="button"
           accessibilityLabel={t('lp.changeAvatarA11y')}
@@ -253,10 +253,10 @@ function UserInfoCardNew({
               <Text style={newStyles.avatarFallbackText}>{getInitials(userInfo.username)}</Text>
             </View>
           )}
-        </TouchableOpacity>
+        </Tappable>
 
         <View style={newStyles.infoWrap}>
-          <TouchableOpacity style={newStyles.nameRow} activeOpacity={0.6} onPress={onEdit}>
+          <Tappable style={newStyles.nameRow} onPress={onEdit}>
             <Text style={newStyles.name} numberOfLines={1} ellipsizeMode="tail">
               {userInfo.username
                 ? t('uiCard.userGreet', { name: userInfo.username })
@@ -265,27 +265,25 @@ function UserInfoCardNew({
             {showRechargeBtn ? (
               <Text style={newStyles.editText}>{tStatic('common.edit')}</Text>
             ) : null}
-          </TouchableOpacity>
+          </Tappable>
 
           <View style={newStyles.roleRow}>
-            <TouchableOpacity
+            <Tappable
               style={[newStyles.roleBadge, isVip ? newStyles.roleBadgeVip : null]}
-              activeOpacity={0.6}
               onPress={handleRoleBadgePress}
             >
               <Text style={[newStyles.roleText, isVip ? newStyles.roleTextVip : null]}>
                 {vipLevel || role}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       </View>
 
       {/* 成长值进度条(对齐 Uniapp growthValue/growthMax);点击触发等级介绍 onLevelIntro */}
       {hasGrowth ? (
-        <TouchableOpacity
+        <Tappable
           style={newStyles.growthRow}
-          activeOpacity={0.6}
           onPress={onLevelIntro}
           disabled={!onLevelIntro}
           accessibilityLabel={t('uiCard.growthA11y')}
@@ -300,7 +298,7 @@ function UserInfoCardNew({
           <View style={newStyles.growthBarBg}>
             <View style={[newStyles.growthBarFill, { width: `${growthPercent}%` }]} />
           </View>
-        </TouchableOpacity>
+        </Tappable>
       ) : null}
 
       {/* 邀请码(对齐 Uniapp inviteCode,带复制提示) */}
@@ -308,26 +306,24 @@ function UserInfoCardNew({
         <View style={newStyles.inviteRow}>
           <Text style={newStyles.inviteLabel}>{tStatic('uiText.inviteCode')}</Text>
           <Text style={newStyles.inviteCode}>{inviteCode}</Text>
-          <TouchableOpacity
+          <Tappable
             style={newStyles.copyBtn}
-            activeOpacity={0.6}
             onPress={handleCopyInviteCode}
           >
             <Text style={newStyles.copyBtnText}>{tStatic('chat.msg.copy')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
 
       {/* 开通会员入口(仅非 VIP 且传了回调;对齐小程序端 openIntroduce) */}
       {!isVip && onOpenVip ? (
-        <TouchableOpacity
+        <Tappable
           style={[newStyles.rechargeBtn, newStyles.openVipBtn]}
-          activeOpacity={0.6}
           onPress={onOpenVip}
           accessibilityRole="button"
         >
           <Text style={newStyles.openVipBtnText}>{t('vipTrader.openTitle')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       ) : null}
 
       {/* 智汇值 + 充值按钮(背景色对比分隔,非分割线) */}
@@ -337,21 +333,20 @@ function UserInfoCardNew({
           <Text style={newStyles.tokenValue}>{tokenStr}</Text>
         </View>
         {showRechargeBtn ? (
-          <TouchableOpacity style={newStyles.rechargeBtn} activeOpacity={0.6} onPress={onRecharge}>
+          <Tappable style={newStyles.rechargeBtn} onPress={onRecharge}>
             <Text style={newStyles.rechargeBtnText}>{tStatic('wallet.recharge')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
       </View>
 
       {/* 退订按钮(对齐 Uniapp unsubscribe,仅 VIP 时显示) */}
       {isVip && onUnsubscribe ? (
-        <TouchableOpacity
+        <Tappable
           style={newStyles.unsubscribeBtn}
-          activeOpacity={0.6}
           onPress={onUnsubscribe}
         >
           <Text style={newStyles.unsubscribeText}>{tStatic('uiText.unsubscribe')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       ) : null}
 
       {/* 等级弹窗(对齐 Uniapp levelPopup,点击角色徽章触发) */}
@@ -361,9 +356,8 @@ function UserInfoCardNew({
         animationType="fade"
         onRequestClose={() => setLevelModalVisible(false)}
       >
-        <TouchableOpacity
+        <Pressable
           style={newStyles.modalOverlay}
-          activeOpacity={1}
           onPress={() => setLevelModalVisible(false)}
         >
           <View style={newStyles.modalCard}>
@@ -386,15 +380,14 @@ function UserInfoCardNew({
                 {tStatic('uiText.benefitKnowledgeBase')}
               </Text>
             </View>
-            <TouchableOpacity
+            <Tappable
               style={newStyles.modalCloseBtn}
-              activeOpacity={0.6}
               onPress={() => setLevelModalVisible(false)}
             >
               <Text style={newStyles.modalCloseBtnText}>{tStatic('a11y.close')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
-        </TouchableOpacity>
+        </Pressable>
       </Modal>
     </View>
   )

@@ -10,9 +10,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as Notifications from 'expo-notifications'
@@ -249,14 +249,13 @@ function ActionButton({
   disabled?: boolean
 }) {
   return (
-    <TouchableOpacity
+    <Tappable
       style={[styles.button, disabled && styles.buttonDisabled]}
       onPress={onPress}
       disabled={disabled}
-      activeOpacity={0.6}
     >
       <Text style={styles.buttonText}>{label}</Text>
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 

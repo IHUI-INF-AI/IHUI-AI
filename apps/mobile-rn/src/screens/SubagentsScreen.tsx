@@ -16,7 +16,8 @@
  */
 import { rnSpacing } from '@ihui/design-tokens'
 import { useCallback, useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -201,10 +202,9 @@ export function SubagentsScreen() {
         {TABS.map((item) => {
           const active = tab === item.key
           return (
-            <TouchableOpacity
+            <Tappable
               key={item.key}
               onPress={() => setTab(item.key)}
-              activeOpacity={0.6}
               className={`flex-1 items-center rounded-lg py-2 ${
                 active
                   ? 'bg-black dark:bg-white'
@@ -224,7 +224,7 @@ export function SubagentsScreen() {
               >
                 {t(item.labelKey)}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           )
         })}
       </View>
@@ -232,13 +232,12 @@ export function SubagentsScreen() {
       {error ? (
         <View className="flex-1 items-center justify-center px-6">
           <Text className={`mb-3 text-center text-sm ${textSecondary}`}>{error}</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             onPress={onRetry}
             className="rounded-md bg-gray-200 px-4 py-2 dark:bg-neutral-700"
           >
             <Text className={`text-sm ${textPrimary}`}>{t('common.retry')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : (
         <ScrollView
@@ -340,8 +339,7 @@ export function SubagentsScreen() {
                       <Text className={`text-xs ${textTertiary}`}>
                         {new Date(d.createdAt).toLocaleString()}
                       </Text>
-                      <TouchableOpacity
-                        activeOpacity={0.6}
+                      <Tappable
                         onPress={() => onCancelDispatch(d)}
                         disabled={cancellingId === d.id}
                         className="rounded-md border border-red-200 px-3 py-1"
@@ -351,7 +349,7 @@ export function SubagentsScreen() {
                             ? t('subagents.cancelling')
                             : t('subagents.cancelBtn')}
                         </Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     </View>
                   </View>
                 ))

@@ -53,7 +53,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
 import type { TextInput } from 'react-native'
@@ -461,7 +460,7 @@ export function InputArea({
             ) : null}
           </View>
         )}
-        <TouchableOpacity
+        <Tappable
           style={styles.thumbClose}
           onPress={() => onImageRemove?.(index)}
           hitSlop={{
@@ -474,7 +473,7 @@ export function InputArea({
           accessibilityLabel={t('iaa.removeAttach')}
         >
           <X size={INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX} color={tokens.text.secondary} />
-        </TouchableOpacity>
+        </Tappable>
       </View>
     )
   }
@@ -483,20 +482,18 @@ export function InputArea({
   // 发送/停止与 web 输入卡同图标口径:发送 ArrowUp、停止 Square,不再用文字/纸飞机
   const sendInShellNode =
     loading && onStop ? (
-      <TouchableOpacity
+      <Tappable
         style={[styles.sendInShell, styles.stopButton]}
         onPress={onStop}
-        activeOpacity={0.6}
         accessibilityRole="button"
         accessibilityLabel={stopLabel ?? t('iaa.stop')}
       >
         <Square size={rnGeometry.glyphSm} color={tokens.brand.ctaForeground} />
-      </TouchableOpacity>
+      </Tappable>
     ) : (
-      <TouchableOpacity
+      <Tappable
         style={[styles.sendInShell, isSendBlocked ? styles.sendButtonDisabled : null]}
         onPress={handleSubmit}
-        activeOpacity={0.6}
         disabled={!canSend}
         accessibilityRole="button"
         accessibilityLabel={sendLabel ?? 'send'}
@@ -506,7 +503,7 @@ export function InputArea({
         ) : (
           <ArrowUp size={rnGeometry.glyphSm} color={tokens.brand.ctaForeground} />
         )}
-      </TouchableOpacity>
+      </Tappable>
     )
 
   // 模型触发钮:与 web ModelSelector 触发钮同形(ghost:无边框无底色,hover 才换 accent)。
@@ -520,11 +517,10 @@ export function InputArea({
   const hasExplicitModel = modelDisplayName !== null
   const modelButtonNode = hasModelSelect ? (
     <View style={styles.modelRow}>
-      <TouchableOpacity
+      <Tappable
         style={styles.catChip}
         onPress={onOpenModelSelect}
         onLongPress={onOpenModelConfig}
-        activeOpacity={0.6}
         accessibilityRole="button"
         accessibilityLabel={modelDisplayName ?? t('chat.modelAuto')}
         accessibilityState={{ selected: hasExplicitModel }}
@@ -538,7 +534,7 @@ export function InputArea({
           {modelDisplayName ?? t('chat.modelAuto')}
         </Text>
         <ChevronDown size={INPUT_AREA_CONTROL_GLYPH_PX} color={tokens.text.secondary} />
-      </TouchableOpacity>
+      </Tappable>
       {hasExplicitModel && onClearModel ? (
         <Tappable
           onPress={onClearModel}
@@ -672,16 +668,15 @@ export function InputArea({
                     </Text>
                   ) : null}
                   {/* 四箭头展开钮(右上角):点击后输入卡贴屏幕顶、文本区撑满展示全部内容 */}
-                  <TouchableOpacity
+                  <Tappable
                     style={styles.expandBtn}
                     onPress={() => setIsExpanded(true)}
                     hitSlop={6}
-                    activeOpacity={0.6}
                     accessibilityRole="button"
                     accessibilityLabel={t('iaa.zoomIn')}
                   >
                     <Maximize size={INPUT_AREA_GLYPH_MD_PX} color={tokens.text.secondary} />
-                  </TouchableOpacity>
+                  </Tappable>
                 </>
               )}
             </View>
@@ -785,20 +780,18 @@ export function InputArea({
       {/* 发送按钮(search-box3,框外;showVoiceMic 时已移入大输入框内,不重复渲染) */}
       {!showVoiceMic ? (
         loading && onStop ? (
-          <TouchableOpacity
+          <Tappable
             style={[styles.sendButton, styles.stopButton]}
             onPress={onStop}
-            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={stopLabel ?? 'stop'}
           >
             <Square size={rnGeometry.glyphSm} color={tokens.brand.ctaForeground} />
-          </TouchableOpacity>
+          </Tappable>
         ) : (
-          <TouchableOpacity
+          <Tappable
             style={[styles.sendButton, isSendBlocked ? styles.sendButtonDisabled : null]}
             onPress={handleSubmit}
-            activeOpacity={0.6}
             disabled={!canSend}
             accessibilityRole="button"
             accessibilityLabel={sendLabel ?? 'send'}
@@ -808,7 +801,7 @@ export function InputArea({
             ) : (
               <ArrowUp size={rnGeometry.glyphSm} color={tokens.brand.ctaForeground} />
             )}
-          </TouchableOpacity>
+          </Tappable>
         )
       ) : null}
 
@@ -832,16 +825,15 @@ export function InputArea({
               <Text style={styles.expandedTitle} numberOfLines={1}>
                 {placeholder ?? t('home.inputPlaceholder')}
               </Text>
-              <TouchableOpacity
+              <Tappable
                 style={styles.expandBtn}
                 onPress={() => setIsExpanded(false)}
                 hitSlop={8}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('iaa.zoomOut')}
               >
                 <Minimize size={INPUT_AREA_GLYPH_MD_PX} color={tokens.text.secondary} />
-              </TouchableOpacity>
+              </Tappable>
             </View>
 
             <View

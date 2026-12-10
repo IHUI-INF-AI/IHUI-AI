@@ -4,7 +4,8 @@
 
 // 平台特有:依赖 expo-document-picker + RN FormData 文件对象({uri,type,name}),不适合共享
 import { useCallback, useRef, useState } from 'react'
-import { Text, TouchableOpacity, View } from 'react-native'
+import { Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import * as DocumentPicker from '@/platform/document-picker'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -390,8 +391,7 @@ export function ConversationImportScreen() {
         />
       </NavChrome>
       <View className="flex-row px-4 dark:">
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           onPress={() => setTab('cli')}
           className={`mr-4 border-b-2 py-2.5 ${tab === 'cli' ? 'border-neutral-900 dark:border-neutral-100' : 'border-transparent'}`}
         >
@@ -400,9 +400,8 @@ export function ConversationImportScreen() {
           >
             {t('cliImport.title')}
           </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        </Tappable>
+        <Tappable
           onPress={() => setTab('conversation')}
           className={`border-b-2 py-2.5 ${tab === 'conversation' ? 'border-neutral-900 dark:border-neutral-100' : 'border-transparent'}`}
         >
@@ -411,7 +410,7 @@ export function ConversationImportScreen() {
           >
             {t('conversationImport.tab')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
       {tab === 'cli' ? (
         <CliImportPanel />

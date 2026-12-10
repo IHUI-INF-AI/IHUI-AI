@@ -32,7 +32,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   type ListRenderItem,
 } from 'react-native'
@@ -167,8 +166,7 @@ function MaterialRow({
   // 文本:标题 + 时间 + 30 字预览(无缩略图)
   if (item.type === 'text') {
     return (
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         onPress={() => onPress?.(item.id)}
         onLongPress={() => onDelete?.(item)}
         style={styles.row}
@@ -183,7 +181,7 @@ function MaterialRow({
         <Text style={styles.rowPreview} numberOfLines={1}>
           {previewText(item.text)}
         </Text>
-      </TouchableOpacity>
+      </Tappable>
     )
   }
 
@@ -206,8 +204,7 @@ function MaterialRow({
     )
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.6}
+    <Tappable
       onPress={() => onPress?.(item.id)}
       onLongPress={() => onDelete?.(item)}
       style={[styles.row, styles.rowWithThumb]}
@@ -220,7 +217,7 @@ function MaterialRow({
         {onDetail ? <DetailButton onPress={() => onDetail(item)} /> : null}
       </View>
       {thumb}
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 

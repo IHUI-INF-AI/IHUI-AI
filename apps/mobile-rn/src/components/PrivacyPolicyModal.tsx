@@ -23,7 +23,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   type ViewStyle,
 } from 'react-native'
@@ -126,25 +125,23 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
 
           {/* 双按钮(对齐 web 端:不同意灰 / 同意并继续黑) */}
           <View style={styles.buttonRow}>
-            <TouchableOpacity
+            <Tappable
               style={styles.disagreeButton}
               onPress={handleDisagree}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('privacy.disagreeA11y')}
             >
               <Text style={styles.disagreeText}>{tStatic('auth.agreementNoticeDisagree')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </Tappable>
+            <Tappable
               style={styles.agreeButton}
               onPress={handleAgree}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('privacy.agreeA11y')}
             >
               <CornerDownLeft size={14} color={tokens.surface.light} strokeWidth={2.25} />
               <Text style={styles.agreeText}>{tStatic('auth.agreementNoticeAgree')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       </View>

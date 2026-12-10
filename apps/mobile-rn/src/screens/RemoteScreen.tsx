@@ -14,9 +14,9 @@ import {
   RefreshControl,
   ScrollView,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
@@ -185,14 +185,13 @@ export function RemoteScreen() {
       backLabel="返回"
       colorScheme={resolvedTheme}
       actions={
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           onPress={() => void onRefresh()}
           accessibilityLabel="刷新设备"
           className="p-2"
         >
           <RefreshCw size={18} className={dim} />
-        </TouchableOpacity>
+        </Tappable>
       }
     >
       <ScrollView
@@ -224,8 +223,7 @@ export function RemoteScreen() {
                     : '当前关闭：别的设备看不到这台手机的画面'}
                 </Text>
               </View>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 onPress={() => void toggleHost()}
                 disabled={hostBusy}
                 accessibilityLabel={hostRunning ? '停止共享这台手机' : '开启共享这台手机'}
@@ -241,28 +239,27 @@ export function RemoteScreen() {
                 >
                   {hostBusy ? '处理中' : hostRunning ? '停止' : '开启'}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
             {hostRunning && !a11yReady ? (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 onPress={() => void openAccessibilitySettings()}
               >
                 <Text className="text-xs text-amber-600 dark:text-amber-300">
                   无障碍服务还没开：电脑能看画面但点不动屏幕，点这里去开启
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
             {hostRunning ? (
               <>
                 <Text className={faint} style={{ fontSize: rnType.caption.size }}>
                   推流期间保持屏幕常亮；键盘输入暂不支持（普通应用没有系统级按键注入权限）
                 </Text>
-                <TouchableOpacity activeOpacity={0.6} onPress={() => void openBatterySettings()}>
+                <Tappable onPress={() => void openBatterySettings()}>
                   <Text className={faint} style={{ fontSize: rnType.caption.size }}>
                     息屏后系统可能掐断共享：点这里把智汇AI 加进电池后台白名单
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               </>
             ) : null}
           </View>
@@ -286,8 +283,7 @@ export function RemoteScreen() {
           </View>
         ) : (
           devices.map((device) => (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               key={device.deviceId}
               onPress={() => open(device)}
               accessibilityLabel={`连接 ${device.name}`}
@@ -312,7 +308,7 @@ export function RemoteScreen() {
                 </Text>
               </View>
               <ChevronRight size={18} className={faint} />
-            </TouchableOpacity>
+            </Tappable>
           ))
         )}
 

@@ -8,9 +8,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react-native'
@@ -168,16 +168,15 @@ export default function InvoicesScreen() {
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <View style={styles.headerRow}>
           <Text style={styles.subtitle}>{t('invoices.subtitle')}</Text>
-          <TouchableOpacity
+          <Tappable
             style={styles.applyBtn}
             onPress={() => setFormOpen((v) => !v)}
-            activeOpacity={0.6}
           >
             <Plus size={14} color={tokens.brand.ctaForeground} />
             <Text style={styles.applyBtnText}>
               {formOpen ? t('common.cancel') : t('invoices.apply')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
         {formOpen ? (
@@ -186,18 +185,17 @@ export default function InvoicesScreen() {
             <Text style={styles.label}>{t('invoices.invoiceType')}</Text>
             <View style={styles.typeRow}>
               {(['personal', 'company'] as const).map((type) => (
-                <TouchableOpacity
+                <Tappable
                   key={type}
                   style={[styles.typeChip, invoiceType === type && styles.typeChipActive]}
                   onPress={() => setInvoiceType(type)}
-                  activeOpacity={0.6}
                 >
                   <Text
                     style={[styles.typeChipText, invoiceType === type && styles.typeChipTextActive]}
                   >
                     {typeLabel(type)}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               ))}
             </View>
             <Text style={styles.label}>{t('invoices.amount')}</Text>
@@ -230,16 +228,15 @@ export default function InvoicesScreen() {
               style={styles.input}
               editable={!submitting}
             />
-            <TouchableOpacity
+            <Tappable
               style={[styles.submitBtn, submitting && styles.btnDisabled]}
               onPress={() => void onSubmit()}
               disabled={submitting}
-              activeOpacity={0.6}
             >
               <Text style={styles.submitBtnText}>
                 {submitting ? t('invoices.submitting') : t('invoices.submit')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : null}
 
@@ -248,9 +245,9 @@ export default function InvoicesScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('invoices.loadFailed')}</Text>
-            <TouchableOpacity onPress={() => void load(page)} activeOpacity={0.6}>
+            <Tappable onPress={() => void load(page)}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : rows.length === 0 ? (
           <View style={styles.stateBox}>
@@ -284,25 +281,23 @@ export default function InvoicesScreen() {
             ))}
             {totalPages > 1 ? (
               <View style={styles.pager}>
-                <TouchableOpacity
+                <Tappable
                   style={[styles.pageBtn, page <= 1 && styles.pageBtnDisabled]}
                   onPress={() => goPage(page - 1)}
                   disabled={page <= 1}
-                  activeOpacity={0.6}
                 >
                   <ChevronLeft size={14} color={tokens.text.primary} />
                   <Text style={styles.pageBtnText}>{t('invoices.prev')}</Text>
-                </TouchableOpacity>
+                </Tappable>
                 <Text style={styles.pageInfo}>{t('invoices.pageInfo', { page, totalPages })}</Text>
-                <TouchableOpacity
+                <Tappable
                   style={[styles.pageBtn, page >= totalPages && styles.pageBtnDisabled]}
                   onPress={() => goPage(page + 1)}
                   disabled={page >= totalPages}
-                  activeOpacity={0.6}
                 >
                   <Text style={styles.pageBtnText}>{t('invoices.next')}</Text>
                   <ChevronRight size={14} color={tokens.text.primary} />
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ) : null}
           </>

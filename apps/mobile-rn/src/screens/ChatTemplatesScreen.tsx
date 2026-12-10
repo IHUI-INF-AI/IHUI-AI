@@ -27,7 +27,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -197,7 +196,7 @@ export default function ChatTemplatesScreen() {
   )
 
   const renderCard = ({ item }: { item: ChatTemplate }) => (
-    <TouchableOpacity style={styles.card} onPress={() => openPreview(item)} activeOpacity={0.6}>
+    <Tappable style={styles.card} onPress={() => openPreview(item)}>
       <View style={styles.cardTitleRow}>
         <Sparkles size={16} color={tokens.text.secondary} />
         <Text style={styles.cardTitle} numberOfLines={1}>
@@ -223,7 +222,7 @@ export default function ChatTemplatesScreen() {
             : dateFmt.format(new Date(item.createdAt))}
         </Text>
       </View>
-    </TouchableOpacity>
+    </Tappable>
   )
 
   const isEmpty = !loading && !error && visible.length === 0
@@ -269,16 +268,15 @@ export default function ChatTemplatesScreen() {
             ) : error ? (
               <View style={styles.errorBox}>
                 <Text style={styles.errorText}>{error}</Text>
-                <TouchableOpacity
+                <Tappable
                   style={styles.retryBtn}
                   onPress={() => {
                     setLoading(true)
                     void load()
                   }}
-                  activeOpacity={0.6}
                 >
                   <Text style={styles.retryText}>{t('chatTemplates.retry')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ) : isEmpty ? (
               <View style={styles.emptyBox}>
@@ -302,15 +300,14 @@ export default function ChatTemplatesScreen() {
               <Text style={styles.sheetTitle} numberOfLines={2}>
                 {preview?.title ?? t('chatTemplates.previewTitle')}
               </Text>
-              <TouchableOpacity
+              <Tappable
                 onPress={closePreview}
                 hitSlop={8}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('common.close')}
               >
                 <X size={20} color={tokens.text.secondary} />
-              </TouchableOpacity>
+              </Tappable>
             </View>
             <Text style={styles.sheetLabel}>{t('chatTemplates.contentLabel')}</Text>
             <ScrollView style={styles.sheetContentBox}>
@@ -319,24 +316,22 @@ export default function ChatTemplatesScreen() {
               </Text>
             </ScrollView>
             {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-            <TouchableOpacity
+            <Tappable
               style={styles.button}
               onPress={() => {
                 if (preview) void onCopy(preview.content)
               }}
-              activeOpacity={0.6}
             >
               <Text style={styles.buttonText}>{t('chatTemplates.copy')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </Tappable>
+            <Tappable
               style={[styles.button, styles.secondaryButton]}
               onPress={() => {
                 if (preview) void copyAndChat(preview)
               }}
-              activeOpacity={0.6}
             >
               <Text style={styles.secondaryButtonText}>{t('chatTemplates.goChat')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </Tappable>
         </Tappable>
       </Modal>

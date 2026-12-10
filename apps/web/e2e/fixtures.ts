@@ -188,6 +188,8 @@ async function apiLoginAndSaveStorageState(
       userId?: string
       refreshToken?: string
       user?: { id: string; nickname?: string }
+      /** 账号开了 TOTP 时服务端只回挑战票，不下发可用凭据（见 auth-extended 登录状态机）。 */
+      twoFactorRequired?: boolean
     }
     token?: string
     user?: unknown
@@ -200,7 +202,17 @@ async function apiLoginAndSaveStorageState(
 
   const token = body.data?.accessToken ?? body.data?.token ?? body.token
   if (!token) {
-    throw new Error('登录响应缺少 token 字段')
+    // 2026-12-10:账号若被开过 TOTP，口令对了也拿不到 token（服务端回 twoFactorRequired +
+    // challengeToken，只让去 /auth/2fa/login-verify）。原来这里只报"缺少 token 字段"，
+    // 读的人只会去猜库连错/口令错/接口挂了 —— 与 D35 同一型"一枚错误三种根因"。
+    // 归因与出路写在这一行：seed 脚本现已把测试账号重置成可直登状态。
+    const needs2fa = body.data?.twoFactorRequired === true
+    throw new Error(
+      needs2fa
+        ? `登录被第二因子拦下:account=${credentials.account} 已开启 TOTP,` +
+            'e2e 无法自动过 2FA ⇒ 跑 apps/api/scripts/seed-test-users.ts 重置测试账号(该脚本会清 twoFactorEnabled)'
+        : '登录响应缺少 token 字段',
+    )
   }
 
   // P2-18(2026-08-14):登录链路 httpOnly cookie 化 —— 后端 setAuthCookies 会

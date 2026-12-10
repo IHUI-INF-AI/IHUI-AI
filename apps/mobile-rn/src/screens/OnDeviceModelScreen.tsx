@@ -8,9 +8,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -185,11 +185,10 @@ export default function OnDeviceModelScreen() {
 
         {message ? <Text style={styles.message}>{message}</Text> : null}
 
-        <TouchableOpacity
+        <Tappable
           style={[styles.primaryBtn, (busy || present || !url) && styles.disabledBtn]}
           disabled={busy || present || !url}
           onPress={() => void startDownload()}
-          activeOpacity={0.6}
         >
           {busy && progress > 0 ? (
             <ActivityIndicator color={tokens.surface.onBrand} />
@@ -198,18 +197,17 @@ export default function OnDeviceModelScreen() {
               {present ? '模型已下载' : '下载模型（约 1.06GB）'}
             </Text>
           )}
-        </TouchableOpacity>
+        </Tappable>
 
-        <TouchableOpacity
+        <Tappable
           style={[styles.secondaryBtn, busy && styles.disabledBtn]}
           disabled={busy}
           onPress={() => void startImport()}
-          activeOpacity={0.6}
         >
           <Text style={styles.secondaryText}>从手机导入 .gguf 文件</Text>
-        </TouchableOpacity>
+        </Tappable>
 
-        <TouchableOpacity
+        <Tappable
           style={[styles.secondaryBtn, (busy || !present) && styles.disabledBtn]}
           disabled={busy || !present}
           onPress={() => {
@@ -221,19 +219,17 @@ export default function OnDeviceModelScreen() {
               )
             })
           }}
-          activeOpacity={0.6}
         >
           <Text style={styles.secondaryText}>重新加载模型</Text>
-        </TouchableOpacity>
+        </Tappable>
 
-        <TouchableOpacity
+        <Tappable
           style={[styles.deleteBtn, (busy || !present) && styles.disabledBtn]}
           disabled={busy || !present}
           onPress={removeModel}
-          activeOpacity={0.6}
         >
           <Text style={styles.deleteText}>删除模型文件</Text>
-        </TouchableOpacity>
+        </Tappable>
 
         <Text style={styles.footnote}>
           模型只在本机运行，不上传对话内容。下载建议在 Wi-Fi 下进行；文件较大，首次加载需要几秒。

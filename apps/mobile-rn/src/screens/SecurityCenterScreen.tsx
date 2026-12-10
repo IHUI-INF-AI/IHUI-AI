@@ -3,8 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { Loading as Spinner } from '@ihui/ui-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Loading as Spinner, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -375,14 +375,13 @@ export default function SecurityCenterScreen() {
               ) : null}
               <Text style={styles.muted}>{t('securityCenter.twoFactor.disableHint')}</Text>
 
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 style={[styles.button, recoveryBusy && styles.buttonDisabled]}
                 disabled={recoveryBusy}
                 onPress={onRegenRecoveryCodes}
               >
                 <Text style={styles.buttonText}>{t('securityCenter.twoFactor.regenRecovery')}</Text>
-              </TouchableOpacity>
+              </Tappable>
               <PasswordField
                 colorScheme={resolvedTheme}
                 value={password}
@@ -394,14 +393,13 @@ export default function SecurityCenterScreen() {
                 hideLabel={t('a11y.hidePassword')}
                 textContentType="password"
               />
-              <TouchableOpacity
+              <Tappable
                 style={[styles.button, styles.dangerButton, busy && styles.buttonDisabled]}
                 onPress={onDisable2fa}
                 disabled={busy || password.length === 0}
-                activeOpacity={0.6}
               >
                 <Text style={styles.dangerButtonText}>{t('securityCenter.twoFactor.disable')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </>
           ) : setup ? (
             <>
@@ -423,26 +421,24 @@ export default function SecurityCenterScreen() {
                 style={styles.input}
                 editable={!busy}
               />
-              <TouchableOpacity
+              <Tappable
                 style={[styles.button, busy && styles.buttonDisabled]}
                 onPress={onVerify2fa}
                 disabled={busy}
-                activeOpacity={0.6}
               >
                 <Text style={styles.buttonText}>{t('securityCenter.twoFactor.verify')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </>
           ) : (
             <>
               <Text style={styles.muted}>{t('securityCenter.twoFactor.disabled')}</Text>
-              <TouchableOpacity
+              <Tappable
                 style={[styles.button, busy && styles.buttonDisabled]}
                 onPress={onEnable2fa}
                 disabled={busy}
-                activeOpacity={0.6}
               >
                 <Text style={styles.buttonText}>{t('securityCenter.twoFactor.enable')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </>
           )}
 
@@ -482,9 +478,9 @@ export default function SecurityCenterScreen() {
                     {t('settings.sessionExpiresAt')} {fmt(s.expiresAt, locale)}
                   </Text>
                 </View>
-                <TouchableOpacity onPress={() => onRevoke(s)} activeOpacity={0.6}>
+                <Tappable onPress={() => onRevoke(s)}>
                   <Text style={styles.revoke}>{t('securityCenter.sessions.revoke')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ))
           )}
@@ -518,25 +514,23 @@ export default function SecurityCenterScreen() {
           )}
         </View>
 
-        <TouchableOpacity
+        <Tappable
           style={styles.linkRow}
           onPress={() => navigation.navigate('SecuritySettings')}
-          activeOpacity={0.6}
         >
           <ShieldCheck size={16} color={tokens.text.secondary} />
           <Text style={styles.linkText}>{t('securityCenter.openSwitches')}</Text>
           <ChevronRight size={16} color={tokens.text.secondary} />
-        </TouchableOpacity>
+        </Tappable>
 
-        <TouchableOpacity
+        <Tappable
           style={styles.linkRow}
           onPress={() => navigation.navigate('SecurityAudit')}
-          activeOpacity={0.6}
         >
           <ShieldCheck size={16} color={tokens.text.secondary} />
           <Text style={styles.linkText}>{t('securityAudit.title')}</Text>
           <ChevronRight size={16} color={tokens.text.secondary} />
-        </TouchableOpacity>
+        </Tappable>
 
         {!twoFactor?.enabled && !setup ? (
           <View style={styles.footerNote}>

@@ -14,7 +14,8 @@
  * - 样式与 McpStoreScreen 一致:Tailwind className + resolvedTheme 暗色适配 + NavBar。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import {
   createPatrolTask,
@@ -264,8 +265,7 @@ export function PatrolScreen() {
       </NavChrome>
 
       <View className="flex-row items-center px-4 pb-2">
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           onPress={() => {
             setFormOpen((v) => !v)
           }}
@@ -274,9 +274,8 @@ export function PatrolScreen() {
           <Text className="text-xs text-neutral-50 dark:text-neutral-900">
             {t('patrol.create')}
           </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        </Tappable>
+        <Tappable
           disabled={loading}
           onPress={onRefresh}
           className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
@@ -284,7 +283,7 @@ export function PatrolScreen() {
           <Text className="text-xs text-neutral-700 dark:text-neutral-300">
             {t('patrol.refresh')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
 
       {formOpen ? (
@@ -309,8 +308,7 @@ export function PatrolScreen() {
             {TYPE_OPTIONS.map((k) => {
               const active = formType === k
               return (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   key={k}
                   onPress={() => setFormType(k)}
                   className={`mb-1 mr-1 rounded-md px-2 py-1 ${
@@ -328,7 +326,7 @@ export function PatrolScreen() {
                   >
                     {t(TYPE_LABEL_KEYS[k])}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               )
             })}
           </View>
@@ -352,8 +350,7 @@ export function PatrolScreen() {
             placeholder={t('patrol.formRrulePlaceholder')}
             className={inputClass}
           />
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             disabled={submitting}
             onPress={onSubmit}
             className="mt-3 self-start rounded-md bg-neutral-900 px-4 py-2 dark:bg-neutral-100"
@@ -361,7 +358,7 @@ export function PatrolScreen() {
             <Text className="text-xs text-neutral-50 dark:text-neutral-900">
               {t('patrol.formSubmit')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
 
@@ -372,13 +369,12 @@ export function PatrolScreen() {
       ) : error ? (
         <View className="flex-1 items-center justify-center px-6">
           <Text className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">{error}</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             onPress={() => void load()}
             className="rounded-md bg-neutral-900 px-4 py-2"
           >
             <Text className="text-sm text-neutral-50">{t('common.retry')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : (
         <ScrollView
@@ -450,8 +446,7 @@ export function PatrolScreen() {
                 ) : null}
 
                 <View className="mt-3 flex-row flex-wrap items-center">
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     disabled={busyId === task.id}
                     onPress={() => onRunNow(task)}
                     className="mb-1 mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
@@ -459,9 +454,8 @@ export function PatrolScreen() {
                     <Text className="text-xs text-neutral-50 dark:text-neutral-900">
                       {t('patrol.action.runNow')}
                     </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  </Tappable>
+                  <Tappable
                     disabled={busyId === task.id}
                     onPress={() => onToggleStatus(task)}
                     className="mb-1 mr-2 rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
@@ -469,9 +463,8 @@ export function PatrolScreen() {
                     <Text className="text-xs text-neutral-700 dark:text-neutral-300">
                       {t(task.status === 'active' ? 'patrol.actionPause' : 'patrol.actionResume')}
                     </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  </Tappable>
+                  <Tappable
                     disabled={busyId === task.id}
                     onPress={() => onToggleHistory(task)}
                     className="mb-1 mr-2 rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
@@ -479,9 +472,8 @@ export function PatrolScreen() {
                     <Text className="text-xs text-neutral-700 dark:text-neutral-300">
                       {t('patrol.action.history')}
                     </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  </Tappable>
+                  <Tappable
                     disabled={busyId === task.id}
                     onPress={() => onDelete(task)}
                     className="mb-1 rounded-md border border-red-300 px-3 py-1.5 dark:border-red-800"
@@ -489,7 +481,7 @@ export function PatrolScreen() {
                     <Text className="text-xs text-red-600 dark:text-red-400">
                       {t('patrol.action.delete')}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
 
                 {historyId === task.id ? (

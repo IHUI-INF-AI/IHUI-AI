@@ -20,11 +20,11 @@
 import {
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { tokens as tk } from '../theme/active-tokens'
 import { Star } from 'lucide-react-native'
 import type { AppIcon } from '@ihui/types'
@@ -68,9 +68,8 @@ export function FunctionBlockColumn({
   return (
     <View style={isGrid ? styles.gridContainer : styles.container}>
       {blocks.map((block) => (
-        <TouchableOpacity
+        <Tappable
           key={block.id}
-          activeOpacity={0.6}
           onPress={() => onBlockPress?.(block.id)}
           style={isGrid ? [styles.card, styles.gridCard, { width: gridCardWidth }] : styles.card}
           accessibilityRole="button"
@@ -97,7 +96,7 @@ export function FunctionBlockColumn({
               </Text>
             ) : null}
           </View>
-        </TouchableOpacity>
+        </Tappable>
       ))}
     </View>
   )

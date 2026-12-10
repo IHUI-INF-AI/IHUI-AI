@@ -15,7 +15,8 @@
  * - 样式与 McpStoreScreen 一致:Tailwind className + resolvedTheme 暗色适配 + NavBar。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { TextField } from '@ihui/rn-app'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { appAlert } from '../components/BottomPops'
@@ -246,8 +247,7 @@ export function TeamMemoryScreen() {
               placeholderTextColor={tokens.text.secondary}
               className="mr-2 h-9 flex-1 rounded-md border border-neutral-300 px-3 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
             />
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               disabled={loading}
               onPress={onSearch}
               className="rounded-md bg-neutral-900 px-3 py-2 dark:bg-neutral-100"
@@ -255,14 +255,13 @@ export function TeamMemoryScreen() {
               <Text className="text-xs text-neutral-50 dark:text-neutral-900">
                 {t('teamMemory.searchBtn')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
           <View className="mt-2 flex-row flex-wrap">
             {(['', ...KINDS] as const).map((k) => {
               const active = kind === k
               return (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   key={k || 'all'}
                   onPress={() => onPickKind(k)}
                   className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
@@ -276,7 +275,7 @@ export function TeamMemoryScreen() {
                   >
                     {k ? kindLabel(t, k) : t('teamMemory.kindAll')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               )
             })}
           </View>
@@ -292,11 +291,11 @@ export function TeamMemoryScreen() {
           <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
             {t('teamMemory.listTitle')}
           </Text>
-          <TouchableOpacity activeOpacity={0.6} onPress={startCreate} disabled={saving}>
+          <Tappable onPress={startCreate} disabled={saving}>
             <Text className="text-xs text-neutral-700 dark:text-neutral-300">
               {t('teamMemory.newBtn')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
         {editing ? (
@@ -330,8 +329,7 @@ export function TeamMemoryScreen() {
               {KINDS.map((k) => {
                 const active = editing.kind === k
                 return (
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     key={k}
                     onPress={() => setEditing((prev) => (prev ? { ...prev, kind: k } : prev))}
                     className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
@@ -345,13 +343,12 @@ export function TeamMemoryScreen() {
                     >
                       {kindLabel(t, k)}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 )
               })}
             </View>
             <View className="mt-1 flex-row items-center">
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 disabled={saving}
                 onPress={onSave}
                 className="mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
@@ -359,16 +356,15 @@ export function TeamMemoryScreen() {
                 <Text className="text-xs text-neutral-50 dark:text-neutral-900">
                   {t('teamMemory.saveBtn')}
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              </Tappable>
+              <Tappable
                 onPress={() => setEditing(null)}
                 className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
               >
                 <Text className="text-xs text-neutral-700 dark:text-neutral-300">
                   {t('teamMemory.cancelBtn')}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
         ) : null}
@@ -408,8 +404,7 @@ export function TeamMemoryScreen() {
                   <Text className="mt-1 text-xs text-neutral-500">{row.tags.join(' · ')}</Text>
                 ) : null}
                 <View className="mt-3 flex-row items-center">
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     disabled={saving}
                     onPress={() => startEdit(row)}
                     className="mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
@@ -417,9 +412,8 @@ export function TeamMemoryScreen() {
                     <Text className="text-xs text-neutral-50 dark:text-neutral-900">
                       {t('teamMemory.editBtn')}
                     </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  </Tappable>
+                  <Tappable
                     disabled={busyId === row.id}
                     onPress={() => onDelete(row)}
                     className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
@@ -427,7 +421,7 @@ export function TeamMemoryScreen() {
                     <Text className="text-xs text-neutral-700 dark:text-neutral-300">
                       {t('teamMemory.deleteBtn')}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
               </View>
             ))}

@@ -6,7 +6,7 @@
 // 零行为/视觉变更:renderMessage 主干逐字节搬运,仅把闭包变量改为 props(同名解构)。
 
 import { type MutableRefObject, type ReactNode } from 'react'
-import { Image, Platform, StyleSheet, Text, TouchableOpacity, View, Share } from 'react-native'
+import { Image, Platform, StyleSheet, Text, View, Share } from 'react-native'
 import Clipboard from '@react-native-clipboard/clipboard'
 import {
   AlertTriangle,
@@ -389,8 +389,7 @@ export function ChatMessageItem({
   // 图标按服务端盖章的时刻切,文案与无障碍标签一律取词(§19 禁止端内新增硬编码中文)。
   const flagButtons: ReactNode = (
     <>
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         style={styles.msgActionBtn}
         hitSlop={8}
         onPress={() => void toggleMessageFlag(item, 'pinned')}
@@ -402,9 +401,8 @@ export function ChatMessageItem({
         ) : (
           <Pin size={16} color={tokens.text.secondary} />
         )}
-      </TouchableOpacity>
-      <TouchableOpacity
-        activeOpacity={0.6}
+      </Tappable>
+      <Tappable
         style={styles.msgActionBtn}
         hitSlop={8}
         onPress={() => void toggleMessageFlag(item, 'bookmarked')}
@@ -416,7 +414,7 @@ export function ChatMessageItem({
         ) : (
           <Bookmark size={16} color={tokens.text.secondary} />
         )}
-      </TouchableOpacity>
+      </Tappable>
     </>
   )
   // 失败轮:渲染错误卡片而非正文;重试只在"确实有一条可重发的用户提问"时给
@@ -486,8 +484,7 @@ export function ChatMessageItem({
                 </Text>
               ) : null}
               {retryable ? (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   style={styles.msgErrorRetry}
                   hitSlop={8}
                   onPress={retryLastTurn}
@@ -496,7 +493,7 @@ export function ChatMessageItem({
                 >
                   <RefreshCw size={14} color={tokens.error.onBg} />
                   <Text style={styles.msgErrorRetryText}>{t('chatAlert.errorRetry')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
           ) : thinkingView ? (
@@ -582,8 +579,7 @@ export function ChatMessageItem({
                         {seg.language || 'code'}
                       </Text>
                       <View style={styles.codeBlockActions}>
-                        <TouchableOpacity
-                          activeOpacity={0.6}
+                        <Tappable
                           style={styles.codeBlockBtn}
                           hitSlop={10}
                           onPress={() => {
@@ -594,9 +590,8 @@ export function ChatMessageItem({
                           accessibilityLabel={t('chat.msg.copyCode')}
                         >
                           <Copy size={14} color={tokens.gray['200']} />
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          activeOpacity={0.6}
+                        </Tappable>
+                        <Tappable
                           style={styles.codeBlockBtn}
                           hitSlop={6}
                           onPress={() =>
@@ -615,7 +610,7 @@ export function ChatMessageItem({
                           <Text style={styles.codeBlockBtnText}>
                             {expanded ? t('chat.msg.collapse') : t('chat.msg.expand')}
                           </Text>
-                        </TouchableOpacity>
+                        </Tappable>
                       </View>
                     </View>
                     {expanded ? (
@@ -684,8 +679,7 @@ export function ChatMessageItem({
         {!isUser && !isFailed ? <Text style={styles.aiGeneratedLabel}>内容由 AI 生成</Text> : null}
         {showActions ? (
           <View style={styles.msgActions}>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={styles.msgActionBtn}
               hitSlop={8}
               onPress={() => {
@@ -696,12 +690,11 @@ export function ChatMessageItem({
               accessibilityLabel={t('chat.msg.copy')}
             >
               <Copy size={16} color={tokens.text.secondary} />
-            </TouchableOpacity>
+            </Tappable>
             {flagButtons}
             {/* 失败轮不给"分享"(它不是内容);复制保留 —— 报错排查要用那段文字 */}
             {isFailed ? null : (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 style={styles.msgActionBtn}
                 hitSlop={8}
                 onPress={() => {
@@ -719,11 +712,10 @@ export function ChatMessageItem({
                 accessibilityLabel={t('chat.msg.share2')}
               >
                 <Share2 size={16} color={tokens.text.secondary} />
-              </TouchableOpacity>
+              </Tappable>
             )}
             {isFailed ? null : (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 style={styles.msgActionBtn}
                 hitSlop={8}
                 onPress={() => void rateMessage(item.id, 'like')}
@@ -731,11 +723,10 @@ export function ChatMessageItem({
                 accessibilityLabel={t('chat.msg.agree')}
               >
                 <ThumbsUp size={16} color={tokens.text.secondary} />
-              </TouchableOpacity>
+              </Tappable>
             )}
             {isFailed ? null : (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 style={styles.msgActionBtn}
                 hitSlop={8}
                 onPress={() => void rateMessage(item.id, 'dislike')}
@@ -743,7 +734,7 @@ export function ChatMessageItem({
                 accessibilityLabel={t('chat.msg.disagree')}
               >
                 <ThumbsDown size={16} color={tokens.text.secondary} />
-              </TouchableOpacity>
+              </Tappable>
             )}
           </View>
         ) : null}

@@ -567,6 +567,12 @@ GUARD_BLOCKED_ERROR_TYPES = frozenset({
     "scan_blocked",
 })
 
+# 参数非法:模型调了工具、名字也对,但必填键缺失/形状不符,被入口统一校验拦下。
+# 单列一桶,不与守卫拦截、选错工具、状态没对上混计;它不是引擎瞬时异常,不归 engine_error。
+INVALID_ARGS_ERROR_TYPES = frozenset({
+    "invalid_arguments",
+})
+
 
 def _turn_failure_bucket(
     *,
@@ -582,6 +588,7 @@ def _turn_failure_bucket(
     桶:
     - ``passed``: 本回合通过;
     - ``guard_blocked``: 调用被守卫/审批类拦截(只读轮写动作/缺显式意图/权限/超时/拒绝/注入/扫描);
+    - ``invalid_args``: 工具名对、也发起了调用,但必填/形状不符被入口参数校验拦下;
     - ``no_tool_call``: 模型空回,本轮没有任何工具调用;
     - ``wrong_tool``: 期望工具没被调到(选错或漏调);
     - ``assertion_miss``: 期望工具调到了,但世界状态断言没对上(含前置回合未达成的级联);
@@ -592,6 +599,8 @@ def _turn_failure_bucket(
     err_types = {str(r.get("error_type") or "") for r in results}
     if err_types & GUARD_BLOCKED_ERROR_TYPES:
         return "guard_blocked"
+    if err_types & INVALID_ARGS_ERROR_TYPES:
+        return "invalid_args"
     if not called:
         return "no_tool_call"
     if expect and not tool_hit:
@@ -1146,6 +1155,9 @@ async def main() -> int:
             ("guard_blocked", dict(expect="submit_approval", called=["approve_request"],
                                    results=[{"error_type": "needs_explicit_intent"}],
                                    tool_hit=False, asserted=False, success=False)),
+            ("invalid_args", dict(expect="read_document", called=["read_document"],
+                                  results=[{"error_type": "invalid_arguments"}],
+                                  tool_hit=True, asserted=False, success=False)),
             ("no_tool_call", dict(expect="list_schedule", called=[], results=[],
                                   tool_hit=False, asserted=False, success=False)),
             ("wrong_tool", dict(expect="update_document", called=["read_document"],

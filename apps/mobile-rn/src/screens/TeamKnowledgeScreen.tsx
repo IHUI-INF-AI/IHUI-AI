@@ -16,7 +16,8 @@
  * - 样式与 McpStoreScreen 一致:Tailwind className + resolvedTheme 暗色适配 + NavBar。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { TextField } from '@ihui/rn-app'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { appAlert } from '../components/BottomPops'
@@ -285,8 +286,7 @@ export function TeamKnowledgeScreen() {
               autoCorrect={false}
               className="mr-2 h-9 flex-1 rounded-md border border-neutral-300 px-3 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
             />
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               disabled={loading}
               onPress={onSearch}
               className="mr-2 rounded-md bg-neutral-900 px-3 py-2 dark:bg-neutral-100"
@@ -294,16 +294,15 @@ export function TeamKnowledgeScreen() {
               <Text className="text-xs text-neutral-50 dark:text-neutral-900">
                 {t('teamKnowledge.searchBtn')}
               </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            </Tappable>
+            <Tappable
               onPress={() => setSpaceForm((v) => !v)}
               className="rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700"
             >
               <Text className="text-xs text-neutral-700 dark:text-neutral-300">
                 {t('teamKnowledge.newSpaceBtn')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
 
@@ -324,8 +323,7 @@ export function TeamKnowledgeScreen() {
               {(['team', 'restricted'] as const).map((v) => {
                 const active = v === 'restricted' ? restricted : !restricted
                 return (
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     key={v}
                     onPress={() => setRestricted(v === 'restricted')}
                     className={`mr-2 rounded-md px-3 py-1.5 ${
@@ -343,13 +341,12 @@ export function TeamKnowledgeScreen() {
                           : 'teamKnowledge.teamVisible',
                       )}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 )
               })}
             </View>
             <View className="mt-3 flex-row items-center">
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 disabled={saving}
                 onPress={onCreateSpace}
                 className="mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
@@ -357,16 +354,15 @@ export function TeamKnowledgeScreen() {
                 <Text className="text-xs text-neutral-50 dark:text-neutral-900">
                   {t('teamKnowledge.saveBtn')}
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              </Tappable>
+              <Tappable
                 onPress={() => setSpaceForm(false)}
                 className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
               >
                 <Text className="text-xs text-neutral-700 dark:text-neutral-300">
                   {t('teamKnowledge.cancelBtn')}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
         ) : null}
@@ -394,8 +390,7 @@ export function TeamKnowledgeScreen() {
               {spaces.map((space) => {
                 const active = space.id === selectedId
                 return (
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     key={space.id}
                     onPress={() => onPickSpace(space)}
                     className={`mb-2 mr-2 rounded-xl border px-3 py-2 ${
@@ -416,7 +411,7 @@ export function TeamKnowledgeScreen() {
                           : 'teamKnowledge.teamVisible',
                       )}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 )
               })}
             </View>
@@ -451,19 +446,18 @@ export function TeamKnowledgeScreen() {
               <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                 {t('teamKnowledge.itemsTitle')}
               </Text>
-              <TouchableOpacity activeOpacity={0.6} onPress={() => setItemForm((v) => !v)}>
+              <Tappable onPress={() => setItemForm((v) => !v)}>
                 <Text className="text-xs text-neutral-700 dark:text-neutral-300">
                   {t('teamKnowledge.newItemBtn')}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
 
             <View className="mt-2 flex-row flex-wrap">
               {KIND_FILTERS.map((k) => {
                 const active = kind === k
                 return (
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     key={k || 'all'}
                     onPress={() => onPickKind(k)}
                     className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
@@ -477,7 +471,7 @@ export function TeamKnowledgeScreen() {
                     >
                       {k ? kindLabel(t, k) : t('teamKnowledge.kindAll')}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 )
               })}
             </View>
@@ -502,8 +496,7 @@ export function TeamKnowledgeScreen() {
                   className="mt-2 min-h-[72px] rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
                 />
                 <View className="mt-3 flex-row items-center">
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     disabled={saving}
                     onPress={onCreateItem}
                     className="mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
@@ -511,16 +504,15 @@ export function TeamKnowledgeScreen() {
                     <Text className="text-xs text-neutral-50 dark:text-neutral-900">
                       {t('teamKnowledge.saveBtn')}
                     </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  </Tappable>
+                  <Tappable
                     onPress={() => setItemForm(false)}
                     className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
                   >
                     <Text className="text-xs text-neutral-700 dark:text-neutral-300">
                       {t('teamKnowledge.cancelBtn')}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
               </View>
             ) : null}
@@ -554,8 +546,7 @@ export function TeamKnowledgeScreen() {
                     {' · '}v{item.revision}
                   </Text>
                   <View className="mt-3 flex-row items-center">
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <Tappable
                       disabled={busyId === item.id || item.status === 'published'}
                       onPress={() => onSetStatus(item, 'published')}
                       className="mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
@@ -563,9 +554,8 @@ export function TeamKnowledgeScreen() {
                       <Text className="text-xs text-neutral-50 dark:text-neutral-900">
                         {t('teamKnowledge.publishBtn')}
                       </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    </Tappable>
+                    <Tappable
                       disabled={busyId === item.id || item.status === 'archived'}
                       onPress={() => onSetStatus(item, 'archived')}
                       className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
@@ -573,7 +563,7 @@ export function TeamKnowledgeScreen() {
                       <Text className="text-xs text-neutral-700 dark:text-neutral-300">
                         {t('teamKnowledge.archiveBtn')}
                       </Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   </View>
                 </View>
               ))

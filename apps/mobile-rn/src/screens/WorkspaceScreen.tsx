@@ -19,7 +19,8 @@
  * - 样式与 McpStoreScreen 一致:Tailwind className + resolvedTheme 暗色适配 + NavBar。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight } from 'lucide-react-native'
@@ -321,15 +322,14 @@ export function WorkspaceScreen() {
         {tab === 'projects' ? (
           <>
             <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 onPress={() => setFormOpen((v) => !v)}
                 className="self-start rounded-md bg-neutral-900 px-4 py-2 dark:bg-neutral-100"
               >
                 <Text className="text-xs text-neutral-50 dark:text-neutral-900">
                   {t('workspace.newProject')}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
 
               {formOpen ? (
                 <View className="mt-3">
@@ -351,8 +351,7 @@ export function WorkspaceScreen() {
                     placeholderTextColor={tokens.text.secondary}
                     className="mt-2 rounded-md border border-neutral-200 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
                   />
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     disabled={creating}
                     onPress={onSubmitProject}
                     className={`mt-2 self-start rounded-md px-4 py-2 ${
@@ -366,7 +365,7 @@ export function WorkspaceScreen() {
                     >
                       {creating ? t('workspace.creating') : t('workspace.create')}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
               ) : null}
             </View>
@@ -378,15 +377,14 @@ export function WorkspaceScreen() {
             ) : error ? (
               <View className="mx-4 mb-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950">
                 <Text className="mb-3 text-xs text-red-700 dark:text-red-300">{error}</Text>
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   onPress={() => void loadProjects()}
                   className="self-start rounded-md bg-neutral-900 px-4 py-2 dark:bg-neutral-100"
                 >
                   <Text className="text-xs text-neutral-50 dark:text-neutral-900">
                     {t('common.retry')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ) : projects.length === 0 ? (
               <View className="items-center py-12">
@@ -405,8 +403,7 @@ export function WorkspaceScreen() {
                   </View>
                   {/* 项目详情入口(web /workspace/[id];2026-10-28 起有原生屏)。整段信息区可点,
                       删除按钮留在此区之外 —— 两个可点区域互不嵌套,避免误删。 */}
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     onPress={() => navigation.navigate('AiWorkspaceProject', { id: item.id })}
                     accessibilityRole="button"
                     accessibilityLabel={item.name}
@@ -423,16 +420,15 @@ export function WorkspaceScreen() {
                       </Text>
                     </View>
                     <ChevronRight size={16} color={tokens.text.secondary} strokeWidth={2} />
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  </Tappable>
+                  <Tappable
                     onPress={() => onDeleteProject(item)}
                     className="mt-3 self-start rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
                   >
                     <Text className="text-xs text-neutral-700 dark:text-neutral-300">
                       {t('common.delete')}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
               ))
             )}
@@ -458,15 +454,14 @@ export function WorkspaceScreen() {
             ) : permError ? (
               <View className="mx-4 mb-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950">
                 <Text className="mb-3 text-xs text-red-700 dark:text-red-300">{permError}</Text>
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   onPress={() => void loadPermissions()}
                   className="self-start rounded-md bg-neutral-900 px-4 py-2 dark:bg-neutral-100"
                 >
                   <Text className="text-xs text-neutral-50 dark:text-neutral-900">
                     {t('common.retry')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ) : permissions.length === 0 ? (
               <View className="items-center py-12">
@@ -502,8 +497,7 @@ export function WorkspaceScreen() {
                       {words ? t(words.desc) : ''}
                     </Text>
                     {renderModeChips(perm.mode, (mode) => onSwitchMode(perm, mode))}
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <Tappable
                       disabled={busyKey === perm.id}
                       onPress={() => onDeletePermission(perm)}
                       className="self-start rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
@@ -511,7 +505,7 @@ export function WorkspaceScreen() {
                       <Text className="text-xs text-neutral-700 dark:text-neutral-300">
                         {t('workspace.permDelete')}
                       </Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   </View>
                 )
               })

@@ -11,9 +11,9 @@ import {
   Platform,
   ScrollView,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -143,8 +143,7 @@ export function ImageGenCreateScreen() {
             {SIZES.map((item) => {
               const active = size === item.value
               return (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   key={item.value}
                   onPress={() => setSize(item.value)}
                   className={`rounded-md px-3 py-1.5 ${active ? 'bg-orange-600' : 'bg-gray-100 dark:bg-neutral-800'}`}
@@ -154,13 +153,12 @@ export function ImageGenCreateScreen() {
                   >
                     {t(item.labelKey)}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               )
             })}
           </View>
 
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             onPress={() => void onGenerate()}
             disabled={generating}
             className={`mt-4 items-center rounded-md py-3 ${generating ? 'bg-orange-400' : 'bg-orange-600'}`}
@@ -168,7 +166,7 @@ export function ImageGenCreateScreen() {
             <Text className="text-sm font-medium text-white">
               {generating ? t('imageGen.generating') : t('imageGen.generate')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
 
           {result?.imageUrl ? (
             <View className="mt-4">
@@ -179,8 +177,7 @@ export function ImageGenCreateScreen() {
               />
               {/* revisedPrompt 是死字段(后端零产出通路,见 @ihui/types 的 ImageGenResult 注记)
                 ⇒ 死渲染腿于 2026-10-23 撤除,与 web /image-gen 同批;接通日两端一起改回。 */}
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 onPress={() => void onSave()}
                 disabled={saving}
                 className="mt-3 items-center rounded-md border border-gray-200 py-2.5 dark:border-neutral-600"
@@ -188,7 +185,7 @@ export function ImageGenCreateScreen() {
                 <Text className="text-sm text-gray-600 dark:text-neutral-300">
                   {saving ? t('common.loading') : t('imageGen.saveToAlbum')}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           ) : null}
         </ScrollView>

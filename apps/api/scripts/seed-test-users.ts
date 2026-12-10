@@ -136,6 +136,13 @@ async function main() {
             passwordHash,
             roleId: u.roleId,
             status: 1,
+            // 2026-12-10:种子账号必须可确定性复现登录态。此前只管口令，
+            // 一旦测试号被开过 TOTP，seed 后密码对了却卡在 /auth/2fa/login-verify，
+            // auth.setup.ts 拿不到 token、admin.json 一直是旧的过期态
+            // （管理员登录实测回 twoFactorRequired:true）。测试号不是人的账号，
+            // 关掉第二因子属于"把账号重置成可登录的测试态"，与重置口令同级。
+            twoFactorEnabled: false,
+            twoFactorSecret: null,
           })
           .where(eq(users.id, existing.id))
         updated++
@@ -149,6 +156,8 @@ async function main() {
           passwordHash,
           roleId: u.roleId,
           status: 1,
+          twoFactorEnabled: false,
+          twoFactorSecret: null,
         })
         inserted++
         console.info(`  ✓ inserted ${u.email} (roleId=${u.roleId})`)

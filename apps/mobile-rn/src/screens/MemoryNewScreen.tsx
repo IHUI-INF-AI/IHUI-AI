@@ -8,9 +8,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Brain } from 'lucide-react-native'
@@ -205,17 +205,16 @@ export default function MemoryNewScreen() {
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-          <TouchableOpacity
+          <Tappable
             style={[styles.primaryBtn, saving && styles.disabled]}
             onPress={() => void submit()}
             disabled={saving}
-            activeOpacity={0.6}
           >
             {saving ? <ActivityIndicator size="small" color={tokens.brand.ctaForeground} /> : null}
             <Text style={styles.primaryBtnText}>
               {saving ? t('memoryNew.submitting') : t('memoryNew.submit')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </ScrollView>
     </View>

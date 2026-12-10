@@ -31,12 +31,12 @@ import {
   FlatList,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   type ListRenderItem,
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { BookOpen } from 'lucide-react-native'
 // 卡宽按应用框架实际宽(430 壳)取而非视口宽(2026-10-15 修溢出):web 预览 #root 被壳约束
 // 430,useWindowDimensions 返回整窗 ~586 → 双卡行按 562 算总宽超壳被 #root 裁掉右侧一张;
@@ -114,8 +114,7 @@ function CourseCard({ item, width, onPress }: CourseCardProps): React.JSX.Elemen
   const instructorInitial = firstChar(item.instructor).toUpperCase()
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.6}
+    <Tappable
       onPress={() => onPress?.(item.id)}
       style={[styles.card, { width }]}
     >
@@ -160,7 +159,7 @@ function CourseCard({ item, width, onPress }: CourseCardProps): React.JSX.Elemen
           </Text>
         </View>
       </View>
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 

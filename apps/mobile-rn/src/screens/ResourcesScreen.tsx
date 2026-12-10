@@ -19,7 +19,8 @@
  *   在 RN 上假接会造成"能点但存不进去"的假成功,故本屏只做浏览/搜索/详情/下载。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Linking, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { Linking, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -235,13 +236,12 @@ export function ResourcesScreen() {
       return (
         <View className="flex-1 items-center justify-center px-6">
           <Text className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">{error}</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             onPress={() => void load()}
             className="rounded-md bg-neutral-900 px-4 py-2"
           >
             <Text className="text-sm text-neutral-50">{t('common.retry')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       )
     }
@@ -257,7 +257,7 @@ export function ResourcesScreen() {
         ) : null}
 
         {items.map((item) => (
-          <TouchableOpacity activeOpacity={0.6} key={item.id} onPress={() => void openDetail(item)}>
+          <Tappable key={item.id} onPress={() => void openDetail(item)}>
             <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
               <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                 {item.title}
@@ -285,12 +285,11 @@ export function ResourcesScreen() {
                 </Text>
               </View>
             </View>
-          </TouchableOpacity>
+          </Tappable>
         ))}
 
         {hasMore ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             disabled={loadingMore}
             onPress={() => void onLoadMore()}
             className="mx-4 mb-6 items-center rounded-md border border-neutral-300 py-2 dark:border-neutral-700"
@@ -298,7 +297,7 @@ export function ResourcesScreen() {
             <Text className="text-xs text-neutral-700 dark:text-neutral-300">
               {loadingMore ? t('common.loading') : t('resources.loadMore')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
       </ScrollView>
     )
@@ -369,8 +368,7 @@ export function ResourcesScreen() {
               {t('resources.relatedResources')}
             </Text>
             {detailRelated.map((related) => (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 key={related.id}
                 onPress={() => void openDetail(related)}
                 className="mt-2 flex-row items-center justify-between rounded-md bg-neutral-100 px-3 py-2 dark:bg-neutral-800"
@@ -384,14 +382,13 @@ export function ResourcesScreen() {
                 <Text className="text-xs text-neutral-500">
                   {t('resources.downloadCount')}: {related.downloadCount ?? 0}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             ))}
           </View>
         ) : null}
 
         {canDownload ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             disabled={downloading}
             onPress={() => onDownload(resource)}
             className="mx-4 mb-6 items-center rounded-md bg-neutral-900 py-2.5 dark:bg-neutral-100"
@@ -399,7 +396,7 @@ export function ResourcesScreen() {
             <Text className="text-sm text-neutral-50 dark:text-neutral-900">
               {t('resources.download')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : (
           <Text className="mx-4 mb-6 text-xs text-neutral-500">{t('resources.noFile')}</Text>
         )}

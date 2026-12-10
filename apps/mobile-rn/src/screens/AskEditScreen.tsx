@@ -8,9 +8,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, HelpCircle } from 'lucide-react-native'
@@ -176,13 +176,12 @@ export default function AskEditScreen() {
         <View style={styles.body}>
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{loadError}</Text>
-            <TouchableOpacity
+            <Tappable
               style={styles.retryBtn}
               onPress={() => void loadDetail()}
-              activeOpacity={0.6}
             >
               <Text style={styles.retryText}>{t('askEdit.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       ) : (
@@ -236,11 +235,10 @@ export default function AskEditScreen() {
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-            <TouchableOpacity
+            <Tappable
               style={[styles.primaryBtn, saving && styles.disabled]}
               onPress={() => void submit()}
               disabled={saving}
-              activeOpacity={0.6}
             >
               {saving ? (
                 <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />
@@ -254,7 +252,7 @@ export default function AskEditScreen() {
                     ? t('askEdit.submitSave')
                     : t('askEdit.submitCreate')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </ScrollView>
       )}
