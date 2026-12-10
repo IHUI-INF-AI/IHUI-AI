@@ -33,7 +33,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Button, DataTable, type DataTableColumn } from '@ihui/ui-react'
+import { Button, DataTable, type DataTableColumn, TapTarget } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 import { cn } from '@/lib/utils'
 
@@ -109,7 +109,7 @@ function SortableUserRow({
       {...attributes}
     >
       <td className="w-8 px-1 py-2.5">
-        <button
+        <TapTarget
           type="button"
           {...listeners}
           aria-label="拖动以排序"
@@ -120,7 +120,7 @@ function SortableUserRow({
           )}
         >
           <GripVertical className="h-4 w-3.5" strokeWidth={1.5} />
-        </button>
+        </TapTarget>
       </td>
       <td className="px-4 py-2.5">
         <button className="flex items-center gap-2" onClick={() => onQuickView(user)}>

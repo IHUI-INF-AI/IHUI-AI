@@ -7,19 +7,7 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Activity, Download, MousePointerClick, Pin, RefreshCw, TrendingUp } from 'lucide-react'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Button,
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, Table, TableHeader, TableBody, TableRow, TableHead, TableCell, TapTarget } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import type { PluginStatsRow, PluginStatsSummary, PluginTrendRow } from '@ihui/types'
 import { MARKET_PLUGINS, PROJECT_PLUGINS } from '@ihui/shared/plugins-data'
@@ -195,7 +183,7 @@ export default function PluginStatsPage() {
           {/* 时间窗口切换 */}
           <div className="flex rounded-md bg-muted/60 p-0.5 [&>span]:translate-y-[var(--text-vcenter-offset)]">
             {[7, 30, 90].map((d) => (
-              <button
+              <TapTarget
                 key={d}
                 type="button"
                 onClick={() => setDays(d)}
@@ -206,7 +194,7 @@ export default function PluginStatsPage() {
                 }`}
               >
                 <span>{d}天</span>
-              </button>
+              </TapTarget>
             ))}
           </div>
           <Button variant="outline" size="sm" onClick={refetchAll} disabled={summaryQ.isFetching}>

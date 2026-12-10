@@ -9,7 +9,7 @@ import { useLocale } from 'next-intl'
 import { Send, Loader2, MessageCircle, Users } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Button, Input } from '@ihui/ui-react'
+import { Button, Input, TapTarget } from '@ihui/ui-react'
 
 import { MessageBubble, type CsMessage } from '@/components/customer-service/MessageBubble'
 import { StatCards } from './StatCards'
@@ -141,7 +141,7 @@ export default function AdminCustomerServicePage() {
               </div>
             ) : (
               sessions.map((s) => (
-                <button
+                <TapTarget
                   key={s.id}
                   type="button"
                   onClick={() => setSelectedId(s.id)}
@@ -181,7 +181,7 @@ export default function AdminCustomerServicePage() {
                       )}
                     </div>
                   </div>
-                </button>
+                </TapTarget>
               ))
             )}
           </div>

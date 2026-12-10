@@ -27,7 +27,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
@@ -1111,7 +1111,7 @@ export default function GenUiConsolePage() {
                 const hasDraft = summary.some((item) => item.id === id && item.variant === 'draft')
                 return (
                   <li key={id}>
-                    <button
+                    <TapTarget
                       type="button"
                       onClick={() => selectSpec(id)}
                       className={cn(
@@ -1127,7 +1127,7 @@ export default function GenUiConsolePage() {
                           草稿
                         </span>
                       )}
-                    </button>
+                    </TapTarget>
                   </li>
                 )
               })}

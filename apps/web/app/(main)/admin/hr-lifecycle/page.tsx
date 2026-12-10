@@ -33,6 +33,7 @@ import { GradeTab } from './grade-tab'
 import { PerfTab } from './perf-tab'
 import { TrainingTab } from './training-tab'
 import { ExpenseTab } from './expense-tab'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * 人事生命周期(2026-11-23 立):入职前(招聘) → 合同/试用 → 离职 → 发薪闭环。
@@ -74,7 +75,7 @@ export default function HrLifecyclePage() {
       >
         <div className="mb-3 flex flex-wrap gap-1">
           {tabs.map(({ key, label, icon: Icon }) => (
-            <button
+            <TapTarget
               key={key}
               className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-label ${
                 tab === key ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-muted/60'
@@ -83,7 +84,7 @@ export default function HrLifecyclePage() {
             >
               <Icon className="h-3.5 w-3.5" />
               {label}
-            </button>
+            </TapTarget>
           ))}
         </div>
 

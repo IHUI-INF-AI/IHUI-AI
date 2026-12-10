@@ -15,6 +15,7 @@ import {
   type MasterPageView,
 } from '@/lib/master-page-bridge'
 import { entityIdFromPath, pageNameFromPath } from '@/lib/page-context'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * AI 总管悬浮窗(2026-12-04 立)。
@@ -116,22 +117,22 @@ export default function MasterFloatPage() {
         </div>
         {isDesktop ? (
           <div className="flex items-center gap-0.5">
-            <button
+            <TapTarget
               type="button"
               onClick={() => void minimizeWindow()}
               aria-label="最小化悬浮窗"
               className="inline-flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
             >
               <Minus className="h-3.5 w-3.5" aria-hidden />
-            </button>
-            <button
+            </TapTarget>
+            <TapTarget
               type="button"
               onClick={() => void hideWindow()}
               aria-label="关闭悬浮窗"
               className="inline-flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint transition-colors hover:bg-master-red-soft hover:text-master-red"
             >
               <X className="h-3.5 w-3.5" aria-hidden />
-            </button>
+            </TapTarget>
           </div>
         ) : null}
       </div>

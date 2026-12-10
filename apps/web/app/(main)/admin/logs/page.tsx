@@ -8,16 +8,7 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { Loader2, ScrollText, Trash2, BarChart3, Activity, Timer } from 'lucide-react'
-import {
-  Button,
-  Label,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@ihui/ui-react'
+import { Button, Label, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 import { LogFilter } from './LogFilter'
@@ -148,7 +139,7 @@ export default function AdminLogsPage() {
           </div>
           <div className="flex items-center gap-1 rounded-md border bg-muted/30 p-0.5">
             {STATS_DAYS_OPTS.map((d) => (
-              <button
+              <TapTarget
                 key={d}
                 onClick={() => setStatsDays(d)}
                 className={cn(
@@ -159,7 +150,7 @@ export default function AdminLogsPage() {
                 )}
               >
                 {t('days', { count: d })}
-              </button>
+              </TapTarget>
             ))}
           </div>
         </div>

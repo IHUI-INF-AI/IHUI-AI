@@ -8,15 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Download, Upload, Loader2, CheckCircle, XCircle } from 'lucide-react'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, TapTarget } from '@ihui/ui-react'
 import type { UserSkill, ImportResult } from './types'
 import { exportSkillsAsJson, importSkillsFromJson } from './helpers'
 
@@ -79,7 +71,7 @@ export function ExportImportDialog({
         </DialogHeader>
 
         <div className="flex gap-1 rounded-md bg-muted p-1">
-          <button
+          <TapTarget
             type="button"
             onClick={() => setTab('export')}
             className={`flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-1.5 text-body font-medium transition-colors ${
@@ -90,8 +82,8 @@ export function ExportImportDialog({
           >
             <Download className="h-4 w-4" />
             {t('exportTab')}
-          </button>
-          <button
+          </TapTarget>
+          <TapTarget
             type="button"
             onClick={() => setTab('import')}
             className={`flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-1.5 text-body font-medium transition-colors ${
@@ -102,7 +94,7 @@ export function ExportImportDialog({
           >
             <Upload className="h-4 w-4" />
             {t('importTab')}
-          </button>
+          </TapTarget>
         </div>
 
         {tab === 'export' ? (

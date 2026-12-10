@@ -19,6 +19,7 @@ import { Workflow, ListChecks } from 'lucide-react'
 import { FeaturePageShell } from '@/components/layout'
 import { FlowsPanel } from './flows-panel'
 import { InstancesPanel } from './instances-panel'
+import { TapTarget } from '@ihui/ui-react'
 
 type TabKey = 'instances' | 'flows'
 
@@ -39,7 +40,7 @@ export default function HrApprovalPage() {
     <FeaturePageShell title={t('title')} description={t('desc')} icon={Workflow} domain="hr">
       <div className="mb-3 flex flex-wrap gap-1">
         {tabs.map(({ key, label, icon: Icon }) => (
-          <button
+          <TapTarget
             key={key}
             className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-label ${
               tab === key ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-muted/60'
@@ -48,7 +49,7 @@ export default function HrApprovalPage() {
           >
             <Icon className="h-3.5 w-3.5" />
             {label}
-          </button>
+          </TapTarget>
         ))}
       </div>
       {tab === 'instances' ? <InstancesPanel /> : <FlowsPanel />}

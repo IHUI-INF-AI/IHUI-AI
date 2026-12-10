@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Building2, ChevronDown, ChevronRight, Loader2, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import { fetchDeptList } from './helpers'
 import type { DeptItem } from './types'
 
@@ -81,7 +81,7 @@ function TreeNode({
         style={{ paddingLeft: `${depth * 12 + 4}px` }}
       >
         {hasChildren ? (
-          <button
+          <TapTarget
             type="button"
             onClick={(e) => {
               e.stopPropagation()
@@ -95,7 +95,7 @@ function TreeNode({
             ) : (
               <ChevronRight className="h-3.5 w-3.5" />
             )}
-          </button>
+          </TapTarget>
         ) : (
           <span className="w-5 shrink-0" />
         )}
@@ -157,7 +157,7 @@ export function DeptTree({ selectedId, onSelect }: Props) {
         />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-1">
-        <button
+        <TapTarget
           type="button"
           onClick={() => onSelect(null)}
           className={cn(
@@ -167,7 +167,7 @@ export function DeptTree({ selectedId, onSelect }: Props) {
         >
           <Users className="h-3.5 w-3.5 text-muted-foreground" />
           <span>全部用户</span>
-        </button>
+        </TapTarget>
         {isLoading ? (
           <div className="flex items-center justify-center py-6 text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />

@@ -18,33 +18,7 @@ import {
   PackagePlus,
   Pencil,
 } from 'lucide-react'
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-  Button,
-  Input,
-  Label,
-  Badge,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-  Checkbox,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from '@ihui/ui-react'
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Input, Label, Badge, Table, TableHeader, TableBody, TableHead, TableRow, TableCell, Checkbox, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, Tooltip, TooltipTrigger, TooltipContent, TapTarget } from '@ihui/ui-react'
 import {
   fetchUserSkills,
   fetchMarketSkills,
@@ -173,7 +147,7 @@ export function BatchOperations() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex gap-1 rounded-md bg-muted p-1">
-          <button
+          <TapTarget
             type="button"
             onClick={() => {
               setTab('market')
@@ -187,8 +161,8 @@ export function BatchOperations() {
             }`}
           >
             {t('marketTab')}
-          </button>
-          <button
+          </TapTarget>
+          <TapTarget
             type="button"
             onClick={() => {
               setTab('user')
@@ -202,7 +176,7 @@ export function BatchOperations() {
             }`}
           >
             {t('userTab')}
-          </button>
+          </TapTarget>
         </div>
 
         <div className="flex-1" />

@@ -7,6 +7,7 @@
 import { useTranslations } from 'next-intl'
 import { rnRadius, TYPE_STEPS } from '@ihui/design-tokens'
 import type { TrendDataPoint, TrendRange } from './types'
+import { TapTarget } from '@ihui/ui-react'
 
 interface TrendChartProps {
   data: TrendDataPoint[]
@@ -38,7 +39,7 @@ export function TrendChart({ data, range, onRangeChange }: TrendChartProps) {
     <div className="space-y-3">
       <div className="flex gap-1">
         {ranges.map((r) => (
-          <button
+          <TapTarget
             key={r.key}
             type="button"
             onClick={() => onRangeChange(r.key)}
@@ -49,7 +50,7 @@ export function TrendChart({ data, range, onRangeChange }: TrendChartProps) {
             }`}
           >
             {r.label}
-          </button>
+          </TapTarget>
         ))}
       </div>
 

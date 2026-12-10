@@ -25,21 +25,7 @@ import {
   ORDER_TYPE_KEY,
 } from './types'
 import { DataTable, type Column } from '@/components/data'
-import {
-  Button,
-  Input,
-  Label,
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@ihui/ui-react'
+import { Button, Input, Label, Select, SelectTrigger, SelectContent, SelectItem, SelectValue, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, TapTarget } from '@ihui/ui-react'
 
 const inputSm = 'h-8 text-xs'
 
@@ -386,7 +372,7 @@ export function OrdersTab({
 
       <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-muted/30 p-1">
         {ORDER_STATUS_TABS.map((tb) => (
-          <button
+          <TapTarget
             key={tb.value}
             onClick={() => {
               setStatus(tb.value)
@@ -400,7 +386,7 @@ export function OrdersTab({
             )}
           >
             {t(ORDER_TAB_LABEL_KEY[tb.labelKey] ?? 'status_unknown')}
-          </button>
+          </TapTarget>
         ))}
       </div>
 

@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { Tooltip } from '@/components/feedback'
 import { PageContainer } from '@/components/common/PageContainer'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
+import { Tabs, TabsList, TabsTrigger, TabsContent, TapTarget } from '@ihui/ui-react'
 import type { NativeDashboard } from './dashboard-config.generated'
 import { rkey, materializeExpr, stepFor, DashboardGrid } from './panel-render'
 import type { QueryResult } from './panel-render'
@@ -388,7 +388,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                       const active = d.uid === activeUid
                       return (
                         <Tooltip key={d.uid} content={label}>
-                          <button
+                          <TapTarget
                             type="button"
                             onClick={() => switchDashboard(d.uid)}
                             className={cn(
@@ -405,7 +405,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                               )}
                             />
                             <span className="truncate">{label}</span>
-                          </button>
+                          </TapTarget>
                         </Tooltip>
                       )
                     })}
