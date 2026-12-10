@@ -48,17 +48,35 @@ export default function ToolsPage() {
     queryFn: fetchTools,
   })
 
-  const tools = React.useMemo<ToolRow[]>(
-    () =>
-      (data ?? []).map((item) => ({
-        id: item.id,
-        name: item.name,
-        description: item.description,
-        url: item.url,
-        category: item.category,
-      })),
-    [data],
-  )
+  // 2026-12-10 页面治理：GET /api/tools 后端尚未实现，接口恒回空列表，
+  // 导致「工具中心」有入口无内容。这里用站内已上线的真实工具兜底，
+  // 保证 FamilyNavBar「工具中心」点进来可用；接口一旦有数据，自动以接口为准。
+  const tools = React.useMemo<ToolRow[]>(() => {
+    const remote = (data ?? []).map((item) => ({
+      id: item.id,
+      name: item.name,
+      description: item.description,
+      url: item.url,
+      category: item.category,
+    }))
+    if (remote.length > 0) return remote
+    return [
+      {
+        id: 'builtin-pdf',
+        name: t('nav.pdfTools'),
+        description: t('toolsPage.pdfDesc'),
+        url: '/tools/pdf',
+        category: 'efficiency',
+      },
+      {
+        id: 'builtin-stt',
+        name: t('nav.eduAiStt'),
+        description: t('toolsPage.sttDesc'),
+        url: '/tools/voice-stt',
+        category: 'ai',
+      },
+    ]
+  }, [data, t])
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 px-4 pb-4 pt-5">
@@ -68,20 +86,20 @@ export default function ToolsPage() {
         <p className="text-label text-muted-foreground">{t('toolsPage.subtitle')}</p>
       </div>
       <ToolsScreen
-      t={t}
-      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-      onBack={() => router.back()}
-      loading={isLoading}
-      error={error ? (error as Error).message : null}
-      tools={tools}
-      onRefresh={() => {
-        void refetch()
-      }}
-      onOpenTool={(tool) => {
-        if (tool.url.startsWith('/')) router.push(tool.url)
-        else window.open(tool.url, '_blank', 'noopener,noreferrer')
-      }}
-      numColumns={3}
+        t={t}
+        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+        onBack={() => router.back()}
+        loading={isLoading}
+        error={tools.length > 0 ? null : error ? (error as Error).message : null}
+        tools={tools}
+        onRefresh={() => {
+          void refetch()
+        }}
+        onOpenTool={(tool) => {
+          if (tool.url.startsWith('/')) router.push(tool.url)
+          else window.open(tool.url, '_blank', 'noopener,noreferrer')
+        }}
+        numColumns={3}
         hideHeader
         hideBackground
       />

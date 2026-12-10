@@ -69,14 +69,10 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
     '/user/articles',
     '/user/ask',
     '/user/circle',
-    '/user/comment',
     '/user/exam',
-    '/user/fans',
-    '/user/follow',
     '/user/profile',
     '/user/realname',
     '/user/resource',
-    '/user/security',
     '/user/sign-up',
   ])
   const cleanPath = pathname.replace(/\/+$/, '')
@@ -87,7 +83,7 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
       items: [
         { href: '/user/profile', label: t('navProfile'), icon: User },
         { href: '/user/realname', label: t('navRealname'), icon: ShieldCheck },
-        { href: '/user/security', label: t('navSecurity'), icon: Lock },
+        { href: '/settings/login-security', label: t('navSecurity'), icon: Lock },
       ],
     },
     {
@@ -95,14 +91,14 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
       items: [
         { href: '/user/articles', label: t('navArticles'), icon: FileText },
         { href: '/user/ask', label: t('navAsk'), icon: HelpCircle },
-        { href: '/user/comment', label: t('navComment'), icon: MessageSquare },
+        { href: '/comments', label: t('navComment'), icon: MessageSquare },
         { href: '/user/circle', label: t('navCircle'), icon: Users },
       ],
     },
     {
       label: t('navInteraction'),
       items: [
-        { href: '/user/fans', label: t('navFans'), icon: UserCheck },
+        { href: '/following?tab=followers', label: t('navFans'), icon: UserCheck },
         { href: '/user/follow', label: t('navFollow'), icon: UserPlus },
         { href: '/user/sign-up', label: t('navSignUp'), icon: ClipboardList },
       ],

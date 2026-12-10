@@ -410,12 +410,12 @@ const MEMBER_ITEMS: NavItem[] = [
   { href: '/member/subscription', labelKey: 'memberSubscription', icon: CreditCard },
   { href: '/refund', labelKey: 'memberRefunds', icon: RotateCcw },
   { href: '/member/addresses', labelKey: 'memberAddresses', icon: MapPin },
-  { href: '/member/favorites', labelKey: 'memberFavorites', icon: Heart },
+  { href: '/favorites', labelKey: 'favorites', icon: Heart },
   { href: '/member/history', labelKey: 'memberHistory', icon: History },
   { href: '/invitations', labelKey: 'memberInvitations', icon: Users },
-  { href: '/member/feedback', labelKey: 'memberFeedback', icon: MessageSquare },
-  { href: '/member/help', labelKey: 'memberHelp', icon: HelpCircle },
-  { href: '/member/settings', labelKey: 'memberSettings', icon: Settings },
+  { href: '/feedback', labelKey: 'feedback', icon: MessageSquare },
+  { href: '/help', labelKey: 'help', icon: HelpCircle },
+  { href: '/settings', labelKey: 'settings', icon: Settings },
 ]
 
 /**
@@ -643,7 +643,7 @@ export const AI_HUB_ITEMS: NavItem[] = [
     href: '/ai-world',
     labelKey: 'aiWorld',
     icon: Globe,
-    children: [{ href: '/ai-world/favorites', labelKey: 'favorites', icon: Star }],
+    children: [{ href: '/ai-world/favorites', labelKey: 'aiWorldFavorites', icon: Star }],
   },
   // 2026-07-24 对齐 AI 工作台的能力入口(2026-08-30 收进"高级 AI 工具"折叠子菜单)
   // 2026-10-20 简洁模式:整组标 `advancedAi` —— Agent 框架内部概念,普通用户看名词不知道是什么。
@@ -779,10 +779,28 @@ const ADMIN_ITEMS: NavItem[] = [
     icon: MapIcon,
     adminOnly: true,
   },
-  { href: '/admin/statistics', labelKey: 'adminStatistics', icon: BarChart3, adminOnly: true, quick: true },
-  { href: '/admin/user-center', labelKey: 'userCenter', icon: UserCircle, adminOnly: true, quick: true },
+  {
+    href: '/admin/statistics',
+    labelKey: 'adminStatistics',
+    icon: BarChart3,
+    adminOnly: true,
+    quick: true,
+  },
+  {
+    href: '/admin/user-center',
+    labelKey: 'userCenter',
+    icon: UserCircle,
+    adminOnly: true,
+    quick: true,
+  },
   { href: '/members', labelKey: 'members', icon: Users, adminOnly: true, quick: true },
-  { href: '/admin/workflows', labelKey: 'adminWorkflows', icon: Workflow, adminOnly: true, quick: true },
+  {
+    href: '/admin/workflows',
+    labelKey: 'adminWorkflows',
+    icon: Workflow,
+    adminOnly: true,
+    quick: true,
+  },
   { href: '/admin/tags', labelKey: 'adminTags', icon: Tag, adminOnly: true },
   { href: '/admin/logs', labelKey: 'adminLogs', icon: ScrollText, adminOnly: true },
   // /admin/theme 9 项作为可展开子菜单(消除 /admin/theme/layout.tsx 双 aside 嵌套)
