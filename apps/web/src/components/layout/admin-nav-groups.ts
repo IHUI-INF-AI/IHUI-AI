@@ -263,8 +263,7 @@ export interface AdminNavItem {
 
 export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin', labelKey: 'dashboard', icon: LayoutDashboard },
-  { href: '/admin/users', labelKey: 'users', icon: Users },
-  { href: '/admin/members', labelKey: 'members', icon: UserCheck },
+  { href: '/admin/users', labelKey: 'users', icon: Users, dynamicLabel: '用户中心' },
   { href: '/admin/projects', labelKey: 'projects', icon: FolderCog },
   { href: '/admin/orders', labelKey: 'orders', icon: ShoppingCart },
   { href: '/admin/refund', labelKey: 'refund', icon: Receipt },
@@ -283,8 +282,8 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/demand-square', labelKey: 'demandSquare', icon: LayoutGrid },
   // R6: 运维监控
   { href: '/admin/ai-cost', labelKey: 'aiCost', icon: Coins },
-  // P3-9 模型定价看板(labelKey 复用 web nav.pricing 存量键,清孤儿键)
-  { href: '/admin/model-pricing', labelKey: 'pricing', icon: BadgeDollarSign },
+  // 2026-12-11:定价三页收敛为「定价工作台」,侧栏只留总览入口,治理与价目维护走页内标签。
+  { href: '/admin/model-pricing', labelKey: 'pricing', icon: BadgeDollarSign, dynamicLabel: '定价工作台' },
   // 2026-12-06 去重复入口：原「Agent Token 治理」(agentGovernance) 指向 /admin/agents，
   // 与上方「智能体市场」同址，且该页无 Token 治理功能 ⇒ 删除重复入口，避免同名不同用的两个菜单项。
   // G6 企业治理控制台(2026-10-30 立):组织统账 + 策略编辑/留痕(/api/org/*)
@@ -378,8 +377,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/monitor/wallboard', labelKey: 'monitorWallboard', icon: MonitorCog },
   { href: '/admin/monitor/funnel', labelKey: 'monitorFunnel', icon: Filter },
   { href: '/admin/monitor/alerts', labelKey: 'monitorAlerts', icon: AlertTriangle },
-  // 会员管理
-  { href: '/admin/member/users', labelKey: 'memberUsers', icon: Users },
+  // 会员管理(组织成员已并入「用户中心」标签,不再单列重复入口)
   { href: '/admin/member/roles', labelKey: 'memberRoles', icon: ShieldCheck },
   { href: '/admin/member/permissions', labelKey: 'memberPermissions', icon: Lock },
   { href: '/admin/member/blacklist', labelKey: 'memberBlacklist', icon: Ban },
@@ -412,7 +410,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/auth-dept', labelKey: 'authDept', icon: Network },
   { href: '/admin/auth-find-info', labelKey: 'authFindInfo', icon: HelpCircle },
   { href: '/admin/auth-role', labelKey: 'authRole', icon: Shield },
-  { href: '/admin/auth-user-vip', labelKey: 'authUserVip', icon: BadgeCheck },
   { href: '/admin/auth-veri-codes', labelKey: 'authVeriCodes', icon: Hash },
   // 2026-12-07 去重:/admin/login-logs 已在 redirects.config 永久 308 到
   // /admin/system/login-logs,且本清单 System 模块下已有同一目标条目。
@@ -445,7 +442,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/about-us', labelKey: 'aboutUs', icon: FileText },
   // R90: 运营监控 + 教育批阅
   { href: '/admin/message-overview', labelKey: 'messageOverview', icon: BarChart3 },
-  { href: '/admin/visit-tracking', labelKey: 'visitTracking', icon: BarChart3 },
   { href: '/admin/behavior-analytics', labelKey: 'behaviorAnalytics', icon: MousePointerClick },
   {
     href: '/admin/plugins-stats',
@@ -542,6 +538,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: SlidersHorizontal,
         dynamicLabel: '系统配置',
       },
+      {
+        href: '/admin/theme',
+        labelKey: 'dashboard',
+        icon: Sparkles,
+        dynamicLabel: '主题外观',
+      },
       // 2026-12-11:对象存储配置原先误挂在“客服工单”组,与工单毫无关系,归回系统运营。
       {
         href: '/admin/oss-config',
@@ -596,6 +598,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: MessageSquare,
         dynamicLabel: '评论管理',
+      },
+      {
+        href: '/admin/comment-logs',
+        labelKey: 'dashboard',
+        icon: MessageSquare,
+        dynamicLabel: '评论日志',
       },
       {
         href: '/admin/asks',
@@ -671,6 +679,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         dynamicLabel: '发票管理',
       },
       { href: '/admin/tax', labelKey: 'dashboard', icon: FileText, dynamicLabel: '税务管理' },
+      {
+        href: '/admin/exchange-rates',
+        labelKey: 'dashboard',
+        icon: Coins,
+        dynamicLabel: '汇率管理',
+      },
       // 2026-12-11:财务账套是客户→账套→凭证→报表→报税的主线,原先侧栏完全没有入口。
       {
         href: '/admin/fin-accounting',
@@ -746,6 +760,26 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: SlidersHorizontal,
         dynamicLabel: '大模型配置',
       },
+      // 2026-12-11:技能、供应商健康、AI 指标是排障与运营高频页,原先只能手敲 URL。
+      {
+        href: '/admin/ai-skills',
+        labelKey: 'dashboard',
+        icon: Blocks,
+        dynamicLabel: '技能管理',
+      },
+      {
+        href: '/admin/providers-health',
+        labelKey: 'dashboard',
+        icon: Activity,
+        dynamicLabel: '供应商健康',
+      },
+      {
+        href: '/admin/ai-metrics',
+        labelKey: 'dashboard',
+        icon: Gauge,
+        dynamicLabel: 'AI 指标',
+      },
+      // 定价治理台不再单独占用侧栏,从「定价工作台」页内标签进入。
       // P0-5 模型 API 中转站(2026-07-29 立,5 个入口)
       { href: '/admin/relay', labelKey: 'adminRelayOverview', icon: Zap },
       { href: '/admin/relay/models', labelKey: 'adminRelayModels', icon: Package },
@@ -889,6 +923,31 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: Percent,
         dynamicLabel: '促销规则',
       },
+      // 2026-12-11:热词、VIP 线索、VIP 漏斗、变现配置都是运营日常页,补进营销组。
+      {
+        href: '/admin/search-hot-words',
+        labelKey: 'dashboard',
+        icon: FileSearch,
+        dynamicLabel: '搜索热词',
+      },
+      {
+        href: '/admin/vip-enterprise-leads',
+        labelKey: 'dashboard',
+        icon: UserPlus,
+        dynamicLabel: 'VIP 企业线索',
+      },
+      {
+        href: '/admin/vip-funnel',
+        labelKey: 'dashboard',
+        icon: Filter,
+        dynamicLabel: 'VIP 漏斗',
+      },
+      {
+        href: '/admin/monetization',
+        labelKey: 'dashboard',
+        icon: Percent,
+        dynamicLabel: '变现配置',
+      },
       {
         href: '/admin/live/lecturers',
         labelKey: 'dashboard',
@@ -961,7 +1020,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/bi-dashboard',
         labelKey: 'dashboard',
         icon: BarChart3,
-        dynamicLabel: '数据概览',
+        dynamicLabel: '分析中心',
       },
       { href: '/admin/user-stat', labelKey: 'dashboard', icon: Users, dynamicLabel: '用户统计' },
       {
@@ -975,12 +1034,6 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: Database,
         dynamicLabel: '数据库监控',
-      },
-      {
-        href: '/admin/visit-trend',
-        labelKey: 'dashboard',
-        icon: BarChart3,
-        dynamicLabel: '访问趋势',
       },
       {
         href: '/admin/redis-monitor',
@@ -1033,6 +1086,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: MessageSquare,
         dynamicLabel: '工单管理',
+      },
+      {
+        href: '/admin/private-letters',
+        labelKey: 'dashboard',
+        icon: MessageSquareReply,
+        dynamicLabel: '私信管理',
       },
     ],
   },

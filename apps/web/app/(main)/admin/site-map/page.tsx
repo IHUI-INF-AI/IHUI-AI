@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { ArrowLeft, ExternalLink, Search } from 'lucide-react'
 
 import { knownPageNameFromPath } from '@ihui/shared/chat/page-names'
-import { UI_ROUTES } from '@/lib/ui-routes.generated'
+import { UI_ROUTES as ALL_UI_ROUTES } from '@/lib/ui-routes.generated'
 import {
   siteMapBucket,
   siteMapDepth,
@@ -23,6 +23,17 @@ const BUCKETS: { id: SiteMapBucket; label: string }[] = [
   { id: 'company', label: '我的公司' },
   { id: 'user', label: '其他用户页' },
 ]
+
+/**
+ * 配置演示页与低代码 spec 管理台是开发期 POC,生产环境已 404。
+ * 索引页必须同步剔除,否则管理员点进去只会看到错误页。
+ */
+const UI_ROUTES =
+  process.env.NODE_ENV === 'production'
+    ? ALL_UI_ROUTES.filter(
+        (route) => route.path !== '/admin/configs-spec' && route.path !== '/admin/gen-ui',
+      )
+    : ALL_UI_ROUTES
 
 function siteMapPageName(pathname: string): string | null {
   return knownPageNameFromPath(pathname)
