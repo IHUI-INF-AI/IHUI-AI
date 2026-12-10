@@ -462,7 +462,6 @@ export function InputArea({
           </View>
         )}
         <TouchableOpacity
-          activeOpacity={0.6}
           style={styles.thumbClose}
           onPress={() => onImageRemove?.(index)}
           hitSlop={{

@@ -653,7 +653,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.medium,
       color: tk.text.primary,
       fontSize: rnType.strong.size,
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.inputBg,
     },
     textarea: { height: 96, paddingTop: rnSpacing.sm, paddingBottom: rnSpacing.sm },
     primaryBtn: {
