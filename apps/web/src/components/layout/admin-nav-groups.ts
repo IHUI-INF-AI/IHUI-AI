@@ -366,9 +366,8 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/api-platform/packages', labelKey: 'apiPlatformPackages', icon: Package },
   { href: '/admin/api-platform/billing', labelKey: 'apiPlatformBilling', icon: CreditCard },
   { href: '/admin/api-platform/usage', labelKey: 'apiPlatformUsage', icon: BarChart3 },
-  // 商品管理
+  // 商品管理(支付订单页列表接口不存在,唯一有效动作「发货」已并回订单管理)
   { href: '/admin/shop/products', labelKey: 'shopProducts', icon: ShoppingBag },
-  { href: '/admin/shop/payments', labelKey: 'shopPayments', icon: CreditCard },
   { href: '/admin/shop/funds', labelKey: 'shopFunds', icon: Wallet },
   // OAuth 开放平台
   { href: '/admin/oauth/apps', labelKey: 'oauthApps', icon: Plug },
@@ -532,6 +531,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: Megaphone,
         dynamicLabel: '公告通知',
       },
+      // 2026-12-11:协议正文维护页原先无导航;它是注册/隐私条款的唯一后台入口,补进运营管理。
+      {
+        href: '/admin/agreements',
+        labelKey: 'dashboard',
+        icon: ScrollText,
+        dynamicLabel: '协议管理',
+      },
       {
         href: '/admin/configs',
         labelKey: 'dashboard',
@@ -562,6 +568,20 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: FileText,
         dynamicLabel: '文章审核',
+      },
+      // 2026-12-11:评论/问答原先只有直链可进,侧边栏无入口(实测 114 个后台静态页无导航)。
+      // 评论审核与问答审核属于日常审核主线,补进「内容审核」,不再靠记 URL。
+      {
+        href: '/admin/comments',
+        labelKey: 'dashboard',
+        icon: MessageSquare,
+        dynamicLabel: '评论管理',
+      },
+      {
+        href: '/admin/asks',
+        labelKey: 'dashboard',
+        icon: HelpCircle,
+        dynamicLabel: '问答管理',
       },
       {
         href: '/admin/edu/course',
@@ -909,6 +929,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     groupKey: 'support',
     icon: MessageSquare,
     items: [
+      // 2026-12-11:在线客服是真实会话/发送接口,原先无导航入口,补到客服工单组首位。
+      {
+        href: '/admin/customer-service',
+        labelKey: 'dashboard',
+        icon: MessageSquare,
+        dynamicLabel: '在线客服',
+      },
       {
         href: '/admin/ticket',
         labelKey: 'dashboard',
@@ -934,6 +961,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     groupKey: 'community',
     icon: Users,
     items: [
+      // 2026-12-11:圈子列表页原先无导航,只能从动态页反查;补到社区分组首位。
+      {
+        href: '/admin/circles',
+        labelKey: 'dashboard',
+        icon: Users,
+        dynamicLabel: '圈子管理',
+      },
       {
         href: '/admin/circles/dynamics',
         labelKey: 'dashboard',

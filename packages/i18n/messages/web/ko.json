@@ -4366,19 +4366,6 @@
       "title": "메뉴 및 권한",
       "total": "총 {total}건"
     },
-    "messageTemplates": {
-      "colActions": "작업",
-      "colChannel": "채널",
-      "colCode": "코드",
-      "colStatus": "상태",
-      "colTitle": "제목",
-      "disabled": "비활성화",
-      "edit": "편집",
-      "enabled": "활성화",
-      "loading": "로딩 중...",
-      "noData": "데이터 없음",
-      "title": "메시지템플릿"
-    },
     "news": {
       "allCategories": "All categories",
       "allStatus": "모든상태",
@@ -5229,34 +5216,6 @@
           "refund": "환불",
           "withdraw": "출금"
         }
-      },
-      "payments": {
-        "allStatus": "전체 상태",
-        "next": "다음",
-        "noData": "주문 데이터 없음",
-        "prev": "이전",
-        "searchPlaceholder": "주문번호/사용자/상품 검색",
-        "ship": "배송",
-        "status": {
-          "cancelled": "취소됨",
-          "completed": "완료",
-          "paid": "결제 완료",
-          "pending": "결제 대기",
-          "refunded": "환불됨",
-          "shipped": "배송 완료"
-        },
-        "subtitle": "몰 주문 및 배송 상태 관리",
-        "table": {
-          "action": "작업",
-          "amount": "금액",
-          "orderNo": "주문번호",
-          "product": "상품",
-          "status": "상태",
-          "time": "시간",
-          "user": "사용자"
-        },
-        "title": "결제 주문",
-        "total": "총 {total}건"
       },
       "products": {
         "allStatus": "전체 상태",
@@ -21168,7 +21127,6 @@
     "apiPlatformBilling": "API 플랫폼 과금",
     "apiPlatformUsage": "API 플랫폼 사용량",
     "shopProducts": "상점 상품",
-    "shopPayments": "상점 결제",
     "shopWithdrawals": "상점 출금",
     "shopFunds": "상점 자금",
     "oauthApps": "OAuth 앱",

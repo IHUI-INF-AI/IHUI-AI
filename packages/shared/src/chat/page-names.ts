@@ -221,7 +221,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/admin/members/levels': 'VIP管理',
   '/admin/menu-permission': '菜单权限',
   '/admin/message-overview': '消息概览',
-  '/admin/message-templates': '消息模板管理',
   '/admin/model-pricing-console': '定价管控台',
   '/admin/notification-logs': '通知日志',
   '/admin/online-users': '在线用户', // 修正:原自动提取值为表头「用户名」
@@ -245,7 +244,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/admin/search-hot-words': '搜索热词管理',
   '/admin/sensitive-word': '敏感词',
   '/admin/shop/funds': '资金账户管理',
-  '/admin/shop/payments': '支付订单',
   '/admin/shop/products': '商品管理',
   '/admin/shop/withdrawals': '提现管理',
   '/admin/signin-rule': '签到规则',

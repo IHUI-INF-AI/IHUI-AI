@@ -89,4 +89,12 @@ describe('页面治理 V2 跳转边界', () => {
     expect(bySource.get('/edu/courses')).toBe('/learn')
     expect(bySource.get('/edu/certificates')).toBe('/certificate/verify')
   })
+
+  it('无后端且无导航的消息模板页归一到真实短信模板页', () => {
+    expect(bySource.get('/admin/message-templates')).toBe('/admin/sms')
+  })
+
+  it('支付订单死页归一到唯一订单管理页', () => {
+    expect(bySource.get('/admin/shop/payments')).toBe('/admin/orders')
+  })
 })
