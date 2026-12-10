@@ -25404,7 +25404,20 @@
     "firstOrderDiscount": "첫 구매 {percent}% 할인",
     "renewalDiscount": "갱신 {percent}% 할인",
     "referralLabel": "추천 코드(선택 · 입력하면 추천인에게 수수료가 지급됩니다)",
-    "referralPlaceholder": "8자리 코드"
+    "referralPlaceholder": "8자리 코드",
+    "renewalExpiresIn": "{level} 만료까지 {days}일 남음",
+    "renewalDiscountNow": "갱신 {percent}% 할인",
+    "newUserHeadline": "신규 한정: 첫 달 ¥19.9",
+    "newUserHint": "30일 크리에이터 플랜 혜택, 1인 1회",
+    "newUserCta": "¥19.9로 시작",
+    "quotaFreeLabel": "무료",
+    "quotaFreeValue": "하루 {points} 포인트",
+    "quotaVipLabel": "멤버십",
+    "quotaVipValue": "하루 {points} 포인트부터",
+    "quotaVipMultiple": " ({multiple}배)",
+    "quotaMonthlyBonus": ", 매월 {points} 포인트 추가",
+    "referEarn": "추천 수익",
+    "enterpriseQuote": "엔터프라이즈 견적(팀/시트)"
   },
   "wallet": {
     "ledgerTitle": "계정 내역",

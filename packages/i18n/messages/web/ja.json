@@ -25404,7 +25404,20 @@
     "firstOrderDiscount": "初回 {percent}% オフ",
     "renewalDiscount": "更新 {percent}% オフ",
     "referralLabel": "紹介コード（任意・入力すると紹介者に報酬が入ります）",
-    "referralPlaceholder": "8 桁のコード"
+    "referralPlaceholder": "8 桁のコード",
+    "renewalExpiresIn": "{level}は {days} 日後に期限切れ",
+    "renewalDiscountNow": "更新は {percent}% オフ",
+    "newUserHeadline": "新規限定：初月 ¥19.9",
+    "newUserHint": "30 日間のクリエイター版特典、お一人様 1 回",
+    "newUserCta": "¥19.9 で開始",
+    "quotaFreeLabel": "無料版",
+    "quotaFreeValue": "1 日 {points} ポイント",
+    "quotaVipLabel": "会員",
+    "quotaVipValue": "1 日 {points} ポイントから",
+    "quotaVipMultiple": "（{multiple} 倍）",
+    "quotaMonthlyBonus": "、さらに毎月 {points} ポイント",
+    "referEarn": "紹介で報酬",
+    "enterpriseQuote": "企業版お見積もり（チーム / シート）"
   },
   "wallet": {
     "ledgerTitle": "アカウント明細",
