@@ -142,7 +142,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/admin/circles/dynamics': '圈子动态管理',
   '/admin/comment-logs': '评论日志',
   '/admin/configs': '系统配置',
-  '/admin/dashboard-stat': '仪表板统计',
   '/admin/demand-square': '需求广场',
   '/admin/deploy-diagnosis': '部署诊断',
   '/admin/distribution/orders': '分销订单',

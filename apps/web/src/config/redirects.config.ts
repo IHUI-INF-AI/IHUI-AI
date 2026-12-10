@@ -121,6 +121,8 @@ export const vueToNextRedirects = [
   // 2026-12-11:支付订单页 GET /api/admin/shop/payments 在仓库无实现(实测 404),
   // 发货动作已并回 /admin/orders;旧书签 308 到唯一订单管理页。
   { source: '/admin/shop/payments', destination: '/admin/orders', permanent: true },
+  // 2026-12-11:仪表板统计只覆盖 3 张图,BI 仪表板数据面更全;旧地址 308,只留一套数据概览。
+  { source: '/admin/dashboard-stat', destination: '/admin/bi-dashboard', permanent: true },
   { source: '/edu/learn/detail/:courseId', destination: '/edu/courses/:courseId', permanent: true },
   { source: '/edu/learn/certificate', destination: '/certificate/verify', permanent: true },
   { source: '/edu/member', destination: '/student', permanent: true },
