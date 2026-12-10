@@ -111,6 +111,7 @@ export function getFloatSize(
  * 历史缺陷:水平钳制误用了**停靠**宽度(480),垂直只留 120px ⇒ 拖到下沿时大半个面板出界。
  * 这里统一按浮窗自身尺寸 + 8px 边距收口,resize 时同样走本函数。
  * preferred:当前缩放尺寸,缺省按默认尺寸收口。
+ * leftBound(2026-12-10):左缘不能压住左侧导航栏 —— 传工作内容区的左边界(默认仍是 8px 视口边距)。
  */
 export function clampFloatPosition(
   x: number,
@@ -118,12 +119,15 @@ export function clampFloatPosition(
   viewportWidth: number,
   viewportHeight: number,
   preferred?: AiFloatSize | null,
+  leftBound: number = AI_FLOAT_MARGIN,
 ): { x: number; y: number } {
   const { width, height } = getFloatSize(viewportWidth, viewportHeight, preferred)
   const maxX = Math.max(AI_FLOAT_MARGIN, viewportWidth - width - AI_FLOAT_MARGIN)
+  // 左侧下限取「工作区左缘」与「右端可容位置」的较小者:窄屏下仍能落在合法区间内
+  const minX = Math.max(AI_FLOAT_MARGIN, Math.min(leftBound, maxX))
   const maxY = Math.max(AI_FLOAT_MARGIN, viewportHeight - height - AI_FLOAT_MARGIN)
   return {
-    x: Math.min(Math.max(AI_FLOAT_MARGIN, x), maxX),
+    x: Math.min(Math.max(minX, x), maxX),
     y: Math.min(Math.max(AI_FLOAT_MARGIN, y), maxY),
   }
 }
@@ -143,10 +147,13 @@ export function classifyFloatSnap(params: {
   viewportWidth: number
   pointerY: number
   dy: number
+  /** 左缘下限(工作内容区左界);缺省 8px 视口边距 */
+  leftBound?: number
 }): FloatSnapEdge {
   const { x, width, viewportWidth, pointerY, dy } = params
+  const leftBound = Math.max(AI_FLOAT_MARGIN, params.leftBound ?? AI_FLOAT_MARGIN)
   if (pointerY <= 12 || (pointerY <= 24 && dy <= -12)) return 'top'
-  if (x <= AI_FLOAT_SNAP_DISTANCE) return 'left'
+  if (x <= leftBound + AI_FLOAT_SNAP_DISTANCE) return 'left'
   if (x + width >= viewportWidth - AI_FLOAT_SNAP_DISTANCE) return 'right'
   return null
 }
@@ -164,10 +171,14 @@ export function snapFloatPosition(
   viewportHeight: number,
   preferred?: AiFloatSize | null,
   threshold: number = AI_FLOAT_SNAP_DISTANCE,
+  leftBound: number = AI_FLOAT_MARGIN,
 ): { x: number; y: number } {
-  const clamped = clampFloatPosition(x, y, viewportWidth, viewportHeight, preferred)
+  const clamped = clampFloatPosition(x, y, viewportWidth, viewportHeight, preferred, leftBound)
   const { width } = getFloatSize(viewportWidth, viewportHeight, preferred)
-  const left = AI_FLOAT_MARGIN
+  const left = Math.max(
+    AI_FLOAT_MARGIN,
+    Math.min(leftBound, viewportWidth - width - AI_FLOAT_MARGIN),
+  )
   const right = Math.max(left, viewportWidth - width - AI_FLOAT_MARGIN)
   if (right - left <= threshold * 2) return clamped
   if (clamped.x <= left + threshold) return { x: left, y: clamped.y }
@@ -187,25 +198,29 @@ export function stickyEdgeOfFloat(
   viewportWidth: number,
   viewportHeight: number,
   preferred?: AiFloatSize | null,
+  leftBound: number = AI_FLOAT_MARGIN,
 ): FloatStickyEdge {
   const { width } = getFloatSize(viewportWidth, viewportHeight, preferred)
   const maxX = Math.max(AI_FLOAT_MARGIN, viewportWidth - width - AI_FLOAT_MARGIN)
-  if (maxX <= AI_FLOAT_MARGIN) return null
-  if (x <= AI_FLOAT_MARGIN + 1) return 'left'
+  const left = Math.max(AI_FLOAT_MARGIN, Math.min(leftBound, maxX))
+  if (maxX <= left) return null
+  if (x <= left + 1) return 'left'
   if (x >= maxX - 1) return 'right'
   return null
 }
 
-/** 按记住的吸附边算出当前视口下的合法 x(左边 8px 边距 / 右边贴近视口右缘) */
+/** 按记住的吸附边算出当前视口下的合法 x(左边贴工作内容区左缘 / 右边贴近视口右缘) */
 export function floatXForStickyEdge(
   edge: 'left' | 'right',
   viewportWidth: number,
   viewportHeight: number,
   preferred?: AiFloatSize | null,
+  leftBound: number = AI_FLOAT_MARGIN,
 ): number {
   const { width } = getFloatSize(viewportWidth, viewportHeight, preferred)
   const maxX = Math.max(AI_FLOAT_MARGIN, viewportWidth - width - AI_FLOAT_MARGIN)
-  return edge === 'left' ? AI_FLOAT_MARGIN : maxX
+  const left = Math.max(AI_FLOAT_MARGIN, Math.min(leftBound, maxX))
+  return edge === 'left' ? left : maxX
 }
 
 /**

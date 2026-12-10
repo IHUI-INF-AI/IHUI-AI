@@ -138,6 +138,7 @@ import { useProgressJumpStore } from '@/stores/progress-jump-store'
 import {
   AI_FAB_SIZE,
   AI_FLOAT_MARGIN,
+  AI_FLOAT_SNAP_DISTANCE,
   clampFabPosition,
   clampFloatPosition,
   classifyFloatSnap,
@@ -812,6 +813,23 @@ export function AISidePanel() {
   /** 派生形态:本档是否浮窗(下文所有 floatMode 判断都指这个派生值) */
   const floatMode = bucket === 'docked' ? floatModePref : true
   /** 浮窗矩形:仅浮窗态计算(停靠 / SSR 不触碰 document,避免服务端无 window) */
+  /* 左缘下限(2026-12-10):浮窗左边不能压住左侧导航栏 —— 取工作内容区的左边界。
+     没有该节点(登录页/独立文档页等)时回落到 8px 视口边距。 */
+  const [floatLeftBound, setFloatLeftBound] = React.useState(AI_FLOAT_MARGIN)
+  React.useEffect(() => {
+    if (!floatMode || isSheet) {
+      setFloatLeftBound(AI_FLOAT_MARGIN)
+      return
+    }
+    const measure = () => {
+      const el = document.getElementById('work-area-portal-root')
+      const left = el ? Math.round(el.getBoundingClientRect().left) : AI_FLOAT_MARGIN
+      setFloatLeftBound(Math.max(AI_FLOAT_MARGIN, left))
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [floatMode, isSheet, viewport.width, viewport.height])
   const floatRect = React.useMemo(() => {
     if (!floatMode) return null
     if (floatMaximized) {
@@ -822,14 +840,29 @@ export function AISidePanel() {
         height: Math.max(0, viewport.height - AI_FLOAT_MARGIN * 2),
       }
     }
-    return resolveFloatRect(
+    const rect = resolveFloatRect(
       floatPosition,
       getFloatAnchor(),
       viewport.width,
       viewport.height,
       floatSize,
     )
-  }, [floatMode, floatMaximized, floatPosition, floatSize, viewport.width, viewport.height])
+    // 历史存下的 x=8(贴视口左缘)会盖住导航栏:渲染期按工作区左缘再收一次
+    if (!isSheet && rect.x < floatLeftBound) {
+      const maxX = Math.max(floatLeftBound, viewport.width - rect.width - AI_FLOAT_MARGIN)
+      return { ...rect, x: Math.min(Math.max(rect.x, floatLeftBound), maxX) }
+    }
+    return rect
+  }, [
+    floatMode,
+    floatMaximized,
+    floatPosition,
+    floatSize,
+    viewport.width,
+    viewport.height,
+    floatLeftBound,
+    isSheet,
+  ])
   /** 非空视图(零值占位):浮窗外的分支不会消费它的几何字段 */
   const floatBox = floatRect ?? { x: 0, y: 0, width: 0, height: 0 }
 
@@ -946,7 +979,13 @@ export function AISidePanel() {
     // 依赖只挂"会改变合法落点"的量(视口宽高/尺寸/记忆边),不挂当前位置:
     // 位置变化本身不该触发重贴,否则用户想拖走时会被拽回去。
     const cur = useAiPanelStore.getState().floatPosition
-    const x = floatXForStickyEdge(stickyEdge, viewport.width, viewport.height, floatSize)
+    const x = floatXForStickyEdge(
+      stickyEdge,
+      viewport.width,
+      viewport.height,
+      floatSize,
+      floatLeftBound,
+    )
     if (Math.abs(cur.x - x) < 1) return
     setFloatPosition({ x, y: cur.y >= 0 ? cur.y : AI_FLOAT_MARGIN })
   }, [
@@ -959,6 +998,7 @@ export function AISidePanel() {
     viewport.width,
     viewport.height,
     floatSize,
+    floatLeftBound,
     setFloatPosition,
   ])
 
@@ -1939,7 +1979,6 @@ export function AISidePanel() {
       const target = e.target as HTMLElement
       if (!isDraggableBlankArea(target, '[role="separator"]')) return
 
-
       // 用户重新拖面板 = 作废图标独立坐标:下次最小化回**固定默认落点**
       // (工作区左下角),而不是停在上一次手动拖它的地方。真正起拖后(越过阈值)才清,
       // 否则单击一下标题栏也会把图标坐标清掉。
@@ -1954,13 +1993,15 @@ export function AISidePanel() {
           }
         : null
 
-      const rect = resolveFloatRect(
+      const resolved = resolveFloatRect(
         useAiPanelStore.getState().floatPosition,
         getFloatAnchor(),
         window.innerWidth,
         window.innerHeight,
         useAiPanelStore.getState().floatSize,
       )
+      // 起手位置同样按工作区左缘收一次(渲染期已收过,这里再兜底历史脏值)
+      const rect = { ...resolved, x: Math.max(resolved.x, floatLeftBound) }
       const el = e.currentTarget as HTMLElement
       e.preventDefault()
       try {
@@ -2029,6 +2070,7 @@ export function AISidePanel() {
           window.innerWidth,
           window.innerHeight,
           drag.size,
+          floatLeftBound,
         )
         drag.next = { x, y }
         // 吸附预告:顶(松手最大化)优先,其次左右缘;纯几何在 lib 里有单测
@@ -2038,6 +2080,7 @@ export function AISidePanel() {
           viewportWidth: window.innerWidth,
           pointerY: ev.clientY,
           dy,
+          leftBound: floatLeftBound,
         })
         if (drag.snap !== nextSnap) {
           drag.snap = nextSnap
@@ -2070,6 +2113,8 @@ export function AISidePanel() {
             window.innerWidth,
             window.innerHeight,
             drag.size,
+            AI_FLOAT_SNAP_DISTANCE,
+            floatLeftBound,
           )
           setFloatPosition(landed)
           // 吸附边记账:落在左/右缘就记住这条边,落在中间则清掉旧记忆
@@ -2078,6 +2123,7 @@ export function AISidePanel() {
             window.innerWidth,
             window.innerHeight,
             drag.size,
+            floatLeftBound,
           )
           setStickyEdge(edge)
           try {
@@ -2118,6 +2164,7 @@ export function AISidePanel() {
       setFloatMaximized,
       setDragSnap,
       floatRect,
+      floatLeftBound,
     ],
   )
 
@@ -3912,4 +3959,3 @@ function WorkspaceNameSync({
 
 export default AISidePanel
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

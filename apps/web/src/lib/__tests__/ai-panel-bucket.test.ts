@@ -9,6 +9,7 @@ import {
   AI_FLOAT_MARGIN,
   AI_FLOAT_MIN_HEIGHT,
   AI_FLOAT_MIN_WIDTH,
+  AI_FLOAT_SNAP_DISTANCE,
   clampFabPosition,
   clampFloatPosition,
   classifyFloatSnap,
@@ -54,7 +55,10 @@ describe('getFloatSize', () => {
   })
 
   it('矮视口:高度按视口收小,四周留 8px', () => {
-    expect(getFloatSize(1280, 500)).toEqual({ width: AI_FLOAT_DEFAULT_WIDTH, height: 500 - AI_FLOAT_MARGIN * 2 })
+    expect(getFloatSize(1280, 500)).toEqual({
+      width: AI_FLOAT_DEFAULT_WIDTH,
+      height: 500 - AI_FLOAT_MARGIN * 2,
+    })
   })
 
   it('窄视口:宽度按视口收小,不越界', () => {
@@ -106,14 +110,7 @@ describe('getFloatMinHeight(小屏最小档自适应)', () => {
 
   it('接入 getFloatSize / resizeFloatRect:700 屏高时用户想拉更矮也只到 504', () => {
     expect(getFloatSize(1200, 700, { width: 400, height: 300 }).height).toBe(504)
-    const rect = resizeFloatRect(
-      { x: 8, y: 8, width: 400, height: 520 },
-      's',
-      -1,
-      -900,
-      1200,
-      700,
-    )
+    const rect = resizeFloatRect({ x: 8, y: 8, width: 400, height: 520 }, 's', -1, -900, 1200, 700)
     expect(rect.height).toBe(504)
   })
 })
@@ -324,7 +321,10 @@ describe('snapFloatPosition(松手吸边)', () => {
 
   it('右侧阈值内吸到右边距', () => {
     // 右边界 = 1280 - 浮窗默认宽 - 8
-    expect(snapFloatPosition(895, 100, 1280, 800)).toEqual({ x: 1280 - AI_FLOAT_DEFAULT_WIDTH - AI_FLOAT_MARGIN, y: 100 })
+    expect(snapFloatPosition(895, 100, 1280, 800)).toEqual({
+      x: 1280 - AI_FLOAT_DEFAULT_WIDTH - AI_FLOAT_MARGIN,
+      y: 100,
+    })
   })
 
   it('中间位置不动(不误吸)', () => {
@@ -332,7 +332,10 @@ describe('snapFloatPosition(松手吸边)', () => {
   })
 
   it('先钳制再吸附:越界坐标不会把面板吸出视口', () => {
-    expect(snapFloatPosition(9999, 9999, 1280, 800)).toEqual({ x: 1280 - AI_FLOAT_DEFAULT_WIDTH - AI_FLOAT_MARGIN, y: 192 })
+    expect(snapFloatPosition(9999, 9999, 1280, 800)).toEqual({
+      x: 1280 - AI_FLOAT_DEFAULT_WIDTH - AI_FLOAT_MARGIN,
+      y: 192,
+    })
   })
 
   it('窄视口左右边距几乎重合时不吸附(避免来回抖)', () => {
@@ -389,7 +392,11 @@ describe('planFormMigration(跨档迁移计划)', () => {
   })
 
   it('sheet 档:折叠输入条复位(否则 inset-0 透明遮罩锁死整页)', () => {
-    const plan = planFormMigration('sheet', { ...base, floatMode: true, floatCollapsed: true }, true)
+    const plan = planFormMigration(
+      'sheet',
+      { ...base, floatMode: true, floatCollapsed: true },
+      true,
+    )
     expect(plan.floatCollapsed).toBe(false)
     expect(plan.floatMode).toBeNull()
   })
@@ -497,6 +504,36 @@ describe('吸附边记忆(stickyEdgeOfFloat / floatXForStickyEdge)', () => {
     expect(floatXForStickyEdge('left', 1920, 1080, size)).toBe(AI_FLOAT_MARGIN)
     expect(floatXForStickyEdge('right', 1920, 1080, size)).toBe(1920 - 400 - AI_FLOAT_MARGIN)
     expect(floatXForStickyEdge('right', 900, 700, size)).toBe(900 - 400 - AI_FLOAT_MARGIN)
+  })
+
+  it('左缘下限 = 工作内容区左界时,左侧吸附与记忆都落在该界线(不压侧边栏)', () => {
+    const lb = 140
+    expect(floatXForStickyEdge('left', vw, vh, size, lb)).toBe(lb)
+    expect(stickyEdgeOfFloat(lb, vw, vh, size, lb)).toBe('left')
+    expect(stickyEdgeOfFloat(AI_FLOAT_MARGIN, vw, vh, size, lb)).toBe('left')
+  })
+})
+
+describe('左缘下限(工作内容区左界,leftBound)', () => {
+  const vw = 1200
+  const vh = 1000
+  const size = { width: 400, height: 600 }
+  const lb = 140
+
+  it('钳制不再允许落到 8px(会盖住侧边栏),最少到 140', () => {
+    expect(clampFloatPosition(10, 300, vw, vh, size, lb).x).toBe(lb)
+    expect(clampFloatPosition(200, 300, vw, vh, size, lb).x).toBe(200)
+  })
+
+  it('松手吸附:落在左缘阈值内吸到 140;中间不动', () => {
+    expect(snapFloatPosition(150, 300, vw, vh, size, AI_FLOAT_SNAP_DISTANCE, lb).x).toBe(lb)
+    expect(snapFloatPosition(300, 300, vw, vh, size, AI_FLOAT_SNAP_DISTANCE, lb).x).toBe(300)
+  })
+
+  it('预告判定:左吸附带以 140 为起点,而不是 8', () => {
+    const base = { width: 400, viewportWidth: vw, pointerY: 400, dy: 0, leftBound: lb }
+    expect(classifyFloatSnap({ ...base, x: 150 })).toBe('left')
+    expect(classifyFloatSnap({ ...base, x: 300 })).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
