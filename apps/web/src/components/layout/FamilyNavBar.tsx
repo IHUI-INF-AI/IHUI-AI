@@ -211,11 +211,7 @@ const FAMILIES: Family[] = [
     ariaLabelKey: 'profileNavAria',
     items: [
       { href: '/user/profile', label: '个人资料', labelKey: 'profileNav' },
-      { href: '/user/articles', label: '我的文章', labelKey: 'myArticlesNav' },
-      { href: '/user/ask', label: '我的提问', labelKey: 'myQuestions' },
-      { href: '/user/circle', label: '我的圈子', labelKey: 'myCircles' },
       { href: '/user/comment', label: '我的评论', labelKey: 'myComments' },
-      { href: '/user/resource', label: '我的资源', labelKey: 'myResources' },
       { href: '/user/fans', label: '粉丝', labelKey: 'fansNav' },
       { href: '/user/follow', label: '关注', labelKey: 'followingNav' },
       { href: '/user/learn-record', label: '学习记录', labelKey: 'studyRecords' },

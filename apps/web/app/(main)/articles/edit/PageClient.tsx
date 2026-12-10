@@ -72,15 +72,14 @@ export default function ArticleEditPage() {
         categoryId: form.categoryId || undefined,
         coverImage: form.coverImage.trim() || undefined,
       }
-      const r =
-        isEdit && editId ? await updateArticle(editId, body) : await publishArticle(body)
+      const r = isEdit && editId ? await updateArticle(editId, body) : await publishArticle(body)
       if (!r.success) throw new Error(r.error)
       return r.data
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['articles'] })
       qc.invalidateQueries({ queryKey: ['articles', 'my'] })
-      router.push(isEdit && editId ? `/articles/${editId}` : '/user/articles')
+      router.push(isEdit && editId ? `/articles/${editId}` : '/student/my-articles')
     },
     onError: (e: Error) => setErr(e.message),
   })
