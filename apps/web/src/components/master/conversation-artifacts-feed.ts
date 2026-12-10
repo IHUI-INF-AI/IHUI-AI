@@ -1,0 +1,91 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 总管 · 当前对话产物的取数层（2026-12-10 O76 第十五刀）：
+ * 会话产物列表、5 秒轮询与预览取链接，从面板原样搬出。
+ */
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+
+import { fetchAiServiceJson } from '@ihui/api-client'
+
+import { useAiPanelStore } from '@/stores/ai-panel'
+import { api, type ConversationArtifact } from './conversation-artifacts-meta'
+
+export function useConversationArtifacts() {
+  const masterSessionId = useAiPanelStore((state) => state.masterSessionId)
+  const [items, setItems] = useState<ConversationArtifact[]>([])
+  const [runCount, setRunCount] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [previewError, setPreviewError] = useState('')
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
+
+  const load = useCallback(
+    async (silent = false) => {
+      if (!masterSessionId) {
+        setItems([])
+        setRunCount(0)
+        setError('')
+        setLoading(false)
+        return
+      }
+      if (!silent) setLoading(true)
+      try {
+        const result = await api<{
+          items?: ConversationArtifact[]
+          total?: number
+          run_count?: number
+        }>(`/api/master/artifacts?sessionId=${encodeURIComponent(masterSessionId)}`)
+        setItems(result.items ?? [])
+        setRunCount(result.run_count ?? 0)
+        setError('')
+        setUpdatedAt(new Date())
+      } catch (err) {
+        setError(err instanceof Error ? err.message : '产物加载失败')
+      } finally {
+        if (!silent) setLoading(false)
+      }
+    },
+    [masterSessionId],
+  )
+
+  useEffect(() => {
+    void load(false)
+    if (!masterSessionId) return
+    const timer = window.setInterval(() => void load(true), 5_000)
+    return () => window.clearInterval(timer)
+  }, [load, masterSessionId])
+
+  const preview = useCallback(async (item: ConversationArtifact) => {
+    setPreviewError('')
+    try {
+      const res = await fetchAiServiceJson<{ token: string; url: string; expires_in: number }>(
+        '/api/artifacts/token',
+        { params: { file: item.payload_ref } },
+      )
+      if (res.success && res.data?.url) {
+        window.open(res.data.url, '_blank', 'noopener')
+      } else {
+        setPreviewError('预览失败：AI 服务暂不可用')
+      }
+    } catch {
+      setPreviewError('预览失败：AI 服务暂不可用')
+    }
+  }, [])
+  return {
+    error,
+    items,
+    load,
+    loading,
+    masterSessionId,
+    preview,
+    previewError,
+    runCount,
+    setPreviewError,
+    updatedAt,
+  }
+}

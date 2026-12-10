@@ -25,7 +25,7 @@ export function Dialog({ visible, onClose, children, className }: DialogProps) {
           className={cn(
             'm-4 w-full ' +
               MAX_WIDTH_CLASS[DIALOG_MAX_WIDTH_TIER] +
-              ' rounded-lg border border-border bg-background p-6',
+              ' rounded-lg border border-border bg-card p-6',
             className,
           )}
         >

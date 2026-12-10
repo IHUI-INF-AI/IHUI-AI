@@ -62,7 +62,6 @@ export {
 } from './dialog'
 export { Avatar, type AvatarProps } from './avatar'
 export { Badge, badgeVariants, type BadgeProps } from './badge'
-export { Tabs, type TabsProps, type TabItem } from './tabs'
 export { Switch, type SwitchProps } from './switch'
 export { Tooltip, type TooltipProps } from './tooltip'
 export { Sheet, type SheetProps } from './sheet'

@@ -289,7 +289,7 @@ function makeStyles() {
       borderColor: tokens.border.medium,
       color: tokens.text.primary,
       fontSize: rnType.strong.size,
-      backgroundColor: tokens.surface.bg,
+      backgroundColor: tokens.surface.inputBg,
     },
     submit: {
       height: rnControlHeight.touch,

@@ -26,6 +26,7 @@ import { ShieldCheck, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
   ELEVATION_STEPS,
+  rnControlHeight,
   rnRadius,
   rnSpacing,
   rnType,
@@ -44,6 +45,15 @@ import {
   verifyAutoInstallEnabled,
   type AutoInstallStatus,
 } from '../lib/auto-install'
+
+/**
+ * 右侧全局浮栏(赚米/客服/反馈)的占位宽度,卡片右缘必须让开它。
+ *
+ * 真机取证(2026-12-10,横屏 1640×720):引导卡右下角关闭键落在 x≈1556,而浮栏收起态
+ * 占 x≈1512–1618,点击被浮栏吞掉,用户只能转竖屏才点得掉。浮栏收起 = 箭头 36dp + 右边距 10dp
+ * = 46dp,再留 8dp 间隙 ⇒ 54。竖屏同样让开,免得卡片高度一变又压上。
+ */
+const FLOAT_BAR_CLEARANCE = 54
 
 export function AutoInstallGuide(): React.JSX.Element | null {
   const [visible, setVisible] = React.useState(false)
@@ -298,7 +308,8 @@ const styles = StyleSheet.create({
   card: {
     position: 'absolute',
     left: rnSpacing.lg,
-    right: rnSpacing.lg,
+    // 右侧让开全局浮栏(FLOAT_BAR_CLEARANCE),否则关闭键被浮栏压住点不到
+    right: rnSpacing.lg + FLOAT_BAR_CLEARANCE,
     bottom: '18%',
     gap: rnSpacing.md,
     padding: rnSpacing.lg,
@@ -320,8 +331,8 @@ const styles = StyleSheet.create({
   },
   titleWrap: { flex: 1, minWidth: 0, gap: rnSpacing['2xs'] },
   closeBtn: {
-    width: 32,
-    height: 32,
+    width: rnControlHeight.compact,
+    height: rnControlHeight.compact,
     marginTop: -rnSpacing.xs,
     marginRight: -rnSpacing.xs,
     alignItems: 'center',

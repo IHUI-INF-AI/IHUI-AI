@@ -324,7 +324,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: 1,
       borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     pinText: {
       fontSize: rnType.caption.size,

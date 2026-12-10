@@ -279,6 +279,26 @@ def is_tool_search_two_stage_enabled() -> bool:
     )
 
 
+def is_dynamic_tool_load_enabled() -> bool:
+    """工具面动态装载：默认 on（2026-12-09）。
+
+    背景：首轮工具面 43 枚里有 27 枚高危工具，必须"按真名直接调用"才能进审批门
+    （`invoke_tool` 拒绝高危，防包一层绕过审批）。于是高危只能挤在首轮面上，
+    每轮固定烧掉 1.2 万 tokens，新增一枚高危工具就得再加一份常驻开销。
+
+    动态装载把"可见"与"可调用"分开：首轮只留核心工具，高危工具由
+    `tool_search`/`get_tool_schema` 命中后装进**下一轮**工具面，模型按真名直接
+    调用、审批门照走；模型没检索就猜名字时回"工具不存在"，不会静默执行。
+    设 `AGENT_DYNAMIC_TOOL_LOAD=off` 可回退"全部高危首轮常驻"的旧行为。
+    """
+    return os.environ.get("AGENT_DYNAMIC_TOOL_LOAD", "on").strip().lower() not in (
+        "off",
+        "0",
+        "false",
+        "no",
+    )
+
+
 def is_tool_search_auto_plan_enabled() -> bool:
     """多意图自动并集：**默认 off**（2026-12-07 实测后定档）。
 

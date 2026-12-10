@@ -298,8 +298,6 @@ export default function PublishNewScreen() {
                 onSelect={(id) => setFormat(id as Format)}
                 colorScheme={resolvedTheme}
 
-
-
                 testID="publish-new-format-bar"
               />
 
@@ -384,8 +382,6 @@ export default function PublishNewScreen() {
                   else quickSchedule(1)
                 }}
                 colorScheme={resolvedTheme}
-
-
 
                 testID="publish-new-schedule-bar"
               />
@@ -480,7 +476,7 @@ function makeStyles() {
       borderColor: tokens.border.medium,
       color: tokens.text.primary,
       fontSize: rnType.body.size,
-      backgroundColor: tokens.surface.bg,
+      backgroundColor: tokens.surface.inputBg,
     },
     textArea: {
       minHeight: 140,

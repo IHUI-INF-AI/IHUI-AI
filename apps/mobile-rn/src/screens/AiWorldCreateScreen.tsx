@@ -190,7 +190,6 @@ export default function AiWorldCreateScreen() {
                   onSelect={setCategoryId}
                   colorScheme={resolvedTheme}
 
-
                   testID="ai-world-create-category-bar"
                 />
                 {categories.length === 0 ? (
@@ -269,7 +268,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.border.medium,
     color: tokens.text.primary,
     fontSize: rnType.body.size,
-    backgroundColor: tokens.surface.bg,
+    backgroundColor: tokens.surface.inputBg,
   },
   textarea: { minHeight: 120, lineHeight: 21 },
   categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },

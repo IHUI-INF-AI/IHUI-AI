@@ -16,11 +16,12 @@ import type {
   MessageTab,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { GlassPage } from '../../components/GlassPage'
 
 /** 消息中心 Tab/Item/Props 类型 re-export(单一来源 @ihui/types) */
@@ -164,34 +165,15 @@ export function MessageCenterScreen({
         </View>
       ) : null}
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.tabsBar}
-        contentContainerStyle={styles.tabs}
-      >
-        {tabList.map((tab) => {
-          const active = tab.key === activeTab
-          const unread = tab.unread ?? 0
-          return (
-            <Tappable
-              key={tab.key}
-              onPress={() => onSelectTab(tab.key)}
-              style={[styles.tab, active && styles.tabActive]}
-              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-            >
-              <Text style={[styles.tabText, active && styles.tabTextActive]}>{tab.label}</Text>
-              {unread > 0 ? (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{unread > 99 ? '99+' : unread}</Text>
-                </View>
-              ) : null}
-            </Tappable>
-          )
-        })}
-      </ScrollView>
+      {/* 消息分类切换走全仓唯一分段页签(未读数走 item.count 徽章,不再自画胶囊) */}
+      <SegmentedTabs
+        testID="message-center-tab-switch"
+        colorScheme={colorScheme}
+        value={activeTab}
+        onChange={(id) => onSelectTab(id as MessageTab)}
+        style={styles.tabsSwitch}
+        items={tabList.map((tab) => ({ id: tab.key, label: tab.label, count: tab.unread }))}
+      />
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
@@ -357,33 +339,11 @@ function createStyles(tk: AppThemeTokens) {
     bannerText: { flex: 1, fontSize: rnType.body.size, color: tk.text.secondary },
     searchWrap: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     // 横向 tab 条固定高度，防止横屏时被 flexGrow 压扁；高度只兜住 pill 与上下留白。
-    tabsBar: { flexGrow: 0, flexShrink: 0, height: 40 },
-    tabs: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.xs,
-      gap: rnSpacing.sm,
+    // 分类切换条:外观交给全仓唯一分段页签(未读数由 item.count 走统一徽章)
+    tabsSwitch: {
+      marginHorizontal: rnSpacing['sm-loose'],
+      marginVertical: rnSpacing.xs,
     },
-    tab: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing['2xs'],
-      height: rnControlHeight.compact,
-      paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: 0,
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.surface.card,
-    },
-    tabActive: {
-      backgroundColor: tk.brand.cta,
-    },
-    tabText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      includeFontPadding: false,
-      color: tk.text.secondary,
-    },
-    tabTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     // 未读徽标唯一形状(tab 与会话头像角标共用;角标只叠加定位)
     badge: {
       minWidth: 16,

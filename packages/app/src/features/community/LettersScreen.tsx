@@ -104,6 +104,7 @@ export function LettersScreen({
                 contentContainerStyle={styles.listContent}
                 renderItem={({ item }) => (
                   <TouchableOpacity
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     style={styles.row}
                     onPress={() => onPressConversation(item.counterpartId, item.counterpartName)}

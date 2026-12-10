@@ -104,7 +104,7 @@ function createStyles(tk: AppThemeTokens) {
     // 三屏 entryBtnHit 的处置同形。
     entryCardFace: { width: '100%', flex: 1 } as ViewStyle,
     entryCard: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',

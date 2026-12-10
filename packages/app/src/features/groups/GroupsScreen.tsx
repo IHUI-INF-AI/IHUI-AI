@@ -496,7 +496,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.medium,
       color: tk.text.primary,
       fontSize: rnType.body.size,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.inputBg,
     },
     button: {
       height: rnControlHeight.touch,
@@ -589,7 +589,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       padding: rnSpacing.md,
       borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: 'transparent',
     },
     panelMetaRow: {
       flexDirection: 'row',
@@ -608,7 +608,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.medium,
       color: tk.text.primary,
       fontSize: rnType.body.size,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.inputBg,
     },
     smallButton: {
       height: rnControlHeight.medium,

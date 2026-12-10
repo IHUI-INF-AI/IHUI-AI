@@ -396,7 +396,7 @@ function createStyles() {
       padding: rnSpacing.md,
       borderTopLeftRadius: rnRadius.xl,
       borderTopRightRadius: rnRadius.xl,
-      backgroundColor: tokens.surface.bg,
+      backgroundColor: tokens.surface.card,
     },
     chrome: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexShrink: 0 },
     title: {

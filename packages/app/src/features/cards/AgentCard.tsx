@@ -168,7 +168,7 @@ export function AgentCard({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing['sm-loose'],

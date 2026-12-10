@@ -112,6 +112,7 @@ export function HelpScreen({
             <View style={styles.neighborRow}>
               {articleDetail.prev && onOpenNeighbor ? (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={articleDetail.prev.title}
                   style={styles.neighborBtn}
@@ -127,6 +128,7 @@ export function HelpScreen({
               )}
               {articleDetail.next && onOpenNeighbor ? (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={articleDetail.next.title}
                   style={[styles.neighborBtn, styles.neighborBtnRight]}
@@ -224,6 +226,7 @@ export function HelpScreen({
                 />
                 <Text style={styles.feedbackTip}>{t('feedback.tip')}</Text>
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   style={[
                     styles.feedbackBtn,
@@ -246,6 +249,7 @@ export function HelpScreen({
             ) : null}
             {footerText && onPressFooter ? (
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={footerText}
                 style={styles.footerBtn}
@@ -274,6 +278,7 @@ export function HelpScreen({
         renderItem={({ item }) => (
           <View style={styles.card}>
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={styles.question}
               onPress={() => {
@@ -323,7 +328,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       fontSize: rnType.body.size,
       color: tk.text.primary,
     },
@@ -336,7 +341,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     question: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     questionText: {
@@ -418,7 +423,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       padding: rnSpacing.md,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     neighborBtnRight: { justifyContent: 'flex-end' },
     neighborHint: { fontSize: rnType.heading.size, color: tk.brand.DEFAULT },
@@ -440,7 +445,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     fieldLabel: {
       marginTop: rnSpacing.md,

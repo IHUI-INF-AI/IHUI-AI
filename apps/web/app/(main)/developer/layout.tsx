@@ -6,12 +6,13 @@
 
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Terminal, Key, FileText, Users, Code, Building2 } from 'lucide-react'
+import { Terminal, Key, FileText, Users, Code, Building2, BookOpen } from 'lucide-react'
 
 import { CategoryShell, type CategoryNavGroup } from '@/components/layout'
 
 export default function DeveloperLayout({ children }: { children: React.ReactNode }) {
   const t = useTranslations('developer')
+  const tPortal = useTranslations('developers')
   const pathname = usePathname()
   // IDE 页面撑满工作区,不渲染 Shell(2026-07-31 立,用户要求)
   if (pathname === '/developer/ide') {
@@ -42,7 +43,10 @@ export default function DeveloperLayout({ children }: { children: React.ReactNod
     },
     {
       label: t('navTools'),
-      items: [{ href: '/developer/ide', label: t('navIde'), icon: Code }],
+      items: [
+        { href: '/developer/ide', label: t('navIde'), icon: Code },
+        { href: '/developers', label: tPortal('title'), icon: BookOpen },
+      ],
     },
   ]
   return (

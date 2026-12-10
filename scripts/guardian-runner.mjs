@@ -7017,6 +7017,27 @@ const checks = [
       '     应急放行:HUSKY_SKIP_AI_SUPER_APP_ACCEPTANCE=1 git commit ...(不推荐;跳过会留痕)',
     ].join('\n'),
   },
+  // 342:RN 容器底色分层(2026-12-10 立,用户报「各区域容器底色跟页底冲突且不一致」)。
+  // 判据: R1 禁 `backgroundColor: *.surface.light` 作容器底(该令牌是「品牌底上的对比白字」,
+  //       不是容器档;深色下 #262626 与页底 #242424 只差 2 阶 ⇒ 卡片融进背景),
+  //       确属控件可用行内 `surface-light-exempt: <原因>` 豁免;R2 报卡片键用 surface.bg(只报数)。
+  // 四层契约: L0 页底 surface.bg / L1 区域容器透明 / L2 卡片 surface.card / L3 内层 inputBg.muted。
+  {
+    id: '342',
+    label: '🎨 RN 容器底色分层(禁 surface.light 作容器底 / 卡片键用页底色报数)',
+    script: 'check-rn-surface-layers.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['packages/app/src/', 'apps/mobile-rn/src/'],
+    skipEnv: 'HUSKY_SKIP_RN_SURFACE_LAYERS',
+    onFailHint: [
+      '  💡 红 = 又有容器拿 surface.light 当底色了（深色下与页底只差 2 阶，卡片会融进背景）。',
+      '     改法：区域容器不铺色（透明），卡片用 surface.card，输入框用 surface.inputBg。',
+      '     控件确需抬起（滑块/旋钮/悬浮钮）才保留，并在行内写 `surface-light-exempt: <原因>`。',
+      '     自检：node scripts/check-rn-surface-layers.mjs --verbose',
+      '     应急放行：HUSKY_SKIP_RN_SURFACE_LAYERS=1 git commit ...（不推荐；跳过会留痕）',
+    ].join('\n'),
+  },
   // 340:验收报告引用的证据资产必须真实存在(2026-12-09 立)。
   // 立因:真机截图资产被并发提交批量摘除,报告引用的证据在远端悬空,全链无人拦截。
   // 判据单源 = 报告正文引用;孤儿资产只报数;取不到面 ⇒ exit 2 未判定(§0.3)。
@@ -7034,6 +7055,25 @@ const checks = [
       '     改法：把证据补回 docs/acceptance/assets/（禁止用占位图冒充），或删掉报告里那处引用。',
       '     自检：node scripts/check-acceptance-assets.mjs --file 不适用，直接跑 --worktree 看点名。',
       '     应急放行：HUSKY_SKIP_ACCEPTANCE_ASSETS=1 git commit ...（不推荐；跳过会留痕）',
+    ].join('\n'),
+  },
+  // 341:分类菜单单一源头(2026-12-09 立,台账「RN 分类菜单统一收口」)。
+  // 判据: S1 旧形态文件(CategoryInlineBar/CategoryDropdown)不得回潮 / S2 旧标识符零残留 /
+  //       S3 条目核心 CategoryItemContent 只许 CategoryMenu.tsx 一个消费方 / S4 禁横滑第二形态。
+  // 补登记因:门体当日立但漏在注册表里,门 89 R2 判「文档声称已接线、五处权威点零命中」。
+  {
+    id: '341',
+    label: '🗂️ 分类菜单单一源头(旧形态不回潮 / 旧标识符零残留 / 条目核心单消费方)',
+    script: 'check-category-menu-single.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['packages/app/src/', 'apps/mobile-rn/src/'],
+    skipEnv: 'HUSKY_SKIP_CATEGORY_MENU_SINGLE',
+    onFailHint: [
+      '  💡 红 = 分类菜单又长出第二形态，或旧组件/旧标识符回来了。',
+      '     改法：统一用 packages/app/src/components/category/CategoryMenu.tsx（唯一呈现 = 收起触发按钮 + 锚定浮层）。',
+      '     自检：node scripts/check-category-menu-single.mjs --staged',
+      '     应急放行：HUSKY_SKIP_CATEGORY_MENU_SINGLE=1 git commit ...（不推荐；跳过会留痕）',
     ].join('\n'),
   },
   // 335:桌面端内置浏览器「动作面」三处对账(2026-12-04 立)。

@@ -25336,7 +25336,17 @@
       "founderRights3y": "3년 크리에이터 버전 혜택",
       "founderBadge": "창립 멤버 배지",
       "founderBuildGroup": "제품 공동 구축 그룹",
-      "renewalPriceLock": "갱신 가격 고정"
+      "renewalPriceLock": "갱신 가격 고정",
+      "scripts30Monthly": "매월 30개 스크립트",
+      "covers100Monthly": "매월 100장 커버",
+      "annual360Scripts": "연간 360개 스크립트",
+      "covers1200Yearly": "연간 1,200장 커버",
+      "monthly6000Points": "매월 6,000 포인트 생산 능력",
+      "matrix3Accounts": "3개 계정 매트릭스 일일 업데이트",
+      "deepDiagnosis2": "2회 심층 진단",
+      "customAgents50": "맞춤형 에이전트 50개",
+      "multiAccountMatrix": "멀티 계정 콘텐츠 매트릭스",
+      "batchExport": "일괄 내보내기"
     },
     "benefits": "혜택",
     "buyButton": "지금 가입",
@@ -25381,7 +25391,33 @@
     "purchase": "멤버십 구매",
     "creditTopUpTitle": "크레딧이 부족한가요?",
     "creditTopUpDesc": "1,000 크레딧 ¥19.90. 필요한 만큼 충전, 멤버십 등급과 무관.",
-    "creditTopUpCta": "크레딧 구매"
+    "creditTopUpCta": "크레딧 구매",
+    "slowHint": "로딩이 조금 느립니다",
+    "scanTitleWechat": "WeChat QR 결제",
+    "scanTitleAlipay": "Alipay QR 결제",
+    "scanHintWechat": "WeChat으로 QR 코드를 스캔하여 결제를 완료하세요",
+    "scanHintAlipay": "Alipay로 QR 코드를 스캔하여 결제를 완료하세요",
+    "waitingPay": "결제 확인을 기다리는 중입니다. 결제가 완료되면 이 페이지가 자동으로 갱신됩니다",
+    "payChannelUnavailable": "결제 채널이 아직 개통되지 않았습니다(WeChat/Alipay 가맹점 설정 누락). 주문은 생성되었지만 결제할 수 없습니다.",
+    "contactAdmin": "서버에서 결제 가맹점을 설정한 후 다시 시도해 주세요. 관리자에게 문의하세요.",
+    "orderFailed": "주문 실패",
+    "firstOrderDiscount": "첫 구매 {percent}% 할인",
+    "renewalDiscount": "갱신 {percent}% 할인",
+    "referralLabel": "추천 코드(선택 · 입력하면 추천인에게 수수료가 지급됩니다)",
+    "referralPlaceholder": "8자리 코드",
+    "renewalExpiresIn": "{level} 만료까지 {days}일 남음",
+    "renewalDiscountNow": "갱신 {percent}% 할인",
+    "newUserHeadline": "신규 한정: 첫 달 ¥19.9",
+    "newUserHint": "30일 크리에이터 플랜 혜택, 1인 1회",
+    "newUserCta": "¥19.9로 시작",
+    "quotaFreeLabel": "무료",
+    "quotaFreeValue": "하루 {points} 포인트",
+    "quotaVipLabel": "멤버십",
+    "quotaVipValue": "하루 {points} 포인트부터",
+    "quotaVipMultiple": " ({multiple}배)",
+    "quotaMonthlyBonus": ", 매월 {points} 포인트 추가",
+    "referEarn": "추천 수익",
+    "enterpriseQuote": "엔터프라이즈 견적(팀/시트)"
   },
   "wallet": {
     "ledgerTitle": "계정 내역",
@@ -27876,7 +27912,7 @@
     "callback": "Apple 로그인 콜백"
   },
   "developers": {
-    "title": "개발자",
+    "title": "개발자 포털",
     "description": "개발자 문서 및 리소스"
   },
   "google": {

@@ -347,6 +347,14 @@ export function LoginScreen() {
   const fullUserRef = useRef<AuthUser | null>(null)
   // 同步重入锁:setState 在回调内读取仍是旧值,快速双击会在 loading 翻转前发出两次登录请求
   const loginInFlightRef = useRef(false)
+  // 2026-12-10 真机(横屏 1640x720)定性:登录失败时 shared 的红条渲染在页面顶部,
+  // 而用户必须滚到底部才够得到「登录」按钮 ⇒ 提交后红条在屏幕外,表现为"点了完全没反应"。
+  // 实测证据:点按钮后服务端重试计数从「剩余 4 次」掉到「剩余 2 次」(请求确实发出),
+  // 但截图里没有任何 loading/错误。这里在提交时把滚动位置收回顶部,让 loading 与红条都可见。
+  const bodyScrollRef = useRef<ScrollView>(null)
+  const revealTopFeedback = useCallback(() => {
+    bodyScrollRef.current?.scrollTo({ y: 0, animated: true })
+  }, [])
 
   // ===== FloatBox 非阻塞错误提示(对齐 uniapp uni.showToast,替代阻塞式 Alert.alert) =====
   const [toastVisible, setToastVisible] = useState(false)
@@ -633,6 +641,7 @@ export function LoginScreen() {
 
   // 实际邮箱验证码登录(不含协议检查,供协议弹窗「同意」后直接续登)
   const performEmailLogin = useCallback(async () => {
+    revealTopFeedback()
     if (!email.trim() || !emailCode.trim()) {
       form.setError('auth.invalidCredentials')
       return
@@ -661,7 +670,7 @@ export function LoginScreen() {
       setEmailLoading(false)
       loginInFlightRef.current = false
     }
-  }, [email, emailCode, form, navigateAfterLogin, persistLoginHistory, t])
+  }, [email, emailCode, form, navigateAfterLogin, persistLoginHistory, t, revealTopFeedback])
 
   const handleLoginByEmailCode = useCallback(() => {
     if (!checkAgreement('email')) return
@@ -694,6 +703,7 @@ export function LoginScreen() {
 
   // 实际手机验证码登录(不含协议检查,供协议弹窗「同意」后直接续登)
   const performPhoneLogin = useCallback(async () => {
+    revealTopFeedback()
     if (!phone.trim() || !phoneCode.trim()) {
       form.setError('auth.invalidCredentials')
       return
@@ -723,7 +733,7 @@ export function LoginScreen() {
       setPhoneLoading(false)
       loginInFlightRef.current = false
     }
-  }, [phone, phoneCode, form, navigateAfterLogin, persistLoginHistory, t])
+  }, [phone, phoneCode, form, navigateAfterLogin, persistLoginHistory, t, revealTopFeedback])
 
   // ===== 手机号 tab 自动回填最近登录手机号(对齐 web 端) =====
   // onTabChange 经 SharedLoginScreen 每次 activeTab 变化(含初始 defaultTab=phone)回调;
@@ -826,8 +836,9 @@ export function LoginScreen() {
   // ===== password 登录回调(注入协议检查) =====
   // 实际密码登录(不含协议检查,供协议弹窗「同意」后直接续登)
   const performPasswordLogin = useCallback(async () => {
+    revealTopFeedback()
     await form.login()
-  }, [form])
+  }, [form, revealTopFeedback])
 
   const handlePasswordLogin = useCallback(() => {
     if (!checkAgreement('password')) return
@@ -1181,6 +1192,7 @@ export function LoginScreen() {
             （2026-12-01 真机实测：上滑无位移）。这里给整屏套竖向 ScrollView：
             正常字号仍由共享页 flexGrow 填满居中，大字号时内容按真实高度撑开、可滚到底。 */}
         <ScrollView
+          ref={bodyScrollRef}
           style={styles.body}
           contentContainerStyle={styles.bodyContent}
           keyboardShouldPersistTaps="handled"
@@ -1197,6 +1209,8 @@ export function LoginScreen() {
             onAccountChange={form.setAccount}
             onPasswordChange={form.setPassword}
             onLogin={handlePasswordLogin}
+            // 协议拦截/提交错误的红字渲染在内容顶部,滚到底点登录时宿主把视口收回顶部(2026-12-10 真机定性)
+            onRevealFeedback={revealTopFeedback}
             // G-958:web 预览无系统浏览器授权会话/deep link 回跳通道,不渲染"打开网页登录"按钮
             // (点下去必被本文件 ssoLogin 的 web 分支拒绝);原生端保持现有 SSO 链路。
             onSsoLogin={Platform.OS === 'web' ? undefined : form.ssoLoginAction}
@@ -1439,6 +1453,12 @@ const styles = StyleSheet.create({
     // ScrollView 内容容器至少铺满视口：正常字号保持原「垂直居中」观感，
     // 大字号内容高于视口时由子元素真实高度撑开，滚动可达底部。
     flexGrow: 1,
+    // 2026-12-10 真机(横屏 1640x720)二次定位:居中**无论放在 page 还是这里**都会让
+    // Android ScrollView 的触摸命中整体下移(实测:点顶部 tab 落进邮箱输入框、点"登录"
+    // 落进验证码框,偏差约 150-170dp)。根因是内容居中时 ScrollView 仍按「内容从 0 起」
+    // 换算触点,而内容实际起点在 (视口-内容高)/2。故彻底不居中,内容从顶部排序,
+    // 顶部呼吸由 paddingTop 提供(数值取 section 档,与页面横向留白 md-loose 同族)。
+    paddingTop: rnSpacing['2xl'],
   },
   // 页头纯图标:53dp,与 packages/app imageStyles.logoImage 同档;
   // 官方 PNG 自带黑底圆角,不再叠加 borderRadius 裁剪。

@@ -18,7 +18,7 @@ import {
 } from 'react-native'
 import { ChevronDown } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { CategoryItem, ColorSchemeName } from './types'
 import { Tappable } from '@ihui/ui-native'
 import { CategoryItemContent, categoryItemA11yLabel } from './category-bar-core'
@@ -73,11 +73,48 @@ export interface CategoryMenuProps {
   testID?: string
 }
 
-interface AnchorRect {
+export interface AnchorRect {
   x: number
   y: number
   width: number
   height: number
+}
+
+/**
+ * 锚定面板的落位计算(纯函数,便于取证)。
+ *
+ * 下方空间够 ⇒ 贴在触发器下沿 `anchor.y + height + 4`;
+ * 下方放不下 ⇒ 上翻,且**用 `bottom` 贴住触发器上沿**,而不是 `top = y - maxHeight`。
+ * 后者的 bug:maxHeight(320)远大于实际内容高度时(典型只有两三个选项),面板被顶到屏幕最上方 ——
+ * 真机 1640×720 横屏实测「全部 ⌄」在 y=634,面板画到 y≈40,距离触发器 500+ px,锚定关系肉眼失效。
+ */
+export function computePanelStyle({
+  anchor,
+  screenWidth,
+  screenHeight,
+  panelWidth,
+  panelMaxHeight,
+}: {
+  anchor: AnchorRect | null
+  screenWidth: number
+  screenHeight: number
+  panelWidth: number
+  panelMaxHeight: number
+}): ViewStyle {
+  const left = anchor
+    ? Math.min(Math.max(16, anchor.x), screenWidth - 16 - panelWidth)
+    : 16
+  if (!anchor) {
+    return { top: 96, left, width: screenWidth - 32, maxHeight: panelMaxHeight }
+  }
+  const below = screenHeight - (anchor.y + anchor.height) - 16
+  const flip = below < 180 && anchor.y > 200
+  if (flip) {
+    // 上方空间不足时收缩高度,保证面板始终完整可见且不越过状态栏
+    const maxHeight = Math.min(panelMaxHeight, Math.max(120, anchor.y - 12))
+    return { bottom: screenHeight - anchor.y + 4, left, width: panelWidth, maxHeight }
+  }
+  return { top: anchor.y + anchor.height + 4, left, width: panelWidth, maxHeight: panelMaxHeight }
 }
 
 export function CategoryMenu({
@@ -184,18 +221,13 @@ export function CategoryMenu({
   const maxPanelWidth = screenWidth - 32
   const preferredWidth = items.length > 8 ? maxPanelWidth : Math.max(anchor?.width ?? 0, 240)
   const panelWidth = Math.min(maxPanelWidth, preferredWidth)
-  let panelStyle: ViewStyle
-  if (anchor) {
-    const below = screenHeight - (anchor.y + anchor.height) - 16
-    const flip = below < 180 && anchor.y > 200
-    panelStyle = {
-      top: flip ? Math.max(16, anchor.y - panelMaxHeight - 4) : anchor.y + anchor.height + 4,
-      left: Math.min(Math.max(16, anchor.x), screenWidth - 16 - panelWidth),
-      width: panelWidth,
-    }
-  } else {
-    panelStyle = { top: 96, left: 16, width: maxPanelWidth }
-  }
+  const panelStyle = computePanelStyle({
+    anchor,
+    screenWidth,
+    screenHeight,
+    panelWidth,
+    panelMaxHeight,
+  })
 
   const handleSelect = useCallback(
     (id: string) => {
@@ -259,7 +291,7 @@ export function CategoryMenu({
         </Animated.View>
         <Animated.View
           accessibilityViewIsModal
-          style={[styles.panel, panelStyle, { maxHeight: panelMaxHeight, opacity: fade, transform: [{ scale }] }]}
+          style={[styles.panel, panelStyle, { opacity: fade, transform: [{ scale }] }]}
         >
           <ScrollView
             accessibilityRole="menu"
@@ -404,7 +436,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: ColorSchemeName) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['xs-loose'],
-      minHeight: 32,
+      minHeight: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,

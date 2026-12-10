@@ -18,6 +18,8 @@ import {
   postWebviewBridgeEvent,
 } from '@ihui/shared/constants/webview-bridge'
 import { useAnalytics } from '@/hooks/use-analytics'
+import { useAuthGate } from '@/hooks/use-auth-gate'
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { isPermanentVipDuration } from '@ihui/shared'
 import { cn } from '@/lib/utils'
@@ -59,7 +61,7 @@ interface PayStatusResult {
   payInfo?: PayInfo
 }
 
-type PaymentMethod = 'wechat' | 'alipay'
+type PaymentMethod = 'wechat' | 'alipay' | 'balance'
 
 const formatCNY = (cents: number) => formatCnyCents(cents, { digits: 2 })
 
@@ -76,7 +78,7 @@ function DetailsContent() {
   const [levelId, setLevelId] = React.useState<string | null>(() =>
     typeof window === 'undefined'
       ? null
-      : new URLSearchParams(window.location.search).get('levelId') ?? '',
+      : (new URLSearchParams(window.location.search).get('levelId') ?? ''),
   )
   React.useEffect(() => {
     // 兜底:SSR 首帧为 null 的极端路径,水合后补一次(正常浏览器端不会走到这里)
@@ -93,12 +95,23 @@ function DetailsContent() {
   const [order, setOrder] = React.useState<OrderResult | null>(null)
   const [paid, setPaid] = React.useState(false)
   const [referralCode, setReferralCode] = React.useState('')
+  const [balanceErr, setBalanceErr] = React.useState('')
+  const [balancePending, setBalancePending] = React.useState(false)
   const paidNotified = React.useRef(false)
   const { track } = useAnalytics()
+  // 2026-12-10 登录闸:未登录点「立即订阅」此前直接 POST /api/vip/order → 401 →
+  // 只在按钮上方印一行 purchaseFail 红字,用户看到的是「报错」而不是「去登录」。
+  // 正确行为:未登录先弹登录框(登录后回跳本页),已登录才下单。
+  const { ready: authReady, allow: authed } = useAuthGate()
 
   const METHODS: { id: PaymentMethod; label: string }[] = [
     { id: 'wechat', label: tp('checkout.wechat') },
     { id: 'alipay', label: tp('checkout.alipay') },
+    // 2026-12-10:余额支付此前只有 RN/小程序有,Web 详情页漏了这一档 ——
+    // 后端 POST /vip/order 早已支持 paymentMethod='balance'(不预下单),
+    // 由 POST /api/pay/balance 同一事务扣款+激活,零第三方跳转、即时到账。
+    // 有余额的用户被逼去扫码,等于把最快的一条路关掉(端间能力不一致)。
+    { id: 'balance', label: tp('checkout.balance') },
   ]
 
   // 2026-12-10:不用 useQuery —— 生产实测该页在「工作区右侧视图」里时,它的订阅更新
@@ -141,7 +154,8 @@ function DetailsContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           vipLevelId,
-          paymentMethod: method === 'alipay' ? 'alipay' : 'wechat_native',
+          paymentMethod:
+            method === 'balance' ? 'balance' : method === 'alipay' ? 'alipay' : 'wechat_native',
           // 推广码：选填，有值才带上去，服务端据此建立分销绑定
           ...(referralCode.trim() ? { referralCode: referralCode.trim() } : {}),
         }),
@@ -150,6 +164,64 @@ function DetailsContent() {
       setOrder(data)
     },
   })
+
+  /**
+   * 统一订阅入口:先过登录闸,再按支付方式分流。
+   * 余额支付 = 下单 + 同事务扣款激活(POST /api/pay/balance),即时到账、无第三方跳转。
+   */
+  const handleSubscribe = async (vipLevelId: string) => {
+    if (!authReady) return
+    if (!authed) {
+      const returnTo =
+        typeof window === 'undefined' ? '/vip' : window.location.pathname + window.location.search
+      openLoginDialogOnce(returnTo)
+      return
+    }
+    if (method !== 'balance') {
+      orderMut.mutate(vipLevelId)
+      return
+    }
+    setBalanceErr('')
+    setBalancePending(true)
+    try {
+      const created = await orderMut.mutateAsync(vipLevelId)
+      const res = await apiOrThrow<{
+        paid: boolean
+        orderNo: string
+        activated?: boolean
+        warning?: string
+      }>('/api/pay/balance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderNo: created.orderNo }),
+      })
+      if (res.activated === false) {
+        // 钱已扣、发货失败:如实告知订单号,不谎报成功(后端同事务已保证钱与订单一致)
+        setBalanceErr(res.warning || `${t('purchaseFail')}: ${created.orderNo}`)
+        return
+      }
+      setOrder(null) // 已即时结清,不必再进扫码轮询
+      setPaid(true)
+      if (!paidNotified.current) {
+        paidNotified.current = true
+        postWebviewBridgeEvent(
+          createWebviewBridgeEvent({
+            type: 'payment',
+            action: 'paid',
+            status: 'ok',
+            payload: { orderNo: created.orderNo, scene: 'vip' },
+          }),
+        )
+      }
+      track({ name: 'payment_success', category: 'commerce', label: 'vip', props: { method } })
+    } catch (e) {
+      // 失败不留在「余额订单」状态里:用户改选微信/支付宝时应从干净状态重新下单
+      setOrder(null)
+      setBalanceErr((e as Error).message)
+    } finally {
+      setBalancePending(false)
+    }
+  }
 
   React.useEffect(() => {
     if (!order?.orderNo) return
@@ -201,7 +273,7 @@ function DetailsContent() {
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         {slow ? (
           <>
-            <span>加载有点慢</span>
+            <span>{t('slowHint')}</span>
             <Button
               variant="outline"
               size="sm"
@@ -210,7 +282,7 @@ function DetailsContent() {
                 void loadLevels()
               }}
             >
-              重试
+              {tp('retry')}
             </Button>
           </>
         ) : (
@@ -246,22 +318,25 @@ function DetailsContent() {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
         <h1 className="text-display font-bold tracking-tight">
-          {isAlipay ? '支付宝扫码支付' : '微信扫码支付'}
+          {isAlipay ? t('scanTitleAlipay') : t('scanTitleWechat')}
         </h1>
         <p className="text-body text-muted-foreground">
-          金额：<span className="font-bold text-foreground">{formatCNY(order.amount)}</span>
+          {tp('amount')}:{' '}
+          <span className="font-bold text-foreground">{formatCNY(order.amount)}</span>
         </p>
         <div className="flex justify-center rounded-lg border border-border bg-white p-3">
           <QRCodeCanvas value={qrValue} size={240} level="M" />
         </div>
         <p className="text-label text-muted-foreground">
-          {isAlipay ? '请用支付宝扫描二维码完成支付' : '请用微信扫描二维码完成支付'}
+          {isAlipay ? t('scanHintAlipay') : t('scanHintWechat')}
         </p>
         <p className="flex items-center justify-center gap-1 text-label text-muted-foreground">
           <Loader2 className="h-3 w-3 animate-spin" />
-          等待支付确认中,支付完成后本页自动更新
+          {t('waitingPay')}
         </p>
-        <p className="text-label text-muted-foreground">订单号：{order.orderNo}</p>
+        <p className="text-label text-muted-foreground">
+          {tp('orderNo')}: {order.orderNo}
+        </p>
         <Button variant="outline" onClick={() => setOrder(null)}>
           {tc('back')}
         </Button>
@@ -273,9 +348,11 @@ function DetailsContent() {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
         <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-4 text-body text-amber-700">
-          支付通道暂未开通（微信/支付宝商户配置缺失），订单已创建但无法支付。
+          {t('payChannelUnavailable')}
           <br />
-          订单号：{order.orderNo}。请联系管理员在服务端配置支付商户后重试。
+          {tp('orderNo')}: {order.orderNo}
+          <br />
+          {t('contactAdmin')}
         </div>
         <Button asChild>
           <Link href="/vip">{tc('back')}</Link>
@@ -288,7 +365,7 @@ function DetailsContent() {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-body text-destructive">
-          下单失败：{order.payInfo.error}
+          {t('orderFailed')}: {order.payInfo.error}
         </div>
         <Button variant="outline" onClick={() => setOrder(null)}>
           {tc('back')}
@@ -341,12 +418,20 @@ function DetailsContent() {
                 </span>
                 {level.firstPurchaseDiscountBps ? (
                   <span className="text-label font-medium text-emerald-600">
-                    首单 {((10000 - level.firstPurchaseDiscountBps) / 1000).toFixed(1).replace('.0', '')} 折
+                    {t('firstOrderDiscount', {
+                      off: ((10000 - level.firstPurchaseDiscountBps) / 1000)
+                        .toFixed(1)
+                        .replace('.0', ''),
+                      percent: Math.round((10000 - level.firstPurchaseDiscountBps) / 100),
+                    })}
                   </span>
                 ) : null}
                 {level.renewalDiscountBps ? (
                   <span className="text-label font-medium text-amber-600">
-                    续费 {((10000 - level.renewalDiscountBps) / 1000).toFixed(1).replace('.0', '')} 折
+                    {t('renewalDiscount', {
+                      off: ((10000 - level.renewalDiscountBps) / 1000).toFixed(1).replace('.0', ''),
+                      percent: Math.round((10000 - level.renewalDiscountBps) / 100),
+                    })}
                   </span>
                 ) : null}
               </div>
@@ -403,13 +488,16 @@ function DetailsContent() {
               ))}
 
               <div className="pt-3">
-                <label htmlFor="referral-code" className="font-[weight:inherit] text-body text-muted-foreground">
-                  推广码（选填，填了能把佣金算给推荐你的人）
+                <label
+                  htmlFor="referral-code"
+                  className="font-[weight:inherit] text-body text-muted-foreground"
+                >
+                  {t('referralLabel')}
                 </label>
                 <Input
                   id="referral-code"
                   className="mt-1"
-                  placeholder="八位推广码"
+                  placeholder={t('referralPlaceholder')}
                   maxLength={8}
                   value={referralCode}
                   onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
@@ -420,16 +508,22 @@ function DetailsContent() {
                 <p className="pt-2 text-body text-destructive">
                   {t('purchaseFail')}: {(orderMut.error as Error).message}
                 </p>
+              ) : balanceErr ? (
+                <p className="pt-2 text-body text-destructive">
+                  {t('purchaseFail')}: {balanceErr}
+                </p>
               ) : null}
 
               <Button
                 className="mt-4 w-full"
                 size="lg"
-                disabled={orderMut.isPending}
-                onClick={() => orderMut.mutate(level.id)}
+                disabled={orderMut.isPending || balancePending}
+                onClick={() => void handleSubscribe(level.id)}
               >
-                {orderMut.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {t('subscribe')}
+                {(orderMut.isPending || balancePending) && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                {authReady && !authed ? `${tc('login')} · ${t('subscribe')}` : t('subscribe')}
               </Button>
             </CardContent>
           </Card>

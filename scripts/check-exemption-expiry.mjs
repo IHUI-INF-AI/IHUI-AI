@@ -278,6 +278,10 @@ const FAMILY_LIFETIME_DAYS = {
    * 这个形状时按 30 天到期重判,不落"未登记族"红点(E4)—— 两道门分属寿命与合法性,不互顶账。
    */
   'plan-sha-noncommit-exempt': 30,
+  'surface-light-exempt': 365,
+  'page-bg-exempt': 365,
+  'region-bg-exempt': 365,
+  'input-bg-exempt': 365,
 }
 /** 标记词表按**形状**发现而不是白名单:清单会腐烂,新门刚加的族必须当天就被看见。 */
 const MARKER_RE = /(?:[a-z][a-z0-9-]*-exempt(?:-file)?|ihui-allow-important)\s*:/gi

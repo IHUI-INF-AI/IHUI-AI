@@ -353,7 +353,7 @@ export function QueueInteractionBar({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: tokens.surface.muted,
+    backgroundColor: tokens.surface.card,
     borderRadius: rnRadius.md,
     padding: rpx(16),
     gap: rpx(10),

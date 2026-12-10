@@ -18,11 +18,10 @@
  */
 
 import * as React from 'react'
-import { Bot, CheckCircle2, ShieldAlert, X } from 'lucide-react'
+import { Bot, CheckCircle2, ShieldAlert } from 'lucide-react'
 import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
-import { cn } from '@/lib/utils'
 import type { MasterRunView } from './master-types'
 import { useSmartPoll } from './master-poll'
 import {
@@ -75,65 +74,7 @@ function durationText(start: string | null | undefined, end: string | null | und
 function titleOf(run: MasterRunView): string {
   return stripInternalIds(run.goal || run.definitionName || '') || '刚才那件'
 }
-
-interface NudgeProps {
-  tone: 'gold' | 'red' | 'green'
-  icon: typeof Bot
-  title: string
-  body: string
-  className?: string
-  onClose?: () => void
-}
-
-/** 一条「留言」而不是一条「状态」：第一人称、说清后果、指明去处。 */
-function Nudge({ tone, icon: Icon, title, body, className, onClose }: NudgeProps) {
-  return (
-    <div
-      className={cn(
-        'mx-4 mb-1.5 flex gap-2 rounded-lg border border-master-soft-4 px-2.5 py-2',
-        tone === 'gold' && 'bg-master-gold-soft',
-        tone === 'red' && 'bg-master-red-soft',
-        tone === 'green' && 'bg-master-green-soft',
-        className,
-      )}
-    >
-      <Icon
-        className={cn(
-          'mt-[1px] h-3.5 w-3.5 shrink-0',
-          tone === 'gold' && 'text-master-gold',
-          tone === 'red' && 'text-master-red',
-          tone === 'green' && 'text-master-green',
-        )}
-        aria-hidden
-      />
-      <div className="min-w-0 flex-1">
-        <p
-          className={cn(
-            'text-size-caption font-medium leading-4',
-            tone === 'gold' && 'text-master-gold',
-            tone === 'red' && 'text-master-red',
-            tone === 'green' && 'text-master-green',
-          )}
-        >
-          {title}
-        </p>
-        <p className="mt-0.5 break-words text-size-caption leading-4 text-master-ink-muted">
-          {body}
-        </p>
-      </div>
-      {onClose && (
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="关掉这条留言"
-          className="mt-0.5 h-4 w-4 shrink-0 rounded text-master-ink-faint transition-colors hover:bg-master-soft-2 hover:text-master-ink"
-        >
-          <X className="mx-auto h-3 w-3" aria-hidden />
-        </button>
-      )}
-    </div>
-  )
-}
+import { Nudge } from './master-nudge-card'
 
 export interface MasterNudgeProps {
   /** 当前总管会话；为空时不查任务（待确认是全局量，照常显示）。 */
@@ -269,4 +210,3 @@ export function MasterNudge({ sessionId, className }: MasterNudgeProps) {
 
   return null
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

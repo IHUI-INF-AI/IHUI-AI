@@ -40,6 +40,7 @@ export default function HrHubPage() {
     <DomainHub
       title={t('title')}
       description={t('subtitle')}
+      department={{ name: '人事行政部', href: '/company/departments/hr' }}
       icon={UsersRound}
       sections={[
         { title: t('sectionSelf'), items: SELF_SERVICE_ITEMS },

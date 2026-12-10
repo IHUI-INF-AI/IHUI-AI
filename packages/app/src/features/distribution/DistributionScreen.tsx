@@ -41,6 +41,7 @@ import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -201,29 +202,14 @@ export function DistributionScreen({
 
           {earningsCard ? (
             <View style={styles.earningsTabsCard}>
-              <View style={styles.earningsTabs}>
-                {earningsCard.tabs.map((tab) => (
-                  <Tappable
-                    key={tab.key}
-                    style={[
-                      styles.earningsTab,
-                      earningsCard.activeTab === tab.key ? styles.earningsTabActive : null,
-                    ]}
-                    onPress={() => earningsCard.onSelectTab(tab.key)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: earningsCard.activeTab === tab.key }}
-                  >
-                    <Text
-                      style={[
-                        styles.earningsTabText,
-                        earningsCard.activeTab === tab.key ? styles.earningsTabTextActive : null,
-                      ]}
-                    >
-                      {tab.label}
-                    </Text>
-                  </Tappable>
-                ))}
-              </View>
+              {/* 收益维度切换走全仓唯一分段页签 */}
+              <SegmentedTabs
+                testID="distribution-earnings-tab-switch"
+                colorScheme={colorScheme}
+                value={earningsCard.activeTab}
+                onChange={(id) => earningsCard.onSelectTab(id)}
+                items={earningsCard.tabs.map((tab) => ({ id: tab.key, label: tab.label }))}
+              />
               <View style={styles.earningsItems}>
                 {earningsCard.items.map((item) => (
                   <View key={item.label} style={styles.earningsItem}>
@@ -503,8 +489,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.lg,
-      borderWidth: 1,
-      borderColor: 'transparent',
       backgroundColor: tk.surface.card,
     },
     functionBlockIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
@@ -594,8 +578,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
-      borderWidth: 1,
-      borderColor: 'transparent',
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
@@ -631,16 +613,6 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.light,
     },
-    earningsTabs: { flexDirection: 'row', gap: rnSpacing.sm },
-    earningsTab: {
-      paddingVertical: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.bg,
-    },
-    earningsTabActive: { backgroundColor: tk.brand.cta },
-    earningsTabText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    earningsTabTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     earningsItems: { flexDirection: 'row', marginTop: rnSpacing.md },
     earningsItemValue: {
       fontSize: rnType.heading.size,
@@ -721,8 +693,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
-      borderWidth: 1,
-      borderColor: 'transparent',
     },
     earningsRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
     earningsItem: { alignItems: 'center', flex: 1, minWidth: 88 },
@@ -803,7 +773,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: 'transparent',
       marginBottom: rnSpacing.sm,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
     },
     productTitle: {
       fontSize: rnType.title.size,

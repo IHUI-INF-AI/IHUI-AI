@@ -396,7 +396,6 @@ export default function BusinessCardEditScreen() {
                 onSelect={(id) => patch('template', id as (typeof TEMPLATE_VALUES)[number])}
                 colorScheme={resolvedTheme}
 
-
                 testID="business-card-template-bar"
               />
             </View>
@@ -421,7 +420,6 @@ export default function BusinessCardEditScreen() {
                 selectedId={form.isPublic ? 'public' : 'private'}
                 onSelect={(id) => patch('isPublic', id === 'public')}
                 colorScheme={resolvedTheme}
-
 
                 testID="business-card-visibility-bar"
               />
@@ -504,7 +502,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.border.medium,
     color: tokens.text.primary,
     fontSize: rnType.body.size,
-    backgroundColor: tokens.surface.bg,
+    backgroundColor: tokens.surface.inputBg,
   },
   textarea: { minHeight: 100, lineHeight: 21 },
   primaryBtn: {

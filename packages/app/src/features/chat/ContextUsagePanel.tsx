@@ -263,7 +263,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['xs-loose'],
       padding: rnSpacing.sm,
       borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: 'transparent',
     },
     panelTitle: {
       fontSize: rnType.label.size,
@@ -300,7 +300,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.xs,
       padding: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     detailRow: {
       flexDirection: 'row',

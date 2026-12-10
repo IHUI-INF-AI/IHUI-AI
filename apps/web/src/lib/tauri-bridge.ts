@@ -11,10 +11,7 @@ import { isTauriRuntime } from './api-base-url'
 // L05:命令名统一从注册表取,调用点不再写字面量
 import { DESKTOP_COMMANDS } from './desktop-commands'
 import { compareVersions } from './app-version-gate'
-import {
-  isNativeBridgeCommandAvailable,
-  isNativeBridgeFeaturesEnabled,
-} from './native-bridge-state'
+import { isNativeBridgeCommandAvailable, isNativeBridgeFeaturesEnabled } from './native-bridge-state'
 
 export { formatFileSize } from '@ihui/shared/utils/format'
 

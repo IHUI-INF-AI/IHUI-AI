@@ -248,7 +248,7 @@ export type {
 } from '../../../../packages/app/src/components/category'
 // 分段页签(全仓唯一「页面级切换」控件):同上方纪律 —— re-export 真实组件,不另写假实现。
 // 缺这条出口时,任何换用它的屏在用例里渲染到就是 "Element type is invalid: got: undefined"。
-export { SegmentedTabs } from '../../../../packages/app/src/components/common/SegmentedTabs'
+export { SegmentedTabs, computeTabDensity } from '../../../../packages/app/src/components/common/SegmentedTabs'
 export type {
   SegmentedTabItem,
   SegmentedTabsProps,

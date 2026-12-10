@@ -61,7 +61,7 @@ export function createAboutStyles(tk: AppThemeTokens) {
       color: tk.brandAccent.deep,
     },
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',

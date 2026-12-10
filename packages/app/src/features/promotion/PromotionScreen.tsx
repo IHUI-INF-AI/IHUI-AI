@@ -93,6 +93,7 @@ export function PromotionScreen({
               </View>
               {item.status === 'available' ? (
                 <TouchableOpacity
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   style={styles.useBtn}
                   onPress={() => onUse(item)}
@@ -125,7 +126,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
     },
     row: { flexDirection: 'row', alignItems: 'center' },
     amountBox: { width: 80, alignItems: 'center' },

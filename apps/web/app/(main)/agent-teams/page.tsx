@@ -20,6 +20,7 @@ import {
   type SubagentDispatch,
   type SubagentGlobalStats,
 } from '@ihui/api-client'
+import { BackButton } from '@/components/common'
 import { RunDetail } from './run-detail'
 
 type StatusFilter = 'all' | 'running' | 'completed' | 'failed'
@@ -91,6 +92,7 @@ export default function AgentTeamsPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-4">
+      <BackButton fallbackHref="/teams" />
       <div className="mb-4 flex items-center gap-2">
         <UsersRound className="h-5 w-5 text-primary" />
         <h1 className="text-display font-bold">{t('title')}</h1>

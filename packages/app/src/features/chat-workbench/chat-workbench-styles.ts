@@ -52,7 +52,7 @@ export function createChatWorkbenchStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.light,
     },
@@ -79,7 +79,7 @@ export function createChatWorkbenchStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.control,
       borderLeftWidth: 2,
       borderLeftColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     rowActive: {
       borderLeftColor: tk.brandAccent.deep,

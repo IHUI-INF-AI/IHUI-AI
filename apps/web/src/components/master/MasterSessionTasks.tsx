@@ -18,50 +18,12 @@
  * 只展示顶层任务（有 parentRunId 的子 run 归父任务，避免一条任务拆成十几行）。
  */
 
-import * as React from 'react'
 import { Activity, ChevronDown, FileText, Pause, Play } from 'lucide-react'
-import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 
 import { cn } from '@/lib/utils'
-import type { MasterRunLogItem, MasterRunView } from './master-types'
-import { masterStatusLabel, masterStatusStyle, stripInternalIds } from './master-utils'
+import { masterStatusLabel, masterStatusStyle } from './master-utils'
 
-const POLL_MS = 8_000
-const ACTIVE_STATUSES: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
-
-interface ApiBody<T> {
-  code: number
-  message?: string
-  data?: T
-}
-
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
-    ...init,
-    credentials: 'include',
-    headers: {
-      'content-type': 'application/json',
-      'X-Requested-With': 'XMLHttpRequest',
-      ...(init?.headers ?? {}),
-    },
-  })
-  const body = (await response.json().catch(() => ({}))) as ApiBody<T>
-  if (!response.ok || body.code !== 0 || body.data === undefined) {
-    throw new Error(body.message || '请求失败')
-  }
-  return body.data
-}
-
-function clockOf(value: string): string {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit' }).format(date)
-}
-
-function titleOf(run: MasterRunView): string {
-  const text = stripInternalIds(run.goal || run.definitionName || '')
-  return text || '未命名任务'
-}
+import { ACTIVE_STATUSES, clockOf, titleOf, useSessionTasks } from './session-tasks-feed'
 
 export interface MasterSessionTasksProps {
   /** 当前总管会话；为空（还没建会话）时不占位置。 */
@@ -69,96 +31,10 @@ export interface MasterSessionTasksProps {
   className?: string
 }
 
+
 export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksProps) {
-  const [runs, setRuns] = React.useState<MasterRunView[] | null>(null)
-  const [expanded, setExpanded] = React.useState(false)
-  const [openLogsFor, setOpenLogsFor] = React.useState<string | null>(null)
-  const [logs, setLogs] = React.useState<
-    Record<string, { items: MasterRunLogItem[]; error?: string }>
-  >({})
-  const [busy, setBusy] = React.useState<string | null>(null)
-  const [notice, setNotice] = React.useState('')
-
-  const load = React.useCallback(async () => {
-    if (!sessionId) return
-    try {
-      const data = await api<{ items?: MasterRunView[] }>(
-        `/api/agent-registry/runs?sessionId=${encodeURIComponent(sessionId)}&limit=50&excludeHidden=1`,
-      )
-      const items = (data.items ?? [])
-        .filter((run) => !run.parentRunId)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      setRuns(items)
-    } catch {
-      // 首轮取不到就保持 null（整条不渲染）；已有数据时保持上一轮，不闪空。
-      // 成功返回空 items 才代表「确实没有任务」。
-    }
-  }, [sessionId])
-
-  React.useEffect(() => {
-    setRuns(null)
-    setOpenLogsFor(null)
-    setLogs({})
-    setNotice('')
-    if (!sessionId) return
-    let timer: number | undefined
-    const start = () => {
-      if (timer !== undefined) return
-      void load()
-      timer = window.setInterval(() => void load(), POLL_MS)
-    }
-    const stop = () => {
-      if (timer === undefined) return
-      window.clearInterval(timer)
-      timer = undefined
-    }
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') start()
-      else stop()
-    }
-    start()
-    document.addEventListener('visibilitychange', onVisibility)
-    return () => {
-      stop()
-      document.removeEventListener('visibilitychange', onVisibility)
-    }
-  }, [sessionId, load])
-
-  React.useEffect(() => {
-    if (!notice) return
-    const timer = window.setTimeout(() => setNotice(''), 3200)
-    return () => window.clearTimeout(timer)
-  }, [notice])
-
-  async function control(runId: string, action: 'pause' | 'resume') {
-    setBusy(`${runId}:${action}`)
-    try {
-      await api(`/api/master/runs/${encodeURIComponent(runId)}/${action}`, { method: 'POST' })
-      setNotice(action === 'pause' ? '已发出暂停请求，会在下一个检查点停下' : '已发出继续请求')
-      await load()
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : '操作失败')
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  async function toggleLogs(runId: string) {
-    if (openLogsFor === runId) {
-      setOpenLogsFor(null)
-      return
-    }
-    setOpenLogsFor(runId)
-    if (logs[runId]) return
-    try {
-      const data = await api<{ items?: MasterRunLogItem[] }>(
-        `/api/agent-registry/runs/${encodeURIComponent(runId)}/logs`,
-      )
-      setLogs((prev) => ({ ...prev, [runId]: { items: data.items ?? [] } }))
-    } catch {
-      setLogs((prev) => ({ ...prev, [runId]: { items: [], error: '日志没读到' } }))
-    }
-  }
+  const { busy, control, expanded, logs, notice, openLogsFor, runs, setExpanded, toggleLogs } =
+    useSessionTasks(sessionId)
 
   if (!runs || runs.length === 0) return null
 
@@ -290,4 +166,3 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

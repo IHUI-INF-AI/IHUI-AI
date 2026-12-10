@@ -61,7 +61,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     head: { flexDirection: 'row', alignItems: 'flex-start' },
     iconWrap: {

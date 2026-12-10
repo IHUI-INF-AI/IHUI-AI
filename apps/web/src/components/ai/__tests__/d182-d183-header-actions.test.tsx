@@ -125,7 +125,22 @@ describe('D182 锚点层:头部动作组/全屏按钮/门槛态/portal 退出键
 
   it('浮窗手势:桌面拖拽松手吸边 + 手机下拉收起(只挂 header,不抢消息区滚动)', () => {
     // 吸边:落点统一过纯函数,避免组件内出现第二套边界算法
-    expect(host).toMatch(/setFloatPosition\(\s*snapFloatPosition\(/)
+    // (2026-12-10 起先算 landed 再落库:同一份结果还要用来记"吸附边",不能只写位置)
+    expect(host).toMatch(/const landed = snapFloatPosition\(/)
+    expect(host).toMatch(/setFloatPosition\(landed\)/)
+    // 吸附边记忆:松手后按落点判边并持久化,换窗口宽度仍贴同一条边
+    expect(host).toContain('stickyEdgeOfFloat(')
+    expect(host).toContain('AI_FLOAT_EDGE_STORAGE_KEY')
+    // 左右都是"工作内容区边界"(2026-12-10):左缘不压导航栏、右缘不压右侧内容,
+    // 吸附带宽度随屏宽自适应(窄屏不会一碰就吸);FAB 同样走这两个边界
+    expect(host).toContain('floatRightBound')
+    expect(host).toContain('snapDistanceFor(')
+    expect(host).toMatch(
+      /clampFabPosition\([\s\S]{0,120}?floatLeftBound,[\s\S]{0,40}?floatRightBound,/,
+    )
+    // 键盘可达:浮窗标题栏可聚焦,Alt+方向键挪窗(不用鼠标也能摆位置)
+    expect(host).toContain('handleFloatKeyDown')
+    expect(host).toContain('tabIndex={floatMode && !isMobileSmall ? 0 : undefined}')
     // 下拉手势:move/up/cancel 三路都收(丢失 capture 也不会把面板留在半途)
     expect(host).toContain('handleSheetSwipeStart')
     expect(host).toContain('handleSheetSwipeMove')
@@ -160,7 +175,9 @@ describe('D182 锚点层:头部动作组/全屏按钮/门槛态/portal 退出键
     // 被浮窗 360 宽度拉回左侧(拖到右缘再展开了又弹回来)。作废点只有两处:
     // 重新拖面板(handleFloatDragStart)与 ⋯ 菜单的「重置窗口大小」(2026-12-09 新增)。
     expect((host.match(/setFloatFabPosition\(null\)/g) ?? []).length).toBe(2)
-    expect(host).toMatch(/handleFloatDragStart[\s\S]{0,3000}?setFloatFabPosition\(null\)/)
+    // 窗口从 3000 放宽到 6000:2026-12-10 起手处多了"左界现测 + 回写"约 10 行,
+    // setFloatFabPosition(null) 仍在本函数内、仍在越过阈值的那一刻被执行。
+    expect(host).toMatch(/handleFloatDragStart[\s\S]{0,6000}?setFloatFabPosition\(null\)/)
     expect(host).toMatch(/handleResetFloatWindow[\s\S]{0,600}?setFloatFabPosition\(null\)/)
   })
 

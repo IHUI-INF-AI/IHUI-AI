@@ -3669,7 +3669,14 @@
       "unlimitedChat": "無限對話",
       "exclusiveModel": "專屬模型",
       "prioritySupport": "優先支持",
-      "referral": "推薦獎勵"
+      "referral": "推薦獎勵",
+      "scripts30Monthly": "每月 30 條口播稿",
+      "covers100Monthly": "每月 100 張封面／配圖",
+      "annual360Scripts": "全年 360 條口播稿產能",
+      "covers1200Yearly": "全年 1,200 張封面產出",
+      "monthly6000Points": "每月 6,000 點產能",
+      "matrix3Accounts": "3 個帳號矩陣日更",
+      "deepDiagnosis2": "2 次深度診斷"
     },
     "subtitle": "開通會員,尊享更多權益",
     "retry": "重試",
@@ -3708,7 +3715,13 @@
     "popSub": "解鎖全部高級內容與專屬服務",
     "viewNow": "立即查看",
     "balancePaid": "餘額支付成功,訂單 {orderNo}",
-    "balancePay": "餘額支付"
+    "balancePay": "餘額支付",
+    "enterprise": {
+      "title": "企業版 · 團隊／席位方案",
+      "desc": "免費企業診斷（30 分鐘線上）｜私有知識庫 + 專屬交付",
+      "points": "年費方案與席位報價按團隊規模定，支持私有化部署",
+      "action": "了解企業方案"
+    }
   },
   "vipBenefit": {
     "title": "會員權益"
@@ -7070,7 +7083,27 @@
     "videoSubtitle": "一句話生成腳本、素材、合成與字幕，全流程 AI 自動完成",
     "videoTaskId": "任務 ID",
     "videoTitle": "AI 視頻編排",
-    "viewDetail": "查看詳情"
+    "viewDetail": "查看詳情",
+    "tabAigc": "AIGC",
+    "tabCert": "認證",
+    "tabCourses": "課程",
+    "tabPolicy": "政策",
+    "aigcAll": "全部類型",
+    "aigcText": "文字",
+    "aigcImage": "圖片",
+    "aigcVideo": "影片",
+    "aigcAudio": "音訊",
+    "aigcCode": "程式碼",
+    "aigc3d": "3D",
+    "aigcAgent": "智慧體",
+    "certAllLevels": "全部級別",
+    "certPrimary": "初級",
+    "certIntermediate": "中級",
+    "certAdvanced": "高級",
+    "policyAllLevels": "全部級別",
+    "policyNational": "國家級",
+    "policyMinisterial": "部級",
+    "policyLocal": "地方"
   },
   "planPage": {
     "title": "計劃",
@@ -8202,4 +8235,3 @@
     "deleting": "刪除中…"
   }
 }
-

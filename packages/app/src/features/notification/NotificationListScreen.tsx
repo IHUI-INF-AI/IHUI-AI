@@ -119,13 +119,18 @@ export function NotificationListScreen({
           <Text style={styles.tlTitle}>{item.title}</Text>
           {item.content ? <Text style={styles.tlContent}>{item.content}</Text> : null}
           {st?.text ? (
-            <Text style={[cardStyles.status, st.tone === 'destructive' && cardStyles.statusDestructive]}>
+            <Text
+              style={[cardStyles.status, st.tone === 'destructive' && cardStyles.statusDestructive]}
+            >
               {st.text}
             </Text>
           ) : null}
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
-            accessibilityLabel={t(isArchivedView ? 'notificationList.restore' : 'notificationList.hide')}
+            accessibilityLabel={t(
+              isArchivedView ? 'notificationList.restore' : 'notificationList.hide',
+            )}
             style={[styles.tlAction, st?.pending === true && cardStyles.actionDisabled]}
             disabled={st?.pending === true}
             onPress={() => (isArchivedView ? onRestore?.(item) : onArchive?.(item))}
@@ -152,6 +157,7 @@ export function NotificationListScreen({
       {onPartitionChange ? (
         <View style={styles.segment}>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={[styles.segmentItem, !isArchivedView && styles.segmentActive]}
             onPress={() => onPartitionChange('active')}
@@ -161,6 +167,7 @@ export function NotificationListScreen({
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={[styles.segmentItem, isArchivedView && styles.segmentActive]}
             onPress={() => onPartitionChange('archived')}
@@ -176,6 +183,7 @@ export function NotificationListScreen({
         <View style={styles.chipRow}>
           {tabs.map((tab) => (
             <TouchableOpacity
+              activeOpacity={0.6}
               key={tab.value}
               accessibilityRole="button"
               style={[styles.chip, activeTab === tab.value && styles.chipActive]}
@@ -193,6 +201,7 @@ export function NotificationListScreen({
         <View style={styles.chipRow}>
           {views.map((view) => (
             <TouchableOpacity
+              activeOpacity={0.6}
               key={view.value}
               accessibilityRole="button"
               style={[styles.chip, activeView === view.value && styles.chipActive]}
@@ -278,7 +287,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     segmentItem: {
       paddingHorizontal: rnSpacing.md,
@@ -307,7 +316,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     chip: {
       paddingHorizontal: rnSpacing.md,

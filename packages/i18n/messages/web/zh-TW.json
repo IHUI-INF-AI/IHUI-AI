@@ -25675,7 +25675,10 @@
       "covers1200Yearly": "全年 1,200 張封面產出",
       "monthly6000Points": "每月 6,000 點產能",
       "matrix3Accounts": "3 個帳號矩陣日更",
-      "deepDiagnosis2": "2 次深度診斷"
+      "deepDiagnosis2": "2 次深度診斷",
+      "customAgents50": "50 個自訂智能體",
+      "multiAccountMatrix": "多帳號內容矩陣",
+      "batchExport": "批次匯出"
     },
     "benefits": "權益",
     "buyButton": "立即開通",
@@ -25720,7 +25723,33 @@
     "purchase": "購買會員",
     "creditTopUpTitle": "點數不夠用？",
     "creditTopUpDesc": "1,000 點 ¥19.90，按量續購，不綁會員檔位，用完再買。",
-    "creditTopUpCta": "買點數"
+    "creditTopUpCta": "買點數",
+    "slowHint": "載入有點慢",
+    "scanTitleWechat": "微信掃碼支付",
+    "scanTitleAlipay": "支付寶掃碼支付",
+    "scanHintWechat": "請用微信掃描二維碼完成支付",
+    "scanHintAlipay": "請用支付寶掃描二維碼完成支付",
+    "waitingPay": "等待支付確認中，支付完成後本頁自動更新",
+    "payChannelUnavailable": "支付通道暫未開通（微信/支付寶商戶設定缺失），訂單已建立但無法支付。",
+    "contactAdmin": "請聯絡管理員在伺服器端設定支付商戶後重試。",
+    "orderFailed": "下單失敗",
+    "firstOrderDiscount": "首單 {off} 折",
+    "renewalDiscount": "續費 {off} 折",
+    "referralLabel": "推廣碼（選填，填了能把佣金算給推薦你的人）",
+    "referralPlaceholder": "八碼推廣碼",
+    "renewalExpiresIn": "{level}還有 {days} 天到期",
+    "renewalDiscountNow": "現在續費 {off} 折",
+    "newUserHeadline": "新客專享：首月 ¥19.9",
+    "newUserHint": "30 天創作者版權益，每人限一次",
+    "newUserCta": "以 ¥19.9 開通",
+    "quotaFreeLabel": "免費版",
+    "quotaFreeValue": "每天 {points} 點",
+    "quotaVipLabel": "會員",
+    "quotaVipValue": "每天 {points} 點起",
+    "quotaVipMultiple": "（{multiple} 倍）",
+    "quotaMonthlyBonus": "，每月再送 {points} 點起",
+    "referEarn": "推廣賺佣金",
+    "enterpriseQuote": "企業版詢價（團隊／席位方案）"
   },
   "wallet": {
     "ledgerTitle": "帳戶流水",
@@ -28215,7 +28244,7 @@
     "callback": "Apple 登錄回調"
   },
   "developers": {
-    "title": "開發者",
+    "title": "開發者門戶",
     "description": "開發者文檔與資源"
   },
   "google": {

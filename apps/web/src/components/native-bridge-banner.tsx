@@ -5,17 +5,18 @@
 'use client'
 
 /**
- * L07 首屏提示条（2026-12-08 重做，面向最终用户）。
+ * L07 首屏提示（2026-12-10 改为项目统一弹窗）。
  *
- * 事故立因：旧版把 `native 1.28.5 / web 协议 1 / missing=remote_transport_*` 这类
- * 内部诊断直接 fixed 在 top:0、z-index 9999，既遮挡窗口按钮，又把命令名和协议号
- * 甩给普通用户；而它本该只回答一件事——「现在哪些功能能用、什么时候恢复」。
+ * 历史：旧版把提示做成 fixed 在 top:0 的横幅，被窗口自身布局裁掉半截、还压住
+ * 顶部工具条。项目里所有用户提示统一走 `@/components/common` 的 toast（sonner，
+ * top-center、4s 自动消失、可关闭），这里不再自绘 DOM，只做“握手结果 → toast”。
  *
- * 现在：只在 Tauri 运行时执行；技术细节只进 console（壳侧日志同源），界面只说人话。
- * 缺个别命令 = 降级（其余桌面能力照常），不再把整条桌面入口判死。
+ * 状态语义保持：只回答「现在哪些功能能用、什么时候恢复」；技术细节只进 console
+ * 与壳日志，界面只说人话。dev 壳(本机 8801)不握手，避免首屏误报。
  */
 
 import { useEffect, useState } from 'react'
+import { toast } from '@/components/common'
 import { isLocalWebDevOrigin, isTauriRuntime } from '../lib/api-base-url'
 import { runNativeBridgeHandshake } from '../lib/native-bridge-handshake'
 import {
@@ -27,7 +28,6 @@ type BridgeUiState = 'ok' | 'degraded' | 'unavailable' | null
 
 export function NativeBridgeBanner() {
   const [state, setState] = useState<BridgeUiState>(null)
-  const [dismissed, setDismissed] = useState(false)
 
   useEffect(() => {
     if (!isTauriRuntime()) return
@@ -62,51 +62,16 @@ export function NativeBridgeBanner() {
     }
   }, [])
 
-  if (state === null || state === 'ok' || dismissed) return null
+  useEffect(() => {
+    if (state === 'degraded') {
+      toast.warning('桌面端部分功能正在准备中，更新完成后自动可用。', {
+        description: '其余功能不受影响，可以正常使用。',
+      })
+    } else if (state === 'unavailable') {
+      toast.error('桌面端功能暂时不可用，请重启桌面端后再试。')
+    }
+  }, [state])
 
-  const message =
-    state === 'degraded'
-      ? '桌面端部分功能正在准备中，更新完成后自动可用。'
-      : '桌面端功能暂时不可用，请重启桌面端后再试。'
-
-  return (
-    <div
-      role="status"
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 60,
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        // 右侧留给原生窗控（最小化/最大化/关闭），历史事故：不避让会重叠。
-        padding: '6px 136px 6px 12px',
-        background: 'var(--color-muted, #f5f5f5)',
-        color: 'var(--color-muted-foreground, #525252)',
-        fontSize: 'var(--text-body-sm)',
-        lineHeight: 1.4,
-      }}
-    >
-      <span style={{ flex: 1, minWidth: 0 }}>{message}</span>
-      <button
-        type="button"
-        onClick={() => setDismissed(true)}
-        style={{
-          flexShrink: 0,
-          padding: '2px 8px',
-          borderRadius: 6,
-          border: 'none',
-          background: 'transparent',
-          color: 'inherit',
-          cursor: 'pointer',
-          font: 'inherit',
-        }}
-      >
-        知道了
-      </button>
-    </div>
-  )
+  return null
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

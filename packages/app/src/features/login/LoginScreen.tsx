@@ -16,6 +16,7 @@ import {
 import { AlertTriangle, Check, ChevronDown, QrCode, X } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { PasswordField } from '../../components/PasswordField'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { TextField } from '../../components/TextField'
 import {
   ELEVATION_STEPS,
@@ -324,7 +325,6 @@ function AgreementRow({
             showAgreeErr && !agreed ? styles.checkboxError : null,
           ]}
           onPress={() => onAgreedChange(!agreed)}
-          activeOpacity={0.7}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: agreed }}
           accessibilityLabel={t('auth.agreeTermsCheckbox')}
@@ -1288,6 +1288,8 @@ export function LoginScreen(props: LoginScreenProps) {
     onAgreedChange,
     onOpenTerms,
     onOpenPrivacy,
+    // 反馈定位(wrapper 注入;不传则行为不变)
+    onRevealFeedback,
     // forgot + register
     onForgotPassword,
     onRegister,
@@ -1321,6 +1323,11 @@ export function LoginScreen(props: LoginScreenProps) {
   const showTabBar = tabsList.length > 1
   const isQrTab = activeTab === 'qr'
 
+  // 提交错误(error 红条)同样渲染在内容顶部;宿主未在提交时收回视口时,这里再兜一次
+  useEffect(() => {
+    if (error) onRevealFeedback?.()
+  }, [error, onRevealFeedback])
+
   const handleAgreedChange = (v: boolean) => {
     setInternalAgreed(v)
     onAgreedChange?.(v)
@@ -1342,6 +1349,8 @@ export function LoginScreen(props: LoginScreenProps) {
   const requireAgree = (): boolean => {
     if (!agreed) {
       setShowAgreeErr(true)
+      // 红字跟着协议行走(在内容顶部),滚动到底部点登录时需宿主把视口收回顶部才能看到
+      onRevealFeedback?.()
       return false
     }
     return true
@@ -1386,33 +1395,20 @@ export function LoginScreen(props: LoginScreenProps) {
           </View>
         ) : null}
 
-        {/* 4 tab 切换条(仅多 tab 时显示,单 tab 默认 password 向后兼容) */}
+        {/* 登录方式切换走全仓唯一分段页签(仅多方式时显示,单方式向后兼容) */}
         {showTabBar ? (
-          <View style={styles.tabBar}>
-            {tabsList.map((tab) => {
-              const active = tab === activeTab
-              const fullLabel = t(tabLabelKey(tab))
-              const visibleLabel = compactTabLabels ? t(tabShortLabelKey(tab)) : fullLabel
-              return (
-                <TouchableOpacity
-                  key={tab}
-                  style={[styles.tabItem, active && styles.tabItemActive]}
-                  onPress={() => handleTabChange(tab)}
-                  activeOpacity={0.7}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: active }}
-                >
-                  <Text
-                    style={[styles.tabText, active && styles.tabTextActive]}
-                    accessibilityLabel={fullLabel}
-                    numberOfLines={1}
-                  >
-                    {visibleLabel}
-                  </Text>
-                </TouchableOpacity>
-              )
-            })}
-          </View>
+          <SegmentedTabs
+            testID="login-tab-switch"
+            colorScheme={colorScheme}
+            disabled={false}
+            value={activeTab}
+            onChange={(id) => handleTabChange(id as LoginTab)}
+            style={styles.tabSwitch}
+            items={tabsList.map((tab) => ({
+              id: tab,
+              label: compactTabLabels ? t(tabShortLabelKey(tab)) : t(tabLabelKey(tab)),
+            }))}
+          />
         ) : null}
 
         {/* Tab 内容 */}
@@ -1579,10 +1575,15 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       // 固定成视口高、超出部分不参与滚动测量；改成 flexGrow 让页面先按内容取高、
       // 内容不足时再长满视口，既保留原垂直居中，也让大字号能滚到底。
       flexGrow: 1,
-      backgroundColor: surface,
+      // 页底跟全站一个色(此前用 surface=浅色白/暗色卡色,登录页单独一张白脸,与主应用页底不一致)
+      backgroundColor: tk.surface.bg,
       paddingHorizontal: rnSpacing['md-loose'],
-      // 垂直居中:内容不足一屏时上下留白均衡,避免底部大片空白(2026-09-04)
-      justifyContent: 'center',
+      // 2026-12-10 真机(横屏 1640x720)定位:此处曾有 justifyContent:'center'。
+      // 内容高于视口时 flex 容器的居中会把内容推到负坐标(顶部被裁),而 Android ScrollView
+      // 的触摸命中仍按「内容从 0 起」换算 ⇒ 视觉与热区整体错位。真机实证:点「登录」实际落在
+      // 验证码输入框、点「微信登录」也落在输入框,按钮全部点不动(表现为"登录按钮无响应")。
+      // 居中职责上移给外层 ScrollView 的 contentContainer(内容不足一屏时同样居中),
+      // 内容超出时这里按内容自然高度排布,触摸映射与视觉一致。
     },
     // 移动端登录页应为全屏表单,非 web 端"居中悬浮卡片":无 maxWidth/圆角/边框/阴影
     card: {
@@ -1658,48 +1659,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // 原暗档自立 `tk.gray[700]`(#404040)是端内另取一档,与另两端差 26 个明度级(真机 Redmi 实拍
     // rgb(64,64,64) 对上),2026-09-30 收口。描边同理并到 tk.border.light
     // (#E5E5E5 / #383838 = --color-border 两档逐位同值),不得再取 surface.light/gray.black 自拼 alpha。
-    tabBar: {
-      flexDirection: 'row',
-      gap: rnSpacing.none,
-      marginBottom: rnSpacing.lg,
-      padding: rnSpacing.xs,
-      borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.muted,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-    },
-    tabItem: {
-      flex: 1,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    tabItemActive: {
-      // 2026-09-30 起取成对具名档:tk.selection.DEFAULT = tokens.css --color-selection。
-      // 旧写法在这里自判明暗(`colorScheme === 'dark' ? tk.gray.black : tk.surface.light`)= 端里
-      // 的第二个色源:主题感知归 token 表,不得在端里再判一次(与 §4「RN 侧 dark: 类必须与 App
-      // 主题同源」同一条理由);而同一枚胶囊小程序取的是 --color-card(暗档 #1A1A1A),于是暗色
-      // 档案下两端分叉(真机 Redmi 720x1640 实拍抓到)。亮档取值不变(#FFFFFF),只把暗档归一到纯黑。
-      // 形状取 `selection.DEFAULT` 而非顶层标量:mobile-rn 的 theme/active-tokens.ts 用 clonePalette
-      // 逐命名空间浅拷(`{ ...src[ns] }`),顶层字符串会被摊成字符对象 ⇒ 运行时是不合法颜色
-      // (rn-tokens.ts 的 agentName 记过同一条件)。
-      backgroundColor: tk.selection.DEFAULT,
-    },
-    tabText: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.medium,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-      // 中文字体度量光学居中
-      transform: [{ translateY: -0.75 }],
-    },
-    tabTextActive: {
-      // 与上面成对(§4「实底 + 其上文字必须成对」):tk.selection.foreground
-      // = tokens.css --color-selection-foreground(亮 #0A0A0A / 暗 #FAFAFA,取值与同主题
-      // --color-foreground 逐位相同 ⇒ 观感零变化,但配对可被判据机械认出,不再靠"看着像黑字")。
-      color: tk.selection.foreground,
-    },
+    tabSwitch: { marginBottom: rnSpacing.lg },
     tabContent: {
       gap: rnSpacing.none,
     },
@@ -1795,7 +1755,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       borderWidth: 1,
       borderColor: tk.border.light,
       borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       overflow: 'hidden',
     },
     nationItem: {
@@ -2172,7 +2132,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     // web 端激活态:bg-card text-foreground shadow-sm(白色卡片背景 + 阴影,非品牌色)
     qrPlatformTabActive: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       // 投影:对齐 web shadow-elevation-sm(唯一源 sm 档)
       ...ELEVATION_STEPS.sm,
     },

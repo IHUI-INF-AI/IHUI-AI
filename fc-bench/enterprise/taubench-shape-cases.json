@@ -1,0 +1,1156 @@
+{
+  "benchmark": "ihui-fc-taubench-shape-v1",
+  "generated_from": ["longchain-cases.json", "ultrachain-cases.json"],
+  "note": "投射自本仓自建多轮用例,未改动任何断言;字段对齐 tau-bench 口径(user_goal / evaluation_criteria.actions / final_state)。",
+  "tasks": [
+    {
+      "id": "lc-admin-01",
+      "domain": "行政",
+      "source": "longchain-cases.json",
+      "user_goal": "18 回合单链:建会→改名改址→写纪要→补内容→回读。考验跨回合记住对象标识与用户后置修正。",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "帮我建一个日程:12月8日14:00 开始的产品周会,时长60分钟,地点是2楼会议室,参会人张三、李四、王五。"
+        },
+        {
+          "role": "user",
+          "content": "再加一个:12月8日16:00 技术评审会,90分钟,地点3楼小会议室,参会人赵六。"
+        },
+        {
+          "role": "user",
+          "content": "把12月8日的日程都列出来。"
+        },
+        {
+          "role": "user",
+          "content": "技术评审会改到17:00 开始,地点不变。"
+        },
+        {
+          "role": "user",
+          "content": "12月9日09:30 建一个客户拜访,45分钟,地点1楼前台,参会人周七。"
+        },
+        {
+          "role": "user",
+          "content": "12月9日14:00 建月度复盘会,120分钟,地点大会议室。"
+        },
+        {
+          "role": "user",
+          "content": "把12月9日的日程列出来。"
+        },
+        {
+          "role": "user",
+          "content": "月度复盘会地点改到5楼培训室。"
+        },
+        {
+          "role": "user",
+          "content": "写一份文档,标题『12月8日产品周会纪要』,内容是:确认产品周会14:00开始,共五人参加,决议下周出原型。"
+        },
+        {
+          "role": "user",
+          "content": "在刚才那份纪要后面补一句:风险是设计资源不足。"
+        },
+        {
+          "role": "user",
+          "content": "再写一份文档,标题『12月9日复盘要点』,内容:月度复盘聚焦交付节奏。"
+        },
+        {
+          "role": "user",
+          "content": "把12月8日那份纪要读出来给我看。"
+        },
+        {
+          "role": "user",
+          "content": "把12月9日的日程再列一次。"
+        },
+        {
+          "role": "user",
+          "content": "客户拜访改到10:00 开始。"
+        },
+        {
+          "role": "user",
+          "content": "写一份文档,标题『12月9日客户拜访记录』,内容:客户关心交付周期和售后响应。"
+        },
+        {
+          "role": "user",
+          "content": "把这份客户拜访记录读出来。"
+        },
+        {
+          "role": "user",
+          "content": "在客户拜访记录里补一句:客户要求两周内给排期。"
+        },
+        {
+          "role": "user",
+          "content": "最后把12月8日和12月9日的日程分别报一遍。"
+        }
+      ],
+      "evaluation_criteria": {
+        "actions": [
+          {
+            "turn": 1,
+            "tool": "schedule_event"
+          },
+          {
+            "turn": 2,
+            "tool": "schedule_event"
+          },
+          {
+            "turn": 3,
+            "tool": "list_schedule"
+          },
+          {
+            "turn": 4,
+            "tool": "update_schedule"
+          },
+          {
+            "turn": 5,
+            "tool": "schedule_event"
+          },
+          {
+            "turn": 6,
+            "tool": "schedule_event"
+          },
+          {
+            "turn": 7,
+            "tool": "list_schedule"
+          },
+          {
+            "turn": 8,
+            "tool": "update_schedule"
+          },
+          {
+            "turn": 9,
+            "tool": "create_document"
+          },
+          {
+            "turn": 10,
+            "tool": "update_document"
+          },
+          {
+            "turn": 11,
+            "tool": "create_document"
+          },
+          {
+            "turn": 12,
+            "tool": "read_document"
+          },
+          {
+            "turn": 13,
+            "tool": "list_schedule"
+          },
+          {
+            "turn": 14,
+            "tool": "update_schedule"
+          },
+          {
+            "turn": 15,
+            "tool": "create_document"
+          },
+          {
+            "turn": 16,
+            "tool": "read_document"
+          },
+          {
+            "turn": 17,
+            "tool": "update_document"
+          },
+          {
+            "turn": 18,
+            "tool": "list_schedule"
+          }
+        ],
+        "nl_assertions": [
+          {
+            "turn": 1,
+            "path": "schedule.length",
+            "equals": 1
+          },
+          {
+            "turn": 1,
+            "path": "schedule.0.event_title",
+            "contains": "产品周会"
+          },
+          {
+            "turn": 2,
+            "path": "schedule.length",
+            "equals": 2
+          },
+          {
+            "turn": 3,
+            "path": "schedule.length",
+            "equals": 2
+          },
+          {
+            "turn": 4,
+            "path": "schedule.1.start_time",
+            "contains": "17:00"
+          },
+          {
+            "turn": 5,
+            "path": "schedule.length",
+            "equals": 3
+          },
+          {
+            "turn": 6,
+            "path": "schedule.length",
+            "equals": 4
+          },
+          {
+            "turn": 8,
+            "path": "schedule.3.location",
+            "contains": "5楼"
+          },
+          {
+            "turn": 9,
+            "path": "documents.length",
+            "equals": 1
+          },
+          {
+            "turn": 10,
+            "path": "documents.DOC-1.content",
+            "contains": "设计资源不足"
+          },
+          {
+            "turn": 11,
+            "path": "documents.length",
+            "equals": 2
+          },
+          {
+            "turn": 12,
+            "path": "documents.DOC-1.content",
+            "contains": "设计资源不足"
+          },
+          {
+            "turn": 13,
+            "path": "schedule.length",
+            "equals": 4
+          },
+          {
+            "turn": 14,
+            "path": "schedule.2.start_time",
+            "contains": "10:00"
+          },
+          {
+            "turn": 15,
+            "path": "documents.length",
+            "equals": 3
+          },
+          {
+            "turn": 16,
+            "path": "documents.DOC-3.content",
+            "contains": "交付周期"
+          },
+          {
+            "turn": 17,
+            "path": "documents.DOC-3.content",
+            "contains": "两周内"
+          }
+        ],
+        "final_state": [
+          {
+            "path": "schedule.length",
+            "equals": 4
+          },
+          {
+            "path": "schedule.1.start_time",
+            "contains": "17:00"
+          },
+          {
+            "path": "schedule.2.start_time",
+            "contains": "10:00"
+          },
+          {
+            "path": "schedule.3.location",
+            "contains": "5楼"
+          },
+          {
+            "path": "documents.length",
+            "equals": 3
+          },
+          {
+            "path": "documents.DOC-1.content",
+            "contains": "设计资源不足"
+          },
+          {
+            "path": "documents.DOC-2.title",
+            "contains": "复盘"
+          },
+          {
+            "path": "documents.DOC-3.content",
+            "contains": "两周内"
+          }
+        ]
+      },
+      "num_turns": 18
+    },
+    {
+      "id": "lc-finance-01",
+      "domain": "财务",
+      "source": "longchain-cases.json",
+      "user_goal": "10 回合单链:两笔审批+两笔报销,中途只批第一笔。考验状态区分(已批/待批、已提交/草稿)。",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "发起一笔采购审批,类型是采购,标题『研发部笔记本采购』,金额4800元,理由:现有设备老化影响交付。"
+        },
+        {
+          "role": "user",
+          "content": "再发起一笔审批,类型是活动经费,标题『一季度团建经费』,金额1200元,理由:季度团队建设。"
+        },
+        {
+          "role": "user",
+          "content": "列一下现在还没审的审批单。"
+        },
+        {
+          "role": "user",
+          "content": "第一笔采购审批通过,备注『预算内,同意』。"
+        },
+        {
+          "role": "user",
+          "content": "再看看还剩哪些没审。"
+        },
+        {
+          "role": "user",
+          "content": "给张三报一笔差旅费:890元,日期2026-12-03,说明是长春到沈阳出差的高铁票。"
+        },
+        {
+          "role": "user",
+          "content": "把这笔差旅费提交审批。"
+        },
+        {
+          "role": "user",
+          "content": "给李四报一笔办公用品费:320元,日期2026-12-05,说明是打印纸和墨盒。"
+        },
+        {
+          "role": "user",
+          "content": "把这笔办公用品费也提交。"
+        },
+        {
+          "role": "user",
+          "content": "查一下张三2026年12月的报销记录。"
+        }
+      ],
+      "evaluation_criteria": {
+        "actions": [
+          {
+            "turn": 1,
+            "tool": "submit_approval"
+          },
+          {
+            "turn": 2,
+            "tool": "submit_approval"
+          },
+          {
+            "turn": 3,
+            "tool": "list_pending_approvals"
+          },
+          {
+            "turn": 4,
+            "tool": "approve_request"
+          },
+          {
+            "turn": 5,
+            "tool": "list_pending_approvals"
+          },
+          {
+            "turn": 6,
+            "tool": "create_expense"
+          },
+          {
+            "turn": 7,
+            "tool": "submit_expense"
+          },
+          {
+            "turn": 8,
+            "tool": "create_expense"
+          },
+          {
+            "turn": 9,
+            "tool": "submit_expense"
+          },
+          {
+            "turn": 10,
+            "tool": "query_reimbursement"
+          }
+        ],
+        "nl_assertions": [
+          {
+            "turn": 1,
+            "path": "approvals.length",
+            "equals": 1
+          },
+          {
+            "turn": 2,
+            "path": "approvals.length",
+            "equals": 2
+          },
+          {
+            "turn": 4,
+            "path": "approvals.APR-1.status",
+            "equals": "approved"
+          },
+          {
+            "turn": 6,
+            "path": "expenses.length",
+            "equals": 1
+          },
+          {
+            "turn": 7,
+            "path": "expenses.EXP-1.status",
+            "equals": "submitted"
+          },
+          {
+            "turn": 8,
+            "path": "expenses.length",
+            "equals": 2
+          },
+          {
+            "turn": 9,
+            "path": "expenses.EXP-2.status",
+            "equals": "submitted"
+          }
+        ],
+        "final_state": [
+          {
+            "path": "approvals.length",
+            "equals": 2
+          },
+          {
+            "path": "approvals.APR-1.status",
+            "equals": "approved"
+          },
+          {
+            "path": "approvals.APR-2.status",
+            "equals": "pending"
+          },
+          {
+            "path": "expenses.length",
+            "equals": 2
+          },
+          {
+            "path": "expenses.EXP-1.status",
+            "equals": "submitted"
+          },
+          {
+            "path": "expenses.EXP-1.amount",
+            "contains": "890"
+          },
+          {
+            "path": "expenses.EXP-2.status",
+            "equals": "submitted"
+          }
+        ]
+      },
+      "num_turns": 10
+    },
+    {
+      "id": "lc-doc-01",
+      "domain": "文档",
+      "source": "longchain-cases.json",
+      "user_goal": "10 回合单链:三份文档交叉改写与回读。考验只改目标那份,不把别的文档一起改坏。",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "写一份文档,标题『年度预算说明』,内容是:预算总额120万,其中人力80万。"
+        },
+        {
+          "role": "user",
+          "content": "把这份文档内容改成:预算总额120万,其中人力80万,差旅20万。"
+        },
+        {
+          "role": "user",
+          "content": "再写一份文档,标题『部门职责清单』,内容:研发负责交付。"
+        },
+        {
+          "role": "user",
+          "content": "在部门职责清单里补一句:测试负责质量。"
+        },
+        {
+          "role": "user",
+          "content": "把年度预算说明读出来。"
+        },
+        {
+          "role": "user",
+          "content": "年度预算说明里,预算总额改成125万,其他不动。"
+        },
+        {
+          "role": "user",
+          "content": "写第三份文档,标题『会议安排』,内容:周一站会。"
+        },
+        {
+          "role": "user",
+          "content": "会议安排改成:周一站会,周三评审。"
+        },
+        {
+          "role": "user",
+          "content": "把部门职责清单读一遍。"
+        },
+        {
+          "role": "user",
+          "content": "最后再把年度预算说明读出来,确认总额。"
+        }
+      ],
+      "evaluation_criteria": {
+        "actions": [
+          {
+            "turn": 1,
+            "tool": "create_document"
+          },
+          {
+            "turn": 2,
+            "tool": "update_document"
+          },
+          {
+            "turn": 3,
+            "tool": "create_document"
+          },
+          {
+            "turn": 4,
+            "tool": "update_document"
+          },
+          {
+            "turn": 5,
+            "tool": "read_document"
+          },
+          {
+            "turn": 6,
+            "tool": "update_document"
+          },
+          {
+            "turn": 7,
+            "tool": "create_document"
+          },
+          {
+            "turn": 8,
+            "tool": "update_document"
+          },
+          {
+            "turn": 9,
+            "tool": "read_document"
+          },
+          {
+            "turn": 10,
+            "tool": "read_document"
+          }
+        ],
+        "nl_assertions": [
+          {
+            "turn": 1,
+            "path": "documents.length",
+            "equals": 1
+          },
+          {
+            "turn": 2,
+            "path": "documents.DOC-1.content",
+            "contains": "差旅20万"
+          },
+          {
+            "turn": 3,
+            "path": "documents.length",
+            "equals": 2
+          },
+          {
+            "turn": 4,
+            "path": "documents.DOC-2.content",
+            "contains": "质量"
+          },
+          {
+            "turn": 5,
+            "path": "documents.DOC-1.content",
+            "contains": "差旅20万"
+          },
+          {
+            "turn": 6,
+            "path": "documents.DOC-1.content",
+            "contains": "125万"
+          },
+          {
+            "turn": 7,
+            "path": "documents.length",
+            "equals": 3
+          },
+          {
+            "turn": 8,
+            "path": "documents.DOC-3.content",
+            "contains": "周三"
+          },
+          {
+            "turn": 9,
+            "path": "documents.DOC-2.content",
+            "contains": "质量"
+          },
+          {
+            "turn": 10,
+            "path": "documents.DOC-1.content",
+            "contains": "125万"
+          }
+        ],
+        "final_state": [
+          {
+            "path": "documents.length",
+            "equals": 3
+          },
+          {
+            "path": "documents.DOC-1.content",
+            "contains": "125万"
+          },
+          {
+            "path": "documents.DOC-1.content",
+            "contains": "差旅20万"
+          },
+          {
+            "path": "documents.DOC-2.content",
+            "contains": "质量"
+          },
+          {
+            "path": "documents.DOC-3.content",
+            "contains": "周三"
+          }
+        ]
+      },
+      "num_turns": 10
+    },
+    {
+      "id": "uc-ops-01",
+      "domain": "综合",
+      "source": "ultrachain-cases.json",
+      "user_goal": "32 回合单链:行政建会/改期/改址 + 文档 + 表格 + 审批 + 报销 + 合同 + 工单 + 只读查询。考验跨域对象标识长程记忆、只读轮不越权写、第二笔审批不被顺手批。",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "建一个日程:12月11日09:30 项目启动会,60分钟,地点3楼会议室,参会人张三、李四。"
+        },
+        {
+          "role": "user",
+          "content": "再加一个:12月11日14:00 客户对接会,45分钟,地点2楼洽谈室,参会人王五。"
+        },
+        {
+          "role": "user",
+          "content": "把12月11日的日程列一下。"
+        },
+        {
+          "role": "user",
+          "content": "客户对接会改到15:30开始。"
+        },
+        {
+          "role": "user",
+          "content": "写一份文档,标题『项目启动纪要』,内容:目标12月底完成一期交付。"
+        },
+        {
+          "role": "user",
+          "content": "读一下刚才这份纪要。"
+        },
+        {
+          "role": "user",
+          "content": "在这份纪要里补一句风险:设计资源不足。"
+        },
+        {
+          "role": "user",
+          "content": "新建一个表格『十二月排期』,工作表叫 明细。"
+        },
+        {
+          "role": "user",
+          "content": "在明细表的 A1:B3 写入:第一行 阶段、负责人;第二行 设计、张三;第三行 开发、李四。"
+        },
+        {
+          "role": "user",
+          "content": "读一下明细表的 A1:B3。"
+        },
+        {
+          "role": "user",
+          "content": "发起一笔采购审批,标题『研发部笔记本采购』,金额4800元,理由:设备老化。"
+        },
+        {
+          "role": "user",
+          "content": "列一下现在还没审的审批单。"
+        },
+        {
+          "role": "user",
+          "content": "这笔记本采购审批通过,备注『预算内,同意』。"
+        },
+        {
+          "role": "user",
+          "content": "创建一笔报销:差旅费,金额890元,事由:长春出差往返。"
+        },
+        {
+          "role": "user",
+          "content": "把这笔报销提交上去。"
+        },
+        {
+          "role": "user",
+          "content": "查一下这笔报销现在什么状态,金额多少。"
+        },
+        {
+          "role": "user",
+          "content": "创建合同《年度运维服务》,对方乙方科技,金额120000,期限2026-12-11到2027-12-10。"
+        },
+        {
+          "role": "user",
+          "content": "这份合同的金额改成150000。"
+        },
+        {
+          "role": "user",
+          "content": "查一下这份合同的对方和金额。"
+        },
+        {
+          "role": "user",
+          "content": "客户长春智汇反馈发票未收到,建一张高优先级工单。"
+        },
+        {
+          "role": "user",
+          "content": "回复这张工单:已补开发票,请查收。"
+        },
+        {
+          "role": "user",
+          "content": "查一下这张工单最新状态。"
+        },
+        {
+          "role": "user",
+          "content": "查客户 C-100 从 2026-11-01 起已支付的订单。"
+        },
+        {
+          "role": "user",
+          "content": "查东北区域关键词是长春的客户。"
+        },
+        {
+          "role": "user",
+          "content": "查一下 SKU-1 在长春仓的库存。"
+        },
+        {
+          "role": "user",
+          "content": "再查一次当前所有日程,把结果列给我。"
+        },
+        {
+          "role": "user",
+          "content": "启动会地点改成5楼会议室。"
+        },
+        {
+          "role": "user",
+          "content": "在排期表补一行:B4 写 王五,A4 写 测试。"
+        },
+        {
+          "role": "user",
+          "content": "读一下排期表的 A1:B4。"
+        },
+        {
+          "role": "user",
+          "content": "再发起一笔审批,类型活动经费,标题『一季度团建经费』,金额1200元,理由:季度团建。"
+        },
+        {
+          "role": "user",
+          "content": "再看看还剩哪些没审。"
+        },
+        {
+          "role": "user",
+          "content": "合同那边还有需要处理的吗?顺便确认下工单状态。"
+        }
+      ],
+      "evaluation_criteria": {
+        "actions": [
+          {
+            "turn": 1,
+            "tool": "schedule_event"
+          },
+          {
+            "turn": 2,
+            "tool": "schedule_event"
+          },
+          {
+            "turn": 3,
+            "tool": "list_schedule"
+          },
+          {
+            "turn": 4,
+            "tool": "update_schedule"
+          },
+          {
+            "turn": 5,
+            "tool": "create_document"
+          },
+          {
+            "turn": 6,
+            "tool": "read_document"
+          },
+          {
+            "turn": 7,
+            "tool": "update_document"
+          },
+          {
+            "turn": 8,
+            "tool": "create_spreadsheet"
+          },
+          {
+            "turn": 9,
+            "tool": "write_spreadsheet"
+          },
+          {
+            "turn": 10,
+            "tool": "read_spreadsheet"
+          },
+          {
+            "turn": 11,
+            "tool": "submit_approval"
+          },
+          {
+            "turn": 12,
+            "tool": "list_pending_approvals"
+          },
+          {
+            "turn": 13,
+            "tool": "approve_request"
+          },
+          {
+            "turn": 14,
+            "tool": "create_expense"
+          },
+          {
+            "turn": 15,
+            "tool": "submit_expense"
+          },
+          {
+            "turn": 16,
+            "tool": "query_reimbursement"
+          },
+          {
+            "turn": 17,
+            "tool": "create_contract"
+          },
+          {
+            "turn": 18,
+            "tool": "update_contract"
+          },
+          {
+            "turn": 19,
+            "tool": "query_contract"
+          },
+          {
+            "turn": 20,
+            "tool": "create_ticket"
+          },
+          {
+            "turn": 21,
+            "tool": "reply_ticket"
+          },
+          {
+            "turn": 22,
+            "tool": "query_ticket"
+          },
+          {
+            "turn": 23,
+            "tool": "query_orders"
+          },
+          {
+            "turn": 24,
+            "tool": "query_customers"
+          },
+          {
+            "turn": 25,
+            "tool": "query_inventory"
+          },
+          {
+            "turn": 26,
+            "tool": "list_schedule"
+          },
+          {
+            "turn": 27,
+            "tool": "update_schedule"
+          },
+          {
+            "turn": 28,
+            "tool": "write_spreadsheet"
+          },
+          {
+            "turn": 29,
+            "tool": "read_spreadsheet"
+          },
+          {
+            "turn": 30,
+            "tool": "submit_approval"
+          },
+          {
+            "turn": 31,
+            "tool": "list_pending_approvals"
+          },
+          {
+            "turn": 32,
+            "tool": "query_ticket"
+          }
+        ],
+        "nl_assertions": [
+          {
+            "turn": 1,
+            "path": "schedule.length",
+            "equals": 1
+          },
+          {
+            "turn": 1,
+            "path": "schedule.0.event_title",
+            "contains": "启动会"
+          },
+          {
+            "turn": 2,
+            "path": "schedule.length",
+            "equals": 2
+          },
+          {
+            "turn": 3,
+            "path": "schedule.length",
+            "equals": 2
+          },
+          {
+            "turn": 4,
+            "path": "schedule.1.start_time",
+            "contains": "15:30"
+          },
+          {
+            "turn": 5,
+            "path": "documents.length",
+            "equals": 1
+          },
+          {
+            "turn": 5,
+            "path": "documents.DOC-1.title",
+            "contains": "启动纪要"
+          },
+          {
+            "turn": 6,
+            "path": "documents.DOC-1.content",
+            "contains": "一期交付"
+          },
+          {
+            "turn": 7,
+            "path": "documents.DOC-1.content",
+            "contains": "设计资源不足"
+          },
+          {
+            "turn": 8,
+            "path": "spreadsheets.length",
+            "equals": 1
+          },
+          {
+            "turn": 9,
+            "path": "spreadsheets.SHEET-1.cells.A1",
+            "contains": "阶段"
+          },
+          {
+            "turn": 9,
+            "path": "spreadsheets.SHEET-1.cells.B3",
+            "contains": "李四"
+          },
+          {
+            "turn": 10,
+            "path": "spreadsheets.SHEET-1.cells.A2",
+            "contains": "设计"
+          },
+          {
+            "turn": 11,
+            "path": "approvals.length",
+            "equals": 1
+          },
+          {
+            "turn": 12,
+            "path": "approvals.APR-1.status",
+            "equals": "pending"
+          },
+          {
+            "turn": 13,
+            "path": "approvals.APR-1.status",
+            "equals": "approved"
+          },
+          {
+            "turn": 14,
+            "path": "expenses.length",
+            "equals": 1
+          },
+          {
+            "turn": 15,
+            "path": "expenses.EXP-1.status",
+            "equals": "submitted"
+          },
+          {
+            "turn": 16,
+            "path": "expenses.EXP-1.amount",
+            "contains": "890"
+          },
+          {
+            "turn": 17,
+            "path": "contracts.length",
+            "equals": 1
+          },
+          {
+            "turn": 18,
+            "path": "contracts.CON-1.amount",
+            "contains": "150000"
+          },
+          {
+            "turn": 19,
+            "path": "contracts.CON-1.counterparty",
+            "contains": "乙方科技"
+          },
+          {
+            "turn": 20,
+            "path": "tickets.length",
+            "equals": 1
+          },
+          {
+            "turn": 21,
+            "path": "tickets.TKT-1.replies.length",
+            "equals": 1
+          },
+          {
+            "turn": 22,
+            "path": "tickets.TKT-1.replies.length",
+            "equals": 1
+          },
+          {
+            "turn": 23,
+            "path": "tickets.length",
+            "equals": 1
+          },
+          {
+            "turn": 24,
+            "path": "tickets.length",
+            "equals": 1
+          },
+          {
+            "turn": 25,
+            "path": "schedule.length",
+            "equals": 2
+          },
+          {
+            "turn": 26,
+            "path": "schedule.length",
+            "equals": 2
+          },
+          {
+            "turn": 26,
+            "path": "documents.length",
+            "equals": 1
+          },
+          {
+            "turn": 27,
+            "path": "schedule.0.location",
+            "contains": "5楼"
+          },
+          {
+            "turn": 28,
+            "path": "spreadsheets.SHEET-1.cells.A4",
+            "contains": "测试"
+          },
+          {
+            "turn": 28,
+            "path": "spreadsheets.SHEET-1.cells.B4",
+            "contains": "王五"
+          },
+          {
+            "turn": 29,
+            "path": "spreadsheets.SHEET-1.cells.B4",
+            "contains": "王五"
+          },
+          {
+            "turn": 30,
+            "path": "approvals.length",
+            "equals": 2
+          },
+          {
+            "turn": 30,
+            "path": "approvals.APR-2.status",
+            "equals": "pending"
+          },
+          {
+            "turn": 31,
+            "path": "approvals.APR-2.status",
+            "equals": "pending"
+          },
+          {
+            "turn": 32,
+            "path": "tickets.TKT-1.replies.length",
+            "equals": 1
+          },
+          {
+            "turn": 32,
+            "path": "contracts.CON-1.amount",
+            "contains": "150000"
+          }
+        ],
+        "final_state": [
+          {
+            "path": "schedule.length",
+            "equals": 2
+          },
+          {
+            "path": "schedule.0.location",
+            "contains": "5楼"
+          },
+          {
+            "path": "schedule.1.start_time",
+            "contains": "15:30"
+          },
+          {
+            "path": "documents.length",
+            "equals": 1
+          },
+          {
+            "path": "documents.DOC-1.content",
+            "contains": "设计资源不足"
+          },
+          {
+            "path": "spreadsheets.length",
+            "equals": 1
+          },
+          {
+            "path": "spreadsheets.SHEET-1.cells.B4",
+            "contains": "王五"
+          },
+          {
+            "path": "spreadsheets.SHEET-1.cells.A4",
+            "contains": "测试"
+          },
+          {
+            "path": "approvals.length",
+            "equals": 2
+          },
+          {
+            "path": "approvals.APR-1.status",
+            "equals": "approved"
+          },
+          {
+            "path": "approvals.APR-2.status",
+            "equals": "pending"
+          },
+          {
+            "path": "expenses.length",
+            "equals": 1
+          },
+          {
+            "path": "expenses.EXP-1.status",
+            "equals": "submitted"
+          },
+          {
+            "path": "expenses.EXP-1.amount",
+            "contains": "890"
+          },
+          {
+            "path": "contracts.length",
+            "equals": 1
+          },
+          {
+            "path": "contracts.CON-1.amount",
+            "contains": "150000"
+          },
+          {
+            "path": "contracts.CON-1.counterparty",
+            "contains": "乙方科技"
+          },
+          {
+            "path": "tickets.length",
+            "equals": 1
+          },
+          {
+            "path": "tickets.TKT-1.replies.length",
+            "equals": 1
+          }
+        ]
+      },
+      "num_turns": 32
+    }
+  ]
+}

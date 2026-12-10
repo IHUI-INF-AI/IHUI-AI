@@ -3669,7 +3669,14 @@
       "unlimitedChat": "무제한 대화",
       "exclusiveModel": "전용 모델",
       "prioritySupport": "우선 지원",
-      "referral": "추천 보상"
+      "referral": "추천 보상",
+      "scripts30Monthly": "월 30편 나레이션 원고",
+      "covers100Monthly": "월 100장 표지/이미지",
+      "annual360Scripts": "연간 360편 나레이션 원고 생산 능력",
+      "covers1200Yearly": "연간 1,200장 표지 제작",
+      "monthly6000Points": "월 6,000 포인트 생산 능력",
+      "matrix3Accounts": "3개 계정 매트릭스 데일리 업데이트",
+      "deepDiagnosis2": "심층 진단 2회"
     },
     "subtitle": "멤버십을 개통하고 더 많은 혜택을 누리세요",
     "retry": "재시도",
@@ -3708,7 +3715,13 @@
     "popSub": "프리미엄 콘텐츠·전용 서비스 잠금 해제",
     "viewNow": "지금 보기",
     "balancePaid": "잔액 결제 완료, 주문 {orderNo}",
-    "balancePay": "잔액 결제"
+    "balancePay": "잔액 결제",
+    "enterprise": {
+      "title": "엔터프라이즈 · 팀/시트 플랜",
+      "desc": "무료 기업 진단(온라인 30분) | 프라이빗 지식베이스 + 전담 딜리버리",
+      "points": "연간 플랜과 시트 가격은 팀 규모에 따라 산정되며, 프라이빗 배포를 지원합니다",
+      "action": "기업 플랜 살펴보기"
+    }
   },
   "vipBenefit": {
     "title": "멤버십 혜택"
@@ -7070,7 +7083,27 @@
     "videoSubtitle": "프롬프트 하나로 대본·소재·합성·자막 전 과정 자동화",
     "videoTaskId": "작업 ID",
     "videoTitle": "AI 영상 편성",
-    "viewDetail": "자세히 보기"
+    "viewDetail": "자세히 보기",
+    "tabAigc": "AIGC",
+    "tabCert": "인증",
+    "tabCourses": "과정",
+    "tabPolicy": "정책",
+    "aigcAll": "모든 유형",
+    "aigcText": "텍스트",
+    "aigcImage": "이미지",
+    "aigcVideo": "동영상",
+    "aigcAudio": "오디오",
+    "aigcCode": "코드",
+    "aigc3d": "3D",
+    "aigcAgent": "에이전트",
+    "certAllLevels": "모든 등급",
+    "certPrimary": "초급",
+    "certIntermediate": "중급",
+    "certAdvanced": "고급",
+    "policyAllLevels": "모든 등급",
+    "policyNational": "국가급",
+    "policyMinisterial": "부급",
+    "policyLocal": "지방"
   },
   "planPage": {
     "title": "계획",
@@ -8202,4 +8235,3 @@
     "deleting": "삭제 중…"
   }
 }
-

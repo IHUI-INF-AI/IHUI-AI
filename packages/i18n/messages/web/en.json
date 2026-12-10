@@ -25524,7 +25524,10 @@
       "covers1200Yearly": "1,200 covers per year",
       "monthly6000Points": "6,000 points monthly capacity",
       "matrix3Accounts": "Daily updates for 3 account matrices",
-      "deepDiagnosis2": "2 in-depth audits"
+      "deepDiagnosis2": "2 in-depth audits",
+      "customAgents50": "50 custom agents",
+      "multiAccountMatrix": "Multi-account content matrix",
+      "batchExport": "Batch export"
     },
     "benefits": "Benefits",
     "buyButton": "Subscribe Now",
@@ -25569,7 +25572,33 @@
     "purchase": "Purchase membership",
     "creditTopUpTitle": "Need more credits?",
     "creditTopUpDesc": "1,000 credits for ¥19.90. Top up as you go, no plan required.",
-    "creditTopUpCta": "Buy credits"
+    "creditTopUpCta": "Buy credits",
+    "slowHint": "This is taking a bit longer than usual",
+    "scanTitleWechat": "Pay with WeChat QR code",
+    "scanTitleAlipay": "Pay with Alipay QR code",
+    "scanHintWechat": "Scan the QR code with WeChat to complete payment",
+    "scanHintAlipay": "Scan the QR code with Alipay to complete payment",
+    "waitingPay": "Waiting for payment confirmation — this page updates automatically once paid",
+    "payChannelUnavailable": "Payment channel is not enabled yet (WeChat/Alipay merchant config missing). The order was created but cannot be paid.",
+    "contactAdmin": "Please ask the administrator to configure the payment merchant on the server, then try again.",
+    "orderFailed": "Order failed",
+    "firstOrderDiscount": "{percent}% off your first order",
+    "renewalDiscount": "{percent}% off renewal",
+    "referralLabel": "Referral code (optional — credits the commission to whoever referred you)",
+    "referralPlaceholder": "8-character code",
+    "renewalExpiresIn": "{level} expires in {days} days",
+    "renewalDiscountNow": "{percent}% off renewal",
+    "newUserHeadline": "New user: ¥19.9 first month",
+    "newUserHint": "30-day creator plan, once per user",
+    "newUserCta": "Get it for ¥19.9",
+    "quotaFreeLabel": "Free",
+    "quotaFreeValue": "{points} pts/day",
+    "quotaVipLabel": "VIP",
+    "quotaVipValue": "from {points} pts/day",
+    "quotaVipMultiple": " ({multiple}x)",
+    "quotaMonthlyBonus": ", plus {points} pts/month",
+    "referEarn": "Refer & Earn",
+    "enterpriseQuote": "Enterprise quote"
   },
   "wallet": {
     "ledgerTitle": "Account ledger",
@@ -28064,7 +28093,7 @@
     "callback": "Apple Sign-in Callback"
   },
   "developers": {
-    "title": "Developers",
+    "title": "Developer Portal",
     "description": "Developer documentation and resources"
   },
   "google": {

@@ -7,7 +7,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, fireEvent } from '@testing-library/react'
 
-import { SegmentedTabs } from '@ihui/rn-app'
+import { SegmentedTabs, computeTabDensity } from '@ihui/rn-app'
 
 const ITEMS = [
   { id: 'projects', label: '项目' },
@@ -46,6 +46,27 @@ describe('SegmentedTabs 唯一页签形态', () => {
     const idle = getByText('项目').closest('button') as HTMLElement
     expect(active.getAttribute('aria-selected')).toBe('true')
     expect(idle.getAttribute('aria-selected')).toBe('false')
+  })
+})
+
+describe('SegmentedTabs 档位按实际可用宽度自适应', () => {
+  it('横屏 820dp 四格:每格约 194dp,维持标准档', () => {
+    expect(computeTabDensity(4, 820).dense).toBe(false)
+  })
+
+  it('竖屏 360dp 四格:每格约 79dp,落紧凑档(否则 4 字标签被压成省略号)', () => {
+    const { dense, perItemWidth } = computeTabDensity(4, 360)
+    expect(dense).toBe(true)
+    expect(Math.round(perItemWidth)).toBeLessThan(100)
+  })
+
+  it('竖屏 360dp 两格:每格约 162dp,仍维持标准档', () => {
+    expect(computeTabDensity(2, 360).dense).toBe(false)
+  })
+
+  it('未量到宽度时不误判(Infinity 走标准档),五格以上仍强制紧凑', () => {
+    expect(computeTabDensity(3, 0).dense).toBe(false)
+    expect(computeTabDensity(6, 820).dense).toBe(true)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

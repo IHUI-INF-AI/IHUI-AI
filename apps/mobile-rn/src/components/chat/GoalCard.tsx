@@ -484,7 +484,7 @@ const s = StyleSheet.create({
     padding: rnSpacing.md,
     borderTopLeftRadius: rnRadiusFor.panel,
     borderTopRightRadius: rnRadiusFor.panel,
-    backgroundColor: tokens.surface.bg,
+    backgroundColor: tokens.surface.card,
   },
   chrome: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexShrink: 0 },
   sheetTitle: {

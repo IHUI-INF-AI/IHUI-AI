@@ -398,7 +398,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     field: { gap: rnSpacing['2xs'] },
     label: { fontSize: rnType.body.size, color: tk.text.secondary },
-    input: { color: tk.text.primary, backgroundColor: tk.surface.bg },
+    input: { color: tk.text.primary, backgroundColor: tk.surface.inputBg },
     toggleRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -413,7 +413,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.medium,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: tk.surface.bg,
+      backgroundColor: 'transparent',
     },
     toggleBoxOn: { borderColor: tk.brand.cta, backgroundColor: tk.brand.cta },
     // R3 配对成文:toggleBoxOn 的前景档(Check 图标 color 从此条目取值)

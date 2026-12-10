@@ -228,7 +228,7 @@ function Separator(): React.ReactElement {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: tokens.surface.muted,
+    backgroundColor: tokens.surface.card,
     borderRadius: rnRadius.xl,
     padding: rnSpacing.xs,
   },

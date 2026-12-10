@@ -113,6 +113,7 @@ export function PersonalHubScreen({
             <Text style={styles.subtitle}>{t('hub.subtitle')}</Text>
           </View>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={styles.syncButton}
             onPress={onSync}
@@ -146,6 +147,7 @@ export function PersonalHubScreen({
           />
           <View style={styles.composerRow}>
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={[styles.submitButton, !canSubmit && styles.submitButtonDisabled]}
               onPress={onSubmit}
@@ -178,6 +180,7 @@ export function PersonalHubScreen({
           <View style={styles.errorBlock}>
             <Text style={styles.errorText}>{t('hub.readFailed', { message: error })}</Text>
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={onRefresh}
               hitSlop={styles.hitSlop}
@@ -234,6 +237,7 @@ export function PersonalHubScreen({
                       </View>
                       {item.unread ? (
                         <TouchableOpacity
+                          activeOpacity={0.6}
                           accessibilityRole="button"
                           onPress={() => onMarkRead(item.id)}
                           disabled={markingId === item.id}

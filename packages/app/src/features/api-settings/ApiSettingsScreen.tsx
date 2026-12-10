@@ -183,7 +183,7 @@ function createStyles(tk: AppThemeTokens) {
     content: { padding: rnSpacing['md-loose'], paddingBottom: rnSpacing['3xl'] },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     card: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.lg,
       padding: rnSpacing['md-loose'],
       marginBottom: rnSpacing.md,

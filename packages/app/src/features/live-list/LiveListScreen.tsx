@@ -9,7 +9,6 @@ import {
   RefreshControl,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -27,6 +26,7 @@ import {
 } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /** 直播列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type {
@@ -107,24 +107,15 @@ export function LiveListScreen({
     >
       {quickActions ? <LiveQuickActions {...quickActions} /> : null}
 
-      <View style={styles.tabs}>
-        {tabs.map((s) => {
-          const active = s === activeTab
-          return (
-            <TouchableOpacity
-              activeOpacity={0.6}
-              accessibilityRole="button"
-              key={s}
-              onPress={() => onSelectTab(s)}
-              style={[styles.tab, active && styles.tabActive]}
-            >
-              <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                {t(TAB_KEYS[s]!)}
-              </Text>
-            </TouchableOpacity>
-          )
-        })}
-      </View>
+      {/* 直播状态切换走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="live-list-tab-switch"
+        colorScheme={colorScheme}
+        value={activeTab}
+        onChange={(id) => onSelectTab(id as LiveListTab)}
+        style={styles.tabsSwitch}
+        items={tabs.map((s) => ({ id: s, label: t(TAB_KEYS[s]!) }))}
+      />
 
       {showError ? (
         <ErrorState
@@ -200,29 +191,16 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
-    tabs: {
-      flexDirection: 'row',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-      gap: rnSpacing['xs-loose'],
+    tabsSwitch: {
+      marginHorizontal: rnSpacing['sm-loose'],
+      marginVertical: rnSpacing.sm,
     },
-    tab: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.card,
-    },
-    tabActive: { backgroundColor: tk.brand.cta },
-    tabText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    tabTextActive: { color: tk.surface.light },
     listBody: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     separator: { height: 12 },
     card: {
-      padding: rnSpacing.md,
+      padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
     },
     cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
     cardTitle: {
@@ -235,7 +213,7 @@ function createStyles(tk: AppThemeTokens) {
     statusBadge: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadius.lg,
     },
     statusText: { fontSize: rnType.caption.size, color: tk.surface.light },
     cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },

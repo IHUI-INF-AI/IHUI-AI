@@ -19,6 +19,7 @@ import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /** 关注/粉丝列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { FollowScreenProps, FollowTab, FollowUserItem }
@@ -83,24 +84,14 @@ export function FollowScreen({
       colorScheme={colorScheme}
     >
       {showTabs ? (
-        <View style={styles.tabs}>
-          {TABS.map((tab) => {
-            const active = tab === activeTab
-            return (
-              <TouchableOpacity
-                accessibilityRole="button"
-                key={tab}
-                onPress={() => onSelectTab(tab)}
-                style={[styles.tab, active && styles.tabActive]}
-                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              >
-                <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                  {tabLabel(tab)}
-                </Text>
-              </TouchableOpacity>
-            )
-          })}
-        </View>
+        <SegmentedTabs
+          testID="follow-tab-switch"
+          colorScheme={colorScheme}
+          value={activeTab}
+          onChange={(id) => onSelectTab(id as FollowTab)}
+          style={styles.tabsSwitch}
+          items={TABS.map((tab) => ({ id: tab, label: tabLabel(tab) }))}
+        />
       ) : null}
 
       {error ? (
@@ -202,22 +193,10 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    tabs: {
-      flexDirection: 'row',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-      gap: rnSpacing.sm,
+    tabsSwitch: {
+      marginHorizontal: rnSpacing['sm-loose'],
+      marginVertical: rnSpacing.sm,
     },
-    tab: {
-      flex: 1,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.card,
-      alignItems: 'center',
-    },
-    tabActive: { backgroundColor: tk.brand.cta },
-    tabText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    tabTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     listBody: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     separator: { height: 12 },
     footer: { alignItems: 'center', paddingVertical: rnSpacing.lg },
@@ -229,7 +208,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
     },
     avatar: {
       width: 48,

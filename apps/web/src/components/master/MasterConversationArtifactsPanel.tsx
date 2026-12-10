@@ -13,97 +13,16 @@
  *
  * 数据源唯一:GET /api/master/artifacts?sessionId=...
  * 只有当前 owner 的 run 会被列出,子 run 通过 parentRunId 补齐;不信任前端传 owner。
+ *
+ * 2026-12-10 O76 第十五刀：类型/取数封装、卡片与空态、取数 hook 三件分出去，本文件只做装配。
  */
 
-import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import {
-  Download,
-  FileText,
-  Loader2,
-  PackageOpen,
-  Presentation,
-  RefreshCw,
-  Table2,
-  Video,
-} from 'lucide-react'
+import { Loader2, PackageOpen, RefreshCw } from 'lucide-react'
 
-import type { ArtifactStatus, DeliverableKind } from '@ihui/shared/artifact'
-import { fetchAiServiceJson } from '@ihui/api-client'
-
-import { useAiPanelStore } from '@/stores/ai-panel'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
-
-interface ConversationArtifact {
-  id: string
-  kind: DeliverableKind
-  name: string
-  version: number
-  created_at: string
-  /** v2 更新后的真实时间；缺省兼容旧数据时回退 created_at。 */
-  updated_at?: string
-  status?: ArtifactStatus
-  session_id: string
-  payload_ref: string
-  agent_name: string
-  run_id: string | null
-  run_status: string | null
-  parent_run_id: string | null
-}
-
-interface ApiBody<T> {
-  code: number
-  message: string
-  errorCode?: string
-  data?: T
-}
-
-const KIND_LABELS: Record<DeliverableKind, string> = {
-  html_report: '网页报告',
-  slides: '演示稿',
-  sheet: '表格',
-  doc: '文档',
-  video_ref: '视频引用',
-}
-
-const KIND_ICONS = {
-  html_report: FileText,
-  slides: Presentation,
-  sheet: Table2,
-  doc: FileText,
-  video_ref: Video,
-} as const
-
-const KIND_CLASSES: Record<DeliverableKind, string> = {
-  html_report: 'bg-master-violet-soft text-master-violet',
-  slides: 'bg-master-blue-soft text-master-blue',
-  sheet: 'bg-master-green-soft text-master-green',
-  doc: 'bg-master-soft-3 text-master-ink-muted',
-  video_ref: 'bg-master-orange-soft text-master-gold',
-}
-
-function timeText(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString('zh-CN', {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
-async function api<T>(path: string): Promise<T> {
-  const response = await fetch(path, {
-    credentials: 'include',
-    headers: { 'X-Requested-With': 'XMLHttpRequest' },
-  })
-  const body = (await response.json()) as ApiBody<T>
-  if (!response.ok || body.code !== 0) {
-    throw new Error(body.errorCode ? `${body.errorCode}: ${body.message}` : body.message)
-  }
-  return body.data as T
-}
+import { ArtifactCard, EmptyState } from './conversation-artifacts-card'
+import { useConversationArtifacts } from './conversation-artifacts-feed'
 
 interface MasterConversationArtifactsPanelProps {
   masterName?: string
@@ -114,67 +33,17 @@ export function MasterConversationArtifactsPanel({
   masterName = '总管',
   className = '',
 }: MasterConversationArtifactsPanelProps) {
-  const masterSessionId = useAiPanelStore((state) => state.masterSessionId)
-  const [items, setItems] = useState<ConversationArtifact[]>([])
-  const [runCount, setRunCount] = useState(0)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [previewError, setPreviewError] = useState('')
-  const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
-
-  const load = useCallback(
-    async (silent = false) => {
-      if (!masterSessionId) {
-        setItems([])
-        setRunCount(0)
-        setError('')
-        setLoading(false)
-        return
-      }
-      if (!silent) setLoading(true)
-      try {
-        const result = await api<{
-          items?: ConversationArtifact[]
-          total?: number
-          run_count?: number
-        }>(`/api/master/artifacts?sessionId=${encodeURIComponent(masterSessionId)}`)
-        setItems(result.items ?? [])
-        setRunCount(result.run_count ?? 0)
-        setError('')
-        setUpdatedAt(new Date())
-      } catch (err) {
-        setError(err instanceof Error ? err.message : '产物加载失败')
-      } finally {
-        if (!silent) setLoading(false)
-      }
-    },
-    [masterSessionId],
-  )
-
-  useEffect(() => {
-    void load(false)
-    if (!masterSessionId) return
-    const timer = window.setInterval(() => void load(true), 5_000)
-    return () => window.clearInterval(timer)
-  }, [load, masterSessionId])
-
-  const preview = useCallback(async (item: ConversationArtifact) => {
-    setPreviewError('')
-    try {
-      const res = await fetchAiServiceJson<{ token: string; url: string; expires_in: number }>(
-        '/api/artifacts/token',
-        { params: { file: item.payload_ref } },
-      )
-      if (res.success && res.data?.url) {
-        window.open(res.data.url, '_blank', 'noopener')
-      } else {
-        setPreviewError('预览失败：AI 服务暂不可用')
-      }
-    } catch {
-      setPreviewError('预览失败：AI 服务暂不可用')
-    }
-  }, [])
-
+  const {
+    error,
+    items,
+    load,
+    loading,
+    masterSessionId,
+    preview,
+    previewError,
+    runCount,
+    updatedAt,
+  } = useConversationArtifacts()
   return (
     <section
       data-testid="master-conversation-artifacts"
@@ -290,104 +159,3 @@ export function MasterConversationArtifactsPanel({
     </section>
   )
 }
-
-function ArtifactCard({ item, onPreview }: { item: ConversationArtifact; onPreview: () => void }) {
-  const Icon = KIND_ICONS[item.kind] ?? FileText
-  const previewable = item.kind === 'html_report' || item.kind === 'slides'
-  return (
-    <li
-      data-testid={`master-artifact-row-${item.id}`}
-      className="rounded-lg border border-master-soft-4 bg-master-canvas p-4 transition hover:border-master-line-2 hover:bg-master-surface"
-    >
-      <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-master-soft-3">
-          <Icon className="h-5 w-5 text-master-gold" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <TooltipProvider>
-            <Tooltip content={item.name}>
-              <h3 className="truncate text-size-body font-semibold text-master-ink">{item.name}</h3>
-            </Tooltip>
-          </TooltipProvider>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <span
-              className={`rounded-md px-2 py-0.5 text-size-caption ${KIND_CLASSES[item.kind] ?? 'bg-master-soft-3 text-master-ink-muted'}`}
-            >
-              {KIND_LABELS[item.kind] ?? item.kind}
-            </span>
-            <span className="rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-caption tabular-nums text-master-ink-muted">
-              v{item.version}
-            </span>
-            <span
-              className={`rounded-md px-1.5 py-0.5 text-size-caption ${
-                item.status === 'final'
-                  ? 'bg-master-green-soft text-master-green'
-                  : 'bg-master-gold-soft text-master-gold'
-              }`}
-            >
-              {item.status === 'final' ? '定稿' : '草稿'}
-            </span>
-            <span className="text-size-caption text-master-ink-faint">
-              {timeText(item.updated_at ?? item.created_at)}
-            </span>
-          </div>
-          <TooltipProvider>
-            <Tooltip content={item.agent_name}>
-              <p className="mt-2 truncate text-size-caption text-master-ink-subtle">
-                由 {item.agent_name} 产出
-                {item.parent_run_id ? ' · 对话任务' : ''}
-              </p>
-            </Tooltip>
-          </TooltipProvider>
-        </div>
-      </div>
-      <div className="mt-3 flex items-center gap-2 pt-3">
-        {previewable && (
-          <button
-            type="button"
-            onClick={onPreview}
-            className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
-          >
-            预览
-          </button>
-        )}
-        <a
-          href={`/api/artifacts/${item.id}/download`}
-          className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
-        >
-          <Download className="h-3.5 w-3.5" />
-          下载
-        </a>
-        {item.run_id ? (
-          <TooltipProvider>
-            <Tooltip content={item.run_id}>
-              <span className="ml-auto truncate text-size-badge text-master-ink-faint">
-                {`运行 ${item.run_id.slice(0, 8)}`}
-              </span>
-            </Tooltip>
-          </TooltipProvider>
-        ) : (
-          <span className="ml-auto truncate text-size-badge text-master-ink-faint">总管直出</span>
-        )}
-      </div>
-    </li>
-  )
-}
-
-function EmptyState({ title, body }: { title: string; body: string }) {
-  return (
-    <div
-      data-testid="master-artifact-empty"
-      className="flex flex-col items-center justify-center py-20 text-center"
-    >
-      <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-master-soft-2">
-        <PackageOpen className="h-5 w-5 text-master-gold" />
-      </span>
-      <h3 className="mt-4 text-size-strong font-semibold text-master-ink">{title}</h3>
-      <p className="mt-1.5 max-w-[420px] text-size-label leading-5 text-master-ink-subtle">
-        {body}
-      </p>
-    </div>
-  )
-}
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

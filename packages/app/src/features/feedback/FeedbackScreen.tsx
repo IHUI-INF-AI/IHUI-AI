@@ -131,6 +131,7 @@ export function FeedbackScreen({
           <View style={styles.typeRow}>
             {FEEDBACK_TYPES.map((tp) => (
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 key={tp}
                 onPress={() => setType(tp)}
@@ -187,6 +188,7 @@ export function FeedbackScreen({
                   <View key={`${img}-${index}`} style={styles.imageItem}>
                     <Image source={{ uri: img }} style={styles.imageThumb} resizeMode="cover" />
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       onPress={() => handleRemoveImage(index)}
                       style={styles.imageRemove}
@@ -216,6 +218,7 @@ export function FeedbackScreen({
           {success ? <Text style={styles.successText}>{success}</Text> : null}
 
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={handleSubmit}
             disabled={submitting}
@@ -242,7 +245,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     label: { fontSize: rnType.body.size, color: tk.text.secondary, marginTop: rnSpacing.sm },
     typeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm, marginTop: rnSpacing.sm },

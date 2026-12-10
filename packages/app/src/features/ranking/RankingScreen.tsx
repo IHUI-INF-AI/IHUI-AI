@@ -94,8 +94,6 @@ export function RankingScreen({
           selectedId={range}
           onSelect={onSelectRange}
           colorScheme={colorScheme}
-
-
         />
       ) : null}
 
@@ -232,7 +230,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
     },
     cardMe: { borderColor: tk.success.DEFAULT, backgroundColor: tk.success.light },
     rankText: { width: 36, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold },

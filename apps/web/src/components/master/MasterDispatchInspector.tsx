@@ -12,77 +12,21 @@
  */
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import {
-  ChevronLeft,
-  GitBranch,
-  Gauge,
-  Loader2,
-  MessagesSquare,
-  Network,
-  RefreshCw,
-  X,
-} from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { ChevronLeft, Network, RefreshCw, X } from 'lucide-react'
 
 import { getAllSubagentDispatches } from '@ihui/api-client'
-import {
-  fetchDispatchDag,
-  fetchDispatchMessages,
-  fetchDispatchQuotas,
-  openDispatchMessagesStream,
-} from '@/lib/subagents-api'
-import { DagGraph } from '@/components/subagents/DagGraph'
-import { AgentMessageList } from '@/components/subagents/AgentMessageList'
-import { QuotaBar } from '@/components/subagents/QuotaBar'
 import { useSmartPoll } from './master-poll'
 import { masterRoleLabel } from './master-utils'
-import type {
-  AgentMessage,
-  DagDefinition,
-  QuotaUsage,
-  SubagentDispatch,
-} from '@ihui/shared/subagents'
-
-const STATUS_LABELS: Record<string, string> = {
-  pending: '等待',
-  running: '运行中',
-  completed: '已完成',
-  failed: '失败',
-  cancelled: '已取消',
-  paused: '已暂停',
-  queued: '排队中',
-  interrupted: '已中断',
-  preempted: '被抢占',
-  quota_exceeded: '配额超限',
-}
-
-const STATUS_STYLES: Record<string, string> = {
-  running: 'bg-master-green-soft text-master-green',
-  completed: 'bg-master-green-soft text-master-green',
-  failed: 'bg-master-red-soft text-master-red',
-  quota_exceeded: 'bg-master-red-soft text-master-red',
-  paused: 'bg-master-orange-soft text-master-orange',
-  preempted: 'bg-master-orange-soft text-master-orange',
-}
-
-const STATUS_FALLBACK = 'bg-master-soft text-master-ink-muted'
-
-function timeText(iso?: string): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString('zh-CN', {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
-function dispatchTitle(dispatch: SubagentDispatch): string {
-  const goal = dispatch.goal?.trim()
-  return goal || `派单 ${dispatch.id.slice(0, 8)}`
-}
+import { DispatchDetail } from './dispatch-inspector-detail'
+import {
+  STATUS_FALLBACK,
+  STATUS_LABELS,
+  STATUS_STYLES,
+  dispatchTitle,
+  timeText,
+} from './dispatch-inspector-meta'
+import type { SubagentDispatch } from '@ihui/shared/subagents'
 
 interface MasterDispatchInspectorProps {
   onClose: () => void
@@ -226,163 +170,3 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
     </div>
   )
 }
-
-function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
-  const [dag, setDag] = useState<DagDefinition | null>(null)
-  const [quotas, setQuotas] = useState<QuotaUsage | null>(null)
-  const [messages, setMessages] = useState<AgentMessage[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [msgsError, setMsgsError] = useState('')
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    const [dagResult, quotaResult, msgResult] = await Promise.allSettled([
-      fetchDispatchDag(dispatch.id),
-      fetchDispatchQuotas(dispatch.id),
-      fetchDispatchMessages(dispatch.id),
-    ])
-    if (dagResult.status === 'fulfilled') setDag(dagResult.value)
-    else setError(dagResult.reason instanceof Error ? dagResult.reason.message : 'DAG 读取失败')
-    if (quotaResult.status === 'fulfilled') setQuotas(quotaResult.value)
-    if (msgResult.status === 'fulfilled') {
-      setMessages(msgResult.value.messages ?? [])
-      setMsgsError('')
-    } else {
-      setMsgsError(msgResult.reason instanceof Error ? msgResult.reason.message : '消息读取失败')
-    }
-    setLoading(false)
-  }, [dispatch.id])
-
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  // 消息：优先真 SSE（服务端变化时主动推），连不上才回落自适应轮询。
-  // liveStatus 由流上的 status 更新，避免父级列表还没刷新时继续轮询。
-  const [liveStatus, setLiveStatus] = useState(dispatch.status)
-  const [streaming, setStreaming] = useState(false)
-  useEffect(() => {
-    setLiveStatus(dispatch.status)
-  }, [dispatch.status])
-  const running = liveStatus === 'running' || liveStatus === 'pending'
-
-  useEffect(() => {
-    if (!running) return
-    setStreaming(true)
-    const close = openDispatchMessagesStream(dispatch.id, {
-      onMessages: (next) => {
-        setMessages(next)
-        setMsgsError('')
-      },
-      // 服务端只发派单契约内的状态（pending/running/completed/failed/cancelled/paused），
-      // 联合类型从 SubagentDispatch 取，别在这里另立一份状态表。
-      onStatus: (status) => setLiveStatus(status as SubagentDispatch['status']),
-      onDone: () => setStreaming(false),
-    })
-    return () => {
-      close()
-      setStreaming(false)
-    }
-  }, [dispatch.id, running])
-
-  const refreshMessages = useCallback(
-    () =>
-      fetchDispatchMessages(dispatch.id)
-        .then((result) => {
-          setMessages(result.messages ?? [])
-          setMsgsError('')
-        })
-        .catch(() => {
-          // 轮询失败不覆盖已有消息，保留上一拍内容。
-        }),
-    [dispatch.id],
-  )
-  // SSE 在线时零轮询；流断开/终态后才让轮询接管。
-  useSmartPoll(refreshMessages, { active: running && !streaming, activeMs: 2000, idleMs: 8000 })
-
-  return (
-    <div className="space-y-4 pt-1">
-      <section className="rounded-lg border border-master-line bg-master-soft px-3 py-2.5">
-        <p className="whitespace-pre-wrap break-words text-size-label leading-5 text-master-ink-muted">
-          {dispatch.goal || '这条派单没有写目标。'}
-        </p>
-      </section>
-
-      <section>
-        <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
-          <GitBranch className="h-3.5 w-3.5 text-master-gold" />
-          DAG 可视化
-        </h3>
-        {loading ? (
-          <p className="flex items-center gap-1.5 py-6 text-size-caption text-master-ink-faint">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            正在读取…
-          </p>
-        ) : error ? (
-          <p className="rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
-            {error}
-          </p>
-        ) : dag ? (
-          <div className="h-[320px] overflow-hidden rounded-lg border border-master-soft-4">
-            <DagGraph dag={dag} />
-          </div>
-        ) : (
-          <p className="text-size-caption text-master-ink-faint">这条派单没有 DAG 配置。</p>
-        )}
-      </section>
-
-      <section>
-        <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
-          <Gauge className="h-3.5 w-3.5 text-master-gold" />
-          资源配额
-        </h3>
-        {quotas ? (
-          <div className="space-y-2.5 rounded-lg border border-master-line bg-master-surface px-3 py-2.5 text-size-caption">
-            <QuotaBar
-              label="时间"
-              used={quotas.used.elapsedMs}
-              total={quotas.quota.timeoutMs}
-              unit="ms"
-            />
-            <QuotaBar
-              label="Token"
-              used={quotas.used.tokensUsed}
-              total={quotas.quota.tokenQuota}
-              unit=""
-            />
-            <QuotaBar
-              label="重试"
-              used={quotas.used.retriesUsed}
-              total={quotas.quota.maxRetries}
-              unit="次"
-            />
-            {quotas.exceeded && (
-              <p className="text-size-caption font-medium text-master-red">配额已超限</p>
-            )}
-          </div>
-        ) : (
-          <p className="text-size-caption text-master-ink-faint">
-            {loading ? '正在读取…' : '这条派单没有配额数据。'}
-          </p>
-        )}
-      </section>
-
-      <section>
-        <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
-          <MessagesSquare className="h-3.5 w-3.5 text-master-gold" />
-          智能体消息
-        </h3>
-        {msgsError ? (
-          <p className="rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
-            {msgsError}
-          </p>
-        ) : (
-          <AgentMessageList messages={messages} isLoading={loading} />
-        )}
-      </section>
-    </div>
-  )
-}
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

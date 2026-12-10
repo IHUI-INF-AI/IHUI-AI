@@ -52,6 +52,7 @@ export default function AdminHubPage() {
     <DomainHub
       title={t('title')}
       description={t('subtitle')}
+      department={{ name: '平台运营部', href: '/company/departments/ops' }}
       icon={ShieldCheck}
       sections={[{ items }]}
     />

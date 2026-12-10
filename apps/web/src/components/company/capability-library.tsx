@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, Search, Sparkles } from 'lucide-react'
 
+import { PageIndexSwitcher } from '@/components/common/page-index-switcher'
 import {
   CHIP,
   HERO_GLOW,
@@ -21,14 +22,10 @@ import {
 import { Input } from '@/components/form'
 import {
   COMPANY_DEPARTMENTS,
-  COMPANY_REGISTERED_PAGES,
-  COMPANY_ROUTE_TOTAL,
   COMPANY_TOTAL_CAPABILITIES,
   type CompanyCapability,
 } from '@/data/company/departments'
 import {
-  COMPANY_ADMIN_PAGE_TOTAL,
-  COMPANY_EXCLUDED_PAGE_TOTAL,
   COMPANY_USER_PAGE_TOTAL,
   companyDeptRouteCount,
 } from '@/data/company/route-catalog'
@@ -147,6 +144,8 @@ export function CapabilityLibrary() {
         <span>返回我的公司</span>
       </Link>
 
+      <PageIndexSwitcher active="company" />
+
       <section className={`${HERO_SURFACE} p-6 min-[768px]:p-8`}>
         <div className={HERO_GLOW} aria-hidden />
         <div className="relative flex flex-col gap-5 min-[768px]:flex-row min-[768px]:items-end min-[768px]:justify-between">
@@ -158,7 +157,7 @@ export function CapabilityLibrary() {
             <h1 className={`${PAGE_TITLE} mt-3`}>全公司能力库</h1>
             <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>
               {COMPANY_TOTAL_CAPABILITIES} 项能力按部门归口，搜索能力名、页面名或关键词都能直达；
-              跨部门共用入口合并展示并标出归属，每项能力下保留的页面一个不少。
+              跨部门共用入口合并展示并标出归属，展开即可看到同一能力的其他页面。
             </p>
           </div>
           <div className="w-full max-w-md">
@@ -317,13 +316,9 @@ export function CapabilityLibrary() {
 
       <section className="rounded-xl border border-stroke-subtle bg-muted/40 p-4">
         <p className="text-label leading-relaxed text-muted-foreground">
-          能力库是索引，不是另一套页面：点「进入主页面」到该能力的主入口，点「另有 N
-          个页面」展开保留页面。 全站 {COMPANY_ROUTE_TOTAL} 页均有原入口；本库归口{' '}
-          {COMPANY_TOTAL_CAPABILITIES} 项能力、{COMPANY_REGISTERED_PAGES} 个关键入口。
-          跨部门共用的入口只展示一次，卡上标出共用部门；各部门详情页仍完整保留。
-          「全部页面」已逐项收录 {COMPANY_USER_PAGE_TOTAL} 个用户页面；{COMPANY_ADMIN_PAGE_TOTAL}{' '}
-          个后台页面由管理后台页面索引单独承载；其余 {COMPANY_EXCLUDED_PAGE_TOTAL}{' '}
-          条登录、镜像、短链与内部调试页不属于业务能力。
+          这里是索引，不是另一套页面：点「进入主页面」到能力主入口，点「另有 N
+          个页面」展开保留页面。跨部门共用的入口只展示一次，卡上标出共用部门。
+          全站页面都保留原入口；找不到时，可到全站功能索引继续找。
         </p>
         <Link
           href="/all"

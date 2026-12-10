@@ -126,7 +126,7 @@ export function AppSquareAuthorPage() {
         className="inline-flex items-center gap-1 text-label font-medium text-slate-500 hover:text-slate-900"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        应用广场
+        生成应用广场
       </Link>
       {loading ? (
         <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-20 text-body text-slate-500">

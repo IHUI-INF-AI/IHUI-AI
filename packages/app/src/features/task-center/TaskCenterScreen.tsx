@@ -10,6 +10,7 @@ import type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab } from '../..
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /** 任务中心共享屏 — props 注入式跨端组件 */
 export type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab }
@@ -63,26 +64,21 @@ export function TaskCenterScreen({
         style={styles.container}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <View style={styles.tabs}>
-          {TABS.map((tab) => (
-            <TouchableOpacity
-              accessibilityRole="button"
-              key={tab}
-              onPress={() => onTabChange(tab)}
-              style={[styles.tab, activeTab === tab && styles.tabActive]}
-              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-            >
-              <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
-                {t(TAB_KEYS[tab])}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        {/* 任务周期切换走全仓唯一分段页签 */}
+        <SegmentedTabs
+          testID="task-center-tab-switch"
+          colorScheme={colorScheme}
+          value={activeTab}
+          onChange={(id) => onTabChange(id as TaskCenterTab)}
+          style={styles.tabsSwitch}
+          items={TABS.map((tab) => ({ id: tab, label: t(TAB_KEYS[tab]) }))}
+        />
 
         {error ? (
           <View style={styles.errorBar}>
             <Text style={styles.errorText}>{error}</Text>
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={onRetry}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -127,6 +123,7 @@ export function TaskCenterScreen({
                     </View>
                   ) : task.completed ? (
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       style={styles.actionBtn}
                       onPress={() => onClaim(task)}
@@ -139,6 +136,7 @@ export function TaskCenterScreen({
                     </TouchableOpacity>
                   ) : (
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       style={[styles.actionBtn, styles.goBtn]}
                       onPress={() => onAction(task)}
@@ -168,21 +166,10 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
-    tabs: {
-      flexDirection: 'row',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-      gap: rnSpacing['xs-loose'],
+    tabsSwitch: {
+      marginHorizontal: rnSpacing['sm-loose'],
+      marginVertical: rnSpacing.sm,
     },
-    tab: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.card,
-    },
-    tabActive: { backgroundColor: tk.brand.cta },
-    tabText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    tabTextActive: { color: tk.surface.light },
     errorBar: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
@@ -198,7 +185,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: 'transparent',
       marginBottom: rnSpacing.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     cardHeader: {
       flexDirection: 'row',

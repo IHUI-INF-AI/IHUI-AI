@@ -14,7 +14,7 @@
 import { useEffect, useState } from 'react'
 import { Modal, Pressable, ScrollView, Switch, Text, View, type ViewStyle } from 'react-native'
 import { Copy, X } from 'lucide-react-native'
-import { rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnControlHeight, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 
 export interface LlmCopySourceModel {
@@ -267,7 +267,7 @@ export function LlmCopyModelDialog({
           isDialog
             ? {
                 flex: 1,
-                backgroundColor: 'rgba(0,0,0,0.45)',
+                backgroundColor: rnCssLight.black45,
                 justifyContent: 'center',
                 alignItems: 'center',
                 padding: rnSpacing.lg,

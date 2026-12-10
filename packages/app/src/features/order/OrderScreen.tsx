@@ -116,8 +116,6 @@ export function OrderScreen({
         selectedId={activeTab}
         onSelect={onSelectTab}
         colorScheme={colorScheme}
-
-
       />
 
       <TextField
@@ -262,7 +260,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.md,
     },
     // 商品图 130×130 圆角(对齐 Uniapp card-img;无图不渲染)

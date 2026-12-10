@@ -105,7 +105,9 @@ const styles = StyleSheet.create({
   // ── 全屏编辑器容器 ──
   root: {
     flex: 1,
-    backgroundColor: tokens.surface.dark,
+    // 全屏图片标注画布:两态都压纯黑(gray.black,明暗同值),描线才看得清;
+    // 不取 surface.dark(#262626 是灰,不是黑)。
+    backgroundColor: tokens.gray.black,
   },
   header: {
     flexDirection: 'row',

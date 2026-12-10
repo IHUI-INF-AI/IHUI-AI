@@ -88,6 +88,7 @@ export function NoteScreen({
     >
       <View style={styles.actionRow}>
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={styles.addBtn}
           onPress={onOpenCreate}
@@ -121,6 +122,7 @@ export function NoteScreen({
             </Text>
             <View style={styles.cardActions}>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={styles.editBtn}
                 onPress={() => onOpenEdit(item)}
@@ -129,6 +131,7 @@ export function NoteScreen({
                 <Text style={styles.editBtnText}>{t('note.edit')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={styles.deleteBtn}
                 onPress={() => onDelete(item)}
@@ -169,6 +172,7 @@ export function NoteScreen({
             />
             <View style={styles.modalActions}>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={styles.cancelBtn}
                 onPress={onCloseModal}
@@ -178,6 +182,7 @@ export function NoteScreen({
                 <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
                 onPress={onSave}
@@ -240,7 +245,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.md,
     },
     cardTitle: {
@@ -275,7 +280,7 @@ function createStyles(tk: AppThemeTokens) {
     modalContent: {
       width: '100%',
       maxWidth: 400,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.xl,
       padding: rnSpacing.lg,
     },

@@ -635,7 +635,12 @@ class OllamaLLM:
             "model": self.model,
             "messages": self._messages_payload(messages),
             "stream": False,
-            "options": {"temperature": 0},
+            "options": {
+                "temperature": 0,
+                # 长链会累积十几轮消息:不给 num_ctx,Ollama 按默认小窗截断,
+                # 跑到中段就 "prompt longer than context length"。档位可经 env 调。
+                "num_ctx": int(os.environ.get("BENCH_NUM_CTX", "16384")),
+            },
         }
         tool_payload = self._tool_payload(tools)
         if tool_payload:
@@ -828,6 +833,17 @@ async def _run_once(
             for iteration in (result.iterations or [])
             for call in (iteration.tool_calls or [])
         ]
+        # 工具结果留痕(2026-12-09):只留名字+错误类型,用来区分"模型没调"和
+        # "调了被守卫拦下/被输出契约判错" —— 只看调用名会把两者混成同一个 0 分。
+        results_detail = [
+            {
+                "name": tr.name,
+                "error_type": getattr(tr, "error_type", None),
+                "error": str(getattr(tr, "error", "") or "")[:120],
+            }
+            for iteration in (result.iterations or [])
+            for tr in (iteration.tool_results or [])
+        ]
         called = [item["name"] for item in calls_detail]
         tool_hit = (expect in called) if expect else True
         asserted, reason = _check_assertions(world.view(), turn.get("assertions") or [])
@@ -839,6 +855,7 @@ async def _run_once(
                 "expect": expect,
                 "called": called,
                 "calls": calls_detail,
+                "results": results_detail,
                 "assertion": reason,
                 "iterations": len(result.iterations or []),
                 "success": bool(result.success),
@@ -847,17 +864,41 @@ async def _run_once(
                 # 落最终回复文本便于定位是模型话术还是解析丢失(截 300 字)。
                 "reply": str(getattr(result, "final_response", "") or "")[:300],
                 "error": str(getattr(result, "error", "") or ""),
+                # 2026-12-10:压缩事件留痕。长链"某回合起只聊天不动手"必须先分清
+                # 是模型退化还是刚被压缩掉了任务锚点 —— 只有引擎侧的 compaction_events
+                # 能回答"这一轮之前压过没、压掉多少"。
+                "compactions": [
+                    {
+                        "trigger": str(event.get("trigger") or ""),
+                        "orig": event.get("original_tokens"),
+                        "after": event.get("compressed_tokens"),
+                    }
+                    for event in (getattr(result, "compaction_events", None) or [])
+                ],
                 "duration_ms": round((time.time() - started) * 1000),
             }
         )
-    full_pass = all(turn["passed"] for turn in turns) if turns else False
+    # 整题终态(2026-12-09):前几轮把对象建对,最后一轮把它改坏,逐回合断言也可能
+    # 全过 —— 逐回合只看"这一轮做没做对",看不出"整件事最后成没成"。终态断言
+    # 在全部回合跑完后对同一个世界视图做一次判定,失败即整题失败。
+    final_ok, final_reason = _check_assertions(
+        world.view(), case.get("finalState") or []
+    )
+    full_pass = (all(turn["passed"] for turn in turns) if turns else False) and final_ok
     return {
         "id": case.get("id"),
         "model": effective_model,
         "status": "ok",
         "fullPass": full_pass,
+        "finalStatePass": final_ok,
+        "finalStateDetail": final_reason,
         "turns": turns,
         "turnsPassed": sum(1 for turn in turns if turn["passed"]),
+        "iterationsUsed": sum(turn.get("iterations", 0) for turn in turns),
+        # 2026-12-10 观测面透传:子代理派发次数 + 工具面前缀指纹。bench mock 世界
+        # 未注册子代理工具,该计数在本数据集预期为 0;两字段主要给真实会话/生产观测。
+        "subagentDispatches": getattr(result, "subagent_dispatches", 0),
+        "prefixFingerprint": getattr(result, "tools_prefix_fingerprint", ""),
     }
 
 
@@ -902,7 +943,16 @@ async def main() -> int:
         help='按场景 domain 选模型的 JSON,例:{"表格":"qwen3.5:4b"};缺省回落 --model',
     )
     parser.add_argument("--guard", choices=["on", "off"], default="on")
-    parser.add_argument("--case-ids", default=",".join(DEFAULT_CASES))
+    parser.add_argument(
+        "--case-ids",
+        default="",
+        help="逗号分隔的场景 id;空 = 默认四题(换用例文件时 = 该文件全部场景)",
+    )
+    parser.add_argument(
+        "--cases-file",
+        default="multiturn-cases.json",
+        help="用例文件名(相对本目录);长链集用 longchain-cases.json",
+    )
     parser.add_argument("--max-iterations", type=int, default=6)
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument(
@@ -958,7 +1008,13 @@ async def main() -> int:
         cascade = {str(key): str(value) for key, value in loaded_cascade.items()}
 
     case_ids = [item.strip() for item in args.case_ids.split(",") if item.strip()]
-    all_cases = {item["id"]: item for item in _load_json("multiturn-cases.json")}
+    all_cases = {item["id"]: item for item in _load_json(args.cases_file)}
+    if not case_ids:
+        case_ids = (
+            list(DEFAULT_CASES)
+            if args.cases_file == "multiturn-cases.json"
+            else list(all_cases)
+        )
     missing = [item for item in case_ids if item not in all_cases]
     if missing:
         print(f"未知场景: {missing}", file=sys.stderr)
@@ -1009,12 +1065,13 @@ async def main() -> int:
     for item in ok:
         bucket = per_case.setdefault(
             str(item.get("id")),
-            {"runs": 0, "fullPass": 0, "turns": 0, "passedTurns": 0},
+            {"runs": 0, "fullPass": 0, "turns": 0, "passedTurns": 0, "finalStatePass": 0},
         )
         bucket["runs"] += 1
         bucket["fullPass"] += 1 if item.get("fullPass") else 0
         bucket["turns"] += len(item.get("turns") or [])
         bucket["passedTurns"] += item.get("turnsPassed", 0)
+        bucket["finalStatePass"] += 1 if item.get("finalStatePass") else 0
     for bucket in per_case.values():
         bucket["fullPassRate"] = (
             round(bucket["fullPass"] / bucket["runs"], 4) if bucket["runs"] else 0

@@ -1,0 +1,243 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+/** 「我的智能体」的取数层：状态、加载、新建与轮询；动作层只拿它返回的对象干活。 */
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+
+import { masterAgentSlug } from './master-utils'
+import { masterApi as api } from './master-api'
+import { } from '@/hooks/use-master-pending-count'
+import type { AgentChatTarget } from './MasterAgentChatDrawer'
+import type { AgentCreateDraft } from './MasterAgentCreateForm'
+import type { UnifiedAgentItem, UnifiedAgentPayload } from './master-types'
+import type { AgentDefinitionView } from './created-agents-card-meta'
+import { useAgentCatalog } from './created-agents-catalog'
+
+export function useCreatedAgentsSource() {
+  const [definitions, setDefinitions] = useState<AgentDefinitionView[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
+  const [busyId, setBusyId] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<AgentDefinitionView | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  /** 视图：日常列表 / 30 天回收站。删除是软删，恢复不该只在接口里存在。 */
+  const [view, setView] = useState<'active' | 'deleted' | 'all'>('active')
+  /** 批量只做停用/恢复；删除永远逐个走审批，不开放批量。 */
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [bulkBusy, setBulkBusy] = useState(false)
+  const [bulkDone, setBulkDone] = useState(0)
+  const [editingId, setEditingId] = useState('')
+  const [copyingId, setCopyingId] = useState('')
+  const [chatTarget, setChatTarget] = useState<AgentChatTarget | null>(null)
+  /** O71 建完即派活：刚建好的智能体单独记一份，成功条上给「立即派活」直达按钮，
+   *  不让人建完再去列表里找它点对话。点开派活或关闭成功条即清掉。 */
+  const [justCreated, setJustCreated] = useState<AgentChatTarget | null>(null)
+  const [unified, setUnified] = useState<UnifiedAgentPayload | null>(null)
+  const [unifiedLoading, setUnifiedLoading] = useState(false)
+  const [unifiedError, setUnifiedError] = useState('')
+  /** 子智能体角色只存在服务进程里，删掉不能恢复；确认弹层要把这句话写在明面上。 */
+  const [roleDeleteTarget, setRoleDeleteTarget] = useState<UnifiedAgentItem | null>(null)
+  const [roleDeleteBusy, setRoleDeleteBusy] = useState(false)
+  const [roleDeleteError, setRoleDeleteError] = useState('')
+  /** 工作台智能体删除：物理删 agents 行，走一次自有确认弹层（禁原生 confirm）。 */
+  const [workspaceDeleteTarget, setWorkspaceDeleteTarget] = useState<UnifiedAgentItem | null>(null)
+  const [workspaceDeleteBusy, setWorkspaceDeleteBusy] = useState(false)
+  const [workspaceDeleteError, setWorkspaceDeleteError] = useState('')
+  /** 工作台条目「编辑提示词与模型」打开的正是定义编辑器（此前误跳市场资料页）。 */
+  const [workspaceEditingId, setWorkspaceEditingId] = useState('')
+  /**
+   * 新建入口直接长在这一页（总管主路径），不再只藏在不 embedded 的旧控制台里。
+   * 2026-12-06：/master/agents 渲染的是本面板，旧控制台的新建表单这一页根本看不到。
+   */
+  const [createOpen, setCreateOpen] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState('')
+  /** 两种看法：清单用来操作，组织用来看编制（2026-12-06）。 */
+  const [layout, setLayout] = useState<'list' | 'org'>('list')
+
+  const { knownTools, knownSkills } = useAgentCatalog(definitions)
+
+  const load = useCallback(
+    async (silent = false) => {
+      // all 视图也要一份注册表明细：卡片上的对话/编辑/停用/删除要靠它带 version 与 isBuiltin。
+      if (!silent) setLoading(true)
+      try {
+        const suffix = view === 'deleted' ? '&status=deleted' : ''
+        // 接口契约上限就是 100（zod max(100)），传 200 会整条 400：
+        // 「全部（三套）」的跨体系清单来自 /unified，这里只要动作要用的明细。
+        const limit = 100
+        const defs = await api<{ items?: AgentDefinitionView[] }>(
+          `/api/agent-registry/definitions?mine=1&limit=${limit}${suffix}`,
+        )
+        setDefinitions(defs.items ?? [])
+        setError('')
+        setUpdatedAt(new Date())
+      } catch (err) {
+        setError(err instanceof Error ? err.message : '加载失败')
+      } finally {
+        if (!silent) setLoading(false)
+      }
+    },
+    [view],
+  )
+
+  const loadUnified = useCallback(async (silent = false) => {
+    if (!silent) setUnifiedLoading(true)
+    try {
+      const payload = await api<UnifiedAgentPayload>('/api/agent-registry/unified')
+      setUnified(payload)
+      setUnifiedError('')
+    } catch (err) {
+      setUnifiedError(err instanceof Error ? err.message : '加载失败')
+    } finally {
+      if (!silent) setUnifiedLoading(false)
+    }
+  }, [])
+
+  /**
+   * 新建提交（2026-12-06）：字段与编辑抽屉同一套，机器名由 masterAgentSlug 统一生成。
+   * 建完立刻刷新列表与统一视图 —— 用户要的是「建完马上能被总管派活」，不是等他手动刷新。
+   */
+  const createAgent = useCallback(
+    async (draft: AgentCreateDraft) => {
+      if (creating) return
+      setCreating(true)
+      setCreateError('')
+      setNotice('')
+      try {
+        const displayName = draft.displayName.trim()
+        const slug = masterAgentSlug(displayName)
+        const created = await api<AgentChatTarget>('/api/agent-registry/definitions', {
+          method: 'POST',
+          body: JSON.stringify({
+            scope: draft.scope,
+            name: slug,
+            displayName,
+            description: draft.description.trim() || undefined,
+            role: draft.role || 'custom',
+            model: draft.model.trim() || null,
+            tools: draft.tools,
+            skills: draft.skills,
+            systemPrompt: draft.systemPrompt.trim() || undefined,
+            teamId: draft.scope === 'team' && draft.teamId ? draft.teamId : null,
+          }),
+        })
+        // O71 建完即派活：接口回的就是新定义，记下它给成功条直达派活用；
+        // 个别字段缺省就回落草稿值，保证抽屉拿得到 id 与名字。
+        setJustCreated({
+          id: created.id,
+          name: created.name?.trim() || slug,
+          displayName: created.displayName?.trim() || displayName,
+          description: created.description ?? (draft.description.trim() || undefined),
+          role: created.role ?? (draft.role || 'custom'),
+        })
+        setCreateOpen(false)
+        await load(true)
+        await loadUnified(true)
+      } catch (err) {
+        setCreateError(err instanceof Error ? err.message : '没建成，稍后再试')
+      } finally {
+        setCreating(false)
+      }
+    },
+    [creating, load, loadUnified],
+  )
+
+  useEffect(() => {
+    // 页面在后台时不再空转轮询，回到前台由下一拍自然补齐；避免挂着标签页也反复打接口。
+    const visible = () => document.visibilityState === 'visible'
+    if (view === 'all') {
+      void loadUnified(false)
+      void load(true)
+      const timer = window.setInterval(() => {
+        if (!visible()) return
+        void loadUnified(true)
+        void load(true)
+      }, 15000)
+      return () => window.clearInterval(timer)
+    }
+    void load(false)
+    const timer = window.setInterval(() => {
+      if (!visible()) return
+      void load(true)
+    }, 5000)
+    return () => window.clearInterval(timer)
+  }, [load, loadUnified, view])
+
+  return {
+    bulkBusy,
+    bulkDone,
+    busyId,
+    chatTarget,
+    copyingId,
+    createAgent,
+    createError,
+    createOpen,
+    creating,
+    definitions,
+    deleteBusy,
+    deleteError,
+    deleteTarget,
+    editingId,
+    error,
+    justCreated,
+    knownSkills,
+    knownTools,
+    layout,
+    load,
+    loadUnified,
+    loading,
+    notice,
+    roleDeleteBusy,
+    roleDeleteError,
+    roleDeleteTarget,
+    selected,
+    setBulkBusy,
+    setBulkDone,
+    setBusyId,
+    setChatTarget,
+    setCopyingId,
+    setCreateError,
+    setCreateOpen,
+    setCreating,
+    setDefinitions,
+    setDeleteBusy,
+    setDeleteError,
+    setDeleteTarget,
+    setEditingId,
+    setError,
+    setJustCreated,
+    setLayout,
+    setLoading,
+    setNotice,
+    setRoleDeleteBusy,
+    setRoleDeleteError,
+    setRoleDeleteTarget,
+    setSelected,
+    setUnified,
+    setUnifiedError,
+    setUnifiedLoading,
+    setUpdatedAt,
+    setView,
+    setWorkspaceDeleteBusy,
+    setWorkspaceDeleteError,
+    setWorkspaceDeleteTarget,
+    setWorkspaceEditingId,
+    unified,
+    unifiedError,
+    unifiedLoading,
+    updatedAt,
+    view,
+    workspaceDeleteBusy,
+    workspaceDeleteError,
+    workspaceDeleteTarget,
+    workspaceEditingId,
+  }
+}
+
+export type CreatedAgentsSource = ReturnType<typeof useCreatedAgentsSource>

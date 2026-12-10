@@ -1,0 +1,338 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * RN 容器底色分层守门(blocking)。
+ *
+ * 背景(2026-12-09 用户报「各个区域容器背景色跟页底色冲突且不一致,内部很多容器应该是透明的」):
+ * RN 页面底色来自导航器 sceneStyle = surface.bg,但端内 245 处容器自己又刷 surface.light
+ * (浅色 #FFFFFF / 深色 #262626),而 surface.card 是 #FFFFFF / #1A1A1A —— 于是同一页里
+ * 一半容器"浮起"(比页底亮)、一半"下沉"(比页底暗),深色下 surface.light 与页底 #242424
+ * 只差 2 阶,卡片直接融进背景。根因是 surface.light 被当容器底用:它是「品牌底上的对比白字」
+ * 档,不是容器档。
+ *
+ * 四层契约(唯一写法,改档只能改 tokens.css → sync-rn-tokens.mjs 派生):
+ *   L0 页面底   = surface.bg(导航器已画,页面根容器只允许这一个)
+ *   L1 区域容器 = 不画底(透明,靠页底);要分组用间距/标题,不堆色块
+ *   L2 卡片/面板/弹层/表单块 = surface.card
+ *   L3 卡片内次级条/输入框 = surface.inputBg;小块标签/头像底 = surface.muted
+ *
+ * 判据:
+ *   R1(blocking)`backgroundColor: *.surface.light` —— 硬编码浅色容器,两态恒亮,
+ *      深色下融进页底。确属控件(开关滑块/分段抬起滑块/页头高光线)才可用行内
+ *      `surface-light-exempt: <原因>` 豁免,作用域 = 所在 style 块。
+ *      悬浮控件不在 R1 射程内:`position: 'absolute'` 的块是压在图片/地图/画布上的浮层,
+ *      本来就该在两态都读得出(不是"页面里的一块区域"),用页底色反而会糊进底图。
+ *   R2(blocking)`backgroundColor: *.surface.bg` 落在 card/panel/box/sheet 等卡片键上 ——
+ *      与页底同色 = 卡片不可见。存量已归零(2026-12-10),升 blocking 防回潮。
+ *   R3(blocking)页面级根容器(`flex: 1` + root 型键)底色只许 `surface.bg` / `transparent` /
+ *      不写底色(由导航器 sceneStyle 铺)。整页刷成 card/muted 会让"整屏变成一张卡"。
+ *      全屏黑底(视频播放 / 扫码 / 图片标注,gray.black / surface.dark)与遮罩层 overlay.*
+ *      直接放行;页底取自局部变量时行内写 `page-bg-exempt: <原因>` 豁免。
+ *   R4(blocking)大块区域容器(region 型键 + padding + 圆角 + 无固定高度)禁 `surface.muted`
+ *      / `surface.inputBg` —— muted 在亮档比卡暗(下沉)、暗档比卡亮(浮起),同一令牌两主题
+ *      语义相反,铺在大块上就是"有些块浮起、有些块下沉"的不一致。确需保留(工具栏槽 / 图位
+ *      占位底)行内写 `region-bg-exempt: <原因>` 豁免。
+ *   R5(blocking)输入框族键(input / searchInput / commentInput / editorInput / textarea …)
+ *      底色必须是 `surface.inputBg` —— 用 `surface.bg` 在暗档会比输入框档更暗、与卡片糊在一起,
+ *      输入框就"消失"了。确需随卡片同底时行内写 `input-bg-exempt: <原因>` 豁免。
+ *
+ * 用法:
+ *   node scripts/check-rn-surface-layers.mjs            # 判仓库
+ *   node scripts/check-rn-surface-layers.mjs --verbose  # 附命中明细
+ *   node scripts/check-rn-surface-layers.mjs --self-test
+ */
+
+/* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { selectFace, listFaceFiles, catBatch } from './lib/face-reader.mjs'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const repoRoot = path.resolve(__dirname, '..')
+
+const TOKEN = '(?:tk|tokens|baseTokens|lightTokens|darkTokens|theme|t)'
+const LIGHT_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.light\\b`)
+const BG_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.bg\\b`)
+const WAIVER_RE = /surface-light-exempt\s*:/
+/** 悬浮控件判据:绝对定位块压在图片/地图/画布上,不是页面里的"区域",不归 R1 管 */
+const FLOATING_RE = /position\s*:\s*['"]absolute['"]/
+/** R3 豁免:页底取自局部变量(门静态看不到变量值,由作者自证等于 surface.bg) */
+const PAGE_BG_OK_RE = /page-bg-exempt\s*:/
+/** R3 白名单:遮罩层天然不是页底色 */
+const OVERLAY_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.overlay\\.`)
+/** R3 白名单:全屏黑底(gray.black / surface.dark)本身就不可能等于页底色,直接放行 */
+const FULLBLACK_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.(?:gray\\.black|surface\\.dark)\\b`)
+/** R3 白名单:web 桩件目录(编译替身,不是产品界面) */
+const STUB_PATH_RE = /src\/lib\/web-stubs\//
+/** R4 豁免:区域容器确需铺灰底(工具栏槽 / 图位占位底) */
+const REGION_BG_OK_RE = /region-bg-exempt\s*:/
+/** R5 输入框族键:输入框本体(不是"输入区容器") */
+const INPUT_KEY_RE =
+  /^(input|searchInput|chatInput|messageInput|commentInput|editorInput|textInput|textarea|field|nameInput|titleInput|codeInput|descInput|promptInput|replyInput)$/
+/** R5 豁免:输入框确需随卡片同底 */
+const INPUT_BG_OK_RE = /input-bg-exempt\s*:/
+
+/** 页面级根容器键 */
+const ROOT_KEY_RE =
+ /^(container|root|screen|page|pageContainer|shell|main|viewport|wizardContainer|rootContainer|screenRoot|pageRoot|rootView|screenContainer|pageShell)$/
+/** 区域级容器键(页面里的一块,不是卡片也不是控件) */
+const REGION_KEY_RE =
+ /^(section|sectionBody|block|area|zone|band|group|wrap|wrapper|panel|body|content|contentBox|listWrap|listContainer|cardContainer|inner|box|frame|surface|layout|panelBody|boxBody)$/i
+const MUTED_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.(?:muted|inputBg)\\b`)
+const FIXED_HEIGHT_RE = /height\s*:\s*(?:[0-9]{1,3}\s*[,}]|rpx\(|rnControlHeight|rnp\()/
+const PAD_RE = /padding(?:Vertical|Horizontal|Top|Bottom|Left|Right)?\s*:\s*(?:rnSpacing\.|rpx\(|[0-9]{1,2}\b)/
+const RADIUS_RE = /borderRadius\s*:\s*(?:rnRadius\.|rnRadiusFor\.|[0-9]{1,2}\b)/
+/** 内联 JSX style:单行 style={{ ... }}(主抽 StyleSheet/函数式块,内联单列一行补扫) */
+const INLINE_STYLE_RE = /style=\{\{([^}]*?)\}\}/
+const INLINE_PAD_RE = /\bp-[2345]\b/
+const INLINE_NO_PAD_RE = /\b(?:px|py)-/
+const INLINE_RADIUS_RE = /rounded/
+/** 数组形式 style={[styles.xxx, { backgroundColor }]};引用名按卡片族后缀判 */
+const INLINE_ARRAY_RE = /style=\{\[([^\]]*)\]\}/
+const INLINE_REF_RE = /(?:styles|fallbackMediaStyles|box)\.([A-Za-z0-9_$]+)/g
+
+/** 卡片类键:落在这些键上的 surface.bg = 与页底同色卡片
+ *  枚举表之外再按后缀兜底(Card/Sheet/Panel/Box 结尾即卡片族),避免"新起个名字就漏判";
+ *  不含 Item/Tile 后缀那些是列表行与小件,不是卡片面。 */
+const CARD_KEY_RE =
+  /^(card|cards|panel|box|sheet|item|tile|productCard|pkgCard|reminderCard|statCard|metaCard|infoCard|infoBox|summaryCard|listCard|section|sectionCard|modalContent|modalPanel|entryCard|introCard|inviteCard|statsCard|itemCard|questionCard|sheetContentBox|contributionBox)$/
+const CARD_SUFFIX_RE = /(Card|Sheet|Panel|Box)$/
+
+/**
+ * 抽取 style 块:两种写法都认
+ *   key: { ... }                      (StyleSheet.create)
+ *   key: (args) => ({ ... })          (共享组件的函数式样式,外壳是 CSSProperties)
+ */
+export function extractStyleBlocks(src) {
+  const lines = src.split('\n')
+  const blocks = []
+  const braceForm = /^\s*([A-Za-z0-9_$]+)\s*:\s*\{\s*(.*)$/
+  const fnForm = /^\s*([A-Za-z0-9_$]+)\s*:\s*\([^)]*\)\s*:\s*[^=]*=>\s*\(\{\s*$/
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(braceForm) || lines[i].match(fnForm)
+    if (!m) continue
+    let depth = 0
+    let text = ''
+    for (let k = i; k < lines.length; k++) {
+      text += (k === i ? '' : '\n') + lines[k]
+      for (const ch of lines[k]) {
+        if (ch === '{') depth++
+        else if (ch === '}') depth--
+      }
+      if (depth <= 0) break
+    }
+    blocks.push({ key: m[1], line: i + 1, text, prefix: i > 0 ? lines[i - 1] : '' })
+  }
+  return blocks
+}
+
+export function judgeSource(src, relPath = '') {
+  const blocking = []
+  const warn = []
+  const isStub = STUB_PATH_RE.test(relPath)
+  for (const block of extractStyleBlocks(src)) {
+    // 豁免标记允许写在样式块内,或紧邻样式键上一行(单行样式的注释位)
+    const waived = WAIVER_RE.test(block.text) || WAIVER_RE.test(block.prefix || '')
+    // 悬浮控件(绝对定位浮层)不是"页面里的区域",不归 R1 管
+    const floating = FLOATING_RE.test(block.text)
+    if (LIGHT_BG_RE.test(block.text) && !waived && !floating) {
+      blocking.push({ line: block.line, key: block.key, rule: 'R1', detail: 'surface.light 作容器底' })
+    }
+    if (BG_BG_RE.test(block.text) && (CARD_KEY_RE.test(block.key) || CARD_SUFFIX_RE.test(block.key))) {
+      blocking.push({ line: block.line, key: block.key, rule: 'R2', detail: '卡片键用页底色,与页底同色不可见' })
+    } else if (INPUT_KEY_RE.test(block.key) && BG_BG_RE.test(block.text)) {
+      // R5:输入框族键用页底色 ⇒ 暗档与卡片糊在一起(应走 surface.inputBg)
+      const okInput = INPUT_BG_OK_RE.test(block.text) || INPUT_BG_OK_RE.test(block.prefix || '')
+      if (!okInput) {
+        blocking.push({ line: block.line, key: block.key, rule: 'R5', detail: '输入框用页底色,暗档与卡片糊在一起' })
+      }
+    }
+    // R3:页面级根容器只许 bg / transparent / 不写底色;全屏黑与局部变量页底需显式豁免
+    if (!isStub && ROOT_KEY_RE.test(block.key) && /flex\s*:\s*1\b/.test(block.text)) {
+      const painted = /backgroundColor\s*:/.test(block.text)
+      const isBg =
+        BG_BG_RE.test(block.text) ||
+        /backgroundColor\s*:\s*['"]transparent['"]/.test(block.text) ||
+        OVERLAY_RE.test(block.text) ||
+        FULLBLACK_RE.test(block.text)
+      const waivedR3 = PAGE_BG_OK_RE.test(block.text) || PAGE_BG_OK_RE.test(block.prefix || '')
+      if (painted && !isBg && !waivedR3) {
+        blocking.push({ line: block.line, key: block.key, rule: 'R3', detail: '页面根容器不是页底色/透明' })
+      }
+    }
+    // R4:大块区域容器禁 muted / inputBg(同一令牌两主题语义相反)
+    if (REGION_KEY_RE.test(block.key) && MUTED_BG_RE.test(block.text)) {
+      const small = FIXED_HEIGHT_RE.test(block.text)
+      const regional = PAD_RE.test(block.text) && RADIUS_RE.test(block.text)
+      const ok = REGION_BG_OK_RE.test(block.text) || REGION_BG_OK_RE.test(block.prefix || '')
+      if (regional && !small && !ok) {
+        blocking.push({ line: block.line, key: block.key, rule: 'R4', detail: '大块区域容器用 muted/inputBg 底(两主题语义相反)' })
+      }
+    }
+  }
+
+  // 内联 JSX style 补扫:主抽只认 StyleSheet/函数式块,内联单列一行补扫。
+  //   对象内联 style={{ ... }}:整面内边距(p-2/3/4/5)+ 圆角的区域块铺 muted/inputBg;
+  //   数组内联 style={[styles.xxx, { ... }]}:引用名属卡片族(statCard/Box/Panel…)却铺 muted/inputBg。
+  // 紧凑按钮走 px-/py- 内边距,Pressable/Button 标签直接排除,不进判据。
+  const inlineLines = src.split('\n')
+  for (let i = 0; i < inlineLines.length; i++) {
+    const line = inlineLines[i]
+    const prev1 = inlineLines[i - 1] || ''
+    const prev2 = inlineLines[i - 2] || ''
+    const prevLine = prev2 + ' ' + prev1
+    const isButton = /<(?:Pressable|Button)\b/.test(prev1) || /<(?:Pressable|Button)\b/.test(prev2)
+
+    const sm = INLINE_STYLE_RE.exec(line)
+    if (sm) {
+      const body = sm[1]
+      if (!MUTED_BG_RE.test(body)) continue
+      const ctx = prevLine + ' ' + line
+      const isContainer =
+        INLINE_PAD_RE.test(ctx) && !INLINE_NO_PAD_RE.test(ctx) && INLINE_RADIUS_RE.test(ctx)
+      if (isButton || !isContainer || FLOATING_RE.test(body)) continue
+      const ok = REGION_BG_OK_RE.test(body) || REGION_BG_OK_RE.test(prev1)
+      if (!ok) {
+        blocking.push({ line: i + 1, key: '<inline>', rule: 'R4', detail: '内联区域块用 muted/inputBg 底(两主题语义相反)' })
+      }
+      continue
+    }
+
+    const am = INLINE_ARRAY_RE.exec(line)
+    if (am) {
+      const body = am[1]
+      if (!MUTED_BG_RE.test(body) || isButton) continue
+      const refs = [...body.matchAll(INLINE_REF_RE)].map((m) => m[1])
+      const isCardRef = refs.some((r) => CARD_KEY_RE.test(r) || CARD_SUFFIX_RE.test(r))
+      if (!isCardRef || FLOATING_RE.test(body)) continue
+      const ok = REGION_BG_OK_RE.test(body) || REGION_BG_OK_RE.test(prev1)
+      if (!ok) {
+        blocking.push({ line: i + 1, key: '<inline-array>', rule: 'R4', detail: '卡片族引用内联铺 muted/inputBg 底(两主题语义相反)' })
+      }
+    }
+  }
+
+  return { blocking, warn }
+}
+
+function selfTest() {
+  const cases = [
+    ['card: { backgroundColor: tk.surface.light },', 1, 0],
+    ['card: { backgroundColor: tk.surface.card },', 0, 0],
+    ['thumb: { backgroundColor: tk.surface.light }, // surface-light-exempt: 开关滑块', 0, 0],
+    ['card: { backgroundColor: tk.surface.bg },', 1, 0],
+    ['container: { flex: 1, backgroundColor: tk.surface.bg },', 0, 0],
+    ['dialog: (tk: AppThemeTokens): CSSProperties => ({\n  backgroundColor: tk.surface.light,\n}),', 1, 0],
+    ["close: { position: 'absolute', backgroundColor: tk.surface.light },", 0, 0],
+    // R3:页面根容器只许页底色/透明/不写底色
+    ['container: { flex: 1, backgroundColor: tk.surface.card },', 1, 0],
+    ['container: { flex: 1 },', 0, 0],
+    ['root: { flex: 1, backgroundColor: tk.gray.black }, // 全屏黑底直接放行', 0, 0],
+    ['root: { flex: 1, backgroundColor: tk.surface.card }, // 整屏刷成卡色', 1, 0],
+    ['container: { flex: 1, backgroundColor: pageBg }, // page-bg-exempt: pageBg = surface.bg', 0, 0],
+    // R4:大块区域容器禁 muted/inputBg
+    ['panel: { padding: rnSpacing.md, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted },', 1, 0],
+    ['panel: { padding: rnSpacing.md, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted }, // region-bg-exempt: 工具栏槽底', 0, 0],
+    ['frame: { height: 56, padding: rnSpacing.sm, borderRadius: rnRadius.md, backgroundColor: tk.surface.muted },', 0, 0],
+    // R5:输入框族键必须走 surface.inputBg
+    ['input: { height: 36, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },', 1, 0],
+    ['commentInput: { flex: 1, borderRadius: rnRadius.md, backgroundColor: tk.surface.inputBg },', 0, 0],
+    ['input: { height: 36, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg }, // input-bg-exempt: 与卡片同底', 0, 0],
+    ['editorInput: { minHeight: 44, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },', 1, 0],
+    // 内联 JSX style 补扫:区域块铺 muted 判红,紧凑按钮/悬浮块放行
+    ['<View\n  className="mb-3 rounded-md border p-3"\n  style={{ backgroundColor: tk.surface.muted }}\n/>', 1, 0],
+    ['<Pressable\n  className="rounded-md px-2 py-1"\n  style={{ backgroundColor: tk.surface.muted }}\n/>', 0, 0],
+    // 数组内联:卡片族引用铺 muted 判红,非卡片族(媒体占位)放行
+    ['<View style={[styles.statCard, { backgroundColor: tk.surface.muted }]} />', 1, 0],
+    ['<View style={[fallbackMediaStyles.video, { backgroundColor: tk.surface.muted }]} />', 0, 0],
+  ]
+  let failed = 0
+  for (const [src, expectBlock, expectWarn] of cases) {
+    const { blocking, warn } = judgeSource(src)
+    const ok = blocking.length === expectBlock && warn.length === expectWarn
+    if (!ok) {
+      failed++
+      console.log(`[self-test] 失败: ${JSON.stringify(src)} 期望 blocking=${expectBlock} warn=${expectWarn} 实际 blocking=${blocking.length} warn=${warn.length}`)
+    }
+  }
+  console.log(failed === 0 ? `[self-test] 通过 ${cases.length} 例` : `[self-test] 失败 ${failed} 例`)
+  process.exit(failed === 0 ? 0 : 1)
+}
+
+function main() {
+  const argv = process.argv.slice(2)
+  if (argv.includes('--self-test')) return selfTest()
+  const verbose = argv.includes('--verbose')
+
+  // 判面层取材:--staged 判索引、--worktree 判磁盘、默认判 HEAD(worktree 只作逃生舱)。
+  const picked = selectFace({
+    staged: argv.includes('--staged'),
+    worktree: argv.includes('--worktree'),
+    def: 'head',
+  })
+  if (picked.error) {
+    console.error(`[rn-surface-layers] 未判定:${picked.error}`)
+    process.exit(2)
+  }
+  const face = picked.face
+
+  let files
+  try {
+    files = listFaceFiles(repoRoot, face, { paths: ['packages/app/src', 'apps/mobile-rn/src', 'packages/ui-native/src'] })
+      .filter((p) => /\.(ts|tsx)$/.test(p))
+      .filter((p) => !p.includes('/__tests__/') && !p.includes('/node_modules/') && !p.includes('/dist/'))
+  } catch (e) {
+    console.error(`[rn-surface-layers] 未判定:判定面文件清单取不到(${String(e?.message || e).split('\n')[0]})`)
+    process.exit(2)
+  }
+
+  let cache = null
+  if (face !== 'worktree') {
+    const prefix = face === 'staged' ? ':' : 'HEAD:'
+    try {
+      cache = catBatch(repoRoot, files.map((p) => prefix + p), { timeout: 120000 })
+    } catch (e) {
+      console.error(`[rn-surface-layers] 未判定:判定面 blob 一次批量预取失败(${String(e?.message || e).split('\n')[0]})`)
+      process.exit(2)
+    }
+  }
+  const readAt = (rel) => {
+    if (face === 'worktree') {
+      try {
+        return fs.readFileSync(path.join(repoRoot, rel), 'utf8')
+      } catch {
+        return null
+      }
+    }
+    return cache.get((face === 'staged' ? ':' : 'HEAD:') + rel) ?? null
+  }
+
+  const blocking = []
+  const warns = []
+  for (const rel of files) {
+    const src = readAt(rel)
+    if (src === null) continue
+    const { blocking: b, warn: w } = judgeSource(src, rel)
+    for (const item of b) blocking.push({ file: rel, ...item })
+    for (const item of w) warns.push({ file: rel, ...item })
+  }
+
+  if (blocking.length === 0) {
+    console.log(`[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底;${files.length} 个文件)`)
+  } else {
+    console.log(`[rn-surface-layers] 红:${blocking.length} 处容器底色违反四层契约`)
+    for (const item of blocking) console.log(`  ${item.file}:${item.line} [${item.key}] [${item.rule}] ${item.detail}`)
+  }
+  if (warns.length > 0) {
+    console.log(`[rn-surface-layers] 提醒:${warns.length} 处待人工确认(默认只报数)`)
+    if (verbose) for (const item of warns) console.log(`  ${item.file}:${item.line} [${item.key}] ${item.detail}`)
+  }
+  process.exit(blocking.length === 0 ? 0 : 1)
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) main()
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

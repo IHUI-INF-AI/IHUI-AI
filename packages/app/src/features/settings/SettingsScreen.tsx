@@ -233,6 +233,7 @@ export function SettingsScreen({
 
         <Section title={t('settings.account')} styles={styles}>
           <TouchableOpacity
+            activeOpacity={0.6}
             accessibilityRole="button"
             style={styles.plainRow}
             onPress={openPwdModal}
@@ -242,6 +243,7 @@ export function SettingsScreen({
           </TouchableOpacity>
           {menuItems.map((item) => (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               key={item.key}
               style={styles.plainRow}
@@ -254,6 +256,7 @@ export function SettingsScreen({
         </Section>
 
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           style={styles.logoutBtn}
           onPress={onLogoutPress}
@@ -310,6 +313,7 @@ export function SettingsScreen({
             />
             <View style={styles.modalActions}>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnSecondary]}
                 onPress={() => setPwdModalVisible(false)}
@@ -318,6 +322,7 @@ export function SettingsScreen({
                 <Text style={styles.modalBtnSecondaryText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnPrimary]}
                 onPress={submitChangePassword}
@@ -436,7 +441,12 @@ function SelectRow({
 }) {
   const Glyph = icon ? THEME_GLYPHS[icon] : null
   return (
-    <TouchableOpacity accessibilityRole="button" style={styles.plainRow} onPress={onPress}>
+    <TouchableOpacity
+      activeOpacity={0.6}
+      accessibilityRole="button"
+      style={styles.plainRow}
+      onPress={onPress}
+    >
       {Glyph ? (
         <View style={styles.rowLead}>
           <Glyph
@@ -502,6 +512,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
   // 分组标题:浅色 text.secondary(对齐 uniapp section-title),深色沿用 text.secondary
   const sectionTitleColor = tk.text.secondary
   return StyleSheet.create({
+    // page-bg-exempt: pageBg = tk.surface.bg(见上方常量),门静态看不到变量值,故显式自证 until 2027-12-10
     container: { flex: 1, backgroundColor: pageBg },
     bodyScroll: { flex: 1 },
     body: {

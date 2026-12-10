@@ -192,8 +192,6 @@ export default function VoiceSttScreen() {
               disabled={busy}
               colorScheme={resolvedTheme}
 
-
-
               testID="voice-stt-language-bar"
             />
           </View>
@@ -287,7 +285,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: 'transparent',
-    backgroundColor: tokens.surface.bg,
+    backgroundColor: 'transparent',
   },
   uploadTitle: {
     fontSize: rnType.body.size,
@@ -343,7 +341,7 @@ const styles = StyleSheet.create({
   resultBox: {
     padding: rnSpacing.md,
     borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.bg,
+    backgroundColor: 'transparent',
   },
   resultText: { fontSize: rnType.body.size, lineHeight: 21, color: tokens.text.primary },
 })

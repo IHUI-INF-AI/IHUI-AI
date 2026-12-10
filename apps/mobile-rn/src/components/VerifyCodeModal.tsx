@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: 'transparent',
-    backgroundColor: tokens.surface.bg,
+    backgroundColor: tokens.surface.card,
     alignItems: 'center',
     justifyContent: 'center',
   },

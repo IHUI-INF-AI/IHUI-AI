@@ -21,7 +21,6 @@
 
 import { Platform } from 'react-native'
 import * as wechatLib from 'react-native-wechat-lib'
-import type { AuthResponse } from 'react-native-wechat-lib'
 import appJson from '../../app.json'
 
 /**
@@ -85,6 +84,10 @@ export function isWechatAvailable(): boolean {
   return isRegistered
 }
 
+/** 微信授权等待上限(毫秒):SDK 回调在用户取消/关闭授权页时可能永不返回,兜底超时把悬挂 Promise 收回,
+ *  避免登录按钮 spinner 一直转、后续点击被 loading 遮住。超时按「用户取消」归类,不弹错误提示。 */
+export const WECHAT_AUTH_TIMEOUT_MS = 90_000
+
 /** 发送微信授权请求,返回 code(native only)。
  *  抛出错误时 message 含 errCode,errCode=USER_CANCEL(-2) 表示用户取消(非错误)。 */
 export async function sendWechatAuth(scope = 'snsapi_userinfo', state?: string): Promise<string> {
@@ -92,12 +95,25 @@ export async function sendWechatAuth(scope = 'snsapi_userinfo', state?: string):
   if (!wechatLib || typeof wechatLib.sendAuthRequest !== 'function')
     throw new Error('微信 SDK 未初始化')
 
-  const res: AuthResponse = await wechatLib.sendAuthRequest(scope, state)
-  if (res.errCode !== undefined && res.errCode !== WECHAT_ERRCODE.SUCCESS) {
-    throw new Error(res.errStr ?? `微信授权失败(errCode=${res.errCode})`)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      const err = new Error('微信授权超时，已取消') as Error & { errCode: number }
+      err.errCode = WECHAT_ERRCODE.USER_CANCEL
+      reject(err)
+    }, WECHAT_AUTH_TIMEOUT_MS)
+  })
+
+  try {
+    const res = await Promise.race([wechatLib.sendAuthRequest(scope, state), timeout])
+    if (res.errCode !== undefined && res.errCode !== WECHAT_ERRCODE.SUCCESS) {
+      throw new Error(res.errStr ?? `微信授权失败(errCode=${res.errCode})`)
+    }
+    if (!res.code) throw new Error('微信授权未返回 code')
+    return res.code
+  } finally {
+    if (timer) clearTimeout(timer)
   }
-  if (!res.code) throw new Error('微信授权未返回 code')
-  return res.code
 }
 
 /** 微信 SDK 是否已初始化 */

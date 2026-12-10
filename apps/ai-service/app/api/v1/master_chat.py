@@ -44,6 +44,10 @@ from ...middleware.output_safety import annotate_ai_generated, apply_disclaimers
 from ...services.conversation import SessionOwnershipError, conversation_service
 from ...services.master_tools.registry import AgentRegistryTool
 from ...services.memory import memory_store
+from ...services.agent_longterm_memory import (
+    agent_longterm_memory,
+    extract_candidates_from_session,
+)
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -89,12 +93,28 @@ async def _agent_catalog_section(user_id: str | None) -> str:
     return section
 
 
+async def _agent_memory_section(user_id: str | None) -> str:
+    """该用户 agent 长期记忆的可注入块；失败/空一律返回空串，绝不让对话因此报错。"""
+    if not user_id:
+        return ""
+    try:
+        block = await asyncio.to_thread(
+            agent_longterm_memory.recall_for_context, user_id, "", 5
+        )
+        return block or ""
+    except Exception:  # noqa: BLE001 - 记忆是增强项，失败降级为"无记忆"
+        logger.info("master agent long-term memory unavailable; skip")
+        return ""
+
+
 async def _master_system_prompt(display_name: str, user_id: str | None) -> str:
-    """总管人格 + 沟通偏好 + 当前智能体目录；没设过的段一个都不多。"""
+    """总管人格 + 沟通偏好 + 智能体目录 + agent 长期记忆；没设过的段一个都不多。"""
     persona = await get_master_persona(user_id)
     base = build_master_system_prompt(display_name, persona)
     catalog = await _agent_catalog_section(user_id)
-    return f"{base}\n\n{catalog}" if catalog else base
+    memory = await _agent_memory_section(user_id)
+    extra = "\n\n".join(part for part in (catalog, memory) if part)
+    return f"{base}\n\n{extra}" if extra else base
 
 
 class MasterChatRequest(BaseModel):
@@ -318,6 +338,59 @@ def _finalize_master_data(
     return data
 
 
+def remember_master_turn(
+    *,
+    user_id: str | None,
+    session_id: str,
+    user_input: str,
+    final_response: str,
+) -> dict[str, Any]:
+    """把这一轮对话里「值得长期记住」的内容沉淀到总管长期记忆（O72 接通，2026-12-10）。
+
+    背景：总管此前**只读不写**长期记忆（`_agent_memory_section` 只在提示里注入
+    `recall_for_context` 的结果），而记忆面板展示的却是长期记忆库 —— 面板看着像
+    有数据源，实际对话从不往里写，等于空转。
+
+    写入规则不由这里发明：直接复用 `extract_candidates_from_session` 的确定性
+    规则（零 LLM、零费用），只收命中强标记（以后/记住/约定/规范/坑/教训/务必/
+    统一…）且长度达标的正文，再由 `bulk_import_from_extract` 去重合并。
+
+    失败只记日志、绝不影响这一轮答复 —— 记忆沉淀是附赠价值，不能拿它当新故障源。
+    """
+    empty = {"added": 0, "merged": 0, "skipped": 0, "total": 0}
+    if not user_id:
+        return empty
+    user_text = str(user_input or "").strip()
+    reply_text = str(final_response or "").strip()
+    if not user_text and not reply_text:
+        return empty
+    messages: list[dict[str, Any]] = []
+    if user_text:
+        messages.append({"role": "user", "content": user_text})
+    if reply_text and not reply_text.startswith(_LLM_FAILURE_PREFIX):
+        messages.append({"role": "assistant", "content": reply_text})
+    try:
+        candidates = extract_candidates_from_session(
+            messages, session_id=session_id, user_id=user_id
+        )
+        if not candidates:
+            return empty
+        outcome = agent_longterm_memory.bulk_import_from_extract(
+            candidates, user_id=user_id, session_id=session_id
+        )
+        if outcome.get("added"):
+            logger.info(
+                "master memory distill session=%s added=%s merged=%s",
+                session_id,
+                outcome.get("added"),
+                outcome.get("merged"),
+            )
+        return outcome
+    except Exception:  # noqa: BLE001 - 记忆沉淀失败不得拖垮对话
+        logger.warning("master memory distill failed; turn kept", exc_info=False)
+        return empty
+
+
 def _sse_frame(event: str, payload: dict[str, Any]) -> str:
     """SSE 帧:event 名 + JSON 载荷 + 空行。ensure_ascii=False 保住中文可读。"""
     body = json.dumps(payload, ensure_ascii=False, default=str)
@@ -330,10 +403,12 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
     principal = await require_request_user_id(request)
     user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
     display_name = normalize_master_display_name(req.master_name)
+    session_id = master_session_id(req.session_id)
+    user_input = _compose_user_input(req)
     try:
         result = await conversation_service.chat(
-            user_input=_compose_user_input(req),
-            session_id=master_session_id(req.session_id),
+            user_input=user_input,
+            session_id=session_id,
             model=req.model or os.getenv("MASTER_CHAT_MODEL") or default_chat_model(),
             allowed_tools=list(MASTER_TOOL_NAMES),
             max_iterations=req.max_iterations,
@@ -346,6 +421,12 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
         )
         data = _finalize_master_data(
             conversation_service.result_to_dict(result), display_name, req.max_iterations
+        )
+        remember_master_turn(
+            user_id=user_id,
+            session_id=session_id,
+            user_input=user_input,
+            final_response=str(data.get("final_response") or ""),
         )
         return {"code": 0, "message": "ok", "data": data}
     except SessionOwnershipError as exc:
@@ -371,6 +452,8 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
     principal = await require_request_user_id(request)
     user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
     display_name = normalize_master_display_name(req.master_name)
+    stream_session_id = master_session_id(req.session_id)
+    stream_user_input = _compose_user_input(req)
 
     async def event_gen() -> AsyncIterator[str]:
         queue: asyncio.Queue[str | None] = asyncio.Queue()
@@ -384,8 +467,8 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
         async def run() -> None:
             try:
                 result = await conversation_service.chat(
-                    user_input=_compose_user_input(req),
-                    session_id=master_session_id(req.session_id),
+                    user_input=stream_user_input,
+                    session_id=stream_session_id,
                     model=req.model or os.getenv("MASTER_CHAT_MODEL") or default_chat_model(),
                     allowed_tools=list(MASTER_TOOL_NAMES),
                     max_iterations=req.max_iterations,
@@ -400,6 +483,12 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
                     conversation_service.result_to_dict(result),
                     display_name,
                     req.max_iterations,
+                )
+                remember_master_turn(
+                    user_id=user_id,
+                    session_id=stream_session_id,
+                    user_input=stream_user_input,
+                    final_response=str(data.get("final_response") or ""),
                 )
                 await queue.put(_sse_frame("final", data))
             except SessionOwnershipError as exc:

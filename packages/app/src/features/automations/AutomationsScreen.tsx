@@ -135,7 +135,12 @@ export function AutomationsScreen({
     ) : (
       <View style={styles.stateWrap}>
         <Text style={styles.errorText}>{text}</Text>
-        <TouchableOpacity accessibilityRole="button" activeOpacity={0.6} style={styles.outlineBtn} onPress={onRefresh}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          activeOpacity={0.6}
+          style={styles.outlineBtn}
+          onPress={onRefresh}
+        >
           <Text style={styles.outlineBtnText}>{t('common.retry')}</Text>
         </TouchableOpacity>
       </View>
@@ -253,7 +258,7 @@ function createStyles(tk: RnThemeTokens) {
         borderRadius: rnRadius.lg,
         borderWidth: 1,
         borderColor: 'transparent',
-        backgroundColor: tk.surface.light,
+        backgroundColor: tk.surface.card,
       },
       cardHeaderRow: {
         flexDirection: 'row',

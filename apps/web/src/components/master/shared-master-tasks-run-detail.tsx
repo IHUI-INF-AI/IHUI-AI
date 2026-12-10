@@ -1,0 +1,156 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/** Web「我的任务」· 任务详情弹层（2026-12-10 O76 第十四刀）：步骤明细与「控制这条任务」入口，从宿主原样抽出。 */
+'use client'
+
+import { useEffect, useState } from 'react'
+import { Loader2, X } from 'lucide-react'
+import { masterStatusLabel, stripInternalIds, type MasterRunStep, type MasterRunView } from '@ihui/shared'
+
+import { Tooltip, TooltipProvider } from '@/components/feedback'
+import { loadRunSteps } from './shared-master-tasks-store'
+
+export function RunDetailDialog({
+  run,
+  onClose,
+  onControl,
+}: {
+  run: MasterRunView
+  onClose: () => void
+  onControl: (runId: string) => void
+}) {
+  const [steps, setSteps] = useState<MasterRunStep[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    setLoading(true)
+    setError('')
+    setSteps([])
+    void loadRunSteps(run.id).then((result) => {
+      if (!alive) return
+      setSteps(result.steps)
+      setError(result.error ?? '')
+      setLoading(false)
+    })
+    return () => {
+      alive = false
+    }
+  }, [run.id])
+
+  return (
+    <div
+      className="fixed inset-0 z-modal flex items-center justify-center bg-black/60 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shared-run-detail-title"
+    >
+      <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-lg border border-master-soft-4 bg-master-surface p-5 shadow-elevation-xl">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-size-caption text-master-ink-faint">任务详情</p>
+            <h2
+              id="shared-run-detail-title"
+              className="mt-1 break-words text-size-subtitle font-semibold leading-7 text-master-ink"
+            >
+              {stripInternalIds(run.goal || run.definitionName)}
+            </h2>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-size-caption text-master-ink-subtle">
+              <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-size-badge">
+                {masterStatusLabel(run.status)}
+              </span>
+              <span>{run.metadata?.leadAgent || run.definitionName || '智能体'}</span>
+              <span>· {run.mode}</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="shrink-0 rounded-md border border-master-line bg-master-surface p-1.5 text-master-ink-muted hover:bg-master-soft-2"
+            aria-label="关闭"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-master-soft-4 px-3 py-2.5 text-size-caption">
+          <span className="text-master-ink-faint">创建时间</span>
+          <span className="text-right text-master-ink-muted">{run.createdAt || '—'}</span>
+          <span className="text-master-ink-faint">结束时间</span>
+          <span className="text-right text-master-ink-muted">{run.endedAt || '—'}</span>
+          <span className="text-master-ink-faint">产物</span>
+          <span className="text-right text-master-ink-muted">{run.artifactCount} 个</span>
+          <span className="text-master-ink-faint">任务编号</span>
+          <TooltipProvider>
+            <Tooltip content={run.id}>
+              <span className="truncate text-right font-mono text-size-badge text-master-ink-subtle">
+                {run.id}
+              </span>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+
+        {run.errorMessage && (
+          <div className="mt-3 rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-label leading-5 text-master-red">
+            {stripInternalIds(run.errorMessage)}
+          </div>
+        )}
+
+        <div className="mt-4">
+          <p className="text-size-label font-medium text-master-ink-muted">执行明细</p>
+          {loading ? (
+            <p className="mt-2 flex items-center gap-1.5 text-size-caption text-master-ink-faint">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              正在读取…
+            </p>
+          ) : error ? (
+            <p className="mt-2 text-size-caption text-master-red">{error}</p>
+          ) : steps.length === 0 ? (
+            <p className="mt-2 text-size-caption text-master-ink-faint">
+              这条任务没有留下分步明细。
+            </p>
+          ) : (
+            <ul className="mt-2 space-y-1">
+              {steps.map((step, index) => (
+                <li
+                  key={`${step.agent ?? 'step'}-${index}`}
+                  className="flex items-center gap-2 rounded border border-master-soft-4 bg-master-surface px-2 py-1 text-size-caption"
+                >
+                  <span className="min-w-0 flex-1 truncate text-master-ink-muted">
+                    {step.agent || `步骤 ${index + 1}`}
+                  </span>
+                  <span className="text-master-ink-subtle">
+                    {step.status ? masterStatusLabel(step.status) : '—'}
+                  </span>
+                  {step.durationMs ? (
+                    <span className="text-master-ink-faint">{step.durationMs} 毫秒</span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-7 rounded-md border border-master-line bg-master-surface px-3 text-size-caption text-master-ink-muted hover:bg-master-soft-2"
+          >
+            先不处理
+          </button>
+          <button
+            type="button"
+            onClick={() => onControl(run.id)}
+            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-master-gold px-3 text-size-caption font-medium text-master-gold-foreground hover:bg-master-gold"
+          >
+            控制这条任务
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

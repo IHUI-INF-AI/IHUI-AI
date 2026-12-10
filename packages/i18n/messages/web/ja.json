@@ -25336,7 +25336,17 @@
       "founderRights3y": "3 年間のクリエイター版特典",
       "founderBadge": "創設メンバーバッジ",
       "founderBuildGroup": "プロダクト共創グループ",
-      "renewalPriceLock": "更新時の価格固定"
+      "renewalPriceLock": "更新時の価格固定",
+      "scripts30Monthly": "毎月30本の台本",
+      "covers100Monthly": "毎月100枚のカバー画像",
+      "annual360Scripts": "年間360本の台本",
+      "covers1200Yearly": "年間1,200枚のカバー",
+      "monthly6000Points": "毎月6,000ポイントの生産能力",
+      "matrix3Accounts": "3アカウントのマトリックス日次更新",
+      "deepDiagnosis2": "2回の詳細診断",
+      "customAgents50": "カスタムエージェント 50 個",
+      "multiAccountMatrix": "マルチアカウント・コンテンツマトリクス",
+      "batchExport": "一括エクスポート"
     },
     "benefits": "特典",
     "buyButton": "すぐ",
@@ -25381,7 +25391,33 @@
     "purchase": "会員を購入",
     "creditTopUpTitle": "クレジットが足りない？",
     "creditTopUpDesc": "1,000 クレジット ¥19.90。必要な分だけ追加購入、プラン縛りなし。",
-    "creditTopUpCta": "クレジットを購入"
+    "creditTopUpCta": "クレジットを購入",
+    "slowHint": "読み込みに少し時間がかかっています",
+    "scanTitleWechat": "WeChat QR コードで支払う",
+    "scanTitleAlipay": "Alipay QR コードで支払う",
+    "scanHintWechat": "WeChat で QR コードをスキャンして支払いを完了してください",
+    "scanHintAlipay": "Alipay で QR コードをスキャンして支払いを完了してください",
+    "waitingPay": "支払い確認を待っています。支払い完了後、このページは自動的に更新されます",
+    "payChannelUnavailable": "決済チャネルが未開通です（WeChat/Alipay の加盟店設定が未完了）。注文は作成されましたが支払えません。",
+    "contactAdmin": "サーバー側で決済加盟店を設定したうえで再試行してください。管理者にお問い合わせください。",
+    "orderFailed": "注文に失敗しました",
+    "firstOrderDiscount": "初回 {percent}% オフ",
+    "renewalDiscount": "更新 {percent}% オフ",
+    "referralLabel": "紹介コード（任意・入力すると紹介者に報酬が入ります）",
+    "referralPlaceholder": "8 桁のコード",
+    "renewalExpiresIn": "{level}は {days} 日後に期限切れ",
+    "renewalDiscountNow": "更新は {percent}% オフ",
+    "newUserHeadline": "新規限定：初月 ¥19.9",
+    "newUserHint": "30 日間のクリエイター版特典、お一人様 1 回",
+    "newUserCta": "¥19.9 で開始",
+    "quotaFreeLabel": "無料版",
+    "quotaFreeValue": "1 日 {points} ポイント",
+    "quotaVipLabel": "会員",
+    "quotaVipValue": "1 日 {points} ポイントから",
+    "quotaVipMultiple": "（{multiple} 倍）",
+    "quotaMonthlyBonus": "、さらに毎月 {points} ポイント",
+    "referEarn": "紹介で報酬",
+    "enterpriseQuote": "企業版お見積もり（チーム / シート）"
   },
   "wallet": {
     "ledgerTitle": "アカウント明細",
@@ -27876,7 +27912,7 @@
     "callback": "Apple ログインコールバック"
   },
   "developers": {
-    "title": "開発者",
+    "title": "開発者ポータル",
     "description": "開発者向けドキュメントとリソース"
   },
   "google": {

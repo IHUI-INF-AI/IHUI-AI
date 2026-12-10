@@ -34,7 +34,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, LayoutGrid, Search } from 'lucide-react'
+import { ArrowRight, Building2, LayoutGrid, Search, UsersRound } from 'lucide-react'
 import { useNavVisibilityFilter } from '@/components/sidebar/use-nav-visibility'
 import type { NavItem } from '@/components/sidebar/types'
 import { cn } from '@/lib/utils'
@@ -149,6 +149,14 @@ export interface DomainHubProps {
    * 页头图标(lucide 组件;2026-11-16 起三个新域入口页 admin/developer/hr 传 `icon`)。
    */
   icon?: React.ComponentType<{ className?: string }>
+  /**
+   * 本域对应的公司部门(2026-12-10 立)。
+   *
+   * 公司与域是同一批能力的两个视图:公司页按“部门”看,域页按“功能域”看。
+   * 以前两边互不相通 —— 进了 /domains/edu 就回不到「我的公司 · 教育部」,
+   * 反之亦然。这里只补一条可见回链,不合并页面、不改任何清单。
+   */
+  department?: { name: string; href: string }
   sections: DomainHubSection[]
   className?: string
 }
@@ -270,9 +278,17 @@ function QuickChip({
  * 域入口页。结构:域头卡 → (搜索) → 分组 → 卡片网格。
  * 带 children 的父项渲染为独立面板,父项本身仍是一条可点链接(入口不丢)。
  */
-export function DomainHub({ title, description, icon, sections, className }: DomainHubProps) {
+export function DomainHub({
+  title,
+  description,
+  icon,
+  department,
+  sections,
+  className,
+}: DomainHubProps) {
   const filterByRole = useNavVisibilityFilter()
   const t = useTranslations('domainHub')
+  const tNav = useTranslations('nav')
   const getLabel = useHubLabelGetter()
   const [query, setQuery] = React.useState('')
   const [recentHrefs, setRecentHrefs] = React.useState<string[]>([])
@@ -384,6 +400,21 @@ export function DomainHub({ title, description, icon, sections, className }: Dom
           </div>
 
           <div className={HUB_TOKENS.metaRow}>
+            <Link href="/company" className={HUB_TOKENS.quickChip}>
+              <Building2 className={HUB_TOKENS.quickIcon} aria-hidden="true" />
+              <span>{tNav('companyGroup')}</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link>
+            {department && (
+              <Link href={department.href} className={HUB_TOKENS.quickChip}>
+                <UsersRound className={HUB_TOKENS.quickIcon} aria-hidden="true" />
+                <span>{department.name}</span>
+                <ArrowRight
+                  className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </Link>
+            )}
             <span className={HUB_TOKENS.chip}>
               {t('functionCount', { count: q ? shown : total })}
             </span>

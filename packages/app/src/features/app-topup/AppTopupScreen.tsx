@@ -14,6 +14,7 @@ import {
   Image,
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { Check } from 'lucide-react-native'
 import type { AppTopupScreenProps } from '../../types'
 
 import {
@@ -174,7 +175,7 @@ export function AppTopupScreen({
                 <Text style={[styles.payLabel, payMethod === method.id && styles.payLabelActive]}>
                   {method.label}
                 </Text>
-                {payMethod === method.id && <Text style={styles.payCheck}>{'✓'}</Text>}
+                {payMethod === method.id ? <Check size={18} color={tk.brand.DEFAULT} /> : null}
               </TouchableOpacity>
             ))}
           </View>
@@ -237,9 +238,7 @@ function createStyles(tk: AppThemeTokens) {
       margin: rnSpacing['sm-loose'],
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     userAvatar: { width: 48, height: 48, borderRadius: 24 },
     userAvatarPlaceholder: {
@@ -293,9 +292,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadius.xl,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       gap: rnSpacing.xs,
     },
     rateTitle: {
@@ -321,14 +318,16 @@ function createStyles(tk: AppThemeTokens) {
       width: '30%',
       paddingVertical: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
+      // 未选中也给中性细描边(不再用 transparent 占位):状态切换只换颜色不改宽度,
+      // 选中态由 amountCardActive 换成品牌强调描边。
       borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      borderColor: tk.border.light,
+      backgroundColor: tk.surface.card,
       alignItems: 'center',
     },
     amountCardActive: {
       borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     amountText: {
       fontSize: rnType.title.size,
@@ -339,8 +338,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.DEFAULT,
     },
     customInput: {
-      backgroundColor: tk.surface.muted,
-      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.inputBg,
+      borderRadius: rnRadius.xl,
       borderWidth: 1,
       borderColor: tk.border.light,
       paddingHorizontal: rnSpacing['md-loose'],
@@ -359,7 +358,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.xl,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     payItemActive: {
       borderColor: tk.brandAccent.deep,
@@ -372,16 +371,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.DEFAULT,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    payCheck: {
-      fontSize: rnType.subtitle.size,
-      color: tk.brand.DEFAULT,
-      fontWeight: FONT_WEIGHTS.bold,
-    },
     submitBtn: {
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.md,
       height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadius.xl,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',

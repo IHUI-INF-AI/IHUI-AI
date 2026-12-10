@@ -1,0 +1,45 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+/** 「我的智能体」装配层：取数层 + 动作层 + 派生，组合成对外 ctx（组件只 import 这个入口）。 */
+'use client'
+
+import { isTestDefinition, } from './master-utils'
+import type { } from './MasterAgentChatDrawer'
+import { useCreatedAgentsSource } from './created-agents-source'
+import { createLifecycleActions } from './created-agents-actions'
+import { createDeleteActions } from './created-agents-delete-actions'
+
+export function useCreatedAgents(className = '') {
+  const src = useCreatedAgentsSource()
+
+  const visibleDefinitions = src.definitions.filter((item) => !isTestDefinition(item.name))
+  // 两个编辑器弹层共用同一份工具集：选项只认当前可见定义的并集，不另造清单。
+  const knownToolOptions = Array.from(
+    new Set(visibleDefinitions.flatMap((item) => item.tools)),
+  ).sort()
+  const hasDefinitions = visibleDefinitions.length > 0
+  // 内置定义不属于任何个人，既不批量停，也不批量恢复。
+  const selectableDefinitions = visibleDefinitions.filter((item) => !item.isBuiltin)
+  const selectedCount = selectableDefinitions.filter((item) => src.selected.has(item.id)).length
+
+  const lifecycle = createLifecycleActions(src, selectableDefinitions)
+  const deletion = createDeleteActions(src)
+  // 「全部」视图里，注册表项能直接操作：靠这份明细把 id 还原成带 version 的完整定义。
+  const defById = new Map(src.definitions.map((item) => [item.id, item]))
+
+  return {
+    ...src,
+    ...lifecycle,
+    ...deletion,
+    className,
+    visibleDefinitions,
+    knownToolOptions,
+    hasDefinitions,
+    selectableDefinitions,
+    selectedCount,
+    defById,
+  }
+}
+
+export type CreatedAgentsCtx = ReturnType<typeof useCreatedAgents>

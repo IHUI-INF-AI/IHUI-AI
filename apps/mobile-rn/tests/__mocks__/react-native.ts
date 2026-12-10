@@ -103,10 +103,17 @@ const mk = (tag: string) =>
      * getAttribute('aria-selected') 恒为 null —— 断出来的是"替身没这个字段",不是组件错。
      */
     if (accessibilityState && typeof accessibilityState === 'object') {
-      const st = accessibilityState as { selected?: boolean; disabled?: boolean; checked?: boolean }
+      const st = accessibilityState as {
+        selected?: boolean
+        disabled?: boolean
+        checked?: boolean
+        expanded?: boolean
+      }
       if (typeof st.selected === 'boolean') extra['aria-selected'] = String(st.selected)
       if (typeof st.disabled === 'boolean') extra['aria-disabled'] = String(st.disabled)
       if (typeof st.checked === 'boolean') extra['aria-checked'] = String(st.checked)
+      // expanded 对应 aria-expanded:分类菜单的收起触发器靠它表达开合,不映射就查不到"面板开没开"
+      if (typeof st.expanded === 'boolean') extra['aria-expanded'] = String(st.expanded)
     }
     /**
      * RN 的 testID 在 DOM 侧对应 data-testid(RTL 的 queryByTestId 默认只认它)。

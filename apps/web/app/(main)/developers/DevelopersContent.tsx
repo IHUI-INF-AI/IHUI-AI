@@ -5,8 +5,18 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, BookOpen, Key, Code2, Boxes, ShieldCheck, ArrowRight } from 'lucide-react'
+import {
+  Loader2,
+  BookOpen,
+  Key,
+  Code2,
+  Boxes,
+  ShieldCheck,
+  ArrowRight,
+  Terminal,
+} from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { BackButton } from '@/components/common'
@@ -123,6 +133,12 @@ export function DevelopersContent(): React.JSX.Element {
               <Key className="mr-2 h-4 w-4" />
               管理 API Key
             </a>
+          </Button>
+          <Button size="lg" variant="outline" asChild>
+            <Link href="/developer">
+              <Terminal className="mr-2 h-4 w-4" />
+              进入开发者控制台
+            </Link>
           </Button>
         </div>
       </section>

@@ -22,6 +22,7 @@ import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihu
 import { formatPrice } from '@ihui/shared/utils'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /** DistributionOrderListScreen props re-export(单一来源 @ihui/types) */
 export type { DistributionOrderListScreenProps }
@@ -142,22 +143,15 @@ export function DistributionOrderListScreen({
           colorScheme={colorScheme}
         />
       </View>
-      <View style={styles.tabsBar}>
-        <View style={styles.tabsRow}>
-          {TABS.map((tab) => (
-            <TouchableOpacity
-              accessibilityRole="button"
-              key={tab.key}
-              style={[styles.tab, activeTab === tab.key && styles.tabActive]}
-              onPress={() => onTabChange(tab.key)}
-            >
-              <Text style={[styles.tabText, activeTab === tab.key && styles.tabTextActive]}>
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </View>
+      {/* 订单状态切换走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="distribution-order-tab-switch"
+        colorScheme={colorScheme}
+        value={activeTab}
+        onChange={(id) => onTabChange(id)}
+        style={styles.tabsSwitch}
+        items={TABS.map((tab) => ({ id: tab.key, label: tab.label }))}
+      />
       <FlatList
         data={filtered}
         keyExtractor={(item) => item.id}
@@ -214,31 +208,9 @@ function createStyles(tk: AppThemeTokens) {
       height: rnControlHeight.touch,
     },
     searchInput: { flex: 1, fontSize: rnType.title.size, color: tk.text.primary },
-    tabsBar: {
-      paddingHorizontal: rnSpacing.md,
-      paddingBottom: rnSpacing.md,
-    },
-    tabsRow: {
-      flexDirection: 'row',
-      gap: rnSpacing.sm,
-    },
-    tab: {
-      flex: 1,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.card,
-      alignItems: 'center',
-    },
-    tabActive: {
-      backgroundColor: tk.brand.cta,
-    },
-    tabText: {
-      fontSize: rnType.body.size,
-      color: tk.text.secondary,
-    },
-    tabTextActive: {
-      color: tk.surface.light,
-      fontWeight: FONT_WEIGHTS.semibold,
+    tabsSwitch: {
+      marginHorizontal: rnSpacing.md,
+      marginBottom: rnSpacing.md,
     },
     listContent: {
       paddingHorizontal: rnSpacing['sm-loose'],

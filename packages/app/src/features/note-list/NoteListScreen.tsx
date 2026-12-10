@@ -48,6 +48,7 @@ export function NoteListScreen({
           <Text style={styles.title}>{t('noteList.title')}</Text>
           {onCreate ? (
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={onCreate}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -127,7 +128,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     cardTitle: {
       fontSize: rnType.title.size,

@@ -1,0 +1,137 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 我的智能体 · 编辑抽屉的动作层（2026-12-10 O76 第十三刀）：
+ * 保存（乐观锁 ifVersion）与回滚，从 MasterAgentEditor 原样抽出，判定与文案不变。
+ */
+'use client'
+
+import { api, type AgentDefinitionDetail } from './master-agent-editor-api'
+import type { AgentEditorModel } from './master-agent-editor-model'
+
+export function createAgentEditorActions(
+  src: AgentEditorModel,
+  hooks: { onSaved: (notice: string) => void; onClose: () => void },
+) {
+  const {
+    concurrency,
+    definitionId,
+    description,
+    detail,
+    displayName,
+    fill,
+    isDispatchable,
+    maxTurns,
+    memoryEnabled,
+    model,
+    permissionMode,
+    rollbackTarget,
+    role,
+    saving,
+    setError,
+    setRollbackTarget,
+    setSaving,
+    skills,
+    systemPrompt,
+    temperature,
+    tools,
+  } = src
+  const { onClose, onSaved } = hooks
+  async function save() {
+    if (!detail || saving) return
+    if (!displayName.trim()) {
+      setError('显示名不能为空')
+      return
+    }
+    setSaving(true)
+    setError('')
+    try {
+      // O73 预算维:轮次上限写进已持久化的 budget JSON 列(保留 timeout_s 等其余键);
+      // 留空＝删掉 maxTurns 键,执行层回落智能体默认轮次。
+      const nextBudget: Record<string, unknown> = { ...(detail.budget ?? {}) }
+      if (maxTurns.trim()) {
+        nextBudget.maxTurns = Math.min(100, Math.max(1, Math.round(Number(maxTurns) || 1)))
+      } else {
+        delete nextBudget.maxTurns
+      }
+      // O73 权限维：只动 permissions.mode，保留其余策略键；留空＝删 mode 键，回落派发/环境默认。
+      const nextPermissions: Record<string, unknown> = { ...(detail.permissions ?? {}) }
+      if (permissionMode) {
+        nextPermissions.mode = permissionMode
+      } else {
+        delete nextPermissions.mode
+      }
+      // O73 记忆维：只动 memoryPolicy.enabled，保留其余策略键；开启＝删键回落默认开。
+      const nextMemoryPolicy: Record<string, unknown> = { ...(detail.memoryPolicy ?? {}) }
+      if (memoryEnabled) {
+        delete nextMemoryPolicy.enabled
+      } else {
+        nextMemoryPolicy.enabled = false
+      }
+      const updated = await api<AgentDefinitionDetail>(
+        `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            ifVersion: detail.version,
+            displayName: displayName.trim(),
+            description: description.trim(),
+            role,
+            model: model.trim() ? model.trim() : null,
+            ...(temperature.trim() ? { temperature: Number(temperature) } : {}),
+            concurrencyLimit: Math.min(8, Math.max(1, Number(concurrency) || 2)),
+            budget: nextBudget,
+            permissions: nextPermissions,
+            memoryPolicy: nextMemoryPolicy,
+            isDispatchable,
+            systemPrompt,
+            tools,
+            skills,
+            changeSummary: '在我的智能体里编辑',
+            reason: '本人编辑',
+          }),
+        },
+      )
+      fill(updated)
+      onSaved(`已保存「${updated.displayName}」，现在是 v${updated.version}。`)
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '保存失败')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function rollback() {
+    if (!detail || !rollbackTarget || saving) return
+    setSaving(true)
+    setError('')
+    try {
+      const result = await api<{ requiresApproval?: boolean; approvalId?: string }>(
+        `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}/rollback`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            targetVersion: rollbackTarget.version,
+            ifVersion: detail.version,
+            reason: '在我的智能体里回滚',
+          }),
+        },
+      )
+      if (result.requiresApproval) {
+        setError('这次回滚需要审批：回到对话里跟总管说一声，或在「待你确认」里处理。')
+      } else {
+        onSaved(`已回到 v${rollbackTarget.version} 的内容（生成了新版本，旧版本都还在）。`)
+        onClose()
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '回滚失败')
+    } finally {
+      setSaving(false)
+    }
+    setRollbackTarget(null)
+  }
+  return { rollback, save }
+}

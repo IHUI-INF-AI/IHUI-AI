@@ -21,6 +21,7 @@ import { getTokens } from '../../../theme/tokens'
 import { TextField } from '../../../components/TextField'
 import { createPdfToolsStyles } from './pdf-tools-styles'
 import { GlassPage } from '../../../components/GlassPage'
+import { SegmentedTabs } from '../../../components/common/SegmentedTabs'
 
 /** 三入口(对齐 web /tools/pdf/{merge,split,watermark} 三路由)。 */
 export type PdfToolTab = 'merge' | 'split' | 'watermark'
@@ -327,6 +328,7 @@ export function PdfToolsHubScreen({
         <Text style={styles.fileMeta}>{formatSize(file.size, t('pdfToolsPage.unitKb'))}</Text>
       </View>
       <TouchableOpacity
+        activeOpacity={0.6}
         style={styles.iconBtn}
         hitSlop={{ top: 6, bottom: 6 }}
         accessibilityRole="button"
@@ -392,6 +394,7 @@ export function PdfToolsHubScreen({
           </View>
           <View style={styles.orderBtns}>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.iconBtn}
               hitSlop={{ top: 6, bottom: 6 }}
               accessibilityRole="button"
@@ -401,6 +404,7 @@ export function PdfToolsHubScreen({
               <ChevronUp size={16} color={tk.text.secondary} strokeWidth={2} />
             </TouchableOpacity>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.iconBtn}
               hitSlop={{ top: 6, bottom: 6 }}
               accessibilityRole="button"
@@ -411,6 +415,7 @@ export function PdfToolsHubScreen({
             </TouchableOpacity>
           </View>
           <TouchableOpacity
+            activeOpacity={0.6}
             style={styles.iconBtn}
             hitSlop={{ top: 6, bottom: 6 }}
             accessibilityRole="button"
@@ -655,31 +660,24 @@ export function PdfToolsHubScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <View style={styles.tabStrip}>
-        {TAB_ORDER.map((kind) => {
-          const { labelKey, Icon } = TAB_META[kind]
-          const active = kind === tab
-          return (
-            <TouchableOpacity
-              key={kind}
-              style={[styles.tab, active ? styles.tabActive : null]}
-              activeOpacity={0.85}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              onPress={() => setTab(kind)}
-            >
-              <Icon
-                size={13}
-                strokeWidth={2}
-                color={active ? tk.brand.ctaForeground : tk.text.secondary}
-              />
-              <Text style={[styles.tabText, active ? styles.tabActiveText : null]}>
-                {t(labelKey)}
-              </Text>
-            </TouchableOpacity>
-          )
-        })}
-      </View>
+      {/* 合并/拆分/水印三格走全仓唯一分段页签 */}
+      <SegmentedTabs
+        testID="pdf-tools-switch"
+        colorScheme={colorScheme}
+        value={tab}
+        onChange={(id) => setTab(id as PdfToolTab)}
+        style={styles.tabSwitch}
+        items={TAB_ORDER.map((kind) => ({
+          id: kind,
+          label: t(TAB_META[kind].labelKey),
+          renderIcon: ({ active }) => {
+            const Icon = TAB_META[kind].Icon
+            return (
+              <Icon size={13} strokeWidth={2} color={active ? tk.brand.ctaForeground : tk.text.secondary} />
+            )
+          },
+        }))}
+      />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {tab === 'merge' ? mergeContent : null}
         {tab === 'split' ? splitContent : null}

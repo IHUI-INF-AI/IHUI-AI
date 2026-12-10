@@ -35,6 +35,7 @@ import {
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
 import type { TFunction } from '@ihui/types'
 import { MessageSquare } from 'lucide-react-native'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
@@ -120,6 +121,7 @@ export function ChatDrawer({
           <View style={styles.header}>
             <Text style={styles.headerTitle}>{t('drawer.history')}</Text>
             <TouchableOpacity
+              activeOpacity={0.6}
               style={styles.closeButton}
               hitSlop={8}
               onPress={onClose}
@@ -142,30 +144,15 @@ export function ChatDrawer({
           ) : null}
 
           {tabs.length > 0 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.tabBar}
-              contentContainerStyle={styles.tabBarContent}
-            >
-              {tabs.map((tab) => {
-                const active = tab.key === activeTab
-                return (
-                  <TouchableOpacity
-                    key={tab.key}
-                    style={[styles.chip, active ? styles.chipActive : null]}
-                    activeOpacity={0.7}
-                    onPress={onTabChange ? () => onTabChange(tab.key) : undefined}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                  >
-                    <Text style={[styles.chipText, active ? styles.chipActiveText : null]}>
-                      {tab.label}
-                    </Text>
-                  </TouchableOpacity>
-                )
-              })}
-            </ScrollView>
+            // 抽屉里「对话/智能体」这类互斥视图切换 —— 走唯一分段页签组件,不再自画横滑胶囊
+            <SegmentedTabs
+              items={tabs.map((tab) => ({ id: tab.key, label: tab.label }))}
+              value={activeTab ?? ''}
+              onChange={(id) => onTabChange?.(id)}
+              colorScheme={colorScheme}
+              style={styles.tabSwitch}
+              testID="chat-drawer-tab-switch"
+            />
           ) : null}
 
           <TouchableOpacity
@@ -343,28 +330,9 @@ function createStyles(tokens: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tokens.text.primary,
     },
-    tabBar: {
-      flexGrow: 0,
+    /* 页签:外观由 SegmentedTabs 自带 */
+    tabSwitch: {
       marginBottom: rnSpacing.sm,
-    },
-    tabBarContent: {
-      gap: rnSpacing.sm,
-    },
-    chip: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      backgroundColor: tokens.surface.muted,
-    },
-    chipActive: {
-      backgroundColor: tokens.brand.cta,
-    },
-    chipText: {
-      fontSize: rnType.bodySm.size,
-      color: tokens.text.secondary,
-    },
-    chipActiveText: {
-      color: tokens.brand.ctaForeground,
     },
     newChat: {
       flexDirection: 'row',

@@ -1,0 +1,158 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 对话内任务坞的取数层（2026-12-10 O76 第二十刀）。
+ *
+ * 运行账本轮询、可见性暂停、暂停/继续控制与日志懒加载从组件原样搬出，
+ * 组件只剩展开/收起的呈现。
+ */
+'use client'
+
+import * as React from 'react'
+import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
+
+import type { MasterRunLogItem, MasterRunView } from './master-types'
+import { stripInternalIds } from './master-utils'
+
+const POLL_MS = 8_000
+export const ACTIVE_STATUSES: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
+
+interface ApiBody<T> {
+  code: number
+  message?: string
+  data?: T
+}
+
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, {
+    ...init,
+    credentials: 'include',
+    headers: {
+      'content-type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+      ...(init?.headers ?? {}),
+    },
+  })
+  const body = (await response.json().catch(() => ({}))) as ApiBody<T>
+  if (!response.ok || body.code !== 0 || body.data === undefined) {
+    throw new Error(body.message || '请求失败')
+  }
+  return body.data
+}
+
+export function clockOf(value: string): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit' }).format(date)
+}
+
+export function titleOf(run: MasterRunView): string {
+  const text = stripInternalIds(run.goal || run.definitionName || '')
+  return text || '未命名任务'
+}
+
+export function useSessionTasks(sessionId?: string) {
+  const [runs, setRuns] = React.useState<MasterRunView[] | null>(null)
+  const [expanded, setExpanded] = React.useState(false)
+  const [openLogsFor, setOpenLogsFor] = React.useState<string | null>(null)
+  const [logs, setLogs] = React.useState<
+    Record<string, { items: MasterRunLogItem[]; error?: string }>
+  >({})
+  const [busy, setBusy] = React.useState<string | null>(null)
+  const [notice, setNotice] = React.useState('')
+
+  const load = React.useCallback(async () => {
+    if (!sessionId) return
+    try {
+      const data = await api<{ items?: MasterRunView[] }>(
+        `/api/agent-registry/runs?sessionId=${encodeURIComponent(sessionId)}&limit=50&excludeHidden=1`,
+      )
+      const items = (data.items ?? [])
+        .filter((run) => !run.parentRunId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      setRuns(items)
+    } catch {
+      // 首轮取不到就保持 null（整条不渲染）；已有数据时保持上一轮，不闪空。
+      // 成功返回空 items 才代表「确实没有任务」。
+    }
+  }, [sessionId])
+
+  React.useEffect(() => {
+    setRuns(null)
+    setOpenLogsFor(null)
+    setLogs({})
+    setNotice('')
+    if (!sessionId) return
+    let timer: number | undefined
+    const start = () => {
+      if (timer !== undefined) return
+      void load()
+      timer = window.setInterval(() => void load(), POLL_MS)
+    }
+    const stop = () => {
+      if (timer === undefined) return
+      window.clearInterval(timer)
+      timer = undefined
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') start()
+      else stop()
+    }
+    start()
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      stop()
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [sessionId, load])
+
+  React.useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(''), 3200)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+
+  async function control(runId: string, action: 'pause' | 'resume') {
+    setBusy(`${runId}:${action}`)
+    try {
+      await api(`/api/master/runs/${encodeURIComponent(runId)}/${action}`, { method: 'POST' })
+      setNotice(action === 'pause' ? '已发出暂停请求，会在下一个检查点停下' : '已发出继续请求')
+      await load()
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : '操作失败')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function toggleLogs(runId: string) {
+    if (openLogsFor === runId) {
+      setOpenLogsFor(null)
+      return
+    }
+    setOpenLogsFor(runId)
+    if (logs[runId]) return
+    try {
+      const data = await api<{ items?: MasterRunLogItem[] }>(
+        `/api/agent-registry/runs/${encodeURIComponent(runId)}/logs`,
+      )
+      setLogs((prev) => ({ ...prev, [runId]: { items: data.items ?? [] } }))
+    } catch {
+      setLogs((prev) => ({ ...prev, [runId]: { items: [], error: '日志没读到' } }))
+    }
+  }
+
+  return {
+    busy,
+    control,
+    expanded,
+    logs,
+    notice,
+    openLogsFor,
+    runs,
+    setExpanded,
+    toggleLogs,
+  }
+}

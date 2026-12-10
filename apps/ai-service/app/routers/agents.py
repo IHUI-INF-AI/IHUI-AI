@@ -477,12 +477,22 @@ def _supertool_tools_from_pool(
     return tools
 
 
+# 动态装载下仍首轮常驻的高危工具(2026-12-09):只放"写代码/改文件/跑命令"这条
+# 闭环里每轮都可能用到的几枚。核心清单已覆盖 write_file/file_edit/run_command,
+# 这里补核心之外仍高频的;其余高危(动账/办公文档/浏览器/电脑控制/db_query 等)
+# 一律由检索命中后装进下一轮工具面 —— 可见面变小,但可调用面不缩。
+ALWAYS_ON_HIGH_RISK: frozenset[str] = frozenset(
+    {"terminal", "sandbox_session", "git_operations"}
+)
+
+
 async def _build_tool_search_tools(
     all_tools: list[Any],
     tool_names: list[str] | None,
     user_role: int = 0,
     session_key: str = "",
     user_id: str = "",
+    factory_sink: dict[str, Any] | None = None,
 ) -> list[Any]:
     """工具检索路由：核心/高危常驻，长尾经 tool_search + invoke_tool。
 
@@ -504,6 +514,7 @@ async def _build_tool_search_tools(
         DEFAULT_CORE_TOOLS,
         _multi_intent,
         build_index,
+        is_dynamic_tool_load_enabled,
         is_tool_search_two_stage_enabled,
         resolve_tool_name,
         split_subqueries,
@@ -519,7 +530,19 @@ async def _build_tool_search_tools(
     by_name = {getattr(tool, "name", ""): tool for tool in all_tools}
     core = [name for name in DEFAULT_CORE_TOOLS if name in scope]
     high_risk = [name for name in scope if _matches_high_risk_name(name)]
+    dynamic = is_dynamic_tool_load_enabled()
+    if dynamic:
+        # 2026-12-09:高危不再全部首轮常驻,只留"编程闭环刚需"几枚;其余由检索命中
+        # 后装进下一轮工具面_absorb_discovered_tools),审批门不变。核心里已有
+        # write_file/file_edit/run_command,这里补的是核心外仍高频的几枚。
+        high_risk = [name for name in high_risk if name in ALWAYS_ON_HIGH_RISK]
     selected = list(dict.fromkeys([*core, *high_risk]))
+    if factory_sink is not None:
+        # 动态装载工厂:只放行 scope 内的真名(权限/白名单过滤已在 scope 完成)。
+        # 高危工具经此装面后仍是**真名直调**,执行照走审批门,不构成绕过。
+        factory_sink["factory"] = (
+            lambda name: by_name.get(name) if name in scope else None
+        )
     index = build_index(all_tools)
     # 同一查询重复检索时，已经给过完整 schema 的工具不再重贴（按 query 分开记账，
     # 不同查询仍各自给完整契约；比“按工具全局短路”保守，避免模型换个问法就丢参数）。
@@ -1391,6 +1414,7 @@ async def _build_loop_v2_tools(
     user_role: int = 0,
     user_id: str = "",
     session_key: str = "",
+    factory_sink: dict[str, Any] | None = None,
 ) -> list[Any]:
     """把 MCP 工具包装为 AgentLoopV2 的 ToolDefinition 列表(白名单过滤)。
 
@@ -1464,6 +1488,7 @@ async def _build_loop_v2_tools(
                 user_role,
                 session_key,
                 user_id,
+                factory_sink=factory_sink,
             ),
             user_role=user_role,
             session_key=session_key,
@@ -1804,9 +1829,21 @@ async def _new_v2_loop(
     from ..core.token_baseline import CHAIN_MAIN
     from ..services.agent_loop_v2 import AgentLoopV2, instructional_inputs_from_env
 
+    # 动态装载(2026-12-09):装配层把"按名取真工具"的工厂交给循环 —— 循环只在
+    # tool_search / get_tool_schema 命中高危工具后调用它,把工具装进**下一轮**面。
+    # 工厂只认 scope 内真名,权限与白名单过滤已在装配层完成。
+    _tool_factory_sink: dict[str, Any] = {}
+    _loop_tools = await _build_loop_v2_tools(
+        tools,
+        user_role=user_role,
+        user_id=current_user,
+        factory_sink=_tool_factory_sink,
+    )
+
     return AgentLoopV2(
         _make_loop_v2_llm(model or default_chat_model_for(session_id or None)),
-        tools=await _build_loop_v2_tools(tools, user_role=user_role, user_id=current_user),
+        tools=_loop_tools,
+        tool_factory=_tool_factory_sink.get("factory"),
         user_role=user_role,
         session_id=session_id,
         max_iterations=max_iterations or 8,

@@ -36,6 +36,7 @@ import {
 } from '../lib/apk-update'
 import { UPDATE_CARD_STYLES } from './update-card-styles'
 import { UpdateCardGlow } from './update-card-glow'
+import { appAlert } from './BottomPops'
 
 /** 只有查到更新、或正在下载/安装时才该占住浮层;up-to-date/error 一律静默。 */
 export function isApkPromptVisible(apk: ApkStore): boolean {
@@ -206,7 +207,23 @@ export function ApkUpdatePromptView({
                   </Tappable>
                 ) : (
                   <Tappable
-                    onPress={() => void applyApkUpdate()}
+                    onPress={() =>
+                      // 二次确认(2026-12-10 真机验收 P1-3):点一下即下载约 147MB 安装包,
+                      // 误触后弹系统安装器、甚至覆盖审核包。先确认再下,文案全用现有 i18n key。
+                      appAlert(
+                        t('appUpdate.apkTitle', { version: apk.latestVersion ?? '' }),
+                        apk.latestVersion
+                          ? t('appUpdate.apkBody', {
+                              current: apk.currentVersion,
+                              latest: apk.latestVersion,
+                            })
+                          : t('appUpdate.apkHint'),
+                        [
+                          { text: t('appUpdate.close'), style: 'cancel' },
+                          { text: inApp ? t('appUpdate.apkAction') : t('appUpdate.apkActionBrowser'), onPress: () => void applyApkUpdate() },
+                        ],
+                      )
+                    }
                     style={UPDATE_CARD_STYLES.actionBtn}
                     pressedStyle={UPDATE_CARD_STYLES.btnPressed}
                     accessibilityRole="button"

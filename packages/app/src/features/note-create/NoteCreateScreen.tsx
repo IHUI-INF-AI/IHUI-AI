@@ -179,8 +179,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     switchTrackOn: { backgroundColor: tk.success.DEFAULT },
     switchTrackOff: { backgroundColor: tk.text.secondary },
-    // surface-light-ok: 开关旋钮 —— 20px 白圆点压在 success/secondary 轨道上,是控件本体不是区域底色
-    // surface-light-ok: 开关旋钮 —— 20px 白圆点压在 success/secondary 轨道上,是控件本体不是区域底色
+    // surface-light-exempt: 开关旋钮 —— 20px 白圆点压在 success/secondary 轨道上,是控件本体不是区域底色 until 2027-12-10
+    // surface-light-exempt: 开关旋钮 —— 20px 白圆点压在 success/secondary 轨道上,是控件本体不是区域底色 until 2027-12-10
     switchThumb: { width: 20, height: 20, borderRadius: 20 / 2, backgroundColor: tk.surface.light },
     switchThumbOn: { alignSelf: 'flex-end' },
     switchThumbOff: { alignSelf: 'flex-start' },

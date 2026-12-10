@@ -162,14 +162,24 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
    */
   useEffect(() => {
     let cancelled = false
+    /**
+     * 2026-12-10 真机定案:持久化写盘是异步的(AsyncStorage),`setState` 后**立即**
+     * reloadForTheme 会打断这次写盘 —— 重启后 hydrate 读回旧值,再拉云端又判 changed,
+     * 于是变成"每次冷启动/回前台都闪一次 splash + 导航状态回退"的循环
+     * (真机 14:41 / 14:50 / 14:54 三连 reload 实证)。
+     * 等一拍让 setItem 落地再重启 JS;100ms 是单键写入的实测上界。
+     */
+    const applyThemeAfterPersist = async (): Promise<void> => {
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      if (!cancelled) reloadForTheme()
+    }
     void (async () => {
-      const changed = await pullThemeFromCloud()
-      if (!cancelled && changed) reloadForTheme()
+      if (await pullThemeFromCloud()) await applyThemeAfterPersist()
     })()
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return
       void (async () => {
-        if (await pullThemeFromCloud()) reloadForTheme()
+        if (await pullThemeFromCloud()) await applyThemeAfterPersist()
       })()
     })
     return () => {

@@ -42,7 +42,7 @@ export default function PlazaPageClient() {
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-6xl space-y-4">
       <div className="flex items-center justify-between">
-        <BackButton />
+        <BackButton fallbackHref="/community" />
         <Link
           href="/plaza/new"
           className="inline-flex items-center gap-1.5 ui-control rounded-md border border-border bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"

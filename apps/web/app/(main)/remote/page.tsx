@@ -109,6 +109,26 @@ interface MonitorInfo {
 const DEVICE_ID_KEY = 'ihui.remote.deviceId'
 const WOL_CACHE_KEY = 'ihui.remote.wol.devices'
 
+/**
+ * 服务端 5xx 的英文原文（Internal Server Error / Bad Gateway…）不能直接甩给用户
+ * ——2026-12-10 真机上就出现过页面上孤零零一行 "Internal Server Error"。
+ * 连不上时人只需要知道「现在连不上，等会儿自动重试」。
+ */
+function friendlyError(raw: unknown): string {
+  const text = raw instanceof Error ? raw.message : String(raw ?? '')
+  const t = text.trim()
+  if (!t) return '连接失败，请稍后重试'
+  if (
+    /^(internal server error|bad gateway|service unavailable|gateway time-?out|failed to fetch|network error)$/i.test(
+      t,
+    ) ||
+    /^error:\s*(internal server error|bad gateway|service unavailable|failed to fetch)$/i.test(t)
+  ) {
+    return '服务暂时不可用，正在自动重试…'
+  }
+  return t.length > 120 ? `${t.slice(0, 120)}…` : t
+}
+
 // 游戏键位：开启后 WASD 转成方向键，老游戏/模拟器里直接能走位
 const GAME_KEY_MAP: Record<string, string> = {
   KeyW: 'ArrowUp',
@@ -405,6 +425,21 @@ export default function RemotePage() {
   // 重复发会让被控端重建一次会话，画面上看就是闪一下。
   const startSentAt = React.useRef(0)
 
+  // ── 断流/冻屏自愈（2026-12-10 李总实报「连上后画面不刷新、帧率 0」）──
+  // 症状：UI 挂着「画面传输中」，但一帧都不再进来；Cloudflare 会偶发「连接活着却不传数据」
+  // 的假死，页面既收不到 close 也收不到帧，只能靠自己数帧发现。这里用两级自愈：
+  // 4 秒无帧先让被控端重发 start（重启推流）；8 秒还没帧就整条重连。
+  const lastFrameAtRef = React.useRef(0) // 最近一次真正解出画面的时刻
+  const manualCloseRef = React.useRef(false) // 手动断开时置位，阻止自动重连
+  const connectModeRef = React.useRef<'ticket' | 'pair'>('ticket')
+  const reconnectTimerRef = React.useRef(0)
+  // 断线自愈：记住这次连的是哪台设备、重试了几轮，避免重连后连到同账号下另一台机器。
+  const targetDeviceIdRef = React.useRef('')
+  const retryCountRef = React.useRef(0)
+  const lastAttemptAtRef = React.useRef(0)
+  const sendStartRef = React.useRef<(force?: boolean) => void>(() => {})
+  const connectRef = React.useRef<(targetDeviceId?: string) => Promise<void>>(async () => {})
+
   // ── P2P 打洞（2026-12-07）──
   // 浏览器原生 WebRTC：信令走现有 WS 通道，视频帧与控制事件走 DataChannel（UDP 直连）。
   // 打洞失败或断开自动回落 WS 中继；只有真连通才把画面/输入的通道切过去。
@@ -463,11 +498,67 @@ export default function RemotePage() {
       }))
       framesRef.current = 0
       bytesRef.current = 0
+      // 断流/冻屏自愈（2026-12-10 李总实报「连上后画面不刷新、帧率 0」）：状态还挂着
+      // 「传输中」但连续收不到新帧 —— 先让被控端重发 start 重建推流，8 秒仍无帧就整条
+      // 重连（票据模式可自动，连接码模式只能提示重新输码）。
+      if (phaseRef.current === 'streaming') {
+        const silent = Date.now() - lastFrameAtRef.current
+        if (linkRef.current === 'relay' && silent > 4000) sendStartRef.current(true)
+        if (silent > 8000) {
+          if (connectModeRef.current === 'pair') {
+            setMessage('画面停住了：请重新输入对方屏幕上的连接码')
+          } else if (!reconnectTimerRef.current) {
+            setMessage('画面停住了，正在自动重连…')
+            reconnectTimerRef.current = window.setTimeout(() => {
+              reconnectTimerRef.current = 0
+              void connectRef.current()
+            }, 120)
+          }
+        }
+      }
+      // 断线自愈兜底（2026-12-10 李总实报「对面刷新不动」的余波）：票据模式下只要不是
+      // 手动断开，通道真的死了就自己重连——别把用户停在一个再也不动的「连接异常」上。
+      // 被控端重启属于「通道还活着、对面不在」，那条走服务端等待队列，不在这里重连。
+      if (manualCloseRef.current || connectModeRef.current !== 'ticket') return
+      if (phaseRef.current === 'idle' || phaseRef.current === 'connecting') return
+      const cur = wsRef.current
+      const wsAlive =
+        Boolean(cur) &&
+        (cur!.readyState === WebSocket.OPEN || cur!.readyState === WebSocket.CONNECTING)
+      if (wsAlive) {
+        // 通道活着但一直等不到被控端：12 秒还没画面就换一条新票据重挂一次
+        // （服务端等待队列万一没把我们挂回去，这条腿兜住，最多 12 秒一次，不刷屏）。
+        if (
+          phaseRef.current === 'waiting' &&
+          Date.now() - lastFrameAtRef.current > 12000 &&
+          Date.now() - lastAttemptAtRef.current > 12000
+        ) {
+          lastAttemptAtRef.current = Date.now()
+          retryCountRef.current += 1
+          void connectRef.current(targetDeviceIdRef.current || undefined)
+        }
+        return
+      }
+      if (retryCountRef.current >= 15) {
+        if (phaseRef.current !== 'error') {
+          setPhase('error')
+          setMessage('连接中断，自动重连多次没成功，请点「重试」再试一次')
+        }
+        return
+      }
+      if (Date.now() - lastAttemptAtRef.current < 4000) return
+      lastAttemptAtRef.current = Date.now()
+      retryCountRef.current += 1
+      setPhase('waiting')
+      setMessage('连接中断，正在自动重连…')
+      void connectRef.current(targetDeviceIdRef.current || undefined)
     }, 1000)
     return () => window.clearInterval(timer)
   }, [])
 
   const teardown = React.useCallback(() => {
+    // 主动拆连接：置位后 onclose 不再触发自动重连（connect/openViewer 内部会重置回 false）
+    manualCloseRef.current = true
     if (pingTimerRef.current) {
       window.clearInterval(pingTimerRef.current)
       pingTimerRef.current = 0
@@ -647,6 +738,7 @@ export default function RemotePage() {
     }
     frame.close()
     framesRef.current += 1
+    lastFrameAtRef.current = Date.now()
   }, [])
 
   /** 一帧/一分片进解码面：AVCC 喂 WebCodecs，fMP4 进 MSE 队列（WS 与 P2P 共用）。 */
@@ -661,6 +753,7 @@ export default function RemotePage() {
           mseQueueRef.current.splice(0, mseQueueRef.current.length - 120)
         flushMse()
         framesRef.current += 1
+        lastFrameAtRef.current = Date.now()
         return
       }
       if (buffer.byteLength < 9) return
@@ -821,6 +914,10 @@ export default function RemotePage() {
     )
   }, [])
 
+  React.useEffect(() => {
+    sendStartRef.current = sendStart
+  }, [sendStart])
+
   /** 播放一包系统声音：被控端已降到 24kHz 单声道 s16le，按游标顺序排进 AudioContext。 */
   const playAudioChunk = React.useCallback((b64: string) => {
     if (!audioOnRef.current) return
@@ -853,6 +950,9 @@ export default function RemotePage() {
     (msg: Record<string, unknown>) => {
       const kind = String(msg.type ?? '')
       if (kind === 'ready') {
+        // 新一轮推流开始：重置冻屏看门狗的基准，避免 start 还没出帧就被判定断流
+        lastFrameAtRef.current = Date.now()
+        retryCountRef.current = 0
         const codec = String(msg.codec ?? 'avc1.42E01E')
         if (String(msg.transport ?? '') === 'fmp4' || transportRef.current === 'fmp4') {
           // 手机端没有 WebCodecs：用 MSE 播被控端打好的 fMP4 分片
@@ -921,7 +1021,9 @@ export default function RemotePage() {
         return
       }
       if (kind === 'host_offline') {
-        setMessage('被控端已离线')
+        // 被控端重启/断网：通道还活着就等它自己回来（服务端会把我们转回等待队列，
+        // 新连接一上线自动挂回）；真掉线由下方每秒巡检兜底重连。
+        setMessage('被控端已离线，正在等它重新上线…画面恢复前不用手动操作')
         setPhase('waiting')
         return
       }
@@ -1057,12 +1159,16 @@ export default function RemotePage() {
   // 控制端通用开流：拿到 URL 就建 WS（票据连与连接码连共用同一套收发）
   const openViewer = React.useCallback(
     (url: string, failHint: string) => {
+      // 新连接建立：解除手动标记，允许断线自愈接管
+      manualCloseRef.current = false
       const ws = new WebSocket(url)
       ws.binaryType = 'arraybuffer'
       wsRef.current = ws
       ws.onopen = () => {
         setPhase('waiting')
         startSentAt.current = 0
+        // 等待画面从这里重新计时：断线巡检别把「刚连上还没出帧」当成等太久
+        lastFrameAtRef.current = Date.now()
         sendStart()
         // 连上就问显示器列表，并每 2 秒 ping 一次算往返延迟
         ws.send(JSON.stringify({ type: 'monitors_get' }))
@@ -1085,6 +1191,18 @@ export default function RemotePage() {
         // 剩延迟统计。别把正常画面报成「连接已关闭」（2026-12-09 真机实报：
         // 画面在播、UI 却挂着连接异常）。
         if (linkRef.current === 'p2p') return
+        // 手动断开（点「断开」）不重连；票据模式断线自动重连 —— Cloudflare 会偶发
+        // 502/断流，让用户对着「连接异常」手动点重连本身就不合理。
+        if (manualCloseRef.current) return
+        if (connectModeRef.current === 'ticket' && !reconnectTimerRef.current) {
+          setPhase('waiting')
+          setMessage('连接中断，正在自动重连…')
+          reconnectTimerRef.current = window.setTimeout(() => {
+            reconnectTimerRef.current = 0
+            void connectRef.current()
+          }, 1500)
+          return
+        }
         setPhase('error')
         setMessage((prev) => prev || `连接已关闭（${e.code}）`)
       }
@@ -1094,7 +1212,12 @@ export default function RemotePage() {
 
   const connect = React.useCallback(
     async (targetDeviceId?: string) => {
+      connectModeRef.current = 'ticket'
+      if (targetDeviceId) targetDeviceIdRef.current = targetDeviceId
       teardown()
+      // teardown 会把「手动断开」标记置位（用于压住旧 socket 的 onclose），
+      // 这次是自动/主动重连，取票据失败时也要让下方巡检能继续接手重试。
+      manualCloseRef.current = false
       setPhase('connecting')
       setMessage('')
       try {
@@ -1111,15 +1234,20 @@ export default function RemotePage() {
         )
       } catch (e) {
         setPhase('error')
-        setMessage(e instanceof Error ? e.message : '连接失败')
+        setMessage(friendlyError(e) || '连接失败')
       }
     },
     [openViewer, teardown],
   )
 
+  React.useEffect(() => {
+    connectRef.current = connect
+  }, [connect])
+
   // 免密协助：不登录也能连 —— 用对方屏幕上那组 8 位连接码换通道
   const connectWithCode = React.useCallback(
     (raw: string) => {
+      connectModeRef.current = 'pair'
       const code = raw.trim().toUpperCase()
       if (!/^[A-Z0-9]{6,10}$/.test(code)) {
         setPhase('error')
@@ -1142,6 +1270,8 @@ export default function RemotePage() {
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ type: 'stop' }))
     }
+    targetDeviceIdRef.current = ''
+    retryCountRef.current = 0
     teardown()
     setPhase('idle')
     setMessage('')
@@ -1456,6 +1586,9 @@ export default function RemotePage() {
   //   三指轻点 = 唤起/收起软键盘
   const [touchMode, setTouchMode] = React.useState<'direct' | 'trackpad' | 'vpointer'>('direct')
   const touchModeRef = React.useRef<'direct' | 'trackpad' | 'vpointer'>('direct')
+  // 桌面指针「虚拟鼠标」模式：用事件增量推光标（对齐 UU 触控板语义），
+  // 而不是把指针位置当绝对落点（那样等于「鼠标指针」模式，一滑就跳）。
+  const lastMouseRef = React.useRef<{ x: number; y: number } | null>(null)
   const [zoom, setZoom] = React.useState(1)
   const zoomRef = React.useRef(1)
   const [pan, setPan] = React.useState({ x: 0, y: 0 })
@@ -1750,10 +1883,12 @@ export default function RemotePage() {
           }
         }
       } else if (touchModeRef.current === 'vpointer') {
-        // 虚拟鼠标：手指位移折算成相对移动，光标停在原地不跟手，适合小屏精点
+        // 虚拟鼠标：手指位移折算成相对移动，光标停在原地不跟手，适合小屏精点。
+        // 1:1 映射（手指滑过画面宽度的一半 = 光标走完屏幕一半）—— 之前乘 1.8 再叠加
+        // Windows 鼠标加速，实测 Y 轴只走应走路程的 1/4，手感完全不对（2026-12-10 李总实报）。
         const rect = surface.getBoundingClientRect()
-        const rx = (dx / Math.max(1, rect.width)) * 1.8
-        const ry = (dy / Math.max(1, rect.height)) * 1.8
+        const rx = dx / Math.max(1, rect.width)
+        const ry = dy / Math.max(1, rect.height)
         startX = t.clientX
         startY = t.clientY
         pointer.x = Math.min(1, Math.max(0, pointer.x + rx))
@@ -2052,10 +2187,14 @@ export default function RemotePage() {
           )
         }
       } else {
-        setWakeMsg(res.error || '唤醒失败：先打开同网段的另一台电脑并登录被控端')
+        setWakeMsg(
+          res.error
+            ? friendlyError(res.error)
+            : '唤醒失败：先打开同网段的另一台电脑并登录被控端',
+        )
       }
     } catch (e) {
-      setWakeMsg(`唤醒请求没发出去：${String(e)}`)
+      setWakeMsg(`唤醒请求没发出去：${friendlyError(e)}`)
     } finally {
       setWakingId('')
     }
@@ -2859,11 +2998,32 @@ export default function RemotePage() {
                 ? { width: '100%', height: '100%', objectFit: 'contain' as const }
                 : {}),
             }}
+            onMouseEnter={(e) => {
+              // 指针进入画面时只重置基准位置，避免「移出再移入」产生一次大跳
+              lastMouseRef.current = { x: e.clientX, y: e.clientY }
+            }}
             onMouseMove={(e) => {
+              if (touchModeRef.current === 'vpointer') {
+                const rect = e.currentTarget.getBoundingClientRect()
+                const last = lastMouseRef.current
+                lastMouseRef.current = { x: e.clientX, y: e.clientY }
+                if (!last) return
+                const dx = (e.clientX - last.x) / (rect.width || 1)
+                const dy = (e.clientY - last.y) / (rect.height || 1)
+                if (dx !== 0 || dy !== 0) sendInput({ type: 'mouse_rel', dx, dy })
+                return
+              }
               const p = normalized(e)
               sendInput({ type: 'mouse_move', x: p.x, y: p.y })
             }}
             onMouseDown={(e) => {
+              if (touchModeRef.current === 'vpointer') {
+                // 虚拟鼠标：按下不改光标位置，只在当前光标处按键
+                lastMouseRef.current = { x: e.clientX, y: e.clientY }
+                sendInput({ type: 'mouse_button', button: buttonName(e.button), down: true })
+                e.currentTarget.focus()
+                return
+              }
               const p = normalized(e)
               sendInput({ type: 'mouse_move', x: p.x, y: p.y })
               sendInput({ type: 'mouse_button', button: buttonName(e.button), down: true })

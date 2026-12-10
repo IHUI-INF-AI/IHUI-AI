@@ -8,6 +8,7 @@ import { Check } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AigcCoverFilter, AigcCoverOption, AigcCoverScreenProps } from '../../types'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { GlassPage } from '../../components/GlassPage'
@@ -78,20 +79,15 @@ export function AigcCoverScreen({
           </View>
         ) : null}
 
-        <View style={styles.filterRow}>
-          {FILTERS.map((f) => (
-            <TouchableOpacity
-              accessibilityRole="button"
-              key={f.key}
-              style={[styles.filterChip, filter === f.key && styles.filterChipActive]}
-              onPress={() => onFilterChange(f.key)}
-            >
-              <Text style={[styles.filterText, filter === f.key && styles.filterTextActive]}>
-                {t(f.labelKey)}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        {/* 封面来源是「全部/作品/智能生成」三档互斥视图 —— 走唯一分段页签组件 */}
+        <SegmentedTabs
+          items={FILTERS.map((f) => ({ id: f.key, label: t(f.labelKey) }))}
+          value={filter}
+          onChange={(id) => onFilterChange(id as AigcCoverFilter)}
+          colorScheme={colorScheme}
+          style={styles.filterSwitch}
+          testID="aigc-cover-filter-switch"
+        />
 
         {filtered.length === 0 ? (
           <EmptyState title={t('aigcCover.empty')} colorScheme={colorScheme} />
@@ -174,23 +170,15 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: 'rgba(0,0,0,0.55)',
     },
     previewBadgeText: { fontSize: rnType.label.size, color: tk.surface.light },
-    filterRow: { flexDirection: 'row', gap: rnSpacing.sm, marginBottom: rnSpacing.md },
-    filterChip: {
-      paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
-    },
-    filterChipActive: { backgroundColor: primary },
-    filterText: { fontSize: rnType.body.size, color: tk.text.medium },
-    filterTextActive: { color: tk.surface.light, fontWeight: FONT_WEIGHTS.semibold },
+    /* 页签:外观由 SegmentedTabs 自带,这里只留与网格之间的间距 */
+    filterSwitch: { marginBottom: rnSpacing.md },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     coverItem: {
       width: '48%',
       flexGrow: 1,
       borderRadius: rnRadius.xl,
       overflow: 'hidden',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       paddingBottom: rnSpacing.sm,
       borderWidth: 2,
       borderColor: 'transparent',
@@ -229,7 +217,7 @@ function createStyles(tk: AppThemeTokens) {
     footer: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     confirmBtn: {
       paddingVertical: rnSpacing['md-loose'],

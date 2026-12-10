@@ -20,7 +20,7 @@ import {
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
-import { rnType } from '@ihui/design-tokens'
+import { rnSpacing, rnType } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useAuthStore } from '../stores/auth-store'
@@ -197,7 +197,7 @@ export function RemoteScreen() {
     >
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ padding: 16, gap: 12 }}
+        contentContainerStyle={{ padding: rnSpacing.lg, gap: rnSpacing.md }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />
         }
@@ -209,12 +209,11 @@ export function RemoteScreen() {
         {/* 反向能力：让这台手机被别的设备接管（只有装好原生模块的 Android 包才显示） */}
         {remoteHostSupported ? (
           <View
-            className={`gap-2 rounded-lg border p-3 ${
-              resolvedTheme === 'dark' ? 'border-white/15' : 'border-black/10'
-            }`}
+            className="gap-2 rounded-xl border p-3"
+            style={{ borderColor: tokens.stroke.subtle }}
           >
             <View className="flex-row items-center gap-3">
-              <View className="h-10 w-10 items-center justify-center rounded-md bg-black/5 dark:bg-white/10">
+              <View className="h-10 w-10 items-center justify-center rounded-lg bg-black/5 dark:bg-white/10">
                 <Power size={18} className={dim} />
               </View>
               <View className="flex-1">
@@ -231,14 +230,14 @@ export function RemoteScreen() {
                 disabled={hostBusy}
                 accessibilityLabel={hostRunning ? '停止共享这台手机' : '开启共享这台手机'}
                 style={{
-                  backgroundColor: hostRunning ? '#ef4444' : tokens.brand.cta,
+                  backgroundColor: hostRunning ? tokens.danger.DEFAULT : tokens.brand.cta,
                   opacity: hostBusy ? 0.6 : 1,
                 }}
-                className="rounded-md px-3 py-2"
+                className="rounded-xl px-3 py-2"
               >
                 <Text
                   className="text-xs"
-                  style={{ color: hostRunning ? '#FFFFFF' : tokens.brand.ctaForeground }}
+                  style={{ color: hostRunning ? tokens.surface.light : tokens.brand.ctaForeground }}
                 >
                   {hostBusy ? '处理中' : hostRunning ? '停止' : '开启'}
                 </Text>
@@ -292,11 +291,10 @@ export function RemoteScreen() {
               key={device.deviceId}
               onPress={() => open(device)}
               accessibilityLabel={`连接 ${device.name}`}
-              className={`flex-row items-center gap-3 rounded-lg border p-3 ${
-                resolvedTheme === 'dark' ? 'border-white/15' : 'border-black/10'
-              }`}
+              className="flex-row items-center gap-3 rounded-xl border p-3"
+              style={{ borderColor: tokens.stroke.subtle }}
             >
-              <View className="h-10 w-10 items-center justify-center rounded-md bg-black/5 dark:bg-white/10">
+              <View className="h-10 w-10 items-center justify-center rounded-lg bg-black/5 dark:bg-white/10">
                 {device.platform === 'android' || device.platform === 'ios' ? (
                   <Smartphone size={20} className={dim} />
                 ) : (

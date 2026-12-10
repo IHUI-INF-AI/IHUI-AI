@@ -63,7 +63,7 @@ export function PointsMallScreen({
       {error ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity accessibilityRole="button" onPress={onRefresh}>
+          <TouchableOpacity activeOpacity={0.6} accessibilityRole="button" onPress={onRefresh}>
             <Text style={styles.retryText}>{t('pointsMall.retry')}</Text>
           </TouchableOpacity>
         </View>
@@ -159,7 +159,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.card,
     },
     coverPlaceholder: {
       height: 80,

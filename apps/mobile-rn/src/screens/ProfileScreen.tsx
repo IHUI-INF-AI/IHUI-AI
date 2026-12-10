@@ -269,7 +269,7 @@ export function ProfileScreen() {
     }
   }
   const rootNav = navigation.getParent<RootNav>()
-  const { user, logout, ready } = useAuth()
+  const { user, logout, ready, sessionLost } = useAuth()
   const { resolvedTheme } = useTheme()
   // M4 api-B:补 onToast 端口(失败路径不得再静默吞掉;宿主实现由 useHostPorts 提供)
   const { onToast } = useHostPorts()
@@ -318,12 +318,37 @@ export function ProfileScreen() {
   // 会员权益折叠(对齐 Uniapp toggleMembershipBenefits,默认折叠)
   const [showMembershipBenefits, setShowMembershipBenefits] = useState(false)
 
-  // 已登录但用户资料未就绪(常见于 token 过期 / 强制下线后清缓存)→ 引导重新登录
+  // 「会话被判死」才引导重登(2026-12-10 真机取证后改):
+  // 原判据 `ready && !user` 把「游客从没登录过」也算成过期,一进个人页就被一句
+  // 「登录已过期」糊脸。现在只认 sessionLost(凭据被服务端明确否定),游客走正常登录入口;
+  // 弹窗随判据双向同步 —— 资料一补回来就该自动收起来,不再留一张过期脸挂在屏上。
   useEffect(() => {
-    if (ready && !user) {
-      setLoginPromptVisible(true)
+    setLoginPromptVisible(ready && sessionLost)
+  }, [ready, sessionLost])
+
+  /**
+   * 资料卡刷新(2026-12-10 真机定性):盘上的 user 是**登录那一刻**的快照,而
+   * `/api/auth/me` 今天起会先把 phone/email 解密再出(见 apps/api/src/routes/auth.ts
+   * 的 publicUser)。只靠登录那一刻的缓存,「我的」页会一直挂着旧密文 ——
+   * 真机实拍就是 `enc****UOg=` 与 `***`。挂载时补拉一次写回 store;
+   * 失败(网络/401)保持缓存不动,会话判死由 401 通道负责。
+   * 只跑一次的锚用 ref 不用 user 依赖: setUser 会换 user 引用,依赖它会自激成死循环。
+   */
+  const profileRefreshRef = useRef(false)
+  useEffect(() => {
+    if (!ready || profileRefreshRef.current) return
+    if (!rnAuthStore.getState().user) return
+    profileRefreshRef.current = true
+    let cancelled = false
+    void (async () => {
+      const res = await getProfile()
+      if (cancelled || !res.success) return
+      rnAuthStore.getState().setUser(res.data)
+    })()
+    return () => {
+      cancelled = true
     }
-  }, [ready, user])
+  }, [ready])
 
   const navigateToLogin = () => {
     setLoginPromptVisible(false)
@@ -1598,7 +1623,6 @@ function ProfileContentSection(): React.JSX.Element {
           selectedId={String(activeTab)}
           onSelect={onTabChange}
           colorScheme={resolvedTheme}
-
         />
       </View>
       <View style={styles.contentDisplayArea}>
@@ -2686,9 +2710,9 @@ const styles = StyleSheet.create({
   },
   previewOverlay: {
     flex: 1,
-    // 2026-11-28:写死 rgba(0,0,0,0.92) 换 tokens.surface.dark 档(参照 ChatScreen.imagePreviewOverlay
-    // 同型先例——全屏预览是"深色画布"而非"模态遮罩",不写死字面量当第二份真相)
-    backgroundColor: tokens.surface.dark,
+    // 2026-12-10:与 ChatScreen.imagePreviewOverlay 同档,改用 gray.black(纯黑,明暗同值)。
+    // 原先取 surface.dark(#262626)自称"深色画布",实际是灰不是黑,头像四周会透出灰边。
+    backgroundColor: tokens.gray.black,
     justifyContent: 'center',
     alignItems: 'center',
   },

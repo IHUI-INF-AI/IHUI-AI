@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['sm-loose'],
     borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.bg,
+    backgroundColor: 'transparent',
   },
   nodesTitle: {
     fontSize: rnType.label.size,

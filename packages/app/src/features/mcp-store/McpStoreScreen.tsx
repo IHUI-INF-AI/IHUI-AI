@@ -139,6 +139,7 @@ export function McpStoreScreen({
           const active = filter === k
           return (
             <TouchableOpacity
+              activeOpacity={0.6}
               key={k}
               onPress={() => onFilterChange(k)}
               style={[styles.filterChip, active ? styles.filterChipOn : styles.filterChipOff]}
@@ -209,6 +210,7 @@ export function McpStoreScreen({
                     {item.installed ? (
                       <>
                         <TouchableOpacity
+                          activeOpacity={0.6}
                           disabled={busy}
                           onPress={() => onToggle(item)}
                           style={[styles.actionBtn, styles.actionSolid]}
@@ -222,6 +224,7 @@ export function McpStoreScreen({
                           </Text>
                         </TouchableOpacity>
                         <TouchableOpacity
+                          activeOpacity={0.6}
                           disabled={busy}
                           onPress={() => onUninstall(item)}
                           style={[styles.actionBtn, styles.actionOutline]}
@@ -233,6 +236,7 @@ export function McpStoreScreen({
                       </>
                     ) : (
                       <TouchableOpacity
+                        activeOpacity={0.6}
                         disabled={busy || Boolean(blockedKey)}
                         onPress={() => onInstall(item)}
                         style={[

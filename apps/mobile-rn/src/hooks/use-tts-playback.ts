@@ -16,7 +16,33 @@
  * 差别只写在各自实现里，共享屏与宿主逻辑一份。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import * as Speech from 'expo-speech'
+
+type SpeechModule = typeof import('expo-speech')
+/**
+ * expo-speech 懒加载（2026-12-10）。
+ *
+ * 为什么不在顶层静态 import：旧构建的 APK 可能没把 expo-speech 原生模块编进去，
+ * 顶层 import 会让整个 App 在启动时抛 `Cannot find native module 'ExpoSpeech'` 直接白屏。
+ * 运行时 require + try/catch：模块缺失时只让朗读降级（走 onError 续听），不拖垮整端。
+ */
+let speechModule: SpeechModule | null | undefined
+function getSpeech(): SpeechModule | null {
+  if (speechModule !== undefined) return speechModule
+  try {
+    // require('expo-speech') 只能证明 JS 层模块在：真正的原生模块缺失时，
+    // 它在 speak/stop 里是异步抛 `Cannot find native module 'ExpoSpeech'`，
+    // 外面的 try/catch 抓不到异步异常，会冒成 Uncaught Error 红屏。
+    // 这里先用 expo-modules-core 同步探测原生模块，缺失就直接降级。
+    const core = require('expo-modules-core') as { requireNativeModule?: (name: string) => unknown }
+    if (typeof core.requireNativeModule === 'function') {
+      core.requireNativeModule('ExpoSpeech')
+    }
+    speechModule = require('expo-speech') as SpeechModule
+  } catch {
+    speechModule = null
+  }
+  return speechModule
+}
 
 /** 系统 TTS 单次上限（过长的回复分句会拖住整轮，截断比卡死好）。 */
 const MAX_SPEAK_CHARS = 4000
@@ -48,7 +74,7 @@ export function useTtsPlayback(options: TtsPlaybackOptions = {}): TtsPlayback {
   const stop = useCallback(() => {
     seqRef.current += 1
     setSpeakingId(null)
-    void Speech.stop()
+    void getSpeech()?.stop()
   }, [])
 
   const speak = useCallback(async (messageId: string, text: string) => {
@@ -56,11 +82,18 @@ export function useTtsPlayback(options: TtsPlaybackOptions = {}): TtsPlayback {
     if (!trimmed) return
     const mine = ++seqRef.current
     setSpeakingId(messageId)
+    const speech = getSpeech()
+    if (!speech) {
+      // 当前构建没有 expo-speech 原生模块：按"播报失败"处理，让连续对话照常续听。
+      setSpeakingId(null)
+      optionsRef.current.onError?.()
+      return
+    }
     try {
       // 先打断上一条：系统 TTS 会排队，不 stop 会两条叠着读。
-      await Speech.stop()
+      await speech.stop()
       if (mine !== seqRef.current) return
-      Speech.speak(trimmed.slice(0, MAX_SPEAK_CHARS), {
+      speech.speak(trimmed.slice(0, MAX_SPEAK_CHARS), {
         language: optionsRef.current.language ?? 'zh-CN',
         rate: optionsRef.current.rate ?? 1,
         onDone: () => {
@@ -88,7 +121,8 @@ export function useTtsPlayback(options: TtsPlaybackOptions = {}): TtsPlayback {
   useEffect(
     () => () => {
       seqRef.current += 1
-      void Speech.stop()
+      const speech = getSpeech()
+      if (speech) void speech.stop()
     },
     [],
   )

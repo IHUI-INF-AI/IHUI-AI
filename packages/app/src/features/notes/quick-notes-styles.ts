@@ -19,7 +19,7 @@ export function formatQuickNoteStamp(ts: number): string {
 
 export function createQuickNotesStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    container: { flex: 1, backgroundColor: tk.surface.light },
+    container: { flex: 1, backgroundColor: tk.surface.bg },
     header: {
       flexDirection: 'row',
       alignItems: 'center',

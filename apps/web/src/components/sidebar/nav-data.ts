@@ -813,8 +813,9 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
     items: [
       {
         href: '/company',
-        labelKey: 'enterprise',
-        dynamicLabel: '我的公司',
+        // 五语言 nav.companyGroup 已是「我的公司 / My Company」，不再硬编码中文，
+        // 否则英/日/韩界面会固定显示“我的公司”。
+        labelKey: 'companyGroup',
         icon: Building2,
       },
       { href: '/agents', labelKey: 'market', icon: ShoppingBag },

@@ -68,6 +68,16 @@ export interface CompanyDepartment {
   summary: string
   icon: CompanyIcon
   pageCount: number
+  /**
+   * 与本部门业务对得上的功能域工作台(/domains/<slug>)。
+   *
+   * 公司和域是同一批能力的两个视图,以前互不相通:从公司进部门后就出不去,
+   * 从域入口页也回不到部门。这条只做「相关工作台」的可见回链,不是归属声明
+   * —— 一个域可服务多个部门(如平台运营部与客服合规部都走管理域),不重复登记页面。
+   */
+  domainHref?: string
+  /** domainHref 的显示名(与域入口页大标题同口径:教育 / 内容 / 交易 / 人事部 / 开发者 / 管理) */
+  domainName?: string
   sections: CompanySection[]
 }
 
@@ -92,6 +102,8 @@ const pa = (name: string, href: string): CompanyPageLink => ({ name, href, admin
 const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
   {
     id: 'gm',
+    domainHref: '/domains/admin',
+    domainName: '管理',
     codename: 'GM',
     lead: '你（董事长）',
     icon: Building2,
@@ -172,6 +184,8 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
   },
   {
     id: 'edu',
+    domainHref: '/domains/edu',
+    domainName: '教育',
     codename: 'EDU',
     lead: 'AI 教学总监',
     icon: GraduationCap,
@@ -336,6 +350,8 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
   },
   {
     id: 'content',
+    domainHref: '/domains/content',
+    domainName: '内容',
     codename: 'CONTENT',
     lead: 'AI 内容主编',
     icon: Newspaper,
@@ -449,6 +465,8 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
   },
   {
     id: 'marketing',
+    domainHref: '/domains/content',
+    domainName: '内容',
     codename: 'MKT',
     lead: 'AI 增长负责人',
     icon: Megaphone,
@@ -479,8 +497,8 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
               p('AI 技能', '/ai-skills'),
               p('技能市场', '/skills/market'),
               p('能力市场', '/capability-market'),
-              p('应用广场', '/app-square'),
-              p('应用中心', '/apps'),
+              p('生成应用广场', '/app-square'),
+              p('我的应用', '/apps'),
               p('MCP 商店', '/mcp-store'),
               p('插件市场', '/plugins'),
               p('工具市场', '/tools'),
@@ -562,6 +580,8 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
   },
   {
     id: 'sales',
+    domainHref: '/domains/trade',
+    domainName: '交易',
     codename: 'SALES',
     lead: 'AI 销售总监',
     icon: ShoppingBag,
@@ -665,6 +685,8 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
   },
   {
     id: 'finance',
+    domainHref: '/domains/trade',
+    domainName: '交易',
     codename: 'FIN',
     lead: 'AI 财务主管',
     icon: Wallet,
@@ -738,6 +760,8 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
   },
   {
     id: 'hr',
+    domainHref: '/domains/hr',
+    domainName: '人事部',
     codename: 'HR',
     lead: 'AI 人事经理',
     icon: UsersRound,
@@ -817,6 +841,8 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
   },
   {
     id: 'tech',
+    domainHref: '/domains/developer',
+    domainName: '开发者',
     codename: 'TECH',
     lead: 'AI 首席架构师',
     icon: Code2,
@@ -967,6 +993,8 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
   },
   {
     id: 'ops',
+    domainHref: '/domains/admin',
+    domainName: '管理',
     codename: 'OPS',
     lead: 'AI 运营总监',
     icon: Radio,
@@ -1105,6 +1133,8 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
   },
   {
     id: 'cs',
+    domainHref: '/domains/admin',
+    domainName: '管理',
     codename: 'CS',
     lead: 'AI 客服与合规官',
     icon: LifeBuoy,

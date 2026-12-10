@@ -14,9 +14,11 @@
  */
 
 import * as React from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import { BookOpen, Brain, UsersRound } from 'lucide-react'
 
 import { TeamsScreen, type TeamCreateForm } from '@ihui/rn-app/pilot'
 
@@ -37,6 +39,12 @@ export default function TeamsPage() {
   const queryClient = useQueryClient()
   const { allow } = useAuthGate()
   const { resolvedTheme } = useTheme()
+
+  const teamTools = [
+    { href: '/agent-teams', title: t('agentTeams.title'), icon: UsersRound },
+    { href: '/team-memory', title: t('teamMemory.title'), icon: Brain },
+    { href: '/team-knowledge', title: t('teamKnowledge.title'), icon: BookOpen },
+  ]
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['teams'],
@@ -128,6 +136,20 @@ export default function TeamsPage() {
           isPending={createMutation.isPending}
         />
       </header>
+
+      <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-3">
+        {teamTools.map((tool) => (
+          <Link
+            key={tool.href}
+            href={tool.href}
+            className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-label font-medium transition-colors hover:bg-accent"
+          >
+            <tool.icon className="h-4 w-4 shrink-0 text-primary" />
+            <span>{tool.title}</span>
+          </Link>
+        ))}
+      </div>
+
       <TeamsScreen
       t={t}
       colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}

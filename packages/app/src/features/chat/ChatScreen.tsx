@@ -139,6 +139,7 @@ export function ChatScreen({
 
       {showModelBar ? (
         <TouchableOpacity
+          activeOpacity={0.6}
           accessibilityRole="button"
           onPress={() => onPickerOpenChange(true)}
           style={styles.modelBar}
@@ -344,7 +345,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     bubbleUser: { backgroundColor: tk.surface.muted, borderRadius: rnRadius.xl },
     bubbleAi: {
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: tk.border.light,
     },
@@ -358,7 +359,7 @@ function createStyles(tk: AppThemeTokens) {
     pickerOverlay: { flex: 1, backgroundColor: rnCssLight.black20 },
     pickerSheet: {
       marginTop: 'auto',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     pickerHeader: {
       paddingHorizontal: rnSpacing.lg,

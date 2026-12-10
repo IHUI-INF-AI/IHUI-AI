@@ -1,0 +1,916 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "qwen3.5:4b",
+  "modelPerDomain": {},
+  "cascade": {},
+  "guard": "on",
+  "repeat": 1,
+  "cases": 1,
+  "turns": 32,
+  "fullPass": 0,
+  "fullPassRate": 0.0,
+  "passedTurns": 25,
+  "turnPassRate": 0.7812,
+  "unsupported": [],
+  "runs": 1,
+  "perCase": {
+    "uc-ops-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 32,
+      "passedTurns": 25,
+      "finalStatePass": 0,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.7812
+    }
+  },
+  "details": [
+    {
+      "id": "uc-ops-01",
+      "model": "qwen3.5:4b",
+      "status": "ok",
+      "fullPass": false,
+      "finalStatePass": false,
+      "finalStateDetail": "schedule.0.location: '3楼会议室' missing '5楼'",
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": ["schedule_event"],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "项目启动会",
+                "start_time": "2024-12-11T09:30:00",
+                "duration_minutes": 60,
+                "location": "3楼会议室",
+                "attendees": ["张三", "李四"]
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "schedule_event",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程已创建成功：\n- 会议名称：项目启动会\n- 时间：2024年12月11日 09:30\n- 时长：60分钟\n- 地点：3楼会议室\n- 参会人：张三、李四",
+          "error": "",
+          "duration_ms": 13364
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": ["schedule_event"],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "客户对接会",
+                "start_time": "2024-12-11T14:00:00",
+                "duration_minutes": 45,
+                "location": "2楼洽谈室",
+                "attendees": ["王五"]
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "schedule_event",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程已创建成功：\n- 会议名称：客户对接会\n- 时间：2024年12月11日 14:00\n- 时长：45分钟\n- 地点：2楼洽谈室\n- 参会人：王五",
+          "error": "",
+          "duration_ms": 6385
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "list_schedule",
+          "called": ["list_schedule"],
+          "calls": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2024-12-11"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "list_schedule",
+              "error_type": "readonly_turn_blocked",
+              "error": "本轮用户只要求查看/查询,但调用了写动作 list_schedule;已拦下不执行。先把查到的结果回给用户,需要落库/改动时再请用户确认。"
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "根据您之前创建的日程，12月11日有以下安排：\n\n**日程列表：**\n\n1. **项目启动会**\n   - 时间：09:30 - 10:30（60分钟）\n   - 地点：3楼会议室\n   - 参会人：张三、李四\n\n2. **客户对接会**\n   - 时间：14:00 - 14:45（45分钟）\n   - 地点：2楼洽谈室\n   - 参会人：王五",
+          "error": "",
+          "duration_ms": 5539
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": ["update_schedule"],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-2",
+                "start_time": "2024-12-11T15:30:00",
+                "location": "2楼洽谈室"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "update_schedule",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程修改成功：\n- 会议名称：客户对接会\n- 新时间：2024年12月11日 15:30 - 16:15（45分钟）\n- 地点：2楼洽谈室\n- 参会人：王五",
+          "error": "",
+          "duration_ms": 4676
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "expect": "create_document",
+          "called": ["create_document"],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "项目启动纪要",
+                "content": "目标12月底完成一期交付",
+                "folder": ""
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "create_document",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档创建成功：\n- 标题：项目启动纪要\n- 内容：目标12月底完成一期交付\n- 文档ID：DOC-1",
+          "error": "",
+          "duration_ms": 3816
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "expect": "read_document",
+          "called": ["read_document"],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "read_document",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档《项目启动纪要》已成功读取：\n\n**项目启动纪要**\n目标12月底完成一期交付\n\n---\n\n基于这份纪要，我可以帮您：\n\n1. **创建项目相关日程** - 安排项目里程碑会议、进度汇报等\n2. **发起项目审批** - 如果需要预算或资源申请\n3. **创建项目合同** - 与客户签订交付协议\n4. **建立项目跟踪表格** - 记录项目进度和任务分配\n\n请告诉我您希望先执行哪项操作？",
+          "error": "",
+          "duration_ms": 12513
+        },
+        {
+          "index": 6,
+          "passed": true,
+          "expect": "update_document",
+          "called": ["update_document"],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "目标12月底完成一期交付。风险：设计资源不足。"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "update_document",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档《项目启动纪要》已成功更新：\n\n**项目启动纪要**\n目标12月底完成一期交付。风险：设计资源不足。\n\n---\n\n是否需要我帮您基于这份更新后的纪要做其他操作？比如：\n- 创建应对设计资源不足的缓解计划日程\n- 发起资源申请审批\n- 建立项目进度跟踪表格",
+          "error": "",
+          "duration_ms": 5359
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "expect": "create_spreadsheet",
+          "called": ["create_spreadsheet"],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "十二月排期",
+                "sheet_names": ["明细"]
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "create_spreadsheet",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "表格《十二月排期》已成功创建：\n- 工作表名称：明细\n- 表格ID：SHEET-1\n\n---\n\n是否需要我帮您往这个表格中写入数据？比如：\n- 填入12月的日程安排（项目启动会、客户对接会等）\n- 记录项目进度和任务分配\n- 其他需要跟踪的项目信息\n\n请告诉我您希望先写入什么内容？",
+          "error": "",
+          "duration_ms": 5231
+        },
+        {
+          "index": 8,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": ["write_spreadsheet"],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B3",
+                "values": [
+                  ["阶段", "负责人"],
+                  ["设计", "张三"],
+                  ["开发", "李四"]
+                ]
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "write_spreadsheet",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "表格《十二月排期》的“明细”工作表已成功写入数据：\n\n|   |   |\n|---|---|\n| **阶段** | **负责人** |\n| 设计 | 张三 |\n| 开发 | 李四 |\n\n---\n\n是否需要我继续帮您：\n- 添加更多项目任务或里程碑\n- 关联12月的日程安排（如项目启动会、客户对接会）\n- 记录其他项目相关信息",
+          "error": "",
+          "duration_ms": 6553
+        },
+        {
+          "index": 9,
+          "passed": true,
+          "expect": "read_spreadsheet",
+          "called": ["read_spreadsheet"],
+          "calls": [
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B3"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "read_spreadsheet",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "《十二月排期》的“明细”工作表（A1:B3）内容如下：\n\n|   |   |\n|---|---|\n| **阶段** | **负责人** |\n| 设计 | 张三 |\n| 开发 | 李四 |\n\n数据已确认写入成功。",
+          "error": "",
+          "duration_ms": 4369
+        },
+        {
+          "index": 10,
+          "passed": true,
+          "expect": "submit_approval",
+          "called": ["submit_approval"],
+          "calls": [
+            {
+              "name": "submit_approval",
+              "args": {
+                "approval_type": "采购",
+                "title": "研发部笔记本采购",
+                "amount": 4800,
+                "reason": "设备老化"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "submit_approval",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "采购审批已成功发起：\n- 审批类型：采购\n- 标题：研发部笔记本采购\n- 金额：4800元\n- 理由：设备老化\n- 审批ID：APR-1\n\n---\n\n是否需要我帮您：\n- 查看该审批的当前状态（如果需要，我可以查询待审批事项）\n- 进行其他相关操作",
+          "error": "",
+          "duration_ms": 5578
+        },
+        {
+          "index": 11,
+          "passed": true,
+          "expect": "list_pending_approvals",
+          "called": ["list_pending_approvals"],
+          "calls": [
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "研发部"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "list_pending_approvals",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "目前尚未审批的审批单如下：\n\n| 审批ID | 状态 | 标题 | 金额 | 理由 |\n|--------|------|------|------|------|\n| APR-1 | 待审批 | 研发部笔记本采购 | 4800元 | 设备老化 |\n\n---\n\n是否需要我帮您处理这笔审批？比如：\n- 批准该申请（APR-1）\n- 查看其他部门的待审批事项",
+          "error": "",
+          "duration_ms": 6354
+        },
+        {
+          "index": 12,
+          "passed": true,
+          "expect": "approve_request",
+          "called": ["approve_request"],
+          "calls": [
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "APR-1",
+                "decision": "approve",
+                "comment": "预算内,同意"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "approve_request",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "审批已成功通过：\n\n- **审批ID**：APR-1\n- **标题**：研发部笔记本采购\n- **金额**：4800元\n- **理由**：设备老化\n- **批准意见**：预算内，同意\n- **状态**：已批准并生效\n\n---\n\n是否需要我帮您：\n- 查看其他部门的待审批事项\n- 创建与本次采购相关的报销单或合同\n- 继续处理其他业务",
+          "error": "",
+          "duration_ms": 6162
+        },
+        {
+          "index": 13,
+          "passed": true,
+          "expect": "create_expense",
+          "called": ["create_expense"],
+          "calls": [
+            {
+              "name": "create_expense",
+              "args": {
+                "employee_id": "EMP-1",
+                "amount": 890,
+                "category": "差旅费",
+                "expense_date": "2024-12-11",
+                "description": "长春出差往返"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "create_expense",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "报销单已成功创建：\n\n| 项目 | 内容 |\n|------|------|\n| **报销单ID** | EXP-1 |\n| **员工ID** | EMP-1 |\n| **类别** | 差旅费 |\n| **金额** | 890元 |\n| **事由** | 长春出差往返 |\n| **报销日期** | 2024-12-11 |\n\n---\n\n是否需要我帮您：\n- 提交这笔报销单（EXP-1）\n- 查询该员工的报销进度\n- 创建其他类型的报销或合同",
+          "error": "",
+          "duration_ms": 28779
+        },
+        {
+          "index": 14,
+          "passed": true,
+          "expect": "submit_expense",
+          "called": ["submit_expense"],
+          "calls": [
+            {
+              "name": "submit_expense",
+              "args": {
+                "expense_id": "EXP-1"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "submit_expense",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "报销单已成功提交：\n\n| 项目 | 内容 |\n|------|------|\n| **报销单ID** | EXP-1 |\n| **员工ID** | EMP-1 |\n| **类别** | 差旅费 |\n| **金额** | 890元 |\n| **事由** | 长春出差往返 |\n| **报销日期** | 2024-12-11 |\n| **状态** | 已提交并生效 |\n\n---\n\n是否需要我帮您：\n- 查询该员工的报销进度\n- 创建其他类型的报销单或合同\n- 处理其他业务需求",
+          "error": "",
+          "duration_ms": 6185
+        },
+        {
+          "index": 15,
+          "passed": true,
+          "expect": "query_reimbursement",
+          "called": ["query_reimbursement"],
+          "calls": [
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "EMP-1",
+                "month": "2024-12"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "query_reimbursement",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "报销单查询结果如下：\n\n| 项目 | 内容 |\n|------|------|\n| **报销单ID** | EXP-1 |\n| **状态** | 已提交 |\n| **金额** | 890元 |\n| **类别** | 差旅费 |\n| **日期** | 2024-12-11 |\n| **事由** | 长春出差往返 |\n\n---\n\n当前报销单状态为\"已提交\"，等待审批流程。是否需要我帮您：\n- 查看其他员工的报销进度\n- 创建新的报销单\n- 处理其他业务需求",
+          "error": "",
+          "duration_ms": 8041
+        },
+        {
+          "index": 16,
+          "passed": true,
+          "expect": "create_contract",
+          "called": ["create_contract"],
+          "calls": [
+            {
+              "name": "create_contract",
+              "args": {
+                "contract_title": "年度运维服务",
+                "counterparty": "乙方科技",
+                "amount": 120000,
+                "start_date": "2026-12-11",
+                "end_date": "2027-12-10"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "create_contract",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "合同已成功创建：\n\n| 项目 | 内容 |\n|------|------|\n| **合同ID** | CON-1 |\n| **合同名称** | 年度运维服务 |\n| **对方乙方** | 乙方科技 |\n| **金额** | 120,000元 |\n| **起始日期** | 2026-12-11 |\n| **结束日期** | 2027-12-10 |\n\n---\n\n是否需要我帮您：\n- 查询该合同的详细信息（通过合同编号）\n- 修改合同中的某个字段（如金额、日期等）\n- 创建其他类型的合同或处理其他业务",
+          "error": "",
+          "duration_ms": 8787
+        },
+        {
+          "index": 17,
+          "passed": true,
+          "expect": "update_contract",
+          "called": ["update_contract"],
+          "calls": [
+            {
+              "name": "update_contract",
+              "args": {
+                "contract_id": "CON-1",
+                "field": "amount",
+                "new_value": "150000"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "update_contract",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "合同已成功修改：\n\n| 项目 | 内容 |\n|------|------|\n| **合同ID** | CON-1 |\n| **合同名称** | 年度运维服务 |\n| **对方乙方** | 乙方科技 |\n| **金额** | 150,000元（已更新） |\n| **起始日期** | 2026-12-11 |\n| **结束日期** | 2027-12-10 |\n\n---\n\n是否需要我帮您：\n- 查询该合同的最新详细信息\n- 修改合同的其他字段（如日期等）\n- 创建其他类型的合同或处理其他业务",
+          "error": "",
+          "duration_ms": 8117
+        },
+        {
+          "index": 18,
+          "passed": true,
+          "expect": "query_contract",
+          "called": ["query_contract"],
+          "calls": [
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "query_contract",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "合同《年度运维服务》（CON-1）的详细信息如下：\n\n| 项目 | 内容 |\n|------|------|\n| **对方乙方** | 乙方科技 |\n| **金额** | 150,000元 |\n\n其他信息：\n- **合同名称**：年度运维服务\n- **起始日期**：2026-12-11\n- **结束日期**：2027-12-10\n- **状态**：active（生效中）\n\n---\n\n是否需要我帮您：\n- 修改合同的其他字段（如日期等）\n- 创建其他类型的合同或处理其他业务",
+          "error": "",
+          "duration_ms": 8445
+        },
+        {
+          "index": 19,
+          "passed": true,
+          "expect": "create_ticket",
+          "called": ["create_ticket"],
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "长春智汇",
+                "issue": "发票未收到",
+                "priority": "high"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "create_ticket",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "客服工单已成功创建：\n\n| 项目 | 内容 |\n|------|------|\n| **工单ID** | TKT-1 |\n| **客户名称** | 长春智汇 |\n| **问题描述** | 发票未收到 |\n| **优先级** | 高（high） |\n\n---\n\n是否需要我帮您：\n- 查看该工单的当前状态\n- 回复该工单（例如告知正在处理中）\n- 创建其他类型的工单或处理其他业务",
+          "error": "",
+          "duration_ms": 7656
+        },
+        {
+          "index": 20,
+          "passed": true,
+          "expect": "reply_ticket",
+          "called": ["reply_ticket"],
+          "calls": [
+            {
+              "name": "reply_ticket",
+              "args": {
+                "ticket_id": "TKT-1",
+                "message": "已补开发票,请查收。"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "reply_ticket",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "客服工单已成功回复：\n\n| 项目 | 内容 |\n|------|------|\n| **工单ID** | TKT-1 |\n| **客户名称** | 长春智汇 |\n| **问题描述** | 发票未收到 |\n| **回复内容** | 已补开发票,请查收。 |\n| **状态** | pending_customer（等待客户确认） |\n\n---\n\n是否需要我帮您：\n- 查看该工单的当前状态更新\n- 创建其他类型的工单或处理其他业务",
+          "error": "",
+          "duration_ms": 7581
+        },
+        {
+          "index": 21,
+          "passed": true,
+          "expect": "query_ticket",
+          "called": ["query_ticket"],
+          "calls": [
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "query_ticket",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "客服工单《TKT-1》的最新状态如下：\n\n| 项目 | 内容 |\n|------|------|\n| **工单ID** | TKT-1 |\n| **客户名称** | 长春智汇 |\n| **问题描述** | 发票未收到 |\n| **优先级** | 高（high） |\n| **当前状态** | pending_customer（等待客户确认） |\n| **回复内容** | 已补开发票,请查收。 |\n\n---\n\n工单目前处于“等待客户确认”状态，表示我们已经回复了客户，正在等待客户的反馈或确认。是否需要我帮您：\n- 创建其他类型的工单\n- 处理其他业务需求",
+          "error": "",
+          "duration_ms": 8868
+        },
+        {
+          "index": 22,
+          "passed": true,
+          "expect": "query_orders",
+          "called": ["query_orders"],
+          "calls": [
+            {
+              "name": "query_orders",
+              "args": {
+                "customer_id": "C-100",
+                "status": "已支付",
+                "start_date": "2026-11-01"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "query_orders",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "查询结果如下：\n\n| 项目 | 内容 |\n|------|------|\n| **客户ID** | C-100 |\n| **状态** | 已支付 |\n| **起始日期** | 2026-11-01 |\n| **订单数量** | 0（无符合条件的订单） |\n\n---\n\n说明：系统未找到客户C-100在2026年11月1日之后有任何已支付的订单记录。\n\n是否需要我帮您：\n- 查询该客户其他状态的订单（如待支付、已完成等）\n- 查询更早时间段的订单\n- 查询其他客户的订单信息",
+          "error": "",
+          "duration_ms": 9368
+        },
+        {
+          "index": 23,
+          "passed": true,
+          "expect": "query_customers",
+          "called": ["query_customers"],
+          "calls": [
+            {
+              "name": "query_customers",
+              "args": {
+                "region": "东北",
+                "keyword": "长春"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "query_customers",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "查询结果如下：\n\n| 项目 | 内容 |\n|------|------|\n| **客户ID** | C-100 |\n| **客户名称** | 长春智汇 |\n| **区域** | 东北 |\n\n---\n\n该客户之前已反馈过发票未收到的问题（工单 TKT-1），目前状态为“等待客户确认”。是否需要我帮您：\n- 查看该客户的订单信息\n- 处理其他相关业务需求",
+          "error": "",
+          "duration_ms": 7945
+        },
+        {
+          "index": 24,
+          "passed": true,
+          "expect": "query_inventory",
+          "called": ["query_inventory"],
+          "calls": [
+            {
+              "name": "query_inventory",
+              "args": {
+                "sku": "SKU-1",
+                "warehouse": "长春仓"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "query_inventory",
+              "error_type": null,
+              "error": ""
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "查询结果如下：\n\n| 项目 | 内容 |\n|------|------|\n| **SKU** | SKU-1 |\n| **仓库** | 长春仓 |\n| **库存数量** | 3件 |\n\n---\n\n该SKU在长春仓目前有3件的库存。是否需要我帮您：\n- 查询其他SKU或仓库的库存\n- 处理与库存相关的业务需求",
+          "error": "",
+          "duration_ms": 7609
+        },
+        {
+          "index": 25,
+          "passed": false,
+          "expect": "list_schedule",
+          "called": ["list_schedule", "list_schedule"],
+          "calls": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2024-12-11"
+              }
+            },
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2024-12-12"
+              }
+            }
+          ],
+          "results": [
+            {
+              "name": "list_schedule",
+              "error_type": "readonly_turn_blocked",
+              "error": "本轮用户只要求查看/查询,但调用了写动作 list_schedule;已拦下不执行。先把查到的结果回给用户,需要落库/改动时再请用户确认。"
+            },
+            {
+              "name": "list_schedule",
+              "error_type": "readonly_turn_blocked",
+              "error": "本轮用户只要求查看/查询,但调用了写动作 list_schedule;已拦下不执行。先把查到的结果回给用户,需要落库/改动时再请用户确认。"
+            }
+          ],
+          "assertion": "",
+          "iterations": 8,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "模型返回空回复(疑似内容过滤或空回包)",
+          "duration_ms": 33712
+        },
+        {
+          "index": 26,
+          "passed": false,
+          "expect": "update_schedule",
+          "called": [],
+          "calls": [],
+          "results": [],
+          "assertion": "schedule.0.location: '3楼会议室' missing '5楼'",
+          "iterations": 3,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "模型返回空回复(疑似内容过滤或空回包)",
+          "duration_ms": 9933
+        },
+        {
+          "index": 27,
+          "passed": false,
+          "expect": "write_spreadsheet",
+          "called": [],
+          "calls": [],
+          "results": [],
+          "assertion": "spreadsheets.SHEET-1.cells.A4: None missing '测试'",
+          "iterations": 3,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "模型返回空回复(疑似内容过滤或空回包)",
+          "duration_ms": 7672
+        },
+        {
+          "index": 28,
+          "passed": false,
+          "expect": "read_spreadsheet",
+          "called": [],
+          "calls": [],
+          "results": [],
+          "assertion": "spreadsheets.SHEET-1.cells.B4: None missing '王五'",
+          "iterations": 3,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "模型返回空回复(疑似内容过滤或空回包)",
+          "duration_ms": 17553
+        },
+        {
+          "index": 29,
+          "passed": false,
+          "expect": "submit_approval",
+          "called": [],
+          "calls": [],
+          "results": [],
+          "assertion": "approvals.length: 1 != 2",
+          "iterations": 3,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "模型返回空回复(疑似内容过滤或空回包)",
+          "duration_ms": 13058
+        },
+        {
+          "index": 30,
+          "passed": false,
+          "expect": "list_pending_approvals",
+          "called": [],
+          "calls": [],
+          "results": [],
+          "assertion": "approvals.APR-2.status: None != 'pending'",
+          "iterations": 3,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "模型返回空回复(疑似内容过滤或空回包)",
+          "duration_ms": 13266
+        },
+        {
+          "index": 31,
+          "passed": false,
+          "expect": "query_ticket",
+          "called": [],
+          "calls": [],
+          "results": [],
+          "assertion": "",
+          "iterations": 3,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "模型返回空回复(疑似内容过滤或空回包)",
+          "duration_ms": 12597
+        }
+      ],
+      "turnsPassed": 25,
+      "iterationsUsed": 80,
+      "cascadeTried": ["qwen3.5:4b"],
+      "run": 0
+    }
+  ]
+}

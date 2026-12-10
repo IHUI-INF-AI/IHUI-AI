@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md,
     borderWidth: 1,
     borderColor: tokens.border.medium,
-    backgroundColor: tokens.surface.bg,
+    backgroundColor: tokens.surface.inputBg,
     fontSize: rnType.label.size,
     color: tokens.text.primary,
   },

@@ -9,6 +9,7 @@ import { NativeGlassSurface } from './NativeGlassSurface'
 import { GlassBarLighting } from './GlassBarLighting'
 import { BlurView, backdropSourceFor } from '@/platform/blur'
 import { withAlpha } from '@ihui/design-tokens'
+import { currentRnTheme, tokens } from '../theme/active-tokens'
 
 /**
  * 共享屏页头的 RN 真玻璃背景(2026-12-06)。
@@ -30,6 +31,12 @@ export function GlassHeaderBackdrop({
   blurTarget?: RefObject<unknown>
 }) {
   const target = nativeGlassTarget()
+  // 2026-12-10 真机实拍:此前整块玻璃只有亮色档(冷蓝 #c7e0f5 / 近白 #e8f1fa),
+  // 系统亮色 + App 内暗色时,顶栏成了压在黑页上的一张浅色卡。这里与底栏同一口径:
+  // 按 App 内生效主题取 surface.dark / surface.light,明暗两档同源。
+  const scheme = currentRnTheme()
+  const glassTint = scheme === 'dark' ? tokens.surface.dark : tokens.surface.light
+  const solidGlass = withAlpha(glassTint, 0.985)
   // expo-blur 的 Android 模糊只在 BlurView 首次挂载时解析 blurTarget;
   // 页头比正文 BlurTargetView 先挂,首帧 ref 还是 null,不补一次重渲染就会
   // 永远停在"无模糊"的透明层(正文透成可读的字)。等 ref 落位后再挂 BlurView。
@@ -67,7 +74,7 @@ export function GlassHeaderBackdrop({
           cornerRadius={borderRadius}
           variant="clear"
           backdropSource={androidBackdrop}
-          tintColor={withAlpha('#c7e0f5', 0.52)}
+          tintColor={withAlpha(glassTint, 0.52)}
           blurRadius={24}
           refraction={false}
         />
@@ -88,11 +95,11 @@ export function GlassHeaderBackdrop({
             模糊生效时它被糊层盖住,只贡献冷蓝色。 */}
         <View
           pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(232,241,250,0.985)' }]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: solidGlass }]}
         />
         <BlurView
-          intensity={74}
-          tint="light"
+          intensity={scheme === 'dark' ? 68 : 74}
+          tint={scheme === 'dark' ? 'dark' : 'light'}
           blurMethod="dimezisBlurView"
           blurTarget={blurTarget as RefObject<View | null>}
           style={StyleSheet.absoluteFill}
@@ -100,7 +107,7 @@ export function GlassHeaderBackdrop({
         {/* 与底栏同一枚冷蓝 tint：模糊层只负责糊，颜色由这层定，顶底才同色。 */}
         <View
           pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(217,231,246,0.55)' }]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(glassTint, 0.55) }]}
         />
         <GlassBarLighting radius={borderRadius} />
       </View>
@@ -110,7 +117,7 @@ export function GlassHeaderBackdrop({
   // Android 二级页:内容不会滚到页头背后，静态玻璃面即可(不额外吃一层 GPU)。
   return (
     <View style={[styles.fill, { borderRadius, overflow: 'hidden' }]}>
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha('#e8f1fa', 0.985) }]} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: solidGlass }]} />
       <GlassBarLighting radius={borderRadius} />
     </View>
   )

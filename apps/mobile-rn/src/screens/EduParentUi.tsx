@@ -46,7 +46,7 @@ export function createParentStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       padding: rnSpacing.lg,
       gap: rnSpacing.sm,
     },
@@ -64,7 +64,12 @@ export function createParentStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       fontVariant: ['tabular-nums'],
     },
-    strong: { flexShrink: 1, ...rnType.body, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    strong: {
+      flexShrink: 1,
+      ...rnType.body,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     strongValue: {
       flexShrink: 0,
       fontSize: rnType.label.size,

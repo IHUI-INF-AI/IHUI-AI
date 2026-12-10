@@ -134,7 +134,7 @@ function createStyles(tk: AppThemeTokens) {
       maxWidth: 360,
       padding: rnSpacing['2xl'],
       borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
       gap: rnSpacing.md,
     } as ViewStyle,
     title: {

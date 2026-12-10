@@ -83,6 +83,7 @@ export function IdentityVerifyScreen({
             ))}
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
             <TouchableOpacity
+              activeOpacity={0.6}
               accessibilityRole="button"
               style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
               onPress={onSubmit}
@@ -110,7 +111,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      backgroundColor: tk.surface.card,
     },
     subtitle: { fontSize: rnType.body.size, color: tk.text.secondary },
     status: {

@@ -3669,9 +3669,16 @@
       "unlimitedChat": "Unlimited chat",
       "exclusiveModel": "Exclusive models",
       "prioritySupport": "Priority support",
-      "referral": "Referral rewards"
+      "referral": "Referral rewards",
+      "scripts30Monthly": "30 voice scripts per month",
+      "covers100Monthly": "100 covers/images per month",
+      "annual360Scripts": "360 voice scripts per year",
+      "covers1200Yearly": "1,200 covers per year",
+      "monthly6000Points": "6,000 points monthly capacity",
+      "matrix3Accounts": "Daily updates for 3 account matrices",
+      "deepDiagnosis2": "2 in-depth audits"
     },
-    "subtitle": "Unlock membership and enjoy more benefits",
+    "subtitle": "Pay for output, not points: scripts, covers, daily matrix updates",
     "retry": "Retry",
     "empty": "No membership levels available",
     "currentLevel": "Current Level",
@@ -3708,7 +3715,13 @@
     "popSub": "Unlock premium content & services",
     "viewNow": "View now",
     "balancePaid": "Balance payment completed, order {orderNo}",
-    "balancePay": "Balance"
+    "balancePay": "Balance",
+    "enterprise": {
+      "title": "Enterprise · Team & Seat Plans",
+      "desc": "Free enterprise diagnosis (30-min online) | Private knowledge base + dedicated delivery",
+      "points": "Annual and seat pricing depend on team size; private deployment supported",
+      "action": "Explore enterprise plans"
+    }
   },
   "vipBenefit": {
     "title": "Membership Benefits"
@@ -7070,7 +7083,27 @@
     "videoSubtitle": "Generate script, materials, video and subtitles from one prompt",
     "videoTaskId": "Task ID",
     "videoTitle": "AI Video Compose",
-    "viewDetail": "View detail"
+    "viewDetail": "View detail",
+    "tabAigc": "AIGC Tools",
+    "tabCert": "Certification",
+    "tabCourses": "Courses",
+    "tabPolicy": "Policies",
+    "aigcAll": "All types",
+    "aigcText": "Text",
+    "aigcImage": "Image",
+    "aigcVideo": "Video",
+    "aigcAudio": "Audio",
+    "aigcCode": "Code",
+    "aigc3d": "3D",
+    "aigcAgent": "Agents",
+    "certAllLevels": "All levels",
+    "certPrimary": "Primary",
+    "certIntermediate": "Intermediate",
+    "certAdvanced": "Advanced",
+    "policyAllLevels": "All levels",
+    "policyNational": "National",
+    "policyMinisterial": "Ministerial",
+    "policyLocal": "Local"
   },
   "planPage": {
     "title": "Plans",
@@ -8202,4 +8235,3 @@
     "deleting": "Deleting…"
   }
 }
-
