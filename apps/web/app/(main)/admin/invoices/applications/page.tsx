@@ -14,20 +14,7 @@ import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { BackButton } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
-import {
-  Button,
-  Label,
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@ihui/ui-react'
+import { Button, Label, Select, SelectTrigger, SelectContent, SelectItem, SelectValue, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, TapTarget } from '@ihui/ui-react'
 
 type InvoiceAppStatus = 'pending' | 'approved' | 'rejected' | 'invoicing' | 'invoiced' | 'canceled'
 
@@ -214,7 +201,7 @@ export default function AdminInvoiceApplicationsPage() {
 
       <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-muted/30 p-1">
         {STATUS_TABS.map((tb) => (
-          <button
+          <TapTarget
             key={tb.value}
             onClick={() => {
               setStatus(tb.value)
@@ -228,7 +215,7 @@ export default function AdminInvoiceApplicationsPage() {
             )}
           >
             {tb.label}
-          </button>
+          </TapTarget>
         ))}
       </div>
 

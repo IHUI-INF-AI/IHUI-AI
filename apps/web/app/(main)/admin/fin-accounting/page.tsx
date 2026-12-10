@@ -33,6 +33,7 @@ import { PeriodStatusCard } from './period-status'
 import { StatementBulkCard } from './statement-bulk'
 import { LedgerOpsCard } from './ledger-ops'
 import { GapTab } from './gap-tab'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * 财务账套(2026-11-23 立):客户 → 账套 → 凭证/复核 → 报表/结账 → 税务申报。
@@ -81,7 +82,7 @@ export default function FinAccountingPage() {
       >
         <div className="mb-3 flex flex-wrap gap-1">
           {tabs.map(({ key, label, icon: Icon }) => (
-            <button
+            <TapTarget
               key={key}
               className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-label ${
                 tab === key ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-muted/60'
@@ -90,7 +91,7 @@ export default function FinAccountingPage() {
             >
               <Icon className="h-3.5 w-3.5" />
               {label}
-            </button>
+            </TapTarget>
           ))}
         </div>
 

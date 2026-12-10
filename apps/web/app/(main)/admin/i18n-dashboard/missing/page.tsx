@@ -11,7 +11,7 @@ import { AlertCircle, ArrowLeft, Loader2, ChevronDown, ChevronRight } from 'luci
 
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { CHART_BLUE, CHART_AMBER, CHART_VIOLET, CHART_PINK } from '@ihui/design-tokens'
 
 interface MissingKey {
@@ -111,7 +111,7 @@ export default function I18nMissingPage() {
 
       <div className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1">
         {LOCALES.map((l) => (
-          <button
+          <TapTarget
             key={l.value}
             type="button"
             onClick={() => setLocale(l.value)}
@@ -123,7 +123,7 @@ export default function I18nMissingPage() {
             )}
           >
             {l.label}
-          </button>
+          </TapTarget>
         ))}
       </div>
 
@@ -148,7 +148,7 @@ export default function I18nMissingPage() {
             return (
               <Card key={ns}>
                 <CardContent className="p-0">
-                  <button
+                  <TapTarget
                     type="button"
                     onClick={() => toggle(ns)}
                     className="flex w-full items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-muted/30"
@@ -162,7 +162,7 @@ export default function I18nMissingPage() {
                     <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
                       {keys.length}
                     </span>
-                  </button>
+                  </TapTarget>
                   {isOpen && (
                     <div className="space-y-2">
                       {keys.map((k) => (

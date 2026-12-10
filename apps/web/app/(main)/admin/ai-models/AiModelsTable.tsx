@@ -7,7 +7,7 @@
 import { useEffect, useRef } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Eye, Pencil, Trash2, Zap } from 'lucide-react'
-import { Button, Switch } from '@ihui/ui-react'
+import { Button, Switch, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { formatNumber } from '@/lib/date-utils'
 import { formatCompact } from '@/lib/number-format'
@@ -115,12 +115,12 @@ function GradeCell({ metric, ready }: { metric: ConfigTelemetry | undefined; rea
         />
       }
     >
-      <button
+      <TapTarget
         type="button"
         className="inline-flex cursor-default rounded-none border-0 border-transparent bg-transparent p-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"
       >
         <GradeBadge grade={grade} />
-      </button>
+      </TapTarget>
     </Tooltip>
   )
 }

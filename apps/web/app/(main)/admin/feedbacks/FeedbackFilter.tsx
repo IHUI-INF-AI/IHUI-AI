@@ -8,7 +8,7 @@ import { RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Button, Input, Label, TapTarget } from '@ihui/ui-react'
 import { TYPE_TABS, STATUS_TABS, inputSm } from './helpers'
 import type { SearchState } from './types'
 
@@ -32,7 +32,7 @@ function renderTabs(
   return (
     <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-muted/30 p-1">
       {tabs.map((tab) => (
-        <button
+        <TapTarget
           key={tab.value}
           type="button"
           onClick={() => onChange(tab.value)}
@@ -44,7 +44,7 @@ function renderTabs(
           )}
         >
           {tf(`${prefix}_${tab.labelKey}`)}
-        </button>
+        </TapTarget>
       ))}
     </div>
   )

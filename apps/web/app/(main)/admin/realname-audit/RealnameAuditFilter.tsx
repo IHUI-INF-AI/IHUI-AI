@@ -5,7 +5,7 @@
 'use client'
 
 import { Search } from 'lucide-react'
-import { Button, SearchInput } from '@ihui/ui-react'
+import { Button, SearchInput, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { STATUS_TABS, type StatusValue } from './helpers'
 
@@ -30,7 +30,7 @@ export function RealnameAuditFilter({
     <div className="flex flex-wrap items-center gap-2">
       <div className="flex flex-wrap gap-1 rounded-lg border p-1">
         {STATUS_TABS.map((tab) => (
-          <button
+          <TapTarget
             key={tab.value}
             type="button"
             onClick={() => onStatusChange(tab.value)}
@@ -42,7 +42,7 @@ export function RealnameAuditFilter({
             )}
           >
             {tab.label}
-          </button>
+          </TapTarget>
         ))}
       </div>
       <SearchInput

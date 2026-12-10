@@ -25,6 +25,7 @@ import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import type { TrendGranularity, VisitTrendResponse } from './types'
 import { BackButton } from '@/components/common'
+import { TapTarget } from '@ihui/ui-react'
 
 const FALLBACK: VisitTrendResponse = {
   granularity: 'day',
@@ -77,7 +78,7 @@ export default function VisitTrendPage() {
         <div className="flex items-center gap-1 rounded-md border bg-muted/30 p-0.5">
           <ArrowDownUp className="h-3.5 w-3.5 text-muted-foreground" />
           {GRANULARITY_OPTS.map((g) => (
-            <button
+            <TapTarget
               key={g.value}
               type="button"
               onClick={() => setGranularity(g.value)}
@@ -89,7 +90,7 @@ export default function VisitTrendPage() {
               )}
             >
               {g.label}
-            </button>
+            </TapTarget>
           ))}
         </div>
       </div>

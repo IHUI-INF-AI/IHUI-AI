@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { MessageSquare } from 'lucide-react'
-import { Badge } from '@ihui/ui-react'
+import { Badge, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { ImAdapterConfig, ImGatewayStatus, ImPlatformMeta } from '@ihui/types'
 import type { PlatformStatusView } from './types'
@@ -89,7 +89,7 @@ export default function PlatformList({
         const isSelected = selected === v.platform
         const badge = STATE_BADGE[v.state]
         return (
-          <button
+          <TapTarget
             key={v.platform}
             type="button"
             onClick={() => onSelect(v.platform)}
@@ -118,7 +118,7 @@ export default function PlatformList({
             <Badge variant="outline" className={cn('text-label', badge.className)}>
               {badge.label}
             </Badge>
-          </button>
+          </TapTarget>
         )
       })}
     </nav>

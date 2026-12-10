@@ -5,7 +5,7 @@
 'use client'
 
 import { useLocale } from 'next-intl'
-import { Button, Edit, FileText, Plus, SearchInput, Trash2 } from '@ihui/ui-react'
+import { Button, Edit, FileText, Plus, SearchInput, Trash2, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { DataTable, type Column } from '@/components/data'
@@ -79,7 +79,7 @@ export function ArticleTable(props: ArticleTableProps) {
       render: (a) => {
         const published = a.status === 'published'
         return (
-          <button
+          <TapTarget
             onClick={() => onToggle(a)}
             disabled={togglePending}
             className={cn(
@@ -96,7 +96,7 @@ export function ArticleTable(props: ArticleTableProps) {
               )}
             />
             {published ? '已发布' : '草稿'}
-          </button>
+          </TapTarget>
         )
       },
     },
@@ -150,7 +150,7 @@ export function ArticleTable(props: ArticleTableProps) {
         />
         <div className="flex gap-1 rounded-lg border bg-muted/30 p-1">
           {(['all', 'draft', 'published'] as const).map((s) => (
-            <button
+            <TapTarget
               key={s}
               onClick={() => setStatus(s)}
               className={cn(
@@ -161,7 +161,7 @@ export function ArticleTable(props: ArticleTableProps) {
               )}
             >
               {s === 'all' ? '全部' : s === 'draft' ? '草稿' : '已发布'}
-            </button>
+            </TapTarget>
           ))}
         </div>
         <Button onClick={onCreate} size="sm" className="ml-auto">
