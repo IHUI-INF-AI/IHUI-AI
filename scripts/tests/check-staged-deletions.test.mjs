@@ -229,6 +229,19 @@ test('T12 与 T11 成对:同 stem 没有另一份存活时,字面量引用照旧
   )
 })
 
+// T13 跨目录同 basename:说明符本身就是仓内精确路径,且指向另一枚存活文件 ⇒ 引用的是那一枚,
+// 不是被删的 P(2026-12-10:web 壳 tabs.tsx 与退役 RN 壳 tabs.tsx 跨包同名,基名桶误撞)。
+test('T13 跨包同名:精确指向存活他件即放过;他件不在面上时别名照旧判', () => {
+  const p = 'packages/ui-native/src/tabs.tsx'
+  const other = 'packages/ui-react/src/components/tabs.tsx'
+  const from = 'packages/shared/src/ui/__tests__/tabs-wiring.test.ts'
+  const live = new Set([p, other, from])
+  assert.equal(__test__.classifySpecifier(other, from, p, live), null, '指向存活他件,不得误撞 P')
+  const live2 = new Set([p, from])
+  const c = __test__.classifySpecifier(other, from, p, live2)
+  assert.ok(c && c.kind === 'alias', '他件不在面上时,别名照旧判(放过不等于取消)')
+})
+
 // ── E3(测试文件删除的意向声明)—— 2026-10-27 补 ───────────────────────────────────
 // 立因:一枚按旧基线写回的提交(`b966cb21676`)静默删掉 4 个测试文件,而门 99 报绿 ——
 // E1 的证据是"索引里还有别的文件 import 它",测试文件结构上不满足这一条。

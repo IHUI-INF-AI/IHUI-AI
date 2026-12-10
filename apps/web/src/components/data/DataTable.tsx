@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
+import { ChevronUp, ChevronDown, ChevronsUpDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Checkbox } from '@/components/form'
@@ -28,10 +28,22 @@ interface DataTableProps<T> {
   selectable?: boolean
   onSelect?: (selectedRows: T[]) => void
   loading?: boolean
+  /** 空态自定义（保留业务图标与文案）；不传则用通用「暂无数据」 */
+  emptyState?: React.ReactNode
   className?: string
 }
 
 type SortState = { key: string; dir: 'asc' | 'desc' } | null
+
+/** 页码序列：总页数 ≤7 全显示，否则首尾 + 当前页邻域，断点用省略号。 */
+function buildPageItems(current: number, total: number): Array<number | 'ellipsis'> {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+  if (current <= 4) return [1, 2, 3, 4, 5, 'ellipsis', total]
+  if (current >= total - 3) {
+    return [1, 'ellipsis', total - 4, total - 3, total - 2, total - 1, total]
+  }
+  return [1, 'ellipsis', current - 1, current, current + 1, 'ellipsis', total]
+}
 
 function DataTableImpl<T>({
   columns,
@@ -42,6 +54,7 @@ function DataTableImpl<T>({
   selectable = false,
   onSelect,
   loading = false,
+  emptyState,
   className,
 }: DataTableProps<T>) {
   const t = useTranslations('dataTable')
@@ -94,6 +107,10 @@ function DataTableImpl<T>({
   }
 
   const alignMap = { left: 'text-left', center: 'text-center', right: 'text-right' }
+  const totalPages = pagination
+    ? Math.max(1, Math.ceil(pagination.total / pagination.pageSize))
+    : 1
+  const pageItems = pagination ? buildPageItems(pagination.page, totalPages) : []
 
   return (
     <div className={cn('w-full', className)}>
@@ -154,7 +171,7 @@ function DataTableImpl<T>({
                   colSpan={columns.length + (selectable ? 1 : 0)}
                   className="px-3 py-5 text-center text-muted-foreground"
                 >
-                  {t('emptyText')}
+                  {emptyState ?? t('emptyText')}
                 </td>
               </tr>
             ) : (
@@ -191,20 +208,45 @@ function DataTableImpl<T>({
             })}
           </span>
           <div className="flex shrink-0 items-center gap-1">
-            {/* 紧凑表用文字按钮,共享 DataTable 用图标按钮 + aria-label;两处文案同源,故复用同键 */}
             <button
+              type="button"
+              aria-label={t('prevPageAriaLabel')}
               disabled={pagination.page <= 1}
               onClick={() => onPageChange?.(pagination.page - 1)}
-              className="rounded-md border border-input px-2 py-1 disabled:opacity-50"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-input disabled:opacity-50"
             >
-              {t('prevPageAriaLabel')}
+              <ChevronLeft className="h-4 w-4" />
             </button>
+            {pageItems.map((item, i) =>
+              item === 'ellipsis' ? (
+                <span key={`gap-${i}`} className="px-1 text-muted-foreground">
+                  …
+                </span>
+              ) : (
+                <button
+                  key={item}
+                  type="button"
+                  aria-label={t('pageAriaLabel', { page: item })}
+                  aria-current={item === pagination.page ? 'page' : undefined}
+                  onClick={() => onPageChange?.(item)}
+                  className={
+                    item === pagination.page
+                      ? 'inline-flex h-8 min-w-8 items-center justify-center rounded-md bg-primary px-2 text-primary-foreground'
+                      : 'inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-input px-2 hover:bg-muted/50'
+                  }
+                >
+                  {item}
+                </button>
+              ),
+            )}
             <button
-              disabled={pagination.page * pagination.pageSize >= pagination.total}
+              type="button"
+              aria-label={t('nextPageAriaLabel')}
+              disabled={pagination.page >= totalPages}
               onClick={() => onPageChange?.(pagination.page + 1)}
-              className="rounded-md border border-input px-2 py-1 disabled:opacity-50"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-input disabled:opacity-50"
             >
-              {t('nextPageAriaLabel')}
+              <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         </div>
