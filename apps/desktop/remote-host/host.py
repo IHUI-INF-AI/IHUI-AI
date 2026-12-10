@@ -374,6 +374,37 @@ def write_clipboard_text(text: str) -> bool:
         user32.CloseClipboard()
 
 
+def current_monitor_size(index: int = 0) -> tuple[int, int]:
+    """显示器当前的实际像素尺寸。
+
+    2026-12-10 实报「连上后画面全黑、帧率却有三四十」：推流中途分辨率被改
+    （RDP 断开/缩放切换会把桌面从 2560×1440 变成 1280×720），采集线程还按旧尺寸
+    建好的编码器硬编新尺寸的帧，编出来就是一整片黑。开始推流时按现值校验一次，
+    尺寸对不上就重建管线，别让用户对着黑屏。
+    """
+    try:
+        import mss
+
+        with mss.mss() as sct:
+            idx = max(0, int(index)) + 1
+            mon = sct.monitors[idx] if idx < len(sct.monitors) else sct.monitors[0]
+            return int(mon["width"]), int(mon["height"])
+    except Exception:  # noqa: BLE001 - 取不到就返回未知，交给采集线程自己判断
+        return (0, 0)
+
+
+def pipeline_screen_ok(pipe: object, monitor: int) -> bool:
+    """复用已有采集管线前，确认它抓的尺寸还是当前屏幕尺寸。"""
+    width = int(getattr(pipe, "width", 0) or 0)
+    height = int(getattr(pipe, "height", 0) or 0)
+    if not width or not height:
+        return True
+    cur_w, cur_h = current_monitor_size(monitor)
+    if not cur_w or not cur_h:
+        return True
+    return (cur_w, cur_h) == (width, height)
+
+
 def list_monitors() -> list[dict]:
     """枚举物理显示器：mss 的 index 0 是全屏并集，从 1 开始才是单块屏。"""
     try:
@@ -2108,6 +2139,8 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                     and isinstance(pipeline, Fmp4Pipeline) == want_fmp4
                     and getattr(pipeline, "monitor", 0) == req_monitor
                     and getattr(pipeline, "encode_width", None) == width_effective
+                    # 屏幕尺寸变了（RDP 断开/缩放切换）就重建，别拿旧尺寸硬编出黑屏
+                    and pipeline_screen_ok(pipeline, req_monitor)
                 ):
                     print("[host] 已在推流，忽略重复 start", flush=True)
                     continue
