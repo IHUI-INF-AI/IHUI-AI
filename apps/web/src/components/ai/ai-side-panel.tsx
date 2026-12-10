@@ -101,6 +101,7 @@ import { useEnvironmentInfoStore } from '@/stores/environment-info'
 import { useTerminalDockStore } from '@/stores/terminal-dock'
 import { useLoginDialogStore } from '@/stores/login-dialog'
 import {
+  browserHubReload,
   createBrowserSession,
   getBrowserSessionInfo,
   getConversation,
@@ -261,6 +262,25 @@ const BrandIconLazy = React.lazy(() =>
 const AI_FLOAT_MAX_STORAGE_KEY = 'ihui-ai-panel-float-max'
 /** 吸附边记忆键(2026-12-10):只记"贴哪条边",换窗口宽度后仍贴着同一条边 */
 const AI_FLOAT_EDGE_STORAGE_KEY = 'ihui-ai-panel-float-edge'
+
+/**
+ * 按模板开监看时的瞬时失败:浏览器内核刚崩/连接被掐/网关超时,重连一次通常能过。
+ * 这里只判"可以原地重建再试"的几类,校验错(参数不合法)不重试。
+ */
+function isTransientTemplateError(error?: string, status?: number): boolean {
+  if (status === 502 || status === 503 || status === 504) return true
+  const text = (error || '').toLowerCase()
+  return (
+    text.includes('target closed') ||
+    text.includes('browser closed') ||
+    text.includes('playwright') ||
+    text.includes('net::') ||
+    text.includes('err_') ||
+    text.includes('超时') ||
+    text.includes('连接中断') ||
+    text.includes('服务内部错误')
+  )
+}
 
 /** 品牌图标的延迟渲染包装:占位与真实图标同尺寸,加载完成时不跳动 */
 function BrandIconDeferred({ size = 16, className, vendor, fallbackIcon }: BrandIconProps) {
@@ -719,14 +739,35 @@ export function AISidePanel() {
   const startPipFromTemplate = React.useCallback(
     async (templateId: string) => {
       const target = await resolvePipSessionTarget()
-      const res = await startBrowserTaskTemplate(templateId, {
+      let res = await startBrowserTaskTemplate(templateId, {
         session_id: target?.sessionId,
         url: target?.url || getDefaultPipUrl(),
       })
+      // 内核刚崩/网关超时这类瞬时失败:原地重建会话再试一次,不让用户自己重点。
+      if (
+        (!res.success || !res.data) &&
+        target?.sessionId &&
+        isTransientTemplateError(res.error, res.status)
+      ) {
+        try {
+          const reloaded = await browserHubReload(target.sessionId)
+          if (reloaded.success) {
+            res = await startBrowserTaskTemplate(templateId, {
+              session_id: target.sessionId,
+              url: target.url || getDefaultPipUrl(),
+            })
+          }
+        } catch {
+          // 重建本身失败时保留第一次的可执行错误,不拿重试异常覆盖根因。
+        }
+      }
       if (!res.success || !res.data) {
-        toast.error(tc('pictureInPicture.templateMenuLabel'), {
-          description: res.error || tc('pictureInPicture.taskFailed'),
-        })
+        const raw = res.error || ''
+        // 全局兜底文案对用户没有信息量,回落到“未送达,请重试或接管”;其余后端文案照原样展示。
+        const description = /服务内部错误|internal server error/i.test(raw)
+          ? tc('pictureInPicture.taskFailed')
+          : raw || tc('pictureInPicture.taskFailed')
+        toast.error(tc('pictureInPicture.templateMenuLabel'), { description })
         return
       }
       const { session_id: sessionId, url, title, auto_created: autoCreated } = res.data
