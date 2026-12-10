@@ -856,12 +856,31 @@ function extractStreamUsage(line: string): Record<string, unknown> | null {
  * 压根没接通),跟"有渠道但候选全失败"是两件事。旧文案一律说"账号池不可用",
  * 让运维以为去充值/换号就能好,实际是配置缺失 —— 这正是机主问的"是不是我们没开发好"。
  */
-function workbuddyNoUpstreamMessage(reason: string): string {
+/**
+ * 号池回环族(2026-12-11):这些模型前缀的 ai-service 兜底会**原样**把模型名再路由回
+ * 本 relay(127.0.0.1:8802/v1),渠道失败后继续兜底 = api→ai-service→api 死循环,
+ * 带 tools 时实测挂满 api 侧 60s 才 503。族内一律就地收尾、如实报错,不再兜底。
+ *
+ * 注意 ihui_relay/ **不在**族内:llm_gateway 对 ihui_relay/<m> 是"去前缀"路由到
+ * <m>(不是原样回传),不会回环,且这条兜底是它的唯一通路(8802 本地无 ihui_relay
+ * 渠道候选,直连返回 502)。把它拦掉会造成整族不可用。
+ */
+const RELAY_LOOPBACK_MODEL_FAMILIES = [
+  { prefix: 'workbuddy/', label: 'WorkBuddy' },
+  { prefix: 'raccoon/', label: '小浣熊 Raccoon' },
+  { prefix: 'swiftapi/', label: 'SwiftAPI' },
+] as const
+
+function relayLoopbackFamily(model: string): { prefix: string; label: string } | null {
+  return RELAY_LOOPBACK_MODEL_FAMILIES.find((f) => model.startsWith(f.prefix)) ?? null
+}
+
+function relayNoUpstreamMessage(reason: string, label: string): string {
   const text = (reason || '').trim()
   if (!text || text === 'no channel configured' || text === 'no channel candidate succeeded') {
-    return 'WorkBuddy 未配置上游渠道(该模型没有可用账号/渠道,属接入缺失,不是账号欠费)'
+    return `${label} 未配置上游渠道(该模型没有可用账号/渠道,属接入缺失,不是账号欠费)`
   }
-  return `WorkBuddy 上游不可用: ${text}`
+  return `${label} 上游不可用: ${text}`
 }
 
 // =============================================================================
@@ -1371,14 +1390,16 @@ async function streamChatCompletion(
   // 报错文案要分清两种原因,不能一律说成"号池不可用"(2026-11-12):
   //   无渠道/无号池行 ⇒ 这个模型压根没配上游,是我们没接通;
   //   有渠道但候选全失败 ⇒ 上游/账号侧问题。
-  if (poolFailure && model.startsWith('workbuddy/')) {
-    writeChunk({ content: `[error] ${workbuddyNoUpstreamMessage(poolFailure)}` }, 'stop')
+  const streamLoopbackFamily = poolFailure ? relayLoopbackFamily(model) : null
+  if (streamLoopbackFamily) {
+    const loopbackReason = relayNoUpstreamMessage(poolFailure as string, streamLoopbackFamily.label)
+    writeChunk({ content: `[error] ${loopbackReason}` }, 'stop')
     raw.write('data: [DONE]\n\n')
     request.raw.off('close', onClose)
     raw.end()
     // F-722 同源缺口:这条分支同样"写完就 return",预扣凭证在这里也会被丢掉。
     settleAbortedChannelStream({
-      reason: workbuddyNoUpstreamMessage(poolFailure),
+      reason: loopbackReason,
       channel: null,
       clientDisconnected: false,
     })
@@ -2498,10 +2519,11 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         // (127.0.0.1:8802/v1,即 llm_gateway 的 workbuddy_relay)。号池失败后再兜底就是
         // api→ai-service→api 的循环,带 tools 时实测要挂满 api 侧 60s 才 503。
         // 这里就地如实返回号池原因,不再兜底。
-        if (mode === 'relay' && resolvedModel.startsWith('workbuddy/')) {
+        const loopbackFam = mode === 'relay' ? relayLoopbackFamily(resolvedModel) : null
+        if (loopbackFam) {
           resp = new Response(
             JSON.stringify({
-              error: { message: workbuddyNoUpstreamMessage(poolFailure ?? '') },
+              error: { message: relayNoUpstreamMessage(poolFailure ?? '', loopbackFam.label) },
             }),
             { status: 502, headers: { 'Content-Type': 'application/json' } },
           )
@@ -2570,10 +2592,15 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
 
       if (!resp.ok) {
         // F-678:4xx 拒绝按上游状态码回(429 带上游给的 Retry-After);其余保持既有 503
-        const failureStatus = channelRejection?.status ?? 503
+        // 2026-12-11:回环族(workbuddy/raccoon/swiftapi/ihui_relay)失败时文案要能指到凿,
+        // 不能一律甩 "AI service unavailable" —— 那个 502 其实是自己兜底回环的产物。
+        const loopbackFamResp = mode === 'relay' ? relayLoopbackFamily(resolvedModel) : null
+        const failureStatus = channelRejection?.status ?? (loopbackFamResp ? 502 : 503)
         const failureMessage = channelRejection
           ? (poolFailure ?? 'upstream rejected the request').slice(0, 200)
-          : `AI service unavailable (${resp.status})`
+          : loopbackFamResp
+            ? relayNoUpstreamMessage(poolFailure ?? '', loopbackFamResp.label)
+            : `AI service unavailable (${resp.status})`
         if (apiKey) {
           const latency = persistableLatency(sw.stop())
           void recordCall({
@@ -2600,6 +2627,13 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(failureStatus).send(error(failureStatus, failureMessage))
       }
 
+      // 2026-12-12:故障转移显性化透传(ai-service 响应头 → v1 响应头)。
+      // ai-service 判定"请求模型与实际服务模型不一致"时带 x-ihui-fallback-from,
+      // v1 网关必须转发出去,否则客户端仍以为在用请求的模型。
+      for (const h of ['x-ihui-fallback-from', 'x-ihui-served-model', 'x-ihui-fallback-reason']) {
+        const hv = resp.headers.get(h)
+        if (hv) reply.header(h, hv)
+      }
       const rawJson = (await resp.json()) as Record<string, unknown>
       // 归一化:ai-service 简化格式 {content, usage} 与渠道直连的 OpenAI 原生格式二选一
       let data: {

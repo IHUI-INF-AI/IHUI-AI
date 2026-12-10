@@ -248,3 +248,62 @@ def test_text_protocol_skips_host_helper_tools() -> None:
     assert '"name":"read_tool_output"' not in protocol
     assert '"name":"get_context_remaining"' not in protocol
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+
+# 2026-12-11:号池族前缀覆盖守卫。号池 /v1 只放行 system/user/assistant,
+# 这些前缀一旦漏出拦截表,带 tools 的请求就会静默零执行。
+def test_pool_family_prefixes_are_intercepted() -> None:
+    from app.core.llm_gateway import _is_text_tool_protocol_model
+
+    for model in (
+        "doubao-web/doubao-pro",
+        "qoder/xxx",
+        "ihui_relay/raccoon/sn-qwen4-max",
+        "ihui_relay/raccoon/sn-sensenova-6-8-flash-lite",
+        "ihui_relay/qoder/xxx",
+        "workbuddy/xxx",
+        "swiftapi/xxx",
+    ):
+        assert _is_text_tool_protocol_model(model), model
+
+
+def test_native_tool_models_are_not_intercepted() -> None:
+    from app.core.llm_gateway import _is_text_tool_protocol_model
+
+    for model in (
+        "openai/gpt-5",
+        "anthropic/claude-4",
+        "nvidia_nim/nemotron-3-ultra-550b-a55b",
+        "openrouter/scaledown/toolcall:free",
+        "gemini/gemini-3.6-flash",
+        "agnes/agnes-3.0-flash",
+    ):
+        assert not _is_text_tool_protocol_model(model), model
+
+# 2026-12-11:Claude 裸标签方言(qoder/qmodel_latest 真实上游实测)。
+# 模型直接吐 <Read><file_path>..</file_path></Read>,既不是 [[TOOL_CALL]] 也不是
+# <tool>/<invoke>,旧解析整段落正文 ⇒ 模型调了、宿主听不见。
+def test_claude_alias_tag_is_parsed() -> None:
+    content = "<Read> <file_path>D:/DevEnv/ihui-prod/README.md</file_path> <limit>1</limit> </Read>"
+    cleaned, calls = _parse_text_tool_calls(content, {"read_file"})
+    assert len(calls) == 1
+    assert calls[0]["function"]["name"] == "read_file"
+    args = json.loads(calls[0]["function"]["arguments"])
+    assert args["path"] == "D:/DevEnv/ihui-prod/README.md"
+    assert "Read" not in cleaned
+
+
+def test_claude_alias_tag_inside_prose_is_extracted() -> None:
+    content = "我先读一下。\n<Read><file_path>README.md</file_path></Read>\n读完继续。"
+    cleaned, calls = _parse_text_tool_calls(content, {"read_file"})
+    assert len(calls) == 1
+    assert "我先读一下。" in cleaned
+    assert "读完继续。" in cleaned
+    assert "<Read>" not in cleaned
+
+
+def test_plain_html_is_not_swallowed_by_alias_tag_parser() -> None:
+    content = "<div>普通 HTML 不应被吞</div>"
+    cleaned, calls = _parse_text_tool_calls(content, {"read_file"})
+    assert calls == []
+    assert "<div>" in cleaned

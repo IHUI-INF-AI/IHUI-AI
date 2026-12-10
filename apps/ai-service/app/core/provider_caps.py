@@ -81,6 +81,10 @@ PROVIDER_CAPS: dict[str, ProviderCap] = {
     # 项目自有中转站(账号池桥):Bearer 之外还必须带 X-Api-Secret,
     # 值只留在环境变量 WORKBUDDY_RELAY_API_SECRET(env_headers 语义:这里存变量名)。
     "workbuddy_relay": ProviderCap(
+        # 2026-12-11:号池 /v1 只放行 system/user/assistant,不吃 tools 参数。
+        # 标 False 后 llm_gateway 走 tool_protocol_bridge 文本协议桥,
+        # 把 tools 渲染成提示词、从正文里解析 tool_calls。
+        supports_tools=False,
         supports_vision=True,
         # 2026-12-08：本机中转腿上游 408/5xx 时单请求挂满 120s（日志实测
         # duration 358.9s、timeout=120），一次慢请求就吃满 combo 主档预算并
@@ -100,6 +104,36 @@ PROVIDER_CAPS: dict[str, ProviderCap] = {
         max_context=32768,
         request_max_retries=1,
         env_headers={"X-Api-Secret": "DOUBAO_WEB_API_SECRET"},
+    ),
+    # 号池族(/v1 兼容层只放行 system/user/assistant):走文本工具协议桥。
+    # 2026-12-11:此前这三族根本不在表里,默认全 True → tools 参数直发上游
+    # 被静默忽略 → 模型"应调未调"被判失败;现在显式标 False 交给桥接层。
+    "ihui_relay": ProviderCap(
+        supports_tools=False,
+        supports_stream_usage=False,
+        default_timeout=90,
+        max_context=128000,
+        request_max_retries=1,
+    ),
+    "raccoon": ProviderCap(
+        # 2026-12-12 实测更正:小浣熊网页后端原生吃 OpenAI tools 协议。
+        # 端到端证据(sn-sensenova-6-8-flash-lite / sn-qwen4-max):
+        #   tool_calls=[read_file {"path":"README.md"}], finish_reason=tool_calls,
+        #   usage 284/45/329 与 177/26/203 —— 是上游真回的,不是桥解析出来的。
+        # 此前判 False 是因为唯一健康账号的 owner 与 Key 归属不一致、shared_to_ops=false
+        # 被选号过滤掉,请求压根没到上游,于是把「没调到」误判成「不支持」。
+        supports_tools=True,
+        supports_stream_usage=False,
+        default_timeout=90,
+        max_context=128000,
+        request_max_retries=1,
+    ),
+    "swiftapi": ProviderCap(
+        supports_tools=False,
+        supports_stream_usage=False,
+        default_timeout=90,
+        max_context=128000,
+        request_max_retries=1,
     ),
     "openai": ProviderCap(
         supports_stream_usage=True,
