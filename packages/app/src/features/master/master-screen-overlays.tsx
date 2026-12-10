@@ -41,7 +41,7 @@ export function MasterScreenOverlays({
     currentSessionId = null,
     onOpenSession,
     onDeleteSession,
-    emptySessionsLabel = '还没有可翻的对话。聊过一轮之后,这里会按时间排好。',
+    emptySessionsLabel,
     historyLabel = '历史',
     agents,
     agentsLoading = false,
@@ -113,6 +113,7 @@ export function MasterScreenOverlays({
         onClose={() => setHistoryOpen(false)}
         styles={styles as never}
         tk={tk}
+        mode={mode}
         sessions={sessions}
         sessionsLoading={sessionsLoading}
         currentSessionId={currentSessionId}
