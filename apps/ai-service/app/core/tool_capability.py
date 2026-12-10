@@ -114,6 +114,23 @@ async def record_tool_capability_verdict(
         pool = await get_shared_pool()
         async with pool.acquire() as conn:
             async with conn.transaction():
+                if verdict == "supported":
+                    # 2026-12-11 降噪:只在库里还不是 true 时写审计并翻正。
+                    # 桥每成功一次都 INSERT,在号池主链路上就是每秒一条重复审计;
+                    # 翻正只需要一次,之后 is_empirically_tool_capable 走缓存/DB true 即可。
+                    already = await conn.fetchrow(
+                        """SELECT 1
+                           FROM ai_model_config_models m
+                           JOIN ai_model_config c ON m.config_id = c.id
+                           WHERE c.provider_code = $2
+                             AND (m.model_id = $1 OR m.model_id LIKE '%/' || $1)
+                             AND m.tool_call_empirical IS TRUE
+                           LIMIT 1""",
+                        bare,
+                        provider_code or "",
+                    )
+                    if already:
+                        return
                 await conn.execute(
                     """INSERT INTO ai_model_tool_call_verifications
                        (model_id, provider_code, verdict, criterion_version,

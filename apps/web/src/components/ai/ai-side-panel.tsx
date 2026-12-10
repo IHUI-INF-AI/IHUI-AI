@@ -1994,7 +1994,7 @@ export function AISidePanel() {
     ? (plainTitleText(conversationTitle) ?? DEFAULT_CONVERSATION_TITLE)
     : null
   const displayTitle = masterMode
-    ? 'AI总管'
+    ? tc('masterTitle')
     : (activeWorkspace?.name ?? workspaceName ?? cleanConversationTitle ?? tc('emptyWorkspace'))
 
   // 新建任务统一入口(2026-08-29 迁移整合):

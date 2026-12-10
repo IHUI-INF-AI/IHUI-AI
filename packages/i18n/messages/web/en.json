@@ -9927,6 +9927,7 @@
     "title": "AI Career Guidance"
   },
   "aiChat": {
+    "masterTitle": "AI Steward",
     "pageAssist": {
       "looking": "AI is viewing: {page}",
       "analyze": "Analyze this page"
@@ -20905,7 +20906,6 @@
       "courseExam": "Courses & Exams",
       "developer": "Developer Center",
       "finance": "Finance",
-      "hr": "HR & Admin",
       "marketing": "Marketing & Live",
       "moderation": "Moderation",
       "operation": "Operations",
@@ -21232,6 +21232,7 @@
     "tradeGroup": "Trade",
     "user": "Account",
     "userAsk": "My Questions",
+    "userCenter": "User Center",
     "userCircle": "My Circles",
     "userComment": "My Comments",
     "userExam": "My Exams",
@@ -27778,6 +27779,8 @@
     "tier0": "Free",
     "tier1": "Creator",
     "tier2": "Professional",
+    "cycleMonthly": "Monthly",
+    "cycleYearly": "Yearly",
     "tier3": "Enterprise"
   },
   "preview": {
@@ -33470,5 +33473,32 @@
     "approvalTitle": "Something needs your OK",
     "approvalBody": "{count} deletion request(s) waiting. Handle them in Approvals.",
     "view": "View"
+  },
+  "modelsPricing": {
+    "title": "Model pricing",
+    "subtitle": "Chat models are priced by input/output tokens (CNY per million tokens); image generation is per image, video per call or per second, and per-call chat by context-length tiers. Grouped by vendor; keyword search supported.",
+    "searchPlaceholder": "Search model ID, e.g. gpt-4, claude-3, deepseek-chat",
+    "loading": "Loading…",
+    "loadError": "Failed to load model pricing",
+    "noMatch": "No models matching “{keyword}”",
+    "empty": "No pricing data yet",
+    "modelCount": "{count} models",
+    "colModel": "Model ID",
+    "colInput": "Input",
+    "colOutput": "Output",
+    "colCurrency": "Currency",
+    "colRegion": "Region factor",
+    "modePerCall": "Per call",
+    "modePerImage": "Per image",
+    "modePerVideo": "Per video",
+    "perCallSuffix": "/ call",
+    "perImageSuffix": "/ image",
+    "videoSecond": "second",
+    "videoTime": "call",
+    "vendorOther": "Others",
+    "vendorQwen": "Alibaba Qwen",
+    "vendorDoubao": "ByteDance Doubao",
+    "vendorKimi": "Moonshot Kimi",
+    "vendorZhipu": "Zhipu"
   }
 }

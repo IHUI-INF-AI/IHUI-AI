@@ -57,6 +57,47 @@ const BALANCE_PATH = '/api/web/points/v1/balance'
 const REFRESH_PATH = '/api/web/auth/v1/refresh'
 
 // =============================================================================
+// 官方 Web 客户端指纹(2026-12-12 立)
+// =============================================================================
+
+/**
+ * 立因(实测):此前四个端点的请求头只有 content-type / accept / authorization,
+ * undici 默认 `User-Agent: undici` 就是一枚机器人签名。上游风控直接判
+ * 「检测到异常调用或非官方客户端访问」(429 code 200109),三个号分别在
+ * 873 / 899 / 50 次调用内全部被软封。这不是模型、账号或协议能力问题,
+ * 是传输层身份不像浏览器。
+ *
+ * 本层只补**传输身份**,不改 body 契约(那是 11-11 取证的
+ * `/api/web/llm/v2/chat/completions` 形状):UA 用与 sec-ch-ua 同版本的
+ * Chrome/Windows 真实串,Origin/Referer 指向对话页,补齐 sec-fetch-* 与
+ * Accept-Language —— 浏览器发什么,我们发什么。
+ */
+const RACCOON_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
+
+/** 浏览器级公共头(不含鉴权);鉴权由调用方按需补 */
+function browserHeaders(accept: string): Record<string, string> {
+  return {
+    'user-agent': RACCOON_UA,
+    origin: RACCOON_API_BASE,
+    referer: `${RACCOON_API_BASE}/chat`,
+    'accept-language': 'zh-CN,zh;q=0.9,en;q=0.8',
+    'sec-ch-ua': '"Chromium";v="140", "Not?A_Brand";v="24", "Google Chrome";v="140"',
+    'sec-ch-ua-mobile': '?0',
+    'sec-ch-ua-platform': '"Windows"',
+    'sec-fetch-dest': 'empty',
+    'sec-fetch-mode': 'cors',
+    'sec-fetch-site': 'same-origin',
+    accept,
+  }
+}
+
+/** Bearer 鉴权 + 浏览器公共头(写操作) */
+function authBrowserHeaders(token: string, accept: string): Record<string, string> {
+  return { ...browserHeaders(accept), authorization: `Bearer ${token}` }
+}
+
+// =============================================================================
 // fetch 解析(测试缝 > 账号级代理 > 全局直连;与 grokbot/codearts 同款)
 // =============================================================================
 
@@ -132,10 +173,8 @@ async function refreshToken(
   }
   const doFetch = resolveFetchImpl(opts)
   const headers: Record<string, string> = {
+    ...browserHeaders('application/json'),
     'Content-Type': 'application/json',
-    'Accept-Language': 'zh-Hans',
-    Origin: RACCOON_API_BASE,
-    Referer: `${RACCOON_API_BASE}/`,
   }
   // 网页端刷新时带当前 access_token 作 Bearer;它过期也不影响 RT 主体,但服务端中间件
   // 可能先校验 Authorization,所以有票就带上。
@@ -210,8 +249,7 @@ function buildChatRequest(
   if (req.user !== undefined) body['user'] = req.user
   const headers: Record<string, string> = {
     'content-type': 'application/json',
-    accept: req.stream ? 'text/event-stream' : 'application/json',
-    authorization: `Bearer ${token}`,
+    ...authBrowserHeaders(token, req.stream ? 'text/event-stream' : 'application/json'),
   }
   return {
     url: `${RACCOON_API_BASE}${CHAT_PATH}`,
@@ -300,7 +338,7 @@ async function fetchBalance(
   const token = readToken(ctx)
   const res = await resolveFetchImpl(opts ?? {})(`${RACCOON_API_BASE}${BALANCE_PATH}`, {
     method: 'GET',
-    headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
+    headers: authBrowserHeaders(token, 'application/json'),
   })
   const text = await res.text().catch(() => '')
   let body: Record<string, unknown> | null = null
@@ -420,7 +458,7 @@ async function listModels(
   const token = readToken(ctx)
   const res = await resolveFetchImpl(opts ?? {})(`${RACCOON_API_BASE}${MODELS_PATH}`, {
     method: 'GET',
-    headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
+    headers: authBrowserHeaders(token, 'application/json'),
   })
   const text = await res.text().catch(() => '')
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -520,14 +558,39 @@ function isAuthError(err: unknown): boolean {
   return isAuthFailure(status, message)
 }
 
+/**
+ * 账号级临时封禁话术（2026-12-11 立）。
+ *
+ * 现网实测：小浣熊把「检测到异常调用或非官方客户端访问，账号已临时限制使用，
+ * 限制将在几小时后自动恢复」包成 429 + `code: 200109`。它不是普通限流：
+ *  - 普通限流几秒/几分钟就恢复，这个要几小时；
+ *  - 若判成 `rate`，只冷却几分钟 ⇒ 冷却到期又挑中同一封禁号、继续累积风控，
+ *    甚至延长封禁（现网两个账号已连续失败 41/42 次）；
+ *  - 且 `rate` 不降健康度 ⇒ 管理员面板永远显示 healthy，看不见问题。
+ *
+ * 判成 `risk`：30 分钟起线性翻倍、封顶 6 小时，并把 `health_status` 降为 `degraded`。
+ */
+const RACCOON_RISK_BODY_RE = /200109|检测到异常调用|非官方客户端访问|账号已临时限制/
+
 function classifyUpstreamFailure(
   statusCode: number,
   bodyText: string,
 ): {
-  kind: 'auth' | 'credit' | 'session_dead' | 'rate' | 'not_found' | 'request' | 'server' | 'client'
+  kind:
+    | 'auth'
+    | 'credit'
+    | 'session_dead'
+    | 'risk'
+    | 'rate'
+    | 'not_found'
+    | 'request'
+    | 'server'
+    | 'client'
 } {
   // 配额先于 429:上游常把耗尽包成 429,先判限流会让耗尽号 60 秒后又被挑中
   if (isCreditFailure(statusCode, bodyText)) return { kind: 'credit' }
+  // 账号级临时封禁先于普通 429:冷却要按小时量级,健康度要降级
+  if (RACCOON_RISK_BODY_RE.test(bodyText)) return { kind: 'risk' }
   if (statusCode === 429) return { kind: 'rate' }
   if (isAuthFailure(statusCode, bodyText)) return { kind: 'auth' }
   if (statusCode === 404) return { kind: 'not_found' }

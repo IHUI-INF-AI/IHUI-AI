@@ -8,6 +8,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BlurTargetView } from '@/platform/blur'
 import TabBar, { type TabBarKey } from '../components/TabBar'
+import { navigateTabBar } from '../navigation/tab-utils'
 import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import { WebViewScreen } from './WebViewScreen'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -29,28 +30,12 @@ export function CompanyMainScreen(): React.JSX.Element {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const blurTargetRef = useRef<View | null>(null)
 
-  const handleTabChange = useCallback(
-    (key: TabBarKey) => {
-      switch (key) {
-        case 'home':
-          navigation.navigate('Main', { screen: 'HomeMain' } as never)
-          break
-        case 'news':
-          navigation.navigate('Main', { screen: 'NewsMain' } as never)
-          break
-        case 'mine':
-          navigation.navigate('Main', { screen: 'ProfileMain' } as never)
-          break
-        case 'aiShop':
-          navigation.navigate('Main', { screen: 'AiMain' } as never)
-          break
-        case 'company':
-        default:
-          break
-      }
-    },
-    [navigation],
-  )
+        const handleTabChange = useCallback(
+      (key: TabBarKey) => {
+        navigateTabBar(navigation, key, 'company')
+      },
+      [navigation],
+    )
 
   return (
     <View style={{ flex: 1 }}>

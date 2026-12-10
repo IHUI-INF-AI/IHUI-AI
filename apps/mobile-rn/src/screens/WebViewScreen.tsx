@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BackHandler, Text, useWindowDimensions, View } from 'react-native'
+import { BackHandler, NativeModules, Platform, Text, useWindowDimensions, View } from 'react-native'
 import { Loading, Tappable } from '@ihui/ui-native'
 import WebViewRN, { type WebViewNavigation } from 'react-native-webview'
 import { StatusBar } from 'expo-status-bar'
@@ -39,6 +39,49 @@ const WebView = WebViewRN as any
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type RouteProps = RouteProp<RootStackParamList, 'WebView'>
+
+/** 远控屏方向锁的代数：防止快速进出时上一屏的延时解锁把下一屏的横屏解掉。 */
+let immersiveLockGeneration = 0
+
+/**
+ * 方向桥（Android 原生，见 android/.../orientation/OrientationModule.kt）。
+ *
+ * 不用 expo-screen-orientation：它的依赖声明被并发自愈回滚，Expo autolinking 没把它装进包，
+ * 而 JS 侧 import 到缺失的原生模块会在启动即崩。原生桥只有三个动作，最稳。
+ */
+type OrientationBridge = {
+  lockLandscape: () => void
+  lockPortrait: () => void
+  unlock: () => void
+}
+const orientationBridge: OrientationBridge | undefined =
+  Platform.OS === 'android'
+    ? (NativeModules.IHUIOrientation as OrientationBridge | undefined)
+    : undefined
+
+/** 远控画面锁横屏：Activity 级锁向，压过系统「自动旋转/方向锁定」开关。 */
+function lockImmersiveLandscape(): void {
+  immersiveLockGeneration += 1
+  orientationBridge?.lockLandscape()
+}
+
+/**
+ * 退出远控后交还方向（2026-12-11 真机定谳）。
+ *
+ * 只把方向交还系统（unspecified）是不够的：系统「自动旋转」关着时会停在最后一次的
+ * 横屏。所以先锁竖屏让用户立刻可用，再把方向交还系统；期间若又进了远控
+ * （generation 变了）就不再解锁。
+ */
+function restorePortraitOrientation(): void {
+  if (!orientationBridge) return
+  immersiveLockGeneration += 1
+  const generation = immersiveLockGeneration
+  orientationBridge.lockPortrait()
+  setTimeout(() => {
+    if (immersiveLockGeneration !== generation) return
+    orientationBridge.unlock()
+  }, 800)
+}
 
 /**
  * 一级入口固定 URL 屏的站内回退判据（2026-12-10 真机定谳）。
@@ -218,12 +261,21 @@ export function WebViewScreen({
       navigation.navigate('Main', { screen: fixedBackToTab } as never)
       return
     }
+    // 远控画面（immersive）：先交还竖屏再退出，且用 goBack 退回设备列表 ——
+    // goBack 一定会卸载本屏（停掉 H5 的拉流），而 navigate('Main') 会把本屏
+    // 留在栈里继续吃流量，方向锁的卸载清理也不会跑（2026-12-11 真机实测）。
+    if (immersive) {
+      restorePortraitOrientation()
+      if (navigation.canGoBack()) navigation.goBack()
+      else navigation.navigate('Main', undefined as never)
+      return
+    }
     if (navigation.canGoBack()) {
       navigation.navigate('Main', undefined as never)
       return
     }
     navigation.goBack()
-  }, [navigation, fixedBackToTab])
+  }, [navigation, fixedBackToTab, immersive])
 
   /**
    * 支付完成回 App：H5 已在结果页显示成功，WebView 再停留只会让用户手动退出。
@@ -327,6 +379,18 @@ export function WebViewScreen({
   }, [])
 
   useWebviewLoadWatchdog(loading, handleLoadTimeout)
+
+  /**
+   * 远控画面强制横屏（2026-12-11 机主定案）。
+   *
+   * 日常页面跟随系统方向（竖屏可用）；只有 immersive 的远控观看屏必须横过来，
+   * 因为被控桌面是横向布局，竖屏里等于看一条缝。
+   */
+  useEffect(() => {
+    if (!immersive) return
+    lockImmersiveLandscape()
+    return () => restorePortraitOrientation()
+  }, [immersive])
 
   const headerTitle =
     title ||

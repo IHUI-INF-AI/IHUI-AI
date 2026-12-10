@@ -413,6 +413,10 @@ _PREFIX_TO_PROVIDER_CODE: dict[str, str] = {
     # 落到默认 'openai',provider 判定错乱(日志里 provider=unknown、降级判定全失效、
     # 埋点也记不到真实来源)。
     "ihui_relay/": "ihui_relay",
+    # 2026-12-11:号池短前缀 ihui/glm-5.3 同属 ihui_relay。缺这条会落默认
+    # 'openai' → 用错 key/端点(test_resolve_provider_ihui_relay 直接钉住)。
+    # 不会误伤 ihui_relay/*:第 5 个字符是 '_' 不是 '/',startswith('ihui/') 为假。
+    "ihui/": "ihui_relay",
     "qwen": "qwen",
     "qwen-": "qwen",
     # 小米 MiMo 官方 /v1/models 返回裸名(mimo-v2.5 等,无 vendor 前缀)。缺这条则
@@ -2274,7 +2278,17 @@ VENDOR_ENV_KEYS: list[str] = [
 # 还原成 OpenAI tool_calls 形状交给 conversation_service 的工具循环执行，工具
 # 结果再以 user 消息回灌。这样 doubao_web 也能跑总管四件套，代价是多一层文本
 # 解析，复杂多步稳定性弱于原生 tool_calls，因此限制单轮调用数并严格校验工具名。
-_TEXT_TOOL_PROTOCOL_MODEL_PREFIXES = ("doubao-web/", "qoder/", "ihui_relay/qoder/")
+# 2026-12-11:号池族(/v1 只放行 system/user/assistant)全部并入文本协议桥。
+# 此前只拦 doubao-web/qoder,而 raccoon/swiftapi/workbuddy 这些号池腿一旦落到
+# 带 tools 的请求,模型只会把调用写进正文、系统不解析 ⇒ 零执行且被判"应调未调"。
+# ihui_relay/ 覆盖 ihui_relay/raccoon/*、ihui_relay/qoder/* 与全部号池腿。
+_TEXT_TOOL_PROTOCOL_MODEL_PREFIXES = (
+    "doubao-web/",
+    "qoder/",
+    "ihui_relay/",
+    "workbuddy/",
+    "swiftapi/",
+)
 _TEXT_TOOL_CALL_OPEN = "[[TOOL_CALL]]"
 _TEXT_TOOL_CALL_CLOSE = "[[/TOOL_CALL]]"
 _TEXT_TOOL_CALL_MAX_PER_TURN = 8
@@ -2307,6 +2321,16 @@ _CLAUDE_ARG_ALIASES: dict[str, dict[str, str]] = {
     "read_file": {"file_path": "path"},
     "write_file": {"file_path": "path"},
 }
+# 2026-12-11 实测(qoder/qmodel_latest 走文本桥):模型直接吐 Claude Code 的**裸标签**
+#   <Read> <file_path>D:\...\README.md</file_path> <limit>1</limit> </Read>
+# 它既不是 [[TOOL_CALL]] 也不是 <tool>/<invoke>,旧解析整段落进正文 ⇒ 模型明明调了、
+# 宿主听不见。这里只认 _CLAUDE_TOOL_ALIASES 里的名字(Read/Write/Edit/Glob/…),
+# 普通正文里的 <div>/<p> 不会被误吞;工具名再过一遍白名单才采纳。
+_TEXT_TOOL_ALIAS_TAG_RE = re.compile(
+    r"<(" + "|".join(re.escape(k) for k in _CLAUDE_TOOL_ALIASES) + r")\s*>(.*?)</\1>",
+    re.DOTALL | re.IGNORECASE,
+)
+_ALIAS_PARAM_TAG_RE = re.compile(r"<([A-Za-z_][\w.\-]*)\s*>(.*?)</\1>", re.DOTALL)
 _TEXT_TOOL_BLOCK_PATTERNS = (
     # 2026-12-05:<tool_calls>/<tool_use> 外层必须先切出来,内层方言才有机会被
     # _parse_xml_tool_blocks 认领(否则整段落进正文,调用凭空消失)。
@@ -2801,6 +2825,36 @@ def _parse_text_tool_calls(
     original = content or ""
     spans: list[tuple[int, int]] = []
     parsed: list[tuple[str, dict[str, Any]]] = []
+
+    # 2026-12-11:Claude Code 裸标签方言(见模块级 _TEXT_TOOL_ALIAS_TAG_RE)。
+    # 先于通用块处理:裸标签不带 <name>,通用块解析器拿不到工具名。
+    for match in _TEXT_TOOL_ALIAS_TAG_RE.finditer(original):
+        if any(start <= match.start() and match.end() <= end for start, end in spans):
+            continue
+        raw_name = match.group(1)
+        name = _CLAUDE_TOOL_ALIASES.get(raw_name, raw_name)
+        if name not in allowed_names:
+            continue
+        alias_args: dict[str, Any] = {}
+        for pm in _ALIAS_PARAM_TAG_RE.finditer(match.group(2)):
+            key = pm.group(1).strip()
+            raw = pm.group(2).strip()
+            if raw in ("true", "false"):
+                alias_args[key] = raw == "true"
+            elif re.fullmatch(r"-?\d{1,18}", raw):
+                alias_args[key] = int(raw)
+            elif raw.startswith(("{", "[")):
+                try:
+                    alias_args[key] = json.loads(raw)
+                except (json.JSONDecodeError, ValueError):
+                    alias_args[key] = raw
+            elif raw:
+                alias_args[key] = raw
+        if not alias_args:
+            continue
+        spans.append(match.span())
+        parsed.append((name, _normalize_text_tool_args(name, alias_args)))
+
     for pattern in _TEXT_TOOL_BLOCK_PATTERNS:
         for match in pattern.finditer(original):
             if any(start <= match.start() and match.end() <= end for start, end in spans):
@@ -2960,6 +3014,12 @@ class LLMGateway:
             real_model = model.split("/", 1)[1]
             cfg = settings.get_provider_config("ihui_relay")
             return cfg.api_key, cfg.api_base, f"openai/{real_model}"
+        if m.startswith("ihui/"):
+            # 2026-12-11:短前缀 `ihui/<model>` 同属号池(见 _PREFIX_TO_PROVIDER_CODE)。
+            # 与 ihui_relay/ 的差别:本形态**保留**整串(网关按 ihui/<model> 二次路由,
+            # tests/test_llm_gateway.py::test_resolve_provider_ihui_relay 直接钉住)。
+            cfg = settings.get_provider_config("ihui_relay")
+            return cfg.api_key, cfg.api_base, f"openai/{model}"
         if m.startswith("groq/"):
             cfg = settings.get_provider_config("groq")
             return cfg.api_key, cfg.api_base or None, model
@@ -3361,6 +3421,27 @@ class LLMGateway:
             result["content"] = cleaned
             result["tool_calls"] = calls
             logger.info("[text-tool-bridge] model=%s parsed=%d", model, len(calls))
+            # 2026-12-11:桥解析成功 = 该端点工具能力实证成立,写回 supported。
+            # 历史"伪调用判失败"(tool_call_empirical=false)会因此翻正,
+            # 故障转移重新把它当可选腿,而不是永久拉黑。
+            try:
+                _bridge_provider = await _resolve_provider_code(model)
+                await record_tool_capability_verdict(
+                    model_id=model,
+                    provider_code=_bridge_provider,
+                    verdict="supported",
+                    trace_kind="text_tool_bridge",
+                    source="runtime",
+                )
+            except Exception as _bridge_err:  # noqa: BLE001 - 落库失败不拖垮请求
+                logger.debug(
+                    "[text-tool-bridge] 实证回写失败(model=%s): %s", model, _bridge_err
+                )
+        elif not content.strip():
+            # 2026-12-12:空正文 + 零调用 = 上游既没按协议输出、也没给正文。
+            # 客户端会收到 content="" 且无 tool_calls 的"空成功",无从判断是模型
+            # 不想调还是链路坏了 —— 留痕,别让这种静默失败只活在下游的疑惑里。
+            logger.warning("[text-tool-bridge] empty content model=%s", model)
         return result
 
     async def complete(
@@ -4903,6 +4984,24 @@ class LLMGateway:
                 _apply_responses_headers(call_kwargs)
             if _llm_responses_assembly_enabled_from_env():
                 _apply_responses_stream_options(call_kwargs)
+            # 文本工具协议桥(2026-12-11):号池族流式同样只吐正文,
+            # 请求侧把 tools 渲染进 system,响应侧在流尾统一解析
+            # (与 complete 非流式共用 _text_tool_messages / _parse_text_tool_calls)。
+            _text_tool_bridge = False
+            _bridge_allowed_names: set[str] = set()
+            if _is_text_tool_protocol_model(used_model) and call_kwargs.get("tools"):
+                _bridge_tools = call_kwargs.pop("tools")
+                call_kwargs.pop("tool_choice", None)
+                call_kwargs["messages"] = _text_tool_messages(
+                    call_kwargs["messages"], _bridge_tools
+                )
+                _bridge_allowed_names = {
+                    str((t.get("function") or {}).get("name") or "")
+                    for t in _bridge_tools
+                    if isinstance(t, dict)
+                }
+                _bridge_allowed_names.discard("")
+                _text_tool_bridge = True
             # 按 capability 过滤不支持的参数(stream_usage/tools/response_format/temperature)
             filter_call_kwargs(call_kwargs, provider_code, used_model)
             # P3-3(2026-07-30):openrouter/ 前缀请求临时设置专用代理
@@ -4991,7 +5090,9 @@ class LLMGateway:
                                     token,
                                 )
                                 _stream_last = now
-                            yield {"type": "chunk", "content": token}
+                            # 文本协议桥:正文先进缓冲,流尾解析后再交付(否则用户先看到代码块)
+                            if not _text_tool_bridge:
+                                yield {"type": "chunk", "content": token}
                         reasoning_token = getattr(delta, "reasoning_content", None)
                         if reasoning_token:
                             accumulated_reasoning += reasoning_token
@@ -5073,7 +5174,8 @@ class LLMGateway:
                 for i in range(0, len(fb_content), _FB_CHUNK_SIZE):
                     seg = fb_content[i : i + _FB_CHUNK_SIZE]
                     accumulated_content += seg
-                    yield {"type": "chunk", "content": seg}
+                    if not _text_tool_bridge:
+                        yield {"type": "chunk", "content": seg}
                 fb_reasoning = getattr(fb_msg, "reasoning_content", None)
                 if fb_reasoning:
                     accumulated_reasoning += fb_reasoning
@@ -5105,6 +5207,39 @@ class LLMGateway:
                     "type": "tool_calls",
                     "tool_calls": [litellm_tool_acc[k] for k in sorted(litellm_tool_acc)],
                 }
+            elif _text_tool_bridge and accumulated_content:
+                # 文本协议桥(2026-12-11):号池流式只吐正文。解析后:
+                # 有调用 → 先交付清理后的正文,再产出 tool_calls 事件;
+                # 无调用 → 把缓冲的正文一整段补发(客户端看到的就是正常回复)。
+                _bridged_content, _bridged_calls = _parse_text_tool_calls(
+                    accumulated_content, _bridge_allowed_names
+                )
+                accumulated_content = _bridged_content
+                _fb_chunk = 64
+                for _i in range(0, len(accumulated_content), _fb_chunk):
+                    yield {
+                        "type": "chunk",
+                        "content": accumulated_content[_i : _i + _fb_chunk],
+                    }
+                if _bridged_calls:
+                    yield {"type": "tool_calls", "tool_calls": _bridged_calls}
+                    # 2026-12-11:流式桥解析成功同样回写实证(与非流式同源),
+                    # 让历史 false 的号池模型在故障转移里重新可选。
+                    try:
+                        _bridge_provider = await _resolve_provider_code(used_model)
+                        await record_tool_capability_verdict(
+                            model_id=used_model,
+                            provider_code=_bridge_provider,
+                            verdict="supported",
+                            trace_kind="text_tool_bridge",
+                            source="runtime",
+                        )
+                    except Exception as _bridge_err:  # noqa: BLE001 - 落库失败不拖垮流
+                        logger.debug(
+                            "[text-tool-bridge] 流式实证回写失败(model=%s): %s",
+                            used_model,
+                            _bridge_err,
+                        )
             # provider 不返回 stream_usage(如 StepFun)时,用 litellm.token_counter 估算兜底
             if not final_usage:
                 try:
@@ -5714,17 +5849,21 @@ class FallbackRouter:
         # 一旦 429/超时/退役就整体失败。口径:在线 API 模型为主,ollama 只在测试与
         # 用户自配本地模型时使用,绝不进默认链/兜底链。configure()/set_default_fallbacks()
         # 均可覆盖本默认;置空表即关闭。
+        # 2026-12-12:raccoon 从出厂默认链摘下 —— 该族 200109 封禁窗口以小时计
+        # (上游判"非官方客户端"),挂在第一顺位会让每次故障转移先空撞一次;
+        # 用户显式请求 raccoon/* 时仍走账号池(不受本链影响)。
         self._default_fallbacks: list[str] = [
-            "ihui_relay/raccoon/sn-qwen4-max",
             "workbuddy/deepseek-v4-flash",
         ]
         # 2026-12-04 立:号池强模型降级链。千问4(Qwen4-Max)全线失败(额度耗尽/上游 5xx/
         # 桥断)时,同一号池里的 MiniMax-M4 兜底 —— 同一套凭据、同一条网关,不需要任何
         # 额外 key。只在 primary 完全失败时触发(FallbackRouter 语义),正常请求零影响。
         # 后续 configure() 可覆盖本专有链。
+        # 2026-12-12:qoder 上游网关 8s 硬超时,同族 mmodel_latest 一样越线;
+        # 专有链改为快速可用的 workbuddy(带 fallback 标记,调用方可见)。
         self._configs.setdefault(
             "ihui_relay/qoder/qmodel_latest",
-            {"fallbacks": ["ihui_relay/qoder/mmodel_latest"]},
+            {"fallbacks": ["workbuddy/deepseek-v4-flash"]},
         )
 
     def set_default_fallbacks(self, models: list[str]) -> None:
@@ -5898,6 +6037,11 @@ class FallbackRouter:
                         # 不许静默替换:换到不同模型时把这一点标出来,
                         # 由 astream 的 fallback 事件 reason / complete 的 fallback_reason 回给调用方
                         result["fallback_reason"] = FALLBACK_REASON_QUOTA_EQUIVALENT
+                    # 2026-12-12:任何故障转移都必须可追溯 —— 非流式响应头
+                    # x-ihui-fallback-from / x-ihui-served-model 由此派生,
+                    # 调用方永远知道"请求的模型"与"实际服务的模型"不是同一个。
+                    result["fallback_used"] = True
+                    result["fallback_primary"] = primary
                     return result
                 last_error = (
                     result.get("error_message")

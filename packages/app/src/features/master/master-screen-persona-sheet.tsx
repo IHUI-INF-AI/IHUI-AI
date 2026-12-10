@@ -23,6 +23,7 @@ import {
   View,
 } from 'react-native'
 import { Check, X } from 'lucide-react-native'
+import { rnRadius, rnType } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterPersonaValue } from './master-screen-types'
@@ -105,13 +106,13 @@ export function MasterPersonaSheet({
         justifyContent: 'center',
         marginRight: 8,
         marginBottom: 8,
-        borderRadius: 6,
+        borderRadius: rnRadius.md,
         borderWidth: 1,
         borderColor: active ? tk.brand.cta : tk.stroke.field,
         backgroundColor: active ? tk.brand.cta : tk.surface.card,
       }}
     >
-      <Text style={{ fontSize: 13, color: active ? tk.brand.ctaForeground : tk.text.secondary }}>
+      <Text style={{ fontSize: rnType.bodySm.size, color: active ? tk.brand.ctaForeground : tk.text.secondary }}>
         {label}
       </Text>
     </TouchableOpacity>
@@ -196,12 +197,12 @@ export function MasterPersonaSheet({
               height: 36,
               marginTop: 6,
               paddingHorizontal: 10,
-              borderRadius: 6,
+              borderRadius: rnRadius.md,
               borderWidth: 1,
               borderColor: focused ? tk.stroke.focus : tk.stroke.field,
               backgroundColor: tk.surface.inputBg,
               color: tk.text.primary,
-              fontSize: 13,
+              fontSize: rnType.bodySm.size,
             }}
           />
 
@@ -235,12 +236,12 @@ export function MasterPersonaSheet({
                 minHeight: 34,
                 paddingHorizontal: 12,
                 justifyContent: 'center',
-                borderRadius: 6,
+                borderRadius: rnRadius.md,
                 borderWidth: 1,
                 borderColor: tk.stroke.field,
               }}
             >
-              <Text style={{ fontSize: 13, color: tk.text.secondary }}>恢复默认</Text>
+              <Text style={{ fontSize: rnType.bodySm.size, color: tk.text.secondary }}>恢复默认</Text>
             </TouchableOpacity>
             <TouchableOpacity
               activeOpacity={0.6}
@@ -253,12 +254,12 @@ export function MasterPersonaSheet({
                 alignItems: 'center',
                 gap: 4,
                 justifyContent: 'center',
-                borderRadius: 6,
+                borderRadius: rnRadius.md,
                 backgroundColor: tk.brand.cta,
               }}
             >
               <Check size={14} color={tk.brand.ctaForeground} />
-              <Text style={{ fontSize: 13, color: tk.brand.ctaForeground }}>
+              <Text style={{ fontSize: rnType.bodySm.size, color: tk.brand.ctaForeground }}>
                 {saving ? '保存中…' : '保存'}
               </Text>
             </TouchableOpacity>

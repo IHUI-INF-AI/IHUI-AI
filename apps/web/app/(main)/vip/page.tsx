@@ -263,7 +263,7 @@ export default function VipPage() {
 
       {!allow ? (
         // 2026-09-30 登录态门
-        <AuthGatePrompt message={tc('loginRequired')} />
+        <AuthGatePrompt message={tc('loginRequired')} actionLabel={tc('login')} />
       ) : myVip ? (
         <Card className="border-amber-500/40 bg-amber-50/40">
           <CardContent className="min-[640px]:p-3 flex flex-col gap-2 p-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">

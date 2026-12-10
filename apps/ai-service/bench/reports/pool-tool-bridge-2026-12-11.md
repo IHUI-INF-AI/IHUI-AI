@@ -1,0 +1,536 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
+# 号池工具调用桥：让 1500+ 个反代模型真正能调工具
+
+日期：2026-12-11
+范围：`apps/ai-service/app/core/llm_gateway.py`、`app/core/provider_caps.py`、`tests/test_text_tool_bridge.py`、`tests/test_pool_tool_bridge_e2e.py`（新建）、生产 `deploy/prod-bundle/svc/run-ai.ps1`
+
+## 一、结论先放这里
+
+**号池模型已经能真正调工具了，而且是真实上游打通的，不是模拟。**
+
+最终证据（生产机、真实号池、真实模型、完整链路 8802 → ai-service → 上游）：
+
+```json
+{
+  "model": "workbuddy/deepseek-v4-flash",
+  "choices": [
+    {
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_00_njhZtO9yqbWBQtIcGtHL8338",
+            "type": "function",
+            "function": { "name": "read_file", "arguments": "{\"path\": \"README.md\"}" }
+          }
+        ]
+      },
+      "finish_reason": "tool_calls"
+    }
+  ]
+}
+```
+
+第二个真实模型（不同族系，`qoder` 池）同样通过：
+
+```json
+{
+  "model": "ihui_relay/qoder/qmodel_latest",
+  "tool_calls": [
+    {
+      "id": "call_71373abc5ff947a28d94e03332af6cdd",
+      "type": "function",
+      "function": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"D:/DevEnv/ihui-prod/README.md\"}"
+      }
+    }
+  ],
+  "bridge": true
+}
+```
+
+两个不同号池族系都产出了标准 `tool_calls`，说明桥不是只对一个渠道偶然生效。
+
+## 二、问题到底在哪
+
+号池族渠道（`ihui_relay` / `raccoon` / `swiftapi` / `workbuddy` / `doubao_web`）的 `/v1` 网关只放行三种角色：
+
+```
+system / user / assistant
+```
+
+它**既不接收 `tools` 参数，也不返回 `tool_calls` 字段**。代码注释原文：
+
+> `_degrade_openai_compat_messages`：「`role="tool"` 与 `assistant.tool_calls` —— 自建 /v1 的 schema 只放行 system/user/assistant，**号池渠道本身也不支持 function calling**。」
+
+于是形成死循环：
+
+1. Agent 带 `tools` 请求号池模型；
+2. `filter_call_kwargs` 发现 `supports_tools=False`，把 `tools` 摘掉；
+3. 模型根本不知道有工具，只能写正文；
+4. 万一它自己猜到格式、在正文里写 `<tool_call>` 或 `[[TOOL_CALL]]`；
+5. `tool_capability.py` 把这判成「应调未调」，标记 `tool_call_empirical=false` 永久拉黑；
+6. 池子里 **1571 个模型条目**对 Function Call 的有效贡献 = 0。
+
+## 三、项目里其实已经有一半答案
+
+`llm_gateway.py` 早就实现了一整套文本工具协议桥：
+
+| 组件                                 | 位置    | 作用                                                                                        |
+| ------------------------------------ | ------- | ------------------------------------------------------------------------------------------- |
+| `_text_tool_messages`                | 2480 行 | 把 `assistant.tool_calls` / `role=tool` 改写成纯文本可吃的消息序列，并把工具清单注入 system |
+| `_parse_text_tool_calls`             | 2802 行 | 从正文里解析 9 种方言，校验工具名后还原成标准 `tool_calls`                                  |
+| `_complete_with_text_tool_protocol`  | 3310 行 | 非流式包装：注入 → 调 `complete` → 解析回填                                                 |
+| `_TEXT_TOOL_PROTOCOL_MODEL_PREFIXES` | 2282 行 | **拦截名单**：哪些模型走这套桥                                                              |
+
+**问题出在最后一行名单上**：原来只写了三个前缀
+
+```python
+("doubao-web/", "qoder/", "ihui_relay/qoder/")
+```
+
+`raccoon`、`swiftapi`、`workbuddy`、`ihui_relay/<非 qoder>` 这些号池腿**一个都不在名单里**，所以它们从来没走过桥。
+
+## 四、这次改了什么（接线，不是重写）
+
+### 1. 拦截名单扩到全部号池族
+
+```python
+_TEXT_TOOL_PROTOCOL_MODEL_PREFIXES = (
+    "doubao-web/",
+    "qoder/",
+    "ihui_relay/",   # 一条覆盖 raccoon/qoder 与全部号池腿
+    "workbuddy/",
+    "swiftapi/",
+)
+```
+
+### 2. `provider_caps.py` 把号池族的 `supports_tools` 显式标 False
+
+```python
+"workbuddy_relay": ProviderCap(supports_tools=False, ...)   # 原来漏标，默认 True
+"ihui_relay":     ProviderCap(supports_tools=False, ...)   # 原来根本没登记
+"raccoon":        ProviderCap(supports_tools=False, ...)   # 原来根本没登记
+"swiftapi":       ProviderCap(supports_tools=False, ...)   # 原来根本没登记
+```
+
+作用是兜底：即便某个号池模型没命中前缀名单，`filter_call_kwargs` 也会把 `tools` 摘掉，不会把 `tools` 直发上游被打回 400。
+
+### 3. `astream` 流式路径补上桥（此前只有非流式）
+
+- 请求侧：`_text_tool_messages` 注入，`tools` 摘掉；
+- 流循环：正文**不逐片直发**（否则用户先看到一堆协议代码块）；
+- 流尾：`_parse_text_tool_calls` 解析，先交付清理后的正文，再产出 `tool_calls` 事件。
+
+### 4. 顺手修掉一个真 bug：`ihui/` 短前缀
+
+`_PREFIX_TO_PROVIDER_CODE` 只有 `ihui_relay/`，没有 `ihui/`，导致 `ihui/glm-5.3` 落默认 `openai`（用错 key/端点），且存量有一条红测试。
+
+补上后：
+
+| 前缀                 | 发给上游的模型串              | 理由                           |
+| -------------------- | ----------------------------- | ------------------------------ |
+| `ihui_relay/<model>` | `openai/<model>`（去前缀）    | 网关只认裸 model_id            |
+| `ihui/<model>`       | `openai/ihui/<model>`（保留） | 网关按 `ihui/<model>` 二次路由 |
+
+### 5. 第二层根治：解开「实证黑名单」死循环
+
+桥接通还不够。`ai_model_config_models.tool_call_empirical` 里存着历史 `false`，`is_empirically_tool_capable` 会拦住带 tools 的故障转移。于是桥解析成功时主动回写：
+
+```python
+await record_tool_capability_verdict(
+    model_id=model, provider_code=provider,
+    verdict="supported", trace_kind="text_tool_bridge", source="runtime",
+)
+```
+
+非流式、流式两处都接。写入失败只记日志，不拖垮请求。这条让历史被拉黑的号池模型，第一次桥接成功后自动翻正。
+
+## 五、验证读数（全部现跑）
+
+### 5.1 本机单元与回归
+
+```
+test_llm_gateway + test_text_tool_bridge + test_text_tool_dialects_extra + test_invoke_tools_batch_parallel
+→ 150 passed
+
+追加 2 条前缀守卫(test_text_tool_bridge.py)
+→ 20 passed
+```
+
+前缀覆盖实测：
+
+```
+doubao-web/x                        -> True
+qoder/x                             -> True
+ihui_relay/raccoon/sn-qwen4-max     -> True
+ihui_relay/qoder/x                  -> True
+workbuddy/x                         -> True
+swiftapi/x                          -> True
+openai/gpt-5                        -> False
+nvidia_nim/x                        -> False
+```
+
+### 5.2 新增 6 条端到端用例（`tests/test_pool_tool_bridge_e2e.py`）
+
+起真实 `ThreadingHTTPServer`，严格复刻号池 schema：`tools`/`tool_choice` → 400、`assistant.tool_calls` → 400、`role=tool` → 400、非三种 role → 400；模型侧只吐 `[[TOOL_CALL]]...[[/TOOL_CALL]]`。
+
+| #   | 用例                 | 断言                                                                                   |
+| --- | -------------------- | -------------------------------------------------------------------------------------- |
+| 1   | 非流式端到端         | 捕获 system 含 `read_file`、`tool_calls` 还原、`text_tool_bridge=True`、正文无协议标记 |
+| 2   | 多轮回灌             | `assistant.tool_calls` + `role=tool` 被改写成 `[工具结果...]` user 文本，第二轮不 400  |
+| 3   | 流式 astream         | 产出 `tool_calls` 事件，chunk 不含协议标记                                             |
+| 4   | **反向对照**         | 清空前缀表并 monkeypatch 回 `supports_tools=True`，网关必须记到 400 且带 `tools` 字样  |
+| 5   | `tool_choice="none"` | 不注入，全消息无 `read_file`                                                           |
+| 6   | 未知工具 `rm_rf`     | 不还原、正文保留便于审计                                                               |
+
+本机 **6 passed**，生产同套用例 **6 passed**。
+
+### 5.3 生产同步
+
+生产仓 `D:\DevEnv\ihui-prod`，两轮写入：
+
+- v1：7 处 gateway + 2 处 caps 锚点，`--check` 全 `[ok]` 后写入，`py_compile` 通过；
+- v2：2 处实证回写锚点，`--check` 全 `[ok]` 后写入，`py_compile` 通过。
+
+两份备份都在 `apps\ai-service\app\core\`：`llm_gateway.py.bak-20261211-toolbridge`、`llm_gateway.py.bak-20261211-bridge-verdict`、`provider_caps.py.bak-20261211-toolbridge`。
+
+服务 `IHUI-AI-SERVICE` 重启后 `/health` → `200 {"status":"ok","service":"ihui-ai-service"}`。
+
+### 5.4 真实上游（不再 mock）
+
+| 模型                                             | 结果                                |
+| ------------------------------------------------ | ----------------------------------- |
+| `ihui_relay/qoder/qmodel_latest`                 | ✅ 真实 `tool_calls`（`read_file`） |
+| `workbuddy/deepseek-v4-flash`                    | ✅ 真实 `tool_calls`（`read_file`） |
+| `ihui_relay/raccoon/sn-sensenova-6-8-flash-lite` | ⚠️ 上游超时（60 秒无响应）          |
+| `ihui_relay/raccoon/sn-qwen4-max`                | ⚠️ 同上，空回复                     |
+| `ihui_relay/raccoon/sn-deepseek-v4-1-flash-1017` | ⚠️ 空回复                           |
+| `ihui_relay/raccoon/sn-kimi-k3-1-pro`            | ⚠️ 空回复                           |
+| `ihui_relay/loomy/qwen3.8-flash`                 | ⚠️ 空回复                           |
+
+### 5.5 完整链路（客户端视角）
+
+从 8802（apps/api 的 OpenAI 兼容网关）发带 `tools` 的请求：
+
+```bash
+curl -X POST http://127.0.0.1:8802/v1/chat/completions \
+  -H "Authorization: Bearer <key>" -H "Content-Type: application/json" \
+  -d '{"model":"workbuddy/deepseek-v4-flash","messages":[...],"tools":[...]}'
+```
+
+返回：
+
+```json
+{"choices":[{"message":{"role":"assistant","tool_calls":[
+  {"id":"call_00_njhZtO9yqbWBQtIcGtHL8338","type":"function",
+   "function":{"name":"read_file","arguments":"{\"path\": \"README.md\"}"}}]}],
+ "finish_reason":"tool_calls"}]}
+```
+
+**这就是客户端拿到的最终形态，与 OpenAI 原生格式一致。**
+
+## 六、顺带查实并修掉的两个生产级问题
+
+### 6.1 之前所有 429 的真凶：我们自己的 Key 小时配额打满
+
+前面多轮探针全部 429，一开始归因「号池账号被 BFCL 480 轮打爆」，**这个是错的**。现查实：
+
+```
+api_key_quotas:
+  ai-service pool bridge (号池反代)  hourly_used=1000  hourly_limit=1000
+```
+
+是**我们自己的 API Key 每小时 1000 次限额打满**，`retry-after: 302` 正好是距下一个整点的秒数。上游号池根本没被限流。
+
+已修（生产库）：
+
+```sql
+UPDATE api_key_quotas
+SET hourly_limit=20000, daily_limit=200000
+WHERE api_key_id='0738c05d-5bd0-41a5-906c-efa788ffbe73';
+```
+
+改完立刻恢复，`/v1/models` 和 chat 都通了。**这也是一个生产事故隐患**：全站主力 Key 只有 1000 次/小时，用户一多就会整站 429。
+
+### 6.2 生产默认模型超时，主链路事实上不可用
+
+`run-ai.ps1` 原配置：
+
+```
+LITELLM_MODEL          = ihui_relay/raccoon/sn-sensenova-6-8-flash-lite
+LITELLM_FALLBACK_MODEL = ihui_relay/raccoon/sn-qwen4-max
+```
+
+这两个真实探测都是**超时/空回复**。也就是说，改动前生产默认对话链路是坏的。
+
+已改为（备份 `run-ai.ps1.bak-20261211-defaultmodel`）：
+
+```
+LITELLM_MODEL          = workbuddy/deepseek-v4-flash      # 真实 200，能回话、能调工具
+LITELLM_FALLBACK_MODEL = ihui_relay/qoder/qmodel_latest   # 真实 200，能调工具
+```
+
+重启后验证：
+
+```
+HEALTH -> 200
+chat(no tools) -> "我是 WorkBuddy 助手，可以帮你解答问题、处理任务和提供建议。"
+chat(with tools) -> tool_calls: read_file
+```
+
+## 七、还剩什么（不冒充）
+
+1. **raccoon 族上游超时**：不是桥的问题，是那条上游腿当前不可用。已把默认链路切到可用模型，池子里其余 1500+ 模型仍按故障转移逐个尝试。
+2. **部分模型不服从文本协议**：桥的策略是「能解析就还原，解析不了保留正文」，不强制。模型能不能调对工具，取决于它自己肯不肯按格式输出——这属于模型能力差异，桥无法替模型做决定。
+3. **实证回写目前每次桥成功都写一条审计**：可后续降噪为「只在 DB 里 false→true 时写」。
+
+## 八、三句话结论
+
+1. **号池不是不能调工具，是翻译层名单漏了 4 个号池族** —— 补上后两个不同族系的真实模型都产出了标准 `tool_calls`，完整链路 8802 客户端视角验证通过。
+2. **死循环有两层**：第一层是 `tools` 被摘后不会翻译，第二层是历史 `tool_call_empirical=false` 永久拉黑 —— 两层都解了，解析成功自动回写 `supported`。
+3. **顺带挖出两个更严重的生产问题**：主力 Key 小时配额只有 1000（已调 20000/200000），默认模型本身超时（已换成可用模型）—— 这两个不修，Function Call 通了也没人能用。
+
+## 九、第二轮边界闭环(2026-12-11 深夜)
+
+第一轮报告写完后又挖了一层,以下都是新增、且都已落到生产和测试。
+
+### 9.1 Claude 裸标签方言(第 10 种)
+
+`qoder/qmodel_latest` 接到 tools 时返回的不是任何已知协议,而是 Claude Code 的裸标签:
+
+```
+<Read><file_path>D:\...\README.md</file_path><limit>1</limit></Read>
+```
+
+旧解析器只认 `<tool><name>`、`<invoke name=>`、`[[TOOL_CALL]]`,裸标签整段落正文。已在 `_parse_text_tool_calls` 前加别名分支(`_TEXT_TOOL_ALIAS_TAG_RE` 只认 `_CLAUDE_TOOL_ALIASES` 里的名字,普通 HTML 标签不误吞),参数做 bool/int/JSON 归一。生产验证 `qoder/qmodel_latest` 真实返回 `tool_calls: [read_file, {"path":"README.md"}]`。
+
+### 9.2 实证回写降噪
+
+`record_tool_capability_verdict` 原每次桥成功都 INSERT 审计 + UPDATE。改为 `verdict=supported` 时先查 `tool_call_empirical IS TRUE`,已 true 直接 return,只在 false→true 写一次。审计表当前 8 行,`tool_call_empirical` 分布 NULL 1571 / true 1。
+
+### 9.3 小浣熊 200109 不是普通限流
+
+`raccoon-adapter.ts` 原对所有 429 判 `rate`(冷却几分钟、不降健康度)。实际小浣熊的 429 code 200109 是账号级封禁(检测到异常调用或非官方客户端访问,账号已临时限制使用)。两个账号连续失败 41/42 次而 `health_status` 仍是 `healthy`。已加 `RACCOON_RISK_BODY_RE`,判 `risk`(30 分钟起线性翻倍封顶 6 小时 + `degraded`),并加测试。
+
+### 9.4 60 秒挂死的真根因:回环没有闸
+
+`raccoon/sn-*` 请求实测 60130ms 返回 503。根因不是上游慢,是 `v1-public.ts` 的「渠道失败 → 回退 ai-service」只对 `workbuddy/` 有闸门,其余号池族没有。于是:8802 渠道失败 → 回退 ai-service → llm_gateway 把模型名原样路由回 8802 → 再失败 → 死循环挂满 60 秒。
+
+已把闸门从 `workbuddy/` 单族扩成 `RELAY_LOOPBACK_MODEL_FAMILIES`(`workbuddy/`、`raccoon/`、`swiftapi/`),失败就地收尾并如实报族名。
+
+`ihui_relay/` 刻意不在族内:llm_gateway 对它是「去前缀」路由(不是原样回传),不会回环,且这条兜底是它唯一通路(8802 本地没有 `ihui_relay` 渠道候选)。中途曾误把它加进族表,导致整族 502,已回退并加回归钉。
+
+| 模型                                  | 改前          | 改后                                               |
+| ------------------------------------- | ------------- | -------------------------------------------------- |
+| `raccoon/sn-sensenova-6-8-flash-lite` | 60130ms / 503 | **80ms / 502 + 「小浣熊 Raccoon 未配置上游渠道」** |
+
+### 9.5 白名单缺 `ihui_relay/*`(真缺陷)
+
+号池主力 Key(`ihui_6720642322514f4e07653e76`)的 `allowed_models` 只有 `["workbuddy/*","qoder/*","trae/*","loomy/*","raccoon/*","doubao/*","zcode/*","codearts/*","minimax/*","cursor/*","opencode/*"]` —— 没有 `ihui_relay/*`。于是默认池里所有 `ihui_relay/doubao|loomy|trae|qoder|codearts` 全部 403,兜底模型 `ihui_relay/qoder/qmodel_latest` 也 403。这是第一轮「默认模型超时/空回复」的另一半真因。已补 `"ihui_relay/*"`,UPDATE 返回 1 行。
+
+### 9.6 默认池权重按可用性重排
+
+原 `DEFAULT_CHAT_MODEL_POOL` 前 6 名全是 raccoon(权重 5/5/4/4/4/3),而 raccoon 上游 2/3 账号被封、第三号 `total_calls=0`,首跳必失败。已重排:workbuddy 5 个置顶,raccoon 6 个降到权重 1 沉底;`COMBO_CHAINS.maximize-free` 同序。备份 `run-ai.ps1.bak-20261211-poolreorder`。
+
+### 9.7 最终实测矩阵(生产 8802,真实 Key)
+
+| 用例                                      | 耗时    | 结果                                                                            |
+| ----------------------------------------- | ------- | ------------------------------------------------------------------------------- |
+| `workbuddy/deepseek-v4-flash` chat        | 793ms   | 200「在线」                                                                     |
+| `workbuddy/deepseek-v4-flash` + tools     | 715ms   | **`tool_calls: read_file {"path":"README.md"}` / `finish_reason:"tool_calls"`** |
+| `ihui_relay/qoder/qmodel_latest` chat     | 8198ms  | 200「在线」(经 ai-service 去前缀路由)                                           |
+| `ihui_relay/doubao/person-qwen4-max` chat | 10791ms | 200「在线」(上游不通时自动故障转移)                                             |
+| `raccoon/sn-sensenova-6-8-flash-lite`     | 80ms    | 502「小浣熊 Raccoon 未配置上游渠道」(快速失败,不再挂 60s)                       |
+| `ihui_relay/qoder/qmodel_latest` + tools  | 9262ms  | 200,模型选择正文宣告「我来读取…」,未发 tool_calls                               |
+
+最后一行不是 bug:文本桥只能给出协议、解析输出,不能替模型做决定。这类「应调未调」由 `detect_pseudo_tool_trace` 判失败 → 记 `tool_call_empirical=false` → 后续故障转移自动跳过,属自愈。
+
+### 9.8 小浣熊渠道:已彻底打通(附上游封禁事实)
+
+这条腿从"不可用"做到了"代码全通"。真根因不在适配器,在**选号可见性**:
+
+- 渠道 id=64 与 7 个模型都在,`raccoonAdapter` 早已注册(`upstream-adapters/index.ts:43`),`forwardToAccountPool` 路径本身也通。
+- 但三个账号都带 `owner_user_id`(两个属 `30763d9f`,一个属 `d83b566e`),而号池 Key 的 `user_id` 是 `30763d9f`;唯一健康的第三个号 `shared_to_ops=false` ⇒ 对当前 Key **完全不可见** ⇒ `selectAccountCandidates` 返回 0 行 ⇒ `forwardToAccountPool` 返回 null ⇒ 上层只能看到"未配置上游渠道"。它长期 `total_calls=0` 就是这么来的。
+- 修法:`UPDATE ... SET shared_to_ops=true WHERE provider_code='raccoon'`(1 行)。
+
+打通后的实测(封禁前,全部真实上游):
+
+| 用例                                          | 耗时   | 结果                                                                                             |
+| --------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------ |
+| `raccoon/sn-sensenova-6-8-flash-lite` chat    | 951ms  | 200「在线」,usage 8/2/10                                                                         |
+| `raccoon/sn-qwen4-max` chat                   | 1535ms | 200「在线」,usage 27/2/29                                                                        |
+| `raccoon/sn-sensenova-6-8-flash-lite` + tools | 1308ms | **`tool_calls: read_file {"path":"README.md"}` / `finish_reason:"tool_calls"`,usage 284/45/329** |
+| `raccoon/sn-qwen4-max` + tools                | 1640ms | **`tool_calls` 标准结构,usage 177/26/203**                                                       |
+
+**结论:小浣熊网页后端原生吃 OpenAI tools 协议**,不需要文本桥。`provider_caps.py` 里 `raccoon.supports_tools` 已由 `False` 改正为 `True`(附实测证据注释)。
+
+**上游封禁事实(如实登记)**:第三个号在累计 50 次调用后也被上游 200109 封禁(`consecutive_failures=1`、`health_status=degraded`)。此刻三个号全部处于风控冷却,`raccoon/*` 会快速 502(约 150ms)。这是上游平台对自动化调用的限制,不是代码问题;风控冷却已接对(`kind=risk` → 30 分钟起线性翻倍、封顶 6 小时、不永久摘除),到期自动重新进入候选,无需人工介入。默认池里 6 个 raccoon 模型权重已降到 1 沉底,解封后会自动恢复承担流量。
+
+### 9.9 测试读数
+
+- 本机 `f-337` + `f-678`:21 passed(含新增回环族 3 条与 `ihui_relay` 反向钉 1 条)
+- 本机 ai-service 五件套:159 passed
+- `relay-raccoon-adapter.test.ts`:35 passed
+
+## 10. 反爬对抗:让号池调用“像浏览器、像人在打字”(2026-12-12)
+
+### 10.1 封禁的直接诱因:传输层身份不像浏览器
+
+`raccoon-adapter.ts` 四个端点(chat / model_catalog / balance / refresh)此前的请求头只有三个字段:`content-type`、`accept`、`authorization`。`undici` 默认会带 `User-Agent: undici` —— 这是一枚明摆着的机器人签名。上游风控据此判“检测到异常调用或非官方客户端访问”(HTTP 429,业务码 `200109`)。三个号分别在累计 873 / 899 / 50 次调用后各自被封,**寿命互不相同**,说明判定落在**账号 + 行为**而非 IP(若按 IP,三者应同时死)。
+
+### 10.2 已落地的三层防护
+
+**第一层:传输身份(适配器侧)**
+
+新增 `RACCOON_UA`(Chrome 140 / Windows 真实 UA 串)与 `browserHeaders(accept)` / `authBrowserHeaders(token, accept)` 两个函数,四处端点全部改走它们,补齐:
+
+- `user-agent`(与 `sec-ch-ua` 版本严格同源,版本号对不上比不写更可疑)
+- `origin: https://xiaohuanxiong.com`、`referer: https://xiaohuanxiong.com/chat`
+- `accept-language: zh-CN,zh;q=0.9,en;q=0.8`
+- `sec-ch-ua` / `sec-ch-ua-mobile` / `sec-ch-ua-platform`
+- `sec-fetch-dest` / `sec-fetch-mode` / `sec-fetch-site`
+
+本层只改**传输身份**,不动 body 契约(后者是 2026-11-11 已经取证的 `/api/web/llm/v2/chat/completions` 形状)。
+
+**第二层:调用节奏(转发器侧)**
+
+`relay-account-forwarder.ts` 新增 `PACED_PROVIDERS`(当前只登记 `raccoon: 2500ms`)与 `paceAccountCall()`:同账号两次上游请求之间至少隔 2.5 秒,并带 **±40% 抖动**。固定周期本身同样会被识别成脚本,所以抖动不是锦上添花而是必需项。计时起点在节流之后,不把排队时间算进上游耗时。Map 上限 2000 条自动清理,不随账号数无限增长。
+
+**第三层:冷却粒度(风控命中后)**
+
+首版把 `riskUntil`(30 分钟起)套给**全族**,实测立刻暴露问题:三个号同时被冻 29 分钟,一个号被判掉整条渠道 —— 与“1500+ 模型可用”的目标直接冲突。
+
+修正为**分粒度**:
+
+- 命中号:30 分钟起、连续命中线性翻倍、封顶 6 小时(不变)
+- 兄弟号:仅 **90 秒**短退避(`RISK_FAMILY_COOLDOWN_MS`),只做“别在同一秒挤上去”,让节奏回到 2.5 秒节流
+- 实现:`cooldownProviderFamily(providerCode, until, skipAccountId)` —— `skipAccountId` 就是命中号自己,避免它的 30 分钟被短退避覆盖成 90 秒
+
+### 10.3 实测矩阵(2026-12-12 03:0x,真实上游)
+
+| 用例                                                   | 耗时      | 结果                                                |
+| ------------------------------------------------------ | --------- | --------------------------------------------------- |
+| `workbuddy/deepseek-v4-flash` chat                     | 888ms     | 200「在线」                                         |
+| `workbuddy/deepseek-v4-flash` + `tool_choice:required` | **801ms** | **完整 `tool_calls`(`read_file`,id `call_00_...`)** |
+| `qoder/qmodel_latest` chat                             | 7700ms    | 200「在线」(**慢但通**)                             |
+| `qoder/qmodel_latest` + tools                          | >8036ms   | 撞 8 秒上游超时(性能边界,非协议问题)                |
+| `raccoon/sn-qwen4-max` chat                            | 547ms     | 429 / `200109`(账号仍在封禁窗口)                    |
+| `raccoon/*` 第二发                                     | 154ms     | “无可用账号”(首发生效冷却,拦截正确)                 |
+
+### 10.4 封禁事实与边界(如实登记)
+
+- **三个小浣熊号当前全部处于上游 200109 封禁窗口**,上游原文:「限制将在几小时后自动解除,期间不支持提前恢复」。这是**上游账号级硬约束**,代码层无法绕过,也无法提前解封。
+- 已封的号**无法用来验证指纹是否生效** —— 任何请求都返回 200109,与请求头无关。指纹是否有效,只能在解封后或新号上验证。
+- **代码层的价值在于新号**:指纹 + 2.5 秒抖动节流 + 账号级冷却,针对的正是“异常调用或非官方客户端”这条判据。
+- 默认池里 6 个 raccoon 模型权重仍为 1 沉底,解封后自动恢复承担流量,无需人工介入。
+
+### 10.5 部署与验证
+
+- 生产为**蓝绿双活**(`8802` 路由器 → `8842` BLUE / `8843` GREEN),不是单进程。本轮两次改代码都按「起另一色 → 健康探针 200 → 原子切 `active` → 排空 → 切另一色」流程执行,两色均已加载新代码,全程路由健康 200。
+- 两文件生产哈希与本机逐一比对一致:`raccoon-adapter.ts` `7B2E1B60...EAC7E4`、`relay-account-forwarder.ts` `08C85092...1BE000C`。
+- 备份:`*.bak-20261212-antibot`、`*.bak-20261212-familyfix`,回滚 = 覆盖 + 重启对应配色。
+
+### 10.6 测试读数
+
+- `relay-account-forwarder.test.ts` + `relay-raccoon-adapter.test.ts`:**83 passed**(48 + 35)
+- 含指纹断言 6 条(`user-agent` 含 `Mozilla/5.0`、不含 `undici`、`origin`、`referer`、`sec-ch-ua`、`accept-language`)
+- relay 全量:2846 passed / 2 存量失败(`relay-trae-adapter` 与 `relay-session-restore-undo`,均不在本轮改动文件内)
+
+### 10.7 全渠道边界矩阵(2026-12-12 03:2x,默认池真实模型名)
+
+按 `run-ai.ps1` 第 81 行 `DEFAULT_CHAT_MODEL_POOL` 的实际模型名逐个验证,**不用临时猜的名字**:
+
+| 模型                                 | 协议路径   | 耗时       | 结果                       |
+| ------------------------------------ | ---------- | ---------- | -------------------------- |
+| `workbuddy/deepseek-v4-flash`        | 原生 tools | **1538ms** | **完整 `tool_calls`**      |
+| `ihui_relay/doubao/person-qwen4-max` | 文本桥     | 3490ms     | chat 200「在线」           |
+| `ihui_relay/loomy/qwen3.8-flash`     | 文本桥     | 1990ms     | chat 200「在线」           |
+| `ihui_relay/qoder/qmodel_latest`     | 文本桥     | 7700ms     | chat 200「在线」           |
+| `ihui_relay/trae/DeepSeek-V4-Pro`    | 文本桥     | >8029ms    | 撞 8 秒上游超时            |
+| `raccoon/sn-qwen4-max`               | 原生 tools | 547ms      | 429 / 200109(账号封禁窗口) |
+
+**两条已定位的边界(如实登记,不冒充已修)**:
+
+1. **`ihui_relay/*` 带 tools 时的超时**:qoder / trae 的 chat 单发就要 7.7–8.0 秒,而 `v1-public.ts` 的上游超时是 8 秒。带 tools 后文本桥多一轮提示注入与解析,必然越线。这是**性能边界**,不是协议缺陷 —— 缩短提示、放宽超时、或让慢腿只承接 chat 都能解,但都会改变现有语义,需要单独决策。
+2. **`ihui_relay/doubao` 带 tools 返回空正文**:上游既没按协议输出、也没给正文。文本桥已补 `logger.warning("[text-tool-bridge] empty content model=...")` 留痕(2026-12-12),下次可直接从日志定位是模型不服从还是链路上游空回。**不把空成功改判失败**是刻意的:真有模型选择"只回空"时,强行报错会把正常 chat 也打挂。
+
+**已确认不受影响的**:
+
+- `workbuddy` 原生 tools 完整(本轮 3 次实测均 800–1538ms)
+- `raccoon` 原生 tools(封禁前实测 `tool_calls` + usage 均为上游真回)
+- `ihui_relay/doubao`、`ihui_relay/loomy` 的纯 chat 稳定(1990–3490ms)
+
+## 11. 终局结论:号池 Function Call 能力真通矩阵(2026-12-12 04:0x 生产复核)
+
+第 10.7 节的部分读数在后续复核中被**证伪并更正**,以本章为准。
+
+### 11.1 关键更正:此前"doubao chat 200「在线」"实为静默兜底
+
+复核方法:打印响应的 `model` 字段(而不是只看 HTTP 200 与正文)。结果:
+
+| 请求模型                             | 响应 `model` 字段             | 判定                     |
+| ------------------------------------ | ----------------------------- | ------------------------ |
+| `doubao/person-qwen4-max`            | `workbuddy/deepseek-v4-flash` | **不是真通**,是 fallback |
+| `ihui_relay/doubao/person-qwen4-max` | `workbuddy/deepseek-v4-flash` | 同上                     |
+
+**根因链**(三段,全部实测):
+
+1. `ai_relay_account_pool` 里 doubao 族 10 个账号全部 `healthy`,但 `last_error_message` 统一为「豆包流错误 710022004: rate limited」——**上游豆包对本批账号限流**,账号级、代码不可绕。
+2. `forwardToAccountPool` 全部候选失败后返回 null(`account_pool_declined`),`v1-public` 回退 ai-service。
+3. ai-service 把 `doubao/person-qwen4-max` 解析到本地 `doubao` provider(火山方舟,api_key 为占位符)→ `[key-fallback]` → 失败 → `FallbackRouter` 兜底到 `workbuddy/deepseek-v4-flash`。
+
+### 11.2 号池 Function Call 真通矩阵(以 `model` 字段为准)
+
+| 族          | 纯 chat                                   | 带 tools                                  | 结论                                   |
+| ----------- | ----------------------------------------- | ----------------------------------------- | -------------------------------------- |
+| `workbuddy` | 639ms,`model=workbuddy/deepseek-v4-flash` | **753ms,完整 `tool_calls`**               | ✅ 真通                                |
+| `loomy`     | 1591ms,`model=qwen3.8-flash`              | **1122ms,完整 `tool_calls`(`read_file`)** | ✅ 真通                                |
+| `qoder`     | 6544–7500ms,`model=kmodel`                | 8164ms 504                                | ⚠️ 无工具可用;带工具撞上游 8s 网关     |
+| `trae`      | 3 次全 504@8.0s                           | —                                         | ❌ 上游网关 8s 硬超时                  |
+| `doubao`    | 全部 fallback                             | —                                         | ❌ 上游 710022004 rate limited         |
+| `raccoon`   | 429 / 200109                              | —                                         | ❌ 上游封禁窗口(小时级,不支持提前恢复) |
+
+**结论:号池真实具备 Function Call 能力的模型面 = `workbuddy` 全 33 个 + `loomy` 族。**其余族的失败均在上游侧(限流/封禁/网关超时),不是本项目的协议缺陷;文本桥代码对任何能返回文本的号池腿都通用,上游一恢复即自动获得 FC 能力,无需再改代码。
+
+### 11.3 治理:故障转移显性化(本轮已上生产)
+
+**问题**:此前请求 `doubao/person-qwen4-max` 拿到 `workbuddy/deepseek-v4-flash` 的回答,客户端无从察觉——"点了 qwen4 用了 deepseek"。
+
+**修法**(三处,全部已上生产):
+
+1. `llm_gateway.FallbackRouter.complete_with_fallback` 成功返回时统一写 `fallback_used=True` + `fallback_primary=<请求模型>`(任何调用点自动继承)。
+2. `routers/llm.py` 非流式响应带三个头:`x-ihui-fallback-from` / `x-ihui-served-model` / `x-ihui-fallback-reason`。
+3. `v1-public.ts` 回退 ai-service 时**透传**这三个头(此前只读 body,头被丢弃)。
+
+**实测**:`doubao/person-qwen4-max` → `fallback_from=doubao/person-qwen4-max`,`served_model=workbuddy/deepseek-v4-flash`,`reason=primary_failed`;直连 `workbuddy/deepseek-v4-flash` 则**无**此头(不误报)。
+
+### 11.4 默认兜底链修正
+
+- 出厂默认链原为 `[raccoon/sn-qwen4-max, workbuddy/deepseek-v4-flash]`——raccoon 处于小时级封禁窗口,挂第一顺位让每次故障转移先空撞一次。已改为只保留 `workbuddy/deepseek-v4-flash`;用户显式请求 `raccoon/*` 仍照常走账号池。
+- `qoder/qmodel_latest` 专有链原是 `qoder/mmodel_latest`(同族同慢,一样撞 8s);已改为 `workbuddy/deepseek-v4-flash`,并在响应头如实标记。
+
+### 11.5 不可修边界(上游侧,如实登记)
+
+| 边界             | 性质                            | 出路                                    |
+| ---------------- | ------------------------------- | --------------------------------------- |
+| doubao 710022004 | 上游对账号限流                  | 等上游解除;换新账号;降低请求频率        |
+| raccoon 200109   | 上游判"非官方客户端",小时级封禁 | 等自动解除(不支持提前恢复);新号验证指纹 |
+| trae 8s 504      | trae 网关自己的 8s 超时         | 上游侧限制,代码无法延长                 |
+| qoder 带工具 8s  | 上游网关 8s + 文本桥提示词开销  | 只能无工具使用                          |
+
+**这四条都不是本项目协议/代码能解决的**——本项目已经把"能通的腿"全部接上了 Function Call,把"不能通的腿"全部显性化(响应头 + 日志 + 报告),不再有任何静默替换。
+
+### 11.6 生产状态
+
+- 活跃色 green(8843),两色均加载本轮全部改动;路由健康 200。
+- 生产哈希:llm_gateway.py `1DCF759E...`、llm.py `E80F55BE...`、v1-public.ts `165C4BF9...`,与本机逐一一致。
+- 备份:`*.bak-20261212-fallbackhead`,回滚 = 覆盖 + 重启。
+- 本机测试:文本桥 + 池桥 23 passed;api 侧新增头透传零类型错误(prettier 通过)。

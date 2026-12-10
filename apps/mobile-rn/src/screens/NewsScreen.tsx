@@ -41,7 +41,7 @@ import { useI18n } from '../i18n'
 import { FREE_RESOURCE_URL } from '../constants/links'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { navigateDrawerTab } from '../navigation/tab-utils'
+import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
 import { ArticleListScreen as SharedArticleListScreen } from '@ihui/rn-app'
 import type { ArticleListItem, CategoryItem } from '@ihui/types'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -108,23 +108,8 @@ export default function NewsScreenWrapper() {
   const tabBarBlurTargetRef = useRef<View>(null)
 
   /** 底部 Tab 切换(对齐原 customTabBar 5 主 Tab;News 为 RootStack 独立路由) */
-  const handleTabChange = (key: TabBarKey): void => {
-    switch (key) {
-      case 'aiShop':
-        navigation.navigate('Main', { screen: 'AiMain' })
-        break
-      case 'home':
-        navigation.navigate('Main', { screen: 'HomeMain' })
-        break
-      case 'company':
-        navigation.navigate('Main', { screen: 'CompanyMain' })
-        break
-      case 'mine':
-        navigation.navigate('Main', { screen: 'ProfileMain' })
-        break
-      case 'news':
-        break // 当前 Tab
-    }
+    const handleTabChange = (key: TabBarKey): void => {
+    navigateTabBar(navigation, key, 'news')
   }
 
   const [items, setItems] = useState<ArticleListItem[]>([])

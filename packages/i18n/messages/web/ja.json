@@ -9957,6 +9957,7 @@
     "title": "AI キャリア指導"
   },
   "aiChat": {
+    "masterTitle": "AIスチュワード",
     "pageAssist": {
       "looking": "AI が見ているページ:{page}",
       "analyze": "このページを分析"
@@ -20722,7 +20723,6 @@
       "courseExam": "コース・試験",
       "developer": "開発者センター",
       "finance": "財務管理",
-      "hr": "人事・総務",
       "marketing": "マーケティング・ライブ",
       "moderation": "コンテンツ審査",
       "operation": "運営管理",
@@ -21042,6 +21042,7 @@
     "tradeGroup": "取引",
     "user": "アカウント",
     "userAsk": "マイ質問",
+    "userCenter": "ユーザーセンター",
     "userCircle": "マイサークル",
     "userComment": "マイコメント",
     "userExam": "マイ試験",
@@ -27599,6 +27600,8 @@
     "tier0": "無料プラン",
     "tier1": "クリエイタープラン",
     "tier2": "プロプラン",
+    "cycleMonthly": "月払い",
+    "cycleYearly": "年払い",
     "tier3": "エンタープライズ"
   },
   "preview": {
@@ -33473,5 +33476,32 @@
     "approvalTitle": "承認待ちの件があります",
     "approvalBody": "{count} 件の削除申請が保留中です。「確認待ち」で処理してください。",
     "view": "見る"
+  },
+  "modelsPricing": {
+    "title": "モデル料金",
+    "subtitle": "会話モデルは入力/出力トークンで課金（元 / 100万トークン）。画像生成は1枚ごと、動画は1回または1秒ごと、回数課金の会話はコンテキスト長で段階的に課金します。ベンダー別にまとめ、キーワード検索に対応しています。",
+    "searchPlaceholder": "モデル ID を検索（例: gpt-4、claude-3、deepseek-chat）",
+    "loading": "読み込み中...",
+    "loadError": "モデル料金の読み込みに失敗しました",
+    "noMatch": "「{keyword}」に一致するモデルはありません",
+    "empty": "料金データがありません",
+    "modelCount": "{count} 件のモデル",
+    "colModel": "モデル ID",
+    "colInput": "入力料金",
+    "colOutput": "出力料金",
+    "colCurrency": "通貨",
+    "colRegion": "地域係数",
+    "modePerCall": "1回ごと",
+    "modePerImage": "1枚ごと",
+    "modePerVideo": "動画ごと",
+    "perCallSuffix": "/ 回",
+    "perImageSuffix": "/ 枚",
+    "videoSecond": "秒",
+    "videoTime": "回",
+    "vendorOther": "その他",
+    "vendorQwen": "Alibaba Qwen",
+    "vendorDoubao": "ByteDance Doubao",
+    "vendorKimi": "Moonshot Kimi",
+    "vendorZhipu": "Zhipu"
   }
 }

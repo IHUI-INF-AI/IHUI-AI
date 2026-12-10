@@ -175,14 +175,14 @@ export function SubagentDispatchDetailScreen() {
           <View className={`mt-3 rounded-xl border p-4 ${cardClass}`}>
             <View className="mb-2 flex-row items-center">
               <View className={`mr-2 rounded-full px-2 py-0.5 ${statusBadgeClass(status)}`}>
-                <Text className="text-[11px] font-medium">{statusLabel(status, t)}</Text>
+                <Text className="text-caption font-medium">{statusLabel(status, t)}</Text>
               </View>
               <Text className={`text-xs ${textTertiary}`}>
                 {dispatch.agentRole ?? 'subagent'} · {formatTime(dispatch.createdAt)}
               </Text>
             </View>
             <Text className={`text-sm leading-5 ${textPrimary}`}>{dispatch.goal}</Text>
-            <Text className={`mt-2 text-[11px] ${textTertiary}`}>
+            <Text className={`mt-2 text-caption ${textTertiary}`}>
               {t('subagents.detailId')}: {id}
             </Text>
           </View>
@@ -198,7 +198,7 @@ export function SubagentDispatchDetailScreen() {
           ) : (
             messages.map((m) => (
               <View key={m.id} className={`mb-2 rounded-xl border p-3 ${cardClass}`}>
-                <Text className={`mb-1 text-[11px] ${textTertiary}`}>
+                <Text className={`mb-1 text-caption ${textTertiary}`}>
                   {m.fromAgent} → {m.toAgent} · {formatTime(m.timestamp)}
                 </Text>
                 <Text className={`text-sm leading-5 ${textPrimary}`}>{m.content}</Text>

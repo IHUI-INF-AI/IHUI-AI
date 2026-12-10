@@ -29,6 +29,7 @@ import { apiFailureToText } from '@ihui/shared/utils'
 import { CourseTabScreen, GlassPage, type CourseTabScreenProps } from '@ihui/rn-app'
 import type { ProgressOverview } from '@ihui/types'
 import TabBar, { type TabBarKey } from '../components/TabBar'
+import { navigateTabBar } from '../navigation/tab-utils'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -173,24 +174,8 @@ export function CourseScreenView({
     })
 
   /** 底部 Tab 切换(课程为 RootStack 内容屏,TabBar 常驻供切换;对齐原内容页底部导航) */
-  const handleTabChange = (key: TabBarKey): void => {
-    switch (key) {
-      case 'aiShop':
-        navigation.navigate('Main', { screen: 'AiMain' })
-        break
-      case 'home':
-        navigation.navigate('Main', { screen: 'HomeMain' })
-        break
-      case 'mine':
-        navigation.navigate('Main', { screen: 'ProfileMain' })
-        break
-      case 'company':
-        navigation.navigate('Main', { screen: 'CompanyMain' })
-        break
-      case 'news':
-        navigation.navigate('Main', { screen: 'NewsMain' })
-        break
-    }
+    const handleTabChange = (key: TabBarKey): void => {
+    navigateTabBar(navigation, key)
   }
 
   return (

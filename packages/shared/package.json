@@ -28,6 +28,11 @@
       "import": "./src/ui/*.ts",
       "default": "./src/ui/*.ts"
     },
+    "./navigation/*": {
+      "types": "./src/navigation/*.ts",
+      "import": "./src/navigation/*.ts",
+      "default": "./src/navigation/*.ts"
+    },
     "./ui-control": {
       "types": "./src/ui-control/index.ts",
       "import": "./src/ui-control/index.ts",

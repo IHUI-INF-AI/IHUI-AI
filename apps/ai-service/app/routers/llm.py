@@ -4167,6 +4167,15 @@ async def llm_complete(
         task.add_done_callback(_pending_callbacks.discard)
     # W1-3：降级不静默。combo 命中备用/兜底腿时带精确档位；主档直连按模型归属标 primary。
     response.headers["x-ihui-model-tier"] = str(result.get("_ihui_tier") or _tier_label)
+    # 2026-12-12:故障转移显性化。请求模型与实际服务模型不一致时,响应头必须
+    # 同时给出"从哪来"(fallback_primary)与"实际是谁"(model),调用方可据此
+    # 决定重试/告警/展示,杜绝"点了 qwen4 拿到 deepseek 还不知道"的静默替换。
+    if result.get("fallback_used"):
+        response.headers["x-ihui-fallback-from"] = str(result.get("fallback_primary") or "")
+        response.headers["x-ihui-served-model"] = str(result.get("model") or "")
+        response.headers["x-ihui-fallback-reason"] = str(
+            result.get("fallback_reason") or "primary_failed"
+        )
     return result
 
 

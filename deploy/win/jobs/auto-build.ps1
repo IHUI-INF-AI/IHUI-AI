@@ -10,6 +10,9 @@ $env:IHUI_TURBOPACK_ROOT = 'D:\'
 $env:IHUI_SKIP_TS_CHECK = '1'
 $env:NODE_OPTIONS = '--max-old-space-size=12288'
 $nodeExe = 'D:\DevEnv\runtimes\node\node.exe'
+$pwshExe = 'C:\Program Files\PowerShell\7\pwsh.exe'
+$freezeState = 'D:\DevEnv\ihui-jobs\.hot-freeze.json'
+$t0 = Get-Date
 
 $lockPath = 'D:\DevEnv\ihui-jobs\.build.lock'
 $lockHandle = $null
@@ -33,10 +36,25 @@ try { [IO.File]::WriteAllText($lockPath, ($PID.ToString() + "`n" + (Get-Date -Fo
 try {
   Set-Location 'D:\IHUI-AI'
   & 'C:\Program Files\Git\cmd\git.exe' -C 'D:\IHUI-AI' rev-parse HEAD
+  # 0) 热文件冻结（v3.6）：生产构建源与并行会话共用一棵工作树，5 分钟内还在被写的源码
+  #    会让 align 一直 exit 29 把构建饿死。这里先把它临时钉成 HEAD 版本（原稿完整备份），
+  #    构建后再由 -Thaw 条件还原：构建期间没人再动 ⇒ 还原原稿；有人又写 ⇒ 保留对方新内容
+  #    并判定本次产物不可信（exit 30 丢弃），绝不拿混合内容上线。
+  & $pwshExe -NoProfile -ExecutionPolicy Bypass -File 'D:\DevEnv\ihui-jobs\freeze-hot-files.ps1' -Freeze
+  if ($LASTEXITCODE -eq 26) { Write-Output 'BUILD_FREEZE_FAIL'; exit 26 }
   # 1) 构建源工作树对齐 HEAD（生产构建源长期滞后会让线上跑旧代码）
-  & 'C:\Program Files\PowerShell\7\pwsh.exe' -NoProfile -ExecutionPolicy Bypass -File 'D:\DevEnv\ihui-jobs\align-worktree-head.ps1' -Strict
-  if ($LASTEXITCODE -ne 0) { Write-Output ('ALIGN_FAIL rc=' + $LASTEXITCODE); exit 26 }
-  & 'C:\Program Files\PowerShell\7\pwsh.exe' -NoProfile -ExecutionPolicy Bypass -File 'D:\DevEnv\ihui-jobs\normalize-app-index.ps1'
+  $alignRc = 0
+  for ($try = 1; $try -le 3; $try++) {
+    & $pwshExe -NoProfile -ExecutionPolicy Bypass -File 'D:\DevEnv\ihui-jobs\align-worktree-head.ps1' -Strict
+    $alignRc = $LASTEXITCODE
+    if ($alignRc -ne 29) { break }
+    # 对齐瞬间又冒出正在写的文件：再冻结一轮，最多 3 次
+    & $pwshExe -NoProfile -ExecutionPolicy Bypass -File 'D:\DevEnv\ihui-jobs\freeze-hot-files.ps1' -Freeze
+    if ($LASTEXITCODE -eq 26) { break }
+  }
+  if ($alignRc -eq 29) { Write-Output 'BUILD_DEFERRED_ACTIVE_WRITES'; exit 29 }
+  if ($alignRc -ne 0) { Write-Output ('ALIGN_FAIL rc=' + $alignRc); exit 26 }
+  & $pwshExe -NoProfile -ExecutionPolicy Bypass -File 'D:\DevEnv\ihui-jobs\normalize-app-index.ps1'
   # 2) 重建 dist 滞后的 workspace 包：web 端对这些包走 package.json exports→dist，
   #    dist 里没有新导出（如 FOCUS_RING_CLASS）会让 next build 直接编译失败。
   $pkgRoot = 'D:\IHUI-AI\packages'
@@ -45,6 +63,13 @@ try {
     $distDir = Join-Path $pd.FullName 'dist'
     $srcDir = Join-Path $pd.FullName 'src'
     if (!(Test-Path $distDir) -or !(Test-Path $srcDir)) { continue }
+    # 只重建「消费方走 dist」的包（main/exports 指向 dist/）；main 指向 src 的包（如 ui-react）由 web 直接编译源码，无需 dist
+    $needsDist = $false
+    $pjp = Join-Path $pd.FullName 'package.json'
+    if (Test-Path $pjp) {
+      try { $pj = Get-Content $pjp -Raw | ConvertFrom-Json; if (("$($pj.main)" -match 'dist/') -or ("$($pj.module)" -match 'dist/')) { $needsDist = $true } } catch { }
+    }
+    if (-not $needsDist) { continue }
     $sn = (Get-ChildItem $srcDir -Recurse -File -ErrorAction SilentlyContinue | Measure-Object LastWriteTime -Maximum).Maximum
     $dn = (Get-ChildItem $distDir -Recurse -File -ErrorAction SilentlyContinue | Measure-Object LastWriteTime -Maximum).Maximum
     if (-not ($sn -gt $dn)) { continue }
@@ -68,7 +93,17 @@ try {
   if ($LASTEXITCODE -ne 0) { Write-Output ('BUILD_FAIL rc=' + $LASTEXITCODE); exit 22 }
   if (-not (Test-Path (Join-Path $tmpDist 'BUILD_ID'))) { Write-Output 'BUILD_FAIL no-build-id'; exit 23 }
   $newBid = (Get-Content (Join-Path $tmpDist 'BUILD_ID') -Raw).Trim()
-  # 5) 原子替换 .next-deploy
+  # 5) 产物可信性闸：构建期间热文件若又被并行会话改写，本次产物可能混入半成品 ⇒ 丢弃不换位
+  if (Test-Path $freezeState) {
+    & $pwshExe -NoProfile -ExecutionPolicy Bypass -File 'D:\DevEnv\ihui-jobs\freeze-hot-files.ps1' -Thaw
+    $thawRc = $LASTEXITCODE
+    if ($thawRc -eq 31) {
+      if (Test-Path $tmpDist) { & 'C:\Windows\System32\cmd.exe' /c ('rd /s /q "' + $tmpDist + '"') 2>&1 | Out-Null }
+      Write-Output 'BUILD_DISCARDED_HOT_CHANGED'
+      exit 30
+    }
+  }
+  # 6) 原子替换 .next-deploy
   if (Test-Path '.next-deploy') {
     try { [IO.Directory]::Move((Join-Path (Get-Location) '.next-deploy'), (Join-Path (Get-Location) ('.next-deploy.prev-' + $stamp))) }
     catch {
@@ -81,9 +116,16 @@ try {
   try { [IO.Directory]::Move((Join-Path (Get-Location) $tmpDist), (Join-Path (Get-Location) '.next-deploy')) }
   catch { Write-Output ('SWAP_FAIL ' + $_.Exception.Message); exit 25 }
   Get-ChildItem -Directory -Filter '.next-deploy.prev-*' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -Skip 2 | ForEach-Object { & 'C:\Windows\System32\cmd.exe' /c ('rd /s /q "' + $_.FullName + '"') 2>&1 | Out-Null }
-  Write-Output ('BUILD_OK bid=' + $newBid)
+  $elapsed = [int]((Get-Date) - $t0).TotalSeconds
+  Write-Output ('BUILD_OK bid=' + $newBid + ' sec=' + $elapsed)
   exit 0
 } finally {
+  # 任何退出路径都要把冻结的热文件还原回并行会话的原稿（state 不在则自动 no-op）
+  try {
+    if (Test-Path $freezeState) {
+      & $pwshExe -NoProfile -ExecutionPolicy Bypass -File 'D:\DevEnv\ihui-jobs\freeze-hot-files.ps1' -Thaw | Out-Null
+    }
+  } catch { }
   if ($lockHandle) { $lockHandle.Close() }
   Remove-Item $lockPath -Force -ErrorAction SilentlyContinue
 }

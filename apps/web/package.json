@@ -1,6 +1,6 @@
 {
   "name": "@ihui/web",
-  "version": "1.30.8",
+  "version": "1.31.6",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",

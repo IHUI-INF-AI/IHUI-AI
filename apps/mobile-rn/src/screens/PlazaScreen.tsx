@@ -62,7 +62,7 @@ import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { navigateDrawerTab } from '../navigation/tab-utils'
+import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
 import { rpx } from '../utils/rpx'
 import { Search, User, LayoutGrid, X } from 'lucide-react-native'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
@@ -161,24 +161,8 @@ export function PlazaScreen() {
   )
 
   /** 底部 Tab 切换(对齐原 customTabBar 5 主 Tab;Plaza 为 RootStack 独立路由,经 Main 聚焦 Tab) */
-  const handleTabChange = (key: TabBarKey): void => {
-    switch (key) {
-      case 'aiShop':
-        navigation.navigate('Main', { screen: 'AiMain' })
-        break
-      case 'home':
-        navigation.navigate('Main', { screen: 'HomeMain' })
-        break
-      case 'news':
-        navigation.navigate('Main', { screen: 'NewsMain' })
-        break
-      case 'mine':
-        navigation.navigate('Main', { screen: 'ProfileMain' })
-        break
-      case 'company':
-        navigation.navigate('Main', { screen: 'CompanyMain' })
-        break
-    }
+    const handleTabChange = (key: TabBarKey): void => {
+    navigateTabBar(navigation, key)
   }
 
   const [items, setItems] = useState<PlazaScreenProps['items']>([])

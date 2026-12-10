@@ -11,6 +11,11 @@ import {
   TAB_BAR_HEIGHT_PX,
   TAB_BAR_ICON_SIZE_PX,
 } from '@ihui/shared/ui/tab-bar-spec'
+import {
+  PRIMARY_NAV_BY_ID,
+  PRIMARY_NAV_MOBILE_ORDER,
+  type PrimaryNavId,
+} from '@ihui/shared/navigation/primary-nav'
 import { rnRadius, rnSpacing } from '@ihui/design-tokens'
 
 /**
@@ -31,7 +36,16 @@ import { rnRadius, rnSpacing } from '@ihui/design-tokens'
  * - 图片资源通过 `iconInactive`/`iconActive`/`singleIcon` URL 字符串注入(替代 RN `require()`),
  *   调用方负责传入可用 URL;单图模式用 CSS filter 模拟 brand tint
  */
-export type TabBarKey = 'market' | 'chat' | 'company' | 'feed' | 'me'
+/**
+ * 键名直接取三端一级源 PrimaryNavId(`ai/community/company/news/me`)。
+ *
+ * 2026-12-11:此前本文件自造第三套键名 `market/chat/company/feed/me`,与
+ * primary-nav.ts 的 `ai/community/company/news/me`、RN 端 TabBar 的
+ * `aiShop/home/company/news/mine` 三者并存;注释写"与一级源同序"但键不同,
+ * 靠肉眼对位 ⇒ 改一侧忘另一侧时三端谁也不红。现在只留一层翻译(RN 侧
+ * apps/mobile-rn/src/navigation/tab-utils.ts 的 TAB_BAR_TO_RN_SCREEN)。
+ */
+export type TabBarKey = PrimaryNavId
 
 export type TabBarItemConfig =
   | {
@@ -65,13 +79,13 @@ export interface TabBarProps {
   colorScheme?: AppThemeMode
 }
 
-const DEFAULT_TABS: readonly TabBarItemConfig[] = [
-  { key: 'market', label: 'AI应用', iconInactive: '', iconActive: '' },
-  { key: 'chat', label: '社区', iconInactive: '', iconActive: '' },
-  { key: 'company', label: '公司', iconInactive: '', iconActive: '' },
-  { key: 'feed', label: '资讯', iconInactive: '', iconActive: '' },
-  { key: 'me', label: '我的', iconInactive: '', iconActive: '' },
-] as const
+/** 默认五格从一级源派生:顺序与中文短名都不在这里手抄(2026-12-11) */
+const DEFAULT_TABS: readonly TabBarItemConfig[] = PRIMARY_NAV_MOBILE_ORDER.map((id) => ({
+  key: id,
+  label: PRIMARY_NAV_BY_ID[id].labelZh,
+  iconInactive: '',
+  iconActive: '',
+}))
 
 const viewStyles = {
   container: (tk: ReturnType<typeof getTokens>, safeAreaBottom: number): CSSProperties => ({

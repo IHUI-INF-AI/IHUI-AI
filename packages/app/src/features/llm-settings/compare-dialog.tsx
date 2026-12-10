@@ -15,7 +15,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
-import { ArrowLeftRight, CheckCircle2, Circle, Crown, Sparkles, X } from 'lucide-react-native'
+import { ArrowLeftRight, Check, CheckCircle2, Circle, Crown, Sparkles, Star, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
   rnControlHeight,
@@ -174,7 +174,13 @@ export function LlmCompareDialog({
   const dimensionRows: Array<{
     key: string
     label: string
-    render: (o: LlmCompareOption) => { text: string; best?: boolean; mono?: boolean }
+    render: (o: LlmCompareOption) => {
+      text: string
+      best?: boolean
+      mono?: boolean
+      /** 布尔维度用图标画,不拿 '✓'/'★' 字形充当 UI 图标(门 11h:图标一律图标库) */
+      icon?: 'check' | 'star'
+    }
   }> = [
     {
       key: 'rowProvider',
@@ -242,12 +248,14 @@ export function LlmCompareDialog({
     {
       key: 'rowEnabled',
       label: t('llmSettings.v2.compareDialog.rowEnabled'),
-      render: (o) => ({ text: o.model.enabled ? '✓' : '—' }),
+      render: (o) =>
+        o.model.enabled ? { text: '', icon: 'check' as const } : { text: '—' },
     },
     {
       key: 'rowDefault',
       label: t('llmSettings.v2.compareDialog.rowDefault'),
-      render: (o) => ({ text: o.model.isDefault ? '★' : '—' }),
+      render: (o) =>
+        o.model.isDefault ? { text: '', icon: 'star' as const } : { text: '—' },
     },
     {
       key: 'rowParams',
@@ -462,18 +470,28 @@ export function LlmCompareDialog({
                       <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>
                         {row.label}
                       </Text>
-                      <Text
-                        numberOfLines={2}
-                        style={{
-                          fontSize: rnType.caption.size,
-                          marginTop: 1,
-                          color: v.best ? hiFg : tone.text.primary,
-                          fontWeight: v.best ? '600' : '400',
-                          fontFamily: v.mono ? 'monospace' : undefined,
-                        }}
-                      >
-                        {v.text}
-                      </Text>
+                      {v.icon ? (
+                        <View style={{ marginTop: 1, height: rnType.caption.lineHeight, justifyContent: 'center' }}>
+                          {v.icon === 'check' ? (
+                            <Check size={14} color={tone.success.deepText} strokeWidth={2.5} />
+                          ) : (
+                            <Star size={14} color={tone.warning.amberText} />
+                          )}
+                        </View>
+                      ) : (
+                        <Text
+                          numberOfLines={2}
+                          style={{
+                            fontSize: rnType.caption.size,
+                            marginTop: 1,
+                            color: v.best ? hiFg : tone.text.primary,
+                            fontWeight: v.best ? '600' : '400',
+                            fontFamily: v.mono ? 'monospace' : undefined,
+                          }}
+                        >
+                          {v.text}
+                        </Text>
+                      )}
                     </View>
                   )
                 })}

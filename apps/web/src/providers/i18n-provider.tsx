@@ -131,6 +131,16 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     }
   }, [locale])
 
+  // 2026-12-11 首帧语言守卫收尾：layout 的 bootstrap 脚本对非中文偏好挂了
+  // data-i18n-pending（避免先看到中文）。这里在「当前语言包已就位」时摘除：
+  // 中文直接用静态包，其余等 LOADERS 取回后 messages 换新对象；取失败保持中文，
+  // 由脚本的 8 秒兜底摘除，不会永久隐藏页面。
+  useEffect(() => {
+    if (locale.startsWith('zh') || messages !== ZH_CN) {
+      document.documentElement.removeAttribute('data-i18n-pending')
+    }
+  }, [locale, messages])
+
   return (
     <NextIntlClientProvider
       locale={locale}

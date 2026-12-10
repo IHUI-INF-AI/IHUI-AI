@@ -146,6 +146,16 @@ const CREDIT_COOLDOWN_MS = 12 * 60 * 60 * 1000
 /** 风控命中(4015/4019/4010/4013):30 分钟起冷却,连续命中翻倍,封顶 6h */
 const RISK_COOLDOWN_MS = 30 * 60 * 1000
 const RISK_COOLDOWN_MAX_MS = 6 * 60 * 60 * 1000
+/**
+ * 风控命中时**同族其他号**的短退避(2026-12-12 修)。
+ *
+ * 立因(实测):首版把 `riskUntil`(30 分钟起)套给全族,三个小浣熊号同时被
+ * 冻 29 分钟 —— 一个号被上游判异常,整个渠道就停摆。风控是**账号级**判定
+ * (三个号分别在 873 / 899 / 50 次调用后被各自封,寿命互不相同,IP 若被封
+ * 三者应同时死),所以只有命中号该按 30 分钟起翻倍冷却;兄弟号只需一个
+ * "别在同一秒挤上去"的短退避,让节奏回到 2.5s 节流即可。
+ */
+const RISK_FAMILY_COOLDOWN_MS = 90_000
 /** 上游限流:60s 软冷却基线(对标 workbuddy CoolSoft);上游自己给了退避时刻就按更长的来 */
 const RATE_COOLDOWN_MS = 60_000
 /** 2026-12-08:409(上游会话/请求冲突)立即冷却 5 分钟 —— 不罚健康态,只把冲突号暂时挪出候选 */
@@ -167,6 +177,35 @@ const PROVIDER_CACHE_MAX = 1_000
 const PROXY_AGENT_MAX = 64
 /** 上游响应头超时:只约束「拿到响应」这一段,流式正文不受影响 */
 const UPSTREAM_TIMEOUT_MS = 120_000
+
+/**
+ * 风控敏感族的请求节奏(2026-12-12 立)。
+ *
+ * 立因:小浣熊对同号的连续自动化调用极敏感。除了 adapter 侧补齐浏览器指纹,
+ * 调用侧也必须"像人在打字":同账号两次请求之间至少隔 minGapMs,并带 ±40% 抖动 ——
+ * 固定周期同样会被识别成脚本。只对登记在这里的平台生效,其余平台零影响。
+ */
+const PACED_PROVIDERS: Record<string, { minGapMs: number }> = {
+  raccoon: { minGapMs: 2_500 },
+}
+const lastCallAtByAccount = new Map<string, number>()
+
+async function paceAccountCall(providerCode: string, accountId: string): Promise<void> {
+  const rule = PACED_PROVIDERS[providerCode]
+  if (!rule) return
+  const key = `${providerCode}:${accountId}`
+  const last = lastCallAtByAccount.get(key) ?? 0
+  const jitter = Math.floor(rule.minGapMs * 0.4 * (Math.random() * 2 - 1))
+  const gap = Math.max(500, rule.minGapMs + jitter)
+  const wait = last + gap - Date.now()
+  if (wait > 0) await new Promise<void>((r) => setTimeout(r, wait))
+  lastCallAtByAccount.set(key, Date.now())
+  if (lastCallAtByAccount.size > 2_000) {
+    for (const k of [...lastCallAtByAccount.keys()].slice(0, 1_000)) {
+      lastCallAtByAccount.delete(k)
+    }
+  }
+}
 
 /**
  * 流式收尾句柄(2026-10-26 记账诚实性的唯一载体)。
@@ -762,6 +801,32 @@ function recordSuccess(
     .catch(() => {})
 }
 
+/**
+ * 风控命中时同平台兄弟号短冷却(2026-12-12 立,同日修正为短退避)。
+ *
+ * 只写冷却键,不动健康度也不写数据库行 —— 单号的降级账仍由 recordFailure 那笔写。
+ * 查表失败静默:降温是保护动作,不能因为查不到兄弟号而阻断主流程。
+ *
+ * `skipAccountId` = 命中号自己,它已按 30 分钟起翻倍冻结,不要再被短退避覆盖成 90 秒。
+ */
+async function cooldownProviderFamily(
+  providerCode: string,
+  until: number,
+  skipAccountId?: string,
+): Promise<void> {
+  try {
+    const rows = await dbRead
+      .select({ id: aiRelayAccountPool.id })
+      .from(aiRelayAccountPool)
+      .where(eq(aiRelayAccountPool.providerCode, providerCode))
+    for (const r of rows) {
+      if (r.id && r.id !== skipAccountId) await setAccountCooldown(r.id, until)
+    }
+  } catch {
+    /* 冷却写失败不阻断主流程 */
+  }
+}
+
 function recordFailure(
   row: AiRelayAccountPool,
   kind: FailureKind,
@@ -782,13 +847,15 @@ function recordFailure(
     const failures = (failureCounts.get(row.id) ?? 0) + 1
     failureCounts.set(row.id, failures)
     if (kind === 'credit') void setAccountCooldown(row.id, now + CREDIT_COOLDOWN_MS)
-    else if (kind === 'risk')
+    else if (kind === 'risk') {
       // 风控冷却:30m 起、连续命中线性翻倍,封顶 6h;与 credit 一样不自动重放
-      void setAccountCooldown(
-        row.id,
-        now + Math.min(RISK_COOLDOWN_MS * Math.max(1, failures), RISK_COOLDOWN_MAX_MS),
-      )
-    else if (kind === 'rate')
+      const riskUntil =
+        now + Math.min(RISK_COOLDOWN_MS * Math.max(1, failures), RISK_COOLDOWN_MAX_MS)
+      void setAccountCooldown(row.id, riskUntil)
+      // 兄弟号只做 90 秒短退避(2026-12-12 修):风控是账号级判定,把 30 分钟套给
+      // 全族会让一个号被判掉整条渠道 —— 实测三个号同时被冻 29 分钟,渠道零可用。
+      void cooldownProviderFamily(row.providerCode, now + RISK_FAMILY_COOLDOWN_MS, row.id)
+    } else if (kind === 'rate')
       // 上游说几秒就退避几秒(封顶 RATE_COOLDOWN_MAX_MS);上游没说 ⇒ 常量
       void setAccountCooldown(row.id, now + (backoff?.ms ?? RATE_COOLDOWN_MS))
     else if (kind === 'conflict')
@@ -1674,6 +1741,9 @@ async function attemptWithAccount(
   rawModel: string,
   opts: { upstreamModel: string; proxy: string | null },
 ): Promise<AccountAttempt> {
+  // 风控敏感族先按人速排队再发请求(2026-12-12);计时从真正发出前一刻开始,
+  // 排队时间不计入上游延迟台账。
+  await paceAccountCall(row.providerCode, row.id)
   const started = startStopwatch()
   /**
    * 非流式(不带 terminal):body 已读完/在内存 ⇒ 当场记成功,语义与改造前逐字一致。

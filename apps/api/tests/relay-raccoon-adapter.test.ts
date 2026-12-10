@@ -208,6 +208,14 @@ describe('raccoon buildChatRequest', () => {
     expect(req.method).toBe('POST')
     expect(req.headers['authorization']).toBe(`Bearer ${TOKEN}`)
     expect(req.headers['accept']).toBe('text/event-stream')
+    // 风控指纹回归锁(2026-12-12):必须是浏览器身份,不能再是 undici 默认 UA。
+    // 此前只带三个字段,上游判「非官方客户端访问」(429/200109)把三个号全封了。
+    expect(req.headers['user-agent']).toContain('Mozilla/5.0')
+    expect(req.headers['user-agent']).not.toContain('undici')
+    expect(req.headers['origin']).toBe('https://xiaohuanxiong.com')
+    expect(req.headers['referer']).toBe('https://xiaohuanxiong.com/chat')
+    expect(req.headers['sec-ch-ua']).toContain('Chromium')
+    expect(req.headers['accept-language']).toContain('zh-CN')
     const body = JSON.parse(String(req.rawBody))
     expect(body).toMatchObject({
       model: 'raccoon-doc',
@@ -470,6 +478,20 @@ describe('raccoon 认证判定与错误分级', () => {
     // 中文额度不足出现在 200 正文里也要归 credit(与 forwarder 的失败分类同一条)
     expect(raccoonAdapter.classifyUpstreamFailure?.(200, '积分不足,请充值')).toMatchObject({
       kind: 'credit',
+    })
+  })
+
+  it('classifyUpstreamFailure:账号级临时封禁(200109)判 risk,不判普通限流', () => {
+    // 现网实测报文:429 + code 200109「账号已临时限制使用,限制将在几小时后自动恢复」。
+    // 若判 rate ⇒ 只冷却几分钟,冷却到期又打同一封禁号,继续累积风控(现网已连续失败 41/42 次);
+    // 判 risk ⇒ 30 分钟起线性翻倍封顶 6 小时,并把 health_status 降为 degraded。
+    const body =
+      '{"error":{"code":200109,"message":"检测到异常调用或非官方客户端访问，账号已临时限制使用，限制将在几小时后自动恢复"}}'
+    expect(raccoonAdapter.classifyUpstreamFailure?.(429, body)).toMatchObject({ kind: 'risk' })
+    expect(raccoonAdapter.classifyUpstreamFailure?.(200, body)).toMatchObject({ kind: 'risk' })
+    // 对照:普通 429(无封禁话术)仍是 rate,不能被误吞成 risk
+    expect(raccoonAdapter.classifyUpstreamFailure?.(429, 'rate limit exceeded')).toMatchObject({
+      kind: 'rate',
     })
   })
 

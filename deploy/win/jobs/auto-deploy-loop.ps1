@@ -4,6 +4,8 @@
 
 # IHUI 自更新闭环：轮询 origin/main，有新提交就构建并走蓝绿换位（健康门不通过绝不切流）
 # 由 nssm 服务 IHUI-DEPLOYLOOP 托管；单次运行：-Once
+# 2026-12-11 改：① 不再每轮自生成 auto-build.ps1（会覆盖带对齐/净面/构建锁的正式版）；
+#                ② 上线节流 60 → 30 分钟；③ 构建因「活跃写入」延后时计数并在连续 5 轮后 WARN。
 param(
     [switch]$Once,
     [int]$IntervalSeconds = 120,
@@ -47,7 +49,7 @@ function Invoke-Build([string]$commit) {
     Remove-Item $buildLog -ErrorAction SilentlyContinue
     $sf = Join-Path $Jobs 'auto-build.ps1'
     if (-not (Test-Path $sf)) {
-        # 2026-12-11：不再每轮自生成构建脚本——那会覆盖掉带「工作树对齐 + 独立输出目录 .next-build + 构建锁」的正式版，
+        # 不再每轮自生成构建脚本——那会覆盖掉带「工作树对齐 + 独立输出目录 .next-build + 构建锁」的正式版，
         # 让线上反复退回用陈旧工作树构建。缺失时显式失败并在日志点名，运维从仓库 deploy/win/jobs/auto-build.ps1 拷入即可。
         W 'auto-build.ps1 缺失：请从仓库 deploy/win/jobs/auto-build.ps1 拷贝到 D:\DevEnv\ihui-jobs\ 后重试'
         return $false
@@ -111,15 +113,33 @@ function Invoke-Cycle {
         $deployed = Get-Marker
         W ("head=$head origin=$origin deployed=$deployed")
         if ($head -eq $deployed) { W ("空闲：HEAD 已上线 " + $head.Substring(0,8)); return }
-        # 节流：两次真实上线至少间隔 60 分钟，避免上游连续提交导致反复换位
+        # 节流：两次真实上线至少间隔 30 分钟，避免上游连续提交导致反复换位
         if (Test-Path $Marker) {
             $ageMin = ((Get-Date) - (Get-Item $Marker).LastWriteTime).TotalMinutes
-            if ($ageMin -lt 60) { W ("节流：距上次上线 {0:N1} 分钟(<60)，本轮跳过 head={1}" -f $ageMin, $head.Substring(0,8)); return }
+            if ($ageMin -lt 30) { W ("节流：距上次上线 {0:N1} 分钟(<30)，本轮跳过 head={1}" -f $ageMin, $head.Substring(0,8)); return }
         }
         # 有新提交：只构建当前工作树 HEAD（本机另有 git 守护在做自动归并，此处不抢锁、不做 pull）
         if ($head -ne $origin) { W '本地与 origin 分叉：按当前工作树构建（不拉取，避免与 git 守护抢锁）' }
         W ("构建 " + $head)
-        if (-not (Invoke-Build $head)) { W '构建失败，保留线上版本不动'; return }
+        if (-not (Invoke-Build $head)) {
+            $btxt = ''
+            try { $btxt = (Get-Content (Join-Path $Jobs 'auto-build.log') -Raw -ErrorAction SilentlyContinue) } catch { }
+            if ($btxt -match 'BUILD_DEFERRED_ACTIVE_WRITES|BUILD_DISCARDED_HOT_CHANGED') {
+                $st = Join-Path $Jobs 'deferred-writes.json'
+                $n = 0
+                if (Test-Path $st) { try { $n = [int](Get-Content $st -Raw | ConvertFrom-Json).count } catch { } }
+                $n++
+                $sample = ''
+                foreach ($ln in ($btxt -split "`n")) { if ($ln -match 'ACTIVE_WRITES') { $sample = ($ln -replace '\s+', ' ').Trim(); break } }
+                [pscustomobject]@{ count = $n; at = (Get-Date).ToString('o'); sample = $sample } | ConvertTo-Json -Compress | Out-File -LiteralPath $st -Encoding UTF8
+                W ('构建延后（活跃写入 n=' + $n + ' 轮）：' + $sample)
+                if ($n -ge 5) { W ('WARN 构建已连续 ' + $n + ' 轮因活跃写入延后：生产构建源有会话正在写代码，开发应搬回开发机（见 deploy/win/jobs/README.md）') }
+                return
+            }
+            Remove-Item (Join-Path $Jobs 'deferred-writes.json') -ErrorAction SilentlyContinue
+            W '构建失败，保留线上版本不动'; return
+        }
+        Remove-Item (Join-Path $Jobs 'deferred-writes.json') -ErrorAction SilentlyContinue
         $bid = (Get-Content (Join-Path $Repo 'apps\web\.next-deploy\BUILD_ID') -Raw).Trim()
         # 2026-12-09: 构建产物必须含关键路由，缺页不换位（防止线上 404 复发）
         $mustRoutes = @('server\app\(main)\vip\refund','server\app\(main)\vip\credits')

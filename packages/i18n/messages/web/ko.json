@@ -9957,6 +9957,7 @@
     "title": "AI 진로 지도"
   },
   "aiChat": {
+    "masterTitle": "AI 스튜어드",
     "pageAssist": {
       "looking": "AI가 보고 있는 페이지: {page}",
       "analyze": "이 페이지 분석"
@@ -20722,7 +20723,6 @@
       "courseExam": "강좌·시험",
       "developer": "개발자 센터",
       "finance": "재무 관리",
-      "hr": "인사·총무",
       "marketing": "마케팅·라이브",
       "moderation": "콘텐츠 심사",
       "operation": "운영 관리",
@@ -21042,6 +21042,7 @@
     "tradeGroup": "거래",
     "user": "계정관리",
     "userAsk": "내 질문",
+    "userCenter": "사용자 센터",
     "userCircle": "내 서클",
     "userComment": "내 댓글",
     "userExam": "내 시험",
@@ -27599,6 +27600,8 @@
     "tier0": "무료",
     "tier1": "크리에이터",
     "tier2": "프로페셔널",
+    "cycleMonthly": "월간",
+    "cycleYearly": "연간",
     "tier3": "엔터프라이즈"
   },
   "preview": {
@@ -33473,5 +33476,32 @@
     "approvalTitle": "확인이 필요한 건이 있어요",
     "approvalBody": "삭제 요청 {count}건이 대기 중이에요. '확인 대기'에서 처리하세요.",
     "view": "보기"
+  },
+  "modelsPricing": {
+    "title": "모델 가격",
+    "subtitle": "대화 모델은 입력/출력 토큰 기준(위안 / 백만 토큰)으로 과금되고, 이미지 생성은 장당, 영상은 회당 또는 초당, 회당 대화는 컨텍스트 길이 구간별로 과금됩니다. 벤더별로 묶여 있으며 키워드 검색을 지원합니다.",
+    "searchPlaceholder": "모델 ID 검색 (예: gpt-4, claude-3, deepseek-chat)",
+    "loading": "불러오는 중...",
+    "loadError": "모델 가격을 불러오지 못했습니다",
+    "noMatch": "“{keyword}”와 일치하는 모델이 없습니다",
+    "empty": "가격 데이터가 없습니다",
+    "modelCount": "모델 {count}개",
+    "colModel": "모델 ID",
+    "colInput": "입력가",
+    "colOutput": "출력가",
+    "colCurrency": "통화",
+    "colRegion": "지역 계수",
+    "modePerCall": "회당",
+    "modePerImage": "장당",
+    "modePerVideo": "영상당",
+    "perCallSuffix": "/ 회",
+    "perImageSuffix": "/ 장",
+    "videoSecond": "초",
+    "videoTime": "회",
+    "vendorOther": "기타",
+    "vendorQwen": "Alibaba Qwen",
+    "vendorDoubao": "ByteDance Doubao",
+    "vendorKimi": "Moonshot Kimi",
+    "vendorZhipu": "Zhipu"
   }
 }

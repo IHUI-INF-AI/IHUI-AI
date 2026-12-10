@@ -146,7 +146,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useNotificationStore } from '../stores/notification'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { DRAWER_TAB_TO_RN_TAB, mainScreenForTab } from '../navigation/tab-utils'
+import { DRAWER_TAB_TO_RN_TAB, mainScreenForTab, navigateTabBar } from '../navigation/tab-utils'
 import { formatShortDateTime } from '../utils/date-utils'
 import { rpx } from '../utils/rpx'
 // 底部导航(对齐原 customTabBar 5 主 Tab,HomeScreen 对应「首页」Tab)
@@ -774,23 +774,8 @@ export function HomeScreen() {
   const rootNav = navigation.getParent<RootNav>()
 
   /** 底部 Tab 切换(对齐原 customTabBar 5 主 Tab;广场/动态为 RootStack 独立路由) */
-  const handleTabChange = (key: TabBarKey): void => {
-    switch (key) {
-      case 'aiShop':
-        rootNav?.navigate('Main', { screen: 'AiMain' })
-        break
-      case 'company':
-        rootNav?.navigate('Main', { screen: 'CompanyMain' })
-        break
-      case 'news':
-        rootNav?.navigate('Main', { screen: 'NewsMain' })
-        break
-      case 'mine':
-        rootNav?.navigate('Main', { screen: 'ProfileMain' })
-        break
-      case 'home':
-        break // 当前 Tab
-    }
+    const handleTabChange = (key: TabBarKey): void => {
+    navigateTabBar(rootNav, key, 'home')
   }
 
   // ── 对齐 Uniapp ai_index:NavBar 菜单按钮触发 Drawer ──

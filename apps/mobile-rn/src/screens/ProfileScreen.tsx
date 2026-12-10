@@ -136,7 +136,7 @@ import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { ColorfulLoader } from '../components/ColorfulLoader'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import type { MainStackParamList } from '../navigation/tab-utils'
-import { navigateDrawerTab } from '../navigation/tab-utils'
+import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
 import {
   EMPTY_AUDIO_LIST,
   EMPTY_IMAGE_LIST,
@@ -249,23 +249,8 @@ export function ProfileScreen() {
   const largeText = fontScale >= 1.5
 
   /** 底部 Tab 切换(对齐原 customTabBar 5 主 Tab;广场/动态为 RootStack 独立路由) */
-  const handleTabChange = (key: TabBarKey): void => {
-    switch (key) {
-      case 'aiShop':
-        navigation.navigate('AiMain')
-        break
-      case 'home':
-        navigation.navigate('HomeMain')
-        break
-      case 'company':
-        rootNav?.navigate('Main', { screen: 'CompanyMain' })
-        break
-      case 'news':
-        rootNav?.navigate('Main', { screen: 'NewsMain' })
-        break
-      case 'mine':
-        break // 当前 Tab
-    }
+    const handleTabChange = (key: TabBarKey): void => {
+    navigateTabBar(rootNav, key, 'mine')
   }
   const rootNav = navigation.getParent<RootNav>()
   const { user, logout, ready, sessionLost } = useAuth()

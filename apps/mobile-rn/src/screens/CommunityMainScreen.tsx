@@ -49,7 +49,7 @@ import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
-import { navigateDrawerTab } from '../navigation/tab-utils'
+import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { tokens } from '../theme/active-tokens'
 
@@ -304,28 +304,12 @@ export default function CommunityMainScreen(): React.JSX.Element {
     })()
   }, [drawerVisible, drawerLoaded, user])
 
-  const handleTabChange = useCallback(
-    (key: TabBarKey) => {
-      switch (key) {
-        case 'aiShop':
-          rootNav?.navigate('Main', { screen: 'AiMain' })
-          break
-        case 'company':
-          rootNav?.navigate('Main', { screen: 'CompanyMain' })
-          break
-        case 'news':
-          rootNav?.navigate('Main', { screen: 'NewsMain' })
-          break
-        case 'mine':
-          rootNav?.navigate('Main', { screen: 'ProfileMain' })
-          break
-        case 'home':
-        default:
-          break
-      }
-    },
-    [rootNav],
-  )
+        const handleTabChange = useCallback(
+      (key: TabBarKey) => {
+        navigateTabBar(rootNav, key, 'home')
+      },
+      [rootNav],
+    )
 
   const handleDrawerNavigate = useCallback(
     (tab: DrawerTab) => {
