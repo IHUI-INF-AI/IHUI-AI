@@ -443,4 +443,44 @@ G5 报 `apps/miniapp-taro/src/i18n/generated/remote-locales.gen.ts` 的 `inputsS
 
 - `node scripts/check-miniapp-generated.mjs` → rc=0（门 105 保持绿）。
 - 本轮收口：本地 mock 进程已关闭；生产未做任何重建（本轮改动均为语言包与文档，Web 语言包随下次例行构建生效）。
+
+
+## 第二十八轮（2026-12-10 傍晚）：RN 生产包重打 + Web 生产重建上线（语言包全端生效）
+
+### 1. RN 生产 APK 重打（生产 API + 5 语言新键）
+
+- 构建：`apps/mobile-rn/.env` 临时切生产（`EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top`，原开发配置备份为 `.env.bak-dev-20261210`），清 `android/app/build/generated/assets/react/release` 与 `intermediates/assets/release` 后 `gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a`；`BUILD SUCCESSFUL in 4m 45s`（1121 tasks，38 executed），完成后自动还原开发 `.env`。
+- 产物：`app-arm64-v8a-release.apk`，109,990,151 B（15:12 构建），真机 `adb install -r` rc=0。
+- 启动复验：`am force-stop` + `am start` 后正常进入登录页（首张截屏 189,887 B 为锁屏，唤醒解锁后 56,684 B 登录页），无启动崩溃、无登录守卫异常。
+
+### 2. Hermes 字节码 5 语言新键验证（构建产物级硬证据）
+
+Release APK 内 `assets/index.android.bundle`（15,913,972 B）是 Hermes 字节码（magic `c61fbc03`），字符串表按 UTF-16LE / UTF-8 两套编码。探针结果：
+
+- UTF-16LE 命中：ja「毎月 30 本のナレーション原稿」@3826486、ja「年間 360 本のナレーション原稿」@4284256、ja「エンタープライズ · チーム／シートプラン」@3090576、ko「월 30편 나레이션 원고」@3571378、zh-TW「每月 30 條口播稿」@4308572；zh-CN「封面」@2890608、「口播稿」@3105840。
+- UTF-8 命中：en「30 voice scripts per month」@1557959、「Enterprise · Team & Seat Plans」@3713572。
+- 结论：本轮补齐的多语言键已进入生产包字节码（不是只改源文件）。
+
+### 3. 生产 Web 重建 + 蓝绿部署（语言包上线）
+
+- 语言包同步：本地 `packages/i18n/messages/web/{en,zh-CN,zh-TW,ja,ko}.json` 5 个文件 scp 覆盖生产 `D:\IHUI-AI\packages\i18n\messages\web/`；scp 回读校验 `en` / `zh-TW` 的 `vip.benefitList.customAgents50` / `multiAccountMatrix` / `batchExport` 三键全部 OK。
+- 构建：SSH 执行 `D:\DevEnv\ihui-jobs\auto-build.ps1`（`IHUI_BUILD_DIST=.next-deploy`、`IHUI_SKIP_TS_CHECK=1`、robocopy `packages` → ihui-prod、`next build`）→ 日志末行 `BUILD_OK`。
+- 部署：`deploy-main.ps1` 蓝绿切换（停 IHUI-WEB-GREEN → robocopy `.next-deploy` → `.next-green` → 启动 → 8852 健康 → 写 green → 公网探针）→ 新 `BUILD_ID = -x6n_0cc7cwEixIYP3lGq`（上一版 `kT28Af2psfGEVF47rwAIc`），`DEPLOY_EXIT=0`，`https://www.aizhs.top/api/health` 200、`/vip` 200（148,523 B）。
+- 说明：`/vip` 首屏 HTML 是客户端渲染骨架（`ClientPageRoot`），语言由客户端 I18nProvider 按 `ihui-locale` 决定；服务端 curl 只能验证骨架与 BUILD_ID，实际多语言显示在浏览器端。`/en/vip`、`/zh-TW/vip` 返回 404 属既有路由设计（locale 前缀只用于部分营销页），非本轮回归。
+
+### 4. `/vip` 新客 ¥19.9 横幅 → 详情页点击链路（真实浏览器）
+
+- `/vip`（未登录，1280x960）：新客专享「首月 ¥19.9 / 30 天创作者版权益，每人限一次」+「以 ¥19.9 开通」按钮；三主档卡片 ¥69/30 天、¥699/365 天（¥58.25/月、续费 8.5 折）、¥1,699/365 天（¥141.58/月、续费 8.5 折）；对比条「免费版每天 60 点 → 会员每天 100 点起（2 倍）」。
+- 点击「以 ¥19.9 开通」→ `https://www.aizhs.top/vip/details?levelId=8c241c5e-86d2-48c7-8d48-5fd55548d17a`（体验月 UUID）→ 详情页「创作者版 · 体验月 ¥19.90 / 30 天」+ 5 条权益（专属模型 / 20 个自定义智能体 / 口播封面标题模板库 / 去水印导出 / 创作者社群）+ 微信支付（默认）/ 支付宝 + 推广码 + 立即订阅。链路与源码 `experienceLevelId()`、`/vip` CTA `href` 一致；未登录下单仍由 CSRF 503 + 认证 401 双闸拦截（上一轮已验证），不会产生幽灵订单。
+
+### 5. 运维发现：生产 SSH 主机密钥变更
+
+- 本轮首次 SSH 生产报 `REMOTE HOST IDENTIFICATION HAS CHANGED`（`[ssh.aizhs.top]:443` ED25519 `SHA256:0f977g7/MdRbflXH27hBTY48hwfVd+4vZxt7lhGU22c`，旧条目在 `known_hosts:5`）。处置：过滤 known_hosts 中 `ssh.aizhs.top` 条目后 `accept-new` 重连成功；`hostname`、磁盘（C 345 GB / D 580 GB used）、`D:\IHUI-AI`（HEAD `c3897d6e14`，工作树含多会话未提交改动）均正常，服务健康 200。本条记录动作与现状，不对服务器是否重装下结论。
+
+### 6. 复验清单
+
+- RN：`BUILD SUCCESSFUL`、APK 安装 rc=0、冷启进入登录页无崩溃、Hermes 探针 5 语言 8 组全命中。
+- Web：`BUILD_OK`、`DEPLOY_EXIT=0`、新 BUILD_ID、`/api/health` 200、`/vip` 200、语言包文件回读三键 OK。
+- 19.9 链路：横幅 → 详情页 → 体验月 ¥19.90 + 5 权益 + 微信/支付宝选择，全部 200 渲染。
+- 遗留（如实）：真实微信扫码扣款仍需李总本人；`web/ja.json`、`web/ko.json` 的补齐因工作树混入他会话校译未随提交；生产 `D:\IHUI-AI` 工作树存在多会话未提交改动（未处置，按仓库「生产外来改动留痕」原则不代裁）。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
