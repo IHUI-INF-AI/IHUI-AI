@@ -23,7 +23,7 @@ export function DepartmentSelect({
   value,
   onChange,
   label,
-  emptyLabel = '请选择部门',
+  emptyLabel,
 }: {
   value: string
   onChange: (value: string) => void
@@ -48,7 +48,7 @@ export function DepartmentSelect({
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
-        {!value ? <option value="">{emptyLabel}</option> : null}
+        {!value ? <option value="">{emptyLabel ?? `${label}…`}</option> : null}
         {list.map((department) => (
           <option key={department.id} value={department.id}>
             {department.name}
