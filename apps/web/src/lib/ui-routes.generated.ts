@@ -129,8 +129,6 @@
 // input: apps/web/app/(main)/admin/edu/learn/materials/page.tsx a5e058cb6ded6aae4f6721ede7bec1c44a6c61a95feadf49244f426e225c25ca
 // input: apps/web/app/(main)/admin/edu/learn/page.tsx 57077b3c280bb60594681703b32ef1463b1e078545690b6eead342081abef13a
 // input: apps/web/app/(main)/admin/edu/learn/plan/page.tsx a516494b06e755636c621b357050c66841e87bf36f2fca4f7efc86259ed1ad68
-// input: apps/web/app/(main)/admin/edu/learn/progress/page.tsx bb5cbf2a0c32c7a825b6fe06e00eba8d435527b797e32b24346815fc0ea2cdb5
-// input: apps/web/app/(main)/admin/edu/learn/ranking/page.tsx 22231a38e42db20e636ce06a1caeba711fa0186eb99b2bd3cba096e6b61cbb8b
 // input: apps/web/app/(main)/admin/edu/learn/recorded/page.tsx 2a8e62d3a276c265e4db61071d5862f21ae3337ffadf366f06ba190e87d4079c
 // input: apps/web/app/(main)/admin/edu/learn/records/page.tsx 9b9a8b2e48b35492ea871eb2850276b010269c1dfd69664ffe537fe9361b73bb
 // input: apps/web/app/(main)/admin/edu/learn/remind/page.tsx d708b43b7437a1b6a264b7fc48d82e8ce76c9ba3a94fe4b992accc4ebf12e45c
@@ -1062,8 +1060,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/edu/learn/maps', param: false, group: 'admin' },
   { path: '/admin/edu/learn/materials', param: false, group: 'admin' },
   { path: '/admin/edu/learn/plan', param: false, group: 'admin' },
-  { path: '/admin/edu/learn/progress', param: false, group: 'admin' },
-  { path: '/admin/edu/learn/ranking', param: false, group: 'admin' },
   { path: '/admin/edu/learn/recorded', param: false, group: 'admin' },
   { path: '/admin/edu/learn/records', param: false, group: 'admin' },
   { path: '/admin/edu/learn/remind', param: false, group: 'admin' },

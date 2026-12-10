@@ -20,57 +20,59 @@ import {
   CheckCircle,
   ChevronLeft,
   Clock,
-  SearchInput,
   Users,
 } from '@ihui/ui-react'
 
 interface LessonStudyReport {
   id: string
-  lessonTitle: string
-  learnerCount: number
+  title: string
+  categoryName: string | null
+  signupCount: number
+  viewCount: number
   avgProgress: number
   completedCount: number
-  totalHours: number
 }
 
 const PAGE_SIZE = 10
 
 export default function EduReportsLessonStudyPage() {
   const [page, setPage] = React.useState(1)
-  const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
-
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['edu', 'reports', 'lessonstudy', debounced, page],
+    queryKey: ['edu', 'reports', 'lessonstudy', page],
     queryFn: () =>
       eduApi<PageData<LessonStudyReport>>(
-        `/api/learn/reports/lesson${buildQs({ page, pageSize: PAGE_SIZE, search: debounced })}`,
+        `/api/admin/learn/reports/lesson-study${buildQs({ page, pageSize: PAGE_SIZE })}`,
       ),
     retry: false,
   })
 
   const rows = data?.list ?? []
   const total = data?.total ?? 0
-  const totalLearners = rows.reduce((a, r) => a + r.learnerCount, 0)
+  const totalSignups = rows.reduce((a, r) => a + r.signupCount, 0)
   const totalCompleted = rows.reduce((a, r) => a + r.completedCount, 0)
-  const totalHours = rows.reduce((a, r) => a + r.totalHours, 0)
+  const avgProgress =
+    rows.length > 0 ? Math.round(rows.reduce((a, r) => a + r.avgProgress, 0) / rows.length) : 0
   const noEndpoint = isNotFound(error)
 
   const columns: Column<LessonStudyReport>[] = [
     {
-      key: 'lessonTitle',
+      key: 'title',
       title: '课程',
-      render: (r) => <span className="font-medium">{r.lessonTitle}</span>,
+      render: (r) => <span className="font-medium">{r.title}</span>,
     },
-    { key: 'learnerCount', title: '学习人数', render: (r) => r.learnerCount },
+    {
+      key: 'categoryName',
+      title: '分类',
+      render: (r) => <span className="text-muted-foreground">{r.categoryName ?? '-'}</span>,
+    },
+    { key: 'signupCount', title: '报名人数', render: (r) => r.signupCount },
+    { key: 'viewCount', title: '浏览次数', render: (r) => r.viewCount },
+    {
+      key: 'completedCount',
+      title: '已完成',
+      render: (r) => <span className="text-emerald-600">{r.completedCount}</span>,
+    },
     {
       key: 'avgProgress',
       title: '平均进度',
@@ -93,12 +95,6 @@ export default function EduReportsLessonStudyPage() {
         </div>
       ),
     },
-    {
-      key: 'completedCount',
-      title: '已完成',
-      render: (r) => <span className="text-emerald-600">{r.completedCount}</span>,
-    },
-    { key: 'totalHours', title: '总时长', render: (r) => `${r.totalHours.toFixed(1)}h` },
   ]
 
   return (
@@ -106,7 +102,9 @@ export default function EduReportsLessonStudyPage() {
       <BackButton />
       <div>
         <h1 className="text-display font-bold tracking-tight">课程学习报表</h1>
-        <p className="mt-1 text-body text-muted-foreground">统计各课程的学习人数、进度与时长</p>
+        <p className="mt-1 text-body text-muted-foreground">
+          按课程统计报名、浏览、完成情况与平均进度
+        </p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-3">
@@ -116,8 +114,8 @@ export default function EduReportsLessonStudyPage() {
               <Users className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-body text-muted-foreground">本页学习人数</div>
-              <div className="mt-0.5 text-heading font-semibold">{totalLearners}</div>
+              <div className="text-body text-muted-foreground">本页报名人数</div>
+              <div className="mt-0.5 text-heading font-semibold">{totalSignups}</div>
             </div>
           </CardContent>
         </Card>
@@ -127,7 +125,7 @@ export default function EduReportsLessonStudyPage() {
               <CheckCircle className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-body text-muted-foreground">已完成人数</div>
+              <div className="text-body text-muted-foreground">本页已完成</div>
               <div className="mt-0.5 text-heading font-semibold">{totalCompleted}</div>
             </div>
           </CardContent>
@@ -138,8 +136,8 @@ export default function EduReportsLessonStudyPage() {
               <Clock className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-body text-muted-foreground">本页总时长</div>
-              <div className="mt-0.5 text-heading font-semibold">{totalHours.toFixed(1)}h</div>
+              <div className="text-body text-muted-foreground">本页平均进度</div>
+              <div className="mt-0.5 text-heading font-semibold">{avgProgress}%</div>
             </div>
           </CardContent>
         </Card>
@@ -152,13 +150,6 @@ export default function EduReportsLessonStudyPage() {
             返回
           </Link>
         </Button>
-        <SearchInput
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="搜索课程名称"
-          size="lg"
-          wrapperClassName="max-w-xs"
-        />
       </div>
 
       <DataTable

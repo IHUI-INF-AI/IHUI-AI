@@ -304,8 +304,8 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
             adminOnly: true,
             pages: [
               p('公司学习报表', '/admin/edu/reports/companystudy'),
-              p('会员学习报表', '/admin/edu/reports/memberstudy'),
-              p('报名报表', '/admin/edu/reports/signup'),
+              p('学员学习报表', '/admin/edu/reports/memberstudy'),
+              p('报名统计', '/admin/edu/reports/signup'),
               p('教师审核', '/admin/edu/teacher/review'),
               p('课程审核', '/admin/edu/course/audit'),
             ],
