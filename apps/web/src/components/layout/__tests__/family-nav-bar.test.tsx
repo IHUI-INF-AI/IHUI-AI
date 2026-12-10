@@ -1,0 +1,101 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, cleanup } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+
+const mockPathname = vi.hoisted(() => ({ value: '/' as string | null }))
+vi.mock('next/navigation', () => ({
+  usePathname: () => mockPathname.value,
+}))
+
+import { FamilyNavBar } from '../FamilyNavBar'
+import { UI_ROUTES } from '@/lib/ui-routes.generated'
+import { resolve } from 'node:path'
+
+/**
+ * 族导航回归:锁三件事,防止后续改页面时把同族互链改丢。
+ *
+ * 1. 族表里的每个 href 必须指向真实路由(动态段如 /messages/:type 按正则匹配)。
+ *    以前 knowledge-subnav 只登记 3 页、另 3 页无处可去,就是没有这类门禁。
+ * 2. 一个路径最多归一个族,且族内 href 不重复(否则同一页会出现两枚相同胶囊)。
+ * 3. 语言前缀(/en、/zh-TW...)必须剥掉再判族,否则英文界面下整条导航消失。
+ */
+
+function routeMatchers(): RegExp[] {
+  return UI_ROUTES.map((route) => {
+    const pattern = route.path
+      .split('/')
+      .map((segment) => (segment.startsWith(':') ? '[^/]+' : segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+      .join('/')
+    return new RegExp(`^${pattern}$`)
+  })
+}
+
+function readFamilyHrefs(): string[] {
+  // 直接读源码里的族表:FAMILIES 是模块级常量,不会出现在组件函数的 toString() 里。
+  // jsdom 下 import.meta.url 不是 file:// 协议,按 vitest 的 cwd(apps/web)取绝对路径。
+  const source = readFileSync(resolve(process.cwd(), 'src/components/layout/FamilyNavBar.tsx'), 'utf8')
+  const familyBlock = source.slice(source.indexOf('const FAMILIES'), source.indexOf('/** 语言前缀'))
+  return [...familyBlock.matchAll(/href:\s*'([^']+)'/g)].map((match) => match[1])
+}
+
+describe('FamilyNavBar', () => {
+  beforeEach(() => {
+    mockPathname.value = '/'
+    cleanup()
+  })
+
+  it('族表内每个 href 都命中真实路由,且全局不重复', () => {
+    const hrefs = readFamilyHrefs()
+    expect(hrefs.length).toBeGreaterThanOrEqual(60)
+    expect(new Set(hrefs).size).toBe(hrefs.length)
+
+    const matchers = routeMatchers()
+    const missing = hrefs.filter((href) => !matchers.some((matcher) => matcher.test(href)))
+    expect(missing).toEqual([])
+  })
+
+  it('/knowledge 归知识族:六页齐全,当前页只有一枚且为「记忆搜索」', () => {
+    mockPathname.value = '/knowledge'
+    const { container } = render(<FamilyNavBar />)
+    const nav = container.querySelector('nav')
+    expect(nav).not.toBeNull()
+    expect(nav?.getAttribute('aria-label')).toBe('知识导航')
+
+    const labels = [...container.querySelectorAll('a, span[aria-current="page"]')].map((el) => el.textContent)
+    expect(labels).toEqual(['记忆搜索', '知识库管理', 'RAG 知识库', '知识卡片', '知识图谱', '知识星球'])
+
+    const current = container.querySelectorAll('[aria-current="page"]')
+    expect(current).toHaveLength(1)
+    expect(current[0]?.textContent).toBe('记忆搜索')
+  })
+
+  it('/messages/private-letter 这类动态子页归收件箱族,当前页为「站内消息」', () => {
+    mockPathname.value = '/messages/private-letter'
+    const { container } = render(<FamilyNavBar />)
+    expect(container.querySelector('nav')?.getAttribute('aria-label')).toBe('收件箱导航')
+    expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('站内消息')
+  })
+
+  it('语言前缀不影响判族:/zh-TW/knowledge-graph 仍归知识族且激活「知识图谱」', () => {
+    mockPathname.value = '/zh-TW/knowledge-graph'
+    const { container } = render(<FamilyNavBar />)
+    expect(container.querySelector('nav')?.getAttribute('aria-label')).toBe('知识导航')
+    expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('知识图谱')
+  })
+
+  it('/settings/api-keys 不属于任何族:不渲染导航条,不占内容区高度', () => {
+    mockPathname.value = '/settings/api-keys'
+    const { container } = render(<FamilyNavBar />)
+    expect(container.querySelector('nav')).toBeNull()
+  })
+
+  it('路径为 null(SSR 首帧)时不渲染,避免水合前闪出一条空导航', () => {
+    mockPathname.value = null
+    const { container } = render(<FamilyNavBar />)
+    expect(container.querySelector('nav')).toBeNull()
+  })
+})

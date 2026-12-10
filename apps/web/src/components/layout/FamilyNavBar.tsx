@@ -25,6 +25,12 @@ import type { CSSProperties } from 'react'
 interface FamilyItem {
   href: string
   label: string
+  /**
+   * 额外的「当前页」判定前缀(仅影响高亮,不影响跳转)。
+   * 站内消息是 /messages/:type 动态路由,导航项指向 /messages/notice,
+   * 但 /messages/private-letter 也必须把「站内消息」点亮,否则用户不知道自己在哪里。
+   */
+  activePrefix?: string
 }
 
 interface Family {
@@ -168,7 +174,7 @@ const FAMILIES: Family[] = [
   {
     ariaLabel: '收件箱导航',
     items: [
-      { href: '/messages/notice', label: '站内消息' },
+      { href: '/messages/notice', label: '站内消息', activePrefix: '/messages' },
       { href: '/notifications', label: '通知中心' },
     ],
     extraPrefixes: ['/messages'],
@@ -188,6 +194,10 @@ function stripLocale(pathname: string): string {
 
 function matches(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`)
+}
+
+function isActive(pathname: string, item: FamilyItem): boolean {
+  return matches(pathname, item.href) || (item.activePrefix ? matches(pathname, item.activePrefix) : false)
 }
 
 function familyOwns(pathname: string, family: Family): boolean {
@@ -237,7 +247,7 @@ export function FamilyNavBar() {
       className="flex shrink-0 gap-2 overflow-x-auto border-b border-stroke-subtle bg-shell-panel px-4 py-2"
     >
       {family.items.map((item) => {
-        const active = matches(pathname, item.href)
+        const active = isActive(pathname, item)
         return active ? (
           <span key={item.href} aria-current="page" style={PILL_ACTIVE}>
             {item.label}
