@@ -10,18 +10,7 @@ import { Smartphone } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useQueryClient } from '@tanstack/react-query'
 
-import {
-  LoginForm,
-  type LoginApiClient,
-  type LoginResult,
-  type QrPlatformConfig,
-  type LoginTab,
-  type PasskeyAuthOptionsData,
-  isValidPhone,
-  loadLoginHistory,
-  planLoginRegion,
-  sortByPlatformPriority,
-} from '@ihui/ui-react'
+import { Button, LoginForm, isValidPhone, loadLoginHistory, planLoginRegion, sortByPlatformPriority, type LoginApiClient, type LoginResult, type LoginTab, type PasskeyAuthOptionsData, type QrPlatformConfig } from '@ihui/ui-react'
 import { OAUTH_BRAND_COLORS } from '@ihui/design-tokens'
 
 import { useAuthStore, type AuthUser } from '@/stores/auth'
@@ -90,14 +79,14 @@ function TwoFactorPanel({
       />
       {err && <p className="text-label text-destructive">{err}</p>}
       <div className="flex gap-2">
-        <button
+        <Button
           type="button"
           onClick={handleSubmit}
           disabled={!code.trim()}
           className="h-9 flex-1 rounded-md bg-cta px-4 text-body font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {tAuth('twoFactorSubmit')}
-        </button>
+        </Button>
         <button
           type="button"
           onClick={onCancel}

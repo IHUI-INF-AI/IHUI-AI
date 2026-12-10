@@ -10,6 +10,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import {
   Camera,
   Check,
@@ -203,7 +204,7 @@ export default function ComputerUsePage() {
             placeholder={t('urlPlaceholder')}
             className="flex-1 rounded-md border bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           />
-          <button
+          <Button
             onClick={openPage}
             disabled={busy || !url.trim()}
             className="inline-flex items-center gap-2 rounded-md bg-cta px-4 py-2 text-body font-medium text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
@@ -214,7 +215,7 @@ export default function ComputerUsePage() {
               <ExternalLink className="h-4 w-4" />
             )}
             {t('open')}
-          </button>
+          </Button>
         </div>
 
         {/* 状态 / 工具行 */}
@@ -331,13 +332,13 @@ export default function ComputerUsePage() {
               />
               {t('clearBeforeType')}
             </label>
-            <button
+            <Button
               onClick={typeIntoSelected}
               disabled={busy || !openInfo || !typeText.trim()}
               className="ml-auto inline-flex items-center gap-2 rounded-md bg-cta px-4 py-2 text-body font-medium text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
             >
               <Keyboard className="h-4 w-4" /> {t('type')}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

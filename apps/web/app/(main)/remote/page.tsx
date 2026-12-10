@@ -8,6 +8,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import {
   AppWindow,
   Clipboard,
@@ -3192,13 +3193,13 @@ export default function RemotePage() {
             }
           />
           <div className="font-[weight:inherit] flex flex-wrap gap-1 text-label">
-            <button
+            <Button
               type="button"
               onClick={sendCompose}
               className="rounded-md bg-cta px-3 py-1 text-cta-foreground"
             >
               发送
-            </button>
+            </Button>
             {(
               [
                 ['Enter', '回车'],
@@ -3565,7 +3566,7 @@ export default function RemotePage() {
                 ))}
               </div>
               <div className="grid grid-cols-5 gap-1">
-                <button
+                <Button
                   type="button"
                   onClick={toggleClipboard}
                   aria-pressed={clipboardOn}
@@ -3577,8 +3578,8 @@ export default function RemotePage() {
                   }
                 >
                   剪贴板{clipboardOn ? '开' : '关'}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={toggleAudio}
                   aria-pressed={audioOn}
@@ -3590,7 +3591,7 @@ export default function RemotePage() {
                   }
                 >
                   声音{audioOn ? '开' : '关'}
-                </button>
+                </Button>
                 <button
                   type="button"
                   onClick={() => setTermOpen((v) => !v)}

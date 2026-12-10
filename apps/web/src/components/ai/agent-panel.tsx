@@ -30,7 +30,7 @@ import { fetchApi, getStreamBaseUrl } from '@/lib/api'
 import { buildWsUrl } from '@/lib/ws-url'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 interface AgentRow {
   agentId: string
@@ -532,7 +532,7 @@ export function AgentPanel() {
                   >
                     <RotateCcw className="h-3 w-3" />
                   </button>
-                  <button
+                  <Button
                     type="button"
                     onClick={handleSend}
                     disabled={status !== 'ready' || input.trim().length === 0}
@@ -540,7 +540,7 @@ export function AgentPanel() {
                   >
                     <Send className="h-3 w-3" />
                     {t('send')}
-                  </button>
+                  </Button>
                 </div>
               </div>
               {error ? <p className="mt-1 text-badge text-destructive">{error}</p> : null}

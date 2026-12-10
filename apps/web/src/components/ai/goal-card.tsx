@@ -26,7 +26,7 @@ import { MyQuestsBoard } from '@/components/quests/my-quests-board'
 import { resumeSessionGoal, controlGoalState } from '@ihui/api-client'
 import { useChatStore } from '@/stores/chat'
 import { useGoalStore, type GoalStatus } from '@/stores/goal'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /**
  * GoalCard — /goal 会话目标卡片(W24,2026-09-14 立)。
@@ -270,7 +270,7 @@ export function GoalCard() {
         </span>
         {editing ? (
           <>
-            <button
+            <Button
               type="button"
               data-testid="goal-edit-save"
               aria-label={t('editSave')}
@@ -278,7 +278,7 @@ export function GoalCard() {
               className="shrink-0 rounded-md bg-cta px-2 py-1 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90"
             >
               {t('editSave')}
-            </button>
+            </Button>
             <button
               type="button"
               data-testid="goal-edit-cancel"
@@ -429,7 +429,7 @@ export function GoalCard() {
 
           {/* 操作按钮行 */}
           <div className="flex flex-wrap gap-1.5 pt-2">
-            <button
+            <Button
               type="button"
               data-testid="goal-continue"
               onClick={handleContinue}
@@ -437,7 +437,7 @@ export function GoalCard() {
             >
               <Zap className="h-3 w-3" />
               {t('continue')}
-            </button>
+            </Button>
             {goal.status === 'paused' ? (
               <button
                 type="button"

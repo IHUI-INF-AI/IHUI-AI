@@ -37,7 +37,7 @@ import type {
 import { invokeCapabilityApp } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { toast } from '@/components/common'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /**
  * 能力应用渲染器(2026-11-13 立)
@@ -843,13 +843,13 @@ function FormBlock({ block, runAction }: BlockProps) {
           />
         </div>
       ))}
-      <button
+      <Button
         type="submit"
         disabled={pending}
         className="inline-flex items-center rounded-md bg-cta px-3 py-1.5 text-body font-medium text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
       >
         {block.submitLabel}
-      </button>
+      </Button>
     </form>
   )
 }

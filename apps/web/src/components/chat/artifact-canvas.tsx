@@ -22,7 +22,7 @@ import {
   assistantTurnOf,
 } from '@/components/media/artifact-turn-badge'
 import { CanvasVersionMenu } from './canvas-overlay'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /**
  * Artifact 产物对象(工具执行产物,如 html / css / js 代码或图表产物)。
@@ -242,14 +242,14 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
       ) : (
         <div>
           <div className="flex items-center justify-end gap-2 bg-muted/30 px-2 py-1">
-            <button
+            <Button
               type="button"
               onClick={applyEdit}
               disabled={!dirty}
               className="rounded-md bg-cta px-2 py-0.5 text-size-badge text-cta-foreground disabled:opacity-40"
             >
               {t('canvasApplyRefresh')}
-            </button>
+            </Button>
           </div>
           <textarea
             value={draft}

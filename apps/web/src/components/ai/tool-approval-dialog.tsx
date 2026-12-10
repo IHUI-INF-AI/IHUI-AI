@@ -18,6 +18,7 @@
  * 唤醒阻塞中的工具协程;拒绝/超时的工具不执行,结果以 error 回填 LLM。
  */
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, Check, Globe, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react'
 import {
@@ -663,7 +664,7 @@ export function ToolApprovalDialog() {
             <AlertTriangle className="h-4 w-4" />
             {t('reject')}
           </button>
-          <button
+          <Button
             type="button"
             onClick={handleApproveClick}
             disabled={state.sending}
@@ -680,7 +681,7 @@ export function ToolApprovalDialog() {
               <Check className="h-4 w-4" />
             )}
             {t('approve')}
-          </button>
+          </Button>
         </>
       }
     >

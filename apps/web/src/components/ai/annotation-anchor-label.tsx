@@ -31,7 +31,7 @@ import {
   type AnnotationAnchorLabelId,
   type AnnotationAnchorState,
 } from '@ihui/shared/chat/annotation-anchors'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 export interface AnnotationAnchorLabelProps {
   /** 锚点坐标(kind + 各类坐标字段) */
@@ -130,7 +130,7 @@ export function AnnotationAnchorLabel({
             data-testid="annotation-anchor-note"
           />
           <div className="flex flex-wrap items-center gap-1">
-            <button
+            <Button
               type="button"
               onClick={handleAdd}
               disabled={note.trim().length === 0 || state === 'added'}
@@ -138,7 +138,7 @@ export function AnnotationAnchorLabel({
               data-action="add"
             >
               {t('addToTask')}
-            </button>
+            </Button>
             <TapTarget
               type="button"
               onClick={() => {

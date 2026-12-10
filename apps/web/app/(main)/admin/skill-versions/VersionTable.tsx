@@ -149,7 +149,7 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
                           <div className="flex items-center gap-3">
                             {/* 选择框 */}
                             {canCompare && (
-                              <button
+                              <Button
                                 type="button"
                                 className={`flex h-4 w-4 items-center justify-center rounded-md border transition-colors ${
                                   isCompareTarget
@@ -177,7 +177,7 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
                                 }}
                               >
                                 {isCompareTarget && <Check className="h-2.5 w-2.5" />}
-                              </button>
+                              </Button>
                             )}
                             <span className="font-medium">{v.version}</span>
                             {v.changelog && (

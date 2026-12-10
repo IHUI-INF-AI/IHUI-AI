@@ -31,7 +31,7 @@ import {
   type AnnotationAnchor,
   type AnnotationAnchorState,
 } from '@ihui/shared/chat/annotation-anchors'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /** D22 文本引用事件名(message-input.tsx 消费者监听的同一通道)。 */
 export const ADD_TEXT_REFERENCE_EVENT = 'ihui:add-text-reference'
@@ -216,7 +216,7 @@ export function AnnotationAnchorCapture({
             data-testid="annotation-anchor-note"
           />
           <div className="flex flex-wrap items-center gap-1">
-            <button
+            <Button
               type="button"
               onClick={handleAdd}
               disabled={note.trim().length === 0 || state === 'added'}
@@ -224,7 +224,7 @@ export function AnnotationAnchorCapture({
               data-action="add"
             >
               {t('addToTask')}
-            </button>
+            </Button>
             <TapTarget
               type="button"
               onClick={() => {

@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { Check, Code2, Eye, History } from 'lucide-react'
-import { CloseButton, TapTarget } from '@ihui/ui-react'
+import { Button, CloseButton, TapTarget } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
@@ -207,14 +207,14 @@ export function CanvasOverlay() {
           </TapTarget>
           <CanvasVersionMenu versions={versions} onRevert={(i) => revertToVersion(i)} />
           {tab === 'code' && (
-            <button
+            <Button
               type="button"
               onClick={applyEdit}
               disabled={!dirty}
               className="rounded-md bg-cta px-2 py-1 text-size-caption text-cta-foreground disabled:opacity-40"
             >
               {t('canvasApplyRefresh')}
-            </button>
+            </Button>
           )}
           <Tooltip content={t('canvasExitFullscreen')}>
             <CloseButton aria-label={t('canvasExitFullscreen')} onClick={closeCanvas} />

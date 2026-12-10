@@ -16,6 +16,7 @@
  */
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { FilePlus2, Loader2 } from 'lucide-react'
 import { confirmDialog } from '@/components/feedback'
@@ -141,7 +142,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
             className="h-40 w-full resize-y rounded-md border border-border bg-background p-2 font-mono text-size-caption text-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           />
           <div className="flex gap-2">
-            <button
+            <Button
               type="button"
               onClick={handleWrite}
               disabled={busy !== null || !draft.trim()}
@@ -152,7 +153,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
             >
               {busy === 'write' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span>{busy === 'write' ? t('agentsMd.writing') : t('agentsMd.write')}</span>
-            </button>
+            </Button>
             <button
               type="button"
               onClick={handleDiscard}

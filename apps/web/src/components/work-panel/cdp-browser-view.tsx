@@ -22,6 +22,7 @@
  */
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import {
@@ -884,7 +885,7 @@ export function CdpBrowserView({
       </button>
       {/* 2026-11-24:画中画监看 —— 浮窗只读,点「接管」回主面板操作 */}
       {pipSupported && (
-        <button
+        <Button
           type="button"
           onClick={handleTogglePip}
           aria-pressed={pipOn}
@@ -898,7 +899,7 @@ export function CdpBrowserView({
         >
           <PictureInPicture2 className="h-3 w-3 shrink-0" />
           {pipOn ? t('pipMonitorActive') : t('pipMonitor')}
-        </button>
+        </Button>
       )}
       {picked && (
         <AnnotationStylePanel
@@ -946,14 +947,14 @@ export function CdpBrowserView({
               className="h-14 w-full resize-none rounded-md border border-input bg-background p-1.5 font-mono text-size-badge focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               spellCheck={false}
             />
-            <button
+            <Button
               type="button"
               onClick={runJs}
               disabled={!jsCode.trim()}
               className="mt-1 rounded-md bg-cta px-2 py-1 text-size-badge font-medium text-cta-foreground disabled:opacity-50"
             >
               {t('run')}
-            </button>
+            </Button>
             {jsResult && (
               <pre className="thin-scroll mt-1.5 max-h-24 overflow-auto rounded bg-muted/40 p-1.5 font-mono text-size-badge leading-relaxed text-foreground">
                 {jsResult}

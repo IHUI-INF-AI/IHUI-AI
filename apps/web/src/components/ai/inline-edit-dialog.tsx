@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, X, Loader2, Sparkles, AlertCircle } from 'lucide-react'
-import { CloseButton, TapTarget } from '@ihui/ui-react'
+import { Button, CloseButton, TapTarget } from '@ihui/ui-react'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { useInlineEditStore } from '@/stores/inline-edit'
 import { useInlineEdit } from '@/hooks/use-inline-edit'
@@ -160,13 +160,13 @@ export function InlineEditDialog() {
               <X className="h-3 w-3" />
               <span>{t('reject')}</span>
             </button>
-            <button
+            <Button
               onClick={acceptPatch}
               className="flex items-center gap-1 rounded-md bg-cta px-2 py-1 text-label text-cta-foreground hover:bg-cta/90"
             >
               <Check className="h-3 w-3" />
               <span>{t('accept')}</span>
-            </button>
+            </Button>
           </div>
         </div>
       )}

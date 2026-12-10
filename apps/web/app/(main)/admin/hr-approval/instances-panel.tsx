@@ -14,6 +14,7 @@
  */
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -132,13 +133,13 @@ export function InstancesPanel() {
             placeholder={t('leaveIdPlaceholder')}
           />
         </label>
-        <button
+        <Button
           className="font-[weight:inherit] rounded-md bg-cta px-3 py-1.5 text-body text-cta-foreground disabled:opacity-50"
           disabled={submitMut.isPending}
           onClick={() => submitMut.mutate()}
         >
           {t('submitLeave')}
-        </button>
+        </Button>
       </div>
 
       {approverId === '' ? (

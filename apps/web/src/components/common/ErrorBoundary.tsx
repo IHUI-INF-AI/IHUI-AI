@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { AlertCircle, RefreshCw } from 'lucide-react'
 import { redactCrashText } from '@ihui/shared/utils/redact'
@@ -49,13 +50,13 @@ export function ErrorFallback({ error, onReset }: { error?: Error; onReset: () =
       <p className="max-w-md text-body text-muted-foreground">
         {error?.message ?? t('unknownError')}
       </p>
-      <button
+      <Button
         onClick={onReset}
         className="mt-2 inline-flex items-center gap-2 rounded-md bg-cta px-4 py-2 text-body font-medium text-cta-foreground hover:bg-cta/90"
       >
         <RefreshCw className="h-4 w-4" />
         {t('retry')}
-      </button>
+      </Button>
     </div>
   )
 }
@@ -71,13 +72,13 @@ function StaticErrorFallback({ onReset }: { onReset?: () => void }) {
       <AlertCircle className="h-10 w-10 text-destructive" />
       <h1 className="text-display font-bold">页面出错了</h1>
       <p className="text-muted-foreground">应用发生了错误,请刷新页面重试</p>
-      <button
+      <Button
         type="button"
         onClick={onReset}
         className="rounded-md bg-cta px-4 py-2 text-cta-foreground"
       >
         重试
-      </button>
+      </Button>
     </div>
   )
 }
@@ -127,13 +128,13 @@ function AiAssistErrorFallback({ error, onReset }: { error?: Error; onReset?: ()
           }}
         />
       </div>
-      <button
+      <Button
         type="button"
         onClick={onReset}
         className="rounded-md bg-cta px-4 py-2 text-cta-foreground"
       >
         重试
-      </button>
+      </Button>
     </div>
   )
 }

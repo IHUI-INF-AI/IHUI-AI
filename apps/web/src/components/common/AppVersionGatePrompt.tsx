@@ -16,7 +16,7 @@ import {
 } from '@/lib/app-version-gate'
 import { isTauri } from '@/lib/tauri-bridge'
 import { UpdateNoticeCard } from './UpdateNoticeCard'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /**
  * app-version 闸门的**渲染端**(2026-10-27 立)。
@@ -210,14 +210,14 @@ export function AppVersionGatePrompt(): React.JSX.Element | null {
           >
             {t('gateQuit')}
           </TapTarget>
-          <button
+          <Button
             type="button"
             onClick={handleUpdate}
             disabled={state === 'installing'}
             className="rounded-md bg-cta px-4 py-1.5 text-body font-medium text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
           >
             {state === 'installing' ? t('installing') : t('gateUpdateNow')}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

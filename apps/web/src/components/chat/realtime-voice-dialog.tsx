@@ -21,6 +21,7 @@
  * 所有动画都跟随同一个 level 变量,不会各演各的。
  */
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { createPortal } from 'react-dom'
 import { AudioLines, Mic, Square, X } from 'lucide-react'
 import { useRealtimeVoice, type RealtimeVoiceState } from '@/hooks/use-realtime-voice'
@@ -327,7 +328,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
             aria-hidden
             className="pointer-events-none absolute -inset-2 rounded-full bg-cta/5"
           />
-          <button
+          <Button
             type="button"
             aria-label={active ? '结束对话' : '开始对话'}
             disabled={voice.state === 'connecting'}
@@ -342,7 +343,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
             ) : (
               <Mic className="h-7 w-7" />
             )}
-          </button>
+          </Button>
         </div>
 
         {active ? (

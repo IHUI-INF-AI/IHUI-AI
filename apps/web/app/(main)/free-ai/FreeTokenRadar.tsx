@@ -53,7 +53,7 @@ import { cn } from '@/lib/utils'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { FreeTokenClaimDialog } from './FreeTokenClaimDialog'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /** 筛选维度。 */
 type Filter = 'all' | FreeTokenCadence
@@ -472,7 +472,7 @@ export function FreeTokenRadar() {
             className="mt-2 w-full rounded-md border bg-background px-2.5 py-1.5 text-label outline-none focus:border-violet-400/50"
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <button
+            <Button
               type="submit"
               disabled={reportBusy || !reportUrl.trim()}
               className="inline-flex items-center gap-1 rounded-md bg-cta px-2.5 py-1.5 text-size-badge font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
@@ -483,7 +483,7 @@ export function FreeTokenRadar() {
                 <Send className="h-3 w-3" />
               )}
               {t('radarReportSubmit')}
-            </button>
+            </Button>
             {reportMsg && (
               <span className="text-size-badge text-muted-foreground">{reportMsg}</span>
             )}

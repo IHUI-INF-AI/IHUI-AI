@@ -74,7 +74,7 @@ import { WorkspaceFolderSelector } from '@/components/ai/workspace-folder-select
 import { DispatchSubagentDialog } from '@/components/ai/dispatch-subagent-dialog'
 import type { BackgroundAgent, SwarmData } from '@/components/ai/types'
 import type { SubagentDispatch } from '@ihui/shared/subagents'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /** Trace 面板数据由本地消息派生(AgentTraceViewer 契约) */
 interface TraceData {
@@ -233,7 +233,7 @@ function WorkspacePanelTab() {
         selected={selected ?? undefined}
         onSelect={setSelected}
       />
-      <button
+      <Button
         type="button"
         data-testid="workspace-folder-apply"
         disabled={!selectedNode}
@@ -246,7 +246,7 @@ function WorkspacePanelTab() {
         )}
       >
         {t('apply')}
-      </button>
+      </Button>
       <p className="text-size-badge text-muted-foreground">{t('hint')}</p>
     </div>
   )

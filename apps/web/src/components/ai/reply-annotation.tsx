@@ -18,7 +18,7 @@ import {
   selectionToAnchor,
   updateAnnotationComment,
 } from '@/lib/annotations'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 interface ReplyAnnotationLayerProps {
   /** 所属 AI 回复消息 id */
@@ -220,7 +220,7 @@ export function ReplyAnnotationLayer({
             data-testid="annotation-input"
           />
           <div className="mt-1 flex items-center gap-1.5">
-            <button
+            <Button
               type="button"
               onClick={submitAnnotation}
               disabled={draft.trim().length === 0}
@@ -228,7 +228,7 @@ export function ReplyAnnotationLayer({
               data-testid="annotation-save"
             >
               {t('save')}
-            </button>
+            </Button>
             <TapTarget
               type="button"
               onClick={() => {

@@ -18,7 +18,7 @@ import {
   type AgentHookAction,
   type AgentHookEvent,
 } from '@/stores/agent-hooks'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /**
  * AgentHooksPanel — Hooks 事件系统配置面板(W28,2026-09-14 立,对齐 CodeBuddy Hooks)。
@@ -102,7 +102,7 @@ export function AgentHooksPanel() {
           />
         </div>
         <div className="flex gap-1.5">
-          <button
+          <Button
             type="button"
             data-testid="agent-hooks-add"
             onClick={handleAdd}
@@ -110,7 +110,7 @@ export function AgentHooksPanel() {
           >
             <Plus className="h-3 w-3" />
             {t('add')}
-          </button>
+          </Button>
           <button
             type="button"
             data-testid="agent-hooks-test"

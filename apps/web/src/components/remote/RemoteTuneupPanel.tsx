@@ -17,7 +17,7 @@
 import { createPortal } from 'react-dom'
 import { Shield, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /** 被控端体检项(/remote/tuneup 返回):一项一条结论,前端只负责画颜色 */
 export interface TuneupItem {
@@ -67,11 +67,11 @@ export function RemoteTuneupPanel({
       <div className="fixed inset-0 z-40" onClick={onClose} aria-hidden />
       <div className="fixed right-6 top-[120px] z-50 max-h-[72vh] w-[480px] overflow-y-auto rounded-xl border border-stroke-subtle bg-card p-3 shadow-lg">
         <div className="mb-1.5 flex items-center justify-between">
-          <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-foreground">
+          <span className="flex min-w-0 items-center gap-1.5 text-body font-medium text-foreground">
             <Shield className="h-4 w-4 shrink-0 text-muted-foreground" />
             被控端体检
             {hostname ? (
-              <span className="truncate text-xs text-muted-foreground">{hostname}</span>
+              <span className="font-[weight:inherit] truncate text-label text-muted-foreground">{hostname}</span>
             ) : null}
           </span>
           <TapTarget
@@ -117,7 +117,7 @@ export function RemoteTuneupPanel({
                   )}
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 text-xs text-foreground">
+                  <div className="font-[weight:inherit] flex items-center gap-1.5 text-label text-foreground">
                     {it.label}
                     {it.fixable && it.level !== 'ok' && (
                       <span className="rounded bg-amber-500/10 px-1 text-[10px] text-amber-600">
@@ -137,18 +137,18 @@ export function RemoteTuneupPanel({
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="rounded-md border border-stroke-default px-2.5 py-1.5 text-xs text-foreground hover:bg-accent disabled:opacity-50"
+            className="font-[weight:inherit] rounded-md border border-stroke-default px-2.5 py-1.5 text-label text-foreground hover:bg-accent disabled:opacity-50"
           >
             {loading ? '检查中…' : '重新检查'}
           </button>
-          <button
+          <Button
             type="button"
             onClick={onApply}
             disabled={applying || !hasFixable}
-            className="flex-1 rounded-md bg-cta px-3 py-1.5 text-xs font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="flex-1 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {applying ? '正在写入…' : '一键优化编码 / 提示符 / 快速编辑'}
-          </button>
+          </Button>
         </div>
         <p className="mt-1.5 text-[10px] leading-4 text-muted-foreground">
           只改这三项用户级设置,随时能改回;长路径、时间服务、SSH
@@ -159,3 +159,4 @@ export function RemoteTuneupPanel({
     document.body,
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -23,7 +23,7 @@
 
 import { useTranslations } from 'next-intl'
 import { X, ShieldAlert } from 'lucide-react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { NESTED_FLOATING_OVERLAY_Z_CLASS, NESTED_FLOATING_Z_CLASS } from '@/lib/floating-layer'
 
@@ -79,7 +79,7 @@ export function PermissionModeInfoModal({ mode, onClose }: PermissionModeInfoMod
         </div>
 
         <div className="flex justify-end pt-1">
-          <button
+          <Button
             type="button"
             onClick={onClose}
             className="inline-flex items-center gap-1 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground hover:bg-cta/90"
@@ -87,7 +87,7 @@ export function PermissionModeInfoModal({ mode, onClose }: PermissionModeInfoMod
           >
             {t('infoModalClose')}
             <X className="h-3 w-3" aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </DialogContent>
     </Dialog>
