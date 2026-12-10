@@ -207,6 +207,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
       onForward,
       onReload,
       onStop,
+      onRepair,
       onOpenExternal,
       canBack,
       canForward,

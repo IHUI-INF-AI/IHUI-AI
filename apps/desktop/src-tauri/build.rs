@@ -68,6 +68,8 @@ fn main() {
             "embedded_browser_dock_history_clear",
             "embedded_browser_dock_popout",
             "embedded_browser_dock_devtools",
+            "embedded_browser_dock_zoom",
+            "embedded_browser_dock_find",
     // 2026-11-25:画中画小窗(缩窗 + 置顶)
     "embedded_browser_pip",
     // 2026-11-25:AI 画中画监看窗(独立窗口加载 Web /browser-pip)
