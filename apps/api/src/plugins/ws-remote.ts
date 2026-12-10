@@ -75,6 +75,8 @@ interface ViewerBinding {
 const devicesByUser = new Map<string, Map<string, DeviceRoom>>()
 /** 还没配上设备的控制端 */
 const pendingViewers = new Map<WebSocket, ViewerBinding>()
+/** 控制端连接与其绑定（被控端断开时把活着的控制端转回 pending，主连接重启后自动挂回） */
+const viewerBindings = new Map<WebSocket, ViewerBinding>()
 
 /**
  * 免密协助连接码：被控端在自己屏幕上显示一组短码，控制端免登录输入这组码即可建立通道。
@@ -470,6 +472,14 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           forgetDevice(userId, room)
           for (const viewer of room.viewers) {
             sendJson(viewer, { type: 'host_offline', deviceId })
+            // 被控端重启（更新/断网重连）时，活着的控制端转回等待队列：
+            // 新主连接上线后 drainPendingViewers 自动挂回并补发 paired(hostOnline=true)，
+            // 页面无需手动重新连接就能恢复画面。
+            const binding = viewerBindings.get(viewer)
+            if (binding && viewer.readyState === 1) {
+              binding.room = null
+              pendingViewers.set(viewer, binding)
+            }
           }
           for (const [pendingSocket, binding] of pendingViewers) {
             if (binding.userId === userId && binding.wantedDeviceId === deviceId) {
@@ -506,6 +516,7 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           deviceId: binding.wantedDeviceId,
         })
       }
+      viewerBindings.set(socket, binding)
 
       socket.on('message', (data: Buffer, isBinary: boolean) => {
         const room = binding.room
@@ -517,6 +528,7 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
       socket.on('close', () => {
         limiter.release(userId)
         pendingViewers.delete(socket)
+        viewerBindings.delete(socket)
         const room = binding.room
         if (room) {
           room.viewers.delete(socket)
