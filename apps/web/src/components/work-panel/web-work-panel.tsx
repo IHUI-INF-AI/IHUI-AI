@@ -898,6 +898,18 @@ export function WebWorkPanel() {
     if (right > clipRight) right = clipRight
     if (top < clipTop) top = clipTop
     if (bottom > clipBottom) bottom = clipBottom
+    // 2026-12-11 真机漂移根治：工作区面板是覆盖层，DOM 左边可能伸到左侧对话区
+    // 下面（用户看到网页从对话区右缘开始，原生窗却从更左边铺起，左半被盖住）。
+    // 标签条是浏览器列自己的首行，用它的左右缘把原生页夹到真正可见的列内，
+    // 窗口左侧栏宽度怎么变都不会再漂。
+    const strip = document.querySelector<HTMLElement>('[data-ihui-dock-strip]')
+    if (strip) {
+      const sr = strip.getBoundingClientRect()
+      if (sr.width > 80) {
+        if (left < sr.left) left = sr.left
+        if (right > sr.right) right = sr.right
+      }
+    }
     if (right - left < 80 || bottom - top < 80) return null
     let radius = parseFloat(cs.borderBottomLeftRadius)
     if (!Number.isFinite(radius) || cs.borderBottomLeftRadius.includes('%')) radius = 8
@@ -966,8 +978,14 @@ export function WebWorkPanel() {
     void sync()
     window.addEventListener('resize', sync)
     const host = document.querySelector('[data-ihui-dock-host]')
+    const strip = document.querySelector('[data-ihui-dock-strip]')
+    const panel = document.querySelector('[data-testid="web-work-panel"]')
     const ro = host ? new ResizeObserver(() => void sync()) : null
-    if (host && ro) ro.observe(host)
+    if (ro) {
+      if (host) ro.observe(host)
+      if (strip) ro.observe(strip)
+      if (panel) ro.observe(panel)
+    }
     // 兜底轮询:resize 与 ResizeObserver 已覆盖真实的布局变化,这里只是万一有
     // 量不到的情况(如父级 transform 动画)不把原生层留在错位置 —— 2s 足够,
     // 频率降到原来的 1/2.5(每次 setInterval 唤醒都要过一遍事件循环)。
@@ -1027,7 +1045,10 @@ export function WebWorkPanel() {
   // 停靠档的原生标签条(单独一排,经 WorkPanel 的 topSlot 渲染在工具条之上):
   // 内置 tab 行此时置空(tabs 传 []),所以整个面板只有这一排标签 —— 2026-12-03 用户「不能两排」。
   const dockTabStrip = isDockedMode ? (
-    <div className="flex shrink-0 items-center gap-1 overflow-x-auto bg-muted/30 px-1.5 py-1">
+    <div
+      data-ihui-dock-strip
+      className="flex shrink-0 items-center gap-1 overflow-x-auto bg-muted/30 px-1.5 py-1"
+    >
       {dockTabs.map((t) => (
         <div
           key={t.id}
