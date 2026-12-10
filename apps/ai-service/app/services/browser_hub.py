@@ -2889,6 +2889,27 @@ class BrowserHub:
         """
         if not self._started or not self._browser:
             await self.start()
+        else:
+            # 2026-12-10 根治：Chromium 进程崩了但 `_browser` 句柄还在时，
+            # 旧逻辑会一直拿死句柄 `new_context()` → TargetClosedError → 前端只看到
+            # 「服务内部错误」。这里主动探活，断了就整机重启后再建会话。
+            # `is_connected` 是 Playwright Browser 的公开探活口；测试替身没有时按可用处理。
+            probe = getattr(self._browser, "is_connected", None)
+            try:
+                connected = True if probe is None else bool(probe())
+            except Exception:  # noqa: BLE001 — 探活本身失败按断开处理
+                connected = False
+            if not connected:
+                logger.warning("[browser_hub] 浏览器内核连接已断开，自动重启后再建会话")
+                try:
+                    await self.stop()
+                except Exception:  # noqa: BLE001 — 停不干净也要把状态复位，继续重启
+                    logger.warning("[browser_hub] 重启前关闭旧内核失败", exc_info=True)
+                    self._browser = None
+                    self._playwright = None
+                    self._started = False
+                    self._restored = False
+                await self.start()
         assert self._browser is not None
 
         # 2026-11-01 安全强化:初始 URL 与 navigate 同闸(创建会话即导航,等价入口)。

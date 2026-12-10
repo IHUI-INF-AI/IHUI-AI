@@ -24,8 +24,10 @@
  */
 
 import * as React from 'react'
-import { toast } from '@/components/common'
 import { TurnstileWidget } from './TurnstileWidget'
+
+/** 验证控件的锚点 id：提交被拦时把用户视线带到真正要操作的地方。 */
+const TURNSTILE_ANCHOR_ID = 'ihui-turnstile-anchor'
 
 /* -------------------------------------------------------------------------- */
 /* Turnstile Context                                                           */
@@ -84,6 +86,8 @@ interface TurnstileSlotContextValue {
   handleError: (error: string) => void
   /** 透传给 widget 的重置信号（见 TurnstileWidgetProps.resetSignal） */
   resetSignal: number
+  /** 提交被拦时的内联引导（不弹 toast，也不进对话留痕） */
+  gateHint: string | null
 }
 
 const TurnstileSlotContext = React.createContext<TurnstileSlotContextValue | null>(null)
@@ -98,13 +102,22 @@ export function TurnstileSlot({ className }: { className?: string }): React.Reac
   const slot = React.useContext(TurnstileSlotContext)
   if (!slot || slot.placement !== 'slot') return null
   return (
-    <div className={['flex w-full justify-center', className].filter(Boolean).join(' ')}>
-      <TurnstileWidget
-        onVerify={slot.handleVerify}
-        onExpire={slot.handleExpire}
-        onError={slot.handleError}
-        resetSignal={slot.resetSignal}
-      />
+    <div
+      className={['flex w-full flex-col items-center gap-2', className].filter(Boolean).join(' ')}
+    >
+      <div id={TURNSTILE_ANCHOR_ID} className="flex w-full justify-center">
+        <TurnstileWidget
+          onVerify={slot.handleVerify}
+          onExpire={slot.handleExpire}
+          onError={slot.handleError}
+          resetSignal={slot.resetSignal}
+        />
+      </div>
+      {slot.gateHint ? (
+        <p role="alert" className="text-center text-xs text-destructive">
+          {slot.gateHint}
+        </p>
+      ) : null}
     </div>
   )
 }
@@ -168,6 +181,9 @@ function TurnstileEnabledShell({
   const [sdkFailed, setSdkFailed] = React.useState(false)
   // 2026-12-04 立：挑战超时降级标记。见下方 useEffect 与 handleSubmitCapture。
   const [challengeStalled, setChallengeStalled] = React.useState(false)
+  // 2026-12-10 立：未完成验证就提交时，在控件旁给一句内联引导。
+  // 这是"下一步该做什么"，不是系统故障；不弹 toast，也不写进对话留痕。
+  const [gateHint, setGateHint] = React.useState<string | null>(null)
 
   // ref 保持最新回调，避免 widget 因回调引用变化重渲染
   const verifiedCbRef = React.useRef(onTurnstileVerified)
@@ -180,6 +196,7 @@ function TurnstileEnabledShell({
   const handleVerify = React.useCallback((tk: string): void => {
     setToken(tk)
     setChallengeStalled(false)
+    setGateHint(null)
     verifiedCbRef.current?.(tk)
   }, [])
 
@@ -202,6 +219,7 @@ function TurnstileEnabledShell({
   const reset = React.useCallback((): void => {
     setToken(null)
     setChallengeStalled(false)
+    setGateHint(null)
     setResetSignal((n) => n + 1)
   }, [])
 
@@ -232,7 +250,11 @@ function TurnstileEnabledShell({
       if (!token) {
         e.preventDefault()
         e.stopPropagation()
-        toast.error('请先完成人机验证')
+        setGateHint('请先完成上方的人机验证，再点登录')
+        // 弹窗里控件可能在折叠区下方：把视线带过去，避免用户只看到一句提示却找不到控件。
+        document
+          .getElementById(TURNSTILE_ANCHOR_ID)
+          ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
       }
     },
     [enforceSubmitGate, sdkFailed, challengeStalled, token],
@@ -244,8 +266,8 @@ function TurnstileEnabledShell({
   )
 
   const slotValue = React.useMemo<TurnstileSlotContextValue>(
-    () => ({ placement, handleVerify, handleExpire, handleError, resetSignal }),
-    [placement, handleVerify, handleExpire, handleError, resetSignal],
+    () => ({ placement, handleVerify, handleExpire, handleError, resetSignal, gateHint }),
+    [placement, handleVerify, handleExpire, handleError, resetSignal, gateHint],
   )
 
   return (
@@ -257,12 +279,21 @@ function TurnstileEnabledShell({
         <div onSubmitCapture={handleSubmitCapture} className="px-4">
           {children}
           {placement === 'inline' && (
-            <TurnstileWidget
-              onVerify={handleVerify}
-              onExpire={handleExpire}
-              onError={handleError}
-              resetSignal={resetSignal}
-            />
+            <div className="flex w-full flex-col items-center gap-2">
+              <div id={TURNSTILE_ANCHOR_ID} className="flex w-full justify-center">
+                <TurnstileWidget
+                  onVerify={handleVerify}
+                  onExpire={handleExpire}
+                  onError={handleError}
+                  resetSignal={resetSignal}
+                />
+              </div>
+              {gateHint ? (
+                <p role="alert" className="text-center text-xs text-destructive">
+                  {gateHint}
+                </p>
+              ) : null}
+            </div>
           )}
         </div>
       </TurnstileContext.Provider>

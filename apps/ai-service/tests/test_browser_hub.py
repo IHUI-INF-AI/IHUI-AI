@@ -1135,6 +1135,32 @@ async def test_create_session_autostarts(monkeypatch):
     assert h.session_count == 1
 
 
+async def test_create_session_restarts_when_browser_disconnected(monkeypatch):
+    """2026-12-10：内核断了但句柄还在时，先重启再建会话（不再拿死句柄 new_context）。"""
+    loop = asyncio.get_running_loop()
+    dead = FakeBrowser()
+    dead.is_connected = lambda: False  # type: ignore[attr-defined]
+    h = _make_hub(loop, browser=dead)
+    calls: list[str] = []
+
+    async def fake_stop(self):
+        calls.append("stop")
+        self._browser = None
+        self._started = False
+
+    async def fake_start(self):
+        calls.append("start")
+        self._browser = FakeBrowser()
+        self._started = True
+
+    monkeypatch.setattr(bh.BrowserHub, "stop", fake_stop)
+    monkeypatch.setattr(bh.BrowserHub, "start", fake_start)
+
+    with pytest.raises(ValueError):
+        await h.create_session(url="about:blank")
+    assert calls == ["stop", "start"]
+
+
 async def test_create_session_dedup_same_url():
     loop = asyncio.get_running_loop()
     h = _make_hub(loop, browser=FakeBrowser())

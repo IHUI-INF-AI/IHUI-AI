@@ -153,6 +153,14 @@ describe('groupNoticesForDisplay — 只折叠连续同文同类型', () => {
       ['c', 1],
     ])
   })
+  it('已知历史噪声不进入展示;真实错误照常保留', () => {
+    const out = groupNoticesForDisplay([
+      notice({ id: 'a', kind: 'warning', text: '桌面端部分功能正在准备中，更新完成后自动可用。' }),
+      notice({ id: 'b', kind: 'error', text: '请先完成人机验证' }),
+      notice({ id: 'c', kind: 'error', text: '按模板监看 · 浏览器内核已断开' }),
+    ])
+    expect(out.map((n) => n.id)).toEqual(['c'])
+  })
 })
 
 describe('isNoticeKind — 封闭集守卫', () => {

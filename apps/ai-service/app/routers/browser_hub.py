@@ -567,6 +567,53 @@ def _task_denial(exc: TaskValidationError) -> HTTPException:
     return HTTPException(status_code=400, detail=f"{exc.code}: {exc.message}")
 
 
+def _browser_start_detail(exc: Exception) -> str:
+    """把浏览器侧异常翻成用户能照做的一句话（不回显内部堆栈/路径）。
+
+    2026-12-10 根治：此前 `start_task_template` 只接 `ValueError`，Playwright 的
+    `TargetClosedError`/`BrowserClosedError` 会一路冒到全局兜底，前端只看到
+    「服务内部错误」——既不知道发生了什么，也不知道下一步点哪里。
+    """
+    name = type(exc).__name__
+    message = str(exc)
+    lowered = message.lower()
+    if isinstance(exc, (TimeoutError, asyncio.TimeoutError)) or "Timeout" in name:
+        return "浏览器启动超时，请稍后重试"
+    if any(
+        marker in name
+        for marker in ("TargetClosed", "BrowserClosed", "BrowserError", "PlaywrightError")
+    ) or any(
+        marker in lowered
+        for marker in ("target closed", "browser has been closed", "page has been closed")
+    ):
+        return "浏览器内核已断开，请点“刷新画面”重建后重试"
+    if "net::" in message or "ERR_" in message:
+        return "目标页面暂时打不开，请检查网络或换一个页面后重试"
+    return "浏览器会话暂时不可用，请稍后重试"
+
+
+async def _persist_sessions_best_effort() -> None:
+    """持久化会话只是旁路：失败不能把已经成功的任务启动改写成 500。"""
+    try:
+        await hub.persist_sessions()
+    except Exception:  # noqa: BLE001 — 持久化失败只告警，不回滚已生效的任务
+        logger.warning("浏览器会话持久化失败（任务已生效，不回滚）", exc_info=True)
+
+
+async def _close_sessions_created_since(user_id: str, before_ids: set[str]) -> None:
+    """回收本次请求新建的会话，避免启动失败后留下占名额的空白 context。"""
+    try:
+        after_ids = set(hub.list_sessions(user_id))
+    except Exception:  # noqa: BLE001 — 回收是尽力而为，不能盖住原始错误
+        logger.warning("启动失败后列举会话失败，跳过回收", exc_info=True)
+        return
+    for session_id in after_ids - before_ids:
+        try:
+            await hub.close_session(session_id, owner_user_id=user_id)
+        except Exception:  # noqa: BLE001
+            logger.warning("启动失败后回收会话 %s 失败", session_id, exc_info=True)
+
+
 @router.get("/task-templates")
 async def get_task_templates(
     user_id: str = Depends(get_current_user_id),
@@ -614,6 +661,7 @@ async def start_task_template(
     """
     auto_created = False
     session = None
+    before_ids: set[str] = set()
     if body.session_id:
         try:
             session = hub.require_tab(_tab_scope(body.session_id, user_id))
@@ -631,6 +679,10 @@ async def start_task_template(
             auto_created = session.session_id not in before_ids
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:  # noqa: BLE001 — 浏览器/内核异常统一翻成可执行提示
+            logger.exception("按模板监看：自动创建浏览器会话失败")
+            await _close_sessions_created_since(user_id, before_ids)
+            raise HTTPException(status_code=503, detail=_browser_start_detail(exc)) from exc
 
     try:
         task_body = TaskBindRequest(
@@ -643,8 +695,17 @@ async def start_task_template(
         if auto_created:
             await hub.close_session(session.session_id, owner_user_id=user_id)
         raise _task_denial(exc) from exc
+    except Exception as exc:  # noqa: BLE001 — 任务已建但绑定崩了，要回收并给可执行提示
+        logger.exception("按模板监看：任务模板启动失败 template=%s", template_id)
+        if auto_created:
+            try:
+                await hub.close_session(session.session_id, owner_user_id=user_id)
+            except Exception:  # noqa: BLE001
+                logger.warning("任务启动失败后回收会话 %s 失败", session.session_id, exc_info=True)
+        raise HTTPException(status_code=503, detail=_browser_start_detail(exc)) from exc
 
-    await hub.persist_sessions()
+    # 2026-12-10 根治：持久化失败不再把成功启动改写成 500。
+    await _persist_sessions_best_effort()
     try:
         url = await session.get_current_url()
         title = await session.get_title()
@@ -696,7 +757,10 @@ async def bind_task(
         snapshot = await session.start_task(_task_payload(body, user_id))
     except TaskValidationError as exc:
         raise _task_denial(exc) from exc
-    await hub.persist_sessions()
+    except Exception as exc:  # noqa: BLE001 — 同 start_task_template：不再冒成通用 500
+        logger.exception("绑定任务模板失败")
+        raise HTTPException(status_code=503, detail=_browser_start_detail(exc)) from exc
+    await _persist_sessions_best_effort()
     return {"code": 0, "message": "任务已绑定", "data": {"task": snapshot}}
 
 

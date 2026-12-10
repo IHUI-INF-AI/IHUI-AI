@@ -115,15 +115,15 @@ describe('NoticeLog:对话流内留痕', () => {
     const html = renderToStaticMarkup(
       createElement(NoticeLog, {
         notices: [
-          notice('n1', '桌面端部分功能正在准备中'),
-          notice('n2', '桌面端部分功能正在准备中'),
-          notice('n3', '桌面端部分功能正在准备中'),
+          notice('n1', '正在重连服务'),
+          notice('n2', '正在重连服务'),
+          notice('n3', '正在重连服务'),
         ],
       }),
     )
-    expect(html).toContain('桌面端部分功能正在准备中 ×3')
+    expect(html).toContain('正在重连服务 ×3')
     // 折叠后只应出现一条提示条(不是三行)
-    expect(html.match(/桌面端部分功能正在准备中/gu)).toHaveLength(1)
+    expect(html.match(/正在重连服务/gu)).toHaveLength(1)
   })
 })
 

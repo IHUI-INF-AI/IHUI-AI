@@ -104,11 +104,16 @@ function noticeTextFor(
 ): { kind: 'success' | 'error' | 'warning' | 'info'; text: string } | null {
   const kind = method === 'message' ? 'info' : method
   if (kind !== 'success' && kind !== 'error' && kind !== 'warning' && kind !== 'info') return null
+  const data = args[1]
+  // 显式退出留痕：表单引导、环境说明这类"不是系统故障"的提示不该堆进对话流。
+  // 调用方传 `{ noticeLog: false }` 即可（sonner 会忽略这个额外字段）。
+  if (data && typeof data === 'object' && (data as { noticeLog?: unknown }).noticeLog === false) {
+    return null
+  }
   const raw = args[0]
   const main =
     typeof raw === 'string' ? raw : raw instanceof Error ? toUserFriendlyMessage(raw) : ''
   if (!main.trim()) return null
-  const data = args[1]
   let extra = ''
   if (typeof data === 'string') extra = data
   else if (data && typeof data === 'object' && 'description' in data) {
