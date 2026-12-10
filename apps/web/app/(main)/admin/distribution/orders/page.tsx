@@ -52,7 +52,6 @@ export default function AdminDistributionOrdersPage() {
 
   const items = listQ.data?.items ?? listQ.data?.list ?? []
   const total = listQ.data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   const dateFmt = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
@@ -107,10 +106,8 @@ export default function AdminDistributionOrdersPage() {
         isLoading={listQ.isLoading}
         total={total}
         page={page}
-        totalPages={totalPages}
         fmtDate={fmtDate}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onPageChange={setPage}
       />
     </div>
   )

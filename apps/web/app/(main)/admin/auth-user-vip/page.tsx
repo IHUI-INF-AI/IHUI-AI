@@ -58,7 +58,6 @@ export default function AuthUserVipPage() {
 
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   const saveMut = useMutation({
     mutationFn: () =>
@@ -157,7 +156,7 @@ export default function AuthUserVipPage() {
         isLoading={isLoading}
         total={total}
         page={page}
-        totalPages={totalPages}
+        pageSize={PAGE_SIZE}
         onEdit={openEdit}
         onDelete={setDelId}
         onPageChange={setPage}

@@ -5,26 +5,12 @@
 'use client'
 
 import { useLocale } from 'next-intl'
-import {
-  Button,
-  Edit,
-  FileText,
-  Loader2,
-  Plus,
-  SearchInput,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  Trash2,
-} from '@ihui/ui-react'
+import { Button, Edit, FileText, Plus, SearchInput, Trash2 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
+import { DataTable, type Column } from '@/components/data'
 
 import { PAGE_SIZE, type Article, type ArticleStatus } from './types'
-import { ListPager } from '@/components/common'
 
 export interface ArticleTableProps {
   search: string
@@ -66,7 +52,6 @@ export function ArticleTable(props: ArticleTableProps) {
     onCreate,
   } = props
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const dateFmt = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
     month: '2-digit',
@@ -74,6 +59,84 @@ export function ArticleTable(props: ArticleTableProps) {
     hour: '2-digit',
     minute: '2-digit',
   })
+
+  const columns: Column<Article>[] = [
+    { key: 'title', title: '标题', render: (a) => <span className="font-medium">{a.title}</span> },
+    {
+      key: 'authorName',
+      title: '作者',
+      render: (a) => <span className="text-muted-foreground">{a.authorName ?? '—'}</span>,
+    },
+    {
+      key: 'categoryName',
+      title: '分类',
+      render: (a) => <span className="text-muted-foreground">{a.categoryName ?? '—'}</span>,
+    },
+    { key: 'viewCount', title: '浏览', render: (a) => a.viewCount },
+    {
+      key: 'status',
+      title: '状态',
+      render: (a) => {
+        const published = a.status === 'published'
+        return (
+          <button
+            onClick={() => onToggle(a)}
+            disabled={togglePending}
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium transition-colors',
+              published
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500 hover:bg-emerald-500/20'
+                : 'bg-muted text-muted-foreground hover:bg-muted/70',
+            )}
+          >
+            <span
+              className={cn(
+                'h-1.5 w-1.5 rounded-md',
+                published ? 'bg-emerald-500' : 'bg-muted-foreground',
+              )}
+            />
+            {published ? '已发布' : '草稿'}
+          </button>
+        )
+      },
+    },
+    {
+      key: 'createdAt',
+      title: '创建时间',
+      render: (a) => (
+        <span className="whitespace-nowrap text-label text-muted-foreground">
+          {dateFmt.format(new Date(a.createdAt))}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      align: 'right',
+      render: (a) => (
+        <div className="flex flex-nowrap items-center justify-end gap-1">
+          <Tooltip content="编辑">
+            <Button variant="ghost" size="sm" className="shrink-0" onClick={() => onEdit(a)}>
+              <Edit className="h-4 w-4 shrink-0" />
+            </Button>
+          </Tooltip>
+          <Tooltip content="删除">
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onDelete(a)}
+                className="shrink-0 text-destructive hover:text-destructive"
+                disabled={deletePending}
+              >
+                <Trash2 className="h-4 w-4 shrink-0" />
+              </Button>
+            </span>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <>
@@ -107,118 +170,23 @@ export function ArticleTable(props: ArticleTableProps) {
         </Button>
       </div>
 
-      <div className="overflow-x-auto ui-card rounded-lg border">
-        <Table>
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">标题</TableHead>
-              <TableHead className="px-4 py-2.5">作者</TableHead>
-              <TableHead className="px-4 py-2.5">分类</TableHead>
-              <TableHead className="px-4 py-2.5">浏览</TableHead>
-              <TableHead className="px-4 py-2.5">状态</TableHead>
-              <TableHead className="px-4 py-2.5">创建时间</TableHead>
-              <TableHead className="px-4 py-2.5 text-right">操作</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  加载中...
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={7} className="px-4 py-10 text-center text-destructive">
-                  {error.message}
-                </TableCell>
-              </TableRow>
-            ) : articles.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
-                  <FileText className="mx-auto mb-2 h-8 w-8 opacity-40" />
-                  暂无文章
-                </TableCell>
-              </TableRow>
-            ) : (
-              articles.map((a) => {
-                const published = a.status === 'published'
-                return (
-                  <TableRow key={a.id} className="hover:bg-muted/30">
-                    <TableCell className="px-4 py-2.5 font-medium">{a.title}</TableCell>
-                    <TableCell className="px-4 py-2.5 text-muted-foreground">
-                      {a.authorName ?? '—'}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 text-muted-foreground">
-                      {a.categoryName ?? '—'}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5">{a.viewCount}</TableCell>
-                    <TableCell className="px-4 py-2.5">
-                      <button
-                        onClick={() => onToggle(a)}
-                        disabled={togglePending}
-                        className={cn(
-                          'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium transition-colors',
-                          published
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500 hover:bg-emerald-500/20'
-                            : 'bg-muted text-muted-foreground hover:bg-muted/70',
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            'h-1.5 w-1.5 rounded-md',
-                            published ? 'bg-emerald-500' : 'bg-muted-foreground',
-                          )}
-                        />
-                        {published ? '已发布' : '草稿'}
-                      </button>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap px-4 py-2.5 text-label text-muted-foreground">
-                      {dateFmt.format(new Date(a.createdAt))}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 text-right">
-                      <div className="flex flex-nowrap items-center justify-end gap-1">
-                        <Tooltip content="编辑">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="shrink-0"
-                            onClick={() => onEdit(a)}
-                          >
-                            <Edit className="h-4 w-4 shrink-0" />
-                          </Button>
-                        </Tooltip>
-                        <Tooltip content="删除">
-                          <span className="inline-flex">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => onDelete(a)}
-                              className="shrink-0 text-destructive hover:text-destructive"
-                              disabled={deletePending}
-                            >
-                              <Trash2 className="h-4 w-4 shrink-0" />
-                            </Button>
-                          </span>
-                        </Tooltip>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      <ListPager
-        summary={`共 ${total} 条`}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={error ? [] : articles}
+        rowKey={(a) => a.id}
+        loading={isLoading}
+        emptyState={
+          error ? (
+            <div className="text-destructive">{error.message}</div>
+          ) : (
+            <div className="py-3">
+              <FileText className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              暂无文章
+            </div>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
     </>
   )
