@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-10T13:22:09.870Z",
+  "generatedAt": "2026-12-10T13:44:46.212Z",
   "fileCount": 654,
   "rules": [
     {
@@ -35,7 +35,7 @@
     "R2": 65,
     "R3": 2,
     "R4": 24,
-    "R5": 30
+    "R5": 28
   },
   "files": {
     "R1": {
@@ -111,7 +111,6 @@
       "screens/TokenValueScreen.tsx": 2
     },
     "R5": {
-      "components/AgentList.tsx": 1,
       "components/AgentShopList.tsx": 2,
       "components/BottomPopup.tsx": 1,
       "components/IpWhitelistPanel.tsx": 1,
@@ -122,7 +121,6 @@
       "components/chat/ChatSearchModal.tsx": 1,
       "components/chat/CompactionBoundaryNote.tsx": 1,
       "components/chat/GoalCard.tsx": 3,
-      "components/chat/NotesPanel.tsx": 1,
       "components/chat/SlashCommandPalette.tsx": 2,
       "components/chat/StreamInspectorSheet.tsx": 1,
       "components/chat/TurnTraceSheet.tsx": 1,

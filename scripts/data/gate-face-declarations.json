@@ -1387,7 +1387,7 @@
     },
     "scripts/check-typography-tokens.mjs": {
       "face": "head",
-      "reason": "字体排版门固定读 HEAD blob 全量审计(working tree 只用于修复),不提供 staged/worktree 分支"
+      "reason": "缺省面 = HEAD(逐文件对 HEAD^ 棘轮,只拦本次新增);显式 --staged 判索引(锚 HEAD)、--worktree 人工排查(锚 HEAD)、--full 全量档(存量即红,人工审计不进提交链)。三面均由本门 selectFace 自判,声明只填缺省面"
     }
   }
 }

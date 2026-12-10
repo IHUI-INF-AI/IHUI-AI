@@ -14,7 +14,6 @@ import { tokens } from '../../theme/active-tokens'
 import {
   FONT_WEIGHTS,
   rnRadius,
-  rnSpacing,
   rnType,
   taroSpacing,
   rnControlHeight,
@@ -24,6 +23,7 @@ import { formatShortDateTime } from '../../utils/date-utils'
 import { useDialogHeightStyle } from '../../lib/use-dialog-height'
 import { Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import Empty from '../common/Empty'
 
 /** durationMs → `m:ss`;0/负值视为「无时长」(回空串,行上只留创建时间) */
 function formatDuration(durationMs: number): string {
@@ -119,12 +119,6 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   // 空态沿用全仓 emptyText 口径(AgentList/BottomPopup 同值)
-  emptyText: {
-    textAlign: 'center',
-    paddingVertical: rnSpacing['2xl'],
-    fontSize: rnType.bodySm.size,
-    color: tokens.text.medium,
-  },
   errorText: {
     textAlign: 'center',
     paddingTop: rpx(48),
@@ -266,7 +260,7 @@ export function NotesPanel({
               </Tappable>
             </>
           ) : notes.length === 0 ? (
-            <Text style={styles.emptyText}>{tStatic('uiText.noVoiceNotes')}</Text>
+            <Empty bare text={tStatic('uiText.noVoiceNotes')} />
           ) : (
             <ScrollView style={styles.notesScroll} showsVerticalScrollIndicator={false}>
               {notes.map((note) => (

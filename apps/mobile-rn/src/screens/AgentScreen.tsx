@@ -719,14 +719,16 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         >
           {/* 2026-12-06:总管是主通用智能体,入口必须首屏可见。抽屉里它排在整列
               历史对话之后,进 App 根本看不到,所以在 AI 首屏顶部常驻一张入口卡。 */}
-          <Pressable
+          {/* 2026-12-10 真机定案:此处原先写 `style={({pressed}) => …}` —— Pressable 被
+              cssInterop 接管后函数形态被展开成 `{}`,整份样式静默消失,真机上呈现为
+              图标在上/标题在下/chevron 更下/左缘贴屏的竖排全宽裸块(四次打包+探针实测)。
+              改用 Tappable:内部持 pressed、以数组形态交给原生 Pressable。 */}
+          <Tappable
             onPress={() => navigation.navigate('Master')}
             accessibilityRole="button"
             accessibilityLabel={t('nav.master')}
-            style={({ pressed }) =>
-              pressed ? [styles.masterEntry, styles.masterEntryPressed] : styles.masterEntry
-            }
-            android_ripple={{ color: tokens.surface.muted }}
+            style={styles.masterEntry}
+            pressedStyle={styles.masterEntryPressed}
           >
             <View style={styles.masterEntryIcon}>
               <Sparkles size={22} color={tokens.brand.ctaForeground} />
@@ -740,7 +742,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
               </Text>
             </View>
             <ChevronRight size={20} color={tokens.text.medium} />
-          </Pressable>
+          </Tappable>
           {banners.length > 0 ? (
             <View style={styles.carouselWrap}>
               <Carousel

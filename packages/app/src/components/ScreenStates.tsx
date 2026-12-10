@@ -193,6 +193,12 @@ export interface EmptyStateProps {
   testID?: string
   /** 紧凑档(列表格/面板内用):不 flex、内边距一档、圆底 44、标题走 bodySm。不传即整屏档。 */
   dense?: boolean
+  /**
+   * 极简档:只渲染一行居中文字,不画图标圆、不渲染描述/按钮/问 AI。
+   * 为收编端内「`<Text style={styles.emptyText}>暂无数据</Text>`」这一真实形态而开:
+   * 该形态在全端十几个列表里逐份抄同一套样式,样式值与 stateBareText 逐项相等,换过来零观感变化。
+   */
+  bare?: boolean
 }
 
 export function EmptyState({
@@ -208,10 +214,18 @@ export function EmptyState({
   colorScheme = 'light',
   testID,
   dense = false,
+  bare = false,
 }: EmptyStateProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const askSlot = useAskAiSlot(askAiLabel, onAskAi, aiPrompt, title)
+  if (bare) {
+    return (
+      <Text style={styles.stateBareText} testID={testID}>
+        {title}
+      </Text>
+    )
+  }
   return (
     <View style={[styles.stateWrap, dense && styles.stateWrapDense]} testID={testID}>
       <View style={[styles.stateGlyphCircle, dense && styles.stateGlyphCircleDense]}>
@@ -402,6 +416,13 @@ function createStyles(tk: AppThemeTokens) {
     },
     stateGlyphCircleDense: { width: 44, height: 44 },
     stateTitleDense: { fontSize: rnType.bodySm.size },
+    // 极简档:与端内存量 emptyText 样式逐项相等(居中 / 上下 2xl / bodySm / text.medium)
+    stateBareText: {
+      textAlign: 'center',
+      paddingVertical: rnSpacing['2xl'],
+      fontSize: rnType.bodySm.size,
+      color: tk.text.medium,
+    },
     stateGlyph: { fontSize: GLYPH_BOX_SIZES.sm, color: tk.text.medium },
     stateTitle: {
       fontSize: rnType.strong.size,

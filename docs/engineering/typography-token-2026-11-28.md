@@ -69,8 +69,8 @@ H5 实拍反查又补了两处「令牌形状/变量落点」事故:
 - **字形盒**:图标、emoji、头像首字母、logo、装饰符等不是文字号阶,统一走 `GLYPH_BOX_SIZES`(RN/共享屏)与 `var(--glyph-*)`(小程序/CSS)/`--glyph-decor-*`(Web 装饰序号);数值不再散落在组件里。`@font-glyph` 仍保留为人工审计标注,但门禁的“字形盒豁免”读数为 0,不再靠豁免消红。
 - **其它文件级标注**:`@font-doc` 用于 PDF/PPTX/证书/分享图/导出 HTML/独立打印面保真;`@font-display` 用于品牌展示字族;`@font-config` 用于外观模式枚举;`@font-runtime` 用于代码编辑器/外观面板字号上下限;`@font-fallback` 用于独立错误页系统字体;`@font-ios` 用于 Safari 输入框 ≥16px 防缩放。`@font-face` 的字体资源元数据(含字符串内联的 `@font-face` 块)不判。
 - **标准类别名锁**:`packages/design-tokens/src/styles/tailwind-text-aliases.css` 必须存在 10 条 `--text-xs|sm|base|lg|xl|2xl|3xl|4xl|5xl|6xl → --text-*` 映射,缺任一条即红;该文件只许 Web/扩展端 import,不得并进 `tokens.css`(否则会被小程序同步复制并改坏 `text-sm`)。RN/小程序侧由 `tailwind-preset.js` 的 `fontSize` 映射锁同一组 10 档。
-- **面**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;自带 `--self-test` 54 个正反样本。
-- **现读**:`TYPOGRAPHY_TOKEN=PASS (0 raw font size/weight/family/style, 0 glyph-box exemptions, 1 ios exemptions, 15 doc files, face=worktree)`。
+- **面与档位(2026-12-10 收口)**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;三者一律按「**逐文件对锚点棘轮**」判,锚点 = 被审面的父面(HEAD 面锚 `HEAD^`,`--staged`/`--worktree` 锚 `HEAD`)。只有「该文件现读数 > 锚点读数」才算新增并判红;存量只报数不阻塞(AGENTS §5/§12e)。原实现按全仓存量 blocking,存量涨到 58 处后 332/332p 对任何提交都恒红,实际效果是逼人 `HUSKY_SKIP_TYPOGRAPHY` 连带废掉整条守门链——这是本轮改造的直接原因。要看清账进度走 `--full` 全量档(任何裸值即红,人工审计用,不进提交链)。自带 `--self-test` 60 个正反样本(含 6 条棘轮样本:持平/减少/增加/新文件/跨文件不抵扣/零违规)。
+- **现读**:`TYPOGRAPHY_TOKEN=PASS (新增 0 处;存量 58 处按文件对 HEAD^ 棘轮只报数,不阻塞,face=head)`。
 - **接线**:`scripts/guardian-runner.mjs` 注册 332/332p;`docs/GATEKEEPERS.md` 增条目与汇总表;根护栏清单重封。
 
 ## 5. 验证

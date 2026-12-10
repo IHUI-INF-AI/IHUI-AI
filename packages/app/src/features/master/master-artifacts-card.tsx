@@ -6,7 +6,8 @@
  * 产物卡片（2026-12-10 O76 第二十五刀），从产物屏的列表体原样抽出。
  */
 import { ExternalLink, FileText } from 'lucide-react-native'
-import { Pressable, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { MasterArtifactView } from './use-master-artifacts'
 import { formatArtifactTime, kindLabel } from './master-artifacts-meta'
@@ -79,7 +80,7 @@ export function MasterArtifactCard({
                       <View />
                     )}
                     {onOpenArtifact ? (
-                      <Pressable
+                      <Tappable
                         onPress={() => {
                           onError('')
                           // 打开是宿主的活（下载/预览/唤起系统）。失败只在这里留一行提示，
@@ -95,13 +96,14 @@ export function MasterArtifactCard({
                             onError(t('masterArtifacts.openFailed'))
                           }
                         }}
-                        style={({ pressed }) => [styles.openBtn, pressed && styles.openPressed]}
+                        style={styles.openBtn}
+                        pressedStyle={styles.openPressed}
                         accessibilityRole="button"
                         accessibilityLabel={`${t('masterArtifacts.open')} ${item.name}`}
                       >
                         <ExternalLink size={12} color={tk.brandAccent.deep} />
                         <Text style={styles.openText}>{t('masterArtifacts.open')}</Text>
-                      </Pressable>
+                      </Tappable>
                     ) : null}
                   </View>
                 </View>

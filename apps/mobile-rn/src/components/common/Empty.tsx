@@ -34,6 +34,8 @@ export interface EmptyProps {
   onAction?: () => void
   /** 紧凑档:列表格 / 面板内用(不占满屏、密度低一档)。整屏空态不要传。 */
   dense?: boolean
+  /** 极简档:只一行居中灰字(不画图标圆)。收编端内「暂无数据」纯文字形态用,零观感变化。 */
+  bare?: boolean
 }
 
 const DEFAULT_ICON = PackageOpen
@@ -48,9 +50,15 @@ export default function Empty({
   actionText,
   onAction,
   dense = false,
+  bare = false,
 }: EmptyProps): React.JSX.Element {
   const { t } = useI18n()
   const text = textProp ?? t('common.empty')
+
+  // 极简档不画图标:跳过 icon 解析,直接交给共享层一行文字分支
+  if (bare) {
+    return <EmptyState title={text} bare />
+  }
 
   let glyph: string | undefined
   let iconNode: React.ReactNode
