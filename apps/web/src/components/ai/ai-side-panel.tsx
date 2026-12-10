@@ -150,6 +150,7 @@ import {
   snapDistanceFor,
   snapFabPosition,
   snapFloatPosition,
+  shouldAutoCollapseFloat,
   stickyEdgeOfFloat,
   useViewportSize,
   type AiFloatRect,
@@ -2064,6 +2065,41 @@ export function AISidePanel() {
     next: { x: number; y: number } | null
   } | null>(null)
 
+  // ─── 拉近满高自动收起(2026-12-10)───
+  // 面板被拉到视口 92% 以上时自动收成输入条(判断纯函数在 lib/ai-panel-bucket),
+  // 并**当场**在收起态里说一句"已经帮你收了、点这里展开":自动发生的形态变化
+  // 不解释就变成"面板怎么没了"。提示 3.2s 后自己退场,只占首次一条小字。
+  const [autoCollapseNotice, setAutoCollapseNotice] = React.useState(false)
+  const autoCollapseNoticeTimer = React.useRef<number | null>(null)
+  const collapseBecauseTooTall = React.useCallback(() => {
+    setFloatCollapsed(true)
+    setAutoCollapseNotice(true)
+    if (autoCollapseNoticeTimer.current !== null) {
+      window.clearTimeout(autoCollapseNoticeTimer.current)
+    }
+    autoCollapseNoticeTimer.current = window.setTimeout(() => {
+      autoCollapseNoticeTimer.current = null
+      setAutoCollapseNotice(false)
+    }, 3200)
+  }, [setFloatCollapsed])
+  const expandFromCollapsed = React.useCallback(() => {
+    if (autoCollapseNoticeTimer.current !== null) {
+      window.clearTimeout(autoCollapseNoticeTimer.current)
+      autoCollapseNoticeTimer.current = null
+    }
+    setAutoCollapseNotice(false)
+    setFloatCollapsed(false)
+  }, [setFloatCollapsed])
+  // 卸载清定时器
+  React.useEffect(
+    () => () => {
+      if (autoCollapseNoticeTimer.current !== null) {
+        window.clearTimeout(autoCollapseNoticeTimer.current)
+      }
+    },
+    [],
+  )
+
   const handleFloatDragStart = React.useCallback(
     (e: React.PointerEvent) => {
       if (!floatMode || floatMinimized || isSheet) return
@@ -2385,6 +2421,11 @@ export function AISidePanel() {
           // 吸附会把整块面板平移、连带移动对侧边(与拖拽移动的语义不同)。
           setFloatPosition({ x: rect.x, y: rect.y })
           setFloatSize({ width: rect.width, height: rect.height }, { customized: true })
+          // 拉得接近满高 ⇒ 自动收成输入条(2026-12-10 用户定档):再往上就是盖住整页,
+          // 不如把位置还给内容,留一个输入条 + 向上的展开按钮。
+          if (shouldAutoCollapseFloat(rect.height, window.innerHeight)) {
+            collapseBecauseTooTall()
+          }
         }
         floatResizeRef.current = null
         setResizing(false)
@@ -2416,6 +2457,7 @@ export function AISidePanel() {
       setResizing,
       setFloatResizeEdge,
       setFloatMaximized,
+      collapseBecauseTooTall,
     ],
   )
 
@@ -2452,8 +2494,12 @@ export function AISidePanel() {
       const maxX = Math.max(floatLeftBound, rightEdge - rect.width)
       setFloatPosition({ x: Math.min(Math.max(rect.x, floatLeftBound), maxX), y: rect.y })
       setFloatSize({ width: rect.width, height: rect.height }, { customized: true })
+      // 与鼠标缩放同一口径:键盘把高度顶到接近满高,同样自动收成输入条。
+      if (shouldAutoCollapseFloat(rect.height, window.innerHeight)) {
+        collapseBecauseTooTall()
+      }
     },
-    [floatLeftBound, floatRightBound, setFloatPosition, setFloatSize],
+    [floatLeftBound, floatRightBound, setFloatPosition, setFloatSize, collapseBecauseTooTall],
   )
 
   // ─── FAB(最小化图标)拖拽(2026-11-11 补)───
@@ -3083,13 +3129,35 @@ export function AISidePanel() {
                 onPointerDown={handleFloatDragStart}
                 // 双击拖拽条 = 展开(2026-12-09):收起态只有一个细手柄可抓,用户的第一直觉
                 // 就是双击它把面板拉回来;原先只能去找输入卡片里的"展开对话"按钮。
-                onDoubleClick={() => setFloatCollapsed(false)}
-                className="mx-4 flex shrink-0 cursor-grab justify-center pb-1.5 pt-1.5 active:cursor-grabbing"
+                onDoubleClick={expandFromCollapsed}
+                className="relative mx-4 flex shrink-0 cursor-grab justify-center pb-1.5 pt-1.5 active:cursor-grabbing"
               >
                 <span
                   aria-hidden="true"
                   className="h-1 w-10 rounded-full bg-border/70 transition-[width,background-color] duration-150 group-hover:w-12 group-hover:bg-foreground/30 group-active:w-12 group-active:bg-foreground/45"
                 />
+                {/* 自动收起的解释(2026-12-10):拉近满高被自动收成输入条时,在这里说一句
+                    "已收起,点 ↑ 展开",3.2s 后自己退场。自动发生的形态变化不解释 = 用户
+                    以为面板坏了。 */}
+                {autoCollapseNotice ? (
+                  <span className="pointer-events-none absolute right-9 top-1/2 -translate-y-1/2 whitespace-nowrap text-[11px] leading-none text-muted-foreground">
+                    已收起,点 ↑ 展开
+                  </span>
+                ) : null}
+                {/* 向上展开按钮(2026-12-10):面板拉到接近满高会被**自动**收成这条输入条,
+                    auto 收起来的东西必须有一个显眼的"往回走"的出口,不能指望用户先发现
+                    双击或去工具栏里翻图标。放右手边、紧贴手柄同一行,不额外占高度。 */}
+                <div className="absolute right-0 top-1/2 -translate-y-1/2">
+                  <Tooltip content={tc('expandConversation')}>
+                    <IconButton
+                      onClick={expandFromCollapsed}
+                      aria-label={tc('expandConversation')}
+                      data-testid="ai-panel-expand-collapsed"
+                    >
+                      <ChevronUp />
+                    </IconButton>
+                  </Tooltip>
+                </div>
               </div>
               {/* 页面感知条(2026-12-05 立,同日在 8daf8614 的版本号改动里被整体误删,此处还原):
                   面板从此知道「用户正在哪一页」,一键把页面名/标题写进输入框,
@@ -3098,7 +3166,7 @@ export function AISidePanel() {
                 <PageAssistChip
                   onAnalyze={(prompt) => {
                     useChatStore.setState({ draftInput: prompt })
-                    setFloatCollapsed(false)
+                    expandFromCollapsed()
                   }}
                 />
               </div>
@@ -3117,7 +3185,7 @@ export function AISidePanel() {
                 autoResolvedModel={conversationModel}
                 forceToolbarText
                 onFloatDragStart={handleFloatDragStart}
-                onTriggerClick={() => setFloatCollapsed(false)}
+                onTriggerClick={expandFromCollapsed}
                 compactTop
                 floatHeader={
                   <>
@@ -3126,7 +3194,7 @@ export function AISidePanel() {
                         "进入浮窗模式"按钮(floatMode)区分,故用独立 key expandConversation */}
                     <Tooltip content={tc('expandConversation')}>
                       <IconButton
-                        onClick={() => setFloatCollapsed(false)}
+                        onClick={expandFromCollapsed}
                         aria-label={tc('expandConversation')}
                       >
                         <ChevronUp />
