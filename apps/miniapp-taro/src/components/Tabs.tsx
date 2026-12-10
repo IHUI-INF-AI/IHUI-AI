@@ -16,21 +16,24 @@ import {
 } from '@ihui/shared/ui/tabs-spec'
 
 /**
- * 标签栏组件 —— 与 `packages/ui-native/src/tabs.tsx` 逐类对齐(「一模一样」契约)。
+ * 标签栏组件 —— 与 web 壳同一套 spec 取值档对齐(「一模一样」契约)。
  *
- * **取值档一律取自 `@ihui/shared/ui/tabs-spec`**(与 web 壳、RN 壳同源):改 spec 一处,三端同时跟随。
+ * **取值档一律取自 `@ihui/shared/ui/tabs-spec`**(与 web 壳同源):改 spec 一处,两端同时跟随。
  * 本文件只做「档 → 本端承载类」的映射;**类名字面量必须留在这里**(spec 不在 Tailwind 扫描面内)。
- * 映射表由 `scripts/gen-ui-mirror.mjs` 从 RN 壳派生,两端逐字相等 ⇒ 同一档位不可能渲染出两种尺寸。
+ * 映射表各端手写维护,同一档位与 web 壳对账一致 ⇒ 同一档位不可能渲染出两种尺寸。
  *
  * 两端共用同一份 `@ihui/design-tokens` Tailwind preset(颜色/间距/圆角档位),
- * 故同一组类名在 RN(NativeWind)与小程序(Taro)渲染出完全一致的视觉:
- * - 容器:`flex-row rounded-lg bg-muted h-9 p-1`(分段控件式标签栏;高度 36 档 = RN 同值)
+ * 故同一组类名在 web(Tailwind)与小程序(Taro)渲染出完全一致的视觉:
+ * - 容器:`flex-row rounded-lg bg-muted h-9 p-1`(分段控件式标签栏;高度 36 档)
  * - 项:   `flex-1 items-center justify-center rounded-md py-1`,激活态 `bg-background`
  * - 文案: `text-body font-medium`,激活 `text-foreground` / 未激活 `text-muted-foreground`
  *
- * 与 RN 的分歧(规则6 承载差异,逐条登记):
- * - RN 用 `Pressable` + `accessibilityRole`,本端 `View` 无该属性,改用类型安全的 `role` 等价映射;
- * - 本端额外保留非受控用法(`useState`),受控时以外部 `value` 为准 —— RN 只有受控形。
+ * 承载差异(规则6,逐条登记):
+ * - web 用 Radix Trigger 按内容定宽(横向 `px-3`);本端 `View` 以 `flex-1` 均分整条 list 宽度;
+ * - 本端额外保留非受控用法(`useState`),受控时以外部 `value` 为准。
+ *
+ * 注:RN 端旧第二实现 ui-native/tabs.tsx 已于 2026-12-09 退役(守门 341 S8),RN 页签唯一实现为
+ * common/SegmentedTabs.tsx,不与本组件对账。
  */
 
 const LIST_RADIUS_CLASS: Record<typeof TABS_LIST_RADIUS_TIER, string> = { lg: 'rounded-lg' }

@@ -42,7 +42,6 @@ const ATOMS = [
   'card',
   'input',
   'badge',
-  'tabs',
   'dialog',
   'tooltip',
   'vip-badge',
@@ -55,6 +54,8 @@ const ATOMS = [
 const EXEMPT = {
   collapsible:
     '行为/布局包裹组件:无盒模型几何可单一源(根节点仅 w-full,两端已同);web 无箭头动画、RN 有箭头旋转动画,视觉对齐属功能对齐(阶段2),不在样式 spec 范畴。',
+  tabs:
+    'RN 端第二实现 ui-native/tabs.tsx 已于 2026-12-09 退役(守门 341 S8);RN 页签唯一实现为 common/SegmentedTabs.tsx(恒高 control 档、brand.cta 黑白反转),几何档不接 tabs-spec。web 与小程序壳仍消费本 spec,仅 RN 腿不计入双端覆盖分母。',
 }
 
 // 个别原子的单一源不在 *-spec.ts,而在 @ihui/design-tokens(如 button 的 button-variants 表);

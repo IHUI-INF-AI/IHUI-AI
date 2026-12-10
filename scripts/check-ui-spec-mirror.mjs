@@ -9,9 +9,10 @@
  * 为什么要有它(现读):三端对齐的地基是 `packages/shared/src/ui/*-spec.ts` —— 组件的**取值档**
  * 收在一处,两端壳只做"档 → 本端承载类"的映射。改 spec 一处,两端同时变,这是"自动同步"的
  * 真正杠杆点。但**接线是分头做的**:
- *   · RN 壳(`packages/ui-native/src/*.tsx`):9 个组件已接 spec(badge/card/dialog/input/sheet/switch/tabs/tooltip/vip-badge);
- *   · 小程序壳(`apps/miniapp-taro/src/components/*.tsx`):17 个组件已接 spec(Avatar/NavBar/InputArea/…),
- *     但**与 RN 同名的 7 个一个都没接**(badge/card/input/sheet/switch/tabs/tooltip)。
+ *   · RN 壳(`packages/ui-native/src/*.tsx`):8 个组件已接 spec(badge/card/dialog/input/sheet/switch/tooltip/vip-badge);
+ *     旧 tabs 第二实现已于 2026-12-09 退役(守门 341 S8),不再参与本对账;
+ *   · 小程序壳(`apps/miniapp-taro/src/components/*.tsx`):同名组件接线情况由本器逐对现读,
+ *     与 RN 同名但未接的以断链点名行为准(badge/card/input/sheet/switch/tooltip 等)。
  * 后果不是"值今天不一样"——今天的值大多碰巧相同(手抄对了),而是**明天改 spec 时 RN 会跟、小程序不会跟**,
  * 于是 spec 单源当场退化成两份真相。这正是"自动同步"链条上唯一还断着的那一环。
  *
