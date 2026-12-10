@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { BackHandler, NativeModules, Platform, Text, useWindowDimensions, View } from 'react-native'
 import { Loading, Tappable } from '@ihui/ui-native'
 import WebViewRN, { type WebViewNavigation } from 'react-native-webview'
@@ -193,7 +193,6 @@ export function WebViewScreen({
   const webViewRef = useRef<WebViewHandle | null>(null)
   const navHistoryRef = useRef<string[]>([url])
   const hasLoadedRef = useRef(false)
-  const viewportInjectedRef = useRef(false)
   const paymentCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const dark = resolvedTheme === 'dark'
   // 2026-12-11 真机定谳:公司页等 tab 根屏的 WebView 在横屏(820dp 容器)下仍按
@@ -202,17 +201,9 @@ export function WebViewScreen({
   // 不随容器旋转更新 ⇒ 在文档创建前把 viewport 钉到容器实际逻辑宽度,桌面布局(≥640px)
   // 才会生效。immersive(远程控制)画面不注入,保持被控端原始比例。
   const { width: windowWidth } = useWindowDimensions()
-  // 2026-12-11 三次真机定谳:①注入时机在文档解析前 => head 可能不存在,appendChild 抛错
-  // 被 catch 吞掉;②即使轮询到 head,tab 根屏(公司)在 SSO 跳转链上会连续换 document,
-  // 首帧那一次注入落不到最终页。定稿 = 两处都做:beforeContentLoaded 抢首帧,
-  // onLoadEnd 再补一次(此时 head 必在,改写后浏览器同步重排)。immersive 不注入。
-  const viewportFixScript = useMemo(
-    () =>
-      immersive
-        ? undefined
-        : `(function(){var w=${Math.max(320, Math.round(windowWidth))};function apply(){try{var d=document;var m=d.querySelector('meta[name="viewport"]');if(!m){m=d.createElement('meta');m.setAttribute('name','viewport');(d.head||d.documentElement).appendChild(m);}m.setAttribute('content','width='+w+', initial-scale=1, maximum-scale=1, user-scalable=no');return true;}catch(e){return false;}}apply();if(!apply()){var n=0;var t=setInterval(function(){if(apply()||++n>120)clearInterval(t);},16);}})();`,
-    [immersive, windowWidth],
-  )
+  const viewportFixScript = immersive
+    ? undefined
+    : `(function(){try{var w=${Math.max(320, Math.round(windowWidth))};var m=document.querySelector('meta[name="viewport"]');if(!m){m=document.createElement('meta');m.setAttribute('name','viewport');document.head.appendChild(m);}m.setAttribute('content','width='+w+', initial-scale=1, maximum-scale=1, user-scalable=no');}catch(e){}})();`
 
   /** 签发前的信任闸 + 每次重试都重新换码(不得重放已过期的一次性会话码) */
   const buildSourceUri = useCallback(async (): Promise<string> => {
@@ -357,23 +348,13 @@ export function WebViewScreen({
     }
   }, [])
 
-  const onLoadProgress = useCallback(
-    (event: { nativeEvent: { progress: number } }) => {
-      // SSO 重定向链可能不触发 onLoadEnd，进度过半即收遮罩
-      if (event.nativeEvent.progress < 0.5) return
-      setLoading(false)
-      // 公司/会员这类 tab 根屏走 SSO 跳转链，onLoadEnd 常不触发(上面注释已述)，
-      // viewport 只能挂在进度过半这个真实到达点；每个导航周期只补一次。
-      if (viewportFixScript && !viewportInjectedRef.current) {
-        viewportInjectedRef.current = true
-        webViewRef.current?.injectJavaScript(viewportFixScript)
-      }
-    },
-    [viewportFixScript],
-  )
+  const onLoadProgress = useCallback((event: { nativeEvent: { progress: number } }) => {
+    // SSO 重定向链可能不触发 onLoadEnd，进度过半即收遮罩
+    if (event.nativeEvent.progress < 0.5) return
+    setLoading(false)
+  }, [])
 
   const onLoadStart = useCallback(() => {
-    viewportInjectedRef.current = false
     if (!hasLoadedRef.current) {
       setLoading(true)
     }
@@ -384,11 +365,7 @@ export function WebViewScreen({
     setLoading(false)
     webViewRef.current?.injectJavaScript(buildWebviewBridgeRuntimeScript())
     webViewRef.current?.injectJavaScript(ADMIN_WEBVIEW_MOBILE_FIX)
-    // SSO 跳转链首帧注入落不到最终页,加载完成时把 viewport 再钉一次(幂等)。
-    if (viewportFixScript) {
-      webViewRef.current?.injectJavaScript(viewportFixScript)
-    }
-  }, [viewportFixScript])
+  }, [])
 
   const onError = useCallback(() => {
     setLoading(false)
