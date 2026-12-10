@@ -33,6 +33,7 @@ export default function DeveloperHubPage() {
     <DomainHub
       title={t('title')}
       description={t('subtitle')}
+      department={{ name: '技术研发部', href: '/company/departments/tech' }}
       icon={Terminal}
       sections={[{ items: DEVELOPER_HUB_ITEMS }]}
     />

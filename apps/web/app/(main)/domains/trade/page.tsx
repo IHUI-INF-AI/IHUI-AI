@@ -22,6 +22,7 @@ export default function TradeHubPage() {
     <DomainHub
       title={t('title')}
       description={t('subtitle')}
+      department={{ name: '销售部', href: '/company/departments/sales' }}
       sections={[{ items: TRADE_HUB_ITEMS }]}
     />
   )
