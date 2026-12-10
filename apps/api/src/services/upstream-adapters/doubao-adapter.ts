@@ -35,6 +35,11 @@
  * - 国际版:豆包海外版 = Cici,DOUBAO_GLOBAL_BASE 常量预留(无本机取证,留位待实证)。
  */
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
+import {
+  buildTextToolProtocol as buildToolProtocolText,
+  collectTextToolNames as collectToolNames,
+  parseTextToolCalls as parseDoubaoTextToolCalls,
+} from './text-tool-protocol.js'
 import type {
   AdapterAccountContext,
   AdapterCallOptions,
@@ -383,115 +388,9 @@ function buildDoubaoDeltaChunk(
 // 区别只在传输:本文件在适配器内闭环(构造提示词 → 缓冲流式正文 → 收尾解析成
 // OpenAI tool_calls 帧),不需要 ai-service 参与。
 
-const DOUBAO_TOOL_CALL_OPEN = '[[TOOL_CALL]]'
-const DOUBAO_TOOL_CALL_CLOSE = '[[/TOOL_CALL]]'
-const DOUBAO_TOOL_HELPER_NAMES = new Set([
-  'get_tool_schema',
-  'read_tool_output',
-  'get_context_remaining',
-])
+// 文本工具桥(标记/提示词/解析)已抽到 text-tool-protocol.ts(2026-12-12,与 cursor/qoder 共用);
+// 本文件经顶部 import 复用同一份实现，buildDoubaoToolCallsChunk 因 chunk id 前缀属豆包专用而留在此处。
 
-/** 从 OpenAI tools 数组取函数名(兼容 {type,function:{name}} 与裸 {name} 两种形状) */
-function collectToolNames(tools: unknown[]): string[] {
-  const out: string[] = []
-  for (const raw of tools) {
-    if (!raw || typeof raw !== 'object') continue
-    const t = raw as Record<string, unknown>
-    const fn =
-      t['function'] && typeof t['function'] === 'object'
-        ? (t['function'] as Record<string, unknown>)
-        : t
-    const name = typeof fn['name'] === 'string' ? fn['name'].trim() : ''
-    if (name && !DOUBAO_TOOL_HELPER_NAMES.has(name)) out.push(name)
-  }
-  return out
-}
-
-/**
- * 把 tools schema 压成提示词(与 ai-service `_build_text_tool_protocol` 同源)。
- * 宿主辅助工具(get_tool_schema/read_tool_output/get_context_remaining)必须过滤:
- * 2026-11-30 实测豆包在注入辅助工具后会答"没有可调用工具"并拒绝执行,业务工具被挤出注意力。
- */
-function buildToolProtocolText(tools: unknown[]): string {
-  const specs: Array<{ name: string; description: string; parameters: unknown }> = []
-  for (const raw of tools) {
-    if (!raw || typeof raw !== 'object') continue
-    const t = raw as Record<string, unknown>
-    const fn =
-      t['function'] && typeof t['function'] === 'object'
-        ? (t['function'] as Record<string, unknown>)
-        : t
-    const name = typeof fn['name'] === 'string' ? fn['name'].trim() : ''
-    if (!name || DOUBAO_TOOL_HELPER_NAMES.has(name)) continue
-    specs.push({
-      name,
-      description: String(fn['description'] ?? '').slice(0, 500),
-      parameters: fn['parameters'] ?? { type: 'object', properties: {} },
-    })
-  }
-  if (specs.length === 0) return ''
-  return [
-    '## 工具调用协议（必须遵守）',
-    '你可以使用以下工具（JSON Schema）：',
-    JSON.stringify(specs),
-    '',
-    '这些工具已经由宿主挂载并可用；不要回答“工具不存在 / 未注册 / 当前环境不可用”。',
-    '需要调用工具时，不要用自然语言描述调用，也不要伪造工具结果；',
-    '只输出下面这种标记块（一次可以输出多个）：',
-    `${DOUBAO_TOOL_CALL_OPEN}{"name":"工具名","arguments":{...}}${DOUBAO_TOOL_CALL_CLOSE}`,
-    '示例（原样照这个形状）：',
-    `${DOUBAO_TOOL_CALL_OPEN}{"name":"${specs[0]!.name}","arguments":{}}${DOUBAO_TOOL_CALL_CLOSE}`,
-    '规则：',
-    '1. name 必须是上面列出的工具名之一；arguments 必须是 JSON 对象。',
-    '2. 不需要工具时，直接正常回答，不要输出标记块。',
-    '3. 输入里出现「[工具结果]」= 该工具**已经执行完**，必须直接基于结果回答，禁止再调同名工具。',
-    '4. 标记块必须严格使用双方括号 [[TOOL_CALL]] 和 [[/TOOL_CALL]]，不要省略闭合标记。',
-    '5. 输入里的「[助手调用工具]」是历史记录（已经调过），不是让你再调一次。',
-    '',
-  ].join('\n')
-}
-
-/** 解析正文里的 [[TOOL_CALL]] 块,返回(去掉标记的正文, OpenAI tool_calls) */
-function parseDoubaoTextToolCalls(
-  answer: string,
-  allowed: Set<string>,
-): {
-  text: string
-  calls: Array<{ name: string; arguments: Record<string, unknown> }>
-} {
-  const spans: Array<[number, number]> = []
-  const calls: Array<{ name: string; arguments: Record<string, unknown> }> = []
-  const re = /\[\[TOOL_CALL\]\]([\s\S]*?)\[\[\/TOOL_CALL\]\]/g
-  let match: RegExpExecArray | null
-  while ((match = re.exec(answer)) !== null) {
-    const payload = (match[1] ?? '').trim()
-    if (!payload) continue
-    let parsed: unknown
-    try {
-      parsed = JSON.parse(payload)
-    } catch {
-      continue
-    }
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) continue
-    const rec = parsed as Record<string, unknown>
-    const name = typeof rec['name'] === 'string' ? rec['name'].trim() : ''
-    if (!name || !allowed.has(name)) continue
-    const args = rec['arguments']
-    calls.push({
-      name,
-      arguments:
-        args && typeof args === 'object' && !Array.isArray(args)
-          ? (args as Record<string, unknown>)
-          : {},
-    })
-    spans.push([match.index, match.index + match[0].length])
-  }
-  let cleaned = answer
-  for (const [start, end] of spans.sort((a, b) => b[0] - a[0])) {
-    cleaned = cleaned.slice(0, start) + cleaned.slice(end)
-  }
-  return { text: cleaned.trim(), calls }
-}
 
 /** 构造 OpenAI tool_calls 收尾帧(finish_reason=tool_calls) */
 function buildDoubaoToolCallsChunk(

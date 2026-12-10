@@ -581,3 +581,52 @@ chat(with tools) -> tool_calls: read_file
 
 - **710022004 限流**:仍是账号级风控(10 个号中 9 个带此错)。折损策略把命中率从 2/5 拉到 6/6,但不保证 100%;高并发下仍可能回落。长效治理需补请求指纹(`sec-ch-ua`/`accept-language`/`origin`)或增号,本轮只做了选号折损。
 - **豆包模型清单**:`/chat/models` 返回 20 个,当前 19 enabled(`doubao-2.0-pro` 显式停用)。
+
+---
+
+## 13. 文本工具桥公共层:凡协议无 tools 字段的渠道一律可工具调用(2026-12-11 第二轮)
+
+### 13.1 本轮暴露的真实边界
+
+上一轮只把豆包渠道打通。本轮核实:**号池里还有两个渠道在协议层根本没有工具字段**,与豆包同根:
+
+- **cursor**:走 HTTP/2 Connect + protobuf,`buildAgentRunRequest` 只组 `conversation_state / user_message_action(prepend_user_messages) / conversation_id / requested_model` 四段,**无 tools**;
+- **qoder**:走本机 SDK 桥(`POST {bridge}/v1/chat/completions`),桥内 `options.tools=[]` 固定清空(那是 Qoder 18 个内置工具白名单,不收外部 schema)。
+
+其余 13 个账号池渠道(workbuddy/trae/codearts/minimax/loomy/opencode/raccoon/zcode/codex/lingma/grokbot/agnes/zhipu)在代码层都 `body['tools'] = req.tools` 透传,不在本轮改造射程。
+
+### 13.2 方案:抽成单一真相源
+
+新增 `apps/api/src/services/upstream-adapters/text-tool-protocol.ts`,把上一轮豆包内联实现的「提示词注入 `[[TOOL_CALL]]` 协议 → 输出缓冲解析成 OpenAI tool_calls」抽成公共层,导出:
+
+- `TEXT_TOOL_CALL_OPEN/CLOSE` 标记、`TEXT_TOOL_HELPER_NAMES` 辅助工具名;
+- `buildTextToolProtocol`(协议正文,逐字沿用豆包原文保证既有测试不变);
+- `collectTextToolNames` / `parseTextToolCalls` / `buildTextToolCallsChunk` / `TextToolStreamBuffer`。
+
+三个适配器改为 import 公共层;`parseTextToolCalls` 顺带修了一个公共层 bug:未知工具名与非法 JSON 块原先直接 `continue` 不记 span,导致标记残留在正文,现已补 span(测试钉住)。
+
+### 13.3 静态验证
+
+- 新增 `apps/api/tests/text-tool-protocol.test.ts` 9 例全绿(协议文本/辅助工具过滤/多块解析/非法 JSON/收尾帧形状/cursor prepend 注入与零注入/qoder system 注入与零注入);
+- 回归:doubao 相关 4 文件 76 例、cursor/qoder 既有 4 文件 57 例全绿;
+- `npx tsc --noEmit` 对 4 个改动文件零错误(全仓存量无关错误仍在,退出码 2)。
+
+### 13.4 本机 live 实测
+
+临时实例 8812(本机 PG,与用户实际环境同库),OpenAI 兼容入口 `/v1/chat/completions`,带 `get_weather(city)` 工具:
+
+| 模型 | 流式 | 结果 |
+|---|---|---|
+| `doubao/person-qwen4-max` | 非流式 | 200,`finish_reason=tool_calls`,参数 `{"city":"上海"}` ✅ |
+| `doubao/person-qwen4-max` | 流式 | 200,`finish=tool_calls`,同上 ✅(公共层重构无回归) |
+| `cursor/composer-2.5` | 流式 | 上游 `kind=network` 错误:`api2.cursor.sh:443` 本机 TCP 不可达 ❌ |
+| `qoder/auto` | 流式 | 桥上流错误 `Sorry, something went wrong`(Qoder CLI 登录态失效)❌ |
+
+**判定**:cursor 与 qoder 的失败都在**账号/网络态**,不在协议实现。协议层注入与解析已由单测钉住,账号态恢复后自动生效,不需要再改代码。
+
+### 13.5 剩余边界(如实)
+
+- **cursor 网络**:本机 `api2.cursor.sh:443` 不通(需要代理或换网络),非代码问题;
+- **qoder 登录态**:桥进程在(PID 20820),但 Qoder CLI 会话失效,需要重新登录 Qoder;
+- **13 个透传渠道**未逐一 live 实测(代码层已透传,但「透传 ≠ 上游真返回 tool_calls」);
+- **非流式 cursor**:走 ai-service `/api/llm/complete`,ai-service 不认 cursor 账号池,属既有架构(流式优先)。

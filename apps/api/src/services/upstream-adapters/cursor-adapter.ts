@@ -30,6 +30,12 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import http2 from 'node:http2'
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
+import {
+  buildTextToolCallsChunk,
+  buildTextToolProtocol,
+  collectTextToolNames,
+  parseTextToolCalls,
+} from './text-tool-protocol.js'
 import type {
   AdapterAccountContext,
   AdapterCallOptions,
@@ -359,18 +365,39 @@ export function buildAgentRunRequest(req: NormalizedChatRequest): Buffer {
   const conversationId =
     req.conversationId && UUID_RE.test(req.conversationId) ? req.conversationId : randomUUID()
 
-  const prepend = req.messages
-    .map((m) => {
-      const text = contentToText(m.content)
-      if (!text) return null
-      const userMessage = Buffer.concat([
-        pbString(1, `[${m.role}]\n${text}`),
-        pbString(2, randomUUID()),
-        pbInt(4, 1),
-      ])
-      return pbMessage(4, userMessage)
-    })
-    .filter((b): b is Buffer => b !== null)
+  // 文本工具桥(2026-12-12):cursor 的 protobuf 请求体只有 conversation_state /
+  // user_message_action / conversation_id / requested_model 四段,没有 tools 字段;
+  // 带工具时把协议作为一条伪 system 消息塞进 prepend_user_messages(模型可读),
+  // 输出侧由 executeChat 缓冲解析成 OpenAI tool_calls。
+  const tools = Array.isArray(req.tools) ? req.tools : []
+  const protocol = tools.length > 0 ? buildTextToolProtocol(tools) : ''
+
+  const prepend = [
+    ...(protocol
+      ? [
+          pbMessage(
+            4,
+            Buffer.concat([
+              pbString(1, `[system]\n${protocol}`),
+              pbString(2, randomUUID()),
+              pbInt(4, 1),
+            ]),
+          ),
+        ]
+      : []),
+    ...req.messages
+      .map((m) => {
+        const text = contentToText(m.content)
+        if (!text) return null
+        const userMessage = Buffer.concat([
+          pbString(1, `[${m.role}]\n${text}`),
+          pbString(2, randomUUID()),
+          pbInt(4, 1),
+        ])
+        return pbMessage(4, userMessage)
+      })
+      .filter((b): b is Buffer => b !== null),
+  ]
 
   const userMessageAction = Buffer.concat([pbMessage(1, Buffer.alloc(0)), ...prepend])
   const action = pbMessage(1, userMessageAction)
@@ -675,6 +702,21 @@ function textChunk(model: string, delta: Record<string, unknown>, finishReason: 
   }
 }
 
+/** 带工具时把缓冲正文一次性结算:有 [[TOOL_CALL]] → 正文 + tool_calls 帧;无 → 纯正文 */
+function* flushCursorBuffer(
+  model: string,
+  buffer: string,
+  allowed: Set<string>,
+): Generator<Record<string, unknown>> {
+  const parsed = parseTextToolCalls(buffer, allowed)
+  if (parsed.calls.length > 0) {
+    if (parsed.text) yield textChunk(model, { content: parsed.text }, null)
+    yield buildTextToolCallsChunk({}, parsed.calls, model, 'cursor')
+    return
+  }
+  if (parsed.text) yield textChunk(model, { content: parsed.text }, null)
+}
+
 // =============================================================================
 // fetch(额度/模型清单;支持账号级代理)
 // =============================================================================
@@ -912,16 +954,27 @@ export const cursorAdapter: RelayUpstreamAdapter = {
       throw new Error('cursor 聊天通道为 HTTP/2,暂不支持账号级代理(请清空该账号的 proxyUrl 后重试)')
     }
     const model = bareModel(req.model)
+    // 文本工具桥(2026-12-12):上游协议无 tools 字段 ⇒ 提示词注入 + 输出侧缓冲解析。
+    // 不带工具时行为与改造前逐字一致(逐帧透传),不引入额外延迟。
+    const tools = Array.isArray(req.tools) ? req.tools : []
+    const allowed = new Set(collectTextToolNames(tools))
+    const buffering = allowed.size > 0
     if (req.stream) {
       async function* toChunks(): AsyncGenerator<Record<string, unknown>> {
+        let buffer = ''
         for await (const ev of streamCursorRun(ctx, req, opts.signal)) {
-          if (ev.text) yield textChunk(model, { content: ev.text }, null)
-          else if (ev.thinking) yield textChunk(model, { reasoning_content: ev.thinking }, null)
-          else if (ev.done) {
+          if (ev.text) {
+            if (buffering) buffer += ev.text
+            else yield textChunk(model, { content: ev.text }, null)
+          } else if (ev.thinking) {
+            yield textChunk(model, { reasoning_content: ev.thinking }, null)
+          } else if (ev.done) {
+            if (buffering) yield* flushCursorBuffer(model, buffer, allowed)
             yield textChunk(model, {}, 'stop')
             return
           }
         }
+        if (buffering) yield* flushCursorBuffer(model, buffer, allowed)
         yield textChunk(model, {}, 'stop')
       }
       return { stream: toChunks() }
@@ -932,6 +985,35 @@ export const cursorAdapter: RelayUpstreamAdapter = {
       if (ev.text) content += ev.text
       else if (ev.thinking) reasoning += ev.thinking
       if (ev.done) break
+    }
+    const parsed = buffering
+      ? parseTextToolCalls(content, allowed)
+      : { text: content, calls: [] as Array<{ name: string; arguments: Record<string, unknown> }> }
+    if (parsed.calls.length > 0) {
+      return {
+        completion: {
+          id: `chatcmpl_${randomBytes(12).toString('hex')}`,
+          object: 'chat.completion',
+          created: Math.floor(Date.now() / 1000),
+          model,
+          choices: [
+            {
+              index: 0,
+              message: {
+                role: 'assistant',
+                content: parsed.text || null,
+                ...(reasoning ? { reasoning_content: reasoning } : {}),
+                tool_calls: parsed.calls.map((c, i) => ({
+                  id: `call_cursor_${Date.now().toString(36)}_${i}`,
+                  type: 'function',
+                  function: { name: c.name, arguments: JSON.stringify(c.arguments) },
+                })),
+              },
+              finish_reason: 'tool_calls',
+            },
+          ],
+        },
+      }
     }
     return {
       completion: {
@@ -944,7 +1026,7 @@ export const cursorAdapter: RelayUpstreamAdapter = {
             index: 0,
             message: {
               role: 'assistant',
-              content,
+              content: parsed.text,
               ...(reasoning ? { reasoning_content: reasoning } : {}),
             },
             finish_reason: 'stop',
