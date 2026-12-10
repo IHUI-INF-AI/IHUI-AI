@@ -3,14 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Loading as Spinner } from '@ihui/ui-native'
+import Loading from '../components/common/Loading'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BookOpen, Check, Eye, EyeOff } from 'lucide-react-native'
@@ -186,8 +181,7 @@ export default function KnowledgeBaseEditScreen() {
 
       {detailLoading ? (
         <View style={styles.stateBox}>
-          <ActivityIndicator color={tokens.text.secondary} />
-          <Text style={styles.muted}>{t('knowledgeBaseEdit.loading')}</Text>
+          <Loading text={t('knowledgeBaseEdit.loading')} />
         </View>
       ) : detailError ? (
         <View style={styles.body}>
@@ -196,7 +190,7 @@ export default function KnowledgeBaseEditScreen() {
             <TouchableOpacity
               style={styles.retryBtn}
               onPress={() => void loadDetail()}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.retryText}>{t('knowledgeBaseEdit.retry')}</Text>
             </TouchableOpacity>
@@ -235,17 +229,13 @@ export default function KnowledgeBaseEditScreen() {
             <View style={styles.field}>
               <Text style={styles.label}>{t('knowledgeBaseEdit.categoryLabel')}</Text>
               {categoriesLoading ? (
-                <ActivityIndicator
-                  style={styles.categoriesLoading}
-                  size="small"
-                  color={tokens.text.secondary}
-                />
+                <Spinner style={styles.categoriesLoading} size="sm" color={tokens.text.secondary} />
               ) : categoriesError ? (
                 <View style={styles.inlineError}>
                   <Text style={styles.errorText}>{categoriesError}</Text>
                   <TouchableOpacity
                     onPress={() => void loadCategories()}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     hitSlop={6}
                   >
                     <Text style={styles.retryText}>{t('knowledgeBaseEdit.retry')}</Text>
@@ -319,10 +309,10 @@ export default function KnowledgeBaseEditScreen() {
               style={[styles.primaryBtn, saving && styles.disabled]}
               onPress={() => void submit()}
               disabled={saving}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               {saving ? (
-                <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />
+                <Spinner size="sm" color={tokens.brand.ctaForeground} />
               ) : (
                 <Check size={16} color={tokens.brand.ctaForeground} />
               )}

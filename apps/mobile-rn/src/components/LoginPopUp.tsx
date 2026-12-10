@@ -72,20 +72,11 @@ import {
   LOGIN_POPUP_TITLE_MARGIN_BOTTOM_PX,
 } from '@ihui/shared/ui/login-popup-spec'
 import { BadgeCheck, Check, Phone, User } from 'lucide-react-native'
-import {
-  ActivityIndicator,
-  Image,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type ViewStyle,
-} from 'react-native'
+import { Image, Modal, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { useState } from 'react'
 import { CarrierOneClickError, carrierLogin, getRecentPhone } from '../lib/carrier-one-click'
 import { PasswordField, TextField } from '@ihui/rn-app'
-import { Tappable } from '@ihui/ui-native'
+import { Loading as Spinner, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 export type LoginPopUpRole = 'normal' | 'vip' | 'trader'
@@ -326,7 +317,7 @@ export function LoginPopUp({
                   {({ pressed }) => (
                     <View style={[styles.face, pressed ? styles.primaryButtonPressed : null]}>
                       {oneClickLoading ? (
-                        <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />
+                        <Spinner size="sm" color={tokens.brand.ctaForeground} />
                       ) : (
                         <Text style={styles.primaryButtonLabel}>{t('login.wechatOneClick')}</Text>
                       )}
@@ -371,7 +362,7 @@ export function LoginPopUp({
                         {({ pressed }) => (
                           <View style={[styles.face, pressed ? styles.primaryButtonPressed : null]}>
                             {pwdSubmitting ? (
-                              <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />
+                              <Spinner size="sm" color={tokens.brand.ctaForeground} />
                             ) : (
                               <Text style={styles.primaryButtonLabel}>{t('login.login')}</Text>
                             )}
@@ -598,7 +589,7 @@ function ProfileForm({
             {({ pressed }) => (
               <View style={[styles.face, pressed ? styles.bindButtonPressed : null]}>
                 {bindPhoneLoading ? (
-                  <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />
+                  <Spinner size="sm" color={tokens.brand.ctaForeground} />
                 ) : (
                   <Text style={styles.bindLabel}>{phone ? t('lp.rebind') : t('lp.bind')}</Text>
                 )}
@@ -722,7 +713,7 @@ const styles = StyleSheet.create({
     marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
   },
   primaryButtonPressed: {
-    opacity: 0.8,
+    opacity: 0.6,
   },
   primaryButtonLabel: {
     fontSize: LOGIN_POPUP_BUTTON_FONT_PX,
@@ -741,7 +732,7 @@ const styles = StyleSheet.create({
     marginBottom: LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX,
   },
   secondaryButtonPressed: {
-    opacity: 0.8,
+    opacity: 0.6,
   },
   secondaryButtonLabel: {
     fontSize: LOGIN_POPUP_BUTTON_FONT_PX,
@@ -829,7 +820,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   avatarPressed: {
-    opacity: 0.8,
+    opacity: 0.6,
   },
   avatarImage: {
     width: '100%',
@@ -891,7 +882,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   upgradeButtonPressed: {
-    opacity: 0.8,
+    opacity: 0.6,
   },
   upgradeLabel: {
     fontSize: LOGIN_POPUP_PILL_FONT_PX,
@@ -907,7 +898,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   bindButtonPressed: {
-    opacity: 0.8,
+    opacity: 0.6,
   },
   bindLabel: {
     fontSize: LOGIN_POPUP_PILL_FONT_PX,
@@ -942,7 +933,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   footerButtonPressed: {
-    opacity: 0.8,
+    opacity: 0.6,
   },
   footerButtonLogout: {
     backgroundColor: tokens.danger.light,

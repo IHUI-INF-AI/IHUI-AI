@@ -65,7 +65,15 @@ export type { CategoryMenuProps } from './category/CategoryMenu'
 export { SegmentedTabs, computeTabDensity } from './common/SegmentedTabs'
 export type { SegmentedTabItem, SegmentedTabsProps } from './common/SegmentedTabs'
 export type { CategoryItem, ColorSchemeName } from './category/types'
+// 2026-12-10 补:此前这里**只导出了类型**,四个组件本体(EmptyState/ErrorState/
+// ScreenSkeleton/PressableCard)与 AiAskScope 都没进静态可达入口 —— RN 端按正常写法
+// `import { EmptyState } from '@ihui/rn-app'` 取不到,只能深路径引用,于是 60+ 屏各自
+// 手写空态/骨架/裸 ActivityIndicator(实测 22 文件手写"暂无"、61 文件 168 处裸
+// ActivityIndicator、85 文件 341 处 activeOpacity)。这不是"大家不爱用共享件",
+// 是共享件根本导不出来。本条只补值导出,不动任何一面已导出的类型。
+export { AiAskScope, EmptyState, ErrorState, PressableCard, ScreenSkeleton } from './ScreenStates'
 export type {
+  AiAskScopeValue,
   ScreenSkeletonProps,
   EmptyStateProps,
   ErrorStateProps,

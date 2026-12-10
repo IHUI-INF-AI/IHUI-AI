@@ -40,6 +40,11 @@ vi.mock('@ihui/ui-native', () => ({
   Tappable: ({ children, onPress }: { children: ReactNode; onPress?: () => void }) => (
     <div onClick={onPress}>{children}</div>
   ),
+  // 2026-12-10 补:LogInPopUp 的按钮内加载态已从裸 ActivityIndicator 收到
+  // @ihui/ui-native 的 Loading(端内唯一行内加载出口)。这份 mock 是"部分导出",
+  // 真实模块有而 mock 里没有的键会让组件渲染直接抛 No "Loading" export。
+  // 判定不看 props:本组用例断言的是登录回调,不是转圈外形。
+  Loading: () => <div data-testid="ui-loading" />,
 }))
 
 import LoginPopUp from '../src/components/LoginPopUp'

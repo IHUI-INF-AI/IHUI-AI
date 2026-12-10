@@ -682,13 +682,6 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         // 落到 default 静默无反应（连点三次都不跳），用户以为底栏坏了。
         rootNav?.navigate('Main', { screen: 'CompanyMain' })
         break
-      case 'plaza':
-        // 2026-11-29:原来 navigate('Plaza') 指向不存在的 root 路由(RootStackParamList
-        // 无 Plaza,PlazaScreen 实际挂在 MainTabs.PlazaMain),点击静默失效 → 广场 Tab 打不开。
-        // 2026-12-10:主 Tab 已把广场并入 AiMain(tab-utils 的 Routes 只剩 AiMain),
-        // 旧引用 PlazaMain 会让整包 typecheck 报 TS2322 ⇒ 跟随现路由表改为 AiMain。
-        rootNav?.navigate('Main', { screen: 'AiMain' })
-        break
       case 'news':
         // 2026-11-29:RootStack 无 News 路由(NewsScreen 挂在 MainTabs.NewsMain),
         // 原 navigate('News') 同样静默失效 → 动态 Tab 打不开。
@@ -837,7 +830,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
                     </Text>
                     <TouchableOpacity
                       style={styles.modelStartBtn}
-                      activeOpacity={0.8}
+                      activeOpacity={0.6}
                       onPress={handleStartModelChat}
                       accessibilityRole="button"
                       accessibilityLabel={t('aiAssistant.startChat')}
@@ -852,7 +845,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
           {viewMode === 'shared' && items.length > visibleCount ? (
             <TouchableOpacity
               style={styles.loadMoreBtn}
-              activeOpacity={0.8}
+              activeOpacity={0.6}
               onPress={() => setVisibleCount((n) => n + AGENT_PAGE_STEP)}
               accessibilityRole="button"
               accessibilityLabel={t('resources.loadMore')}
@@ -1012,7 +1005,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
   },
-  masterEntryPressed: { opacity: 0.9, transform: [{ scale: 0.98 }] },
+  masterEntryPressed: { opacity: 0.6, transform: [{ scale: 0.98 }] },
   masterEntryIcon: {
     width: rpx(48),
     height: rpx(48),
