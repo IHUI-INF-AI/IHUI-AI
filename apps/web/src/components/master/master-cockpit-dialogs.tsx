@@ -1,0 +1,84 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+/* eslint-disable jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-static-element-interactions -- 总管弹层沿用「点遮罩关闭」写法，Esc 与右上关闭按钮均已补（Esc 在 Cockpit 统一挂），骨架沿用存量，不改交互范式 */
+
+/**
+ * 总管驾驶舱的两个轻弹层（2026-12-10 O76 第三十六刀），从 MasterCockpit 原样抽出：
+ * 「总管记忆」与「沟通偏好」。
+ *
+ * 为什么单独一层：两者都是"点一下弹、点遮罩/Esc 关"的同款模态，样式也同源；
+ * 留在驾驶舱里会把三栏骨架挤到 250 行之外，且这两个弹层跟栏位布局毫无关系。
+ */
+import { X } from 'lucide-react'
+
+import { MasterMemoryPanel } from './MasterMemoryPanel'
+import { MasterPersonaSettings, type MasterPersonaValue } from './MasterPersonaSettings'
+
+const SHELL = 'fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4'
+const PANEL = 'w-full rounded-xl bg-master-canvas p-3 shadow-elevation-lg'
+const HEAD = 'mb-1 flex items-center justify-between'
+const TITLE = 'text-sm font-medium text-master-ink'
+const CLOSE =
+  'flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft'
+
+export interface MasterMemoryDialogProps {
+  open: boolean
+  onClose: () => void
+}
+
+/** 总管记忆：记了什么、什么时候记的，允许在这条弹层里直接改。 */
+export function MasterMemoryDialog({ open, onClose }: MasterMemoryDialogProps) {
+  if (!open) return null
+  return (
+    <div className={SHELL} role="dialog" aria-modal="true" aria-label="总管记忆">
+      <div className={`${PANEL} max-w-[460px]`}>
+        <div className={HEAD}>
+          <span className={TITLE}>总管记忆</span>
+          <button type="button" onClick={onClose} aria-label="关闭总管记忆" className={CLOSE}>
+            <X className="h-4 w-4" aria-hidden />
+          </button>
+        </div>
+        <MasterMemoryPanel />
+      </div>
+    </div>
+  )
+}
+
+export interface MasterPersonaDialogProps {
+  open: boolean
+  onClose: () => void
+  persona: MasterPersonaValue
+  onSave: (patch: MasterPersonaValue) => Promise<MasterPersonaValue>
+}
+
+/** 沟通偏好：只改表达方式（长短/主动程度/称呼），固定人格与审批纪律不动。 */
+export function MasterPersonaDialog({ open, onClose, persona, onSave }: MasterPersonaDialogProps) {
+  if (!open) return null
+  return (
+    <div
+      className={SHELL}
+      role="dialog"
+      aria-modal="true"
+      aria-label="沟通偏好设置"
+      onClick={onClose}
+    >
+      <div className={`${PANEL} max-w-[420px]`} onClick={(event) => event.stopPropagation()}>
+        <div className={HEAD}>
+          <span className={TITLE}>沟通偏好</span>
+          <button type="button" onClick={onClose} aria-label="关闭沟通偏好" className={CLOSE}>
+            <X className="h-4 w-4" aria-hidden />
+          </button>
+        </div>
+        <p className="mb-2 px-1 text-[11px] text-master-ink-subtle">
+          只改表达方式：回答长短、主动程度、怎么称呼你；固定人格与审批纪律不变。
+        </p>
+        <MasterPersonaSettings value={persona} onSave={onSave} defaultOpen />
+      </div>
+    </div>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

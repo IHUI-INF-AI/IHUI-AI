@@ -1,0 +1,144 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+/**
+ * 历史对话下拉里的「行」（2026-12-10 O76 第三十七刀），从 master-session-bar 抽出。
+ *
+ * 一行有三种形态：正常（点开/改名/两段式删除）、行内改名输入、以及"没有匹配"的提示。
+ * 抽出来只为一件事：让会话工具条保持"一条横栏"的体量，而不是把列表渲染也塞进去。
+ */
+import { Check, Pencil, Trash2, X } from 'lucide-react'
+
+import { formatSessionTime, type MasterSessionSummary } from './master-chat-panel-types'
+
+export interface MasterSessionListProps {
+  sessions: MasterSessionSummary[]
+  sessionId?: string
+  renamingId: string | null
+  renamingText: string
+  renameBusy: boolean
+  pendingDeleteId: string | null
+  onRenamingTextChange: (text: string) => void
+  onStartRename: (item: MasterSessionSummary) => void
+  onCancelRename: () => void
+  onRename: (sid: string, title: string) => void
+  onPendingDelete: (sid: string) => void
+  onDelete: (sid: string) => void
+  onSwitch: (sid: string) => void
+}
+
+export function MasterSessionList({
+  sessions,
+  sessionId,
+  renamingId,
+  renamingText,
+  renameBusy,
+  pendingDeleteId,
+  onRenamingTextChange,
+  onStartRename,
+  onCancelRename,
+  onRename,
+  onPendingDelete,
+  onDelete,
+  onSwitch,
+}: MasterSessionListProps) {
+  if (sessions.length === 0) {
+    return (
+      <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">
+        没有匹配的对话。
+      </p>
+    )
+  }
+
+  return (
+    <ul className="space-y-0.5">
+      {sessions.map((item) => (
+        <li key={item.session_id} className="relative">
+          {renamingId === item.session_id ? (
+            <div className="flex items-center gap-1 rounded-md bg-master-soft px-2 py-1.5">
+              <input
+                autoFocus
+                value={renamingText}
+                onChange={(event) => onRenamingTextChange(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') onRename(item.session_id, renamingText)
+                  if (event.key === 'Escape') onCancelRename()
+                }}
+                maxLength={60}
+                aria-label="会话新名称"
+                className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-master-surface px-1.5 py-0.5 text-label text-master-ink outline-none focus:border-stroke-focus"
+              />
+              <button
+                type="button"
+                disabled={renameBusy}
+                onClick={() => onRename(item.session_id, renamingText)}
+                aria-label="保存名称"
+                className="shrink-0 rounded p-1 text-master-green transition-colors hover:bg-master-green-soft disabled:opacity-50"
+              >
+                <Check className="h-3.5 w-3.5" aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={onCancelRename}
+                aria-label="取消改名"
+                className="shrink-0 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => onSwitch(item.session_id)}
+                className={`w-full rounded-md px-2 py-1.5 pr-12 text-left transition-colors hover:bg-master-soft ${
+                  item.session_id === sessionId ? 'bg-master-soft' : ''
+                }`}
+              >
+                <span className="block truncate text-label font-medium text-master-ink">
+                  {item.title}
+                </span>
+                <span className="font-[weight:inherit] mt-0.5 flex items-center gap-1 text-label text-master-ink-muted">
+                  <span className="truncate">{item.last_message}</span>
+                  <span className="shrink-0">{formatSessionTime(item.updated_at)}</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onStartRename(item)}
+                aria-label={`重命名「${item.title}」`}
+                className="absolute right-7 top-1 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
+              >
+                <Pencil className="h-3 w-3" aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  pendingDeleteId === item.session_id
+                    ? onDelete(item.session_id)
+                    : onPendingDelete(item.session_id)
+                }
+                aria-label={
+                  pendingDeleteId === item.session_id
+                    ? `再点一次确认删除「${item.title}」`
+                    : `删除「${item.title}」`
+                }
+                className="absolute right-1 top-1 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-red-soft hover:text-master-red"
+              >
+                {pendingDeleteId === item.session_id ? (
+                  <span className="text-size-badge font-medium">确认</span>
+                ) : (
+                  <Trash2 className="h-3 w-3" aria-hidden />
+                )}
+              </button>
+            </>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
