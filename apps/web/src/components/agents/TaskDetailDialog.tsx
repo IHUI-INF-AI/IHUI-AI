@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, Trash2, ArrowRightCircle } from 'lucide-react'
-import { Button, Input, Label, cn } from '@ihui/ui-react'
+import { Button, Input, Label, cn, TapTarget } from '@ihui/ui-react'
 import {
   Dialog,
   DialogContent,
@@ -236,7 +236,7 @@ export function TaskDetailDialog({
         {/* D27(2026-09-20 立):tab 导航条(概览/交付清单/代码变更),样式对齐 ai-side-panel-tools */}
         <div role="tablist" aria-label={td('title')} className="flex gap-1 pb-1.5">
           {DETAIL_TABS.map((key) => (
-            <button
+            <TapTarget
               key={key}
               type="button"
               role="tab"
@@ -253,7 +253,7 @@ export function TaskDetailDialog({
               )}
             >
               {td(DETAIL_TAB_I18N[key])}
-            </button>
+            </TapTarget>
           ))}
         </div>
 

@@ -45,7 +45,7 @@ const AGENT_TASK_PANE_ID = 'agent-task-progress-pane'
 const AGENT_TASK_HELP_ID = 'agent-task-progress-pane-help'
 import { stepDecisionLabel, stepDecisionState } from '@ihui/shared/chat'
 import { formatTokenCount } from '@ihui/shared/utils'
-import { IconButton } from '@ihui/ui-react'
+import { IconButton, TapTarget } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { TruncatedText } from '@/components/common'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
@@ -1717,7 +1717,7 @@ export function AgentTaskProgressPane() {
           )}
           <div className="flex-1" />
           <Tooltip content={expandAll === true ? t('collapseAll') : t('expandAll')}>
-            <button
+            <TapTarget
               type="button"
               onClick={() => setExpandAll(expandAll === true ? false : true)}
               aria-label={expandAll === true ? t('collapseAll') : t('expandAll')}
@@ -1729,11 +1729,11 @@ export function AgentTaskProgressPane() {
               ) : (
                 <ChevronsUpDown className="h-3.5 w-3.5" />
               )}
-            </button>
+            </TapTarget>
           </Tooltip>
           {/* v13: 帮助按钮(打开/关闭快捷键面板) */}
           <Tooltip content={t('helpToggle')}>
-            <button
+            <TapTarget
               type="button"
               onClick={() => setShowHelp((v) => !v)}
               aria-label={t('helpToggle')}
@@ -1748,7 +1748,7 @@ export function AgentTaskProgressPane() {
               data-testid="pane-help-toggle"
             >
               <HelpCircle className="h-3.5 w-3.5" />
-            </button>
+            </TapTarget>
           </Tooltip>
           <Tooltip
             content={
@@ -1757,7 +1757,7 @@ export function AgentTaskProgressPane() {
                 : `${t('pin')}(${t('pinHintPinned')})`
             }
           >
-            <button
+            <TapTarget
               type="button"
               onClick={togglePin}
               aria-label={pinned ? t('unpin') : t('pin')}
@@ -1770,10 +1770,10 @@ export function AgentTaskProgressPane() {
               data-testid="pane-pin"
             >
               {pinned ? <Pin className="h-3.5 w-3.5" /> : <PinOff className="h-3.5 w-3.5" />}
-            </button>
+            </TapTarget>
           </Tooltip>
           <Tooltip content={`${t('minimize')}(${t('minimizeHint')})`}>
-            <button
+            <TapTarget
               type="button"
               onClick={() => setIsMinimized(true)}
               aria-label={t('minimize')}
@@ -1781,7 +1781,7 @@ export function AgentTaskProgressPane() {
               data-testid="pane-minimize"
             >
               <Minimize2 className="h-3.5 w-3.5" />
-            </button>
+            </TapTarget>
           </Tooltip>
         </div>
 
@@ -1857,7 +1857,7 @@ export function AgentTaskProgressPane() {
                 <Keyboard className="h-3 w-3 text-muted-foreground" aria-hidden />
                 {t('helpPanelTitle')}
               </div>
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => setShowHelp(false)}
                 aria-label={t('helpClose')}
@@ -1865,7 +1865,7 @@ export function AgentTaskProgressPane() {
                 data-testid="pane-help-close"
               >
                 <X className="h-2.5 w-2.5" />
-              </button>
+              </TapTarget>
             </div>
             <div
               className="space-y-2"
@@ -2418,7 +2418,7 @@ export function AgentTaskProgressPane() {
                           // 折叠态:整行可点,点击展开批次看该子代理详情
                           if (batchCollapsed) {
                             return (
-                              <button
+                              <TapTarget
                                 key={f.id}
                                 type="button"
                                 onClick={() => onBatchCollapsedChange(false)}
@@ -2427,7 +2427,7 @@ export function AgentTaskProgressPane() {
                                 data-testid={`subagent-batch-failed-${f.id}`}
                               >
                                 {row}
-                              </button>
+                              </TapTarget>
                             )
                           }
                           // 已展开态:纯展示(详情就在下方,无需点)

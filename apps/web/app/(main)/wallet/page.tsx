@@ -13,16 +13,7 @@ import { Wallet, Plus, ArrowDownToLine, Loader2, ArrowRightLeft, CreditCard } fr
 
 import { apiOrThrow } from '@/lib/api'
 import type { WalletOverview } from '@ihui/types'
-import {
-  Button,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-  Input,
-} from '@ihui/ui-react'
+import { Button, Table, TableHeader, TableBody, TableHead, TableRow, TableCell, Input, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { resolveWalletFlowMeta } from '@ihui/shared/utils/wallet-flow-meta'
 import { formatCnyCents } from '@/lib/display-currency'
@@ -369,7 +360,7 @@ export default function WalletPage() {
                 { id: 'commission' as const, label: t('flowTabCommission') },
                 { id: 'withdrawal' as const, label: t('flowTabWithdrawal') },
               ].map((tab) => (
-                <button
+                <TapTarget
                   key={tab.id}
                   type="button"
                   role="tab"
@@ -386,7 +377,7 @@ export default function WalletPage() {
                   }}
                 >
                   {tab.label}
-                </button>
+                </TapTarget>
               ))}
             </div>
           </div>

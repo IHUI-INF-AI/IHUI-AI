@@ -10,6 +10,7 @@ import { AlertCircle, Loader2, RefreshCw, SquareTerminal, Link2 } from 'lucide-r
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { useAgentTerminalFace } from '@/hooks/use-agent-terminal-face'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * 「模型终端屏面」只读视图(2026-11-21 立)。
@@ -42,14 +43,14 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
         <span className="text-label text-muted-foreground">
           {t('agentTerminal.failed')}: {error}
         </span>
-        <button
+        <TapTarget
           type="button"
           onClick={refresh}
           aria-label={t('agentTerminal.refresh')}
           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           <RefreshCw className="h-3.5 w-3.5" />
-        </button>
+        </TapTarget>
       </div>
     )
   }
@@ -65,7 +66,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
           const on = term.terminal_id === activeId
           return (
             <Tooltip key={term.terminal_id} content={term.command}>
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => select(term.terminal_id)}
                 aria-pressed={on}
@@ -83,18 +84,18 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
                     ({term.exit_code ?? '-'})
                   </span>
                 )}
-              </button>
+              </TapTarget>
             </Tooltip>
           )
         })}
-        <button
+        <TapTarget
           type="button"
           onClick={refresh}
           aria-label={t('agentTerminal.refresh')}
           className="ml-auto inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-        </button>
+        </TapTarget>
       </div>
 
       {face ? (

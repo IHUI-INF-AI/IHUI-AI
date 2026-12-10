@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Braces, Copy, Check, ExternalLink, Globe, Link2, FileText, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /** 网页工具中心(2026-09-09 立):Firecrawl 四件套融合的只读网页抓取操作页。
  *  贴 URL → 选工具(读正文 / 站点地图 / 结构化抽取)→ 展示结果。
@@ -140,7 +140,7 @@ export default function WebToolsPage() {
           {tools.map((k) => {
             const Icon = TOOL_ICONS[k]
             return (
-              <button
+              <TapTarget
                 key={k}
                 type="button"
                 onClick={() => {
@@ -156,7 +156,7 @@ export default function WebToolsPage() {
               >
                 <Icon className="h-4 w-4" />
                 {t(`tool_${k}`)}
-              </button>
+              </TapTarget>
             )
           })}
         </div>

@@ -10,20 +10,7 @@ import { useTranslations } from 'next-intl'
 import { LineChart, TrendingUp, Loader2, History, Coins, Clock, ChevronRight } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  Label,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, TapTarget } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { BackButton, Empty, AuthGatePrompt } from '@/components/common'
 import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
@@ -343,7 +330,7 @@ export default function StockAnalysePage() {
             <ul className="space-y-1">
               {historyList.map((item) => (
                 <li key={item.conversationId}>
-                  <button
+                  <TapTarget
                     type="button"
                     onClick={() => openDetail(item)}
                     className="flex w-full items-center gap-3 rounded-md px-2 py-2.5 text-left transition-colors hover:bg-accent"
@@ -363,7 +350,7 @@ export default function StockAnalysePage() {
                       {t('viewHistory')}
                       <ChevronRight className="h-3.5 w-3.5" />
                     </span>
-                  </button>
+                  </TapTarget>
                 </li>
               ))}
             </ul>

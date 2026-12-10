@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { RefreshCw, AlertCircle, List, Network } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, TapTarget } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { formatTimeOnly } from '@/lib/date-utils'
@@ -81,7 +81,7 @@ export function AgentSwarmMonitor({
         <div className="flex items-center gap-1">
           {/* 视图切换按钮组(列表 / 拓扑,2026-07-22 立) */}
           <div className="flex items-center rounded-md border border-border">
-            <button
+            <TapTarget
               type="button"
               onClick={() => setViewMode('list')}
               aria-label={tAria('listViewAriaLabel')}
@@ -94,8 +94,8 @@ export function AgentSwarmMonitor({
               )}
             >
               <List className="h-3 w-3" />
-            </button>
-            <button
+            </TapTarget>
+            <TapTarget
               type="button"
               onClick={() => setViewMode('topology')}
               aria-label={tAria('topologyViewAriaLabel')}
@@ -108,7 +108,7 @@ export function AgentSwarmMonitor({
               )}
             >
               <Network className="h-3 w-3" />
-            </button>
+            </TapTarget>
           </div>
           {swarmId && (
             <Button variant="ghost" size="sm" onClick={onRefresh} disabled={loading}>
