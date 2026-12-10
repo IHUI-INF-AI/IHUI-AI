@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url'
 import { collectEvents } from './lib/attack-collect.mjs'
 import { defaultStatePath, loadState } from './lib/blocklist.mjs'
 import { assessEntity, judgeIntent, stageIndex, summarize } from './lib/kill-chain.mjs'
-import { appendEvidence, sha256 } from './lib/evidence-chain.mjs'
+import { appendEvidence, resolveChainPath, sha256 } from './lib/evidence-chain.mjs'
 
 const ROUTER_LOG = process.env.IHUI_ROUTER_LOG || 'D:\\DevEnv\\logs\\svc-web-router.log'
 const HUORONG_DB = process.env.IHUI_HUORONG_DB || 'C:\\ProgramData\\Huorong\\Sysdiag\\log.db'
@@ -210,7 +210,7 @@ async function main() {
   const mdText = renderMarkdown(posture)
   writeFileSync(join(stateDir, 'defense-posture.md'), mdText, 'utf8')
   // 每次生成态势都往证据链追加一条:报告摘要 + 哈希。这样「当时看到的是什么」可被事后校验。
-  const ev = appendEvidence(join(stateDir, 'evidence-chain.jsonl'), {
+  const ev = appendEvidence(resolveChainPath(ROOT), {
     kind: 'defense-posture',
     generatedAt: posture.generatedAt,
     reportSha256: sha256(mdText),

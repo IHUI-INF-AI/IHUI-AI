@@ -10,10 +10,11 @@
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { readChain, verifyChain } from './lib/evidence-chain.mjs'
+import { readChain, resolveChainPath, verifyChain } from './lib/evidence-chain.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const CHAIN = join(ROOT, '.ihui-agent', 'state', 'evidence-chain.jsonl')
+// 旧链分叉后由 seal-evidence-chain.mjs 封存为证物,v2 才是当前可验链;选链单点在 lib。
+const CHAIN = resolveChainPath(ROOT)
 
 function main() {
   if (!existsSync(CHAIN)) {
