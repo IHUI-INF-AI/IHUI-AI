@@ -71,6 +71,110 @@ export function mergeNotices(a: readonly ChatNotice[], b: readonly ChatNotice[])
   return out.length > NOTICE_LOG_CAP ? out.slice(out.length - NOTICE_LOG_CAP) : out
 }
 
+/**
+ * 提示在消息流里的落点(2026-12-10 立,三端同一份判据)。
+ *
+ * 用户口径(原话)：「别是现在这个结构在这里显示，而是真正在 ai 对话流里显示」——
+ * 旧形态把全部提示堆成一块日志挂在消息列表最末，看起来像系统日志而不是对话内容。
+ * 现改为**按发生时刻插进消息与消息之间**：每条提示归属于"它发生时最近的那条消息",
+ * 由各端渲染在该条消息之后(与业务表单尾巴 `tailNodes` 同一挂载语义)。
+ *
+ * 归属规则:
+ * - 早于所有消息的提示 → `beforeFirst`(各端渲染在首条消息之前/之上);
+ * - 其余 → `afterMessage.get(消息 id)`,按 ts 升序;
+ * - 没有可锚定的消息(空会话/消息全无时间戳) → 全部 `beforeFirst`,不丢记录。
+ *
+ * 纯函数，不依赖平台时钟/存储；两端(web/RN/小程序)必须共用这一份，禁止端内复算。
+ */
+export interface NoticePlacement {
+  /** 早于第一条消息的提示(渲染在首条消息之前) */
+  beforeFirst: ChatNotice[]
+  /** 消息 id → 渲染在该条消息之后的提示(按 ts 升序) */
+  afterMessage: Map<string, ChatNotice[]>
+}
+
+/** 时间轴锚点:消息 id + 该消息的发生时刻(ms)。时刻缺失的消息不参与锚定。 */
+export interface NoticeAnchor {
+  id: string
+  at?: number | null
+}
+
+/** 按时刻把提示分配到消息之间(纯函数;输入不被修改) */
+export function placeNotices(
+  notices: readonly ChatNotice[],
+  anchors: readonly NoticeAnchor[],
+): NoticePlacement {
+  const beforeFirst: ChatNotice[] = []
+  const afterMessage = new Map<string, ChatNotice[]>()
+  // 只拿有真实时刻的锚点参与二分；`index` 保留原始顺序，同刻时按会话展示顺序稳定归属。
+  const timed = anchors
+    .map((a, index) => ({ id: a.id, at: a.at, index }))
+    .filter(
+      (a): a is { id: string; at: number; index: number } =>
+        typeof a.id === 'string' &&
+        a.id !== '' &&
+        typeof a.at === 'number' &&
+        Number.isFinite(a.at),
+    )
+    .sort((x, y) => x.at - y.at || x.index - y.index)
+
+  const sorted = [...notices].sort((x, y) => x.ts - y.ts)
+  for (const n of sorted) {
+    if (timed.length === 0) {
+      beforeFirst.push(n)
+      continue
+    }
+    // 找最后一条"发生时刻 <= 提示时刻"的消息:提示发生在两条消息之间时跟着前一条。
+    let lo = 0
+    let hi = timed.length - 1
+    let hit = -1
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1
+      if (timed[mid]!.at <= n.ts) {
+        hit = mid
+        lo = mid + 1
+      } else {
+        hi = mid - 1
+      }
+    }
+    if (hit < 0) {
+      beforeFirst.push(n)
+      continue
+    }
+    const id = timed[hit]!.id
+    const bucket = afterMessage.get(id)
+    if (bucket) bucket.push(n)
+    else afterMessage.set(id, [n])
+  }
+  return { beforeFirst, afterMessage }
+}
+
+/** 展示用条目:同一句提示连续出现多次时合并,只留最新时刻并计数 */
+export interface ChatNoticeEntry extends ChatNotice {
+  /** 合并了几条(1 = 没合并) */
+  count: number
+}
+
+/**
+ * 展示层折叠:只合并**连续且同类型同文案**的提示(如桌面端桥接降级反复刷屏)。
+ *
+ * 为什么不在存储层合并:`appendNotice` 的连续同文去重是"插入时刻"语义,读回排序后
+ * 原本被别的提示隔开的两条会变成相邻;存储层若再合并会改历史计数。展示层折叠只影响
+ * 一眼看到的行数,记录本身一条不丢(时间取最新,计数写明)。
+ */
+export function groupNoticesForDisplay(list: readonly ChatNotice[]): ChatNoticeEntry[] {
+  const out: ChatNoticeEntry[] = []
+  for (const n of list) {
+    const last = out[out.length - 1]
+    if (last && last.kind === n.kind && last.text === n.text) {
+      out[out.length - 1] = { ...n, count: last.count + 1 }
+    } else {
+      out.push({ ...n, count: 1 })
+    }
+  }
+  return out
+}
+
 // ── 持久化编解码 ─────────────────────────────────────────────────────────────
 
 /** 存储键前缀。带版本号:将来若要改结构,换 v2 即可,旧键自然废弃。 */

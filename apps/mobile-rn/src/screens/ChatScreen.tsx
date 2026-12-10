@@ -265,6 +265,7 @@ import {
   loadNoticeLog,
   mergeNotices,
   noticeLogStorageKey,
+  placeNotices,
   saveNoticeLog,
 } from '@ihui/shared/chat/notice-log'
 import { noticeLogStorage } from '../lib/notice-log-storage'
@@ -3838,6 +3839,26 @@ export function ChatScreen() {
     .filter((m) => m.role !== 'system')
     .map(toChatScreenMessage)
 
+  // 2026-12-10(用户口径「别是现在这个结构在这里显示，而是真正在 ai 对话流里显示」):
+  // 提示留痕不再作为一整块日志挂在列表尾,改为按发生时刻挂进对应消息之后 —— 共享列表
+  // `messageListSlots.tailNodes` 的既有契约(id → 节点,渲染在该行之后)。
+  // 归属判据与 web/小程序同源:`@ihui/shared/chat/notice-log` 的 `placeNotices`。
+  const noticePlacement = useMemo(
+    () =>
+      placeNotices(
+        notices,
+        messages.filter((m) => m.role !== 'system').map((m) => ({ id: m.id, at: m.createdAt })),
+      ),
+    [notices, messages],
+  )
+  const noticeTailNodes = useMemo(() => {
+    const map = new Map<string, React.ReactNode>()
+    for (const [messageId, list] of noticePlacement.afterMessage) {
+      map.set(messageId, <NoticeLog notices={list} />)
+    }
+    return map
+  }, [noticePlacement])
+
   /**
    * 搜索结果点选定位(2026-12-05):FlatList 没开 getItemLayout,长会话里
    * scrollToIndex 可能因目标未测量失败 —— 失败时退到按均高估算 offset,
@@ -3976,18 +3997,24 @@ export function ChatScreen() {
             showModelBar={false}
             showInput={false}
             renderMessage={renderMessage}
-            renderListHeader={renderListHeader() as React.ReactNode}
+            renderListHeader={
+              (
+                <>
+                  {renderListHeader()}
+                  {noticePlacement.beforeFirst.length > 0 ? (
+                    <NoticeLog notices={noticePlacement.beforeFirst} />
+                  ) : null}
+                </>
+              ) as React.ReactNode
+            }
             renderListFooter={renderListFooter() as React.ReactNode}
             // 批次 3:硬停止提示条挂在消息列表尾部(最后一条消息之后、脚注之前),
             // 不是请求失败卡 —— 它在流成功收口后仍常驻,直到下一轮开始或换会话。
             messageListSlots={{
-              // 尾部常驻:硬停止提示条 + 本次会话的 toast 留痕记录(随列表滚动、可回看)
-              orphanTailNode: (
-                <>
-                  {budgetStop ? <BudgetStopNotice stop={budgetStop} /> : null}
-                  <NoticeLog notices={notices} />
-                </>
-              ),
+              // 2026-12-10:提示留痕按发生时刻挂到对应消息之后(tailNodes),
+              // 尾部只留硬停止提示条;历史/新提示都真正落在对话流里。
+              tailNodes: noticeTailNodes,
+              orphanTailNode: budgetStop ? <BudgetStopNotice stop={budgetStop} /> : null,
               followStream: true,
             }}
             itemSeparatorComponent={null}
@@ -5143,9 +5170,9 @@ const styles = StyleSheet.create({
   // ── 消息图片全屏预览 ──
   imagePreviewOverlay: {
     flex: 1,
-    // 全屏看图是"纯黑画布"而非"模态遮罩":取 gray.black(明暗同值,与视频播放同档),
-    // 不再写死 rgba(0,0,0,0.92) 当第二份真相;也不取 surface.dark(#262626 是灰,不是黑)。
-    backgroundColor: tokens.gray.black,
+    // 全屏看图是"深色画布"而非"模态遮罩":取 surface.dark 档(不透明深色,随主题),
+    // 不再写死 rgba(0,0,0,0.92) 当第二份真相。
+    backgroundColor: tokens.surface.dark,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -5446,7 +5473,7 @@ const styles = StyleSheet.create({
     gap: rpx(28),
   },
   panelItemPressed: {
-    opacity: 0.6,
+    opacity: 0.85,
   },
   // 面板行图标砖:与 AddPanel heroItem 同一设计语言(36 方砖 muted 底,压在 card 白底上)
   panelIconTile: {

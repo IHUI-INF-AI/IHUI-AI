@@ -87,7 +87,7 @@ describe('subscribeOnToast:端口层旁路订阅', () => {
   })
 })
 
-describe('NoticeLog:消息列表尾部留痕', () => {
+describe('NoticeLog:对话流内留痕', () => {
   const notice = (id: string, text: string, ts = Date.UTC(2026, 10, 13, 1, 2)): ChatNotice => ({
     id,
     kind: 'info',
@@ -109,6 +109,21 @@ describe('NoticeLog:消息列表尾部留痕', () => {
     expect(html).toContain('网络已恢复')
     // 时刻按本地时区格式化,只断言形状(HH:mm),不锁死时区
     expect(html).toMatch(/\d{2}:\d{2}/u)
+  })
+
+  it('连续同文同类型折叠为一条并标 ×N(与 web/RN 同源)', () => {
+    const html = renderToStaticMarkup(
+      createElement(NoticeLog, {
+        notices: [
+          notice('n1', '桌面端部分功能正在准备中'),
+          notice('n2', '桌面端部分功能正在准备中'),
+          notice('n3', '桌面端部分功能正在准备中'),
+        ],
+      }),
+    )
+    expect(html).toContain('桌面端部分功能正在准备中 ×3')
+    // 折叠后只应出现一条提示条(不是三行)
+    expect(html.match(/桌面端部分功能正在准备中/gu)).toHaveLength(1)
   })
 })
 

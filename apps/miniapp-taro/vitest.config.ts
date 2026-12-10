@@ -90,6 +90,12 @@ export default defineConfig({
           '../../packages/shared/src/import-analysis/provenance.ts',
         ),
       },
+      // 2026-12-10:提示留痕落点判据(placeNotices/groupNoticesForDisplay)是新增运行时导出,
+      // 与上面同因 —— 本机 node_modules 的 @ihui/shared 指向部署工作树,测试必须回本仓源码。
+      {
+        find: '@ihui/shared/chat/notice-log',
+        replacement: path.resolve(__dirname, '../../packages/shared/src/chat/notice-log.ts'),
+      },
     ],
   },
   test: {

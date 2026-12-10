@@ -7,9 +7,9 @@
 /**
  * 对话内「提示留痕」的 web 侧 store(2026-11 立,对齐 RN)。
  *
- * 立因:用户要求「凡 toast 都要在 AI 对话框里留痕」—— RN 侧已落 `NoticeLog` 挂在消息列表尾部,
+ * 立因:用户要求「凡 toast 都要在 AI 对话框里留痕」—— RN 侧已落 `NoticeLog`,
  * web 侧此前只有 sonner 的 4s 瞬时光条,关掉就没了。本模块把 web 的 toast 也记一份,
- * 由 `ChatNoticeLog` 渲染在消息流尾部。
+ * 由 `ChatNoticeEntries` 按发生时刻渲染进消息流(2026-12-10 改挂载位,不再堆在流尾)。
  *
  * 为什么用**模块级 store + window 无关的 Map**,而不是塞进 zustand chat store:
  * - 记录来源是 `Toaster` 的 window 事件总线(全局单点),它不认识任何 React 树;
