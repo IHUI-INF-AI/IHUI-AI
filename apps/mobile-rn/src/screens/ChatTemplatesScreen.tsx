@@ -192,7 +192,6 @@ export default function ChatTemplatesScreen() {
       onSelect={setActiveCat}
       colorScheme={resolvedTheme}
 
-
       testID="chat-templates-category-bar"
     />
   )
@@ -447,7 +446,7 @@ const styles = StyleSheet.create({
   sheetContentBox: {
     padding: rnSpacing['sm-loose'],
     borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.bg,
+    backgroundColor: tokens.surface.card,
     maxHeight: 260,
   },
   sheetContent: {
