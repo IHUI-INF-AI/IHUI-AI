@@ -265,7 +265,6 @@ export default function KnowledgeBaseEditScreen() {
                     onSelect={pickCategory}
                     colorScheme={resolvedTheme}
 
-
                     testID="kb-edit-category-bar"
                   />
                   {categories.length === 0 ? (
@@ -296,7 +295,6 @@ export default function KnowledgeBaseEditScreen() {
                 selectedId={form.isPublished ? 'published' : 'draft'}
                 onSelect={(id) => patch('isPublished', id === 'published')}
                 colorScheme={resolvedTheme}
-
 
                 testID="kb-edit-visibility-bar"
               />
@@ -396,7 +394,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.border.medium,
     color: tokens.text.primary,
     fontSize: rnType.body.size,
-    backgroundColor: tokens.surface.bg,
+    backgroundColor: tokens.surface.inputBg,
   },
   textarea: { minHeight: 160, lineHeight: 21 },
   categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },

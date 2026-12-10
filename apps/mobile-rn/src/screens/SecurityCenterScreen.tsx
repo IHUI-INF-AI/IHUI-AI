@@ -382,6 +382,7 @@ export default function SecurityCenterScreen() {
               <Text style={styles.muted}>{t('securityCenter.twoFactor.disableHint')}</Text>
 
               <TouchableOpacity
+                activeOpacity={0.6}
                 style={[styles.button, recoveryBusy && styles.buttonDisabled]}
                 disabled={recoveryBusy}
                 onPress={onRegenRecoveryCodes}
@@ -608,7 +609,7 @@ function makeStyles() {
       borderColor: tokens.border.medium,
       color: tokens.text.primary,
       fontSize: rnType.strong.size,
-      backgroundColor: tokens.surface.bg,
+      backgroundColor: tokens.surface.inputBg,
     },
     button: {
       height: rnControlHeight.touch,
@@ -650,7 +651,7 @@ function makeStyles() {
       marginTop: rnSpacing.sm,
       padding: rnSpacing.md,
       borderRadius: rnRadius.md,
-      backgroundColor: tokens.surface.bg,
+      backgroundColor: 'transparent',
       gap: rnSpacing['xs-loose'],
     },
     backupTitle: {

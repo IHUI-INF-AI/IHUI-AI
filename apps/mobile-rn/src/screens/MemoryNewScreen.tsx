@@ -127,7 +127,6 @@ export default function MemoryNewScreen() {
               }}
               colorScheme={resolvedTheme}
 
-
               testID="memory-new-scope-bar"
             />
             <Text style={styles.hint}>{t(scopeHintKey)}</Text>
@@ -146,7 +145,6 @@ export default function MemoryNewScreen() {
                 setError('')
               }}
               colorScheme={resolvedTheme}
-
 
               testID="memory-new-type-bar"
             />
@@ -254,7 +252,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.border.medium,
     color: tokens.text.primary,
     fontSize: rnType.body.size,
-    backgroundColor: tokens.surface.bg,
+    backgroundColor: tokens.surface.inputBg,
   },
   textarea: { minHeight: 120, lineHeight: 21 },
   errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },

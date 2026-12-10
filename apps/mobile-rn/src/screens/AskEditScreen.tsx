@@ -285,7 +285,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.border.medium,
   },
-  retryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  retryText: {
+    fontSize: rnType.label.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   card: {
     gap: rnSpacing.md,
     padding: rnSpacing['md-loose'],
@@ -295,7 +299,11 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-  cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+  cardTitle: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
   field: { gap: 5 },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   hint: { fontSize: rnType.caption.size, color: tokens.text.medium },
@@ -308,7 +316,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.border.medium,
     color: tokens.text.primary,
     fontSize: rnType.body.size,
-    backgroundColor: tokens.surface.bg,
+    backgroundColor: tokens.surface.inputBg,
   },
   textarea: { minHeight: 180, lineHeight: 21 },
   primaryBtn: {

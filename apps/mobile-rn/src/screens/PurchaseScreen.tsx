@@ -487,7 +487,7 @@ function makeStyles() {
       borderColor: tokens.border.medium,
       color: tokens.text.primary,
       fontSize: rnType.body.size,
-      backgroundColor: tokens.surface.bg,
+      backgroundColor: tokens.surface.inputBg,
     },
     quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     quickChip: {
@@ -526,7 +526,7 @@ function makeStyles() {
       gap: rnSpacing['xs-loose'],
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tokens.surface.bg,
+      backgroundColor: 'transparent',
     },
     noteText: {
       flex: 1,

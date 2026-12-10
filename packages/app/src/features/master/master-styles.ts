@@ -501,7 +501,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.inputBg,
       fontSize: rnType.bodySm.size,
       color: tk.text.primary,
     },
@@ -520,7 +520,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.xs,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: 'transparent',
     },
     editorSwitchBoxOn: {
       borderColor: tk.brand.cta,

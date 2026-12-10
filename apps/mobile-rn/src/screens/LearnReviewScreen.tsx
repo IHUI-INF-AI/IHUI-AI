@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing['xs-loose'],
     padding: rnSpacing.md,
     borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.bg,
+    backgroundColor: 'transparent',
   },
   questionLabel: { fontSize: rnType.caption.size, color: tokens.text.medium },
   questionText: {

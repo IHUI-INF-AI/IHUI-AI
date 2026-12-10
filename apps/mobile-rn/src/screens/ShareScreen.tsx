@@ -501,7 +501,7 @@ function createStyles(tk: RnThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rpx(12),
-      backgroundColor: tk.surface.bg,
+      backgroundColor: 'transparent',
     } as ViewStyle,
     pickerBoxPressed: {
       opacity: 0.85,

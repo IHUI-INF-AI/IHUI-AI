@@ -270,7 +270,9 @@ export default function DataRightsScreen() {
                   <Text style={styles.buttonText}>{t('dataRights.exportPackageCreate')}</Text>
                 )}
               </TouchableOpacity>
-              {pkgLoading ? <Text style={styles.meta}>{t('dataRights.exportPackageLoading')}</Text> : null}
+              {pkgLoading ? (
+                <Text style={styles.meta}>{t('dataRights.exportPackageLoading')}</Text>
+              ) : null}
               {pkgError ? <Text style={styles.error}>{pkgError}</Text> : null}
               {pkgNotice ? (
                 <Text style={[styles.meta, { color: tokens.success.deep }]}>{pkgNotice}</Text>
@@ -290,7 +292,9 @@ export default function DataRightsScreen() {
                       onPress={() => onDownloadPackage(pkg.url!)}
                       activeOpacity={0.7}
                     >
-                      <Text style={styles.outlineText}>{t('dataRights.exportPackageDownload')}</Text>
+                      <Text style={styles.outlineText}>
+                        {t('dataRights.exportPackageDownload')}
+                      </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={[styles.button, styles.flex1]}
@@ -301,7 +305,9 @@ export default function DataRightsScreen() {
                       {pkgCreating ? (
                         <ActivityIndicator color={tokens.brand.ctaForeground} />
                       ) : (
-                        <Text style={styles.buttonText}>{t('dataRights.exportPackageRecreate')}</Text>
+                        <Text style={styles.buttonText}>
+                          {t('dataRights.exportPackageRecreate')}
+                        </Text>
                       )}
                     </TouchableOpacity>
                   </View>
@@ -496,15 +502,27 @@ function makeStyles() {
       gap: rnSpacing.sm,
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
-    dangerTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.danger.deepText },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
+    dangerTitle: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.danger.deepText,
+    },
     subTitle: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
       marginTop: rnSpacing.xs,
     },
-    label: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    label: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 19 },
     meta: { fontSize: rnType.label.size, color: tokens.text.medium },
     value: { fontSize: rnType.body.size, color: tokens.text.primary },
@@ -531,7 +549,11 @@ function makeStyles() {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    outlineText: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    outlineText: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     dangerButton: {
       height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
@@ -548,14 +570,18 @@ function makeStyles() {
       justifyContent: 'center',
       marginTop: rnSpacing.xs,
     },
-    dangerText: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.danger.deepText },
+    dangerText: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.danger.deepText,
+    },
     dangerBox: {
       gap: rnSpacing.sm,
       padding: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tokens.danger.DEFAULT,
-      backgroundColor: tokens.surface.bg,
+      backgroundColor: 'transparent',
     },
     buttonRow: { flexDirection: 'row', gap: rnSpacing.sm },
     flex1: { flex: 1 },
@@ -573,7 +599,7 @@ function makeStyles() {
       gap: rnSpacing.xs,
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tokens.surface.bg,
+      backgroundColor: 'transparent',
     },
     receiptRow: {
       flexDirection: 'row',

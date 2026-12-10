@@ -34,6 +34,9 @@
  *      / `surface.inputBg` —— muted 在亮档比卡暗(下沉)、暗档比卡亮(浮起),同一令牌两主题
  *      语义相反,铺在大块上就是"有些块浮起、有些块下沉"的不一致。确需保留(工具栏槽 / 图位
  *      占位底)行内写 `region-bg-ok: <原因>` 豁免。
+ *   R5(blocking)输入框族键(input / searchInput / commentInput / editorInput / textarea …)
+ *      底色必须是 `surface.inputBg` —— 用 `surface.bg` 在暗档会比输入框档更暗、与卡片糊在一起,
+ *      输入框就"消失"了。确需随卡片同底时行内写 `input-bg-ok: <原因>` 豁免。
  *
  * 用法:
  *   node scripts/check-rn-surface-layers.mjs            # 判仓库
@@ -68,6 +71,11 @@ const FULLBLACK_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.(?:gray\\.bl
 const STUB_PATH_RE = /src\/lib\/web-stubs\//
 /** R4 豁免:区域容器确需铺灰底(工具栏槽 / 图位占位底) */
 const REGION_BG_OK_RE = /region-bg-ok\s*:/
+/** R5 输入框族键:输入框本体(不是"输入区容器") */
+const INPUT_KEY_RE =
+  /^(input|searchInput|chatInput|messageInput|commentInput|editorInput|textInput|textarea|field|nameInput|titleInput|codeInput|descInput|promptInput|replyInput)$/
+/** R5 豁免:输入框确需随卡片同底 */
+const INPUT_BG_OK_RE = /input-bg-ok\s*:/
 
 /** 页面级根容器键 */
 const ROOT_KEY_RE =
@@ -80,9 +88,12 @@ const FIXED_HEIGHT_RE = /height\s*:\s*(?:[0-9]{1,3}\s*[,}]|rpx\(|rnControlHeight
 const PAD_RE = /padding(?:Vertical|Horizontal|Top|Bottom|Left|Right)?\s*:\s*(?:rnSpacing\.|rpx\(|[0-9]{1,2}\b)/
 const RADIUS_RE = /borderRadius\s*:\s*(?:rnRadius\.|rnRadiusFor\.|[0-9]{1,2}\b)/
 
-/** 卡片类键:落在这些键上的 surface.bg = 与页底同色卡片 */
+/** 卡片类键:落在这些键上的 surface.bg = 与页底同色卡片
+ *  枚举表之外再按后缀兜底(Card/Sheet/Panel/Box 结尾即卡片族),避免"新起个名字就漏判";
+ *  不含 Item/Tile 后缀那些是列表行与小件,不是卡片面。 */
 const CARD_KEY_RE =
   /^(card|cards|panel|box|sheet|item|tile|productCard|pkgCard|reminderCard|statCard|metaCard|infoCard|infoBox|summaryCard|listCard|section|sectionCard|modalContent|modalPanel|entryCard|introCard|inviteCard|statsCard|itemCard|questionCard|sheetContentBox|contributionBox)$/
+const CARD_SUFFIX_RE = /(Card|Sheet|Panel|Box)$/
 
 /**
  * 抽取 style 块:两种写法都认
@@ -124,8 +135,14 @@ export function judgeSource(src, relPath = '') {
     if (LIGHT_BG_RE.test(block.text) && !waived && !floating) {
       blocking.push({ line: block.line, key: block.key, rule: 'R1', detail: 'surface.light 作容器底' })
     }
-    if (BG_BG_RE.test(block.text) && CARD_KEY_RE.test(block.key)) {
+    if (BG_BG_RE.test(block.text) && (CARD_KEY_RE.test(block.key) || CARD_SUFFIX_RE.test(block.key))) {
       blocking.push({ line: block.line, key: block.key, rule: 'R2', detail: '卡片键用页底色,与页底同色不可见' })
+    } else if (INPUT_KEY_RE.test(block.key) && BG_BG_RE.test(block.text)) {
+      // R5:输入框族键用页底色 ⇒ 暗档与卡片糊在一起(应走 surface.inputBg)
+      const okInput = INPUT_BG_OK_RE.test(block.text) || INPUT_BG_OK_RE.test(block.prefix || '')
+      if (!okInput) {
+        blocking.push({ line: block.line, key: block.key, rule: 'R5', detail: '输入框用页底色,暗档与卡片糊在一起' })
+      }
     }
     // R3:页面级根容器只许 bg / transparent / 不写底色;全屏黑与局部变量页底需显式豁免
     if (!isStub && ROOT_KEY_RE.test(block.key) && /flex\s*:\s*1\b/.test(block.text)) {
@@ -176,6 +193,11 @@ function selfTest() {
     ['panel: { padding: rnSpacing.md, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted },', 1, 0],
     ['panel: { padding: rnSpacing.md, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted }, // region-bg-ok: 工具栏槽底', 0, 0],
     ['frame: { height: 56, padding: rnSpacing.sm, borderRadius: rnRadius.md, backgroundColor: tk.surface.muted },', 0, 0],
+    // R5:输入框族键必须走 surface.inputBg
+    ['input: { height: 36, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },', 1, 0],
+    ['commentInput: { flex: 1, borderRadius: rnRadius.md, backgroundColor: tk.surface.inputBg },', 0, 0],
+    ['input: { height: 36, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg }, // input-bg-ok: 与卡片同底', 0, 0],
+    ['editorInput: { minHeight: 44, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },', 1, 0],
   ]
   let failed = 0
   for (const [src, expectBlock, expectWarn] of cases) {
@@ -249,7 +271,7 @@ function main() {
   }
 
   if (blocking.length === 0) {
-    console.log(`[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底;${files.length} 个文件)`)
+    console.log(`[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底;${files.length} 个文件)`)
   } else {
     console.log(`[rn-surface-layers] 红:${blocking.length} 处容器底色违反四层契约`)
     for (const item of blocking) console.log(`  ${item.file}:${item.line} [${item.key}] [${item.rule}] ${item.detail}`)
@@ -263,3 +285,4 @@ function main() {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) main()
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
