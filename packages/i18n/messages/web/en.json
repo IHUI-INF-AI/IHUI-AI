@@ -5182,7 +5182,7 @@
         "allTypes": "All Types",
         "noAccounts": "No accounts",
         "noFlows": "No transactions",
-        "subtitle": "User fund accounts and transactions",
+        "subtitle": "User fund account balances and lifetime totals",
         "tabAccounts": "Account",
         "tabFlows": "Transactions",
         "table": {

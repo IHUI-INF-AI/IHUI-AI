@@ -138,6 +138,7 @@ import { certificateSerialsRoutes } from './certificate-serials.js'
 import { genTableRoutes } from './gen-table.js'
 import { genDataRoutes } from './gen-data.js'
 import { genUiGenerateRoutes } from './gen-ui.js'
+import { genUiDriftRoutes } from './gen-ui-drift.js'
 import { genUiSpecEventsRoutes } from './gen-ui-spec-events.js'
 import { genUiSpecTokenRoutes } from './gen-ui-spec-token.js'
 import { liveGiftsRoutes } from './live-gifts.js'
@@ -933,6 +934,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(genUiGenerateRoutes, { prefix: '/api/gen-ui' })
   // 生成式 UI 发布事件（仅管理员，追加式）：/api/gen-ui/spec-events
   server.register(genUiSpecEventsRoutes, { prefix: '/api/gen-ui' })
+  // 生成式 UI 表结构漂移巡检（仅管理员）：/api/gen-ui/drift/patrol
+  server.register(genUiDriftRoutes, { prefix: '/api/gen-ui' })
   // 生成式 UI 写页令牌（仅管理员）：/api/gen-ui/spec-token
   server.register(genUiSpecTokenRoutes, { prefix: '/api/gen-ui' })
   // 直播打赏：/api/live-gifts/*

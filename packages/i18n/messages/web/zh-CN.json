@@ -5483,7 +5483,7 @@
         "allTypes": "全部类型",
         "noAccounts": "暂无账户",
         "noFlows": "暂无流水",
-        "subtitle": "用户资金账户与流水",
+        "subtitle": "用户资金账户余额与累计收支",
         "tabAccounts": "账户",
         "tabFlows": "流水",
         "table": {

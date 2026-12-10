@@ -164,7 +164,6 @@ export interface AdminNavItem {
     | 'shopPayments'
     | 'shopFunds'
     | 'oauthApps'
-    | 'oauthAudit'
     | 'oauthTokens'
     | 'monitorDashboard'
     | 'monitorWallboard'
@@ -324,7 +323,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   },
   // R6: 其他工具
   { href: '/admin/mobile-adapter', labelKey: 'mobileAdapter', icon: Smartphone },
-  { href: '/admin/oauth-audit-dashboard', labelKey: 'oauthAuditDashboard', icon: Shield },
   { href: '/admin/feedbacks', labelKey: 'feedbacks', icon: MessageSquare },
   { href: '/admin/announcements', labelKey: 'announcements', icon: Megaphone },
   { href: '/admin/docs', labelKey: 'docs', icon: FileText },
@@ -374,7 +372,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/shop/funds', labelKey: 'shopFunds', icon: Wallet },
   // OAuth 开放平台
   { href: '/admin/oauth/apps', labelKey: 'oauthApps', icon: Plug },
-  { href: '/admin/oauth/audit', labelKey: 'oauthAudit', icon: Shield },
+  { href: '/admin/oauth-audit-dashboard', labelKey: 'oauthAuditDashboard', icon: Shield },
   { href: '/admin/oauth/tokens', labelKey: 'oauthTokens', icon: KeyRound },
   // 监控总仪表盘
   // [2026-10-17 收敛] monitor/dashboard 与 Grafana monitor_health/ihui-ai-overview 重复

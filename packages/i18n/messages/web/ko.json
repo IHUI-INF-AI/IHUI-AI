@@ -5212,7 +5212,7 @@
         "allTypes": "전체 유형",
         "noAccounts": "계정 없음",
         "noFlows": "거래 없음",
-        "subtitle": "사용자 자금 계정 및 거래",
+        "subtitle": "사용자 자금 계정 잔액 및 누적 입출금",
         "tabAccounts": "계정",
         "tabFlows": "거래",
         "table": {
