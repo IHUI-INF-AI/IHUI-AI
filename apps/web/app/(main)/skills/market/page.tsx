@@ -10,17 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { useConfirm } from '@/hooks/use-confirm'
 import { Search, Star, Loader2, Download, Check, Upload, Bell, BellRing } from 'lucide-react'
-import {
-  Card,
-  CardContent,
-  Button,
-  Input,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@ihui/ui-react'
+import { Card, CardContent, Button, Input, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { BackButton, ListPager } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
@@ -228,7 +218,7 @@ function TagChip({
   label: string
 }) {
   return (
-    <button
+    <TapTarget
       type="button"
       onClick={onClick}
       className={cn(
@@ -239,7 +229,7 @@ function TagChip({
       )}
     >
       {label}
-    </button>
+    </TapTarget>
   )
 }
 

@@ -20,15 +20,7 @@ import {
   X,
 } from 'lucide-react'
 
-import {
-  Button,
-  IconButton,
-  SearchInput,
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@ihui/ui-react'
+import { Button, IconButton, SearchInput, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, TapTarget } from '@ihui/ui-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
 import {
   browseDirectory,
@@ -365,7 +357,7 @@ function PathNav({
                   {idx > 0 && <span className="select-none text-muted-foreground/30">/</span>}
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <button
+                      <TapTarget
                         type="button"
                         onClick={() => onNavigate(bc.path)}
                         className={cn(
@@ -376,7 +368,7 @@ function PathNav({
                         )}
                       >
                         {bc.label}
-                      </button>
+                      </TapTarget>
                     </TooltipTrigger>
                     <TooltipContent>{bc.path}</TooltipContent>
                   </Tooltip>
@@ -440,7 +432,7 @@ function EntryRow({ entry, isSelected, onSelect, onOpen }: EntryRowProps) {
     <li>
       <Tooltip>
         <TooltipTrigger asChild>
-          <button
+          <TapTarget
             type="button"
             onClick={() => onSelect(entry)}
             onDoubleClick={() => onOpen(entry)}
@@ -468,7 +460,7 @@ function EntryRow({ entry, isSelected, onSelect, onOpen }: EntryRowProps) {
               <CornerDownLeft className="h-2.5 w-2.5" />
               {t('rowOpenHint')}
             </span>
-          </button>
+          </TapTarget>
         </TooltipTrigger>
         <TooltipContent>{entry.path}</TooltipContent>
       </Tooltip>
@@ -1093,14 +1085,14 @@ export function LocalFolderPicker({
               <div className="font-[weight:inherit] flex items-start gap-2 rounded-md bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-400">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span className="flex-1 min-w-0">{nativeHint}</span>
-                <button
+                <TapTarget
                   type="button"
                   onClick={() => setNativeHint(null)}
                   className="inline-flex h-5 shrink-0 items-center justify-center rounded-md text-amber-700/70 transition-colors hover:bg-amber-500/15 hover:text-amber-700 dark:text-amber-400"
                   aria-label={t('cancel')}
                 >
                   <X className="h-3 w-3" />
-                </button>
+                </TapTarget>
               </div>
             )}
           </div>

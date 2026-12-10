@@ -24,15 +24,7 @@ import {
 import { useTranslations } from 'next-intl'
 import { ExternalLink, Link2, Loader2, Search, Unlink } from 'lucide-react'
 
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  Input,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, TapTarget } from '@ihui/ui-react'
 import {
   bindIssue,
   getConversation,
@@ -280,7 +272,7 @@ export function IssueBindDialog({
         <div className="space-y-2">
           <div className="flex gap-1" role="radiogroup" aria-label={t('bindIssue')}>
             {PROVIDERS.map((p) => (
-              <button
+              <TapTarget
                 key={p}
                 type="button"
                 role="radio"
@@ -295,7 +287,7 @@ export function IssueBindDialog({
                 )}
               >
                 {p === 'github' ? 'GitHub' : 'Linear'}
-              </button>
+              </TapTarget>
             ))}
           </div>
           <div className="flex gap-1.5">
@@ -328,7 +320,7 @@ export function IssueBindDialog({
         <div className="max-h-56 overflow-y-auto" data-testid="issue-search-results">
           {emptyState}
           {items.map((item) => (
-            <button
+            <TapTarget
               key={`${item.provider}:${item.id}`}
               type="button"
               onClick={() => bindMutation.mutate(item)}
@@ -345,7 +337,7 @@ export function IssueBindDialog({
                   {item.id}
                 </span>
               )}
-            </button>
+            </TapTarget>
           ))}
         </div>
       </DialogContent>

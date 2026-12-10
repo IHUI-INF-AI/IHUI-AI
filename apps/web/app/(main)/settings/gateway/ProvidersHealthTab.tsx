@@ -18,18 +18,7 @@ import {
   triggerModelSync,
   updateSyncConfig,
 } from '@ihui/api-client'
-import {
-  Card,
-  CardContent,
-  Badge,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  Input,
-} from '@ihui/ui-react'
+import { Card, CardContent, Badge, Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Input, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -407,7 +396,7 @@ function SyncDiffDetail({ result }: { result: ModelSyncResult }) {
   const hasDiff = newIds.length > 0 || removedIds.length > 0
   return (
     <div className="rounded">
-      <button
+      <TapTarget
         type="button"
         onClick={() => setOpen((v) => !v)}
         className="flex w-full flex-wrap items-center gap-2 rounded-md px-1 py-0.5 text-left text-size-caption transition-colors hover:bg-accent/50"
@@ -439,7 +428,7 @@ function SyncDiffDetail({ result }: { result: ModelSyncResult }) {
             {tm('failed')}: {result.error}
           </Badge>
         )}
-      </button>
+      </TapTarget>
       {open && (
         <div className="ml-4 mt-1 space-y-1 pb-1">
           {hasDiff ? (
@@ -809,7 +798,7 @@ function SyncHistoryTimeline() {
 
   return (
     <div>
-      <button
+      <TapTarget
         type="button"
         onClick={() => setOpen((v) => !v)}
         className="flex items-center gap-1.5 rounded-md px-1 py-1 text-label text-muted-foreground transition-colors hover:text-foreground"
@@ -818,7 +807,7 @@ function SyncHistoryTimeline() {
         <History className="h-3.5 w-3.5" />
         <span>{tm('history')}</span>
         <ChevronRight className={`h-3 w-3 transition-transform ${open ? 'rotate-90' : ''}`} />
-      </button>
+      </TapTarget>
       {open && (
         <div className="relative ml-2 mt-2 space-y-2 pl-4">
           {/* 时间轴线(absolute span,非单边 border) */}

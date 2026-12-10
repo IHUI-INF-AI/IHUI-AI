@@ -18,18 +18,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-  TooltipProvider,
-  Badge,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Tooltip, TooltipContent, TooltipTrigger, TooltipProvider, Badge, TapTarget } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchApi } from '@/lib/api'
@@ -120,7 +109,7 @@ function TraceCard({
   return (
     <Card>
       <CardContent className="p-0">
-        <button
+        <TapTarget
           type="button"
           onClick={onToggle}
           className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
@@ -166,7 +155,7 @@ function TraceCard({
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
             )}
           </div>
-        </button>
+        </TapTarget>
       </CardContent>
     </Card>
   )

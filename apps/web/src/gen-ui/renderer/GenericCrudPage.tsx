@@ -21,26 +21,7 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -414,7 +395,7 @@ export function GenericCrudPage({
                   key={filter.key}
                   className="flex flex-wrap gap-1 rounded-lg border border-stroke-field bg-muted/30 p-1"
                 >
-                  <button
+                  <TapTarget
                     type="button"
                     onClick={() => setFilterState((prev) => ({ ...prev, [filter.key]: '' }))}
                     className={cn(
@@ -425,9 +406,9 @@ export function GenericCrudPage({
                     )}
                   >
                     {filter.allLabel ?? '全部'}
-                  </button>
+                  </TapTarget>
                   {filter.options.map((option) => (
-                    <button
+                    <TapTarget
                       key={option.value}
                       type="button"
                       onClick={() =>
@@ -441,7 +422,7 @@ export function GenericCrudPage({
                       )}
                     >
                       {option.label}
-                    </button>
+                    </TapTarget>
                   ))}
                 </div>
               )
