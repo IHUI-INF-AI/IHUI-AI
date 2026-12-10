@@ -9,7 +9,7 @@
  * - 顶部居中 shield 图标(48px 圆角方块,主题色浅背景 + 描边)+ 标题 + 副标题
  * - 安全提示条(Lock 图标 + 加密说明)
  * - 隐私政策全文 ScrollView(移动端合规必需,保留 1:1 复刻 Uniapp 全文)
- * - 底部双按钮:不同意(灰)/ 同意并继续(黑底白字 + CornerDownLeft 图标)
+ * - 底部双按钮:不同意(灰)/ 同意并继续(黑底白字 + Check 图标)
  *
  * 布局关键:card 用「固定高度」(非 maxHeight),内部 flexbox 明确分配:
  *   header/safeBar/buttonRow 设 flexShrink:0 固定,ScrollView flex:1 独占中间剩余空间。
@@ -27,7 +27,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native'
-import { Shield, Lock, CornerDownLeft } from 'lucide-react-native'
+import { Shield, Lock, Check } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { PRIVACY_POLICY_PARAGRAPHS, PRIVACY_POLICY_TITLE } from '../constants/privacyPolicy'
 
@@ -145,7 +145,7 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
               accessibilityRole="button"
               accessibilityLabel={t('privacy.agreeA11y')}
             >
-              <CornerDownLeft size={14} color={tokens.surface.light} strokeWidth={2.25} />
+              <Check size={14} color={tokens.surface.light} strokeWidth={2.25} />
               <Text style={styles.agreeText}>{tStatic('auth.agreementNoticeAgree')}</Text>
             </Tappable>
           </View>

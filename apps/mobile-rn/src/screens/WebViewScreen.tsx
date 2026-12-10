@@ -340,6 +340,18 @@ export function WebViewScreen({
       const history = navHistoryRef.current
       if (history[history.length - 1] !== next) history.push(next)
     }
+    // 2026-12-11 真机缺陷:Cloudflare 源站不可达时网关回 530 + 17 字节纯文本,
+    // WebView 把它当正常文档渲染 —— onHttpError 不触发(非标准 5xx 文档流),
+    // 用户在公司页看到整屏英文 「Error 1033 / Cloudflare Tunnel error」。
+    // Cloudflare 错误页的 title 恒为 `{host} | {code}: {reason}`(实测
+    // `www.aizhs.top | 530: <none>`),据此翻到自家中文错误态 + 重试。
+    // 正常业务页 title 不会长成这个形状(需同时有 `| 5xx:` 与 `<none>`),
+    // 因此不会误伤 404 等业务错误页。
+    if (nav.title && /\|\s*5\d\d:\s*<none>/i.test(nav.title)) {
+      setFailed(true)
+      setLoading(false)
+      return
+    }
     if (nav.loading) {
       if (!hasLoadedRef.current) setLoading(true)
       setFailed(false)
