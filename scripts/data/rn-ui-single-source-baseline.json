@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-10T23:20:49.514Z",
+  "generatedAt": "2026-12-10T23:22:21.039Z",
   "fileCount": 652,
   "rules": [
     {
@@ -36,7 +36,7 @@
     }
   ],
   "totals": {
-    "R1": 6,
+    "R1": 0,
     "R2": 65,
     "R3": 0,
     "R4": 0,
@@ -44,11 +44,7 @@
     "R6": 33
   },
   "files": {
-    "R1": {
-      "components/spec/SpecOpsPanel.tsx": 4,
-      "navigation/RootNavigator.tsx": 1,
-      "screens/ChatScreen.tsx": 1
-    },
+    "R1": {},
     "R2": {
       "components/AutoInstallGuide.tsx": 1,
       "components/BottomPops.tsx": 1,
