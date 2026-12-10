@@ -1288,6 +1288,8 @@ export function LoginScreen(props: LoginScreenProps) {
     onAgreedChange,
     onOpenTerms,
     onOpenPrivacy,
+    // 反馈定位(wrapper 注入;不传则行为不变)
+    onRevealFeedback,
     // forgot + register
     onForgotPassword,
     onRegister,
@@ -1321,6 +1323,11 @@ export function LoginScreen(props: LoginScreenProps) {
   const showTabBar = tabsList.length > 1
   const isQrTab = activeTab === 'qr'
 
+  // 提交错误(error 红条)同样渲染在内容顶部;宿主未在提交时收回视口时,这里再兜一次
+  useEffect(() => {
+    if (error) onRevealFeedback?.()
+  }, [error, onRevealFeedback])
+
   const handleAgreedChange = (v: boolean) => {
     setInternalAgreed(v)
     onAgreedChange?.(v)
@@ -1342,6 +1349,8 @@ export function LoginScreen(props: LoginScreenProps) {
   const requireAgree = (): boolean => {
     if (!agreed) {
       setShowAgreeErr(true)
+      // 红字跟着协议行走(在内容顶部),滚动到底部点登录时需宿主把视口收回顶部才能看到
+      onRevealFeedback?.()
       return false
     }
     return true
@@ -1569,8 +1578,12 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       // 页底跟全站一个色(此前用 surface=浅色白/暗色卡色,登录页单独一张白脸,与主应用页底不一致)
       backgroundColor: tk.surface.bg,
       paddingHorizontal: rnSpacing['md-loose'],
-      // 垂直居中:内容不足一屏时上下留白均衡,避免底部大片空白(2026-09-04)
-      justifyContent: 'center',
+      // 2026-12-10 真机(横屏 1640x720)定位:此处曾有 justifyContent:'center'。
+      // 内容高于视口时 flex 容器的居中会把内容推到负坐标(顶部被裁),而 Android ScrollView
+      // 的触摸命中仍按「内容从 0 起」换算 ⇒ 视觉与热区整体错位。真机实证:点「登录」实际落在
+      // 验证码输入框、点「微信登录」也落在输入框,按钮全部点不动(表现为"登录按钮无响应")。
+      // 居中职责上移给外层 ScrollView 的 contentContainer(内容不足一屏时同样居中),
+      // 内容超出时这里按内容自然高度排布,触摸映射与视觉一致。
     },
     // 移动端登录页应为全屏表单,非 web 端"居中悬浮卡片":无 maxWidth/圆角/边框/阴影
     card: {
