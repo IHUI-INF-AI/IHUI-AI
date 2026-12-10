@@ -407,7 +407,6 @@ const MEMBER_ITEMS: NavItem[] = [
   { href: '/member/dashboard', labelKey: 'memberDashboard', icon: LayoutDashboard, quick: true },
   { href: '/member/benefits', labelKey: 'memberBenefits', icon: Award },
   { href: '/member/coupons', labelKey: 'memberCoupons', icon: Ticket },
-  { href: '/member/subscription', labelKey: 'memberSubscription', icon: CreditCard },
   { href: '/refund', labelKey: 'memberRefunds', icon: RotateCcw },
   { href: '/member/addresses', labelKey: 'memberAddresses', icon: MapPin },
   { href: '/favorites', labelKey: 'favorites', icon: Heart },

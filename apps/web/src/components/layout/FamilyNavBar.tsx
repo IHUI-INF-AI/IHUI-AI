@@ -175,7 +175,7 @@ const FAMILIES: Family[] = [
     items: [
       { href: '/member/dashboard', label: '会员概览', labelKey: 'memberDashboard' },
       { href: '/member/benefits', label: '会员权益', labelKey: 'memberBenefits' },
-      { href: '/member/subscription', label: '订阅管理', labelKey: 'subscriptionManage' },
+      { href: '/user/subscription', label: '订阅管理', labelKey: 'subscriptionManage' },
       { href: '/member/coupons', label: '优惠券', labelKey: 'couponsNav' },
       { href: '/member/favorites', label: '我的收藏', labelKey: 'myFavorites' },
       { href: '/member/history', label: '浏览历史', labelKey: 'browseHistory' },

@@ -485,7 +485,6 @@ export * from './endpoints/help.js'
 export * from './endpoints/srs.js'
 export * from './endpoints/study.js'
 export * from './endpoints/subscription.js'
-export * from './endpoints/subscriptions.js'
 export * from './endpoints/system.js'
 // 公开状态页端点(2026-10-21 立,守门 check-direct-backend-calls 新增违规收口)
 export * from './endpoints/status.js'
