@@ -1,0 +1,144 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+# IHUI 自更新闭环：轮询 origin/main，有新提交就构建并走蓝绿换位（健康门不通过绝不切流）
+# 由 nssm 服务 IHUI-DEPLOYLOOP 托管；单次运行：-Once
+param(
+    [switch]$Once,
+    [int]$IntervalSeconds = 120,
+    [int]$BuildTimeoutMin = 40
+)
+$ErrorActionPreference = 'Continue'
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+
+$Jobs     = 'D:\DevEnv\ihui-jobs'
+$Repo     = 'D:\IHUI-AI'
+$Log      = Join-Path $Jobs 'auto-deploy-loop.log'
+$Marker   = Join-Path $Jobs 'deployed-commit.txt'
+$LockFile = Join-Path $Jobs '.auto-deploy.lock'
+$Pwsh     = 'C:\Program Files\PowerShell\7\pwsh.exe'
+$Node     = 'D:\DevEnv\runtimes\node\node.exe'
+$Git      = 'C:\Program Files\Git\cmd\git.exe'
+
+function W($m) { ('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] ' + $m) | Out-File -LiteralPath $Log -Append -Encoding UTF8 }
+function Get-Head { (& $Git -C $Repo rev-parse HEAD).Trim() }
+function Get-Marker { if (Test-Path $Marker) { (Get-Content $Marker -Raw).Trim() } else { '' } }
+
+function Test-Lock {
+    if (-not (Test-Path $LockFile)) { return $false }
+    $raw = Get-Content $LockFile -Raw -ErrorAction SilentlyContinue
+    $rec = $null
+    try { $rec = $raw | ConvertFrom-Json } catch { return $false }
+    if (-not $rec.pid) { return $false }
+    $p = Get-Process -Id ([int]$rec.pid) -ErrorAction SilentlyContinue
+    if (-not $p) { return $false }
+    if ($p.ProcessName -notmatch 'pwsh') { return $false }
+    return $true
+}
+function Set-Lock {
+    [pscustomobject]@{ pid = $PID; at = (Get-Date).ToString('o') } | ConvertTo-Json -Compress |
+        Out-File -LiteralPath $LockFile -Encoding UTF8
+}
+function Clear-Lock { Remove-Item -LiteralPath $LockFile -ErrorAction SilentlyContinue }
+
+function Invoke-Build([string]$commit) {
+    $buildLog = Join-Path $Jobs 'auto-build.log'
+    Remove-Item $buildLog -ErrorAction SilentlyContinue
+    $sf = Join-Path $Jobs 'auto-build.ps1'
+    if (-not (Test-Path $sf)) {
+        # 2026-12-11：不再每轮自生成构建脚本——那会覆盖掉带「工作树对齐 + 独立输出目录 .next-build + 构建锁」的正式版，
+        # 让线上反复退回用陈旧工作树构建。缺失时显式失败并在日志点名，运维从仓库 deploy/win/jobs/auto-build.ps1 拷入即可。
+        W 'auto-build.ps1 缺失：请从仓库 deploy/win/jobs/auto-build.ps1 拷贝到 D:\DevEnv\ihui-jobs\ 后重试'
+        return $false
+    }
+    $p = Start-Process -FilePath $Pwsh -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',$sf -RedirectStandardOutput $buildLog -RedirectStandardError ($buildLog + '.err') -PassThru -WindowStyle Hidden
+    $deadline = (Get-Date).AddMinutes($BuildTimeoutMin)
+    while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 10 }
+    if (-not $p.HasExited) {
+        W "BUILD TIMEOUT ${BuildTimeoutMin}min，杀整树"
+        & taskkill.exe /PID $p.Id /T /F | Out-Null
+        return $false
+    }
+    $tail = (Get-Content $buildLog -Tail 8 -ErrorAction SilentlyContinue) -join ' | '
+    W ("build rc=" + $p.ExitCode + " tail=" + $tail)
+    if ($p.ExitCode -ne 0) { return $false }
+    return ($tail -match 'BUILD_OK')
+}
+
+function Invoke-Deploy([string]$commit) {
+    $depLog = Join-Path $Jobs 'deploy-main.log'
+    Remove-Item $depLog -ErrorAction SilentlyContinue
+    $p = Start-Process -FilePath $Pwsh -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $Jobs 'deploy-main.ps1') -PassThru -WindowStyle Hidden
+    $p.WaitForExit(1200000) | Out-Null
+    if (-not $p.HasExited) { & taskkill.exe /PID $p.Id /T /F | Out-Null; W 'deploy timeout'; return $false }
+    $txt = (Get-Content $depLog -Raw -ErrorAction SilentlyContinue)
+    if ($p.ExitCode -eq 0 -and $txt -match 'DEPLOY DONE') {
+        [IO.File]::WriteAllText($Marker, $commit, [Text.UTF8Encoding]::new($false))
+        # 2026-12-09:把线上构建标记 IHUI_BUILD_SHA 一并补写回生产槽位。缺这一段时所有以"线上构建 sha"
+        # 为输入的判据(IHUI 凭据/部署停摆巡检、web 构建新鲜度)都读空 ⇒ 既误报"线上无构建标记",
+        # 又让 ihui-deploy 的 Get-BuildStale 每次重判 rebuild。写失败只登记,绝不影响换位结果。
+        try {
+            $ProdWeb = 'D:\DevEnv\ihui-prod\apps\web'
+            $bgPath = 'D:\DevEnv\ihui-prod\deploy\run\web-bluegreen.json'
+            $color = ''
+            if (Test-Path -LiteralPath $bgPath) {
+                $bg = Get-Content -LiteralPath $bgPath -Raw | ConvertFrom-Json
+                if ($bg.active -eq 'green' -or $bg.active -eq 'blue') { $color = $bg.active }
+            }
+            $targets = @()
+            if ($color) { $targets += (Join-Path $ProdWeb ('.next-' + $color)) }
+            $targets += (Join-Path $ProdWeb '.next')
+            foreach ($d in $targets) {
+                if (Test-Path -LiteralPath $d) {
+                    [IO.File]::WriteAllText((Join-Path $d 'IHUI_BUILD_SHA'), $commit, [Text.UTF8Encoding]::new($false))
+                }
+            }
+        } catch { W ('写线上构建标记失败(不影响换位):' + $_.Exception.Message) }
+        return $true
+    }
+    W ('deploy 失败 rc=' + $p.ExitCode)
+    return $false
+}
+
+function Invoke-Cycle {
+    if (Test-Lock) { W 'lock 被他人持有，本轮跳过'; return }
+    Set-Lock
+    try {
+        & $Git -C $Repo fetch origin main --quiet 2>&1 | Out-Null
+        $head = Get-Head
+        $origin = (& $Git -C $Repo rev-parse origin/main).Trim()
+        $deployed = Get-Marker
+        W ("head=$head origin=$origin deployed=$deployed")
+        if ($head -eq $deployed) { W ("空闲：HEAD 已上线 " + $head.Substring(0,8)); return }
+        # 节流：两次真实上线至少间隔 60 分钟，避免上游连续提交导致反复换位
+        if (Test-Path $Marker) {
+            $ageMin = ((Get-Date) - (Get-Item $Marker).LastWriteTime).TotalMinutes
+            if ($ageMin -lt 60) { W ("节流：距上次上线 {0:N1} 分钟(<60)，本轮跳过 head={1}" -f $ageMin, $head.Substring(0,8)); return }
+        }
+        # 有新提交：只构建当前工作树 HEAD（本机另有 git 守护在做自动归并，此处不抢锁、不做 pull）
+        if ($head -ne $origin) { W '本地与 origin 分叉：按当前工作树构建（不拉取，避免与 git 守护抢锁）' }
+        W ("构建 " + $head)
+        if (-not (Invoke-Build $head)) { W '构建失败，保留线上版本不动'; return }
+        $bid = (Get-Content (Join-Path $Repo 'apps\web\.next-deploy\BUILD_ID') -Raw).Trim()
+        # 2026-12-09: 构建产物必须含关键路由，缺页不换位（防止线上 404 复发）
+        $mustRoutes = @('server\app\(main)\vip\refund','server\app\(main)\vip\credits')
+        $missing = @()
+        foreach ($mr in $mustRoutes) { if (-not (Test-Path -LiteralPath (Join-Path $Repo ("apps\web\.next-deploy\" + $mr)))) { $missing += $mr } }
+        if ($missing.Count -gt 0) { W ("关键路由缺失，保留线上版本不动: " + ($missing -join '; ')); return }
+        W ("构建完成 BUILD_ID=$bid，开始换位")
+        if (Invoke-Deploy $head) { W ("上线成功 commit=$head BUILD_ID=$bid") } else { W '换位失败或被健康门拦下，线上未变' }
+    } catch {
+        W ('cycle 异常: ' + $_.Exception.Message)
+    } finally {
+        Clear-Lock
+    }
+}
+
+W '=== 自更新闭环启动 ==='
+if ($Once) { Invoke-Cycle; W '单次模式结束'; exit 0 }
+while ($true) {
+    Invoke-Cycle
+    Start-Sleep -Seconds $IntervalSeconds
+}
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
