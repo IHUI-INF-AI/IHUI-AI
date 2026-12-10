@@ -25736,7 +25736,20 @@
     "firstOrderDiscount": "首單 {off} 折",
     "renewalDiscount": "續費 {off} 折",
     "referralLabel": "推廣碼（選填，填了能把佣金算給推薦你的人）",
-    "referralPlaceholder": "八碼推廣碼"
+    "referralPlaceholder": "八碼推廣碼",
+    "renewalExpiresIn": "{level}還有 {days} 天到期",
+    "renewalDiscountNow": "現在續費 {off} 折",
+    "newUserHeadline": "新客專享：首月 ¥19.9",
+    "newUserHint": "30 天創作者版權益，每人限一次",
+    "newUserCta": "以 ¥19.9 開通",
+    "quotaFreeLabel": "免費版",
+    "quotaFreeValue": "每天 {points} 點",
+    "quotaVipLabel": "會員",
+    "quotaVipValue": "每天 {points} 點起",
+    "quotaVipMultiple": "（{multiple} 倍）",
+    "quotaMonthlyBonus": "，每月再送 {points} 點起",
+    "referEarn": "推廣賺佣金",
+    "enterpriseQuote": "企業版詢價（團隊／席位方案）"
   },
   "wallet": {
     "ledgerTitle": "帳戶流水",

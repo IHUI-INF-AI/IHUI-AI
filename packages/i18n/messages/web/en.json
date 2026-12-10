@@ -25585,7 +25585,20 @@
     "firstOrderDiscount": "{percent}% off your first order",
     "renewalDiscount": "{percent}% off renewal",
     "referralLabel": "Referral code (optional — credits the commission to whoever referred you)",
-    "referralPlaceholder": "8-character code"
+    "referralPlaceholder": "8-character code",
+    "renewalExpiresIn": "{level} expires in {days} days",
+    "renewalDiscountNow": "{percent}% off renewal",
+    "newUserHeadline": "New user: ¥19.9 first month",
+    "newUserHint": "30-day creator plan, once per user",
+    "newUserCta": "Get it for ¥19.9",
+    "quotaFreeLabel": "Free",
+    "quotaFreeValue": "{points} pts/day",
+    "quotaVipLabel": "VIP",
+    "quotaVipValue": "from {points} pts/day",
+    "quotaVipMultiple": " ({multiple}x)",
+    "quotaMonthlyBonus": ", plus {points} pts/month",
+    "referEarn": "Refer & Earn",
+    "enterpriseQuote": "Enterprise quote"
   },
   "wallet": {
     "ledgerTitle": "Account ledger",

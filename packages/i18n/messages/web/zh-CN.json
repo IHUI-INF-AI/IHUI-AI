@@ -25746,7 +25746,20 @@
     "firstOrderDiscount": "首单 {off} 折",
     "renewalDiscount": "续费 {off} 折",
     "referralLabel": "推广码（选填，填了能把佣金算给推荐你的人）",
-    "referralPlaceholder": "八位推广码"
+    "referralPlaceholder": "八位推广码",
+    "renewalExpiresIn": "{level}还有 {days} 天到期",
+    "renewalDiscountNow": "现在续费 {off} 折",
+    "newUserHeadline": "新客专享：首月 ¥19.9",
+    "newUserHint": "30 天创作者版权益，每人限一次",
+    "newUserCta": "以 ¥19.9 开通",
+    "quotaFreeLabel": "免费版",
+    "quotaFreeValue": "每天 {points} 点",
+    "quotaVipLabel": "会员",
+    "quotaVipValue": "每天 {points} 点起",
+    "quotaVipMultiple": "（{multiple} 倍）",
+    "quotaMonthlyBonus": "，每月再送 {points} 点起",
+    "referEarn": "推广赚佣金",
+    "enterpriseQuote": "企业版询价（团队 / 席位方案）"
   },
   "wallet": {
     "ledgerTitle": "账户流水",
