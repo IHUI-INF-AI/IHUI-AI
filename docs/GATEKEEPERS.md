@@ -500,6 +500,17 @@ T1 判的是**工作树**(不是 HEAD 面),所以「本轮哪些包真的需要�
 - **面与档位**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;三者一律按「**逐文件对锚点棘轮**」判——锚点 = 被审面的父面(HEAD 面锚 `HEAD^`,`--staged`/`--worktree` 锚 `HEAD`),只有「该文件现读数 > 锚点读数」才算新增并判红,存量只报数(AGENTS §5/§12e)。`--full` 全量档任意自搓按钮/裸 outline 即红(人工清账用,不进提交链);`--list` 打逐条明细。门体自带 `--self-test`(21 个正反样本,含 5 条棘轮样本与 4 条裸 outline 样本)。现读 `WEB_BUTTON_SINGLE_SOURCE=PASS (新增 0 处;存量 1325 处)` + `FOCUS_BARE_OUTLINE=PASS (新增 0 处;存量 272 处)`。
 - **出口**:`node scripts/check-web-button-single-source.mjs [--staged|--worktree|--full|--list|--self-test]`。提交面编号 `343`,push 面编号 `343p`;应急 `HUSKY_SKIP_WEB_BUTTON_SINGLE_SOURCE=1`。
 - **棘轮判据单源**:`countByFile` / `compareWithAnchor` 唯一实现 = `scripts/lib/ratchet-by-file.mjs`,门 332 与门 343 共用(AGENTS §6,禁止各写一遍)。
+- **存量分档与迁移台账(2026-12-11 现读)**:全部裸 `<button>` 按「可迁移性」归档,可无损迁移的四档已于本日清完,其余由差值棘轮兜住(存量只报数,新增 0 才算绿):
+
+  | 档 | 判据 | 现读 | 处置 |
+  |---|---|---|---|
+  | 无外观可点层 | 命中形状 ≥3 但无常驻底色/描边(仅 `hover:`/`transparent`) | 310 文件 309 覆盖 | ✅ 迁 `<TapTarget>`,只注入焦点环与禁用态 |
+  | 实底 CTA 档 | 常驻 `bg-cta` + `text-cta-foreground` | 59 处 / 47 文件 | ✅ 迁 `<Button>`(default),className 原样保留 |
+  | 描边档 | 静态 className + 整框描边 + 常驻内边距 + 无实底 + `hover:bg-*` | 65 处 / 40 文件 | ✅ 迁 `<Button variant="outline">` |
+  | 墨档主按钮 | 常驻 `bg-primary` + `text-primary-foreground` | 3 处 | ✅ 迁 `<Button>`(default),取值与 cta 全等、语义归位 |
+
+  不迁的四档(登记理由,不属遗漏):① **动态 className**(`cn()`/字符串拼接/模板插值,26 处)——外观在运行时才确定,静态判据不可靠;② **语义色**(`amber/red/sky/rose` 等,19 处)——语义状态按钮(警告/成功/危险态),非通用档,强行归一反而丢信息;③ **形状命中但语义非按钮**(tab 下划线、master 主题色小 chip,3 处);④ **有意不引组件库**(如 `registry-approval-confirm.tsx` 头注写明"避免总管页拖着整套组件图编译",1 处)。
+- **图标按钮两档制(2026-12-11 修订,同日入库)**:`packages/design-tokens/src/icon-button.ts` 的 `ICON_BUTTON_SIZES` = `default` 32×32 / `compact` 24×24(行内紧凑,只用于表格行、嵌套项、密集列表);20px/16px 须收编进这两档、不得新起第三档。判据:现实有 24px 56 处 / 20px 20 处 / 16px 12 处,一刀切 32px 会把紧凑容器整体撑宽(坏影响)。`ui-react` 的 `IconButton` 相应接受 `size?: 'default' | 'compact'`,图标尺寸随档。
 
 
 ### 第 302/302p 项 check-cross-end-parity-drift.mjs(漂移回归棘轮,G-04 已闭环)
