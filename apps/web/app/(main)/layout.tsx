@@ -4,7 +4,7 @@
 
 import * as React from 'react'
 import type { Metadata } from 'next'
-import { getTranslations } from 'next-intl/server'
+import { SkipToMainLink } from './skip-to-main-link'
 import { MainShell } from '@/components/layout/MainShell'
 import { GlobalSearchPalette } from '@/components/search/global-search-palette'
 import { MasterPageBroadcaster } from '@/components/master/master-page-broadcaster'
@@ -75,16 +75,14 @@ export const metadata: Metadata = {
   },
 }
 
-export default async function MainLayout({ children }: { children: React.ReactNode }) {
-  const t = await getTranslations('common')
+// 同步布局(2026-12-10):原 async + await getTranslations 会把整站 (main) 页面推进
+// 流式渲染,页面内容延后补流、水合时机随之推迟到客户端已恢复登录态之后,
+// 服务端未登录态与客户端登录态文本不一致 -> React #418 整树重建。
+// 「跳到主内容」文案改由客户端组件 SkipToMainLink 提供,布局恢复同步。
+export default function MainLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-popover focus:rounded focus:bg-background focus:px-4 focus:py-2 focus:shadow-elevation-md"
-      >
-        {t('skipToMain')}
-      </a>
+      <SkipToMainLink />
       <MainShell>{children}</MainShell>
       {/* 全局快捷检索：任何 (main) 页面 Ctrl/Cmd+K 唤起，只读离线 BM25。 */}
       <GlobalSearchPalette />

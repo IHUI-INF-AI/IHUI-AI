@@ -107,36 +107,45 @@ function stop(): void {
   timer = undefined
 }
 
-/** 总管的运行三态；unavailable=true 时不要渲染成 0。 */
+/**
+ * 总管的运行三态；unavailable=true 时不要渲染成 0。
+ *
+ * 2026-12-10 修 React #418：原实现 `useState(snapshot)` 以模块级可变变量作初值，
+ * 服务端恒为 EMPTY（null）、客户端首帧可能已 load 出 0，提示条文本「— / 0」
+ * 对不上导致整树重建。useSyncExternalStore 的 getServerSnapshot 固定返回 EMPTY
+ * （与服务端逐字一致），水合后再切到真实快照，属正常更新而非水合失配。
+ */
+function subscribe(onChange: () => void): () => void {
+  subscribers += 1
+  listeners.add(onChange)
+  if (subscribers === 1) start()
+
+  const onFocus = () => void load()
+  const onVisibility = () => {
+    if (document.visibilityState === 'visible') {
+      start()
+      void load()
+    } else {
+      stop()
+    }
+  }
+  window.addEventListener('focus', onFocus)
+  document.addEventListener('visibilitychange', onVisibility)
+
+  return () => {
+    subscribers -= 1
+    listeners.delete(onChange)
+    window.removeEventListener('focus', onFocus)
+    document.removeEventListener('visibilitychange', onVisibility)
+    if (subscribers === 0) stop()
+  }
+}
+
+const getSnapshot = (): MasterRunPulse => snapshot
+// 同一引用,useSyncExternalStore 要求服务端快照稳定,否则每次比对都被判为变化。
+const getServerSnapshot = (): MasterRunPulse => EMPTY
+
 export function useMasterRunPulse(): MasterRunPulse {
-  const [value, setValue] = React.useState<MasterRunPulse>(snapshot)
-
-  React.useEffect(() => {
-    subscribers += 1
-    listeners.add(setValue)
-    if (subscribers === 1) start()
-
-    const onFocus = () => void load()
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        start()
-        void load()
-      } else {
-        stop()
-      }
-    }
-    window.addEventListener('focus', onFocus)
-    document.addEventListener('visibilitychange', onVisibility)
-
-    return () => {
-      subscribers -= 1
-      listeners.delete(setValue)
-      window.removeEventListener('focus', onFocus)
-      document.removeEventListener('visibilitychange', onVisibility)
-      if (subscribers === 0) stop()
-    }
-  }, [])
-
-  return value
+  return React.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -102,36 +102,44 @@ export function refreshMasterPendingCount(): void {
   kick()
 }
 
-/** 当前待确认数；null = 尚未取到或取不到，不是 0。 */
+/**
+ * 当前待确认数；null = 尚未取到或取不到，不是 0。
+ *
+ * 2026-12-10 修 React #418：原实现 `useState(snapshot)` 以模块级可变变量作初值，
+ * 服务端恒为 null、客户端首帧可能已拿到 total，两边文本「— / 0」对不上，
+ * 触发水合失败整树重建。改用 useSyncExternalStore：getServerSnapshot 固定 null
+ * （与服务端渲染逐字一致），水合完成后切到 getSnapshot 的真实值，属正常更新。
+ */
+function subscribe(onChange: () => void): () => void {
+  subscribers += 1
+  listeners.add(onChange)
+  if (subscribers === 1) start()
+
+  const onFocus = () => kick()
+  const onVisibility = () => {
+    if (document.visibilityState === 'visible') {
+      kick()
+    } else {
+      stop()
+    }
+  }
+  window.addEventListener('focus', onFocus)
+  document.addEventListener('visibilitychange', onVisibility)
+
+  return () => {
+    subscribers -= 1
+    listeners.delete(onChange)
+    window.removeEventListener('focus', onFocus)
+    document.removeEventListener('visibilitychange', onVisibility)
+    if (subscribers === 0) stop()
+  }
+}
+
+const getSnapshot = (): number | null => snapshot
+const getServerSnapshot = (): number | null => null
+
 export function useMasterPendingCount(): number | null {
-  const [value, setValue] = React.useState<number | null>(snapshot)
-
-  React.useEffect(() => {
-    subscribers += 1
-    listeners.add(setValue)
-    if (subscribers === 1) start()
-
-    const onFocus = () => kick()
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        kick()
-      } else {
-        stop()
-      }
-    }
-    window.addEventListener('focus', onFocus)
-    document.addEventListener('visibilitychange', onVisibility)
-
-    return () => {
-      subscribers -= 1
-      listeners.delete(setValue)
-      window.removeEventListener('focus', onFocus)
-      document.removeEventListener('visibilitychange', onVisibility)
-      if (subscribers === 0) stop()
-    }
-  }, [])
-
-  return value
+  return React.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 }
 
 export const __test__ = { cadenceFor }
