@@ -68,4 +68,9 @@ describe('页面治理 V2 跳转边界', () => {
     expect(bySource.has('/user/comment')).toBe(false)
     expect(bySource.has('/user/fans')).toBe(false)
   })
+
+  it('教育报表只保留有真实接口与真实字段的页面', () => {
+    expect(bySource.get('/admin/edu/learn/progress')).toBe('/admin/edu/reports/lessonstudy')
+    expect(bySource.get('/admin/edu/learn/ranking')).toBe('/admin/edu/reports/memberstudy')
+  })
 })

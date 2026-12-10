@@ -9,7 +9,6 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
-import { useLocale } from 'next-intl'
 import { BackButton } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
 import {
@@ -25,19 +24,17 @@ import {
 } from '@ihui/ui-react'
 
 interface MemberStudyReport {
-  id: string
   userId: string
-  userName: string
-  courseCount: number
+  nickname: string | null
+  avatar: string | null
+  signupCount: number
   completedCount: number
-  studyHours: number
-  lastStudyAt: string | null
+  avgProgress: number
 }
 
 const PAGE_SIZE = 10
 
 export default function EduReportsMemberStudyPage() {
-  const locale = useLocale()
   const [page, setPage] = React.useState(1)
   const [search, setSearch] = React.useState('')
   const [debounced, setDebounced] = React.useState('')
@@ -54,45 +51,35 @@ export default function EduReportsMemberStudyPage() {
     queryKey: ['edu', 'reports', 'memberstudy', debounced, page],
     queryFn: () =>
       eduApi<PageData<MemberStudyReport>>(
-        `/api/admin/reports/member-study${buildQs({ page, pageSize: PAGE_SIZE, search: debounced })}`,
+        `/api/admin/learn/reports/member-study${buildQs({ page, pageSize: PAGE_SIZE, search: debounced })}`,
       ),
     retry: false,
   })
 
   const rows = data?.list ?? []
   const total = data?.total ?? 0
-  const totalCourses = rows.reduce((a, r) => a + r.courseCount, 0)
+  const totalSignups = rows.reduce((a, r) => a + r.signupCount, 0)
   const totalCompleted = rows.reduce((a, r) => a + r.completedCount, 0)
-  const totalHours = rows.reduce((a, r) => a + r.studyHours, 0)
+  const avgProgress =
+    rows.length > 0 ? Math.round(rows.reduce((a, r) => a + r.avgProgress, 0) / rows.length) : 0
   const noEndpoint = isNotFound(error)
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 
   const columns: Column<MemberStudyReport>[] = [
     {
-      key: 'userName',
+      key: 'nickname',
       title: '会员',
-      render: (r) => <span className="font-medium">{r.userName ?? r.userId.slice(0, 8)}</span>,
+      render: (r) => <span className="font-medium">{r.nickname ?? r.userId.slice(0, 8)}</span>,
     },
-    { key: 'courseCount', title: '学习课程', render: (r) => r.courseCount },
+    { key: 'signupCount', title: '报名课程', render: (r) => r.signupCount },
     {
       key: 'completedCount',
       title: '已完成',
       render: (r) => <span className="text-emerald-600">{r.completedCount}</span>,
     },
-    { key: 'studyHours', title: '学习时长', render: (r) => `${r.studyHours.toFixed(1)}h` },
     {
-      key: 'lastStudyAt',
-      title: '最后学习',
-      render: (r) => (
-        <span className="text-label text-muted-foreground">
-          {r.lastStudyAt ? dateFmt.format(new Date(r.lastStudyAt)) : '-'}
-        </span>
-      ),
+      key: 'avgProgress',
+      title: '平均进度',
+      render: (r) => <span>{r.avgProgress}%</span>,
     },
   ]
 
@@ -100,8 +87,8 @@ export default function EduReportsMemberStudyPage() {
     <div className="space-y-4 px-4 py-4">
       <BackButton />
       <div>
-        <h1 className="text-display font-bold tracking-tight">会员学习报表</h1>
-        <p className="mt-1 text-body text-muted-foreground">统计各会员的学习进度与时长</p>
+        <h1 className="text-display font-bold tracking-tight">学员学习报表</h1>
+        <p className="mt-1 text-body text-muted-foreground">按学员统计报名课程、完成数与平均进度</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-3">
@@ -111,8 +98,8 @@ export default function EduReportsMemberStudyPage() {
               <BookOpen className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-body text-muted-foreground">本页学习课程</div>
-              <div className="mt-0.5 text-heading font-semibold">{totalCourses}</div>
+              <div className="text-body text-muted-foreground">本页报名课程</div>
+              <div className="mt-0.5 text-heading font-semibold">{totalSignups}</div>
             </div>
           </CardContent>
         </Card>
@@ -133,8 +120,8 @@ export default function EduReportsMemberStudyPage() {
               <Clock className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-body text-muted-foreground">本页学习时长</div>
-              <div className="mt-0.5 text-heading font-semibold">{totalHours.toFixed(1)}h</div>
+              <div className="text-body text-muted-foreground">本页平均进度</div>
+              <div className="mt-0.5 text-heading font-semibold">{avgProgress}%</div>
             </div>
           </CardContent>
         </Card>
@@ -159,7 +146,7 @@ export default function EduReportsMemberStudyPage() {
       <DataTable
         columns={columns}
         data={noEndpoint || error ? [] : rows}
-        rowKey={(r) => r.id}
+        rowKey={(r) => r.userId}
         loading={isLoading}
         emptyState={
           noEndpoint ? (
