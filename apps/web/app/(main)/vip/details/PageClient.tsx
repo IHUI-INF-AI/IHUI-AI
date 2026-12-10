@@ -71,11 +71,18 @@ function DetailsContent() {
   // CSR bailout:线上 HTML 只带 Suspense 兜底(Loader),客户端不恢复渲染,表现为永久
   // 「加载中」且不发 /api/vip/levels 请求。改从 window.location.search 读,水合后一次
   // setState 即得真实档位 id,页面回到普通静态页形态(不再需要任何 Suspense 边界)。
-  const [levelId, setLevelId] = React.useState<string | null>(null)
+  // SSR 阶段没有 window,返回 null;浏览器端首帧就同步读出真实档位 id,不再等一次 effect
+  // —— 2026-12-10 生产验收实测:靠 effect 赋值会让详情页白等十几秒才出内容。
+  const [levelId, setLevelId] = React.useState<string | null>(() =>
+    typeof window === 'undefined'
+      ? null
+      : new URLSearchParams(window.location.search).get('levelId') ?? '',
+  )
   React.useEffect(() => {
-    const sp = new URLSearchParams(window.location.search)
-    setLevelId(sp.get('levelId') ?? '')
-  }, [])
+    // 兜底:SSR 首帧为 null 的极端路径,水合后补一次(正常浏览器端不会走到这里)
+    if (levelId !== null) return
+    setLevelId(new URLSearchParams(window.location.search).get('levelId') ?? '')
+  }, [levelId])
 
   // 转化漏斗第二层：进到某一档的详情页即记一次详情（带档位 id，才能看出哪档被看没人买）
   useEffect(() => {
