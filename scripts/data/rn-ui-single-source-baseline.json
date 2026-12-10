@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-10T23:22:21.039Z",
+  "generatedAt": "2026-12-10T23:39:14.584Z",
   "fileCount": 652,
   "rules": [
     {
@@ -40,7 +40,7 @@
     "R2": 65,
     "R3": 0,
     "R4": 0,
-    "R5": 21,
+    "R5": 9,
     "R6": 33
   },
   "files": {
@@ -97,16 +97,9 @@
     "R3": {},
     "R4": {},
     "R5": {
-      "components/AgentShopList.tsx": 2,
-      "components/BottomPopup.tsx": 1,
-      "components/KnowledgePlanet.tsx": 2,
-      "components/MaterialList.tsx": 2,
       "components/ModelList.tsx": 2,
-      "components/ModelPickerList.tsx": 1,
       "components/chat/GoalCard.tsx": 3,
       "components/chat/SlashCommandPalette.tsx": 1,
-      "screens/ChatTemplatesScreen.tsx": 2,
-      "screens/KnowledgeRagManageScreen.tsx": 2,
       "screens/ProfileAllFunctionsScreen.tsx": 3
     },
     "R6": {
