@@ -174,7 +174,6 @@ export interface AdminNavItem {
     | 'memberUsers'
     | 'memberRoles'
     | 'memberPermissions'
-    | 'memberLogs'
     | 'memberBlacklist'
     | 'systemMonitor'
     | 'systemTasks'
@@ -390,7 +389,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/member/users', labelKey: 'memberUsers', icon: Users },
   { href: '/admin/member/roles', labelKey: 'memberRoles', icon: ShieldCheck },
   { href: '/admin/member/permissions', labelKey: 'memberPermissions', icon: Lock },
-  { href: '/admin/member/logs', labelKey: 'memberLogs', icon: ScrollText },
   { href: '/admin/member/blacklist', labelKey: 'memberBlacklist', icon: Ban },
   // 系统管理
   { href: '/admin/system/monitor', labelKey: 'systemMonitor', icon: Activity },
@@ -618,7 +616,6 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     groupKey: 'finance',
     icon: Wallet,
     items: [
-      { href: '/admin/wallet', labelKey: 'dashboard', icon: Wallet, dynamicLabel: '钱包' },
       {
         href: '/admin/withdrawal',
         labelKey: 'dashboard',

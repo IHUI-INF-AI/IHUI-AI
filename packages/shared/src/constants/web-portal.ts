@@ -898,13 +898,6 @@ export const WEB_PORTAL_SECTIONS = [
         fallbackLabel: '退款管理',
       },
       {
-        key: 'admin-wallet',
-        titleKey: 'webViewPortal.admin.wallet',
-        path: '/admin/wallet',
-        domain: 'admin',
-        fallbackLabel: '钱包管理',
-      },
-      {
         key: 'admin-withdrawal',
         titleKey: 'webViewPortal.admin.withdrawal',
         path: '/admin/withdrawal',
