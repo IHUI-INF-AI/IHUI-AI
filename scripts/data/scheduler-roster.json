@@ -85,6 +85,9 @@
     "IHUI-Dock-Reflow": {
       "disabledIntent": true,
       "note": "2026-12-10 同上:载荷 scripts/desktop/etax-dock-reflow.ps1 不存在,停用待重建"
+    },
+    "IHUI-Push-Queue": {
+      "note": "2026-12-11 立:单写者推送腿(scripts/push-queue.mjs),每 2 分钟一次;有未推提交才跑完整 push 门(上限 900s)并落双远端,无提交则秒退。exit 1 = fetch/推送失败(真故障,下轮自动重试);门红按机主 2026-11-23 默认档留痕后照常落地,不算任务失败"
     }
   },
   "expectedCadence": {
