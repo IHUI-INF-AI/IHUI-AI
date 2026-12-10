@@ -25336,7 +25336,17 @@
       "founderRights3y": "3 年間のクリエイター版特典",
       "founderBadge": "創設メンバーバッジ",
       "founderBuildGroup": "プロダクト共創グループ",
-      "renewalPriceLock": "更新時の価格固定"
+      "renewalPriceLock": "更新時の価格固定",
+      "scripts30Monthly": "毎月30本の台本",
+      "covers100Monthly": "毎月100枚のカバー画像",
+      "annual360Scripts": "年間360本の台本",
+      "covers1200Yearly": "年間1,200枚のカバー",
+      "monthly6000Points": "毎月6,000ポイントの生産能力",
+      "matrix3Accounts": "3アカウントのマトリックス日次更新",
+      "deepDiagnosis2": "2回の詳細診断",
+      "customAgents50": "カスタムエージェント 50 個",
+      "multiAccountMatrix": "マルチアカウント・コンテンツマトリクス",
+      "batchExport": "一括エクスポート"
     },
     "benefits": "特典",
     "buyButton": "すぐ",

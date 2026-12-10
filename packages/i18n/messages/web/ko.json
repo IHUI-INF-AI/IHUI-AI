@@ -25336,7 +25336,17 @@
       "founderRights3y": "3년 크리에이터 버전 혜택",
       "founderBadge": "창립 멤버 배지",
       "founderBuildGroup": "제품 공동 구축 그룹",
-      "renewalPriceLock": "갱신 가격 고정"
+      "renewalPriceLock": "갱신 가격 고정",
+      "scripts30Monthly": "매월 30개 스크립트",
+      "covers100Monthly": "매월 100장 커버",
+      "annual360Scripts": "연간 360개 스크립트",
+      "covers1200Yearly": "연간 1,200장 커버",
+      "monthly6000Points": "매월 6,000 포인트 생산 능력",
+      "matrix3Accounts": "3개 계정 매트릭스 일일 업데이트",
+      "deepDiagnosis2": "2회 심층 진단",
+      "customAgents50": "맞춤형 에이전트 50개",
+      "multiAccountMatrix": "멀티 계정 콘텐츠 매트릭스",
+      "batchExport": "일괄 내보내기"
     },
     "benefits": "혜택",
     "buyButton": "지금 가입",
