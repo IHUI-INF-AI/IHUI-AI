@@ -8,13 +8,14 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { ChevronLeft, Loader2, UserCheck, Users, UserX } from 'lucide-react'
+import { ChevronLeft, UserCheck, Users, UserX } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, SearchInput } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDateOnly } from '@/lib/date-utils'
-import { BackButton, ListPager } from '@/components/common'
+import { BackButton } from '@/components/common'
+import { DataTable, type Column } from '@/components/data'
 
 interface MemberUser {
   id: string
@@ -76,7 +77,81 @@ export default function AdminMemberUnauditedPage() {
 
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  const columns: Column<MemberUser>[] = [
+    {
+      key: 'user',
+      title: '用户',
+      render: (u) => (
+        <span className="font-medium">{u.nickname || u.phone || u.email || u.id}</span>
+      ),
+    },
+    {
+      key: 'contact',
+      title: '联系方式',
+      render: (u) => (
+        <div className="text-label text-muted-foreground">
+          <div>{u.phone || '-'}</div>
+          <div className="text-muted-foreground/80">{u.email || '-'}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'level',
+      title: '等级',
+      render: (u) => {
+        const levelLabel = ['普通', '白银', '黄金', '钻石'][u.level] ?? '普通'
+        return (
+          <span
+            className={cn(
+              'inline-flex rounded px-1.5 py-0.5 text-label',
+              u.level >= 2 ? 'bg-amber-500/10 text-amber-600' : 'bg-muted text-muted-foreground',
+            )}
+          >
+            {levelLabel}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'createdAt',
+      title: '申请时间',
+      render: (u) => (
+        <span className="text-label text-muted-foreground">
+          {u.createdAt ? formatDateOnly(u.createdAt) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      align: 'right',
+      render: (u) => (
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={auditMut.isPending}
+            onClick={() => auditMut.mutate({ id: u.id, action: 'approve' })}
+            className="text-emerald-600 hover:text-emerald-600"
+          >
+            <UserCheck className="h-4 w-4" />
+            通过
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={auditMut.isPending}
+            onClick={() => auditMut.mutate({ id: u.id, action: 'reject' })}
+            className="text-destructive hover:text-destructive"
+          >
+            <UserX className="h-4 w-4" />
+            拒绝
+          </Button>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <div className="space-y-4 px-4 py-4">
@@ -105,106 +180,23 @@ export default function AdminMemberUnauditedPage() {
         />
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-body">
-          <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-            <tr>
-              <th className="px-4 py-2.5 font-medium">用户</th>
-              <th className="px-4 py-2.5 font-medium">联系方式</th>
-              <th className="px-4 py-2.5 font-medium">等级</th>
-              <th className="px-4 py-2.5 font-medium">申请时间</th>
-              <th className="px-4 py-2.5 text-right font-medium">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  加载中...
-                </td>
-              </tr>
-            ) : error ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-destructive">
-                  {(error as Error).message}
-                </td>
-              </tr>
-            ) : list.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
-                  <Users className="mx-auto mb-2 h-8 w-8 opacity-40" />
-                  暂无待审核会员
-                </td>
-              </tr>
-            ) : (
-              list.map((u) => {
-                const levelLabel = ['普通', '白银', '黄金', '钻石'][u.level] ?? '普通'
-                return (
-                  <tr key={u.id} className="transition-colors hover:bg-muted/30">
-                    <td className="px-4 py-2.5 font-medium">
-                      {u.nickname || u.phone || u.email || u.id}
-                    </td>
-                    <td className="px-4 py-2.5 text-label text-muted-foreground">
-                      <div>{u.phone || '-'}</div>
-                      <div className="text-muted-foreground/80">{u.email || '-'}</div>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'inline-flex rounded px-1.5 py-0.5 text-label',
-                          u.level >= 2
-                            ? 'bg-amber-500/10 text-amber-600'
-                            : 'bg-muted text-muted-foreground',
-                        )}
-                      >
-                        {levelLabel}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 text-label text-muted-foreground">
-                      {u.createdAt ? formatDateOnly(u.createdAt) : '-'}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={auditMut.isPending}
-                          onClick={() => auditMut.mutate({ id: u.id, action: 'approve' })}
-                          className="text-emerald-600 hover:text-emerald-600"
-                        >
-                          <UserCheck className="h-4 w-4" />
-                          通过
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={auditMut.isPending}
-                          onClick={() => auditMut.mutate({ id: u.id, action: 'reject' })}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <UserX className="h-4 w-4" />
-                          拒绝
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <ListPager
-        summary={`共 ${total} 条`}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        prevLabel={'上一页'}
-        nextLabel={'下一页'}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={error ? [] : list}
+        rowKey={(u) => u.id}
+        loading={isLoading}
+        emptyState={
+          error ? (
+            <div className="text-destructive">{(error as Error).message}</div>
+          ) : (
+            <div className="py-3">
+              <Users className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              暂无待审核会员
+            </div>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
     </div>
   )

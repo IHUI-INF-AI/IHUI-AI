@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, ShoppingCart } from 'lucide-react'
+import { ShoppingCart } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -17,16 +17,11 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
-import { BackButton, ListPager } from '@/components/common'
+import { BackButton } from '@/components/common'
+import { DataTable, type Column } from '@/components/data'
 
 interface Order {
   id: string
@@ -85,7 +80,59 @@ export default function AdminShopPaymentsPage() {
 
   const orders = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  const columns: Column<Order>[] = [
+    {
+      key: 'orderNo',
+      title: t('payments.table.orderNo'),
+      render: (o) => <span className="font-mono text-label">{o.orderNo}</span>,
+    },
+    { key: 'user', title: t('payments.table.user'), render: (o) => o.user },
+    { key: 'product', title: t('payments.table.product'), render: (o) => o.product },
+    {
+      key: 'amount',
+      title: t('payments.table.amount'),
+      render: (o) => <span className="font-medium">¥{(o.amount / 100).toFixed(2)}</span>,
+    },
+    {
+      key: 'status',
+      title: t('payments.table.status'),
+      render: (o) => (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
+            STATUS_STYLE[o.status],
+          )}
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-current" />
+          {t(STATUS_LABEL[o.status])}
+        </span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: t('payments.table.time'),
+      render: (o) => (
+        <span className="text-label text-muted-foreground">{formatDate(o.createdAt)}</span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('payments.table.action'),
+      align: 'right',
+      render: (o) =>
+        o.status === 'paid' ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={shipMut.isPending}
+            onClick={() => shipMut.mutate(o.id)}
+          >
+            {t('payments.ship')}
+          </Button>
+        ) : null,
+    },
+  ]
 
   return (
     <div className="space-y-4 px-4 py-4">
@@ -130,83 +177,14 @@ export default function AdminShopPaymentsPage() {
         </Select>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/50">
-              <TableHead className="text-label uppercase">{t('payments.table.orderNo')}</TableHead>
-              <TableHead className="text-label uppercase">{t('payments.table.user')}</TableHead>
-              <TableHead className="text-label uppercase">{t('payments.table.product')}</TableHead>
-              <TableHead className="text-label uppercase">{t('payments.table.amount')}</TableHead>
-              <TableHead className="text-label uppercase">{t('payments.table.status')}</TableHead>
-              <TableHead className="text-label uppercase">{t('payments.table.time')}</TableHead>
-              <TableHead className="text-right text-label uppercase">
-                {t('payments.table.action')}
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                </TableCell>
-              </TableRow>
-            ) : orders.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
-                  {t('payments.noData')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              orders.map((o) => (
-                <TableRow key={o.id}>
-                  <TableCell className="font-mono text-label">{o.orderNo}</TableCell>
-                  <TableCell>{o.user}</TableCell>
-                  <TableCell>{o.product}</TableCell>
-                  <TableCell className="font-medium">¥{(o.amount / 100).toFixed(2)}</TableCell>
-                  <TableCell>
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
-                        STATUS_STYLE[o.status],
-                      )}
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                      {t(STATUS_LABEL[o.status])}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-label text-muted-foreground">
-                    {formatDate(o.createdAt)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {o.status === 'paid' && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={shipMut.isPending}
-                        onClick={() => shipMut.mutate(o.id)}
-                      >
-                        {t('payments.ship')}
-                      </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      <ListPager
-        summary={t('payments.total', { total })}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        prevLabel={t('payments.prev')}
-        nextLabel={t('payments.next')}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={orders}
+        rowKey={(o) => o.id}
+        loading={isLoading}
+        emptyState={<div className="py-3">{t('payments.noData')}</div>}
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
     </div>
   )

@@ -8,10 +8,11 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ChevronLeft, History, Loader2 } from 'lucide-react'
+import { ChevronLeft, History } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { BackButton, ListPager } from '@/components/common'
+import { BackButton } from '@/components/common'
+import { DataTable, type Column } from '@/components/data'
 import {
   Button,
   Label,
@@ -21,12 +22,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from '@ihui/ui-react'
 
 interface PointRecord {
@@ -94,8 +89,35 @@ export default function AdminPointRecordsPage() {
   }
 
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const records = data?.list ?? []
+
+  const columns: Column<PointRecord>[] = [
+    {
+      key: 'memberId',
+      title: t('colName'),
+      render: (rec) => <span className="font-medium">{rec.memberId}</span>,
+    },
+    {
+      key: 'type',
+      title: t('colType'),
+      render: (rec) => (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+            typeBadgeClass(rec.type),
+          )}
+        >
+          {typeLabel(rec.type)}
+        </span>
+      ),
+    },
+    { key: 'point', title: t('colPoint'), render: (rec) => rec.point },
+    {
+      key: 'createdAt',
+      title: t('colCreatedAt'),
+      render: (rec) => <span className="text-muted-foreground">{rec.createdAt}</span>,
+    },
+  ]
 
   return (
     <div className="space-y-4 px-4 py-4">
@@ -146,71 +168,23 @@ export default function AdminPointRecordsPage() {
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
-        <Table>
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">{t('colName')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colType')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colPoint')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colCreatedAt')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={4} className="px-4 py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={4} className="px-4 py-10 text-center text-destructive">
-                  {(error as Error).message}
-                </TableCell>
-              </TableRow>
-            ) : records.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={4} className="px-4 py-10 text-center text-muted-foreground">
-                  <History className="mx-auto mb-2 h-8 w-8 opacity-40" />
-                  {t('noData')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              records.map((rec) => (
-                <TableRow key={rec.id} className="hover:bg-muted/30">
-                  <TableCell className="px-4 py-2.5 font-medium">{rec.memberId}</TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                        typeBadgeClass(rec.type),
-                      )}
-                    >
-                      {typeLabel(rec.type)}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">{rec.point}</TableCell>
-                  <TableCell className="px-4 py-2.5 text-muted-foreground">
-                    {rec.createdAt}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      <ListPager
-        summary={t('total', { total })}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={t('page', { page, total: totalPages })}
-        prevLabel={t('prev')}
-        nextLabel={t('next')}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={error ? [] : records}
+        rowKey={(rec) => rec.id}
+        loading={isLoading}
+        emptyState={
+          error ? (
+            <div className="text-destructive">{(error as Error).message}</div>
+          ) : (
+            <div className="py-3">
+              <History className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              {t('noData')}
+            </div>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
     </div>
   )
