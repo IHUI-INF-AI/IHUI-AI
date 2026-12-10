@@ -3,9 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 「我的智能体」列表卡片与空态（2026-12-10 O76 拆分）：
+ * 「我的智能体」列表卡片（2026-12-10 O76 拆分）：
  * 从 MasterCreatedAgentsPanel.tsx 原样抽出；状态全部由 props 传入，
- * 本文件不持有列表、不做请求，行为与文案不变。
+ * 本文件不持有列表、不做请求，行为与文案不变。类型与空态见 card-meta。
  */
 'use client'
 
@@ -18,58 +18,18 @@ import {
   Pencil,
   PlayCircle,
   RotateCcw,
-  Sparkles,
   Trash2,
 } from 'lucide-react'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
-import { AiAssistButton } from '@/components/ai/ai-assist'
 import { masterLastRunLabel, masterRoleLabel } from './master-utils'
 import { judgeAgentHealth } from './master-agent-health'
-import type { AiAssistContext } from '@ihui/types/ai-assist'
-
-export interface AgentDefinitionView {
-  id: string
-  name: string
-  displayName: string
-  description: string
-  scope: string
-  role: string
-  status: string
-  version: number
-  tools: string[]
-  isBuiltin: boolean
-  updatedAt: string
-  /** 2026-12-04:列表页要回答"这个智能体到底干过活没有"。 */
-  stats?: {
-    runs7d: number
-    runsTotal: number
-    lastRunAt: string | null
-    /** 最近一次运行的结局（2026-12-06 起随 stats 一起回）。 */
-    lastRunStatus?: string | null
-    successRate: number
-    costPoints7d: string
-  }
-}
-
-const STATUS_STYLES: Record<string, string> = {
-  active: 'bg-master-green-soft text-master-green',
-  disabled: 'bg-master-soft text-master-ink-muted',
-  deleted: 'bg-master-soft text-master-ink-muted',
-}
-
-
-const SCOPE_LABELS: Record<string, string> = {
-  personal: '个人',
-  team: '团队',
-  system: '系统',
-}
-
-export function dateText(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })
-}
+import {
+  SCOPE_LABELS,
+  STATUS_STYLES,
+  dateText,
+  type AgentDefinitionView,
+} from './created-agents-card-meta'
 
 export function AgentDefinitionCard({
   item,
@@ -259,22 +219,4 @@ export function AgentDefinitionCard({
   )
 }
 
-
-export function EmptyState({ title, body, ctx }: { title: string; body: string; ctx?: AiAssistContext }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-20 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-master-soft-2">
-        <Sparkles className="h-5 w-5 text-master-gold" />
-      </span>
-      <h3 className="mt-4 text-size-strong font-semibold text-master-ink">{title}</h3>
-      <p className="mt-1.5 max-w-[420px] text-size-label leading-5 text-master-ink-subtle">
-        {body}
-      </p>
-      {ctx ? (
-        <div className="mt-4">
-          <AiAssistButton ctx={ctx} />
-        </div>
-      ) : null}
-    </div>
-  )
-}
+export * from './created-agents-card-meta'

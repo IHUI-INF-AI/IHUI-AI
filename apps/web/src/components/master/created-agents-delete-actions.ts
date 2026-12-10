@@ -1,0 +1,126 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+/** 「我的智能体」的三种删除（注册表定义 / 子智能体角色 / 工作台智能体）：各自一次确认，互不串门。 */
+'use client'
+
+import { type FormEvent } from 'react'
+
+import { masterApi as api } from './master-api'
+import { refreshMasterPendingCount } from '@/hooks/use-master-pending-count'
+import type { AgentDefinitionView } from './created-agents-card'
+import type { CreatedAgentsSource } from './created-agents-source'
+
+export function createDeleteActions(src: CreatedAgentsSource) {
+  const {
+    setDeleteTarget,
+    setDeleteError,
+    setNotice,
+    deleteTarget,
+    deleteBusy,
+    setDeleteBusy,
+    roleDeleteTarget,
+    roleDeleteBusy,
+    setRoleDeleteBusy,
+    setRoleDeleteError,
+    setRoleDeleteTarget,
+    workspaceDeleteTarget,
+    workspaceDeleteBusy,
+    setWorkspaceDeleteBusy,
+    setWorkspaceDeleteError,
+    setWorkspaceDeleteTarget,
+    load,
+    loadUnified,
+  } = src
+
+  function openDelete(item: AgentDefinitionView) {
+    setDeleteTarget(item)
+    setDeleteError('')
+    setNotice('')
+  }
+
+  async function confirmDelete(event: FormEvent) {
+    event.preventDefault()
+    if (!deleteTarget || deleteBusy) return
+    setDeleteBusy(true)
+    setDeleteError('')
+    try {
+      const precheck = await api<{ precheckToken: string }>(
+        `/api/agent-registry/definitions/${deleteTarget.id}/precheck-delete`,
+        { method: 'POST', body: JSON.stringify({}) },
+      )
+      const created = await api<{ approvalId: string }>(
+        `/api/agent-registry/definitions/${deleteTarget.id}`,
+        {
+          method: 'DELETE',
+          body: JSON.stringify({
+            precheckToken: precheck.precheckToken,
+            reason: '从我的智能体列表删除',
+          }),
+        },
+      )
+      // 用户已经在屏中确认过；typedName 由前端带上真实定义名，
+      // 后端仍会重跑预检、消费审批，不存在“模型直接删库”。
+      await api(`/api/agent-registry/approvals/${created.approvalId}/approve`, {
+        method: 'POST',
+        body: JSON.stringify({ typedName: deleteTarget.name, reason: '本人确认删除' }),
+      })
+      refreshMasterPendingCount()
+      setNotice(`已删除「${deleteTarget.displayName}」，30 天内可恢复。`)
+      setDeleteTarget(null)
+      await load(true)
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : '删除失败')
+    } finally {
+      setDeleteBusy(false)
+    }
+  }
+
+  /**
+   * 子智能体角色删除：它不是数据库记录，只存在服务进程的 Map 里，
+   * 没有回收站也没有恢复接口；所以这里单独走一次确认，不在通用删除弹层里复用。
+   */
+  async function confirmRoleDelete() {
+    if (!roleDeleteTarget || roleDeleteBusy) return
+    setRoleDeleteBusy(true)
+    setRoleDeleteError('')
+    try {
+      await api(`/api/subagents/roles/custom/${encodeURIComponent(roleDeleteTarget.id)}`, {
+        method: 'DELETE',
+      })
+      setNotice(
+        `已删除角色「${roleDeleteTarget.displayName}」。它只存在服务进程里，这一删不可恢复；需要时请在子智能体页重新创建。`,
+      )
+      setRoleDeleteTarget(null)
+      await loadUnified(true)
+    } catch (err) {
+      setRoleDeleteError(err instanceof Error ? err.message : '删除失败')
+    } finally {
+      setRoleDeleteBusy(false)
+    }
+  }
+
+  /**
+   * 工作台智能体删除：物理删 agents 行。服务端有结算检查，
+   * 409 时把「有结算记录不能删」原样显示给用户，不吞成通用失败。
+   */
+  async function confirmWorkspaceDelete() {
+    if (!workspaceDeleteTarget || workspaceDeleteBusy) return
+    setWorkspaceDeleteBusy(true)
+    setWorkspaceDeleteError('')
+    try {
+      await api(`/api/agents/${encodeURIComponent(workspaceDeleteTarget.id)}`, {
+        method: 'DELETE',
+      })
+      setNotice(`已删除工作台智能体「${workspaceDeleteTarget.displayName}」。`)
+      setWorkspaceDeleteTarget(null)
+      await loadUnified(true)
+    } catch (err) {
+      setWorkspaceDeleteError(err instanceof Error ? err.message : '删除失败')
+    } finally {
+      setWorkspaceDeleteBusy(false)
+    }
+  }
+
+  return { openDelete, confirmDelete, confirmRoleDelete, confirmWorkspaceDelete }
+}

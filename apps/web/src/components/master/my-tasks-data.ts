@@ -19,23 +19,17 @@ import { isTestDefinition } from './master-utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import type { MasterRunView as AgentRunView } from './master-types'
 import {
-  BLOCKED_STATUS,
   DISMISSED_CLEAR_KEY,
   HIDDEN_RUNS_KEY,
   HierarchyView,
-  RUNNING_STATUSES,
-  agentLabel,
   api,
-  clearMasterSession,
-  hideTaskRuns,
   hierarchyFinished,
-  humanGoal,
   latestHierarchyParent,
   loadRunSteps,
   readStoredSet,
-  taskName,
-  writeStoredSet,
 } from './my-tasks-shared'
+import { deriveMyTasks } from './my-tasks-derived'
+import { createMyTasksActions } from './my-tasks-actions'
 
 export interface MasterMyTasksPanelProps {
   className?: string
@@ -123,107 +117,40 @@ export function useMyTasks({ className = '', masterName = '总管' }: MasterMyTa
     useAiPanelStore.getState().closePanel()
   }, [])
 
-  const hierarchyIds = hierarchy
-    ? new Set([hierarchy.parent.id, ...hierarchy.children.map((child) => child.run.id)])
-    : new Set<string>()
-  const nonHierarchyRuns = runs.filter((run) => !hierarchyIds.has(run.id))
-  const running = nonHierarchyRuns.filter((run) => RUNNING_STATUSES.has(run.status))
-  const blocked = nonHierarchyRuns.filter((run) => run.status === BLOCKED_STATUS)
-  const succeeded = nonHierarchyRuns.filter((run) => run.status === 'succeeded')
-  const failed = nonHierarchyRuns.filter((run) => run.status === 'failed')
-  const endedOther = nonHierarchyRuns.filter(
-    (run) => run.status === 'canceled' || run.status === 'timeout',
-  )
+  const derived = deriveMyTasks(runs, hierarchy, taskQuery)
+  const {
+    hierarchyIds,
+    nonHierarchyRuns,
+    running,
+    blocked,
+    succeeded,
+    failed,
+    endedOther,
+    countStatus,
+    runningCount,
+    blockedCount,
+    succeededCount,
+    failedCount,
+    endedOtherCount,
+    hasRuns,
+    searchQuery,
+    searchRuns,
+  } = derived
 
-  // 顶部统计覆盖全部 run（含任务分解），分组只列非分解任务，避免同一棵树被数两遍。
-  const countStatus = (status: string) => runs.filter((run) => run.status === status).length
-  const runningCount = countStatus('queued') + countStatus('running') + countStatus('paused')
-  const blockedCount = countStatus(BLOCKED_STATUS)
-  const succeededCount = countStatus('succeeded')
-  const failedCount = countStatus('failed')
-  const endedOtherCount = countStatus('canceled') + countStatus('timeout')
-  const hasRuns = runs.length > 0
-  const searchQuery = taskQuery.trim().toLowerCase()
-  const searchRuns = searchQuery
-    ? runs.filter((run) => {
-        const haystack = [
-          humanGoal(run.goal),
-          taskName(run.goal),
-          run.goal,
-          run.id,
-          run.definitionName,
-          agentLabel(run.metadata?.leadAgent || run.definitionName),
-        ]
-          .join(' ')
-          .toLowerCase()
-        return haystack.includes(searchQuery)
-      })
-    : []
-
-  function openControl(runId: string) {
-    setControlRunId(runId)
-    window.requestAnimationFrame(() => {
-      const element = controlRef.current
-      if (!element) return
-      element.open = true
-      element.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
-    })
-  }
-
-  function dismissClearPrompt() {
-    if (!clearPrompt) return
-    dismissedClearRef.current.add(clearPrompt.parent.id)
-    writeStoredSet(DISMISSED_CLEAR_KEY, dismissedClearRef.current)
-    setClearPrompt(null)
-  }
-
-  async function clearHierarchy() {
-    if (!clearPrompt || clearBusy) return
-    const target = clearPrompt
-    const sessionId = target.parent.metadata?.masterSessionId
-    const ids = [target.parent.id, ...target.children.map((child) => child.run.id)]
-    setClearBusy(true)
-
-    let memoryError = ''
-    if (sessionId) {
-      try {
-        await clearMasterSession(sessionId)
-      } catch (err) {
-        memoryError = err instanceof Error ? err.message : '清空对话记录失败，请稍后重试'
-      }
-    }
-
-    let hideError = ''
-    try {
-      const hidden = await hideTaskRuns(ids)
-      if (hidden !== ids.length) {
-        hideError = `服务器只收起了 ${hidden}/${ids.length} 条任务`
-      }
-    } catch (err) {
-      hideError = err instanceof Error ? err.message : '服务器隐藏失败，请稍后重试'
-    }
-
-    for (const id of ids) hiddenRunIdsRef.current.add(id)
-    writeStoredSet(HIDDEN_RUNS_KEY, hiddenRunIdsRef.current)
-    setRuns((current) => current.filter((run) => !ids.includes(run.id)))
-    setHierarchy(null)
-    setClearPrompt(null)
-    setClearBusy(false)
-
-    const notes = ['已从「我的任务」收起这组任务记录。']
-    if (hideError) {
-      notes.push(`服务器同步失败，本次只在本机收起：${hideError}`)
-    } else {
-      notes.push('服务器也同步收起，换浏览器不会再出现。')
-    }
-    if (memoryError) {
-      notes.push(`这次对话的上下文记忆没清掉：${memoryError}`)
-    } else if (sessionId) {
-      notes.push('这次对话的上下文记忆已清空。')
-    }
-    notes.push('已经生成的文件和审计记录都保留。')
-    setNotice(notes.join(' '))
-  }
+  const actions = createMyTasksActions({
+    controlRef,
+    hiddenRunIdsRef,
+    dismissedClearRef,
+    clearPrompt,
+    clearBusy,
+    setControlRunId,
+    setClearPrompt,
+    setClearBusy,
+    setRuns,
+    setHierarchy,
+    setNotice,
+  })
+  const { openControl, dismissClearPrompt, clearHierarchy } = actions
 
   return {
     className,

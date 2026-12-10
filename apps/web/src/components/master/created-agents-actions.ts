@@ -1,0 +1,162 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+/** 「我的智能体」的启停/复制/批量动作：只依赖取数层 ctx，不自己持有状态。 */
+'use client'
+
+
+import { masterApi as api } from './master-api'
+import type { AgentChatTarget } from './MasterAgentChatDrawer'
+import type { AgentDefinitionView } from './created-agents-card'
+import type { CreatedAgentsSource } from './created-agents-source'
+
+export function createLifecycleActions(
+  src: CreatedAgentsSource,
+  selectableDefinitions: AgentDefinitionView[],
+) {
+  const {
+    busyId,
+    setBusyId,
+    setError,
+    setNotice,
+    load,
+    loadUnified,
+    copyingId,
+    setCopyingId,
+    view,
+    setJustCreated,
+    setSelected,
+    bulkBusy,
+    setBulkBusy,
+    setBulkDone,
+    selected,
+  } = src
+
+  async function toggleDefinition(item: AgentDefinitionView) {
+    if (busyId) return
+    setBusyId(item.id)
+    setError('')
+    setNotice('')
+    try {
+      const action = item.status === 'active' ? 'disable' : 'enable'
+      await api(`/api/agent-registry/definitions/${item.id}/${action}`, {
+        method: 'POST',
+        body: JSON.stringify({ ifVersion: item.version }),
+      })
+      setNotice(`${item.displayName} 已${action === 'disable' ? '停用' : '启用'}`)
+      await load(true)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '操作失败')
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  function toggleSelect(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  async function bulkAction(action: 'disable' | 'restore') {
+    if (bulkBusy) return
+    const targets = selectableDefinitions.filter((item) => selected.has(item.id))
+    if (targets.length === 0) return
+    setBulkBusy(true)
+    setBulkDone(0)
+    setError('')
+    setNotice('')
+    let ok = 0
+    let failed = 0
+    for (const item of targets) {
+      try {
+        if (action === 'disable') {
+          await api(`/api/agent-registry/definitions/${item.id}/disable`, {
+            method: 'POST',
+            body: JSON.stringify({ ifVersion: item.version }),
+          })
+        } else {
+          await api(`/api/agent-registry/definitions/${item.id}/restore`, {
+            method: 'POST',
+            body: JSON.stringify({}),
+          })
+        }
+        ok += 1
+      } catch {
+        failed += 1
+      }
+      setBulkDone(ok + failed)
+    }
+    setBulkBusy(false)
+    setSelected(new Set())
+    setNotice(
+      action === 'disable'
+        ? `已停用 ${ok} 个${failed ? `，${failed} 个失败（多半是版本已被别处改过，刷新后重试）` : ''}。`
+        : `已恢复 ${ok} 个${failed ? `，${failed} 个失败` : ''}。`,
+    )
+    await load(true)
+  }
+
+  async function restoreDefinition(item: AgentDefinitionView) {
+    if (busyId) return
+    setBusyId(item.id)
+    setError('')
+    setNotice('')
+    try {
+      await api(`/api/agent-registry/definitions/${item.id}/restore`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      })
+      setNotice(`已恢复「${item.displayName?.trim() || '未命名智能体'}」。`)
+      await load(true)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '恢复失败')
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  async function copyDefinition(item: AgentDefinitionView) {
+    if (copyingId) return
+    setCopyingId(item.id)
+    setError('')
+    setNotice('')
+    try {
+      const source = (item.displayName?.trim() || item.name).slice(0, 56)
+      // 不自己拼死展示名：交给后端按归属生成并自动去重（「X 副本」「X 副本（2）」…），
+      // 否则每次克隆都发同一个「X 副本」，后端一尊重用户值就不再避重、列表里会冒出多个同名副本。
+      const cloned = await api<AgentChatTarget>(
+        `/api/agent-registry/definitions/${item.id}/clone`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ reason: '从我的智能体列表复制' }),
+        },
+      )
+      const target: AgentChatTarget = {
+        id: cloned.id,
+        name: cloned.name?.trim() || item.name,
+        displayName: cloned.displayName?.trim() || `${source} 副本`,
+        description: cloned.description ?? (item.description || undefined),
+        role: cloned.role ?? (item.role || 'custom'),
+      }
+      // 与新建同一条 O71 体验：复制出来的也是一份「新智能体」，别只丢一句提示就完事。
+      // 在「我创建的」视图给带直达按钮的成功条；在「全部」视图只留一句提示（成功条只在该视图渲染）。
+      if (view === 'active') {
+        setJustCreated(target)
+      } else {
+        setNotice(`已复制「${source}」，新的一份已进列表。`)
+      }
+      await load(true)
+      await loadUnified(true)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '复制失败')
+    } finally {
+      setCopyingId('')
+    }
+  }
+
+  return { toggleDefinition, restoreDefinition, copyDefinition, toggleSelect, bulkAction }
+}
