@@ -83,10 +83,7 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
       {/* minHeight 与小程序同档(120):短内容时面板不塌成一条,两端同形 */}
       <ScrollView className="flex-1 px-3 py-3" style={{ minHeight: 120 }}>
         {plan ? (
-          <View
-            className="mb-3 rounded-md border p-3"
-            style={{ borderColor: tokens.border.light, backgroundColor: tokens.surface.muted }}
-          >
+          <View className="mb-3 rounded-md border p-3" style={{ borderColor: tokens.border.light }}>
             <Text className="mb-1.5 text-xs font-medium" style={{ color: tokens.text.medium }}>
               {t('agent.runtimePlan')}
             </Text>

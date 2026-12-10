@@ -1451,7 +1451,7 @@ export function Drawer(props: DrawerProps) {
                     {batchMode ? (
                       <View
                         className="mx-2.5 mt-2 rounded-md p-2"
-                        style={{ backgroundColor: tokens.surface.muted }}
+                        style={{ backgroundColor: tokens.surface.card }}
                       >
                         <Text
                           style={{ color: tokens.text.secondary, fontSize: rnType.caption.size }}
@@ -1507,7 +1507,11 @@ export function Drawer(props: DrawerProps) {
                         // web SidebarChatHistory 空态行同构:px-2 py-3 + gap-1.5 + 12px 灰字。
                         <View
                           className="flex-row items-center"
-                          style={{ columnGap: rnSpacing['xs-loose'], paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.md }}
+                          style={{
+                            columnGap: rnSpacing['xs-loose'],
+                            paddingHorizontal: rnSpacing.sm,
+                            paddingVertical: rnSpacing.md,
+                          }}
                         >
                           {isLoggedIn ? null : (
                             <LogIn size={rnGeometry.glyphSm} color={tokens.text.secondary} />
@@ -1760,7 +1764,10 @@ export function Drawer(props: DrawerProps) {
                       // web 每个二级分组外层 pt-2(8)+ space-y-1(4) = 行距 48px,
                       // 本端把 12dp 间距放在每行自身,行高 36 + 12 = 与 web 同节奏。
                       return (
-                        <View key={`route-${section.target.name}`} style={{ marginTop: rnSpacing.md }}>
+                        <View
+                          key={`route-${section.target.name}`}
+                          style={{ marginTop: rnSpacing.md }}
+                        >
                           <NavDomainRow
                             label={t(section.labelKey)}
                             Icon={section.Icon}

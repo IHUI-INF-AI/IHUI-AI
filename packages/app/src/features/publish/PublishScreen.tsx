@@ -198,7 +198,7 @@ export function PublishScreen({
     >
       {/* 统计条:总数 / 成功 / 失败 / 成功率(服务端时间窗聚合,对齐 web StatsCards) */}
       <View style={styles.statsRow}>
-        <View style={[styles.statCard, { backgroundColor: tk.surface.muted }]}>
+        <View style={[styles.statCard, { backgroundColor: tk.surface.card }]}>
           <Text style={styles.statLabel}>{t('publish.statsTotal')}</Text>
           <Text style={styles.statValue}>{totalCount}</Text>
         </View>
@@ -212,7 +212,7 @@ export function PublishScreen({
           <Text style={[styles.statLabel, styles.statLabelFailed]}>{t('publish.statsFailed')}</Text>
           <Text style={[styles.statValue, styles.statValueFailed]}>{failedCount}</Text>
         </View>
-        <View style={[styles.statCard, { backgroundColor: tk.surface.muted }]}>
+        <View style={[styles.statCard, { backgroundColor: tk.surface.card }]}>
           <Text style={styles.statLabel}>{t('publish.statsRate')}</Text>
           <Text style={styles.statValue}>{successRate}</Text>
         </View>

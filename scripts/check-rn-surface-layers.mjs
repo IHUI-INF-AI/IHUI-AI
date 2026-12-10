@@ -85,6 +85,14 @@ const MUTED_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.(?:
 const FIXED_HEIGHT_RE = /height\s*:\s*(?:[0-9]{1,3}\s*[,}]|rpx\(|rnControlHeight|rnp\()/
 const PAD_RE = /padding(?:Vertical|Horizontal|Top|Bottom|Left|Right)?\s*:\s*(?:rnSpacing\.|rpx\(|[0-9]{1,2}\b)/
 const RADIUS_RE = /borderRadius\s*:\s*(?:rnRadius\.|rnRadiusFor\.|[0-9]{1,2}\b)/
+/** 内联 JSX style:单行 style={{ ... }}(主抽 StyleSheet/函数式块,内联单列一行补扫) */
+const INLINE_STYLE_RE = /style=\{\{([^}]*?)\}\}/
+const INLINE_PAD_RE = /\bp-[2345]\b/
+const INLINE_NO_PAD_RE = /\b(?:px|py)-/
+const INLINE_RADIUS_RE = /rounded/
+/** 数组形式 style={[styles.xxx, { backgroundColor }]};引用名按卡片族后缀判 */
+const INLINE_ARRAY_RE = /style=\{\[([^\]]*)\]\}/
+const INLINE_REF_RE = /(?:styles|fallbackMediaStyles|box)\.([A-Za-z0-9_$]+)/g
 
 /** 卡片类键:落在这些键上的 surface.bg = 与页底同色卡片
  *  枚举表之外再按后缀兜底(Card/Sheet/Panel/Box 结尾即卡片族),避免"新起个名字就漏判";
@@ -108,7 +116,7 @@ export function extractStyleBlocks(src) {
     if (!m) continue
     let depth = 0
     let text = ''
-    for (let k = i; k < lines.length && k < i + 40; k++) {
+    for (let k = i; k < lines.length; k++) {
       text += (k === i ? '' : '\n') + lines[k]
       for (const ch of lines[k]) {
         if (ch === '{') depth++
@@ -165,6 +173,48 @@ export function judgeSource(src, relPath = '') {
       }
     }
   }
+
+  // 内联 JSX style 补扫:主抽只认 StyleSheet/函数式块,内联单列一行补扫。
+  //   对象内联 style={{ ... }}:整面内边距(p-2/3/4/5)+ 圆角的区域块铺 muted/inputBg;
+  //   数组内联 style={[styles.xxx, { ... }]}:引用名属卡片族(statCard/Box/Panel…)却铺 muted/inputBg。
+  // 紧凑按钮走 px-/py- 内边距,Pressable/Button 标签直接排除,不进判据。
+  const inlineLines = src.split('\n')
+  for (let i = 0; i < inlineLines.length; i++) {
+    const line = inlineLines[i]
+    const prev1 = inlineLines[i - 1] || ''
+    const prev2 = inlineLines[i - 2] || ''
+    const prevLine = prev2 + ' ' + prev1
+    const isButton = /<(?:Pressable|Button)\b/.test(prev1) || /<(?:Pressable|Button)\b/.test(prev2)
+
+    const sm = INLINE_STYLE_RE.exec(line)
+    if (sm) {
+      const body = sm[1]
+      if (!MUTED_BG_RE.test(body)) continue
+      const ctx = prevLine + ' ' + line
+      const isContainer =
+        INLINE_PAD_RE.test(ctx) && !INLINE_NO_PAD_RE.test(ctx) && INLINE_RADIUS_RE.test(ctx)
+      if (isButton || !isContainer || FLOATING_RE.test(body)) continue
+      const ok = REGION_BG_OK_RE.test(body) || REGION_BG_OK_RE.test(prev1)
+      if (!ok) {
+        blocking.push({ line: i + 1, key: '<inline>', rule: 'R4', detail: '内联区域块用 muted/inputBg 底(两主题语义相反)' })
+      }
+      continue
+    }
+
+    const am = INLINE_ARRAY_RE.exec(line)
+    if (am) {
+      const body = am[1]
+      if (!MUTED_BG_RE.test(body) || isButton) continue
+      const refs = [...body.matchAll(INLINE_REF_RE)].map((m) => m[1])
+      const isCardRef = refs.some((r) => CARD_KEY_RE.test(r) || CARD_SUFFIX_RE.test(r))
+      if (!isCardRef || FLOATING_RE.test(body)) continue
+      const ok = REGION_BG_OK_RE.test(body) || REGION_BG_OK_RE.test(prev1)
+      if (!ok) {
+        blocking.push({ line: i + 1, key: '<inline-array>', rule: 'R4', detail: '卡片族引用内联铺 muted/inputBg 底(两主题语义相反)' })
+      }
+    }
+  }
+
   return { blocking, warn }
 }
 
@@ -192,6 +242,12 @@ function selfTest() {
     ['commentInput: { flex: 1, borderRadius: rnRadius.md, backgroundColor: tk.surface.inputBg },', 0, 0],
     ['input: { height: 36, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg }, // input-bg-exempt: 与卡片同底', 0, 0],
     ['editorInput: { minHeight: 44, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },', 1, 0],
+    // 内联 JSX style 补扫:区域块铺 muted 判红,紧凑按钮/悬浮块放行
+    ['<View\n  className="mb-3 rounded-md border p-3"\n  style={{ backgroundColor: tk.surface.muted }}\n/>', 1, 0],
+    ['<Pressable\n  className="rounded-md px-2 py-1"\n  style={{ backgroundColor: tk.surface.muted }}\n/>', 0, 0],
+    // 数组内联:卡片族引用铺 muted 判红,非卡片族(媒体占位)放行
+    ['<View style={[styles.statCard, { backgroundColor: tk.surface.muted }]} />', 1, 0],
+    ['<View style={[fallbackMediaStyles.video, { backgroundColor: tk.surface.muted }]} />', 0, 0],
   ]
   let failed = 0
   for (const [src, expectBlock, expectWarn] of cases) {
@@ -225,7 +281,7 @@ function main() {
 
   let files
   try {
-    files = listFaceFiles(repoRoot, face, { paths: ['packages/app/src', 'apps/mobile-rn/src'] })
+    files = listFaceFiles(repoRoot, face, { paths: ['packages/app/src', 'apps/mobile-rn/src', 'packages/ui-native/src'] })
       .filter((p) => /\.(ts|tsx)$/.test(p))
       .filter((p) => !p.includes('/__tests__/') && !p.includes('/node_modules/') && !p.includes('/dist/'))
   } catch (e) {

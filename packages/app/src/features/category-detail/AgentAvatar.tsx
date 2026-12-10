@@ -34,7 +34,7 @@ export function AgentAvatar({ avatar, name, size = 40, colorScheme = 'light' }: 
   }
 
   return (
-    <View style={[box, styles.fallback, { backgroundColor: tk.surface.card }]}>
+    <View style={[box, styles.fallback, { backgroundColor: tk.surface.muted }]}>
       <Sparkles size={Math.round(size / 2)} color={tk.text.secondary} />
     </View>
   )
