@@ -349,11 +349,15 @@ fn clamp_to_main_client(app: &AppHandle, rect: DockRect) -> DockRect {
     if scale <= 0.0 {
         return rect;
     }
-    let Ok(size) = main.outer_size() else {
+    // 上限必须是**客户区**尺寸：主窗四周还有一圈非客户区（实测左 11px、上 2px），
+    // 用外框宽高当上限，页面右/下就永远差这一圈，看起来就是"到不了边"。
+    let Ok(hwnd) = main.hwnd() else { return rect };
+    let mut client = Default::default();
+    if unsafe { GetClientRect(hwnd, &mut client) }.is_err() {
         return rect;
-    };
-    let main_w = size.width as f64 / scale;
-    let main_h = size.height as f64 / scale;
+    }
+    let main_w = client.right as f64 / scale;
+    let main_h = client.bottom as f64 / scale;
     if main_w < 80.0 || main_h < 80.0 {
         return rect;
     }
@@ -434,20 +438,12 @@ fn set_bounds_exact(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window:
 fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: bool) {
     // 折叠隐藏期间也要落位，只是不显示页面（place_host 按 DOCK_HIDDEN 决定 show）。
     // 否则折叠时前端的一次上报会把位置和尺寸丢掉，展开后页面停在创建窗口时的默认矩形上。
+    // 页面 = 工作区容器的边框盒，逐像素跟随，不改一个数：
+    // 不左移、也不按窗口客户区右/下缘外扩。容器多大页面就多大，窗口缩放时前端
+    // 重量一次、这里原样落位，WebView2 跟着 set_size ⇒ 页面真正重排。
+    // （2026-12-10 用户口径："网页页面嵌在这个容器内，大小一致"）
     let mut rect = clamp_to_main_client(app, rect);
-    // 页面尺寸 = 工作区容器自己的内容区，只向外盖住容器那圈 6px 左边框和
-    // 8px 底边框，不超过容器外框。
-    //
-    // 这里绝不能再把宽度"延伸"到主窗客户区右边（旧实现 rect.width = client.right - x）：
-    // 那样页面宽度恒等于窗口宽，窗口缩小/放大时 WebView2 只是被裁掉或留白，页面内容
-    // 根本不会重新排版 —— 用户看到的"网页不跟着变尺寸"就是这个。容器宽是随窗口实
-    // 时变化的，页面跟随容器的真实宽高，ResizeObserver 才有意义。
     #[cfg(target_os = "windows")]
-    {
-        rect.x -= 6.0;
-        rect.width = (rect.width + 6.0).max(1.0);
-        rect.height = (rect.height + 8.0).max(1.0);
-    }
     // 页面只占工作区容器自己的可见外框：右侧、底部与容器留同样的间距，
     // 与左侧 AI 面板上下 8px 间距一致，不再外扩到窗口边框。
     #[cfg(target_os = "windows")]
@@ -576,28 +572,23 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
             h,
             SWP_NOACTIVATE | SWP_SHOWWINDOW,
         );
-        // 页面右/下已经贴到主窗客户区边沿，底角必须自己裁出与窗口圆角同心的
-        // 圆弧；上沿（地址栏下）保持直角。圆角优先用前端实测值，前端给 0
-        // （它认为内容区是直角）时退回窗口自身的圆角半径，底部才不会露出方角。
+        // 圆角必须和工作区卡片（rounded-xl，12px）同心，不能各自算一套：
+        // 前端有实测值就用实测值，没有（旧前端）就按卡片默认 12px。
         let css_radius = DOCK_CORNER_RADIUS
             .lock()
-            .map(|r| if *r > 0.0 { *r } else { 8.0 })
-            .unwrap_or(8.0);
+            .map(|r| if *r > 0.0 { *r } else { 12.0 })
+            .unwrap_or(12.0);
         let radius = (css_radius * scale).round().max(2.0) as i32;
         let mut client = Default::default();
         let _ = GetClientRect(host_hwnd, &mut client);
         let (cw, ch) = (client.right, client.bottom);
         if cw > radius * 2 && ch > radius * 2 {
-            // 右上、右下、左下三个角按「工作区卡片」的真实形状来：
-            // 卡片左边只剩一条 6px 竖边、底部一条 8px 横边，左下角本身是直角，
-            // 页面在这里也必须是直角，否则会露出一块卡片灰三角。右下角才是圆的。
+            // 上沿（地址栏下）直角；底部两个角与卡片圆弧完全重合（左右对称），
+            // 页面四周不再外扩到窗口边，所以角上不会露出一块方形色块。
             let full = CreateRoundRectRgn(0, 0, cw + 1, ch + 1, radius * 2, radius * 2);
             let top = CreateRectRgn(0, 0, cw + 1, ch - radius);
-            let bottom_left = CreateRectRgn(0, ch - radius, radius + 1, ch + 1);
             let _ = CombineRgn(Some(full), Some(full), Some(top), RGN_OR);
-            let _ = CombineRgn(Some(full), Some(full), Some(bottom_left), RGN_OR);
             let _ = DeleteObject(HGDIOBJ::from(top));
-            let _ = DeleteObject(HGDIOBJ::from(bottom_left));
             let _ = SetWindowRgn(host_hwnd, Some(full), true);
         } else {
             let _ = SetWindowRgn(host_hwnd, None, true);
@@ -608,33 +599,15 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
     }
 }
 
-/// 主窗尺寸变化时直接按“客户区右/下缘”重算停靠页宽高，不等前端 2s 兜底轮询。
-/// 由 lib.rs 的 `WindowEvent::Resized`（主线程）调用；面板左/上位置沿用前端量出的
-/// 基准，右侧和底部永远贴住主窗客户区，拖拽窗口时页面跟手且不留黑缝。
+/// 主窗尺寸变化时**重新量容器**，不按“客户区右/下缘”把页面强行拉成窗口宽。
+/// 由 lib.rs 的 `WindowEvent::Resized`（主线程）调用。
+/// 旧实现 rect.width = client.right - x 会让页面宽度恒等于窗口宽：窗口一缩，
+/// WebView2 只是被裁掉、内容不重排；窗口一放，页面又溢出容器到窗口边——
+/// 这就是用户反复看到的“页面不跟着工作区变、右侧底部越界”。容器宽高由前端
+/// DOM 决定，缩放后立刻让前端重量一次，按真实容器落位。
 #[cfg(target_os = "windows")]
 pub fn reflow_for_main_resize(app: &AppHandle) {
-    let Some(main) = app.get_webview_window("main") else {
-        return;
-    };
-    let Ok(scale) = main.scale_factor() else { return };
-    if scale <= 0.0 {
-        return;
-    }
-    let Ok(main_hwnd) = main.hwnd() else { return };
-    let mut client = Default::default();
-    if unsafe { GetClientRect(main_hwnd, &mut client) }.is_err() {
-        return;
-    }
-    let Some(mut rect) = LAST_DOCK_RECT.lock().ok().and_then(|g| *g) else {
-        return;
-    };
-    let (gap_right, gap_bottom) = *DOCK_EDGE_GAP.lock().unwrap_or_else(|e| e.into_inner());
-    rect.width = (client.right as f64 / scale - rect.x - gap_right).max(80.0);
-    rect.height = (client.bottom as f64 / scale - rect.y - gap_bottom).max(80.0);
-    if let Ok(mut last) = LAST_DOCK_RECT.lock() {
-        *last = Some(rect);
-    }
-    apply_rect_to_all(app, rect);
+    measure_dock_from_frontend(app);
 }
 
 /// 直接从主 WebView2 的 DOM 里量「当前真正可见」的 `[data-ihui-dock-host]`，
@@ -654,7 +627,7 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     if (!style) {
       style = document.createElement('style');
       style.id = styleId;
-      style.textContent = '.work-panel-content:has([data-ihui-dock-host]){position:relative!important;padding:0!important;border-radius:12px!important;overflow:hidden!important;}.ihui-dock-corner-mask{position:absolute!important;inset:0!important;pointer-events:none!important;z-index:20!important;background:radial-gradient(circle at 0 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top left/12px 12px no-repeat,radial-gradient(circle at 100% 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top right/12px 12px no-repeat,radial-gradient(circle at 0 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom left/12px 12px no-repeat,radial-gradient(circle at 100% 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom right/12px 12px no-repeat!important;}[data-ihui-dock-host]{width:100%!important;height:100%!important;}';
+      style.textContent = '.work-panel-content:has([data-ihui-dock-host]){position:relative!important;padding:0!important;border-radius:12px!important;overflow:hidden!important;}.ihui-dock-flush-bottom{bottom:0!important;}.ihui-dock-corner-mask{position:absolute!important;inset:0!important;pointer-events:none!important;z-index:20!important;background:radial-gradient(circle at 0 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top left/12px 12px no-repeat,radial-gradient(circle at 100% 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top right/12px 12px no-repeat,radial-gradient(circle at 0 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom left/12px 12px no-repeat,radial-gradient(circle at 100% 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom right/12px 12px no-repeat!important;}[data-ihui-dock-host]{width:100%!important;height:100%!important;}';
       (document.head || document.documentElement).appendChild(style);
     }
     var shellStyle = document.getElementById('ihui-shell-hide-scrollbar');
@@ -689,6 +662,16 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     var panel = best.closest ? best.closest('[data-testid="web-work-panel"]') : null;
     if (!panel) panel = document.querySelector('[data-testid="web-work-panel"]');
     if (!panel) return;
+    // 停靠面板默认 bottom-2（离工作区底 8px），页面按容器铺到底就永远差那 8px，
+    // 用户看到的就是"底部一条黑边"。停靠态（absolute）下把面板底直接压到 0，
+    // 容器与窗口底沿重合；浮窗/全屏态不动。
+    try {
+      if (getComputedStyle(panel).position === 'absolute') {
+        panel.classList.add('ihui-dock-flush-bottom');
+      } else {
+        panel.classList.remove('ihui-dock-flush-bottom');
+      }
+    } catch (e) {}
     var panelRect = panel.getBoundingClientRect();
     // 面板自身可能被更外层的工作区容器裁剪（左侧边栏/右侧留白都算容器边界），
     // 所以把面板与全部祖先的可见矩形求交；交出来的才是用户真正看到的工作区。
@@ -731,6 +714,46 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     if (sx < bounds.left) sx = bounds.left;
     if (sright > bounds.right) sright = bounds.right;
     if (sbottom > bounds.bottom) sbottom = bounds.bottom;
+    // 遮挡裁剪：AI 会话面板等浮层比内容区 z 更高，在 DOM 里盖在宿位上。
+    // 只按面板矩形铺，原生页会钻到浮层底下，只露出右半截（用户看到的就是
+    // “页面偏左钻到工作区外面”）。这里用 elementsFromPoint 逐点实测该坐标
+    // 最上层到底还是不是宿位，把被盖住的四边裁掉，页只填真正露出来的洞。
+    var _hit = function (px, py) {
+      var st = null;
+      try { st = document.elementsFromPoint(px, py); } catch (e) { return true; }
+      if (!st || !st.length) return true;
+      for (var k = 0; k < st.length; k++) {
+        var el = st[k];
+        if (el === best || (best.contains && best.contains(el))) return true;
+        if (el === document.body || el === document.documentElement) return false;
+        if (el.contains && el.contains(best)) continue;
+        return false;
+      }
+      return false;
+    };
+    var _asc = function (from, to, step) {
+      for (var v = from; v <= to; v += step) { if (_hit(v, py0)) return v; }
+      return -1;
+    };
+    var py0 = Math.round((sy + sbottom) / 2);
+    var px0 = Math.round((sx + sright) / 2);
+    var L0 = Math.round(sx), R0 = Math.round(sright), T0 = Math.round(sy), B0 = Math.round(sbottom);
+    // 左/右（水平行 py0）
+    var vL = -1, vR = -1, vT = -1, vB = -1, v = 0;
+    for (v = L0; v <= R0; v += 16) { if (_hit(v, py0)) { var l0 = v; break; } }
+    for (v = R0; v >= L0; v -= 16) { if (_hit(v, py0)) { var r0 = v; break; } }
+    // 细扫 ±16 补到 2px 精度
+    vL = -1; vR = -1;
+    for (v = Math.max(L0, l0 - 16); v <= l0; v += 2) { if (_hit(v, py0)) { vL = v; break; } }
+    for (v = Math.min(R0, r0 + 16); v >= r0; v -= 2) { if (_hit(v, py0)) { vR = v; break; } }
+    // 上/下（垂直列 px0）
+    for (v = T0; v <= B0; v += 16) { if (_hit(px0, v)) { var t0 = v; break; } }
+    for (v = B0; v >= T0; v -= 16) { if (_hit(px0, v)) { var b0 = v; break; } }
+    vT = -1; vB = -1;
+    for (v = Math.max(T0, t0 - 16); v <= t0; v += 2) { if (_hit(px0, v)) { vT = v; break; } }
+    for (v = Math.min(B0, b0 + 16); v >= b0; v -= 2) { if (_hit(px0, v)) { vB = v; break; } }
+    if (vL >= 0 && vR >= 0 && vR - vL >= 80) { sx = vL; sright = vR + 1; }
+    if (vT >= 0 && vB >= 0 && vB - vT >= 80) { sy = vT; sbottom = vB + 1; }
     var isDock = panelRect.width >= window.innerWidth * 0.45;
     var target = {
       x: sx,
@@ -739,11 +762,34 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
       height: sbottom - sy
     };
     if (target.width < 80 || target.height < 80) return;
-    // 底部圆角跟随内容区自身的圆角（上角由原生侧保持直角）。
-    var radius = parseFloat(cs.borderBottomLeftRadius);
-    if (!isFinite(radius) || cs.borderBottomLeftRadius.indexOf('%') >= 0) radius = 8;
-    if (radius < 0 || radius > 24) radius = 8;
+    // 圆角取工作区卡片（面板）自身的圆角：内容区被注入样式设成 12px，但页面是
+    // 原生窗口画在上面，必须自己裁出同一套圆弧，底部两角才和卡片重合。
+    var pcs2 = getComputedStyle(panel);
+    var radius = parseFloat(pcs2.borderBottomLeftRadius);
+    if (!isFinite(radius) || pcs2.borderBottomLeftRadius.indexOf('%') >= 0) radius = 12;
+    if (radius < 0 || radius > 24) radius = 12;
     if (!window.__TAURI_INTERNALS__ || !window.__TAURI_INTERNALS__.invoke) return;
+    var dbg = '';
+    try {
+      var _ap = document.querySelector('[data-testid="ai-panel-root"]');
+      var _ar = _ap ? _ap.getBoundingClientRect() : null;
+      var _e0 = document.elementFromPoint(700, 400);
+      var _e1 = document.elementFromPoint(1100, 400);
+      var _tag = function (el) {
+        if (!el) return 'null';
+        var t = el.getAttribute && el.getAttribute('data-testid');
+        if (t) return 'testid:' + t;
+        if (el === best) return 'HOST';
+        var cn = (el.className && String(el.className)) || '';
+        return (el.tagName || '?') + '.' + cn.slice(0, 24);
+      };
+      dbg = 'panel=' + Math.round(panelRect.left) + ',' + Math.round(panelRect.top) + ',' + Math.round(panelRect.width) + 'x' + Math.round(panelRect.height) +
+        ' host=' + Math.round(hostRect.left) + ',' + Math.round(hostRect.top) + ',' + Math.round(hostRect.width) + 'x' + Math.round(hostRect.height) +
+        ' content=' + Math.round(cc.left) + ',' + Math.round(cc.top) + ',' + Math.round(cc.width) + 'x' + Math.round(cc.height) +
+        ' ai=' + (_ar ? Math.round(_ar.left) + ',' + Math.round(_ar.top) + ',' + Math.round(_ar.width) + 'x' + Math.round(_ar.height) : 'none') +
+        ' e700=' + _tag(_e0) + ' e1100=' + _tag(_e1) +
+        ' out=' + Math.round(target.x) + ',' + Math.round(target.y) + ',' + Math.round(target.width) + 'x' + Math.round(target.height);
+    } catch (e) { dbg = 'dbg-err:' + e.message; }
     try {
       window.__TAURI_INTERNALS__.invoke('embedded_browser_dock_measured', {
         x: Math.round(target.x),
@@ -751,7 +797,8 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
         width: Math.round(target.width),
         height: Math.round(target.height),
         radius: radius,
-        dock: isDock
+        dock: isDock,
+        debug: dbg
       }).catch(function () {});
     } catch (e) {}
   } catch (e) {}
@@ -2034,7 +2081,11 @@ pub fn embedded_browser_dock_measured(
     height: f64,
     radius: Option<f64>,
     dock: Option<bool>,
+    debug: Option<String>,
 ) -> Result<(), String> {
+    if let Some(d) = debug.as_deref() {
+        log::info!("[embedded-browser-dock] 实测明细 {}", d);
+    }
     // 宿位不可见（工作区折叠/收起）：把原生页全部隐藏，并清掉记忆的矩形，
     // 这样工作区重新展开后第一份有效测量一定会重新落位并显示。
     if width < 80.0 || height < 80.0 {
@@ -2088,9 +2139,8 @@ pub fn embedded_browser_dock_measured(
             apply_rect_exact_to_all(&app, rep, false);
         }
     }
-    return Ok(());
-    // 前端宿位就是 WorkPanel 内容区的真实边界，和上方地址栏的 `px-2` 内缘
-    // 对齐。这里精确落位，不再做任何外扩。
+    // 实测值就是权威宿位，直接落位（以前这里 return，只拿它做校准，真正落位全靠
+    // 前端上报；前端一旦没跟上窗口缩放，页面就停在旧尺寸——用户看到的"网页不跟着变"）。
     let anchor = DockRect { x, y, width, height };
     let rect = clamp_rect(anchor, &app);
     // 记下实测间距，窗口尺寸变化时沿用（reflow_for_main_resize）。
