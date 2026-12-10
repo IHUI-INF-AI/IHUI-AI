@@ -19,10 +19,8 @@
 - [x] G-38 〔千段租约〕 本机=lichunchuan-a47da79b 段=G-29~G-38(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [ ] G-29 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-08/dep-advisory-radar;证据:pnpm audit critical=27/high=57/moderate=45/low=10)〔同题原号 G-71〕〔同题原号 G-71 G-26〕〔同题原号 G-26〕
 - [ ] G-44 [dep-advisory] decompress 依赖安全通告(critical×4,CWE-22, CWE-59, CWE-732)可升至 >=4.2.2(登记@2026-12-07/dep-advisory-radar;证据:pnpm audit critical=8/high=49/moderate=39/low=10)
-- [ ] O70 总管 async 编排扩到多智能体模式（现状 async 仅 single；登记 2026-12-09，等：下一班认领）
-- [ ] O72 总管记忆可视化面板并接通 agent 作用域记忆（master.md 自述未接；登记 2026-12-09，等：下一班认领）
 
-- [ ] O76 总管巨组件拆分（web 1386/1417/1174/803 行、移动 1006/820 行超 250 行约束；登记 2026-12-09，等：下一班认领）
+- [ ] O76 总管巨组件拆分（web 已完成第一刀：MasterMyTasksPanel 抽出 my-tasks-shared.tsx（工具/头像/接口层，1499→1160 行）；余 MasterCreatedAgentsPanel 1464／MasterRegistryConsole 1177／MasterChatPanel（别席在改）主体待拆；登记 2026-12-09，进展 2026-12-10）
 
 
 
