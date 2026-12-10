@@ -29,7 +29,7 @@ import remarkGfm from 'remark-gfm'
 
 import { fetchApi, fetchRaw } from '@/lib/api'
 import { Tooltip } from '@/components/feedback'
-import { Card, CardContent, Input, Button } from '@ihui/ui-react'
+import { Card, CardContent, Input, Button, TapTarget } from '@ihui/ui-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { FeatureCenterHeader, FeatureCenterNav } from '@/components/feature-center'
 import { FileViewerDialog, type FileViewerTarget } from '@/components/media/file-viewer-dialog'
@@ -204,7 +204,7 @@ function CodeBlock({ children, ...props }: React.ComponentProps<'pre'>) {
     <div className="group relative my-3 overflow-hidden rounded-md bg-muted/60">
       <div className="flex items-center justify-between bg-muted px-3 py-1">
         <span className="font-mono text-xs text-muted-foreground">{lang || 'text'}</span>
-        <button
+        <TapTarget
           type="button"
           onClick={handleCopy}
           className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
@@ -212,7 +212,7 @@ function CodeBlock({ children, ...props }: React.ComponentProps<'pre'>) {
         >
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
           {copied ? '已复制' : '复制'}
-        </button>
+        </TapTarget>
       </div>
       <pre className="overflow-x-auto p-3 text-xs leading-relaxed" {...props}>
         <code className={className}>{codeEl.props.children}</code>
@@ -899,7 +899,7 @@ export default function DocumentsPage() {
                           }}
                         >
                           <Tooltip content={item.text}>
-                            <button
+                            <TapTarget
                               type="button"
                               onClick={() => scrollToHeading(item.id)}
                               className={
@@ -910,7 +910,7 @@ export default function DocumentsPage() {
                               }
                             >
                               {item.text}
-                            </button>
+                            </TapTarget>
                           </Tooltip>
                         </li>
                       ))}
@@ -1048,7 +1048,7 @@ export default function DocumentsPage() {
                           }}
                         >
                           <Tooltip content={item.text}>
-                            <button
+                            <TapTarget
                               type="button"
                               onClick={() => {
                                 scrollToHeading(item.id)
@@ -1062,7 +1062,7 @@ export default function DocumentsPage() {
                               }
                             >
                               {item.text}
-                            </button>
+                            </TapTarget>
                           </Tooltip>
                         </li>
                       ))}

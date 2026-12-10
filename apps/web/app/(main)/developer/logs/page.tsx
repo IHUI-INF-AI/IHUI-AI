@@ -10,7 +10,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, ChevronDown, ChevronRight, Search } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, Input, Button } from '@ihui/ui-react'
+import { Card, CardContent, Input, Button, TapTarget } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { BackButton, AuthGatePrompt } from '@/components/common'
@@ -143,7 +143,7 @@ export default function LogsPage() {
               <div className="space-y-2">
                 {list.map((log) => (
                   <div key={log.id}>
-                    <button
+                    <TapTarget
                       onClick={() => toggleExpand(log.id)}
                       className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-label transition-colors hover:bg-accent"
                     >
@@ -175,7 +175,7 @@ export default function LogsPage() {
                       <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
                         {dateFmt.format(new Date(log.createdAt))}
                       </span>
-                    </button>
+                    </TapTarget>
                     {expanded[log.id] && (
                       <div className="min-w-0 space-y-2 bg-muted/30 px-4 py-3 text-label">
                         {log.keyName && (

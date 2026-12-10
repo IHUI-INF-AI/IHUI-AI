@@ -15,7 +15,7 @@ import { Loader2, ArrowLeft, LayoutTemplate, Sparkles } from 'lucide-react'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { getImageTemplates } from '@ihui/api-client'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
@@ -96,7 +96,7 @@ export default function ImageGenTemplatesPage() {
 
       {categories.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          <button
+          <TapTarget
             onClick={() => setActiveCat('all')}
             className={cn(
               'rounded-md px-3 py-1 text-label font-medium transition-colors',
@@ -106,9 +106,9 @@ export default function ImageGenTemplatesPage() {
             )}
           >
             全部
-          </button>
+          </TapTarget>
           {categories.map((c) => (
-            <button
+            <TapTarget
               key={c.id}
               onClick={() => setActiveCat(c.id)}
               className={cn(
@@ -119,7 +119,7 @@ export default function ImageGenTemplatesPage() {
               )}
             >
               {c.name}
-            </button>
+            </TapTarget>
           ))}
         </div>
       )}

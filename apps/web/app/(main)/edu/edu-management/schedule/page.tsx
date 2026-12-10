@@ -39,26 +39,7 @@ import {
 import { BackButton, toast, AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Button,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  Label,
-  Badge,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Label, Badge, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { AiAlert } from '@/components/ai/ai-assist'
 
@@ -842,7 +823,7 @@ export default function SchedulePage() {
   const renderScheduleCard = (entry: ScheduleEntry) => {
     const bgColor = entry.color ?? 'bg-blue-500'
     return (
-      <button
+      <TapTarget
         key={entry.id}
         type="button"
         className={cn(
@@ -856,7 +837,7 @@ export default function SchedulePage() {
           {entry.startTime}
           {entry.endTime ? `-${entry.endTime}` : ''}
         </div>
-      </button>
+      </TapTarget>
     )
   }
 

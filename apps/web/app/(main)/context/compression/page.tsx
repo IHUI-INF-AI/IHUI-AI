@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { AlertCircle, ArrowLeft, Loader2, RotateCw } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
 import { fetchCompressionStats } from '@/lib/context-api'
 import { CompressionStatsTable } from '@/components/context/CompressionStatsTable'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -43,14 +43,14 @@ export default function ContextCompressionPage() {
             查看平均压缩比、平均质量分与最近 10 次压缩详情
           </p>
         </div>
-        <button
+        <TapTarget
           type="button"
           onClick={() => void statsQ.refetch()}
           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <RotateCw className="h-3 w-3" />
           刷新
-        </button>
+        </TapTarget>
       </div>
 
       {!allow ? (

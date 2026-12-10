@@ -50,17 +50,7 @@ import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatCny } from '@/lib/display-currency'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Button,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, Tabs, TabsList, TabsTrigger, TabsContent, TapTarget } from '@ihui/ui-react'
 import { Alert, ConfirmDialog, Tooltip } from '@/components/feedback'
 import { Input } from '@/components/form'
 import { Badge } from '@/components/data'
@@ -418,12 +408,12 @@ function ChildDetailView({
     <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <button
+        <TapTarget
           onClick={onBack}
           className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent"
         >
           <ArrowLeft className="h-4 w-4" />
-        </button>
+        </TapTarget>
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-body font-bold text-primary">
             {childId.slice(0, 2).toUpperCase()}
@@ -1328,30 +1318,30 @@ function BindingsManagement() {
                     {b.status === 'pending' && (
                       <>
                         <Tooltip content={t('actionConfirm')}>
-                          <button
+                          <TapTarget
                             onClick={() => confirmMutation.mutate(b.id)}
                             className="rounded-md p-2 text-emerald-600 transition-colors hover:bg-emerald-50"
                           >
                             <CheckCircle2 className="h-4 w-4" />
-                          </button>
+                          </TapTarget>
                         </Tooltip>
                         <Tooltip content={t('actionReject')}>
-                          <button
+                          <TapTarget
                             onClick={() => rejectMutation.mutate(b.id)}
                             className="rounded-md p-2 text-red-600 transition-colors hover:bg-red-50"
                           >
                             <XCircle className="h-4 w-4" />
-                          </button>
+                          </TapTarget>
                         </Tooltip>
                       </>
                     )}
                     <Tooltip content={t('actionDelete')}>
-                      <button
+                      <TapTarget
                         onClick={() => setShowDeleteId(b.id)}
                         className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent"
                       >
                         <Trash2 className="h-4 w-4" />
-                      </button>
+                      </TapTarget>
                     </Tooltip>
                   </div>
                 </div>

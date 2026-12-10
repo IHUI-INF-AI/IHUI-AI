@@ -11,7 +11,7 @@ import { Loader2, MessageSquare, Send, Trash2 } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Button, Input } from '@ihui/ui-react'
+import { Button, Input, TapTarget } from '@ihui/ui-react'
 import { ConfirmDialog, Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { formatLetterTime } from './helpers'
@@ -152,7 +152,7 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
             const isDeleting = deletingId === msg.id
             const deleteBtn = (
               <Tooltip content={t('delete')}>
-                <button
+                <TapTarget
                   type="button"
                   aria-label={t('delete')}
                   disabled={isDeleting}
@@ -164,7 +164,7 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
                   ) : (
                     <Trash2 className="h-3.5 w-3.5" />
                   )}
-                </button>
+                </TapTarget>
               </Tooltip>
             )
             return (

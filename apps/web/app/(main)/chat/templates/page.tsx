@@ -12,7 +12,7 @@ import { useLocale } from 'next-intl'
 import { Loader2, ArrowLeft, LayoutTemplate, Sparkles } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -91,7 +91,7 @@ export default function ChatTemplatesPage() {
 
       {categories.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          <button
+          <TapTarget
             onClick={() => setActiveCat('all')}
             className={cn(
               'rounded-md px-3 py-1 text-label font-medium transition-colors',
@@ -101,9 +101,9 @@ export default function ChatTemplatesPage() {
             )}
           >
             全部
-          </button>
+          </TapTarget>
           {categories.map((c) => (
-            <button
+            <TapTarget
               key={c.id}
               onClick={() => setActiveCat(c.id)}
               className={cn(
@@ -114,7 +114,7 @@ export default function ChatTemplatesPage() {
               )}
             >
               {c.name}
-            </button>
+            </TapTarget>
           ))}
         </div>
       )}

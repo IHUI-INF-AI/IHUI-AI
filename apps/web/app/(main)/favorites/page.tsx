@@ -10,7 +10,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { Star, Folder, FileText, Trash2, Loader2 } from 'lucide-react'
 
 import { listFavorites, deleteFavorite } from '@ihui/api-client'
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { BackButton, AuthGatePrompt } from '@/components/common'
@@ -98,7 +98,7 @@ export default function FavoritesPage() {
 
       <div className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1">
         {TABS.map((tabItem) => (
-          <button
+          <TapTarget
             key={tabItem.value}
             onClick={() => setTab(tabItem.value)}
             className={cn(
@@ -109,7 +109,7 @@ export default function FavoritesPage() {
             )}
           >
             {t(TAB_KEY[tabItem.labelKey] ?? `tabs.${tabItem.labelKey}`)}
-          </button>
+          </TapTarget>
         ))}
       </div>
 

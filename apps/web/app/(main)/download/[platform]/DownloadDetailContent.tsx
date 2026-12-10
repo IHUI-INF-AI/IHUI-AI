@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, ChevronRight, ExternalLink, Globe, Package, ShieldAlert } from 'lucide-react'
 
-import { Button, Card } from '@ihui/ui-react'
+import { Button, Card, TapTarget } from '@ihui/ui-react'
 import {
   getPlatformMeta,
   isDownloadPlatform,
@@ -76,14 +76,14 @@ export function DownloadDetailContent({
     <div className="mx-auto w-full max-w-4xl px-4 py-4">
       {/* 返回按钮 */}
       {/* back-label-exempt: 详情页的「返回」是带矢量箭头的按钮文案(ArrowLeft 已在同一按钮内),不是把两个字当箭头 until 2026-12-31 */}
-      <button
+      <TapTarget
         type="button"
         onClick={() => router.back()}
         className="mb-4 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:outline-none"
       >
         <ArrowLeft className="h-4 w-4" />
         <span>{t('downloadBack')}</span>
-      </button>
+      </TapTarget>
 
       {/* 头部卡片:平台图标 + 名称 + 版本 + 发布日期 + 状态徽章 */}
       <DownloadDetailHeader

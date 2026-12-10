@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { AlertCircle, ArrowLeft, Loader2, RotateCw } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
 import { fetchVisualization } from '@/lib/context-api'
 import { TokenPieChart } from '@/components/context/TokenPieChart'
 import { TokenHistoryChart } from '@/components/context/TokenHistoryChart'
@@ -47,14 +47,14 @@ export default function ContextVisualizationPage() {
             查看当前会话 Token 分布饼图、历史趋势与压缩事件
           </p>
         </div>
-        <button
+        <TapTarget
           type="button"
           onClick={() => void vizQ.refetch()}
           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <RotateCw className="h-3 w-3" />
           刷新
-        </button>
+        </TapTarget>
       </div>
 
       <Card>

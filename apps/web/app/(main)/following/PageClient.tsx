@@ -13,6 +13,7 @@ import { apiOrThrow } from '@/lib/api'
 import { UserCard } from '@/components/business'
 import { BackButton, AuthGatePrompt, LogPager } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { TapTarget } from '@ihui/ui-react'
 
 interface FollowUser {
   id: string
@@ -103,7 +104,7 @@ function FollowingContent() {
 
       <div className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1">
         {(['following', 'followers'] as const).map((value) => (
-          <button
+          <TapTarget
             key={value}
             onClick={() => {
               setTab(value)
@@ -116,7 +117,7 @@ function FollowingContent() {
             }`}
           >
             {t(TAB_KEY[value] ?? 'tabs.unknown')}
-          </button>
+          </TapTarget>
         ))}
       </div>
 
