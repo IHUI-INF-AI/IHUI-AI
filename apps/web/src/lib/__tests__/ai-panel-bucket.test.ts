@@ -50,18 +50,18 @@ describe('getPanelBucket(形态档唯一真相源)', () => {
 })
 
 describe('getFloatSize', () => {
-  it('常规视口:默认 400 宽 + 屏高 80%(2026-12-10 用户定档,1280×800 → 640)', () => {
+  it('常规视口:默认 400 宽 + 屏高 88%(2026-12-10 用户定档,1280×800 → 704)', () => {
     expect(getFloatSize(1280, 800)).toEqual({
       width: AI_FLOAT_DEFAULT_WIDTH,
-      height: 640,
+      height: 704,
     })
   })
 
-  it('矮视口:80% 屏高优先,不越 8px 边距', () => {
-    // 500 × 0.8 = 400,仍在 [最小 360, 484] 内 ⇒ 400(不再顶到 484 的满高)
+  it('矮视口:88% 屏高优先,不越 8px 边距', () => {
+    // 500 × 0.88 = 440,仍在 [最小 360, 484] 内 ⇒ 440(不再顶到 484 的满高)
     expect(getFloatSize(1280, 500)).toEqual({
       width: AI_FLOAT_DEFAULT_WIDTH,
-      height: 400,
+      height: 440,
     })
   })
 
@@ -91,26 +91,26 @@ describe('getFloatSize', () => {
   it('非法持久化值回落到默认尺寸(手改 localStorage 不炸布局)', () => {
     expect(
       getFloatSize(1280, 800, { width: Number.NaN, height: Number.POSITIVE_INFINITY }),
-    ).toEqual({ width: AI_FLOAT_DEFAULT_WIDTH, height: 640 })
+    ).toEqual({ width: AI_FLOAT_DEFAULT_WIDTH, height: 704 })
   })
 
-  it('高度持久化值 0 视为未设置,走屏高 80%(不被收成最小档)', () => {
-    expect(getFloatSize(1280, 800, { width: 400, height: 0 }).height).toBe(640)
+  it('高度持久化值 0 视为未设置,走屏高 88%(不被收成最小档)', () => {
+    expect(getFloatSize(1280, 800, { width: 400, height: 0 }).height).toBe(704)
   })
 })
 
-describe('defaultFloatHeightFor(默认高度 = 屏高 80%)', () => {
-  it('按视口 80% 取整', () => {
-    expect(defaultFloatHeightFor(1000)).toBe(800)
-    expect(defaultFloatHeightFor(768)).toBe(614)
-    expect(defaultFloatHeightFor(1440)).toBe(1152)
-    expect(defaultFloatHeightFor(800)).toBe(640)
+describe('defaultFloatHeightFor(默认高度 = 屏高 88%)', () => {
+  it('按视口 88% 取整', () => {
+    expect(defaultFloatHeightFor(1000)).toBe(880)
+    expect(defaultFloatHeightFor(768)).toBe(676)
+    expect(defaultFloatHeightFor(1440)).toBe(1267)
+    expect(defaultFloatHeightFor(800)).toBe(704)
   })
 
   it('小屏仍受最小高度与 8px 边距双向夹住', () => {
-    // 400 × 0.8 = 320,但最小档 360 ⇒ 抬到 360
+    // 400 × 0.88 = 352,但最小档 360 ⇒ 抬到 360
     expect(defaultFloatHeightFor(400)).toBe(360)
-    // 300 × 0.8 = 240,最小档 360 已超视口上限 284 ⇒ 以视口上限为准,不撑出屏幕
+    // 300 × 0.88 = 264,最小档 360 已超视口上限 284 ⇒ 以视口上限为准,不撑出屏幕
     expect(defaultFloatHeightFor(300)).toBe(300 - AI_FLOAT_MARGIN * 2)
   })
 
@@ -156,10 +156,10 @@ describe('clampFloatPosition', () => {
     expect(x).toBe(1280 - AI_FLOAT_DEFAULT_WIDTH - AI_FLOAT_MARGIN)
   })
 
-  it('右下的纵向用**面板高度**(800 屏默认 640)收口,而不是只留 120px', () => {
-    // 800 - 640 - 8 = 152;历史上限 innerHeight-120=680(允许大半屏出界)
+  it('右下的纵向用**面板高度**(800 屏默认 704)收口,而不是只留 120px', () => {
+    // 800 - 704 - 8 = 88;历史上限 innerHeight-120=680(允许大半屏出界)
     const { y } = clampFloatPosition(0, 5000, 1280, 800)
-    expect(y).toBe(152)
+    expect(y).toBe(88)
   })
 
   it('视口比面板还小时:x/y 不小于 8,面板可被容纳范围内尽量靠左上', () => {
@@ -181,22 +181,23 @@ describe('resolveFloatRect', () => {
 
   it('未初始化(-1)时从锚点向上展开:底边贴锚点', () => {
     const rect = resolveFloatRect({ x: -1, y: -1 }, anchor, 1280, 800)
-    expect(rect).toEqual({ x: 256, y: 144, width: AI_FLOAT_DEFAULT_WIDTH, height: 640 })
+    expect(rect).toEqual({ x: 256, y: 80, width: AI_FLOAT_DEFAULT_WIDTH, height: 704 })
     expect(rect.y + rect.height).toBe(784)
   })
 
   it('已初始化时保留用户坐标,但仍经过收口', () => {
-    expect(resolveFloatRect({ x: 500, y: 120 }, anchor, 1280, 800)).toEqual({
+    // 88% 屏高下纵向合法区间是 [8, 88],y=60 才验得到"保留用户坐标"
+    expect(resolveFloatRect({ x: 500, y: 60 }, anchor, 1280, 800)).toEqual({
       x: 500,
-      y: 120,
+      y: 60,
       width: AI_FLOAT_DEFAULT_WIDTH,
-      height: 640,
+      height: 704,
     })
     expect(resolveFloatRect({ x: 9999, y: 9999 }, anchor, 1280, 800)).toEqual({
       x: 1280 - AI_FLOAT_DEFAULT_WIDTH - AI_FLOAT_MARGIN,
-      y: 152,
+      y: 88,
       width: AI_FLOAT_DEFAULT_WIDTH,
-      height: 640,
+      height: 704,
     })
   })
 
@@ -350,21 +351,21 @@ describe('snapFloatPosition(松手吸边)', () => {
   })
 
   it('右侧阈值内吸到右边距', () => {
-    // 右边界 = 1280 - 浮窗默认宽 - 8
-    expect(snapFloatPosition(895, 100, 1280, 800)).toEqual({
+    // 右边界 = 1280 - 浮窗默认宽 - 8;y=60 在 88..784 的合法区间内,只验水平吸附
+    expect(snapFloatPosition(895, 60, 1280, 800)).toEqual({
       x: 1280 - AI_FLOAT_DEFAULT_WIDTH - AI_FLOAT_MARGIN,
-      y: 100,
+      y: 60,
     })
   })
 
   it('中间位置不动(不误吸)', () => {
-    expect(snapFloatPosition(500, 100, 1280, 800)).toEqual({ x: 500, y: 100 })
+    expect(snapFloatPosition(500, 60, 1280, 800)).toEqual({ x: 500, y: 60 })
   })
 
   it('先钳制再吸附:越界坐标不会把面板吸出视口', () => {
     expect(snapFloatPosition(9999, 9999, 1280, 800)).toEqual({
       x: 1280 - AI_FLOAT_DEFAULT_WIDTH - AI_FLOAT_MARGIN,
-      y: 152,
+      y: 88,
     })
   })
 

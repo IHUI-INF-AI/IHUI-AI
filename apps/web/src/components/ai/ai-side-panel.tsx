@@ -1106,11 +1106,11 @@ export function AISidePanel() {
     ],
   )
 
-  /* 窗口乱了的一键复位:尺寸回默认(宽 400 × 屏高 80%)、落点回工作区左下角锚点。
+  /* 窗口乱了的一键复位:尺寸回默认(宽 400 × 屏高 88%)、落点回工作区左下角锚点。
      ⋯ 菜单里的「重置窗口」用这个;比让用户自己一格一格拖回原位快得多。 */
   const handleResetFloatWindow = React.useCallback(() => {
     setFloatMaximized(false)
-    // customized=false:复位后重新"跟随屏高 80%",换屏仍按比例走
+    // customized=false:复位后重新"跟随屏高 88%",换屏仍按比例走
     setFloatSize(getFloatSize(window.innerWidth, window.innerHeight, null), {
       customized: false,
     })
@@ -2347,7 +2347,7 @@ export function AISidePanel() {
         const rect = drag.latest
         if (!rect) return
         // 同一帧写位置 + 尺寸:React 18 自动批处理,渲染只会拿到一致的最终矩形。
-        // customized=true:用户在手动拉伸 ⇒ 这一档尺寸从此锁死绝对值,不再被"屏高 80%"覆盖。
+        // customized=true:用户在手动拉伸 ⇒ 这一档尺寸从此锁死绝对值,不再被"屏高 88%"覆盖。
         setFloatPosition({ x: rect.x, y: rect.y })
         setFloatSize({ width: rect.width, height: rect.height }, { customized: true })
       }
@@ -2595,8 +2595,8 @@ export function AISidePanel() {
     [],
   )
 
-  // 默认高度升级(2026-12-10 用户定档「悬浮态默认高度 = 屏高 80%」):
-  // 尺寸来源标记为"未自定义" ⇒ 按当前视口重算成屏高 80%;用 layout effect 在首帧
+  // 默认高度升级(2026-12-10 用户定档「悬浮态默认高度 = 屏高 88%」):
+  // 尺寸来源标记为"未自定义" ⇒ 按当前视口重算成屏高 88%;用 layout effect 在首帧
   // 绘制前改写,不会看到"先矮一下再变高"。用户手动拉过的尺寸标记为 true,不进这里。
   React.useLayoutEffect(() => {
     if (typeof window === 'undefined') return
@@ -2612,7 +2612,7 @@ export function AISidePanel() {
     const onResize = () => {
       const state = useAiPanelStore.getState()
       // 先收尺寸再用新尺寸收位置:窗口变小时若只收位置,浮窗仍会大于视口。
-      // 未自定义尺寸 ⇒ 传 null 按新视口的屏高 80% 重算(换屏跟着比例走,不被旧 600 拽回);
+      // 未自定义尺寸 ⇒ 传 null 按新视口的屏高 88% 重算(换屏跟着比例走,不被旧 600 拽回);
       // 用户拉过 ⇒ 死守绝对值,只做越界收口。
       const nextSize = getFloatSize(
         window.innerWidth,

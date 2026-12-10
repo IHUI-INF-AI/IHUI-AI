@@ -46,7 +46,7 @@ export function getPanelBucket(viewportWidth: number): AiPanelBucket {
  *  2026-11-30:宽度与最小档对齐 400(见下),避免"默认 360 却小于最小 400"这种自相矛盾档位。 */
 export const AI_FLOAT_DEFAULT_WIDTH = 400
 /** 兜底高度:只在"拿不到视口高度"或"旧默认值迁移判定"时用。
- *  真正的默认高度自 2026-12-10 起按视口 80% 走 defaultFloatHeightFor(),不再固定 600。 */
+ *  真正的默认高度自 2026-12-10 起按视口 88% 走 defaultFloatHeightFor(),不再固定 600。 */
 export const AI_FLOAT_DEFAULT_HEIGHT = 600
 export const AI_FLOAT_MARGIN = 8
 /** 浮窗可缩放的最小尺寸(2026-11-15 立,2026-11-30 上调):
@@ -72,11 +72,11 @@ export function getFloatMinHeight(viewportHeight: number): number {
   return Math.max(360, Math.min(AI_FLOAT_MIN_HEIGHT, ratioCap || AI_FLOAT_MIN_HEIGHT))
 }
 
-/** 默认高度占视口的比例(2026-12-10 用户定档:「悬浮态默认应该为屏高 80%,现在这高度太低了」)。
- *  固定 600 在 1080 屏上只占 55%、在 1440 屏上只占 42%,一开面板就像"半扇窗",消息区被压成
- *  两三行;按 80% 给出的是"够用且仍能看见背后工作内容"的档位。
+/** 默认高度占视口的比例(2026-12-10 用户两次定档:先「屏高 80%,600 太低了」,
+ *  同日再定「88%」)。固定 600 在 1080 屏上只占 55%、1440 屏上只占 42%,一开面板像"半扇窗";
+ *  88% 在 1000 高的屏上留 120px 上下文,既够用又还能看见背后那页在干什么。
  *  仍过三道收口:不小于当前视口的最小高度、不超 8px 上下边距、拿不到视口时退回固定 600。 */
-export const AI_FLOAT_DEFAULT_HEIGHT_RATIO = 0.8
+export const AI_FLOAT_DEFAULT_HEIGHT_RATIO = 0.88
 
 /** 当前视口下的默认高度(与 getFloatSize 同一套收口,单独导出供 store 首帧与单测使用)。 */
 export function defaultFloatHeightFor(viewportHeight: number): number {
@@ -112,7 +112,7 @@ export interface AiFloatRect extends AiFloatSize {
 
 /**
  * 浮窗尺寸:优先用户缩放后的尺寸(2026-11-15 八向拉伸),再按视口收口。
- * - 未传 preferred = 按视口给默认:宽 400、高 = 屏高 80%(2026-12-10 起,不再固定 600);
+ * - 未传 preferred = 按视口给默认:宽 400、高 = 屏高 88%(2026-12-10 起,不再固定 600);
  * - 任何视口都不越界(窄屏收窄,矮屏收矮);视口比最小档还小时以视口为准。
  */
 export function getFloatSize(
