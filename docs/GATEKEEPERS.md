@@ -491,6 +491,16 @@ T1 判的是**工作树**(不是 HEAD 面),所以「本轮哪些包真的需要�
 - **出口**:`node scripts/check-typography-tokens.mjs [--staged|--worktree|--full|--self-test]`。提交面编号 `332`,push 面编号 `332p`;应急 `HUSKY_SKIP_TYPOGRAPHY=1`。
 - **关联小程序构建边界(2026-11-28)**:`apps/miniapp-taro/config/expo-native-boundary-plugin.ts` 在 h5/mini 两段 `webpackChain` 拦截真实 `node_modules/expo-modules-core/`,报出 issuer + request 并中止;新增 Expo 依赖必须走 `src/rn-compat/*` 承载面 + config alias,不得把未编译 TS 拖到产物阶段。单测 `apps/miniapp-taro/tests/expo-native-boundary-plugin.test.ts`。
 
+### 第 343 项 check-web-button-single-source.mjs(Web 按钮单一基座;pre-commit 343 / push 343p)
+
+- **为什么要有这条门(2026-12-11 现读)**:`apps/web` 里 `<Button>` 3595 处(导入分布在 1235 个文件,几乎全走 `@ihui/ui-react`),同时并存 **1922 处裸 `<button>`(770 个文件),其中 0 处接过 `buttonVariants` 基座**,1332 处自带「内边距 + 圆角 + 底色/描边 + 高度」四件套——等于各自手搓了一套按钮。两套并存 ⇒ 圆角/间距/悬停/禁用/聚焦环逐页漂移。此前没有任何门拦过裸 `<button>`,所以新页面想怎么写就怎么写,这是"按钮不统一"的机制根因。
+- **判什么**:`apps/web/app` + `apps/web/src` 的 `.tsx`(排除测试/快照)里,裸 `<button` 标签(花括号感知解析完整开标签,跨行也认)同时满足「未出现 `buttonVariants`」+「className 文本命中按钮外观四件套 ≥3 类」(pad `px-*/py-*/p-*`、radius `rounded*`、surface `bg-*/border*`、size `h-*/py-*/min-h-*`)⇒ 红。图标按钮(`grid h-8 w-8 rounded-md hover:bg-*`)会命中 3 类而判红,**这是故意的**:统一出路是 `<Button size="icon" variant="ghost">`。
+- **放行**:`<Button>` 组件本身、无 className 的结构性按钮、只挂 1–2 类的、以及元素上一行写 `button-exempt: <原因>` 的行内豁免(逐行生效)。
+- **面与档位**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;三者一律按「**逐文件对锚点棘轮**」判——锚点 = 被审面的父面(HEAD 面锚 `HEAD^`,`--staged`/`--worktree` 锚 `HEAD`),只有「该文件现读数 > 锚点读数」才算新增并判红,存量只报数(AGENTS §5/§12e)。`--full` 全量档任意自搓按钮即红(人工清账用,不进提交链);`--list` 打逐条明细。门体自带 `--self-test`(17 个正反样本,含 5 条棘轮样本)。现读 `WEB_BUTTON_SINGLE_SOURCE=PASS (新增 0 处;存量 1332 处按文件对 HEAD^ 棘轮只报数)`。
+- **出口**:`node scripts/check-web-button-single-source.mjs [--staged|--worktree|--full|--list|--self-test]`。提交面编号 `343`,push 面编号 `343p`;应急 `HUSKY_SKIP_WEB_BUTTON_SINGLE_SOURCE=1`。
+- **棘轮判据单源**:`countByFile` / `compareWithAnchor` 唯一实现 = `scripts/lib/ratchet-by-file.mjs`,门 332 与门 343 共用(AGENTS §6,禁止各写一遍)。
+
+
 ### 第 302/302p 项 check-cross-end-parity-drift.mjs(漂移回归棘轮,G-04 已闭环)
 
 - **判什么**:不是 60min 巡检专属读数,`guardian-runner` 已登记为提交链 `302`(commit blocking,`--gate`+索引面)与 `302p`(push blocking,全维)。跨端承载/镜像/对齐/样式档六维与仓内基线 `scripts/data/cross-end-drift-gate-baseline.json` 比:commit 面只拦承载削减与对齐回退,新登记/样式档上涨只报数;push 面任一维恶化即红。取不到子尺结论一律 exit 2,不折成绿。
@@ -628,6 +638,8 @@ HUSKY_SKIP_TYPECHECK=1 git push   # 紧急 push,不推荐
 | 331p | `scripts/check-control-height-tokens.mjs` | `HUSKY_SKIP_CONTROL_HEIGHT=1` | blocking(push 面同判据,防绕过 pre-commit 直推) |
 | 332 | `scripts/check-typography-tokens.mjs` | `HUSKY_SKIP_TYPOGRAPHY=1` | blocking(逐文件对 `HEAD^` 棘轮:只拦本次新增的裸字号/字重/字族/字形;存量只报数;含 TS 字符串内联 CSS;`--full` 全量档任意裸值即红) |
 | 332p | `scripts/check-typography-tokens.mjs` | `HUSKY_SKIP_TYPOGRAPHY=1` | blocking(push 面同判据,防绕过 pre-commit 直推) |
+| 343 | `scripts/check-web-button-single-source.mjs` | `HUSKY_SKIP_WEB_BUTTON_SINGLE_SOURCE=1` | blocking(逐文件对 `HEAD^` 棘轮:只拦本次新增的自搓裸 `<button>`;存量 1332 只报数;`--full` 全量档任意自搓即红) |
+| 343p | `scripts/check-web-button-single-source.mjs` | `HUSKY_SKIP_WEB_BUTTON_SINGLE_SOURCE=1` | blocking(push 面同判据,防绕过 pre-commit 直推) |
 | 86 | `scripts/check-verify-tmp-files.mjs` | `HUSKY_SKIP_VERIFY_TMP_FILES=1` | blocking(2026-11-06 由 warn 升档;前置 = 全量档存量 0) |
 
 > 各跳过变量名以 `scripts/guardian-runner.mjs` 的 `skipEnv` 现值为准(`AGENTS.md §0.8`);跳过只免本次退出码,不销账、不删台账,且必须留痕(守门 89 同款纪律)。

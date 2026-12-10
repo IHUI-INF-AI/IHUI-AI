@@ -13,11 +13,13 @@
  *   根因不是"没人愿意复用",而是共享件的导出出口缺了组件本体(见 packages/app/src/components/index.ts),
  *   出口一打通,存量就该逐批迁走;但**不设闸的话,迁一批的同时会长出两批**。
  *
- * 判据(四档,每档都是"同一件事应当只有一个出口"):
+ * 判据(六档,每档都是"同一件事应当只有一个出口"):
  *   R1 <ActivityIndicator      → 区块级用 components/common/Loading;行内用 @ihui/ui-native 的 Loading
  *   R2 <Modal                  → 弹层走 BottomPops(端内事实标准,130 处引用)或 @ihui/ui-native 的 Sheet
  *   R3 activeOpacity=          → 按压反馈走 @ihui/ui-native 的 Tappable;卡片用共享 PressableCard
  *   R4 <TextInput              → 输入框用共享 TextField(49 处使用);行内极简用 ui-native 的 Input
+ *   R5 屏内 empty* 样式块       → 空态用共享 EmptyState / 端内薄壳 Empty
+ *   R6 可替代的裸 <Pressable>   → 同 R3 的唯一出口;函数 children 与手势类属合法形态,判据豁免
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -100,7 +102,64 @@ const RULES = [
     re: /^\s{2}empty[A-Za-z]*:\s*\{/gm,
     fix: '空态用共享 EmptyState(整屏)或 components/common/Empty(列表内 dense);不要在屏内自建 empty 样式块',
   },
+  {
+    id: 'R6',
+    label: '可替代却手写的裸 <Pressable>',
+    // 2026-12-10 定档:按压反馈的唯一出口是 @ihui/ui-native 的 Tappable
+    // (PRESSED_OPACITY=0.6,颜色/形状都由外层 style 决定)。存量 154 处里有一批是
+    // **不能**换的,判据必须把它们排除,否则会逼人为了过门去改合法形态:
+    //   ① 函数 children —— {({ pressed }) => ...} 靠 pressed 值自绘内层样式;
+    //      Tappable 内部把 children 透传给 Pressable 并叠加自身 0.6 不透明度 ⇒ 双档淡出。
+    //   ② 手势类 —— onResponder*/onPointer*/android_ripple/onLongPress,按压语义不同。
+    //   ③ style 取函数 / 引用了 pressed 的写法,同上。
+    // 剩下的"纯点击"才是该收编的;本判据只拦新增,存量按棘轮报数。
+    re: /<Pressable\b/g,
+    count: countBarePressable,
+    fix: '按压反馈用 @ihui/ui-native 的 Tappable;函数 children / 手势类 / 自定义 pressed 样式属合法形态,保持原样',
+  },
 ]
+
+/**
+ * R6 专用计数:只数「纯点击、能被 Tappable 零风险替代」的 <Pressable>,
+ * 豁免函数 children、手势类、引用 pressed 的写法(见 R6 注释里的三条)。
+ */
+function countBarePressable(text) {
+  const src = stripComments(text)
+  let n = 0
+  const re = /<Pressable\b/g
+  let m
+  while ((m = re.exec(src))) {
+    // 跨行找标签结束的 '>'(按 {} 与引号深度;属性里的 => 不能当结束)
+    let i = m.index + m[0].length
+    let depth = 0
+    let quote = null
+    while (i < src.length) {
+      const c = src[i]
+      if (quote) {
+        if (c === quote && src[i - 1] !== '\\') quote = null
+      } else if (c === '"' || c === "'" || c === '`') quote = c
+      else if (c === '{') depth++
+      else if (c === '}') depth--
+      else if (c === '>' && depth === 0) break
+      i++
+    }
+    const attrs = src.slice(m.index, i)
+    const selfClosing = src[i - 1] === '/'
+    // 豁免①:手势/自定义按压/引用 pressed
+    if (/onLongPress|onResponder|onPointer|android_ripple|\bpressed\b/.test(attrs)) continue
+    if (selfClosing) {
+      n += 1
+      re.lastIndex = i + 1
+      continue
+    }
+    // 豁免②:函数 children
+    const tail = src.slice(i + 1, i + 64)
+    if (/^\s*\{\s*\(\s*\{/.test(tail)) continue
+    n += 1
+    re.lastIndex = i + 1
+  }
+  return n
+}
 
 /** 行级剥注释:注释里写示例不该被算成违规;不追求完备词法,只认行首与行内空白后的 // */
 function stripComments(text) {
@@ -116,6 +175,7 @@ function stripComments(text) {
 /** 单文件按规则计数 */
 function countInText(text, rule) {
   const clean = stripComments(text)
+  if (typeof rule.count === 'function') return rule.count(clean)
   const m = clean.match(rule.re)
   return m ? m.length : 0
 }
@@ -237,6 +297,10 @@ function selfTest() {
     { text: '<TextInput value={v} />', id: 'R4', want: 1 },
     { text: "<TextField value={v} label={t('x')} />", id: 'R4', want: 0 },
     { text: 'style={{ opacity: 0.7 }} // activeOpacity 只是注释', id: 'R3', want: 0 },
+    // R6 三例:纯点击该拦 / 函数 children 豁免 / 手势类豁免
+    { text: '<Pressable onPress={go} style={styles.btn}>\n  <Text>去</Text>\n</Pressable>', id: 'R6', want: 1 },
+    { text: '<Pressable onPress={go}>\n  {({ pressed }) => <View style={pressed ? a : b} />}\n</Pressable>', id: 'R6', want: 0 },
+    { text: '<Pressable onLongPress={del} onPress={go}><Text>x</Text></Pressable>', id: 'R6', want: 0 },
   ]
   let bad = 0
   for (const c of cases) {

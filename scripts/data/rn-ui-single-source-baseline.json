@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-10T13:44:46.212Z",
-  "fileCount": 654,
+  "generatedAt": "2026-12-10T16:36:50.692Z",
+  "fileCount": 655,
   "rules": [
     {
       "id": "R1",
@@ -28,6 +28,11 @@
       "id": "R5",
       "label": "屏内自建空态样式块",
       "fix": "空态用共享 EmptyState(整屏)或 components/common/Empty(列表内 dense);不要在屏内自建 empty 样式块"
+    },
+    {
+      "id": "R6",
+      "label": "可替代却手写的裸 <Pressable>",
+      "fix": "按压反馈用 @ihui/ui-native 的 Tappable;函数 children / 手势类 / 自定义 pressed 样式属合法形态,保持原样"
     }
   ],
   "totals": {
@@ -35,7 +40,8 @@
     "R2": 65,
     "R3": 2,
     "R4": 24,
-    "R5": 28
+    "R5": 28,
+    "R6": 34
   },
   "files": {
     "R1": {
@@ -127,6 +133,24 @@
       "screens/ChatTemplatesScreen.tsx": 2,
       "screens/KnowledgeRagManageScreen.tsx": 2,
       "screens/ProfileAllFunctionsScreen.tsx": 3
+    },
+    "R6": {
+      "components/BottomPops.tsx": 1,
+      "components/BottomPopup.tsx": 1,
+      "components/ConfirmPurchasePopUp.tsx": 1,
+      "components/Drawer.tsx": 7,
+      "components/ImagePreviewModal.tsx": 1,
+      "components/IntroducePopup.tsx": 1,
+      "components/NotificationPanel.tsx": 2,
+      "components/ShareRewardDialog.tsx": 1,
+      "components/ShareSheet.tsx": 1,
+      "components/UserInfoCard.tsx": 1,
+      "components/VideoPlayer.tsx": 4,
+      "components/chat/NotesPanel.tsx": 1,
+      "components/chat/SlashCommandPalette.tsx": 1,
+      "components/chat/VoicePanel.tsx": 1,
+      "screens/ChatScreen.tsx": 9,
+      "screens/PlazaScreen.tsx": 1
     }
   }
 }

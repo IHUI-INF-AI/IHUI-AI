@@ -205,6 +205,18 @@ export const vueToNextRedirects = [
   { source: '/user/ask', destination: '/student/my-asks', permanent: true },
   { source: '/user/circle', destination: '/student/my-circles', permanent: true },
   { source: '/user/resource', destination: '/student/my-resources', permanent: true },
+  // 2026-12-11 教育报表收敛:学习进度与课程学习报表同接口同数据,排行榜无任何后端接口。
+  // 前者归一到真实课程报表,后者归一到真实学员报表。
+  {
+    source: '/admin/edu/learn/progress',
+    destination: '/admin/edu/reports/lessonstudy',
+    permanent: true,
+  },
+  {
+    source: '/admin/edu/learn/ranking',
+    destination: '/admin/edu/reports/memberstudy',
+    permanent: true,
+  },
   { source: '/messages', destination: '/messages/notice', permanent: true },
   { source: '/share', destination: '/', permanent: true },
   { source: '/skills', destination: '/skills/market', permanent: true },
