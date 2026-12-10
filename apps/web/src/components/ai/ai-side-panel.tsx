@@ -3180,10 +3180,11 @@ export function AISidePanel() {
                   aria-hidden="true"
                   className="h-1 w-10 rounded-full bg-border/70 transition-[width,background-color] duration-150 group-hover:w-12 group-hover:bg-foreground/30 group-active:w-12 group-active:bg-foreground/45"
                 />
-                {/* 自动收起的解释(2026-12-10):拉近满高被自动收成输入条时,在这里说一句
-                    "已收起,点 ↑ 展开",3.2s 后自己退场。自动发生的形态变化不解释 = 用户
-                    以为面板坏了。 */}
-                {autoCollapseNotice ? (
+                {/* 收起态的解释(2026-12-10 立,2026-12-11 改为常驻):面板被拉近满高会**自动**
+                    收成这条输入条,这时必须一直有句话告诉用户"它没坏、点箭头能回去"。
+                    原先只在自动收起后显示 3.2s 就退场——真机上用户拖完手一松的那一瞬
+                    很可能错过,提示等于没给；常驻后任何时刻看这一条都读得懂,也不占额外高度。 */}
+                {floatCollapsed || autoCollapseNotice ? (
                   <span className="pointer-events-none absolute right-9 top-1/2 -translate-y-1/2 whitespace-nowrap text-[11px] leading-none text-muted-foreground">
                     {tc('autoCollapsedHint')}
                   </span>
