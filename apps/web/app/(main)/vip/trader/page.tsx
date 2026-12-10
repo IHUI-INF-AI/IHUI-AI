@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Crown } from 'lucide-react'
@@ -24,12 +23,10 @@ export default function VipTraderPage() {
     <div className="mx-auto w-full max-w-md space-y-4 px-4 py-10 text-center">
       <Crown className="mx-auto h-10 w-10 text-amber-500" />
       <h1 className="text-heading font-bold tracking-tight">{t('traderPlan')}</h1>
-      <p className="text-body text-muted-foreground">
-        操盘手/矩阵账号方案已并入企业版，按席位与交付内容单独报价。
-      </p>
+      <p className="text-body text-muted-foreground">{t('traderBody')}</p>
       <div className="flex flex-col items-center gap-2">
         <Button asChild>
-          <Link href="/vip/enterprise">查看企业版方案</Link>
+          <Link href="/vip/enterprise">{t('viewEnterprise')}</Link>
         </Button>
         <Button asChild variant="outline">
           <Link href="/vip">{tc('back')}</Link>
