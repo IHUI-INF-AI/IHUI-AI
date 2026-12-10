@@ -162,7 +162,12 @@ function gitOut(args, ctx) {
 
 /** 子进程 env:剥掉 IDE 注入的 GIT_DIR/GIT_WORK_TREE(判据同 scripts/lib/hook-git-env.js)。 */
 export function childEnv(indexFile, baseEnv = process.env) {
-  const env = { ...baseEnv, GIT_INDEX_FILE: indexFile }
+  // 2026-12-10 实测最后一米:钩子入口是 Git Bash(`.husky/pre-commit`),`test -f` 不认
+  // 反斜杠路径;join() 在 Windows 产出 `D:\...\x.idx` 时会被判成"文件不存在"而 unset
+  // GIT_INDEX_FILE,整条守门链随即落回共享索引(门 234/312 在私有索引里明明已绿却仍报红)。
+  // GIT_INDEX_FILE 一律用正斜杠;git 自身在 Windows 两种分隔符都接受,内部 unlink/join 也兼容。
+  const normalizedIndexFile = String(indexFile ?? '').replace(/\\/g, '/')
+  const env = { ...baseEnv, GIT_INDEX_FILE: normalizedIndexFile }
   delete env.GIT_DIR
   delete env.GIT_WORK_TREE
   delete env.GIT_OBJECT_DIRECTORY
@@ -204,7 +209,7 @@ export function indexPathFor(
   gitDir,
   { pid = process.pid, now = Date.now(), rand = randomBytes(4).toString('hex') } = {},
 ) {
-  return join(gitDir, INDEX_DIR_NAME, `${pid}-${now}-${rand}.idx`)
+  return join(gitDir, INDEX_DIR_NAME, `${pid}-${now}-${rand}.idx`).replace(/\\/g, '/')
 }
 
 export function isPidAlive(pid) {
