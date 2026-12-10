@@ -52,4 +52,9 @@ describe('页面治理 V2 跳转边界', () => {
   it('手机旧别名交给 proxy，308 到 /master', () => {
     expect(bySource.has('/m/master')).toBe(false)
   })
+
+  it('同能力的学习地图与我的评论只保留一个入口', () => {
+    expect(bySource.get('/learn/map')).toBe('/edu-ai/map')
+    expect(bySource.get('/student/my-comments')).toBe('/comments')
+  })
 })
