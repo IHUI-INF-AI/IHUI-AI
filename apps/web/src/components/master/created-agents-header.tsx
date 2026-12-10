@@ -70,7 +70,9 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               </button>
             </div>
           </div>
-          <p className="mt-1 max-w-[680px] text-size-label leading-5 text-master-ink-subtle">
+          {/* 2026-12-11：中间栏被拖到 300px 时这段说明会被压成每行 4 个字。
+              两行封顶比"竖排一大坨"可读，完整语义仍可从可见的两行读出来。 */}
+          <p className="mt-1 line-clamp-2 max-w-[680px] text-size-label leading-5 text-master-ink-subtle">
             {ctx.view === 'deleted'
               ? '删掉的智能体在这躺 30 天，期间可以恢复；超过 30 天才会真正清掉。'
               : ctx.view === 'all'
