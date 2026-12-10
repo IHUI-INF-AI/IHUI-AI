@@ -1002,7 +1002,9 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(16),
     borderRadius: rnRadius.xl,
     borderWidth: 1,
-    borderColor: tokens.stroke.subtle,
+    // 暗色下 stroke.subtle(白 8%)在近黑页底上几乎不可见,真机实拍首屏「AI 总管」卡
+    // 读不出边界(2026-12-10);入口卡是首屏唯一的首行动作,描边抬到 default 档(白 12%)。
+    borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
   },
   masterEntryPressed: { opacity: 0.9, transform: [{ scale: 0.98 }] },
