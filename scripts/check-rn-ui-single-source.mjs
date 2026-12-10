@@ -162,12 +162,20 @@ function countBareTextInput(text) {
     if (/[\w$]/.test(prev) || prev === ':' || prev === '<') continue
     const li = lineOf(m.index)
     const here = lines[li] || ''
-    const above = li > 0 ? lines[li - 1] || '' : ''
     // ③ 块注释里的示例(`* <TextInput ...`):stripComments 只认 //,块注释行由行首 `*`/`/*` 判定
     if (/^\s*(\*|\/\*)/.test(here)) continue
     // ④ 单行 JSX 注释 `{/* ... */}` 里的示例同理
     if (/^\s*\{\/\*/.test(here)) continue
-    if (/input-exempt:/.test(here) || /input-exempt:/.test(above)) continue
+    // ⑤ 行内豁免向上看 8 行:标签常被包在 `{cond ? ( … ) : null}` 里,标记只能写在
+    //    条件之前(写进括号里就是两条相邻表达式,非法 JSX),所以不能只认紧邻上一行
+    let exempt = false
+    for (let k = li; k >= Math.max(0, li - 8); k--) {
+      if (/input-exempt:/.test(lines[k])) {
+        exempt = true
+        break
+      }
+    }
+    if (exempt) continue
     n += 1
   }
   return n

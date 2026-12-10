@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-10T17:01:40.569Z",
+  "generatedAt": "2026-12-10T19:11:18.459Z",
   "fileCount": 655,
   "rules": [
     {
@@ -39,8 +39,8 @@
     "R1": 6,
     "R2": 65,
     "R3": 2,
-    "R4": 24,
-    "R5": 28,
+    "R4": 0,
+    "R5": 21,
     "R6": 35
   },
   "files": {
@@ -101,35 +101,16 @@
     "R3": {
       "screens/SubagentDispatchDetailScreen.tsx": 2
     },
-    "R4": {
-      "components/Drawer.tsx": 2,
-      "components/InputArea.tsx": 2,
-      "components/VerifyCodeModal.tsx": 2,
-      "components/chat/ChatSearchModal.tsx": 2,
-      "components/spec/SpecAdvancedPanel.tsx": 4,
-      "components/spec/SpecGeneratePanel.tsx": 3,
-      "components/spec/SpecOpsPanel.tsx": 1,
-      "lib/on-device/use-on-device-intent.ts": 1,
-      "screens/ChatScreen.tsx": 2,
-      "screens/DevicesScreen.tsx": 1,
-      "screens/HomeScreen.tsx": 1,
-      "screens/LoginScreen.tsx": 1,
-      "screens/TokenValueScreen.tsx": 2
-    },
+    "R4": {},
     "R5": {
       "components/AgentShopList.tsx": 2,
       "components/BottomPopup.tsx": 1,
-      "components/IpWhitelistPanel.tsx": 1,
       "components/KnowledgePlanet.tsx": 2,
       "components/MaterialList.tsx": 2,
       "components/ModelList.tsx": 2,
-      "components/ModelPickerList.tsx": 2,
-      "components/chat/ChatSearchModal.tsx": 1,
-      "components/chat/CompactionBoundaryNote.tsx": 1,
+      "components/ModelPickerList.tsx": 1,
       "components/chat/GoalCard.tsx": 3,
-      "components/chat/SlashCommandPalette.tsx": 2,
-      "components/chat/StreamInspectorSheet.tsx": 1,
-      "components/chat/TurnTraceSheet.tsx": 1,
+      "components/chat/SlashCommandPalette.tsx": 1,
       "screens/ChatTemplatesScreen.tsx": 2,
       "screens/KnowledgeRagManageScreen.tsx": 2,
       "screens/ProfileAllFunctionsScreen.tsx": 3
