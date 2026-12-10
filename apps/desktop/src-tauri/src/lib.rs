@@ -640,6 +640,35 @@ fn resize_window_by(
     }
 }
 
+/// 查询主窗"显示态":`normal` / `maximized` / `fullscreen`。
+///
+/// 2026-12-10 立(李总实报"窗口全屏/不全屏时图标不切换"):顶栏那枚窗口按钮原来问的是
+/// `plugin:window|is_maximized`,而 Tauri 在这个无边框主窗上实测恒返回 false(见本文件
+/// clip 段注释),于是图标永远停在"最大化"那一枚、全屏退出也不回头。改由 Win32 IsZoomed
+/// 回答最大化,并把 Tauri 的真全屏一并算作"已展开",网页据此切"还原"图标与 8 向热区。
+#[tauri::command]
+fn window_display_state(label: Option<String>, app: tauri::AppHandle) -> Result<String, String> {
+    let label = label.as_deref().unwrap_or("main");
+    let webview = app
+        .get_webview_window(label)
+        .ok_or_else(|| format!("window {label} not found"))?;
+    let win = webview.as_ref().window();
+    if win.is_fullscreen().unwrap_or(false) {
+        return Ok("fullscreen".to_string());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, IsZoomed, GA_ROOT};
+        if let Ok(raw) = win.hwnd() {
+            let root = unsafe { GetAncestor(raw, GA_ROOT) };
+            if !root.0.is_null() && unsafe { IsZoomed(root) }.as_bool() {
+                return Ok("maximized".to_string());
+            }
+        }
+    }
+    Ok("normal".to_string())
+}
+
 /// 切换窗口全屏状态(P2:桌面端标配,2026-07-27 立)。
 /// 返回切换后的全屏状态(true=全屏,false=窗口模式)。
 #[tauri::command]
@@ -7888,6 +7917,7 @@ pub fn run() {
             open_admin_window,
             start_resize,
             resize_window_by,
+            window_display_state,
             toggle_fullscreen,
             toggle_always_on_top,
             screenshot_screen,
