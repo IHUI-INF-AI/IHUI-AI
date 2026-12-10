@@ -326,6 +326,30 @@ export function ProfileScreen() {
     setLoginPromptVisible(ready && sessionLost)
   }, [ready, sessionLost])
 
+  /**
+   * 资料卡刷新(2026-12-10 真机定性):盘上的 user 是**登录那一刻**的快照,而
+   * `/api/auth/me` 今天起会先把 phone/email 解密再出(见 apps/api/src/routes/auth.ts
+   * 的 publicUser)。只靠登录那一刻的缓存,「我的」页会一直挂着旧密文 ——
+   * 真机实拍就是 `enc****UOg=` 与 `***`。挂载时补拉一次写回 store;
+   * 失败(网络/401)保持缓存不动,会话判死由 401 通道负责。
+   * 只跑一次的锚用 ref 不用 user 依赖: setUser 会换 user 引用,依赖它会自激成死循环。
+   */
+  const profileRefreshRef = useRef(false)
+  useEffect(() => {
+    if (!ready || profileRefreshRef.current) return
+    if (!rnAuthStore.getState().user) return
+    profileRefreshRef.current = true
+    let cancelled = false
+    void (async () => {
+      const res = await getProfile()
+      if (cancelled || !res.success) return
+      rnAuthStore.getState().setUser(res.data)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [ready])
+
   const navigateToLogin = () => {
     setLoginPromptVisible(false)
     rootNav?.navigate('Login')
@@ -1599,7 +1623,6 @@ function ProfileContentSection(): React.JSX.Element {
           selectedId={String(activeTab)}
           onSelect={onTabChange}
           colorScheme={resolvedTheme}
-
         />
       </View>
       <View style={styles.contentDisplayArea}>
@@ -2687,9 +2710,9 @@ const styles = StyleSheet.create({
   },
   previewOverlay: {
     flex: 1,
-    // 2026-11-28:写死 rgba(0,0,0,0.92) 换 tokens.surface.dark 档(参照 ChatScreen.imagePreviewOverlay
-    // 同型先例——全屏预览是"深色画布"而非"模态遮罩",不写死字面量当第二份真相)
-    backgroundColor: tokens.surface.dark,
+    // 2026-12-10:与 ChatScreen.imagePreviewOverlay 同档,改用 gray.black(纯黑,明暗同值)。
+    // 原先取 surface.dark(#262626)自称"深色画布",实际是灰不是黑,头像四周会透出灰边。
+    backgroundColor: tokens.gray.black,
     justifyContent: 'center',
     alignItems: 'center',
   },

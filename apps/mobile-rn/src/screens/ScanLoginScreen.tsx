@@ -204,7 +204,7 @@ const CAMERA_TEXT = '#FFFFFF'
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    /* fullscreen-dark-ok: 扫码页压黑底,相机取景才不反白 */ backgroundColor: tokens.gray.black,
+    /* 扫码页压黑底,相机取景才不反白  */ backgroundColor: tokens.gray.black,
   },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   // ── 未授权/被拒:主题感知的可视界面 ──

@@ -414,8 +414,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: {
       flex: 1,
-      /* fullscreen-dark-ok: 视频播放全屏黑底,画面四周不能有浅色亮边 */ backgroundColor:
-        tk.gray.black,
+      /* 视频播放全屏黑底,画面四周不能有浅色亮边  */ backgroundColor: tk.gray.black,
     },
     headerSpacer: { width: 40 },
     noUrlBox: {

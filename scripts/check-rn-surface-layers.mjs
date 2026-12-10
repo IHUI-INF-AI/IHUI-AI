@@ -21,7 +21,7 @@
  * 判据:
  *   R1(blocking)`backgroundColor: *.surface.light` —— 硬编码浅色容器,两态恒亮,
  *      深色下融进页底。确属控件(开关滑块/分段抬起滑块/页头高光线)才可用行内
- *      `surface-light-ok: <原因>` 豁免,作用域 = 所在 style 块。
+ *      `surface-light-exempt: <原因>` 豁免,作用域 = 所在 style 块。
  *      悬浮控件不在 R1 射程内:`position: 'absolute'` 的块是压在图片/地图/画布上的浮层,
  *      本来就该在两态都读得出(不是"页面里的一块区域"),用页底色反而会糊进底图。
  *   R2(blocking)`backgroundColor: *.surface.bg` 落在 card/panel/box/sheet 等卡片键上 ——
@@ -29,14 +29,14 @@
  *   R3(blocking)页面级根容器(`flex: 1` + root 型键)底色只许 `surface.bg` / `transparent` /
  *      不写底色(由导航器 sceneStyle 铺)。整页刷成 card/muted 会让"整屏变成一张卡"。
  *      全屏黑底(视频播放 / 扫码 / 图片标注,gray.black / surface.dark)与遮罩层 overlay.*
- *      直接放行;页底取自局部变量时行内写 `page-bg-ok: <原因>` 豁免。
+ *      直接放行;页底取自局部变量时行内写 `page-bg-exempt: <原因>` 豁免。
  *   R4(blocking)大块区域容器(region 型键 + padding + 圆角 + 无固定高度)禁 `surface.muted`
  *      / `surface.inputBg` —— muted 在亮档比卡暗(下沉)、暗档比卡亮(浮起),同一令牌两主题
  *      语义相反,铺在大块上就是"有些块浮起、有些块下沉"的不一致。确需保留(工具栏槽 / 图位
- *      占位底)行内写 `region-bg-ok: <原因>` 豁免。
+ *      占位底)行内写 `region-bg-exempt: <原因>` 豁免。
  *   R5(blocking)输入框族键(input / searchInput / commentInput / editorInput / textarea …)
  *      底色必须是 `surface.inputBg` —— 用 `surface.bg` 在暗档会比输入框档更暗、与卡片糊在一起,
- *      输入框就"消失"了。确需随卡片同底时行内写 `input-bg-ok: <原因>` 豁免。
+ *      输入框就"消失"了。确需随卡片同底时行内写 `input-bg-exempt: <原因>` 豁免。
  *
  * 用法:
  *   node scripts/check-rn-surface-layers.mjs            # 判仓库
@@ -56,13 +56,11 @@ const repoRoot = path.resolve(__dirname, '..')
 const TOKEN = '(?:tk|tokens|baseTokens|lightTokens|darkTokens|theme|t)'
 const LIGHT_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.light\\b`)
 const BG_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.bg\\b`)
-const WAIVER_RE = /surface-light-ok\s*:/
+const WAIVER_RE = /surface-light-exempt\s*:/
 /** 悬浮控件判据:绝对定位块压在图片/地图/画布上,不是页面里的"区域",不归 R1 管 */
 const FLOATING_RE = /position\s*:\s*['"]absolute['"]/
-/** R3 豁免:全屏黑底查看器(视频播放 / 扫码 / 图片标注) */
-const FULLSCREEN_DARK_OK_RE = /fullscreen-dark-ok\s*:/
 /** R3 豁免:页底取自局部变量(门静态看不到变量值,由作者自证等于 surface.bg) */
-const PAGE_BG_OK_RE = /page-bg-ok\s*:/
+const PAGE_BG_OK_RE = /page-bg-exempt\s*:/
 /** R3 白名单:遮罩层天然不是页底色 */
 const OVERLAY_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.overlay\\.`)
 /** R3 白名单:全屏黑底(gray.black / surface.dark)本身就不可能等于页底色,直接放行 */
@@ -70,12 +68,12 @@ const FULLBLACK_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.(?:gray\\.bl
 /** R3 白名单:web 桩件目录(编译替身,不是产品界面) */
 const STUB_PATH_RE = /src\/lib\/web-stubs\//
 /** R4 豁免:区域容器确需铺灰底(工具栏槽 / 图位占位底) */
-const REGION_BG_OK_RE = /region-bg-ok\s*:/
+const REGION_BG_OK_RE = /region-bg-exempt\s*:/
 /** R5 输入框族键:输入框本体(不是"输入区容器") */
 const INPUT_KEY_RE =
   /^(input|searchInput|chatInput|messageInput|commentInput|editorInput|textInput|textarea|field|nameInput|titleInput|codeInput|descInput|promptInput|replyInput)$/
 /** R5 豁免:输入框确需随卡片同底 */
-const INPUT_BG_OK_RE = /input-bg-ok\s*:/
+const INPUT_BG_OK_RE = /input-bg-exempt\s*:/
 
 /** 页面级根容器键 */
 const ROOT_KEY_RE =
@@ -152,11 +150,7 @@ export function judgeSource(src, relPath = '') {
         /backgroundColor\s*:\s*['"]transparent['"]/.test(block.text) ||
         OVERLAY_RE.test(block.text) ||
         FULLBLACK_RE.test(block.text)
-      const waivedR3 =
-        FULLSCREEN_DARK_OK_RE.test(block.text) ||
-        FULLSCREEN_DARK_OK_RE.test(block.prefix || '') ||
-        PAGE_BG_OK_RE.test(block.text) ||
-        PAGE_BG_OK_RE.test(block.prefix || '')
+      const waivedR3 = PAGE_BG_OK_RE.test(block.text) || PAGE_BG_OK_RE.test(block.prefix || '')
       if (painted && !isBg && !waivedR3) {
         blocking.push({ line: block.line, key: block.key, rule: 'R3', detail: '页面根容器不是页底色/透明' })
       }
@@ -178,7 +172,7 @@ function selfTest() {
   const cases = [
     ['card: { backgroundColor: tk.surface.light },', 1, 0],
     ['card: { backgroundColor: tk.surface.card },', 0, 0],
-    ['thumb: { backgroundColor: tk.surface.light }, // surface-light-ok: 开关滑块', 0, 0],
+    ['thumb: { backgroundColor: tk.surface.light }, // surface-light-exempt: 开关滑块', 0, 0],
     ['card: { backgroundColor: tk.surface.bg },', 1, 0],
     ['container: { flex: 1, backgroundColor: tk.surface.bg },', 0, 0],
     ['dialog: (tk: AppThemeTokens): CSSProperties => ({\n  backgroundColor: tk.surface.light,\n}),', 1, 0],
@@ -188,15 +182,15 @@ function selfTest() {
     ['container: { flex: 1 },', 0, 0],
     ['root: { flex: 1, backgroundColor: tk.gray.black }, // 全屏黑底直接放行', 0, 0],
     ['root: { flex: 1, backgroundColor: tk.surface.card }, // 整屏刷成卡色', 1, 0],
-    ['container: { flex: 1, backgroundColor: pageBg }, // page-bg-ok: pageBg = surface.bg', 0, 0],
+    ['container: { flex: 1, backgroundColor: pageBg }, // page-bg-exempt: pageBg = surface.bg', 0, 0],
     // R4:大块区域容器禁 muted/inputBg
     ['panel: { padding: rnSpacing.md, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted },', 1, 0],
-    ['panel: { padding: rnSpacing.md, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted }, // region-bg-ok: 工具栏槽底', 0, 0],
+    ['panel: { padding: rnSpacing.md, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted }, // region-bg-exempt: 工具栏槽底', 0, 0],
     ['frame: { height: 56, padding: rnSpacing.sm, borderRadius: rnRadius.md, backgroundColor: tk.surface.muted },', 0, 0],
     // R5:输入框族键必须走 surface.inputBg
     ['input: { height: 36, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },', 1, 0],
     ['commentInput: { flex: 1, borderRadius: rnRadius.md, backgroundColor: tk.surface.inputBg },', 0, 0],
-    ['input: { height: 36, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg }, // input-bg-ok: 与卡片同底', 0, 0],
+    ['input: { height: 36, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg }, // input-bg-exempt: 与卡片同底', 0, 0],
     ['editorInput: { minHeight: 44, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },', 1, 0],
   ]
   let failed = 0

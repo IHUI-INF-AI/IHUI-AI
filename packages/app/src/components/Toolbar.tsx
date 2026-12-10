@@ -76,7 +76,7 @@ const viewStyles = {
     backgroundColor: 'transparent',
   }),
   toolActive: (tk: ReturnType<typeof getTokens>): CSSProperties => ({
-    // surface-light-ok: 分段控件抬起滑块 —— 未选中压 muted 轨道,选中/按下抬成实底,是控件高度不是区域底色
+    // surface-light-exempt: 分段控件抬起滑块 —— 未选中压 muted 轨道,选中/按下抬成实底,是控件高度不是区域底色 until 2027-12-10
     backgroundColor: tk.surface.light,
     borderWidth: 1,
     borderStyle: 'solid',
@@ -84,7 +84,7 @@ const viewStyles = {
     boxShadow: 'var(--shadow-elevation-sm)',
   }),
   toolPressed: (tk: ReturnType<typeof getTokens>): CSSProperties => ({
-    // surface-light-ok: 同上,按下态滑块;与选中态同档,不能取 surface.card(深色下会沉进 muted 轨道)
+    // surface-light-exempt: 同上,按下态滑块;与选中态同档,不能取 surface.card(深色下会沉进 muted 轨道) until 2027-12-10
     backgroundColor: tk.surface.light,
   }),
   icon: (): CSSProperties => ({

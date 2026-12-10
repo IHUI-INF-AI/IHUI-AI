@@ -512,7 +512,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
   // 分组标题:浅色 text.secondary(对齐 uniapp section-title),深色沿用 text.secondary
   const sectionTitleColor = tk.text.secondary
   return StyleSheet.create({
-    // page-bg-ok: pageBg = tk.surface.bg(见上方常量),门静态看不到变量值,故显式自证
+    // page-bg-exempt: pageBg = tk.surface.bg(见上方常量),门静态看不到变量值,故显式自证 until 2027-12-10
     container: { flex: 1, backgroundColor: pageBg },
     bodyScroll: { flex: 1 },
     body: {

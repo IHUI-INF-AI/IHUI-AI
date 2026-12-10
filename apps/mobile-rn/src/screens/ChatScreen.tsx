@@ -5143,9 +5143,9 @@ const styles = StyleSheet.create({
   // ── 消息图片全屏预览 ──
   imagePreviewOverlay: {
     flex: 1,
-    // 全屏看图是"深色画布"而非"模态遮罩":取 surface.dark 档(不透明深色,随主题),
-    // 不再写死 rgba(0,0,0,0.92) 当第二份真相。
-    backgroundColor: tokens.surface.dark,
+    // 全屏看图是"纯黑画布"而非"模态遮罩":取 gray.black(明暗同值,与视频播放同档),
+    // 不再写死 rgba(0,0,0,0.92) 当第二份真相;也不取 surface.dark(#262626 是灰,不是黑)。
+    backgroundColor: tokens.gray.black,
     alignItems: 'center',
     justifyContent: 'center',
   },

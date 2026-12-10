@@ -7020,7 +7020,7 @@ const checks = [
   // 342:RN 容器底色分层(2026-12-10 立,用户报「各区域容器底色跟页底冲突且不一致」)。
   // 判据: R1 禁 `backgroundColor: *.surface.light` 作容器底(该令牌是「品牌底上的对比白字」,
   //       不是容器档;深色下 #262626 与页底 #242424 只差 2 阶 ⇒ 卡片融进背景),
-  //       确属控件可用行内 `surface-light-ok: <原因>` 豁免;R2 报卡片键用 surface.bg(只报数)。
+  //       确属控件可用行内 `surface-light-exempt: <原因>` 豁免;R2 报卡片键用 surface.bg(只报数)。
   // 四层契约: L0 页底 surface.bg / L1 区域容器透明 / L2 卡片 surface.card / L3 内层 inputBg.muted。
   {
     id: '342',
@@ -7033,7 +7033,7 @@ const checks = [
     onFailHint: [
       '  💡 红 = 又有容器拿 surface.light 当底色了（深色下与页底只差 2 阶，卡片会融进背景）。',
       '     改法：区域容器不铺色（透明），卡片用 surface.card，输入框用 surface.inputBg。',
-      '     控件确需抬起（滑块/旋钮/悬浮钮）才保留，并在行内写 `surface-light-ok: <原因>`。',
+      '     控件确需抬起（滑块/旋钮/悬浮钮）才保留，并在行内写 `surface-light-exempt: <原因>`。',
       '     自检：node scripts/check-rn-surface-layers.mjs --verbose',
       '     应急放行：HUSKY_SKIP_RN_SURFACE_LAYERS=1 git commit ...（不推荐；跳过会留痕）',
     ].join('\n'),
