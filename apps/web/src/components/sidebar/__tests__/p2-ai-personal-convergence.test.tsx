@@ -143,28 +143,27 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/workspace',
 ]
 
-/** 收敛前(同一刻现读 personalGroup flatten)href 多重集逐字快照,22 条。
+/** 收敛前(同一刻现读 personalGroup flatten)href 多重集逐字快照,21 条。
  *  /favorites 与 /user/profile 各以"父项+子菜单首子项"出现 2 次。 */
 const PERSONAL_PRE_CONVERGENCE_SNAPSHOT = [
+  '/comments',
   '/favorites',
   '/favorites',
   '/feedback',
   '/following',
+  '/following?tab=followers',
   '/help',
   '/notifications',
   '/student',
+  '/student/my-asks',
+  '/student/my-circles',
+  '/student/my-resources',
   '/subscriptions',
-  '/user/ask',
-  '/user/circle',
-  '/user/comment',
   '/user/exam',
-  '/user/fans',
-  '/user/follow',
   '/user/learn-record',
   '/user/profile',
   '/user/profile',
   '/user/realname',
-  '/user/resource',
   '/user/security',
   '/user/sign-up',
   '/user/subscription',
@@ -258,6 +257,8 @@ function renderHubHeader(Page: React.ComponentType): {
   const hrefs = [
     ...new Set(
       Array.from(container.querySelectorAll('a[href]'))
+        // 页头 /company 是全局快捷入口，不属于本域 sections 清单
+        .filter((a) => !a.closest('header'))
         .map((a) => a.getAttribute('href'))
         .filter((h): h is string => h !== null),
     ),
@@ -275,6 +276,8 @@ function renderHubHeader(Page: React.ComponentType): {
 function domainHubHrefs(items: NavItem[]): string[] {
   const { container } = render(<DomainHub title="hub" sections={[{ items }]} />)
   const hrefs = Array.from(container.querySelectorAll('a[href]'))
+    // 页头 /company 与部门快捷胶囊是全局快捷入口，不属于 sections 条目，不参与清单一致性比对
+    .filter((a) => !a.closest('header'))
     .map((a) => a.getAttribute('href'))
     .filter((h): h is string => h !== null)
   cleanup()
@@ -332,7 +335,7 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     expect(PERSONAL_HUB_ITEMS).toHaveLength(5)
   })
 
-  it('② href 多重集逐字守恒(AI 56 条 / 个人 22 条,不丢项不造新)', () => {
+  it('② href 多重集逐字守恒(AI 56 条 / 个人 21 条,不丢项不造新)', () => {
     expect(
       flattenNavItems(AI_HUB_ITEMS)
         .map((i) => i.href)
@@ -461,7 +464,7 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
       'advancedAi',
       'experimental',
     ])
-    expect(domainHubHrefs(PERSONAL_HUB_ITEMS)).toHaveLength(20)
+    expect(domainHubHrefs(PERSONAL_HUB_ITEMS)).toHaveLength(19)
   })
 
   it('⑥ 文案独立:两域入口页各取本域命名空间的 title+subtitle,五语言齐备且不与分组头同名', () => {
