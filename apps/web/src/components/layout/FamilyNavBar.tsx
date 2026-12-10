@@ -25,6 +25,12 @@ import type { CSSProperties } from 'react'
 interface FamilyItem {
   href: string
   label: string
+  /**
+   * 额外的「当前页」判定前缀(仅影响高亮,不影响跳转)。
+   * 站内消息是 /messages/:type 动态路由,导航项指向 /messages/notice,
+   * 但 /messages/private-letter 也必须把「站内消息」点亮,否则用户不知道自己在哪里。
+   */
+  activePrefix?: string
 }
 
 interface Family {
@@ -146,6 +152,24 @@ const FAMILIES: Family[] = [
     ],
   },
   {
+    ariaLabel: '会员服务导航',
+    items: [
+      { href: '/member/dashboard', label: '会员概览' },
+      { href: '/member/benefits', label: '会员权益' },
+      { href: '/member/subscription', label: '订阅管理' },
+      { href: '/member/coupons', label: '优惠券' },
+      { href: '/member/favorites', label: '我的收藏' },
+      { href: '/member/history', label: '浏览历史' },
+      { href: '/member/addresses', label: '收货地址' },
+      { href: '/member/exam/sign-up', label: '考试报名' },
+      { href: '/member/exam/record', label: '考试记录' },
+      { href: '/member/settings', label: '会员设置' },
+      { href: '/member/feedback', label: '意见反馈' },
+      { href: '/member/help', label: '帮助中心' },
+    ],
+    extraPrefixes: ['/member'],
+  },
+  {
     ariaLabel: '会员与定价导航',
     items: [
       { href: '/vip', label: '会员中心' },
@@ -168,7 +192,7 @@ const FAMILIES: Family[] = [
   {
     ariaLabel: '收件箱导航',
     items: [
-      { href: '/messages/notice', label: '站内消息' },
+      { href: '/messages/notice', label: '站内消息', activePrefix: '/messages' },
       { href: '/notifications', label: '通知中心' },
     ],
     extraPrefixes: ['/messages'],
@@ -188,6 +212,10 @@ function stripLocale(pathname: string): string {
 
 function matches(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`)
+}
+
+function isActive(pathname: string, item: FamilyItem): boolean {
+  return matches(pathname, item.href) || (item.activePrefix ? matches(pathname, item.activePrefix) : false)
 }
 
 function familyOwns(pathname: string, family: Family): boolean {
@@ -237,7 +265,7 @@ export function FamilyNavBar() {
       className="flex shrink-0 gap-2 overflow-x-auto border-b border-stroke-subtle bg-shell-panel px-4 py-2"
     >
       {family.items.map((item) => {
-        const active = matches(pathname, item.href)
+        const active = isActive(pathname, item)
         return active ? (
           <span key={item.href} aria-current="page" style={PILL_ACTIVE}>
             {item.label}
