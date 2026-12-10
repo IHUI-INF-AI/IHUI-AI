@@ -20,7 +20,7 @@ import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Camera, Check, Images, Sparkles } from 'lucide-react-native'
-import { fetchApi, resolveFileUrl, uploadFileMultipart } from '@ihui/api-client'
+import { fetchApi, resolveFileUrl, uploadFileBase64, uploadFileMultipart } from '@ihui/api-client'
 import { rnRadiusFor, rnType } from '@ihui/design-tokens'
 import {
   EduAiMarkingScreen as SharedEduAiMarkingScreen,
@@ -45,6 +45,13 @@ interface VisionModel {
 interface LocalPhoto {
   id: string
   localUri: string
+  /**
+   * picker 直接给出的 JPEG base64(2026-12-11 修):
+   * expo SDK 57 的全局 fetch 是 expo/fetch,其 FormData 转换不支持 RN 旧的
+   * `{uri,type,name}` 文件对象(抛 Unsupported FormDataPart implementation),
+   * 因此 RN 端优先走 base64 上传通道(/api/files/upload/base64)。
+   */
+  base64?: string
   /** 上传后拿到的公开 URL;提交时如缺失则现场补传 */
   url?: string
 }
@@ -101,8 +108,16 @@ export function EduAiMarkingScreen() {
       }
       const picked =
         source === 'camera'
-          ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 })
-          : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 })
+          ? await ImagePicker.launchCameraAsync({
+              mediaTypes: ['images'],
+              quality: 0.8,
+              base64: true,
+            })
+          : await ImagePicker.launchImageLibraryAsync({
+              mediaTypes: ['images'],
+              quality: 0.8,
+              base64: true,
+            })
       if (picked.canceled) return
       const asset = picked.assets?.[0]
       if (!asset?.uri) return
@@ -110,7 +125,14 @@ export function EduAiMarkingScreen() {
       setPhotos((prev) =>
         prev.length >= MAX_PHOTOS
           ? prev
-          : [...prev, { id: `${Date.now()}-${prev.length}`, localUri: asset.uri }],
+          : [
+              ...prev,
+              {
+                id: `${Date.now()}-${prev.length}`,
+                localUri: asset.uri,
+                base64: asset.base64 ?? undefined,
+              },
+            ],
       )
     },
     [photos.length, t],
@@ -122,6 +144,24 @@ export function EduAiMarkingScreen() {
     for (const photo of photos) {
       if (photo.url) {
         urls.push(photo.url)
+        continue
+      }
+      // 2026-12-11 修:expo SDK 57 全局 fetch 的 FormData 不支持 RN 旧文件对象,
+      // picker 给了 base64 时走 base64 通道;拿不到 base64 才回退 multipart(web 端仍走 multipart)。
+      if (photo.base64) {
+        const b64 = await uploadFileBase64({
+          base64: photo.base64,
+          filename: `homework_${photo.id}.jpg`,
+          mime: 'image/jpeg',
+        })
+        if (!b64.success) {
+          setError(`${t('eduMarking.uploadFailed')}: ${b64.error}`)
+          return null
+        }
+        const path = b64.data.file.path
+        const url = resolveFileUrl(path)
+        urls.push(url)
+        setPhotos((prev) => prev.map((p) => (p.id === photo.id ? { ...p, url } : p)))
         continue
       }
       const uploaded = await uploadFileMultipart({
