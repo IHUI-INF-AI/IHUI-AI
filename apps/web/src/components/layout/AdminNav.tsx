@@ -91,7 +91,6 @@ const NAV_LABEL_KEY: Record<AdminNavItem['labelKey'], string> = {
   apiPlatformBilling: 'nav.apiPlatformBilling',
   apiPlatformUsage: 'nav.apiPlatformUsage',
   shopProducts: 'nav.shopProducts',
-  shopPayments: 'nav.shopPayments',
   shopFunds: 'nav.shopFunds',
   oauthApps: 'nav.oauthApps',
   oauthTokens: 'nav.oauthTokens',
