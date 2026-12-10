@@ -9,6 +9,7 @@ import type { RouteProp } from '@react-navigation/native'
 import { getAutomation, listAutomations, type UserAutomation } from '@ihui/api-client'
 import {
   AutomationsScreen as SharedAutomationsScreen,
+  GlassPage,
   getTokens,
   type AutomationItem,
 } from '@ihui/rn-app'
@@ -103,21 +104,31 @@ export function AutomationsScreen() {
   )
 
   return (
-    <SharedAutomationsScreen
-      t={t}
-      tk={getTokens(resolvedTheme)}
-      items={items}
-      detail={detail}
-      loading={loading}
-      refreshing={refreshing}
-      error={error}
-      onRefresh={() => void load()}
-      onOpen={handleOpen}
-      renderLoading={(text) => <Loading text={text} />}
-      renderEmpty={({ text, actionText, onAction }) => (
-        <Empty text={text} actionText={actionText} onAction={onAction} />
-      )}
-    />
+    // 2026-12-10 真机:RootStack 全局 headerShown:false,共享屏只画内容不画页头,
+    // 于是这个从抽屉进来的屏既无标题也无返回键 —— 用户进去出不来。包一层 GlassPage。
+    <GlassPage
+      style={{ flex: 1 }}
+      title={t('automations.title')}
+      onBack={() => navigation.goBack()}
+      backLabel={t('common.back')}
+      colorScheme={resolvedTheme}
+    >
+      <SharedAutomationsScreen
+        t={t}
+        tk={getTokens(resolvedTheme)}
+        items={items}
+        detail={detail}
+        loading={loading}
+        refreshing={refreshing}
+        error={error}
+        onRefresh={() => void load()}
+        onOpen={handleOpen}
+        renderLoading={(text) => <Loading text={text} />}
+        renderEmpty={({ text, actionText, onAction }) => (
+          <Empty text={text} actionText={actionText} onAction={onAction} />
+        )}
+      />
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
