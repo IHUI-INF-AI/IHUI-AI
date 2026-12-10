@@ -1,0 +1,75 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 「新建智能体」共享抽屉的表单状态（2026-12-10 O76 第二十三刀）。
+ *
+ * 字段形状、空表单、逗号/顿号拆词与提交校验从抽屉原样搬出。
+ */
+import { useState } from 'react'
+import type { MasterAgentCreateInput } from './use-master-agents'
+
+export interface CreateForm {
+  displayName: string
+  role: string
+  description: string
+  systemPrompt: string
+  model: string
+  tools: string
+  skills: string
+}
+
+const EMPTY_FORM: CreateForm = {
+  displayName: '',
+  role: '',
+  description: '',
+  systemPrompt: '',
+  model: '',
+  tools: '',
+  skills: '',
+}
+
+/** 逗号/顿号/空白都能当分隔符；空项过滤掉，不把 "" 当工具名提交。 */
+function splitList(text: string): string[] {
+  return text
+    .split(/[,，、\s]+/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+export function useMasterAgentCreateForm({
+  busy,
+  onSubmit,
+}: {
+  busy: boolean
+  onSubmit: (input: MasterAgentCreateInput) => void | Promise<void>
+}) {
+  const [form, setForm] = useState<CreateForm>(EMPTY_FORM)
+  const [localError, setLocalError] = useState('')
+  // 裸 TextInput 必须给出可见聚焦反馈(G-978007 普查锁):记录当前聚焦字段,换品牌色描边。
+  const [focusedField, setFocusedField] = useState<string | null>(null)
+
+  const patch = <K extends keyof CreateForm>(key: K, value: CreateForm[K]) =>
+    setForm((prev) => ({ ...prev, [key]: value }))
+
+  const submit = async () => {
+    if (busy) return
+    if (!form.displayName.trim()) {
+      setLocalError('先给智能体起个名字。')
+      return
+    }
+    setLocalError('')
+    await onSubmit({
+      displayName: form.displayName,
+      role: form.role,
+      description: form.description,
+      systemPrompt: form.systemPrompt,
+      model: form.model,
+      tools: splitList(form.tools),
+      skills: splitList(form.skills),
+    })
+  }
+
+  return { focusedField, form, localError, patch, setFocusedField, submit }
+}

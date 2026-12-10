@@ -1,0 +1,161 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 「AI 总管」共享屏的本地交互状态（2026-12-10 O76 第三十二刀），从 MasterScreen 原样抽出。
+ *
+ * 只装"屏自己说了算"的东西：输入草稿、四个抽屉开关、两条删除确认、被编辑的定义 id。
+ * 会话数据、智能体清单、发送动作都由宿主注入，这里不碰网络。
+ */
+import { useState } from 'react'
+import { buildPageAssistPrompt } from '@ihui/shared/chat/page-assist'
+import type {
+  MasterAgentSummary,
+  SharedMasterScreenProps,
+} from './master-screen-types'
+
+export interface MasterScreenUi {
+  draft: string
+  setDraft: (text: string) => void
+  inputFocused: boolean
+  setInputFocused: (value: boolean) => void
+  moreOpen: boolean
+  setMoreOpen: (open: boolean) => void
+  historyOpen: boolean
+  setHistoryOpen: (open: boolean) => void
+  agentsOpen: boolean
+  setAgentsOpen: (open: boolean) => void
+  createOpen: boolean
+  setCreateOpen: (open: boolean) => void
+  agentConfirmId: string | null
+  setAgentConfirmId: (id: string | null) => void
+  definitionConfirmId: string | null
+  setDefinitionConfirmId: (id: string | null) => void
+  editingDefinitionId: string
+  setEditingDefinitionId: (id: string) => void
+  canSend: boolean
+  canEditDefinition: boolean
+  pendingAgent: MasterAgentSummary | null
+  pendingDefinition: MasterAgentSummary | null
+  originLabel: string | null
+  submit: () => void
+  useOrigin: () => void
+  toggleHistory: () => void
+  toggleAgents: () => void
+}
+
+export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenUi {
+  const {
+    sending,
+    onSend,
+    agents,
+    agentDraftLoader,
+    agentDraftSaver,
+    onRefreshSessions,
+    onRefreshAgents,
+    originPageName = null,
+    originEntityId = null,
+    originPathname = null,
+  } = props
+  const [draft, setDraft] = useState('')
+  const [inputFocused, setInputFocused] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [agentsOpen, setAgentsOpen] = useState(false)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [agentConfirmId, setAgentConfirmId] = useState<string | null>(null)
+  const [definitionConfirmId, setDefinitionConfirmId] = useState<string | null>(null)
+  const [editingDefinitionId, setEditingDefinitionId] = useState('')
+
+  const canSend = draft.trim().length > 0 && !sending
+  const canEditDefinition = !!agentDraftLoader && !!agentDraftSaver
+
+  const submit = () => {
+    const text = draft.trim()
+    if (!text || sending) return
+    setDraft('')
+    onSend(text)
+  }
+
+  const toggleHistory = () => {
+    const next = !historyOpen
+    setHistoryOpen(next)
+    setAgentsOpen(false)
+    // 每次打开都重取:会话可能在另一台设备上刚新建过
+    if (next) onRefreshSessions?.()
+  }
+
+  const toggleAgents = () => {
+    const next = !agentsOpen
+    setAgentsOpen(next)
+    setHistoryOpen(false)
+    setAgentConfirmId(null)
+    // 每次打开都重取:智能体可能刚在 Web 端新建或删掉
+    if (next) onRefreshAgents?.()
+  }
+
+  /** 待确认删除的那条(按 id 取,不缓存整对象,清单变化时不会用到过期名字) */
+  const pendingAgent = agentConfirmId
+    ? ((agents ?? []).find((item) => item.id === agentConfirmId) ?? null)
+    : null
+
+  /** 待确认删除的定义（同一条清单，按 id 现取） */
+  const pendingDefinition = definitionConfirmId
+    ? ((agents ?? []).find((item) => item.id === definitionConfirmId) ?? null)
+    : null
+
+  /** 「订单 #12345」——有记录号才带,不带空 # 号 */
+  const originLabel = originPageName
+    ? originEntityId
+      ? `${originPageName} #${originEntityId}`
+      : originPageName
+    : null
+
+  /**
+   * 把来源页写进输入框(不自动发送)。
+   * 提示词与 Web / 插件同一份模板(@ihui/shared/chat 的 buildPageAssistPrompt),
+   * 三端说同一套"我知道你在哪一页"的话术。
+   */
+  const useOrigin = () => {
+    if (!originPageName) return
+    setDraft(
+      buildPageAssistPrompt({
+        pageName: originPageName,
+        pathname: originPathname ?? undefined,
+        entityId: originEntityId,
+      }),
+    )
+  }
+
+  return {
+    draft,
+    setDraft,
+    inputFocused,
+    setInputFocused,
+    moreOpen,
+    setMoreOpen,
+    historyOpen,
+    setHistoryOpen,
+    agentsOpen,
+    setAgentsOpen,
+    createOpen,
+    setCreateOpen,
+    agentConfirmId,
+    setAgentConfirmId,
+    definitionConfirmId,
+    setDefinitionConfirmId,
+    editingDefinitionId,
+    setEditingDefinitionId,
+    canSend,
+    canEditDefinition,
+    pendingAgent,
+    pendingDefinition,
+    originLabel,
+    submit,
+    useOrigin,
+    toggleHistory,
+    toggleAgents,
+  }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

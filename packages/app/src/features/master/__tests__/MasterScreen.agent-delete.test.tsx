@@ -62,7 +62,13 @@ const roleAgent: MasterAgentSummary = {
   actions: ['open', 'delete'],
 }
 
+/**
+ * 2026-12-10 页头收敛后，低频入口收进「⋯」底部菜单：先点「更多」再点「智能体」。
+ * 判据不变（仍按来源分派删除链），只补 UI 层这一步——
+ * 不补就会把「入口搬家」误报成「删除链断了」。
+ */
 function openAgents() {
+  fireEvent.click(screen.getByLabelText('更多'))
   fireEvent.click(screen.getByLabelText('智能体'))
 }
 

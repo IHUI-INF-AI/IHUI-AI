@@ -1,0 +1,206 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 「AI 总管」跨端共享屏的类型（2026-12-10 O76 第三十二刀），从 MasterScreen 原样抽出。
+ *
+ * 三条摘要类型同时也是数据层（use-master-chat / use-master-agents）的共用契约，
+ * 因此这里只做搬迁，不做改名 —— 任何改名都要同步三处。
+ */
+import type { MasterPulseCounts } from '@ihui/shared'
+import type {
+  MasterAgentCreateInput,
+  MasterAgentDraft,
+  MasterAgentDraftSnapshot,
+} from './use-master-agents'
+
+export interface MasterChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  /** 失败回执不是正文:渲染成弱化斜体,不冒充总管说的话 */
+  error?: boolean
+}
+
+/** 会话抽屉里的一行。字段与后端 /chat/sessions 的投影一一对应,不二次改名。 */
+export interface MasterSessionSummary {
+  sessionId: string
+  title: string
+  lastMessage: string
+  updatedAt?: string
+}
+
+/**
+ * 智能体抽屉里的一行(2026-12-06)。字段与后端 /api/agent-registry/unified
+ * 的投影对齐,宿主只负责取数和删除,屏内不做二次改名。
+ */
+export interface MasterAgentSummary {
+  id: string
+  /** registry / workspace / subagent-role —— 与 Web 面板同一套来源标签 */
+  source: string
+  sourceLabel: string
+  name: string
+  description: string
+  status: string
+  /** 是否已接总管调度;null 表示这条来源不适用 */
+  dispatchable?: boolean | null
+  definitionName?: string | null
+  /** 已接调度时对应定义的 id —— 编辑提示词靠它，不能拿 agentId 猜 */
+  definitionId?: string | null
+  /** 该来源允许的动作,含 'delete' 才显示删除按钮 */
+  actions: string[]
+}
+
+/**
+ * 「AI 总管」跨端共享屏(2026-12-04 立)。
+ *
+ * 为什么下沉到这里:web 端已有完整总管(`components/master/*` + ai-service
+ * `master_chat.py`),RN 与小程序此前完全没有入口 —— 三端一致是项目硬约束,
+ * 而各写一份必然漂移。本屏只做渲染,数据/鉴权/会话 ID 由各宿主注入:
+ * 两条端只是同一个屏的两个接线口,状态层见同目录 use-master-chat.ts。
+ *
+ * 刻意不做流式:RN/小程序的 SSE 能力参差,先用一次性回复把"能问、能答、
+ * 能翻历史、能删会话"这条主链跑通;流式是增强不是前提。
+ */
+export interface SharedMasterScreenProps {
+  colorScheme?: 'light' | 'dark'
+  /** 总管显示名;缺省「总管」(web 端默认同一个词,用户改过名则由宿主取回) */
+  masterName?: string
+  messages: MasterChatMessage[]
+  sending: boolean
+  errorText?: string
+  onSend: (text: string) => void
+  onNewSession: () => void
+  onBack?: () => void
+  /** 空态引导:宿主可按本端取词覆盖,缺省为与 web 同源的三句中文 */
+  welcomeLines?: string[]
+  placeholder?: string
+  sendLabel?: string
+  newSessionLabel?: string
+  /** 列表底部留白(宿主底部 Tab 会遮住最后一条时由宿主补) */
+  listBottomInset?: number
+  // ── 会话历史(2026-12-04)──
+  sessions?: MasterSessionSummary[]
+  sessionsLoading?: boolean
+  currentSessionId?: string | null
+  onOpenSession?: (sessionId: string) => void
+  onDeleteSession?: (sessionId: string) => void
+  onRefreshSessions?: () => void
+  /** 挂载即回放上次会话时为 true:此时给"正在读回上次对话",不冒充空态 */
+  restoring?: boolean
+  historyLabel?: string
+  emptySessionsLabel?: string
+  // ── 来源页感知(2026-12-05)──
+  // 移动端没有 Web 那种常驻侧栏,用户的真实路径是"从某一页跳进来问";
+  // 宿主从导航栈把上一页解析后传进来,这里只负责显示与回填提示词。
+  /** 来源页中文名(如「订单」),由宿主解析;为空则不显示感知条 */
+  originPageName?: string | null
+  /** 来源页记录号(如订单号);有它时显示「订单 #12345」 */
+  originEntityId?: string | null
+  /** 来源页路由(写进提示词给 AI 定位,如 /orders/12345) */
+  originPathname?: string | null
+  // ── 智能体管理(2026-12-06)──
+  // Web 总管面板能看/删全部智能体,移动端此前只有聊天;这里补上同一职责:
+  // 抽屉列全部智能体,工作台条目可删(二次确认),角色/定义只看不动。
+  agents?: MasterAgentSummary[]
+  agentsLoading?: boolean
+  /** 正在删的那条 id,用于禁用按钮与显示转圈 */
+  agentDeleteBusyId?: string | null
+  /** 删除失败的回执,显示在抽屉里,不弹原生提示 */
+  agentDeleteError?: string
+  onRefreshAgents?: () => void
+  onDeleteAgent?: (agentId: string) => void
+  /**
+   * 编辑「提示词与模型」（2026-12-06）：宿主注入取数与保存（use-master-agents 的
+   * loadDraft/saveDraft）。不注入就不显示编辑入口 —— 小程序没接也不算功能缺失。
+   */
+  agentDraftLoader?: (definitionId: string) => Promise<MasterAgentDraftSnapshot | null>
+  agentDraftSaver?: (
+    definitionId: string,
+    version: number,
+    draft: MasterAgentDraft,
+  ) => Promise<boolean>
+  /** 打开工作台详情（RN 有 AgentDetail 路由；小程序不注入则不出这个按钮） */
+  onOpenAgent?: (agentId: string) => void
+  /**
+   * 删智能体定义（注册表条目，2026-12-06）：走预检 → 审批单 → 批准三步，
+   * 删后进回收站 30 天内可恢复。不注入就不给删定义的垃圾桶（小程序也接得上）。
+   */
+  onDeleteDefinition?: (definitionId: string) => void
+  /** 正在删的定义 id，用于按钮转圈 */
+  definitionDeleteBusyId?: string | null
+  /** 定义删除失败的回执（与工作台删除共用抽屉里的错误条） */
+  definitionDeleteError?: string
+  /**
+   * 新建智能体（2026-12-09）：宿主注入 use-master-agents 的 createDefinition。
+   * 不注入就不出「新建」入口 —— 窄屏宿主可以只保留看与删。
+   */
+  onCreateAgent?: (input: MasterAgentCreateInput) => Promise<{ ok: boolean; error?: string }>
+  /** 正在新建（新建抽屉的按钮转圈/禁用）。 */
+  agentCreating?: boolean
+  /** 新建失败的回执，显示在新建抽屉里。 */
+  agentCreateError?: string
+  createAgentLabel?: string
+  agentsLabel?: string
+  /**
+   * 打开「我的任务」（2026-12-09）：总管派出去的 run 列表。
+   * 不注入就不出这个按钮 —— 小程序若还没接任务屏，这里不会多一个点不动的入口。
+   */
+  onOpenTasks?: () => void
+  tasksLabel?: string
+  /**
+   * 打开「待你确认」（2026-12-09）：总管要删智能体前会生成审批单，
+   * 手机上也要能批。不注入就不出这个按钮。
+   */
+  onOpenApprovals?: () => void
+  approvalsLabel?: string
+  /** 待确认条数；>0 时显示在按钮上，0 或未传不显示数字。 */
+  approvalsCount?: number
+  /**
+   * 总管三态（2026-12-09）：与 Web 侧栏胶囊、悬浮窗同一条判据
+   * （@ihui/shared 的 judgeMasterPulse）。不传就不显示，窄屏宿主可以只留对话。
+   */
+  pulse?: MasterPulseCounts
+  /**
+   * 本次对话的产物速览（2026-12-09）：>0 时在输入框上方出一条「产物 N · 打开」。
+   * 产物是总管派活最实在的交付物，移动端此前完全不可见；不注入或 0 就不画，
+   * 不占对话空间，也不往已经很挤的页头再加第六个按钮。
+   */
+  artifactsCount?: number
+  artifactsLabel?: string
+  onOpenArtifacts?: () => void
+  /**
+   * 语音输入（2026-12-09）：点一下开始、再点一下结束并转写，转写结果由宿主决定
+   * 是回填还是直接发送。不注入就不出麦克风 —— 没有录音能力的宿主不会多一个死按钮。
+   */
+  onVoiceToggle?: () => void
+  voiceBusy?: boolean
+  voiceRecording?: boolean
+  voiceLabel?: string
+  /** 语音失败原因（没权限/没听清/网络），由宿主按本端文案传；有值就显示在输入框上方。 */
+  voiceErrorText?: string
+  /**
+   * 连续对话（2026-12-09）：开启后说完一句自动转写发送、回答结束自动接着听，
+   * 不用每句都点麦克风。传了才显示「连续」按钮；录音实现与断句策略归各宿主
+   * （RN 靠录音音量自动断句，小程序受平台限制需用户点一下结束）。
+   */
+  onVoiceHandsFreeToggle?: () => void
+  voiceHandsFree?: boolean
+  /** 连续按钮读法（默认「连续对话」）；退出时拼成「退出<label>」。 */
+  voiceHandsFreeLabel?: string
+  /** 中性状态提示（如「在听，说完自动发送」）；与 voiceErrorText 同位置，错误优先。 */
+  voiceStatusText?: string
+  /**
+   * 朗读回复（2026-12-09）：传了才给每条总管回复出小喇叭，再点同一条切停止。
+   * 免手场景的最后一块拼图——连续对话把「说完自动发送」打通之后，回复也该能听，
+   * 不必再盯着屏幕。三端各用自己的免费 TTS（RN 系统朗读、小程序服务端语音合成），
+   * 共享屏只管按钮与状态，不绑任何一端的实现。
+   */
+  onSpeakMessage?: (messageId: string, text: string) => void
+  /** 正在朗读的消息 id；由宿主播报状态驱动，同一条再点即停止。 */
+  speakingMessageId?: string | null
+  onStopSpeak?: () => void
+  speakLabel?: string
+  stopSpeakLabel?: string
+}
