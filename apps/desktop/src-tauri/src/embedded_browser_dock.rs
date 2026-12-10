@@ -12,6 +12,7 @@
 // 注意：`add_child` 内部会 `run_on_main_thread` 阻塞等待，命令必须 async；
 // 本模块的写命令都是 async（或只在非主线程调用），避免死锁。
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -111,6 +112,10 @@ static DOCK_HIDDEN: AtomicBool = AtomicBool::new(false);
 /// 停靠适配（税局 1280 定宽）仍由 `apply_page_zoom` 算出的基准倍率承担，
 /// 两者相乘，不再写任何 CSS zoom。
 static USER_ZOOM_MILLI: AtomicU32 = AtomicU32::new(1000);
+/// 每个子 WebView 上一次已应用的缩放键。旧实现用单个全局 LAST_W，新标签页
+/// 与旧标签宽度/倍率相同时会命中缓存而跳过 set_zoom，新标签就停在 100%，
+/// 固定宽税局页右侧被裁——这是“重新打开/切标签后样式又窜了”的根因。
+static LAST_ZOOM_BY_LABEL: Mutex<Option<HashMap<String, u64>>> = Mutex::new(None);
 const USER_ZOOM_MIN: f64 = 0.5;
 const USER_ZOOM_MAX: f64 = 2.5;
 const USER_ZOOM_STEP: f64 = 0.1;
@@ -391,7 +396,6 @@ fn apply_page_zoom(wv: &Webview, url: &str, rect: &DockRect) {
     let is_tax = url.contains("chinatax.gov.cn");
     // 前端 ResizeObserver 在拖拽/缩放时每帧都会上报，宽度没实际变化就不再往
     // 页面里重复注入样式表 —— 反复 eval 会让税局这种重排版站点一直闪。
-    static LAST_W: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     // 第三方站点 CSP 会拦截 ipc.localhost,页面内拿不到真实排版宽度回传,
     // 所以按保守设计宽等比缩放,保证右侧定宽列整列不被裁;面板宽 ≥ 1280 时不缩。
     const TAX_DESIGN_W: f64 = 1280.0;
@@ -412,8 +416,13 @@ fn apply_page_zoom(wv: &Webview, url: &str, rect: &DockRect) {
     let key = label_key
         ^ (rect.width.round().max(0.0) as u64)
         ^ ((user_zoom * 1000.0).round().max(0.0) as u64).rotate_left(32);
-    if LAST_W.swap(key, std::sync::atomic::Ordering::Relaxed) == key {
-        return;
+    {
+        let mut guard = LAST_ZOOM_BY_LABEL.lock().unwrap_or_else(|e| e.into_inner());
+        let map = guard.get_or_insert_with(HashMap::new);
+        if map.get(wv.label()) == Some(&key) {
+            return;
+        }
+        map.insert(wv.label().to_string(), key);
     }
     log::info!(
         "[zoom] url={} rect={:.1} is_tax={} base={:.3} user={:.3} zoom={:.3}",
@@ -457,7 +466,6 @@ fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: 
     // 重量一次、这里原样落位，WebView2 跟着 set_size ⇒ 页面真正重排。
     // （2026-12-10 用户口径："网页页面嵌在这个容器内，大小一致"）
     let mut rect = clamp_to_main_client(app, rect);
-    #[cfg(target_os = "windows")]
     // 页面只占工作区容器自己的可见外框：右侧、底部与容器留同样的间距，
     // 与左侧 AI 面板上下 8px 间距一致，不再外扩到窗口边框。
     #[cfg(target_os = "windows")]
