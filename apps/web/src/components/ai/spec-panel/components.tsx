@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { SCOPE_OPTIONS, TAB_OPTIONS } from './constants'
 import type { SpecPanelApi } from './useSpecPanel'
+import { TapTarget } from '@ihui/ui-react'
 
 export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
   const { t } = p
@@ -36,7 +37,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
           const Icon = opt.icon
           return (
             <Tooltip key={opt.type} content={t(opt.label)}>
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => p.setScopeType(opt.type)}
                 aria-pressed={isActive}
@@ -50,7 +51,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
               >
                 <Icon className="h-3 w-3" />
                 <span>{t(opt.label)}</span>
-              </button>
+              </TapTarget>
             </Tooltip>
           )
         })}
@@ -68,7 +69,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
           className="h-7 flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-foreground/20 focus:outline-none"
         />
       )}
-      <button
+      <TapTarget
         type="button"
         onClick={p.handleGenerate}
         disabled={p.loading}
@@ -84,7 +85,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
           <Sparkles className="h-3 w-3" />
         )}
         <span>{p.loading ? '生成中' : '生成'}</span>
-      </button>
+      </TapTarget>
     </div>
   )
 }
@@ -158,7 +159,7 @@ export function SpecTabNav({ p }: { p: SpecPanelApi }) {
         const isActive = p.tabMode === tab.mode
         const Icon = tab.icon
         return (
-          <button
+          <TapTarget
             key={tab.mode}
             type="button"
             onClick={() => p.setTabMode(tab.mode)}
@@ -171,7 +172,7 @@ export function SpecTabNav({ p }: { p: SpecPanelApi }) {
           >
             <Icon className="h-3 w-3" />
             <span>{t(tab.label)}</span>
-          </button>
+          </TapTarget>
         )
       })}
     </div>

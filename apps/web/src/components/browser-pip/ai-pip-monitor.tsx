@@ -47,6 +47,7 @@ import {
   toggleAiPipMaximized,
 } from '@/lib/tauri-bridge'
 import { useAuthStore } from '@/stores/auth'
+import { TapTarget } from '@ihui/ui-react'
 
 const KIND_COLOR: Record<BrowserPipStatusKind, string> = {
   connecting: '#9aa3af',
@@ -808,7 +809,7 @@ export function AiPipMonitor({
             {labels.readOnly}
           </span>
           {tauriHost && (
-            <button
+            <TapTarget
               type="button"
               onClick={onMinimize}
               aria-label={collapsed ? labels.expandWindow : labels.minimize}
@@ -816,10 +817,10 @@ export function AiPipMonitor({
               className="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200"
             >
               {collapsed ? <Maximize2 className="h-3 w-3" /> : <Minus className="h-3 w-3" />}
-            </button>
+            </TapTarget>
           )}
           {tauriHost && !collapsed && (
-            <button
+            <TapTarget
               type="button"
               onClick={onToggleMaximize}
               disabled={maxBusy}
@@ -828,10 +829,10 @@ export function AiPipMonitor({
               className="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200 disabled:opacity-50"
             >
               {maximized ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
-            </button>
+            </TapTarget>
           )}
           {tauriHost && (
-            <button
+            <TapTarget
               type="button"
               onClick={() => void togglePin()}
               disabled={pinBusy}
@@ -840,9 +841,9 @@ export function AiPipMonitor({
               className="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200 disabled:opacity-50"
             >
               {pinned ? <Pin className="h-3 w-3" /> : <PinOff className="h-3 w-3" />}
-            </button>
+            </TapTarget>
           )}
-          <button
+          <TapTarget
             type="button"
             onClick={reconnect}
             aria-label={labels.reconnect}
@@ -852,9 +853,9 @@ export function AiPipMonitor({
             <RefreshCw
               className={`h-3 w-3 ${status.kind === 'connecting' ? 'animate-spin' : ''}`}
             />
-          </button>
+          </TapTarget>
           {!embedded && (
-            <button
+            <TapTarget
               type="button"
               onClick={onClose}
               aria-label={labels.close}
@@ -862,7 +863,7 @@ export function AiPipMonitor({
               className="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition-colors hover:bg-red-500/20 hover:text-red-300"
             >
               <X className="h-3 w-3" />
-            </button>
+            </TapTarget>
           )}
         </div>
       </header>
@@ -870,7 +871,7 @@ export function AiPipMonitor({
       {!collapsed && taskView && (
         <div className="absolute inset-x-0 top-8 z-20">
           {!taskExpanded ? (
-            <button
+            <TapTarget
               type="button"
               onClick={() => setTaskExpanded(true)}
               aria-expanded={false}
@@ -900,7 +901,7 @@ export function AiPipMonitor({
                 {labels.checkpointProgress(taskView.done, taskView.total)}
               </span>
               <ChevronDown className="h-3 w-3 flex-none text-slate-400" />
-            </button>
+            </TapTarget>
           ) : (
             <section className="mx-2 mt-1 max-h-[46vh] overflow-y-auto rounded-lg border border-white/10 bg-[#0d1117]/95 px-2 py-1.5 shadow-elevation-xl backdrop-blur-xl">
               <div className="flex min-w-0 items-center gap-2">
@@ -916,7 +917,7 @@ export function AiPipMonitor({
                 <span className="flex-none text-size-badge tabular-nums text-slate-500">
                   {labels.checkpointProgress(taskView.done, taskView.total)}
                 </span>
-                <button
+                <TapTarget
                   type="button"
                   onClick={() => setTaskExpanded(false)}
                   aria-expanded
@@ -925,7 +926,7 @@ export function AiPipMonitor({
                   className="grid h-5 w-5 flex-none place-items-center rounded-md text-slate-400 hover:bg-white/10 hover:text-slate-200"
                 >
                   <ChevronUp className="h-3 w-3" />
-                </button>
+                </TapTarget>
               </div>
               {taskView.task.requirements.length > 0 && (
                 <div

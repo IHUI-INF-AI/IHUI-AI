@@ -37,6 +37,7 @@ import type {
 import { invokeCapabilityApp } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { toast } from '@/components/common'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * 能力应用渲染器(2026-11-13 立)
@@ -579,7 +580,7 @@ function ButtonBlock({ block, runAction }: BlockProps) {
   if (block.kind !== 'button') return null
   const variant = block.variant ?? 'primary'
   return (
-    <button
+    <TapTarget
       type="button"
       disabled={pending}
       onClick={() => {
@@ -598,7 +599,7 @@ function ButtonBlock({ block, runAction }: BlockProps) {
       )}
     >
       {block.label}
-    </button>
+    </TapTarget>
   )
 }
 

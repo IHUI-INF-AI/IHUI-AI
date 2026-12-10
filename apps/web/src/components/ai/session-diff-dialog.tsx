@@ -12,7 +12,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronRight, FilePlus2 } from 'lucide-react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, TapTarget } from '@ihui/ui-react'
 import { useSessionDiffStore } from '@/stores/session-diff'
 
 /** 同文件多次编辑的次数徽章上限(超过显示 N+) */
@@ -48,7 +48,7 @@ export function SessionDiffDialog() {
               const isOpen = expanded[c.filePath] === true
               return (
                 <li key={c.filePath} className="rounded-lg border border-border bg-card">
-                  <button
+                  <TapTarget
                     type="button"
                     className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-body hover:bg-accent/50"
                     onClick={() =>
@@ -76,7 +76,7 @@ export function SessionDiffDialog() {
                         })}
                       </span>
                     )}
-                  </button>
+                  </TapTarget>
                   {isOpen && (
                     <div className="flex flex-col gap-2 px-3 pb-2">
                       <p className="text-label text-muted-foreground">

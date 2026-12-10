@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import { AlertTriangle, BookOpen, Braces, Copy, Sparkles, Trash2 } from 'lucide-react'
 
 import { toast } from '@/components/common'
@@ -121,7 +121,7 @@ export function RepoWikiPanel() {
           const Icon = CATEGORY_ICON[cat]
           const count = cards.filter((c) => c.category === cat).length
           return (
-            <button
+            <TapTarget
               key={cat}
               type="button"
               role="tab"
@@ -142,7 +142,7 @@ export function RepoWikiPanel() {
                   {count}
                 </span>
               )}
-            </button>
+            </TapTarget>
           )
         })}
       </div>
@@ -175,7 +175,7 @@ export function RepoWikiPanel() {
             >
               <div className="flex items-start gap-1.5">
                 <span className="min-w-0 flex-1 break-words font-medium">{c.title}</span>
-                <button
+                <TapTarget
                   type="button"
                   data-testid={`wiki-card-remove-${i}`}
                   aria-label={t('remove')}
@@ -183,7 +183,7 @@ export function RepoWikiPanel() {
                   className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
                 >
                   <Trash2 className="h-3 w-3" />
-                </button>
+                </TapTarget>
               </div>
               <div className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">
                 {c.content}

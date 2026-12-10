@@ -18,6 +18,7 @@ import {
   selectionToAnchor,
   updateAnnotationComment,
 } from '@/lib/annotations'
+import { TapTarget } from '@ihui/ui-react'
 
 interface ReplyAnnotationLayerProps {
   /** 所属 AI 回复消息 id */
@@ -228,7 +229,7 @@ export function ReplyAnnotationLayer({
             >
               {t('save')}
             </button>
-            <button
+            <TapTarget
               type="button"
               onClick={() => {
                 setPopover(null)
@@ -238,7 +239,7 @@ export function ReplyAnnotationLayer({
               data-testid="annotation-cancel"
             >
               {t('cancel')}
-            </button>
+            </TapTarget>
           </div>
         </div>
       )}
@@ -286,7 +287,7 @@ export function ReplyAnnotationLayer({
                     <span className="min-w-0 flex-1 break-words text-foreground/80">
                       {ann.comment}
                     </span>
-                    <button
+                    <TapTarget
                       type="button"
                       onClick={() => {
                         setEditingId(ann.id)
@@ -297,8 +298,8 @@ export function ReplyAnnotationLayer({
                       data-testid={`annotation-edit-${ann.id}`}
                     >
                       <Pencil className="h-2.5 w-2.5" />
-                    </button>
-                    <button
+                    </TapTarget>
+                    <TapTarget
                       type="button"
                       onClick={() => handleDelete(ann.id)}
                       aria-label={t('delete')}
@@ -306,7 +307,7 @@ export function ReplyAnnotationLayer({
                       data-testid={`annotation-delete-${ann.id}`}
                     >
                       <Trash2 className="h-2.5 w-2.5" />
-                    </button>
+                    </TapTarget>
                   </div>
 
                   {isInvalid && (
@@ -337,7 +338,7 @@ export function ReplyAnnotationLayer({
                         >
                           {t('save')}
                         </button>
-                        <button
+                        <TapTarget
                           type="button"
                           onClick={() => {
                             setEditingId(null)
@@ -347,7 +348,7 @@ export function ReplyAnnotationLayer({
                           data-testid={`annotation-edit-cancel-${ann.id}`}
                         >
                           {t('cancel')}
-                        </button>
+                        </TapTarget>
                       </div>
                     </div>
                   )}

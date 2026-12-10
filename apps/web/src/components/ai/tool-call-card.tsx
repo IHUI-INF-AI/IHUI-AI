@@ -67,6 +67,7 @@ import { streamKindForTool } from './progress-sections/tool-category'
 import { FilePreview, type ImagePreviewItem } from '@/components/media/FilePreview'
 import type { InlineDiffInfo } from './types'
 import type { DiffApplyStatus } from '@/stores/chat'
+import { TapTarget } from '@ihui/ui-react'
 
 interface ToolCallCardProps {
   toolName: string
@@ -471,7 +472,7 @@ function ToolArtifactMountBlock({
           {t('toolOutputArtifact')}
           {originalChars ? ` · ${originalChars} chars` : ''}
         </span>
-        <button
+        <TapTarget
           type="button"
           data-testid="tool-artifact-preview"
           disabled={busy !== 'idle'}
@@ -484,8 +485,8 @@ function ToolArtifactMountBlock({
             <FileText className="h-3 w-3" />
           )}
           {t('toolOutputPreview')}
-        </button>
-        <button
+        </TapTarget>
+        <TapTarget
           type="button"
           data-testid="tool-artifact-open"
           disabled={busy !== 'idle'}
@@ -494,7 +495,7 @@ function ToolArtifactMountBlock({
         >
           <ExternalLink className="h-3 w-3" />
           {t('toolOutputOpen')}
-        </button>
+        </TapTarget>
       </div>
       {expanded && (
         <pre
@@ -507,7 +508,7 @@ function ToolArtifactMountBlock({
       {(expanded || failed) && (
         <div className="mt-1 flex items-center gap-2">
           {expanded && nextOffset > 0 && (
-            <button
+            <TapTarget
               type="button"
               data-testid="tool-artifact-more"
               disabled={busy !== 'idle'}
@@ -516,7 +517,7 @@ function ToolArtifactMountBlock({
             >
               {busy === 'fetching' ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
               {t('toolOutputMore')}
-            </button>
+            </TapTarget>
           )}
           <p className="text-size-badge text-muted-foreground/70">
             {failed
@@ -855,7 +856,7 @@ function PresentedFilesBlock({ files }: { files: PresentedFileEntry[] }) {
       <StreamLabel>{t('presentedTitle', { count: files.length })}</StreamLabel>
       <div className="overflow-hidden rounded-md border border-stroke-subtle space-y-2">
         {files.map((file) => (
-          <button
+          <TapTarget
             key={file.path}
             type="button"
             title={file.path}
@@ -874,7 +875,7 @@ function PresentedFilesBlock({ files }: { files: PresentedFileEntry[] }) {
                 </span>
               ) : null}
             </span>
-          </button>
+          </TapTarget>
         ))}
       </div>
     </div>

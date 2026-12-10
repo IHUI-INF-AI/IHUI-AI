@@ -12,7 +12,7 @@ import { toast } from '@/components/common'
 
 import { fetchApi } from '@/lib/api'
 import { useClipboard } from '@/hooks/use-clipboard'
-import { Card, CardContent, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
+import { Card, CardContent, Tabs, TabsList, TabsTrigger, TabsContent, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 interface ApiKey {
@@ -311,13 +311,13 @@ export function SdkExamples(): React.JSX.Element {
             <Code2 className="h-4 w-4 text-primary" />
             <p className="text-body font-semibold">{t('sdkExamplesTitle')}</p>
           </div>
-          <button
+          <TapTarget
             onClick={() => setReveal((v) => !v)}
             className="flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             {reveal ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
             {reveal ? t('hideKey') : t('showKey')}
-          </button>
+          </TapTarget>
         </div>
         <p className="text-label text-muted-foreground">
           {t('keyFilledHint', { state: reveal ? t('keyStatePlain') : t('keyStateMasked') })}

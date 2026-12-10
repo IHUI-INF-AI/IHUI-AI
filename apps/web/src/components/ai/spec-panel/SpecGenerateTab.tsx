@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { MarkdownViewer } from '@/components/media/MarkdownViewer'
 import type { SpecPanelApi } from './useSpecPanel'
+import { TapTarget } from '@ihui/ui-react'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
@@ -30,7 +31,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
             <option value="image_description">截图描述</option>
           </select>
         </Tooltip>
-        <button
+        <TapTarget
           type="button"
           onClick={p.handleGenerateFromRequirement}
           disabled={p.genLoading || !p.requirementInput.trim()}
@@ -46,7 +47,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
             <MagicIcon className="h-3 w-3" />
           )}
           <span>{p.genLoading ? '生成中' : '生成 spec 草稿'}</span>
-        </button>
+        </TapTarget>
       </div>
       <textarea
         value={p.requirementInput}

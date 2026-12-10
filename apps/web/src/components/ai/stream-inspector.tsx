@@ -22,6 +22,7 @@ import {
   setStreamFrameCapture,
 } from '@ihui/api-client'
 import type { RawStreamFrame } from '@ihui/api-client'
+import { TapTarget } from '@ihui/ui-react'
 
 /** 列表最多渲染的帧数(完整数据仍可导出 JSONL;不做完整虚拟化,注明即可) */
 const RENDER_CAP = 300
@@ -100,7 +101,7 @@ export function StreamInspector() {
   return (
     <div className="flex flex-col gap-2" data-testid="stream-inspector">
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <TapTarget
           type="button"
           onClick={toggle}
           className={`inline-flex h-7 items-center gap-1 rounded-md px-2 text-label font-medium transition-colors ${
@@ -115,7 +116,7 @@ export function StreamInspector() {
             <Play className="h-3.5 w-3.5" aria-hidden />
           )}
           <span>{on ? t('stop') : t('start')}</span>
-        </button>
+        </TapTarget>
         <select
           value={kindFilter}
           onChange={(e) => setKindFilter(e.target.value)}
@@ -164,7 +165,7 @@ export function StreamInspector() {
             const isOpen = expandedSeq === f.seq
             return (
               <li key={f.seq} className="rounded-xs bg-muted/40">
-                <button
+                <TapTarget
                   type="button"
                   className="flex w-full items-center gap-2 px-1.5 py-0.5 text-left hover:bg-accent/50"
                   onClick={() => setExpandedSeq(isOpen ? null : f.seq)}
@@ -198,7 +199,7 @@ export function StreamInspector() {
                   >
                     <Copy className="h-3 w-3" />
                   </span>
-                </button>
+                </TapTarget>
                 {isOpen && (
                   <pre className="mx-1.5 mb-1 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-xs bg-background p-1.5 text-size-badge">
                     {f.raw.length > RAW_PREVIEW_CAP ? `${f.raw.slice(0, RAW_PREVIEW_CAP)}…` : f.raw}

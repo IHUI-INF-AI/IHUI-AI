@@ -13,6 +13,7 @@ import { StreamRow, type StreamStatus } from '@/components/chat/stream/stream-ui
 import { streamKindForTool } from './progress-sections/tool-category'
 import type { ToolCall } from '@ihui/types'
 import { advancePlayback, initialPlayback, traceStepDuration } from '@/lib/trace-replay'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * 回放步骤状态 → 活动行统一状态词汇。
@@ -111,7 +112,7 @@ export function TraceReplay({ toolCalls }: { toolCalls: ToolCall[] }) {
           {t('stepCounter', { current: pb.cursor + 1, total })}
         </span>
         <span className="flex-1" />
-        <button
+        <TapTarget
           type="button"
           onClick={handlePlay}
           disabled={total === 0}
@@ -120,8 +121,8 @@ export function TraceReplay({ toolCalls }: { toolCalls: ToolCall[] }) {
           className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none disabled:opacity-50"
         >
           {pb.playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-        </button>
-        <button
+        </TapTarget>
+        <TapTarget
           type="button"
           onClick={handleStep}
           disabled={pb.finished}
@@ -130,8 +131,8 @@ export function TraceReplay({ toolCalls }: { toolCalls: ToolCall[] }) {
           className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none disabled:opacity-50"
         >
           <SkipForward className="h-3.5 w-3.5" />
-        </button>
-        <button
+        </TapTarget>
+        <TapTarget
           type="button"
           onClick={handleReset}
           aria-label={t('reset')}
@@ -139,7 +140,7 @@ export function TraceReplay({ toolCalls }: { toolCalls: ToolCall[] }) {
           className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none"
         >
           <RotateCcw className="h-3.5 w-3.5" />
-        </button>
+        </TapTarget>
       </div>
 
       {/* 时间线 */}

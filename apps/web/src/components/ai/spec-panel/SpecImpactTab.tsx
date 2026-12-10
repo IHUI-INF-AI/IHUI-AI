@@ -7,13 +7,14 @@ import { Loader2, AlertTriangle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { SpecPanelApi } from './useSpecPanel'
 import { RISK_BADGE, RISK_LABEL } from './constants'
+import { TapTarget } from '@ihui/ui-react'
 
 export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
   const { t } = p
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <button
+        <TapTarget
           type="button"
           onClick={p.handleAnalyzeImpact}
           disabled={p.impactLoading}
@@ -29,7 +30,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
             <AlertTriangle className="h-3 w-3" />
           )}
           <span>{p.impactLoading ? '分析中' : '分析影响'}</span>
-        </button>
+        </TapTarget>
       </div>
       <textarea
         value={p.impactInput}

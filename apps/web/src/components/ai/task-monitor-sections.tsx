@@ -13,6 +13,7 @@ import { TaskContentGroupsView } from './d175-task-content-groups'
 import type { ToolTabKey } from './ai-side-panel-tools'
 // D179:监控区「关联 Issue」条(新文件组件,与本文件同挂 results 区首先例)
 import { LinkedIssueStrip } from '@/components/chat/issue-bind-dialog'
+import { TapTarget } from '@ihui/ui-react'
 
 /** 任务监控四区标识(G-63 遵循统一工程规范) */
 export type TaskZone = 'progress' | 'activity' | 'results' | 'auxiliary'
@@ -103,7 +104,7 @@ export function TaskMonitorZonesView({
         const expanded = containsActive || !collapsed.has(zone)
         return (
           <div key={zone} data-testid={`task-monitor-zone-${zone}`}>
-            <button
+            <TapTarget
               type="button"
               aria-expanded={expanded}
               data-testid={`task-monitor-zone-toggle-${zone}`}
@@ -114,7 +115,7 @@ export function TaskMonitorZonesView({
               <span className="text-size-badge font-normal text-muted-foreground">
                 {keys.length}
               </span>
-            </button>
+            </TapTarget>
             {expanded && (
               <>
                 {/* D175 任务内容聚合:挂在 results「结果与来源」区首,区内 Tab 子导航之前。
@@ -129,7 +130,7 @@ export function TaskMonitorZonesView({
                   className="flex flex-wrap gap-1 px-3 pb-1.5"
                 >
                   {keys.map((key) => (
-                    <button
+                    <TapTarget
                       key={key}
                       type="button"
                       role="tab"
@@ -146,7 +147,7 @@ export function TaskMonitorZonesView({
                       )}
                     >
                       {tTab(`tabs.${key}`)}
-                    </button>
+                    </TapTarget>
                   ))}
                 </div>
                 {containsActive && (

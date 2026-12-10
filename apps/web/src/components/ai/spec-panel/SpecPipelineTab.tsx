@@ -7,6 +7,7 @@ import { Loader2, Workflow, History, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { SpecPanelApi } from './useSpecPanel'
 import { STAGE_STATUS_BADGE } from './constants'
+import { TapTarget } from '@ihui/ui-react'
 
 export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
   const { t } = p
@@ -17,7 +18,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <TapTarget
           type="button"
           onClick={p.handleRunPipeline}
           disabled={p.pipelineLoading || !p.result?.spec}
@@ -33,7 +34,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
             <Workflow className="h-3 w-3" />
           )}
           <span>{p.pipelineLoading ? '执行中' : '启动全流程'}</span>
-        </button>
+        </TapTarget>
         <label className="flex items-center gap-1 text-label text-muted-foreground">
           <input
             type="checkbox"
