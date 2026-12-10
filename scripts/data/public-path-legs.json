@@ -1,8 +1,8 @@
 {
-  "$comment": "公网入口腿清单的唯一登记面 —— 唯一消费方 scripts/check-public-path-probe.mjs(只读探活尺子,判机器态,不进提交链不进 CI §12e;派发点 = scripts/git-guardian.mjs 的 auditPublicPathProbe 巡检轮)。立项凭据 = 台账票 G-960:2026-10-22 入口整条断流(www 522、api/sso/ai 530)而尺子一声没报,根因是靶钉在裸域只拿到 Cloudflare 边缘 301,结构上看不到真腿。纪律:① 每一行必须带「出处」(registeredIn,精确到 file:line 的仓内既有登记),不许凭记忆写路径;② 每行带 measuredOn/measured(现读时刻与实测状态形态),过期或取不到 ⇒ 尺子落 unjudged 不记绿;③ 台账整体必须带 expires,到期 = 靶清单重裁(§0.7 豁免会到期同族);④ 已知不存在的腿只能进 excluded 写明证据,不得挂成常红靶(§12e)。",
+  "$comment": "公网入口腿清单的唯一登记面 —— 唯一消费方 scripts/check-public-path-probe.mjs(只读探活尺子,判机器态,不进提交链不进 CI §12e;派发点 = scripts/git-guardian.mjs 的 auditPublicPathProbe 巡检轮)。立项凭据 = 台账票 G-960:2026-10-22 入口整条断流(www 522、api/sso/ai 530)而尺子一声没报,根因是靶钉在裸域只拿到 Cloudflare 边缘 301,结构上看不到真腿。纪律:① 每一行必须带「出处」(registeredIn,精确到 file:line 的仓内既有登记),不许凭记忆写路径;② 每行带 measuredOn/measured(现读时刻与实测状态形态),过期或取不到 ⇒ 尺子落 unjudged 不记绿;③ 台账整体必须带 expires,到期 = 靶清单重裁(§0.7 豁免会到期同族);④ 已知不存在的腿只能进 excluded 写明证据,不得挂成常红靶(§12e)。 2026-12-11 架构变更：主隧道 516969d7（Zero Trust remote config：www/aizhs.top/api/sso）+ legs 隧道 7c192d60（本地 ingress：bsm/file/ai/ssh/rdp/sso404）；旧 tunnel e675929a 已删除，凡 CNAME 仍指它的 hostname 一律 530。",
   "schema": 1,
   "ticket": "G-960",
-  "updatedOn": "2026-12-09",
+  "updatedOn": "2026-12-11",
   "expires": "2027-01-09",
   "legs": [
     {
@@ -26,18 +26,14 @@
       "role": "认证子域登录入口(分域 SSO;非主功能域,其余路径 307 跳回主域)",
       "origin": "127.0.0.1:8801",
       "registeredIn": [
-        "scripts/start-cloudflared-tunnel.ps1:18(bsm.aizhs.top → 127.0.0.1:8801)",
-        "deploy/scripts/prod-bundle/deploy.ps1:366(登录 https://bsm.aizhs.top/login)",
+        "scripts/start-cloudflared-tunnel.ps1（bsm.aizhs.top -> 127.0.0.1:8801）",
+        "deploy/scripts/prod-bundle/deploy.ps1:366（登录 https://bsm.aizhs.top/login）",
         "scripts/data/eo-origin-expectation.json rows[face=bsm.aizhs.top]",
-        "deploy/win/ihui-monitor.ps1:593(公网监控腿含 https://bsm.aizhs.top/)"
+        "deploy/win/ihui-monitor.ps1:593（公网监控腿含 https://bsm.aizhs.top/）",
+        "C:/Users/Administrator/.cloudflared/ihui-legs.yml（2026-12-11 起由 legs 隧道本地 ingress 承载）"
       ],
-      "measuredOn": "2026-12-09",
-      "measured": "502",
-      "status": "unavailable",
-      "unavailableReason": "2026-12-09 实测 https://bsm.aizhs.top/ 恒 502:该主机名 CNAME 指 e675929a-f6f0-4893-927e-4c823f9724e0.cfargotunnel.com(第三条隧道),其 ingress 指向本机已停跑的 8804/8805 老栈;本机 8804 转发层已就绪(IHUI-EDGE-8804 → 8801/8802),但请求从不进入本机(请求前后 cloudflared-api.log 增量 0、svc-edge-8804.log 无 request 行),且 %ProgramData%\\cloudflared 下无 CF API 凭据 ⇒ 无法在本机改绑。",
-      "ownerAction": "在 Cloudflare 控制台把 bsm.aizhs.top 的隧道绑定改到本机在跑的 CloudflaredApi 隧道(或把该隧道 ingress 的 8804/8805 改回 8801/8802);改完即恢复探活,无需改本仓。",
-      "statusSince": "2026-12-09",
-      "statusEvidence": "curl 502 ×3;本机三端口带 Host:bsm.aizhs.top 全 200;cloudflared-api.log 请求前后增量 0"
+      "measuredOn": "2026-12-11",
+      "measured": "200"
     },
     {
       "id": "api",
@@ -59,8 +55,10 @@
       "url": "https://file.aizhs.top/api/health",
       "role": "文件/静态腿(与 api 同源站 8802;根路径实测 404,故登记既有健康路径)",
       "origin": "127.0.0.1:8802",
-      "registeredIn": ["scripts/start-cloudflared-tunnel.ps1:19(file.aizhs.top → 127.0.0.1:8802)"],
-      "measuredOn": "2026-12-09",
+      "registeredIn": [
+        "scripts/start-cloudflared-tunnel.ps1:19(file.aizhs.top → 127.0.0.1:8802)"
+      ],
+      "measuredOn": "2026-12-11",
       "measured": "200"
     },
     {
@@ -73,23 +71,7 @@
         "scripts/start-cloudflared-tunnel.ps1:20(ai.aizhs.top → 127.0.0.1:8803)",
         "deploy/scripts/prod-bundle/health-check.ps1:103(http://localhost:8803/health)"
       ],
-      "measuredOn": "2026-12-09",
-      "measured": "200"
-    },
-    {
-      "id": "sso",
-      "host": "sso.aizhs.top",
-      "url": "https://sso.aizhs.top/realms/ihui/.well-known/openid-configuration",
-      "role": "IdP 腿(Keycloak 源站 8850;钉 realm `ihui` 的 OIDC 元数据端点 —— 它答 200 才证明「我们的 realm 在服务」,而 '/' 只证明边缘肯 302)",
-      "pathNote": "2026-10-25 现读:'/' 恒 302,跟 2 跳到 /admin/master/console/ 时该终页一度答 502(尺子实测;curl 复量 200)⇒ 管理台不是本腿的契约面,故钉 realm 元数据端点(实测 200)。",
-      "origin": "127.0.0.1:8850",
-      "registeredIn": [
-        "scripts/start-cloudflared-tunnel.ps1:21(sso.aizhs.top → 127.0.0.1:8850)",
-        "docs/port-management.md:94(8850 = 本地 Keycloak SSO 源站;sso 腿源站切换须三处同步,缺一条即直接 530)",
-        "apps/ai-service/app/core/sso.py:15(IdP issuer 形态 = /realms/<realm>,.well-known/openid-configuration 由此推出)",
-        "deploy/win/ihui-pg-backup.ps1:423(realm `ihui` 是 SSO 身份提供方的唯一落盘处)"
-      ],
-      "measuredOn": "2026-12-09",
+      "measuredOn": "2026-12-11",
       "measured": "200"
     }
   ],
@@ -102,12 +84,17 @@
     {
       "host": "rdp.aizhs.top",
       "reason": "tcp://127.0.0.1:3389 与 ssh://127.0.0.1:22 两条 ingress 规则不是 HTTP 腿,本尺子(按状态行判据)判不了 ⇒ 不入册,免得把'判不了'记成'没问题'。",
-      "evidence": "scripts/start-cloudflared-tunnel.ps1:22-23"
+      "evidence": "scripts/start-cloudflared-tunnel.ps1（rdp/ssh 两条 TCP ingress 注释）"
     },
     {
       "host": "img.aizhs.top",
       "reason": "deploy/cdn-server.js:253 规划过该腿,但 2026-10-25 实测 DNS 直接 NXDOMAIN(curl exit 6,连不上)⇒ 该腿当前不存在。挂进 legs 就是恒红靶(§12e);要它进射程得先在 DNS/控制台确认上线,并把 measuredOn/measured 刷新。",
       "evidence": "2026-10-25 现读:nslookup img.aizhs.top = Non-existent domain;curl -s -o /dev/null -w '%{http_code}' = 000"
+    },
+    {
+      "host": "sso.aizhs.top",
+      "reason": "企业 SSO（Keycloak realm ihui，8850）从未在本机部署：进程表无 Keycloak、ai-service .env 无任何 SSO_ 配置、8850 无监听。2026-12-11 起该 hostname 已改由 legs 隧道 7c192d60 本地 ingress 返回 404（此前 502 会让探针误判为\"后端挂了\"）。将来部署 Keycloak 后再把该腿移回 legs 并刷新 measured。",
+      "evidence": "2026-12-11 现读：Get-NetTCPConnection 8850 无监听；apps/ai-service/.env 无 SSO_ 键（sso.py 默认未启用 oidc provider）；https://sso.aizhs.top/ = 404（ihui-legs.yml http_status:404）"
     }
   ],
   "callbackLegsComment": "第三方会 POST 进来的回调腿 —— 消费方 = scripts/check-public-path-probe.mjs 的 --callback-redirect(只读,按 GET 不跟随的状态码判方法会不会被降级重定向吃掉;零 POST,不给自家威胁检测层投喂假签名请求)。2026-10-29 立:GitHub App 回调配在裸域,裸域在 CF 边缘恒 301 → www,跟随方按 RFC 9110 §15.4 把 POST 变 GET ⇒ 收到的是 GET /api/github-app/webhook 404(单档日志 2154 条),投递判失败并重试成洪。〔同日 09:5x 实测更正:https 裸域规则已存成 308,按 (文件,pid) 边界配对 reqId 量到该路径的入站从 GET/404 洪转为 POST/2xx;但 80 端口那条裸域规则仍是 301,而当时三条腿全不在它射程内 ⇒ 尺子报『全绿』看不见半条没改完,故补第 4 条 http-apex 腿。另现读 05:00 起同一接收路径的入站 Host 里出现 api.aizhs.top 直达臂(提供方侧配置变更,非我方动作,归因未判定)。〕",
