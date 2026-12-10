@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Check, CheckCircle2, Loader2, Sparkles } from 'lucide-react'
 import { QRCodeCanvas } from 'qrcode.react'
@@ -55,6 +56,9 @@ type PaymentMethod = 'wechat' | 'alipay'
 const formatCNY = (cents: number) => formatCnyCents(cents, { digits: 2 })
 
 export default function VipCreditsPage() {
+  const t = useTranslations('vip')
+  const tc = useTranslations('common')
+  const tp = useTranslations('payment.checkout')
   const [method, setMethod] = React.useState<PaymentMethod>('wechat')
   const [order, setOrder] = React.useState<OrderResult | null>(null)
   const [paid, setPaid] = React.useState(false)
@@ -109,10 +113,10 @@ export default function VipCreditsPage() {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
         <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-500" />
-        <h1 className="text-display font-bold tracking-tight">点数已到账</h1>
-        <p className="text-body text-muted-foreground">现在可以继续创作，点数不过期。</p>
+        <h1 className="text-display font-bold tracking-tight">{t('creditsArrived')}</h1>
+        <p className="text-body text-muted-foreground">{t('creditsArrivedHint')}</p>
         <Button asChild>
-          <Link href="/vip">返回会员页</Link>
+          <Link href="/vip">{t('backToVip')}</Link>
         </Button>
       </div>
     )
@@ -124,24 +128,27 @@ export default function VipCreditsPage() {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
         <h1 className="text-display font-bold tracking-tight">
-          {isAlipay ? '支付宝扫码支付' : '微信扫码支付'}
+          {isAlipay ? t('scanTitleAlipay') : t('scanTitleWechat')}
         </h1>
         <p className="text-body text-muted-foreground">
-          金额：<span className="font-bold text-foreground">{formatCNY(order.amount)}</span>
+          {t('amountLabel')}
+          <span className="font-bold text-foreground">{formatCNY(order.amount)}</span>
         </p>
         <div className="flex justify-center rounded-lg border border-stroke-subtle bg-white p-3">
           <QRCodeCanvas value={qrValue} size={240} level="M" />
         </div>
         <p className="text-label text-muted-foreground">
-          {isAlipay ? '请用支付宝扫描二维码完成支付' : '请用微信扫描二维码完成支付'}
+          {isAlipay ? t('scanHintAlipay') : t('scanHintWechat')}
         </p>
         <p className="flex items-center justify-center gap-1 text-label text-muted-foreground">
           <Loader2 className="h-3 w-3 animate-spin" />
-          等待支付确认中，支付完成后本页自动更新
+          {t('waitingPay')}
         </p>
-        <p className="text-label text-muted-foreground">订单号：{order.orderNo}</p>
+        <p className="text-label text-muted-foreground">
+          {tc('orderNoLabel')}: {order.orderNo}
+        </p>
         <Button variant="outline" onClick={() => setOrder(null)}>
-          返回
+          {tc('back')}
         </Button>
       </div>
     )
@@ -151,7 +158,7 @@ export default function VipCreditsPage() {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
         <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-4 text-body text-amber-700">
-          支付通道暂未开通，订单已创建但无法支付。订单号：{order.orderNo}
+          {t('payChannelUnavailable')} {tc('orderNoLabel')}: {order.orderNo}
         </div>
         <Button asChild>
           <Link href="/vip">返回会员页</Link>
@@ -164,10 +171,10 @@ export default function VipCreditsPage() {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-body text-destructive">
-          下单失败：{order.payInfo.error}
+          {t('orderFailed')}: {order.payInfo.error}
         </div>
         <Button variant="outline" onClick={() => setOrder(null)}>
-          返回
+          {tc('back')}
         </Button>
       </div>
     )
@@ -180,15 +187,15 @@ export default function VipCreditsPage() {
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight min-[768px]:text-display">
           <Sparkles className="h-6 w-6 text-amber-500" />
-          算力包
+          {t('creditsTitle')}
         </h1>
-        <p className="text-label text-muted-foreground">点数用完随时续购，不绑会员档位，不过期。</p>
+        <p className="text-label text-muted-foreground">{t('creditsSubtitle')}</p>
       </header>
 
       {isLoading ? (
         <div className="flex items-center justify-center py-8 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          加载中
+          {tc('loading')}
         </div>
       ) : error ? (
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
@@ -196,7 +203,7 @@ export default function VipCreditsPage() {
         </div>
       ) : !product ? (
         <div className="rounded-lg border border-dashed p-6 text-center text-body text-muted-foreground">
-          算力包暂未上架
+          {t('creditsNotListed')}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-5">
@@ -217,10 +224,12 @@ export default function VipCreditsPage() {
                   <span className="text-display font-bold min-[768px]:text-3xl">
                     {formatCNY(product.priceCents)}
                   </span>
-                  <span className="text-body text-muted-foreground">一次购买</span>
+                  <span className="text-body text-muted-foreground">{t('creditsOneTime')}</span>
                 </div>
                 <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-body text-amber-700">
-                  含 {new Intl.NumberFormat().format(product.pointsIncluded ?? 0)} 点，点数不过期
+                  {t('creditsPointsIncluded', {
+                    points: new Intl.NumberFormat().format(product.pointsIncluded ?? 0),
+                  })}
                 </div>
                 <p className="text-body text-muted-foreground">{product.promise}</p>
                 {product.deliverables.length > 0 ? (
@@ -240,13 +249,13 @@ export default function VipCreditsPage() {
           <div className="min-[1024px]:col-span-2">
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">选择支付方式</CardTitle>
+                <CardTitle className="text-base">{t('choosePayment')}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
                 {(
                   [
-                    { id: 'wechat' as const, label: '微信支付' },
-                    { id: 'alipay' as const, label: '支付宝' },
+                    { id: 'wechat' as const, label: tp('wechat') },
+                    { id: 'alipay' as const, label: tp('alipay') },
                   ] satisfies { id: PaymentMethod; label: string }[]
                 ).map((m) => (
                   <label
@@ -276,7 +285,7 @@ export default function VipCreditsPage() {
 
                 {orderMut.isError ? (
                   <p className="pt-2 text-body text-destructive">
-                    下单失败：{(orderMut.error as Error).message}
+                    {t('orderFailed')}: {(orderMut.error as Error).message}
                   </p>
                 ) : null}
 
@@ -287,7 +296,7 @@ export default function VipCreditsPage() {
                   onClick={() => orderMut.mutate(product.id)}
                 >
                   {orderMut.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  立即购买
+                  {t('purchaseOnce')}
                 </Button>
               </CardContent>
             </Card>
