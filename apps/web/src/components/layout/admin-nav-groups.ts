@@ -701,6 +701,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: SlidersHorizontal,
         dynamicLabel: '大模型配置',
       },
+      // 2026-12-11:定价管控台能看缺价/猜价/无来源留痕并内联改价,原先只能手敲 URL。
+      {
+        href: '/admin/model-pricing-console',
+        labelKey: 'dashboard',
+        icon: BadgeDollarSign,
+        dynamicLabel: '定价管控台',
+      },
       // P0-5 模型 API 中转站(2026-07-29 立,5 个入口)
       { href: '/admin/relay', labelKey: 'adminRelayOverview', icon: Zap },
       { href: '/admin/relay/models', labelKey: 'adminRelayModels', icon: Package },
