@@ -197,7 +197,6 @@
 // input: apps/web/app/(main)/admin/member/companies/page.tsx db81e84b6405f7218d825c23fc80efe03f8bb4db647dbdb1884049ea409b9868
 // input: apps/web/app/(main)/admin/member/company-types/page.tsx 7cf0290e51bb4f58ca95bb6b6419f0abe5bdddc2c3939d62e8af336ab33e09a3
 // input: apps/web/app/(main)/admin/member/departments/page.tsx dd5d09e22d531d98008fbcf0b1884610c4e06586bc1453308c232f37eb674886
-// input: apps/web/app/(main)/admin/member/logs/page.tsx ab0b0215b011530150d80b20716182251c5eee7bb570ba06970cb7908e634493
 // input: apps/web/app/(main)/admin/member/permissions/page.tsx 13fca08e91fb5b4e3e6150e6eaa140ea9d5a1002ac3032e14ca3c5f14705c403
 // input: apps/web/app/(main)/admin/member/roles/page.tsx 2f377b20711b124a40df2090646f060461f805c205a6f4da0e37203c9666d2c2
 // input: apps/web/app/(main)/admin/member/unaudited/page.tsx 5e69b0061b183733aa45ecd858c8fcd7f1bbf4e0802636952bbd49e24269d187
@@ -347,9 +346,7 @@
 // input: apps/web/app/(main)/admin/vip-funnel/page.tsx a2e2880fb0fd51d55beb245caa28c3ca236e3d38ae245562ece439202143a575
 // input: apps/web/app/(main)/admin/visit-tracking/page.tsx 5d9e767b4ea15d252e5898bf915e45477f916a2296856b74e6023e83e3550d8d
 // input: apps/web/app/(main)/admin/visit-trend/page.tsx b0b3422de4941877f54aa2bb61423b707d3c387950a7921d394a707b22ded423
-// input: apps/web/app/(main)/admin/wallet/page.tsx bf6990fe6881175b7f448721c6d3c6069a777cd3d94be6e103da88636ecb617b
 // input: apps/web/app/(main)/admin/wechat-hub/page.tsx 83b71c39acc048a06165b74a7735c5ac2e50047fea4252db12d2e7634955cffd
-// input: apps/web/app/(main)/admin/withdrawal/page.tsx 63035106fd1fe0c3df97a8c1fe5eea8b2e9f796be985271d4f89e49063016060
 // input: apps/web/app/(main)/admin/workflows/page.tsx f7e58a661e0e06ea63556f51e08ec30133be0f31f194f3b1e8e08331990b7e7d
 // input: apps/web/app/(main)/admin/zhs-activity/page.tsx 0f948992d3b98089878e876c14d0475be8dc49a4bc17484d9c80afcdfc912d7f
 // input: apps/web/app/(main)/admin/zhs-agent/page.tsx c0f6751f462a6057d56d32cb088d09c6c612c3055daa8d33fc64f0c8bfa7cdc5
@@ -1142,7 +1139,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/member/companies', param: false, group: 'admin' },
   { path: '/admin/member/company-types', param: false, group: 'admin' },
   { path: '/admin/member/departments', param: false, group: 'admin' },
-  { path: '/admin/member/logs', param: false, group: 'admin' },
   { path: '/admin/member/permissions', param: false, group: 'admin' },
   { path: '/admin/member/roles', param: false, group: 'admin' },
   { path: '/admin/member/unaudited', param: false, group: 'admin' },
@@ -1291,9 +1287,7 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/vip-funnel', param: false, group: 'admin' },
   { path: '/admin/visit-tracking', param: false, group: 'admin' },
   { path: '/admin/visit-trend', param: false, group: 'admin' },
-  { path: '/admin/wallet', param: false, group: 'admin' },
   { path: '/admin/wechat-hub', param: false, group: 'admin' },
-  { path: '/admin/withdrawal', param: false, group: 'admin' },
   { path: '/admin/workflows', param: false, group: 'admin' },
   { path: '/admin/zhs-activity', param: false, group: 'admin' },
   { path: '/admin/zhs-agent', param: false, group: 'admin' },
