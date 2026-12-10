@@ -269,6 +269,10 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
     '/admin/members': '/admin/users',
     '/admin/member/users': '/admin/users',
     '/admin/auth-user-vip': '/admin/users',
+    '/admin/providers-health': '/admin/backend-health',
+    '/admin/behavior': '/admin/behavior-analytics',
+    '/admin/edu-settings': '/admin/edu',
+    '/admin/meta-learner': '/admin/edu',
   }
   const activePath = WORKSPACE_ACTIVE_HREF[pathname] ?? pathname
   const isActive = (href: string) =>
