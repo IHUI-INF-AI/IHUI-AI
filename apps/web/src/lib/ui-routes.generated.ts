@@ -707,7 +707,6 @@
 // input: apps/web/app/(main)/member/help/page.tsx c6fef240935f755d5fffca87c6d5900766bf23d10b913a13c10f28451897a551
 // input: apps/web/app/(main)/member/history/page.tsx ab2065350d5aaad0a661d4d8b26992b1d405b562125aa9d6d057b6953b84dcd3
 // input: apps/web/app/(main)/member/settings/page.tsx 3a0fb7da21093eaf906beb955b7e730c7fa9ba2870db9117b6f2f581578d5070
-// input: apps/web/app/(main)/member/subscription/page.tsx d500f1812b2dab7cca4b8669b7eb194198091639e341100e706482457986291b
 // input: apps/web/app/(main)/members/page.tsx dd7ecafa52a4019314119737672cb22433af4d39ef93ffb8df5501f01d541e4c
 // input: apps/web/app/(main)/memory-manager/page.tsx 6be8d253b99e384b8be559d28d8828ed22f7af5ac7d7e735b39dcf4d475f2e2a
 // input: apps/web/app/(main)/memory/[id]/page.tsx aa87c22226e7b4f4618429c44041536bd60b8774b1a7109580b93eadb0363876
@@ -1661,7 +1660,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/member/help', param: false, group: 'member' },
   { path: '/member/history', param: false, group: 'member' },
   { path: '/member/settings', param: false, group: 'member' },
-  { path: '/member/subscription', param: false, group: 'member' },
   { path: '/members', param: false, group: 'members' },
   { path: '/memory', param: false, group: 'memory' },
   { path: '/memory-manager', param: false, group: 'memory-manager' },

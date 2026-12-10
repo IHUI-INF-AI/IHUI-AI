@@ -640,7 +640,7 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
           {
             name: '会员订阅',
             summary: '订阅计划、续费与退款。',
-            href: '/member/subscription',
+            href: '/user/subscription',
             pages: [p('退款', '/refund'), p('邀请奖励', '/invitations')],
           },
         ],
@@ -743,7 +743,7 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
           {
             name: '会员订阅',
             summary: '会员订阅计划与续费。',
-            href: '/member/subscription',
+            href: '/user/subscription',
           },
           {
             name: '开发者账单',

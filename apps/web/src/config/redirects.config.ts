@@ -187,6 +187,9 @@ export const vueToNextRedirects = [
   { source: '/hr', destination: '/domains/hr', permanent: true },
   { source: '/domains', destination: '/company', permanent: true },
   { source: '/member', destination: '/member/dashboard', permanent: true },
+  // 2026-12-10 会员订阅重复页收敛:旧 /member/subscription 接错社交流水接口,
+  // 真实订阅(套餐/续费/自动续费/合同)统一到 /user/subscription,旧书签 308 归一。
+  { source: '/member/subscription', destination: '/user/subscription', permanent: true },
   { source: '/messages', destination: '/messages/notice', permanent: true },
   { source: '/share', destination: '/', permanent: true },
   { source: '/skills', destination: '/skills/market', permanent: true },
