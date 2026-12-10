@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Check, CheckCircle2, Loader2, Sparkles } from 'lucide-react'
 import { QRCodeCanvas } from 'qrcode.react'
@@ -59,6 +59,9 @@ export default function VipCreditsPage() {
   const t = useTranslations('vip')
   const tc = useTranslations('common')
   const tp = useTranslations('payment.checkout')
+  const locale = useLocale()
+  /** 商品名/承诺/交付项来自 DB 单语言字段：中文环境原样展示，其余语言用 i18n 模板兜底 */
+  const isZh = locale.startsWith('zh')
   const [method, setMethod] = React.useState<PaymentMethod>('wechat')
   const [order, setOrder] = React.useState<OrderResult | null>(null)
   const [paid, setPaid] = React.useState(false)
@@ -71,6 +74,12 @@ export default function VipCreditsPage() {
       })),
   })
   const product = data?.products?.[0]
+  const pointsLabel = new Intl.NumberFormat(locale).format(product?.pointsIncluded ?? 0)
+  const deliverables = !product
+    ? []
+    : isZh
+      ? product.deliverables
+      : [t('creditsDeliverableModels'), t('creditsDeliverableExpire')]
 
   const orderMut = useMutation({
     mutationFn: (productId: string) =>
@@ -211,7 +220,7 @@ export default function VipCreditsPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center justify-between gap-2 text-heading">
-                  <span>{product.name}</span>
+                  <span>{isZh ? product.name : t('creditsPackName', { points: pointsLabel })}</span>
                   {product.badge ? (
                     <span className="rounded-md bg-amber-500/15 px-2 py-1 text-label text-amber-700">
                       {product.badge}
@@ -231,10 +240,12 @@ export default function VipCreditsPage() {
                     points: new Intl.NumberFormat().format(product.pointsIncluded ?? 0),
                   })}
                 </div>
-                <p className="text-body text-muted-foreground">{product.promise}</p>
-                {product.deliverables.length > 0 ? (
+                <p className="text-body text-muted-foreground">
+                  {isZh ? product.promise : t('creditsPromise')}
+                </p>
+                {deliverables.length > 0 ? (
                   <ul className="space-y-2 text-body">
-                    {product.deliverables.map((item) => (
+                    {deliverables.map((item) => (
                       <li key={item} className="flex items-start gap-2">
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
                         <span>{item}</span>

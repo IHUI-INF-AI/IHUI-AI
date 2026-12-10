@@ -6,6 +6,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import type { CSSProperties } from 'react'
 
 /**
@@ -26,6 +27,8 @@ import type { CSSProperties } from 'react'
 interface FamilyItem {
   href: string
   label: string
+  /** i18n 键（nav 命名空间）；缺省用中文 label 原样渲染，逐族迁移不回归 */
+  labelKey?: string
   /**
    * 额外的「当前页」判定前缀(仅影响高亮,不影响跳转)。
    * 站内消息是 /messages/:type 动态路由,导航项指向 /messages/notice,
@@ -37,6 +40,8 @@ interface FamilyItem {
 interface Family {
   /** 无障碍标签 */
   ariaLabel: string
+  /** i18n 键（nav 命名空间）；缺省用中文 ariaLabel */
+  ariaLabelKey?: string
   items: FamilyItem[]
   /** 额外的前缀(动态路由,如 /messages/:type),参与「是否属于本族」判定,不出现在导航里 */
   extraPrefixes?: string[]
@@ -248,12 +253,13 @@ const FAMILIES: Family[] = [
   },
   {
     ariaLabel: '会员与定价导航',
+    ariaLabelKey: 'membershipNavAria',
     items: [
-      { href: '/vip', label: '会员中心' },
-      { href: '/pricing', label: '会员定价' },
-      { href: '/models-pricing', label: '模型定价' },
-      { href: '/vip/referral', label: '推广中心' },
-      { href: '/vip/trader', label: '交易者方案' },
+      { href: '/vip', label: '会员中心', labelKey: 'membershipCenter' },
+      { href: '/pricing', label: '会员定价', labelKey: 'membershipPricing' },
+      { href: '/models-pricing', label: '模型定价', labelKey: 'modelPricingNav' },
+      { href: '/vip/referral', label: '推广中心', labelKey: 'referralCenter' },
+      { href: '/vip/trader', label: '交易者方案', labelKey: 'traderPlans' },
     ],
   },
   {
@@ -281,7 +287,8 @@ const LOCALE_PREFIXES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']
 
 function stripLocale(pathname: string): string {
   const segments = pathname.split('/').filter(Boolean)
-  if (segments.length > 0 && LOCALE_PREFIXES.includes(segments[0])) {
+  const first = segments[0]
+  if (first && LOCALE_PREFIXES.includes(first)) {
     return `/${segments.slice(1).join('/')}`
   }
   return pathname || '/'
@@ -292,7 +299,10 @@ function matches(pathname: string, href: string): boolean {
 }
 
 function isActive(pathname: string, item: FamilyItem): boolean {
-  return matches(pathname, item.href) || (item.activePrefix ? matches(pathname, item.activePrefix) : false)
+  return (
+    matches(pathname, item.href) ||
+    (item.activePrefix ? matches(pathname, item.activePrefix) : false)
+  )
 }
 
 function familyOwns(pathname: string, family: Family): boolean {
@@ -331,23 +341,38 @@ const PILL_IDLE: CSSProperties = {
 
 export function FamilyNavBar() {
   const pathname = stripLocale(usePathname() ?? '/')
+  const tn = useTranslations('nav')
   const family = findFamily(pathname)
   if (!family) return null
+  /** 有 i18n 键且键存在才翻译，否则原样中文（逐族迁移的安全网） */
+  const tr = (key: string | undefined, fallback: string) =>
+    key && tn.has(key) ? tn(key) : fallback
 
   return (
     <nav
-      aria-label={family.ariaLabel}
+      aria-label={tr(family.ariaLabelKey, family.ariaLabel)}
       className="flex shrink-0 gap-2 overflow-x-auto border-b border-stroke-subtle bg-shell-panel px-4 py-2"
     >
       {family.items.map((item) => {
         const active = isActive(pathname, item)
+        const text = tr(item.labelKey, item.label)
         return active ? (
-          <span key={item.href} aria-current="page" className="text-body-sm font-semibold" style={PILL_ACTIVE}>
-            {item.label}
+          <span
+            key={item.href}
+            aria-current="page"
+            className="text-body-sm font-semibold"
+            style={PILL_ACTIVE}
+          >
+            {text}
           </span>
         ) : (
-          <Link key={item.href} href={item.href} className="text-body-sm font-medium" style={PILL_IDLE}>
-            {item.label}
+          <Link
+            key={item.href}
+            href={item.href}
+            className="text-body-sm font-medium"
+            style={PILL_IDLE}
+          >
+            {text}
           </Link>
         )
       })}

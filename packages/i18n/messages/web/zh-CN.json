@@ -21588,7 +21588,13 @@
     "unknown": "未知",
     "forge": "研发流水线",
     "moreGroupLabel": "更多",
-    "marketShort": "市场"
+    "marketShort": "市场",
+    "membershipNavAria": "会员与定价导航",
+    "membershipCenter": "会员中心",
+    "membershipPricing": "会员定价",
+    "modelPricingNav": "模型定价",
+    "referralCenter": "推广中心",
+    "traderPlans": "交易者方案"
   },
   "news": {
     "allCategories": "全部分类",
@@ -25790,7 +25796,11 @@
     "countUnit": "{count} 笔",
     "dealSuffix": "{amount} 成交",
     "traderBody": "操盘手/矩阵账号方案已并入企业版，按席位与交付内容单独报价。",
-    "viewEnterprise": "查看企业版方案"
+    "viewEnterprise": "查看企业版方案",
+    "creditsPackName": "{points} 点算力包",
+    "creditsPromise": "点数按量续购，永久不过期",
+    "creditsDeliverableModels": "所有已开通模型可用",
+    "creditsDeliverableExpire": "点数不过期"
   },
   "wallet": {
     "ledgerTitle": "账户流水",
