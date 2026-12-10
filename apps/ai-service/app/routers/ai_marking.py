@@ -115,6 +115,18 @@ _POOL_VISION_PRIORITY: tuple[str, ...] = (
 _POOL_VISION_TTL_SECONDS = 300
 _pool_vision_cache: dict[str, Any] = {"at": 0.0, "models": []}
 
+# 号池里有些档虽然被标了 supports_vision,但实测不适合批改作业图:
+# 直播/机器人/纯文本指令/向量类模型会答非所问。它们排到号池末尾,
+# 自动档不要先投给它们(不是剔除:真没别的档时仍可作为最后一搏)。
+_POOL_VISION_DEMOTE: tuple[str, ...] = (
+    "-live",
+    "robotics",
+    "gemma-",
+    "embedding",
+    "-tts",
+    "-realtime",
+)
+
 # 视觉调用总预算:候选表最长可到 60+ 档(号池全量),每档默认 30s 超时,
 # 若前面的档全挂会把一次批改拖成小时级。超出预算即收手,把已积累的错误原样报出。
 _VISION_TOTAL_BUDGET_SECONDS = 150.0
@@ -153,11 +165,14 @@ async def _pool_vision_models() -> list[str]:
         model_id = str(row["model_id"] or "")
         if not provider or not model_id:
             continue
-        rank = (
+        base = (
             _POOL_VISION_PRIORITY.index(provider)
             if provider in _POOL_VISION_PRIORITY
             else len(_POOL_VISION_PRIORITY)
         )
+        # 厂商优先序在前(×10),不合适的型号只在同厂商内降权(+5),
+        # 保证「gemini 的不合适档」仍然排在「不熟厂商的正常档」前面。
+        rank = base * 10 + (5 if any(tag in model_id.lower() for tag in _POOL_VISION_DEMOTE) else 0)
         ranked.append((rank, model_id, f"{provider}/{model_id}"))
     ranked.sort()
     models = [item[2] for item in ranked]

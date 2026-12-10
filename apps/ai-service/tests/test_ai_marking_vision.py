@@ -189,6 +189,26 @@ class TestVisionCatalog:
         assert "超出预算" in (err or "")
         assert called == [], "预算为零时一次上游调用都不该发"
 
+    async def test_pool_demotes_non_grading_models(self, monkeypatch):
+        """号池里被标了视觉但不能批改的型号(直播/机器人/纯文本指令)要排到同厂商末尾。"""
+
+        class _FakePool:
+            async def fetch(self, sql):  # noqa: ARG002 - 只用返回值
+                return [
+                    {"provider_code": "gemini", "model_id": "gemini-3.8-live"},
+                    {"provider_code": "gemini", "model_id": "gemini-robotics-er-2-streaming-preview"},
+                    {"provider_code": "gemini", "model_id": "gemini-3-flash-preview"},
+                ]
+
+        async def fake_pool():
+            return _FakePool()
+
+        monkeypatch.setattr(ai_marking, "get_shared_pool", fake_pool)
+        monkeypatch.setattr(ai_marking, "_pool_vision_cache", {"at": 0.0, "models": []})
+        models = await ai_marking._pool_vision_models()
+        assert models[0] == "gemini/gemini-3-flash-preview"
+        assert models[-1].endswith("-live") or "robotics" in models[-1]
+
     async def test_models_payload_has_source_and_build(self, monkeypatch):
         """清单要能分清「号池档」和「目录档」,并带代码指纹(build)用于确认装车。"""
 
