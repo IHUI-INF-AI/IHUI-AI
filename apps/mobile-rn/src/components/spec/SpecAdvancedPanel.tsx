@@ -15,7 +15,7 @@
  * 需求生成在主生成面板内完成；流水线/watch 在 `SpecOpsPanel` 内完成。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Platform, Pressable, Text, TextInput, View } from 'react-native'
+import { Platform, Text, TextInput, View } from 'react-native'
 import {
   abandonSpecBranch,
   analyzeSpecImpact,
@@ -43,7 +43,7 @@ import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { CategoryMenu } from '@ihui/rn-app'
 import { useTheme } from '../../context/ThemeContext'
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 export interface SpecAdvancedPanelProps {
   t: TFunction
@@ -121,7 +121,7 @@ function ActionButton({
         ? 'text-white dark:text-neutral-900'
         : 'text-white'
   return (
-    <Pressable
+    <Tappable
       onPress={onPress}
       disabled={disabled || busy}
       className={`mb-2 mr-2 flex-row items-center justify-center rounded-lg px-4 py-2.5 ${toneClass} ${
@@ -135,7 +135,7 @@ function ActionButton({
         />
       ) : null}
       <Text className={`ml-2 text-sm font-semibold ${textClass}`}>{label}</Text>
-    </Pressable>
+    </Tappable>
   )
 }
 

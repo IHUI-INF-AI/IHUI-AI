@@ -151,7 +151,7 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
             adminOnly: true,
             pages: [
               p('系统操作日志', '/admin/system/operation-logs'),
-              p('授权审计', '/admin/oauth/audit'),
+              p('授权审计', '/admin/oauth-audit-dashboard'),
             ],
           },
           {
@@ -1205,7 +1205,7 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
           {
             name: '授权审计',
             summary: 'OAuth 审计、应用与令牌。',
-            href: '/admin/oauth/audit',
+            href: '/admin/oauth-audit-dashboard',
             adminOnly: true,
             pages: [
               p('授权审计看板', '/admin/oauth-audit-dashboard'),

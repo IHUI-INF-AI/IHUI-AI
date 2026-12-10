@@ -42,7 +42,7 @@ import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { SpecAdvancedPanel } from './SpecAdvancedPanel'
 import { SpecOpsPanel } from './SpecOpsPanel'
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 export interface SpecGeneratePanelProps {
   t: TFunction
@@ -457,7 +457,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           {SCOPES.map((s) => {
             const active = scopeType === s.key
             return (
-              <Pressable
+              <Tappable
                 key={s.key}
                 onPress={() => setScopeType(s.key)}
                 disabled={busy}
@@ -476,7 +476,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 >
                   {t(s.label)}
                 </Text>
-              </Pressable>
+              </Tappable>
             )
           })}
         </View>
@@ -525,14 +525,14 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
               <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                 {t('spec.resultTitle')}
               </Text>
-              <Pressable
+              <Tappable
                 onPress={() => void copySpec()}
                 className="rounded-md border border-neutral-200 px-2 py-1 dark:border-neutral-700"
               >
                 <Text className="text-xs text-neutral-700 dark:text-neutral-300">
                   {t('spec.copySpec')}
                 </Text>
-              </Pressable>
+              </Tappable>
             </View>
             {copyNotice ? (
               <Text className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
@@ -607,11 +607,11 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
                   {t('spec.historyTitle')}
                 </Text>
-                <Pressable onPress={() => void refreshHistory()} disabled={historyBusy}>
+                <Tappable onPress={() => void refreshHistory()} disabled={historyBusy}>
                   <Text className="text-xs text-neutral-500 dark:text-neutral-400">
                     {t(historyBusy ? 'common.loading' : 'common.retry')}
                   </Text>
-                </Pressable>
+                </Tappable>
               </View>
               {historyError ? (
                 <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{historyError}</Text>
@@ -630,7 +630,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 </Text>
               ) : null}
               {history.map((entry) => (
-                <Pressable
+                <Tappable
                   key={entry.timestamp}
                   onPress={() => void onLoadVersion(entry.timestamp)}
                   disabled={versionBusy !== ''}
@@ -652,7 +652,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                       {entry.summary}
                     </Text>
                   ) : null}
-                </Pressable>
+                </Tappable>
               ))}
               {loadedVersion ? (
                 <Text className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">
@@ -712,14 +712,14 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   {t('spec.tasksTitle')}
                 </Text>
                 {tasks?.tasks.length ? (
-                  <Pressable
+                  <Tappable
                     onPress={() => void copyTasks()}
                     className="rounded-md border border-neutral-200 px-2 py-1 dark:border-neutral-700"
                   >
                     <Text className="text-xs text-neutral-700 dark:text-neutral-300">
                       {t('spec.tasksCopy')}
                     </Text>
-                  </Pressable>
+                  </Tappable>
                 ) : null}
               </View>
               {tasksNotice ? (
@@ -816,7 +816,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 {REQUIREMENT_FORMATS.map((item) => {
                   const active = requirementFormat === item.key
                   return (
-                    <Pressable
+                    <Tappable
                       key={item.key}
                       onPress={() => setRequirementFormat(item.key)}
                       disabled={requirementBusy}
@@ -835,7 +835,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                       >
                         {t(item.label)}
                       </Text>
-                    </Pressable>
+                    </Tappable>
                   )
                 })}
               </View>
@@ -855,7 +855,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 }
                 className="mt-1 min-h-28 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
               />
-              <Pressable
+              <Tappable
                 onPress={() => void runRequirement()}
                 disabled={requirementBusy}
                 className={`mt-2 flex-row items-center justify-center rounded-lg px-4 py-2.5 ${
@@ -868,7 +868,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 <Text className="ml-2 text-sm font-semibold text-white dark:text-neutral-900">
                   {t(requirementBusy ? 'spec.requirementRunning' : 'spec.requirementRun')}
                 </Text>
-              </Pressable>
+              </Tappable>
               {requirementError ? (
                 <Text className="mt-1 text-xs text-red-600 dark:text-red-400">
                   {requirementError}
@@ -890,14 +890,14 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   >
                     {requirementResult.spec}
                   </Text>
-                  <Pressable
+                  <Tappable
                     onPress={adoptRequirement}
                     className="mt-2 flex-row items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 dark:bg-emerald-500"
                   >
                     <Text className="text-sm font-semibold text-white">
                       {t('spec.requirementAdopt')}
                     </Text>
-                  </Pressable>
+                  </Tappable>
                   {requirementAdopted ? (
                     <Text className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
                       {t('spec.requirementAdopted')}

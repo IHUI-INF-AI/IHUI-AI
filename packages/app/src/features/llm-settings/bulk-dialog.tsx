@@ -18,6 +18,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { Download, FileJson, Upload, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
@@ -271,7 +272,7 @@ export function LlmBulkDialog({
         borderBottomColor: tone.border.light,
       }}
     >
-      <Pressable
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel={t('a11y.close')}
         onPress={onClose}
@@ -279,7 +280,7 @@ export function LlmBulkDialog({
         hitSlop={8}
       >
         <X size={20} color={tone.text.primary} />
-      </Pressable>
+      </Tappable>
       <Text style={{ fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold }}>
         {t(
           tab === 'export' ? 'llmSettings.v2.bulk.exportTitle' : 'llmSettings.v2.bulk.importTitle',
@@ -297,7 +298,7 @@ export function LlmBulkDialog({
         keyboardShouldPersistTaps="handled"
       >
         <View style={{ flexDirection: 'row', gap: rnSpacing.xs, marginBottom: rnSpacing.sm }}>
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             style={tabStyle(tab === 'export')}
             onPress={() => setTab('export')}
@@ -307,8 +308,8 @@ export function LlmBulkDialog({
               color={tab === 'export' ? tone.brand.ctaForeground : tone.text.secondary}
             />
             <Text style={tabTextStyle(tab === 'export')}>{t('llmSettings.v2.bulk.export')}</Text>
-          </Pressable>
-          <Pressable
+          </Tappable>
+          <Tappable
             accessibilityRole="button"
             style={tabStyle(tab === 'import')}
             onPress={() => setTab('import')}
@@ -318,7 +319,7 @@ export function LlmBulkDialog({
               color={tab === 'import' ? tone.brand.ctaForeground : tone.text.secondary}
             />
             <Text style={tabTextStyle(tab === 'import')}>{t('llmSettings.v2.bulk.import')}</Text>
-          </Pressable>
+          </Tappable>
         </View>
 
         {hint ? (
@@ -382,7 +383,7 @@ export function LlmBulkDialog({
                 </Pressable>
               ))}
             </View>
-            <Pressable accessibilityRole="button" style={btnStyle} onPress={doExport}>
+            <Tappable accessibilityRole="button" style={btnStyle} onPress={doExport}>
               <Text
                 style={{
                   fontSize: rnType.body.size,
@@ -392,7 +393,7 @@ export function LlmBulkDialog({
               >
                 {t('llmSettings.v2.bulk.exportAction')}
               </Text>
-            </Pressable>
+            </Tappable>
           </View>
         ) : (
           <View>
@@ -444,18 +445,22 @@ export function LlmBulkDialog({
               placeholder='{"version":2,"providers":[...]}'
               style={{ minHeight: 160 }}
             />
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               style={{ ...btnStyle, backgroundColor: tone.surface.muted }}
               onPress={doParse}
             >
               <Text
-                style={{ fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tone.text.primary }}
+                style={{
+                  fontSize: rnType.body.size,
+                  fontWeight: FONT_WEIGHTS.semibold,
+                  color: tone.text.primary,
+                }}
               >
                 {t('llmSettings.v2.bulk.parseAction')}
               </Text>
-            </Pressable>
-            <Pressable
+            </Tappable>
+            <Tappable
               accessibilityRole="button"
               style={{ ...btnStyle, opacity: parsed && !busy ? 1 : 0.5 }}
               disabled={!parsed || busy}
@@ -470,7 +475,7 @@ export function LlmBulkDialog({
               >
                 {t('llmSettings.v2.bulk.importAction')}
               </Text>
-            </Pressable>
+            </Tappable>
           </View>
         )}
       </ScrollView>

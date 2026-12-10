@@ -13,7 +13,8 @@ import {
   User,
   FileCode,
 } from 'lucide-react-native'
-import { RefreshControl, ScrollView, Text, View, Pressable } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -194,7 +195,7 @@ export function TagDetailScreen({
                         </>
                       )
                       return onOpenResource ? (
-                        <Pressable
+                        <Tappable
                           key={r.id}
                           onPress={() => onOpenResource(r)}
                           accessibilityRole="button"
@@ -202,7 +203,7 @@ export function TagDetailScreen({
                           style={styles.resourceRow}
                         >
                           {rowInner}
-                        </Pressable>
+                        </Tappable>
                       ) : (
                         <View key={r.id} style={styles.resourceRow}>
                           {rowInner}

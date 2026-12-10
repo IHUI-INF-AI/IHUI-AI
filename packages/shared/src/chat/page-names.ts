@@ -189,8 +189,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/admin/edu/learn/recorded': '课程视频',
   '/admin/edu/learn/records': '学习记录',
   '/admin/edu/learn/remind': '学习提醒',
-  '/admin/edu/learn/signup-batch': '批量报名管理',
-  '/admin/edu/learn/signup-batchlesson': '批量课程报名',
   '/admin/edu/learn/topics': '学习话题',
   '/admin/edu/organization': '平台组织',
   '/admin/edu/platform': '平台发布管理',

@@ -78,7 +78,7 @@ export function RelayAuthSessionCreateDialog({
   React.useEffect(() => {
     if (!open) return
     let cancelled = false
-    void apiOrThrow<{ items: CapabilityItem[] }>('/api/admin/relay/auth-sessions/capabilities')
+    void apiOrThrow<{ items: CapabilityItem[] }>('/api/relay/auth-sessions/capabilities')
       .then((r) => {
         if (!cancelled) setCaps(r.items)
       })
@@ -99,7 +99,7 @@ export function RelayAuthSessionCreateDialog({
     mutationFn: async () => {
       const body: Record<string, string> = { providerCode: provider, kind, scene: 'admin-pool' }
       if (kind === 'pat') body.secret = secret.trim()
-      return apiOrThrow<CreatedSession>('/api/admin/relay/auth-sessions', {
+      return apiOrThrow<CreatedSession>('/api/relay/auth-sessions', {
         method: 'POST',
         body: JSON.stringify(body),
       })
