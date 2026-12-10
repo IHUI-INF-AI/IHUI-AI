@@ -4,8 +4,9 @@
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
 import { rnSpacing } from '@ihui/design-tokens'
+import { Loading } from '@ihui/ui-native'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { View, Text, ActivityIndicator } from 'react-native'
+import { View, Text } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
@@ -1132,7 +1133,7 @@ function RootNavigatorInner() {
         className="flex-1 items-center justify-center"
         style={{ backgroundColor: tokens.surface.bg }}
       >
-        <ActivityIndicator color={tokens.brandAccent.deep} />
+        <Loading size={20} color={tokens.brandAccent.deep} />
         <Text style={{ color: tokens.text.secondary, marginTop: rnSpacing.md }}>
           {t('about.loading')}
         </Text>

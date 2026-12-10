@@ -38,7 +38,6 @@ import { useAudioPlayer } from '@/platform/audio'
 import * as DocumentPicker from '@/platform/document-picker'
 import { File, Paths } from '@/platform/fs'
 import {
-  ActivityIndicator,
   Image,
   Keyboard,
   KeyboardAvoidingView,
@@ -320,7 +319,7 @@ import {
   RN_FONT_FAMILIES,
 } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { useHostPorts } from '../host/use-host-ports'
 
 // ── 类型定义(强类型,禁用 any) ──
@@ -4262,7 +4261,7 @@ export function ChatScreen() {
             </View>
             <View style={styles.detailDialogBody}>
               {materialDetailLoading ? (
-                <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                <Loading size={20} color={tokens.brand.DEFAULT} />
               ) : materialDetailError ? (
                 <View style={styles.detailDialogErrorWrap}>
                   <Text style={styles.detailDialogErrorText}>{materialDetailError}</Text>
