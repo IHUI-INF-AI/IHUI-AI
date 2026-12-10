@@ -752,7 +752,7 @@
     },
     {
       "id": "E2E-SKIP-0110",
-      "title": "admin demand-audit 页面被 middleware 拦截",
+      "title": "admin demand-square 页面被 middleware 拦截",
       "status": "open",
       "owner": "S-E2E",
       "reviewBy": "2027-05-31"
@@ -2260,7 +2260,7 @@
       "id": "SKIP-0195",
       "category": "BUG",
       "ref": "BUG:E2E-SKIP-0110",
-      "reason": "admin demand-audit 页面被 middleware 拦截",
+      "reason": "admin demand-square 页面被 middleware 拦截",
       "owner": "S-E2E",
       "reviewBy": "2027-05-31"
     },
@@ -2276,7 +2276,7 @@
       "id": "SKIP-0197",
       "category": "ENV",
       "ref": "ENV:SEED_DATA",
-      "reason": "列表无数据,无法打开审批对话框",
+      "reason": "需求广场审核列表暂无数据",
       "owner": "S-E2E",
       "reviewBy": "2027-05-31"
     },
@@ -2292,31 +2292,7 @@
       "id": "SKIP-0199",
       "category": "ENV",
       "ref": "ENV:SEED_DATA",
-      "reason": "工作流列表没有可验证的数据行",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
-      "id": "SKIP-0200",
-      "category": "BUG",
-      "ref": "BUG:E2E-SKIP-0001",
-      "reason": "admin 页面不可访问",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
-      "id": "SKIP-0201",
-      "category": "ENV",
-      "ref": "ENV:SEED_DATA",
-      "reason": "工作流列表没有可验证的数据行",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
-      "id": "SKIP-0202",
-      "category": "BUG",
-      "ref": "BUG:E2E-SKIP-0001",
-      "reason": "admin 页面不可访问",
+      "reason": "当前需求不是待审核状态",
       "owner": "S-E2E",
       "reviewBy": "2027-05-31"
     },

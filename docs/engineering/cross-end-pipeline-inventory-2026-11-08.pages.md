@@ -598,8 +598,6 @@
 - `admin/crew/[id]`［admin/**］
 - `admin/customer-service`［admin/**］
 - `admin/database-optimization`［admin/**］
-- `admin/demand-audit`［admin/**］
-- `admin/demand-audit/[id]`［admin/**］
 - `admin/demand-square`［admin/**］
 - `admin/demand-square/[id]`［admin/**］
 - `admin/deploy-diagnosis`［admin/**］

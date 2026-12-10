@@ -27,21 +27,10 @@ const menuSchema = z.object({
   visible: z.boolean().default(true),
 })
 
-const demandAuditSchema = z.object({
-  status: z.enum(['approved', 'rejected']),
-  auditComment: z.string().max(500).optional(),
-})
-
 export const adminExtendedRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', requireAdmin)
 
   const idParam = z.object({ id: z.string() })
-  const demandAuditListQuery = z.object({
-    status: z.string().optional(),
-    page: z.coerce.number().optional().default(1),
-    // P1 修复(2026-08-06): 分页 pageSize 补上限
-    pageSize: z.coerce.number().int().min(1).max(100).optional().default(20),
-  })
   const onlineUsersQuery = z.object({
     keyword: z.string().optional(),
     page: z.coerce.number().optional().default(1),
@@ -116,62 +105,6 @@ export const adminExtendedRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // ===========================================================================
-  // 需求审核 — /admin/demand-audit
-  // ===========================================================================
-  server.get('/demand-audit', async (request, reply) => {
-    const query = demandAuditListQuery.parse(request.query)
-    const page = query.page
-    const pageSize = query.pageSize
-    const offset = (page - 1) * pageSize
-    const statusFilter = query.status ? sql`WHERE status = ${query.status}` : sql``
-    const rows = await db.execute(sql`
-      SELECT id, title, description, submitter_id, submitter_name, status, audit_comment,
-             submitted_at, audited_at, created_at
-      FROM demand_audits ${statusFilter}
-      ORDER BY created_at DESC
-      LIMIT ${pageSize} OFFSET ${offset}
-    `)
-    const countResult = await db.execute(
-      sql`SELECT COUNT(*) as total FROM demand_audits ${statusFilter}`,
-    )
-    const total = ((countResult as Record<string, unknown>[])?.[0]?.total as number) ?? 0
-    return reply.send(
-      success({ list: (rows as Record<string, unknown>[]) ?? [], total, page, pageSize }),
-    )
-  })
-
-  server.get('/demand-audit/:id', async (request, reply) => {
-    const { id } = idParam.parse(request.params)
-    const [row] = await db.execute(sql`
-      SELECT id, title, description, submitter_id, submitter_name, status, audit_comment,
-             submitted_at, audited_at, created_at
-      FROM demand_audits WHERE id = ${id}
-    `)
-    if (!row) return reply.status(404).send(error(404, '需求不存在'))
-    return reply.send(success(row))
-  })
-
-  server.put('/demand-audit/:id/audit', async (request, reply) => {
-    const { id } = idParam.parse(request.params)
-    const parsed = demandAuditSchema.safeParse(request.body)
-    if (!parsed.success) {
-      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
-    }
-    const { status, auditComment } = parsed.data
-    const [row] = await db.execute(sql`
-      UPDATE demand_audits SET
-        status = ${status},
-        audit_comment = ${auditComment ?? null},
-        audited_at = NOW(),
-        updated_at = NOW()
-      WHERE id = ${id}
-      RETURNING id, title, status, audit_comment, audited_at
-    `)
-    if (!row) return reply.status(404).send(error(404, '需求不存在'))
-    return reply.send(success(row))
-  })
-
-  // ===========================================================================
   // 在线用户 — /admin/online-users
   // ===========================================================================
   server.get('/online-users', async (request, reply) => {
@@ -191,7 +124,7 @@ export const adminExtendedRoutes: FastifyPluginAsync = async (server) => {
     const countResult = await db.execute(
       sql`SELECT COUNT(*) as total FROM online_users ${keywordFilter}`,
     )
-    const total = ((countResult as Record<string, unknown>[])?.[0]?.total as number) ?? 0
+    const total = Number((countResult as Record<string, unknown>[])?.[0]?.total ?? 0)
     return reply.send(
       success({ list: (rows as Record<string, unknown>[]) ?? [], total, page, pageSize }),
     )

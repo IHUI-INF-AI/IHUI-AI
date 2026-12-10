@@ -3,14 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 三条 ?token= 裸 WebSocket 的"过期后换新"装车证明:
- *  - demand-audit /ws/chat:凭据现取 + 到期即发起续期(判不出不得猜);
+ * 两条 ?token= 裸 WebSocket 的"过期后换新"装车证明:
  *  - 终端 /ws/terminal:握手被拒(4001)⇒ 续期一次 + 用新凭据重连一次,失败才报永久错误;
  *  - AI 业务流:改用 POST /ws/ticket 短期票(access 不再进 URL),换不到才降级直连,
  *    从未开成的握手 ⇒ 续期一次并重连一次。
  *
  * 摘掉新判据即翻红:
- *  - 删 buildChatWsUrl 里的 `shouldRefreshNow` 那两行 ⇒ 「过期⇒发起续期」红;
  *  - 删 use-terminal-session 的 `if (e.code === 4001 && !authRetried)` 块 ⇒ 终端两臂红;
  *  - 删 use-ai-ws-business 的 fetchWsTicket/握手重试块 ⇒ 换票臂与握手重试臂红。
  */
@@ -47,7 +45,10 @@ vi.mock('@/components/common', () => ({
 }))
 
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string): string => key,
+  useTranslations:
+    () =>
+    (key: string): string =>
+      key,
 }))
 
 vi.mock('@/hooks/use-ai-websocket', () => ({
@@ -154,48 +155,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
-})
-
-describe('demand-audit /ws/chat:建连时现取凭据 + 到期即续期', () => {
-  // helpers.ts 的 useChatWs 会拉起 createWebSocketHook,这里只要 buildChatWsUrl 这一个出口
-  async function loadHelpers() {
-    return import('../app/(main)/admin/demand-audit/helpers')
-  }
-
-  it('凭据已过期 ⇒ 发起一次续期(单飞),URL 用 store 当前那枚', async () => {
-    auth.token = jwt(Math.floor(Date.now() / 1000) - 60)
-    api.refreshAccessTokenOnce.mockResolvedValue('fresh')
-    const { buildChatWsUrl } = await loadHelpers()
-    const url = buildChatWsUrl('stale-from-closure')
-    await settle()
-
-    expect(api.refreshAccessTokenOnce).toHaveBeenCalledTimes(1)
-    expect(decodeURIComponent(url)).toContain(`token=${auth.token}`)
-    expect(url).not.toContain('stale-from-closure')
-  })
-
-  it('对照臂:凭据还有一刻钟寿命 ⇒ 一个续期请求都不发', async () => {
-    const { buildChatWsUrl } = await loadHelpers()
-    const url = buildChatWsUrl(auth.token)
-    await settle()
-    expect(api.refreshAccessTokenOnce).not.toHaveBeenCalled()
-    expect(url).toContain('token=')
-  })
-
-  it('判不出(不是 JWT / 没有 exp)⇒ 不猜"该刷了",也不登出', async () => {
-    auth.token = 'opaque-token-without-dots'
-    const { buildChatWsUrl } = await loadHelpers()
-    const url = buildChatWsUrl(auth.token)
-    await settle()
-    expect(api.refreshAccessTokenOnce).not.toHaveBeenCalled()
-    expect(url).toContain('token=opaque-token-without-dots')
-  })
-
-  it('无凭据 ⇒ 返回空串(不得构造一条注定失败握手)', async () => {
-    auth.token = null
-    const { buildChatWsUrl } = await loadHelpers()
-    expect(buildChatWsUrl(null)).toBe('')
-  })
 })
 
 describe('终端 WebSocket:4001 续期一次并重连一次', () => {

@@ -1234,9 +1234,6 @@ POST	/api/admin/customer-service/tickets/:id/transition	admin	apps/api/src/route
 GET	/api/admin/db-opt/slow-queries	admin	apps/api/src/routes/admin-monitoring-routes.ts	exact
 GET	/api/admin/db-opt/suggestions	admin	apps/api/src/routes/admin-monitoring-routes.ts	exact
 GET	/api/admin/db-opt/tables	admin	apps/api/src/routes/admin-monitoring-routes.ts	exact
-GET	/api/admin/demand-audit	admin	apps/api/src/routes/admin-extended.ts	exact
-GET	/api/admin/demand-audit/:id	admin	apps/api/src/routes/admin-extended.ts	exact
-PUT	/api/admin/demand-audit/:id/audit	admin	apps/api/src/routes/admin-extended.ts	exact
 GET	/api/admin/demand-square	admin	apps/api/src/routes/admin-demand-square.ts	exact
 DELETE	/api/admin/demand-square/:id	admin	apps/api/src/routes/admin-demand-square.ts	exact
 GET	/api/admin/demand-square/:id	admin	apps/api/src/routes/admin-demand-square.ts	exact
