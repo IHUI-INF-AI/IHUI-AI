@@ -179,6 +179,11 @@ export interface InputAreaProps {
   stopLabel?: string
   /** 发送按钮可访问文案(i18n 注入);未提供时回退 "send" */
   sendLabel?: string
+  /**
+   * 纯附件也可发送(2026-12-11 批改屏):true 时文本为空但已有图片(images 非空)
+   * 也允许点发送,onSubmit 收到空字符串;默认 false 保持「必须文字」旧行为。
+   */
+  extraCanSend?: boolean
 
   // ── 新增(可选,不传则降级为原行为)──────────────────────────────
   /** 图片/视频/文档列表 */
@@ -343,6 +348,7 @@ export function InputArea({
   onStop,
   stopLabel,
   sendLabel,
+  extraCanSend = false,
   images,
   onImageRemove,
   onImageAdd,
@@ -386,7 +392,7 @@ export function InputArea({
     }
   }, [onKeyboardHeightChange])
   const isSendBlocked = disabled || loading
-  const canSend = value.trim().length > 0 && !isSendBlocked
+  const canSend = (value.trim().length > 0 || extraCanSend) && !isSendBlocked
 
   // 文本自动撑高(默认 1 行,上限 6 行;全屏态由 flex 撑满剩余高度,不再走此值)
   const [contentHeight, setContentHeight] = useState(MIN_INPUT_HEIGHT)
@@ -418,9 +424,9 @@ export function InputArea({
   const handleSubmit = useCallback((): void => {
     if (!canSend) return
     const trimmed = value.trim()
-    if (!trimmed) return
+    if (!trimmed && !extraCanSend) return
     onSubmit(trimmed)
-  }, [canSend, onSubmit, value])
+  }, [canSend, extraCanSend, onSubmit, value])
 
   const handleContentSizeChange = useCallback((_w: number, h: number): void => {
     setContentHeight(h)
@@ -775,8 +781,12 @@ export function InputArea({
         )}
       </View>
 
-      {/* 发送按钮(search-box3,框外;showVoiceMic 时已移入大输入框内,不重复渲染) */}
-      {!showVoiceMic ? (
+      {/* 发送按钮(search-box3,框外;showVoiceMic 时已移入大输入框内,不重复渲染)
+          2026-12-10 真机:variant='ai-home' 与 showVoiceMic 共用同一条「大输入框」分支,
+          它也在框内工具栏画了发送键(见上方 fieldShell 的 sendInShellNode),
+          此处若只判 showVoiceMic 就会在 ai-home 屏(如 AI 作业批改)并排出现两个 ↑。
+          守卫必须与分支条件同源:框内分支 = variant==='ai-home' || showVoiceMic。 */}
+      {!showVoiceMic && variant !== 'ai-home' ? (
         loading && onStop ? (
           <Tappable
             style={[styles.sendButton, styles.stopButton]}

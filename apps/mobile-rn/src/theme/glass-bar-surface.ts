@@ -22,7 +22,7 @@
 import { Platform, type ViewStyle } from 'react-native'
 import { ELEVATION_STEPS, rnRadius, withAlpha } from '@ihui/design-tokens'
 import { TAB_BAR_GLASS_BLUR_PX } from '@ihui/shared/ui/tab-bar-spec'
-import { tokens as tk } from './active-tokens'
+import { tokens as tk, currentRnTheme } from './active-tokens'
 
 /** web 预览的 backdrop blur;原生端没有 backdropFilter,只保留半透明玻璃底。 */
 const glassBlurLayer: ViewStyle =
@@ -39,7 +39,11 @@ const glassBlurLayer: ViewStyle =
  * 三者合起来在白底上也能读出"一块厚玻璃",且不会画出卡片轮廓。
  */
 export const GLASS_BAR_SURFACE: ViewStyle = {
-  backgroundColor: tk.glass.bg,
+  // 2026-12-11 与顶栏同口径回归液态玻璃(李总报「样式都丢了」):暗色页上
+  // `tokens.glass.bg`(黑 0.6)会把底栏压到比 #242424 页底更暗(#191919),
+  // 「玻璃」读成"一块更黑的面"。暗色档改取亮介质白 12%,让停靠条从页底浮起;
+  // 亮色档沿用 tokens.glass.bg(白 0.6),与设计 token 同源。
+  backgroundColor: currentRnTheme() === 'dark' ? withAlpha('#FFFFFF', 0.12) : tk.glass.bg,
   borderRadius: rnRadius.xl,
   ...glassBlurLayer,
 }
@@ -67,12 +71,22 @@ export const GLASS_FLOAT_SHADOW: ViewStyle = {
  * - 仍需内嵌 `GlassBarLighting` 才有"玻璃受光"(顶部 rim + 底部暗边)。
  * 弹层必须自带遮罩(scrim),玻璃底是半透明的,没有遮罩会与页面内容糊在一起。
  */
-export const GLASS_MODAL_SURFACE: ViewStyle = {
-  // 2026-12-09 六次优化:0.99 近实底被实拍判为"白卡",弹窗不统一液态玻璃的根因在
-  // 于底色几乎不透 + 没有受光层。现改为 0.90 的冷调玻璃底,并把"介质感"交给
-  // `GlassSheen`(受光边 / 斜向柔光 / 青紫色散 / 底部暗边,与顶栏底栏同一枚
-  // GlassBarLighting)。遮罩同时加深到 0.46:玻璃后面不是白纸,是压暗过的页面。
-  backgroundColor: withAlpha('#eaf2fd', 0.9),
+/**
+ * 弹层玻璃介质色(2026-12-11 真机定谳,AI 作业批改页「拍照/相册」弹层实拍)。
+ *
+ * 原来这里写死 `#eaf2fd @0.9`(恒定浅冷蓝),在**暗色主题**下弹层是浅色板,
+ * 而内部文案取的是 `tokens.text.secondary` 暗档值(#A3A3A3)⇒ 浅灰字压浅灰底,
+ * 实测对比度约 1.6:1,「点击下方 + 拍摄…」整段读不出来(截图 ac1-start.png)。
+ * 介质色必须跟主题走:亮档沿用李总 2026-12-09 定的冷调玻璃,暗档换深冷玻璃。
+ *
+ * 用 getter 而不是常量:九个弹层组件都以 `{...GLASS_MODAL_SURFACE}` 展开,
+ * 展开时求值 ⇒ 切主题后新挂载的弹层立刻拿到当前档,不必改任何调用点。
+ */
+const modalSurfaceColor = (): string =>
+  currentRnTheme() === 'dark' ? withAlpha('#0e1726', 0.92) : withAlpha('#eaf2fd', 0.9)
+
+/** 弹层静态键(除介质色以外的全部几何/投影/模糊) */
+const GLASS_MODAL_STATIC: ViewStyle = {
   borderRadius: rnRadius['2xl'],
   borderWidth: 0,
   borderColor: 'transparent',
@@ -83,18 +97,38 @@ export const GLASS_MODAL_SURFACE: ViewStyle = {
   ...glassBlurLayer,
 }
 
+export const GLASS_MODAL_SURFACE: ViewStyle = Object.defineProperties(
+  { ...GLASS_MODAL_STATIC },
+  {
+    backgroundColor: {
+      get: modalSurfaceColor,
+      enumerable: true,
+      configurable: true,
+    },
+  },
+) as ViewStyle
+
 /**
  * 底部弹层(从屏幕底边上滑的 sheet):同一枚玻璃,圆角只在上沿。
  * 下沿贴屏幕边,不留圆角 —— 否则底角会露出遮罩,像"悬空一块板"。
  */
-export const GLASS_SHEET_SURFACE: ViewStyle = {
-  ...GLASS_MODAL_SURFACE,
-  borderTopLeftRadius: rnRadius['2xl'],
-  borderTopRightRadius: rnRadius['2xl'],
-  borderBottomLeftRadius: 0,
-  borderBottomRightRadius: 0,
-  borderBottomWidth: 0,
-}
+export const GLASS_SHEET_SURFACE: ViewStyle = Object.defineProperties(
+  {
+    ...GLASS_MODAL_STATIC,
+    borderTopLeftRadius: rnRadius['2xl'],
+    borderTopRightRadius: rnRadius['2xl'],
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    borderBottomWidth: 0,
+  },
+  {
+    backgroundColor: {
+      get: modalSurfaceColor,
+      enumerable: true,
+      configurable: true,
+    },
+  },
+) as ViewStyle
 
 /**
  * 弹层遮罩(2026-12-09 液态玻璃统一配套):玻璃是半透明介质,底下必须是**压暗过的页面**,
