@@ -529,7 +529,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing.md,
       height: rnControlHeight.touch,
       fontSize: rnType.title.size,

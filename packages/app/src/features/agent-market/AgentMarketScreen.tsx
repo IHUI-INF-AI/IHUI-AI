@@ -163,7 +163,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     searchBtn: {
       paddingHorizontal: rnSpacing['md-loose'],

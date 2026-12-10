@@ -379,7 +379,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.medium,
       color: tk.text.primary,
       fontSize: rnType.strong.size,
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.inputBg,
     },
     primaryBtn: {
       height: rnControlHeight.regular,

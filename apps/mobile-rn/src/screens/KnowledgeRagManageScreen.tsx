@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.border.medium,
     color: tokens.text.primary,
     fontSize: rnType.strong.size,
-    backgroundColor: tokens.surface.card,
+    backgroundColor: tokens.surface.inputBg,
   },
   feedbackBox: {
     paddingHorizontal: rnSpacing.md,
@@ -477,7 +477,11 @@ const styles = StyleSheet.create({
     color: tokens.brand.ctaForeground,
   },
   rowMain: { flex: 1, gap: rnSpacing.xs },
-  title: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.medium, color: tokens.text.primary },
+  title: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.text.primary,
+  },
   metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rnSpacing.sm },
   badge: {
     fontSize: rnType.caption.size,

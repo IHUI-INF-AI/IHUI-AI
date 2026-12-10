@@ -469,7 +469,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.body.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.inputBg,
       minHeight: 64,
       textAlignVertical: 'top',
     } as TextStyle,

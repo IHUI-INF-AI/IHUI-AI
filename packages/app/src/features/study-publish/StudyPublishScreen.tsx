@@ -640,7 +640,7 @@ function createFieldStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     textarea: {
       minHeight: 80,

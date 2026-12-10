@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.medium,
-    backgroundColor: tokens.surface.card,
+    backgroundColor: tokens.surface.inputBg,
     fontSize: rnType.body.size,
     color: tokens.text.primary,
   },

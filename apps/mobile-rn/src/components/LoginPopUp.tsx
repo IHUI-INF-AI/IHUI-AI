@@ -770,7 +770,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md,
     borderWidth: 1,
     borderColor: tokens.border.light,
-    backgroundColor: tokens.surface.card,
+    backgroundColor: tokens.surface.inputBg,
     paddingHorizontal: LOGIN_POPUP_ROW_PADDING_X_PX,
     marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
     fontSize: LOGIN_POPUP_BODY_FONT_PX,

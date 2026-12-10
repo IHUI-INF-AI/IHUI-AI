@@ -593,7 +593,7 @@ function makeStyles() {
       borderColor: tokens.border.medium,
       color: tokens.text.primary,
       fontSize: rnType.strong.size,
-      backgroundColor: tokens.surface.card,
+      backgroundColor: tokens.surface.inputBg,
     },
     resultBox: {
       gap: rnSpacing.xs,

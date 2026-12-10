@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.border.medium,
     color: tokens.text.primary,
     fontSize: rnType.strong.size,
-    backgroundColor: tokens.surface.card,
+    backgroundColor: tokens.surface.inputBg,
   },
   loading: { paddingVertical: rnSpacing['2xl'] },
   errorBox: {

@@ -462,6 +462,7 @@ export function InputArea({
           </View>
         )}
         <TouchableOpacity
+          activeOpacity={0.6}
           style={styles.thumbClose}
           onPress={() => onImageRemove?.(index)}
           hitSlop={{
@@ -1223,7 +1224,7 @@ const styles = StyleSheet.create({
     // 静息不画描边(2026-11-23 用户定档:AI 输入框的文字容器只要填充底,不要常驻灰框);
     // 1px 宽度保留给 TextField 聚焦墨档换色,零布局跳动。
     borderColor: 'transparent',
-    backgroundColor: tokens.surface.card,
+    backgroundColor: tokens.surface.inputBg,
     fontSize: INPUT_AREA_INPUT_FONT_PX,
     color: tokens.text.primary,
   },

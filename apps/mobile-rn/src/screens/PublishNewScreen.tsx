@@ -488,7 +488,7 @@ function makeStyles() {
       color: tokens.text.primary,
       fontSize: rnType.body.size,
       textAlignVertical: 'top',
-      backgroundColor: tokens.surface.bg,
+      backgroundColor: tokens.surface.inputBg,
     },
     fileBox: { gap: rnSpacing.sm },
     outlineBtn: {

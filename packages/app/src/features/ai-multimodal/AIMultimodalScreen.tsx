@@ -284,7 +284,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
       textAlignVertical: 'top',
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     sendBtn: {
       paddingHorizontal: rnSpacing.lg,
