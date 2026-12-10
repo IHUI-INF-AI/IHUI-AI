@@ -115,6 +115,14 @@ _POOL_VISION_PRIORITY: tuple[str, ...] = (
 _POOL_VISION_TTL_SECONDS = 300
 _pool_vision_cache: dict[str, Any] = {"at": 0.0, "models": []}
 
+# 视觉调用总预算:候选表最长可到 60+ 档(号池全量),每档默认 30s 超时,
+# 若前面的档全挂会把一次批改拖成小时级。超出预算即收手,把已积累的错误原样报出。
+_VISION_TOTAL_BUDGET_SECONDS = 150.0
+# 失败档冷却:某档刚抛错/明确 error,10 分钟内让它在候选序里排到队尾,
+# 不再每次都先去撞它(实测 openrouter/zhipu/doubao/agnes 常年空回或 429)。
+_VISION_COOLDOWN_SECONDS = 600.0
+_vision_cooldown: dict[str, float] = {}
+
 
 async def _pool_vision_models() -> list[str]:
     """从 admin 号池读「已启用 + 标了视觉 + 最近一次探测 PASS」的档,带 5 分钟缓存。
@@ -394,6 +402,26 @@ def _parse_grade_json(content: str) -> dict[str, Any]:
     return parsed
 
 
+def _is_cooling(model: str | None, now: float) -> bool:
+    """该档是否在失败冷却期内(冷却只降权不剔除,极端情况下仍会被试到)。"""
+    if not model:
+        return False
+    at = _vision_cooldown.get(model)
+    if at is None:
+        return False
+    return (now - at) < _VISION_COOLDOWN_SECONDS
+
+
+def _mark_cooling(model: str | None) -> None:
+    if model:
+        _vision_cooldown[model] = time.time()
+
+
+def _clear_cooling(model: str | None) -> None:
+    if model:
+        _vision_cooldown.pop(model, None)
+
+
 async def _call_vision(
     messages: list[dict[str, Any]], max_score: int, explicit_model: str | None
 ) -> tuple[dict[str, Any] | None, str | None, str, bool]:
@@ -401,13 +429,24 @@ async def _call_vision(
 
     返回 (parsed, error, used_model, fell_back)。候选序里显式档失败会继续往下投,
     只要不是第一候选命中就置 fell_back=True,前端据此提示「已自动换用可用模型」。
+    两道闸:刚失败过的具名档 10 分钟内排到队尾;整体调用超过总预算立刻收手。
     """
     last_err: str | None = None
     used_model = ""
     candidates = _vision_candidates(explicit_model, await _pool_vision_models())
+    now = time.time()
+    cooling = [m for m in candidates if _is_cooling(m, now)]
+    if cooling:
+        candidates = [m for m in candidates if not _is_cooling(m, now)] + cooling
+    deadline = now + _VISION_TOTAL_BUDGET_SECONDS
     for idx, model in enumerate(candidates):
+        if time.time() >= deadline:
+            last_err = last_err or "视觉候选总时长超出预算,未拿到可用结果"
+            break
         # 每个候选最多试两次(第一次 temperature=0.2,第二次 0.4 提高格式稳定率)
         for attempt in range(2):
+            if time.time() >= deadline:
+                break
             try:
                 result = await llm_gateway.complete(
                     messages,
@@ -417,10 +456,12 @@ async def _call_vision(
                 )
             except Exception as e:  # noqa: BLE001 - 上游异常一律换候选
                 last_err = f"{type(e).__name__}: {str(e)[:200]}"
+                _mark_cooling(model)
                 continue
             used_model = str(result.get("model") or model or "") or used_model
             if result.get("error"):
                 last_err = str(result.get("error_message") or result.get("error"))[:200]
+                _mark_cooling(model)
                 continue
             try:
                 parsed = _parse_grade_json(str(result.get("content") or ""))
@@ -436,8 +477,23 @@ async def _call_vision(
                 continue
             # 「自动」档本来就是候选择优,换档属正常路径,不该提示用户;
             # 只有用户点名了某个模型、却投到了别的模型,才算真的回落。
+            _clear_cooling(model)
             return parsed, None, used_model, bool(explicit_model) and idx > 0
     return None, last_err or "视觉模型均不可用", used_model, bool(explicit_model)
+
+
+def _build_stamp() -> str:
+    """本文件的最后修改时间,随 /models 一起返回。
+
+    用途只有一个:线上到底跑的是哪一份代码。请求一次 /models,把 build 与工作区
+    文件的 mtime 对一眼,就能判断「改了有没有装车」,不必再靠猜或翻日志。
+    """
+    import os
+
+    try:
+        return time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(os.path.getmtime(__file__)))
+    except OSError:
+        return ""
 
 
 @router.get("/models")
@@ -463,17 +519,18 @@ async def list_vision_models() -> dict[str, Any]:
                 "id": model_id,
                 "name": names.get(model_id) or model_id.split("/", 1)[-1],
                 "provider": provider,
+                "source": "pool",
             }
         )
     for row in catalog:
         if row["id"] in seen:
             continue
         seen.add(row["id"])
-        models.append(row)
+        models.append({**row, "source": "catalog"})
     ids = {row["id"] for row in models}
     env_model = (os.environ.get("AI_MARKING_VISION_MODEL") or "").strip()
     default = env_model if env_model and env_model in ids else None
-    return {"models": models, "default": default}
+    return {"models": models, "default": default, "build": _build_stamp()}
 
 
 class ExamGradeItem(BaseModel):

@@ -144,6 +144,64 @@ class TestVisionCatalog:
         monkeypatch.setattr(ai_marking, "_pool_vision_cache", {"at": 0.0, "models": []})
         assert await ai_marking._pool_vision_models() == []
 
+    async def test_failed_model_moves_to_tail(self, monkeypatch):
+        """刚失败过的具名档要排到队尾:下次请求先投可用档,不再先撞坏档。"""
+        ai_marking._vision_cooldown.clear()
+        monkeypatch.setattr(
+            ai_marking, "_vision_candidates", lambda explicit, pool=None: ["bad/one", "good/two"]
+        )
+        order: list[str] = []
+
+        async def fake_complete(messages, model=None, **kwargs):
+            order.append(str(model))
+            if model == "bad/one":
+                raise RuntimeError("boom")
+            return {"content": '{"score": 50, "comment": "ok"}', "model": model}
+
+        monkeypatch.setattr(ai_marking.llm_gateway, "complete", fake_complete)
+
+        parsed, err, used, _fell = await ai_marking._call_vision([], 100, None)
+        assert err is None and parsed["score"] == 50 and used == "good/two"
+        assert order[:2] == ["bad/one", "bad/one"], "坏档按两档温度各试一次后才换档"
+        assert "bad/one" in ai_marking._vision_cooldown
+
+        order.clear()
+        parsed, err, _used, _fell = await ai_marking._call_vision([], 100, None)
+        assert order and order[0] == "good/two", "冷却后好档排前,坏档降到队尾"
+        ai_marking._vision_cooldown.clear()
+
+    async def test_total_budget_stops_early(self, monkeypatch):
+        """候选表很长时不能无限等:超出总预算立刻收手并把错误报出来。"""
+        monkeypatch.setattr(
+            ai_marking, "_vision_candidates", lambda explicit, pool=None: ["a/b", "c/d"]
+        )
+        monkeypatch.setattr(ai_marking, "_VISION_TOTAL_BUDGET_SECONDS", 0.0)
+        called: list[str] = []
+
+        async def fake_complete(messages, model=None, **kwargs):
+            called.append(str(model))
+            return {"content": "{}", "model": model}
+
+        monkeypatch.setattr(ai_marking.llm_gateway, "complete", fake_complete)
+
+        parsed, err, _used, _fell = await ai_marking._call_vision([], 100, None)
+        assert parsed is None
+        assert "超出预算" in (err or "")
+        assert called == [], "预算为零时一次上游调用都不该发"
+
+    async def test_models_payload_has_source_and_build(self, monkeypatch):
+        """清单要能分清「号池档」和「目录档」,并带代码指纹(build)用于确认装车。"""
+
+        async def fake_pool():
+            return ["gemini/gemini-flash-lite-latest"]
+
+        monkeypatch.setattr(ai_marking, "_pool_vision_models", fake_pool)
+        payload = await ai_marking.list_vision_models()
+        assert payload["build"], "build 指纹不能为空"
+        assert payload["models"][0]["id"] == "gemini/gemini-flash-lite-latest"
+        assert payload["models"][0]["source"] == "pool"
+        assert any(m.get("source") == "catalog" for m in payload["models"][1:])
+
     def test_catalog_rows_are_usable(self):
         rows = _load_vision_catalog()
         assert rows, "视觉目录不应为空"
