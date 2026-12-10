@@ -14,6 +14,24 @@ export interface VipLevelLike {
   levelValue: number
   levelName: string
   durationDays?: number | null
+  price?: number | null
+}
+
+/**
+ * 推断档位号（2026-12-10 补丁）：线上 vip_levels 的 level_value 历史数据全部为 1
+ * （创作者月付/年付/专业/企业同名同值），单靠它会把所有档都显示成「创作者版」。
+ * 优先用可信的 2/3 值，其次按中文档位名关键词识别，最后才回落原值。
+ */
+export function inferVipTier(level: VipLevelLike): number {
+  const v = level.levelValue
+  if (Number.isFinite(v) && (v === 2 || v === 3)) return v
+  const name = level.levelName ?? ''
+  if (name.includes('免费') || name.includes('Free')) return 0
+  if (name.includes('企业') || name.includes('Enterprise')) return 3
+  if (name.includes('专业') || name.includes('Professional')) return 2
+  if (name.includes('创作者') || name.includes('个人') || name.includes('Creator')) return 1
+  if (typeof level.price === 'number' && level.price === 0) return 0
+  return Number.isFinite(v) && v >= 0 && v <= 3 ? v : -1
 }
 
 export function vipLevelLabel(
@@ -22,8 +40,8 @@ export function vipLevelLabel(
   t: (key: string) => string,
 ): string {
   if (isZh) return level.levelName
-  const v = level.levelValue
-  const tier = Number.isFinite(v) && v >= 0 && v <= 3 ? t(`tier${v}`) : level.levelName
+  const v = inferVipTier(level)
+  const tier = v >= 0 && v <= 3 ? t(`tier${v}`) : level.levelName
   const days = level.durationDays ?? 0
   if (v === 0 || days <= 0) return tier
   return `${tier} · ${days >= 300 ? t('cycleYearly') : t('cycleMonthly')}`

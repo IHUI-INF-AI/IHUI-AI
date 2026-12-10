@@ -881,9 +881,6 @@
 // input: apps/web/app/(main)/use-cases/product-analysis/page.tsx b0f60a7ded2f7fb6fe1619800f1638fcddb96e1e230de5d362e4ed3591bac966
 // input: apps/web/app/(main)/use-cases/sales/page.tsx f7bc048e2dbb01b038ee0d56da966b7299a315f0962778fca24fb4bf1a40c15e
 // input: apps/web/app/(main)/user/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
-// input: apps/web/app/(main)/user/articles/page.tsx 65c0061806b774adcde8dbd21fb923e244c01ef1b99c7a7df4748fd4b4441e1c
-// input: apps/web/app/(main)/user/ask/page.tsx 34cb75676337db48e1530e9b815869e5bbdb3c1614499ab71068b66bc1c09412
-// input: apps/web/app/(main)/user/circle/page.tsx 36a17d032df22c8679fc5ef7b37c2e4228d9a2fa794d60ec55448cb2ea19f42a
 // input: apps/web/app/(main)/user/comment/page.tsx a7f783fae5508533de3f7fbe3b6583245675b85effe624cfbb7852a1841ac0dd
 // input: apps/web/app/(main)/user/exam/page.tsx 8ae94d55bab9392dd8a01d7d1bf501e80eb43ee4b444d9376f407d9e1b5bd1e5
 // input: apps/web/app/(main)/user/fans/page.tsx 6fd5c76f4f0133ea182df6e77f9046a8b6615bad862450b027ee46b3788b330b
@@ -892,7 +889,6 @@
 // input: apps/web/app/(main)/user/profile/page.tsx a4b6bbcdf4400facaf845f78e2ab9fa23f4b496bad95ddf959f033973b014948
 // input: apps/web/app/(main)/user/qr-code/page.tsx e06e8d8b6465fc55882ba873910862cb81498829654a6e42d9f2231358b55e8d
 // input: apps/web/app/(main)/user/realname/page.tsx 3af217a8efcf168cd6d85805402c92b13af922314d6e45271e73bf726055e11b
-// input: apps/web/app/(main)/user/resource/page.tsx a6116526b7e0d116c341d8aa3bdf431d966bde9c81ce3faeb19521a85cec6eb6
 // input: apps/web/app/(main)/user/security/page.tsx 4918a9e989591f6575e71b4e2f5b7703c59d4c4b88ef03a50c467b1a7ab811b3
 // input: apps/web/app/(main)/user/sign-up/page.tsx 524d9239b1c452e1dc955a549959c16b584b8d27e9b5da6390d32040c5663bd9
 // input: apps/web/app/(main)/user/subscription/page.tsx 12e6371c71330f514e19955ea08abd70cf8542211b96ca1d173707c1ee84b1ba
@@ -1834,9 +1830,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/use-cases/product-analysis', param: false, group: 'use-cases' },
   { path: '/use-cases/sales', param: false, group: 'use-cases' },
   { path: '/user/:id', param: true, group: 'user' },
-  { path: '/user/articles', param: false, group: 'user' },
-  { path: '/user/ask', param: false, group: 'user' },
-  { path: '/user/circle', param: false, group: 'user' },
   { path: '/user/comment', param: false, group: 'user' },
   { path: '/user/exam', param: false, group: 'user' },
   { path: '/user/fans', param: false, group: 'user' },
@@ -1845,7 +1838,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/user/profile', param: false, group: 'user' },
   { path: '/user/qr-code', param: false, group: 'user' },
   { path: '/user/realname', param: false, group: 'user' },
-  { path: '/user/resource', param: false, group: 'user' },
   { path: '/user/security', param: false, group: 'user' },
   { path: '/user/sign-up', param: false, group: 'user' },
   { path: '/user/subscription', param: false, group: 'user' },

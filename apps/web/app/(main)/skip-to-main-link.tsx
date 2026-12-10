@@ -4,95 +4,30 @@
 
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
-import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, Users, MessageSquare } from 'lucide-react'
-import { fetchApi } from '@/lib/api'
-import { useAuthStore } from '@/stores/auth'
-import { useAuthGate } from '@/hooks/use-auth-gate'
-import { BackButton } from '@/components/common'
+/**
+ * 工作区「跳到主内容」无障碍链接（2026-12-10 拆出）。
+ *
+ * 立因：(main)/layout.tsx 原为 `async` + `await getTranslations('common')`，
+ * 只为一个屏幕阅读器字符串把整个工作区布局变成异步布局 —— 后果是整站
+ * (main) 页面全部进入流式渲染、页面内容延后补齐，浏览器也要等到补流那一刻
+ * 才做水合；而此时客户端登录态早已恢复，服务端渲染的还是未登录态，
+ * React 判定文本不一致（Minified React error #418）整树重建。
+ *
+ * 该文案挪到客户端组件后，layout 恢复同步：内容与外壳一起服务端渲染，
+ * 首屏水合回到正常时机，既有性能收益（少等一次服务端补流），也消除该失配。
+ * 词条由 I18nProvider 静态预载，首帧即有文本，水合前后一致。
+ */
+import { useTranslations } from 'next-intl'
 
-interface CircleItem {
-  id: string
-  name: string
-  membersCount?: number
-  postsCount?: number
-  createdAt?: string
-}
-
-interface CircleListResponse {
-  list?: CircleItem[]
-  total?: number
-}
-
-async function fetchCircles(userId: string): Promise<CircleItem[]> {
-  const r = await fetchApi<CircleListResponse>(`/api/circles?userId=${userId}`)
-  if (!r.success) return []
-  return r.data?.list ?? []
-}
-
-export default function UserCirclePage() {
-  const t = useTranslations('user.circle')
-  const locale = useLocale()
-  const user = useAuthStore((s) => s.user)
-  // 2026-10-15 登录态门:/api/circles?userId= = 当前用户的圈子,未就绪/未登录不发注定 401 的查询
-  const { allow } = useAuthGate()
-
-  const { data, isLoading } = useQuery({
-    queryKey: ['user', 'circles', user?.id],
-    enabled: allow && !!user?.id,
-    queryFn: () => fetchCircles(user!.id),
-  })
-
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
-
-  const items = data ?? []
-
+export function SkipToMainLink() {
+  const t = useTranslations('common')
   return (
-    <div className="px-4 space-y-4 py-4">
-      <BackButton />
-      {isLoading ? (
-        <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-          {t('loading', { default: '加载中…' })}
-        </div>
-      ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
-          <Users className="h-8 w-8 opacity-40" />
-          <p className="text-body">{t('empty')}</p>
-        </div>
-      ) : (
-        <ul className="space-y-3">
-          {items.map((c) => (
-            <li
-              key={c.id}
-              className="rounded-lg border bg-card p-3 transition-colors hover:bg-muted/30"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-body font-semibold">{c.name}</h3>
-                  <div className="mt-1 flex items-center gap-3 text-label text-muted-foreground">
-                    <span className="inline-flex items-center gap-1">
-                      <Users className="h-3 w-3" />
-                      {c.membersCount ?? 0}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <MessageSquare className="h-3 w-3" />
-                      {c.postsCount ?? 0}
-                    </span>
-                    {c.createdAt ? <span>{dateFmt.format(new Date(c.createdAt))}</span> : null}
-                  </div>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <a
+      href="#main"
+      className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-popover focus:rounded focus:bg-background focus:px-4 focus:py-2 focus:shadow-elevation-md"
+    >
+      {t('skipToMain')}
+    </a>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

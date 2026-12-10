@@ -28,7 +28,11 @@ export const vueToNextRedirects = [
   { source: '/admin/clawdbot/permissions', destination: '/admin/permissions', permanent: true },
   { source: '/admin/clawdbot/tools', destination: '/admin/tool/gen', permanent: true },
   { source: '/admin/clawdbot/health', destination: '/admin/backend-health', permanent: true },
-  { source: '/admin/clawdbot/analytics', destination: '/admin/behavior-analytics', permanent: true },
+  {
+    source: '/admin/clawdbot/analytics',
+    destination: '/admin/behavior-analytics',
+    permanent: true,
+  },
   { source: '/admin/payment-management', destination: '/admin/orders', permanent: true },
   { source: '/admin/feedback-management', destination: '/admin/feedbacks', permanent: true },
   { source: '/admin/faq-management', destination: '/admin/help', permanent: true },
@@ -195,6 +199,12 @@ export const vueToNextRedirects = [
   // /student/my-comments 与 /comments 同用 GET /api/comments/mine,统一到 /comments。
   { source: '/learn/map', destination: '/edu-ai/map', permanent: true },
   { source: '/student/my-comments', destination: '/comments', permanent: true },
+  // 2026-12-11 个人中心同主题页收敛:旧 /user 个人页与 /student 学员中心同接口同能力,
+  // 学员中心版本带中文状态、分页、删除二次确认,统一保留后者;旧书签 308 归一。
+  { source: '/user/articles', destination: '/student/my-articles', permanent: true },
+  { source: '/user/ask', destination: '/student/my-asks', permanent: true },
+  { source: '/user/circle', destination: '/student/my-circles', permanent: true },
+  { source: '/user/resource', destination: '/student/my-resources', permanent: true },
   { source: '/messages', destination: '/messages/notice', permanent: true },
   { source: '/share', destination: '/', permanent: true },
   { source: '/skills', destination: '/skills/market', permanent: true },

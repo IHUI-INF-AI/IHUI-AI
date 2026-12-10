@@ -142,6 +142,10 @@ export async function uploadFileMultipart(
       method: 'POST',
       body: formData,
       credentials: 'include',
+      // 无 Bearer token 的会话(刷新页面后 token 尚未恢复、只靠 httpOnly cookie)会走
+      // 后端 cookie 认证路径,该路径对 POST 强制要求 X-Requested-With: XMLHttpRequest
+      // (CSRF 防护)。包内其他出口都已注入,唯独这条 multipart 裸 fetch 漏了 ⇒ 上传恒 403。
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
       signal: AbortSignal.timeout(120_000),
     })
 

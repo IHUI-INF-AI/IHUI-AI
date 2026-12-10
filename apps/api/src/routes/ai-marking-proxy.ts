@@ -16,7 +16,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 
 import { authenticate } from '../plugins/auth.js'
-import { aiServiceFetch } from '../utils/ai-service-fetch.js'
+import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 import { error, parseOrThrow, success } from '../utils/response.js'
 import { toUserFriendlyMessage } from '@ihui/shared'
 
@@ -154,7 +154,14 @@ export const aiMarkingProxyRoutes: FastifyPluginAsync = async (server) => {
    */
   server.get('/ai-marking/models', async (request, reply) => {
     try {
-      const upstream = await aiServiceFetch(request, '/api/ai-marking/models', { method: 'GET' })
+      // 浏览器用 auth_token cookie 登录时,request.headers.authorization 为空,
+      // aiServiceFetch 不会注入任何凭证 ⇒ ai-service 恒 401(实测 cookie 会话下 401)。
+      // 这里改用系统令牌版:ai-service 只认 JWT,system-worker 有权读模型清单。
+      const upstream = await aiServiceSystemFetch(
+        '/api/ai-marking/models',
+        { method: 'GET' },
+        20_000,
+      )
       const text = await upstream.text()
       let payload: unknown = text
       if ((upstream.headers.get('content-type') ?? '').includes('application/json')) {
@@ -178,11 +185,17 @@ export const aiMarkingProxyRoutes: FastifyPluginAsync = async (server) => {
     const body: GradeBody = parseOrThrow(gradeBodySchema, request.body)
     const fallbackMaxScore = body.maxScore ?? 100
     try {
-      const upstream = await aiServiceFetch(request, '/api/ai-marking/grade', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      })
+      // 同上:系统令牌调用;拍照批改在 ai-service 侧有 150s 多档轮转预算,
+      // 这里 deadline 抬到 170s,不能被默认 60s 拦腰截断(视觉模型单档就要 20-40s)。
+      const upstream = await aiServiceSystemFetch(
+        '/api/ai-marking/grade',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+        170_000,
+      )
       const text = await upstream.text()
       let payload: unknown = text
       const ct = upstream.headers.get('content-type') ?? ''

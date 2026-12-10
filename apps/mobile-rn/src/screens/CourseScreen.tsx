@@ -26,7 +26,7 @@ import {
   type LearnCourse,
 } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
-import { CourseTabScreen, type CourseTabScreenProps } from '@ihui/rn-app'
+import { CourseTabScreen, GlassPage, type CourseTabScreenProps } from '@ihui/rn-app'
 import type { ProgressOverview } from '@ihui/types'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
@@ -197,7 +197,16 @@ export function CourseScreenView({
     <View style={{ flex: 1 }}>
       {/* Android 真模糊:背景内容包进 BlurTargetView 供 TabBar 胶囊取样(expo-blur SDK 55+ 必需;iOS/web 即普通 View) */}
       <BlurTargetView ref={tabBarBlurTargetRef} style={{ flex: 1 }}>
-        <CourseTabScreen
+        {/* 2026-12-10:RootStack 全局 headerShown:false,本屏原无任何页头 =>
+            从首页「学习进度」空态点进来后无标题、无返回。包 GlassPage 补标准页头。 */}
+        <GlassPage
+          style={{ flex: 1 }}
+          title={t('nav.courses')}
+          onBack={() => navigation.goBack()}
+          backLabel={t('common.back')}
+          colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+        >
+          <CourseTabScreen
           t={t}
           progress={progress}
           paths={toCarouselItems(paths)}
@@ -220,6 +229,7 @@ export function CourseScreenView({
           contentBottomPadding={tabBarScrollReserve(insets.bottom)}
           colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
         />
+        </GlassPage>
       </BlurTargetView>
       {/* 底部导航(课程非原项目 5 主 Tab,TabBar 常驻无高亮,可切换主 Tab;对齐原内容页导航) */}
       {showTabBar ? <TabBar onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} docked /> : null}
