@@ -46,7 +46,6 @@ export default function AuthAccountsPage() {
   })
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
 
   const saveMut = useMutation({
     mutationFn: () =>
@@ -152,7 +151,7 @@ export default function AuthAccountsPage() {
         list={list}
         isLoading={isLoading}
         page={page}
-        totalPages={totalPages}
+        pageSize={pageSize}
         total={total}
         onEdit={openEdit}
         onDelete={setDelId}

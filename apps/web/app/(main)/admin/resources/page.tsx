@@ -22,7 +22,7 @@ import { type Resource, type Category, fetchResources, api, selectClass, PAGE_SI
 import { StatCard } from './StatCard'
 import { ResourcesTable } from './ResourcesTable'
 import { ResourceFormDialog } from './ResourceFormDialog'
-import { BackButton, ListPager } from '@/components/common'
+import { BackButton } from '@/components/common'
 
 export default function AdminResourcesPage() {
   const t = useTranslations('admin.resources')
@@ -59,7 +59,6 @@ export default function AdminResourcesPage() {
   })
 
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const resources = data?.list ?? []
 
   function openCreate() {
@@ -151,17 +150,15 @@ export default function AdminResourcesPage() {
         </Button>
       </div>
 
-      <ResourcesTable resources={resources} isLoading={isLoading} error={error} onEdit={openEdit} />
-
-      <ListPager
-        summary={t('total', { total })}
+      <ResourcesTable
+        resources={resources}
+        isLoading={isLoading}
+        error={error}
         page={page}
-        totalPages={totalPages}
-        pageLabel={t('page', { page, total: totalPages })}
-        prevLabel={t('prev')}
-        nextLabel={t('next')}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        pageSize={PAGE_SIZE}
+        total={total}
+        onPageChange={setPage}
+        onEdit={openEdit}
       />
 
       <ResourceFormDialog
