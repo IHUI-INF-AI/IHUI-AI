@@ -57,9 +57,10 @@ import { TurnStatusLine } from './turn-status-line'
 import { SessionBudgetStopNotice } from '../budget-stop-notice'
 import { CompactionBoundaryReview } from '../compaction-boundary-review'
 // 2026-11:对话内「提示留痕」—— sonner 光条 4s 即消,用户无法回看/复盘。
-// 挂在消息流尾部(与 TurnStatusLine 同位置,对齐 RN 的 `messageListSlots.orphanTailNode`),
-// 把本次会话弹出过的提示按时间列出来。记录不进后端上下文,只是客户端可视 trace。
-import { ChatNoticeLog } from '../notice-log'
+// 2026-12-10:改按发生时刻插进消息之间(见下方 noticePlacement),不再在流尾堆日志块。
+import { ChatNoticeEntries } from '../notice-log'
+import { placeNotices } from '@ihui/shared/chat/notice-log'
+import { useNoticeLog } from '@/lib/notice-log-store'
 // G-828(2026-10-04):窗口化的纯判据(区间 + 窗口外占位高度)单点住在 ../windowing,
 // 本组件不再手算 `offsets[len] - offsets[end+1]`。
 import { listItemEntranceMotion, windowPaddings } from '../windowing'
@@ -393,6 +394,33 @@ export function MessageList({
   // 渲染面看到哪一份消息,投影就必须吃哪一份,否则行会指向不存在的消息。
   const presentation = presentationCache.project(visibleMessages)
 
+  // ── 对话内「提示留痕」的落点(2026-12-10 改)──────────────────────────────
+  // 用户口径(原话)：「别是现在这个结构在这里显示，而是真正在 ai 对话流里显示」。
+  // 旧形态把全部提示平铺成一块日志挂在消息列表最末；现按发生时刻把每条提示归属到
+  // "它发生时最近的那条消息"，渲染进该消息的测高块内（`renderMessageBlock`），
+  // 既真正落在对话流里，又保持窗口化坐标系仍以 messageId 为单位。
+  // 归属判据三端同源：`@ihui/shared/chat/notice-log` 的 `placeNotices`。
+  const notices = useNoticeLog(conversationId)
+  // 流式每帧都会换 `visibleMessages` 引用,但消息 id/时刻集合通常不变 ⇒ 提示归属不会变。
+  // 用「锚点签名 + 记录引用」双判复用上一次落点:否则每帧新 Map 会把全部消息块拖进重渲染
+  // (renderMessageBlock 的依赖里有 noticePlacement),长会话流式直接掉帧。
+  const noticePlacementCache = React.useRef<{
+    key: string
+    notices: readonly unknown[]
+    placement: ReturnType<typeof placeNotices>
+  } | null>(null)
+  const noticePlacement = React.useMemo(() => {
+    const key = visibleMessages.map((m) => `${m.id}:${m.createdAt}`).join('|')
+    const cached = noticePlacementCache.current
+    if (cached && cached.key === key && cached.notices === notices) return cached.placement
+    const placement = placeNotices(
+      notices,
+      visibleMessages.map((m) => ({ id: m.id, at: m.createdAt })),
+    )
+    noticePlacementCache.current = { key, notices, placement }
+    return placement
+  }, [notices, visibleMessages])
+
   // ── Phase 19 集成(2026-07-28 立)────────────────────────────────────
   // ProgressJumpStore:PlanStep ↔ Message 双向跳转 + 联动高亮
   // 票60 残余(2026-10-21):这一份按窗格寻址 —— 根窗格仍是单例,非根窗格各一份,
@@ -653,8 +681,14 @@ export function MessageList({
         containerLast !== undefined &&
         realIndexById.get(containerLast.id) === visibleMessages.length - 1
       )
+      // 提示条与消息同属一个测高块:窗口化 offsets 仍按 messageId 记账,不新增第二套坐标系。
+      const noticesBefore = realIdx === 0 ? noticePlacement.beforeFirst : null
+      const noticesAfter = noticePlacement.afterMessage.get(m.id) ?? null
       return (
         <>
+          {noticesBefore && noticesBefore.length > 0 ? (
+            <ChatNoticeEntries notices={noticesBefore} />
+          ) : null}
           {/* P0 流式性能优化(2026-07-23):React.memo 避免非目标消息重渲染 */}
           <MessageItem
             message={m}
@@ -688,6 +722,10 @@ export function MessageList({
               对每条 assistant 消息都挂一次即可 —— 用户批准/拒绝经
               postFormResponse 走同一条会话通道回传(与 tool-delegate 同族)。 */}
           {m.role === 'assistant' ? <BusinessFormSection messageId={m.id} /> : null}
+          {/* 该消息之后发生的提示条(按时刻归属;无提示即整段不渲染,不留空边框) */}
+          {noticesAfter && noticesAfter.length > 0 ? (
+            <ChatNoticeEntries notices={noticesAfter} />
+          ) : null}
           {/* Phase 19: 最后一个 assistant 消息下挂载 PlanStepsCard + SubAgentTaskTree
             2026-08-01 Phase 4d:消息级 inline 后,仅当消息级数据为空时显示全局块(降级兼容旧后端)
             2026-08-02 隐藏:对话流底部不再渲染 PlanStepsCard/SubAgentTaskTree(冗余可视化,与 主流 IDE 简洁风格不一致)
@@ -716,6 +754,7 @@ export function MessageList({
       versionInfoByMessageId,
       onSelectMessageVersion,
       turnOrdinalById,
+      noticePlacement,
     ],
   )
 
@@ -863,10 +902,8 @@ export function MessageList({
         <TurnStatusLine />
         {/* 内联提问卡等尾部插槽:跟随最后一条消息,处于滚动区之内(非浮层) */}
         {trailing}
-        {/* 2026-11 提示留痕:本次会话弹出过的 toast 按时间留在流尾(可回看/可复制)。
-            位置刻意放在 `trailing` 之后、`bottomRef` 之前 —— 与 RN 的 orphanTailNode 同语义:
-            随内容滚动、恒在最后一条消息之后,不遮挡输入区。 */}
-        <ChatNoticeLog conversationId={conversationId} />
+        {/* 2026-12-10 提示留痕改挂载位:不再在流尾堆一整块日志,已按时刻插进
+            对应消息的测高块(见 noticePlacement / renderMessageBlock)。 */}
         <div ref={bottomRef} />
       </div>
     </div>

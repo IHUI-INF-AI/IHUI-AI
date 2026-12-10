@@ -9,11 +9,13 @@ import {
   NOTICE_LOG_STORAGE_PREFIX,
   appendNotice,
   clearNoticeLog,
+  groupNoticesForDisplay,
   isNoticeKind,
   loadNoticeLog,
   mergeNotices,
   noticeLogStorageKey,
   parseNoticeLog,
+  placeNotices,
   saveNoticeLog,
   serializeNoticeLog,
   type ChatNotice,
@@ -78,6 +80,78 @@ describe('mergeNotices — 读回与新记录并存', () => {
     const out = mergeNotices(a, b)
     expect(out.map((n) => n.id)).toEqual(['y', 'z', 'x'])
     expect(out.find((n) => n.id === 'x')?.text).toBe('覆盖后')
+  })
+})
+
+describe('placeNotices — 按时刻插进消息流', () => {
+  const anchors = [
+    { id: 'm1', at: 1000 },
+    { id: 'm2', at: 2000 },
+    { id: 'm3', at: 3000 },
+  ]
+
+  it('早于首条消息 → beforeFirst;两条消息之间 → 跟在前一条之后;晚于末条 → 跟末条', () => {
+    const out = placeNotices(
+      [
+        notice({ id: 'a', ts: 500 }),
+        notice({ id: 'b', ts: 1500 }),
+        notice({ id: 'c', ts: 2500 }),
+        notice({ id: 'd', ts: 9999 }),
+      ],
+      anchors,
+    )
+    expect(out.beforeFirst.map((n) => n.id)).toEqual(['a'])
+    expect(out.afterMessage.get('m1')?.map((n) => n.id)).toEqual(['b'])
+    expect(out.afterMessage.get('m2')?.map((n) => n.id)).toEqual(['c'])
+    expect(out.afterMessage.get('m3')?.map((n) => n.id)).toEqual(['d'])
+  })
+
+  it('同一时刻恰好等于消息时刻 ⇒ 跟在这条消息之后(不插到它之前)', () => {
+    const out = placeNotices([notice({ id: 'a', ts: 2000 })], anchors)
+    expect(out.beforeFirst).toHaveLength(0)
+    expect(out.afterMessage.get('m2')?.map((n) => n.id)).toEqual(['a'])
+  })
+
+  it('无时间戳锚点不参与定位;全都不可锚定 ⇒ 全部落 beforeFirst(一条不丢)', () => {
+    const out = placeNotices(
+      [notice({ id: 'a', ts: 1 }), notice({ id: 'b', ts: 2 })],
+      [{ id: 'm1', at: null }, { id: 'm2' }],
+    )
+    expect(out.afterMessage.size).toBe(0)
+    expect(out.beforeFirst.map((n) => n.id)).toEqual(['a', 'b'])
+  })
+
+  it('乱序输入按 ts 归位,且不改写原数组', () => {
+    const list = [notice({ id: 'late', ts: 5000 }), notice({ id: 'early', ts: 1500 })]
+    const out = placeNotices(list, anchors)
+    expect(out.afterMessage.get('m1')?.map((n) => n.id)).toEqual(['early'])
+    expect(out.afterMessage.get('m3')?.map((n) => n.id)).toEqual(['late'])
+    expect(list.map((n) => n.id)).toEqual(['late', 'early'])
+  })
+})
+
+describe('groupNoticesForDisplay — 只折叠连续同文同类型', () => {
+  it('连续同文同类型合并,时间取最新并计数', () => {
+    const out = groupNoticesForDisplay([
+      notice({ id: 'a', kind: 'warning', text: '桥接降级', ts: 100 }),
+      notice({ id: 'b', kind: 'warning', text: '桥接降级', ts: 200 }),
+      notice({ id: 'c', kind: 'warning', text: '桥接降级', ts: 300 }),
+    ])
+    expect(out).toHaveLength(1)
+    expect(out[0]).toMatchObject({ id: 'c', ts: 300, count: 3 })
+  })
+
+  it('同文不同类型不合并;被别的提示隔开也不合并', () => {
+    const out = groupNoticesForDisplay([
+      notice({ id: 'a', kind: 'warning', text: '同样的字' }),
+      notice({ id: 'b', kind: 'error', text: '同样的字' }),
+      notice({ id: 'c', kind: 'warning', text: '同样的字' }),
+    ])
+    expect(out.map((n) => [n.id, n.count])).toEqual([
+      ['a', 1],
+      ['b', 1],
+      ['c', 1],
+    ])
   })
 })
 

@@ -42,6 +42,8 @@ import {
   resolveSlashCommands,
   type SlashCommand,
 } from '@ihui/shared/chat/slash-commands'
+// 2026-12-10:提示留痕的落点判据(三端同源),本壳只负责挂进共享列表的 tailNodes
+import { placeNotices, type ChatNotice } from '@ihui/shared/chat/notice-log'
 import { describeBudgetStopMeta } from './chat-cap-text'
 import type { BudgetStopView } from '@/lib/chat-budget-ledger-frames'
 import McpStatusStrip from './mcp-status-strip'
@@ -816,6 +818,37 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
     </>
   )
 
+  // 2026-12-10(用户口径「别是现在这个结构在这里显示，而是真正在 ai 对话流里显示」):
+  // 提示条按发生时刻挂到对应消息之后(共享列表 `tailNodes` 的既有契约),不再堆在流尾。
+  const noticePlacement = placeNotices(
+    notices as readonly ChatNotice[],
+    (messageRows as Array<ChatScreenMessage & { timestamp?: number }>).map((m) => ({
+      id: m.id,
+      at: m.timestamp,
+    })),
+  )
+  const tailNodes = new Map<string, ReactNode>(businessFormTails.tailNodes ?? [])
+  for (const [messageId, list] of noticePlacement.afterMessage) {
+    const existing = tailNodes.get(messageId)
+    tailNodes.set(
+      messageId,
+      (
+        <>
+          {existing}
+          <NoticeLog notices={list} />
+        </>
+      ) as ReactNode,
+    )
+  }
+  const headerWithNotices = (
+    <>
+      {headerNode}
+      {noticePlacement.beforeFirst.length > 0 ? (
+        <NoticeLog notices={noticePlacement.beforeFirst} />
+      ) : null}
+    </>
+  )
+
   return {
     t,
     messages: messageRows,
@@ -922,17 +955,12 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
       onEndReached: handleReachBottom,
       showThinkingPlaceholder: true,
       thinkingNode: <ChatThinkingPlaceholder t={t} />,
-      tailNodes: businessFormTails.tailNodes,
-      // 留痕放最后:它随时间增长,末尾是最自然的位置,也不会把既有业务表单尾巴挤走
-      // (Fragment 拼接而非覆盖 —— businessFormTails 的尾巴仍要照常渲染)
-      orphanTailNode: (
-        <>
-          {businessFormTails.orphanTailNode}
-          <NoticeLog notices={notices} />
-        </>
-      ),
+      // 2026-12-10:业务表单与提示留痕都按 messageId 锚到对应行之后(同一 map,
+      // 同锚点时 Fragment 拼接而非覆盖),流尾只留业务表单自己的 orphan 节点。
+      tailNodes,
+      orphanTailNode: businessFormTails.orphanTailNode,
     },
-    headerNode,
+    headerNode: headerWithNotices,
     topSlot,
     statusSlot,
     queueSlot,

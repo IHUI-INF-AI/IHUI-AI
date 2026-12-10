@@ -2,14 +2,16 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 /**
- * NoticeLog —— 对话内「提示留痕」的 **小程序渲染层**(2026-11 立)。
+ * NoticeLog —— 对话内「提示留痕」的 **小程序渲染层**(2026-11 立,2026-12-10 改挂载位)。
  *
  * 立因(用户原话:「那种的难道不应该在 ai 对话框里显示吗 不然怎么留痕 用户咋能记住」):
- * toast 是 4s 即逝的浮层,看完即忘、无法复盘。故每条 toast 额外落一条本记录,挂在消息列表
- * 尾部插槽(`messageListSlots.orphanTailNode`),随对话滚动、可回看、可长按复制。
+ * toast 是 4s 即逝的浮层,看完即忘、无法复盘。2026-12-10 用户再定档(原话):
+ * 「别是现在这个结构在这里显示，而是真正在 ai 对话流里显示」—— 旧形态把全部记录平铺成
+ * 日志挂在列表最末;现由宿主按发生时刻挂进对应消息之后(共享列表 `tailNodes`),
+ * 本组件只渲染"某条消息之后的那一簇提示",视觉取系统消息的居中灰条。
  *
  * 与 RN 端(`apps/mobile-rn/src/components/chat/NoticeLog.tsx`)对齐的是**视觉语义**
- * (一行一条 = 语义色标记 + HH:mm + 原文),不是组件实现 —— 小程序没有 react-native,
+ * (居中系统条 = 语义色标记 + HH:mm + 原文),不是组件实现 —— 小程序没有 react-native,
  * 只能用 `@tarojs/components`。记录模型/去重/上限/编解码全部来自
  * `@ihui/shared/chat/notice-log`,本文件只做渲染。
  *
@@ -22,11 +24,13 @@
  * 边界:
  * - **不进后端上下文/历史**:notices 是独立 state,不混入 `messages`,不会被发给模型、也不落库;
  * - 空列表返回 `null`:否则每条消息尾部都会挂一条空边框线;
- * - 文案原样来自 toast(上游已本地化),本组件零硬编码中文,不新增 i18n 键。
+ * - 文案原样来自 toast(上游已本地化),本组件零硬编码中文,不新增 i18n 键;
+ * - 连续同文同类型在展示层折叠成一条并标 `×N`(判据同源 `groupNoticesForDisplay`)。
  */
 import type { ReactElement } from 'react'
 import { Text, View } from '@tarojs/components'
 import type { ChatNotice, NoticeKind } from '@ihui/shared/chat/notice-log'
+import { groupNoticesForDisplay } from '@ihui/shared/chat/notice-log'
 import { rpx } from '@/utils/rpx'
 import { taroSpacing, taroType } from '@ihui/design-tokens'
 
@@ -49,23 +53,32 @@ function fmtTime(ts: number): string {
 
 export function NoticeLog({ notices }: { notices: readonly ChatNotice[] }): ReactElement | null {
   if (notices.length === 0) return null
+  const entries = groupNoticesForDisplay(notices)
   return (
     <View
       style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
         marginTop: rpx(16),
-        marginLeft: rpx(taroSpacing.md),
-        marginRight: rpx(taroSpacing.md),
-        paddingTop: rpx(16),
+        marginBottom: rpx(8),
       }}
     >
-      {notices.map((n) => (
+      {entries.map((n) => (
         <View
           key={n.id}
           style={{
             display: 'flex',
             flexDirection: 'row',
             alignItems: 'flex-start',
+            maxWidth: '80%',
+            paddingLeft: rpx(taroSpacing.sm),
+            paddingRight: rpx(taroSpacing.sm),
+            paddingTop: rpx(taroSpacing.xs),
+            paddingBottom: rpx(taroSpacing.xs),
             marginBottom: rpx(8),
+            borderRadius: rpx(12),
+            backgroundColor: 'var(--color-muted)',
           }}
         >
           <View
@@ -85,6 +98,7 @@ export function NoticeLog({ notices }: { notices: readonly ChatNotice[] }): Reac
               lineHeight: rpx(32),
               color: 'var(--color-text-tertiary)',
               marginRight: rpx(taroSpacing.xs),
+              flexShrink: 0,
             }}
           >
             {fmtTime(n.ts)}
@@ -93,13 +107,14 @@ export function NoticeLog({ notices }: { notices: readonly ChatNotice[] }): Reac
           <Text
             selectable
             style={{
-              flex: 1,
+              flexShrink: 1,
               fontSize: taroType.label.fontSize,
               lineHeight: rpx(32),
               color: 'var(--color-muted-foreground)',
             }}
           >
             {n.text}
+            {n.count > 1 ? ` ×${n.count}` : ''}
           </Text>
         </View>
       ))}

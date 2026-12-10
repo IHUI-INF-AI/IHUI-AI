@@ -26,6 +26,12 @@ export default defineConfig({
         find: /^@ihui\/shared\/constants$/,
         replacement: path.resolve(__dirname, '../../packages/shared/src/constants/index.ts'),
       },
+      // 2026-12-10:提示留痕落点判据(placeNotices/groupNoticesForDisplay)是新增运行时导出,
+      // 同样必须回到本仓源码;否则测试拿到部署工作树的旧模块,named export 为 undefined。
+      {
+        find: /^@ihui\/shared\/chat\/notice-log$/,
+        replacement: path.resolve(__dirname, '../../packages/shared/src/chat/notice-log.ts'),
+      },
       { find: /^react-native$/, replacement: 'react-native-web' },
       { find: /^lucide-react-native$/, replacement: 'lucide-react' },
       { find: /^react-native-svg$/, replacement: 'react-native-svg/lib/module/elements.web.js' },
