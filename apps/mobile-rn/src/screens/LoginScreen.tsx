@@ -20,7 +20,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native'
 import { appAlert } from '../components/BottomPops'
@@ -45,8 +44,8 @@ import { useLoginForm, type LoginApiResult } from '@ihui/shared/hooks'
 import { apiFailureToText, toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   LoginScreen as SharedLoginScreen,
+  TextField,
   getTokens,
-  useWrapFocus,
   type NationOption,
 } from '@ihui/rn-app'
 import type { LoginTab, ThirdPartyLoginOption, ThirdPartyPlatform } from '@ihui/types'
@@ -62,7 +61,7 @@ import {
   rnControlHeight,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
-import { tokens } from '../theme/active-tokens'
+import { currentRnTheme, tokens } from '../theme/active-tokens'
 // 2026-11-30 零口令留存:登录屏不再 import 任何"用记住的账密静默重登"的策略/标记。
 // 会话恢复只走 token store(initApi 已把 token 镜像进 api-client,401 自动续期);
 // 令牌真死透时,本屏回填账号、由用户本次输入口令。判据见文件内"冷启动"那一段注释。
@@ -421,8 +420,8 @@ export function LoginScreen() {
   const [pending2faVisible, setPending2faVisible] = useState(false)
   const [twoFactorCode, setTwoFactorCode] = useState('')
   const [twoFactorErr, setTwoFactorErr] = useState('')
-  // 2FA 输入框的聚焦描边走容器级唯一实现(墨档,亮纯黑/暗纯白),不自挑色值
-  const ff2fa = useWrapFocus(tokens)
+  // 2FA 输入框是「裸输入框自身描边」——归输入框唯一实现 TextField,不走容器级
+  // useWrapFocus(那个族是给搜索框/输入行这种把描边画在外层容器上的形态用的)
   const pending2faResolve = useRef<((code: string) => void) | null>(null)
   const request2faCode = useCallback(
     (_challengeToken: string) =>
@@ -1386,8 +1385,9 @@ export function LoginScreen() {
             </View>
             <View style={styles.agreementModalBody}>
               <Text style={styles.agreementModalText}>{t('auth.twoFactorHint')}</Text>
-              <TextInput
-                style={[styles.twoFactorInput, ff2fa.focusBorder]}
+              <TextField
+                colorScheme={currentRnTheme()}
+                style={styles.twoFactorInput}
                 value={twoFactorCode}
                 onChangeText={(v) => {
                   setTwoFactorCode(v)
@@ -1401,8 +1401,6 @@ export function LoginScreen() {
                 maxLength={12}
                 returnKeyType="done"
                 onSubmitEditing={submit2fa}
-                onFocus={ff2fa.onFocus}
-                onBlur={ff2fa.onBlur}
               />
               {twoFactorErr ? <Text style={styles.twoFactorErr}>{twoFactorErr}</Text> : null}
             </View>

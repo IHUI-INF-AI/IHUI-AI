@@ -89,7 +89,12 @@ const RULES = [
     // 2026-12-10 定档:本机关"空态文案"这一维实测判不了 —— 端内空态文案多数已进 i18n 词表
     // (`'favorite.empty': '暂无收藏'`),`>暂无` 形态全仓 0 命中,留着就是一条永不触发的死规则。
     // 换成同族里能真判的一条:输入框已有共享 TextField(49 处使用),裸 TextInput 就是第二条出口。
+    // 2026-12-11 收紧:① `<TextInput>` 在泛型位是**类型引用**(`useRef<TextInput>(null)`),不是第二个出口,
+    // 按前一个非空白字符是否为标识符判定并排除;② 确有合法却不可换的形态(隐藏键盘接收器/聊天多行输入/
+    // 容器级描边由 useWrapFocus 承担/className(nativewind)型),用行内 `input-exempt: <原因>` 逐条豁免 ——
+    // 豁免必须带原因,与 83/323/342 的行内豁免同一纪律。
     re: /<TextInput\b/g,
+    count: countBareTextInput,
     fix: '输入框用共享 TextField(带清除/密码/聚焦态);行内极简输入用 @ihui/ui-native 的 Input',
   },
   {
@@ -118,6 +123,55 @@ const RULES = [
     fix: '按压反馈用 @ihui/ui-native 的 Tappable;函数 children / 手势类 / 自定义 pressed 样式属合法形态,保持原样',
   },
 ]
+
+/**
+ * R4 专用计数:只数「真正渲染出来的」裸 <TextInput>,两类不算:
+ *  ① 泛型/类型引用 —— `useRef<TextInput>(null)`、`ComponentProps<typeof TextInput>` 这类
+ *     是类型位置,不是第二个输入框出口(正则字面量分不清 JSX 与泛型,只能看前一字符;
+ *     JSX 前一个非空白字符必是 `{`/`(`/`>`/`=`/`,`/`?`/`:` 之一,泛型前必是标识符);
+ *  ② 行内豁免 `input-exempt: <原因>` —— 合法却不可换的形态(隐藏键盘接收器、聊天多行输入、
+ *     容器级描边由 useWrapFocus 承担、className(nativewind)型)。豁免必须带原因。
+ */
+function countBareTextInput(text) {
+  const src = stripComments(text)
+  const lines = src.split('\n')
+  // 行号 -> 文本,用于读豁免标记(标签与标记同行或在上一行)
+  const lineStarts = []
+  let acc = 0
+  for (const l of lines) {
+    lineStarts.push(acc)
+    acc += l.length + 1
+  }
+  const lineOf = (idx) => {
+    let lo = 0
+    let hi = lineStarts.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1
+      if (lineStarts[mid] <= idx) lo = mid
+      else hi = mid - 1
+    }
+    return lo
+  }
+  let n = 0
+  const re = /<TextInput\b/g
+  let m
+  while ((m = re.exec(src))) {
+    let j = m.index - 1
+    while (j >= 0 && /\s/.test(src[j])) j--
+    const prev = j >= 0 ? src[j] : ''
+    if (/[\w$]/.test(prev) || prev === ':' || prev === '<') continue
+    const li = lineOf(m.index)
+    const here = lines[li] || ''
+    const above = li > 0 ? lines[li - 1] || '' : ''
+    // ③ 块注释里的示例(`* <TextInput ...`):stripComments 只认 //,块注释行由行首 `*`/`/*` 判定
+    if (/^\s*(\*|\/\*)/.test(here)) continue
+    // ④ 单行 JSX 注释 `{/* ... */}` 里的示例同理
+    if (/^\s*\{\/\*/.test(here)) continue
+    if (/input-exempt:/.test(here) || /input-exempt:/.test(above)) continue
+    n += 1
+  }
+  return n
+}
 
 /**
  * R6 专用计数:只数「纯点击、能被 Tappable 零风险替代」的 <Pressable> / <TouchableOpacity>,
@@ -211,7 +265,9 @@ function faceRelPaths(root, face) {
   const all = listFaceFiles(root, face, { paths: [SCAN_ROOT] })
   return all
     .filter((p) => p.startsWith(SCAN_PREFIX) && CODE_RE.test(p))
-    .filter((p) => !p.includes('/__tests__/') && !p.includes('/tests/') && !p.includes('/node_modules/'))
+    .filter(
+      (p) => !p.includes('/__tests__/') && !p.includes('/tests/') && !p.includes('/node_modules/'),
+    )
     .map((p) => p.slice(SCAN_PREFIX.length))
 }
 
@@ -234,7 +290,9 @@ function loadFaceTexts(root, face) {
       else texts[rel] = t
     }
   } else {
-    const specs = rels.map((rel) => (face === 'head' ? `HEAD:${SCAN_PREFIX}${rel}` : `:${SCAN_PREFIX}${rel}`))
+    const specs = rels.map((rel) =>
+      face === 'head' ? `HEAD:${SCAN_PREFIX}${rel}` : `:${SCAN_PREFIX}${rel}`,
+    )
     const got = catBatch(root, specs)
     rels.forEach((rel, i) => {
       const v = got.get(specs[i])
@@ -298,11 +356,35 @@ function selfTest() {
     { text: '<Pressable activeOpacity={0.7} />', id: 'R3', want: 1 },
     { text: '<TextInput value={v} />', id: 'R4', want: 1 },
     { text: "<TextField value={v} label={t('x')} />", id: 'R4', want: 0 },
+    // R4 三类收紧(2026-12-11):泛型位是类型引用,不是第二个输入框出口
+    { text: 'const ref = useRef<TextInput>(null)', id: 'R4', want: 0 },
+    { text: 'type P = ComponentPropsWithoutRef<typeof TextInput>', id: 'R4', want: 0 },
+    // 块注释里的示例不该算(行首 `*` 是 JSDoc 正文)
+    { text: ' *   <TextInput onChangeText={on} />\nfunction f() {}', id: 'R4', want: 0 },
+    // 行内豁免必须带原因才放过;没标记的真标签照拦
+    {
+      text: '{/* input-exempt: 隐藏键盘接收器 */}\n<TextInput ref={r} style={s} />',
+      id: 'R4',
+      want: 0,
+    },
+    { text: '<TextInput ref={r} style={s} />', id: 'R4', want: 1 },
     { text: 'style={{ opacity: 0.7 }} // activeOpacity 只是注释', id: 'R3', want: 0 },
     // R6 三例:纯点击该拦 / 函数 children 豁免 / 手势类豁免
-    { text: '<Pressable onPress={go} style={styles.btn}>\n  <Text>去</Text>\n</Pressable>', id: 'R6', want: 1 },
-    { text: '<Pressable onPress={go}>\n  {({ pressed }) => <View style={pressed ? a : b} />}\n</Pressable>', id: 'R6', want: 0 },
-    { text: '<Pressable onLongPress={del} onPress={go}><Text>x</Text></Pressable>', id: 'R6', want: 0 },
+    {
+      text: '<Pressable onPress={go} style={styles.btn}>\n  <Text>去</Text>\n</Pressable>',
+      id: 'R6',
+      want: 1,
+    },
+    {
+      text: '<Pressable onPress={go}>\n  {({ pressed }) => <View style={pressed ? a : b} />}\n</Pressable>',
+      id: 'R6',
+      want: 0,
+    },
+    {
+      text: '<Pressable onLongPress={del} onPress={go}><Text>x</Text></Pressable>',
+      id: 'R6',
+      want: 0,
+    },
   ]
   let bad = 0
   for (const c of cases) {
@@ -360,7 +442,9 @@ function main() {
     try {
       baseline = buildBaselineFromHead(root)
     } catch (err) {
-      console.error('❌ 未判定:无法从 HEAD 读取扫描面 → ' + (err && err.message ? err.message : String(err)))
+      console.error(
+        '❌ 未判定:无法从 HEAD 读取扫描面 → ' + (err && err.message ? err.message : String(err)),
+      )
       return 2
     }
     // 基线合理性守卫:导出/取字节一旦失败会得到"0 计数"的空基线,而空基线等于把
@@ -405,7 +489,9 @@ function main() {
   }
 
   const added = judge(current, baseline)
-  const totalsLine = RULES.map((r) => `${r.id} ${current.totals[r.id]}(基线 ${baseline.totals?.[r.id] ?? 0})`).join(' / ')
+  const totalsLine = RULES.map(
+    (r) => `${r.id} ${current.totals[r.id]}(基线 ${baseline.totals?.[r.id] ?? 0})`,
+  ).join(' / ')
   console.log(`RN 端 UI 单源现状:${totalsLine}`)
 
   if (added.length === 0) {
@@ -413,7 +499,9 @@ function main() {
     return 0
   }
 
-  const headline = judged ? '❌ 本次改动新增了「同一件事的第二条出口」:' : 'ℹ️ 现状与基线之差(仅报数,不判红):'
+  const headline = judged
+    ? '❌ 本次改动新增了「同一件事的第二条出口」:'
+    : 'ℹ️ 现状与基线之差(仅报数,不判红):'
   console.error('\n' + headline)
   for (const a of added) {
     console.error(`  [${a.rule.id}] ${a.file}  ${a.before} → ${a.now}  (${a.rule.label})`)

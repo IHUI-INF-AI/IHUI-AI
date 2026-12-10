@@ -543,6 +543,7 @@ export function SpecAdvancedPanel({
           <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
             {t('spec.impactTitle')}
           </Text>
+          {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
           <TextInput
             value={impactInput}
             onChangeText={setImpactInput}
@@ -775,6 +776,7 @@ export function SpecAdvancedPanel({
                   </>
                 )}
               </View>
+              {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
               {reviewStatus === 'pending_review' ? (
                 <TextInput
                   value={reviewComment}
@@ -920,6 +922,7 @@ export function SpecAdvancedPanel({
               </View>
             </View>
           ) : null}
+          {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
           <TextInput
             value={branchName}
             onChangeText={setBranchName}
@@ -932,6 +935,7 @@ export function SpecAdvancedPanel({
           <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
             {t('spec.branchBaseVersion')}
           </Text>
+          {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
           <TextInput
             value={branchBaseVersion}
             onChangeText={setBranchBaseVersion}
