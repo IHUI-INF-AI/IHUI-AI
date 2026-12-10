@@ -1407,11 +1407,13 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview) {
     let app = app.clone();
     let _ = wv.with_webview(move |pw| {
         let controller = pw.controller();
+        let app_handler = app.clone();
         let handler = AcceleratorKeyPressedEventHandler::create(Box::new(move |_sender, args| {
             let Some(args) = args else {
                 return Ok(());
             };
-            let kind = unsafe { args.KeyEventKind()? };
+            let mut kind = COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN;
+            unsafe { args.KeyEventKind(&mut kind)? };
             if kind != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN
                 && kind != COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN
             {
@@ -1422,7 +1424,8 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview) {
                 return Ok(());
             }
             let shift = unsafe { GetKeyState(VK_SHIFT.0 as i32) } < 0;
-            let vk = unsafe { args.VirtualKey()? };
+            let mut vk = 0u32;
+            unsafe { args.VirtualKey(&mut vk)? };
             let action = match vk {
                 0x46 => Some("find"),                 // F
                 0xBB | 0x6B => Some("zoom-in"),       // OEM + / 小键盘 +
@@ -1434,7 +1437,7 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview) {
                 _ => None,
             };
             if let Some(action) = action {
-                let _ = app.emit_to(
+                let _ = app_handler.emit_to(
                     "main",
                     "embedded-browser://dock-shortcut",
                     json!({ "action": action }),

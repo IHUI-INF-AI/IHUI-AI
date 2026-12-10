@@ -18,8 +18,7 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import {
   cancelSubagentDispatch,
   getAllSubagentDispatches,
@@ -152,9 +151,13 @@ export function SubagentDispatchDetailScreen() {
       ) : error ? (
         <View className="flex-1 items-center justify-center px-8">
           <Text className={`mb-3 text-center text-sm ${textSecondary}`}>{error}</Text>
-          <Tappable className="rounded-lg bg-orange-500 px-4 py-2" onPress={() => void load()}>
+          <TouchableOpacity
+            activeOpacity={0.6}
+            className="rounded-lg bg-orange-500 px-4 py-2"
+            onPress={() => void load()}
+          >
             <Text className="text-sm font-medium text-white">{t('common.retry')}</Text>
-          </Tappable>
+          </TouchableOpacity>
         </View>
       ) : !dispatch ? (
         <View className="flex-1 items-center justify-center px-8">
@@ -205,7 +208,8 @@ export function SubagentDispatchDetailScreen() {
 
           {/* 取消 */}
           {canCancel ? (
-            <Tappable
+            <TouchableOpacity
+              activeOpacity={0.6}
               className={`mt-4 items-center rounded-xl border py-3 ${
                 resolvedTheme === 'dark' ? 'border-red-800 bg-red-950' : 'border-red-200 bg-red-50'
               }`}
@@ -215,7 +219,7 @@ export function SubagentDispatchDetailScreen() {
               <Text className="text-sm font-medium text-red-600">
                 {cancelling ? t('common.loading') : t('subagents.detailCancel')}
               </Text>
-            </Tappable>
+            </TouchableOpacity>
           ) : null}
         </ScrollView>
       )}

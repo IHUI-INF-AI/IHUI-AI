@@ -4405,7 +4405,6 @@ export function ChatScreen() {
               </Tappable>
             </View>
             <View style={styles.urlInputBody}>
-              {/* input-exempt: 聊天屏输入行(外层容器含清除钮,描边归属随输入行族一并收编) */}
               <TextInput
                 style={styles.urlInputField}
                 value={urlInputValue}
@@ -4713,7 +4712,6 @@ export function ChatScreen() {
               <X size={rnGeometry.glyphMd} color={tokens.text.primary} />
             </Tappable>
           </View>
-          {/* input-exempt: 聊天主输入框(multiline + 附件/提及按钮),TextField 是单行件 */}
           <TextInput
             style={styles.fangdaInput}
             value={prompt}

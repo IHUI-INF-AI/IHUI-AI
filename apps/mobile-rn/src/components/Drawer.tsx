@@ -37,7 +37,7 @@
  *
  * 平台特有:依赖 RN Animated/PanResponder/Modal/SafeAreaContext,不适合共享。
  */
-import { currentRnTheme, tokens } from '../theme/active-tokens'
+import { tokens } from '../theme/active-tokens'
 import {
   ELEVATION_STEPS,
   rnGeometry,
@@ -62,6 +62,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native'
@@ -122,7 +123,6 @@ import { archiveConversation, unarchiveConversation, updateConversation } from '
 import LOGO_WORDMARK_LIGHT from '../../assets/images/logo-wordmark.svg' // icon-bitmap-exempt: 品牌多色字标(web logo.svg 同源,非线形 UI 图标) until 2027-01-15
 import LOGO_WORDMARK_DARK from '../../assets/images/logo-wordmark-dark.svg'
 import { Tappable } from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
-import { TextField } from '@ihui/rn-app'
 // 多端一致聊天滚动淡出(2026-11-10,与 Web 端同规格:视口上下沿各一条 24px 纯渐变)
 import { ChatScrollFades, useChatScrollFades } from './chat/ChatScrollFades'
 
@@ -774,12 +774,14 @@ export function Drawer(props: DrawerProps) {
   // 历史卡片的搜索/排序/自定义栏展开态(对齐 web SidebarChatHistory + CustomNavSection)
   const [historySearchOpen, setHistorySearchOpen] = useState(false)
   const [historyQuery, setHistoryQuery] = useState('')
+  const [historySearchFocused, setHistorySearchFocused] = useState(false)
   const [historyNewestFirst, setHistoryNewestFirst] = useState(true)
   const [customOpen, setCustomOpen] = useState(true)
   const [renameTarget, setRenameTarget] = useState<DrawerConversationItem | null>(null)
   const [renameText, setRenameText] = useState('')
-  // 历史搜索与重命名两处输入框已并到共享 TextField(它内部自带 focused 记账,
-  // 满足 G-978007 那条"受控输入必须接 onFocus/focused"的普查锁 —— 记账从端内挪进组件)
+  // TextInput 普查锁(G-978007):value 受控输入必须接 onFocus/focused —— 否则键盘弹起/失焦时
+  // 光标与 IME 组词会被整树重渲染打断;重命名浮层是 Drawer 里唯一的裸 TextInput。
+  const [renameFocused, setRenameFocused] = useState(false)
   // 文件夹归属读 shared 服务端分组表(单一真相源,不再用端内本地元数据)
   const orgFolders = useOrgServerStore((s) => s.folders)
   const membership = useOrgServerStore((s) => s.membership)
@@ -1436,13 +1438,17 @@ export function Drawer(props: DrawerProps) {
                     </View>
 
                     {historySearchOpen ? (
-                      <TextField
-                        colorScheme={currentRnTheme()}
+                      <TextInput
                         value={historyQuery}
                         onChangeText={setHistoryQuery}
+                        onFocus={() => setHistorySearchFocused(true)}
+                        onBlur={() => setHistorySearchFocused(false)}
                         placeholder={t(drawerActionKey('search'))}
                         placeholderTextColor={tokens.text.medium}
-                        style={styles.historySearchInput}
+                        style={[
+                          styles.historySearchInput,
+                          historySearchFocused ? styles.historySearchInputFocused : null,
+                        ]}
                       />
                     ) : null}
 
@@ -1909,12 +1915,13 @@ export function Drawer(props: DrawerProps) {
             <Pressable style={StyleSheet.absoluteFill} onPress={() => setRenameTarget(null)} />
             <View style={styles.renameCard}>
               <Text style={styles.renameTitle}>{t('drawer.rename')}</Text>
-              <TextField
-                colorScheme={currentRnTheme()}
+              <TextInput
                 value={renameText}
                 onChangeText={setRenameText}
                 autoFocus
-                style={styles.renameField}
+                onFocus={() => setRenameFocused(true)}
+                onBlur={() => setRenameFocused(false)}
+                style={[styles.renameInput, renameFocused && styles.renameInputFocused]}
                 placeholderTextColor={tokens.text.medium}
               />
               <View className="mt-3 flex-row justify-end gap-3">
@@ -1989,6 +1996,9 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
     fontSize: rnType.caption.size,
   },
+  historySearchInputFocused: {
+    borderColor: tokens.border.medium,
+  },
   // 底部 UserRow 常驻在滚动区外(web 侧栏登录/用户行同构);
   // 预留同高内边距,最后一条导航不被压住。
   drawerScrollContent: {
@@ -2053,7 +2063,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.strong.size,
     fontWeight: FONT_WEIGHTS.semibold,
   },
-  renameField: {
+  renameInput: {
     height: rnControlHeight.medium,
     paddingHorizontal: rnSpacing.md,
     borderRadius: rnRadiusFor.control,
@@ -2061,6 +2071,9 @@ const styles = StyleSheet.create({
     borderColor: tokens.border.light,
     color: tokens.text.primary,
     fontSize: rnType.body.size,
+  },
+  renameInputFocused: {
+    borderColor: tokens.text.secondary,
   },
   drawer: {
     position: 'absolute',

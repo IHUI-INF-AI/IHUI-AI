@@ -2040,7 +2040,6 @@ export function HomeScreen() {
               {showModelSearch ? (
                 <View style={[shellStyles.modelSearchBox, modelSearchFF.focusBorder]}>
                   <Search size={16} color={tokens.text.secondary} />
-                  {/* input-exempt: 搜索行(描边画在外层容器,由 useWrapFocus 承担,TextField 是输入框级) */}
                   <TextInput
                     style={shellStyles.modelSearchInput}
                     value={modelSearch}
