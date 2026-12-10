@@ -407,4 +407,30 @@ export const useAiPanelStore = create<AiPanelState>()(
     },
   ),
 )
+
+/**
+ * 跨窗口会话同源（2026-12-11）。
+ *
+ * 桌面端有两个同时活着的面：主窗口里的全局面板、托盘悬浮窗 `/master-float`。它们是两个
+ * 独立的内存 store 实例，只靠 localStorage 落盘共享——于是 A 窗口新建/切换对话，B 窗口
+ * 要等刷新才看得见，用户会以为"悬浮窗记不住刚聊的那场"。
+ *
+ * 这里只同步 `masterSessionId` 这一个字段，不做整份 rehydrate：整份回灌会把本窗口的
+ * `open`/`masterMode`/浮窗位置一起改掉（那些是会话级、不该被另一窗口的点击带跑）。
+ * `storage` 事件只在**其他**窗口写入时触发，本窗口不会自我回环。
+ */
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== 'ihui-ai-panel' || !event.newValue) return
+    try {
+      const parsed = JSON.parse(event.newValue) as { state?: { masterSessionId?: unknown } }
+      const nextSessionId = parsed?.state?.masterSessionId
+      if (typeof nextSessionId !== 'string' && nextSessionId !== null) return
+      if (nextSessionId === useAiPanelStore.getState().masterSessionId) return
+      useAiPanelStore.setState({ masterSessionId: nextSessionId })
+    } catch {
+      // 坏 JSON（手改 localStorage 残留）不阻断：留着本窗口的原会话，下次正常写入会覆盖。
+    }
+  })
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

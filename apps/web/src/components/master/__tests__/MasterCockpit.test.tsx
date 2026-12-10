@@ -33,9 +33,16 @@ import { MasterCockpit } from '../MasterCockpit'
 
 afterEach(cleanup)
 
+/** 面板形态档由视口宽推导（ai-panel-bucket）：这里直接改 innerWidth 模拟档位。 */
+function setViewportWidth(width: number) {
+  Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
+}
+
 beforeEach(() => {
   // 每个用例从「面板不在总管形态」起步：进页 effect 会把它切过去，断言才说明问题。
   useAiPanelStore.setState({ masterMode: false, open: false, floatMode: false })
+  // 默认按停靠档（桌面工作面）跑；手机档另有专门用例。
+  setViewportWidth(1440)
 })
 
 describe('MasterCockpit', () => {
@@ -48,10 +55,22 @@ describe('MasterCockpit', () => {
     expect(screen.getByText('AI 总管')).toBeTruthy()
   })
 
-  it('进页即把全局面板切到总管形态（对话唯一入口）', () => {
+  it('大屏进页即把全局面板切到总管形态（对话唯一入口）', () => {
+    setViewportWidth(1440)
     render(<MasterCockpit />)
 
     expect(useAiPanelStore.getState().masterMode).toBe(true)
+  })
+
+  it('手机宽度不自动打开面板：全屏抽屉会把驾驶舱整页盖死', () => {
+    setViewportWidth(390)
+    render(<MasterCockpit />)
+
+    expect(useAiPanelStore.getState().masterMode).toBe(false)
+    expect(useAiPanelStore.getState().open).toBe(false)
+    // 页面本身照常渲染，页头仍留着「总管对话」这个手动入口
+    expect(screen.getByTestId('master-agents')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /打开总管对话/ })).toBeTruthy()
   })
 
   it('页头「总管对话」把全局面板切回总管形态', () => {
