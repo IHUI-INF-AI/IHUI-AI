@@ -269,7 +269,7 @@ export function ProfileScreen() {
     }
   }
   const rootNav = navigation.getParent<RootNav>()
-  const { user, logout, ready } = useAuth()
+  const { user, logout, ready, sessionLost } = useAuth()
   const { resolvedTheme } = useTheme()
   // M4 api-B:补 onToast 端口(失败路径不得再静默吞掉;宿主实现由 useHostPorts 提供)
   const { onToast } = useHostPorts()
@@ -318,12 +318,13 @@ export function ProfileScreen() {
   // 会员权益折叠(对齐 Uniapp toggleMembershipBenefits,默认折叠)
   const [showMembershipBenefits, setShowMembershipBenefits] = useState(false)
 
-  // 已登录但用户资料未就绪(常见于 token 过期 / 强制下线后清缓存)→ 引导重新登录
+  // 「会话被判死」才引导重登(2026-12-10 真机取证后改):
+  // 原判据 `ready && !user` 把「游客从没登录过」也算成过期,一进个人页就被一句
+  // 「登录已过期」糊脸。现在只认 sessionLost(凭据被服务端明确否定),游客走正常登录入口;
+  // 弹窗随判据双向同步 —— 资料一补回来就该自动收起来,不再留一张过期脸挂在屏上。
   useEffect(() => {
-    if (ready && !user) {
-      setLoginPromptVisible(true)
-    }
-  }, [ready, user])
+    setLoginPromptVisible(ready && sessionLost)
+  }, [ready, sessionLost])
 
   const navigateToLogin = () => {
     setLoginPromptVisible(false)
