@@ -9,7 +9,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { WorkPanel, WebViewFrame } from '@ihui/ui-react'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { Maximize2, Minimize2, PictureInPicture2, Plus, X, Search, ChevronUp, ChevronDown } from 'lucide-react'
+import { Maximize2, Minimize2, PictureInPicture2, Plus, X, Search, ChevronUp, ChevronDown, Download, Printer, ShieldCheck, FolderOpen, FileText } from 'lucide-react'
 import { toast } from 'sonner'
 import { useWorkPanelStore, normalizeUrl } from '@/stores/work-panel'
 import { useMounted } from '@/hooks/use-mounted'
@@ -44,9 +44,19 @@ import {
   dockedBrowserHistoryClear,
   onDockedBrowserPoppedOut,
   onDockedBrowserTabs,
+  getDockedBrowserDownloads,
+  onDockedBrowserDownloads,
+  onDockedBrowserPermission,
+  openDockedBrowserDownload,
+  revealDockedBrowserDownload,
+  dockedBrowserPrint,
+  getDockedBrowserPermissions,
+  setDockedBrowserPermission,
+  dockedBrowserReorderTabs,
+  setDockedBrowserPageVisible,
   isTauri,
 } from '@/lib/tauri-bridge'
-import type { DockedBrowserStore, DockedBrowserTab } from '@/lib/tauri-bridge'
+import type { DockedBrowserStore, DockedBrowserTab, DockDownload, DockedBrowserPermissions } from '@/lib/tauri-bridge'
 import { ADD_TEXT_REFERENCE_EVENT } from '@/components/chat/annotation-anchor'
 import { parseEmbedMessage } from '@/lib/embed-message-trust'
 import { Tooltip } from '@/components/feedback'
@@ -97,6 +107,16 @@ function dockTabLabel(t: { title?: string; url: string }): string {
   } catch {
     return t.url
   }
+}
+
+const DOCK_SESSION_KEY = 'ihui.dock.session.v1'
+const PERMISSION_LABELS: Record<string, string> = {  camera: '摄像头',
+  microphone: '麦克风',
+  geolocation: '位置',
+  notifications: '通知',
+  clipboard: '剪贴板',
+  files: '文件读写',
+  other: '其他权限',
 }
 
 export function WebWorkPanel() {
@@ -388,6 +408,7 @@ export function WebWorkPanel() {
   // 标签状态归 Rust 会话(每个标签一个子 webview,hide/show 切换),这里只做渲染 +
   // 动作转发。工作区上方那个**页面**标签仍固定叫「浏览器」—— 这是它内部的标签。
   const [dockTabs, setDockTabs] = React.useState<DockedBrowserTab[]>([])
+  const [dragTabId, setDragTabId] = React.useState<number | null>(null)
   React.useEffect(() => {
     if (!desktop) return
     let alive = true
@@ -497,6 +518,10 @@ export function WebWorkPanel() {
   // 普通 iframe 档只提示，不假装能查（跨源沙箱内本来就无法访问）。
   const [findOpen, setFindOpen] = React.useState(false)
   const [findText, setFindText] = React.useState('')
+  const [findResult, setFindResult] = React.useState<{ count: number; index: number }>({
+    count: 0,
+    index: 0,
+  })
   const [zoomPct, setZoomPct] = React.useState(100)
   const findInputRef = React.useRef<HTMLInputElement>(null)
   const openFind = React.useCallback(() => {
@@ -514,15 +539,21 @@ export function WebWorkPanel() {
     (backwards = false) => {
       if (!isDockedMode) return
       const needle = findText.trim()
-      if (!needle) return
-      void runDockAction(() => dockedBrowserFind(needle, !backwards, false))
+      if (!needle) {
+        setFindResult({ count: 0, index: 0 })
+        return
+      }
+      void dockedBrowserFind(needle, !backwards, false).then((r) => {
+        if (r) setFindResult({ count: r.count || 0, index: r.index || 0 })
+      })
     },
-    [findText, isDockedMode, runDockAction],
+    [findText, isDockedMode],
   )
   const closeFind = React.useCallback(() => {
     setFindOpen(false)
-    if (isDockedMode) void runDockAction(() => dockedBrowserFind('', true, false))
-  }, [isDockedMode, runDockAction])
+    setFindResult({ count: 0, index: 0 })
+    if (isDockedMode) void dockedBrowserFind('', true, false)
+  }, [isDockedMode])
   const applyZoom = React.useCallback(async (action: 'in' | 'out' | 'reset') => {
     const factor = await dockedBrowserZoom(action)
     if (factor != null) {
@@ -536,6 +567,120 @@ export function WebWorkPanel() {
       if (factor != null) setZoomPct(Math.round(factor * 100))
     })
   }, [isDockedMode])
+
+  // 会话恢复：上次关掉桌面端时还开着的页面，下次进入浏览器自动补回标签。
+  // 只存 URL，不存任何页面内容或凭据；Cookie 仍在 WebView2 profile 里。
+  const restoredSessionRef = React.useRef(false)
+  React.useEffect(() => {
+    if (!isDockedMode || dockTabs.length === 0) return
+    if (!restoredSessionRef.current) {
+      restoredSessionRef.current = true
+      let saved: string[] = []
+      try {
+        const raw = window.localStorage.getItem(DOCK_SESSION_KEY)
+        const parsed = raw ? JSON.parse(raw) : []
+        if (Array.isArray(parsed)) {
+          saved = parsed.filter((u): u is string => typeof u === 'string' && /^https?:/i.test(u))
+        }
+      } catch {
+        saved = []
+      }
+      const current = dockTabs.map((t) => t.url)
+      const missing = saved.filter((u) => !current.includes(u)).slice(0, 8)
+      if (missing.length > 0) {
+        const keepActive = dockTabs.find((t) => t.active)?.id
+        void (async () => {
+          for (const u of missing) {
+            const err = await dockedBrowserNewTab(u)
+            if (err) break
+          }
+          if (keepActive != null) await dockedBrowserSwitchTab(keepActive)
+        })()
+      }
+      return
+    }
+    try {
+      const urls = dockTabs.map((t) => t.url).filter((u) => /^https?:/i.test(u))
+      window.localStorage.setItem(DOCK_SESSION_KEY, JSON.stringify(urls.slice(0, 12)))
+    } catch {
+      // 配额/隐私模式失败不影响浏览。
+    }
+  }, [isDockedMode, dockTabs])
+
+  // 下载管理 / 站点权限面板（2026-12-11）。原生页是 OS 子 WebView，永远盖在
+  // HTML 上面，所以打开面板时先把原生页临时隐藏，关闭后恢复，不销毁会话。
+  const [downloads, setDownloads] = React.useState<DockDownload[]>([])
+  const [downloadsOpen, setDownloadsOpen] = React.useState(false)
+  const [permissionsOpen, setPermissionsOpen] = React.useState(false)
+  const [permissionData, setPermissionData] = React.useState<DockedBrowserPermissions | null>(null)
+  const modalOpen = downloadsOpen || permissionsOpen
+  const [permissionHint, setPermissionHint] = React.useState('')
+  const lastPermissionHintRef = React.useRef('')
+
+  React.useEffect(() => {
+    if (!isDockedMode) return
+    let alive = true
+    let off: (() => void) | undefined
+    void getDockedBrowserDownloads().then((list) => {
+      if (alive) setDownloads(list)
+    })
+    void onDockedBrowserDownloads((list) => {
+      if (alive) setDownloads(list)
+    }).then((un) => {
+      if (alive) off = un
+      else un()
+    })
+    return () => {
+      alive = false
+      off?.()
+    }
+  }, [isDockedMode])
+
+  React.useEffect(() => {
+    if (!isDockedMode) return
+    let alive = true
+    let off: (() => void) | undefined
+    void onDockedBrowserPermission((p) => {
+      if (!alive || p.allowed) return
+      const key = `${p.origin}|${p.kind}`
+      if (lastPermissionHintRef.current === key) return
+      lastPermissionHintRef.current = key
+      const label = PERMISSION_LABELS[p.kind] || p.kind
+      setPermissionHint(`${p.origin} 请求${label}，已按默认策略阻止`)
+      toast.warning(`${p.origin} 请求${label}，已阻止；可在地址栏盾牌里放行`)
+    }).then((un) => {
+      if (alive) off = un
+      else un()
+    })
+    return () => {
+      alive = false
+      off?.()
+    }
+  }, [isDockedMode])
+
+  React.useEffect(() => {
+    if (!isDockedMode) return
+    void setDockedBrowserPageVisible(!modalOpen)
+    return () => {
+      void setDockedBrowserPageVisible(true)
+    }
+  }, [isDockedMode, modalOpen])
+
+  const openDownloads = React.useCallback(() => {
+    setPermissionsOpen(false)
+    setDownloadsOpen(true)
+    void getDockedBrowserDownloads().then(setDownloads)
+  }, [])
+  const openPermissions = React.useCallback(() => {
+    setDownloadsOpen(false)
+    setPermissionsOpen(true)
+    setPermissionHint('')
+    void getDockedBrowserPermissions().then((p) => {
+      if (p) setPermissionData(p)
+    })
+  }, [])
+  const downloadingCount = downloads.filter((d) => d.state === 'progress').length
+
   const cycleDockTab = React.useCallback(
     (direction: 1 | -1) => {
       if (isDockedMode) {
@@ -886,6 +1031,32 @@ export function WebWorkPanel() {
       {dockTabs.map((t) => (
         <div
           key={t.id}
+          draggable
+          onDragStart={(e) => {
+            setDragTabId(t.id)
+            e.dataTransfer.effectAllowed = 'move'
+            e.dataTransfer.setData('text/plain', String(t.id))
+          }}
+          onDragOver={(e) => {
+            if (dragTabId != null && dragTabId !== t.id) {
+              e.preventDefault()
+              e.dataTransfer.dropEffect = 'move'
+            }
+          }}
+          onDrop={(e) => {
+            e.preventDefault()
+            const from = dragTabId ?? Number(e.dataTransfer.getData('text/plain'))
+            setDragTabId(null)
+            if (!from || from === t.id) return
+            const ids = dockTabs.map((x) => x.id).filter((id) => id !== from)
+            const at = ids.indexOf(t.id)
+            if (at < 0) return
+            ids.splice(at, 0, from)
+            const byId = new Map(dockTabs.map((x) => [x.id, x]))
+            setDockTabs(ids.map((id) => byId.get(id)).filter(Boolean) as DockedBrowserTab[])
+            void runDockAction(() => dockedBrowserReorderTabs(ids))
+          }}
+          onDragEnd={() => setDragTabId(null)}
           onAuxClick={(e) => {
             // 中键关闭标签：真实浏览器的基础操作，避免只能精准点小叉。
             if (e.button !== 1) return
@@ -895,8 +1066,8 @@ export function WebWorkPanel() {
           }}
           className={
             t.active
-              ? 'font-[weight:inherit] flex min-w-0 max-w-[180px] items-center gap-1 rounded-md bg-background px-2 py-1 text-label text-foreground shadow-elevation-sm'
-              : 'font-[weight:inherit] flex min-w-0 max-w-[180px] items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-background/60'
+              ? 'font-[weight:inherit] flex min-w-0 max-w-[180px] cursor-grab items-center gap-1 rounded-md bg-background px-2 py-1 text-label text-foreground shadow-elevation-sm active:cursor-grabbing'
+              : 'font-[weight:inherit] flex min-w-0 max-w-[180px] cursor-grab items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-background/60 active:cursor-grabbing'
           }
         >
           <Tooltip content={t.title || t.url}>
@@ -927,6 +1098,48 @@ export function WebWorkPanel() {
         <Plus className="h-3.5 w-3.5" />
       </button>
       <div className="ml-auto flex shrink-0 items-center gap-0.5 pl-1">
+        <Tooltip content="站点权限">
+          <button
+            type="button"
+            aria-label="站点权限"
+            onClick={openPermissions}
+            className={
+              permissionHint
+                ? 'relative inline-flex h-6 w-6 items-center justify-center rounded-md bg-amber-500/15 text-amber-600 hover:bg-amber-500/25'
+                : 'inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60'
+            }
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            {permissionHint ? (
+              <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-amber-500" />
+            ) : null}
+          </button>
+        </Tooltip>
+        <Tooltip content={downloadingCount ? `${downloadingCount} 个下载进行中` : '下载'}>
+          <button
+            type="button"
+            aria-label="下载"
+            onClick={openDownloads}
+            className="relative inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60"
+          >
+            <Download className="h-3.5 w-3.5" />
+            {downloadingCount ? (
+              <span className="absolute -right-0.5 -top-0.5 flex h-3 min-w-3 items-center justify-center rounded-full bg-brand px-0.5 text-[8px] leading-none text-white">
+                {downloadingCount > 9 ? '9+' : downloadingCount}
+              </span>
+            ) : null}
+          </button>
+        </Tooltip>
+        <Tooltip content="打印 / 另存为 PDF">
+          <button
+            type="button"
+            aria-label="打印或另存为 PDF"
+            onClick={() => void dockedBrowserPrint().then((err) => err && toast.error(err))}
+            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60"
+          >
+            <Printer className="h-3.5 w-3.5" />
+          </button>
+        </Tooltip>
         <Tooltip content="缩小页面（Ctrl+-）">
           <button
             type="button"
@@ -1277,11 +1490,17 @@ export function WebWorkPanel() {
           <input
             ref={findInputRef}
             value={findText}
-            onChange={(e) => setFindText(e.target.value)}
+            onChange={(e) => {
+              setFindText(e.target.value)
+              setFindResult({ count: 0, index: 0 })
+            }}
             placeholder="在页面中查找"
             aria-label="在页面中查找"
             className="h-7 w-44 bg-transparent text-label text-foreground outline-none placeholder:text-muted-foreground"
           />
+          <span className="min-w-10 shrink-0 text-center text-[10px] tabular-nums text-muted-foreground">
+            {findText.trim() ? `${findResult.index}/${findResult.count}` : ''}
+          </span>
           <button
             type="button"
             aria-label="上一个"
@@ -1306,6 +1525,179 @@ export function WebWorkPanel() {
           >
             <X className="h-3.5 w-3.5" />
           </button>
+        </div>
+      ) : null}
+      {downloadsOpen ? (
+        <div
+          className="absolute inset-0 z-[1200] flex items-start justify-center bg-black/25 p-4 pt-10"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setDownloadsOpen(false)
+          }}
+        >
+          <div className="flex max-h-[68vh] w-[min(720px,94%)] flex-col overflow-hidden rounded-xl border border-stroke-default bg-shell-panel shadow-elevation-lg">
+            <div className="flex items-center justify-between border-b border-stroke-default px-4 py-3">
+              <div className="flex items-center gap-2 text-label font-medium text-foreground">
+                <Download className="h-4 w-4" />
+                下载
+                {downloadingCount ? (
+                  <span className="rounded-full bg-brand/10 px-1.5 py-0.5 text-[10px] text-brand">
+                    {downloadingCount} 个进行中
+                  </span>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                aria-label="关闭下载面板"
+                onClick={() => setDownloadsOpen(false)}
+                className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-2">
+              {downloads.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 px-4 py-12 text-center text-label text-muted-foreground">
+                  <Download className="h-8 w-8 opacity-40" />
+                  还没有下载记录
+                </div>
+              ) : (
+                downloads.map((d) => {
+                  const percent =
+                    d.total > 0
+                      ? Math.min(100, Math.round((d.received / d.total) * 100))
+                      : d.state === 'completed'
+                        ? 100
+                        : 0
+                  const size = d.total > 0 ? `${Math.round(d.received / 1024 / 1024)} / ${Math.round(d.total / 1024 / 1024)} MB` : ''
+                  return (
+                    <div
+                      key={d.id}
+                      className="mb-1 flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-muted/50"
+                    >
+                      <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-label text-foreground" title={d.fileName}>
+                          {d.fileName}
+                        </div>
+                        <div className="mt-0.5 truncate text-[10px] text-muted-foreground" title={d.path}>
+                          {d.path}
+                        </div>
+                        {d.state === 'progress' ? (
+                          <div className="mt-1.5 flex items-center gap-2">
+                            <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
+                              <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${percent}%` }} />
+                            </div>
+                            <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">{percent}%</span>
+                            {size ? <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">{size}</span> : null}
+                          </div>
+                        ) : (
+                          <div className={d.state === 'completed' ? 'mt-1 text-[10px] text-emerald-600' : 'mt-1 text-[10px] text-red-500'}>
+                            {d.state === 'completed' ? '已完成' : '下载中断'}
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        {d.state === 'completed' ? (
+                          <>
+                            <Tooltip content="打开文件">
+                              <button
+                                type="button"
+                                aria-label="打开下载文件"
+                                onClick={() => void openDockedBrowserDownload(d.path).then((err) => err && toast.error(err))}
+                                className="rounded p-1 text-muted-foreground hover:bg-background hover:text-foreground"
+                              >
+                                <FileText className="h-3.5 w-3.5" />
+                              </button>
+                            </Tooltip>
+                            <Tooltip content="打开所在文件夹">
+                              <button
+                                type="button"
+                                aria-label="打开下载所在文件夹"
+                                onClick={() => void revealDockedBrowserDownload(d.path).then((err) => err && toast.error(err))}
+                                className="rounded p-1 text-muted-foreground hover:bg-background hover:text-foreground"
+                              >
+                                <FolderOpen className="h-3.5 w-3.5" />
+                              </button>
+                            </Tooltip>
+                          </>
+                        ) : null}
+                      </div>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {permissionsOpen ? (
+        <div
+          className="absolute inset-0 z-[1200] flex items-start justify-center bg-black/25 p-4 pt-10"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setPermissionsOpen(false)
+          }}
+        >
+          <div className="flex max-h-[68vh] w-[min(620px,94%)] flex-col overflow-hidden rounded-xl border border-stroke-default bg-shell-panel shadow-elevation-lg">
+            <div className="flex items-center justify-between border-b border-stroke-default px-4 py-3">
+              <div className="flex items-center gap-2 text-label font-medium text-foreground">
+                <ShieldCheck className="h-4 w-4" />
+                站点权限
+              </div>
+              <button
+                type="button"
+                aria-label="关闭权限面板"
+                onClick={() => setPermissionsOpen(false)}
+                className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+              <div className="mb-3 truncate text-label text-muted-foreground" title={permissionData?.origin}>
+                {permissionData?.origin || '当前页面'}
+              </div>
+              {permissionData ? (
+                <div className="space-y-1">
+                  {['camera', 'microphone', 'geolocation', 'notifications', 'clipboard'].map((kind) => {
+                    const allowed = !!permissionData.permissions[kind]
+                    return (
+                      <div key={kind} className="flex items-center justify-between rounded-lg px-2 py-2 hover:bg-muted/50">
+                        <span className="text-label text-foreground">{PERMISSION_LABELS[kind] || kind}</span>
+                        <button
+                          type="button"
+                          aria-pressed={allowed}
+                          onClick={() => {
+                            void setDockedBrowserPermission(permissionData.origin, kind, !allowed).then((err) => {
+                              if (err) {
+                                toast.error(err)
+                                return
+                              }
+                              setPermissionData({
+                                ...permissionData,
+                                permissions: { ...permissionData.permissions, [kind]: !allowed },
+                              })
+                            })
+                          }}
+                          className={
+                            allowed
+                              ? 'rounded-full bg-brand px-2.5 py-1 text-[10px] text-white'
+                              : 'rounded-full bg-muted px-2.5 py-1 text-[10px] text-muted-foreground'
+                          }
+                        >
+                          {allowed ? '允许' : '阻止'}
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : (
+                <div className="py-8 text-center text-label text-muted-foreground">正在读取站点权限…</div>
+              )}
+              <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">
+                默认阻止摄像头、麦克风、位置、通知和剪贴板读取。放行后页面重新请求即可生效；只对当前站点生效。
+              </p>
+            </div>
+          </div>
         </div>
       ) : null}
       <WorkPanel

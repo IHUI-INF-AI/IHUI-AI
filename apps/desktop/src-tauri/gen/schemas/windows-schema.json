@@ -2559,6 +2559,12 @@
           "markdownDescription": "Enables the embedded_browser_dock_devtools command without any pre-configured scope."
         },
         {
+          "description": "Enables the embedded_browser_dock_downloads command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-downloads",
+          "markdownDescription": "Enables the embedded_browser_dock_downloads command without any pre-configured scope."
+        },
+        {
           "description": "Enables the embedded_browser_dock_favorite_remove command without any pre-configured scope.",
           "type": "string",
           "const": "allow-embedded-browser-dock-favorite-remove",
@@ -2569,6 +2575,12 @@
           "type": "string",
           "const": "allow-embedded-browser-dock-favorite-toggle",
           "markdownDescription": "Enables the embedded_browser_dock_favorite_toggle command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_dock_find command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-find",
+          "markdownDescription": "Enables the embedded_browser_dock_find command without any pre-configured scope."
         },
         {
           "description": "Enables the embedded_browser_dock_forward command without any pre-configured scope.",
@@ -2613,6 +2625,30 @@
           "markdownDescription": "Enables the embedded_browser_dock_open command without any pre-configured scope."
         },
         {
+          "description": "Enables the embedded_browser_dock_open_download command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-open-download",
+          "markdownDescription": "Enables the embedded_browser_dock_open_download command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_dock_page_visible command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-page-visible",
+          "markdownDescription": "Enables the embedded_browser_dock_page_visible command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_dock_permission_set command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-permission-set",
+          "markdownDescription": "Enables the embedded_browser_dock_permission_set command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_dock_permissions command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-permissions",
+          "markdownDescription": "Enables the embedded_browser_dock_permissions command without any pre-configured scope."
+        },
+        {
           "description": "Enables the embedded_browser_dock_pick command without any pre-configured scope.",
           "type": "string",
           "const": "allow-embedded-browser-dock-pick",
@@ -2625,16 +2661,34 @@
           "markdownDescription": "Enables the embedded_browser_dock_popout command without any pre-configured scope."
         },
         {
+          "description": "Enables the embedded_browser_dock_print command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-print",
+          "markdownDescription": "Enables the embedded_browser_dock_print command without any pre-configured scope."
+        },
+        {
           "description": "Enables the embedded_browser_dock_reload command without any pre-configured scope.",
           "type": "string",
           "const": "allow-embedded-browser-dock-reload",
           "markdownDescription": "Enables the embedded_browser_dock_reload command without any pre-configured scope."
         },
         {
+          "description": "Enables the embedded_browser_dock_reorder_tabs command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-reorder-tabs",
+          "markdownDescription": "Enables the embedded_browser_dock_reorder_tabs command without any pre-configured scope."
+        },
+        {
           "description": "Enables the embedded_browser_dock_repair command without any pre-configured scope.",
           "type": "string",
           "const": "allow-embedded-browser-dock-repair",
           "markdownDescription": "Enables the embedded_browser_dock_repair command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_dock_reveal_download command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-reveal-download",
+          "markdownDescription": "Enables the embedded_browser_dock_reveal_download command without any pre-configured scope."
         },
         {
           "description": "Enables the embedded_browser_dock_stop command without any pre-configured scope.",
@@ -2665,6 +2719,12 @@
           "type": "string",
           "const": "allow-embedded-browser-dock-url",
           "markdownDescription": "Enables the embedded_browser_dock_url command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_dock_zoom command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-zoom",
+          "markdownDescription": "Enables the embedded_browser_dock_zoom command without any pre-configured scope."
         },
         {
           "description": "Enables the embedded_browser_new_tab command without any pre-configured scope.",
@@ -3085,12 +3145,6 @@
           "type": "string",
           "const": "allow-set-tray-status",
           "markdownDescription": "Enables the set_tray_status command without any pre-configured scope."
-        },
-        {
-          "description": "Enables the set_window_rect command without any pre-configured scope.",
-          "type": "string",
-          "const": "allow-set-window-rect",
-          "markdownDescription": "Enables the set_window_rect command without any pre-configured scope."
         },
         {
           "description": "Enables the start_resize command without any pre-configured scope.",
@@ -3567,6 +3621,12 @@
           "markdownDescription": "Denies the embedded_browser_dock_devtools command without any pre-configured scope."
         },
         {
+          "description": "Denies the embedded_browser_dock_downloads command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-downloads",
+          "markdownDescription": "Denies the embedded_browser_dock_downloads command without any pre-configured scope."
+        },
+        {
           "description": "Denies the embedded_browser_dock_favorite_remove command without any pre-configured scope.",
           "type": "string",
           "const": "deny-embedded-browser-dock-favorite-remove",
@@ -3577,6 +3637,12 @@
           "type": "string",
           "const": "deny-embedded-browser-dock-favorite-toggle",
           "markdownDescription": "Denies the embedded_browser_dock_favorite_toggle command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_dock_find command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-find",
+          "markdownDescription": "Denies the embedded_browser_dock_find command without any pre-configured scope."
         },
         {
           "description": "Denies the embedded_browser_dock_forward command without any pre-configured scope.",
@@ -3621,6 +3687,30 @@
           "markdownDescription": "Denies the embedded_browser_dock_open command without any pre-configured scope."
         },
         {
+          "description": "Denies the embedded_browser_dock_open_download command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-open-download",
+          "markdownDescription": "Denies the embedded_browser_dock_open_download command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_dock_page_visible command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-page-visible",
+          "markdownDescription": "Denies the embedded_browser_dock_page_visible command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_dock_permission_set command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-permission-set",
+          "markdownDescription": "Denies the embedded_browser_dock_permission_set command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_dock_permissions command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-permissions",
+          "markdownDescription": "Denies the embedded_browser_dock_permissions command without any pre-configured scope."
+        },
+        {
           "description": "Denies the embedded_browser_dock_pick command without any pre-configured scope.",
           "type": "string",
           "const": "deny-embedded-browser-dock-pick",
@@ -3633,16 +3723,34 @@
           "markdownDescription": "Denies the embedded_browser_dock_popout command without any pre-configured scope."
         },
         {
+          "description": "Denies the embedded_browser_dock_print command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-print",
+          "markdownDescription": "Denies the embedded_browser_dock_print command without any pre-configured scope."
+        },
+        {
           "description": "Denies the embedded_browser_dock_reload command without any pre-configured scope.",
           "type": "string",
           "const": "deny-embedded-browser-dock-reload",
           "markdownDescription": "Denies the embedded_browser_dock_reload command without any pre-configured scope."
         },
         {
+          "description": "Denies the embedded_browser_dock_reorder_tabs command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-reorder-tabs",
+          "markdownDescription": "Denies the embedded_browser_dock_reorder_tabs command without any pre-configured scope."
+        },
+        {
           "description": "Denies the embedded_browser_dock_repair command without any pre-configured scope.",
           "type": "string",
           "const": "deny-embedded-browser-dock-repair",
           "markdownDescription": "Denies the embedded_browser_dock_repair command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_dock_reveal_download command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-reveal-download",
+          "markdownDescription": "Denies the embedded_browser_dock_reveal_download command without any pre-configured scope."
         },
         {
           "description": "Denies the embedded_browser_dock_stop command without any pre-configured scope.",
@@ -3673,6 +3781,12 @@
           "type": "string",
           "const": "deny-embedded-browser-dock-url",
           "markdownDescription": "Denies the embedded_browser_dock_url command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_dock_zoom command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-zoom",
+          "markdownDescription": "Denies the embedded_browser_dock_zoom command without any pre-configured scope."
         },
         {
           "description": "Denies the embedded_browser_new_tab command without any pre-configured scope.",
@@ -4093,12 +4207,6 @@
           "type": "string",
           "const": "deny-set-tray-status",
           "markdownDescription": "Denies the set_tray_status command without any pre-configured scope."
-        },
-        {
-          "description": "Denies the set_window_rect command without any pre-configured scope.",
-          "type": "string",
-          "const": "deny-set-window-rect",
-          "markdownDescription": "Denies the set_window_rect command without any pre-configured scope."
         },
         {
           "description": "Denies the start_resize command without any pre-configured scope.",

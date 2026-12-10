@@ -1401,12 +1401,426 @@ fn seed_tax_session(app: &AppHandle, wv: &Webview) -> bool {
     applied > 0 || ls_count > 0
 }
 
+/// 停靠浏览器下载记录（进程内，最近 50 条）。真实浏览器的下载必须先接管
+/// DownloadStarting，否则 WebView2 会弹自己的下载窗，用户在工作区里看不到进度，
+/// 下载完也不知道文件落在哪。
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DockDownload {
+    pub id: String,
+    pub tab_id: u64,
+    pub url: String,
+    pub file_name: String,
+    pub path: String,
+    pub total: i64,
+    pub received: i64,
+    pub state: String,
+}
+
+static DOCK_DOWNLOADS: Mutex<Vec<DockDownload>> = Mutex::new(Vec::new());
+static DOCK_DOWNLOAD_SEQ: AtomicU64 = AtomicU64::new(0);
+/// 站点权限记忆：key = `origin|kind`，value = 是否允许。默认拒绝，
+/// 用户在权限面板里明确打开后才会放行，避免网页静默拿到摄像头/麦克风。
+static DOCK_PERMISSIONS: Mutex<Option<HashMap<String, bool>>> = Mutex::new(None);
+
+fn downloads_snapshot() -> Vec<DockDownload> {
+    DOCK_DOWNLOADS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+}
+
+fn emit_downloads(app: &AppHandle) {
+    let _ = app.emit_to(
+        "main",
+        "embedded-browser://dock-downloads",
+        json!({ "downloads": downloads_snapshot() }),
+    );
+}
+
+fn download_dir() -> PathBuf {
+    let home = std::env::var_os("USERPROFILE")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."));
+    home.join("Downloads").join("IHUI")
+}
+
+fn safe_file_name(raw: &str, url: &str) -> String {
+    let mut name = raw.trim().to_string();
+    if name.is_empty() {
+        name = Url::parse(url)
+            .ok()
+            .and_then(|u| u.path_segments().and_then(|s| s.last()).map(str::to_string))
+            .unwrap_or_default();
+    }
+    // 只保留最后一段，去掉路径分隔符和 Windows 非法字符。
+    name = name
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or("download")
+        .chars()
+        .map(|c| {
+            if c.is_control() || matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*') {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    name = name.trim_matches(['.', ' ']).to_string();
+    if name.is_empty() {
+        name = "download".to_string();
+    }
+    if name.chars().count() > 120 {
+        name = name.chars().take(120).collect();
+    }
+    name
+}
+
+fn file_name_from_disposition(disposition: &str, url: &str) -> String {
+    let mut chosen = String::new();
+    for part in disposition.split(';') {
+        let part = part.trim();
+        let lower = part.to_ascii_lowercase();
+        if let Some(rest) = lower.strip_prefix("filename*=") {
+            // filename*=UTF-8''%E4%B8%AD%E6%96%87.pdf
+            let raw = &part[part.len() - rest.len()..];
+            let raw = raw.rsplit("''").next().unwrap_or(raw);
+            chosen = raw.trim_matches('"').to_string();
+            break;
+        }
+        if let Some(rest) = lower.strip_prefix("filename=") {
+            let raw = &part[part.len() - rest.len()..];
+            chosen = raw.trim_matches('"').to_string();
+        }
+    }
+    safe_file_name(&chosen, url)
+}
+
+fn unique_download_path(dir: &std::path::Path, name: &str) -> PathBuf {
+    let first = dir.join(name);
+    if !first.exists() {
+        return first;
+    }
+    let path = std::path::Path::new(name);
+    let stem = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("download");
+    let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("");
+    for i in 1..10_000u32 {
+        let candidate = if ext.is_empty() {
+            dir.join(format!("{stem} ({i})"))
+        } else {
+            dir.join(format!("{stem} ({i}).{ext}"))
+        };
+        if !candidate.exists() {
+            return candidate;
+        }
+    }
+    dir.join(format!("{stem}-{}", new_token()))
+}
+
+fn permission_key(origin: &str, kind: &str) -> String {
+    format!("{origin}|{kind}")
+}
+
+fn permission_origin(raw_url: &str) -> String {
+    Url::parse(raw_url)
+        .ok()
+        .and_then(|u| {
+            let host = u.host_str()?;
+            let port = u.port().map(|p| format!(":{p}")).unwrap_or_default();
+            Some(format!("{}://{}{}", u.scheme(), host, port))
+        })
+        .unwrap_or_else(|| raw_url.to_string())
+}
+
+fn permission_kind_name(kind: webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PERMISSION_KIND) -> &'static str {
+    use webview2_com::Microsoft::Web::WebView2::Win32::*;
+    if kind == COREWEBVIEW2_PERMISSION_KIND_CAMERA {
+        "camera"
+    } else if kind == COREWEBVIEW2_PERMISSION_KIND_MICROPHONE {
+        "microphone"
+    } else if kind == COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION {
+        "geolocation"
+    } else if kind == COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS {
+        "notifications"
+    } else if kind == COREWEBVIEW2_PERMISSION_KIND_CLIPBOARD_READ {
+        "clipboard"
+    } else if kind == COREWEBVIEW2_PERMISSION_KIND_FILE_READ_WRITE {
+        "files"
+    } else {
+        "other"
+    }
+}
+
+fn permission_allowed(origin: &str, kind: &str) -> bool {
+    DOCK_PERMISSIONS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(|m| m.get(&permission_key(origin, kind)).copied())
+        .unwrap_or(false)
+}
+
+/// 接管下载：统一存到 `Downloads\IHUI`，记录进度并推送前端；不再弹 WebView2
+/// 自带下载窗。文件名优先 Content-Disposition，缺省取 URL 最后一段。
+#[cfg(target_os = "windows")]
+fn install_dock_downloads(
+    app: &AppHandle,
+    core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
+    tab_id: u64,
+) {
+    use webview2_com::{DownloadStartingEventHandler, StateChangedEventHandler};
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2DownloadOperation, ICoreWebView2_4, COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED,
+        COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED,
+    };
+    use windows::core::{Interface, HSTRING, PCWSTR, PWSTR};
+    let Ok(core4) = core.cast::<ICoreWebView2_4>() else {
+        log::warn!("[embedded-browser-dock] 当前 WebView2 不支持下载事件接口");
+        return;
+    };
+
+    let app_start = app.clone();
+    let dir = download_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    let handler = DownloadStartingEventHandler::create(Box::new(move |_sender, args| {
+        let Some(args) = args else {
+            return Ok(());
+        };
+        let op = unsafe { args.DownloadOperation()? };
+        let mut raw_url = PWSTR::null();
+        let _ = unsafe { op.Uri(&mut raw_url) };
+        let url = if raw_url.is_null() {
+            String::new()
+        } else {
+            unsafe { raw_url.to_string() }.unwrap_or_default()
+        };
+        let mut raw_cd = PWSTR::null();
+        let _ = unsafe { op.ContentDisposition(&mut raw_cd) };
+        let disposition = if raw_cd.is_null() {
+            String::new()
+        } else {
+            unsafe { raw_cd.to_string() }.unwrap_or_default()
+        };
+        let name = file_name_from_disposition(&disposition, &url);
+        let path = unique_download_path(&dir, &name);
+        let path_text = path.to_string_lossy().to_string();
+        let hpath = HSTRING::from(path_text.as_str());
+        // 先设目标路径再标 Handled：WebView2 才会按我们给的落点写文件。
+        let _ = unsafe { args.SetResultFilePath(PCWSTR(hpath.as_ptr())) };
+        let _ = unsafe { args.SetHandled(true) };
+
+        let id = format!("{tab_id}-{}", DOCK_DOWNLOAD_SEQ.fetch_add(1, Ordering::Relaxed) + 1);
+        let mut total = 0i64;
+        let _ = unsafe { op.TotalBytesToReceive(&mut total) };
+        {
+            let mut list = DOCK_DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner());
+            list.insert(
+                0,
+                DockDownload {
+                    id: id.clone(),
+                    tab_id,
+                    url: url.clone(),
+                    file_name: name,
+                    path: path_text.clone(),
+                    total,
+                    received: 0,
+                    state: "progress".to_string(),
+                },
+            );
+            list.truncate(50);
+        }
+        emit_downloads(&app_start);
+
+        let app_state = app_start.clone();
+        let id_state = id.clone();
+        let op_state: ICoreWebView2DownloadOperation = op.clone();
+        let state_handler = StateChangedEventHandler::create(Box::new(move |_sender, _args| {
+            let mut state = COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED;
+            let _ = unsafe { op_state.State(&mut state) };
+            let mut received = 0i64;
+            let _ = unsafe { op_state.BytesReceived(&mut received) };
+            let mut total = 0i64;
+            let _ = unsafe { op_state.TotalBytesToReceive(&mut total) };
+            let label = if state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED {
+                "completed"
+            } else if state == COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED {
+                "interrupted"
+            } else {
+                "progress"
+            };
+            {
+                let mut list = DOCK_DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner());
+                if let Some(item) = list.iter_mut().find(|d| d.id == id_state) {
+                    item.received = received;
+                    item.total = total;
+                    item.state = label.to_string();
+                }
+            }
+            emit_downloads(&app_state);
+            Ok(())
+        }));
+        let mut token = 0i64;
+        let _ = unsafe { op.add_StateChanged(&state_handler, &mut token) };
+        Ok(())
+    }));
+    let mut token = 0i64;
+    let _ = unsafe { core4.add_DownloadStarting(&handler, &mut token) };
+}
+
+/// 权限请求：默认拒绝并推送提示；用户在权限面板里放行后，页面重新请求即可通过。
+#[cfg(target_os = "windows")]
+fn install_dock_permissions(
+    app: &AppHandle,
+    core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
+) {
+    use webview2_com::PermissionRequestedEventHandler;
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_PERMISSION_STATE_ALLOW, COREWEBVIEW2_PERMISSION_STATE_DENY,
+    };
+    use windows::core::PWSTR;
+
+    let app_perm = app.clone();
+    let handler = PermissionRequestedEventHandler::create(Box::new(move |_sender, args| {
+        let Some(args) = args else {
+            return Ok(());
+        };
+        let mut raw_url = PWSTR::null();
+        let _ = unsafe { args.Uri(&mut raw_url) };
+        let raw_url = if raw_url.is_null() {
+            String::new()
+        } else {
+            unsafe { raw_url.to_string() }.unwrap_or_default()
+        };
+        let origin = permission_origin(&raw_url);
+        let mut kind = webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PERMISSION_KIND_UNKNOWN_PERMISSION;
+        let _ = unsafe { args.PermissionKind(&mut kind) };
+        let name = permission_kind_name(kind);
+        let allowed = permission_allowed(&origin, name);
+        let state = if allowed {
+            COREWEBVIEW2_PERMISSION_STATE_ALLOW
+        } else {
+            COREWEBVIEW2_PERMISSION_STATE_DENY
+        };
+        let _ = unsafe { args.SetState(state) };
+        if !allowed {
+            let _ = app_perm.emit_to(
+                "main",
+                "embedded-browser://dock-permission",
+                json!({ "origin": origin, "kind": name, "allowed": false }),
+            );
+        }
+        Ok(())
+    }));
+    let mut token = 0i64;
+    let _ = unsafe { core.add_PermissionRequested(&handler, &mut token) };
+}
+
+#[tauri::command]
+pub fn embedded_browser_dock_downloads() -> Value {
+    json!({ "downloads": downloads_snapshot() })
+}
+
+#[tauri::command]
+pub fn embedded_browser_dock_open_download(path: String) -> Result<(), String> {
+    std::process::Command::new("explorer")
+        .arg(&path)
+        .spawn()
+        .map_err(|e| format!("打开下载文件失败: {e}"))?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn embedded_browser_dock_reveal_download(path: String) -> Result<(), String> {
+    std::process::Command::new("explorer")
+        .arg(format!("/select,{path}"))
+        .spawn()
+        .map_err(|e| format!("打开下载目录失败: {e}"))?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn embedded_browser_dock_permissions(app: AppHandle) -> Value {
+    let origin = active_webview(&app)
+        .and_then(|wv| {
+            let label = wv.label().to_string();
+            state(&app)
+                .tabs
+                .iter()
+                .find(|t| tab_label(t.id) == label)
+                .map(|t| t.url.clone())
+        })
+        .map(|url| permission_origin(&url))
+        .unwrap_or_default();
+    let map = DOCK_PERMISSIONS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+        .unwrap_or_default();
+    let mut permissions = serde_json::Map::new();
+    for kind in ["camera", "microphone", "geolocation", "notifications", "clipboard"] {
+        permissions.insert(
+            kind.to_string(),
+            json!(map.get(&permission_key(&origin, kind)).copied().unwrap_or(false)),
+        );
+    }
+    json!({ "origin": origin, "permissions": permissions })
+}
+
+#[tauri::command]
+pub fn embedded_browser_dock_permission_set(
+    origin: String,
+    kind: String,
+    allowed: bool,
+) -> Result<(), String> {
+    let mut guard = DOCK_PERMISSIONS.lock().unwrap_or_else(|e| e.into_inner());
+    guard
+        .get_or_insert_with(HashMap::new)
+        .insert(permission_key(&origin, &kind), allowed);
+    Ok(())
+}
+
+/// 打印 / 另存 PDF：优先走 WebView2 原生打印预览（含“另存为 PDF”），
+/// 原生接口不可用时退回页面 `window.print()`。
+#[tauri::command]
+pub fn embedded_browser_dock_print(app: AppHandle) -> Result<(), String> {
+    let wv = active_webview(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    #[cfg(target_os = "windows")]
+    {
+        use webview2_com::Microsoft::Web::WebView2::Win32::{
+            ICoreWebView2_16, COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER,
+        };
+        use windows::core::Interface;
+        let (tx, rx) = std::sync::mpsc::channel::<bool>();
+        let delivered = wv.with_webview(move |pw| {
+            let ok = (|| -> windows::core::Result<()> {
+                let core = unsafe { pw.controller().CoreWebView2() }?;
+                let core16: ICoreWebView2_16 = core.cast()?;
+                unsafe { core16.ShowPrintUI(COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER)? };
+                Ok(())
+            })()
+            .is_ok();
+            let _ = tx.send(ok);
+        });
+        if delivered.is_ok() {
+            if let Ok(true) = rx.recv_timeout(Duration::from_secs(3)) {
+                return Ok(());
+            }
+        }
+    }
+    wv.eval("window.print()")
+        .map_err(|e| format!("打开打印预览失败: {e}"))
+}
+
 /// 把“页面有焦点时”的浏览器快捷键接住：WebView2 子窗吃掉键盘事件，父 React
 /// 的 onKeyDown 根本收不到。这里在 controller 的 AcceleratorKeyPressed 上拦截
 /// Ctrl+F / Ctrl+加减0 / Ctrl+T/W/Tab，转成主窗事件，由停靠面板执行同一套动作。
 /// 不在这里直接调导航/缩放：事件回调线程不是命令线程，转给前端最稳。
 #[cfg(target_os = "windows")]
-fn install_dock_accelerator(app: &AppHandle, wv: &Webview) {
+fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
     use webview2_com::{AcceleratorKeyPressedEventHandler, NewWindowRequestedEventHandler};
     use webview2_com::Microsoft::Web::WebView2::Win32::{
         COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN, COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN,
@@ -1464,6 +1878,8 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview) {
         let Ok(core) = (unsafe { controller.CoreWebView2() }) else {
             return;
         };
+        install_dock_downloads(&app, &core, tab_id);
+        install_dock_permissions(&app, &core);
         let app_new = app.clone();
         let new_window_handler =
             NewWindowRequestedEventHandler::create(Box::new(move |_sender, args| {
@@ -1490,7 +1906,7 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview) {
 }
 
 #[cfg(not(target_os = "windows"))]
-fn install_dock_accelerator(_app: &AppHandle, _wv: &Webview) {}
+fn install_dock_accelerator(_app: &AppHandle, _wv: &Webview, _tab_id: u64) {}
 
 fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> {
     let id = {
@@ -1705,7 +2121,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
         ),
     ) {
         Ok(wv) => {
-            install_dock_accelerator(app, &wv);
+            install_dock_accelerator(app, &wv, id);
             if let (Ok(pos), Ok(size)) = (wv.position(), wv.size()) {
                 log::info!(
                     "[embedded-browser-dock] add_child ok id={id} pos=({:.0},{:.0}) size=({:.0},{:.0})",
@@ -2518,6 +2934,36 @@ pub fn embedded_browser_dock_close_tab(app: AppHandle, id: u64) -> Result<(), St
     close_tab(&app, id)
 }
 
+/// 标签拖拽排序：只改会话顺序并推送前端，不重建 webview、不丢页面状态。
+#[tauri::command]
+pub fn embedded_browser_dock_reorder_tabs(app: AppHandle, ids: Vec<u64>) -> Result<(), String> {
+    {
+        let mut s = state(&app);
+        let mut ordered: Vec<DockTab> = Vec::with_capacity(s.tabs.len());
+        for id in ids {
+            if let Some(pos) = s.tabs.iter().position(|t| t.id == id) {
+                ordered.push(s.tabs.remove(pos));
+            }
+        }
+        // 未出现在 ids 里的标签（旧前端竞态）保持原顺序追加，不能悄悄丢掉。
+        ordered.append(&mut s.tabs);
+        s.tabs = ordered;
+    }
+    emit_tabs(&app);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn embedded_browser_dock_page_visible(app: AppHandle, visible: bool) -> Result<(), String> {
+    let active = { state(&app).active };
+    if let Some(id) = active {
+        if let Some(host) = app.get_window(&host_label(id)) {
+            let _ = if visible { host.show() } else { host.hide() };
+        }
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub fn embedded_browser_dock_tabs(app: AppHandle) -> Value {
     json!({ "tabs": views(&app) })
@@ -2614,29 +3060,82 @@ pub fn embedded_browser_dock_zoom(app: AppHandle, action: String) -> Result<f64,
     Ok(next)
 }
 
-/// 页内查找（真实浏览器能力）：调用 Chromium 原生 `window.find`，循环查找/滚动定位。
-/// 不注入任何可见 UI，查找条由停靠面板绘制；空文本表示清除当前选区。
+/// 页内查找（真实浏览器能力）：在页面里收集全部命中并用 CSS Custom Highlight
+/// 高亮，返回命中总数与当前序号；比 `window.find` 多出计数和全部标记。
+const FIND_SCRIPT: &str = r#"
+(function(){
+  try{
+    var needle=__NEEDLE__, forward=__FORWARD__;
+    var KEY='ihui-find', ACTIVE='ihui-find-active';
+    var style=document.getElementById('ihui-find-style');
+    if(!style){
+      style=document.createElement('style'); style.id='ihui-find-style';
+      style.textContent='::highlight(ihui-find){background:#ffe58f;color:inherit}::highlight(ihui-find-active){background:#ff9632;color:#111}';
+      (document.head||document.documentElement).appendChild(style);
+    }
+    if(!needle){
+      if(window.CSS&&CSS.highlights){CSS.highlights.delete(KEY);CSS.highlights.delete(ACTIVE);}
+      window.__ihuiFind=null;
+      return JSON.stringify({count:0,index:-1});
+    }
+    if(!(window.CSS&&CSS.highlights&&window.Highlight)){
+      var found=window.find(needle,false,!forward,true,false,false,false);
+      return JSON.stringify({count:found?1:0,index:found?1:0,fallback:true});
+    }
+    var st=window.__ihuiFind;
+    if(!st||st.needle!==needle){
+      var ranges=[];
+      var walker=document.createTreeWalker(document.body||document.documentElement,NodeFilter.SHOW_TEXT,{
+        acceptNode:function(n){
+          var p=n.parentElement;
+          if(!p) return NodeFilter.FILTER_REJECT;
+          var tag=p.tagName;
+          if(tag==='SCRIPT'||tag==='STYLE'||tag==='NOSCRIPT'||tag==='TEXTAREA') return NodeFilter.FILTER_REJECT;
+          return n.nodeValue&&n.nodeValue.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
+        }
+      });
+      var lower=needle.toLowerCase();
+      var node;
+      while((node=walker.nextNode())&&ranges.length<2000){
+        var text=node.nodeValue, hay=text.toLowerCase(), from=0, at;
+        while((at=hay.indexOf(lower,from))!==-1){
+          var r=document.createRange();
+          r.setStart(node,at); r.setEnd(node,at+needle.length);
+          ranges.push(r); from=at+needle.length;
+          if(ranges.length>=2000) break;
+        }
+      }
+      st={needle:needle,index:-1,ranges:ranges};
+      window.__ihuiFind=st;
+    }
+    if(!st.ranges.length){
+      if(window.CSS&&CSS.highlights){CSS.highlights.delete(KEY);CSS.highlights.delete(ACTIVE);}
+      return JSON.stringify({count:0,index:-1});
+    }
+    st.index=(st.index+(forward?1:-1)+st.ranges.length)%st.ranges.length;
+    CSS.highlights.set(KEY,new Highlight(...st.ranges));
+    CSS.highlights.set(ACTIVE,new Highlight(st.ranges[st.index]));
+    var el=st.ranges[st.index].startContainer.parentElement;
+    if(el&&el.scrollIntoView){el.scrollIntoView({block:'center',behavior:'smooth'});}
+    return JSON.stringify({count:st.ranges.length,index:st.index+1});
+  }catch(e){return JSON.stringify({count:0,index:-1,error:String(e)});}
+})()
+"#;
+
+/// 页内查找：空文本表示清除高亮。返回 `{count,index}`，前端显示“当前/总数”。
 #[tauri::command]
-pub fn embedded_browser_dock_find(
+pub async fn embedded_browser_dock_find(
     app: AppHandle,
     text: String,
     forward: Option<bool>,
-    match_case: Option<bool>,
-) -> Result<(), String> {
-    if text.is_empty() {
-        return eval_active(
-            &app,
-            "try{window.getSelection&&window.getSelection().removeAllRanges();}catch(e){}",
-        );
-    }
+    _match_case: Option<bool>,
+) -> Result<Value, String> {
+    let wv = active_webview(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
     let needle = serde_json::to_string(&text).map_err(|e| format!("查找文本编码失败: {e}"))?;
-    let backwards = !forward.unwrap_or(true);
-    let case_sensitive = match_case.unwrap_or(false);
-    // 参数顺序：文本、区分大小写、向后、循环、全词、跨 frame、显示对话框。
-    let js = format!(
-        "try{{window.find({needle},{case_sensitive},{backwards},true,false,false,false);}}catch(e){{}}"
-    );
-    eval_active(&app, &js)
+    let js = FIND_SCRIPT
+        .replace("__NEEDLE__", &needle)
+        .replace("__FORWARD__", if forward.unwrap_or(true) { "true" } else { "false" });
+    crate::embedded_browser_agent::eval_json_on(&wv, &js, Duration::from_secs(5)).await
 }
 
 #[cfg(test)]
