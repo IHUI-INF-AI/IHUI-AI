@@ -18,7 +18,7 @@ import { DeleteUserDialog } from './DeleteUserDialog'
 import { PAGE_SIZE } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import type { ListData, MemberUser, CreateUserForm } from './types'
-import { BackButton, ListPager } from '@/components/common'
+import { BackButton } from '@/components/common'
 
 const EMPTY_FORM: CreateUserForm = {
   nickname: '',
@@ -118,7 +118,6 @@ export default function AdminMemberUsersPage() {
 
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   const handleLevelChange = (v: string) => {
     setLevel(v)
@@ -185,17 +184,9 @@ export default function AdminMemberUsersPage() {
         grantedIds={grantedIds}
         remotePending={grantMut.isPending}
         onRemoteToggle={handleRemoteToggle}
-      />
-
-      <ListPager
-        summary={`共 ${total} 条`}
         page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        prevLabel={'上一页'}
-        nextLabel={'下一页'}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        total={total}
+        onPageChange={setPage}
       />
 
       <CreateUserDialog

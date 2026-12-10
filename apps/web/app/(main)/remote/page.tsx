@@ -850,7 +850,7 @@ export default function RemotePage() {
     if (linkRef.current !== 'relay') return
     if (typeof RTCPeerConnection === 'undefined') return
     setLinkState('trying')
-    const nonce = Math.random().toString(36).slice(2) + String(Date.now())
+    const nonce = crypto.randomUUID()
     let pc: RTCPeerConnection
     try {
       pc = new RTCPeerConnection({

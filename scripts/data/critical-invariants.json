@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "note": "关键修复的内容断言清单(2026-12-10 立)。为什么需要它:2026-12-05 的 d4d5b71285 已经把证据链并发写断链修过一次,12-05 的 3c7b402a45(标题还写着『并发合并丢失』)把整段锁实现连带删干净,此后一周无人察觉 —— 直到旧链累计 68 个重号、69 条孤儿才显形。回归测试能咬住『代码被删』,但测试没人跑就等于没有;本清单由每 2~30 分钟必跑的 security-audit 带着跑,删掉关键实现的那一笔会在下一轮就红。",
+  "entries": [
+    {
+      "path": "scripts/security/lib/evidence-chain.mjs",
+      "mustContain": ["function acquireLock(", "Number(last.seq) + 1", "export function resolveChainPath"],
+      "why": "证据链并发分叉根治:追加锁 + seq 取链尾 + v1/v2 选链。历史:该实现于 2026-12-05 被合并整段删除,导致旧链 68 重号/69 孤儿。",
+      "since": "2026-12-10"
+    },
+    {
+      "path": "scripts/tests/evidence-chain-append-lock.test.mjs",
+      "mustContain": ["8 进程并发追加"],
+      "why": "锁的跨进程回归:同进程并发测不出竞态,必须真多进程。",
+      "since": "2026-12-10"
+    },
+    {
+      "path": "scripts/security/seal-evidence-chain.mjs",
+      "mustContain": ["duplicateSeqs", "旧链只读封存"],
+      "why": "v2 封存器:旧链分叉时唯一允许的处置是另起链并把旧链指纹钉进 seal,不是重写历史。",
+      "since": "2026-12-10"
+    },
+    {
+      "path": "scripts/tests/union-converge-take-theirs-doc.test.mjs",
+      "mustContain": ["PLAN_PARAMS"],
+      "why": "按形参名装配 plan() 实参:位序式写法已漂两次(declaredLoss、declaredOursLoss),漂一次就让 9 条断言全读空数组。",
+      "since": "2026-12-10"
+    },
+    {
+      "path": "scripts/tests/git-sync-converge-arg-guard.test.mjs",
+      "mustContain": ["锚失效"],
+      "why": "装车锁的锚必须自证存在:旧锚 getOpt('--branch' 被 symbolic-ref 推导取代后 indexOf=-1,整条锁恒假了很长一段时间。",
+      "since": "2026-12-10"
+    }
+  ]
+}

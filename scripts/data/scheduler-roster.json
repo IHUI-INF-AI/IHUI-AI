@@ -63,12 +63,28 @@
       "note": "2026-12-01 复核:号池跨环境同步是维护腿,失败只影响账号池新鲜度,不影响生产服务;失败保留日志与 warn 留痕,但不再把调度哨兵判红寄信(此前它的失败会每 30 分钟触发一次调度告警)"
     },
     "IHUI-Security-Account-Watch": {
-      "benignResults": [2],
+      "benignResults": [
+        2
+      ],
       "note": "2026-12-01:该脚本约定 exit 0=一致、1=breach(脚本自己会发信)、2=未判定(脚本不发信)。调度哨兵只许把 1 当真实故障,不能再把 2 当成 breach 补寄一封假告警"
     },
     "IHUI-Security-Audit": {
-      "benignResults": [2],
-      "note": "2026-12-01:security-audit.mjs 约定 exit 0=全绿、1=有门判红、2=有门未判定且无红。exit 2 是『未判定』,不是故障;调度哨兵把它判 breach 会每天 04:00 补寄一封假告警。红门仍由 exit 1 与审计脚本自身报出"
+      "benignResults": [
+        1
+      ],
+      "note": "2026-12-10:exit 1 = 审计有判红项(不是任务失败);判红内容由 security-audit.md / defense-posture 与告警面承担,调度维只判它有没有跑起来"
+    },
+    "IHUI-Console-Watcher": {
+      "resident": true,
+      "note": "2026-12-10 复核:常驻 windows-console-watcher.py(pythonw),任务壳只在开机拉起;Status=Running 即健康,Next Run 恒 N/A,不按 1 分钟周期判过期"
+    },
+    "IHUI-Etax-TabAutoSwitch": {
+      "disabledIntent": true,
+      "note": "2026-12-10 定性质:载荷 D:/IHUI-AI/scripts/desktop/etax-tab-autoswitch.ps1 从未入仓且盘上已不存在(git log -- scripts/desktop 为空)⇒ 任务定义失效,停用待业务侧重建"
+    },
+    "IHUI-Dock-Reflow": {
+      "disabledIntent": true,
+      "note": "2026-12-10 同上:载荷 scripts/desktop/etax-dock-reflow.ps1 不存在,停用待重建"
     }
   },
   "expectedCadence": {

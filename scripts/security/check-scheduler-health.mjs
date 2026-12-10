@@ -457,6 +457,8 @@ function main() {
       registeredAt: e.registeredAt ?? null,
       bootAt,
       disabledIntent: cfg.disabledIntent === true,
+      resident: cfg.resident === true,
+      benignResults: Array.isArray(cfg.benignResults) ? cfg.benignResults : null,
       /* 重复窗口维(第二十二件) */
       repeatEvery: e.repeatEvery ?? '',
       repeatDuration: e.repeatDuration ?? '',

@@ -977,7 +977,21 @@ export const cursorAdapter: RelayUpstreamAdapter = {
     })
     const text = await res.text().catch(() => '')
     if (res.status !== 200) {
-      throw new Error(`Cursor refresh HTTP ${res.status}: ${text.slice(0, 300)}`)
+      /* 2026-12-10:不得把令牌端点响应体整体回传。OAuth 的 error 响应里
+         可能带 refresh_token/access_token 原文,而这条 message 会进日志与告警邮件。
+         只留白名单字段(error / error_description)—— 它们按 RFC 6749 是给调用方的
+         可读说明,不含凭据本体。 */
+      let hint = ''
+      try {
+        const errBody = JSON.parse(text) as Record<string, unknown>
+        hint = [errBody?.error, errBody?.error_description]
+          .filter((v): v is string => typeof v === 'string' && v.length > 0)
+          .join(' ')
+          .slice(0, 160)
+      } catch {
+        /* 非 JSON 响应:连片段都不回传,只留状态码 */
+      }
+      throw new Error(`Cursor refresh HTTP ${res.status}${hint ? `: ${hint}` : ''}`)
     }
     let body: Record<string, unknown> | null = null
     try {
