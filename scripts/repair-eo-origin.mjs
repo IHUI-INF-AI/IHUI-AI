@@ -220,10 +220,19 @@ async function waitEntry(url, timeoutMs, intervalMs, headers = null) {
   }
 }
 
-/** 现测出口 IPv4:复用唯一出口 check-egress-ip-drift.mjs 的交叉验证(≥2 路一致才算取到)。 */
+/** 现测出口 IPv4:复用唯一出口 check-egress-ip-drift.mjs 的交叉验证(≥2 路一致才算取到)。
+ *  2026-12-11:补回 skip 透传。下游 analyze 在"EO 不适用(站点已暂停)"时是 **exit 0 跳过**、
+ *  根本不探测;旧实现只取 currentIp ⇒ 恒 null ⇒ 上游判 wan-unavailable / exit 2,把一次
+ *  合理的业务跳过报成"出口取不到",于是这条任务每天每 10 分钟红一次(实测 Last Result=2)。
+ *  skip 必须原样上报,不能用"没取到 IP"冒充。 */
 export async function probeWan(ledgerPath = join(ROOT, LEDGER_REL)) {
   const out = await analyze({ ledgerPath })
-  return { ip: out.currentIp || null, sources: out.sources || [] }
+  return {
+    ip: out.currentIp || null,
+    sources: out.sources || [],
+    skipped: out.state === 'skipped',
+    skipReason: out.skipReason || '',
+  }
 }
 
 export function machineLine(o) {
@@ -236,7 +245,7 @@ export function renderText(o) {
   lines.push(`现测出口:${o.wan || '(未取得)'}    EO 源站:${o.origin || '(未读到)'}${o.port ? `:${o.port}` : ''} (${o.protocol || '?'})`)
   if (o.verifyTarget) lines.push(`源站验证靶:${o.verifyTarget}(直打源站,绕过 CDN;回滚判定只看这一条)`)
   if (o.cdnTarget) lines.push(`CDN 面第二检查:${o.cdnTarget} => ${o.cdnVerified ? 'OK' : `FAIL(${o.cdnLastCode})`}(仅公网入口面判定,不参与源站 verdict)`)
-  const tag = { ok: '✅', drift: '❌', repaired: '🛠', failed: '❌', unjudged: '❓' }[o.state] || '❓'
+  const tag = { ok: '✅', drift: '❌', repaired: '🛠', failed: '❌', unjudged: '❓', skipped: '⏭' }[o.state] || '❓'
   lines.push(`${tag} ${o.state}:${o.reason || 'none'}${o.verified ? ' [源站已验证]' : ''}${o.rolledBack === false ? ' [回滚也失败]' : ''}`)
   lines.push(machineLine(o))
   return lines.join('\n')
@@ -304,6 +313,7 @@ export async function run({
   }
 
   const w = await wanProbe(ledgerPath)
+  if (w.skipped) return { ...base, state: 'skipped', reason: `eo-not-applicable:${w.skipReason || 'unknown'}` }
   base.wan = w.ip
   base.sources = w.sources || []
   if (!base.wan) return { ...base, reason: 'wan-unavailable' }
@@ -371,7 +381,7 @@ async function main() {
   else if (mode === 'print-ledger' && out.ledger) console.log(JSON.stringify(out.ledger))
   else console.log(renderText(out))
   if (mode === 'print-ledger') return out.state === 'ok' ? 0 : 2
-  if (out.state === 'ok' || out.state === 'repaired') return 0
+  if (out.state === 'ok' || out.state === 'repaired' || out.state === 'skipped') return 0
   if (out.state === 'drift' || out.state === 'failed') return 1
   return 2
 }

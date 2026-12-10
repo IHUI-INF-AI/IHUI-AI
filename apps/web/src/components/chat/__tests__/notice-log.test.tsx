@@ -68,12 +68,14 @@ describe('ChatNoticeEntries', () => {
             text: '桌面端部分功能正在准备中，更新完成后自动可用。',
           }),
           notice({ id: 'b', kind: 'error', text: '请先完成人机验证' }),
+          notice({ id: 'd', kind: 'error', text: '按模板监看 · 服务内部错误' }),
           notice({ id: 'c', kind: 'error', text: '按模板监看 · 浏览器内核已断开' }),
         ]}
       />,
     )
     expect(queryByText(/桌面端部分功能正在准备中/)).toBeNull()
     expect(queryByText('请先完成人机验证')).toBeNull()
+    expect(queryByText('按模板监看 · 服务内部错误')).toBeNull()
     expect(getByText('按模板监看 · 浏览器内核已断开')).toBeTruthy()
   })
 

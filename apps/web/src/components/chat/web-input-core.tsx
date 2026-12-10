@@ -253,7 +253,11 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
     return (
       <div className="group relative px-3 pt-2">
         {/* 顶部拖拽手柄(2026-11-15):上下拖动调整输入区高度,键盘 ↑/↓ 每次 ±8px。
-            2026-11-28:原生 title → 项目 Tooltip(§4 禁原生提示窗),并补键盘聚焦反馈。 */}
+            2026-11-28:原生 title → 项目 Tooltip(§4 禁原生提示窗),并补键盘聚焦反馈。
+            2026-12-11:中线必须压在输入卡 1px 描边的**中心**上。手柄 6px 高 ⇒ 半高 3px;
+            描边半宽 0.5px;本站的相对定位父级是内容盒,其顶边已在描边内侧 1px ⇒
+            top = -(3 + 0.5) = -3.5px。此前的 -top-1(-4px)多抬了 0.5px,100% 缩放下就是
+            肉眼可见的"往上偏";改尺寸时这条算式必须同步。 */}
         <Tooltip content={t('resizeComposerHint')}>
           <button
             type="button"
@@ -264,7 +268,7 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
             onPointerUp={handleResizeEnd}
             onPointerCancel={handleResizeEnd}
             onKeyDown={handleResizeKeyDown}
-            className="absolute -top-1 left-1/2 z-10 h-1.5 w-14 -translate-x-1/2 cursor-ns-resize touch-none select-none rounded-full border border-input bg-card p-0 transition-colors hover:bg-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="absolute top-[-3.5px] left-1/2 z-10 h-1.5 w-14 -translate-x-1/2 cursor-ns-resize touch-none select-none rounded-full border border-input bg-card p-0 transition-colors hover:bg-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
           />
         </Tooltip>
         {/* Predictive Edit 建议条(2026-10-25 接线):仅 suggested 且草稿未变时出现。
