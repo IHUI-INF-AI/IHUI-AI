@@ -2359,6 +2359,89 @@ export const examRoutes: FastifyPluginAsync = async (server) => {
       }
     })
 
+    // POST /admin/exam/records/:id/ai-review - 整卷 AI 逐题给分(替代逐题手填分数)
+    // 服务端自己把题干/满分/参考答案/学生作答拼齐,前端只负责展示「AI 建议分 + 理由」。
+    child.post('/admin/exam/records/:id/ai-review', async (request, reply) => {
+      const idParsed = idParamSchema.safeParse(request.params)
+      if (!idParsed.success) {
+        return reply.status(400).send(error(400, idParsed.error.issues[0]?.message ?? '参数错误'))
+      }
+      const record = await findExamRecordById(idParsed.data.id)
+      if (!record) {
+        return reply.status(404).send(error(404, '答题记录不存在'))
+      }
+      const [questions, paper] = await Promise.all([
+        findQuestionsByPaperId(record.paperId),
+        findPaperById(record.paperId),
+      ])
+      if (questions.length === 0) {
+        return reply.status(409).send(error(409, '该试卷没有题目,无法 AI 批改'))
+      }
+      const saved = (record.answers as Array<{ questionId: string; answer: unknown }> | null) ?? []
+      const answerMap = new Map(saved.map((a) => [a.questionId, a.answer]))
+      const textOf = (v: unknown): string => {
+        if (v === null || v === undefined) return ''
+        if (Array.isArray(v)) return v.map((x) => String(x)).join(', ')
+        if (typeof v === 'object') return JSON.stringify(v)
+        return String(v)
+      }
+      const items = questions.map((q) => ({
+        id: q.id,
+        stem: q.title ?? '',
+        studentAnswer: textOf(answerMap.get(q.id)),
+        correctAnswer: textOf((q as { answer?: unknown }).answer),
+        maxScore: Math.max(1, Math.round(Number(q.score ?? 10))),
+        type: String(q.type ?? ''),
+      }))
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), 120_000)
+      try {
+        const res = await aiServiceFetch(request, '/api/ai-marking/exam-grade', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items }),
+          signal: controller.signal,
+        })
+        if (!res.ok) {
+          return reply.status(502).send(error(502, `AI 服务返回 ${res.status}`))
+        }
+        const json = (await res.json()) as {
+          items?: Array<Record<string, unknown>>
+          missing?: string[]
+          comment?: string
+          maxScore?: number
+          model?: string
+          error?: string
+        }
+        if (json.error) {
+          return reply.status(502).send(error(502, json.error))
+        }
+        // 把题干/学生作答一并回给前端:前端只展示,不再自己拼题目来源
+        const byId = new Map(items.map((it) => [it.id, it]))
+        const merged = (json.items ?? []).map((it) => {
+          const src = byId.get(String(it.id ?? ''))
+          return {
+            ...it,
+            stem: src?.stem ?? '',
+            studentAnswer: src?.studentAnswer ?? '',
+            correctAnswer: src?.correctAnswer ?? '',
+          }
+        })
+        return reply.send(
+          success({
+            paperTitle: paper?.title ?? null,
+            items: merged,
+            missing: json.missing ?? [],
+            comment: json.comment ?? '',
+            maxScore: json.maxScore ?? null,
+            model: json.model ?? '',
+          }),
+        )
+      } finally {
+        clearTimeout(timer)
+      }
+    })
+
     // DELETE /admin/exam/records/:id - 删除答题记录
     child.delete('/admin/exam/records/:id', async (request, reply) => {
       const parsed = idParamSchema.safeParse(request.params)

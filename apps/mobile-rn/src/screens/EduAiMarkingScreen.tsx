@@ -1,0 +1,337 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * RN 端「AI 拍照批改」薄壳 —— 承载 web /edu-ai/marking。
+ *
+ * 分工:
+ * - 画面全部委托共享屏 `packages/app/src/features/edu-ai/EduAiMarkingScreen.tsx`;
+ * - 本文件只管平台侧:拍照/相册(expo-image-picker)、上传(/api/files/upload/form →公开 URL)、
+ *   模型清单(/api/ai-marking/models)、批改请求(/api/ai-marking/grade,走 API 代理)。
+ *
+ * 输入条直接复用全端共用 AI 输入框 `components/InputArea`(Home/对话同款):
+ * 图片缩略图、拍照/相册(AddPanel)、模型选择芯片全部由它承载,不另造第二套输入 UI。
+ * 产品定案:分数只能由 AI 生成,页面不提供任何手工填分入口。
+ */
+import { useCallback, useEffect, useState } from 'react'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { Camera, Check, Images, Sparkles } from 'lucide-react-native'
+import { fetchApi, resolveFileUrl, uploadFileMultipart } from '@ihui/api-client'
+import { rnRadiusFor, rnType } from '@ihui/design-tokens'
+import {
+  EduAiMarkingScreen as SharedEduAiMarkingScreen,
+  type EduAiMarkingResult,
+} from '@ihui/rn-app'
+import { InputArea, type InputImageItem } from '../components/InputArea'
+import { AddPanel } from '../components/AddPanel'
+import { BottomPops } from '../components/BottomPops'
+import { useI18n } from '../i18n'
+import { useTheme } from '../context/ThemeContext'
+import { tokens } from '../theme/active-tokens'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+import * as ImagePicker from '@/platform/image-picker'
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+interface VisionModel {
+  id: string
+  name: string
+}
+
+interface LocalPhoto {
+  id: string
+  localUri: string
+  /** 上传后拿到的公开 URL;提交时如缺失则现场补传 */
+  url?: string
+}
+
+const MAX_PHOTOS = 6
+const GRADE_TIMEOUT_MS = 120_000
+
+export function EduAiMarkingScreen() {
+  const navigation = useNavigation<NavigationProp>()
+  const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
+
+  const [subject, setSubject] = useState('')
+  const [maxScore, setMaxScore] = useState('100')
+  const [text, setText] = useState('')
+  const [photos, setPhotos] = useState<LocalPhoto[]>([])
+  const [models, setModels] = useState<VisionModel[]>([])
+  const [model, setModel] = useState<string | null>(null)
+  const [modelSheet, setModelSheet] = useState(false)
+  const [panelOpen, setPanelOpen] = useState(false)
+  const [grading, setGrading] = useState(false)
+  const [result, setResult] = useState<EduAiMarkingResult | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [dockHeight, setDockHeight] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      const res = await fetchApi<{ models?: VisionModel[]; default?: string | null }>(
+        '/api/ai-marking/models',
+      )
+      if (cancelled || !res.success) return
+      const payload = res.data as { models?: VisionModel[] } | undefined
+      const list = Array.isArray(payload?.models) ? payload.models : []
+      setModels(list.filter((m) => typeof m?.id === 'string' && m.id.length > 0))
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const pickPhoto = useCallback(
+    async (source: 'camera' | 'album') => {
+      if (photos.length >= MAX_PHOTOS) {
+        setError(t('eduMarking.maxPhotos'))
+        return
+      }
+      if (source === 'camera') {
+        const permission = await ImagePicker.requestCameraPermissionsAsync()
+        if (!permission.granted) {
+          setError(t('eduMarking.cameraDenied'))
+          return
+        }
+      }
+      const picked =
+        source === 'camera'
+          ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 })
+          : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 })
+      if (picked.canceled) return
+      const asset = picked.assets?.[0]
+      if (!asset?.uri) return
+      setError(null)
+      setPhotos((prev) =>
+        prev.length >= MAX_PHOTOS
+          ? prev
+          : [...prev, { id: `${Date.now()}-${prev.length}`, localUri: asset.uri }],
+      )
+    },
+    [photos.length, t],
+  )
+
+  /** 逐张补传,返回可用 URL 列表;任何一张失败即整体失败(不拿残缺图片去批改) */
+  const ensureUploaded = useCallback(async (): Promise<string[] | null> => {
+    const urls: string[] = []
+    for (const photo of photos) {
+      if (photo.url) {
+        urls.push(photo.url)
+        continue
+      }
+      const uploaded = await uploadFileMultipart({
+        uri: photo.localUri,
+        type: 'image/jpeg',
+        name: `homework_${photo.id}.jpg`,
+      })
+      if (!uploaded.success) {
+        setError(`${t('eduMarking.uploadFailed')}: ${uploaded.error}`)
+        return null
+      }
+      const url = resolveFileUrl(uploaded.data.path)
+      urls.push(url)
+      setPhotos((prev) => prev.map((p) => (p.id === photo.id ? { ...p, url } : p)))
+    }
+    return urls
+  }, [photos, t])
+
+  const submit = useCallback(async () => {
+    if (grading) return
+    const note = text.trim()
+    if (photos.length === 0 && !note) {
+      setError(t('eduMarking.needInput'))
+      return
+    }
+    setGrading(true)
+    setError(null)
+    setResult(null)
+    const urls = await ensureUploaded()
+    if (!urls) {
+      setGrading(false)
+      return
+    }
+    const body: Record<string, unknown> = {
+      images: urls.length > 0 ? urls : undefined,
+      // 图片承载作答,输入文字当“题目要求/补充说明”传给后端(question),不冒充学生答案
+      question: note || undefined,
+      subject: subject.trim() || undefined,
+      maxScore: Number(maxScore) || undefined,
+      model: model ?? undefined,
+    }
+    const res = await fetchApi<EduAiMarkingResult>('/api/ai-marking/grade', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      timeoutMs: GRADE_TIMEOUT_MS,
+    })
+    setGrading(false)
+    if (!res.success) {
+      setError(res.error || t('eduMarking.failed'))
+      return
+    }
+    setResult(res.data)
+    setText('')
+  }, [ensureUploaded, grading, maxScore, model, photos.length, subject, t, text])
+
+  const modelActive = models.find((m) => m.id === model) ?? null
+  const inputImages: InputImageItem[] = photos.map((p) => ({
+    id: p.id,
+    url: p.localUri,
+    type: 'image',
+  }))
+
+  return (
+    <View style={styles.root}>
+      <SharedEduAiMarkingScreen
+        t={t}
+        colorScheme={resolvedTheme}
+        onBack={() => navigation.goBack()}
+        subject={subject}
+        onSubjectChange={setSubject}
+        maxScore={maxScore}
+        onMaxScoreChange={setMaxScore}
+        grading={grading}
+        result={result}
+        error={error}
+        bottomInset={dockHeight}
+        composer={
+          <View
+            style={styles.dock}
+            onLayout={(e) => {
+              const height = Math.round(e.nativeEvent.layout.height)
+              setDockHeight((prev) => (prev === height ? prev : height))
+            }}
+          >
+            <InputArea
+              variant="ai-home"
+              value={text}
+              onChangeText={setText}
+              placeholder={t('eduMarking.inputPlaceholder')}
+              onSubmit={() => void submit()}
+              loading={grading}
+              sendLabel={t('eduMarking.gradeBtn')}
+              images={inputImages}
+              onImageRemove={(index) => setPhotos((prev) => prev.filter((_, i) => i !== index))}
+              onPlusToggle={() => setPanelOpen((prev) => !prev)}
+              plusActive={panelOpen}
+              onOpenModelSelect={() => setModelSheet(true)}
+              selectedModelName={modelActive?.name ?? null}
+              onClearModel={() => setModel(null)}
+            />
+          </View>
+        }
+      />
+
+      <AddPanel
+        visible={panelOpen}
+        onClose={() => setPanelOpen(false)}
+        items={[
+          {
+            key: 'camera',
+            label: t('eduMarking.camera'),
+            icon: <Camera size={24} color={tokens.text.secondary} />,
+            onPress: () => void pickPhoto('camera'),
+          },
+          {
+            key: 'album',
+            label: t('eduMarking.album'),
+            icon: <Images size={24} color={tokens.text.secondary} />,
+            onPress: () => void pickPhoto('album'),
+          },
+        ]}
+      />
+
+      <BottomPops
+        visible={modelSheet}
+        onClose={() => setModelSheet(false)}
+        title={t('eduMarking.modelPick')}
+      >
+        <ScrollView style={styles.sheetList} contentContainerStyle={styles.sheetListContent}>
+          <ModelRow
+            label={t('eduMarking.modelAuto')}
+            selected={model === null}
+            onPress={() => {
+              setModel(null)
+              setModelSheet(false)
+            }}
+            auto
+          />
+          {models.map((item) => (
+            <ModelRow
+              key={item.id}
+              label={item.name || item.id}
+              selected={model === item.id}
+              onPress={() => {
+                setModel(item.id)
+                setModelSheet(false)
+              }}
+            />
+          ))}
+        </ScrollView>
+      </BottomPops>
+    </View>
+  )
+}
+
+function ModelRow({
+  label,
+  selected,
+  onPress,
+  auto = false,
+}: {
+  label: string
+  selected: boolean
+  onPress: () => void
+  auto?: boolean
+}) {
+  return (
+    <Pressable
+      style={[styles.modelRow, selected ? styles.modelRowSelected : null]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+    >
+      <Sparkles size={14} color={selected ? tokens.brand.ctaForeground : tokens.text.secondary} />
+      <Text
+        style={[
+          styles.modelLabel,
+          auto && !selected ? styles.modelLabelAuto : null,
+          selected ? styles.modelLabelSelected : null,
+        ]}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+      {selected ? <Check size={15} color={tokens.brand.ctaForeground} /> : null}
+    </Pressable>
+  )
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  dock: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  sheetList: { flexGrow: 0 },
+  sheetListContent: { gap: 4 },
+  modelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 11,
+    borderRadius: rnRadiusFor.card,
+  },
+  modelRowSelected: { backgroundColor: tokens.brand.cta },
+  modelLabel: { flex: 1, fontSize: rnType.label.size, color: tokens.text.primary },
+  modelLabelAuto: { color: tokens.text.secondary },
+  modelLabelSelected: { color: tokens.brand.ctaForeground },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

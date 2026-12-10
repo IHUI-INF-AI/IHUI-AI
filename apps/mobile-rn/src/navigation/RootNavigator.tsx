@@ -170,6 +170,7 @@ import { AiWorldHistoryScreen } from '../screens/AiWorldHistoryScreen'
 import { EduAiHubScreen } from '../screens/EduAiHubScreen'
 import { FinanceAiHubScreen } from '../screens/FinanceAiHubScreen'
 import { EduAiVideoComposeScreen } from '../screens/EduAiVideoComposeScreen'
+import { EduAiMarkingScreen } from '../screens/EduAiMarkingScreen'
 import { PlanScreen } from '../screens/PlanScreen'
 import { PlanDetailScreen } from '../screens/PlanDetailScreen'
 import { PlanNewScreen } from '../screens/PlanNewScreen'
@@ -624,6 +625,8 @@ export type RootStackParamList = {
   /** 财务部板块(RP-46 镜像,2026-11-12):AI 一键代账/一键报税/平台自动化发起台。 */
   FinanceAi: undefined
   EduAiVideoCompose: undefined
+  /** AI 拍照批改(web /edu-ai/marking):作业拍照 → 多模态批改,不提供手工打分。 */
+  EduAiMarking: undefined
   Plan: undefined
   PlanDetail: { id: string }
   PlanNew: undefined
@@ -978,9 +981,7 @@ function RootNavigatorInner() {
        * 跨域请求自己失败自己报错,不许一票否决本机登录态。
        */
       if (/^https?:\/\//i.test(ctx.url) && !ctx.url.startsWith(API_BASE_URL)) {
-        console.warn(
-          `[rn-auth] 跨站请求 401 已隔离,不结束本机会话(来源 ${ctx.method} ${ctx.url})`,
-        )
+        console.warn(`[rn-auth] 跨站请求 401 已隔离,不结束本机会话(来源 ${ctx.method} ${ctx.url})`)
         return
       }
       /**
@@ -1323,6 +1324,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="EduAi" component={EduAiHubScreen} />
             <RootStack.Screen name="FinanceAi" component={FinanceAiHubScreen} />
             <RootStack.Screen name="EduAiVideoCompose" component={EduAiVideoComposeScreen} />
+            <RootStack.Screen name="EduAiMarking" component={EduAiMarkingScreen} />
             <RootStack.Screen name="Plan" component={PlanScreen} />
             <RootStack.Screen name="PlanDetail" component={PlanDetailScreen} />
             <RootStack.Screen name="PlanNew" component={PlanNewScreen} />
@@ -1537,7 +1539,10 @@ function RootNavigatorInner() {
             {/* SAG2 词法多跳检索工作台(2026-11-13 立,web /sag2 跨端对齐) */}
             <RootStack.Screen name="Sag2" component={Sag2Screen} />
             <RootStack.Screen name="Subagents" component={SubagentsScreen} />
-            <RootStack.Screen name="SubagentDispatchDetail" component={SubagentDispatchDetailScreen} />
+            <RootStack.Screen
+              name="SubagentDispatchDetail"
+              component={SubagentDispatchDetailScreen}
+            />
             <RootStack.Screen name="McpStore" component={McpStoreScreen} />
             <RootStack.Screen name="Connectors" component={ConnectorsScreen} />
             <RootStack.Screen name="RepoWiki" component={RepoWikiScreen} />

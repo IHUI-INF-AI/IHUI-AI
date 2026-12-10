@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { fetchApi } from '@/lib/api'
 import {
   eduClassList,
   eduHomeworkSubmissionGrade,
@@ -34,7 +35,6 @@ import {
   CardHeader,
   CardTitle,
   Button,
-  Input,
   Select,
   SelectContent,
   SelectItem,
@@ -45,7 +45,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  Label,
   Badge,
 } from '@ihui/ui-react'
 
@@ -104,8 +103,27 @@ const SUBMISSION_STATUS = [
 const SUBMISSION_STATUS_KEY_MAP = new Map(SUBMISSION_STATUS.map((s) => [s.value, s.labelKey]))
 const SUBMISSION_COLOR_MAP = new Map(SUBMISSION_STATUS.map((s) => [s.value, s.color]))
 
-/* ─── Grade Dialog ─── */
+/* ─── AI Grade Dialog ─── */
 
+interface AiMarkingPreview {
+  score: number
+  comment: string
+  strengths: string[]
+  weaknesses: string[]
+  suggestions: string[]
+}
+
+function asStringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []
+}
+
+/**
+ * AI 批改对话框(2026-12-10 替换手工评分)。
+ *
+ * 机主定档:「不要手工批改」—— 打开即由 AI 评阅这份提交(完成度/正确性/表达),
+ * 老师只做「采纳并保存」或「重新批改」,分数与评语不再由人手填。
+ * 写回落库仍走原 PUT /homework-submission/:id/grade(数据结构零变化)。
+ */
 function GradeDialog({
   open,
   onOpenChange,
@@ -118,25 +136,58 @@ function GradeDialog({
   onSave: (id: string, score: number, comment: string) => Promise<void>
 }) {
   const t = useTranslations('eduHomework')
-  const [score, setScore] = React.useState(0)
-  const [comment, setComment] = React.useState('')
+  const [result, setResult] = React.useState<AiMarkingPreview | null>(null)
+  const [loading, setLoading] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+
+  const submissionId = submission?.id ?? ''
+  const content = submission?.content ?? ''
+
+  const runAi = React.useCallback(async () => {
+    if (!submissionId || !content.trim()) return
+    setLoading(true)
+    setError(null)
+    try {
+      const r = await fetchApi<AiMarkingPreview>('/api/ai-marking/grade', {
+        method: 'POST',
+        body: JSON.stringify({
+          question: '请以任课老师视角评阅这份学生作业,判断完成度、正确性与表达质量。',
+          studentAnswer: content,
+          subject: undefined,
+          maxScore: 100,
+        }),
+      })
+      if (!r.success) throw new Error(r.error)
+      const raw = r.data as unknown as Record<string, unknown>
+      if (typeof raw['error'] === 'string' && raw['error']) throw new Error(raw['error'])
+      setResult({
+        score: typeof raw['score'] === 'number' ? raw['score'] : 0,
+        comment: typeof raw['comment'] === 'string' ? raw['comment'] : '',
+        strengths: asStringList(raw['strengths']),
+        weaknesses: asStringList(raw['weaknesses']),
+        suggestions: asStringList(raw['suggestions']),
+      })
+    } catch (e) {
+      setError((e as Error).message)
+      setResult(null)
+    } finally {
+      setLoading(false)
+    }
+  }, [submissionId, content])
 
   React.useEffect(() => {
-    if (submission) {
-      setScore(submission.score ?? 0)
-      setComment(submission.comment ?? '')
-    } else {
-      setScore(0)
-      setComment('')
-    }
-  }, [submission, open])
+    if (!open || !submissionId) return
+    setResult(null)
+    setError(null)
+    void runAi()
+  }, [open, submissionId, runAi])
 
   const handleSave = async () => {
-    if (!submission) return
+    if (!submission || !result) return
     setSaving(true)
     try {
-      await onSave(submission.id, score, comment)
+      await onSave(submission.id, result.score, result.comment)
       onOpenChange(false)
     } finally {
       setSaving(false)
@@ -145,18 +196,18 @@ function GradeDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t('gradeDialogTitle')}</DialogTitle>
         </DialogHeader>
         {submission && (
           <div className="space-y-3 py-2">
-            <div className="rounded-md border p-3 text-body space-y-1">
+            <div className="space-y-1 rounded-md border p-3 text-body">
               <p>
                 <span className="text-muted-foreground">{t('studentLabel')}</span>
                 {submission.studentName}
               </p>
-              <p>
+              <p className="whitespace-pre-wrap">
                 <span className="text-muted-foreground">{t('contentLabel')}</span>
                 {submission.content}
               </p>
@@ -165,30 +216,72 @@ function GradeDialog({
                 {new Date(submission.submittedAt).toLocaleString('zh-CN')}
               </p>
             </div>
-            <div className="grid gap-1.5">
-              <Label>{t('score')}</Label>
-              <Input
-                type="number"
-                min={0}
-                max={100}
-                value={score}
-                onChange={(e) => setScore(Number(e.target.value))}
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label>{t('comment')}</Label>
-              <Input
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-                placeholder={t('commentPlaceholder')}
-              />
-            </div>
+
+            <p className="text-label text-muted-foreground">{t('aiHint')}</p>
+
+            {loading ? (
+              <div className="flex items-center gap-2 rounded-md border border-dashed p-3 text-body text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {t('aiGrading')}
+              </div>
+            ) : error ? (
+              <div className="rounded-md border border-dashed p-3 text-body text-rose-600">
+                {error}
+              </div>
+            ) : result ? (
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 rounded-md border p-3">
+                  <span className="text-label text-muted-foreground">{t('score')}</span>
+                  <span className="text-2xl font-bold tabular-nums">{result.score}</span>
+                  <span className="text-label text-muted-foreground">/ 100</span>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-label text-muted-foreground">{t('comment')}</p>
+                  <p className="whitespace-pre-wrap text-body">
+                    {result.comment || t('aiNoComment')}
+                  </p>
+                </div>
+                {result.strengths.length > 0 && (
+                  <div className="space-y-1">
+                    <p className="text-label text-muted-foreground">{t('aiStrengths')}</p>
+                    <ul className="list-disc space-y-1 pl-5 text-body">
+                      {result.strengths.map((s, i) => (
+                        <li key={`s-${i}`}>{s}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {result.weaknesses.length > 0 && (
+                  <div className="space-y-1">
+                    <p className="text-label text-muted-foreground">{t('aiWeaknesses')}</p>
+                    <ul className="list-disc space-y-1 pl-5 text-body">
+                      {result.weaknesses.map((s, i) => (
+                        <li key={`w-${i}`}>{s}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {result.suggestions.length > 0 && (
+                  <div className="space-y-1">
+                    <p className="text-label text-muted-foreground">{t('aiSuggestions')}</p>
+                    <ul className="list-disc space-y-1 pl-5 text-body">
+                      {result.suggestions.map((s, i) => (
+                        <li key={`g-${i}`}>{s}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            ) : null}
           </div>
         )}
         <DialogFooter>
-          <Button onClick={handleSave} disabled={saving}>
+          <Button variant="outline" onClick={() => void runAi()} disabled={loading || saving}>
+            {t('aiReGrade')}
+          </Button>
+          <Button onClick={handleSave} disabled={!result || saving || loading}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {t('submitGrade')}
+            {t('aiAdopt')}
           </Button>
         </DialogFooter>
       </DialogContent>

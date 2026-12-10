@@ -5,71 +5,80 @@
 'use client'
 
 import * as React from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Sparkles, Loader2, CheckCircle, XCircle, Lightbulb, PenLine } from 'lucide-react'
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import {
+  CheckCircle,
+  ClipboardCheck,
+  Lightbulb,
+  Loader2,
+  PenLine,
+  Sparkles,
+  TriangleAlert,
+  XCircle,
+} from 'lucide-react'
+
+import { Button, Card, CardContent, Label } from '@ihui/ui-react'
+import { uploadFileMultipart, resolveFileUrl } from '@ihui/api-client'
 
 import { BackButton } from '@/components/common'
-import { fetchAiServiceJson } from '@/lib/api'
 import { AiAlert } from '@/components/ai/ai-assist'
-
-const AI_SERVICE_URL = process.env.NEXT_PUBLIC_AI_SERVICE_URL ?? 'http://localhost:8803'
+import { AiInputBar, type AiInputImage } from '@/components/ai/ai-input-bar'
+import { fetchApi } from '@/lib/api'
+import { cn } from '@/lib/utils'
 
 /** 学科选项(可选,供 AI 判断评分侧重) */
-const SUBJECT_OPTIONS = ['数学', '物理', '化学', '生物', '英语', '历史', '地理'] as const
+const SUBJECT_OPTIONS = [
+  '数学',
+  '语文',
+  '英语',
+  '物理',
+  '化学',
+  '生物',
+  '历史',
+  '地理',
+  '政治',
+] as const
 
-interface GradeRequestPayload {
-  subject?: string
-  question: string
-  studentAnswer: string
-  referenceAnswer?: string
-  maxScore: number
+const MAX_IMAGES = 6
+
+interface VisionModel {
+  id: string
+  name: string
+  provider: string
 }
 
-interface GradeResult {
+interface MarkingItem {
+  question: string
+  studentAnswer: string
+  correctAnswer: string
+  verdict: string
+  score: number
+  comment: string
+  errorType: string
+}
+
+interface MarkingResult {
   score: number
   comment: string
   strengths: string[]
   weaknesses: string[]
   suggestions: string[]
   maxScore: number
+  items: MarkingItem[]
+  model: string
+  modelFallback?: boolean
   error?: string
 }
 
-function isGradeResult(value: unknown): value is GradeResult {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'score' in value &&
-    typeof (value as GradeResult).score === 'number'
-  )
-}
-
-function isDataWrapped(value: unknown): value is { data: GradeResult } {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'data' in value &&
-    isGradeResult((value as { data: unknown }).data)
-  )
-}
-
-/**
- * 2026-09-09 0-5 迁移:传输层统一走 fetchAiServiceJson(鉴权/CSRF/设备指纹/30s 超时
- * 由共享层注入),isGradeResult / isDataWrapped 双格式兼容逻辑保留。
- */
-async function gradeAnswer(body: GradeRequestPayload): Promise<GradeResult> {
-  const res = await fetchAiServiceJson<unknown>(`${AI_SERVICE_URL}/api/ai-marking/grade`, {
-    method: 'POST',
-    body: JSON.stringify(body),
-  })
-  if (!res.success) throw new Error(res.error ?? 'AI 批改请求失败')
-  const json = res.data
-  const result = isGradeResult(json) ? json : isDataWrapped(json) ? json.data : undefined
-  if (!result) {
-    throw new Error('AI 批改返回格式异常')
+/** 判定档 → 视觉语义(未知判定按中性处理,不吞后端新值) */
+function verdictTone(verdict: string): { className: string; Icon: typeof CheckCircle } {
+  if (verdict.includes('正确') && !verdict.includes('部分')) {
+    return { className: 'text-emerald-600', Icon: CheckCircle }
   }
-  return result
+  if (verdict.includes('部分')) return { className: 'text-amber-600', Icon: TriangleAlert }
+  if (verdict.includes('错')) return { className: 'text-rose-600', Icon: XCircle }
+  return { className: 'text-muted-foreground', Icon: ClipboardCheck }
 }
 
 function SectionList({
@@ -98,16 +107,63 @@ export default function EduAiMarkingPage() {
   const t = useTranslations('eduAi.marking')
 
   const [subject, setSubject] = React.useState('')
-  const [question, setQuestion] = React.useState('')
-  const [studentAnswer, setStudentAnswer] = React.useState('')
-  const [referenceAnswer, setReferenceAnswer] = React.useState('')
-  const [maxScore, setMaxScore] = React.useState(t('defaultMax'))
-
+  const [requirement, setRequirement] = React.useState('')
+  const [maxScore, setMaxScore] = React.useState('100')
+  const [images, setImages] = React.useState<AiInputImage[]>([])
+  const [model, setModel] = React.useState('')
+  const [uploading, setUploading] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
-  const [result, setResult] = React.useState<GradeResult | null>(null)
+  const [result, setResult] = React.useState<MarkingResult | null>(null)
 
-  const canSubmit = question.trim().length > 0 && studentAnswer.trim().length > 0 && !loading
+  /** 视觉可用模型清单:唯一来源是 ai-service 现读的 caps.supports_vision */
+  const { data: modelsData } = useQuery({
+    queryKey: ['ai-marking', 'vision-models'],
+    queryFn: async () => {
+      const r = await fetchApi<{ models: VisionModel[]; default: string | null }>(
+        '/api/ai-marking/models',
+        { method: 'GET' },
+      )
+      if (!r.success) throw new Error(r.error)
+      return r.data
+    },
+    staleTime: 10 * 60 * 1000,
+    retry: 1,
+  })
+  const models = React.useMemo<VisionModel[]>(
+    () => (modelsData?.models ?? []).map((m) => ({ ...m })),
+    [modelsData],
+  )
+
+  const handlePickFiles = React.useCallback(
+    async (files: File[]) => {
+      setError(null)
+      setUploading(true)
+      try {
+        const uploaded: AiInputImage[] = []
+        for (const file of files) {
+          const up = await uploadFileMultipart(file)
+          if (!up.success || !up.data?.path) {
+            throw new Error(up.error ?? t('uploadFailed'))
+          }
+          // 上传返回的 path 在未配 CDN 时是 /uploads/<id> 相对地址;ai-service 只认真实 http(s)
+          uploaded.push({ url: resolveFileUrl(up.data.path), name: up.data.name })
+        }
+        setImages((prev) => [...prev, ...uploaded].slice(0, MAX_IMAGES))
+      } catch (e) {
+        setError((e as Error).message)
+      } finally {
+        setUploading(false)
+      }
+    },
+    [t],
+  )
+
+  const handleRemoveImage = React.useCallback((index: number) => {
+    setImages((prev) => prev.filter((_, i) => i !== index))
+  }, [])
+
+  const canSubmit = !loading && !uploading && (images.length > 0 || requirement.trim().length > 0)
 
   async function handleGrade() {
     if (!canSubmit) return
@@ -115,17 +171,20 @@ export default function EduAiMarkingPage() {
     setError(null)
     try {
       const parsedMax = Number.parseInt(maxScore.trim(), 10)
-      const resultData = await gradeAnswer({
-        subject: subject || undefined,
-        question: question.trim(),
-        studentAnswer: studentAnswer.trim(),
-        referenceAnswer: referenceAnswer.trim() || undefined,
+      const body: Record<string, unknown> = {
         maxScore: Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : 100,
-      })
-      if (resultData.error) {
-        throw new Error(resultData.error)
+        images: images.map((img) => img.url),
       }
-      setResult(resultData)
+      if (subject) body['subject'] = subject
+      if (requirement.trim()) body['question'] = requirement.trim()
+      if (model) body['model'] = model
+      const r = await fetchApi<MarkingResult>('/api/ai-marking/grade', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      })
+      if (!r.success) throw new Error(r.error)
+      if (r.data.error) throw new Error(r.data.error)
+      setResult(r.data)
     } catch (e) {
       setError((e as Error).message)
       setResult(null)
@@ -140,9 +199,9 @@ export default function EduAiMarkingPage() {
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
           <PenLine className="h-7 w-7 text-primary" />
-          {t('title')}
+          {t('photoTitle')}
         </h1>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="text-label text-muted-foreground">{t('photoSubtitle')}</p>
       </header>
 
       <Card>
@@ -156,7 +215,7 @@ export default function EduAiMarkingPage() {
                 onChange={(e) => setSubject(e.target.value)}
                 className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               >
-                <option value="">{t('subject')}</option>
+                <option value="">{t('subjectPlaceholder')}</option>
                 {SUBJECT_OPTIONS.map((s) => (
                   <option key={s} value={s}>
                     {s}
@@ -166,67 +225,57 @@ export default function EduAiMarkingPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="mk-max">{t('maxScore')}</Label>
-              <Input
+              <input
                 id="mk-max"
                 type="number"
                 min={1}
                 max={1000}
                 value={maxScore}
                 onChange={(e) => setMaxScore(e.target.value)}
+                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               />
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="mk-question">{t('question')}</Label>
-            <textarea
-              id="mk-question"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder={t('questionPlaceholder')}
-              rows={3}
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="mk-answer">{t('studentAnswer')}</Label>
-            <textarea
-              id="mk-answer"
-              value={studentAnswer}
-              onChange={(e) => setStudentAnswer(e.target.value)}
-              placeholder={t('studentAnswerPlaceholder')}
-              rows={5}
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="mk-reference">{t('referenceAnswer')}</Label>
-            <textarea
-              id="mk-reference"
-              value={referenceAnswer}
-              onChange={(e) => setReferenceAnswer(e.target.value)}
-              placeholder={t('referenceAnswer')}
-              rows={3}
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
-            />
-          </div>
+          <AiInputBar
+            value={requirement}
+            onChange={setRequirement}
+            onSubmit={handleGrade}
+            placeholder={t('inputPlaceholder')}
+            submitLabel={loading ? t('grading') : t('gradeBtn')}
+            loading={loading}
+            images={images}
+            onPickFiles={handlePickFiles}
+            onRemoveImage={handleRemoveImage}
+            uploading={uploading}
+            maxImages={MAX_IMAGES}
+            models={models}
+            model={model}
+            onModelChange={setModel}
+            autoLabel={t('modelAuto')}
+            modelLabel={t('modelLabel')}
+            cameraLabel={t('camera')}
+            albumLabel={t('album')}
+            removeLabel={t('removePhoto')}
+          />
 
           <div className="flex items-center gap-3">
             <Button onClick={handleGrade} disabled={!canSubmit}>
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               {loading ? t('grading') : t('gradeBtn')}
             </Button>
-            {error && (
-              <AiAlert
-                ctx={{ channel: 'list', errorCode: 'page.edu-ai.marking.error' }}
-                variant="danger"
-                description={error}
-                className="flex-1"
-              />
-            )}
+            <p className="text-label text-muted-foreground">
+              {t('photoHint', { count: MAX_IMAGES })}
+            </p>
           </div>
+
+          {error && (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-ai.marking.error' }}
+              variant="danger"
+              description={error}
+            />
+          )}
         </CardContent>
       </Card>
 
@@ -238,7 +287,7 @@ export default function EduAiMarkingPage() {
       ) : result ? (
         <div className="space-y-4">
           <Card className="border-stroke-selected bg-primary/5">
-            <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3">
+            <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-4 p-3">
               <Sparkles className="h-8 w-8 shrink-0 text-primary" />
               <div>
                 <p className="text-label text-muted-foreground">{t('score')}</p>
@@ -249,19 +298,82 @@ export default function EduAiMarkingPage() {
                   </span>
                 </p>
               </div>
+              <div className="ml-auto text-right">
+                <p className="text-label text-muted-foreground">{t('modelUsed')}</p>
+                <p className="max-w-[220px] truncate text-body">{result.model || t('modelAuto')}</p>
+                {result.modelFallback ? (
+                  <p className="text-label text-amber-600">{t('modelFallback')}</p>
+                ) : null}
+              </div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardContent className="min-[640px]:p-3 space-y-4 p-3">
-              <div className="space-y-1">
-                <h3 className="text-body font-medium">{t('comment')}</h3>
-                <p className="whitespace-pre-wrap text-body leading-relaxed text-muted-foreground">
-                  {result.comment}
-                </p>
-              </div>
+            <CardContent className="min-[640px]:p-3 space-y-1 p-3">
+              <h3 className="text-body font-medium">{t('comment')}</h3>
+              <p className="whitespace-pre-wrap text-body leading-relaxed text-muted-foreground">
+                {result.comment || t('noComment')}
+              </p>
             </CardContent>
           </Card>
+
+          {result.items.length > 0 && (
+            <Card>
+              <CardContent className="min-[640px]:p-3 space-y-3 p-3">
+                <h3 className="text-body font-medium">{t('itemsTitle')}</h3>
+                <div className="space-y-2">
+                  {result.items.map((item, index) => {
+                    const tone = verdictTone(item.verdict)
+                    const Icon = tone.Icon
+                    return (
+                      <div
+                        key={`${index}-${item.question}`}
+                        className="rounded-md border border-stroke-subtle p-3"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-label text-muted-foreground">
+                            {t('itemIndex', { index: index + 1 })}
+                          </span>
+                          <span
+                            className={cn(
+                              'inline-flex items-center gap-1 text-label',
+                              tone.className,
+                            )}
+                          >
+                            <Icon className="h-3.5 w-3.5" />
+                            {item.verdict || t('verdictUnknown')}
+                          </span>
+                          <span className="ml-auto text-label tabular-nums">{`${item.score}/${result.maxScore}`}</span>
+                        </div>
+                        <p className="mt-1 whitespace-pre-wrap text-body">{item.question}</p>
+                        {item.studentAnswer ? (
+                          <p className="mt-1 whitespace-pre-wrap text-label text-muted-foreground">
+                            {t('itemStudent')}
+                            {item.studentAnswer}
+                          </p>
+                        ) : null}
+                        {item.correctAnswer ? (
+                          <p className="mt-1 whitespace-pre-wrap text-label text-muted-foreground">
+                            {t('itemCorrect')}
+                            {item.correctAnswer}
+                          </p>
+                        ) : null}
+                        {item.comment ? (
+                          <p className="mt-1 whitespace-pre-wrap text-label">{item.comment}</p>
+                        ) : null}
+                        {item.errorType ? (
+                          <p className="mt-1 text-label text-rose-600">
+                            {t('itemErrorType')}
+                            {item.errorType}
+                          </p>
+                        ) : null}
+                      </div>
+                    )
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-3">
             <Card>
@@ -305,7 +417,7 @@ export default function EduAiMarkingPage() {
         !error && (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center text-muted-foreground">
             <Sparkles className="h-8 w-8" />
-            <p className="text-body">{t('empty')}</p>
+            <p className="text-body">{t('photoEmpty')}</p>
           </div>
         )
       )}

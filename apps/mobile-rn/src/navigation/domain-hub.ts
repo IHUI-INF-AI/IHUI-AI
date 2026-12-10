@@ -35,6 +35,7 @@ import {
   Receipt,
   RefreshCcw,
   RotateCcw,
+  ScanText,
   ScrollText,
   ShoppingBag,
   ShoppingCart,
@@ -219,6 +220,13 @@ export const DOMAIN_HUBS: Record<BaseDomainKey, HubDomain> = {
         Icon: BadgeCheck,
         route: 'CertApply',
         target: { type: 'route', name: 'CertApply' },
+      },
+      {
+        // web /edu-ai/marking(作业拍照一键批改,2026-12-10 起有原生屏,不提供手工打分)
+        labelKey: 'eduMarking.title',
+        Icon: ScanText,
+        route: 'EduAiMarking',
+        target: { type: 'route', name: 'EduAiMarking' },
       },
       {
         // web /edu/qa(课程问答)

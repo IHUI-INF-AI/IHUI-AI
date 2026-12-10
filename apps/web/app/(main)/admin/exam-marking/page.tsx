@@ -7,7 +7,16 @@
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { CheckCircle2, ClipboardList, Loader2, Save, Search, XCircle } from 'lucide-react'
+import {
+  CheckCircle2,
+  ClipboardList,
+  Loader2,
+  RefreshCw,
+  Save,
+  Search,
+  Sparkles,
+  XCircle,
+} from 'lucide-react'
 import { eduApi } from '@/lib/edu'
 import { listPendingMarks } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
@@ -47,6 +56,19 @@ interface MarkRecord {
 
 const PAGE_SIZE = 15
 
+/** AI 整卷批改的单题结果(题干/作答由服务端查库补全,前端只负责展示)。 */
+interface AiReviewItem {
+  id: string
+  stem: string
+  studentAnswer: string
+  correctAnswer: string
+  maxScore: number
+  score: number
+  verdict: string
+  comment: string
+  errorType: string
+}
+
 function StateRow({
   colSpan,
   text,
@@ -79,6 +101,13 @@ export default function ExamMarkingPage() {
   const [grades, setGrades] = React.useState<Record<string, { score: string; isCorrect: boolean }>>(
     {},
   )
+  // 整卷 AI 批改状态:打开弹窗即请求,老师只做「采纳/微调」,不再从空白格手填
+  const [aiLoading, setAiLoading] = React.useState(false)
+  const [aiError, setAiError] = React.useState<string | null>(null)
+  const [aiItems, setAiItems] = React.useState<AiReviewItem[]>([])
+  const [aiComment, setAiComment] = React.useState('')
+  const [aiMissing, setAiMissing] = React.useState<string[]>([])
+  const aiTicket = React.useRef(0)
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['exam-marking', keyword, page],
@@ -131,13 +160,51 @@ export default function ExamMarkingPage() {
   const passScore = current?.passScore ? Number(current.passScore) : 0
   const isPassed = passScore > 0 ? totalInputScore >= passScore : false
 
+  async function runAiReview(id: string) {
+    const ticket = ++aiTicket.current
+    setAiLoading(true)
+    setAiError(null)
+    setAiItems([])
+    setAiComment('')
+    setAiMissing([])
+    setGrades({})
+    try {
+      const data = await eduApi<{
+        items: AiReviewItem[]
+        comment: string
+        missing: string[]
+      }>(`/api/admin/exam/records/${id}/ai-review`, { method: 'POST' })
+      if (ticket !== aiTicket.current) return
+      const list = data.items ?? []
+      setAiItems(list)
+      setAiComment(data.comment ?? '')
+      setAiMissing(data.missing ?? [])
+      const seed: Record<string, { score: string; isCorrect: boolean }> = {}
+      for (const it of list) {
+        seed[it.id] = { score: String(it.score), isCorrect: it.verdict === '正确' }
+      }
+      setGrades(seed)
+    } catch (e) {
+      if (ticket === aiTicket.current) setAiError((e as Error).message)
+    } finally {
+      if (ticket === aiTicket.current) setAiLoading(false)
+    }
+  }
+
   function openGrade(r: MarkRecord) {
     setGradeId(r.id)
     setGrades({})
+    void runAiReview(r.id)
   }
   function closeDialog() {
+    aiTicket.current += 1
     setGradeId(null)
     setGrades({})
+    setAiItems([])
+    setAiComment('')
+    setAiMissing([])
+    setAiError(null)
+    setAiLoading(false)
   }
   function search() {
     setPage(1)
@@ -235,7 +302,7 @@ export default function ExamMarkingPage() {
       <Dialog open={!!gradeId} onOpenChange={(o) => !o && closeDialog()}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>批改试卷</DialogTitle>
+            <DialogTitle>AI 批改试卷</DialogTitle>
           </DialogHeader>
           {current && (
             <div className="space-y-4">
@@ -253,27 +320,33 @@ export default function ExamMarkingPage() {
                   </div>
                 ))}
               </div>
-              {current.answers && current.answers.length > 0 ? (
-                <div className="space-y-3 max-h-[400px] overflow-y-auto p-3">
-                  {current.answers.map((a, idx) => (
-                    <div key={a.questionId} className="rounded-md border p-3 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-body font-medium">题目 {idx + 1}</span>
-                        <span className="text-label text-muted-foreground">
-                          {a.questionId.slice(0, 8)}
-                        </span>
-                      </div>
-                      <div className="text-body text-muted-foreground">
-                        学生作答：
-                        {typeof a.answer === 'string' ? a.answer : JSON.stringify(a.answer)}
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2">
-                          <Label htmlFor={`score-${a.questionId}`} className="text-label">
-                            得分
-                          </Label>
+              {aiLoading ? (
+                <div className="flex items-center gap-2 rounded-md border p-6 text-body text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  AI 正在逐题批改(题干、答案、分值由系统自动读取)…
+                </div>
+              ) : aiError ? (
+                <div className="space-y-3">
+                  <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-body text-destructive">
+                    AI 批改失败：{aiError}
+                  </p>
+                  <p className="text-label text-muted-foreground">
+                    可点「重新批改」重试；确实无法调用 AI 时，才在下方手工补分。
+                  </p>
+                  {current.answers && current.answers.length > 0 ? (
+                    <div className="max-h-[320px] space-y-2 overflow-y-auto">
+                      {current.answers.map((a, idx) => (
+                        <div
+                          key={a.questionId}
+                          className="flex items-center justify-between gap-3 rounded-md border p-2"
+                        >
+                          <span className="text-body">
+                            题目 {idx + 1}
+                            <span className="ml-2 text-label text-muted-foreground">
+                              {typeof a.answer === 'string' ? a.answer : JSON.stringify(a.answer)}
+                            </span>
+                          </span>
                           <Input
-                            id={`score-${a.questionId}`}
                             type="number"
                             min="0"
                             step="0.5"
@@ -287,38 +360,112 @@ export default function ExamMarkingPage() {
                                 },
                               }))
                             }
-                            className="h-8 w-24"
+                            className="h-8 w-20"
                           />
                         </div>
-                        <label className="flex items-center gap-1 text-label cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={grades[a.questionId]?.isCorrect ?? false}
-                            onChange={(e) =>
-                              setGrades((g) => ({
-                                ...g,
-                                [a.questionId]: {
-                                  score: g[a.questionId]?.score ?? '',
-                                  isCorrect: e.target.checked,
-                                },
-                              }))
-                            }
-                          />
-                          正确
-                        </label>
-                      </div>
+                      ))}
                     </div>
-                  ))}
+                  ) : null}
+                </div>
+              ) : aiItems.length > 0 ? (
+                <div className="space-y-3">
+                  {aiComment ? (
+                    <p className="rounded-md bg-muted/50 p-3 text-body">
+                      <Sparkles className="mr-1 inline h-4 w-4" />
+                      {aiComment}
+                    </p>
+                  ) : null}
+                  {aiMissing.length > 0 ? (
+                    <p className="text-label text-amber-600">
+                      有 {aiMissing.length} 道题 AI 没有给出判定，已留空待你补分，系统未代为编造。
+                    </p>
+                  ) : null}
+                  <div className="max-h-[400px] space-y-3 overflow-y-auto p-1">
+                    {aiItems.map((it, idx) => (
+                      <div key={it.id} className="space-y-2 rounded-md border p-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-body font-medium">
+                            题目 {idx + 1}
+                            {it.stem ? `：${it.stem}` : ''}
+                          </span>
+                          <span
+                            className={
+                              it.verdict === '正确'
+                                ? 'shrink-0 text-label text-emerald-600'
+                                : it.verdict === '部分正确'
+                                  ? 'shrink-0 text-label text-amber-600'
+                                  : 'shrink-0 text-label text-rose-600'
+                            }
+                          >
+                            {it.verdict}
+                          </span>
+                        </div>
+                        <div className="text-body text-muted-foreground">
+                          学生作答：{it.studentAnswer || '(未作答)'}
+                        </div>
+                        {it.correctAnswer ? (
+                          <div className="text-label text-muted-foreground">
+                            参考答案：{it.correctAnswer}
+                          </div>
+                        ) : null}
+                        {it.comment ? <div className="text-body">{it.comment}</div> : null}
+                        <div className="flex flex-wrap items-center gap-3">
+                          <div className="flex items-center gap-2">
+                            <Label htmlFor={`score-${it.id}`} className="text-label">
+                              AI 建议分
+                            </Label>
+                            <Input
+                              id={`score-${it.id}`}
+                              type="number"
+                              min="0"
+                              max={it.maxScore}
+                              step="0.5"
+                              value={grades[it.id]?.score ?? ''}
+                              onChange={(e) =>
+                                setGrades((g) => ({
+                                  ...g,
+                                  [it.id]: {
+                                    score: e.target.value,
+                                    isCorrect: g[it.id]?.isCorrect ?? false,
+                                  },
+                                }))
+                              }
+                              className="h-8 w-20"
+                            />
+                            <span className="text-label text-muted-foreground">
+                              / {it.maxScore}
+                            </span>
+                          </div>
+                          <label className="flex cursor-pointer items-center gap-1 text-label">
+                            <input
+                              type="checkbox"
+                              checked={grades[it.id]?.isCorrect ?? false}
+                              onChange={(e) =>
+                                setGrades((g) => ({
+                                  ...g,
+                                  [it.id]: {
+                                    score: g[it.id]?.score ?? '',
+                                    isCorrect: e.target.checked,
+                                  },
+                                }))
+                              }
+                            />
+                            判对
+                          </label>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               ) : (
-                <p className="text-body text-muted-foreground">无答题数据</p>
+                <p className="text-body text-muted-foreground">该试卷没有可批改的题目。</p>
               )}
-              <div className="flex items-center gap-2 text-body mt-3 pt-3">
+              <div className="mt-3 flex items-center gap-2 pt-3 text-body">
                 <span className="text-muted-foreground">总得分：</span>
                 <span className="font-bold">{totalInputScore}</span>
                 <span className="ml-4 text-muted-foreground">判定：</span>
                 {totalInputScore === 0 ? (
-                  <span className="text-muted-foreground">请评分</span>
+                  <span className="text-muted-foreground">待批改</span>
                 ) : isPassed ? (
                   <span className="inline-flex items-center gap-1 text-emerald-600">
                     <CheckCircle2 className="h-4 w-4" />
@@ -337,13 +484,28 @@ export default function ExamMarkingPage() {
             <Button type="button" variant="outline" onClick={closeDialog}>
               取消
             </Button>
-            <Button type="button" onClick={() => gradeMut.mutate()} disabled={gradeMut.isPending}>
+            {gradeId ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void runAiReview(gradeId)}
+                disabled={aiLoading}
+              >
+                <RefreshCw className="mr-2 h-4 w-4" />
+                重新批改
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              onClick={() => gradeMut.mutate()}
+              disabled={gradeMut.isPending || aiLoading || Object.keys(grades).length === 0}
+            >
               {gradeMut.isPending ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
                 <Save className="mr-2 h-4 w-4" />
               )}
-              提交评分
+              采纳并保存
             </Button>
           </DialogFooter>
         </DialogContent>

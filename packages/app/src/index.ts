@@ -1404,6 +1404,12 @@ export type {
   EduAiVideoTaskRow,
   EduAiVideoComposeScreenProps,
 } from './features/edu-ai/EduAiVideoComposeScreen'
+export { EduAiMarkingScreen } from './features/edu-ai/EduAiMarkingScreen'
+export type {
+  EduAiMarkingItem,
+  EduAiMarkingResult,
+  EduAiMarkingScreenProps,
+} from './features/edu-ai/EduAiMarkingScreen'
 export { PlanListScreen } from './features/plan/PlanListScreen'
 export type {
   PlanListScreenProps,
