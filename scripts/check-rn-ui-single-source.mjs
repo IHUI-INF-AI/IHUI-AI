@@ -89,7 +89,9 @@ const RULES = [
     // 2026-12-10 定档:本机关"空态文案"这一维实测判不了 —— 端内空态文案多数已进 i18n 词表
     // (`'favorite.empty': '暂无收藏'`),`>暂无` 形态全仓 0 命中,留着就是一条永不触发的死规则。
     // 换成同族里能真判的一条:输入框已有共享 TextField(49 处使用),裸 TextInput 就是第二条出口。
-    re: /<TextInput\b/g,
+    // 2026-12-11:裸 TextInput 里有一批**不能**换(换了会坏),给它们一条正式的留痕通道,
+    // 而不是让注释成为空转说明 —— 标签上方 8 行内写 `{/* input-exempt: 原因 */}` 即放行。
+    count: countBareTextInput,
     fix: '输入框用共享 TextField(带清除/密码/聚焦态);行内极简输入用 @ihui/ui-native 的 Input',
   },
   {
@@ -163,9 +165,38 @@ function countBarePressable(text) {
   return n
 }
 
+/**
+ * R4 专用计数:裸 <TextInput> 里有一批**不能**换共享 TextField 的形态 ——
+ * nativewind className 型(样式走 Tailwind 类,会被 TextField 的内联 style 压掉)、
+ * 数值面板日期格、多行聊天输入、容器级描边由 useWrapFocus 承担的输入。
+ * 这些在标签上方 8 行内写 `{/* input-exempt: 原因 *\/}` 留痕后放行;没留痕的照拦。
+ * 留痕必须是 JSX 注释:stripComments 会剥掉 // 行,普通行注释活不到这里。
+ */
+function countBareTextInput(text) {
+  const lines = text.split('\n')
+  const used = new Set()
+  let n = 0
+  for (let i = 0; i < lines.length; i++) {
+    if (!/<TextInput\b/.test(lines[i])) continue
+    // 一条留痕只认领紧跟它的第一个标签:否则相邻两处会被同一行豁免一起放掉。
+    let mark = -1
+    for (let j = i; j >= Math.max(0, i - 8); j--) {
+      if (/input-exempt:/.test(lines[j]) && !used.has(j)) {
+        mark = j
+        break
+      }
+    }
+    if (mark >= 0) {
+      used.add(mark)
+      continue
+    }
+    n += 1
+  }
+  return n
+}
+
 /** 行级剥注释:注释里写示例不该被算成违规;不追求完备词法,只认行首与行内空白后的 // */
-function stripComments(text) {
-  return text
+function stripComments(text) {  return text
     .split('\n')
     .map((line) => {
       const noLead = line.replace(/^\s*\/\/.*$/, '')
@@ -298,6 +329,18 @@ function selfTest() {
     { text: '<Pressable activeOpacity={0.7} />', id: 'R3', want: 1 },
     { text: '<TextInput value={v} />', id: 'R4', want: 1 },
     { text: "<TextField value={v} label={t('x')} />", id: 'R4', want: 0 },
+    // R4 留痕通道三例:带豁免放行 / 超 8 行的旧豁免不管用 / 一处豁免不牵连同文件另一处
+    { text: '{/* input-exempt: 多行聊天输入 */}\n<TextInput multiline />', id: 'R4', want: 0 },
+    {
+      text: '{/* input-exempt: 太远 */}\n' + '\n'.repeat(9) + '<TextInput multiline />',
+      id: 'R4',
+      want: 1,
+    },
+    {
+      text: '{/* input-exempt: 只这一处 */}\n<TextInput a />\n\n<TextInput b />',
+      id: 'R4',
+      want: 1,
+    },
     { text: 'style={{ opacity: 0.7 }} // activeOpacity 只是注释', id: 'R3', want: 0 },
     // R6 三例:纯点击该拦 / 函数 children 豁免 / 手势类豁免
     { text: '<Pressable onPress={go} style={styles.btn}>\n  <Text>去</Text>\n</Pressable>', id: 'R6', want: 1 },
