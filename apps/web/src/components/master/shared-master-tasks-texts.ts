@@ -1,0 +1,54 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/** Web「我的任务」宿主的界面文案（2026-12-10 O76 第十四刀）：取 shared 语言包同一份中文，避免 Web 另写一套。 */
+'use client'
+
+export const HIDDEN_RUNS_KEY = 'ihui.master.hiddenRunIds'
+export const TERMINAL = new Set(['succeeded', 'failed', 'canceled', 'timeout'])
+
+export const TEXTS: Record<string, string> = {
+  'masterTasks.title': '我的任务',
+  'masterTasks.refresh': '刷新',
+  'masterTasks.empty': '还没有任务',
+  'masterTasks.emptyHint':
+    '在 AI 面板跟总管说一句要做什么，派单后这里会按当前账号全部列出来，不再按某一次对话裁剪。',
+  'masterTasks.loadingSteps': '正在读取执行明细…',
+  'masterTasks.noSteps': '这条任务没有留下分步明细',
+  'masterTasks.steps': '执行明细',
+  'masterTasks.agentFallback': '智能体',
+  'masterTasks.artifacts': '{count} 个产物',
+  'masterTasks.open': '打开',
+  'masterTasks.expand': '展开步骤',
+  'masterTasks.collapse': '收起步骤',
+  'masterTasks.locale': 'zh',
+  'masterTasks.loadFailed': '任务列表没取回来，检查网络后重试',
+  'masterTasks.searchPlaceholder': '搜索任务',
+  'masterTasks.groupBlocked': '等你确认',
+  'masterTasks.groupRunning': '进行中',
+  'masterTasks.groupFailed': '失败',
+  'masterTasks.groupSucceeded': '已成功',
+  'masterTasks.groupEndedOther': '已取消 / 超时',
+  'masterTasks.statsRunning': '进行中',
+  'masterTasks.statsBlocked': '等你确认',
+  'masterTasks.statsSucceeded': '已成功',
+  'masterTasks.statsFailed': '失败',
+  'masterTasks.statsEndedOther': '取消/超时',
+  'masterTasks.statsTotal': '共',
+  'masterTasks.hierarchyTitle': '总管派发 · 任务分解',
+  'masterTasks.hierarchyClear': '清除记录',
+  'masterTasks.clearBusy': '正在清除…',
+  'masterTasks.hierarchyWaiting': '总管任务已建立，等待拆出任务…',
+  'masterTasks.inspect': '详情',
+  'masterTasks.noMatch': '没有匹配的任务',
+  'masterTasks.stepCount': '已回报 {count} 步',
+}
+
+export function t(key: string, values?: Record<string, unknown>): string {
+  const template = TEXTS[key] ?? key
+  if (!values) return template
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    values[name] === undefined ? match : String(values[name]),
+  )
+}
