@@ -4,12 +4,12 @@
 
 import { unwrapApi as api } from '@/lib/api-helpers'
 import { selectClass, textareaClass } from '@/lib/form-styles'
-import type { OrderStatus, RefundStatus } from '@ihui/types'
+import type { OrderStatus } from '@ihui/types'
 export { type PageData } from '@ihui/api-client'
 
 export { api, selectClass, textareaClass }
 
-export type { OrderStatus, RefundStatus, EduOrder, EduRefund } from '@ihui/types'
+export type { OrderStatus, EduOrder } from '@ihui/types'
 
 export const PAGE_SIZE = 10 // admin 列表专用,小于全局 DEFAULT_PAGE_SIZE=20
 
@@ -39,34 +39,6 @@ export const ORDER_STATUS_KEY: Record<OrderStatus, string> = {
 export const ORDER_TAB_LABEL_KEY: Record<'all' | OrderStatus, string> = {
   all: 'status_all',
   ...ORDER_STATUS_KEY,
-}
-
-export const REFUND_STATUS_CFG: Record<RefundStatus, { cls: string }> = {
-  pending: { cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },
-  approved: { cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
-  rejected: { cls: 'bg-red-500/10 text-red-600 dark:text-red-500' },
-  processing: { cls: 'bg-purple-500/10 text-purple-600 dark:text-purple-500' },
-  completed: { cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
-  failed: { cls: 'bg-red-500/10 text-red-600 dark:text-red-500' },
-}
-
-export const REFUND_STATUS_KEY: Record<RefundStatus, string> = {
-  pending: 'refundStatus_pending',
-  approved: 'refundStatus_approved',
-  rejected: 'refundStatus_rejected',
-  processing: 'refundStatus_processing',
-  completed: 'refundStatus_completed',
-  failed: 'refundStatus_failed',
-}
-
-export const REFUND_TAB_LABEL_KEY: Record<'all' | RefundStatus, string> = {
-  all: 'refundStatus_all',
-  ...REFUND_STATUS_KEY,
-}
-
-export const REFUND_TYPE_KEY: Record<string, string> = {
-  original: 'refundType_original',
-  balance: 'refundType_balance',
 }
 
 export const ORDER_TYPE_KEY: Record<string, string> = {
