@@ -13,6 +13,9 @@ import {
   clearRefreshTokenCookie,
   REMEMBER_MAX_AGE,
 } from '@/lib/cookie-utils'
+// 2026-12-11 边界补强:留痕只允许发生在已登录、已进入会话的界面，
+// 登录页的人机验证引导不能再写进 `__draft__` 后被聊天页读出来。
+import { setNoticeLogAuthEnabled } from '@/lib/notice-log-store'
 import {
   isDesktopEnv,
   getDesktopRefreshToken,
@@ -126,6 +129,8 @@ function buildAuthStore() {
         isAuthenticated: false,
         user: null,
         setToken: (token, refreshOrPair) => {
+          // 留痕边界:只有真实登录态才允许写对话留痕（登录页/登出态一律拒绝）。
+          setNoticeLogAuthEnabled(Boolean(token))
           // 登出标记与凭据同源同步(判据住在 @ihui/shared/auth/auto-login-policy,这里只落盘):
           // 写入非空 token = 新一轮会话开始 ⇒ 标记作废;写入 null = **用户显式登出**
           // ⇒ 标记先落盘。会话被动失效(refresh 被拒)不走这里,走 `expireSession()`
@@ -171,6 +176,7 @@ function buildAuthStore() {
           syncDesktopRefreshToken(refreshOrPair.refreshToken ?? null)
         },
         setTokenWithPrefs: (token, refreshOrPair, autoLogin) => {
+          setNoticeLogAuthEnabled(Boolean(token))
           // 登录成功写入凭据 ⇒ 登出标记作废(否则用户下次正常登录又被判成"刚登出")
           clearSessionLoggedOutMarker()
           markSessionEstablished()
@@ -204,6 +210,7 @@ function buildAuthStore() {
           persistAuthSnapshot({ isAuthenticated: user !== null, user })
         },
         logout: () => {
+          setNoticeLogAuthEnabled(false)
           // 标记先于凭据处置落盘(失效方向见 lib/session-marker.ts 头注):
           // httpOnly refresh cookie 由后端管理,而 refreshToken 不落 localStorage ——
           // 刷新页面后再登出时 rt 取不到 ⇒ 不调 /auth/logout ⇒ 服务端那份 cookie 仍有效,
@@ -243,6 +250,7 @@ function buildAuthStore() {
           })
         },
         expireSession: () => {
+          setNoticeLogAuthEnabled(false)
           // 被动失效:不写标记、不调 /auth/logout(凭据已被服务端否定,再吊销一次没有意义),
           // 也不清此前的标记 —— 若用户此前显式登出过,那份抑制必须继续有效。
           const knownRefresh = get().refreshToken

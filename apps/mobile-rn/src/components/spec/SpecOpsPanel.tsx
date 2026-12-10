@@ -93,7 +93,7 @@ function PipelineResultView({
               {stageStatusLabel ? t(stageStatusLabel) : stage.status}
             </Text>
             {stage.log ? (
-              <Text className="mt-0.5 text-[11px] leading-4 text-neutral-500 dark:text-neutral-400">
+              <Text className="mt-0.5 text-caption text-neutral-500 dark:text-neutral-400">
                 {stage.log}
               </Text>
             ) : null}
@@ -101,12 +101,12 @@ function PipelineResultView({
         )
       })}
       {result.backupDir ? (
-        <Text selectable className="mt-2 text-[11px] text-neutral-500 dark:text-neutral-400">
+        <Text selectable className="mt-2 text-caption text-neutral-500 dark:text-neutral-400">
           {t('spec.pipelineBackup')}: {result.backupDir}
         </Text>
       ) : null}
       {result.commitSha ? (
-        <Text selectable className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+        <Text selectable className="mt-0.5 text-caption text-neutral-500 dark:text-neutral-400">
           {t('spec.pipelineCommit')}: {result.commitSha}
         </Text>
       ) : null}
@@ -398,7 +398,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
               {t('spec.pipelineAutoCommit')}
             </Text>
           </Tappable>
-          <Text className="mt-1 text-[11px] leading-4 text-neutral-500 dark:text-neutral-400">
+          <Text className="mt-1 text-caption text-neutral-500 dark:text-neutral-400">
             {t('spec.pipelineAutoCommitHint')}
           </Text>
           <Tappable
@@ -561,20 +561,20 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                     disabled={watchStopId === watcher.watchId}
                     className="rounded-md bg-red-50 px-2 py-1 dark:bg-red-950"
                   >
-                    <Text className="text-[11px] font-semibold text-red-600 dark:text-red-400">
+                    <Text className="text-caption font-semibold text-red-600 dark:text-red-400">
                       {t(watchStopId === watcher.watchId ? 'spec.watchStopping' : 'spec.watchStop')}
                     </Text>
                   </Tappable>
                 </View>
                 <Text
                   selectable
-                  className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400"
+                  className="mt-1 text-caption text-neutral-500 dark:text-neutral-400"
                 >
                   {t('spec.watchStartedAt')}: {watcher.startedAt}
                 </Text>
                 <Text
                   selectable
-                  className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400"
+                  className="mt-0.5 text-caption text-neutral-500 dark:text-neutral-400"
                 >
                   {t('spec.watchPath')}: {watcher.watchPath}
                 </Text>
