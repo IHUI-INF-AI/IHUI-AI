@@ -4,6 +4,8 @@
 
 'use client'
 
+/* eslint-disable jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-static-element-interactions -- 总管弹层沿用「点遮罩关闭」与 Persona 同款写法，Esc 与右上关闭按钮均已补，骨架沿用存量，不改交互范式 */
+
 /**
  * 总管驾驶舱（2026-12-09 立）。
  *
@@ -14,41 +16,37 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { LayoutGrid, MessageSquare, PanelRightOpen, SlidersHorizontal, X } from 'lucide-react'
+import { X } from 'lucide-react'
 
 import { MasterChatPanel } from './MasterChatPanel'
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
-import { MasterPersonaSettings } from './MasterPersonaSettings'
 import { MasterPulseRail } from './MasterPulseRail'
 import { MasterRegistryConsole, type ConsoleView } from './MasterRegistryConsole'
-import { MasterStatusBar } from './MasterStatusBar'
+import { MasterCockpitHeader, type CockpitPane } from './master-cockpit-header'
+import { MasterMemoryDialog, MasterPersonaDialog } from './master-cockpit-dialogs'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterPersona } from '@/hooks/use-master-persona'
 import { cn } from '@/lib/utils'
-
-type CockpitPane = 'chat' | 'agents' | 'pulse'
-
-const PANES: Array<{ key: CockpitPane; label: string; icon: typeof MessageSquare }> = [
-  { key: 'chat', label: '对话', icon: MessageSquare },
-  { key: 'agents', label: '智能体', icon: LayoutGrid },
-  { key: 'pulse', label: '动态', icon: PanelRightOpen },
-]
 
 export function MasterCockpit() {
   const [pane, setPane] = React.useState<CockpitPane>('chat')
   const [opsView, setOpsView] = React.useState<ConsoleView | null>(null)
   const [personaOpen, setPersonaOpen] = React.useState(false)
+  const [memoryOpen, setMemoryOpen] = React.useState(false)
   const { persona, save: savePersona } = useMasterPersona()
 
-  // Esc 收起偏好弹层：只靠点遮罩关，键盘用户会被困在弹层里。
+  // Esc 收起偏好/记忆弹层：只靠点遮罩关，键盘用户会被困在弹层里。
   React.useEffect(() => {
-    if (!personaOpen) return
+    if (!personaOpen && !memoryOpen) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setPersonaOpen(false)
+      if (event.key === 'Escape') {
+        setPersonaOpen(false)
+        setMemoryOpen(false)
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [personaOpen])
+  }, [personaOpen, memoryOpen])
 
   const openLightMaster = React.useCallback(() => {
     useAiPanelStore.getState().openMaster()
@@ -56,67 +54,14 @@ export function MasterCockpit() {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-master-soft-4 text-master-ink">
-      <header className="flex h-11 shrink-0 items-center gap-2 px-4">
-        <span className="text-sm font-semibold">AI 总管</span>
-        <span className="hidden text-[11px] text-master-ink-subtle sm:inline">
-          一个入口，调度、对话、增删、操控全部智能体
-        </span>
-
-        <nav className="ml-auto flex items-center gap-0.5 rounded-md bg-master-surface p-0.5 lg:hidden">
-          {PANES.map((item) => {
-            const Icon = item.icon
-            const active = pane === item.key
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setPane(item.key)}
-                aria-pressed={active}
-                className={cn(
-                  'inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition',
-                  active
-                    ? 'bg-master-ink font-medium text-master-ink-foreground'
-                    : 'text-master-ink-muted hover:bg-master-soft',
-                )}
-              >
-                <Icon className="h-3 w-3" aria-hidden />
-                {item.label}
-              </button>
-            )
-          })}
-        </nav>
-
-        <div className="lg:ml-auto">
-          <MasterStatusBar />
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setPersonaOpen(true)}
-          className="hidden h-8 items-center gap-1 rounded-md border border-master-soft-4 px-2.5 text-xs text-master-ink-muted transition hover:bg-master-surface hover:text-master-ink sm:inline-flex"
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
-          偏好
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setOpsView('registry')}
-          className="hidden h-8 items-center gap-1 rounded-md border border-master-soft-4 px-2.5 text-xs text-master-ink-muted transition hover:bg-master-surface hover:text-master-ink sm:inline-flex"
-        >
-          <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
-          工作区
-        </button>
-
-        <button
-          type="button"
-          onClick={openLightMaster}
-          className="inline-flex h-8 items-center gap-1 rounded-md bg-master-ink px-2.5 text-xs font-medium text-master-ink-foreground transition hover:opacity-90"
-        >
-          <PanelRightOpen className="h-3.5 w-3.5" aria-hidden />
-          轻总管
-        </button>
-      </header>
+      <MasterCockpitHeader
+        pane={pane}
+        onPaneChange={setPane}
+        onOpenMemory={() => setMemoryOpen(true)}
+        onOpenPersona={() => setPersonaOpen(true)}
+        onOpenWorkspace={() => setOpsView('registry')}
+        onOpenLightMaster={openLightMaster}
+      />
 
       <div className="flex min-h-0 flex-1 gap-3 px-3 pb-3">
         <section
@@ -139,12 +84,7 @@ export function MasterCockpit() {
           <MasterCreatedAgentsPanel className="rounded-xl" />
         </section>
 
-        <aside
-          className={cn(
-            'w-full shrink-0 lg:w-[320px]',
-            pane !== 'pulse' && 'max-lg:hidden',
-          )}
-        >
+        <aside className={cn('w-full shrink-0 lg:w-[320px]', pane !== 'pulse' && 'max-lg:hidden')}>
           <MasterPulseRail onOpen={(view) => setOpsView(view)} />
         </aside>
       </div>
@@ -184,36 +124,14 @@ export function MasterCockpit() {
         </div>
       ) : null}
 
-      {personaOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="沟通偏好设置"
-          onClick={() => setPersonaOpen(false)}
-        >
-          <div
-            className="w-full max-w-[420px] rounded-xl bg-master-canvas p-3 shadow-elevation-lg"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="mb-1 flex items-center justify-between">
-              <span className="text-sm font-medium text-master-ink">沟通偏好</span>
-              <button
-                type="button"
-                onClick={() => setPersonaOpen(false)}
-                aria-label="关闭沟通偏好"
-                className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
-              >
-                <X className="h-4 w-4" aria-hidden />
-              </button>
-            </div>
-            <p className="mb-2 px-1 text-[11px] text-master-ink-subtle">
-              只改表达方式：回答长短、主动程度、怎么称呼你；固定人格与审批纪律不变。
-            </p>
-            <MasterPersonaSettings value={persona} onSave={savePersona} defaultOpen />
-          </div>
-        </div>
-      ) : null}
+      <MasterMemoryDialog open={memoryOpen} onClose={() => setMemoryOpen(false)} />
+
+      <MasterPersonaDialog
+        open={personaOpen}
+        onClose={() => setPersonaOpen(false)}
+        persona={persona}
+        onSave={savePersona}
+      />
     </div>
   )
 }
