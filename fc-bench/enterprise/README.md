@@ -250,6 +250,15 @@ ihui_relay 403)是生产模块 import 时的后台探测噪音:评测主链路�
 `prefixFingerprintCount`(去重数;>1 即工具面随题目/动态装载抖动);汇总由纯函数
 `_aggregate_results` 计算,`--self-test` 内置样本钉住累加、去重与空兜底;同一自检另跑驳回分支内存世界(发起→驳回保持 rejected、二次批准被终态拦下),结果记为 `reject=ok`。
 
+**失败根因分桶(2026-12-10 补)**:逐回合失败不再只记 pass/fail,由纯函数
+`_turn_failure_bucket` 按已有信号归一桶——`guard_blocked`(守卫/审批类拦截:只读轮写动作、
+缺显式意图、权限、超时、拒绝、注入/扫描)、`no_tool_call`(空回不调工具)、`wrong_tool`
+(期望工具没调到)、`assertion_miss`(工具调到但世界状态断言没对上,含前置回合未达成的级联)、
+`engine_error`(非守卫类瞬时/引擎异常),通过记 `passed`。顶层汇总出 `failureBuckets` 计数。
+价值:把"守卫按设计正确出手"与"模型选错动作/结果没对上"分开计,复跑时长链回落先看落在哪桶,
+避免把守卫拦截或前置级联误读成上下文压缩退化。分桶只贴已有 error_type/调用名/断言信号,不猜模型动机;
+`--self-test` 六桶样本与汇总计数钉住,记为 `buckets=ok`。
+
 ## 与公开基准同口径(tau-bench 形状投影)
 
 `to_taubench_shape.py` 把自建多轮用例投影成 tau-bench 口径:一条任务 =

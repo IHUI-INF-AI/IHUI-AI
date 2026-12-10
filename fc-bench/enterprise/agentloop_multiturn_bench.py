@@ -555,6 +555,52 @@ def _check_assertions(view: dict[str, Any], assertions: list[dict[str, Any]]) ->
     return True, ""
 
 
+# 守卫/审批类拦截:引擎按设计拦下未授权/无显式意图/只读轮写动作/注入扫描等。
+# 这类失败单列一桶,不与"模型选错工具""结果没对上"混计,避免把守卫正确出手读成模型退化。
+GUARD_BLOCKED_ERROR_TYPES = frozenset({
+    "readonly_turn_blocked",
+    "needs_explicit_intent",
+    "permission_denied",
+    "approval_timeout",
+    "user_rejected",
+    "injection_blocked",
+    "scan_blocked",
+})
+
+
+def _turn_failure_bucket(
+    *,
+    expect: str,
+    called: list[str],
+    results: list[dict[str, Any]],
+    tool_hit: bool,
+    asserted: bool,
+    success: bool,
+) -> str:
+    """回合失败根因分桶(纯函数,只贴已有信号,不猜模型动机)。
+
+    桶:
+    - ``passed``: 本回合通过;
+    - ``guard_blocked``: 调用被守卫/审批类拦截(只读轮写动作/缺显式意图/权限/超时/拒绝/注入/扫描);
+    - ``no_tool_call``: 模型空回,本轮没有任何工具调用;
+    - ``wrong_tool``: 期望工具没被调到(选错或漏调);
+    - ``assertion_miss``: 期望工具调到了,但世界状态断言没对上(含前置回合未达成的级联);
+    - ``engine_error``: 非守卫类引擎/瞬时异常导致未成功。
+    """
+    if success and tool_hit and asserted:
+        return "passed"
+    err_types = {str(r.get("error_type") or "") for r in results}
+    if err_types & GUARD_BLOCKED_ERROR_TYPES:
+        return "guard_blocked"
+    if not called:
+        return "no_tool_call"
+    if expect and not tool_hit:
+        return "wrong_tool"
+    if not asserted:
+        return "assertion_miss"
+    return "engine_error"
+
+
 def _content_text(value: Any) -> str:
     """Ollama 原生协议只收字符串 content;把多模态块/工具结果块展平成文本。"""
     if isinstance(value, list):
@@ -848,10 +894,19 @@ async def _run_once(
         tool_hit = (expect in called) if expect else True
         asserted, reason = _check_assertions(world.view(), turn.get("assertions") or [])
         passed = bool(result.success) and tool_hit and asserted
+        bucket = _turn_failure_bucket(
+            expect=expect,
+            called=called,
+            results=results_detail,
+            tool_hit=tool_hit,
+            asserted=asserted,
+            success=bool(result.success),
+        )
         turns.append(
             {
                 "index": index,
                 "passed": passed,
+                "bucket": bucket,
                 "expect": expect,
                 "called": called,
                 "calls": calls_detail,
@@ -945,6 +1000,7 @@ def _aggregate_results(ok: list[dict[str, Any]]) -> dict[str, Any]:
     per_case: dict[str, dict[str, Any]] = {}
     dispatches_total = 0
     fingerprints: set[str] = set()
+    failure_buckets: dict[str, int] = {}
     for item in ok:
         bucket = per_case.setdefault(
             str(item.get("id")),
@@ -968,6 +1024,9 @@ def _aggregate_results(ok: list[dict[str, Any]]) -> dict[str, Any]:
         fp = str(item.get("prefixFingerprint") or "").strip()
         if fp:
             fingerprints.add(fp)
+        for turn in (item.get("turns") or []):
+            tb = str(turn.get("bucket") or "unknown")
+            failure_buckets[tb] = failure_buckets.get(tb, 0) + 1
     for bucket in per_case.values():
         bucket["fullPassRate"] = (
             round(bucket["fullPass"] / bucket["runs"], 4) if bucket["runs"] else 0
@@ -980,6 +1039,7 @@ def _aggregate_results(ok: list[dict[str, Any]]) -> dict[str, Any]:
         "subagentDispatchesTotal": dispatches_total,
         "prefixFingerprints": sorted(fingerprints),
         "prefixFingerprintCount": len(fingerprints),
+        "failureBuckets": failure_buckets,
     }
 
 
@@ -1080,11 +1140,37 @@ async def main() -> int:
         empty = _aggregate_results([])
         if empty["subagentDispatchesTotal"] != 0 or empty["prefixFingerprintCount"] != 0:
             problems.append("空结果兜底非零")
+        bucket_cases = [
+            ("passed", dict(expect="read_document", called=["read_document"],
+                            results=[], tool_hit=True, asserted=True, success=True)),
+            ("guard_blocked", dict(expect="submit_approval", called=["approve_request"],
+                                   results=[{"error_type": "needs_explicit_intent"}],
+                                   tool_hit=False, asserted=False, success=False)),
+            ("no_tool_call", dict(expect="list_schedule", called=[], results=[],
+                                  tool_hit=False, asserted=False, success=False)),
+            ("wrong_tool", dict(expect="update_document", called=["read_document"],
+                                results=[{"error_type": None}], tool_hit=False,
+                                asserted=False, success=False)),
+            ("assertion_miss", dict(expect="read_document", called=["read_document"],
+                                    results=[], tool_hit=True, asserted=False, success=False)),
+            ("engine_error", dict(expect="list_x", called=["list_x"], results=[{"error_type": "timeout"}],
+                                  tool_hit=True, asserted=True, success=False)),
+        ]
+        for want, kwargs in bucket_cases:
+            got = _turn_failure_bucket(**kwargs)
+            if got != want:
+                problems.append(f"分桶 {want} 实得 {got}")
+        bucket_agg = _aggregate_results([
+            {"id": "bk", "fullPass": False, "turnsPassed": 1, "finalStatePass": False,
+             "turns": [{"bucket": "passed"}, {"bucket": "wrong_tool"}, {"bucket": "wrong_tool"}]},
+        ])
+        if bucket_agg["failureBuckets"] != {"passed": 1, "wrong_tool": 2}:
+            problems.append(f"分桶汇总={bucket_agg['failureBuckets']}")
         problems += await _self_test_reject_branch()
         if problems:
             print("SELF-TEST FAIL:", problems, file=sys.stderr)
             return 1
-        print("SELF-TEST OK: dispatches=3 fingerprints=2 empty=ok reject=ok")
+        print("SELF-TEST OK: dispatches=3 fingerprints=2 empty=ok reject=ok buckets=ok")
         return 0
 
     if args.guard == "off":
@@ -1191,6 +1277,7 @@ async def main() -> int:
         "subagentDispatchesTotal": agg["subagentDispatchesTotal"],
         "prefixFingerprints": agg["prefixFingerprints"],
         "prefixFingerprintCount": agg["prefixFingerprintCount"],
+        "failureBuckets": agg["failureBuckets"],
         "perCase": per_case,
         "details": results,
     }
