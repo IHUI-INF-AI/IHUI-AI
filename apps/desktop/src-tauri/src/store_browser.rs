@@ -1351,6 +1351,7 @@ fn open_store_window(
     std::fs::create_dir_all(&data_dir)
         .map_err(|e| format!("创建账号浏览器配置失败:{e}"))?;
 
+    let browser_args_str = crate::embedded_browser::browser_args();
     let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(parsed.clone()))
         .title(title)
         .inner_size(1280.0, 860.0)
@@ -1359,7 +1360,7 @@ fn open_store_window(
         .center()
         .decorations(true)
         .user_agent(crate::embedded_browser::CHROME_UA)
-        .additional_browser_args(crate::embedded_browser::WEBVIEW2_BROWSER_ARGS)
+        .additional_browser_args(&browser_args_str)
         .data_directory(data_dir)
         // 页面侧请求分析 + 心跳识别 + 保活重放(值只在页面内存,不落盘)
         .initialization_script(page_script)

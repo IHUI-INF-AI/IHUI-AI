@@ -14,7 +14,7 @@
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -61,6 +61,11 @@ const DOCK_TAB_PREFIX: &str = "ihui-dock-tab-";
 const DOCK_HOME: &str = "https://aizhs.top/";
 const SENTINEL_HOST: &str = "browser.ihui.invalid";
 const BROWSER_PROFILE_DIR: &str = "builtin-browser-profile";
+
+/// 页面加载卡死自愈的"已修过"记账（key = `标签id|URL`）。
+/// 同一标签同一 URL 只自动清缓存重载一次：坏站若在"慢"与"重载"之间来回，
+/// 无限自愈会变成无限刷新。
+static STALL_REPAIRED: OnceLock<Mutex<std::collections::HashSet<String>>> = OnceLock::new();
 /// 浏览器标签栏高度（物理像素）。宿位窗口顶部留出这条原生标签栏，
 /// 子 WebView2 从它下面开始，避免网页盖住标签。
 const NATIVE_TAB_H: i32 = 0;
@@ -1403,9 +1408,10 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
     let app_nav = app.clone();
     let app_load = app.clone();
     let token_nav = token.clone();
+    let browser_args_str = crate::embedded_browser::browser_args();
     let mut builder = WebviewBuilder::new(label.clone(), WebviewUrl::External(url.clone()))
         .user_agent(crate::embedded_browser::CHROME_UA)
-        .additional_browser_args(crate::embedded_browser::WEBVIEW2_BROWSER_ARGS)
+        .additional_browser_args(&browser_args_str)
         // 停靠形态也必须挂交收权胶囊/提示条/确认条(2026-12-05):旧实现只注入
         // pick_script,页面里没有 __ihuiAgentBadge/__ihuiAgentConfirm —— AI 交权
         // 或要确认时,dock 用户屏幕上什么提示都没有。同一份 BAR_JS 以"只挂 agent UI"
@@ -1447,6 +1453,56 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
                 );
             }
             update_tab(&app, id, Some(url.clone()), None);
+            // 2026-12-10 真机事故兜底:标签 profile 的 HTTP 缓存损坏时,解析器会永远
+            // 卡在 <script src> 上(readyState 恒为 loading、整页白、刷新无效),而
+            // 网络本身是通的。这里在导航开始时挂一个 12 秒探针:仍 loading 且正文为空
+            // ⇒ 清一次磁盘缓存(不动 Cookie)再重载;同一标签+URL 只自动修一次,
+            // 防止坏站在"加载慢"与"重载"之间死循环。
+            // 2026-12-11 真机事故:税局 SSO 回调页(`/mhzx/api/mh/tpass/code?code=...`)
+            // 的 code 是一次性票,重载一次即作废。自愈探针若在这类 URL 上触发重载,
+            // 会把刚拿到的登录票烧掉 ⇒ 用户看到“扫码成功但仍是未登录”。回调页一律不探。
+            let sso_callback = url.contains("/tpass/code") || url.contains("code=");
+            if matches!(payload.event(), PageLoadEvent::Started) && !sso_callback {
+                let app_stall = app.clone();
+                let url_stall = url.clone();
+                tauri::async_runtime::spawn(async move {
+                    std::thread::sleep(Duration::from_millis(12_000));
+                    let Some(wv_stall) = app_stall.get_webview(&tab_label(id)) else {
+                        return;
+                    };
+                    let probe = "JSON.stringify({r:document.readyState,b:(document.body?document.body.innerText:\"\").length})";
+                    let Ok(v) = crate::embedded_browser_agent::eval_json_on(
+                        &wv_stall,
+                        probe,
+                        Duration::from_secs(3),
+                    )
+                    .await
+                    else {
+                        return;
+                    };
+                    let state = v.get("r").and_then(|x| x.as_str()).unwrap_or("");
+                    let body_len = v.get("b").and_then(|x| x.as_u64()).unwrap_or(1);
+                    if state != "loading" || body_len > 0 {
+                        return;
+                    }
+                    let key = format!("{id}|{url_stall}");
+                    let first = {
+                        let set = STALL_REPAIRED
+                            .get_or_init(|| Mutex::new(std::collections::HashSet::new()));
+                        let mut g = set.lock().unwrap_or_else(|e| e.into_inner());
+                        g.insert(key)
+                    };
+                    if !first {
+                        return;
+                    }
+                    log::warn!(
+                        "[embedded-browser-dock] 页面加载卡死(12s 仍 loading 且无正文),清磁盘缓存后重载: {url_stall}"
+                    );
+                    let cleared = crate::embedded_browser::clear_disk_cache(&wv_stall);
+                    log::info!("[embedded-browser-dock] 清磁盘缓存结果={cleared},开始重载");
+                    let _ = wv_stall.reload();
+                });
+            }
             if matches!(payload.event(), PageLoadEvent::Finished) {
                 // 页面导航完成后 WebView2 会重置 zoom，必须重新按当前宿位缩放。
                 if let Some(rect) = LAST_DOCK_RECT.lock().ok().and_then(|r| *r) {
@@ -1797,6 +1853,15 @@ pub fn forward_active(app: &AppHandle) -> Result<(), String> {
 pub fn reload_active(app: &AppHandle) -> Result<(), String> {
     let wv = active_webview(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
     wv.reload().map_err(|e| format!("刷新失败: {e}"))
+}
+
+/// 手动「修复页面」：只清磁盘缓存(不动 Cookie / 登录态)后重载当前标签。
+/// 与 12 秒自动自愈同一条底层能力；给用户一个白屏时的确定出口。
+pub fn repair_active(app: &AppHandle) -> Result<(), String> {
+    let wv = active_webview(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+    let cleared = crate::embedded_browser::clear_disk_cache(&wv);
+    log::info!("[embedded-browser-dock] 手动修复页面: 清磁盘缓存={cleared}");
+    wv.reload().map_err(|e| format!("修复重载失败: {e}"))
 }
 
 pub fn home_active(app: &AppHandle) -> Result<(), String> {
@@ -2281,6 +2346,12 @@ pub fn embedded_browser_dock_forward(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn embedded_browser_dock_reload(app: AppHandle) -> Result<(), String> {
     reload_active(&app)
+}
+
+/// 修复页面：清磁盘缓存(不动 Cookie)后重载活动标签 —— 白屏/卡加载的确定出口。
+#[tauri::command]
+pub fn embedded_browser_dock_repair(app: AppHandle) -> Result<(), String> {
+    repair_active(&app)
 }
 
 #[tauri::command]

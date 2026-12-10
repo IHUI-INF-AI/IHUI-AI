@@ -11,7 +11,10 @@ import { isTauriRuntime } from './api-base-url'
 // L05:命令名统一从注册表取,调用点不再写字面量
 import { DESKTOP_COMMANDS } from './desktop-commands'
 import { compareVersions } from './app-version-gate'
-import { isNativeBridgeCommandAvailable, isNativeBridgeFeaturesEnabled } from './native-bridge-state'
+import {
+  isNativeBridgeCommandAvailable,
+  isNativeBridgeFeaturesEnabled,
+} from './native-bridge-state'
 
 export { formatFileSize } from '@ihui/shared/utils/format'
 
@@ -1143,6 +1146,15 @@ export function dockedBrowserForward(): Promise<string | null> {
 
 export function dockedBrowserReload(): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_reload')
+}
+
+/**
+ * 修复页面:清磁盘缓存(不动 Cookie/登录态)后重载当前标签。
+ * 2026-12-10 真机事故:标签 profile 的 HTTP 缓存损坏会让页面永远停在 loading、
+ * 整页白且刷新无效;这条是给用户的确定出口,与原生侧 12 秒自动自愈同一能力。
+ */
+export function dockedBrowserRepair(): Promise<string | null> {
+  return invokeDockAction(DESKTOP_COMMANDS.embeddedBrowserDockRepair)
 }
 
 export function dockedBrowserStop(): Promise<string | null> {

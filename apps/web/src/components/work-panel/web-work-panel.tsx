@@ -31,6 +31,7 @@ import {
   dockedBrowserPick,
   dockedBrowserPopout,
   dockedBrowserReload,
+  dockedBrowserRepair,
   dockedBrowserStop,
   dockedBrowserSwitchTab,
   getDockedBrowserTabs,
@@ -361,6 +362,13 @@ export function WebWorkPanel() {
     if (isDockedMode) void runDockAction(dockedBrowserHome)
     else navigate('https://aizhs.top/', 'user')
   }, [isDockedMode, isReadOnlyPip, navigate, runDockAction])
+
+  // 修复页面(2026-12-10):白屏/永远 loading 且刷新无效时的确定出口 ——
+  // 原生侧只清磁盘缓存(不动 Cookie),再重载;12 秒自动自愈走同一条底层能力。
+  const handleRepair = React.useCallback(() => {
+    if (!isDockedMode) return
+    void runDockAction(dockedBrowserRepair)
+  }, [isDockedMode, runDockAction])
 
   // 停靠浏览器**内部**标签栏(2026-10-24 用户要求「多标签栏都应该有」):
   // 标签状态归 Rust 会话(每个标签一个子 webview,hide/show 切换),这里只做渲染 +
@@ -970,6 +978,7 @@ export function WebWorkPanel() {
         onStop={isDockedMode ? () => void runDockAction(dockedBrowserStop) : stop}
         onOpenExternal={handleOpenExternal}
         onHome={isDockedMode ? handleHome : undefined}
+        onRepair={isDockedMode ? handleRepair : undefined}
         onPickToggle={isDockedMode ? handlePickToggle : undefined}
         isPicking={picking}
         // 停靠档:开发者工具/停止按钮对齐独立窗口工具条(Web 端保持原样)
