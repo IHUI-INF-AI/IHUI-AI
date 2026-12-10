@@ -5,8 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Suspense, useEffect } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useEffect } from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -68,8 +67,15 @@ function DetailsContent() {
   const t = useTranslations('vip')
   const tc = useTranslations('common')
   const tp = useTranslations('payment')
-  const searchParams = useSearchParams()
-  const levelId = searchParams.get('levelId') ?? ''
+  // 2026-12-10:不用 useSearchParams —— 该页被 Next 当成静态预渲染页,useSearchParams 会触发
+  // CSR bailout:线上 HTML 只带 Suspense 兜底(Loader),客户端不恢复渲染,表现为永久
+  // 「加载中」且不发 /api/vip/levels 请求。改从 window.location.search 读,水合后一次
+  // setState 即得真实档位 id,页面回到普通静态页形态(不再需要任何 Suspense 边界)。
+  const [levelId, setLevelId] = React.useState<string | null>(null)
+  React.useEffect(() => {
+    const sp = new URLSearchParams(window.location.search)
+    setLevelId(sp.get('levelId') ?? '')
+  }, [])
 
   // 转化漏斗第二层：进到某一档的详情页即记一次详情（带档位 id，才能看出哪档被看没人买）
   useEffect(() => {
@@ -88,10 +94,19 @@ function DetailsContent() {
     { id: 'alipay', label: tp('checkout.alipay') },
   ]
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['vip-levels'],
     queryFn: () => apiOrThrow<{ items: VipLevel[] }>('/api/vip/levels'),
+    retry: 1,
   })
+
+  // 15 秒仍未出结果就给「重试」出口 —— 用户永远不会看到一个不动的转圈。
+  const [slow, setSlow] = React.useState(false)
+  React.useEffect(() => {
+    if (!isLoading && levelId !== null) return
+    const timer = setTimeout(() => setSlow(true), 15000)
+    return () => clearTimeout(timer)
+  }, [isLoading, levelId])
 
   const levels = data?.items ?? []
   const level = levels.find((l) => l.id === levelId)
@@ -157,11 +172,27 @@ function DetailsContent() {
 
   const benefits = level && Array.isArray(level.benefits) ? level.benefits : []
 
-  if (isLoading) {
+  if (isLoading || levelId === null) {
     return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
+      <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        {t('loading')}
+        {slow ? (
+          <>
+            <span>加载有点慢</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSlow(false)
+                void refetch()
+              }}
+            >
+              重试
+            </Button>
+          </>
+        ) : (
+          t('loading')
+        )}
       </div>
     )
   }
@@ -349,7 +380,7 @@ function DetailsContent() {
               ))}
 
               <div className="pt-3">
-                <label htmlFor="referral-code" className="text-sm text-muted-foreground">
+                <label htmlFor="referral-code" className="font-[weight:inherit] text-body text-muted-foreground">
                   推广码（选填，填了能把佣金算给推荐你的人）
                 </label>
                 <Input
@@ -386,16 +417,8 @@ function DetailsContent() {
 }
 
 export default function VipDetailsPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        </div>
-      }
-    >
-      <DetailsContent />
-    </Suspense>
-  )
+  // 2026-12-10:原先这里套了一层 <Suspense>。页内已不依赖 useSearchParams,该边界不再
+  // 承担 CSR bailout 兜底,反而会让未恢复的兜底 HTML 一直留在页面上。直接渲染。
+  return <DetailsContent />
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

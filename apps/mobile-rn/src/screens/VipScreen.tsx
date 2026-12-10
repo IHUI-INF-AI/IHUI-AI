@@ -245,6 +245,8 @@ export function VipScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'Vip'>>()
   const routeType = route.params?.type
   const [levels, setLevels] = useState<VipLevelItem2[]>([])
+  // 体验档(¥19.9)单独存一份:不进正式价格卡,只供顶部新客入口直达(与 Web 端同口径)
+  const [experienceLevel, setExperienceLevel] = useState<VipLevel | null>(null)
   const [membership, setMembership] = useState<VipMembershipInfo | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -296,10 +298,17 @@ export function VipScreen() {
       setError('')
       const [levelsRes, membershipRes] = await Promise.all([getVipLevels(), getMembershipInfo()])
       if (levelsRes.success) {
-        const mapped = levelsRes.data.items.map(toVipLevel)
+        // 2026-12-10 与 Web 端同口径:体验档(¥19.9)只走顶部新客入口、0.01 测试档只供
+        // 内部验收,两者都不进正式价格卡 —— 否则用户会在价格表里看到「1 分钱档」,
+        // 直接怀疑整张价格表的诚意。
+        const sellable = levelsRes.data.items.filter((l) => !/体验|测试/.test(l.levelName))
+        const experience =
+          levelsRes.data.items.find((l) => l.status === 1 && /体验/.test(l.levelName)) ?? null
+        setExperienceLevel(experience)
+        const mapped = sellable.map(toVipLevel)
         setLevels(mapped)
         // 从 VipLevel 动态生成价格档位(对齐 Uniapp getvipPrice 个性化定价)
-        setPricePlans(buildPricePlans(levelsRes.data.items, t))
+        setPricePlans(buildPricePlans(sellable, t))
       } else {
         setError(apiFailureToText(levelsRes, t('vip.loadFailed')))
       }
@@ -563,6 +572,41 @@ export function VipScreen() {
 
   const extraSections = (
     <>
+      {/* 新客体验入口(与 Web 顶部 ¥19.9 横幅同口径):不进正式价格卡,单条直达体验档。
+          文案按本文件顶部的 i18n-content-exempt-file 豁免用中文单语常量。 */}
+      {experienceLevel ? (
+        <Pressable
+          style={styles.experienceBanner}
+          onPress={() => {
+            void pay({
+              id: `exp-${experienceLevel.id}`,
+              tab: 'monthly',
+              cycle: '新客首月体验',
+              amount: experienceLevel.price,
+              defAmount: experienceLevel.price,
+              detail: `¥${(experienceLevel.price / 100).toFixed(2)} 体验 ${experienceLevel.durationDays} 天，到期不自动续费`,
+              durationDays: experienceLevel.durationDays,
+              vipLevelId: experienceLevel.id,
+            })
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="新客首月体验入口"
+        >
+          {({ pressed }) => (
+            <View
+              style={[styles.experienceBannerFace, pressed ? styles.traderBannerPressed : null]}
+            >
+              <Text style={styles.experienceBannerTitle}>
+                {`新客首月 ¥${(experienceLevel.price / 100).toFixed(2)} 体验`}
+              </Text>
+              <Text style={styles.experienceBannerHint}>
+                先试一个月，产出不满意就走；老客请看下方正式方案
+              </Text>
+            </View>
+          )}
+        </Pressable>
+      ) : null}
+
       {/* 权益介绍入口(对齐 Uniapp vip_info/index.vue 行 59-71 触发入口) */}
       <View style={styles.entryCard}>
         <Text style={styles.entryTitle}>{tStatic('uiText.benefitsIntro')}</Text>
@@ -895,6 +939,32 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: tokens.surface.bg,
   } as ViewStyle,
+  // 新客体验横幅(与 Web 端顶部 ¥19.9 横幅同口径)
+  experienceBanner: {
+    marginHorizontal: rpx(taroSpacing.lg),
+    marginTop: rpx(20),
+  } as ViewStyle,
+  experienceBannerFace: {
+    width: '100%',
+    backgroundColor: tokens.surface.card,
+    borderRadius: rnRadius.lg,
+    paddingHorizontal: rpx(taroSpacing['md-loose']),
+    paddingVertical: rpx(20),
+    borderWidth: 1,
+    borderColor: tokens.brandAccent.deep,
+  } as ViewStyle,
+  experienceBannerTitle: {
+    fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.size + 4,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.brandAccent.deep,
+  } as TextStyle,
+  experienceBannerHint: {
+    marginTop: rpx(6),
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.size + 4,
+    color: tokens.text.secondary,
+  } as TextStyle,
   entryCard: {
     paddingHorizontal: rpx(taroSpacing.lg),
     paddingTop: rpx(24),

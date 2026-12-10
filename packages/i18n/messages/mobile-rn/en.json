@@ -3669,9 +3669,16 @@
       "unlimitedChat": "Unlimited chat",
       "exclusiveModel": "Exclusive models",
       "prioritySupport": "Priority support",
-      "referral": "Referral rewards"
+      "referral": "Referral rewards",
+      "scripts30Monthly": "30 voice scripts per month",
+      "covers100Monthly": "100 covers/images per month",
+      "annual360Scripts": "360 voice scripts per year",
+      "covers1200Yearly": "1,200 covers per year",
+      "monthly6000Points": "6,000 points monthly capacity",
+      "matrix3Accounts": "Daily updates for 3 account matrices",
+      "deepDiagnosis2": "2 in-depth audits"
     },
-    "subtitle": "Unlock membership and enjoy more benefits",
+    "subtitle": "Pay for output, not points: scripts, covers, daily matrix updates",
     "retry": "Retry",
     "empty": "No membership levels available",
     "currentLevel": "Current Level",
@@ -8202,4 +8209,3 @@
     "deleting": "Deleting…"
   }
 }
-

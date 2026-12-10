@@ -3675,9 +3675,16 @@
       "unlimitedChat": "无限对话",
       "exclusiveModel": "专属模型",
       "prioritySupport": "优先支持",
-      "referral": "推荐奖励"
+      "referral": "推荐奖励",
+      "scripts30Monthly": "每月 30 条口播稿",
+      "covers100Monthly": "每月 100 张封面/配图",
+      "annual360Scripts": "全年 360 条口播稿产能",
+      "covers1200Yearly": "全年 1,200 张封面产出",
+      "monthly6000Points": "每月 6,000 点产能",
+      "matrix3Accounts": "3 个账号矩阵日更",
+      "deepDiagnosis2": "2 次深度诊断"
     },
-    "subtitle": "开通会员,尊享更多权益",
+    "subtitle": "不卖点数，卖能交付的产出：口播稿 / 封面 / 矩阵日更",
     "retry": "重试",
     "empty": "暂无会员等级信息",
     "currentLevel": "当前等级",
