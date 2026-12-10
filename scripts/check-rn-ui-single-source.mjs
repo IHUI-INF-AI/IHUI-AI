@@ -87,6 +87,16 @@ const RULES = [
     re: /<TextInput\b/g,
     fix: '输入框用共享 TextField(带清除/密码/聚焦态);行内极简输入用 @ihui/ui-native 的 Input',
   },
+  {
+    id: 'R5',
+    label: '屏内自建空态样式块',
+    // 2026-12-10 定档:空态是"同一语义必须长同一样"的典型格。此前全端 18 个文件各自
+    // StyleSheet 里定义 empty/emptyText 再手拼 <View><Text>,与 shared EmptyState
+    // (及端内薄壳 components/common/Empty)并存 ⇒ 同一句"没数据"在多个屏长多个样。
+    // 只认「样式表里定义 empty 族键」这一形态:调用方传外部 style 不算,文案来源不限。
+    re: /^\s{2}empty[A-Za-z]*:\s*\{/gm,
+    fix: '空态用共享 EmptyState(整屏)或 components/common/Empty(列表内 dense);不要在屏内自建 empty 样式块',
+  },
 ]
 
 /** 行级剥注释:注释里写示例不该被算成违规;不追求完备词法,只认行首与行内空白后的 // */

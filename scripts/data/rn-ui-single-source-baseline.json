@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-10T10:09:53.135Z",
+  "generatedAt": "2026-12-10T10:18:15.580Z",
   "fileCount": 654,
   "rules": [
     {
@@ -23,13 +23,19 @@
       "id": "R4",
       "label": "裸 <TextInput>",
       "fix": "输入框用共享 TextField(带清除/密码/聚焦态);行内极简输入用 @ihui/ui-native 的 Input"
+    },
+    {
+      "id": "R5",
+      "label": "屏内自建空态样式块",
+      "fix": "空态用共享 EmptyState(整屏)或 components/common/Empty(列表内 dense);不要在屏内自建 empty 样式块"
     }
   ],
   "totals": {
-    "R1": 103,
+    "R1": 87,
     "R2": 65,
-    "R3": 317,
-    "R4": 24
+    "R3": 316,
+    "R4": 24,
+    "R5": 30
   },
   "files": {
     "R1": {
@@ -39,13 +45,11 @@
       "components/HandPlatePops.tsx": 1,
       "components/InputArea.tsx": 4,
       "components/IpWhitelistPanel.tsx": 1,
-      "components/LoginPopUp.tsx": 3,
       "components/PayButton.tsx": 1,
       "components/SearchOverlay.tsx": 1,
       "components/UpdatePrompt.tsx": 1,
       "components/ai/TaskStatusBar.tsx": 1,
       "components/chat/VoiceNote.tsx": 1,
-      "components/common/Loading.tsx": 1,
       "components/spec/SpecAdvancedPanel.tsx": 4,
       "components/spec/SpecGeneratePanel.tsx": 8,
       "components/spec/SpecOpsPanel.tsx": 4,
@@ -63,14 +67,12 @@
       "screens/ChatTemplatesScreen.tsx": 1,
       "screens/ChatToolsScreen.tsx": 1,
       "screens/CheckinAssistantScreen.tsx": 1,
-      "screens/DataRightsScreen.tsx": 5,
       "screens/DevicesScreen.tsx": 2,
       "screens/EduAttendanceQrScreen.tsx": 3,
       "screens/EduParentBillsView.tsx": 1,
       "screens/EduParentScreen.tsx": 1,
       "screens/HomeScreen.tsx": 2,
       "screens/InvoicesScreen.tsx": 1,
-      "screens/KnowledgeBaseEditScreen.tsx": 3,
       "screens/KnowledgeRagManageScreen.tsx": 1,
       "screens/LearnMapScreen.tsx": 1,
       "screens/LearnReviewScreen.tsx": 2,
@@ -87,7 +89,6 @@
       "screens/PurchaseScreen.tsx": 1,
       "screens/RemoteScreen.tsx": 1,
       "screens/ScanLoginScreen.tsx": 1,
-      "screens/SecurityCenterScreen.tsx": 4,
       "screens/ShareScreen.tsx": 1,
       "screens/TopicListScreen.tsx": 2,
       "screens/UserArticlesScreen.tsx": 1,
@@ -167,7 +168,6 @@
       "components/UserInfoCard.tsx": 11,
       "components/WorkbuddyTaskSection.tsx": 4,
       "components/chat/ChatMessageList.tsx": 9,
-      "components/common/Empty.tsx": 1,
       "screens/AddressesScreen.tsx": 8,
       "screens/AgentCategoriesScreen.tsx": 3,
       "screens/AgentRuntimeScreen.tsx": 1,
@@ -239,6 +239,26 @@
       "screens/HomeScreen.tsx": 1,
       "screens/LoginScreen.tsx": 1,
       "screens/TokenValueScreen.tsx": 2
+    },
+    "R5": {
+      "components/AgentList.tsx": 1,
+      "components/AgentShopList.tsx": 2,
+      "components/BottomPopup.tsx": 1,
+      "components/IpWhitelistPanel.tsx": 1,
+      "components/KnowledgePlanet.tsx": 2,
+      "components/MaterialList.tsx": 2,
+      "components/ModelList.tsx": 2,
+      "components/ModelPickerList.tsx": 2,
+      "components/chat/ChatSearchModal.tsx": 1,
+      "components/chat/CompactionBoundaryNote.tsx": 1,
+      "components/chat/GoalCard.tsx": 3,
+      "components/chat/NotesPanel.tsx": 1,
+      "components/chat/SlashCommandPalette.tsx": 2,
+      "components/chat/StreamInspectorSheet.tsx": 1,
+      "components/chat/TurnTraceSheet.tsx": 1,
+      "screens/ChatTemplatesScreen.tsx": 2,
+      "screens/KnowledgeRagManageScreen.tsx": 2,
+      "screens/ProfileAllFunctionsScreen.tsx": 3
     }
   }
 }
