@@ -382,7 +382,35 @@ Route POST:/api/vip/enterprise/lead not found
 - `/vip/enterprise`：企业版交付清单 7 条 + 免费诊断 + 席位说明。
 - 截图 `prod-vip-final-2026-12-10.png`（171,544 B）。
 
+## 第二十六轮（2026-12-10 上午）：门 105 G5 清偿 + 真实下单链路取证 + RN 生产包回环守卫真因
 
+### 1. 门 105 G5（离线语言包陈旧）—— 已清零
+G5 报 `apps/miniapp-taro/src/i18n/generated/remote-locales.gen.ts` 的 `inputsSha256` 与 HEAD 面现算不一致：上一轮改了 `packages/i18n/messages/mobile-rn/{zh-CN,en}.json` 的 `vip.subtitle`，承载层词包变了、离线包没重生成。键集合没变、值是旧的，正是 G5 描述的「离线包陈旧」。
+
+- 修复：`node scripts/gen-i18n-compressed.mjs --head`（按 HEAD 面重算 15 份输入；其中 5 份 miniapp 词包的磁盘副本与 HEAD 不同，生成器显式跳过它们，不把他人未提交的文案烘进产物）。
+- 提交 `bd59b856d`（7 文件：`remote-locales.gen.ts` / `remote-locale-manifest.gen.ts` / `zh-cn-pack.gen.ts` + 4 个 CDN 载荷 `en/ja/ko/zh-TW.b64.txt`）。
+- 复验：`node scripts/check-miniapp-generated.mjs` → `✅ 未发现漏生成`，rc=0。
+- 双远端：`50b029f2a..bd59b856d` 推送成功，origin/main 与 gitee/main 同 sha。
+
+### 2. 真实下单链路取证（浏览器真实点击，未登录对照）
+- 未登录直连生产 `POST /api/vip/order` → `403 CSRF 令牌缺失或无效`（CSRF 校验 + `authenticate` 双闸，游客无法下单，无匿名订单风险）。
+- 已登录会话在 `/vip/details` 点「立即订阅」→ 真实创建微信预下单：订单号 `WX539D7C3A1796867134073`，`user_id=30763d9f-…`，金额 ¥69.00 = 6900 分，`payment_method=wechat_native`，status=`pending`（2026-12-10 09:45:34 落库，psql 实测）。
+- 页面二维码正常渲染「请用微信扫描二维码完成支付 / 订单号 WX539D7C3A1796867134073」。
+- 结论：下单 → 预下单 → 二维码 → 等回调 全链路可用；只差真实扫码扣款那一步（需李总本人扫码，agent 不代付）。
+
+### 3. RN 生产包启动退出真因：`EXPO_PUBLIC_API_BASE_URL` 回环守卫
+新打的 release APK 安装后冷启动 1.2 秒内退出回桌面。`adb logcat -b crash` 抓到真实异常：
+`JavascriptException: [runtime not ready]: Error: [ihui-rn] 拒绝启动:EXPO_PUBLIC_API_BASE_URL 指向本机回环(http://localhost:8802)。设备/发布包必须显式带真实 API 域名(如 https://api.aizhs.top):否则既连不上,还会把生产 token 送…`
+真因：`apps/mobile-rn/.env` 是开发值（`http://localhost:8802`），release 构建把 `.env` 打进 JS bundle，RN 的启动守卫（防生产 token 送到本地）直接拒绝启动。不是代码缺陷，是构建取材错了。
+修复：构建前用 `.env.bak-prod-20261209` 覆盖 `.env`（`EXPO_PUBLIC_API_BASE_URL=https://api.aizhs.top`），删 `app/build/generated/assets/react/release` 强制重跑 bundle，构建完成后还原开发 `.env`（备份 `.env.bak-dev-20261210`）。
+
+### 4. RN「连续包月 8 折」假优惠处置（源码 `4ad835d8c` 之后的补丁）
+`apps/mobile-rn/src/screens/VipScreen.tsx` 的 `CONTINUOUS_DISCOUNT_RATE = 0.8` 只在客户端算折后价，后端 `POST /vip/order` 按 `level.price` 原价收款 ⇒ 页面显示 ¥55.20、实付 ¥69，属「显示价 ≠ 实付价」的虚假优惠。当前也没有自动续费/免密代扣资质，连续包月无法真实履约。
+处置：`CONTINUOUS_DISCOUNT_RATE` 置 1（不打折、不出折扣标签），`TABS` 只保留「按月」，`planTab` 默认 `monthly`；「连续包月」档数据仍保留在 `buildPricePlans` 里但不再展示，等支付资质落地后连同 `POST /vip/order` 一起恢复。typecheck：`VipScreen.tsx` 零错误。
+
+### 5. RN 真机验收（Redmi 14R 5G，无线调试 `adb-c12617dd`）
+- 生产 APK（arm64-v8a，109,977,447 B，09:58 构建）安装成功；`am start -W` COLD 415 ms；`topResumedActivity=zh.ai.sq/.MainActivity` 保持在前台不再被踢回桌面。截图 `prod-rn-app-launch-2026-12-10.png`（首页正常：AI 总管 / 剩余智汇值 / 我的 AI APP）。
+- 启动退出问题已根治：`adb logcat -b crash` 不再出现回环守卫异常；APK 内 `assets/index.android.bundle` 二进制探针结果：`api.aizhs.top` 命中、`localhost:8802` 不命中。
+- VipScreen 改动进包探针：`vipScreen.plans.monthly` 命中、`vipScreen.plans.continuous` 不命中 —— 「连续包月」Tab 已撤、只留「按月」，与源码改动一致。
+- 局限（如实记录）：app 全局登录态已过期，`ihui://vip` 深链被登录守卫拦到登录屏（截图 `rn-login-gate-2026-12-10.png`）。短信验证码/微信授权必须李总本人完成，agent 不代登录，故 VIP 页的像素级截图留待真机登录后补拍。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
-
-

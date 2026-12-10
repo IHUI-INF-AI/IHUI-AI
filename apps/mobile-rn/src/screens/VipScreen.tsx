@@ -135,8 +135,12 @@ interface PricePlan {
   vipLevelId: string
 }
 
-/** 连续包月折扣率(对齐 Uniapp 连续订阅优惠) */
-const CONTINUOUS_DISCOUNT_RATE = 0.8
+/**
+ * 连续包月折扣率：当前没有自动续费/免密代扣资质，POST /vip/order 只按原价收款，
+ * 所以这里不做任何折扣（原来的 8 折是空壳价：页面显示 ¥55.2、实付 ¥69，属于虚假优惠）。
+ * 等支付资质落地、折扣真正写进下单接口后，再调回小于 1 的值。
+ */
+const CONTINUOUS_DISCOUNT_RATE = 1
 
 /**
  * 根据 durationDays 生成周期标签(对齐 Uniapp 周期命名)。
@@ -189,7 +193,10 @@ function buildPricePlans(
       id: `cont-${lv.id}`,
       tab: 'continuous',
       cycle: t('vip.continuous', { c: cycle }),
-      discount: t('vip.discountN', { n: Math.round(CONTINUOUS_DISCOUNT_RATE * 10) }),
+      discount:
+        CONTINUOUS_DISCOUNT_RATE < 1
+          ? t('vip.discountN', { n: Math.round(CONTINUOUS_DISCOUNT_RATE * 10) })
+          : undefined,
       trial: lv.durationDays >= 365 ? t('vip.trial7') : undefined,
       amount: contAmount,
       defAmount,
@@ -224,7 +231,8 @@ function buildPricePlans(
 }
 
 const TABS: readonly { key: PlanTab; labelKey: string }[] = [
-  { key: 'continuous', labelKey: 'vipScreen.plans.continuous' },
+  // 「连续包月(8 折)」Tab 已撤：没有免密代扣资质，后端只按原价收款，留着就是虚假优惠。
+  // 等自动续费资质落地再恢复(恢复时把 CONTINUOUS_DISCOUNT_RATE 与 POST /vip/order 一起改)。
   { key: 'monthly', labelKey: 'vipScreen.plans.monthly' },
 ]
 
@@ -269,7 +277,7 @@ export function VipScreen() {
   // BottomPopup 支付弹窗(行 6/127 BottomPopup 组件)
   const [bottomPopupVisible, setBottomPopupVisible] = useState(false)
   // 价格档位 Tab(对齐 Uniapp introduce-popup/index.vue 行 26-35)
-  const [planTab, setPlanTab] = useState<PlanTab>('continuous')
+  const [planTab, setPlanTab] = useState<PlanTab>('monthly')
   // 私董会服务弹窗(对齐 Uniapp privateAdvisory.vue 行 100-114 名片二维码弹窗)
   const [servicePopupVisible, setServicePopupVisible] = useState(false)
 
