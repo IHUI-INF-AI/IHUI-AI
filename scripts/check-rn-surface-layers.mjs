@@ -28,7 +28,8 @@
  *      与页底同色 = 卡片不可见。存量已归零(2026-12-10),升 blocking 防回潮。
  *   R3(blocking)页面级根容器(`flex: 1` + root 型键)底色只许 `surface.bg` / `transparent` /
  *      不写底色(由导航器 sceneStyle 铺)。整页刷成 card/muted 会让"整屏变成一张卡"。
- *      全屏黑底(视频播放 / 扫码 / 图片标注)行内写 `fullscreen-dark-ok: <原因>` 豁免。
+ *      全屏黑底(视频播放 / 扫码 / 图片标注,gray.black / surface.dark)与遮罩层 overlay.*
+ *      直接放行;页底取自局部变量时行内写 `page-bg-ok: <原因>` 豁免。
  *   R4(blocking)大块区域容器(region 型键 + padding + 圆角 + 无固定高度)禁 `surface.muted`
  *      / `surface.inputBg` —— muted 在亮档比卡暗(下沉)、暗档比卡亮(浮起),同一令牌两主题
  *      语义相反,铺在大块上就是"有些块浮起、有些块下沉"的不一致。确需保留(工具栏槽 / 图位
@@ -61,6 +62,8 @@ const FULLSCREEN_DARK_OK_RE = /fullscreen-dark-ok\s*:/
 const PAGE_BG_OK_RE = /page-bg-ok\s*:/
 /** R3 白名单:遮罩层天然不是页底色 */
 const OVERLAY_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.overlay\\.`)
+/** R3 白名单:全屏黑底(gray.black / surface.dark)本身就不可能等于页底色,直接放行 */
+const FULLBLACK_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.(?:gray\\.black|surface\\.dark)\\b`)
 /** R3 白名单:web 桩件目录(编译替身,不是产品界面) */
 const STUB_PATH_RE = /src\/lib\/web-stubs\//
 /** R4 豁免:区域容器确需铺灰底(工具栏槽 / 图位占位底) */
@@ -130,7 +133,8 @@ export function judgeSource(src, relPath = '') {
       const isBg =
         BG_BG_RE.test(block.text) ||
         /backgroundColor\s*:\s*['"]transparent['"]/.test(block.text) ||
-        OVERLAY_RE.test(block.text)
+        OVERLAY_RE.test(block.text) ||
+        FULLBLACK_RE.test(block.text)
       const waivedR3 =
         FULLSCREEN_DARK_OK_RE.test(block.text) ||
         FULLSCREEN_DARK_OK_RE.test(block.prefix || '') ||
@@ -165,8 +169,9 @@ function selfTest() {
     // R3:页面根容器只许页底色/透明/不写底色
     ['container: { flex: 1, backgroundColor: tk.surface.card },', 1, 0],
     ['container: { flex: 1 },', 0, 0],
-    ['root: { flex: 1, backgroundColor: tk.gray.black }, // fullscreen-dark-ok: 全屏图片标注', 0, 0],
-    ['root: { flex: 1, backgroundColor: tk.gray.black },', 1, 0],
+    ['root: { flex: 1, backgroundColor: tk.gray.black }, // 全屏黑底直接放行', 0, 0],
+    ['root: { flex: 1, backgroundColor: tk.surface.card }, // 整屏刷成卡色', 1, 0],
+    ['container: { flex: 1, backgroundColor: pageBg }, // page-bg-ok: pageBg = surface.bg', 0, 0],
     // R4:大块区域容器禁 muted/inputBg
     ['panel: { padding: rnSpacing.md, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted },', 1, 0],
     ['panel: { padding: rnSpacing.md, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted }, // region-bg-ok: 工具栏槽底', 0, 0],
