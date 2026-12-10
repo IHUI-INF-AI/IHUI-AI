@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Check, Crown, Loader2, Sparkles } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -47,13 +48,14 @@ interface VipLevelsResponse {
 async function fetchVipLevels(): Promise<VipLevel[]> {
   const r = await fetchApi<VipLevelsResponse>(`/api/vip/levels`)
   if (!r.success || !r.data?.items) {
-    throw new Error(r.error ?? '加载 VIP 定价失败')
+    throw new Error('PRICING_LOAD_FAILED')
   }
   return r.data.items
 }
 
 const formatCNY = (cents: number) => formatCnyCents(cents, { digits: 2 })
 
+/** 档位短名：中文沿用旧名称，其余语言走 pricing.tierN */
 const TIER_BADGE: Record<number, string> = {
   0: '免费',
   1: '个人',
@@ -61,16 +63,24 @@ const TIER_BADGE: Record<number, string> = {
   3: '企业',
 }
 
-const BENEFIT_ROWS: Array<{ key: keyof VipBenefits; label: string; suffix?: string }> = [
-  { key: 'dailyTokenLimit', label: '每日 Token', suffix: ' / 天' },
-  { key: 'monthlyTokenLimit', label: '每月 Token', suffix: ' / 月' },
-  { key: 'dailyCostLimit', label: '每日消费上限', suffix: ' 元' },
-  { key: 'monthlyCostLimit', label: '每月消费上限', suffix: ' 元' },
-  { key: 'apiQps', label: 'API QPS' },
-  { key: 'concurrency', label: '并发数' },
-]
-
 export function PricingContent(): React.JSX.Element {
+  const t = useTranslations('pricing')
+  const tc = useTranslations('common')
+  const locale = useLocale()
+  const isZh = locale.startsWith('zh')
+  /** 短档位名：中文沿用旧短名，其余语言走 pricing.tierN */
+  const tierLabel = (v: number) =>
+    isZh ? (TIER_BADGE[v] ?? '') : Number.isFinite(v) && v >= 0 && v <= 3 ? t(`tier${v}`) : ''
+
+  const BENEFIT_ROWS: Array<{ key: keyof VipBenefits; label: string; suffix?: string }> = [
+    { key: 'dailyTokenLimit', label: t('benefitDailyToken'), suffix: t('perDay') },
+    { key: 'monthlyTokenLimit', label: t('benefitMonthlyToken'), suffix: t('perMonthSuffix') },
+    { key: 'dailyCostLimit', label: t('benefitDailyCost'), suffix: t('yuanSuffix') },
+    { key: 'monthlyCostLimit', label: t('benefitMonthlyCost'), suffix: t('yuanSuffix') },
+    { key: 'apiQps', label: 'API QPS' },
+    { key: 'concurrency', label: t('benefitConcurrency') },
+  ]
+
   const { data, isLoading, error } = useQuery({
     queryKey: ['pricing-vip-levels'],
     queryFn: fetchVipLevels,
@@ -90,13 +100,13 @@ export function PricingContent(): React.JSX.Element {
       <section className="space-y-3 text-center">
         <div className="inline-flex items-center gap-2 ui-card rounded-lg border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
-          VIP 会员权益
+          {t('badge')}
         </div>
         <h1 className="text-display min-[768px]:text-3xl min-[1024px]:text-4xl font-bold tracking-tight">
-          选择适合你的方案
+          {t('title')}
         </h1>
         <p className="mx-auto max-w-2xl text-body text-muted-foreground min-[768px]:text-base">
-          4 档 VIP 会员,从免费到企业级,满足不同使用场景。
+          {t('subtitle')}
         </p>
       </section>
 
@@ -109,15 +119,17 @@ export function PricingContent(): React.JSX.Element {
         {isLoading ? (
           <div className="col-span-full flex items-center justify-center py-8 text-muted-foreground">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            加载中...
+            {tc('loading')}
           </div>
         ) : error ? (
           <div className="col-span-full rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-            {(error as Error).message}
+            {(error as Error).message === 'PRICING_LOAD_FAILED'
+              ? t('loadError')
+              : (error as Error).message}
           </div>
         ) : levels.length === 0 ? (
           <div className="col-span-full flex flex-col items-center gap-3 rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
-            <span>暂无定价方案</span>
+            <span>{t('empty')}</span>
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'pricing.empty' }} />
           </div>
         ) : (
@@ -141,22 +153,26 @@ export function PricingContent(): React.JSX.Element {
                 {isPopular && (
                   <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-md bg-cta px-3 py-1 text-label font-medium text-cta-foreground">
                     <Sparkles className="mr-1 inline h-3 w-3" />
-                    推荐
+                    {t('recommended')}
                   </span>
                 )}
                 <CardContent className="min-[640px]:p-3 flex flex-1 flex-col p-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-semibold">{level.levelName}</h2>
+                    <h2 className="text-lg font-semibold">
+                      {isZh ? level.levelName : tierLabel(level.levelValue)}
+                    </h2>
                     <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
-                      {TIER_BADGE[level.levelValue] ?? ''}
+                      {tierLabel(level.levelValue)}
                     </span>
                   </div>
 
                   <div className="mt-4 flex items-baseline gap-1">
                     <span className="text-heading font-bold tracking-tight min-[768px]:text-display text-primary">
-                      {isFree ? '免费' : formatCNY(displayPrice)}
+                      {isFree ? t('free') : formatCNY(displayPrice)}
                     </span>
-                    {!isFree && <span className="text-body text-muted-foreground">/ 月</span>}
+                    {!isFree && (
+                      <span className="text-body text-muted-foreground">{t('perMonth')}</span>
+                    )}
                   </div>
 
                   <ul className="mt-5 flex-1 min-w-0 space-y-2 text-body">
@@ -176,9 +192,11 @@ export function PricingContent(): React.JSX.Element {
                     })}
                     <li className="flex items-start gap-2">
                       <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                      <span className="text-muted-foreground">模型白名单:</span>
+                      <span className="text-muted-foreground">{t('modelWhitelist')}</span>
                       <span className="font-medium">
-                        {whitelistCount === 0 ? '全部模型' : `${whitelistCount} 个模型`}
+                        {whitelistCount === 0
+                          ? t('allModels')
+                          : t('modelsCount', { count: whitelistCount })}
                       </span>
                     </li>
                   </ul>
@@ -196,7 +214,7 @@ export function PricingContent(): React.JSX.Element {
                       }
                     >
                       <Crown className="mr-1 h-4 w-4" />
-                      {isFree ? '免费开始' : '立即订阅'}
+                      {isFree ? t('freeStart') : t('subscribeNow')}
                     </Link>
                   </Button>
                 </CardContent>
@@ -207,7 +225,7 @@ export function PricingContent(): React.JSX.Element {
       </section>
 
       <section className="mt-10 rounded-md border bg-muted/30 p-3 text-center text-body text-muted-foreground">
-        所有方案均含完整 API 接入权限,企业版支持定制 SLA 与私有部署。
+        {t('apiNote')}
       </section>
 
       <ComparisonTable />
@@ -218,15 +236,13 @@ export function PricingContent(): React.JSX.Element {
 
       <section className="mt-14 rounded-lg border border-stroke-selected bg-cta/5 p-3 text-center">
         <h2 className="text-heading font-bold tracking-tight text-foreground min-[768px]:text-display">
-          还不确定?免费试用 30 天
+          {t('trialTitle')}
         </h2>
-        <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground">
-          无需信用卡,全功能体验。30 天内不满意可申请全额退款。
-        </p>
+        <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground">{t('trialDesc')}</p>
         <Button asChild className="mt-5">
           <Link href="/sso/register">
             <Sparkles className="mr-1 h-4 w-4" />
-            立即免费试用
+            {t('trialCta')}
           </Link>
         </Button>
       </section>

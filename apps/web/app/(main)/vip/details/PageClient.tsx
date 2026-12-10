@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useEffect } from 'react'
 import Link from 'next/link'
 import { useMutation } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
 import { QRCodeCanvas } from 'qrcode.react'
 import { Crown, Check, Loader2, ArrowLeft, CheckCircle2 } from 'lucide-react'
 
@@ -25,6 +25,7 @@ import { isPermanentVipDuration } from '@ihui/shared'
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
 import { trackFunnelStage } from '@/lib/funnel'
+import { vipLevelLabel } from '@/lib/vip-level-label'
 
 interface VipLevel {
   id: string
@@ -69,6 +70,8 @@ function DetailsContent() {
   const t = useTranslations('vip')
   const tc = useTranslations('common')
   const tp = useTranslations('payment')
+  const locale = useLocale()
+  const isZh = locale.startsWith('zh')
   // 2026-12-10:不用 useSearchParams —— 该页被 Next 当成静态预渲染页,useSearchParams 会触发
   // CSR bailout:线上 HTML 只带 Suspense 兜底(Loader),客户端不恢复渲染,表现为永久
   // 「加载中」且不发 /api/vip/levels 请求。改从 window.location.search 读,水合后一次
@@ -404,7 +407,7 @@ function DetailsContent() {
         <div className="min-[1024px]:col-span-3">
           <Card>
             <CardHeader>
-              <CardTitle className="text-heading">{level.levelName}</CardTitle>
+              <CardTitle className="text-heading">{vipLevelLabel(level, isZh, t)}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-baseline gap-2">

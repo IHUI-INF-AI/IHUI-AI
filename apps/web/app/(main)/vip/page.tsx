@@ -20,6 +20,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
 import { trackFunnelStage } from '@/lib/funnel'
+import { vipLevelLabel } from '@/lib/vip-level-label'
 
 interface VipLevel {
   id: string
@@ -69,6 +70,7 @@ export default function VipPage() {
   const t = useTranslations('vip')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const isZh = locale.startsWith('zh')
   const { track } = useAnalytics()
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
@@ -268,7 +270,13 @@ export default function VipPage() {
             <div className="space-y-1">
               <p className="text-label text-muted-foreground">{t('currentLevel')}</p>
               <p className="flex items-center gap-2 text-base font-semibold">
-                {myVip.levelName ?? t('title')}
+                {myVip.levelName
+                  ? vipLevelLabel(
+                      { levelValue: myVip.levelValue, levelName: myVip.levelName },
+                      isZh,
+                      t,
+                    )
+                  : t('title')}
                 <span
                   className={cn(
                     'rounded-md px-2 py-0.5 text-label',
@@ -344,7 +352,7 @@ export default function VipPage() {
                   </span>
                 )}
                 <CardHeader className="p-3 pb-3">
-                  <CardTitle className="text-heading">{level.levelName}</CardTitle>
+                  <CardTitle className="text-heading">{vipLevelLabel(level, isZh, t)}</CardTitle>
                 </CardHeader>
                 <CardContent className="min-[640px]:p-3 flex flex-1 flex-col p-3 pt-0">
                   <div className="mb-4 flex flex-wrap items-baseline gap-1">
