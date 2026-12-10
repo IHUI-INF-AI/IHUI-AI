@@ -189,8 +189,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/admin/comment-logs', spec: { ns: 'admin', key: 'commentLogs.title' } },
   { href: '/admin/comments', spec: { ns: 'admin', key: 'comments.title' } },
   { href: '/admin/customer-service', spec: { ns: 'admin', key: 'customerService' } },
-  { href: '/admin/demand-audit', spec: { ns: 'admin', key: 'demandAudit.title' } },
-  { href: '/admin/demand-audit/[id]', spec: { ns: 'admin', key: 'demandAudit.title' } },
   { href: '/admin/demand-square/[id]', spec: { ns: 'admin', key: 'demandSquare.title' } },
   { href: '/admin/distribution/orders', spec: { ns: 'admin', key: 'orders.title' } },
   { href: '/admin/edu', spec: { ns: 'admin', key: 'edu.title' } },

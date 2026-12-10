@@ -63,24 +63,24 @@ describe('admin-extended routes', () => {
     expect(res.statusCode).toBe(401)
   })
 
-  it('GET /api/admin/demand-audit 未登录返?401', async () => {
-    const res = await server.inject({ method: 'GET', url: '/api/admin/demand-audit' })
+  it('GET /api/admin/demand-square 未登录返回 401', async () => {
+    const res = await server.inject({ method: 'GET', url: '/api/admin/demand-square' })
     expect(res.statusCode).toBe(401)
   })
 
-  it('GET /api/admin/demand-audit/:id 未登录返?401', async () => {
+  it('GET /api/admin/demand-square/:id 未登录返回 401', async () => {
     const res = await server.inject({
       method: 'GET',
-      url: '/api/admin/demand-audit/00000000-0000-4000-8000-000000000000',
+      url: '/api/admin/demand-square/00000000-0000-4000-8000-000000000000',
     })
     expect(res.statusCode).toBe(401)
   })
 
-  it('PUT /api/admin/demand-audit/:id/audit 未登录返?401', async () => {
+  it('POST /api/admin/demand-square/:id/review 未登录返回 401', async () => {
     const res = await server.inject({
-      method: 'PUT',
-      url: '/api/admin/demand-audit/00000000-0000-4000-8000-000000000000/audit',
-      body: { status: 'approved', auditComment: '通过' },
+      method: 'POST',
+      url: '/api/admin/demand-square/00000000-0000-4000-8000-000000000000/review',
+      body: { action: 'approve' },
     })
     expect(res.statusCode).toBe(401)
   })
