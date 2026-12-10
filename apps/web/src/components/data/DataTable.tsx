@@ -29,6 +29,8 @@ interface DataTableProps<T> {
   selectable?: boolean
   onSelect?: (selectedRows: T[]) => void
   loading?: boolean
+  /** 加载时骨架行数；不传默认 3 行，避免整表只显示一行「加载中」 */
+  loadingRows?: number
   /** 空态自定义（保留业务图标与文案）；不传则用通用「暂无数据」 */
   emptyState?: React.ReactNode
   className?: string
@@ -55,6 +57,7 @@ function DataTableImpl<T>({
   selectable = false,
   onSelect,
   loading = false,
+  loadingRows = 3,
   emptyState,
   className,
 }: DataTableProps<T>) {
@@ -108,15 +111,13 @@ function DataTableImpl<T>({
   }
 
   const alignMap = { left: 'text-left', center: 'text-center', right: 'text-right' }
-  const totalPages = pagination
-    ? Math.max(1, Math.ceil(pagination.total / pagination.pageSize))
-    : 1
+  const totalPages = pagination ? Math.max(1, Math.ceil(pagination.total / pagination.pageSize)) : 1
   const pageItems = pagination ? buildPageItems(pagination.page, totalPages) : []
 
   return (
     <div className={cn('w-full', className)}>
       <div className="overflow-x-auto rounded-md border">
-        <table className="w-full text-body">
+        <table className="w-full text-body" aria-busy={loading || undefined}>
           <thead className="bg-muted/50">
             <tr>
               {selectable && (
@@ -158,14 +159,26 @@ function DataTableImpl<T>({
           </thead>
           <tbody>
             {loading ? (
-              <tr>
-                <td
-                  colSpan={columns.length + (selectable ? 1 : 0)}
-                  className="px-3 py-5 text-center text-muted-foreground"
-                >
-                  {t('loadingText')}
-                </td>
-              </tr>
+              Array.from({ length: Math.max(1, loadingRows) }).map((_, rowIndex) => (
+                <tr key={`loading-${rowIndex}`}>
+                  {selectable && (
+                    <td className="w-10 px-3 py-2.5">
+                      <div aria-hidden className="h-4 w-4 animate-pulse rounded bg-muted" />
+                    </td>
+                  )}
+                  {columns.map((col) => (
+                    <td key={col.key} className={cn('px-3 py-2.5', alignMap[col.align ?? 'left'])}>
+                      <div
+                        aria-hidden
+                        className={cn(
+                          'h-4 animate-pulse rounded bg-muted',
+                          col.align === 'right' ? 'ml-auto w-16' : 'w-full max-w-[12rem]',
+                        )}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))
             ) : sortedData.length === 0 ? (
               <tr>
                 <td

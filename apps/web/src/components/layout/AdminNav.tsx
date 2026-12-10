@@ -104,7 +104,6 @@ const NAV_LABEL_KEY: Record<AdminNavItem['labelKey'], string> = {
   memberUsers: 'nav.memberUsers',
   memberRoles: 'nav.memberRoles',
   memberPermissions: 'nav.memberPermissions',
-  memberLogs: 'nav.memberLogs',
   memberBlacklist: 'nav.memberBlacklist',
   systemMonitor: 'nav.systemMonitor',
   systemTasks: 'nav.systemTasks',
