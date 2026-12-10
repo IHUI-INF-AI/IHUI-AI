@@ -47,7 +47,14 @@ import {
 } from 'lucide-react-native'
 import { semanticIconComponent } from '../../lib/generated/semantic-icons'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
@@ -1001,7 +1008,7 @@ function createStyles(tk: AppThemeTokens) {
     modelName: {
       fontSize: rnType.label.size,
       color: tk.text.primary,
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
       flexShrink: 1,
     },
     modelCtx: { fontSize: rnType.label.size, color: tk.text.secondary },
@@ -1029,7 +1036,7 @@ function createStyles(tk: AppThemeTokens) {
     upstreamName: {
       fontSize: rnType.label.size,
       color: tk.text.primary,
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
       flex: 1,
       minWidth: 0,
     },

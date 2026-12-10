@@ -49,9 +49,16 @@ const TEXT_CLASS_TO_TOKEN = {
  * 项目档名本身也注册成字号类(`text-label`/`text-body`…),让 RN 壳与小程序壳能写同一个字面量。
  * 2026-12-02 立:小程序 P2 把组件映射表改成项目档后,`gen-ui-mirror` 判两端绑定块不一致;
  * 标准类别名(text-sm→--text-body)虽同值,但两端引擎不同源,必须让项目档名在 RN 也可生成。
+ *
+ * 2026-12-10 补三档空缺(badge 10 / caption 11 / body-sm 13):此前这三档只有 TYPE_STEPS 里的
+ * 数值,没有可写的类名,于是全仓 60+ 处只能写 `text-[11px]` / `text-[10px]` 裸任意值
+ * (门 332 的存量红点全在这一族)。补上类名之后裸值有合法出路,新代码不应再写任意值。
  */
 const PROJECT_TEXT_CLASS_TO_TOKEN = {
+  badge: 'badge',
+  caption: 'caption',
   label: 'label',
+  'body-sm': 'bodySm',
   body: 'body',
   title: 'title',
   subtitle: 'subtitle',

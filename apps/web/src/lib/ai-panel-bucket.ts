@@ -45,6 +45,8 @@ export function getPanelBucket(viewportWidth: number): AiPanelBucket {
 /** 浮窗默认尺寸(与停靠宽度解耦),四周最少留 8px。
  *  2026-11-30:宽度与最小档对齐 400(见下),避免"默认 360 却小于最小 400"这种自相矛盾档位。 */
 export const AI_FLOAT_DEFAULT_WIDTH = 400
+/** 兜底高度:只在"拿不到视口高度"或"旧默认值迁移判定"时用。
+ *  真正的默认高度自 2026-12-10 起按视口 80% 走 defaultFloatHeightFor(),不再固定 600。 */
 export const AI_FLOAT_DEFAULT_HEIGHT = 600
 export const AI_FLOAT_MARGIN = 8
 /** 浮窗可缩放的最小尺寸(2026-11-15 立,2026-11-30 上调):
@@ -68,6 +70,20 @@ export const AI_FLOAT_MIN_HEIGHT = 520
 export function getFloatMinHeight(viewportHeight: number): number {
   const ratioCap = Number.isFinite(viewportHeight) ? Math.round(viewportHeight * 0.72) : 0
   return Math.max(360, Math.min(AI_FLOAT_MIN_HEIGHT, ratioCap || AI_FLOAT_MIN_HEIGHT))
+}
+
+/** 默认高度占视口的比例(2026-12-10 用户定档:「悬浮态默认应该为屏高 80%,现在这高度太低了」)。
+ *  固定 600 在 1080 屏上只占 55%、在 1440 屏上只占 42%,一开面板就像"半扇窗",消息区被压成
+ *  两三行;按 80% 给出的是"够用且仍能看见背后工作内容"的档位。
+ *  仍过三道收口:不小于当前视口的最小高度、不超 8px 上下边距、拿不到视口时退回固定 600。 */
+export const AI_FLOAT_DEFAULT_HEIGHT_RATIO = 0.8
+
+/** 当前视口下的默认高度(与 getFloatSize 同一套收口,单独导出供 store 首帧与单测使用)。 */
+export function defaultFloatHeightFor(viewportHeight: number): number {
+  if (!Number.isFinite(viewportHeight) || viewportHeight <= 0) return AI_FLOAT_DEFAULT_HEIGHT
+  const maxHeight = Math.max(0, viewportHeight - AI_FLOAT_MARGIN * 2)
+  const want = Math.round(viewportHeight * AI_FLOAT_DEFAULT_HEIGHT_RATIO)
+  return Math.min(maxHeight, Math.max(getFloatMinHeight(viewportHeight), want))
 }
 /** 松手吸边阈值:拖到距左右边距这么近时自动贴边(避免「差 3px 没贴住」的别扭观感) */
 export const AI_FLOAT_SNAP_DISTANCE = 24
@@ -96,7 +112,7 @@ export interface AiFloatRect extends AiFloatSize {
 
 /**
  * 浮窗尺寸:优先用户缩放后的尺寸(2026-11-15 八向拉伸),再按视口收口。
- * - 未传 preferred = 默认 360×600(与历史行为逐字一致);
+ * - 未传 preferred = 按视口给默认:宽 400、高 = 屏高 80%(2026-12-10 起,不再固定 600);
  * - 任何视口都不越界(窄屏收窄,矮屏收矮);视口比最小档还小时以视口为准。
  */
 export function getFloatSize(
@@ -109,7 +125,9 @@ export function getFloatSize(
   const wantWidth =
     preferred && Number.isFinite(preferred.width) ? preferred.width : AI_FLOAT_DEFAULT_WIDTH
   const wantHeight =
-    preferred && Number.isFinite(preferred.height) ? preferred.height : AI_FLOAT_DEFAULT_HEIGHT
+    preferred && Number.isFinite(preferred.height) && preferred.height > 0
+      ? preferred.height
+      : defaultFloatHeightFor(viewportHeight)
   return {
     width: Math.min(maxWidth, Math.max(AI_FLOAT_MIN_WIDTH, wantWidth)),
     height: Math.min(maxHeight, Math.max(getFloatMinHeight(viewportHeight), wantHeight)),

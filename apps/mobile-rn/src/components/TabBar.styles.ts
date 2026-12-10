@@ -9,7 +9,7 @@
  * 独立的白色透明带;玻璃底(glass.bg 半透明 + web 预览 backdrop blur),下方内容若隐若现。
  * 5 Tab 等宽布局;选中态用强调档,未选中用中性灰。
  */
-import { PixelRatio, StyleSheet } from 'react-native'
+import { Dimensions, PixelRatio, StyleSheet } from 'react-native'
 import type { ViewStyle, TextStyle, ImageStyle } from 'react-native'
 import { tokens as tk } from '../theme/active-tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing } from '@ihui/design-tokens'
@@ -24,10 +24,12 @@ import {
   TAB_BAR_GAP_BOTTOM_MIN_PX,
   TAB_BAR_GAP_TOP_PX,
   TAB_BAR_HEIGHT_PX,
+  TAB_BAR_HEIGHT_SHORT_PX,
   TAB_BAR_ICON_SIZE_PX,
   TAB_BAR_INDICATOR_H_PX,
   TAB_BAR_INDICATOR_INSET_PX,
   TAB_BAR_MARGIN_H_PX,
+  TAB_BAR_SHORT_VIEWPORT_DP,
 } from '@ihui/shared/ui/tab-bar-spec'
 
 /*
@@ -45,9 +47,21 @@ const TAB_BAR_LARGE_TEXT_EXTRA_PX = 12
 /** 占位式停靠时，内容视口与胶囊顶沿之间必须留出的实际空隙；只留 0 会让卡片被胶囊“切边”。 */
 export const TAB_BAR_DOCKED_GAP_PX = 16
 
-/** 当前字体档下的胶囊高；调用方无需再单独传 fontScale。 */
+/**
+ * 矮屏判定（2026-12-10）：窗口可视高 < 480dp。
+ *
+ * App 锁横屏，`Dimensions.get('window').height` 在横屏下即短边（360~400dp），
+ * 无需订阅旋转事件；竖屏手机 640~900dp、平板 700+ dp 都不会落进此档。
+ */
+export function isTabBarShortViewport(): boolean {
+  const h = Dimensions.get('window').height
+  return h > 0 && h < TAB_BAR_SHORT_VIEWPORT_DP
+}
+
+/** 当前字体档下的胶囊高；矮屏优先收 48，大字号仍按 1.5× 加高 12。调用方无需再单独传 fontScale。 */
 export function tabBarHeightFor(fontScale: number = PixelRatio.getFontScale()): number {
-  return fontScale >= 1.5 ? TAB_BAR_HEIGHT + TAB_BAR_LARGE_TEXT_EXTRA_PX : TAB_BAR_HEIGHT
+  if (fontScale >= 1.5) return TAB_BAR_HEIGHT + TAB_BAR_LARGE_TEXT_EXTRA_PX
+  return isTabBarShortViewport() ? TAB_BAR_HEIGHT_SHORT_PX : TAB_BAR_HEIGHT
 }
 export const TAB_BAR_ICON_SIZE = TAB_BAR_ICON_SIZE_PX
 export const TAB_BAR_FONT_SIZE = TAB_BAR_FONT_SIZE_PX
@@ -205,6 +219,18 @@ export const tabBarStyles = {
   } satisfies ViewStyle,
 
   /**
+   * 矮屏（手机横屏）紧凑项：改「图标左·标签右」横排一条，40 高胶囊里
+   * 22 图标槽 + 4 间距 + 13 标签行 = 22 高内容，上下各 9dp 呼吸。
+   * 竖排压扁会把 11 号字贴到图标底边，故这里改布局而不是仅缩 padding
+   * （2026-12-10 李总批准「激进重设计允许改布局」）。
+   */
+  itemCompact: {
+    flexDirection: 'row',
+    gap: rnSpacing.xs,
+    paddingVertical: 0,
+  } satisfies ViewStyle,
+
+  /**
    * Web 端 200% 字号:5 个 Tab 不能继续等宽硬分。
    * flexBasis auto 让每项按标签实际宽度撑开,整行由横向 ScrollView 承接;
    * 原生端仍走 item 的 flex:1 等宽,不受影响。
@@ -236,6 +262,12 @@ export const tabBarStyles = {
     resizeMode: 'contain',
   } satisfies ImageStyle,
 
+  /** 矮屏横排图标：22 与 iconSlotCompact 同径，避免 24 图溢出 22 槽 */
+  iconCompact: {
+    width: 22,
+    height: 22,
+  } satisfies ImageStyle,
+
   /**
    * 选中态图标槽(2026-10-20 定稿;2026-12-09 二次返修)。
    *
@@ -250,6 +282,12 @@ export const tabBarStyles = {
     height: 32,
     alignItems: 'center',
     justifyContent: 'center',
+  } satisfies ViewStyle,
+
+  /** 矮屏（手机横屏）图标槽：22 够装缩一号的图标，横排下给标签让宽度 */
+  iconSlotCompact: {
+    width: 22,
+    height: 22,
   } satisfies ViewStyle,
 
   /**
@@ -270,6 +308,11 @@ export const tabBarStyles = {
     fontSize: TAB_BAR_FONT_SIZE,
     marginTop: rnSpacing['2xs'],
     lineHeight: TAB_BAR_FONT_SIZE + 2,
+  } satisfies TextStyle,
+
+  /** 矮屏横排：取消竖排的上间距，由 itemCompact 的 gap 接管横向间距 */
+  labelCompact: {
+    marginTop: 0,
   } satisfies TextStyle,
 
   /**

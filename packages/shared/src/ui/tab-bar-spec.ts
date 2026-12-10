@@ -28,6 +28,27 @@ import { rnType } from '@ihui/design-tokens'
 export const TAB_BAR_HEIGHT_PX = INPUT_AREA_SHELL_HEIGHT_PX
 
 /**
+ * 矮屏（手机横屏）专属胶囊高 40，并**改布局**：图标在左、标签在右（横排一条）。
+ *
+ * 2026-12-10 真机定谳：横屏渲染 1640×720px（density 320 ⇒ 360dp 高）时，
+ * 竖排胶囊 62 + 24 手势净空 + 6 顶隙 = 92dp，占屏 25.6%，公司页 WebView 只剩约 255dp，
+ * H5「我的公司」大标题被切半截（k5 实拍）。矮屏档不做"竖排压扁"（会贴字），
+ * 改横排：图标槽 22 + 间距 4 + 标签 11 号 = 一条 22 高内容，胶囊 40 仍有上下各 9dp 呼吸。
+ *
+ * 矮屏总高 = 40 + 24（手势净空，不可再压）+ 停靠 16 ⇒ 80dp，占 360dp 屏的 22%；
+ * 配合 contentPaddingBottom 走单源（原硬编码 180 → 108），内容区从 255dp 回到约 280dp。
+ *
+ * 不改竖屏基准 62（那是 2026-10-20「与 AI 输入框同高」定稿）。
+ */
+export const TAB_BAR_HEIGHT_SHORT_PX = 40
+
+/**
+ * 矮屏判定阈值（dp）：窗口可视高 < 480 即矮屏。
+ * 手机横屏 360~400dp 落此档；竖屏手机（640~900）与平板（700+）不受影响。
+ */
+export const TAB_BAR_SHORT_VIEWPORT_DP = 480
+
+/**
  * 胶囊左右留边 = 输入区容器的同一枚横向 padding(10)。
  * 两端同时成立:RN 侧 InputArea 容器 paddingHorizontal 就是这一枚;小程序侧首页 ai-home
  * 输入栏写的是 `padding: '10rpx 20rpx 20rpx'`,20rpx 在 750 设计稿下 = 10 逻辑像素 —— 同一档。

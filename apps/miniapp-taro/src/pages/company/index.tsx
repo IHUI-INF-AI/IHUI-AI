@@ -7,6 +7,7 @@ import { Text, View } from '@tarojs/components'
 import { setNavigationBarTitle } from '@tarojs/taro'
 
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
+import { FONT_WEIGHTS, taroType } from '@ihui/design-tokens'
 
 import { WEB_BASE_URL } from '@/constants/web-portal'
 import ThemeRoot from '@/components/ThemeRoot'
@@ -46,13 +47,15 @@ export default function CompanyPage() {
           color: 'var(--color-text-primary, #1f2933)',
         }}
       >
-        <Text style={{ display: 'block', fontSize: '22px', fontWeight: 700 }}>我的公司</Text>
+        <Text style={{ display: 'block', fontSize: taroType.headline.size, fontWeight: FONT_WEIGHTS.bold }}>
+          我的公司
+        </Text>
         <Text
           style={{
             display: 'block',
             marginTop: '6px',
             marginBottom: '16px',
-            fontSize: '13px',
+            fontSize: taroType.bodySm.size,
             lineHeight: 1.6,
             color: 'var(--color-text-secondary, #66727d)',
           }}
@@ -69,8 +72,8 @@ export default function CompanyPage() {
             padding: '14px 16px',
             marginBottom: '16px',
             textAlign: 'center',
-            fontSize: '15px',
-            fontWeight: 600,
+            fontSize: taroType.strong.size,
+            fontWeight: FONT_WEIGHTS.semibold,
           }}
         >
           进入完整公司大厅
@@ -87,14 +90,14 @@ export default function CompanyPage() {
             }
             style={cardStyle}
           >
-            <Text style={{ display: 'block', fontSize: '16px', fontWeight: 600 }}>
+            <Text style={{ display: 'block', fontSize: taroType.title.size, fontWeight: FONT_WEIGHTS.semibold }}>
               {department.name}
             </Text>
             <Text
               style={{
                 display: 'block',
                 marginTop: '4px',
-                fontSize: '12px',
+                fontSize: taroType.label.size,
                 lineHeight: 1.6,
                 color: 'var(--color-text-secondary, #66727d)',
               }}

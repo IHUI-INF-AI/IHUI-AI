@@ -1106,11 +1106,14 @@ export function AISidePanel() {
     ],
   )
 
-  /* 窗口乱了的一键复位:尺寸回默认 400×600、落点回工作区左下角锚点。
+  /* 窗口乱了的一键复位:尺寸回默认(宽 400 × 屏高 80%)、落点回工作区左下角锚点。
      ⋯ 菜单里的「重置窗口」用这个;比让用户自己一格一格拖回原位快得多。 */
   const handleResetFloatWindow = React.useCallback(() => {
     setFloatMaximized(false)
-    setFloatSize(getFloatSize(window.innerWidth, window.innerHeight, null))
+    // customized=false:复位后重新"跟随屏高 80%",换屏仍按比例走
+    setFloatSize(getFloatSize(window.innerWidth, window.innerHeight, null), {
+      customized: false,
+    })
     setFloatPosition({ x: -1, y: -1 })
     // 复位也清掉吸附边记忆,否则下次开窗又被拉回原来那条边
     setStickyEdge(null)
@@ -2344,8 +2347,9 @@ export function AISidePanel() {
         const rect = drag.latest
         if (!rect) return
         // 同一帧写位置 + 尺寸:React 18 自动批处理,渲染只会拿到一致的最终矩形。
+        // customized=true:用户在手动拉伸 ⇒ 这一档尺寸从此锁死绝对值,不再被"屏高 80%"覆盖。
         setFloatPosition({ x: rect.x, y: rect.y })
-        setFloatSize({ width: rect.width, height: rect.height })
+        setFloatSize({ width: rect.width, height: rect.height }, { customized: true })
       }
 
       const onMove = (ev: PointerEvent) => {
@@ -2380,7 +2384,7 @@ export function AISidePanel() {
           // 收尾补最终帧:缩放不再做水平吸边 —— 用户拖的是某条边,边缘落点就是意图,
           // 吸附会把整块面板平移、连带移动对侧边(与拖拽移动的语义不同)。
           setFloatPosition({ x: rect.x, y: rect.y })
-          setFloatSize({ width: rect.width, height: rect.height })
+          setFloatSize({ width: rect.width, height: rect.height }, { customized: true })
         }
         floatResizeRef.current = null
         setResizing(false)
@@ -2447,7 +2451,7 @@ export function AISidePanel() {
       const rightEdge = floatRightBound ?? window.innerWidth - AI_FLOAT_MARGIN
       const maxX = Math.max(floatLeftBound, rightEdge - rect.width)
       setFloatPosition({ x: Math.min(Math.max(rect.x, floatLeftBound), maxX), y: rect.y })
-      setFloatSize({ width: rect.width, height: rect.height })
+      setFloatSize({ width: rect.width, height: rect.height }, { customized: true })
     },
     [floatLeftBound, floatRightBound, setFloatPosition, setFloatSize],
   )
@@ -2591,6 +2595,15 @@ export function AISidePanel() {
     [],
   )
 
+  // 默认高度升级(2026-12-10 用户定档「悬浮态默认高度 = 屏高 80%」):
+  // 尺寸来源标记为"未自定义" ⇒ 按当前视口重算成屏高 80%;用 layout effect 在首帧
+  // 绘制前改写,不会看到"先矮一下再变高"。用户手动拉过的尺寸标记为 true,不进这里。
+  React.useLayoutEffect(() => {
+    if (typeof window === 'undefined') return
+    if (useAiPanelStore.getState().floatSizeCustomized) return
+    setFloatSize(getFloatSize(window.innerWidth, window.innerHeight, null))
+  }, [setFloatSize])
+
   // 视口变化重新收口(2026-11-11 修):此前 resize 后浮窗坐标原样保留,
   // 窗口缩小即整块跑出视口外。锚点未初始化(-1)时无需处理(渲染时按新视口重算)。
   // FAB 的独立位置同样要收口(否则窗口缩小后小圆钮留在视口外,用户以为它消失了)。
@@ -2599,7 +2612,13 @@ export function AISidePanel() {
     const onResize = () => {
       const state = useAiPanelStore.getState()
       // 先收尺寸再用新尺寸收位置:窗口变小时若只收位置,浮窗仍会大于视口。
-      const nextSize = getFloatSize(window.innerWidth, window.innerHeight, state.floatSize)
+      // 未自定义尺寸 ⇒ 传 null 按新视口的屏高 80% 重算(换屏跟着比例走,不被旧 600 拽回);
+      // 用户拉过 ⇒ 死守绝对值,只做越界收口。
+      const nextSize = getFloatSize(
+        window.innerWidth,
+        window.innerHeight,
+        state.floatSizeCustomized ? state.floatSize : null,
+      )
       if (nextSize.width !== state.floatSize.width || nextSize.height !== state.floatSize.height) {
         setFloatSize(nextSize)
       }

@@ -18,11 +18,14 @@ const ITEMS = [
   { key: 'company', href: '/company/capabilities?tab=pages', label: '公司能力库' },
 ] as const
 
+/**
+ * 字号/字重走项目档名（2026-12-10 单源收口）：原来 inline style 写 fontSize:13 +
+ * fontWeight:600/500 裸值，门 332（`check-typography-tokens`）判红。13 号对应
+ * `text-body-sm`（tokens.css --text-body-sm），字重交回 Tailwind 的 font-semibold / font-medium。
+ */
 const PILL_BASE: CSSProperties = {
   borderRadius: 999,
   padding: '6px 16px',
-  fontSize: 13,
-  lineHeight: 1.5,
   textDecoration: 'none',
 }
 
@@ -34,23 +37,21 @@ export function PageIndexSwitcher({ active }: { active: 'all' | 'company' }) {
         const style: CSSProperties = isActive
           ? {
               ...PILL_BASE,
-              fontWeight: 600,
               color: '#fff',
               background: 'var(--color-brand-accent-deep, #4A7A96)',
             }
           : {
               ...PILL_BASE,
-              fontWeight: 500,
               color: 'var(--color-text-secondary, #66727d)',
               background: 'var(--color-surface-card, #fff)',
               border: '1px solid var(--color-border-light, #e8edf2)',
             }
         return isActive ? (
-          <span key={item.key} aria-current="page" style={style}>
+          <span key={item.key} aria-current="page" className="text-body-sm font-semibold" style={style}>
             {item.label}
           </span>
         ) : (
-          <Link key={item.key} href={item.href} style={style}>
+          <Link key={item.key} href={item.href} className="text-body-sm font-medium" style={style}>
             {item.label}
           </Link>
         )
