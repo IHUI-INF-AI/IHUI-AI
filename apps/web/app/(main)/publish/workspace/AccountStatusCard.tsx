@@ -92,7 +92,7 @@ export function AccountStatusCard({
             <RefreshCw className="h-3.5 w-3.5" />
             {t('refresh')}
           </Button>
-          <button
+          <Button
             type="button"
             className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-label text-primary-foreground hover:opacity-90"
             onClick={onLogin}
@@ -100,7 +100,7 @@ export function AccountStatusCard({
           >
             <QrCode className="h-3.5 w-3.5" />
             {loggedIn ? t('relogin') : t('login')}
-          </button>
+          </Button>
           {loggedIn && (
             <Button variant="outline"
               type="button"

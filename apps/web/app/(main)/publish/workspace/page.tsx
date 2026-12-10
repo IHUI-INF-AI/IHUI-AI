@@ -155,13 +155,13 @@ export default function WorkspacePage() {
           description={ws.loggedIn ? undefined : t('expiresHint')}
           action={
             ws.loggedIn ? undefined : (
-              <button
+              <Button
                 type="button"
                 className="rounded-md bg-primary px-3 py-1.5 text-label text-primary-foreground hover:opacity-90"
                 onClick={() => void ws.startLogin()}
               >
                 {t('login')}
-              </button>
+              </Button>
             )
           }
         />

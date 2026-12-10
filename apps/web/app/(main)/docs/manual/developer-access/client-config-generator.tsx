@@ -5,6 +5,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { Button } from '@ihui/ui-react'
 
 const BASE_URL = 'https://www.aizhs.top/v1'
 const DEFAULT_MODEL = 'deepseek-v4.1-flash-1017'
@@ -123,13 +124,13 @@ export function ClientConfigGenerator() {
         <code>{snippet}</code>
       </pre>
       <div className="flex items-center gap-2">
-        <button
+        <Button
           type="button"
           onClick={copy}
           className="rounded-md bg-primary px-3 py-1.5 text-label font-medium text-primary-foreground"
         >
           {copied ? '已复制' : '复制配置'}
-        </button>
+        </Button>
         <span className="text-label text-muted-foreground">
           凭证只在本页拼装，不会上传；请勿把含密钥的配置发到公开仓库。
         </span>
