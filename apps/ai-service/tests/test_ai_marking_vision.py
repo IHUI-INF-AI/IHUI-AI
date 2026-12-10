@@ -228,4 +228,36 @@ class TestVisionCatalog:
         for row in rows:
             assert row["id"] and row["name"]
             assert row["provider"]
+
+
+class TestTextCandidates:
+    """文字批改候选序:号池对话档优先,不再固定吃 litellm_model 的免费腿。"""
+
+    def test_pool_before_default(self):
+        seq = ai_marking._text_candidates(None, ["gemini/gemini-3-flash-preview"])
+        assert seq[0] == "gemini/gemini-3-flash-preview"
+        assert seq[-1] is None
+        assert seq.count(None) == 1
+
+    def test_explicit_then_auto(self):
+        assert ai_marking._text_candidates("my/model") == ["my/model", None]
+
+    async def test_grade_json_uses_pool_model(self, monkeypatch):
+        async def fake_pool():
+            return ["gemini/gemini-3-flash-preview"]
+
+        seen: list[str] = []
+
+        async def fake_complete(messages, model=None, **kwargs):
+            seen.append(str(model))
+            return {"content": '{"score": 88, "comment": "ok"}', "model": model}
+
+        monkeypatch.setattr(ai_marking, "_pool_text_models", fake_pool)
+        monkeypatch.setattr(ai_marking.llm_gateway, "complete", fake_complete)
+        ai_marking._LAST_TEXT_MODEL["id"] = ""
+
+        out = await ai_marking._grade_json([], 100)
+        assert out["score"] == 88
+        assert seen and seen[0] == "gemini/gemini-3-flash-preview", "首投必须是号池档"
+        assert ai_marking._LAST_TEXT_MODEL["id"] == "gemini/gemini-3-flash-preview"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

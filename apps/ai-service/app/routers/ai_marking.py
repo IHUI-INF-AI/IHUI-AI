@@ -278,10 +278,89 @@ def _clamp_score(value: Any, max_score: int) -> int:
         return 0
 
 
-async def _call_text(
+_POOL_TEXT_TTL_SECONDS = 300
+_pool_text_cache: dict[str, Any] = {"at": 0.0, "models": []}
+# 最近一次文字批改实际命中的档(端点回填响应 model 用,不污染返回结构)。
+_LAST_TEXT_MODEL: dict[str, str] = {"id": ""}
+
+
+async def _pool_text_models() -> list[str]:
+    """admin 号池里「已启用 + 最近一次探测 PASS」的对话档(不要求视觉能力)。
+
+    文字批改原来固定吃 settings.litellm_model(pollinations 免费腿,1 次/45 秒限流),
+    号池明明有可用的 gemini/openrouter 额度却用不上。这里读同一份 ai_model_config,
+    让文字批改也优先走号池。读不到返回空表,由默认档兜底。
+    """
+    now = time.time()
+    cached = _pool_text_cache.get("models") or []
+    if cached and now - float(_pool_text_cache.get("at") or 0) < _POOL_TEXT_TTL_SECONDS:
+        return list(cached)
+    try:
+        pool = await get_shared_pool()
+        rows = await pool.fetch(
+            "select c.provider_code, m.model_id "
+            "from ai_model_config_models m "
+            "join ai_model_config c on c.id = m.config_id "
+            "where m.enabled and c.enabled and c.owner_uuid is null "
+            "and m.last_test_status = 'PASS' "
+            "order by c.provider_code, m.model_id limit 60"
+        )
+    except Exception as e:  # noqa: BLE001 - 号池读不到不该挡住批改
+        logger.warning("ai_marking 读取号池对话档失败: %s", type(e).__name__)
+        return []
+    ranked: list[tuple[int, str, str]] = []
+    for row in rows:
+        provider = str(row["provider_code"] or "")
+        model_id = str(row["model_id"] or "")
+        if not provider or not model_id:
+            continue
+        base = (
+            _POOL_VISION_PRIORITY.index(provider)
+            if provider in _POOL_VISION_PRIORITY
+            else len(_POOL_VISION_PRIORITY)
+        )
+        rank = base * 10 + (5 if any(tag in model_id.lower() for tag in _POOL_VISION_DEMOTE) else 0)
+        ranked.append((rank, model_id, f"{provider}/{model_id}"))
+    ranked.sort()
+    models = [item[2] for item in ranked]
+    _pool_text_cache["at"] = now
+    _pool_text_cache["models"] = models
+    return list(models)
+
+
+def _text_candidates(
+    explicit: str | None, pool_models: list[str] | None = None
+) -> list[str | None]:
+    """文字批改候选序:显式模型(失败后交网关) / 号池对话档 → 默认档 → 网关自动。"""
+    seq: list[str | None] = []
+    if explicit and explicit.strip():
+        seq.append(explicit.strip())
+        seq.append(None)
+    else:
+        seq.extend(pool_models or [])
+        seq.append(default_chat_model())
+        seq.append(None)
+
+    seen: set[str | None] = set()
+    out: list[str | None] = []
+    for m in seq:
+        if m is not None and (not m.strip() or is_retired_model(m)):
+            continue
+        if m in seen:
+            continue
+        seen.add(m)
+        out.append(m)
+    return out
+
+
+async def _attempt_text(
     messages: list[dict[str, Any]], max_score: int, model: str | None
-) -> dict[str, Any]:
-    """纯文字批改的一次 LLM 调用 + JSON 容错(指定模型的入口)。"""
+) -> tuple[dict[str, Any], str]:
+    """单次文字批改尝试。第二个返回值是失败种类:ok / parse / upstream。
+
+    parse(模型通了但输出不是合法 JSON)值得换温度再试一次,
+    upstream(连不上/报错/额度耗光)不值得,直接换下一档。
+    """
     try:
         result = await llm_gateway.complete(
             messages,
@@ -290,9 +369,9 @@ async def _call_text(
             response_format={"type": "json_object"},
         )
     except Exception as e:  # noqa: BLE001 - 上游异常一律折算成 error 字段
-        return {"error": f"{type(e).__name__}: {str(e)[:200]}"}
+        return {"error": f"{type(e).__name__}: {str(e)[:200]}"}, "upstream"
     if result.get("error"):
-        return {"error": str(result.get("error_message") or result.get("error"))}
+        return {"error": str(result.get("error_message") or result.get("error"))}, "upstream"
 
     text = str(result.get("content") or "")
     if "\\" in text:
@@ -306,16 +385,50 @@ async def _call_text(
             len(text),
             text[:80],
         )
-        return {"error": f"JSON 解析失败: {e}"}
+        return {"error": f"JSON 解析失败: {e}"}, "parse"
     if not isinstance(parsed, dict):
-        return {"error": "LLM 输出非 JSON 对象"}
+        return {"error": "LLM 输出非 JSON 对象"}, "parse"
     return {
         "score": _clamp_score(parsed.get("score", 0), max_score),
         "comment": _as_str(parsed.get("comment")),
         "strengths": _as_str_list(parsed.get("strengths")),
         "weaknesses": _as_str_list(parsed.get("weaknesses")),
         "suggestions": _as_str_list(parsed.get("suggestions")),
-    }
+    }, "ok"
+
+
+async def _call_text(
+    messages: list[dict[str, Any]], max_score: int, model: str | None
+) -> dict[str, Any]:
+    """纯文字批改:按候选序轮转(号池对话档优先),带失败冷却与总预算。
+
+    实际命中的档记在模块级 _LAST_TEXT_MODEL 里,端点回填响应 model 时取用它,
+    返回结构保持单测钉住的五键形态(不塞额外键)。
+    """
+    candidates = _text_candidates(model, await _pool_text_models())
+    now = time.time()
+    cooling = [c for c in candidates if _is_cooling(c, now)]
+    if cooling:
+        candidates = [c for c in candidates if not _is_cooling(c, now)] + cooling
+    deadline = now + _VISION_TOTAL_BUDGET_SECONDS
+    last: dict[str, Any] = {"error": "没有可用的文字批改模型"}
+    for candidate in candidates:
+        if time.time() >= deadline:
+            break
+        for _ in range(2):
+            if time.time() >= deadline:
+                break
+            out, kind = await _attempt_text(messages, max_score, candidate)
+            if kind == "ok":
+                _clear_cooling(candidate)
+                # 记下实际命中的档,让端点响应的 model 说真话(而不是配置里的名义默认档)
+                _LAST_TEXT_MODEL["id"] = candidate or ""
+                return out
+            last = out
+            if kind == "upstream":
+                _mark_cooling(candidate)
+                break
+    return last
 
 
 async def _grade_json(messages: list[dict[str, Any]], max_score: int) -> dict[str, Any]:
@@ -324,8 +437,12 @@ async def _grade_json(messages: list[dict[str, Any]], max_score: int) -> dict[st
     返回值约定(拍照路径不复用本函数,走 _call_vision 多模型候选):
     - 成功: {score, comment, strengths, weaknesses, suggestions}(不含 items)
     - 失败: {error: 原因},分数绝不伪造
+
+    这里传 None 而不是 _DEFAULT_MODEL:后者是导入时快照(实测锁死成
+    pollinations 免费腿,45 秒一次限流),传 None 才能在运行时走
+    「号池对话档 → 默认档 → 网关自动」的候选序。
     """
-    return await _call_text(messages, max_score, _DEFAULT_MODEL)
+    return await _call_text(messages, max_score, None)
 
 
 def _grade_system_prompt(max_score: int, has_images: bool, grade_level: str | None) -> str:
@@ -633,8 +750,8 @@ def _normalize_exam_items(
     return out, missing
 
 
-async def _call_exam(messages: list[dict[str, Any]], model: str | None) -> dict[str, Any]:
-    """整卷批改的一次 LLM 调用 + JSON 容错(不套 _call_text 的五键归一,items 要原样保留)。"""
+async def _attempt_exam(messages: list[dict[str, Any]], model: str | None) -> tuple[dict[str, Any], str]:
+    """整卷批改的单次尝试。第二个返回值同 _attempt_text:ok / parse / upstream。"""
     try:
         result = await llm_gateway.complete(
             messages,
@@ -643,9 +760,9 @@ async def _call_exam(messages: list[dict[str, Any]], model: str | None) -> dict[
             response_format={"type": "json_object"},
         )
     except Exception as e:  # noqa: BLE001
-        return {"error": f"{type(e).__name__}: {str(e)[:200]}"}
+        return {"error": f"{type(e).__name__}: {str(e)[:200]}"}, "upstream"
     if result.get("error"):
-        return {"error": str(result.get("error_message") or result.get("error"))}
+        return {"error": str(result.get("error_message") or result.get("error"))}, "upstream"
     text = str(result.get("content") or "")
     if "\\" in text:
         text = _repair_escapes(text)
@@ -653,10 +770,40 @@ async def _call_exam(messages: list[dict[str, Any]], model: str | None) -> dict[
         parsed = _extract_json(text)
     except (json.JSONDecodeError, ValueError) as e:
         logger.warning("ai_marking 整卷 JSON 解析失败: %s; content_len=%d", e, len(text))
-        return {"error": f"JSON 解析失败: {e}"}
+        return {"error": f"JSON 解析失败: {e}"}, "parse"
     if not isinstance(parsed, dict):
-        return {"error": "LLM 输出非 JSON 对象"}
-    return parsed
+        return {"error": "LLM 输出非 JSON 对象"}, "parse"
+    return parsed, "ok"
+
+
+async def _call_exam(messages: list[dict[str, Any]], model: str | None) -> dict[str, Any]:
+    """整卷批改:按候选序轮转(号池对话档优先),带失败冷却与总预算。
+
+    不套 _call_text 的五键归一 —— items 要原样保留给调用方回填。
+    """
+    candidates = _text_candidates(model, await _pool_text_models())
+    now = time.time()
+    cooling = [c for c in candidates if _is_cooling(c, now)]
+    if cooling:
+        candidates = [c for c in candidates if not _is_cooling(c, now)] + cooling
+    deadline = now + _VISION_TOTAL_BUDGET_SECONDS
+    last: dict[str, Any] = {"error": "没有可用的文字批改模型"}
+    for candidate in candidates:
+        if time.time() >= deadline:
+            break
+        for _ in range(2):
+            if time.time() >= deadline:
+                break
+            out, kind = await _attempt_exam(messages, candidate)
+            if kind == "ok":
+                _clear_cooling(candidate)
+                _LAST_TEXT_MODEL["id"] = candidate or ""
+                return out
+            last = out
+            if kind == "upstream":
+                _mark_cooling(candidate)
+                break
+    return last
 
 
 @router.post("/exam-grade")
@@ -671,8 +818,8 @@ async def grade_exam(req: ExamGradeRequest) -> dict[str, Any]:
         {"role": "system", "content": _EXAM_SYSTEM_PROMPT},
         {"role": "user", "content": _exam_user_text(req)},
     ]
-    used_model = req.model or _DEFAULT_MODEL or ""
-    parsed = await _call_exam(messages, req.model or _DEFAULT_MODEL)
+    parsed = await _call_exam(messages, req.model)
+    used_model = req.model or _LAST_TEXT_MODEL["id"] or ""
     if parsed.get("error"):
         return {
             "items": [],
@@ -785,8 +932,8 @@ async def grade(req: GradeRequest) -> dict[str, Any]:
         {"role": "system", "content": system},
         {"role": "user", "content": user_text},
     ]
-    used_model = req.model or _DEFAULT_MODEL or ""
-    # 无显式模型时走 _grade_json(老签名,单测钉住);显式模型失败再回落默认档。
+    # 无显式模型时走 _grade_json(老签名,单测钉住);显式模型走 _call_text。
+    # 两条路内部都是「号池对话档 → 默认档 → 网关自动」的候选序。
     parsed: dict[str, Any] = (
         await _call_text(messages, max_score, req.model) if req.model else await _grade_json(messages, max_score)
     )
@@ -794,6 +941,7 @@ async def grade(req: GradeRequest) -> dict[str, Any]:
         fallback = await _grade_json(messages, max_score)
         if not fallback.get("error"):
             parsed = fallback
+    used_model = req.model or _LAST_TEXT_MODEL["id"] or _DEFAULT_MODEL or ""
     if not parsed or parsed.get("error"):
         return {
             "score": 0,
