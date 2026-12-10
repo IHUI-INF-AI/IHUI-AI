@@ -11,8 +11,8 @@ import { Eye, Users, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { Heatmap } from '@/components/charts/Heatmap'
-import { BackButton, ListPager } from '@/components/common'
+import { BackButton } from '@/components/common'
+import { DataTable, type Column } from '@/components/data'
 
 interface BehaviorStatistics {
   watchTotal: number
@@ -29,47 +29,11 @@ interface WatchRecord {
   createdAt: string
 }
 
-const HEATMAP_X_LABELS = [
-  '00-02',
-  '02-04',
-  '04-06',
-  '06-08',
-  '08-10',
-  '10-12',
-  '12-14',
-  '14-16',
-  '16-18',
-  '18-20',
-  '20-22',
-  '22-24',
-]
-// 用户活跃度热力图空数据桩：工作日白天偏高，周末晚间偏高
-const HEATMAP_DATA: number[][] = [
-  [1, 0, 0, 1, 3, 6, 8, 9, 7, 5, 4, 2],
-  [1, 0, 0, 1, 3, 7, 9, 10, 8, 5, 4, 2],
-  [1, 0, 0, 1, 3, 7, 9, 10, 8, 5, 4, 2],
-  [1, 0, 0, 1, 3, 7, 9, 10, 8, 5, 4, 2],
-  [2, 1, 0, 1, 2, 5, 7, 8, 7, 6, 5, 3],
-  [3, 1, 0, 0, 1, 2, 4, 5, 6, 7, 8, 6],
-  [2, 1, 0, 0, 1, 2, 3, 4, 5, 6, 7, 5],
-]
-
 export default function BehaviorPage() {
   const t = useTranslations('behavior')
-  const tb = useTranslations('admin.behavior')
   const locale = useLocale()
   const [page, setPage] = React.useState(1)
   const pageSize = 20
-
-  const HEATMAP_Y_LABELS = [
-    tb('weekday.mon'),
-    tb('weekday.tue'),
-    tb('weekday.wed'),
-    tb('weekday.thu'),
-    tb('weekday.fri'),
-    tb('weekday.sat'),
-    tb('weekday.sun'),
-  ]
 
   const { data: statistics, isLoading: loadingStats } = useQuery({
     queryKey: ['behavior', 'statistics'],
@@ -102,7 +66,32 @@ export default function BehaviorPage() {
   ]
 
   const total = watchData?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const dateFmt = new Intl.DateTimeFormat(locale)
+
+  const columns: Column<WatchRecord>[] = [
+    {
+      key: 'topicType',
+      title: t('topicType'),
+      render: (w) => (
+        <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
+          {w.topicType}
+        </span>
+      ),
+    },
+    {
+      key: 'topicTitle',
+      title: t('topicTitle'),
+      render: (w) => <span className="text-muted-foreground">{w.topicTitle ?? w.topicId}</span>,
+    },
+    { key: 'watchDuration', title: t('watchDuration'), render: (w) => `${w.watchDuration}s` },
+    {
+      key: 'createdAt',
+      title: t('createdAt'),
+      render: (w) => (
+        <span className="text-muted-foreground">{dateFmt.format(new Date(w.createdAt))}</span>
+      ),
+    },
+  ]
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4">
@@ -142,80 +131,23 @@ export default function BehaviorPage() {
         )}
       </section>
 
-      {/* 用户行为热力图 */}
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">{t('heatmapTitle')}</h2>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">{t('heatmapCardTitle')}</CardTitle>
-            <p className="text-label text-muted-foreground">{t('heatmapHint')}</p>
-          </CardHeader>
-          <CardContent>
-            <Heatmap
-              data={HEATMAP_DATA}
-              xLabels={HEATMAP_X_LABELS}
-              yLabels={HEATMAP_Y_LABELS}
-              color="var(--primary)"
-            />
-          </CardContent>
-        </Card>
-      </section>
-
       {/* 浏览记录列表 */}
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">{t('watchList')}</h2>
-        {loadingList ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            {t('loading')}
-          </div>
-        ) : (watchData?.list ?? []).length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
-            <Eye className="h-8 w-8 text-muted-foreground" />
-            <p className="text-body text-muted-foreground">{t('noRecords')}</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-body">
-              <thead className="bg-muted/50">
-                <tr>
-                  <th className="px-4 py-2 text-left font-medium">{t('topicType')}</th>
-                  <th className="px-4 py-2 text-left font-medium">{t('topicTitle')}</th>
-                  <th className="px-4 py-2 text-left font-medium">{t('watchDuration')}</th>
-                  <th className="px-4 py-2 text-left font-medium">{t('createdAt')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(watchData?.list ?? []).map((w) => (
-                  <tr key={w.id}>
-                    <td className="px-4 py-2">
-                      <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
-                        {w.topicType}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2 text-muted-foreground">{w.topicTitle ?? w.topicId}</td>
-                    <td className="px-4 py-2">{w.watchDuration}s</td>
-                    <td className="px-4 py-2 text-muted-foreground">
-                      {new Intl.DateTimeFormat(locale).format(new Date(w.createdAt))}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {totalPages > 1 && (
-          <ListPager
-            summary=""
-            page={page}
-            totalPages={totalPages}
-            pageLabel={`${page} / ${totalPages}`}
-            prevLabel={t('prev')}
-            nextLabel={t('next')}
-            onPrev={() => setPage((p) => Math.max(1, p - 1))}
-            onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
-          />
-        )}
+        <DataTable
+          columns={columns}
+          data={watchData?.list ?? []}
+          rowKey={(w) => w.id}
+          loading={loadingList}
+          emptyState={
+            <div className="flex flex-col items-center justify-center gap-2 py-3">
+              <Eye className="h-8 w-8 text-muted-foreground" />
+              <p className="text-body text-muted-foreground">{t('noRecords')}</p>
+            </div>
+          }
+          pagination={{ page, pageSize, total }}
+          onPageChange={setPage}
+        />
       </section>
     </div>
   )
