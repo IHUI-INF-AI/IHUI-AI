@@ -291,7 +291,9 @@ function markRunning() {
       if (e.code !== 'EEXIST') return true
       if (alreadyRunning()) return false
       try {
-        renameSync(PID_FILE, `${PID_FILE}.stale-${Date.now()}`)
+        // 固定名 + 覆盖移动:本机 unlink 不落盘,时间戳名会让残件无限堆积(实测 2 分钟一枚)。
+      // Node 的 rename 在 Windows 上走 MoveFileEx(REPLACE_EXISTING),同名覆盖可用。
+      renameSync(PID_FILE, `${PID_FILE}.stale`)
       } catch {
         return false
       }

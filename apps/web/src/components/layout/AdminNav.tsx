@@ -191,6 +191,7 @@ const NAV_GROUP_KEY: Record<AdminGroupKey, string> = {
   operation: 'nav.adminGroup.operation',
   moderation: 'nav.adminGroup.moderation',
   finance: 'nav.adminGroup.finance',
+  hr: 'nav.adminGroup.hr',
   aiAgent: 'nav.adminGroup.aiAgent',
   marketing: 'nav.adminGroup.marketing',
   courseExam: 'nav.adminGroup.courseExam',

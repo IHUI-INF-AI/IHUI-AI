@@ -10,7 +10,7 @@ import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Network } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 
 import { ProductFilter } from './ProductFilter'
@@ -152,6 +152,13 @@ export default function AdminResourceProductsPage() {
           <Link href="/admin/resources">
             <ChevronLeft className="h-4 w-4" />
             {t('backToResources')}
+          </Link>
+        </Button>
+        {/* 2026-12-11:只读分类树原先无任何入口,只能靠全站索引搜路径;挂到产品管理旁。 */}
+        <Button asChild variant="outline" size="sm">
+          <Link href="/admin/resources/product-categories">
+            <Network className="h-4 w-4" />
+            商品分类树
           </Link>
         </Button>
       </div>
