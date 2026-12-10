@@ -627,6 +627,24 @@ fn resize_window_by(
         if west {
             l = right0 - w;
         }
+        // 2026-12-10 五轮(李总"遗留都要解决"):外框必须留在**可用区**里。
+        // 实测本机屏幕 1848x853、任务栏占底部 48px(可用区到 y=805),而主窗外框被写成
+        // 813 高 —— 多出的 8px 正好压进任务栏,于是窗口底边那 12px 缩放热区点到的其实是
+        // 任务栏(WindowFromPoint 命中 explorer 的 "S" 窗),底边上拖永远没反应。
+        // 这里按当前显示器工作区物理坐标收口:先收尺寸,再把左上角夹回去。
+        let scale = webview.scale_factor().unwrap_or(1.0);
+        if let Some((wx, wy, ww, wh)) = current_work_area(&webview) {
+            let wl = (wx * scale).round() as i32;
+            let wt = (wy * scale).round() as i32;
+            let wr = ((wx + ww) * scale).round() as i32;
+            let wb = ((wy + wh) * scale).round() as i32;
+            if wr - wl >= MIN_W && wb - wt >= MIN_H {
+                w = w.min(wr - wl);
+                h = h.min(wb - wt);
+                l = l.clamp(wl, (wr - w).max(wl));
+                t = t.clamp(wt, (wb - h).max(wt));
+            }
+        }
         unsafe { SetWindowPos(root, None, l, t, w, h, SWP_NOZORDER | SWP_NOACTIVATE) }
             .map_err(|e| IpcError::internal(format!("resize_window_by: {e}")))?;
         log::info!("[resize] dir={direction} dx={dx} dy={dy} -> ({l},{t}) {w}x{h}");
@@ -3745,6 +3763,39 @@ fn fit_main_to_work_area(win: &tauri::WebviewWindow) {
         log::info!(
             "[layout] 主窗已是用户自定尺寸 {cur_w}x{cur_h}(可用区目标 {w}x{h}),跳过强制铺满"
         );
+        // 2026-12-10 五轮:跳过铺满 ≠ 放任压住任务栏。历史 window-state 里存过 813 高的
+        // 外框(可用区只到 805),底边 8px 落到任务栏上,底边缩放热区点不到。这里只做
+        // "收回可用区"的最小修正:尺寸超了就收,左上角越界就夹回,尺寸本身不动。
+        let wl = (wx * scale).round() as i32;
+        let wt = (wy * scale).round() as i32;
+        let wr = ((wx + ww) * scale).round() as i32;
+        let wb = ((wy + wh) * scale).round() as i32;
+        let mut cw = cur_w.min(wr - wl);
+        let mut ch = cur_h.min(wb - wt);
+        cw = cw.max(1);
+        ch = ch.max(1);
+        let cl = cur.left.clamp(wl, (wr - cw).max(wl));
+        let ct = cur.top.clamp(wt, (wb - ch).max(wt));
+        if cl != cur.left || ct != cur.top || cw != cur_w || ch != cur_h {
+            let ok = unsafe {
+                SetWindowPos(
+                    hwnd,
+                    None,
+                    cl,
+                    ct,
+                    cw,
+                    ch,
+                    SWP_NOZORDER | SWP_NOACTIVATE,
+                )
+            };
+            log::info!(
+                "[layout] 主窗几何越出可用区,已收回: ({},{}) {}x{} -> ({cl},{ct}) {cw}x{ch}, ok={ok:?}",
+                cur.left,
+                cur.top,
+                cur_w,
+                cur_h
+            );
+        }
         return;
     }
     let ok = unsafe {
