@@ -102,18 +102,22 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
     if (visible) {
       setRendered(true)
       // 下一帧触发滑入(.vue 用 $nextTick + setTimeout 20ms)
+      // 2026-12-11 真机缺陷修复:translateY 曾用 useNativeDriver:true —— 原生层驱动
+      // transform 时不会把新的布局位置回写给 hit-test,sheet 滑到 0 之后触摸命中盒
+      // 仍停在屏外,面板里的「拍照/相册/X」点下去全部穿透到下层 window(实测:点相册
+      // 落到 TabBar 的「社区」、点 X 落到「我的」)。改为 JS 驱动,命中盒随动画同步。
       Animated.parallel([
         Animated.timing(translateY, {
           toValue: 0,
           duration: ANIM_DURATION_MS,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          useNativeDriver: false,
         }),
         Animated.timing(maskOpacity, {
           toValue: 1,
           duration: ANIM_DURATION_MS,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          useNativeDriver: false,
         }),
       ]).start()
     } else if (rendered) {
@@ -123,13 +127,13 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
           toValue: hiddenOffsetRef.current,
           duration: ANIM_DURATION_MS,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          useNativeDriver: false,
         }),
         Animated.timing(maskOpacity, {
           toValue: 0,
           duration: ANIM_DURATION_MS,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          useNativeDriver: false,
         }),
       ]).start(() => setRendered(false))
     }
@@ -149,13 +153,13 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
               toValue: hiddenOffsetRef.current,
               duration: ANIM_DURATION_MS,
               easing: Easing.inOut(Easing.ease),
-              useNativeDriver: true,
+              useNativeDriver: false,
             }),
             Animated.timing(maskOpacity, {
               toValue: 0,
               duration: ANIM_DURATION_MS,
               easing: Easing.inOut(Easing.ease),
-              useNativeDriver: true,
+              useNativeDriver: false,
             }),
           ]).start(() => {
             setRendered(false)
@@ -164,7 +168,7 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
         } else {
           Animated.spring(translateY, {
             toValue: 0,
-            useNativeDriver: true,
+            useNativeDriver: false,
             tension: 80,
             friction: 10,
           }).start()
@@ -173,7 +177,7 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
       onPanResponderTerminate: () => {
         Animated.spring(translateY, {
           toValue: 0,
-          useNativeDriver: true,
+          useNativeDriver: false,
         }).start()
       },
     }),

@@ -21,7 +21,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Camera, Check, Images, Sparkles } from 'lucide-react-native'
 import { fetchApi, resolveFileUrl, uploadFileBase64, uploadFileMultipart } from '@ihui/api-client'
-import { rnRadiusFor, rnType } from '@ihui/design-tokens'
+import { rnRadiusFor, rnType, rnSpacing } from '@ihui/design-tokens'
 import {
   EduAiMarkingScreen as SharedEduAiMarkingScreen,
   type EduAiMarkingResult,
@@ -247,6 +247,30 @@ export function EduAiMarkingScreen() {
               setDockHeight((prev) => (prev === height ? prev : height))
             }}
           >
+            {/* 2026-12-11 真机改版:拍照/相册做成直达主按钮。
+                此前只有输入条「+」里的 AddPanel 一条路 —— 批改页的核心动作被藏在二级
+                面板里,而 AddPanel 在 Android 原生 Modal 内的触摸命中曾整体错位(已修),
+                用户点三下才可能出图。Web 端批改页本就是「直接选文件」,RN 以此对齐。 */}
+            <View style={styles.quickPickRow}>
+              <Tappable
+                style={styles.quickPickBtn}
+                onPress={() => void pickPhoto('camera')}
+                accessibilityRole="button"
+                accessibilityLabel={t('eduMarking.camera')}
+              >
+                <Camera size={18} color={tokens.text.primary} />
+                <Text style={styles.quickPickLabel}>{t('eduMarking.camera')}</Text>
+              </Tappable>
+              <Tappable
+                style={styles.quickPickBtn}
+                onPress={() => void pickPhoto('album')}
+                accessibilityRole="button"
+                accessibilityLabel={t('eduMarking.album')}
+              >
+                <Images size={18} color={tokens.text.primary} />
+                <Text style={styles.quickPickLabel}>{t('eduMarking.album')}</Text>
+              </Tappable>
+            </View>
             <InputArea
               variant="ai-home"
               value={text}
@@ -256,6 +280,10 @@ export function EduAiMarkingScreen() {
               loading={grading}
               sendLabel={t('eduMarking.gradeBtn')}
               images={inputImages}
+              // 2026-12-11 真机缺陷修复:InputArea 的 canSend 默认要求文本非空,
+              // 批改页「只选图不打字」是主用法 —— 少这一条时用户选完图点「批改」
+              // 按钮完全无反应(按钮已被 disabled),真机上卡在最后一公里。
+              extraCanSend={photos.length > 0}
               onImageRemove={(index) => setPhotos((prev) => prev.filter((_, i) => i !== index))}
               onPlusToggle={() => setPanelOpen((prev) => !prev)}
               plusActive={panelOpen}
@@ -360,13 +388,33 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
   },
+  quickPickRow: {
+    flexDirection: 'row',
+    gap: rnSpacing.sm,
+    paddingHorizontal: rnSpacing.md,
+    paddingBottom: rnSpacing.xs,
+  },
+  quickPickBtn: {
+    flex: 1,
+    height: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: rnSpacing.xs,
+    borderRadius: rnRadiusFor.control,
+    backgroundColor: tokens.surface.muted,
+  },
+  quickPickLabel: {
+    fontSize: rnType.label.size,
+    color: tokens.text.primary,
+  },
   sheetList: { flexGrow: 0 },
-  sheetListContent: { gap: 4 },
+  sheetListContent: { gap: rnSpacing.xs },
   modelRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 10,
+    gap: rnSpacing.sm,
+    paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: 11,
     borderRadius: rnRadiusFor.card,
   },
