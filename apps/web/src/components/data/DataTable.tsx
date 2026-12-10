@@ -5,10 +5,11 @@
 'use client'
 
 import * as React from 'react'
-import { ChevronUp, ChevronDown, ChevronsUpDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Checkbox } from '@/components/form'
+import { LogPager } from '@/components/common/log-pager'
 
 export interface Column<T> {
   key: string
@@ -199,56 +200,21 @@ function DataTableImpl<T>({
         </table>
       </div>
       {pagination && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-body">
-          <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
-            {t('paginationSummary', {
+        <div className="mt-3">
+          <LogPager
+            summary={t('paginationSummary', {
               total: pagination.total,
               page: pagination.page,
-              pageCount: Math.max(1, Math.ceil(pagination.total / pagination.pageSize)),
+              pageCount: totalPages,
             })}
-          </span>
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              aria-label={t('prevPageAriaLabel')}
-              disabled={pagination.page <= 1}
-              onClick={() => onPageChange?.(pagination.page - 1)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-input disabled:opacity-50"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            {pageItems.map((item, i) =>
-              item === 'ellipsis' ? (
-                <span key={`gap-${i}`} className="px-1 text-muted-foreground">
-                  …
-                </span>
-              ) : (
-                <button
-                  key={item}
-                  type="button"
-                  aria-label={t('pageAriaLabel', { page: item })}
-                  aria-current={item === pagination.page ? 'page' : undefined}
-                  onClick={() => onPageChange?.(item)}
-                  className={
-                    item === pagination.page
-                      ? 'inline-flex h-8 min-w-8 items-center justify-center rounded-md bg-primary px-2 text-primary-foreground'
-                      : 'inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-input px-2 hover:bg-muted/50'
-                  }
-                >
-                  {item}
-                </button>
-              ),
-            )}
-            <button
-              type="button"
-              aria-label={t('nextPageAriaLabel')}
-              disabled={pagination.page >= totalPages}
-              onClick={() => onPageChange?.(pagination.page + 1)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-input disabled:opacity-50"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
+            page={pagination.page}
+            totalPages={totalPages}
+            onPrev={() => onPageChange?.(pagination.page - 1)}
+            onNext={() => onPageChange?.(pagination.page + 1)}
+            pageItems={pageItems}
+            onPageChange={onPageChange}
+            pageAriaLabel={(page) => t('pageAriaLabel', { page })}
+          />
         </div>
       )}
     </div>

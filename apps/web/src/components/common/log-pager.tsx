@@ -25,6 +25,9 @@ export function LogPager({
   prevLabel,
   nextLabel,
   pageLabel,
+  pageItems,
+  onPageChange,
+  pageAriaLabel,
   extraLeft,
   extraRight,
 }: {
@@ -37,6 +40,10 @@ export function LogPager({
   nextLabel?: string
   /** 页码信息,如「第 3/12 页」;不传则中间留空 */
   pageLabel?: string
+  /** 可选页码序列（含省略号）；传了才渲染数字页码，纯上一页/下一页的老页面不受影响 */
+  pageItems?: Array<number | 'ellipsis'>
+  onPageChange?: (page: number) => void
+  pageAriaLabel?: (page: number) => string
   /** 总数右侧的附加控件(如每页条数) */
   extraLeft?: React.ReactNode
   /** 翻页按钮左侧的附加控件(如快速搜索) */
@@ -55,6 +62,30 @@ export function LogPager({
           <ChevronLeft className="h-4 w-4" />
           {prevLabel}
         </Button>
+        {pageItems && onPageChange ? (
+          <div className="flex items-center gap-1">
+            {pageItems.map((item, index) =>
+              item === 'ellipsis' ? (
+                <span key={`gap-${index}`} className="px-1 text-muted-foreground">
+                  …
+                </span>
+              ) : (
+                <Button
+                  key={item}
+                  type="button"
+                  size="sm"
+                  variant={item === page ? 'default' : 'outline'}
+                  className="min-w-8 px-2"
+                  aria-label={pageAriaLabel?.(item)}
+                  aria-current={item === page ? 'page' : undefined}
+                  onClick={() => onPageChange(item)}
+                >
+                  {item}
+                </Button>
+              ),
+            )}
+          </div>
+        ) : null}
         <Button
           type="button"
           size="sm"
