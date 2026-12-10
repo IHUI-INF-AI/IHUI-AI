@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { ACTION_BTN_CLASS } from './message-item-parts'
+import { TapTarget } from '@ihui/ui-react'
 
 export interface MessageMoreMenuItem {
   /** 稳定 key(同一消息内唯一) */
@@ -79,7 +80,7 @@ export function MessageMoreMenu({ label, items, testId, className }: MessageMore
         className="max-h-72 w-52 overflow-y-auto rounded-xl border border-stroke-strong bg-popover p-1 shadow-elevation-lg"
       >
         {items.map((item) => (
-          <button
+          <TapTarget
             key={item.key}
             type="button"
             onClick={() => {
@@ -99,7 +100,7 @@ export function MessageMoreMenu({ label, items, testId, className }: MessageMore
           >
             <item.icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
             <span className="min-w-0 truncate">{item.label}</span>
-          </button>
+          </TapTarget>
         ))}
       </PortalPanel>
     </div>

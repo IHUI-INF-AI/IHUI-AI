@@ -36,6 +36,7 @@ import {
   Download,
   Loader2,
 } from 'lucide-react'
+import { TapTarget } from '@ihui/ui-react'
 
 /** unknown 错误归一化为字符串 */
 function errMsg(e: unknown): string {
@@ -255,7 +256,7 @@ export function SourceControlPanel() {
     <div className="flex w-72 shrink-0 flex-col bg-muted/20">
       <div className="flex items-center gap-2 px-2 py-1.5">
         <div ref={branchRef} className="relative">
-          <button
+          <TapTarget
             onClick={() => setBranchOpen(!branchOpen)}
             disabled={switchingBranch}
             className="flex items-center gap-1 rounded-md px-1 py-0.5 text-label font-medium hover:bg-muted/50 disabled:opacity-50"
@@ -265,7 +266,7 @@ export function SourceControlPanel() {
             />
             <span>{branch}</span>
             <ChevronDown className="h-3 w-3 text-muted-foreground" />
-          </button>
+          </TapTarget>
           {/* 2026-07-28 修复(边界态空容器):原 `{branchOpen && (<div>{gitBranches.map(...)}</div>)}`
               只判断外层 branchOpen,没判断内层实际有无可显示项。
               当 gitBranches 长度为 0(空仓库 / fetch 失败 / 未加载)时,外层 div 仍渲染,
@@ -281,7 +282,7 @@ export function SourceControlPanel() {
             className="min-w-[160px] rounded-xl border border-stroke-strong bg-popover p-1 shadow-elevation-md"
           >
             {gitBranches.map((b) => (
-              <button
+              <TapTarget
                 key={b}
                 onClick={() => handleBranchCheckout(b)}
                 disabled={switchingBranch}
@@ -295,7 +296,7 @@ export function SourceControlPanel() {
                 <GitBranch className="h-3 w-3" />
                 <span className="truncate">{b}</span>
                 {b === branch && <Check className="ml-auto h-3 w-3" />}
-              </button>
+              </TapTarget>
             ))}
           </PortalPanel>
         </div>
@@ -310,35 +311,35 @@ export function SourceControlPanel() {
           </span>
         </div>
         <div className="ml-auto flex gap-1">
-          <button
+          <TapTarget
             onClick={handlePull}
             disabled={pulling}
             className="rounded-md p-1 text-muted-foreground hover:bg-muted/50 disabled:opacity-50"
             aria-label={t('sourceControl.pull')}
           >
             <Download className={cn('h-3.5 w-3.5', pulling && 'animate-spin')} />
-          </button>
-          <button
+          </TapTarget>
+          <TapTarget
             onClick={handlePush}
             disabled={pushing}
             className="rounded-md p-1 text-muted-foreground hover:bg-muted/50 disabled:opacity-50"
             aria-label={t('sourceControl.push')}
           >
             <Upload className={cn('h-3.5 w-3.5', pushing && 'animate-spin')} />
-          </button>
-          <button
+          </TapTarget>
+          <TapTarget
             onClick={handleRefresh}
             className="rounded-md p-1 text-muted-foreground hover:bg-muted/50"
             aria-label={t('sourceControl.refresh')}
           >
             <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} />
-          </button>
-          <button
+          </TapTarget>
+          <TapTarget
             className="rounded-md p-1 text-muted-foreground hover:bg-muted/50"
             aria-label={t('sourceControl.more')}
           >
             <MoreHorizontal className="h-3.5 w-3.5" />
-          </button>
+          </TapTarget>
         </div>
       </div>
 

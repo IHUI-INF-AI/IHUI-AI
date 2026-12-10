@@ -15,6 +15,7 @@ import { GlobalErrorBanner } from '@/components/common/GlobalErrorBanner'
 import { ConnectivityBanner } from '@/components/layout/ConnectivityBanner'
 import { GenAppWorkspaceHost } from '@/gen-app/workspace-host'
 import { FamilyNavBar } from '@/components/layout/FamilyNavBar'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * MainShell — (main) 路由组的工作区卡片容器(2026-07-30 第十四次修订:精简)
@@ -115,7 +116,7 @@ function MobileMainTabBar() {
           {/* P2-10(2026-12-04): AI 助手收进底栏中间,不再用压住卡片/底栏的固定悬浮球。
               桌面端仍保留可拖拽 FAB;手机端 FAB 已隐藏,唯一入口即此按钮。 */}
           {index === 2 && (
-            <button
+            <TapTarget
               type="button"
               onClick={() => useAiPanelStore.getState().openPanel()}
               aria-label="AI"
@@ -124,7 +125,7 @@ function MobileMainTabBar() {
             >
               <Sparkles className="h-5 w-5 shrink-0" />
               <span className="max-w-full truncate">AI</span>
-            </button>
+            </TapTarget>
           )}
         </React.Fragment>
       ))}

@@ -10,6 +10,7 @@ import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 
 import { useAgentChat } from './agent-chat-model'
 import type { AgentChatTarget } from './agent-chat-types'
+import { TapTarget } from '@ihui/ui-react'
 
 export type { AgentChatTarget }
 
@@ -77,7 +78,7 @@ export function MasterAgentChatDrawer({
             </p>
           </div>
           {sending && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-master-ink-faint" />}
-          <button
+          <TapTarget
             type="button"
             onClick={() => {
               // 新开一段：清掉本地记住的会话 ID，下一轮由服务端生成新的 agent- 前缀 ID。
@@ -95,8 +96,8 @@ export function MasterAgentChatDrawer({
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-2"
           >
             <MessageSquarePlus className="h-4 w-4" />
-          </button>
-          <button
+          </TapTarget>
+          <TapTarget
             type="button"
             onClick={() => {
               abortRef.current?.abort()
@@ -106,7 +107,7 @@ export function MasterAgentChatDrawer({
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-2"
           >
             <X className="h-4 w-4" />
-          </button>
+          </TapTarget>
         </header>
 
         <div className="min-h-0 flex-1">

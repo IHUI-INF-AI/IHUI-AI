@@ -68,6 +68,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from '@ihui/api-client'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * 2026-11-27:深链 id 判据已收口到 @ihui/shared/notifications(readNoticeSessionId),
@@ -815,7 +816,7 @@ export function SidebarUserRow({
 
   // 已登录态 trigger:头像 + 用户名整行,任意位置点击都打开菜单(承继 v4 结构)。
   const userTrigger = (
-    <button
+    <TapTarget
       aria-label={user?.nickname ?? 'User'}
       className={cn(
         // 整行 row 容器样式:与 NAV_ITEM_BASE_CLASS 对齐 —— h-9 + px-2.5 + gap-2.5 +
@@ -855,7 +856,7 @@ export function SidebarUserRow({
           {user?.nickname ?? 'User'}
         </span>
       )}
-    </button>
+    </TapTarget>
   )
 
   return (

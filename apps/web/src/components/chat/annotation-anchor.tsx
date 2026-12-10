@@ -31,6 +31,7 @@ import {
   type AnnotationAnchor,
   type AnnotationAnchorState,
 } from '@ihui/shared/chat/annotation-anchors'
+import { TapTarget } from '@ihui/ui-react'
 
 /** D22 文本引用事件名(message-input.tsx 消费者监听的同一通道)。 */
 export const ADD_TEXT_REFERENCE_EVENT = 'ihui:add-text-reference'
@@ -224,7 +225,7 @@ export function AnnotationAnchorCapture({
             >
               {t('addToTask')}
             </button>
-            <button
+            <TapTarget
               type="button"
               onClick={() => {
                 onDispose?.(anchor)
@@ -234,8 +235,8 @@ export function AnnotationAnchorCapture({
               data-action="cancel"
             >
               {t('cancel')}
-            </button>
-            <button
+            </TapTarget>
+            <TapTarget
               type="button"
               onClick={() => {
                 onDispose?.(anchor)
@@ -245,16 +246,16 @@ export function AnnotationAnchorCapture({
               data-action="delete"
             >
               {t('delete')}
-            </button>
+            </TapTarget>
             {canRelabel(state) && state === 'cancelled' ? (
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => setState((prev) => applyAnchorAction(prev, 'relabel'))}
                 className="rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
                 data-action="relabel"
               >
                 {t('relabel')}
-              </button>
+              </TapTarget>
             ) : null}
           </div>
         </>

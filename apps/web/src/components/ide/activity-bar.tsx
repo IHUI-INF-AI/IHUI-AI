@@ -8,6 +8,7 @@ import { useIDEWorkspace } from '@/stores/ide-workspace'
 import type { ViewPanelType } from '@ihui/types'
 import { cn } from '@/lib/utils'
 import { FileSearch, Search, GitBranch, Bug, AppWindow, Settings } from 'lucide-react'
+import { TapTarget } from '@ihui/ui-react'
 
 type Item = { id: ViewPanelType; icon: typeof FileSearch; labelKey: string; shortcut: string }
 
@@ -53,7 +54,7 @@ export function ActivityBar() {
           const showBadge = item.id === 'source-control' && badgeCount > 0
           return (
             <div key={item.id} className="group relative">
-              <button
+              <TapTarget
                 onClick={() => setActiveView(item.id)}
                 // 图标钮无文字(名称只在 hover tooltip 里)→ 必须显式 aria-label;
                 // 选中态原本只有底色 + 2px 竖条可见,AT 读不到 → 补 aria-pressed
@@ -75,20 +76,20 @@ export function ActivityBar() {
                     {badgeCount > 99 ? '99+' : badgeCount}
                   </span>
                 )}
-              </button>
+              </TapTarget>
               <Tooltip label={t(item.labelKey)} shortcut={item.shortcut} />
             </div>
           )
         })}
       </div>
       <div className="group relative mt-auto">
-        <button
+        <TapTarget
           onClick={() => setActiveTopTab('settings')}
           aria-label={t('activityBar.settings')}
           className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
         >
           <Settings className="h-5 w-5" />
-        </button>
+        </TapTarget>
         <Tooltip label={t('activityBar.settings')} shortcut="Ctrl+," />
       </div>
     </div>

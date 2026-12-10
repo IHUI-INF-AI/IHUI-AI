@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { History } from 'lucide-react'
-import { Dialog, DialogContent, SearchInput } from '@ihui/ui-react'
+import { Dialog, DialogContent, SearchInput, TapTarget } from '@ihui/ui-react'
 import { useNavigateWithProgress } from '@/stores/navigation'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { useWorkPanelStore } from '@/stores/work-panel'
@@ -191,7 +191,7 @@ export function CommandPalette({
                     const Icon = item.icon
                     const flatIdx = offset + idx
                     return (
-                      <button
+                      <TapTarget
                         key={item.id}
                         type="button"
                         data-idx={flatIdx}
@@ -215,7 +215,7 @@ export function CommandPalette({
                             {item.shortcut}
                           </kbd>
                         )}
-                      </button>
+                      </TapTarget>
                     )
                   })}
                 </div>

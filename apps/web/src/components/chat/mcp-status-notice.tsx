@@ -28,6 +28,7 @@ import { connectExternalServer } from '@ihui/api-client/endpoints/mcp'
 import { cn } from '@/lib/utils'
 import { toast } from '@/components/common'
 import { useMcpStatusBroadcast, type McpStatusEntry } from '@/hooks/use-mcp-status-broadcast'
+import { TapTarget } from '@ihui/ui-react'
 
 /** MCP 设置页(外部 Server 清单与商店都在这页;不新立第二个入口) */
 export const MCP_SETTINGS_PATH = '/mcp-store'
@@ -118,14 +119,14 @@ function McpStatusRow({ entry }: { entry: McpStatusEntry }): React.JSX.Element {
         <RefreshCw className="h-2.5 w-2.5" aria-hidden="true" />
         <span>{t('mcp.action.retry')}</span>
       </button>
-      <button
+      <TapTarget
         type="button"
         onClick={() => router.push(MCP_SETTINGS_PATH)}
         data-testid="mcp-status-open-settings"
         className="shrink-0 rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
         <span>{t('mcp.action.openSettings')}</span>
-      </button>
+      </TapTarget>
     </div>
   )
 }

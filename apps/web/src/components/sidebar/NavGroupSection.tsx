@@ -10,6 +10,7 @@ import { ChevronDown } from 'lucide-react'
 import { NavLink } from './NavLink'
 import { ExpandableNavItem } from './ExpandableNavItem'
 import type { NavItem, RegisterRef } from './types'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * 折叠动画时长(G-815942 立):档位与卸载延时是同一件事的两个投影,所以只许这一份定义 ——
@@ -202,7 +203,7 @@ const NavGroupSection = React.memo(function NavGroupSection({
   // 可折叠分组(展开态 + 有 label)
   return (
     <div className={isFirst ? '' : 'pt-2'}>
-      <button
+      <TapTarget
         type="button"
         onClick={handleToggle}
         aria-expanded={open}
@@ -231,7 +232,7 @@ const NavGroupSection = React.memo(function NavGroupSection({
           )}
           aria-hidden="true"
         />
-      </button>
+      </TapTarget>
       {/*
         分组折叠动画(2026-07-20 立):用 CSS grid-template-rows 0fr↔1fr 现代方案。
         优势 vs max-height:

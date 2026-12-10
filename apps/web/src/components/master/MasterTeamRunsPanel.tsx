@@ -14,6 +14,7 @@ import { AlertCircle, RefreshCw, UsersRound } from 'lucide-react'
 import { FILTERS, STATUS_DOT, STATUS_LABEL, formatTime } from './team-runs-meta'
 import { TeamRunDetail } from './team-runs-detail'
 import { useTeamRuns } from './team-runs-feed'
+import { TapTarget } from '@ihui/ui-react'
 
 export function MasterTeamRunsPanel() {
   const {
@@ -65,20 +66,20 @@ export function MasterTeamRunsPanel() {
               在跑 {stats.active} · 完成 {stats.completed} · 失败 {stats.failed}
             </span>
           )}
-          <button
+          <TapTarget
             type="button"
             onClick={() => void refresh()}
             aria-label="刷新团队运行"
             className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-4 hover:text-master-ink"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          </button>
+          </TapTarget>
         </div>
       </div>
 
       <div className="flex shrink-0 items-center gap-1 px-4 pb-2 text-size-label">
         {FILTERS.map((item) => (
-          <button
+          <TapTarget
             key={item.key}
             type="button"
             onClick={() => setFilter(item.key)}
@@ -90,7 +91,7 @@ export function MasterTeamRunsPanel() {
             }`}
           >
             {item.label}
-          </button>
+          </TapTarget>
         ))}
       </div>
 
@@ -121,7 +122,7 @@ export function MasterTeamRunsPanel() {
         <ul className="space-y-1">
           {filtered.map((dispatch) => (
             <li key={dispatch.id}>
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => setSelected(dispatch)}
                 className="flex w-full items-start gap-2 rounded-md px-2 py-2 text-left transition hover:bg-master-soft-2"
@@ -142,7 +143,7 @@ export function MasterTeamRunsPanel() {
                     {` · ${formatTime(dispatch.createdAt)}`}
                   </span>
                 </span>
-              </button>
+              </TapTarget>
             </li>
           ))}
         </ul>

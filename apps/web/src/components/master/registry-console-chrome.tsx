@@ -13,6 +13,7 @@ import { FileText, Menu, PanelLeft, Plus, Search, Sparkles } from 'lucide-react'
 
 import { MasterConsoleNav } from './MasterConsoleNav'
 import type { RegistryConsoleData } from './registry-console-data'
+import { TapTarget } from '@ihui/ui-react'
 
 export function RegistryConsoleHeader({ ctx }: { ctx: RegistryConsoleData }) {
   return (
@@ -24,21 +25,21 @@ export function RegistryConsoleHeader({ ctx }: { ctx: RegistryConsoleData }) {
       >
         <PanelLeft className="h-4 w-4" />
       </Link>
-      <button
+      <TapTarget
         type="button"
         aria-label="菜单"
         className="flex h-8 w-8 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-4"
       >
         <Menu className="h-4 w-4" />
-      </button>
-      <button
+      </TapTarget>
+      <TapTarget
         type="button"
         aria-label="搜索"
         onClick={() => ctx.setView('registry')}
         className="flex h-8 w-8 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-4"
       >
         <Search className="h-4 w-4" />
-      </button>
+      </TapTarget>
       {['文件', '编辑', '查看', '帮助'].map((label) => (
         <span
           key={label}
@@ -58,14 +59,14 @@ export function RegistryConsoleHeader({ ctx }: { ctx: RegistryConsoleData }) {
 export function RegistryConsoleSidebar({ ctx }: { ctx: RegistryConsoleData }) {
   return (
     <aside className="flex w-[336px] shrink-0 flex-col overflow-hidden px-3 pb-3 max-lg:w-[280px]">
-      <button
+      <TapTarget
         type="button"
         onClick={ctx.newConversation}
         className="flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-size-strong text-master-ink-muted transition hover:bg-master-soft-4"
       >
         <Plus className="h-[18px] w-[18px] text-master-ink-muted" />
         新建任务
-      </button>
+      </TapTarget>
 
       <MasterConsoleNav
         items={ctx.navItems}
@@ -80,7 +81,7 @@ export function RegistryConsoleSidebar({ ctx }: { ctx: RegistryConsoleData }) {
         <p className="px-2 pb-1 text-size-body-sm text-master-ink-subtle">最近智能体</p>
         <div className="space-y-0.5">
           {ctx.projectItems.map((item) => (
-            <button
+            <TapTarget
               key={item.id}
               type="button"
               onClick={() => {
@@ -94,7 +95,7 @@ export function RegistryConsoleSidebar({ ctx }: { ctx: RegistryConsoleData }) {
               {item.status === 'active' && (
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-master-info" />
               )}
-            </button>
+            </TapTarget>
           ))}
           {ctx.projectItems.length === 0 && (
             <p className="px-2 py-2 text-size-body-sm text-master-ink-faint">还没有智能体</p>
@@ -126,13 +127,13 @@ export function RegistryConsoleTabs({
         variant="tabs"
       />
       {onCloseWorkspace && !keepPanelOpen && (
-        <button
+        <TapTarget
           type="button"
           onClick={onCloseWorkspace}
           className="ml-auto inline-flex shrink-0 items-center rounded-md px-2.5 py-1 text-master-ink-muted transition hover:bg-master-soft-2 hover:text-master-ink"
         >
           关闭工作区
-        </button>
+        </TapTarget>
       )}
     </div>
   )

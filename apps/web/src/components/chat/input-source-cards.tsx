@@ -28,6 +28,7 @@ import {
   type UndoRestorePhase,
   type UndoVariant,
 } from '@ihui/shared/chat/input-sources'
+import { TapTarget } from '@ihui/ui-react'
 
 // ---------------------------------------------------------------------------
 // ① 智能快照卡
@@ -142,7 +143,7 @@ export function QueueCommandCard({
       </div>
       <div className="flex flex-col gap-1">
         {QUEUE_COMMANDS.map((cmd) => (
-          <button
+          <TapTarget
             key={cmd.id}
             type="button"
             disabled={!onCommand}
@@ -153,7 +154,7 @@ export function QueueCommandCard({
             className="flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-left text-label text-foreground transition-colors hover:bg-accent disabled:cursor-default disabled:hover:bg-transparent"
           >
             <span data-command-label={cmd.id}>{t(cmd.labelKey)}</span>
-          </button>
+          </TapTarget>
         ))}
       </div>
       {undoPhase

@@ -24,6 +24,7 @@ import {
 } from '@/lib/line-attribution-store'
 import { ChevronRight, Plus, Minus, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 const LANG_LABELS: Record<string, string> = {
   ts: 'TypeScript',
@@ -347,25 +348,25 @@ export function CodeEditorPane() {
             {/* 字号控制:- / 当前 / + */}
             {!isLoadingContent && (
               <div className="absolute bottom-2 right-3 z-10 flex items-center gap-0.5 rounded-md border border-border bg-background px-1 py-0.5 shadow-elevation-sm">
-                <button
+                <TapTarget
                   onClick={() => setFontSize((s) => Math.max(MIN_FONT_SIZE, s - 1))}
                   className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                   aria-label={t('codeEditor.zoomOut')}
                 >
                   <Minus className="h-3 w-3" />
-                </button>
+                </TapTarget>
                 <span className="min-w-[2ch] text-center text-label tabular-nums text-muted-foreground">
                   {fontSize}
                 </span>
-                <button
+                <TapTarget
                   onClick={() => setFontSize((s) => Math.min(MAX_FONT_SIZE, s + 1))}
                   className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                   aria-label={t('codeEditor.zoomIn')}
                 >
                   <Plus className="h-3 w-3" />
-                </button>
+                </TapTarget>
                 {/* 行级归因开关:开启时 AI 行/改后行整行着色,关闭时清空 decoration */}
-                <button
+                <TapTarget
                   onClick={() => setAttributionEnabled((v) => !v)}
                   className={cn(
                     'flex items-center gap-0.5 rounded-md px-1 py-0.5 text-label',
@@ -379,7 +380,7 @@ export function CodeEditorPane() {
                 >
                   <Sparkles className="h-3 w-3" />
                   AI
-                </button>
+                </TapTarget>
               </div>
             )}
           </div>

@@ -7,6 +7,7 @@
 import { useTranslations } from 'next-intl'
 import { useDebugStore } from '@/stores/debug'
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 /** 调用栈区:点击栈帧切换 currentFrameId,空态区分 loading */
 export function CallStackSection() {
@@ -25,7 +26,7 @@ export function CallStackSection() {
         <div className="px-3 py-0.5 text-label text-muted-foreground">{loading ? '…' : '—'}</div>
       ) : (
         stackFrames.map((f) => (
-          <button
+          <TapTarget
             key={f.id}
             onClick={() => setCurrentFrameId(f.id)}
             className={cn(
@@ -37,7 +38,7 @@ export function CallStackSection() {
             <span className="ml-auto truncate text-muted-foreground">
               {f.source?.name ?? f.source?.path ?? ''}:{f.line}
             </span>
-          </button>
+          </TapTarget>
         ))
       )}
     </div>

@@ -22,7 +22,7 @@ import {
 } from 'lucide-react'
 
 import { Tooltip } from '@/components/feedback'
-import { Card } from '@ihui/ui-react'
+import { Card, TapTarget } from '@ihui/ui-react'
 import { BrandIcon } from '@/components/ai/brand-icon'
 import { Input } from '@ihui/ui-react'
 import { usePlugins } from '@/hooks/use-plugins'
@@ -332,21 +332,21 @@ export function PluginMarketplace() {
             className="h-9 pl-9 pr-9 [&>span]:translate-y-[var(--text-vcenter-offset)]"
           />
           {queryInput && (
-            <button
+            <TapTarget
               type="button"
               onClick={() => setQueryInput('')}
               aria-label={t('clear')}
               className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" />
-            </button>
+            </TapTarget>
           )}
         </div>
         <div className="flex items-center gap-2 [&>span]:translate-y-[var(--text-vcenter-offset)]">
           <span className="text-label text-muted-foreground">{t('sortLabel')}</span>
           <div className="flex rounded-md bg-muted/60 p-0.5">
             {(['default', 'name', 'installed'] as const).map((s) => (
-              <button
+              <TapTarget
                 key={s}
                 type="button"
                 onClick={() => setUiPrefs((prev) => ({ ...prev, sort: s }))}
@@ -360,7 +360,7 @@ export function PluginMarketplace() {
                 <span>
                   {t(s === 'default' ? 'sortDefault' : s === 'name' ? 'sortName' : 'sortInstalled')}
                 </span>
-              </button>
+              </TapTarget>
             ))}
           </div>
         </div>
@@ -369,7 +369,7 @@ export function PluginMarketplace() {
       {/* 分类筛选标签 */}
       <div className="flex flex-wrap gap-1.5">
         {categories.map((cat) => (
-          <button
+          <TapTarget
             key={cat.key}
             type="button"
             onClick={() => setUiPrefs((prev) => ({ ...prev, filter: cat.key }))}
@@ -382,7 +382,7 @@ export function PluginMarketplace() {
           >
             <span>{cat.label}</span>
             <span className="text-size-badge opacity-70">{cat.count}</span>
-          </button>
+          </TapTarget>
         ))}
       </div>
 
@@ -528,7 +528,7 @@ function PluginCardActions({
   return (
     <div className="flex items-center gap-1">
       <Tooltip content={isPinned ? unpinLabel : pinLabel}>
-        <button
+        <TapTarget
           type="button"
           onClick={(e) => {
             e.preventDefault()
@@ -550,10 +550,10 @@ function PluginCardActions({
           ) : (
             <Pin className="h-3.5 w-3.5" />
           )}
-        </button>
+        </TapTarget>
       </Tooltip>
       <Tooltip content={isInstalled ? uninstallLabel : installLabel}>
-        <button
+        <TapTarget
           type="button"
           onClick={(e) => {
             e.preventDefault()
@@ -569,7 +569,7 @@ function PluginCardActions({
           )}
         >
           <Power className="h-3.5 w-3.5" />
-        </button>
+        </TapTarget>
       </Tooltip>
     </div>
   )
@@ -799,7 +799,7 @@ function MarketPluginCard({
         {/* 添加到对话按钮(2026-07-22 新增):独立 + 图标,与 Pin/Power 并列
             点击后把插件作为"已选工具"加入 chat store,在 AI 输入框上方显示 chip */}
         <Tooltip content={isAddedToChat ? addedToChatLabel : addToChatLabel}>
-          <button
+          <TapTarget
             type="button"
             onClick={(e) => {
               e.preventDefault()
@@ -815,7 +815,7 @@ function MarketPluginCard({
             )}
           >
             {isAddedToChat ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-          </button>
+          </TapTarget>
         </Tooltip>
         <PluginCardActions
           isAuthenticated={isAuthenticated}

@@ -19,6 +19,7 @@ import {
   sshFieldErrorKey,
   type SshFormValues,
 } from './model'
+import { TapTarget } from '@ihui/ui-react'
 
 interface NewSessionMenuProps {
   loading: boolean
@@ -83,7 +84,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
   return (
     <div className="relative flex items-center" ref={menuRef}>
       {/* 主按钮(默认新建)+ 展开箭头(打开菜单) */}
-      <button
+      <TapTarget
         type="button"
         className={cn(
           'flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors',
@@ -95,8 +96,8 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
         aria-label={t('terminalTabBar.newTerminalAria')}
       >
         <Plus className="h-3.5 w-3.5" />
-      </button>
-      <button
+      </TapTarget>
+      <TapTarget
         type="button"
         className={cn(
           'flex h-6 w-4 items-center justify-center rounded-md text-muted-foreground transition-colors',
@@ -108,7 +109,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
         aria-label={t('terminalTabBar.selectConnectType')}
       >
         <ChevronDown className="h-3 w-3" />
-      </button>
+      </TapTarget>
       <PortalPanel
         open={menuOpen}
         anchorRef={menuRef}
@@ -126,7 +127,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
           {t('terminalTabBar.connectType')}
         </div>
         <div className="flex gap-1 px-2 py-1.5">
-          <button
+          <TapTarget
             type="button"
             className={cn(
               'flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1 text-label transition-colors',
@@ -138,8 +139,8 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
           >
             <TerminalIcon className="h-3 w-3" />
             <span>{t('terminalTabBar.local')}</span>
-          </button>
-          <button
+          </TapTarget>
+          <TapTarget
             type="button"
             className={cn(
               'flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1 text-label transition-colors',
@@ -151,7 +152,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
           >
             <Server className="h-3 w-3" />
             <span>{t('terminalTabBar.sshRemote')}</span>
-          </button>
+          </TapTarget>
         </div>
 
         {/* 本地:Shell 类型选择 */}
@@ -162,7 +163,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
             </div>
             <div className="py-0.5">
               {SHELL_OPTIONS.map((opt) => (
-                <button
+                <TapTarget
                   key={opt.value}
                   type="button"
                   className={cn(
@@ -174,7 +175,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                 >
                   <span>{opt.label}</span>
                   {selectedShell === opt.value && <Check className="h-3 w-3 opacity-70" />}
-                </button>
+                </TapTarget>
               ))}
             </div>
           </>
@@ -222,7 +223,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
             </label>
             {/* 认证方式单选 */}
             <div className="flex gap-1">
-              <button
+              <TapTarget
                 type="button"
                 className={cn(
                   'flex flex-1 items-center justify-center rounded-md px-2 py-0.5 text-size-badge transition-colors',
@@ -233,8 +234,8 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                 onClick={() => setSshField({ authMethod: 'password' })}
               >
                 <span>{t('terminalTabBar.password')}</span>
-              </button>
-              <button
+              </TapTarget>
+              <TapTarget
                 type="button"
                 className={cn(
                   'flex flex-1 items-center justify-center rounded-md px-2 py-0.5 text-size-badge transition-colors',
@@ -245,7 +246,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                 onClick={() => setSshField({ authMethod: 'privateKey' })}
               >
                 <span>{t('terminalTabBar.privateKey')}</span>
-              </button>
+              </TapTarget>
             </div>
             {sshForm.authMethod === 'password' ? (
               <label className="flex flex-col gap-0.5">
@@ -307,7 +308,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
 
         {/* 新建会话按钮 */}
         <div className="bg-muted/40 py-0.5">
-          <button
+          <TapTarget
             type="button"
             className="flex w-full items-center gap-2 px-2.5 py-1 text-left text-label font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
             onClick={handleCreateSession}
@@ -319,7 +320,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                 ? t('terminalTabBar.newSshSession')
                 : t('terminalTabBar.newSession')}
             </span>
-          </button>
+          </TapTarget>
         </div>
       </PortalPanel>
     </div>

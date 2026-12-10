@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl'
 import { TerminalTab } from './TerminalTab'
 import { NewSessionMenu } from './NewSessionMenu'
 import { RecordingDrawer } from './RecordingDrawer'
+import { TapTarget } from '@ihui/ui-react'
 
 export interface TerminalTabBarProps {
   sessions: TerminalSession[]
@@ -152,7 +153,7 @@ export function TerminalTabBar({
               : t('terminalTabBar.startRecording')
           }
         >
-          <button
+          <TapTarget
             type="button"
             className={cn(
               'flex h-6 w-6 items-center justify-center rounded-md transition-colors',
@@ -174,7 +175,7 @@ export function TerminalTabBar({
             ) : (
               <Video className="h-3 w-3" />
             )}
-          </button>
+          </TapTarget>
         </Tooltip>
 
         <RecordingDrawer

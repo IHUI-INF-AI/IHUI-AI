@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { useDebugStore } from '@/stores/debug'
 import { Plus, X } from 'lucide-react'
 import { toast } from '@/components/common'
+import { TapTarget } from '@ihui/ui-react'
 
 /** Watch 区:表达式输入 + 求值结果展示 + 删除(求值逻辑由主组件 effect 驱动) */
 export function WatchSection() {
@@ -41,13 +42,13 @@ export function WatchSection() {
           placeholder={t('debug.watchPlaceholder')}
           className="flex-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-label focus:outline-none"
         />
-        <button
+        <TapTarget
           onClick={addWatch}
           className="rounded-md p-0.5 text-muted-foreground hover:bg-muted/50"
           aria-label={t('debug.add')}
         >
           <Plus className="h-3 w-3" />
-        </button>
+        </TapTarget>
       </div>
       {watches.map((w, i) => (
         <div

@@ -13,10 +13,11 @@
 'use client'
 
 import { Mic } from 'lucide-react'
+import { TapTarget } from '@ihui/ui-react'
 
 export function MasterVoiceButton() {
   return (
-    <button
+    <TapTarget
       type="button"
       data-testid="master-voice-button"
       aria-label="说话派活：点一下开始录音，再点一下结束"
@@ -26,7 +27,7 @@ export function MasterVoiceButton() {
       className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-gold"
     >
       <Mic className="h-3.5 w-3.5" aria-hidden />
-    </button>
+    </TapTarget>
   )
 }
 

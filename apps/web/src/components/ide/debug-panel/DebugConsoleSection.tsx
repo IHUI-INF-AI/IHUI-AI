@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { useDebugStore, type ConsoleLog } from '@/stores/debug'
 import { cn } from '@/lib/utils'
 import { ChevronRight, ChevronDown, Terminal } from 'lucide-react'
+import { TapTarget } from '@ihui/ui-react'
 
 /** Debug Console:可折叠,按 level 着色渲染日志行 */
 export function DebugConsoleSection() {
@@ -18,14 +19,14 @@ export function DebugConsoleSection() {
 
   return (
     <>
-      <button
+      <TapTarget
         onClick={() => setShowConsole(!showConsole)}
         className="flex items-center gap-1 px-2 py-1 text-label font-medium text-muted-foreground hover:bg-muted/30"
       >
         {showConsole ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
         <Terminal className="h-3 w-3" />
         <span>{t('debug.debugConsole')}</span>
-      </button>
+      </TapTarget>
       {showConsole && (
         <div className="max-h-32 overflow-auto bg-background p-1.5 font-mono text-size-caption">
           {consoleLogs.length === 0 ? (

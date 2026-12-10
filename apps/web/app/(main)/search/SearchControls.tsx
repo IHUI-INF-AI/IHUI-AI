@@ -5,7 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
+import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TABS } from './helpers'
 import type { TabKey, SortKey } from './types'
@@ -30,7 +30,7 @@ export function SearchControls({ tab, setTab, sort, setSort }: Props) {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-nowrap gap-1 overflow-x-auto rounded-lg border bg-muted/30 p-1">
         {TABS.map((tabItem) => (
-          <button
+          <TapTarget
             key={tabItem.value}
             onClick={() => setTab(tabItem.value)}
             className={cn(
@@ -41,7 +41,7 @@ export function SearchControls({ tab, setTab, sort, setSort }: Props) {
             )}
           >
             {t(TAB_KEY[tabItem.labelKey] ?? `tabs.${tabItem.labelKey}`)}
-          </button>
+          </TapTarget>
         ))}
       </div>
       <label className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-label text-muted-foreground">

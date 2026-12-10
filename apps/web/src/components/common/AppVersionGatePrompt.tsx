@@ -16,6 +16,7 @@ import {
 } from '@/lib/app-version-gate'
 import { isTauri } from '@/lib/tauri-bridge'
 import { UpdateNoticeCard } from './UpdateNoticeCard'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * app-version 闸门的**渲染端**(2026-10-27 立)。
@@ -194,21 +195,21 @@ export function AppVersionGatePrompt(): React.JSX.Element | null {
             普通更新(非强更)根本走不到这个弹窗,它在下面走可关闭的卡片分支。
           */}
           {confirmQuit ? (
-            <button
+            <TapTarget
               type="button"
               onClick={() => setConfirmQuit(false)}
               className="rounded-md px-3 py-1.5 text-body text-muted-foreground hover:bg-muted"
             >
               {t('close')}
-            </button>
+            </TapTarget>
           ) : null}
-          <button
+          <TapTarget
             type="button"
             onClick={handleQuit}
             className="rounded-md px-3 py-1.5 text-body text-muted-foreground hover:bg-muted"
           >
             {t('gateQuit')}
-          </button>
+          </TapTarget>
           <button
             type="button"
             onClick={handleUpdate}

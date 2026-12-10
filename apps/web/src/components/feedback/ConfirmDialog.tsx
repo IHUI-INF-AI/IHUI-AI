@@ -8,6 +8,7 @@ import * as React from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Modal } from './Modal'
+import { TapTarget } from '@ihui/ui-react'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -55,7 +56,7 @@ export function ConfirmDialog({
           >
             {cancelText}
           </button>
-          <button
+          <TapTarget
             onClick={onConfirm}
             disabled={loading}
             data-testid="confirm-button"
@@ -65,7 +66,7 @@ export function ConfirmDialog({
             )}
           >
             {loading ? loadingText : confirmText}
-          </button>
+          </TapTarget>
         </>
       }
     >

@@ -17,6 +17,7 @@ import {
 } from '@/lib/document-annotations'
 import { AnnotationAnchorCapture } from '@/components/chat/annotation-anchor'
 import { toast } from '@/components/common'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * PPTX 版式化预览(2026-11-26 立)。
@@ -1047,7 +1048,7 @@ function ShapeHit({
   onSelect: (slide: number, element: string) => void
 }) {
   return (
-    <button
+    <TapTarget
       type="button"
       aria-label={label}
       title={label}
@@ -1184,7 +1185,7 @@ function VisualSlideView({
             ? Math.min(88, Math.max(4, shape.y * 100 + 2 + stack * 6))
             : 6 + stack * 7
           return (
-            <button
+            <TapTarget
               key={pin.id}
               type="button"
               aria-label={`${pin.label}: ${pin.body}`}
@@ -1206,7 +1207,7 @@ function VisualSlideView({
             >
               <MessageSquare className="h-3.5 w-3.5" />
               <span className="tabular-nums">{stack + 1}</span>
-            </button>
+            </TapTarget>
           )
         })}
         {slide.shapes.length === 0 ? (

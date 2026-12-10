@@ -22,6 +22,7 @@ import { Clock, MessageSquare } from 'lucide-react'
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
 import { useWorkbenchConversations } from '@/components/chat/workbench/use-workbench-conversations'
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 export interface RecentConversationsProps {
   onSelect: (conversationId: string) => void
@@ -63,7 +64,7 @@ export function RecentConversations({ onSelect, limit = 3, className }: RecentCo
       <ul className="space-y-0.5">
         {items.map((item) => (
           <li key={item.id}>
-            <button
+            <TapTarget
               type="button"
               onClick={() => onSelect(item.id)}
               data-testid={`recent-conversation-${item.id}`}
@@ -77,7 +78,7 @@ export function RecentConversations({ onSelect, limit = 3, className }: RecentCo
                 <Clock className="h-3 w-3" aria-hidden="true" />
                 {formatRelativeTime(item.lastMessageAt, locale)}
               </span>
-            </button>
+            </TapTarget>
           </li>
         ))}
       </ul>

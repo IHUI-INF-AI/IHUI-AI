@@ -21,6 +21,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 
 import type { SearchResult } from '@/hooks/use-chat-search'
+import { TapTarget } from '@ihui/ui-react'
 
 /** 列表最多渲染的条数:长会话里一个常见词能命中上百条,全渲染既没意义又拖慢输入 */
 const MAX_VISIBLE_RESULTS = 8
@@ -75,7 +76,7 @@ export function SearchResultList({ results, selectedId, onPick }: SearchResultLi
           const isSelected = selectedId !== null && selectedId === result.id
           return (
             <li key={result.id}>
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => onPick(result.id)}
                 aria-current={isSelected ? 'true' : undefined}
@@ -91,7 +92,7 @@ export function SearchResultList({ results, selectedId, onPick }: SearchResultLi
                     {timeText}
                   </span>
                 ) : null}
-              </button>
+              </TapTarget>
             </li>
           )
         })}

@@ -19,7 +19,7 @@ import {
   Plug,
   Plus,
 } from 'lucide-react'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 // 2026-09-15 治理:浮层定位/portal/关闭逻辑统一收敛到 PortalPanel
 import { PortalPanel } from '@/components/feedback/portal-panel'
@@ -92,13 +92,13 @@ export function ViewSwitcher() {
 
   return (
     <div ref={ref} className="relative">
-      <button
+      <TapTarget
         onClick={() => setOpen(!open)}
         className="flex items-center gap-0.5 rounded-md p-1.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
       >
         <Plus className="h-3.5 w-3.5" />
         <ChevronDown className="h-3 w-3" />
-      </button>
+      </TapTarget>
       <PortalPanel
         open={open}
         anchorRef={ref}
@@ -129,7 +129,7 @@ export function ViewSwitcher() {
                 {t(group.titleKey)}
               </div>
               {group.items.map((opt) => (
-                <button
+                <TapTarget
                   key={opt.id}
                   onClick={() => {
                     setActiveTopTab(opt.id)
@@ -147,7 +147,7 @@ export function ViewSwitcher() {
                   {opt.shortcut ? (
                     <span className="text-size-badge text-muted-foreground/80">{opt.shortcut}</span>
                   ) : null}
-                </button>
+                </TapTarget>
               ))}
             </div>
           ))

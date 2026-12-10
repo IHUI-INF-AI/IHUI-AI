@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import { Star, Download, User, Bell, BellOff, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { Badge } from '@/components/data'
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import type { SkillMarketEntry } from '@ihui/shared/skills/market'
 import {
   fetchSkillOwnership,
@@ -271,7 +271,7 @@ export function SkillDetailDialog({
             <p className="text-label font-medium text-foreground">{t('rateTitle')}</p>
             <div className="flex items-center gap-1.5" role="radiogroup" aria-label={t('yourScore')}>
               {[1, 2, 3, 4, 5].map((i) => (
-                <button
+                <TapTarget
                   key={i}
                   type="button"
                   role="radio"
@@ -286,7 +286,7 @@ export function SkillDetailDialog({
                         : 'h-4 w-4 text-muted-foreground/40'
                     }
                   />
-                </button>
+                </TapTarget>
               ))}
             </div>
             <textarea

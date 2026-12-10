@@ -13,6 +13,7 @@ import { releaseMediaElement } from './media-release'
 // CSP media-src 为 'self' blob:(无 https: 通配)⇒ 外部 http(s) 源必须走同源代理 /api/media/stream
 // CSP img-src 已收窄为 'self' data: blob: + 白名单域名 ⇒ poster(图片加载)同理走 /api/media/image
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
+import { TapTarget } from '@ihui/ui-react'
 
 interface LivePlayerProps {
   src: string
@@ -260,44 +261,44 @@ export function LivePlayer({
           {/* 2026-10-12 恢复:2cb99226b4 死键清理误删了 G-856 ③ 的重试出口(键 a11y.previewRetryAction
               五语言俱在,见 git show 2cb99226b4 的 LivePlayer diff)——失败终态重新摆出手动重试,
               点击换 attempt 走 effect 重挂载,与上方注释意图一致。 */}
-          <button
+          <TapTarget
             type="button"
             onClick={() => setAttempt((n) => n + 1)}
             aria-label={t('previewRetryAction')}
             className="rounded-md p-1 text-label underline hover:bg-white/20"
           >
             {t('previewRetryAction')}
-          </button>
+          </TapTarget>
         </div>
       )}
 
       {!loading && !error && (
         <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           <div className="flex items-center gap-2 text-white">
-            <button
+            <TapTarget
               onClick={togglePlay}
               aria-label={playing ? t('pause') : t('play')}
               className="rounded-md p-1 hover:bg-white/20"
             >
               {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
-            </button>
-            <button
+            </TapTarget>
+            <TapTarget
               onClick={toggleMute}
               aria-label={mutedState ? t('unmute') : t('mute')}
               className="rounded-md p-1 hover:bg-white/20"
             >
               {mutedState ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
-            </button>
+            </TapTarget>
             <span className="ml-1 text-label">
               {isHlsStream(src) ? t('hlsLiveLabel') : t('onDemandLabel')}
             </span>
-            <button
+            <TapTarget
               onClick={fullscreen}
               aria-label={t('fullscreen')}
               className="ml-auto rounded-md p-1 hover:bg-white/20"
             >
               <Maximize className="h-4 w-4" />
-            </button>
+            </TapTarget>
           </div>
         </div>
       )}

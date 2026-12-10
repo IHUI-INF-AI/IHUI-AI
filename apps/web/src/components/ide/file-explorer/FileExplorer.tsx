@@ -23,7 +23,7 @@ import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common/Toaster'
 import { runCommand } from '@ihui/api-client'
 import { FilePlus, FolderPlus, RefreshCw } from 'lucide-react'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import type { FileNode } from '@ihui/types'
 import { flattenFiles, getRenamedPath, isPathInWorkspace, validateFileName } from './model'
 
@@ -262,7 +262,7 @@ export function FileExplorer() {
     <div className="flex w-56 shrink-0 flex-col bg-muted/20">
       <div className="flex items-center gap-1 px-2 py-1.5">
         {(['files', 'outline', 'timeline'] as SubTab[]).map((tab) => (
-          <button
+          <TapTarget
             key={tab}
             onClick={() => setSubTab(tab)}
             className={cn(
@@ -273,7 +273,7 @@ export function FileExplorer() {
             )}
           >
             {tabLabel(tab)}
-          </button>
+          </TapTarget>
         ))}
       </div>
 
@@ -287,7 +287,7 @@ export function FileExplorer() {
             wrapperClassName="flex-1 min-w-0"
           />
           <Tooltip content={t('fileExplorer.newFile')}>
-            <button
+            <TapTarget
               onClick={() => {
                 setCreating('file')
                 setCreateName('')
@@ -297,10 +297,10 @@ export function FileExplorer() {
               className="rounded-md p-1 text-muted-foreground hover:bg-muted/50 disabled:opacity-40"
             >
               <FilePlus className="h-3.5 w-3.5" />
-            </button>
+            </TapTarget>
           </Tooltip>
           <Tooltip content={t('fileExplorer.newFolder')}>
-            <button
+            <TapTarget
               onClick={() => {
                 setCreating('folder')
                 setCreateName('')
@@ -310,16 +310,16 @@ export function FileExplorer() {
               className="rounded-md p-1 text-muted-foreground hover:bg-muted/50 disabled:opacity-40"
             >
               <FolderPlus className="h-3.5 w-3.5" />
-            </button>
+            </TapTarget>
           </Tooltip>
           <Tooltip content={t('fileExplorer.refresh')}>
-            <button
+            <TapTarget
               onClick={() => void fetchFileTree()}
               aria-label={t('fileExplorer.refresh')}
               className="rounded-md p-1 text-muted-foreground hover:bg-muted/50"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-            </button>
+            </TapTarget>
           </Tooltip>
         </div>
       )}
@@ -395,7 +395,7 @@ export function FileExplorer() {
                         >
                           {t('fileExplorer.confirm')}
                         </button>
-                        <button
+                        <TapTarget
                           onClick={(e) => {
                             e.stopPropagation()
                             setDeletingNode(null)
@@ -403,7 +403,7 @@ export function FileExplorer() {
                           className="rounded-md px-1.5 py-0.5 text-label text-muted-foreground hover:bg-muted"
                         >
                           {t('fileExplorer.cancel')}
-                        </button>
+                        </TapTarget>
                       </div>
                     ) : (
                       <span className="truncate">{highlightMatch(node.name, search)}</span>

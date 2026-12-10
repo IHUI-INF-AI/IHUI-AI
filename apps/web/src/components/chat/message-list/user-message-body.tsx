@@ -34,6 +34,7 @@ import { maskSecretsForDisplay } from '@ihui/shared/utils/redact'
 import { openImageSource } from '@/lib/open-image-source'
 // 外部 http(s) 图片经同源代理走 /api/media/image,满足收窄后的 CSP img-src
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
+import { TapTarget } from '@ihui/ui-react'
 
 export interface UserMessageBodyProps {
   content: string
@@ -88,7 +89,7 @@ export function UserMessageBody({ content, testId, secretMaskLabels }: UserMessa
       ) : null}
 
       {hasSecrets && secretMaskLabels ? (
-        <button
+        <TapTarget
           type="button"
           data-testid="user-message-secret-toggle"
           aria-pressed={secretsRevealed}
@@ -97,7 +98,7 @@ export function UserMessageBody({ content, testId, secretMaskLabels }: UserMessa
         >
           {secretsRevealed ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
           <span>{secretsRevealed ? secretMaskLabels.hide : secretMaskLabels.show}</span>
-        </button>
+        </TapTarget>
       ) : null}
 
       {parts.quote ? (

@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
+import { TapTarget } from '@ihui/ui-react'
 
 export interface SelectedToolItem {
   id: string
@@ -83,14 +84,14 @@ function ToolChip({ tool, onRemove }: { tool: SelectedToolItem; onRemove?: (id: 
       >
         <span>{tool.name}</span>
         {onRemove && (
-          <button
+          <TapTarget
             type="button"
             onClick={() => onRemove(tool.id)}
             aria-label={t('removeTool', { name: tool.name })}
             className="ml-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-md hover:bg-foreground/10"
           >
             <X className="h-3 w-3" />
-          </button>
+          </TapTarget>
         )}
       </span>
     </Tooltip>

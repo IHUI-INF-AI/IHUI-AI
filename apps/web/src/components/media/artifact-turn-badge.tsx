@@ -45,6 +45,7 @@ import {
   collectArtifactTurns,
 } from '@ihui/shared/chat/artifact-turn'
 import type { ArtifactKind, ArtifactTurnSourceMessage } from '@ihui/shared/chat/artifact-turn'
+import { TapTarget } from '@ihui/ui-react'
 
 // 派生层 re-export(共享层单一真相源;含 from 的 re-export 形态,§3 允许)。
 // 残余①(聚焦粒度)新增出口 artifactTurnIndex:产物锚点 → 派生 turn 序列下标,
@@ -328,7 +329,7 @@ export function ArtifactTurnNav({ count, activeIndex, onChangeIndex }: ArtifactT
       onKeyDown={onKeyDown}
       className="inline-flex items-center gap-0.5 rounded-md border border-border bg-muted/30 px-1 py-0.5"
     >
-      <button
+      <TapTarget
         type="button"
         data-testid="artifact-step-back"
         aria-label={t('stepBack')}
@@ -337,14 +338,14 @@ export function ArtifactTurnNav({ count, activeIndex, onChangeIndex }: ArtifactT
         className="rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
       >
         <ChevronLeft className="h-3.5 w-3.5" />
-      </button>
+      </TapTarget>
       <span
         data-testid="artifact-turn-position"
         className="min-w-8 text-center text-size-badge tabular-nums text-muted-foreground"
       >
         {Math.min(activeIndex + 1, Math.max(count, 0))}/{count}
       </span>
-      <button
+      <TapTarget
         type="button"
         data-testid="artifact-step-forward"
         aria-label={t('stepForward')}
@@ -353,7 +354,7 @@ export function ArtifactTurnNav({ count, activeIndex, onChangeIndex }: ArtifactT
         className="rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
       >
         <ChevronRight className="h-3.5 w-3.5" />
-      </button>
+      </TapTarget>
     </div>
   )
 }

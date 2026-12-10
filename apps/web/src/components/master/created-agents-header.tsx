@@ -12,6 +12,7 @@ import { Loader2, MessageCircle, Plus, RefreshCw, Sparkles } from 'lucide-react'
 
 import { MasterAgentCreateForm } from './MasterAgentCreateForm'
 import type { CreatedAgentsCtx } from './created-agents-data'
+import { TapTarget } from '@ihui/ui-react'
 
 export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
   return (
@@ -23,7 +24,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               我的智能体
             </h2>
             <div className="flex shrink-0 whitespace-nowrap rounded-md border border-master-line bg-master-surface p-0.5">
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => {
                   ctx.setView('active')
@@ -37,8 +38,8 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                 }`}
               >
                 在用的
-              </button>
-              <button
+              </TapTarget>
+              <TapTarget
                 type="button"
                 onClick={() => {
                   ctx.setView('deleted')
@@ -52,8 +53,8 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                 }`}
               >
                 回收站
-              </button>
-              <button
+              </TapTarget>
+              <TapTarget
                 type="button"
                 onClick={() => {
                   ctx.setView('all')
@@ -67,7 +68,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                 }`}
               >
                 全部（三套）
-              </button>
+              </TapTarget>
             </div>
           </div>
           {/* 2026-12-11：中间栏被拖到 300px 时这段说明会被压成每行 4 个字。
@@ -141,13 +142,13 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                 >
                   {ctx.view === 'deleted' ? '恢复所选' : '停用所选'}
                 </button>
-                <button
+                <TapTarget
                   type="button"
                   onClick={() => ctx.setSelected(new Set())}
                   className="rounded-md px-2 py-1 text-size-caption text-master-ink-subtle transition hover:bg-master-soft-3"
                 >
                   清空选择
-                </button>
+                </TapTarget>
               </>
             )}
             <span className="text-size-caption text-master-ink-faint">
@@ -199,14 +200,14 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               <MessageCircle className="h-3.5 w-3.5" />
               立即派活
             </button>
-            <button
+            <TapTarget
               type="button"
               aria-label="关闭建好提示"
               onClick={() => ctx.setJustCreated(null)}
               className="rounded-md px-2 py-1 text-size-caption text-master-ink-subtle transition hover:bg-master-soft-3"
             >
               稍后
-            </button>
+            </TapTarget>
           </div>
         </div>
       )}

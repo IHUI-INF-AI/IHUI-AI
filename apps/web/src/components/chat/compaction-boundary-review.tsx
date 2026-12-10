@@ -13,6 +13,7 @@ import {
   useLatestCompactionBoundary,
   type BoundarySummaryRow,
 } from '@/hooks/use-chat/compaction-boundary'
+import { TapTarget } from '@ihui/ui-react'
 
 const ANCHOR_ORDER: Array<BoundarySummaryRow['key']> = ['head', 'anchor', 'tail']
 
@@ -35,7 +36,7 @@ export function CompactionBoundaryReview({ conversationId }: { conversationId: s
       className="mx-2 my-1.5 rounded-md border border-stroke-subtle bg-muted/30 px-3 py-2 text-size-label"
       data-testid="compaction-boundary-review"
     >
-      <button
+      <TapTarget
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
@@ -51,7 +52,7 @@ export function CompactionBoundaryReview({ conversationId }: { conversationId: s
         <span className="ml-auto shrink-0 text-size-caption font-normal text-muted-foreground">
           {boundary.tokensBefore} → {boundary.tokensAfter} tokens
         </span>
-      </button>
+      </TapTarget>
 
       {open && (
         <div className="mt-1.5 flex flex-col gap-1" data-testid="compaction-boundary-panel">

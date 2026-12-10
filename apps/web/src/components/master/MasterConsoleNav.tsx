@@ -13,6 +13,7 @@
 
 import { Bot } from 'lucide-react'
 import type { ComponentType } from 'react'
+import { TapTarget } from '@ihui/ui-react'
 
 export interface MasterConsoleNavItem<K extends string> {
   key: K
@@ -43,7 +44,7 @@ export function MasterConsoleNav<K extends string>({
         {items.map((item) => {
           const active = view === item.key
           return (
-            <button
+            <TapTarget
               key={item.key}
               type="button"
               onClick={() => onSelect(item.key)}
@@ -66,7 +67,7 @@ export function MasterConsoleNav<K extends string>({
                   {item.count}
                 </span>
               ) : null}
-            </button>
+            </TapTarget>
           )
         })}
       </div>
@@ -80,7 +81,7 @@ export function MasterConsoleNav<K extends string>({
         const active = view === item.key
         const isMaster = item.key === 'chat'
         return (
-          <button
+          <TapTarget
             key={item.key}
             type="button"
             aria-label={item.label}
@@ -103,7 +104,7 @@ export function MasterConsoleNav<K extends string>({
             {item.attention ? (
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-master-gold" />
             ) : null}
-          </button>
+          </TapTarget>
         )
       })}
     </nav>

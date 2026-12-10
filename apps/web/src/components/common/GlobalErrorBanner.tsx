@@ -9,6 +9,7 @@ import { X, AlertCircle } from 'lucide-react'
 
 import { useErrorBannerStore } from '@/stores/error-banner'
 import { droppedNotice } from '@/lib/bounded-append'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * GlobalErrorBanner — 全局错误通知条(2026-08-01 立)。
@@ -42,14 +43,14 @@ export function GlobalErrorBanner() {
         >
           <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
           <span className="flex-1 break-words">{err.message}</span>
-          <button
+          <TapTarget
             type="button"
             onClick={() => clearError(err.id)}
             className="flex-shrink-0 rounded-md p-0.5 transition-colors hover:bg-destructive/20"
             aria-label={t('dismiss')}
           >
             <X className="h-3.5 w-3.5" />
-          </button>
+          </TapTarget>
         </div>
       ))}
       {dropped > 0 ? (

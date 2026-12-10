@@ -20,6 +20,7 @@ import {
   UNIFIED_SOURCE_ORDER,
 } from './created-agents-unified-meta'
 import type { CreatedAgentsCtx } from './created-agents-data'
+import { TapTarget } from '@ihui/ui-react'
 
 export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   const unified = ctx.unified
@@ -63,7 +64,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                   { key: 'org', label: '组织' },
                 ] as const
               ).map((option) => (
-                <button
+                <TapTarget
                   key={option.key}
                   type="button"
                   onClick={() => ctx.setLayout(option.key)}
@@ -75,7 +76,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                   }`}
                 >
                   {option.label}
-                </button>
+                </TapTarget>
               ))}
             </div>
           </div>

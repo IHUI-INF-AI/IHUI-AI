@@ -23,6 +23,7 @@ import { Globe, Loader2, ShieldQuestion, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import type { LinkPreviewState } from '@/hooks/use-link-preview'
+import { TapTarget } from '@ihui/ui-react'
 
 export interface LinkPreviewCardProps {
   /** 当前预览态;null ⇒ 不渲染(零占位)。 */
@@ -194,14 +195,14 @@ export function LinkPreviewCard({
         )}
       </span>
       <div className="min-w-0 flex-1">{body}</div>
-      <button
+      <TapTarget
         type="button"
         onClick={onDismiss}
         aria-label={t('dismiss')}
         className="-mr-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-muted-foreground/50 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <X className="h-3.5 w-3.5" aria-hidden />
-      </button>
+      </TapTarget>
     </div>
   )
 }

@@ -30,6 +30,7 @@ import type { FileNode } from '@ihui/types'
 import type { DispatchPreset } from '@/components/ai/dispatch-subagent-dialog'
 import { cn } from '@/lib/utils'
 import { EXT_LANG, useIDEWorkspace } from '@/stores/ide-workspace'
+import { TapTarget } from '@ihui/ui-react'
 
 /** 线帧 `review-finding` 的端内投影(唯一 schema 在 shared contract,这里只取类型)。 */
 export type ReviewFinding = Extract<SSEEventPayload, { type: 'review-finding' }>
@@ -167,7 +168,7 @@ export function ReviewFindingsCard({
                 const location = reviewFindingLocation(finding)
                 return (
                   <li key={finding.findingId} className="min-w-0 text-label">
-                    <button
+                    <TapTarget
                       type="button"
                       onClick={() => openFinding(finding)}
                       aria-label={location}
@@ -183,7 +184,7 @@ export function ReviewFindingsCard({
                       <span className="min-w-0 flex-1 break-words text-foreground/80">
                         {finding.title}
                       </span>
-                    </button>
+                    </TapTarget>
                     {finding.detail !== '' && (
                       <p className="mt-0.5 pl-1 text-muted-foreground/70 break-words">
                         {finding.detail}
@@ -195,7 +196,7 @@ export function ReviewFindingsCard({
                       </p>
                     )}
                     {onDispatchFix && (
-                      <button
+                      <TapTarget
                         type="button"
                         data-testid={`review-dispatch-${finding.findingId}`}
                         aria-label={`dispatch-fix:${location}`}
@@ -207,7 +208,7 @@ export function ReviewFindingsCard({
                         )}
                       >
                         <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      </button>
+                      </TapTarget>
                     )}
                   </li>
                 )

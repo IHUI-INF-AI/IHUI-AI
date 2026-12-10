@@ -56,6 +56,7 @@ import {
   updateGenApp,
 } from './client'
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 type TabKey =
   | 'basic'
@@ -390,7 +391,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
       <div className="grid gap-5 lg:grid-cols-[220px,1fr]">
         <nav className="flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 lg:flex-col">
           {TABS.map((item) => (
-            <button
+            <TapTarget
               key={item.key}
               type="button"
               onClick={() => setTab(item.key)}
@@ -403,7 +404,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
             >
               {item.icon}
               {item.label}
-            </button>
+            </TapTarget>
           ))}
         </nav>
 

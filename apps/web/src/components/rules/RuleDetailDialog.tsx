@@ -21,7 +21,7 @@ import {
   type RuleStats,
 } from './types'
 import type { Rule } from '@ihui/types'
-import { Button, CloseButton } from '@ihui/ui-react'
+import { Button, CloseButton, TapTarget } from '@ihui/ui-react'
 import { HitsBarChart, SatisfactionPie, StatCard } from './RuleDetailCharts'
 
 interface RuleDetailDialogProps {
@@ -173,7 +173,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
         </div>
 
         <div className="flex items-center gap-1">
-          <button
+          <TapTarget
             type="button"
             onClick={() => setTab('stats')}
             className={cn(
@@ -185,8 +185,8 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
           >
             <Activity className="mr-1 inline h-3 w-3" />
             {t('tabStats')}
-          </button>
-          <button
+          </TapTarget>
+          <TapTarget
             type="button"
             onClick={() => setTab('history')}
             className={cn(
@@ -198,8 +198,8 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
           >
             <History className="mr-1 inline h-3 w-3" />
             {t('tabHistoryCount', { n: history.length })}
-          </button>
-          <button
+          </TapTarget>
+          <TapTarget
             type="button"
             onClick={() => setTab('predict')}
             className={cn(
@@ -211,7 +211,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
           >
             <TrendingUp className="mr-1 inline h-3 w-3" />
             {t('tabPredict')}
-          </button>
+          </TapTarget>
         </div>
 
         {loading ? (

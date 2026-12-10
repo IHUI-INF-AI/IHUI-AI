@@ -8,6 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Download, Loader2 } from 'lucide-react'
 import { fetchApi, fetchRaw } from '@/lib/api'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * 文件版本历史(2026-11-28 立)。
@@ -140,7 +141,7 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
               {formatBytes(row.size)} · {new Date(row.createdAt).toLocaleString()}
             </p>
           </div>
-          <button
+          <TapTarget
             type="button"
             onClick={() => void download(row)}
             disabled={downloading === row.version}
@@ -153,7 +154,7 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
             ) : (
               <Download className="h-4 w-4" />
             )}
-          </button>
+          </TapTarget>
         </li>
       ))}
     </ul>

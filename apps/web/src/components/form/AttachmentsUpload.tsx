@@ -14,6 +14,7 @@ import { Tooltip } from '@/components/feedback'
 // 只有 `@ihui/shared/utils/job-scope` 那一份,本文件只做注入 —— 不在端内另写一个 mounted 位,
 // 因为 mounted 只回答"组件还在不在",答不了"用户已切到另一批上传"(那才是本型事故)。
 import { useJobScope } from '@ihui/shared/hooks/use-job-scope'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * 附件项(与后端 AttachmentItem 一致)。
@@ -268,7 +269,7 @@ export function AttachmentsUpload({
               <span className="shrink-0 text-label text-muted-foreground">
                 {(item.size / 1024).toFixed(1)} KB
               </span>
-              <button
+              <TapTarget
                 type="button"
                 onClick={(e) => {
                   e.preventDefault()
@@ -278,7 +279,7 @@ export function AttachmentsUpload({
                 aria-label={t('remove')}
               >
                 <X className="h-3.5 w-3.5" />
-              </button>
+              </TapTarget>
             </li>
           ))}
         </ul>

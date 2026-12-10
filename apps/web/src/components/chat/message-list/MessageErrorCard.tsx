@@ -43,6 +43,7 @@ import {
   type RetryCountdownInfo,
   type TFunction,
 } from './retry-countdown'
+import { TapTarget } from '@ihui/ui-react'
 
 export interface MessageErrorCardProps {
   messageId: string
@@ -254,7 +255,7 @@ export function MessageErrorCard({
       ) : onRetry ? (
         // 非额度错误:仅保留重试按钮(沿用既有 message-retry-${id} 契约)
         <div className="px-3 pb-2 pt-0.5">
-          <button
+          <TapTarget
             type="button"
             onClick={onRetry}
             data-testid={`message-retry-${messageId}`}
@@ -262,7 +263,7 @@ export function MessageErrorCard({
           >
             <RefreshCw className="h-3 w-3" aria-hidden="true" />
             <span>{t('retry')}</span>
-          </button>
+          </TapTarget>
         </div>
       ) : null}
     </div>

@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { Check, Code2, Eye, History } from 'lucide-react'
-import { CloseButton } from '@ihui/ui-react'
+import { CloseButton, TapTarget } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
@@ -52,7 +52,7 @@ export function CanvasVersionMenu({ versions, onRevert }: CanvasVersionMenuProps
   return (
     <div ref={rootRef} className="relative">
       <Tooltip content={t('canvasVersions')}>
-        <button
+        <TapTarget
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-label={t('canvasVersions')}
@@ -60,7 +60,7 @@ export function CanvasVersionMenu({ versions, onRevert }: CanvasVersionMenuProps
           className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground"
         >
           <History className="h-3.5 w-3.5" />
-        </button>
+        </TapTarget>
       </Tooltip>
       <PortalPanel
         open={open}
@@ -75,7 +75,7 @@ export function CanvasVersionMenu({ versions, onRevert }: CanvasVersionMenuProps
           {t('canvasVersions')}
         </p>
         {versions.map((v, i) => (
-          <button
+          <TapTarget
             key={`${v.savedAt}-${i}`}
             type="button"
             onClick={() => {
@@ -92,7 +92,7 @@ export function CanvasVersionMenu({ versions, onRevert }: CanvasVersionMenuProps
               {v.content.slice(0, 60) || '—'}
             </span>
             <Check className="h-3 w-3 shrink-0 text-transparent" aria-hidden />
-          </button>
+          </TapTarget>
         ))}
       </PortalPanel>
     </div>
@@ -177,7 +177,7 @@ export function CanvasOverlay() {
           )}
         </div>
         <div className="flex items-center gap-1">
-          <button
+          <TapTarget
             type="button"
             onClick={() => setTab('preview')}
             aria-pressed={tab === 'preview'}
@@ -190,8 +190,8 @@ export function CanvasOverlay() {
           >
             <Eye className="h-3.5 w-3.5" />
             {t('artifactPreview')}
-          </button>
-          <button
+          </TapTarget>
+          <TapTarget
             type="button"
             onClick={() => setTab('code')}
             aria-pressed={tab === 'code'}
@@ -204,7 +204,7 @@ export function CanvasOverlay() {
           >
             <Code2 className="h-3.5 w-3.5" />
             {t('artifactCode')}
-          </button>
+          </TapTarget>
           <CanvasVersionMenu versions={versions} onRevert={(i) => revertToVersion(i)} />
           {tab === 'code' && (
             <button

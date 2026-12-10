@@ -17,7 +17,7 @@ import { useTranslations } from 'next-intl'
 import { Bot, Cable, FileText, ListTodo, Loader2, Puzzle, X } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { isTopOverlay } from '@/lib/overlay-stack'
@@ -263,13 +263,13 @@ export function UnifiedSuggestionPanel({
                       {t('sourceFailedTag')}
                     </span>
                     {onRetry && (
-                      <button
+                      <TapTarget
                         type="button"
                         onClick={() => onRetry(section.source)}
                         className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                       >
                         <span>{t('retryLabel')}</span>
-                      </button>
+                      </TapTarget>
                     )}
                   </span>
                 )}
@@ -280,7 +280,7 @@ export function UnifiedSuggestionPanel({
                 const prov = resolveProvenance(item)
                 const ItemIcon = SOURCE_ICON[item.source]
                 return (
-                  <button
+                  <TapTarget
                     key={item.id}
                     type="button"
                     data-idx={idx}
@@ -318,7 +318,7 @@ export function UnifiedSuggestionPanel({
                     >
                       {t(provenanceLabelKey(prov))}
                     </span>
-                  </button>
+                  </TapTarget>
                 )
               })}
             </div>
