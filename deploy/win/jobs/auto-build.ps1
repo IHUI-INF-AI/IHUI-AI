@@ -35,7 +35,6 @@ try {
   & 'C:\Program Files\Git\cmd\git.exe' -C 'D:\IHUI-AI' rev-parse HEAD
   # 1) 构建源工作树对齐 HEAD（生产构建源长期滞后会让线上跑旧代码）
   & 'C:\Program Files\PowerShell\7\pwsh.exe' -NoProfile -ExecutionPolicy Bypass -File 'D:\DevEnv\ihui-jobs\align-worktree-head.ps1' -Strict
-  if ($LASTEXITCODE -eq 29) { Write-Output 'BUILD_DEFERRED_ACTIVE_WRITES'; exit 29 }
   if ($LASTEXITCODE -ne 0) { Write-Output ('ALIGN_FAIL rc=' + $LASTEXITCODE); exit 26 }
   & 'C:\Program Files\PowerShell\7\pwsh.exe' -NoProfile -ExecutionPolicy Bypass -File 'D:\DevEnv\ihui-jobs\normalize-app-index.ps1'
   # 2) 重建 dist 滞后的 workspace 包：web 端对这些包走 package.json exports→dist，
@@ -46,13 +45,6 @@ try {
     $distDir = Join-Path $pd.FullName 'dist'
     $srcDir = Join-Path $pd.FullName 'src'
     if (!(Test-Path $distDir) -or !(Test-Path $srcDir)) { continue }
-    # 只重建「消费方走 dist」的包（main/exports 指向 dist/）；main 指向 src 的包（如 ui-react）由 web 直接编译源码，无需 dist
-    $needsDist = $false
-    $pjp = Join-Path $pd.FullName 'package.json'
-    if (Test-Path $pjp) {
-      try { $pj = Get-Content $pjp -Raw | ConvertFrom-Json; if (("$($pj.main)" -match 'dist/') -or ("$($pj.module)" -match 'dist/')) { $needsDist = $true } } catch { }
-    }
-    if (-not $needsDist) { continue }
     $sn = (Get-ChildItem $srcDir -Recurse -File -ErrorAction SilentlyContinue | Measure-Object LastWriteTime -Maximum).Maximum
     $dn = (Get-ChildItem $distDir -Recurse -File -ErrorAction SilentlyContinue | Measure-Object LastWriteTime -Maximum).Maximum
     if (-not ($sn -gt $dn)) { continue }
