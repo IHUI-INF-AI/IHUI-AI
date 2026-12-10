@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -7,6 +8,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { ArrowLeft, ExternalLink, Search } from 'lucide-react'
 
+import { knownPageNameFromPath } from '@ihui/shared/chat/page-names'
 import { UI_ROUTES } from '@/lib/ui-routes.generated'
 import {
   siteMapBucket,
@@ -21,6 +23,10 @@ const BUCKETS: { id: SiteMapBucket; label: string }[] = [
   { id: 'company', label: '我的公司' },
   { id: 'user', label: '其他用户页' },
 ]
+
+function siteMapPageName(pathname: string): string | null {
+  return knownPageNameFromPath(pathname)
+}
 
 /**
  * 后台全站页面索引（2026-12-09 立）。
@@ -45,7 +51,8 @@ export default function AdminSiteMapPage() {
     return UI_ROUTES.filter((route) => {
       if (bucket !== 'all' && siteMapBucket(route.path) !== bucket) return false
       if (!q) return true
-      return route.path.toLowerCase().includes(q)
+      const pageName = knownPageNameFromPath(route.path)?.toLowerCase() ?? ''
+      return route.path.toLowerCase().includes(q) || pageName.includes(q)
     })
   }, [bucket, query])
 
@@ -75,7 +82,7 @@ export default function AdminSiteMapPage() {
       <header className="mt-4">
         <h1 className="text-display font-semibold tracking-tight">全站页面索引</h1>
         <p className="text-muted-foreground mt-1 max-w-3xl text-body">
-          只登记已有页面，不复制、不移动、不改 URL。按路径深度分组，搜路径可直接跳到原页面；
+          只登记已有页面，不复制、不移动、不改 URL。按路径深度分组，搜中文页名或路径都能直接跳到原页面；
           动态页需要实际业务 ID，所以只展示、不挂链接。
         </p>
       </header>
@@ -89,7 +96,7 @@ export default function AdminSiteMapPage() {
         ].map((item) => (
           <div key={item.label} className="border-border bg-card rounded-xl border p-4">
             <p className="text-muted-foreground text-label">{item.label}</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums">{item.value}</p>
+            <p className="mt-1 text-display font-semibold tabular-nums">{item.value}</p>
           </div>
         ))}
       </div>
@@ -100,8 +107,8 @@ export default function AdminSiteMapPage() {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜路径，例如 /admin/edu 或 /company"
-            aria-label="搜索全站页面路径"
+            placeholder="搜页面名或路径，例如 人事、/admin/edu"
+            aria-label="搜索页面名称或路径"
             className="border-border bg-background focus:border-foreground w-full rounded-md border py-2.5 pr-3 pl-9 text-body outline-none"
           />
         </div>
@@ -146,6 +153,11 @@ export default function AdminSiteMapPage() {
                       className="border-border flex items-center justify-between gap-3 border-b px-3 py-2.5 last:border-b-0"
                     >
                       <div className="min-w-0">
+                        {siteMapPageName(route.path) ? (
+                          <p className="truncate text-body font-medium">
+                            {siteMapPageName(route.path)}
+                          </p>
+                        ) : null}
                         <p className="truncate font-mono text-label">{route.path}</p>
                         {route.param ? (
                           <p className="text-muted-foreground mt-0.5 text-[11px]">
@@ -174,10 +186,13 @@ export default function AdminSiteMapPage() {
         </div>
       ) : (
         <div className="border-border bg-card mt-6 rounded-xl border p-8 text-center">
-          <p className="text-body font-medium">没有匹配的路径</p>
-          <p className="text-muted-foreground mt-1 text-label">换个关键词，或切回「全部页面」。</p>
+          <p className="text-body font-medium">没有匹配的页面</p>
+          <p className="text-muted-foreground mt-1 text-label">
+            换个中文页名或路径关键词，或切回「全部页面」。
+          </p>
         </div>
       )}
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
