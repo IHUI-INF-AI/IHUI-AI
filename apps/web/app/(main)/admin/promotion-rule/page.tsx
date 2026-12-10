@@ -3,9 +3,10 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
-import { ChevronLeft, ChevronRight, Percent, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Percent, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button, SearchInput } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
+import { DataTable, type Column } from '@/components/data'
 import { CrudFormDialog, useCrudResource, type CrudField } from '@/components/admin/crud-resource'
 import type { PromotionRule, PromotionStatus } from './types'
 
@@ -21,7 +22,6 @@ const STATUS_LABEL: Record<PromotionStatus, string> = {
   paused: '已暂停',
   expired: '已过期',
 }
-const c = 'px-4 py-3'
 const fmt = (v: string | null) => (v ? v.replace('T', ' ').slice(0, 16) : '—')
 
 const FORM_FIELDS: CrudField[] = [
@@ -81,8 +81,58 @@ export default function AdminPromotionRulePage() {
     basePath: '/api/admin/promotions/rules',
     queryKey: ['admin', 'promotion-rule'],
   })
-  const { list, total, totalPages } = crud
-  const head = ['规则名称', '类型', '优惠', '状态', '时间', '操作']
+  const { list, total } = crud
+  const columns: Column<PromotionRule>[] = [
+    {
+      key: 'name',
+      title: '规则名称',
+      render: (row) => <span className="font-medium">{row.name}</span>,
+    },
+    { key: 'type', title: '类型' },
+    {
+      key: 'discount',
+      title: '优惠',
+      align: 'right',
+      render: (row) => (
+        <span className="tabular-nums">
+          {row.discount}
+          {row.discountType === 'percent' ? '%' : ' 元'}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (row) => (
+        <span className={`rounded px-2 py-0.5 text-label ${BADGE[row.status]}`}>
+          {STATUS_LABEL[row.status]}
+        </span>
+      ),
+    },
+    {
+      key: 'time',
+      title: '时间',
+      render: (row) => (
+        <span className="text-label text-muted-foreground">
+          {fmt(row.startTime)} ~ {fmt(row.endTime)}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      render: (row) => (
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="icon-sm" onClick={() => crud.openEdit(row)}>
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="icon-sm" onClick={() => void crud.remove(row.id)}>
+            <Trash2 className="h-4 w-4 text-rose-500" />
+          </Button>
+        </div>
+      ),
+    },
+  ]
   return (
     <div className="space-y-4 px-4 py-4">
       <BackButton />
@@ -95,7 +145,7 @@ export default function AdminPromotionRulePage() {
           <SearchInput
             value={crud.search}
             onChange={(e) => crud.setSearch(e.target.value)}
-            placeholder="__PLACEHOLDER__"
+            placeholder="搜索规则名称"
             size="lg"
             wrapperClassName="w-full sm:w-64"
           />
@@ -105,92 +155,15 @@ export default function AdminPromotionRulePage() {
           </Button>
         </div>
       </div>
-      <div className="rounded-lg border border-border bg-card">
-        <div className="overflow-x-auto">
-          <table className="w-full text-body">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                {head.map((h) => (
-                  <th key={h} className={`${c} font-medium`}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {!list.length ? (
-                <tr>
-                  <td
-                    colSpan={head.length}
-                    className={`${c} py-8 text-center text-muted-foreground`}
-                  >
-                    {crud.isLoading ? '…' : '暂无数据'}
-                  </td>
-                </tr>
-              ) : (
-                list.map((row: PromotionRule) => (
-                  <tr key={row.id}>
-                    <td className={`${c} font-medium`}>{row.name}</td>
-                    <td className={c}>{row.type}</td>
-                    <td className={`${c} tabular-nums`}>
-                      {row.discount}
-                      {row.discountType === 'percent' ? '%' : ' 元'}
-                    </td>
-                    <td className={c}>
-                      <span className={`rounded px-2 py-0.5 text-label ${BADGE[row.status]}`}>
-                        {STATUS_LABEL[row.status]}
-                      </span>
-                    </td>
-                    <td className={`${c} text-label text-muted-foreground`}>
-                      {fmt(row.startTime)} ~ {fmt(row.endTime)}
-                    </td>
-                    <td className={c}>
-                      <div className="flex items-center gap-1">
-                        <Button variant="ghost" size="icon-sm" onClick={() => crud.openEdit(row)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => void crud.remove(row.id)}
-                        >
-                          <Trash2 className="h-4 w-4 text-rose-500" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">共 {total} 条</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={crud.page <= 1}
-            onClick={() => crud.setPage(crud.page - 1)}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            上一页
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {crud.page} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={crud.page >= totalPages}
-            onClick={() => crud.setPage(crud.page + 1)}
-          >
-            下一页
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <DataTable
+        columns={columns}
+        data={list}
+        rowKey={(row) => row.id}
+        loading={crud.isLoading}
+        emptyState={<div className="py-3">暂无促销规则</div>}
+        pagination={{ page: crud.page, pageSize: crud.pageSize, total }}
+        onPageChange={crud.setPage}
+      />
       <CrudFormDialog
         open={!!crud.dialog}
         mode={crud.dialog?.mode ?? 'create'}
