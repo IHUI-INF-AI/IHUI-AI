@@ -92,7 +92,8 @@
 .mcd-scope-action {
   flex-shrink: 0;
   color: var(--color-primary);
-  font-weight: 500;
+  /* 2026-12-10 单源收口：字重取 tokens.css 的 --text-strong--font-weight(=500)，不写裸 500 */
+  font-weight: var(--text-strong--font-weight, 500);
 }
 
 .mcd-panel-body {

@@ -18,6 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -43,6 +44,7 @@ import { NavBar } from '../components/NavBar'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { Drawer, type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import TabBar, { type TabBarKey } from '../components/TabBar'
+import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -101,6 +103,7 @@ export default function CommunityMainScreen(): React.JSX.Element {
   const { user } = useAuth()
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
+  const insets = useSafeAreaInsets()
   const blurTargetRef = useRef<View | null>(null)
 
   const [drawerVisible, setDrawerVisible] = useState(false)
@@ -374,7 +377,9 @@ export default function CommunityMainScreen(): React.JSX.Element {
           onVoiceHint={() => showHostToast(labels.voiceHint, { kind: 'info' })}
           onImageHint={() => showHostToast(labels.imageHint, { kind: 'info' })}
           contentPaddingTop={NAV_CHROME_OVERLAY_HEIGHT}
-          contentPaddingBottom={180}
+          // 2026-12-10 单源收口：原硬编码 180 比 tabBarScrollReserve() 的 108 多出 72，
+          // 横屏 360dp 屏高下等于一半内容被一段不存在的"预留"挤掉（h5 分类 chip 被切）。
+          contentPaddingBottom={tabBarScrollReserve(insets.bottom)}
         />
       </BlurTargetView>
 
@@ -385,7 +390,9 @@ export default function CommunityMainScreen(): React.JSX.Element {
         blurTarget={blurTargetRef}
       >
         <NavBar
-          title=""
+          // 2026-12-10 真机 h5 实拍：title="" 让整条约 56dp 的玻璃顶栏完全空白，
+          // 读起来像渲染失败。顶栏必须有身份字（下方大标题「智汇AI」是内容标题，不冲突）。
+          title={t('tabBar.chat')}
           showBack={false}
           leftActions={[
             {

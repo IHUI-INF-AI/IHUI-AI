@@ -227,12 +227,19 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     searchField: { flex: 1, minWidth: 0, justifyContent: 'center' },
+    /**
+     * 左侧放大镜（2026-12-10 兼作提交入口）：原来框外还有一颗 40×40 品牌实底圆钮，
+     * 与框内放大镜重复、又挤掉输入宽度（真机 h5 实拍李总点名）。
+     * 现只在框内保留这一颗，点它=立即重查（keyword 本身 300ms 防抖已自动搜）。
+     * paddingHorizontal 把 16 图标的点击热区撑到 32，符合最小可点尺寸。
+     */
     searchLeading: {
       position: 'absolute',
-      left: rnSpacing.md,
+      left: rnSpacing.sm,
       top: 0,
       bottom: 0,
       justifyContent: 'center',
+      paddingHorizontal: rnSpacing.xs,
     },
     searchTrailing: {
       position: 'absolute',
@@ -252,15 +259,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingLeft: rnSpacing['3xl'] + rnSpacing.xs,
       paddingRight: rnSpacing.md,
       fontSize: rnType.body.size,
-    },
-    searchBtn: {
-      backgroundColor: tk.brand.cta,
-      color: tk.brand.ctaForeground,
-      width: 40,
-      height: rnControlHeight.medium,
-      borderRadius: RADIUS_FULL,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     glyphBtn: {
       width: 44,
@@ -534,9 +532,15 @@ export function CommunityHomeScreen({
               onSubmitEditing={onSearch}
               returnKeyType="search"
             />
-            <View style={styles.searchLeading} pointerEvents="none">
+            <TouchableOpacity
+              activeOpacity={0.6}
+              style={styles.searchLeading}
+              onPress={onSearch}
+              accessibilityRole="button"
+              accessibilityLabel={labels.searchPlaceholder}
+            >
               <Search size={16} color={txt.secondary} />
-            </View>
+            </TouchableOpacity>
             {onVoiceHint || onImageHint ? (
               <View style={styles.searchTrailing}>
                 {onVoiceHint ? (
@@ -564,15 +568,6 @@ export function CommunityHomeScreen({
               </View>
             ) : null}
           </View>
-          <TouchableOpacity
-            activeOpacity={0.6}
-            style={styles.searchBtn}
-            onPress={onSearch}
-            accessibilityRole="button"
-            accessibilityLabel={labels.searchPlaceholder}
-          >
-            <Search size={16} color={tk.brand.ctaForeground} />
-          </TouchableOpacity>
         </View>
       </View>
 

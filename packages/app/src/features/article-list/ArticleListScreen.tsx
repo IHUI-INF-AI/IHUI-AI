@@ -167,51 +167,56 @@ export function ArticleListScreen({
     >
       {/* header 始终渲染 — 保持页面框架可见(修复 P1 全灰屏连导航消失);宿主已有导航栏时隐藏 */}
 
-      {/* 搜索栏:显式 props 控制,不传 onKeywordChange 则整段不存在 */}
-      {onKeywordChange ? (
-        <View style={styles.searchWrap}>
-          <SearchInput
-            value={keyword}
-            onChangeText={onKeywordChange}
-            onSubmit={onSearch}
-            placeholder={searchPlaceholder}
+      {/**
+       * 2026-12-10 真机 i5 定谳：contentTopPadding 原来只加在 FlatList 的 contentContainerStyle，
+       * 排在列表**之前**的搜索栏与分类栏完全没避让悬浮顶栏 —— 「全部 ∨」半截穿出玻璃条下沿
+       * (y≈170-228 跨过顶栏底边 188)，顶部还留出一大片空白带。
+       * 避让上移到统一容器：谁在最上面谁吃 paddingTop，列表不再重复留白。
+       */}
+      <View style={{ flex: 1, paddingTop: contentTopPadding }}>
+        {/* 搜索栏:显式 props 控制,不传 onKeywordChange 则整段不存在 */}
+        {onKeywordChange ? (
+          <View style={styles.searchWrap}>
+            <SearchInput
+              value={keyword}
+              onChangeText={onKeywordChange}
+              onSubmit={onSearch}
+              placeholder={searchPlaceholder}
+              colorScheme={colorScheme}
+            />
+          </View>
+        ) : null}
+
+        {/* 分类栏:与广场屏复用同一份 CategoryMenu,不重复实现 */}
+        {categories && categories.length > 0 && onSelectCategory ? (
+          <CategoryMenu
+            items={categories}
+            selectedId={selectedCategory ?? null}
+            onSelect={onSelectCategory}
             colorScheme={colorScheme}
           />
-        </View>
-      ) : null}
+        ) : null}
 
-      {/* 分类栏:与广场屏复用同一份 CategoryMenu,不重复实现 */}
-      {categories && categories.length > 0 && onSelectCategory ? (
-        <CategoryMenu
-          items={categories}
-          selectedId={selectedCategory ?? null}
-          onSelect={onSelectCategory}
-          colorScheme={colorScheme}
-
-
-        />
-      ) : null}
-
-      {/* 内容区:根据状态条件渲染,header 框架始终可见 */}
-      {showSkeleton ? (
-        /* P1 修复:骨架屏替代纯文字"加载中...",模拟文章卡片占位 */
-        <ScreenSkeleton variant="card" count={SKELETON_COUNT} colorScheme={colorScheme} />
-      ) : showError ? (
-        /* P3 修复:错误态居中显示图标 + 错误文字 + 重试按钮 */
-        <ErrorState
-          message={error}
-          onRetry={onRetry}
-          retryLabel={t('common.retry')}
-          colorScheme={colorScheme}
-        />
-      ) : (
-        <FlatList<ArticleListItem>
-          data={listData}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={[
-            styles.listBody,
-            { paddingTop: contentTopPadding, paddingBottom: contentBottomPadding },
-          ]}
+        {/* 内容区:根据状态条件渲染,header 框架始终可见 */}
+        {showSkeleton ? (
+          /* P1 修复:骨架屏替代纯文字"加载中...",模拟文章卡片占位 */
+          <ScreenSkeleton variant="card" count={SKELETON_COUNT} colorScheme={colorScheme} />
+        ) : showError ? (
+          /* P3 修复:错误态居中显示图标 + 错误文字 + 重试按钮 */
+          <ErrorState
+            message={error}
+            onRetry={onRetry}
+            retryLabel={t('common.retry')}
+            colorScheme={colorScheme}
+          />
+        ) : (
+          <FlatList<ArticleListItem>
+            data={listData}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={[
+              styles.listBody,
+              { paddingBottom: contentBottomPadding },
+            ]}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           onEndReached={onEndReached}
@@ -302,6 +307,7 @@ export function ArticleListScreen({
           }}
         />
       )}
+      </View>
 
       {/* 返回顶部:外观/几何由共享 ScrollJumpButton 单一源给出 */}
       {showBackTop && onBackToTop && showTopBtn ? (

@@ -35,6 +35,7 @@ import { NativeGlassSurface } from './NativeGlassSurface'
 import {
   TAB_BAR_DOCKED_GAP_PX,
   TAB_BAR_RADIUS,
+  isTabBarShortViewport,
   tabBarFloatGap,
   tabBarHeightFor,
   tabBarStyleSheet,
@@ -135,6 +136,9 @@ export default function TabBar({
   /** 原生 2× 字号:5 等分每格约 74dp,「AI应用」已比旧「AI应用商店」短;
    *  改为横向滚动、每项按标签实际宽度撑开,和 Web 端同一收口口径。 */
   const tabBarScrollable = Platform.OS === 'web' || fontScale >= 1.5
+  // 矮屏（手机横屏 <480dp）：胶囊收到 50、图标槽 30、item 垂直 padding 归零。
+  // 大字号档优先保字号，不吃紧凑档（那是无障碍刚需）。
+  const compact = fontScale < 1.5 && isTabBarShortViewport()
   // 2× 字号下胶囊同步加高,避免标签/图标贴住上下边;内容避让由 tabBarScrollReserve 同源放大。
   const barHeight = tabBarHeightFor(fontScale)
 
@@ -225,15 +229,20 @@ export default function TabBar({
             width: event.nativeEvent.layout.width,
           }
         }}
-        style={[tabBarStyleSheet.item, tabBarScrollable && tabBarStyleSheet.itemWeb]}
+        style={[
+          tabBarStyleSheet.item,
+          compact && tabBarStyleSheet.itemCompact,
+          tabBarScrollable && tabBarStyleSheet.itemWeb,
+        ]}
       >
         {/* 2026-12-09 移除选中态顶部蓝条:液态玻璃胶囊里一条 3px 实色横杠会画在
             圆角外沿(真机截图可见"胶囊左上角一条蓝色浮线"),且与玻璃材质不搭。
             选中态已由"图标光晕 + 强调色加粗标签 + 字号 +1"三重区分,足够清晰。 */}
-        <TabBarIcon tab={tab} isActive={isActive} />
+        <TabBarIcon tab={tab} isActive={isActive} compact={compact} />
         <Text
           style={[
             tabBarStyleSheet.label,
+            compact && tabBarStyleSheet.labelCompact,
             isActive ? tabBarStyleSheet.labelActive : tabBarStyleSheet.labelInactive,
           ]}
           numberOfLines={1}
@@ -316,9 +325,11 @@ export default function TabBar({
               Platform.OS === 'android' && {
                 backgroundColor: withAlpha(
                   // 浅色用"冷蓝灰玻璃"而不是纯白:白底页面上纯白胶囊会和页面融成一片。
-                  // 有 BlurView 时只留 28% 底色,让蓝 tint 层去定色;无模糊才用 0.78 保可读。
-                  resolvedTheme === 'dark' ? tokens.surface.dark : '#d9e7f6',
-                  androidBlur ? 0.28 : 0.78,
+                  // 有 BlurView 时只留 62% 底色(2026-12-10 由 28% 提高):28% 时高饱和横幅
+                  // 直接透上来，未选中标签读不出；62% 仍透光但标签有稳定底。
+                  // 无模糊才用 0.86 保可读。
+                  resolvedTheme === 'dark' ? tokens.surface.dark : '#dbe9f6',
+                  androidBlur ? 0.62 : 0.86,
                 ),
               },
           ]}
@@ -337,7 +348,11 @@ export default function TabBar({
               ]}
               cornerRadius={TAB_BAR_RADIUS}
               variant="clear"
-              tintColor={withAlpha('#c7e0f5', 0.52)}
+              // 2026-12-10 真机可读性定谳：原 0.52 的冷蓝 tint 在首页红/黄/蓝轮播横幅经过时，
+              // 玻璃几乎全透，「公司/资讯/我的」灰标签与底图撞色读不出来（h4/i2/i4/i8 连续四张实拍）。
+              // 提到 0.72：仍看得出底下有内容在动（保住液态玻璃的介质感），但标签始终落在
+              // 一层稳定冷白底上。这是可读性优先于通透感的取舍（AGENTS.md §0 以人为本）。
+              tintColor={withAlpha('#dbe9f6', 0.72)}
               blurRadius={24}
               backdropSource={nativeBackdrop}
               refraction={false}
@@ -396,9 +411,11 @@ export default function TabBar({
 interface TabBarIconProps {
   tab: TabBarItemConfig
   isActive: boolean
+  /** 矮屏（手机横屏）紧凑档：图标槽 30 代替 32，给 50 高胶囊让出 2dp */
+  compact?: boolean
 }
 
-function TabBarIcon({ tab, isActive }: TabBarIconProps) {
+function TabBarIcon({ tab, isActive, compact = false }: TabBarIconProps) {
   // 双图模式:各自独立 inactive/active 资源(对齐原 tabbar_1~5 图标)。
   // 2026-12-09 语义对齐:社区 Users、公司 Building2、资讯 Newspaper 改用矢量线稿,
   // 与小程序新图标同义;AI应用仍用应用袋、我的仍用用户剪影,不额外改素材。
@@ -428,11 +445,11 @@ function TabBarIcon({ tab, isActive }: TabBarIconProps) {
           ? Newspaper
           : null
   return (
-    <View style={tabBarStyleSheet.iconSlot}>
+    <View style={[tabBarStyleSheet.iconSlot, compact && tabBarStyleSheet.iconSlotCompact]}>
       {GlyphIcon ? (
         <Animated.View style={{ transform: [{ scale }] }}>
           <GlyphIcon
-            size={24}
+            size={compact ? 20 : 24}
             color={isActive ? tokens.brand.DEFAULT : tokens.text.secondary}
             strokeWidth={1.9}
           />
@@ -440,7 +457,11 @@ function TabBarIcon({ tab, isActive }: TabBarIconProps) {
       ) : (
         <Animated.Image
           source={{ uri: isActive ? tab.iconActive : tab.iconInactive }}
-          style={[tabBarStyleSheet.icon, { transform: [{ scale }] }]}
+          style={[
+            tabBarStyleSheet.icon,
+            compact && tabBarStyleSheet.iconCompact,
+            { transform: [{ scale }] },
+          ]}
           tintColor={isActive ? undefined : tokens.text.secondary}
         />
       )}
