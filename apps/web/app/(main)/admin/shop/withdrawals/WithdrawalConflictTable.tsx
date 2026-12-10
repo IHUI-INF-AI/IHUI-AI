@@ -8,7 +8,6 @@ import { useTranslations } from 'next-intl'
 import {
   Button,
   Label,
-  Loader2,
   RotateCcw,
   SearchInput,
   Select,
@@ -20,10 +19,10 @@ import {
 import { cn } from '@/lib/utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { formatDate } from '@/lib/date-utils'
+import { DataTable, type Column } from '@/components/data'
 
 import type { useWithdrawalConflicts } from './useWithdrawalConflicts'
-import type { WithdrawalConflictKind } from './types'
-import { ListPager } from '@/components/common'
+import { PAGE_SIZE, type WithdrawalConflictKind } from './types'
 
 const KIND_LABEL: Record<WithdrawalConflictKind, string> = {
   wechat_payment_no: 'withdrawals.conflict.kindWechat',
@@ -43,13 +42,100 @@ export function WithdrawalConflictTable(props: Props) {
     setPage,
     list,
     total,
-    totalPages,
     loading,
     error,
     resolveMut,
     handleResolve,
   } = props
   const t = useTranslations('admin.shop')
+
+  const columns: Column<Props['list'][number]>[] = [
+    {
+      key: 'kind',
+      title: t('withdrawals.conflict.columns.kind'),
+      render: (c) => (
+        <span className="text-label text-muted-foreground">
+          {t(KIND_LABEL[c.kind] ?? 'withdrawals.conflict.kindWechat')}
+        </span>
+      ),
+    },
+    {
+      key: 'transferBillNo',
+      title: t('withdrawals.conflict.columns.transferBillNo'),
+      render: (c) => <span className="font-mono text-label">{c.transferBillNo}</span>,
+    },
+    {
+      key: 'outBillNo',
+      title: t('withdrawals.conflict.columns.outBillNo'),
+      render: (c) => <span className="font-mono text-label">{c.outBillNo}</span>,
+    },
+    {
+      key: 'ownerPartnerTradeNo',
+      title: t('withdrawals.conflict.columns.ownerPartnerTradeNo'),
+      render: (c) => <span className="font-mono text-label">{c.ownerPartnerTradeNo ?? '-'}</span>,
+    },
+    {
+      key: 'attemptCount',
+      title: t('withdrawals.conflict.columns.attempts'),
+      render: (c) => c.attemptCount,
+    },
+    {
+      key: 'lastSeenAt',
+      title: t('withdrawals.conflict.columns.lastSeenAt'),
+      render: (c) => (
+        <span className="text-label text-muted-foreground">{formatDate(c.lastSeenAt)}</span>
+      ),
+    },
+    {
+      key: 'status',
+      title: t('withdrawals.conflict.columns.status'),
+      render: (c) => (
+        <>
+          <span
+            className={cn(
+              'inline-flex items-center rounded-md px-2 py-0.5 text-label',
+              c.status === 'open'
+                ? 'bg-amber-500/10 text-amber-600'
+                : 'bg-emerald-500/10 text-emerald-600',
+            )}
+          >
+            {c.status === 'open'
+              ? t('withdrawals.conflict.statusOpen')
+              : t('withdrawals.conflict.statusResolved')}
+          </span>
+          {c.resolutionNote ? (
+            <div className="mt-1 max-w-48 break-words text-label text-muted-foreground">
+              {c.resolutionNote}
+            </div>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('withdrawals.conflict.columns.actions'),
+      align: 'right',
+      render: (c) =>
+        c.status === 'open' ? (
+          <HasPermi code="ai:withdrawaldetail:edit">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={resolveMut.isPending}
+              onClick={() => handleResolve(c)}
+            >
+              {resolveMut.isPending
+                ? t('withdrawals.conflict.resolving')
+                : t('withdrawals.conflict.resolve')}
+            </Button>
+          </HasPermi>
+        ) : (
+          <span className="text-label text-muted-foreground">
+            {c.resolvedAt ? formatDate(c.resolvedAt) : '-'}
+          </span>
+        ),
+    },
+  ]
 
   return (
     <>
@@ -92,125 +178,21 @@ export function WithdrawalConflictTable(props: Props) {
 
       <p className="text-body text-muted-foreground">{t('withdrawals.conflict.subtitle')}</p>
 
-      <div className="overflow-x-auto ui-card rounded-lg border">
-        <table className="w-full text-body">
-          <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-            <tr>
-              <th className="px-4 py-2.5 font-medium">{t('withdrawals.conflict.columns.kind')}</th>
-              <th className="px-4 py-2.5 font-medium">
-                {t('withdrawals.conflict.columns.transferBillNo')}
-              </th>
-              <th className="px-4 py-2.5 font-medium">
-                {t('withdrawals.conflict.columns.outBillNo')}
-              </th>
-              <th className="px-4 py-2.5 font-medium">
-                {t('withdrawals.conflict.columns.ownerPartnerTradeNo')}
-              </th>
-              <th className="px-4 py-2.5 font-medium">
-                {t('withdrawals.conflict.columns.attempts')}
-              </th>
-              <th className="px-4 py-2.5 font-medium">
-                {t('withdrawals.conflict.columns.lastSeenAt')}
-              </th>
-              <th className="px-4 py-2.5 font-medium">
-                {t('withdrawals.conflict.columns.status')}
-              </th>
-              <th className="px-4 py-2.5 text-right font-medium">
-                {t('withdrawals.conflict.columns.actions')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                </td>
-              </tr>
-            ) : error ? (
-              <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-destructive">
-                  {t('withdrawals.conflict.loadFailed')}
-                </td>
-              </tr>
-            ) : list.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">
-                  {t('withdrawals.conflict.empty')}
-                </td>
-              </tr>
-            ) : (
-              list.map((c) => (
-                <tr key={c.id} className="hover:bg-muted/30">
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">
-                    {t(KIND_LABEL[c.kind] ?? 'withdrawals.conflict.kindWechat')}
-                  </td>
-                  <td className="px-4 py-2.5 font-mono text-label">{c.transferBillNo}</td>
-                  <td className="px-4 py-2.5 font-mono text-label">{c.outBillNo}</td>
-                  <td className="px-4 py-2.5 font-mono text-label">
-                    {c.ownerPartnerTradeNo ?? '-'}
-                  </td>
-                  <td className="px-4 py-2.5">{c.attemptCount}</td>
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">
-                    {formatDate(c.lastSeenAt)}
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center rounded-md px-2 py-0.5 text-label',
-                        c.status === 'open'
-                          ? 'bg-amber-500/10 text-amber-600'
-                          : 'bg-emerald-500/10 text-emerald-600',
-                      )}
-                    >
-                      {c.status === 'open'
-                        ? t('withdrawals.conflict.statusOpen')
-                        : t('withdrawals.conflict.statusResolved')}
-                    </span>
-                    {c.resolutionNote ? (
-                      <div className="mt-1 max-w-48 break-words text-label text-muted-foreground">
-                        {c.resolutionNote}
-                      </div>
-                    ) : null}
-                  </td>
-                  <td className="px-4 py-2.5 text-right">
-                    {c.status === 'open' ? (
-                      <HasPermi code="ai:withdrawaldetail:edit">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={resolveMut.isPending}
-                          onClick={() => handleResolve(c)}
-                        >
-                          {resolveMut.isPending
-                            ? t('withdrawals.conflict.resolving')
-                            : t('withdrawals.conflict.resolve')}
-                        </Button>
-                      </HasPermi>
-                    ) : (
-                      <span className="text-label text-muted-foreground">
-                        {c.resolvedAt ? formatDate(c.resolvedAt) : '-'}
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {totalPages > 1 && (
-        <ListPager
-          summary={t('withdrawals.total', { total, page, totalPages })}
-          page={page}
-          totalPages={totalPages}
-          prevLabel={t('withdrawals.prev')}
-          nextLabel={t('withdrawals.next')}
-          onPrev={() => setPage((p) => Math.max(1, p - 1))}
-          onNext={() => setPage((p) => p + 1)}
-        />
-      )}
+      <DataTable
+        columns={columns}
+        data={error ? [] : list}
+        rowKey={(c) => c.id}
+        loading={loading}
+        emptyState={
+          error ? (
+            <span className="text-destructive">{t('withdrawals.conflict.loadFailed')}</span>
+          ) : (
+            t('withdrawals.conflict.empty')
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
+      />
     </>
   )
 }
