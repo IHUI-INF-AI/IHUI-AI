@@ -32,6 +32,8 @@ export interface EmptyProps {
   icon?: string | LucideIcon
   actionText?: string
   onAction?: () => void
+  /** 紧凑档:列表格 / 面板内用(不占满屏、密度低一档)。整屏空态不要传。 */
+  dense?: boolean
 }
 
 const DEFAULT_ICON = PackageOpen
@@ -45,6 +47,7 @@ export default function Empty({
   icon = DEFAULT_ICON,
   actionText,
   onAction,
+  dense = false,
 }: EmptyProps): React.JSX.Element {
   const { t } = useI18n()
   const text = textProp ?? t('common.empty')
@@ -69,6 +72,7 @@ export default function Empty({
       title={text}
       actionLabel={actionText}
       onAction={actionText && onAction ? onAction : undefined}
+      dense={dense}
     />
   )
 }
