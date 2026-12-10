@@ -5212,7 +5212,7 @@
         "allTypes": "すべてのタイプ",
         "noAccounts": "アカウントなし",
         "noFlows": "取引なし",
-        "subtitle": "ユーザー資金アカウントと取引",
+        "subtitle": "ユーザー資金アカウントの残高と累計収支",
         "tabAccounts": "アカウント",
         "tabFlows": "取引",
         "table": {

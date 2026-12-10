@@ -134,8 +134,6 @@
 // input: apps/web/app/(main)/admin/edu/learn/recorded/page.tsx 2a8e62d3a276c265e4db61071d5862f21ae3337ffadf366f06ba190e87d4079c
 // input: apps/web/app/(main)/admin/edu/learn/records/page.tsx 9b9a8b2e48b35492ea871eb2850276b010269c1dfd69664ffe537fe9361b73bb
 // input: apps/web/app/(main)/admin/edu/learn/remind/page.tsx d708b43b7437a1b6a264b7fc48d82e8ce76c9ba3a94fe4b992accc4ebf12e45c
-// input: apps/web/app/(main)/admin/edu/learn/signup-batch/page.tsx 7eb2549edcec414d76fc52108204d6b04e4e23b1d020530082745900b34ff245
-// input: apps/web/app/(main)/admin/edu/learn/signup-batchlesson/page.tsx a854b82a2b1acc76edcf1cc112708d2231548670732a9055e5166a7706f8d1e0
 // input: apps/web/app/(main)/admin/edu/learn/topics/page.tsx b2e577598e95407efbff38a82654ef59fd6988f41a3c9ee90f86550eac44304e
 // input: apps/web/app/(main)/admin/edu/organization/page.tsx b919a5968ca60abf8c433f0a1a6376d715d99248a1a0100642d87a5f74ebf6af
 // input: apps/web/app/(main)/admin/edu/page.tsx f6bf2a819715a4272601665a5001b62c5e447185452d64d5ce846a73d1a3fe3a
@@ -225,7 +223,6 @@
 // input: apps/web/app/(main)/admin/notification-preferences/page.tsx b1dda24332b4e81f6066db7c2697de81fc248558090ad755ba0dd0729f41fabf
 // input: apps/web/app/(main)/admin/oauth-audit-dashboard/page.tsx 5e6966aa2c11ddaca1eb5b0bf6d0e1b9929ab370f0ef569ded6826974be26e98
 // input: apps/web/app/(main)/admin/oauth/apps/page.tsx e6a751d5ef33e54ddd98c045eb5ce2888340e03e9d1024a31cb2f18a506ef53b
-// input: apps/web/app/(main)/admin/oauth/audit/page.tsx 65f9c475c1caea35fe7b4d9b1ef15ce55fa2923bd9a753111337d1ef62426cab
 // input: apps/web/app/(main)/admin/oauth/tokens/page.tsx 2c36c4187a8386d67076d099fe10a1b4084d74fcc94df85845c15c247668ae2e
 // input: apps/web/app/(main)/admin/online-users/page.tsx af17521f298a1adeee812e2e74b16fd7dfd0f9f4bdb220a39fb57958b2c24b66
 // input: apps/web/app/(main)/admin/orders/page.tsx dd509ecc263d20bb0e4a87af4171a12771552c191f6a82c7e22893704a15484c
@@ -1077,8 +1074,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/edu/learn/recorded', param: false, group: 'admin' },
   { path: '/admin/edu/learn/records', param: false, group: 'admin' },
   { path: '/admin/edu/learn/remind', param: false, group: 'admin' },
-  { path: '/admin/edu/learn/signup-batch', param: false, group: 'admin' },
-  { path: '/admin/edu/learn/signup-batchlesson', param: false, group: 'admin' },
   { path: '/admin/edu/learn/topics', param: false, group: 'admin' },
   { path: '/admin/edu/organization', param: false, group: 'admin' },
   { path: '/admin/edu/platform', param: false, group: 'admin' },
@@ -1167,7 +1162,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/notification-preferences', param: false, group: 'admin' },
   { path: '/admin/oauth-audit-dashboard', param: false, group: 'admin' },
   { path: '/admin/oauth/apps', param: false, group: 'admin' },
-  { path: '/admin/oauth/audit', param: false, group: 'admin' },
   { path: '/admin/oauth/tokens', param: false, group: 'admin' },
   { path: '/admin/online-users', param: false, group: 'admin' },
   { path: '/admin/orders', param: false, group: 'admin' },

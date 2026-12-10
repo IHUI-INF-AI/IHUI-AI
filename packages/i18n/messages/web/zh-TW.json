@@ -5483,7 +5483,7 @@
         "allTypes": "全部類型",
         "noAccounts": "暫無賬戶",
         "noFlows": "暫無流水",
-        "subtitle": "用戶資金賬戶與流水",
+        "subtitle": "用戶資金賬戶餘額與累計收支",
         "tabAccounts": "賬戶",
         "tabFlows": "流水",
         "table": {

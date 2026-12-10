@@ -77,14 +77,11 @@ export default function RelayAuthSessionsPage() {
   const listQuery = useQuery({
     queryKey: ['relay-auth-sessions'],
     queryFn: () =>
-      apiOrThrow<{ items: Session[] }>(
-        '/api/admin/relay/auth-sessions?includeTerminal=true&limit=100',
-      ),
+      apiOrThrow<{ items: Session[] }>('/api/relay/auth-sessions?includeTerminal=true&limit=100'),
   })
   const capsQuery = useQuery({
     queryKey: ['relay-auth-capabilities'],
-    queryFn: () =>
-      apiOrThrow<{ items: Capability[] }>('/api/admin/relay/auth-sessions/capabilities'),
+    queryFn: () => apiOrThrow<{ items: Capability[] }>('/api/relay/auth-sessions/capabilities'),
   })
 
   const sessions = listQuery.data?.items ?? []
@@ -104,7 +101,7 @@ export default function RelayAuthSessionsPage() {
 
   const pollAll = async () => {
     const r = await apiOrThrow<{ swept: unknown; polled: unknown }>(
-      '/api/admin/relay/auth-sessions/sweep',
+      '/api/relay/auth-sessions/sweep',
       {
         method: 'POST',
       },
@@ -173,7 +170,11 @@ export default function RelayAuthSessionsPage() {
             onClick={() => void pollAll()}
             disabled={listQuery.isFetching}
           >
-            {listQuery.isFetching ? <Loader2 className="animate-spin" /> : <RefreshCw className="size-4" aria-hidden />}
+            {listQuery.isFetching ? (
+              <Loader2 className="animate-spin" />
+            ) : (
+              <RefreshCw className="size-4" aria-hidden />
+            )}
             检查一次
           </Button>
           <Button size="sm" onClick={() => setCreateOpen(true)}>
@@ -270,11 +271,7 @@ export default function RelayAuthSessionsPage() {
                         onClick={() => pollOne.mutate(s.id)}
                         disabled={pollOne.isPending}
                       >
-                        {pollOne.isPending ? (
-                          <Loader2 className="animate-spin" />
-                        ) : (
-                          <RefreshCw />
-                        )}
+                        {pollOne.isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />}
                         检查
                       </Button>
                       <Button
