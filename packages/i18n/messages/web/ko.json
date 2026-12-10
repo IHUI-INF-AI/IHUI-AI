@@ -15884,7 +15884,28 @@
       "subtitle": "AI가 연습 문제를 채점하고 코멘트와 개선 제안 제공",
       "suggestions": "개선 제안",
       "title": "AI 채점",
-      "weaknesses": "보완점"
+      "weaknesses": "보완점",
+      "photoTitle": "AI 사진 채점(숙제)",
+      "photoSubtitle": "숙제를 촬영하거나 앨범에서 업로드하면 AI가 문항별로 채점하고 오답 원인까지 알려 줍니다. 모델도 선택할 수 있습니다.",
+      "subjectPlaceholder": "과목 선택(선택)",
+      "inputPlaceholder": "추가 요청(선택). 예: 3번 문제만 채점 / 고입 기준으로 채점",
+      "photoHint": "최대 {count}장. 문제 번호 순서대로 촬영하면 정확도가 높아집니다",
+      "camera": "촬영",
+      "album": "앨범",
+      "removePhoto": "이 사진 삭제",
+      "uploadFailed": "이미지 업로드 실패, 다시 시도하세요",
+      "modelLabel": "채점 모델",
+      "modelAuto": "자동(추천)",
+      "modelUsed": "사용 모델",
+      "modelFallback": "선택한 모델을 사용할 수 없어 사용 가능한 모델로 전환했습니다",
+      "noComment": "총평 없음",
+      "itemsTitle": "문항별 채점",
+      "itemIndex": "{index}번 문제",
+      "itemStudent": "학생 답안: ",
+      "itemCorrect": "정답: ",
+      "itemErrorType": "오답 원인: ",
+      "verdictUnknown": "판정 대기",
+      "photoEmpty": "숙제 사진을 촬영하거나 업로드해 원터치 채점"
     },
     "metaLearner": {
       "agentErrors": "에이전트 오류",
@@ -29740,7 +29761,15 @@
     "contentLabel": "내용: ",
     "submittedAtLabel": "제출 시간: ",
     "commentPlaceholder": "선택 사항, 채점 코멘트",
-    "submitGrade": "채점 제출"
+    "submitGrade": "채점 제출",
+    "aiHint": "AI가 제출물을 검토해 점수와 총평을 제시합니다(수동 입력 없음). 채택하면 성적에 저장됩니다.",
+    "aiGrading": "AI 채점 중...",
+    "aiNoComment": "총평 없음",
+    "aiStrengths": "장점",
+    "aiWeaknesses": "부족한 점",
+    "aiSuggestions": "개선 제안",
+    "aiReGrade": "다시 채점",
+    "aiAdopt": "채택 후 저장"
   },
   "eduMeal": {
     "mealTypes": {

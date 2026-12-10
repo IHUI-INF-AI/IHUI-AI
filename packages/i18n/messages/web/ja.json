@@ -15884,7 +15884,28 @@
       "subtitle": "AI が練習の回答を採点し,講評と改善提案を表示",
       "suggestions": "改善提案",
       "title": "AI 批改",
-      "weaknesses": "不足"
+      "weaknesses": "不足",
+      "photoTitle": "AI写真採点(宿題)",
+      "photoSubtitle": "宿題を撮影またはアルバムからアップロードすると、AIが設問ごとに採点し、誤りの原因まで示します。モデルも選択できます。",
+      "subjectPlaceholder": "科目を選択(任意)",
+      "inputPlaceholder": "追加の指示(任意)。例:3問目だけ採点 / 高校入試の基準で採点",
+      "photoHint": "最大{count}枚。問題番号の順に撮影すると精度が上がります",
+      "camera": "撮影",
+      "album": "アルバム",
+      "removePhoto": "この画像を削除",
+      "uploadFailed": "画像のアップロードに失敗しました。再試行してください",
+      "modelLabel": "採点モデル",
+      "modelAuto": "自動(推奨)",
+      "modelUsed": "使用モデル",
+      "modelFallback": "選択したモデルが使えないため、利用可能なモデルに切り替えました",
+      "noComment": "総評はありません",
+      "itemsTitle": "設問ごとの採点",
+      "itemIndex": "第{index}問",
+      "itemStudent": "生徒の解答: ",
+      "itemCorrect": "正解: ",
+      "itemErrorType": "誤りの原因: ",
+      "verdictUnknown": "判定待ち",
+      "photoEmpty": "宿題を撮影またはアップロードして、ワンタップで採点"
     },
     "metaLearner": {
       "agentErrors": "エージェントエラー",
@@ -29740,7 +29761,15 @@
     "contentLabel": "内容：",
     "submittedAtLabel": "提出日時：",
     "commentPlaceholder": "任意（添削コメント）",
-    "submitGrade": "添削を送信"
+    "submitGrade": "添削を送信",
+    "aiHint": "AIが提出物を評閱し、点数と講評を提示します(手入力なし)。採択すると成績に保存されます。",
+    "aiGrading": "AIが採点中...",
+    "aiNoComment": "総評はありません",
+    "aiStrengths": "良い点",
+    "aiWeaknesses": "改善点",
+    "aiSuggestions": "改善提案",
+    "aiReGrade": "再採点",
+    "aiAdopt": "採択して保存"
   },
   "eduMeal": {
     "mealTypes": {
