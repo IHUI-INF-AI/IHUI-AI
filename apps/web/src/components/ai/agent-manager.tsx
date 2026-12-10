@@ -9,7 +9,7 @@ import { Bot, Plus, Circle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 export interface AgentItem {
@@ -73,7 +73,7 @@ export function AgentManager({ agents, onSelect, onCreate, selectedId }: AgentMa
               const isSel = agent.id === selectedId
               return (
                 <li key={agent.id}>
-                  <button
+                  <TapTarget
                     type="button"
                     onClick={() => onSelect?.(agent.id)}
                     className={cn(
@@ -97,7 +97,7 @@ export function AgentManager({ agents, onSelect, onCreate, selectedId }: AgentMa
                         {agent.model}
                       </span>
                     )}
-                  </button>
+                  </TapTarget>
                 </li>
               )
             })}

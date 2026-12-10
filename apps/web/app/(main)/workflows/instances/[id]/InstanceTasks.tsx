@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { STATUS_BADGE } from './helpers'
 import { INSTANCE_STATUS_KEYS } from '../../helpers'
 import type { Task } from './types'
+import { TapTarget } from '@ihui/ui-react'
 
 interface Props {
   tasks: Task[]
@@ -50,7 +51,7 @@ function TaskRow({ task }: { task: Task }) {
   const [open, setOpen] = React.useState(false)
   return (
     <div className="rounded-lg border bg-card">
-      <button
+      <TapTarget
         type="button"
         onClick={() => setOpen((o) => !o)}
         className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted/30"
@@ -70,7 +71,7 @@ function TaskRow({ task }: { task: Task }) {
         >
           {t(INSTANCE_STATUS_KEYS[task.status] ?? 'instanceStatus.unknown')}
         </span>
-      </button>
+      </TapTarget>
       {open && (
         <div className="space-y-2 px-4 py-2 text-label">
           {task.error && (

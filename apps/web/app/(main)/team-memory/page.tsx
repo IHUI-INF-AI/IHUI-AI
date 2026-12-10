@@ -15,7 +15,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Plus, RefreshCw, Search } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { confirmDialog } from '@/components/feedback'
 import { Input } from '@/components/form'
 import {
@@ -182,7 +182,7 @@ export default function TeamMemoryPage() {
         </Button>
         <div className="ml-auto flex items-center gap-2">
           {(['', ...KINDS] as const).map((k) => (
-            <button
+            <TapTarget
               key={k || 'all'}
               type="button"
               onClick={() => {
@@ -194,7 +194,7 @@ export default function TeamMemoryPage() {
               }`}
             >
               {k ? t(`kind.${k}`) : t('kindAll')}
-            </button>
+            </TapTarget>
           ))}
         </div>
       </div>

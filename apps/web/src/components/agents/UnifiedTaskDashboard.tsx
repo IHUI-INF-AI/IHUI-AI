@@ -35,7 +35,7 @@ import {
   Square,
   X,
 } from 'lucide-react'
-import { Badge, Button, Input } from '@ihui/ui-react'
+import { Badge, Button, Input, TapTarget } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
@@ -763,7 +763,7 @@ export function UnifiedTaskDashboard() {
                 mentionCandidates.map((task) => {
                   const picked = mentions.some((m) => m.taskId === task.id)
                   return (
-                    <button
+                    <TapTarget
                       key={task.id}
                       type="button"
                       className={cn(
@@ -779,7 +779,7 @@ export function UnifiedTaskDashboard() {
                         <AtSign className="h-3 w-3 shrink-0 text-muted-foreground" />
                       )}
                       <span className="line-clamp-1">{task.name}</span>
-                    </button>
+                    </TapTarget>
                   )
                 })
               )}

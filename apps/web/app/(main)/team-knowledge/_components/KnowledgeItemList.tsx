@@ -13,7 +13,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Archive, History, Pencil, Plus, Rocket, Search } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { Input } from '@/components/form'
 import {
   listKnowledgeSpaceItems,
@@ -122,7 +122,7 @@ export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {
           </Button>
           <div className="ml-auto flex items-center gap-1">
             {(['', ...KINDS] as const).map((k) => (
-              <button
+              <TapTarget
                 key={k || 'kind-all'}
                 type="button"
                 onClick={() => setKindFilter(k)}
@@ -131,10 +131,10 @@ export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {
                 }`}
               >
                 {k ? t(`kind.${k}`) : t('kindAll')}
-              </button>
+              </TapTarget>
             ))}
             {(['', ...STATUSES] as const).map((s) => (
-              <button
+              <TapTarget
                 key={s || 'status-all'}
                 type="button"
                 onClick={() => setStatusFilter(s)}
@@ -145,7 +145,7 @@ export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {
                 }`}
               >
                 {s ? t(`status.${s}`) : t('statusAll')}
-              </button>
+              </TapTarget>
             ))}
           </div>
         </div>

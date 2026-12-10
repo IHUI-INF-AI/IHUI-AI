@@ -11,7 +11,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
 import { Input, Textarea } from '@/components/form'
 import type { TeamMemoryKind } from '@ihui/api-client'
 
@@ -58,7 +58,7 @@ export function MemoryEditPanel({
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {KINDS.map((k) => (
-            <button
+            <TapTarget
               key={k}
               type="button"
               onClick={() => onChange({ ...editing, kind: k })}
@@ -67,7 +67,7 @@ export function MemoryEditPanel({
               }`}
             >
               {t(`kind.${k}`)}
-            </button>
+            </TapTarget>
           ))}
         </div>
         <Input

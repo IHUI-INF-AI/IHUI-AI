@@ -30,6 +30,7 @@ import { fetchApi, getStreamBaseUrl } from '@/lib/api'
 import { buildWsUrl } from '@/lib/ws-url'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 interface AgentRow {
   agentId: string
@@ -361,7 +362,7 @@ export function AgentPanel() {
               <p className="px-3 py-3 text-label text-muted-foreground">{t('empty')}</p>
             ) : (
               filteredAgents.map((agent) => (
-                <button
+                <TapTarget
                   key={agent.agentId}
                   type="button"
                   onClick={() => selectAgent(agent)}
@@ -379,7 +380,7 @@ export function AgentPanel() {
                       {agent.description || agent.botName || agent.agentId}
                     </span>
                   </span>
-                </button>
+                </TapTarget>
               ))
             )}
           </div>

@@ -21,7 +21,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-import { Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { CAPABILITY_COUNT } from '@ihui/shared/capabilities'
 
 import { StartCommandBar } from '@/components/start/start-command-bar'
@@ -237,7 +237,7 @@ export default function StartClient() {
                         />
                       </Link>
                       {service.agentTool && (
-                        <button
+                        <TapTarget
                           type="button"
                           data-testid={`start-agent-${service.id}`}
                           onClick={() => {
@@ -253,7 +253,7 @@ export default function StartClient() {
                         >
                           {service.agentAutoSend ? 'AI 执行' : 'AI 预填'}
                           <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                        </button>
+                        </TapTarget>
                       )}
                     </div>
                   </CardContent>

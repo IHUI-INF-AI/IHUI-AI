@@ -22,6 +22,7 @@ import {
 } from '@/stores/agent-progress-pane'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 import { useAgentProgress } from '@/hooks/use-agent-progress'
+import { TapTarget } from '@ihui/ui-react'
 
 // 2026-11-16 用户定档:ChatMode 手动入口全部移除,进度条标题恒按"构建"语义展示
 // (发送链固定全工具开放,由 AI 自主决定是否使用工具)。
@@ -206,7 +207,7 @@ export function AgentProgressTrigger({
 
   const RowIcon = leftIcon ?? ModeIcon
   const triggerButton = (
-    <button
+    <TapTarget
       type="button"
       onClick={() => {
         togglePane()
@@ -265,7 +266,7 @@ export function AgentProgressTrigger({
           )}
         </>
       )}
-    </button>
+    </TapTarget>
   )
 
   // hover/focus 显示项目统一 Tooltip:实时任务名 + 快捷键提示,样式与项目全站一致

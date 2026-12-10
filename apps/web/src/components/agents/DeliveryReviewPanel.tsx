@@ -13,6 +13,7 @@ import { CitationBar } from '@/components/ai/progress-sections/citation-bar'
 import { TruncatedText } from '@/components/common/TruncatedText'
 import { openWorkspaceFileInIde } from '@/lib/workspace-file-open'
 import type { DeliverableFileChange, TaskDeliverables } from '@/types/agent-delivery'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * DeliveryReviewPanel — D27(2026-09-20 立)交付审查视图核心面板。
@@ -58,7 +59,7 @@ export function DeliveryFileChangeList({ files }: { files: DeliverableFileChange
       {files.map((f, i) => (
         // 2026-11-14(对标 DSH 交付卡可打开):存在的文件行可点开 IDE;
         // delete 行没有可打开的目标,用 disabled 明确"不可点",不挂死按钮。
-        <button
+        <TapTarget
           key={`${f.kind}-${f.path}-${i}`}
           type="button"
           disabled={f.kind === 'delete'}
@@ -104,7 +105,7 @@ export function DeliveryFileChangeList({ files }: { files: DeliverableFileChange
           <span className="shrink-0 tabular-nums text-size-badge text-rose-600 dark:text-rose-400">
             -{f.deletions}
           </span>
-        </button>
+        </TapTarget>
       ))}
     </div>
   )
@@ -184,7 +185,7 @@ export function DeliveryReviewPanel({ deliverables, loading = false }: DeliveryR
           </div>
           <div className="space-y-0.5">
             {deliverables.presentedFiles.map((f, i) => (
-              <button
+              <TapTarget
                 key={`${f.path}-${i}`}
                 type="button"
                 onClick={() => openWorkspaceFileInIde(f.path)}
@@ -200,7 +201,7 @@ export function DeliveryReviewPanel({ deliverables, loading = false }: DeliveryR
                     {f.description}
                   </span>
                 )}
-              </button>
+              </TapTarget>
             ))}
           </div>
         </div>

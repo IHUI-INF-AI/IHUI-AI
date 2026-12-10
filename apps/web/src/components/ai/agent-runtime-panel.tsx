@@ -28,6 +28,7 @@ import { permissionDecisionWord } from '@ihui/shared/chat'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 // 2026-09-14 接线 CollapsibleOutput 孤儿组件(规划 5.8 长输出折叠):运行时输出不再裸 pre-wrap 撑爆面板
 import { CollapsibleOutput } from '@/components/ai/collapsible-output'
+import { TapTarget } from '@ihui/ui-react'
 
 interface AgentRuntimePanelProps {
   className?: string
@@ -210,14 +211,14 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
             <Pause data-testid="status-paused" className="h-3.5 w-3.5 text-amber-500" />
           )}
           <div className="flex-1" />
-          <button
+          <TapTarget
             type="button"
             onClick={handleClear}
             disabled={status === 'running' || status === 'paused'}
             className="rounded-md px-2 py-1 text-label transition-colors hover:bg-accent disabled:opacity-40"
           >
             {t('clear')}
-          </button>
+          </TapTarget>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-3 thin-scroll">

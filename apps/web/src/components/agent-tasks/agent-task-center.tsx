@@ -29,15 +29,7 @@ import {
   Wrench,
 } from 'lucide-react'
 
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, TapTarget } from '@ihui/ui-react'
 import {
   ensureAgentDefaultWorkspace,
   getRecentWorkspaces,
@@ -419,7 +411,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
             <section className="min-w-0 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center rounded-lg border border-border bg-muted/30 p-1">
-                  <button
+                  <TapTarget
                     type="button"
                     onClick={() => changeMode('current')}
                     data-testid="agent-task-mode-current"
@@ -436,8 +428,8 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
                         {count}
                       </span>
                     ) : null}
-                  </button>
-                  <button
+                  </TapTarget>
+                  <TapTarget
                     type="button"
                     onClick={() => changeMode('history')}
                     data-testid="agent-task-mode-history"
@@ -454,7 +446,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
                         {count}
                       </span>
                     ) : null}
-                  </button>
+                  </TapTarget>
                 </div>
                 <div className="flex items-center gap-2">
                   {loading ? (

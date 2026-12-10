@@ -18,6 +18,7 @@ import {
   type AgentHookAction,
   type AgentHookEvent,
 } from '@/stores/agent-hooks'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * AgentHooksPanel — Hooks 事件系统配置面板(W28,2026-09-14 立,对齐 CodeBuddy Hooks)。
@@ -132,7 +133,7 @@ export function AgentHooksPanel() {
               data-testid={`agent-hook-item-${h.id}`}
               className="flex items-center gap-1.5 rounded-md border border-border px-2 py-1.5"
             >
-              <button
+              <TapTarget
                 type="button"
                 data-testid={`agent-hook-toggle-${h.id}`}
                 aria-pressed={h.enabled}
@@ -149,7 +150,7 @@ export function AgentHooksPanel() {
                     h.enabled ? 'translate-x-3.5' : 'translate-x-0.5',
                   )}
                 />
-              </button>
+              </TapTarget>
               <span className="min-w-0 flex-1 truncate text-label">
                 <span className="font-medium">{t(`event.${h.event}`)}</span>
                 <span className="text-muted-foreground">
