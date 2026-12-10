@@ -163,14 +163,22 @@ export interface ChatNoticeEntry extends ChatNotice {
  *   启动播报本身没有信息增量。
  * - 「请先完成人机验证」:这是表单填写引导,不是错误;现改为验证控件旁的
  *   内联提示(见 LoginWithTurnstile),不再写进留痕。
+ * - 「按模板监看 · 服务内部错误」:这是旧版后端未捕获异常时甩给用户的裸 500;
+ *   现路由已把启动失败翻成可执行的中文提示,这一句只剩历史噪声,不再展示。
  *
  * 只在**展示时**过滤,不删存储:历史记录仍可追溯,但不再把噪声顶到用户眼前。
  */
 const LEGACY_NOISE_PREFIXES: readonly string[] = ['桌面端部分功能正在准备中', '请先完成人机验证']
+/** 旧版「按模板监看」裸 500 的精确形态(容忍中点两侧空格);新版可执行提示不受影响。 */
+const LEGACY_TEMPLATE_INTERNAL_ERROR = /^按模板监看\s*[·•]\s*服务内部错误$/
 
 /** 是否为已知的历史噪声提示(展示层过滤用;不修改原始记录) */
 export function isLegacyNoticeNoise(notice: Pick<ChatNotice, 'text'>): boolean {
-  return LEGACY_NOISE_PREFIXES.some((prefix) => notice.text.startsWith(prefix))
+  const text = notice.text.trim()
+  return (
+    LEGACY_NOISE_PREFIXES.some((prefix) => text.startsWith(prefix)) ||
+    LEGACY_TEMPLATE_INTERNAL_ERROR.test(text)
+  )
 }
 
 /**
