@@ -13,6 +13,7 @@ import { toast } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { deleteGenApp, listMyApps, listTrashApps, restoreGenApp } from '@/gen-app/client'
 import type { GenAppDetail } from '@/gen-app/types'
+import { TapTarget } from '@ihui/ui-react'
 
 const STATUS_LABEL: Record<string, string> = {
   draft: '草稿',
@@ -267,7 +268,7 @@ export function GenAppsPanel() {
                     公开页
                   </Link>
                 ) : null}
-                <button
+                <TapTarget
                   type="button"
                   aria-label={`删除应用 ${app.name}`}
                   disabled={busyId === app.id}
@@ -279,7 +280,7 @@ export function GenAppsPanel() {
                   ) : (
                     <Trash2 className="h-3.5 w-3.5" />
                   )}
-                </button>
+                </TapTarget>
               </div>
             </article>
           ))}

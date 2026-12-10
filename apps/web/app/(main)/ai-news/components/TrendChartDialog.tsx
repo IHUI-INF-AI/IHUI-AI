@@ -9,7 +9,7 @@ import { TYPE_STEPS } from '@ihui/design-tokens'
 import { useTranslations } from 'next-intl'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { fetchAiTrendChart, type TrendChartData } from '@/lib/ai-news-api'
-import { CloseButton } from '@ihui/ui-react'
+import { CloseButton, TapTarget } from '@ihui/ui-react'
 import { formatCompact, getLocale } from '@/lib/number-format'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
@@ -120,7 +120,7 @@ export function TrendChartDialog({ itemId, title, open, onClose }: Props) {
         {/* 窗口切换 */}
         <div className="flex items-center gap-1.5 px-5 pt-3">
           {[7, 14].map((w) => (
-            <button
+            <TapTarget
               key={w}
               type="button"
               onClick={() => setWindow(w)}
@@ -131,7 +131,7 @@ export function TrendChartDialog({ itemId, title, open, onClose }: Props) {
               }`}
             >
               {w} {t('trendChart.days')}
-            </button>
+            </TapTarget>
           ))}
         </div>
 

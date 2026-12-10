@@ -22,7 +22,7 @@ import {
   CircleAlert,
 } from 'lucide-react'
 
-import { Button, Card, CardContent, SearchInput } from '@ihui/ui-react'
+import { Button, Card, CardContent, SearchInput, TapTarget } from '@ihui/ui-react'
 
 import { fetchAiWorldNews, fetchAiWorldNewsBrief, fetchAiWorldNewsFacets } from './helpers'
 import type { AiWorldItem, AiWorldNewsBrief, AiWorldNewsFacets } from './types'
@@ -467,7 +467,7 @@ export function NewsFeed() {
       <div className="space-y-3 rounded-xl border bg-card p-3">
         <div className="flex flex-wrap items-center gap-1">
           {SCOPES.map((item) => (
-            <button
+            <TapTarget
               key={item.key}
               type="button"
               onClick={() => {
@@ -486,7 +486,7 @@ export function NewsFeed() {
               >
                 {item.hint}
               </span>
-            </button>
+            </TapTarget>
           ))}
         </div>
 

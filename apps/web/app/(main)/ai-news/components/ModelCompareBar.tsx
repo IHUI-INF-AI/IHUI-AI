@@ -7,6 +7,7 @@
 import { useTranslations } from 'next-intl'
 import { X, GitCompare, Trash2 } from 'lucide-react'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
+import { TapTarget } from '@ihui/ui-react'
 
 interface Props {
   entries: LeaderboardEntry[]
@@ -42,14 +43,14 @@ export function ModelCompareBar({ entries, onRemove, onClear, onCompare }: Props
           </span>
         ))}
       </div>
-      <button
+      <TapTarget
         type="button"
         onClick={onClear}
         className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       >
         <Trash2 className="h-3 w-3" />
         {t('compare.clear')}
-      </button>
+      </TapTarget>
       <button
         type="button"
         onClick={onCompare}

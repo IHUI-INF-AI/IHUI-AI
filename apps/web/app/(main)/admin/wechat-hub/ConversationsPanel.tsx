@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AudioLines, Loader2, MessageSquare, RefreshCw, Users } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
 
 import type { WechatMessageView } from '@ihui/types'
 import { cn } from '@/lib/utils'
@@ -209,7 +209,7 @@ export default function ConversationsPanel({
           ) : (
             <div className="max-h-[520px] space-y-1 overflow-y-auto pr-1">
               {conversations.map((item) => (
-                <button
+                <TapTarget
                   key={item.id}
                   type="button"
                   onClick={() => setConversationId(item.id)}
@@ -234,7 +234,7 @@ export default function ConversationsPanel({
                   <span className="font-[weight:inherit] mt-0.5 block text-label text-muted-foreground">
                     {item.kind} · {formatTime(item.lastMessageAt)}
                   </span>
-                </button>
+                </TapTarget>
               ))}
             </div>
           )}

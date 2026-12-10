@@ -8,18 +8,7 @@ import { useTranslations } from 'next-intl'
 
 import * as React from 'react'
 import { Loader2, Plus, RefreshCw, Sparkles, AlertCircle, GitBranch, Activity } from 'lucide-react'
-import {
-  Button,
-  Card,
-  CardContent,
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-  cn,
-  SearchInput,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, Select, SelectTrigger, SelectContent, SelectItem, SelectValue, cn, SearchInput, TapTarget } from '@ihui/ui-react'
 
 import { fetchApi } from '@/lib/api'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -173,7 +162,7 @@ export default function AgentWorkbenchPage() {
           </div>
           <div className="flex items-center gap-2">
             <div className="flex rounded-md border p-0.5">
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => setViewMode('management')}
                 className={cn(
@@ -184,8 +173,8 @@ export default function AgentWorkbenchPage() {
                 )}
               >
                 <GitBranch className="h-3.5 w-3.5" /> 管理
-              </button>
-              <button
+              </TapTarget>
+              <TapTarget
                 type="button"
                 onClick={() => setViewMode('runtime')}
                 className={cn(
@@ -196,7 +185,7 @@ export default function AgentWorkbenchPage() {
                 )}
               >
                 <Activity className="h-3.5 w-3.5" /> 运行时
-              </button>
+              </TapTarget>
             </div>
             <Button variant="outline" size="sm" onClick={loadAgents} disabled={loading}>
               <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />

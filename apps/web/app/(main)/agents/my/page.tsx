@@ -13,7 +13,7 @@ import { Loader2, ArrowLeft, Sparkles, Plus } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatCnyCents } from '@/lib/display-currency'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -116,7 +116,7 @@ export default function MyAgentsPage() {
 
       <div className="flex flex-wrap gap-2">
         {STATUS_FILTERS.map((f) => (
-          <button
+          <TapTarget
             key={f.value}
             onClick={() => setStatus(f.value)}
             className={cn(
@@ -127,7 +127,7 @@ export default function MyAgentsPage() {
             )}
           >
             {t(STATUS_FILTER_KEY[f.value] ?? 'statusFilters.unknown')}
-          </button>
+          </TapTarget>
         ))}
       </div>
 

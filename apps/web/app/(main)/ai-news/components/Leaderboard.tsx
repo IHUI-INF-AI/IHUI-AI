@@ -27,7 +27,7 @@ import {
   Sparkles,
   Check,
 } from 'lucide-react'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import type { LeaderboardEntry, LeaderboardCategory } from '@/lib/ai-news-api'
 import { ModelDetailDialog } from './ModelDetailDialog'
 import { ModelCompareBar } from './ModelCompareBar'
@@ -468,7 +468,7 @@ export function Leaderboard({ entries }: Props) {
       {/* 分类 Tab */}
       <div className="flex flex-wrap items-center gap-1 bg-muted/20 px-3 py-2">
         {CATEGORY_TABS.map((tab) => (
-          <button
+          <TapTarget
             key={tab.key}
             type="button"
             onClick={() => setActiveCategory(tab.key)}
@@ -480,7 +480,7 @@ export function Leaderboard({ entries }: Props) {
           >
             <tab.icon className="h-3.5 w-3.5" />
             {t(tab.labelKey)}
-          </button>
+          </TapTarget>
         ))}
       </div>
 
@@ -491,7 +491,7 @@ export function Leaderboard({ entries }: Props) {
             {t('leaderboard.llmSubcatLabel')}
           </span>
           {LLM_SUBCATS.map((sub) => (
-            <button
+            <TapTarget
               key={sub.key}
               type="button"
               onClick={() => setActiveSubcat(sub.key)}
@@ -502,7 +502,7 @@ export function Leaderboard({ entries }: Props) {
               }`}
             >
               {t(sub.labelKey)}
-            </button>
+            </TapTarget>
           ))}
         </div>
       ) : null}
@@ -520,7 +520,7 @@ export function Leaderboard({ entries }: Props) {
         />
         {vendors.length > 0 ? (
           <div className="flex flex-wrap gap-1">
-            <button
+            <TapTarget
               type="button"
               onClick={() => setActiveVendor(null)}
               className={`rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
@@ -530,9 +530,9 @@ export function Leaderboard({ entries }: Props) {
               }`}
             >
               {t('leaderboard.allVendors')}
-            </button>
+            </TapTarget>
             {vendors.map((v) => (
-              <button
+              <TapTarget
                 key={v}
                 type="button"
                 onClick={() => setActiveVendor((cur) => (cur === v ? null : v))}
@@ -543,7 +543,7 @@ export function Leaderboard({ entries }: Props) {
                 }`}
               >
                 {v}
-              </button>
+              </TapTarget>
             ))}
           </div>
         ) : null}
@@ -552,7 +552,7 @@ export function Leaderboard({ entries }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           {/* 收藏筛选 Tab */}
           <div className="flex items-center gap-1">
-            <button
+            <TapTarget
               type="button"
               onClick={() => setFavOnly(false)}
               className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge transition-colors ${
@@ -562,8 +562,8 @@ export function Leaderboard({ entries }: Props) {
               }`}
             >
               {t('leaderboard.favAll')}
-            </button>
-            <button
+            </TapTarget>
+            <TapTarget
               type="button"
               onClick={() => setFavOnly(true)}
               disabled={favIds.size === 0}
@@ -576,12 +576,12 @@ export function Leaderboard({ entries }: Props) {
               <Star className={`h-2.5 w-2.5 ${favOnly ? 'fill-current' : ''}`} />
               {t('leaderboard.favOnly')}
               {favIds.size > 0 ? <span className="tabular-nums">{favIds.size}</span> : null}
-            </button>
+            </TapTarget>
           </div>
 
           {/* 列显隐 dropdown */}
           <div className="relative">
-            <button
+            <TapTarget
               type="button"
               onClick={() => setShowColMenu((v) => !v)}
               className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground/70 transition-colors hover:bg-accent/60 hover:text-foreground"
@@ -589,7 +589,7 @@ export function Leaderboard({ entries }: Props) {
             >
               <Settings2 className="h-2.5 w-2.5" />
               {t('leaderboard.colVisibility')}
-            </button>
+            </TapTarget>
             {showColMenu ? (
               <>
                 {/* 点击外部关闭 */}
@@ -612,7 +612,7 @@ export function Leaderboard({ entries }: Props) {
                       releaseDate: 'leaderboard.colReleaseDate',
                     }
                     return (
-                      <button
+                      <TapTarget
                         key={field}
                         type="button"
                         onClick={() => toggleCol(field)}
@@ -628,7 +628,7 @@ export function Leaderboard({ entries }: Props) {
                           {visible ? <Check className="h-2.5 w-2.5" /> : null}
                         </span>
                         {t(labelKeyMap[field])}
-                      </button>
+                      </TapTarget>
                     )
                   })}
                 </div>
@@ -713,7 +713,7 @@ export function Leaderboard({ entries }: Props) {
                     </td>
                     {/* 收藏 */}
                     <td className="px-2 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-                      <button
+                      <TapTarget
                         type="button"
                         onClick={() => toggleFav(entry)}
                         className="inline-flex h-5 w-5 items-center justify-center rounded-md transition-colors hover:bg-accent"
@@ -726,7 +726,7 @@ export function Leaderboard({ entries }: Props) {
                               : 'text-muted-foreground/40 hover:text-amber-400'
                           }`}
                         />
-                      </button>
+                      </TapTarget>
                     </td>
                     {/* 排名 */}
                     <td className="px-3 py-2.5">
