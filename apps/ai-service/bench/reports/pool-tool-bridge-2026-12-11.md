@@ -630,3 +630,38 @@ chat(with tools) -> tool_calls: read_file
 - **qoder 登录态**:桥进程在(PID 20820),但 Qoder CLI 会话失效,需要重新登录 Qoder;
 - **13 个透传渠道**未逐一 live 实测(代码层已透传,但「透传 ≠ 上游真返回 tool_calls」);
 - **非流式 cursor**:走 ai-service `/api/llm/complete`,ai-service 不认 cursor 账号池,属既有架构(流式优先)。
+
+### 13.6 第二轮 live 全矩阵（13 个账号池渠道逐一实测）
+
+临时实例 8812，OpenAI 兼容入口带 `get_weather(city)` 工具，结果按渠道归类：
+
+| 渠道 | 代表模型 | 结果 |
+|---|---|---|
+| doubao | person-qwen4-max | ✅ 流式/非流式均 `tool_calls` |
+| **cursor** | `default` | ✅ `finish=tool_calls`, `get_weather({"city":"上海"})` |
+| **qoder** | `auto` | ✅ `finish=tool_calls`（重启桥进程后恢复） |
+| **trae** | `Doubao-Seed-2.1-Pro` | ✅ `finish=tool_calls`（协议走 `trae-tool-protocol.ts`） |
+| agnes | agnes-2.5-flash | ✅ `tool_calls` |
+| codearts | GLM-5.2 | ✅ `tool_calls` |
+| loomy | GLM-5.3-Flash | ✅ `tool_calls` |
+| raccoon | sn-deepseek-v4-1-flash-1017 | ✅ `tool_calls` |
+| workbuddy | auto | ✅ `tool_calls` |
+| deepseek | deepseek-flash | ⚠️ 非流式 503（ai-service 不认账号池），流式空文本 |
+| minimax | MiniMax-M2 | ⚠️ 同上 |
+| opencode | big-pickle | ❌ 账号不可调度（`schedulable=0`） |
+| zcode | glm-4.5 | ❌ 账号不可调度（`schedulable=0`） |
+| zhipu | glm-4-32b | ❌ 不在账号池（key-pool 无该 provider key） |
+
+### 13.7 本轮修掉的两个真实缺陷
+
+1. **cursor 流式收尾帧覆盖**：`executeChat` 在 `flushCursorBuffer` 之后无条件追加 `finish_reason='stop'`，把工具帧已设的 `tool_calls` 覆盖掉（客户端会误判"没调工具"）。现改为：已发工具帧则不再补 stop。
+2. **cursor `composer-2.5` 上游 `resource_exhausted`**：上游明确回 `ERROR_RATE_LIMITED_CHANGEABLE` / `Model unavailable`，属该账号套餐不含 Composer，非协议缺陷；`cursor/default` 实测可用。
+
+### 13.8 「不依赖客户端」审计
+
+| 渠道 | 是否依赖本机客户端 | 说明 |
+|---|---|---|
+| cursor | ❌ 不依赖 | 纯 HTTP/2 Connect + protobuf 直连 `agentn.us.api5.cursor.sh`，token/refreshToken/machineId 全在账号池 |
+| qoder | ✅ 依赖 | 上游 `agent_chat_generation` 要求 **umid 设备签名**（`runtime-info.exe` + `sgsdk.dll`，Windows 原生），外部不可复刻；只能经官方 Agent SDK worker（`Qoder CN.exe` 以 node 模式）转发。这是上游协议硬约束，非本项目设计选择 |
+| doubao / agnes / codearts / loomy / raccoon / workbuddy / trae | ❌ 不依赖 | adapter 直连各自 HTTP 端点，凭据全在账号池 |
+| deepseek / minimax | ❌ 不依赖 | 但走 ai-service 非流式链路，ai-service 未登记账号池 provider（既有架构） |

@@ -969,13 +969,31 @@ export const cursorAdapter: RelayUpstreamAdapter = {
           } else if (ev.thinking) {
             yield textChunk(model, { reasoning_content: ev.thinking }, null)
           } else if (ev.done) {
-            if (buffering) yield* flushCursorBuffer(model, buffer, allowed)
-            yield textChunk(model, {}, 'stop')
+            if (buffering) {
+              // 结算缓冲:有工具调用时收尾帧已由 buildTextToolCallsChunk 带上
+              // finish_reason='tool_calls',不能再补一帧 'stop' 把它覆盖掉
+              const flushed = [...flushCursorBuffer(model, buffer, allowed)]
+              const hasCalls = flushed.some(
+                (c) => (c as { choices?: Array<{ finish_reason?: string }> }).choices?.[0]?.finish_reason === 'tool_calls',
+              )
+              yield* flushed
+              if (!hasCalls) yield textChunk(model, {}, 'stop')
+            } else {
+              yield textChunk(model, {}, 'stop')
+            }
             return
           }
         }
-        if (buffering) yield* flushCursorBuffer(model, buffer, allowed)
-        yield textChunk(model, {}, 'stop')
+        if (buffering) {
+          const flushed = [...flushCursorBuffer(model, buffer, allowed)]
+          const hasCalls = flushed.some(
+            (c) => (c as { choices?: Array<{ finish_reason?: string }> }).choices?.[0]?.finish_reason === 'tool_calls',
+          )
+          yield* flushed
+          if (!hasCalls) yield textChunk(model, {}, 'stop')
+        } else {
+          yield textChunk(model, {}, 'stop')
+        }
       }
       return { stream: toChunks() }
     }
