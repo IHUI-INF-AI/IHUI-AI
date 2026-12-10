@@ -12,6 +12,7 @@
 import { useMemo } from 'react'
 import {
   Image,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -33,9 +34,16 @@ export function AgentRecentUsed({
   colorScheme,
   defaultAvatar,
 }: AgentRecentUsedProps) {
-  const { fontScale } = useWindowDimensions()
+  const { fontScale, width, height } = useWindowDimensions()
   /** 2× 字号:卡片若仍按 1× 的 60dp 最小宽,12 字标题会压成「[图]书...」;撑到 160dp 两行。 */
   const largeText = fontScale >= 1.5
+  /**
+   * 2026-12-10 横屏改版(真机实拍):App 强制横屏,屏高只有约 300dp —— 竖排卡(头像在上、
+   * 名字在下,卡高约 100dp)下半截被底部 TabBar 压住,首屏读成「5 个灰空块」。
+   * 真机 dump 证明名字与头像都在:文字被胶囊盖住而已。横屏改横排卡(头像在左、名字在右,
+   * 卡高约 56dp),名字与头像同屏可见,不再压到胶囊。web 不参与(浏览器窗口宽高不代表设备朝向)。
+   */
+  const horizontal = Platform.OS !== 'web' && width > height
   const styles = useMemo(() => createStyles(colorScheme), [colorScheme])
   if (!items || items.length === 0) return null
 
@@ -55,7 +63,7 @@ export function AgentRecentUsed({
             <TouchableOpacity
               activeOpacity={0.6}
               key={key}
-              style={[styles.item, largeText && styles.itemLarge]}
+              style={[styles.item, largeText && styles.itemLarge, horizontal && styles.itemHorizontal]}
               onPress={() => onItemClick(item, index)}
               accessibilityRole="button"
               accessibilityLabel={name}
@@ -69,7 +77,10 @@ export function AgentRecentUsed({
                   </Text>
                 </View>
               )}
-              <Text style={[styles.name, largeText && styles.nameLarge]} numberOfLines={2}>
+              <Text
+                style={[styles.name, largeText && styles.nameLarge, horizontal && styles.nameHorizontal]}
+                numberOfLines={horizontal ? 1 : 2}
+              >
                 {name}
               </Text>
             </TouchableOpacity>
@@ -104,6 +115,14 @@ function createStyles(colorScheme: AppThemeMode) {
       borderRadius: rnRadius.xl,
       backgroundColor: tokens.surface.muted,
     },
+    /** 横屏横排卡:头像在左、名字在右,卡高压到一行可读(见组件内 horizontal 头注) */
+    itemHorizontal: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minWidth: 150,
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+    },
     itemLarge: {
       width: 176,
     },
@@ -128,6 +147,13 @@ function createStyles(colorScheme: AppThemeMode) {
       fontSize: rnType.label.size,
       color: tokens.text.secondary,
       textAlign: 'center',
+    },
+    /** 横排卡的名字:左侧起排、与头像同一行 */
+    nameHorizontal: {
+      marginTop: 0,
+      marginLeft: 8,
+      maxWidth: 120,
+      textAlign: 'left',
     },
     nameLarge: {
       width: 160,

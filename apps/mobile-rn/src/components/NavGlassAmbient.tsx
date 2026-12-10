@@ -6,8 +6,7 @@ import { useId } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { rnRadius, withAlpha } from '@ihui/design-tokens'
-import { useTheme } from '../context/ThemeContext'
-import { tokens as tk } from '../theme/active-tokens'
+import { currentRnTheme, tokens as tk } from '../theme/active-tokens'
 
 /**
  * 顶栏玻璃的本地环境底(2026-12-05,二级页统一真玻璃)。
@@ -20,8 +19,11 @@ import { tokens as tk } from '../theme/active-tokens'
  * 只在 NavChrome 的原生玻璃分支渲染;旧二进制 / Android 12 以下仍走原受光层兜底。
  */
 export function NavGlassAmbient({ borderRadius = rnRadius.xl }: { borderRadius?: number } = {}) {
-  const { resolvedTheme } = useTheme()
-  const dark = resolvedTheme === 'dark'
+  // 2026-12-10 真机实拍:此前用 useTheme().resolvedTheme —— 该值来自 zustand 的
+  // AsyncStorage 异步水合,冷启动首帧仍是 system+系统亮色,于是页面(token 同步读盘=dark)
+  // 已是暗色、顶栏环境光却按亮色档渲染(朱砂换成了亮档 jade #456f88,顶栏一片蓝灰)。
+  // 改取 currentRnTheme(),与模块级 tokens 完全同源,明暗不再分叉。
+  const dark = currentRnTheme() === 'dark'
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const brandId = `nav-ambient-brand-${uid}`
   const jadeId = `nav-ambient-jade-${uid}`
