@@ -4523,7 +4523,7 @@ export function ChatScreen() {
                   const active = effectivePoolScope === value
                   const disabled = value === 'personal' && !hasPersonalModels
                   return (
-                    <Pressable
+                    <Tappable
                       key={value}
                       accessibilityRole="radio"
                       accessibilityState={{ checked: active, disabled }}
@@ -4543,7 +4543,7 @@ export function ChatScreen() {
                       >
                         {label}
                       </Text>
-                    </Pressable>
+                    </Tappable>
                   )
                 })}
               </View>
@@ -5473,7 +5473,7 @@ const styles = StyleSheet.create({
     gap: rpx(28),
   },
   panelItemPressed: {
-    opacity: 0.85,
+    opacity: 0.6,
   },
   // 面板行图标砖:与 AddPanel heroItem 同一设计语言(36 方砖 muted 底,压在 card 白底上)
   panelIconTile: {

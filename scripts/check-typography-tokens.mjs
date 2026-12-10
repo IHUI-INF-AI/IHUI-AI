@@ -48,6 +48,7 @@ import {
   Undetermined,
 } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
+import { compareWithAnchor, countByFile } from './lib/ratchet-by-file.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const TARGETS = [
@@ -128,35 +129,7 @@ const FIX_HINT =
   '统一改为 rnType/taroType.<档>.size、FONT_WEIGHTS.<档>、RN_FONT_FAMILIES.<sans|mono|monoIos>、FONT_STYLES.<normal|italic>;' +
   ' 字形盒改 GLYPH_BOX_SIZES.<档> 或 var(--glyph-*);裸字形数值不再豁免。'
 
-/** sink → 每文件违规数(只数枚数,不吃行号:行号一次 append 就挪位)。 */
-function countByFile(sink) {
-  const map = new Map()
-  for (const v of sink) map.set(v.file, (map.get(v.file) ?? 0) + 1)
-  return map
-}
-
-/**
- * 当前面 vs 锚点面的逐文件差值(纯判据;self-test 直接喂样本,禁止在别处再算一份)。
- * 只有「现读数 > 锚点读数」的文件才算新增;其余计入存量,只报数不阻塞。
- */
-function compareWithAnchor(currentSink, anchorSink) {
-  const now = countByFile(currentSink)
-  const base = countByFile(anchorSink)
-  const increased = []
-  let stock = 0
-  for (const [file, n] of now) {
-    const anchor = base.get(file) ?? 0
-    if (n > anchor) {
-      increased.push({ file, now: n, anchor, added: n - anchor })
-      stock += anchor // 该文件里「锚点已有」的那部分仍是存量,不重复计入新增
-    } else {
-      stock += n
-    }
-  }
-  const added = increased.reduce((sum, r) => sum + r.added, 0)
-  return { increased, added, stock }
-}
-
+/** sink → 每文件违规数:唯一实现在 scripts/lib/ratchet-by-file.mjs(棘轮类门共用一份,禁止重写)。 */
 /** 字符串内联的 @font-face 块:字体资源元数据,不是页面排版字号。 */
 function inInlineFontFace(rawLines, idx) {
   for (let i = idx; i >= Math.max(0, idx - 10); i -= 1) {

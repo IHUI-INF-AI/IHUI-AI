@@ -7007,6 +7007,25 @@ const checks = [
       '     应急放行：HUSKY_SKIP_TYPOGRAPHY=1 git commit ...（不推荐；跳过会留痕）',
     ].join('\n'),
   },
+  // 343:Web 按钮单源。裸 <button> 自搓按钮外观(内边距+圆角+底色/描边+高度 ≥3 类)即红;
+  // 存量 1332 处按文件对锚点棘轮只报数,只拦本次新增。
+  {
+    id: '343',
+    label: '🔘 Web 按钮单一基座门(裸 <button> 自搓外观即红,应走 Button/buttonVariants)',
+    script: 'check-web-button-single-source.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['apps/web/app/', 'apps/web/src/', 'scripts/check-web-button-single-source.mjs'],
+    skipEnv: 'HUSKY_SKIP_WEB_BUTTON_SINGLE_SOURCE',
+    onFailHint: [
+      '  💡 红 = 本次改动**新增**了自搓外观的裸 <button>(同时写了内边距 + 圆角 + 底色/描边 + 高度)。',
+      '     改法：用 `@ihui/ui-react` 的 <Button>，或 className={cn(buttonVariants({ variant, size }))}；',
+      '     图标按钮用 <Button size="icon" variant="ghost">，不要每处自己写 h-8 w-8 rounded-md hover:bg-*。',
+      '     档位：逐文件对锚点棘轮，只拦本次新增；存量看全量跑 node scripts/check-web-button-single-source.mjs --full。',
+      '     确有结构性理由（画布浮动工具条等）在元素上一行写 `button-exempt: <原因>`。',
+      '     应急放行：HUSKY_SKIP_WEB_BUTTON_SINGLE_SOURCE=1 git commit ...（不推荐；跳过会留痕）',
+    ].join('\n'),
+  },
   // 334:AI Super App 验收清单(AGENTS §0b 第 5 条)。射程 = docs/acceptance 的交付报告
   // (目录即约定;存量 0 份 ⇒ 不恒红,§12e)。判据数据单源 scripts/data/ai-super-app-acceptance.json。
   {
@@ -8815,6 +8834,23 @@ const pushGateChecks = [
       '     字形盒（图标/emoji/头像首字母/装饰序号）走 GLYPH_BOX_SIZES / var(--glyph-*)，裸数值不再豁免。',
       '     档位：逐文件对 HEAD^ 棘轮，只拦本次新增；存量看全量跑 node scripts/check-typography-tokens.mjs --full。',
       '     应急放行：HUSKY_SKIP_TYPOGRAPHY=1 git push ...（不推荐；跳过会留痕）',
+    ].join('\n'),
+  },
+  // 343p:同上(push 面,防止绕过 pre-commit 直推)。
+  {
+    id: '343p',
+    label: '🔘 Web 按钮单一基座门(裸 <button> 自搓外观即红,应走 Button/buttonVariants)',
+    script: 'check-web-button-single-source.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['apps/web/app/', 'apps/web/src/', 'scripts/check-web-button-single-source.mjs'],
+    skipEnv: 'HUSKY_SKIP_WEB_BUTTON_SINGLE_SOURCE',
+    onFailHint: [
+      '  💡 红 = 本次改动**新增**了自搓外观的裸 <button>(同时写了内边距 + 圆角 + 底色/描边 + 高度)。',
+      '     改法：用 `@ihui/ui-react` 的 <Button>，或 className={cn(buttonVariants({ variant, size }))}；',
+      '     图标按钮用 <Button size="icon" variant="ghost">。',
+      '     档位：逐文件对锚点棘轮，只拦本次新增；存量看全量跑 node scripts/check-web-button-single-source.mjs --full。',
+      '     应急放行：HUSKY_SKIP_WEB_BUTTON_SINGLE_SOURCE=1 git push ...（不推荐；跳过会留痕）',
     ].join('\n'),
   },
 

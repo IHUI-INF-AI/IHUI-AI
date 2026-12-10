@@ -1217,6 +1217,10 @@
       "face": "worktree",
       "reason": "契约产物与当前工作树共同重落;--staged 时由门内 argv 覆盖为索引面"
     },
+    "scripts/check-web-button-single-source.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;逐文件对锚点面(HEAD^/HEAD)棘轮只拦新增;2026-12-11 建门时登记"
+    },
     "scripts/check-web-mp-route-carriers.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
