@@ -31,7 +31,9 @@
 - 索引里被标删、但工作树已有内容的文件，用 `git add` 补回索引；
 - 结束断言：剩余 `M`/`D` 数量 > 0 时 `exit 27`（显式未达成，绝不静默放行）。
 
-**`-Strict` 开关（2026-12-11 增）**：生产构建源被当工作区用，堆积过 47 个未跟踪 + 14 个新增半成品（含 `packages/api-client/src/endpoints/subscriptions.ts`、`apps/web/app/(main)/admin/**` 新页）。它们会一起进构建，导致 `Export xxx doesn't exist in target module` 编译失败。`-Strict` 把 `apps/` `packages/` 下未提交的**源码类**文件（`.ts/.tsx/.js/.jsx/.mjs/.cjs/.css/.scss/.less/.json/.toml/.vue/.svelte`）先备份到 `backup\wt-align-<stamp>\untracked\` 再从工作树移出（staged-A 额外 `git rm --cached`），让构建源严格等于 HEAD。**排除**：`.env*`、`public/`、`assets/`、`static/`、`fonts/`、`images/`、`node_modules`、`dist`、`.next*`。备份失败即 `exit 28` 中止，不带着半净面构建。恢复现场：把 `untracked\` 下的文件按相对路径拷回。
+**`-Strict` 开关（2026-12-11 增，v4 收窄）**：生产构建源被当工作区用，堆积过 47 个未跟踪 + 14 个新增半成品（含 `packages/api-client/src/endpoints/subscriptions.ts`、`apps/web/app/(main)/admin/**` 新页）。它们会一起进构建，导致 `Export xxx doesn't exist in target module` 编译失败。`-Strict` 把**`apps/web/` 与 `packages/` 下**未提交的源码类文件（`.ts/.tsx/.js/.jsx/.mjs/.cjs/.css/.scss/.less/.json/.toml/.vue/.svelte`）先备份到 `backup\wt-align-<stamp>\untracked\` 再从工作树移出（staged-A 额外 `git rm --cached`），让构建源严格等于 HEAD。**只处理 web 构建实际会编译的路径**——`apps/desktop`（含 Tauri 自动生成 permissions）、`apps/mobile-rn` 等不参与 next build 的端不碰。**排除**：`.env*`、`public/`、`assets/`、`static/`、`fonts/`、`images/`、`node_modules`、`dist`、`.next*`。
+
+**活跃写入安全阀（v3 增）**：候选文件里若有最近 **5 分钟**内被写过的（有人正在编辑），不抢——输出 `ACTIVE_WRITES n=<n> sample=<...>` 并 `exit 29`，`auto-build.ps1` 转成 `BUILD_DEFERRED_ACTIVE_WRITES` 延后本轮，守护下一轮（~2 分钟）自然重试。备份失败则 `exit 28` 中止。恢复现场：把 `untracked\` 下的文件按相对路径拷回。
 
 输出：`ALIGN_OK n=<修复数> remain_md=<剩余> pruned=<移出数> backup=<备份目录>`；Strict 时另有 `UNTRACKED_PRUNED n=<n> fail=<n> backup=<untracked目录>`。
 
@@ -43,7 +45,7 @@
 2. `git rev-parse HEAD` 打印本次构建基线。
 3. **调用 `align-worktree-head.ps1 -Strict`**：非 0 即中止（26/27/28）——**构建源没对齐就不构建**。
 4. `normalize-app-index.ps1`。
-5. **重建 dist 滞后的 workspace 包**：web 端对这些包走 `package.json exports → dist`，dist 里没有新导出（如 `FOCUS_RING_CLASS`、`cancelSubscriptionRenewal`）会让 `next build` 直接失败。逐包比较 `src/` 与 `dist/` 最大 mtime，src 更新则用 `scripts/lib/atomic-build.mjs` 重建（有 `scripts/copy-assets.mjs` 时带上 `--copy-assets`），输出 `PKG_REBUILT=a,b SKIP=c:rc`。
+5. **重建 dist 滞后的 workspace 包**：web 端对这些包走 `package.json exports → dist`，dist 里没有新导出（如 `FOCUS_RING_CLASS`）会让 `next build` 直接失败。逐包比较 `src/` 与 `dist/` 最大 mtime，且**只挑 `main`/`module` 指向 `dist/` 的包**（`main` 指向 `src` 的包如 `ui-react` 由 web 直接编译源码，不需要 dist），用 `scripts/lib/atomic-build.mjs` 重建（有 `scripts/copy-assets.mjs` 时带上 `--copy-assets`），输出 `PKG_REBUILT=a,b SKIP=c:rc`。
 6. **robocopy `packages` 镜像到生产树（含 dist）**：`node_modules/@ihui/*` 是 junction 指向 `D:\DevEnv\ihui-prod\packages`，排除项只留 `node_modules .git .turbo`——**不能再排除 `dist`**，否则生产侧 dist 永远落后源码。
 7. `next build` 输出到**独立目录 `.next-build`**（不碰 `.next-deploy`），彻底避开多会话并发构建抢同一目录导致的 `MOVE_FAIL`。
 8. 构建成功且 `BUILD_ID` 存在后**原子替换**：`.next-deploy` → `.next-deploy.prev-<stamp>`（改名失败则 robocopy 空目录清空后 `rd`），再把 `.next-build` 改名为 `.next-deploy`。
@@ -77,6 +79,7 @@
 - 02:27：v3.2 加 dist 重建 + dist 镜像后仍失败，根因升级为 62 个未提交半成品进构建（`packages/api-client` 缺导出）。
 - 02:48：v3.3 加 `-Strict` 净面化，`UNTRACKED_PRUNED n=62` → `BUILD_OK bid=H403O4cG6QAVwSJBejygY`（36.3s 编译），部署后公网探针 8/8。
 - 03:06–03:08：**守护自动闭环跑通**（无人工介入）：`构建 c89dbe3b9c` → `BUILD_OK bid=cv4hqqGx_eOeXjq9Ud4q1`（90s）→ `上线成功`，marker 自动更新为 `c89dbe3b9c`，active=green，双槽 200；公网探针 8/8。
+- 03:30 起 v4/v3.5：安全阀实测两次——先是 Tauri 自动生成 permissions 误报（收窄清理面到 `apps/web`+`packages` 解决），随后 `ACTIVE_WRITES n=3` 命中另一个会话正在写的 `master-pane-handle.tsx` / `use-master-memory.ts` / `use-master-persona.ts`，按设计延后构建（`BUILD_DEFERRED_ACTIVE_WRITES`），不抢文件。
 
 ## 注意
 
