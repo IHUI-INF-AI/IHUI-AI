@@ -1,3 +1,7 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 $ErrorActionPreference = 'Stop'
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $tmpDist = '.next-build'
@@ -5,6 +9,7 @@ $env:IHUI_BUILD_DIST = $tmpDist
 $env:IHUI_TURBOPACK_ROOT = 'D:\'
 $env:IHUI_SKIP_TS_CHECK = '1'
 $env:NODE_OPTIONS = '--max-old-space-size=12288'
+$nodeExe = 'D:\DevEnv\runtimes\node\node.exe'
 
 $lockPath = 'D:\DevEnv\ihui-jobs\.build.lock'
 $lockHandle = $null
@@ -28,17 +33,42 @@ try { [IO.File]::WriteAllText($lockPath, ($PID.ToString() + "`n" + (Get-Date -Fo
 try {
   Set-Location 'D:\IHUI-AI'
   & 'C:\Program Files\Git\cmd\git.exe' -C 'D:\IHUI-AI' rev-parse HEAD
-  & 'C:\Program Files\PowerShell\7\pwsh.exe' -NoProfile -ExecutionPolicy Bypass -File 'D:\DevEnv\ihui-jobs\align-worktree-head.ps1'
+  # 1) 构建源工作树对齐 HEAD（生产构建源长期滞后会让线上跑旧代码）
+  & 'C:\Program Files\PowerShell\7\pwsh.exe' -NoProfile -ExecutionPolicy Bypass -File 'D:\DevEnv\ihui-jobs\align-worktree-head.ps1' -Strict
   if ($LASTEXITCODE -ne 0) { Write-Output ('ALIGN_FAIL rc=' + $LASTEXITCODE); exit 26 }
   & 'C:\Program Files\PowerShell\7\pwsh.exe' -NoProfile -ExecutionPolicy Bypass -File 'D:\DevEnv\ihui-jobs\normalize-app-index.ps1'
-  & 'C:\Windows\System32\robocopy.exe' 'D:\IHUI-AI\packages' 'D:\DevEnv\ihui-prod\packages' /MIR /XD node_modules dist .git .turbo /NFL /NDL /NJH /R:1 /W:1 /MT:16 | Out-Null
+  # 2) 重建 dist 滞后的 workspace 包：web 端对这些包走 package.json exports→dist，
+  #    dist 里没有新导出（如 FOCUS_RING_CLASS）会让 next build 直接编译失败。
+  $pkgRoot = 'D:\IHUI-AI\packages'
+  $rebuilt = @(); $skipped = @()
+  foreach ($pd in Get-ChildItem $pkgRoot -Directory) {
+    $distDir = Join-Path $pd.FullName 'dist'
+    $srcDir = Join-Path $pd.FullName 'src'
+    if (!(Test-Path $distDir) -or !(Test-Path $srcDir)) { continue }
+    $sn = (Get-ChildItem $srcDir -Recurse -File -ErrorAction SilentlyContinue | Measure-Object LastWriteTime -Maximum).Maximum
+    $dn = (Get-ChildItem $distDir -Recurse -File -ErrorAction SilentlyContinue | Measure-Object LastWriteTime -Maximum).Maximum
+    if (-not ($sn -gt $dn)) { continue }
+    Push-Location $pd.FullName
+    $ab = 'D:\IHUI-AI\scripts\lib\atomic-build.mjs'
+    $abArgs = @($ab, '-p', 'tsconfig.json')
+    if (Test-Path (Join-Path $pd.FullName 'scripts\copy-assets.mjs')) { $abArgs += @('--copy-assets', 'scripts\copy-assets.mjs') }
+    & $nodeExe @abArgs 2>&1 | Out-Null
+    $rc = $LASTEXITCODE
+    Pop-Location
+    if ($rc -eq 0) { $rebuilt += $pd.Name } else { $skipped += ($pd.Name + ':' + $rc) }
+  }
+  Write-Output ('PKG_REBUILT=' + ($rebuilt -join ',') + ' SKIP=' + ($skipped -join ','))
+  # 3) packages 源码 + dist 一起镜像到生产树（junction 指向生产树，dist 必须同源）
+  & 'C:\Windows\System32\robocopy.exe' 'D:\IHUI-AI\packages' 'D:\DevEnv\ihui-prod\packages' /MIR /XD node_modules .git .turbo /NFL /NDL /NJH /R:1 /W:1 /MT:16 | Out-Null
   if ($LASTEXITCODE -ge 8) { Write-Output ('SYNC_FAIL rc=' + $LASTEXITCODE); exit 24 }
+  # 4) 独立目录构建（不碰 .next-deploy，避开并发构建抢同一目录）
   Set-Location 'D:\IHUI-AI\apps\web'
   if (Test-Path $tmpDist) { & 'C:\Windows\System32\cmd.exe' /c ('rd /s /q "' + $tmpDist + '"') 2>&1 | Out-Null }
-  & 'D:\DevEnv\runtimes\node\node.exe' 'node_modules\next\dist\bin\next' build
+  & $nodeExe 'node_modules\next\dist\bin\next' build
   if ($LASTEXITCODE -ne 0) { Write-Output ('BUILD_FAIL rc=' + $LASTEXITCODE); exit 22 }
   if (-not (Test-Path (Join-Path $tmpDist 'BUILD_ID'))) { Write-Output 'BUILD_FAIL no-build-id'; exit 23 }
   $newBid = (Get-Content (Join-Path $tmpDist 'BUILD_ID') -Raw).Trim()
+  # 5) 原子替换 .next-deploy
   if (Test-Path '.next-deploy') {
     try { [IO.Directory]::Move((Join-Path (Get-Location) '.next-deploy'), (Join-Path (Get-Location) ('.next-deploy.prev-' + $stamp))) }
     catch {
@@ -51,10 +81,10 @@ try {
   try { [IO.Directory]::Move((Join-Path (Get-Location) $tmpDist), (Join-Path (Get-Location) '.next-deploy')) }
   catch { Write-Output ('SWAP_FAIL ' + $_.Exception.Message); exit 25 }
   Get-ChildItem -Directory -Filter '.next-deploy.prev-*' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -Skip 2 | ForEach-Object { & 'C:\Windows\System32\cmd.exe' /c ('rd /s /q "' + $_.FullName + '"') 2>&1 | Out-Null }
-  Get-ChildItem -Directory -Filter '.next-build-*' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -Skip 1 | ForEach-Object { & 'C:\Windows\System32\cmd.exe' /c ('rd /s /q "' + $_.FullName + '"') 2>&1 | Out-Null }
   Write-Output ('BUILD_OK bid=' + $newBid)
   exit 0
 } finally {
   if ($lockHandle) { $lockHandle.Close() }
   Remove-Item $lockPath -Force -ErrorAction SilentlyContinue
 }
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
