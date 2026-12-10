@@ -1,0 +1,104 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 「AI 总管」共享屏样式表 · 智能体定义编辑器（2026-12-10 O76 第二十九刀），从 master-styles 原样抽出。
+ */
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { StyleSheet } from 'react-native'
+import type { AppThemeTokens } from '../../theme/tokens'
+
+export function createMasterEditorStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    // ── 智能体定义编辑器(2026-12-08 补)──
+    editorMask: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      zIndex: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: rnSpacing.lg,
+      backgroundColor: tk.overlay.modal,
+    },
+    editorCard: {
+      width: '100%',
+      maxWidth: 520,
+      maxHeight: '90%',
+      overflow: 'hidden',
+      borderRadius: rnRadius['2xl'],
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      backgroundColor: tk.surface.card,
+    },
+    editorLoading: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: rnSpacing.sm,
+      padding: rnSpacing.lg,
+    },
+    editorScroll: { flexShrink: 1 },
+    editorContent: { padding: rnSpacing.md, gap: rnSpacing.xs },
+    editorLabel: {
+      marginTop: rnSpacing.xs,
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
+    editorInput: {
+      minHeight: 44,
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      backgroundColor: tk.surface.inputBg,
+      fontSize: rnType.bodySm.size,
+      color: tk.text.primary,
+    },
+    editorPromptInput: { minHeight: 160, textAlignVertical: 'top' },
+    editorSwitchRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: rnSpacing.sm,
+      marginTop: rnSpacing.sm,
+    },
+    editorSwitchBox: {
+      width: 20,
+      height: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: rnRadius.xs,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      backgroundColor: 'transparent',
+    },
+    editorSwitchBoxOn: {
+      borderColor: tk.brand.cta,
+      backgroundColor: tk.brand.cta,
+    },
+    editorSwitchTitle: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    sheetError: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      color: tk.danger.DEFAULT,
+    },
+    editorFooter: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      gap: rnSpacing.sm,
+      padding: rnSpacing.md,
+      borderTopWidth: 1,
+      borderTopColor: tk.border.light,
+    },
+    editorSaveButton: { borderColor: tk.brand.cta, backgroundColor: tk.brand.cta },
+  })
+}

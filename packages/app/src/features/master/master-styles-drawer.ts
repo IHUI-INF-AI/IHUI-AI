@@ -1,0 +1,92 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 「AI 总管」共享屏样式表 · 会话抽屉（2026-12-10 O76 第二十九刀），从 master-styles 原样抽出。
+ */
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { StyleSheet } from 'react-native'
+import type { AppThemeTokens } from '../../theme/tokens'
+
+export function createMasterDrawerStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    // ── 会话抽屉(2026-12-04)──
+    // 覆盖层压在整屏之上,不做页面跳转:翻历史时草稿还在,关掉抽屉能接着打字。
+    sheetBackdrop: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      backgroundColor: 'rgba(0,0,0,0.28)',
+    },
+    sheet: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      width: '82%',
+      maxWidth: 360,
+      backgroundColor: tk.surface.card,
+      borderLeftWidth: 1,
+      borderLeftColor: tk.border.light,
+    },
+    sheetHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing.md,
+    },
+    sheetTitle: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    sheetHint: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingBottom: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      color: tk.text.secondary,
+    },
+    sheetList: { flex: 1 },
+    sheetListContent: {
+      paddingHorizontal: rnSpacing.sm,
+      paddingBottom: rnSpacing.lg,
+      gap: rnSpacing.xs,
+    },
+    sessionRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.sm,
+      borderRadius: rnRadius.md,
+    },
+    sessionRowActive: { backgroundColor: tk.surface.muted },
+    sessionBody: { flex: 1, gap: rnSpacing['2xs'] },
+    sessionTitle: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    sessionPreview: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    sessionTime: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    sessionDelete: {
+      paddingHorizontal: rnSpacing.xs,
+      paddingVertical: rnSpacing.xs,
+      borderRadius: rnRadius.md,
+    },
+    sheetEmpty: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing.lg,
+      gap: rnSpacing.xs,
+    },
+    sheetEmptyText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+  })
+}

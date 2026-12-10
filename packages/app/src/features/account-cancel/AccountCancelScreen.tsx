@@ -240,7 +240,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     input: {
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       minHeight: rnControlHeight.touch,

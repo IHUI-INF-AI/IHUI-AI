@@ -3,13 +3,14 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { ExternalLink, FileText, RefreshCw } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { Pressable, ScrollView, Text, View } from 'react-native'
+import { RefreshCw } from 'lucide-react-native'
 import { GlassPage } from '../../components/GlassPage'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { getTokens } from '../../theme/tokens'
+import { MasterArtifactCard } from './master-artifacts-card'
 import type { MasterArtifactView } from './use-master-artifacts'
+import { createArtifactStyles } from './master-artifacts-styles'
 
 /**
  * AI 总管 ·「这次对话的产物」共享屏（2026-12-09 立）。
@@ -44,46 +45,6 @@ export interface MasterArtifactsScreenProps {
   testID?: string
 }
 
-/** 后端 kind → 屏内文案键；未知 kind 原样显示，不冒充成"文件"。 */
-const KIND_KEYS: Record<string, string> = {
-  file: 'kindFile',
-  document: 'kindDocument',
-  doc: 'kindDocument',
-  report: 'kindReport',
-  image: 'kindImage',
-  photo: 'kindImage',
-  table: 'kindTable',
-  sheet: 'kindTable',
-  slide: 'kindSlides',
-  slides: 'kindSlides',
-  deck: 'kindSlides',
-}
-
-function kindLabel(kind: string, t: MasterArtifactsScreenProps['t']): string {
-  const key = KIND_KEYS[kind]
-  return key ? t(`masterArtifacts.${key}`) : kind
-}
-
-/**
- * 产物更新时间：绝对时刻而非"几分钟前"。
- * 产物是交付件，用户拿它跟别人核对时"更新于 12-09 14:20"比"2 小时前"更可引用。
- */
-function formatArtifactTime(iso: string): string {
-  if (!iso) return ''
-  const at = new Date(iso)
-  if (Number.isNaN(at.getTime())) return ''
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(at)
-  } catch {
-    return at.toISOString().slice(5, 16).replace('T', ' ')
-  }
-}
 
 export function MasterArtifactsScreen({
   t,
@@ -101,7 +62,7 @@ export function MasterArtifactsScreen({
   testID,
 }: MasterArtifactsScreenProps) {
   const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createStyles(tk), [tk])
+  const styles = useMemo(() => createArtifactStyles(tk), [tk])
   const [openError, setOpenError] = useState<string | null>(null)
 
   const summary =
@@ -170,172 +131,20 @@ export function MasterArtifactsScreen({
           <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
             {summary ? <Text style={styles.summary}>{summary}</Text> : null}
             {openError ? <Text style={styles.openError}>{openError}</Text> : null}
-            {items.map((item) => {
-              const published = item.status === 'published'
-              const statusLabel =
-                item.status === 'published'
-                  ? t('masterArtifacts.published')
-                  : item.status === 'draft'
-                    ? t('masterArtifacts.draft')
-                    : ''
-              const agentLine = item.agentName
-                ? t('masterArtifacts.byAgent', { name: item.agentName })
-                : ''
-              const timeLine = item.updatedAt
-                ? t('masterArtifacts.updated', { time: formatArtifactTime(item.updatedAt) })
-                : ''
-
-              return (
-                <View key={item.id} style={styles.card} testID={`master-artifact-${item.id}`}>
-                  <View style={styles.cardTop}>
-                    <View style={styles.kindBadge}>
-                      <FileText size={12} color={tk.text.secondary} />
-                      <Text style={styles.kindText}>{kindLabel(item.kind, t)}</Text>
-                    </View>
-                    {statusLabel ? (
-                      <Text
-                        style={[
-                          styles.status,
-                          { color: published ? tk.success.deepText : tk.text.tertiary },
-                        ]}
-                      >
-                        {statusLabel}
-                      </Text>
-                    ) : null}
-                  </View>
-
-                  <Text style={styles.name} numberOfLines={2}>
-                    {item.name}
-                  </Text>
-
-                  {agentLine || timeLine ? (
-                    <Text style={styles.meta} numberOfLines={1}>
-                      {[agentLine, timeLine].filter(Boolean).join(' · ')}
-                    </Text>
-                  ) : null}
-
-                  <View style={styles.cardFoot}>
-                    {item.version > 0 ? (
-                      <Text style={styles.version}>
-                        {t('masterArtifacts.version', { version: item.version })}
-                      </Text>
-                    ) : (
-                      <View />
-                    )}
-                    {onOpenArtifact ? (
-                      <Pressable
-                        onPress={() => {
-                          setOpenError(null)
-                          // 打开是宿主的活（下载/预览/唤起系统）。失败只在这里留一行提示，
-                          // 不弹原生窗，也不让一条打不开的产物把整屏拖成错误态。
-                          try {
-                            const result = onOpenArtifact(item)
-                            if (result && typeof result.then === 'function') {
-                              void result.catch(() =>
-                                setOpenError(t('masterArtifacts.openFailed')),
-                              )
-                            }
-                          } catch {
-                            setOpenError(t('masterArtifacts.openFailed'))
-                          }
-                        }}
-                        style={({ pressed }) => [styles.openBtn, pressed && styles.openPressed]}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${t('masterArtifacts.open')} ${item.name}`}
-                      >
-                        <ExternalLink size={12} color={tk.brandAccent.deep} />
-                        <Text style={styles.openText}>{t('masterArtifacts.open')}</Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                </View>
-              )
-            })}
+            {items.map((item) => (
+              <MasterArtifactCard
+                key={item.id}
+                item={item}
+                t={t}
+                tk={tk}
+                styles={styles}
+                onOpenArtifact={onOpenArtifact}
+                onError={setOpenError}
+              />
+            ))}
           </ScrollView>
         ) : null}
       </View>
     </GlassPage>
   )
 }
-
-function createStyles(tk: AppThemeTokens) {
-  return StyleSheet.create({
-    body: { flex: 1 },
-    refresh: {
-      width: rnControlHeight.mini,
-      height: rnControlHeight.mini,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-    },
-    list: { flex: 1 },
-    listContent: {
-      paddingHorizontal: rnSpacing.md,
-      paddingBottom: rnSpacing['3xl'],
-      gap: rnSpacing.sm,
-    },
-    summary: {
-      paddingTop: rnSpacing.xs,
-      paddingBottom: rnSpacing['2xs'],
-      fontSize: rnType.badge.size,
-      color: tk.text.tertiary,
-    },
-    openError: {
-      fontSize: rnType.badge.size,
-      color: tk.danger.deepText,
-    },
-    card: {
-      backgroundColor: tk.surface.card,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      borderRadius: rnRadius.lg,
-      padding: rnSpacing['sm-loose'],
-      gap: rnSpacing.xs,
-    },
-    cardTop: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    kindBadge: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-    },
-    kindText: { fontSize: rnType.badge.size, color: tk.text.secondary },
-    status: { marginLeft: 'auto', fontSize: rnType.badge.size },
-    name: {
-      fontSize: rnType.bodySm.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    meta: { fontSize: rnType.badge.size, color: tk.text.tertiary },
-    cardFoot: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.xs,
-      marginTop: rnSpacing['2xs'],
-    },
-    version: { fontSize: rnType.badge.size, color: tk.text.tertiary },
-    openBtn: {
-      marginLeft: 'auto',
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing['2xs'],
-      minHeight: rnControlHeight.mini,
-      paddingHorizontal: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-    },
-    openPressed: { opacity: 0.65 },
-    openText: {
-      fontSize: rnType.badge.size,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.brandAccent.deep,
-    },
-  })
-}
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

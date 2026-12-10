@@ -1057,7 +1057,7 @@ const styles = StyleSheet.create({
     // 静息不画描边(2026-11-23 用户定档):AI 输入框文字容器只留填充底,聚焦由共享
     // TextField 的墨档换色承担;1px 宽度保留,零布局跳动。
     borderColor: 'transparent',
-    backgroundColor: tokens.surface.card,
+    backgroundColor: tokens.surface.inputBg,
     paddingHorizontal: INPUT_PADDING_HORIZONTAL,
     paddingVertical: rnSpacing['sm-loose'],
     fontSize: INPUT_FONT_SIZE,

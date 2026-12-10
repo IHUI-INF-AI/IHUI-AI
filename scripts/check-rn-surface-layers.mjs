@@ -47,6 +47,7 @@
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
 import fs from 'node:fs'
 import path from 'node:path'
+import { execSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { selectFace, listFaceFiles, catBatch } from './lib/face-reader.mjs'
 
@@ -69,9 +70,17 @@ const FULLBLACK_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.(?:gray\\.bl
 const STUB_PATH_RE = /src\/lib\/web-stubs\//
 /** R4 豁免:区域容器确需铺灰底(工具栏槽 / 图位占位底) */
 const REGION_BG_OK_RE = /region-bg-exempt\s*:/
-/** R5 输入框族键:输入框本体(不是"输入区容器") */
+/** R5 输入框族键:枚举表 + 后缀兜底(input/textarea/field 结尾,新起名不再漏判) */
 const INPUT_KEY_RE =
   /^(input|searchInput|chatInput|messageInput|commentInput|editorInput|textInput|textarea|field|nameInput|titleInput|codeInput|descInput|promptInput|replyInput)$/
+const INPUT_SUFFIX_RE = /(input|textarea|field)$/i
+/** 输入框本体形状:有高度、描边、内边距、字号(纯展示盒不会四样齐全) */
+const INPUT_SHAPE_RE = /(minHeight|height)\s*:/
+const INPUT_BORDER_RE = /border(Width|Color)?\s*:/
+const INPUT_PAD_RE = /padding(Horizontal|Vertical|Top|Bottom)?\s*:/
+const INPUT_FONT_RE = /fontSize\s*:/
+/** R5 错误底色:页底/灰/卡片都不是输入框档(输入框必须 inputBg) */
+const INPUT_WRONG_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.(bg|muted|card)\\b`)
 /** R5 豁免:输入框确需随卡片同底 */
 const INPUT_BG_OK_RE = /input-bg-exempt\s*:/
 
@@ -143,11 +152,19 @@ export function judgeSource(src, relPath = '') {
     }
     if (BG_BG_RE.test(block.text) && (CARD_KEY_RE.test(block.key) || CARD_SUFFIX_RE.test(block.key))) {
       blocking.push({ line: block.line, key: block.key, rule: 'R2', detail: '卡片键用页底色,与页底同色不可见' })
-    } else if (INPUT_KEY_RE.test(block.key) && BG_BG_RE.test(block.text)) {
-      // R5:输入框族键用页底色 ⇒ 暗档与卡片糊在一起(应走 surface.inputBg)
+    }
+    // R5:输入框本体(枚举键或 input/textarea/field 后缀 + 高度/描边/内边距/字号四件套)
+    // 底色必须 inputBg;用 bg/muted/card ⇒ 暗档与卡片糊在一起或两主题反语义。
+    const isInputKey = INPUT_KEY_RE.test(block.key) || INPUT_SUFFIX_RE.test(block.key)
+    const isInputShape =
+      INPUT_SHAPE_RE.test(block.text) &&
+      INPUT_BORDER_RE.test(block.text) &&
+      INPUT_PAD_RE.test(block.text) &&
+      INPUT_FONT_RE.test(block.text)
+    if (isInputKey && isInputShape && INPUT_WRONG_BG_RE.test(block.text)) {
       const okInput = INPUT_BG_OK_RE.test(block.text) || INPUT_BG_OK_RE.test(block.prefix || '')
       if (!okInput) {
-        blocking.push({ line: block.line, key: block.key, rule: 'R5', detail: '输入框用页底色,暗档与卡片糊在一起' })
+        blocking.push({ line: block.line, key: block.key, rule: 'R5', detail: '输入框用非输入档底色(bg/muted/card),暗档与卡片糊在一起或两主题反语义' })
       }
     }
     // R3:页面级根容器只许 bg / transparent / 不写底色;全屏黑与局部变量页底需显式豁免
@@ -238,10 +255,16 @@ function selfTest() {
     ['panel: { padding: rnSpacing.md, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted }, // region-bg-exempt: 工具栏槽底', 0, 0],
     ['frame: { height: 56, padding: rnSpacing.sm, borderRadius: rnRadius.md, backgroundColor: tk.surface.muted },', 0, 0],
     // R5:输入框族键必须走 surface.inputBg
-    ['input: { height: 36, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },', 1, 0],
+    ['input: { height: 36, borderWidth: 1, paddingHorizontal: 12, fontSize: 14, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },', 1, 0],
     ['commentInput: { flex: 1, borderRadius: rnRadius.md, backgroundColor: tk.surface.inputBg },', 0, 0],
-    ['input: { height: 36, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg }, // input-bg-exempt: 与卡片同底', 0, 0],
-    ['editorInput: { minHeight: 44, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },', 1, 0],
+    ['input: { height: 36, borderWidth: 1, paddingHorizontal: 12, fontSize: 14, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg }, // input-bg-exempt: 与卡片同底', 0, 0],
+    ['editorInput: { minHeight: 44, borderWidth: 1, padding: 12, fontSize: 14, borderRadius: rnRadius.md, backgroundColor: tk.surface.bg },', 1, 0],
+    // R5 后缀兜底:phoneInput 不在枚举表,但四件套齐全 + muted 底仍判红
+    ['phoneInput: { minHeight: 36, borderWidth: 1, paddingHorizontal: 12, fontSize: 14, backgroundColor: tk.surface.muted },', 1, 0],
+    // R5 card 底输入框同样判红(暗档与卡片同色消失)
+    ['pwdInput: { minHeight: 36, borderWidth: 1, paddingHorizontal: 12, fontSize: 14, backgroundColor: tk.surface.card },', 1, 0],
+    // 形状不全(无 fontSize)的同名键不放行,避免误杀展示盒
+    ['input: { height: 36, borderWidth: 1, paddingHorizontal: 12, backgroundColor: tk.surface.muted },', 0, 0],
     // 内联 JSX style 补扫:区域块铺 muted 判红,紧凑按钮/悬浮块放行
     ['<View\n  className="mb-3 rounded-md border p-3"\n  style={{ backgroundColor: tk.surface.muted }}\n/>', 1, 0],
     ['<Pressable\n  className="rounded-md px-2 py-1"\n  style={{ backgroundColor: tk.surface.muted }}\n/>', 0, 0],
@@ -310,13 +333,29 @@ function main() {
     return cache.get((face === 'staged' ? ':' : 'HEAD:') + rel) ?? null
   }
 
+  // 棘轮(staged 面):守门只拦本轮带回的违规;索引里未改动文件(==HEAD)的存量违规
+  // 降 warn 只报数,不升 blocking(§2 恒红门禁令:与本次提交无关的存量红不得逼人跳门)。
+  let stagedChanged = new Set()
+  if (face === 'staged') {
+    try {
+      stagedChanged = new Set(
+        execSync('git diff --cached --name-only -z', { cwd: repoRoot, encoding: 'utf8' })
+          .split('\0').filter(Boolean),
+      )
+    } catch { stagedChanged = new Set() }
+  }
+
   const blocking = []
   const warns = []
   for (const rel of files) {
     const src = readAt(rel)
     if (src === null) continue
     const { blocking: b, warn: w } = judgeSource(src, rel)
-    for (const item of b) blocking.push({ file: rel, ...item })
+    const isChanged = face !== 'staged' || stagedChanged.has(rel)
+    for (const item of b) {
+      if (isChanged) blocking.push({ file: rel, ...item })
+      else warns.push({ file: rel, ...item, rule: item.rule, detail: `存量(非本轮改动):${item.detail}` })
+    }
     for (const item of w) warns.push({ file: rel, ...item })
   }
 

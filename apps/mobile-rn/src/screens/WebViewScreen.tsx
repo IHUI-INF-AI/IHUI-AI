@@ -39,11 +39,42 @@ const WebView = WebViewRN as any
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type RouteProps = RouteProp<RootStackParamList, 'WebView'>
 
+/**
+ * 一级入口固定 URL 屏的站内回退判据（2026-12-10 真机定谳）。
+ *
+ * 只有「同源 + 当前页不是入口根页 + 不是 SSO 一跳页」才允许退 H5 一站；
+ * 其余（已在根页 / 只有一条历史 / 落到 /sso/* 已消费授权页）一律交回主 Tab。
+ * 真机证据：公司 Tab 的 WebView 挂在 MainTabs 上、栈里没有上一页，
+ * 旧返回逻辑 `navigate('Main')` 等于自跳，返回键与手势都无反应，用户出不来。
+ */
+function canPopBackWithinSite(history: readonly string[]): boolean {
+  if (history.length < 2) return false
+  const root = history[0]
+  const current = history[history.length - 1]
+  if (!root || !current) return false
+  try {
+    const rootUrl = new URL(root)
+    const currentUrl = new URL(current)
+    if (currentUrl.origin !== rootUrl.origin) return false
+    if (currentUrl.pathname.startsWith('/sso/')) return false
+    return currentUrl.pathname !== rootUrl.pathname
+  } catch {
+    return false
+  }
+}
+
 /** 固定地址承载：公司等一级入口直接给 URL，不依赖路由 params（tab 路由没有该参数）。 */
 export interface WebViewScreenProps {
   fixedUrl?: string
   fixedTitle?: string
   fixedImmersive?: boolean
+  /**
+   * 一级入口（挂在 MainTabs 上的固定 URL 屏）的返回落点。
+   * 2026-12-10 真机定谳：CompanyMain 这类 tab 根屏的 WebView 没有上一页，
+   * 旧 handleBack 的 `navigate('Main')` 等于自跳，真机上返回键与手势全无反应，
+   * 用户进了公司页就出不来。给这个档后，H5 站内下钻仍先退 H5，回到根页则切回该主 Tab。
+   */
+  fixedBackToTab?: 'AiMain' | 'HomeMain' | 'NewsMain' | 'ProfileMain'
 }
 
 /**
@@ -96,7 +127,12 @@ const ADMIN_WEBVIEW_MOBILE_FIX = `(function () {
  * 会话打通:已登录时先调 /api/auth/sso/code 生成 30s 一次性授权码,改走
  * <目标origin>/sso/mobile-auth?sso_code=xxx&redirect=<url>;未登录 / 授权码失败直开。
  */
-export function WebViewScreen({ fixedUrl, fixedTitle, fixedImmersive }: WebViewScreenProps = {}) {
+export function WebViewScreen({
+  fixedUrl,
+  fixedTitle,
+  fixedImmersive,
+  fixedBackToTab,
+}: WebViewScreenProps = {}) {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
@@ -162,12 +198,22 @@ export function WebViewScreen({ fixedUrl, fixedTitle, fixedImmersive }: WebViewS
       webViewRef.current?.goBack()
       return
     }
+    // 一级入口固定 URL 屏：同源且当前页不是入口根页时先退 H5 一站，
+    // 回到根页再切回主 Tab（SSO 一跳页永不作为回退目标，避免落到已消费的授权页）。
+    if (fixedBackToTab) {
+      if (canPopBackWithinSite(navHistoryRef.current)) {
+        webViewRef.current?.goBack()
+        return
+      }
+      navigation.navigate('Main', { screen: fixedBackToTab } as never)
+      return
+    }
     if (navigation.canGoBack()) {
       navigation.navigate('Main', undefined as never)
       return
     }
     navigation.goBack()
-  }, [navigation])
+  }, [navigation, fixedBackToTab])
 
   /**
    * 支付完成回 App：H5 已在结果页显示成功，WebView 再停留只会让用户手动退出。
@@ -307,6 +353,11 @@ export function WebViewScreen({ fixedUrl, fixedTitle, fixedImmersive }: WebViewS
           ref={webViewRef}
           source={{ uri: sourceUri }}
           style={{ flex: 1, backgroundColor: dark ? tokens.gray[900] : tokens.surface.light }}
+          // 2026-12-10 真机定谳：Android 的 WebView 默认走 SurfaceView(hardware)，
+          // 层级在窗口最上层，会把叠在它下方的原生 TabBar 整块盖掉 —— 公司 Tab
+          // 因此看不到底栏、也切不了 Tab。固定 URL 的一级入口改用 software 图层，
+          // 让 RN 视图能正常叠在 WebView 之上；普通 push 进来的 WebView 保持 hardware。
+          androidLayerType={fixedUrl ? 'software' : 'hardware'}
           onNavigationStateChange={onNavigationStateChange}
           onLoadStart={onLoadStart}
           onLoadProgress={onLoadProgress}

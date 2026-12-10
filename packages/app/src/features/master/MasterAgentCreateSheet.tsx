@@ -17,19 +17,14 @@
  * 机器名（name）由 @ihui/shared 的 masterAgentSlug 生成，组件与端内都不自算。
  */
 
-import { useMemo, useState } from 'react'
-import {
-  ActivityIndicator,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { useMemo } from 'react'
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native'
 import { X } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
 import type { MasterAgentCreateInput } from './use-master-agents'
+import { useMasterAgentCreateForm } from './master-agent-create-form-model'
+import { MasterAgentCreateFields } from './master-agent-create-fields'
 
 export interface MasterAgentCreateSheetProps {
   visible: boolean
@@ -40,34 +35,6 @@ export interface MasterAgentCreateSheetProps {
   error?: string
   onClose: () => void
   onSubmit: (input: MasterAgentCreateInput) => void | Promise<void>
-}
-
-interface CreateForm {
-  displayName: string
-  role: string
-  description: string
-  systemPrompt: string
-  model: string
-  tools: string
-  skills: string
-}
-
-const EMPTY_FORM: CreateForm = {
-  displayName: '',
-  role: '',
-  description: '',
-  systemPrompt: '',
-  model: '',
-  tools: '',
-  skills: '',
-}
-
-/** 逗号/顿号/空白都能当分隔符；空项过滤掉，不把 "" 当工具名提交。 */
-function splitList(text: string): string[] {
-  return text
-    .split(/[,，、\s]+/)
-    .map((item) => item.trim())
-    .filter(Boolean)
 }
 
 export function MasterAgentCreateSheet({
@@ -81,34 +48,12 @@ export function MasterAgentCreateSheet({
   const mode = colorScheme ?? 'light'
   const tk = useMemo(() => getTokens(mode), [mode])
   const styles = useMemo(() => createMasterStyles(tk), [tk])
-  const [form, setForm] = useState<CreateForm>(EMPTY_FORM)
-  const [localError, setLocalError] = useState('')
-  // 裸 TextInput 必须给出可见聚焦反馈(G-978007 普查锁):记录当前聚焦字段,换品牌色描边。
-  const [focusedField, setFocusedField] = useState<string | null>(null)
+  const { focusedField, form, localError, patch, setFocusedField, submit } = useMasterAgentCreateForm({
+    busy,
+    onSubmit,
+  })
 
   if (!visible) return null
-
-  const patch = <K extends keyof CreateForm>(key: K, value: CreateForm[K]) =>
-    setForm((prev) => ({ ...prev, [key]: value }))
-
-  const submit = async () => {
-    if (busy) return
-    if (!form.displayName.trim()) {
-      setLocalError('先给智能体起个名字。')
-      return
-    }
-    setLocalError('')
-    await onSubmit({
-      displayName: form.displayName,
-      role: form.role,
-      description: form.description,
-      systemPrompt: form.systemPrompt,
-      model: form.model,
-      tools: splitList(form.tools),
-      skills: splitList(form.skills),
-    })
-  }
-
   return (
     <View style={styles.editorMask}>
       <View style={styles.editorCard}>
@@ -125,102 +70,15 @@ export function MasterAgentCreateSheet({
           </TouchableOpacity>
         </View>
 
-        <ScrollView
-          style={styles.editorScroll}
-          contentContainerStyle={styles.editorContent}
-          keyboardShouldPersistTaps="handled"
-        >
-          <Text style={styles.editorLabel}>显示名</Text>
-          <TextInput
-            style={[
-              styles.editorInput,
-              focusedField === 'displayName' ? styles.inputFocused : null,
-            ]}
-            value={form.displayName}
-            onChangeText={(text) => patch('displayName', text)}
-            onFocus={() => setFocusedField('displayName')}
-            onBlur={() => setFocusedField(null)}
-            placeholder="比如「周报助手」——这个名字会出现在总管和清单里"
-            placeholderTextColor={tk.text.secondary}
-            accessibilityLabel="显示名"
-          />
-
-          <Text style={styles.editorLabel}>一句话描述</Text>
-          <TextInput
-            style={[
-              styles.editorInput,
-              focusedField === 'description' ? styles.inputFocused : null,
-            ]}
-            value={form.description}
-            onChangeText={(text) => patch('description', text)}
-            onFocus={() => setFocusedField('description')}
-            onBlur={() => setFocusedField(null)}
-            placeholder="它是干什么的（总管按这句话找人，可留空）"
-            placeholderTextColor={tk.text.secondary}
-            accessibilityLabel="描述"
-          />
-
-          <Text style={styles.editorLabel}>系统提示词</Text>
-          <TextInput
-            style={[
-              styles.editorInput,
-              styles.editorPromptInput,
-              focusedField === 'systemPrompt' ? styles.inputFocused : null,
-            ]}
-            value={form.systemPrompt}
-            onChangeText={(text) => patch('systemPrompt', text)}
-            onFocus={() => setFocusedField('systemPrompt')}
-            onBlur={() => setFocusedField(null)}
-            placeholder="告诉它：你是谁、擅长什么、按什么格式交付（可留空）"
-            placeholderTextColor={tk.text.secondary}
-            multiline
-            textAlignVertical="top"
-            accessibilityLabel="系统提示词"
-          />
-
-          <Text style={styles.editorLabel}>模型</Text>
-          <TextInput
-            style={[styles.editorInput, focusedField === 'model' ? styles.inputFocused : null]}
-            value={form.model}
-            onChangeText={(text) => patch('model', text)}
-            onFocus={() => setFocusedField('model')}
-            onBlur={() => setFocusedField(null)}
-            placeholder="留空用默认模型"
-            placeholderTextColor={tk.text.secondary}
-            autoCapitalize="none"
-            accessibilityLabel="模型"
-          />
-
-          <Text style={styles.editorLabel}>工具（逗号分隔，可留空）</Text>
-          <TextInput
-            style={[styles.editorInput, focusedField === 'tools' ? styles.inputFocused : null]}
-            value={form.tools}
-            onChangeText={(text) => patch('tools', text)}
-            onFocus={() => setFocusedField('tools')}
-            onBlur={() => setFocusedField(null)}
-            placeholder="比如 read_file, write_file"
-            placeholderTextColor={tk.text.secondary}
-            autoCapitalize="none"
-            accessibilityLabel="工具"
-          />
-
-          <Text style={styles.editorLabel}>技能（逗号分隔，可留空）</Text>
-          <TextInput
-            style={[styles.editorInput, focusedField === 'skills' ? styles.inputFocused : null]}
-            value={form.skills}
-            onChangeText={(text) => patch('skills', text)}
-            onFocus={() => setFocusedField('skills')}
-            onBlur={() => setFocusedField(null)}
-            placeholder="比如 周报, 摘要"
-            placeholderTextColor={tk.text.secondary}
-            accessibilityLabel="技能"
-          />
-
-          {localError || error ? (
-            <Text style={styles.sheetError}>{localError || error}</Text>
-          ) : null}
-        </ScrollView>
-
+        <MasterAgentCreateFields
+          form={form}
+          patch={patch}
+          focusedField={focusedField}
+          setFocusedField={setFocusedField}
+          styles={styles}
+          tk={tk}
+          error={localError || error}
+        />
         <View style={styles.editorFooter}>
           <TouchableOpacity
             activeOpacity={0.6}
@@ -251,4 +109,3 @@ export function MasterAgentCreateSheet({
     </View>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

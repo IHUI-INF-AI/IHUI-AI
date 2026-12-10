@@ -335,7 +335,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 80,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     formActions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.md },
     formBtn: {

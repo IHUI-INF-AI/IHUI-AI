@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md,
     borderWidth: 1,
     borderColor: 'transparent',
-    backgroundColor: tokens.surface.muted,
+    backgroundColor: tokens.surface.inputBg,
     paddingHorizontal: rnSpacing.sm,
     fontSize: rnType.body.size,
     color: tokens.text.primary,

@@ -8,8 +8,11 @@
  * 屏体与状态层都住在 `@ihui/rn-app`(与小程序同一份),本文件只做平台上必须由
  * 本端完成的两件事:把 `fetchApi` 接给共享 hook、把 AsyncStorage 接给它。
  * 会话 ID 现在会落盘 —— 进程被系统回收后再进来能接着上次那段聊,不是从空态开始。
+ *
+ * 2026-12-10 O76 第三十三刀：语音/朗读/连续对话的四段时序搬去
+ * `hooks/use-master-voice-loop.ts`，本文件只剩取数接线与 props 传递。
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useNavigation, useNavigationState } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -31,8 +34,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { masterStream } from '../api/master-stream'
-import { useVoiceRecorder } from '../hooks/use-voice-recorder'
-import { useTtsPlayback } from '../hooks/use-tts-playback'
+import { useMasterVoiceLoop } from '../hooks/use-master-voice-loop'
 import { WEB_BASE_URL } from '../lib/config'
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Master'>
@@ -94,100 +96,15 @@ export function MasterScreen() {
   }, [chat.sessionId, chat.sending, syncArtifacts])
 
   /**
-   * 语音输入（2026-12-09）：点一下录、再点一下停，转写完成直接发出去。
-   * 与首页/智能体对话页同一条录音腿（expo-audio → ai-service /api/voice/stt），
-   * 不在这屏另造一套录音实现。
+   * 语音输入 + 连续对话 + 朗读回复（2026-12-10 抽出）：四条时序互相咬合，
+   * 单独一层管，屏只把状态递给共享屏。
    */
-  const [voiceError, setVoiceError] = useState('')
-  /**
-   * 连续对话（2026-12-09）：开启后说完一句自动转写发送、回答结束自动接着听。
-   * 断句靠 useVoiceRecorder 的静音检测（说过话后闭口 1.2 秒即收尾）；
-   * 没权限/转写被拒立刻退出连续模式，绝不无限重录。
-   */
-  const [handsFree, setHandsFree] = useState(false)
-  const handsFreeRef = useRef(false)
-  const voiceStartRef = useRef<() => void>(() => {})
-  const stopHandsFree = () => {
-    handsFreeRef.current = false
-    setHandsFree(false)
-  }
-  const voice = useVoiceRecorder({
-    autoStopOnSilenceMs: handsFree ? 1200 : 0,
-    onComplete: (text) => {
-      const trimmed = text.trim()
-      if (trimmed) {
-        setVoiceError('')
-        void chat.send(trimmed)
-        return
-      }
-      if (!handsFreeRef.current) return
-      // 静音收尾/没说话：隔一瞬再开，别和转写的 finally 抢状态
-      setTimeout(() => {
-        if (handsFreeRef.current) voiceStartRef.current()
-      }, 250)
-    },
-    onUnavailable: () => {
-      stopHandsFree()
-      setVoiceError(t('masterVoice.unavailable'))
-    },
-    onSttFailed: () => {
-      stopHandsFree()
-      setVoiceError(t('home.recordStartRetry'))
-    },
+  const { voiceError, voice, handsFree, toggleHandsFree, tts } = useMasterVoiceLoop({
+    send: (text) => void chat.send(text),
+    sending: chat.sending,
+    messages: chat.messages,
+    t,
   })
-  voiceStartRef.current = () => voice.start()
-
-  /**
-   * 朗读回复（2026-12-09）：连续对话的最后一块 —— 回复读出来，读完自动接回麦克风。
-   * 手动点某条回复的喇叭也走这里；不在连续模式时 onEnded 不接力续听。
-   */
-  const messagesRef = useRef(chat.messages)
-  messagesRef.current = chat.messages
-  const scheduleListen = (delay: number) => {
-    setTimeout(() => {
-      if (handsFreeRef.current) voiceStartRef.current()
-    }, delay)
-  }
-  const tts = useTtsPlayback({
-    onEnded: () => scheduleListen(250),
-    onError: () => scheduleListen(250),
-  })
-
-  // 回答结束自动续听：只在 sending 由 true 落回 false 的那一下触发，避免和
-  // 「点停 → 等转写」的中间态抢录音（那时 recording/transcribing 还没落定）。
-  const prevSendingRef = useRef(chat.sending)
-  useEffect(() => {
-    const wasSending = prevSendingRef.current
-    prevSendingRef.current = chat.sending
-    if (!wasSending || chat.sending || !handsFreeRef.current) return
-    if (voice.recording || voice.transcribing) return
-    const last = [...messagesRef.current]
-      .reverse()
-      .find((m) => m.role === 'assistant' && !m.error && m.content.trim())
-    if (last) {
-      // 连续对话：先把回复读出来，读完（或读失败）再由 tts 回调接回麦克风
-      void tts.speak(last.id, last.content)
-      return
-    }
-    const timer = setTimeout(() => {
-      if (handsFreeRef.current) voiceStartRef.current()
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [chat.sending, voice.recording, voice.transcribing, tts.speak])
-
-  const toggleHandsFree = () => {
-    if (handsFreeRef.current) {
-      handsFreeRef.current = false
-      setHandsFree(false)
-      // 退出即停：正在录的半句不发送（退出是「别听了」，不是「把半句发出去」）
-      if (voice.recording) void voice.cancel()
-      return
-    }
-    handsFreeRef.current = true
-    setHandsFree(true)
-    setVoiceError('')
-    voice.start()
-  }
 
   /**
    * 导航栈里紧挨总管的那一页就是"用户从哪来"。取不到(栈只有总管一层)时

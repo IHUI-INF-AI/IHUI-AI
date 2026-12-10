@@ -19,7 +19,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { Download, FileJson, Upload, X } from 'lucide-react-native'
-import { rnControlHeight, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnCssLight,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 
@@ -273,7 +280,7 @@ export function LlmBulkDialog({
       >
         <X size={20} color={tone.text.primary} />
       </Pressable>
-      <Text style={{ fontSize: rnType.title.size, fontWeight: '600' }}>
+      <Text style={{ fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold }}>
         {t(
           tab === 'export' ? 'llmSettings.v2.bulk.exportTitle' : 'llmSettings.v2.bulk.importTitle',
         )}
@@ -378,7 +385,7 @@ export function LlmBulkDialog({
               <Text
                 style={{
                   fontSize: rnType.body.size,
-                  fontWeight: '600',
+                  fontWeight: FONT_WEIGHTS.semibold,
                   color: tone.brand.ctaForeground,
                 }}
               >
@@ -442,7 +449,7 @@ export function LlmBulkDialog({
               onPress={doParse}
             >
               <Text
-                style={{ fontSize: rnType.body.size, fontWeight: '600', color: tone.text.primary }}
+                style={{ fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tone.text.primary }}
               >
                 {t('llmSettings.v2.bulk.parseAction')}
               </Text>
@@ -456,7 +463,7 @@ export function LlmBulkDialog({
               <Text
                 style={{
                   fontSize: rnType.body.size,
-                  fontWeight: '600',
+                  fontWeight: FONT_WEIGHTS.semibold,
                   color: tone.brand.ctaForeground,
                 }}
               >

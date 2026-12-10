@@ -677,6 +677,11 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
       case 'home':
         rootNav?.navigate('Main', { screen: 'HomeMain' })
         break
+      case 'company':
+        // 2026-12-10 真机定谳：此前 switch 漏了这一档，AI应用页点「公司」一直
+        // 落到 default 静默无反应（连点三次都不跳），用户以为底栏坏了。
+        rootNav?.navigate('Main', { screen: 'CompanyMain' })
+        break
       case 'plaza':
         // 2026-11-29:原来 navigate('Plaza') 指向不存在的 root 路由(RootStackParamList
         // 无 Plaza,PlazaScreen 实际挂在 MainTabs.PlazaMain),点击静默失效 → 广场 Tab 打不开。

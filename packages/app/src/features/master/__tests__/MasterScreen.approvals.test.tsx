@@ -22,6 +22,8 @@ describe('MasterScreen 待确认入口', () => {
       />,
     )
 
+    // 2026-12-10 页头收敛：待确认收进「⋯」菜单，先展开菜单再点。
+    fireEvent.click(screen.getByLabelText('更多'))
     const button = screen.getByRole('button', { name: '待确认 2' })
     fireEvent.click(button)
     expect(onOpenApprovals).toHaveBeenCalledTimes(1)

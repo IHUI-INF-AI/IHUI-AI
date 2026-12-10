@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { ArrowLeftRight, CheckCircle2, Circle, Crown, Sparkles, X } from 'lucide-react-native'
 import {
+  FONT_WEIGHTS,
   rnControlHeight,
   rnRadius,
   rnSpacing,
@@ -279,7 +280,7 @@ export function LlmCompareDialog({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <ArrowLeftRight size={16} color={tone.text.primary} />
           <Text
-            style={{ fontSize: rnType.title.size, fontWeight: '600', color: tone.text.primary }}
+            style={{ fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tone.text.primary }}
           >
             {t('llmSettings.v2.compareDialog.title')}
           </Text>
@@ -413,7 +414,7 @@ export function LlmCompareDialog({
                     numberOfLines={2}
                     style={{
                       fontSize: rnType.bodySm.size,
-                      fontWeight: '600',
+                      fontWeight: FONT_WEIGHTS.semibold,
                       color: tone.text.primary,
                     }}
                   >

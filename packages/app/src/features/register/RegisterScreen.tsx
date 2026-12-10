@@ -307,7 +307,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       minHeight: rnControlHeight.touch,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },

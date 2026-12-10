@@ -1,0 +1,51 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 「AI 总管」共享屏样式表 · 页头「⋯」溢出菜单（2026-12-10 O76 第二十九刀），从 master-styles 原样抽出。
+ */
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { StyleSheet } from 'react-native'
+import type { AppThemeTokens } from '../../theme/tokens'
+
+export function createMasterMenuStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    // ── 页头「⋯」溢出菜单(2026-12-10)──
+    // 底部抽屉形态:顶部圆角、四行入口、与侧滑共用同一套遮罩;
+    // 行高按 48 撑开(图标 18 + 垂直 padding),
+    // 与「更多」按钮的 20px 字形形成主次却不抢标题行。
+    moreSheet: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: tk.surface.card,
+      borderTopLeftRadius: rnRadius['2xl'],
+      borderTopRightRadius: rnRadius['2xl'],
+      paddingHorizontal: rnSpacing.md,
+      paddingTop: rnSpacing.md,
+      paddingBottom: rnSpacing['3xl'],
+      gap: rnSpacing.xs,
+    },
+    moreSheetTitle: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.secondary,
+      marginBottom: rnSpacing.xs,
+    },
+    moreRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.md,
+      paddingVertical: rnSpacing.md,
+      paddingHorizontal: rnSpacing.sm,
+      borderRadius: rnRadius.lg,
+    },
+    moreRowText: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      color: tk.text.primary,
+    },
+  })
+}

@@ -1,0 +1,101 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 「AI 总管」会话数据层的类型与常量（2026-12-10 O76 第二十八刀），从 hook 内原样抽出。
+ */
+import type { MasterChatMessage, MasterSessionSummary } from './MasterScreen'
+
+/**
+ * 会话列表里的一条沿用屏体的同名类型(定义在 MasterScreen.tsx)。
+ * 不在本文件另立一份:两处同名同形必然漂移,而屏要拿它渲染抽屉。
+ */
+export type { MasterSessionSummary }
+
+/** 存储适配器。RN 的 AsyncStorage 与 Taro storage 都是同步/异步混用,统一成 Promise 口径。 */
+export interface MasterChatStorage {
+  getItem(key: string): Promise<string | null>
+  setItem(key: string, value: string): Promise<void>
+  removeItem(key: string): Promise<void>
+}
+
+export type MasterRequest = <T>(
+  url: string,
+  init?: {
+    method?: string
+    headers?: Record<string, string>
+    body?: string
+    params?: Record<string, string | number>
+  },
+) => Promise<{ success: boolean; data?: T; message?: string }>
+
+/**
+ * 流式通道的注入口(2026-12-04)。
+ *
+ * 为什么要注入而不是在共享层直接 fetch:RN 的 fetch 没有 response.body(读不了增量),
+ * 小程序要走 Taro.request 的 enableChunked —— 两端的"怎么读"天然不同。
+ * 但"读到之后怎么切帧"是同一件事,已抽到 sse-parse.ts,所以这里只要一个
+ * "给我 URL 和 body,我给你丢文本块"的最小契约。
+ *
+ * 实现方只管把每个文本块交给 onChunk;解析、落气泡、收尾都在本 hook 内完成。
+ * 抛异常 = 这条端不支持流式,hook 会自动回落到非流式,不是功能不可用。
+ */
+export interface MasterStreamRequest {
+  url: string
+  body: string
+  onChunk: (text: string) => void
+}
+
+export type MasterStreamStarter = (req: MasterStreamRequest) => Promise<void>
+
+export interface ChatPayload {
+  session_id?: string
+  final_response?: string
+  display_name?: string
+}
+
+export interface SessionsPayload {
+  sessions?: Array<{
+    session_id?: string
+    title?: string
+    last_message?: string
+    updated_at?: string
+  }>
+}
+
+export interface HistoryPayload {
+  session_id?: string
+  messages?: Array<{ role?: string; content?: string; created_at?: string }>
+}
+
+export interface UseMasterChatOptions {
+  request: MasterRequest
+  /** 可选流式通道。缺省或不支持时 send 自动走非流式,调用方不必分两套。 */
+  stream?: MasterStreamStarter
+  storage?: MasterChatStorage
+  /** 上次会话 ID 的落盘键;两端共用同一个键名,便于将来做跨端互通 */
+  storageKey?: string
+  /** 总管接口前缀;少了它,后面接 web 同款网关时不必改三处 */
+  apiBase?: string
+}
+
+export interface UseMasterChatResult {
+  messages: MasterChatMessage[]
+  sending: boolean
+  errorText: string
+  sessionId: string | null
+  /** 挂载即回放上次会话时为 true,宿主可借此显示骨架而不误判空态 */
+  restoring: boolean
+  sessions: MasterSessionSummary[]
+  sessionsLoading: boolean
+  send: (text: string) => Promise<void>
+  newSession: () => void
+  openSession: (sessionId: string) => Promise<void>
+  deleteSession: (sessionId: string) => Promise<void>
+  refreshSessions: () => Promise<void>
+}
+
+export const FAIL_TEXT = '总管暂时没接上,稍后再试。'
+export const NET_TEXT = '网络不通,检查一下连接。'
+

@@ -263,7 +263,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 94, // 对齐 Uniapp fankui text_area min-height 188rpx
       padding: rnSpacing.md,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
       color: tk.text.primary,
       fontSize: rnType.body.size,
     },
@@ -272,7 +272,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
       color: tk.text.primary,
       fontSize: rnType.body.size,
     },
