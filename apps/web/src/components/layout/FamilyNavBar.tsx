@@ -146,10 +146,23 @@ const FAMILIES: Family[] = [
     ],
   },
   {
-    ariaLabel: '定价导航',
+    ariaLabel: '会员与定价导航',
     items: [
+      { href: '/vip', label: '会员中心' },
       { href: '/pricing', label: '会员定价' },
       { href: '/models-pricing', label: '模型定价' },
+      { href: '/vip/referral', label: '推广中心' },
+      { href: '/vip/trader', label: '交易者方案' },
+    ],
+  },
+  {
+    ariaLabel: '钱包导航',
+    items: [
+      { href: '/wallet', label: '钱包' },
+      { href: '/wallet/recharge', label: '充值' },
+      { href: '/wallet/withdraw', label: '提现' },
+      { href: '/wallet/withdraw/records', label: '提现记录' },
+      { href: '/wallet/bank-cards', label: '银行卡' },
     ],
   },
   {
