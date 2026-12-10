@@ -29,6 +29,7 @@ import {
 import { MemoryEditPanel, type EditingState } from './_components/MemoryEditPanel'
 import { MemoryCard } from './_components/MemoryCard'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { BackButton } from '@/components/common'
 
 const SCOPE_STORAGE_KEY = 'ihui:team-memory:scopeId'
 const KINDS: TeamMemoryKind[] = ['decision', 'convention', 'pitfall', 'fingerprint']
@@ -150,6 +151,7 @@ export default function TeamMemoryPage() {
 
   return (
     <div className="px-4 py-4 mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <BackButton fallbackHref="/teams" />
       <div>
         <h1 className="text-lg font-semibold">{t('title')}</h1>
         <p className="text-muted-foreground mt-0.5 text-body">{t('description')}</p>
