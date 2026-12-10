@@ -31,6 +31,8 @@ interface Family {
   /** 无障碍标签 */
   ariaLabel: string
   items: FamilyItem[]
+  /** 额外的前缀(动态路由,如 /messages/:type),参与「是否属于本族」判定,不出现在导航里 */
+  extraPrefixes?: string[]
 }
 
 const FAMILIES: Family[] = [
@@ -83,6 +85,81 @@ const FAMILIES: Family[] = [
       { href: '/feature-center', label: '功能中心' },
     ],
   },
+  {
+    ariaLabel: '智能体导航',
+    items: [
+      { href: '/agents', label: '智能体' },
+      { href: '/subagents', label: '子智能体' },
+      { href: '/cloud-run', label: '云托管 Agent' },
+      { href: '/super-agent', label: '超级智能体' },
+      { href: '/agent-workbench', label: '工作台' },
+      { href: '/agent-canvas', label: '画布' },
+      { href: '/agent-runtime', label: '运行时' },
+      { href: '/agent-plan', label: '计划' },
+      { href: '/agent-kanban', label: '看板' },
+      { href: '/agent-timeline', label: '活动时间线' },
+      { href: '/agent-step-recorder', label: '步骤记录' },
+    ],
+  },
+  {
+    ariaLabel: '团队导航',
+    items: [
+      { href: '/teams', label: '团队' },
+      { href: '/agent-teams', label: '智能体团队' },
+      { href: '/team-memory', label: '团队记忆' },
+      { href: '/team-knowledge', label: '团队知识库' },
+    ],
+  },
+  {
+    ariaLabel: '应用导航',
+    items: [
+      { href: '/apps', label: '我的应用' },
+      { href: '/app-square', label: '生成应用广场' },
+    ],
+  },
+  {
+    ariaLabel: '技能导航',
+    items: [
+      { href: '/ai-skills', label: 'AI 技能库' },
+      { href: '/skills/market', label: '技能市场' },
+    ],
+  },
+  {
+    ariaLabel: '社区导航',
+    items: [
+      { href: '/community', label: '社区' },
+      { href: '/plaza', label: '广场' },
+    ],
+  },
+  {
+    ariaLabel: '资讯导航',
+    items: [
+      { href: '/news', label: '行业资讯' },
+      { href: '/ai-news', label: 'AI 情报台' },
+    ],
+  },
+  {
+    ariaLabel: '内容导航',
+    items: [
+      { href: '/blog', label: '技术博客' },
+      { href: '/articles', label: 'AI 技术文章' },
+    ],
+  },
+  {
+    ariaLabel: '定价导航',
+    items: [
+      { href: '/pricing', label: '会员定价' },
+      { href: '/models-pricing', label: '模型定价' },
+    ],
+  },
+  {
+    ariaLabel: '收件箱导航',
+    items: [
+      { href: '/messages/notice', label: '站内消息' },
+      { href: '/notifications', label: '通知中心' },
+    ],
+    extraPrefixes: ['/messages'],
+  },
 ]
 
 /** 语言前缀(app/(main)/en、/ja、/ko、/zh-TW、/zh-CN 是独立目录),匹配前先剥掉 */
@@ -100,9 +177,14 @@ function matches(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
+function familyOwns(pathname: string, family: Family): boolean {
+  const prefixes = [...family.items.map((item) => item.href), ...(family.extraPrefixes ?? [])]
+  return prefixes.some((prefix) => matches(pathname, prefix))
+}
+
 function findFamily(pathname: string): Family | null {
   for (const family of FAMILIES) {
-    if (family.items.some((item) => matches(pathname, item.href))) return family
+    if (familyOwns(pathname, family)) return family
   }
   return null
 }

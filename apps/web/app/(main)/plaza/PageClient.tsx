@@ -14,7 +14,6 @@ import { PlazaHeader } from './PlazaHeader'
 import { CirclesPanel } from './CirclesPanel'
 import { AsksPanel } from './AsksPanel'
 import { BackButton } from '@/components/common'
-import { CommunitySubnav } from '@/components/community/community-subnav'
 import { getAsks } from '@ihui/api-client'
 import { PREVIEW_SIZE, api } from './helpers'
 import type { CirclesData, AsksData, Tab } from './types'
@@ -42,7 +41,6 @@ export default function PlazaPageClient() {
 
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-6xl space-y-4">
-      <CommunitySubnav active="plaza" />
       <div className="flex items-center justify-between">
         <BackButton fallbackHref="/community" />
         <Link

@@ -12,7 +12,6 @@ import { FundingSection } from './components/FundingSection'
 import { CtaSection } from './components/CtaSection'
 import { fetchAiLiveChannels, fetchAllLeaderboardEntries, getFundingItems } from '@/lib/ai-news-api'
 import { BackButton } from '@/components/common'
-import { NewsSubnav } from '@/components/news/news-subnav'
 import { generateArticleSchema, type ArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 
@@ -71,7 +70,6 @@ export default async function AiNewsPage() {
       ) : null}
       <div className="py-4 mx-auto w-full max-w-[1240px] space-y-4 px-4">
         <h1 className="sr-only">{t('title')}</h1>
-        <NewsSubnav active="ai" />
         <BackButton fallbackHref="/news" />
         <NewsFeed />
         <Leaderboard entries={leaderboardData} />
