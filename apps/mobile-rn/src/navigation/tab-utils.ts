@@ -36,6 +36,7 @@ export type MainTabKey = keyof MainStackParamList
  */
 // type-only import,编译期擦除,不会引入运行时 require cycle
 import type { DrawerTab } from '../components/Drawer'
+import type { TabBarKey } from '../components/TabBar'
 
 export const DRAWER_TAB_TO_RN_TAB: Record<DrawerTab, MainTabKey> = {
   home: 'HomeMain',
@@ -75,5 +76,42 @@ export function navigateDrawerTab(nav: NavigateLike, tab: DrawerTab): void {
     return
   }
   nav.navigate('Main', { screen: DRAWER_TAB_TO_RN_TAB[tab] })
+}
+
+/**
+ * TabBar 五格键 → MainTabs 路由名(单一来源,2026-12-11 立)。
+ *
+ * 背景:此前 AgentScreen / CommunityMainScreen / CompanyMainScreen / CourseScreen /
+ * HomeScreen / LiveScreen / NewsScreen / PlazaScreen / ProfileScreen 九屏各写一份
+ * `switch (key) { case 'aiShop': navigate('Main', { screen: 'AiMain' }) … }`,
+ * 改一处漏八处的风险与 DRAWER_TAB_TO_RN_TAB 当年一模一样(那次的代价是跳转被静默忽略)。
+ * 九份映射收成这一张表 + 一个入口,屏内只留 `navigateTabBar(nav, key, '当前tab')`。
+ *
+ * TabBar 键名(`aiShop/home/company/news/mine`)是 RN 端底栏的历史命名,与三端一级源
+ * `packages/shared/src/navigation/primary-nav.ts`(`ai/community/company/news/me`)
+ * 语义一一对应;这里只做语义翻译,不改任一端对外契约。
+ */
+export const TAB_BAR_TO_RN_SCREEN: Record<TabBarKey, MainTabKey> = {
+  aiShop: 'AiMain',
+  home: 'HomeMain',
+  company: 'CompanyMain',
+  news: 'NewsMain',
+  mine: 'ProfileMain',
+}
+
+/**
+ * 底栏点击 → 切到对应主 Tab。
+ *
+ * @param nav        导航对象(`useNavigation()` 或屏内 rootNav),为空则静默不动
+ * @param key        被点击的底栏键
+ * @param currentTab 本屏所属的底栏键;点自己直接返回,避免重复 navigate 重挂当前页
+ */
+export function navigateTabBar(
+  nav: NavigateLike | null | undefined,
+  key: TabBarKey,
+  currentTab?: TabBarKey,
+): void {
+  if (!nav || key === currentTab) return
+  nav.navigate('Main', { screen: TAB_BAR_TO_RN_SCREEN[key] })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

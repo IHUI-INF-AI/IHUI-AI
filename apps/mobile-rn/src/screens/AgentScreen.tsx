@@ -19,7 +19,7 @@ import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { navigateDrawerTab } from '../navigation/tab-utils'
+import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
 import {
   deleteConversation,
   fetchApi,
@@ -671,27 +671,8 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   }
 
   /** 底部 Tab 切换(对齐原 customTabBar 5 主 Tab;广场/动态为 RootStack 独立路由) */
-  const handleTabChange = (key: TabBarKey): void => {
-    switch (key) {
-      case 'home':
-        rootNav?.navigate('Main', { screen: 'HomeMain' })
-        break
-      case 'company':
-        // 2026-12-10 真机定谳：此前 switch 漏了这一档，AI应用页点「公司」一直
-        // 落到 default 静默无反应（连点三次都不跳），用户以为底栏坏了。
-        rootNav?.navigate('Main', { screen: 'CompanyMain' })
-        break
-      case 'news':
-        // 2026-11-29:RootStack 无 News 路由(NewsScreen 挂在 MainTabs.NewsMain),
-        // 原 navigate('News') 同样静默失效 → 动态 Tab 打不开。
-        rootNav?.navigate('Main', { screen: 'NewsMain' })
-        break
-      case 'mine':
-        rootNav?.navigate('Main', { screen: 'ProfileMain' })
-        break
-      case 'aiShop':
-        break // 当前 Tab
-    }
+    const handleTabChange = (key: TabBarKey): void => {
+    navigateTabBar(rootNav, key, 'aiShop')
   }
 
   return (

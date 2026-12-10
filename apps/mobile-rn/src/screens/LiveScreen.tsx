@@ -21,6 +21,7 @@ import { getLiveList, type Live } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
 import { LiveScreen as SharedLiveScreen, type LiveScreenItem } from '@ihui/rn-app'
 import TabBar, { type TabBarKey } from '../components/TabBar'
+import { navigateTabBar } from '../navigation/tab-utils'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -101,24 +102,8 @@ export function LiveScreen() {
   }))
 
   /** 底部 Tab 切换(直播非主 Tab,TabBar 常驻供切换) */
-  const handleTabChange = (key: TabBarKey): void => {
-    switch (key) {
-      case 'aiShop':
-        navigation.navigate('Main', { screen: 'AiMain' })
-        break
-      case 'home':
-        navigation.navigate('Main', { screen: 'HomeMain' })
-        break
-      case 'mine':
-        navigation.navigate('Main', { screen: 'ProfileMain' })
-        break
-      case 'company':
-        navigation.navigate('Main', { screen: 'CompanyMain' })
-        break
-      case 'news':
-        navigation.navigate('Main', { screen: 'NewsMain' })
-        break
-    }
+    const handleTabChange = (key: TabBarKey): void => {
+    navigateTabBar(navigation, key)
   }
 
   return (
