@@ -70,7 +70,10 @@ const RULES = [
     id: 'R2',
     label: '裸 <Modal>',
     re: /<Modal\b/g,
-    fix: '弹层用 components/BottomPops(端内事实标准)或 @ihui/ui-native 的 Sheet,不要自己拼遮罩与动画',
+    // 2026-12-10 修正:原文案写「一律用 BottomPops」是条跑不通的出路 —— 端内 48 个文件
+    // 66 处 Modal 里,多数是居中确认、全屏覆盖(图片预览)、定制版式这三种语义,塞进
+    // BottomPops 的 chrome(标题栏/关闭钮/内容 padding)会叠版式。按形态给三条真出口。
+    fix: '底部弹层用 components/BottomPops;确认/提示这类同签名场景用 appAlert(已走同一基座);居中或全屏覆盖档确需自绘时,在提交信息里写明形态与理由',
   },
   {
     id: 'R3',
