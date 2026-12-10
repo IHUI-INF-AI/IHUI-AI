@@ -76,6 +76,7 @@
 - 02:17–02:23：守护连续 3 次 `BUILD_FAIL`，根因 = `@ihui/design-tokens` 的 dist 缺 `FOCUS_RING_CLASS`（src 已更新、dist 未重建，且 robocopy 排除了 dist）。
 - 02:27：v3.2 加 dist 重建 + dist 镜像后仍失败，根因升级为 62 个未提交半成品进构建（`packages/api-client` 缺导出）。
 - 02:48：v3.3 加 `-Strict` 净面化，`UNTRACKED_PRUNED n=62` → `BUILD_OK bid=H403O4cG6QAVwSJBejygY`（36.3s 编译），部署后公网探针 8/8。
+- 03:06–03:08：**守护自动闭环跑通**（无人工介入）：`构建 c89dbe3b9c` → `BUILD_OK bid=cv4hqqGx_eOeXjq9Ud4q1`（90s）→ `上线成功`，marker 自动更新为 `c89dbe3b9c`，active=green，双槽 200；公网探针 8/8。
 
 ## 注意
 
