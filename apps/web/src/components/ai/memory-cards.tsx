@@ -11,7 +11,7 @@ import { Copy, FolderOpen, Heart, Plus, ScrollText, StickyNote, Trash2 } from 'l
 import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { memoryToYaml, useMemoryStore, type MemoryCategory } from '@/stores/memory'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /**
  * MemoryCards — Typed Memory 记忆卡片(W25,2026-09-14 立,遵循统一工程规范)。
@@ -138,7 +138,7 @@ export function MemoryCards() {
           placeholder={t('placeholder')}
           className="min-w-0 flex-1 rounded-md border bg-transparent px-2 py-1 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
         />
-        <button
+        <Button variant="outline"
           type="button"
           data-testid="memory-add"
           onClick={handleAdd}
@@ -146,7 +146,7 @@ export function MemoryCards() {
         >
           <Plus className="h-3 w-3" />
           {t('add')}
-        </button>
+        </Button>
       </div>
 
       {/* 复制该类目 YAML(发送链路 #Rule 展开即用同一序列化) */}

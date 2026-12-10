@@ -415,7 +415,7 @@ export function GoalCard() {
                 placeholder={t('blockerPlaceholder')}
                 className="min-w-0 flex-1 rounded-md border bg-transparent px-2 py-1 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
               />
-              <button
+              <Button variant="outline"
                 type="button"
                 data-testid="goal-blocker-add"
                 onClick={handleAddBlocker}
@@ -423,7 +423,7 @@ export function GoalCard() {
               >
                 <Plus className="h-3 w-3" />
                 {t('blockerAdd')}
-              </button>
+              </Button>
             </div>
           </div>
 
