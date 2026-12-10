@@ -8,15 +8,13 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
-import { Loader2, ArrowLeft } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@ihui/ui-react'
-
 import { cn } from '@/lib/utils'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { AiAlert } from '@/components/ai/ai-assist'
-import { ListPager } from '@/components/common'
+import { DataTable, type Column } from '@/components/data'
 
 interface Settlement {
   id: string
@@ -82,7 +80,6 @@ export default function AdminDistributionSettlementsPage() {
 
   const items = listQ.data?.items ?? listQ.data?.list ?? []
   const total = listQ.data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   const dateFmt = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
@@ -102,6 +99,57 @@ export default function AdminDistributionSettlementsPage() {
     const parts = [fmtDate(it.startDate), fmtDate(it.endDate)].filter((p) => p !== '-')
     return parts.length ? parts.join(' ~ ') : '-'
   }
+
+  const columns: Column<Settlement>[] = [
+    {
+      key: 'settleNo',
+      title: '结算单号',
+      render: (it) => <span className="font-medium">{it.settleNo ?? it.id}</span>,
+    },
+    {
+      key: 'period',
+      title: '周期',
+      render: (it) => <span className="text-muted-foreground">{fmtPeriod(it)}</span>,
+    },
+    {
+      key: 'amount',
+      title: '金额',
+      align: 'right',
+      render: (it) => (
+        <span
+          className={cn(
+            'font-medium',
+            it.amount >= 0
+              ? 'text-emerald-600 dark:text-emerald-500'
+              : 'text-red-600 dark:text-red-500',
+          )}
+        >
+          {fmtYuan(it.amount)}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (it) => (
+        <span
+          className={cn(
+            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+            STATUS_CLS[it.status] ?? 'bg-muted text-muted-foreground',
+          )}
+        >
+          {STATUS_LABEL[it.status] ?? it.status}
+        </span>
+      ),
+    },
+    {
+      key: 'processedAt',
+      title: '操作时间',
+      render: (it) => (
+        <span className="text-muted-foreground">{fmtDate(it.processedAt ?? it.createdAt)}</span>
+      ),
+    },
+  ]
 
   return (
     <div className="space-y-4 px-4 py-4">
@@ -127,78 +175,15 @@ export default function AdminDistributionSettlementsPage() {
         />
       )}
 
-      <div className="overflow-hidden rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/50">
-              <TableHead className="px-4 py-2.5">结算单号</TableHead>
-              <TableHead className="px-4 py-2.5">周期</TableHead>
-              <TableHead className="px-4 py-2.5 text-right">金额</TableHead>
-              <TableHead className="px-4 py-2.5">状态</TableHead>
-              <TableHead className="px-4 py-2.5">操作时间</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {listQ.isLoading ? (
-              <TableRow>
-                <TableCell colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  加载中...
-                </TableCell>
-              </TableRow>
-            ) : items.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
-                  暂无结算记录
-                </TableCell>
-              </TableRow>
-            ) : (
-              items.map((it) => (
-                <TableRow key={it.id}>
-                  <TableCell className="px-4 py-2.5 font-medium">{it.settleNo ?? it.id}</TableCell>
-                  <TableCell className="px-4 py-2.5 text-muted-foreground">
-                    {fmtPeriod(it)}
-                  </TableCell>
-                  <TableCell
-                    className={cn(
-                      'px-4 py-2.5 text-right font-medium',
-                      it.amount >= 0
-                        ? 'text-emerald-600 dark:text-emerald-500'
-                        : 'text-red-600 dark:text-red-500',
-                    )}
-                  >
-                    {fmtYuan(it.amount)}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                        STATUS_CLS[it.status] ?? 'bg-muted text-muted-foreground',
-                      )}
-                    >
-                      {STATUS_LABEL[it.status] ?? it.status}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-muted-foreground">
-                    {fmtDate(it.processedAt ?? it.createdAt)}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {total > PAGE_SIZE && (
-        <ListPager
-          summary={`共 ${total} 条`}
-          page={page}
-          totalPages={totalPages}
-          pageLabel={`${page} / ${totalPages}`}
-          onPrev={() => setPage((p) => Math.max(1, p - 1))}
-          onNext={() => setPage((p) => p + 1)}
-        />
-      )}
+      <DataTable
+        columns={columns}
+        data={items}
+        rowKey={(it) => it.id}
+        loading={listQ.isLoading}
+        emptyState={<div className="py-3">暂无结算记录</div>}
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
+      />
     </div>
   )
 }
