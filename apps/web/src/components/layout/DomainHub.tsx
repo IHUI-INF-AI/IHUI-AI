@@ -34,7 +34,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, LayoutGrid, Search } from 'lucide-react'
+import { ArrowRight, Building2, LayoutGrid, Search } from 'lucide-react'
 import { useNavVisibilityFilter } from '@/components/sidebar/use-nav-visibility'
 import type { NavItem } from '@/components/sidebar/types'
 import { cn } from '@/lib/utils'
@@ -273,6 +273,7 @@ function QuickChip({
 export function DomainHub({ title, description, icon, sections, className }: DomainHubProps) {
   const filterByRole = useNavVisibilityFilter()
   const t = useTranslations('domainHub')
+  const tNav = useTranslations('nav')
   const getLabel = useHubLabelGetter()
   const [query, setQuery] = React.useState('')
   const [recentHrefs, setRecentHrefs] = React.useState<string[]>([])
@@ -384,6 +385,11 @@ export function DomainHub({ title, description, icon, sections, className }: Dom
           </div>
 
           <div className={HUB_TOKENS.metaRow}>
+            <Link href="/company" className={HUB_TOKENS.quickChip}>
+              <Building2 className={HUB_TOKENS.quickIcon} aria-hidden="true" />
+              <span>{tNav('companyGroup')}</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link>
             <span className={HUB_TOKENS.chip}>
               {t('functionCount', { count: q ? shown : total })}
             </span>

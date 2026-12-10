@@ -11,7 +11,13 @@ vi.mock('next/navigation', () => ({
   usePathname: () => mockPathname.value,
 }))
 
-import { TopBarBackAutoRegister } from '../TopBarBackAutoRegister'
+import {
+  EXEMPT_PREFIXES,
+  FALLBACK_BY_PREFIX,
+  ONE_SEGMENT_FALLBACK,
+  TopBarBackAutoRegister,
+} from '../TopBarBackAutoRegister'
+import { UI_ROUTES } from '@/lib/ui-routes.generated'
 import { useTopBarBackStore } from '@/stores/topbar-back'
 import type { TopBarBackConfig } from '@/stores/topbar-back'
 
@@ -75,6 +81,14 @@ describe('TopBarBackAutoRegister', () => {
     expect(useTopBarBackStore.getState().config).toBe(custom)
   })
 
+  it('一级工具页按工具集兜底:团队知识回团队列表', () => {
+    mockPathname.value = '/team-knowledge'
+    const { unmount } = renderAuto()
+    expect(useTopBarBackStore.getState().config).toEqual({ fallbackHref: '/teams' })
+    unmount()
+    expect(useTopBarBackStore.getState().config).toBeNull()
+  })
+
   it('路由切换:旧声明清理,新路由重新声明', () => {
     const { rerender } = renderAuto()
     mockPathname.value = '/agents/1'
@@ -86,6 +100,30 @@ describe('TopBarBackAutoRegister', () => {
     mockPathname.value = '/agents'
     rerender(<TopBarBackAutoRegister />)
     expect(useTopBarBackStore.getState().config).toBeNull()
+  })
+
+  it('所有二级路由的自动返回落点都必须是真实页面', () => {
+    const known = new Set(UI_ROUTES.map((route) => route.path))
+    const locales = new Set(['en', 'ja', 'ko', 'zh-TW', 'zh-CN'])
+
+    for (const [route, fallback] of Object.entries(ONE_SEGMENT_FALLBACK)) {
+      expect(known.has(route), `一级工具页 ${route} 不存在`).toBe(true)
+      expect(known.has(fallback), `${route} 的兜底 ${fallback} 不是真实页面`).toBe(true)
+    }
+
+    for (const route of UI_ROUTES) {
+      const raw = route.path.split('/').filter(Boolean)
+      if (locales.has(raw[0])) raw.shift()
+      if (raw.length < 2) continue
+      if (EXEMPT_PREFIXES.some((p) => route.path === p || route.path.startsWith(`${p}/`))) {
+        continue
+      }
+
+      const parent = `/${raw[0]}`
+      const fallback = known.has(parent) ? parent : FALLBACK_BY_PREFIX[raw[0]]
+      expect(fallback, `${route.path} 的父页面 ${parent} 不存在且未登记兜底`).toBeTruthy()
+      expect(known.has(fallback), `${route.path} 的兜底 ${fallback} 不是真实页面`).toBe(true)
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
