@@ -3171,7 +3171,10 @@ export function AISidePanel() {
                 // 双击拖拽条 = 展开(2026-12-09):收起态只有一个细手柄可抓,用户的第一直觉
                 // 就是双击它把面板拉回来;原先只能去找输入卡片里的"展开对话"按钮。
                 onDoubleClick={expandFromCollapsed}
-                className="relative mx-4 flex shrink-0 cursor-grab justify-center pb-1.5 pt-1.5 active:cursor-grabbing"
+                // min-h-8 + items-center(2026-12-10):右侧 32×32 展开按钮在 ~20px 高的拖拽手柄行里
+                // 垂直居中会溢出浮窗 8px、被 overflow-hidden 裁成半个圆(生产截图实测 btnTop<panelTop),
+                // 行高撑到 32px 按钮才完整落在条内(收起条 225 → 241)。
+                className="relative mx-4 flex min-h-8 shrink-0 cursor-grab items-center justify-center pb-1.5 pt-1.5 active:cursor-grabbing"
               >
                 <span
                   aria-hidden="true"

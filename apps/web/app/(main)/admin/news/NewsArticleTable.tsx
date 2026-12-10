@@ -4,12 +4,13 @@
 
 'use client'
 
-import { Download, Edit, Loader2, Newspaper, Plus, Trash2 } from 'lucide-react'
+import { Download, Edit, Newspaper, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
-import { TruncatedText, ListPager } from '@/components/common'
+import { TruncatedText } from '@/components/common'
+import { DataTable, type Column } from '@/components/data'
 import {
   Button,
   SearchInput,
@@ -18,16 +19,10 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
-import { selectClass } from './types'
+import { PAGE_SIZE, selectClass, type Article } from './types'
 import type { useNewsArticles } from './useNewsArticles'
 import { formatDate } from '@/lib/date-utils'
 
@@ -45,7 +40,6 @@ export function NewsArticleTable(props: Props) {
     page,
     setPage,
     total,
-    totalPages,
     articles,
     isLoading,
     error,
@@ -75,6 +69,115 @@ export function NewsArticleTable(props: Props) {
       list,
     )
   }
+
+  const columns: Column<Article>[] = [
+    {
+      key: 'title',
+      title: t('colTitle'),
+      render: (article) => (
+        <div>
+          <div className="flex items-center gap-2 font-medium">
+            {article.isPinned ? (
+              <span className="inline-flex items-center rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label font-medium text-amber-600 dark:text-amber-500">
+                {t('pinned')}
+              </span>
+            ) : null}
+            <TruncatedText value={article.title} className="block max-w-xs" />
+          </div>
+          {article.summary ? (
+            <div className="line-clamp-2 max-w-xs break-words text-label text-muted-foreground">
+              {article.summary}
+            </div>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: 'categoryName',
+      title: t('colCategory'),
+      render: (article) => article.categoryName ?? <span className="text-muted-foreground">—</span>,
+    },
+    {
+      key: 'authorName',
+      title: t('colAuthor'),
+      render: (article) => article.authorName ?? <span className="text-muted-foreground">—</span>,
+    },
+    {
+      key: 'viewCount',
+      title: t('colViewCount'),
+      render: (article) => article.viewCount,
+    },
+    {
+      key: 'status',
+      title: t('colStatus'),
+      render: (article) => {
+        const published = article.isPublished
+        return (
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
+              published
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                : 'bg-muted text-muted-foreground',
+            )}
+          >
+            <span
+              className={cn(
+                'h-1.5 w-1.5 rounded-full',
+                published ? 'bg-emerald-500' : 'bg-muted-foreground',
+              )}
+            />
+            {published ? t('published') : t('unpublished')}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'createdAt',
+      title: t('colCreatedAt'),
+      render: (article) => (
+        <span className="whitespace-nowrap text-muted-foreground">
+          {formatDate(article.createdAt)}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      align: 'right',
+      render: (article) => (
+        <div className="flex flex-nowrap items-center justify-end gap-1">
+          <HasPermi code="system:news:edit">
+            <Tooltip content={t('edit')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="shrink-0"
+                onClick={() => openEdit(article)}
+              >
+                <Edit className="h-4 w-4 shrink-0" />
+              </Button>
+            </Tooltip>
+          </HasPermi>
+          <HasPermi code="system:news:remove">
+            <Tooltip content={t('delete')}>
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleDelete(article)}
+                  className="shrink-0 text-destructive hover:text-destructive"
+                  disabled={deleteMut.isPending}
+                >
+                  <Trash2 className="h-4 w-4 shrink-0" />
+                </Button>
+              </span>
+            </Tooltip>
+          </HasPermi>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <>
@@ -128,136 +231,23 @@ export function NewsArticleTable(props: Props) {
         </HasPermi>
       </div>
 
-      <div className="overflow-x-auto ui-card rounded-lg border">
-        <Table>
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">{t('colTitle')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colCategory')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colAuthor')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colViewCount')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colStatus')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colCreatedAt')}</TableHead>
-              <TableHead className="px-4 py-2.5 text-right">{t('colActions')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={7} className="px-4 py-10 text-center text-destructive">
-                  {(error as Error).message}
-                </TableCell>
-              </TableRow>
-            ) : articles.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
-                  <Newspaper className="mx-auto mb-2 h-8 w-8 opacity-40" />
-                  {t('noData')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              articles.map((article) => {
-                const published = article.isPublished
-                return (
-                  <TableRow key={article.id} className="hover:bg-muted/30">
-                    <TableCell className="px-4 py-2.5">
-                      <div className="flex items-center gap-2 font-medium">
-                        {article.isPinned ? (
-                          <span className="inline-flex items-center rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label font-medium text-amber-600 dark:text-amber-500">
-                            {t('pinned')}
-                          </span>
-                        ) : null}
-                        <TruncatedText value={article.title} className="block max-w-xs" />
-                      </div>
-                      {article.summary ? (
-                        <div className="line-clamp-2 max-w-xs break-words text-label text-muted-foreground">
-                          {article.summary}
-                        </div>
-                      ) : null}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5">
-                      {article.categoryName ?? <span className="text-muted-foreground">—</span>}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5">
-                      {article.authorName ?? <span className="text-muted-foreground">—</span>}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5">{article.viewCount}</TableCell>
-                    <TableCell className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
-                          published
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                            : 'bg-muted text-muted-foreground',
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            'h-1.5 w-1.5 rounded-full',
-                            published ? 'bg-emerald-500' : 'bg-muted-foreground',
-                          )}
-                        />
-                        {published ? t('published') : t('unpublished')}
-                      </span>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">
-                      {formatDate(article.createdAt)}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 text-right">
-                      <div className="flex flex-nowrap items-center justify-end gap-1">
-                        <HasPermi code="system:news:edit">
-                          <Tooltip content={t('edit')}>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="shrink-0"
-                              onClick={() => openEdit(article)}
-                            >
-                              <Edit className="h-4 w-4 shrink-0" />
-                            </Button>
-                          </Tooltip>
-                        </HasPermi>
-                        <HasPermi code="system:news:remove">
-                          <Tooltip content={t('delete')}>
-                            <span className="inline-flex">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDelete(article)}
-                                className="shrink-0 text-destructive hover:text-destructive"
-                                disabled={deleteMut.isPending}
-                              >
-                                <Trash2 className="h-4 w-4 shrink-0" />
-                              </Button>
-                            </span>
-                          </Tooltip>
-                        </HasPermi>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      <ListPager
-        summary={t('total', { total })}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={t('page', { page, total: totalPages })}
-        prevLabel={t('prev')}
-        nextLabel={t('next')}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={error ? [] : articles}
+        rowKey={(article) => article.id}
+        loading={isLoading}
+        emptyState={
+          error ? (
+            <div className="text-destructive">{(error as Error).message}</div>
+          ) : (
+            <div className="py-3">
+              <Newspaper className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              {t('noData')}
+            </div>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
     </>
   )
