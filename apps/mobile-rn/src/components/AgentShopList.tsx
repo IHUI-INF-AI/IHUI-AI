@@ -101,7 +101,7 @@ function ShopRow({
     item.usageCount !== undefined || item.collectCount !== undefined || item.likeCount !== undefined
 
   return (
-    <TouchableOpacity style={styles.card} activeOpacity={0.7} onPress={() => onItemClick(item.id)}>
+    <TouchableOpacity style={styles.card} activeOpacity={0.6} onPress={() => onItemClick(item.id)}>
       <View style={styles.cardTop}>
         <ShopAvatar name={item.name} avatar={item.avatar} />
       </View>

@@ -91,6 +91,15 @@ const SRC_RELS = ['apps/mobile-rn/src', 'packages/app/src', 'packages/ui-native/
 const GEO_REL = 'packages/design-tokens/src/geometry.js'
 const TIER_KEY = 'tapBox'
 const SKIP_ENV = 'HUSKY_SKIP_RN_INTERACTION_HYGIENE'
+/**
+ * 按压反馈不透明度唯一档位(H5)。三处同源,改档只许动这里再同步另两处:
+ *  - 本门判据读数;
+ *  - `packages/ui-native/src/tappable.tsx` 的 `PRESSED_OPACITY`(style 腿);
+ *  - `button.tsx` / `switch.tsx` className 腿的 `active:opacity-60`(字符串,靠对账)。
+ * 0.5 以下深色底上像"消失",0.8 以上看不出来;历史散落 0.7/0.75/0.78/0.8/0.85/0.86/
+ * 0.88/0.9/0.92/0.55/0.65/0.5 等档已在 2026-12-10 整批收口到本档。
+ */
+const PRESSED_OPACITY = 0.6
 /** 命中区判定要求两维都显式;缺一维就落盲区,不猜 */
 const REQUIRE_BOTH_DIMS = true
 
@@ -289,6 +298,7 @@ function styleTable(code) {
           const entryBody = code.slice(i + 1, entryClose)
           const dims = topDims(entryBody)
           const bg = topColors(entryBody)
+          const line = code.slice(0, i).split('\n').length
           const prev = map.get(km[1])
           map.set(
             km[1],
@@ -298,8 +308,9 @@ function styleTable(code) {
                   h: [...prev.h, ...dims.h],
                   bg: [...prev.bg, ...bg],
                   raw: prev.raw + ',' + entryBody,
+                  line: prev.line,
                 }
-              : { w: dims.w, h: dims.h, bg, raw: entryBody },
+              : { w: dims.w, h: dims.h, bg, raw: entryBody, line },
           )
         }
         i = entryClose + 1
@@ -659,6 +670,31 @@ function hasNativeFeedback(tag, props) {
 }
 
 /**
+ * H5:按压反馈**档位**漂移判据(与 H2"有没有反馈"正交)。
+ *
+ * 只认两条元素腿的字面值:
+ *  - `activeOpacity={x}`(含三元 `cond ? x : 1` 的按压臂;不可点臂的 1 不取);
+ *  - className `active:opacity-xx`(NativeWind 变体)。
+ * 落到设计档 `PRESSED_OPACITY` 之外、又不是 `1`(关反馈归 H2 射程)的字面值 ⇒ 判漂移。
+ * 取不到字面值(变量/函数态)落盲区,不猜;`activeOpacity={1}` 不在这一维重复判。
+ * 表腿(StyleSheet 里 `xxxPressed: { opacity: x }`)由 scanText 末尾遍历样式表另收。
+ * @returns {{channel: string, value: string} | null}
+ */
+function pressedOpacityDrift(props) {
+  const ao = /activeOpacity=\{\s*([^}]*?)\s*\}/.exec(props)
+  if (ao) {
+    const inside = ao[1].trim()
+    const tri = /^[^?]*\?\s*([0-9.]+)\s*:\s*[0-9.]+\s*$/.exec(inside)
+    const v = tri ? tri[1] : /^[0-9.]+$/.test(inside) ? inside : null
+    if (v !== null && Number(v) !== 1 && Number(v) !== PRESSED_OPACITY)
+      return { channel: 'activeOpacity', value: v }
+  }
+  const cls = /active:opacity-(\d+(?:\.\d+)?)/.exec(props)
+  if (cls && Number(cls[1]) / 100 !== PRESSED_OPACITY) return { channel: 'className', value: cls[1] }
+  return null
+}
+
+/**
  * 纯判据(自检、镜像测试与主流程共用同一份实现,§22c 不在测试里另抄)。
  * @param {string} text 被审面上的源码
  * @param {number} minTap 命中方块下限(由调用方从**同面**的 geometry.js 现读)
@@ -712,6 +748,7 @@ function scanText(text, minTap, rel = '') {
   const fillLayers = []
   const inertPresses = []
   const childScrims = []
+  const h5 = []
   const crossEnd = !rel.startsWith('apps/mobile-rn/')
   for (const m of stripped.matchAll(CLICKABLE_RE)) {
     const line = stripped.slice(0, m.index).split('\n').length
@@ -746,6 +783,11 @@ function scanText(text, minTap, rel = '') {
     if (scrimKid) childScrims.push({ line, tag })
     if (fillLayer) fillLayers.push({ line, tag, kind: selfClosing ? 'absoluteFill' : 'transparentHitLayer' })
     if (inert) inertPresses.push({ line, tag })
+    // H5:非豁免元素的按压档位必须落在 PRESSED_OPACITY;遮罩/承接层/吞点击容器同 H2 豁免。
+    if (!scrim && !fillLayer && !inert) {
+      const drift = pressedOpacityDrift(props)
+      if (drift) h5.push({ line, tag, channel: drift.channel, value: drift.value })
+    }
     if (
       !scrim &&
       !fillLayer &&
@@ -763,12 +805,20 @@ function scanText(text, minTap, rel = '') {
   }
   const h3 = scanKeyboard(text)
   const h4 = scanFontLock(text)
-  return { h1, h2, skipped, slopOnly, h3, h4, fillLayers, inertPresses, childScrims }
+  // H5 表腿:StyleSheet 里键名含 press 的按压态条目,其 opacity 必须落本档;
+  // 静态键(计数徽章/禁用态/阴影)键名不含 press,不进这一维;shadowOpacity 前缀有 w,负向后顾排除。
+  for (const [key, entry] of table) {
+    if (!/press/i.test(key)) continue
+    const op = /(?<![\w])opacity\s*:\s*([0-9.]+)/.exec(entry.raw ?? '')
+    if (op && Number(op[1]) !== PRESSED_OPACITY)
+      h5.push({ line: entry.line, tag: `styles.${key}`, channel: 'styleSheet', value: op[1] })
+  }
+  return { h1, h2, h5, skipped, slopOnly, h3, h4, fillLayers, inertPresses, childScrims }
 }
 
 /**
  * 提交链口径(纯函数,自检与主流程共用同一份实现,§22c 不在测试里另抄)。
- * 四维各有档位,而**档位写错的方向恰好是"该拦的不拦 / 不该拦的全拦"**,所以判序必须能被自检逐维钉住。
+ * 五维各有档位,而**档位写错的方向恰好是"该拦的不拦 / 不该拦的全拦"**,所以判序必须能被自检逐维钉住。
  * @param rel 被审文件(只用于文案点名)
  * @param r 本次面(索引 blob)的扫描结果
  * @param base 该文件 HEAD 自身的扫描结果(新文件传各桶皆空的骨架)
@@ -805,6 +855,18 @@ function stagedVerdict(rel, r, base) {
     out.push(
       `${rel} 内容文字钉死系统字号缩放 ${r.h4.content.length} 处(绝对零容忍):` +
         r.h4.content.map((v) => `L${v.line}【${v.sample}】`).join(' / '),
+    )
+  /**
+   * H5 = 按压档位**绝对零容忍**(2026-12-10 存量 660+ 处杂值收口到 PRESSED_OPACITY 后升档)。
+   * 与 H2 正交:H2 管"有没有反馈",H5 管"反馈深浅是不是本档"。遮罩/承接层/吞点击容器同 H2 豁免。
+   */
+  if (r.h5.length)
+    out.push(
+      `${rel} 按压档位漂移 ${r.h5.length} 处(必须 ${PRESSED_OPACITY}):` +
+        r.h5
+          .slice(0, 4)
+          .map((v) => `L${v.line} <${v.tag}> ${v.channel}=${v.value}`)
+          .join(' / '),
     )
   /** H2 = 差值棘轮(存量按 §12e 不做成恒红门;**只在变多时**拦,持平/减少一律放行)。 */
   if (r.h2.length > base.h2.length)
@@ -1043,6 +1105,28 @@ function runSelfTest() {
 
   const cls = scan('<TouchableOpacity className="active:bg-gray-100" onPress={go} />')
   ok(cls.h2.length === 0, 'H2 误报:className active: 变体算有反馈')
+
+  // —— H5 按压档位漂移:反馈深浅必须落 PRESSED_OPACITY;杂值档判红,本档/遮罩/静态键放行。
+  const driftLit = scan('<TouchableOpacity activeOpacity={0.85} style={{ width: 44, height: 44 }} onPress={go} />')
+  ok(driftLit.h5.length === 1, 'H5 失效:activeOpacity=0.85 是档位漂移,必须点名')
+  const okLit = scan('<TouchableOpacity activeOpacity={0.6} style={{ width: 44, height: 44 }} onPress={go} />')
+  ok(okLit.h5.length === 0, 'H5 过头:activeOpacity=0.6 是本档,不该判')
+  const driftCls = scan('<TouchableOpacity className="active:opacity-80" style={{ width: 44, height: 44 }} onPress={go} />')
+  ok(driftCls.h5.length === 1, 'H5 失效:className active:opacity-80 是档位漂移')
+  const okCls = scan('<TouchableOpacity className="active:opacity-60" style={{ width: 44, height: 44 }} onPress={go} />')
+  ok(okCls.h5.length === 0, 'H5 过头:active:opacity-60 本档放行')
+  const driftTri = scan('<TouchableOpacity activeOpacity={on ? 0.85 : 1} style={{ width: 44, height: 44 }} onPress={go} />')
+  ok(driftTri.h5.length === 1, 'H5 失效:三元按压臂 0.85 是漂移(不可点臂 1 不取)')
+  const ao1 = scan('<TouchableOpacity activeOpacity={1} style={{ width: 44, height: 44, backgroundColor: "#fff" }} onPress={go} />')
+  ok(ao1.h5.length === 0, 'H5 重复:activeOpacity=1 归 H2 关反馈射程,H5 不重复判')
+  const driftScrim = scan('<TouchableOpacity className="flex-1 bg-black/20" activeOpacity={0.85} onPress={close} />')
+  ok(driftScrim.h5.length === 0, 'H5 过头:半透黑遮罩同 H2 豁免,档位不判')
+  const driftSheet = scan(
+    'const styles = StyleSheet.create({ cardPressed: { opacity: 0.7 }, countBadge: { opacity: 0.5 } })\n' +
+      '<TouchableOpacity style={styles.cardPressed} onPress={go} />',
+  )
+  ok(driftSheet.h5.length === 1 && driftSheet.h5[0].value === '0.7', 'H5 失效:表键 cardPressed 的 0.7 必须点名')
+  ok(!driftSheet.h5.some((v) => /countBadge/.test(v.tag)), 'H5 过头:静态计数键 countBadge 不含 press,不进这一维')
 
   // 2026-11-13 断言方向再次反转(这次是纠错,不是放宽):
   // 旧断言要求"函数形态 style 不得算已有反馈",把一个**正确写法**锁成了缺陷 ——
@@ -1327,7 +1411,7 @@ function runSelfTest() {
   // —— 判序方向锁。立因:2026-10-31 那次改稿把 `if (r.h2.length > base.h2.length)` 吃成语句 `NaN`
   // (ASI 合法 ⇒ 不报语法错),H2 于是**无条件报项**,任何触碰带 H2 存量文件的提交都会红,
   // 而当时 41 组自检全绿没抓到 —— 判序住在主流程里,自检走不到。抽成纯函数后这一族断言就是接线锁。
-  const R = (o) => ({ h1: [], h2: [], h3: [], h4: { glyph: [], content: [], scaled: [] }, ...o })
+  const R = (o) => ({ h1: [], h2: [], h3: [], h5: [], h4: { glyph: [], content: [], scaled: [] }, ...o })
   const V = (r, base) => stagedVerdict('x.tsx', r, base)
   const many = (n) => Array.from({ length: n }, (_, i) => ({ line: i + 1, tag: 'Pressable' }))
   ok(V(R({}), R({})).length === 0, '判序失效:四维全空的改动必须放行')
@@ -1477,15 +1561,16 @@ function main() {
     h4Glyph += r.h4.glyph.length
     h4Content += r.h4.content.length
     h4Scaled += r.h4.scaled.length
-    if (r.h1.length || r.h2.length || r.h3.length) perFile.set(rel, r)
+    if (r.h1.length || r.h2.length || r.h3.length || r.h5.length) perFile.set(rel, r)
   }
   const totalH1 = [...perFile.values()].reduce((s, r) => s + r.h1.length, 0)
   const totalH2 = [...perFile.values()].reduce((s, r) => s + r.h2.length, 0)
   const totalH3 = [...perFile.values()].reduce((s, r) => s + r.h3.length, 0)
+  const totalH5 = [...perFile.values()].reduce((s, r) => s + r.h5.length, 0)
 
   if (!quiet) {
     console.log(
-      `[check-rn-interaction-hygiene] 面=${FACE_LABEL[face]} | ${files.length} 文件 | 档位 ${minTap}(现读 ${GEO_REL}) | 命中尺寸<${minTap}: ${totalH1} 处 / ${perFile.size} 文件;无按压反馈: ${totalH2} 处;滚动容器含输入框却没写 keyboardShouldPersistTaps: ${totalH3} 处(提交链绝对零容忍,2026-10-31 存量 34→0;闭标签配不平的候选不进这一维 ⇒ 落盲区不判红);盲区(静态判不了): ${blind} 处;关系统字号缩放: ${h4Content} 处内容文字 / ${h4Glyph} 处图标字形 / ${h4Scaled} 处已按倍率同比放大(只报数,两桶各有合法用途);只靠 hitSlop 过关的跨端源: ${slopOnlyTotal} 处(小程序腿无该机制,本门不判红、进普查);满屏可点面放过 ${fillLayerTotal} 处(absoluteFill 自闭合 ${fillAbsTotal} / 透明承接层 ${fillVoidTotal}) / 遮罩证据在唯一子元素上的 TWF 放过 ${childScrimTotal} 处 / 吞点击容器放过 ${inertTotal} 处(各档均带反向自检例,带视觉、真实动作或子树多于一枚的照判)`,
+      `[check-rn-interaction-hygiene] 面=${FACE_LABEL[face]} | ${files.length} 文件 | 档位 ${minTap}(现读 ${GEO_REL}) | 命中尺寸<${minTap}: ${totalH1} 处 / ${perFile.size} 文件;无按压反馈: ${totalH2} 处;按压档位漂移(非 ${PRESSED_OPACITY}): ${totalH5} 处;滚动容器含输入框却没写 keyboardShouldPersistTaps: ${totalH3} 处(提交链绝对零容忍,2026-10-31 存量 34→0;闭标签配不平的候选不进这一维 ⇒ 落盲区不判红);盲区(静态判不了): ${blind} 处;关系统字号缩放: ${h4Content} 处内容文字 / ${h4Glyph} 处图标字形 / ${h4Scaled} 处已按倍率同比放大(只报数,两桶各有合法用途);只靠 hitSlop 过关的跨端源: ${slopOnlyTotal} 处(小程序腿无该机制,本门不判红、进普查);满屏可点面放过 ${fillLayerTotal} 处(absoluteFill 自闭合 ${fillAbsTotal} / 透明承接层 ${fillVoidTotal}) / 遮罩证据在唯一子元素上的 TWF 放过 ${childScrimTotal} 处 / 吞点击容器放过 ${inertTotal} 处(各档均带反向自检例,带视觉、真实动作或子树多于一枚的照判)`,
     )
     if (argv.includes('--list')) {
       for (const [rel, r] of perFile)
@@ -1493,6 +1578,8 @@ function main() {
           console.log(`   H1 ${rel}:${v.line} <${v.tag}> ${v.size}(补 hitSlop 后实得 ${v.eff})`)
       for (const [rel, r] of perFile)
         for (const v of r.h2) console.log(`   H2 ${rel}:${v.line} <${v.tag}> 无按压反馈`)
+      for (const [rel, r] of perFile)
+        for (const v of r.h5) console.log(`   H5 ${rel}:${v.line} <${v.tag}> ${v.channel}=${v.value}(应 ${PRESSED_OPACITY})`)
       for (const [rel, r] of perFile)
         for (const v of r.h3)
           console.log(`   H3 ${rel}:${v.line} <${v.tag}> ${v.why} ⇒ 缺 keyboardShouldPersistTaps`)
@@ -1537,7 +1624,7 @@ function main() {
     const headText = headTexts.get(`HEAD:${rel}`) ?? null
     const base =
       headText === null
-        ? { h1: [], h2: [], h3: [], h4: { glyph: [], content: [], scaled: [] } }
+        ? { h1: [], h2: [], h3: [], h5: [], h4: { glyph: [], content: [], scaled: [] } }
         : scanText(headText, minTap, rel)
     // 判序委托给纯函数(自检钉它;主流程里再写一遍就是两份真相)
     for (const msg of stagedVerdict(rel, r, base)) added.push(msg)
@@ -1573,6 +1660,8 @@ export const __test__ = {
   tagRegion,
   styleTable,
   hasNativeFeedback,
+  pressedOpacityDrift,
+  PRESSED_OPACITY,
   isScrim,
   isTranslucentBlack,
   scrimByStyle,

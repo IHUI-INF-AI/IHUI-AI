@@ -372,7 +372,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     pressed: {
-      opacity: 0.7,
+      opacity: 0.6,
     },
     /* 顶部导航行 */
     headerBar: {

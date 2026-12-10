@@ -1004,7 +1004,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   } as ViewStyle,
   entryButtonPressed: {
-    opacity: 0.7,
+    opacity: 0.6,
   } as ViewStyle,
   entryButtonText: {
     fontSize: ENTRY_BUTTON_FONT_SIZE,
@@ -1034,7 +1034,7 @@ const styles = StyleSheet.create({
     padding: PLAN_ITEM_PADDING,
   } as ViewStyle,
   planItemPressed: {
-    opacity: 0.7,
+    opacity: 0.6,
   } as ViewStyle,
   planHeader: {
     flexDirection: 'row',
@@ -1182,7 +1182,7 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(20),
   } as ViewStyle,
   traderBannerPressed: {
-    opacity: 0.85,
+    opacity: 0.6,
   } as ViewStyle,
   traderBannerTitle: {
     fontSize: TRADER_TITLE_FONT_SIZE,
@@ -1256,7 +1256,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   } as ViewStyle,
   qrCloseButtonPressed: {
-    opacity: 0.85,
+    opacity: 0.6,
   } as ViewStyle,
   qrCloseText: {
     fontSize: QR_CLOSE_FONT_SIZE,

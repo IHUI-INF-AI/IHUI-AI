@@ -224,7 +224,7 @@ export function PlanFormScreen({
             <Text style={styles.cardTitle}>{t('planPage.formStepsLabel')}</Text>
             <TouchableOpacity
               style={styles.secondaryBtn}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('planPage.addStep')}
               onPress={addStep}
@@ -249,7 +249,7 @@ export function PlanFormScreen({
                 />
                 <TouchableOpacity
                   style={[styles.iconBtn, i === 0 && styles.iconBtnDisabled]}
-                  activeOpacity={0.8}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('planPage.moveUp')}
                   disabled={i === 0}
@@ -259,7 +259,7 @@ export function PlanFormScreen({
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.iconBtn, i === steps.length - 1 && styles.iconBtnDisabled]}
-                  activeOpacity={0.8}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('planPage.moveDown')}
                   disabled={i === steps.length - 1}
@@ -269,7 +269,7 @@ export function PlanFormScreen({
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.iconBtn}
-                  activeOpacity={0.8}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('planPage.removeStep')}
                   onPress={() => removeStep(i)}
@@ -295,7 +295,7 @@ export function PlanFormScreen({
                   <TouchableOpacity
                     key={opt.value}
                     style={[styles.chip, step.status === opt.value && styles.chipActive]}
-                    activeOpacity={0.8}
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     onPress={() => updateStep(i, { status: opt.value })}
                   >
@@ -312,7 +312,7 @@ export function PlanFormScreen({
                   <TouchableOpacity
                     key={opt.value}
                     style={[styles.chip, step.priority === opt.value && styles.chipActive]}
-                    activeOpacity={0.8}
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     onPress={() => updateStep(i, { priority: opt.value })}
                   >
@@ -337,7 +337,7 @@ export function PlanFormScreen({
             {onCancel ? (
               <TouchableOpacity
                 style={styles.secondaryBtn}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={onCancel}
               >
@@ -346,7 +346,7 @@ export function PlanFormScreen({
             ) : null}
             <TouchableOpacity
               style={styles.primaryBtn}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={handleSubmit}
             >

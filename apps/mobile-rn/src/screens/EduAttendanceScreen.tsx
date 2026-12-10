@@ -421,7 +421,7 @@ function createScreenStyles(tk: ReturnType<typeof getTokens>) {
       color: tk.text.primary,
       fontSize: rnType.body.size,
     },
-    pressed: { opacity: 0.85 },
+    pressed: { opacity: 0.6 },
     // 统计/趋势的限高滚动区:内容再长也不把下面的清单挤出屏幕(上限是真上限,不是偏好值)
     statsArea: { flexGrow: 0, maxHeight: undefined },
   })

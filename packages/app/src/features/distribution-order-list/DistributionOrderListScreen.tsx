@@ -116,7 +116,7 @@ export function DistributionOrderListScreen({
     onPressItem ? (
       <TouchableOpacity
         accessibilityRole="button"
-        activeOpacity={0.8}
+        activeOpacity={0.6}
         onPress={() => onPressItem(item.orderId)}
         accessibilityLabel={t('common.viewDetail')}
       >

@@ -217,7 +217,7 @@ export function ChatComposer({
                   accessibilityRole="button"
                   style={styles.agentVarImageBtn}
                   onPress={() => onAgentVariableImageChange?.(index)}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   {v.value ? (
                     <Image

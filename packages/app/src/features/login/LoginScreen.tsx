@@ -367,7 +367,7 @@ function PrimaryLoginButton({ t, styles, loading, onPress }: PrimaryLoginButtonP
       style={[styles.loginBtn, loading && styles.btnDisabled]}
       onPress={onPress}
       disabled={loading}
-      activeOpacity={0.8}
+      activeOpacity={0.6}
       accessibilityRole="button"
     >
       <Text style={styles.loginBtnText}>
@@ -461,7 +461,7 @@ function ThirdPartyLoginArea({
                   style={[styles.thirdPartyBtn, disabled ? styles.thirdPartyBtnDisabled : null]}
                   onPress={() => !disabled && onLogin?.(opt.platform)}
                   disabled={disabled}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={opt.label}
                 >
@@ -499,7 +499,7 @@ function WeChatLoginButton({
       style={[styles.wechatLoginBtn, disabled ? styles.btnDisabled : null]}
       onPress={() => !disabled && onPress?.('wechat')}
       disabled={disabled}
-      activeOpacity={0.8}
+      activeOpacity={0.6}
       accessibilityRole="button"
       accessibilityLabel={t('auth.wechatLoginBtn')}
     >
@@ -680,7 +680,7 @@ function EmailTabContent({
             style={[styles.sendCodeBtn, sendDisabled && styles.btnDisabled]}
             onPress={onSendCode}
             disabled={sendDisabled}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={t('auth.getVerificationCode')}
           >
@@ -882,7 +882,7 @@ function PhoneTabContent({
             style={[styles.sendCodeBtn, sendDisabled && styles.btnDisabled]}
             onPress={onSendCode}
             disabled={sendDisabled}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={t('auth.getVerificationCode')}
           >
@@ -984,7 +984,7 @@ function PasswordTabContent({
           {onForgotPassword ? (
             <TouchableOpacity
               onPress={onForgotPassword}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               accessibilityRole="link"
               accessibilityLabel={t('auth.forgotPassword')}
             >
@@ -1025,7 +1025,7 @@ function PasswordTabContent({
           <TouchableOpacity
             style={styles.autoLoginRow}
             onPress={() => onAutoLoginChange(!autoLogin)}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: autoLogin }}
             accessibilityLabel={t('auth.autoLogin')}
@@ -1099,7 +1099,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
                 key={p.key}
                 style={[styles.qrPlatformTab, active && styles.qrPlatformTabActive]}
                 onPress={() => setActivePlatform(p.key)}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 accessibilityLabel={p.label}
@@ -1177,7 +1177,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
                 setRefreshKey((k) => k + 1)
                 qrConfig?.onRefresh?.()
               }}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('auth.qrRefresh')}
             >
@@ -1188,7 +1188,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
             <TouchableOpacity
               style={styles.qrOpenWebBtn}
               onPress={handleOpenWeb}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('auth.qrOpenWeb')}
             >
@@ -1217,7 +1217,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
         <TouchableOpacity
           style={styles.qrRefreshBtn}
           onPress={qrConfig.onRefresh}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
           accessibilityRole="button"
           accessibilityLabel={t('auth.qrRefresh')}
         >
@@ -1530,7 +1530,7 @@ export function LoginScreen(props: LoginScreenProps) {
             style={[styles.ssoBtn, disabled && styles.btnDisabled]}
             onPress={onSsoLogin}
             disabled={disabled}
-            activeOpacity={0.8}
+            activeOpacity={0.6}
             accessibilityRole="button"
           >
             <Text style={styles.ssoBtnText}>
@@ -1545,7 +1545,7 @@ export function LoginScreen(props: LoginScreenProps) {
             <Text style={styles.registerText}>{t('auth.noAccount')}</Text>
             <TouchableOpacity
               onPress={onRegister}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               accessibilityRole="link"
               accessibilityLabel={t('auth.registerNow')}
             >

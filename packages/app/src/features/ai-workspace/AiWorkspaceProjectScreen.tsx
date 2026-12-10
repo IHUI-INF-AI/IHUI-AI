@@ -250,7 +250,7 @@ export function AiWorkspaceProjectScreen({
               onPress={onUpload}
               disabled={uploading}
               accessibilityRole="button"
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Upload size={15} color={tk.brand.ctaForeground} strokeWidth={2} />
               <Text style={styles.uploadBtnText}>
@@ -272,7 +272,7 @@ export function AiWorkspaceProjectScreen({
                   style={styles.retryBtn}
                   onPress={onRetryFiles}
                   accessibilityRole="button"
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
                 </TouchableOpacity>
@@ -302,7 +302,7 @@ export function AiWorkspaceProjectScreen({
                         onPress={() => onConvert(file)}
                         disabled={busy}
                         accessibilityRole="button"
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                       >
                         <Sparkles size={13} color={tk.text.secondary} strokeWidth={2} />
                         <Text style={styles.actionBtnText}>
@@ -318,7 +318,7 @@ export function AiWorkspaceProjectScreen({
                         onPress={() => onRemove(file)}
                         disabled={busy}
                         accessibilityRole="button"
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                       >
                         <Trash2 size={13} color={tk.error.onBg} strokeWidth={2} />
                         <Text style={[styles.actionBtnText, styles.actionBtnDanger]}>
@@ -347,7 +347,7 @@ export function AiWorkspaceProjectScreen({
                   onPress={onCloseConvertResult}
                   accessibilityRole="button"
                   accessibilityLabel={t('common.close')}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <X size={15} color={tk.text.secondary} strokeWidth={2} />
                 </TouchableOpacity>

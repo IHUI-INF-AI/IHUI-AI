@@ -307,7 +307,7 @@ export function TeamKnowledgeScreen({
             onPress={() => {
               void handleSearch()
             }}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
           >
             {loading ? (
               <ActivityIndicator size="small" color={tk.brand.ctaForeground} />
@@ -323,7 +323,7 @@ export function TeamKnowledgeScreen({
           style={[styles.outlineBtn, styles.selfStart, !canOperate && styles.disabled]}
           disabled={!canOperate}
           onPress={() => setSpaceForm((open) => !open)}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
         >
           <Plus size={14} color={tk.text.primary} />
           <Text style={styles.outlineBtnText}>{t('teamKnowledge.newSpaceBtn')}</Text>
@@ -347,7 +347,7 @@ export function TeamKnowledgeScreen({
                 accessibilityRole="button"
                 style={[styles.toggle, !restricted && styles.toggleActive]}
                 onPress={() => setRestricted(false)}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <Text style={!restricted ? styles.toggleTextActive : styles.toggleText}>
                   {t('teamKnowledge.teamVisible')}
@@ -357,7 +357,7 @@ export function TeamKnowledgeScreen({
                 accessibilityRole="button"
                 style={[styles.toggle, restricted && styles.toggleActive]}
                 onPress={() => setRestricted(true)}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <Text style={restricted ? styles.toggleTextActive : styles.toggleText}>
                   {t('teamKnowledge.restricted')}
@@ -373,7 +373,7 @@ export function TeamKnowledgeScreen({
                 onPress={() => {
                   void handleCreateSpace()
                 }}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 {savingSpace ? (
                   <ActivityIndicator size="small" color={tk.brand.ctaForeground} />
@@ -388,7 +388,7 @@ export function TeamKnowledgeScreen({
                   setSpaceForm(false)
                   setSpaceError(null)
                 }}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <Text style={styles.outlineBtnText}>{t('teamKnowledge.cancelBtn')}</Text>
               </TouchableOpacity>
@@ -414,7 +414,7 @@ export function TeamKnowledgeScreen({
                   key={space.id}
                   style={[styles.card, selectedSpaceId === space.id && styles.cardActive]}
                   onPress={() => onSelectSpace(space.id)}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <View style={styles.rowHead}>
                     <Text style={styles.itemTitle} numberOfLines={1}>
@@ -469,7 +469,7 @@ export function TeamKnowledgeScreen({
                       style={[styles.outlineBtn, (!canEdit || loading) && styles.disabled]}
                       disabled={!canEdit || loading}
                       onPress={() => setItemForm((open) => !open)}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                     >
                       <Plus size={14} color={tk.text.primary} />
                       <Text style={styles.outlineBtnText}>{t('teamKnowledge.newItemBtn')}</Text>
@@ -507,7 +507,7 @@ export function TeamKnowledgeScreen({
                         onPress={() => {
                           void handleCreateItem()
                         }}
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                       >
                         {savingItem ? (
                           <ActivityIndicator size="small" color={tk.brand.ctaForeground} />
@@ -522,7 +522,7 @@ export function TeamKnowledgeScreen({
                           setItemForm(false)
                           setItemError(null)
                         }}
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                       >
                         <Text style={styles.outlineBtnText}>{t('teamKnowledge.cancelBtn')}</Text>
                       </TouchableOpacity>
@@ -538,7 +538,7 @@ export function TeamKnowledgeScreen({
                         key={value || 'all'}
                         style={[styles.toggle, kind === value && styles.toggleActive]}
                         onPress={() => onSelectKind(value)}
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                       >
                         <Text style={kind === value ? styles.toggleTextActive : styles.toggleText}>
                           {value ? kindLabel(t, value) : t('teamKnowledge.kindAll')}
@@ -592,7 +592,7 @@ export function TeamKnowledgeScreen({
                             onPress={() => {
                               void handleStatus(item, 'published')
                             }}
-                            activeOpacity={0.7}
+                            activeOpacity={0.6}
                           >
                             {busyId === item.id ? (
                               <ActivityIndicator size="small" color={tk.brand.ctaForeground} />
@@ -613,7 +613,7 @@ export function TeamKnowledgeScreen({
                             onPress={() => {
                               void handleStatus(item, 'archived')
                             }}
-                            activeOpacity={0.7}
+                            activeOpacity={0.6}
                           >
                             <Archive size={14} color={tk.danger.deepText} />
                             <Text style={styles.dangerText}>{t('teamKnowledge.archiveBtn')}</Text>

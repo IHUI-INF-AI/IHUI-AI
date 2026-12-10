@@ -124,7 +124,7 @@ export function FenLeiOverlay({
           <TouchableOpacity
             style={styles.confirmBtn}
             onPress={handleConfirm}
-            activeOpacity={0.8}
+            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={t('common.confirm')}
           >

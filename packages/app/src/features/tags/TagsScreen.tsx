@@ -101,7 +101,7 @@ export function TagsScreen({
           {onRefresh ? (
             <TouchableOpacity
               style={styles.refreshBtn}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={L.refresh}
               onPress={onRefresh}
@@ -167,7 +167,7 @@ export function TagsScreen({
                       key={tag.id}
                       accessibilityRole="button"
                       accessibilityLabel={`${tag.name} · ${L.usageCount(tag.usageCount)}`}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                       onPress={() => onTagPress(tag.slug)}
                     >
                       <View style={styles.tagLink}>
@@ -207,7 +207,7 @@ export function TagsScreen({
                       key={tag.id}
                       accessibilityRole="button"
                       accessibilityLabel={`${tag.name} · ${L.usageCount(tag.usageCount)}`}
-                      activeOpacity={0.8}
+                      activeOpacity={0.6}
                       onPress={() => onTagPress(tag.slug)}
                       style={[styles.popularChip, { backgroundColor: withAlpha(color, 0.12) }]}
                     >

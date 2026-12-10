@@ -205,7 +205,7 @@ export function AiSkillScreen() {
               style={styles.cancelButton}
               onPress={closeImport}
               disabled={importing}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.cancelText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
@@ -213,7 +213,7 @@ export function AiSkillScreen() {
               style={[styles.successButton, importing ? styles.buttonDisabled : null]}
               onPress={() => void handleImport()}
               disabled={importing}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               {importing ? (
                 <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />

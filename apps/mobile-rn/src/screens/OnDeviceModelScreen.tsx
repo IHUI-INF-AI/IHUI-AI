@@ -189,7 +189,7 @@ export default function OnDeviceModelScreen() {
           style={[styles.primaryBtn, (busy || present || !url) && styles.disabledBtn]}
           disabled={busy || present || !url}
           onPress={() => void startDownload()}
-          activeOpacity={0.8}
+          activeOpacity={0.6}
         >
           {busy && progress > 0 ? (
             <ActivityIndicator color={tokens.surface.onBrand} />
@@ -204,7 +204,7 @@ export default function OnDeviceModelScreen() {
           style={[styles.secondaryBtn, busy && styles.disabledBtn]}
           disabled={busy}
           onPress={() => void startImport()}
-          activeOpacity={0.8}
+          activeOpacity={0.6}
         >
           <Text style={styles.secondaryText}>从手机导入 .gguf 文件</Text>
         </TouchableOpacity>
@@ -221,7 +221,7 @@ export default function OnDeviceModelScreen() {
               )
             })
           }}
-          activeOpacity={0.8}
+          activeOpacity={0.6}
         >
           <Text style={styles.secondaryText}>重新加载模型</Text>
         </TouchableOpacity>
@@ -230,7 +230,7 @@ export default function OnDeviceModelScreen() {
           style={[styles.deleteBtn, (busy || !present) && styles.disabledBtn]}
           disabled={busy || !present}
           onPress={removeModel}
-          activeOpacity={0.8}
+          activeOpacity={0.6}
         >
           <Text style={styles.deleteText}>删除模型文件</Text>
         </TouchableOpacity>

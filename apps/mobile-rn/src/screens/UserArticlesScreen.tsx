@@ -117,7 +117,7 @@ export default function UserArticlesScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('userArticles.loadFailed')}</Text>
-            <TouchableOpacity onPress={() => void load(page)} activeOpacity={0.7}>
+            <TouchableOpacity onPress={() => void load(page)} activeOpacity={0.6}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
             </TouchableOpacity>
           </View>
@@ -134,7 +134,7 @@ export default function UserArticlesScreen() {
                 key={a.id}
                 style={styles.card}
                 onPress={() => navigation.navigate('ArticleDetail', { id: a.id })}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 {a.coverImage ? (
                   <Image source={{ uri: a.coverImage }} style={styles.cover} />
@@ -183,7 +183,7 @@ export default function UserArticlesScreen() {
                   style={[styles.pageBtn, page <= 1 && styles.pageBtnDisabled]}
                   onPress={() => goPage(page - 1)}
                   disabled={page <= 1}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <ChevronLeft size={14} color={tokens.text.primary} />
                   <Text style={styles.pageBtnText}>{t('user.articles.prevPage')}</Text>
@@ -195,7 +195,7 @@ export default function UserArticlesScreen() {
                   style={[styles.pageBtn, page >= totalPages && styles.pageBtnDisabled]}
                   onPress={() => goPage(page + 1)}
                   disabled={page >= totalPages}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <Text style={styles.pageBtnText}>{t('user.articles.nextPage')}</Text>
                   <ChevronRight size={14} color={tokens.text.primary} />

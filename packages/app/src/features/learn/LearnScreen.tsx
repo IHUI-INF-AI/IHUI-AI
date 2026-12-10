@@ -130,7 +130,7 @@ export function LearnScreen({
                       key={path.id}
                       style={styles.pathCard}
                       onPress={() => onOpenCourse(path.id)}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                     >
                       <View style={styles.pathCover}>
                         {path.coverImage ? (
@@ -162,7 +162,7 @@ export function LearnScreen({
                   key={cat.id}
                   style={styles.categoryItem}
                   onPress={() => onOpenCategory(cat)}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   {typeof cat.icon === 'string' ? (
                     <Text style={styles.categoryIcon}>{cat.icon}</Text>
@@ -194,7 +194,7 @@ export function LearnScreen({
                       key={item.id}
                       style={styles.courseCard}
                       onPress={() => onOpenCourse(item.id)}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                     >
                       <View style={styles.courseImageWrap}>
                         {item.coverImage ? (

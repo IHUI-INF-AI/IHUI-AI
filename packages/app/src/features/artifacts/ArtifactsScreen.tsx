@@ -270,7 +270,7 @@ export function ArtifactsScreen({
             <TouchableOpacity
               testID={`session-link-${item.id}`}
               style={styles.sessionBtn}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('artifacts.viewSession')}
               onPress={() => onViewSession(item)}
@@ -284,7 +284,7 @@ export function ArtifactsScreen({
           <TouchableOpacity
             testID={`download-artifact-${item.id}`}
             style={[styles.actionBtn, (!canDownload || downloading) && styles.actionBtnDisabled]}
-            activeOpacity={0.85}
+            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={t('artifacts.download')}
             disabled={!canDownload || downloading}
@@ -297,7 +297,7 @@ export function ArtifactsScreen({
             <TouchableOpacity
               testID={`preview-artifact-${item.id}`}
               style={styles.actionBtn}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('artifacts.preview')}
               onPress={() => onPreview(item)}
@@ -350,7 +350,7 @@ export function ArtifactsScreen({
             </Text>
             <TouchableOpacity
               style={styles.refreshBtn}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('artifacts.refresh')}
               disabled={loadingMore}

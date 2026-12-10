@@ -110,7 +110,7 @@ export function SecuritySettingsScreen(
                     <TouchableOpacity
                       key={row.key}
                       style={styles.row}
-                      activeOpacity={0.85}
+                      activeOpacity={0.6}
                       onPress={row.onPress}
                       accessibilityRole="button"
                       accessibilityLabel={row.label}

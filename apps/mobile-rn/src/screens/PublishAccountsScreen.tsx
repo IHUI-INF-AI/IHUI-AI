@@ -328,7 +328,7 @@ export default function PublishAccountsScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('publishAccounts.loadFailed')}</Text>
-            <TouchableOpacity onPress={() => void load()} activeOpacity={0.7}>
+            <TouchableOpacity onPress={() => void load()} activeOpacity={0.6}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
             </TouchableOpacity>
           </View>
@@ -348,7 +348,7 @@ export default function PublishAccountsScreen() {
                 setScanError('')
                 setPanel(a)
               }}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <View style={styles.itemHead}>
                 <View style={styles.avatar}>
@@ -414,7 +414,7 @@ export default function PublishAccountsScreen() {
                 <TouchableOpacity
                   style={styles.outlineBtn}
                   onPress={closePanel}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <Text style={styles.outlineBtnText}>{t('publish.accounts.cancelScan')}</Text>
                 </TouchableOpacity>
@@ -442,7 +442,7 @@ export default function PublishAccountsScreen() {
                   style={[styles.primaryBtn, starting && styles.disabled]}
                   onPress={() => void onStartScan(panel)}
                   disabled={starting}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <QrCode size={14} color={tokens.brand.ctaForeground} />
                   <Text style={styles.primaryBtnText}>
@@ -453,7 +453,7 @@ export default function PublishAccountsScreen() {
                 <TouchableOpacity
                   style={styles.dangerBtn}
                   onPress={() => onUnbind(panel)}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <Trash2 size={14} color={tokens.danger.DEFAULT} />
                   <Text style={styles.dangerText}>{t('publishAccounts.unbind')}</Text>

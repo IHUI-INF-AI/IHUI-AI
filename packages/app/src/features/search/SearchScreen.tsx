@@ -98,7 +98,7 @@ export function SearchScreen({
             accessibilityLabel={searchOpened ? t('common.close') : t('common.search')}
             accessibilityState={{ expanded: searchOpened }}
             onPress={toggleSearch}
-            activeOpacity={0.55}
+            activeOpacity={0.6}
             style={styles.searchToggle}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >

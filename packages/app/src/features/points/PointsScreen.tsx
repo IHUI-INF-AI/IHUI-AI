@@ -254,7 +254,7 @@ export function PointsScreen({
                 style={[styles.button, (signing || today?.signedIn) && styles.buttonDisabled]}
                 onPress={onSignIn}
                 disabled={signing || !!today?.signedIn}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('points.signIn.signInBtn')}
               >
@@ -279,7 +279,7 @@ export function PointsScreen({
                     <TouchableOpacity
                       style={styles.textButton}
                       onPress={onRetryHistory}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       accessibilityLabel={t('common.retry')}
                     >
@@ -310,7 +310,7 @@ export function PointsScreen({
                   <TouchableOpacity
                     style={styles.moreBtn}
                     onPress={onLoadMoreHistory}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     accessibilityLabel={t('points.loadMore')}
                   >
@@ -326,7 +326,7 @@ export function PointsScreen({
               <TouchableOpacity
                 style={styles.entryBtn}
                 onPress={onOpenMall}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('points.mallTitle')}
               >
@@ -336,7 +336,7 @@ export function PointsScreen({
               <TouchableOpacity
                 style={styles.entryBtn}
                 onPress={onOpenTasks}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('points.tasks.title')}
               >
@@ -346,7 +346,7 @@ export function PointsScreen({
               <TouchableOpacity
                 style={styles.entryBtn}
                 onPress={onOpenRules}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('points.ruleLink')}
               >
@@ -365,7 +365,7 @@ export function PointsScreen({
                   <TouchableOpacity
                     style={styles.textButton}
                     onPress={onRetryTxs}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     accessibilityLabel={t('common.retry')}
                   >
@@ -399,7 +399,7 @@ export function PointsScreen({
                 <TouchableOpacity
                   style={styles.moreBtn}
                   onPress={onLoadMoreTxs}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('points.loadMore')}
                 >

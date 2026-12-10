@@ -143,7 +143,7 @@ export function WalletScreen({
               accessibilityRole="button"
               style={styles.rechargeBtn}
               onPress={() => onAction('recharge')}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.rechargeBtnText}>{t('wallet.recharge')}</Text>
             </TouchableOpacity>
@@ -151,7 +151,7 @@ export function WalletScreen({
               accessibilityRole="button"
               style={styles.withdrawBtn}
               onPress={() => onAction('withdraw')}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.withdrawBtnText}>{t('wallet.withdraw')}</Text>
             </TouchableOpacity>
@@ -159,7 +159,7 @@ export function WalletScreen({
               accessibilityRole="button"
               style={styles.withdrawBtn}
               onPress={() => onAction('income')}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.withdrawBtnText}>{t('wallet.incomeDetail')}</Text>
             </TouchableOpacity>
@@ -177,7 +177,7 @@ export function WalletScreen({
                   <TouchableOpacity
                     style={styles.loginBtn}
                     onPress={onLogin}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     accessibilityLabel={t('wallet.goLogin')}
                   >
@@ -197,7 +197,7 @@ export function WalletScreen({
                   <TouchableOpacity
                     style={styles.retryBtn}
                     onPress={retryFlows}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     accessibilityLabel={t('wallet.flowsRetry')}
                   >
@@ -223,7 +223,7 @@ export function WalletScreen({
                 style={[styles.moreBtn, flows.loadingMore && styles.moreBtnDisabled]}
                 onPress={moreFlows}
                 disabled={!!flows.loadingMore}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('wallet.flowsLoadMore')}
               >

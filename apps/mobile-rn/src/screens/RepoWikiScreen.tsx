@@ -162,6 +162,7 @@ export function RepoWikiScreen() {
               {viewingTitle}
             </Text>
             <TouchableOpacity
+              activeOpacity={0.6}
               onPress={() => {
                 setViewingId('')
                 setDetail('')
@@ -207,6 +208,7 @@ export function RepoWikiScreen() {
                 className="mr-2 h-9 flex-1 rounded-md border border-neutral-300 px-3 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
               />
               <TouchableOpacity
+                activeOpacity={0.6}
                 disabled={loading}
                 onPress={onSearch}
                 className="rounded-md bg-neutral-900 px-3 py-2 dark:bg-neutral-100"
@@ -263,6 +265,7 @@ export function RepoWikiScreen() {
                   </Text>
                   <View className="mt-3 flex-row items-center">
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       disabled={loadingDetail}
                       onPress={() => void onView(doc)}
                       className="mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
@@ -272,6 +275,7 @@ export function RepoWikiScreen() {
                       </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
+                      activeOpacity={0.6}
                       disabled={busyId === doc.id}
                       onPress={() => onDelete(doc)}
                       className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"

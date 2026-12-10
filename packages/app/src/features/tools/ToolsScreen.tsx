@@ -102,7 +102,7 @@ export function ToolsScreen({
           {onRefresh ? (
             <TouchableOpacity
               style={styles.refreshBtn}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('toolsPage.refresh')}
               onPress={onRefresh}
@@ -171,7 +171,7 @@ export function ToolsScreen({
                         <TouchableOpacity
                           key={tool.id}
                           style={[styles.card, numColumns > 1 ? styles.cardInRow : null]}
-                          activeOpacity={0.85}
+                          activeOpacity={0.6}
                           accessibilityRole="button"
                           accessibilityLabel={tool.name}
                           onPress={() => onOpenTool(tool)}

@@ -217,7 +217,7 @@ export function RepoWikiScreen({
                   accessibilityRole="button"
                   style={styles.outlineBtn}
                   onPress={handleBack}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <Text style={styles.outlineBtnText}>{t('repoWiki.backToList')}</Text>
                 </TouchableOpacity>
@@ -257,7 +257,7 @@ export function RepoWikiScreen({
                 onPress={() => {
                   void handleLoad()
                 }}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 {loading ? (
                   <ActivityIndicator size="small" color={tk.brand.ctaForeground} />
@@ -322,7 +322,7 @@ export function RepoWikiScreen({
                         onPress={() => {
                           void handleView(doc)
                         }}
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                         accessibilityRole="button"
                         accessibilityLabel={t('repoWiki.view')}
                       >
@@ -338,7 +338,7 @@ export function RepoWikiScreen({
                         onPress={() => {
                           void handleDelete(doc)
                         }}
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                         accessibilityRole="button"
                         accessibilityLabel={t('repoWiki.delete')}
                       >

@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chatBtnPressed: {
-    opacity: 0.7,
+    opacity: 0.6,
   },
   chatBtnText: {
     fontSize: rnType.body.size,

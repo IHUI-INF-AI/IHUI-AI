@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.brandAccent.deep,
   },
   itemPressed: {
-    opacity: 0.85,
+    opacity: 0.6,
   },
   itemTextCol: {
     flex: 1,

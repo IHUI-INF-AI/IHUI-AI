@@ -340,7 +340,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     pressed: {
-      opacity: 0.7,
+      opacity: 0.6,
     },
     /* 顶部导航行 */
     headerBar: {
@@ -399,7 +399,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'], // py-0.5
     },
     categoryBadgeText: {
-      fontSize: rnType.badge.size, // text-[10px]
+      fontSize: rnType.badge.size, // text-badge
     },
     skillDesc: {
       fontSize: rnType.label.size, // text-xs
@@ -450,7 +450,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
     },
     resultDuration: {
-      fontSize: rnType.badge.size, // text-[10px]
+      fontSize: rnType.badge.size, // text-badge
       color: tk.text.medium, // text-gray-400
     },
     resultShare: {
@@ -477,7 +477,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary, // dark:text-neutral-100
     },
     recordMeta: {
-      fontSize: rnType.badge.size, // text-[10px]
+      fontSize: rnType.badge.size, // text-badge
       marginTop: rnSpacing.xs, // mt-1
       color: tk.text.medium, // text-gray-400
     },

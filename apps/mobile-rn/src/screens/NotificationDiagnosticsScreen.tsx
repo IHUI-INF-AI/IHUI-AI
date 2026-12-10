@@ -253,7 +253,7 @@ function ActionButton({
       style={[styles.button, disabled && styles.buttonDisabled]}
       onPress={onPress}
       disabled={disabled}
-      activeOpacity={0.75}
+      activeOpacity={0.6}
     >
       <Text style={styles.buttonText}>{label}</Text>
     </TouchableOpacity>

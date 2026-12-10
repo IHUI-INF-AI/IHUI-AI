@@ -74,7 +74,7 @@ export function BusinessLicenseScreen({
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.card}>
           <TouchableOpacity
-            activeOpacity={0.9}
+            activeOpacity={0.6}
             onPress={() => onPreviewVisibleChange(true)}
             accessibilityRole="imagebutton"
             accessibilityLabel={t('chat.imagePreviewA11y')}

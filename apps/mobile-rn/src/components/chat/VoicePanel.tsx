@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   panelItemPressed: {
-    opacity: 0.85,
+    opacity: 0.6,
   },
   ttsCancelBtn: {
     marginTop: rpx(24),

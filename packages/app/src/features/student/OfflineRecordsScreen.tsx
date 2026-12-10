@@ -104,7 +104,7 @@ export function OfflineRecordsScreen({
       <View style={styles.headerActions}>
         <TouchableOpacity
           style={styles.pagerBtn}
-          activeOpacity={0.85}
+          activeOpacity={0.6}
           accessibilityRole="button"
           accessibilityLabel={t('offlineRecordsPage.create')}
           onPress={() => onCreate?.()}
@@ -124,7 +124,7 @@ export function OfflineRecordsScreen({
           {onRefresh ? (
             <TouchableOpacity
               style={styles.refreshBtn}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('studentPage.retry')}
               onPress={onRefresh}
@@ -209,7 +209,7 @@ export function OfflineRecordsScreen({
             <View style={styles.formActions}>
               <TouchableOpacity
                 style={[styles.ctaBtn, { flex: 1 }]}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 disabled={saving}
                 accessibilityRole="button"
                 accessibilityLabel={t('studentPage.save')}
@@ -219,7 +219,7 @@ export function OfflineRecordsScreen({
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.ghostBtn}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 disabled={saving}
                 accessibilityRole="button"
                 accessibilityLabel={t('studentPage.cancel')}
@@ -283,7 +283,7 @@ export function OfflineRecordsScreen({
                 </View>
                 <TouchableOpacity
                   style={styles.iconBtn}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('offlineRecordsPage.edit')}
                   onPress={() => onEdit?.(record)}
@@ -292,7 +292,7 @@ export function OfflineRecordsScreen({
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.iconBtn}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('studentPage.delete')}
                   onPress={() => onDelete?.(record)}

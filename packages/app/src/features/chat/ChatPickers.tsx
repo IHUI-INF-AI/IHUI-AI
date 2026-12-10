@@ -165,7 +165,7 @@ export function ChatPickers({
                   <TouchableOpacity
                     key={model.id}
                     style={[styles.row, active ? styles.rowActive : null]}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     onPress={onModelChange ? () => onModelChange(model.id) : undefined}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
@@ -204,7 +204,7 @@ export function ChatPickers({
                   <TouchableOpacity
                     key={agent.id}
                     style={[styles.row, active ? styles.rowActive : null]}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     onPress={onAgentChange ? () => onAgentChange(agent.id) : undefined}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
@@ -259,7 +259,7 @@ export function ChatPickers({
                   <TouchableOpacity
                     key={material.id}
                     style={styles.row}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     onPress={onMaterialOpen ? () => onMaterialOpen(material.id) : undefined}
                     accessibilityRole="button"
                   >
@@ -287,7 +287,7 @@ export function ChatPickers({
                     {onMaterialRemove ? (
                       <TouchableOpacity
                         style={styles.removeButton}
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                         onPress={(event) => {
                           event.stopPropagation()
                           onMaterialRemove(material.id)

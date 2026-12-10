@@ -307,7 +307,7 @@ const createStyles = (tk: RnThemeTokens) =>
       backgroundColor: tk.surface.card,
     },
     cardPressed: {
-      opacity: 0.85,
+      opacity: 0.6,
     },
     cover: {
       width: rpx(100),

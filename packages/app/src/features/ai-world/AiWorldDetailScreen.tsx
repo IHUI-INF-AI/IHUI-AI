@@ -146,7 +146,7 @@ export function AiWorldDetailScreen({
             {showFavorite ? (
               <TouchableOpacity
                 style={[styles.favBtn, favorited && styles.favBtnActive]}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityState={{ selected: favorited }}
                 disabled={favoritePending}
@@ -206,7 +206,7 @@ export function AiWorldDetailScreen({
               {world.officialUrl ? (
                 <TouchableOpacity
                   style={styles.infoCell}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   accessibilityRole="link"
                   onPress={() => void Linking.openURL(world.officialUrl!)}
                 >

@@ -159,7 +159,7 @@ export function CourseTabScreen({
                     key={path.id}
                     style={styles.pathCard}
                     onPress={() => onPressPath(path.id)}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                   >
                     <View style={styles.pathCover}>
                       {path.coverImage ? (
@@ -192,7 +192,7 @@ export function CourseTabScreen({
                 key={cat.id}
                 style={styles.categoryItem}
                 onPress={() => onPressCategory(cat)}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 {typeof cat.icon === 'string' ? (
                   <Text style={styles.categoryIcon}>{cat.icon}</Text>
@@ -215,7 +215,7 @@ export function CourseTabScreen({
                 key={item.id}
                 style={styles.popularCard}
                 onPress={() => onPressCourse(item.id)}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <View style={styles.popularCover}>
                   <BookOpen size={32} color={tk.text.medium} />

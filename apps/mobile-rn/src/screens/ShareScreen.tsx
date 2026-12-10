@@ -504,7 +504,7 @@ function createStyles(tk: RnThemeTokens) {
       backgroundColor: 'transparent',
     } as ViewStyle,
     pickerBoxPressed: {
-      opacity: 0.85,
+      opacity: 0.6,
     } as ViewStyle,
     pickerIcon: {
       fontSize: rnType.displayXl.size,
@@ -542,7 +542,7 @@ function createStyles(tk: RnThemeTokens) {
       justifyContent: 'center',
     } as ViewStyle,
     clearBtnPressed: {
-      opacity: 0.85,
+      opacity: 0.6,
     } as ViewStyle,
     clearText: {
       fontSize: rnType.title.size,
@@ -562,7 +562,7 @@ function createStyles(tk: RnThemeTokens) {
       justifyContent: 'center',
     } as ViewStyle,
     shareBtnPressed: {
-      opacity: 0.85,
+      opacity: 0.6,
     } as ViewStyle,
     shareBtnText: {
       fontSize: rnType.strong.size,

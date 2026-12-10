@@ -194,7 +194,7 @@ export function PostDetailScreen({
                 key={action.id}
                 style={styles.statBtn}
                 onPress={action.onPress}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t(`postDetail.action.${action.id}`)}
               >

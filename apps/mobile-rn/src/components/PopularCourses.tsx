@@ -115,7 +115,7 @@ function CourseCard({ item, width, onPress }: CourseCardProps): React.JSX.Elemen
 
   return (
     <TouchableOpacity
-      activeOpacity={0.8}
+      activeOpacity={0.6}
       onPress={() => onPress?.(item.id)}
       style={[styles.card, { width }]}
     >

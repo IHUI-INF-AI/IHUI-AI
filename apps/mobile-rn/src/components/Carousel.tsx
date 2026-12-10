@@ -223,7 +223,7 @@ export default function Carousel({
         {slides.map((item, index) => (
           <TouchableOpacity
             key={index}
-            activeOpacity={0.9}
+            activeOpacity={0.6}
             onPress={() => onItemPress?.(item, index)}
             style={{ width: slideWidth, height }}
           >

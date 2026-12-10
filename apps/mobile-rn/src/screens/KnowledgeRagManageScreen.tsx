@@ -214,7 +214,7 @@ export default function KnowledgeRagManageScreen() {
         <TouchableOpacity
           style={styles.checkHit}
           onPress={() => toggleOne(item.id)}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
           accessibilityRole="checkbox"
           accessibilityState={{ checked }}
         >
@@ -242,7 +242,7 @@ export default function KnowledgeRagManageScreen() {
           onPress={() => onDeleteOne(item)}
           disabled={busy}
           hitSlop={8}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
           accessibilityRole="button"
           accessibilityLabel={t('knowledgeRagManage.delete')}
         >
@@ -314,7 +314,7 @@ export default function KnowledgeRagManageScreen() {
                 <TouchableOpacity
                   style={styles.selectAll}
                   onPress={toggleAll}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: allSelected }}
                 >
@@ -332,7 +332,7 @@ export default function KnowledgeRagManageScreen() {
                   ]}
                   onPress={onBatchDelete}
                   disabled={selected.size === 0 || busy}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <Trash2 size={14} color={tokens.danger.DEFAULT} />
                   <Text style={styles.dangerButtonText}>{t('knowledgeRagManage.batchDelete')}</Text>
@@ -350,7 +350,7 @@ export default function KnowledgeRagManageScreen() {
                     setLoading(true)
                     void load()
                   }}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <Text style={styles.retryText}>{t('knowledgeRagManage.retry')}</Text>
                 </TouchableOpacity>

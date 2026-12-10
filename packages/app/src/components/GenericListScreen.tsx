@@ -169,7 +169,7 @@ export function GenericListScreen<T>({
             key={a.key}
             accessibilityRole="button"
             accessibilityLabel={a.label}
-            activeOpacity={0.85}
+            activeOpacity={0.6}
             onPress={() => a.onPress(item)}
             style={[
               styles.actionBtn,
@@ -205,7 +205,7 @@ export function GenericListScreen<T>({
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={readItemLabel(item)}
-          activeOpacity={onRowClick || canExpand ? 0.85 : 1}
+          activeOpacity={onRowClick || canExpand ? 0.6 : 1}
           onPress={() => {
             if (onRowClick) onRowClick(item)
             else if (canExpand) setExpandedKey(expanded ? null : key)
@@ -313,7 +313,7 @@ export function GenericListScreen<T>({
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={readItemLabel(item)}
-                  activeOpacity={onRowClick ? 0.85 : 1}
+                  activeOpacity={onRowClick ? 0.6 : 1}
                   onPress={onRowClick ? () => onRowClick(item) : undefined}
                   style={styles.card}
                 >
@@ -383,7 +383,7 @@ export function GenericListScreen<T>({
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={t('common.prevPage')}
-            activeOpacity={0.85}
+            activeOpacity={0.6}
             disabled={page <= 1}
             onPress={() => onPageChange?.(page - 1)}
             style={[styles.pageBtn, page <= 1 ? styles.pageBtnDisabled : null]}
@@ -394,7 +394,7 @@ export function GenericListScreen<T>({
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={t('common.nextPage')}
-            activeOpacity={0.85}
+            activeOpacity={0.6}
             disabled={page >= totalPages}
             onPress={() => onPageChange?.(page + 1)}
             style={[styles.pageBtn, page >= totalPages ? styles.pageBtnDisabled : null]}

@@ -124,7 +124,7 @@ export function TokenValueScreen({
                   key={p.id}
                   style={[styles.pkgCard, p.popular && styles.pkgCardPopular]}
                   onPress={() => onRecharge(p)}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                 >
                   {p.popular ? (
                     <View style={styles.popularBadge}>

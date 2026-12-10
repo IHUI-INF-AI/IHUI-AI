@@ -219,7 +219,7 @@ function Row({
     <Animated.View style={{ opacity, transform: [{ translateY }] }}>
       <TouchableOpacity
         style={[styles.row, selected ? styles.rowSelected : null]}
-        activeOpacity={0.7}
+        activeOpacity={0.6}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityState={{ selected }}
@@ -282,7 +282,7 @@ function AgentModeRow({
   return (
     <TouchableOpacity
       style={[styles.row, selected ? styles.rowSelected : null]}
-      activeOpacity={0.7}
+      activeOpacity={0.6}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}

@@ -165,7 +165,7 @@ export function AiWorldCollectionScreen({
         renderItem={({ item }) => (
           <TouchableOpacity
             style={styles.rowCard}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={() => onPressItem(item.id)}
           >

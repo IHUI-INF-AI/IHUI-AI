@@ -897,7 +897,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.success.light,
     },
-    treeRetryBtnPressed: { opacity: 0.7 },
+    treeRetryBtnPressed: { opacity: 0.6 },
     treeRetryText: {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.semibold,

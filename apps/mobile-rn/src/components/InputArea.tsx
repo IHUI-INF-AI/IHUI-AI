@@ -486,7 +486,7 @@ export function InputArea({
       <TouchableOpacity
         style={[styles.sendInShell, styles.stopButton]}
         onPress={onStop}
-        activeOpacity={0.7}
+        activeOpacity={0.6}
         accessibilityRole="button"
         accessibilityLabel={stopLabel ?? t('iaa.stop')}
       >
@@ -496,7 +496,7 @@ export function InputArea({
       <TouchableOpacity
         style={[styles.sendInShell, isSendBlocked ? styles.sendButtonDisabled : null]}
         onPress={handleSubmit}
-        activeOpacity={0.7}
+        activeOpacity={0.6}
         disabled={!canSend}
         accessibilityRole="button"
         accessibilityLabel={sendLabel ?? 'send'}
@@ -524,7 +524,7 @@ export function InputArea({
         style={styles.catChip}
         onPress={onOpenModelSelect}
         onLongPress={onOpenModelConfig}
-        activeOpacity={0.7}
+        activeOpacity={0.6}
         accessibilityRole="button"
         accessibilityLabel={modelDisplayName ?? t('chat.modelAuto')}
         accessibilityState={{ selected: hasExplicitModel }}
@@ -676,7 +676,7 @@ export function InputArea({
                     style={styles.expandBtn}
                     onPress={() => setIsExpanded(true)}
                     hitSlop={6}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     accessibilityLabel={t('iaa.zoomIn')}
                   >
@@ -788,7 +788,7 @@ export function InputArea({
           <TouchableOpacity
             style={[styles.sendButton, styles.stopButton]}
             onPress={onStop}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={stopLabel ?? 'stop'}
           >
@@ -798,7 +798,7 @@ export function InputArea({
           <TouchableOpacity
             style={[styles.sendButton, isSendBlocked ? styles.sendButtonDisabled : null]}
             onPress={handleSubmit}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             disabled={!canSend}
             accessibilityRole="button"
             accessibilityLabel={sendLabel ?? 'send'}
@@ -836,7 +836,7 @@ export function InputArea({
                 style={styles.expandBtn}
                 onPress={() => setIsExpanded(false)}
                 hitSlop={8}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('iaa.zoomOut')}
               >

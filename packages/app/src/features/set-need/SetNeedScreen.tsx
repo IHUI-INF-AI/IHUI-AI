@@ -317,7 +317,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['md-loose'],
       alignItems: 'center',
     } as ViewStyle,
-    submitBtnPressed: { opacity: 0.85 } as ViewStyle,
+    submitBtnPressed: { opacity: 0.6 } as ViewStyle,
     submitBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,

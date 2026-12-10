@@ -88,7 +88,7 @@ export function CheckInScreen({
                 style={[styles.signBtn, info.todaySigned && styles.signBtnDisabled]}
                 onPress={onSign}
                 disabled={info.todaySigned || signing}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <Text style={[styles.signBtnText, info.todaySigned && styles.signBtnTextDisabled]}>
                   {signing

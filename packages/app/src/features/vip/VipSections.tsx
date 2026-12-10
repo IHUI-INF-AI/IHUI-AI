@@ -87,7 +87,7 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
               key={option.id}
               style={[styles.planOption, selected && styles.planOptionActive]}
               onPress={() => plans.onSelect(option.id)}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               {option.badge ? <Text style={styles.planBadge}>{option.badge}</Text> : null}
               <Text style={[styles.planName, selected && styles.planNameActive]}>
@@ -116,7 +116,7 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
           accessibilityRole="button"
           style={styles.autoRenewRow}
           onPress={plans.onToggleAutoRenew}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
         >
           <View style={[styles.checkbox, plans.autoRenew && styles.checkboxChecked]}>
             {plans.autoRenew ? <Check size={12} color={tk.surface.light} /> : null}
@@ -125,7 +125,7 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
         </TouchableOpacity>
       ) : null}
       {plans.manageLabel && plans.onManage ? (
-        <TouchableOpacity accessibilityRole="button" onPress={plans.onManage} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" onPress={plans.onManage} activeOpacity={0.6}>
           <Text style={styles.manageLink}>{plans.manageLabel}</Text>
         </TouchableOpacity>
       ) : null}

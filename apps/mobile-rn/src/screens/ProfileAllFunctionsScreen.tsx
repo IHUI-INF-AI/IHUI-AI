@@ -154,7 +154,7 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
               <View key={section.titleKey} style={styles.section}>
                 <TouchableOpacity
                   style={styles.sectionHeader}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                   onPress={() => {
                     if (normalizedQuery) return
                     setExpanded((prev) => ({ ...prev, [section.titleKey]: !isOpen }))
@@ -184,7 +184,7 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
                         <TouchableOpacity
                           key={item.key}
                           style={styles.menuRow}
-                          activeOpacity={0.7}
+                          activeOpacity={0.6}
                           onPress={() => openItem(item.key)}
                           accessibilityRole="button"
                           accessibilityLabel={item.label}

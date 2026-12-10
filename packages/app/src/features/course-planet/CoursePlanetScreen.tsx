@@ -76,7 +76,7 @@ export function CoursePlanetScreen({
       key={course.id}
       style={styles.courseCard}
       onPress={() => onCoursePress(course.id)}
-      activeOpacity={0.7}
+      activeOpacity={0.6}
     >
       <View style={styles.courseCover}>
         {course.coverImage ? (

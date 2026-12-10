@@ -176,7 +176,7 @@ export function WorkflowDetailScreen({
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity
             style={styles.secondaryBtn}
-            activeOpacity={0.85}
+            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={onRefresh}
           >
@@ -321,7 +321,7 @@ export function WorkflowDetailScreen({
                   <TouchableOpacity
                     key={opt}
                     style={[styles.chip, editTrigger === opt && styles.chipActive]}
-                    activeOpacity={0.8}
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     onPress={() => setEditTrigger(opt)}
                   >
@@ -334,7 +334,7 @@ export function WorkflowDetailScreen({
               <View style={styles.formActions}>
                 <TouchableOpacity
                   style={styles.secondaryBtn}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={busy}
                   onPress={() => setEditInfoMode(false)}
@@ -343,7 +343,7 @@ export function WorkflowDetailScreen({
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.primaryBtn, busy && styles.btnDisabled]}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={busy}
                   onPress={() => void handleSaveInfo()}
@@ -356,7 +356,7 @@ export function WorkflowDetailScreen({
             <View style={styles.actionRow}>
               <TouchableOpacity
                 style={styles.outlineBtn}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={busy}
                 onPress={startEditInfo}
@@ -366,7 +366,7 @@ export function WorkflowDetailScreen({
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.outlineBtn}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={busy}
                 onPress={() => void runAction(() => onToggleActive(!wf.isActive))}
@@ -377,7 +377,7 @@ export function WorkflowDetailScreen({
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.primaryBtn, (busy || !wf.isActive) && styles.btnDisabled]}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={busy || !wf.isActive}
                 onPress={() => void runAction(onTrigger)}
@@ -387,7 +387,7 @@ export function WorkflowDetailScreen({
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.dangerBtn, styles.iconSquare]}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('workflowsPage.deleteWorkflow')}
                 disabled={busy}
@@ -409,7 +409,7 @@ export function WorkflowDetailScreen({
               <View style={styles.formActions}>
                 <TouchableOpacity
                   style={styles.secondaryBtn}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   onPress={() => setDeleteConfirm(false)}
                 >
@@ -417,7 +417,7 @@ export function WorkflowDetailScreen({
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.dangerBtn, busy && styles.btnDisabled]}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={busy}
                   onPress={() => void handleDelete()}
@@ -475,7 +475,7 @@ export function WorkflowDetailScreen({
                   <View style={styles.instActions}>
                     <TouchableOpacity
                       style={styles.linkBtn}
-                      activeOpacity={0.8}
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       onPress={() => onOpenInstance(i.id)}
                     >
@@ -484,7 +484,7 @@ export function WorkflowDetailScreen({
                     {(i.status === 'running' || i.status === 'pending') && (
                       <TouchableOpacity
                         style={styles.linkBtn}
-                        activeOpacity={0.8}
+                        activeOpacity={0.6}
                         accessibilityRole="button"
                         disabled={busy}
                         onPress={() => void runAction(() => onCancelInstance(i.id))}
@@ -498,7 +498,7 @@ export function WorkflowDetailScreen({
                     {(i.status === 'failed' || i.status === 'cancelled') && (
                       <TouchableOpacity
                         style={styles.linkBtn}
-                        activeOpacity={0.8}
+                        activeOpacity={0.6}
                         accessibilityRole="button"
                         disabled={busy}
                         onPress={() => void runAction(() => onRetryInstance(i.id))}
@@ -514,7 +514,7 @@ export function WorkflowDetailScreen({
               <View style={styles.pageRow}>
                 <TouchableOpacity
                   style={styles.pageBtn}
-                  activeOpacity={0.8}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={instPage <= 1}
                   onPress={() => onPage(Math.max(1, instPage - 1))}
@@ -531,7 +531,7 @@ export function WorkflowDetailScreen({
                 <Text style={styles.pageInfo}>{`${instPage} / ${totalPages}`}</Text>
                 <TouchableOpacity
                   style={styles.pageBtn}
-                  activeOpacity={0.8}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={instPage >= totalPages}
                   onPress={() => onPage(Math.min(totalPages, instPage + 1))}
@@ -562,7 +562,7 @@ export function WorkflowDetailScreen({
                 <View style={styles.formActions}>
                   <TouchableOpacity
                     style={styles.secondaryBtn}
-                    activeOpacity={0.85}
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     disabled={busy}
                     onPress={() => setEditStepsMode(false)}
@@ -571,7 +571,7 @@ export function WorkflowDetailScreen({
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.primaryBtn, busy && styles.btnDisabled]}
-                    activeOpacity={0.85}
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     disabled={busy}
                     onPress={() => void handleSaveSteps()}
@@ -582,7 +582,7 @@ export function WorkflowDetailScreen({
               ) : (
                 <TouchableOpacity
                   style={styles.outlineBtn}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   onPress={startEditSteps}
                 >

@@ -418,7 +418,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   } as ViewStyle,
   closeButtonPressed: {
-    opacity: 0.5,
+    opacity: 0.6,
   } as ViewStyle,
   pressDim: {
     opacity: 0.6,

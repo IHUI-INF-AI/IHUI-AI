@@ -153,7 +153,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     actionBtnBusy: { opacity: 0.5 },
-    actionBtnPressed: { opacity: 0.85 },
+    actionBtnPressed: { opacity: 0.6 },
     actionText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,

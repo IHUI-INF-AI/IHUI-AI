@@ -160,7 +160,7 @@ export default function VoiceSttScreen() {
                   onPress={clearFile}
                   disabled={busy}
                   hitSlop={8}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('voiceStt.clear')}
                 >
@@ -173,7 +173,7 @@ export default function VoiceSttScreen() {
               style={styles.uploadBox}
               onPress={() => void pickFile()}
               disabled={busy}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               accessibilityRole="button"
             >
               <Upload size={30} color={tokens.text.secondary} />
@@ -200,7 +200,7 @@ export default function VoiceSttScreen() {
             style={[styles.primaryBtn, (!file || busy) && styles.disabled]}
             onPress={() => void transcribe()}
             disabled={!file || busy}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
           >
             {busy ? (
               <ActivityIndicator size="small" color={tokens.brand.ctaForeground} />
@@ -216,7 +216,7 @@ export default function VoiceSttScreen() {
             <View style={styles.errorBox}>
               <Text style={styles.errorText}>{error}</Text>
               {file ? (
-                <TouchableOpacity onPress={() => void transcribe()} activeOpacity={0.7} hitSlop={6}>
+                <TouchableOpacity onPress={() => void transcribe()} activeOpacity={0.6} hitSlop={6}>
                   <Text style={styles.retryText}>{t('voiceStt.retry')}</Text>
                 </TouchableOpacity>
               ) : null}

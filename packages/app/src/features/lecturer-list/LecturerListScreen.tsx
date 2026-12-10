@@ -232,7 +232,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.xl, // rpx(40)
     },
     pressed: {
-      opacity: 0.85,
+      opacity: 0.6,
     },
     /* 顶部导航行 */
     headerBar: {

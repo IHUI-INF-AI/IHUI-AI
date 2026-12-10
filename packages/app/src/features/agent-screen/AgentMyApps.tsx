@@ -59,7 +59,7 @@ export function AgentMyApps({
                 key={key}
                 style={styles.item}
                 onPress={() => onItemClick(item, index)}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={name}
               >

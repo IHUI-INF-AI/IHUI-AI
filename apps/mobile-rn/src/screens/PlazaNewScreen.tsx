@@ -169,7 +169,7 @@ export default function PlazaNewScreen() {
           style={[styles.submit, saving && styles.submitDisabled]}
           onPress={() => void onSubmit()}
           disabled={saving}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
         >
           <Text style={styles.submitText}>
             {saving ? t('plazaNew.submitting') : t('plazaNew.submit')}

@@ -163,7 +163,7 @@ export function CloudRunsScreen({
           <View style={styles.headerActions}>
             <TouchableOpacity
               style={styles.statusRow}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('cloudRuns.refresh')}
               onPress={onRefresh}
@@ -199,7 +199,7 @@ export function CloudRunsScreen({
               <TouchableOpacity
                 key={run.run_id}
                 style={styles.card}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => onOpenRun?.(run)}
               >

@@ -390,7 +390,7 @@ function LinkText({
   return (
     <TouchableOpacity
       style={styles.linkRow}
-      activeOpacity={0.75}
+      activeOpacity={0.6}
       accessibilityRole="link"
       onPress={() => {
         void Linking.openURL(url)
@@ -436,7 +436,7 @@ function Pager({
       <View style={styles.row}>
         <TouchableOpacity
           style={[styles.pagerBtn, page <= 1 ? styles.pagerBtnDisabled : null]}
-          activeOpacity={0.85}
+          activeOpacity={0.6}
           accessibilityRole="button"
           disabled={page <= 1}
           onPress={() => onPage(page - 1)}
@@ -446,7 +446,7 @@ function Pager({
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.pagerBtn, page >= totalPages ? styles.pagerBtnDisabled : null]}
-          activeOpacity={0.85}
+          activeOpacity={0.6}
           accessibilityRole="button"
           disabled={page >= totalPages}
           onPress={() => onPage(page + 1)}
@@ -723,7 +723,7 @@ export function EduAiHubScreen({
             <TouchableOpacity
               key={tool.id}
               style={styles.card}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={() => onOpenDetail('aigc', tool.id)}
             >
@@ -858,7 +858,7 @@ export function EduAiHubScreen({
             <TouchableOpacity
               key={item.id}
               style={styles.card}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={() => onOpenDetail('cert', item.id)}
             >
@@ -1093,7 +1093,7 @@ export function EduAiHubScreen({
               <TouchableOpacity
                 key={item.id}
                 style={styles.card}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => onOpenDetail('courses', item.id)}
               >
@@ -1126,7 +1126,7 @@ export function EduAiHubScreen({
               <TouchableOpacity
                 key={item.id}
                 style={styles.card}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => onOpenDetail('courses', item.id)}
               >
@@ -1275,7 +1275,7 @@ export function EduAiHubScreen({
             <TouchableOpacity
               key={item.id}
               style={styles.card}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={() => onOpenDetail('policy', item.id)}
             >

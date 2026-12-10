@@ -50,7 +50,7 @@ export function AvatarEditor({
     <View style={styles.avatarWrap}>
       <TouchableOpacity
         onPress={onPreview}
-        activeOpacity={0.8}
+        activeOpacity={0.6}
         testID="avatar-preview"
         disabled={uploading}
         accessibilityRole="imagebutton"

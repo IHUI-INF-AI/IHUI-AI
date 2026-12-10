@@ -150,7 +150,7 @@ export function IncomeScreen({
             accessibilityRole="button"
             onPress={onWithdraw}
             style={styles.withdrawBtn}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           >
             <Text style={styles.withdrawBtnText}>{t('income.withdraw')}</Text>
@@ -202,7 +202,7 @@ export function IncomeScreen({
                     <TouchableOpacity
                       style={styles.copyBtn}
                       onPress={() => handleCopy(item)}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                       hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                       accessibilityRole="button"
                       accessibilityLabel={t('income.copy')}

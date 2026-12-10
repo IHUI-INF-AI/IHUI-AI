@@ -99,7 +99,7 @@ export function HomeScreen({
               accessibilityRole="button"
               key={m.key}
               onPress={() => onPressMenu(m.key)}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               style={styles.menuCell}
             >
               {typeof m.icon === 'string' ? (
@@ -191,7 +191,7 @@ export function HomeScreen({
               <TouchableOpacity
                 accessibilityRole="button"
                 onPress={() => onPressProgress(firstProgress.courseId)}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <View style={styles.card}>
                   <Text style={styles.cardTitle} numberOfLines={1}>
@@ -245,7 +245,7 @@ export function HomeScreen({
                   key={l.id}
                   onPress={() => onPressLive(l.id)}
                   style={styles.cardSpacing}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <View style={styles.card}>
                     <View style={styles.cardHeaderRow}>
@@ -293,7 +293,7 @@ export function HomeScreen({
                   key={c.id}
                   onPress={() => onPressCourse(c.id)}
                   style={styles.cardSpacing}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <View style={styles.card}>
                     <View style={styles.cardHeaderRow}>

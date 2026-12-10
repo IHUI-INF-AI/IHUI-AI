@@ -200,7 +200,7 @@ export function TeamWorkspaceScreen({
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.retryBtn}
-            activeOpacity={0.85}
+            activeOpacity={0.6}
             onPress={onRefresh}
           >
             <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
@@ -276,7 +276,7 @@ export function TeamWorkspaceScreen({
                     <View style={styles.rowActions}>
                       <TouchableOpacity
                         style={styles.textBtn}
-                        activeOpacity={0.85}
+                        activeOpacity={0.6}
                         accessibilityRole="button"
                         onPress={() =>
                           onRoleChange(m.userId, m.role === 'admin' ? 'member' : 'admin')
@@ -290,7 +290,7 @@ export function TeamWorkspaceScreen({
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={styles.textBtn}
-                        activeOpacity={0.85}
+                        activeOpacity={0.6}
                         accessibilityRole="button"
                         accessibilityLabel={t('teamsPage.removeMember')}
                         onPress={() => onRemoveMember(m.userId)}
@@ -324,7 +324,7 @@ export function TeamWorkspaceScreen({
                 />
                 <TouchableOpacity
                   style={[styles.inviteBtn, inviting ? styles.btnDisabled : null]}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={inviting}
                   onPress={onSendInvite}
@@ -368,7 +368,7 @@ export function TeamWorkspaceScreen({
                   {inv.status === 'pending' ? (
                     <TouchableOpacity
                       style={styles.textBtn}
-                      activeOpacity={0.85}
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       onPress={() => onCancelInvitation(inv.id)}
                     >
@@ -411,7 +411,7 @@ export function TeamWorkspaceScreen({
               />
               <TouchableOpacity
                 style={[styles.submitBtn, saving ? styles.btnDisabled : null]}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={saving}
                 onPress={onSaveSettings}
@@ -424,7 +424,7 @@ export function TeamWorkspaceScreen({
               <Text style={styles.dangerDesc}>{t('teamsPage.deleteTeamDesc')}</Text>
               <TouchableOpacity
                 style={[styles.deleteBtn, deleting ? styles.btnDisabled : null]}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={deleting}
                 onPress={onDeleteTeam}

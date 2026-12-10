@@ -145,7 +145,7 @@ export function DashboardScreen({
                     accessibilityRole="button"
                     key={metric.id}
                     style={styles.cell}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     accessibilityLabel={metric.label}
                     onPress={() => onOpen(metric.id)}
                   >

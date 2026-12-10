@@ -259,7 +259,7 @@ function createStyles(tk: AppThemeTokens) {
       shadowOpacity: 0.4,
       shadowRadius: 5,
     } as ViewStyle,
-    detailsButtonPressed: { opacity: 0.8 } as ViewStyle,
+    detailsButtonPressed: { opacity: 0.6 } as ViewStyle,
     detailsButtonText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -292,7 +292,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
     } as ViewStyle,
-    courseCardPressed: { opacity: 0.85 } as ViewStyle,
+    courseCardPressed: { opacity: 0.6 } as ViewStyle,
     courseCover: {
       width: 110,
       height: 110,

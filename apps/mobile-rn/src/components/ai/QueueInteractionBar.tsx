@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
   },
   textBtnPressed: {
     backgroundColor: tokens.surface.muted,
-    opacity: 0.7,
+    opacity: 0.6,
   },
   textBtnPrimary: {
     fontSize: rnType.label.size,

@@ -141,7 +141,7 @@ export function DeveloperScreen({
           accessibilityRole="button"
           style={styles.ctaBtn}
           onPress={onBecomeDeveloper}
-          activeOpacity={0.8}
+          activeOpacity={0.6}
         >
           <Text style={styles.ctaBtnText}>
             {t(subscribed ? 'devSpace.renew' : 'developer.becomeDeveloper')}
@@ -167,7 +167,7 @@ export function DeveloperScreen({
             key={entry.id}
             style={styles.entryItem}
             onPress={() => onEntryPress(entry.id)}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
           >
             <View style={styles.iconWell}>
               <Image
@@ -214,7 +214,7 @@ export function DeveloperScreen({
           accessibilityRole="button"
           style={styles.footerBtn}
           onPress={footerAction.onPress}
-          activeOpacity={0.8}
+          activeOpacity={0.6}
         >
           <Text style={styles.footerBtnText}>{footerAction.label}</Text>
         </TouchableOpacity>

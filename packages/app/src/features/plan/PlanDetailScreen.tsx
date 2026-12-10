@@ -142,7 +142,7 @@ export function PlanDetailScreen({
         <>
           <TouchableOpacity
             style={styles.headerBtn}
-            activeOpacity={0.8}
+            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={t('planPage.edit')}
             onPress={() => setEditing(true)}
@@ -153,7 +153,7 @@ export function PlanDetailScreen({
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.headerBtn}
-            activeOpacity={0.8}
+            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={t('planPage.delete')}
             onPress={() => setConfirmOpen(true)}
@@ -190,7 +190,7 @@ export function PlanDetailScreen({
               <Text style={styles.emptyDesc}>{t('planPage.notFoundDesc')}</Text>
               <TouchableOpacity
                 style={styles.primaryBtn}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={onBack}
               >
@@ -266,7 +266,7 @@ export function PlanDetailScreen({
             <View style={styles.confirmActions}>
               <TouchableOpacity
                 style={styles.secondaryBtn}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => setConfirmOpen(false)}
               >
@@ -274,7 +274,7 @@ export function PlanDetailScreen({
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.primaryBtn, { backgroundColor: tk.error.onBg }]}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => {
                   setConfirmOpen(false)
@@ -293,7 +293,7 @@ export function PlanDetailScreen({
               <TouchableOpacity
                 key={s}
                 style={[styles.chip, plan.status === s && styles.chipActive]}
-                activeOpacity={0.8}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('planPage.planStatusLabel')}
                 onPress={() => onPlanStatusChange(s)}
@@ -351,7 +351,7 @@ export function PlanDetailScreen({
             </Text>
             <TouchableOpacity
               style={[styles.secondaryBtn, versions.length === 0 && styles.iconBtnDisabled]}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('planPage.compare')}
               disabled={versions.length === 0}
@@ -376,7 +376,7 @@ export function PlanDetailScreen({
             <View style={styles.chipRow}>
               <TouchableOpacity
                 style={[styles.chip, selectedVersion === null && styles.chipActive]}
-                activeOpacity={0.8}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => onSelectVersion(null)}
               >
@@ -388,7 +388,7 @@ export function PlanDetailScreen({
                 <TouchableOpacity
                   key={v.version}
                   style={[styles.chip, selectedVersion === v.version && styles.chipActive]}
-                  activeOpacity={0.8}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   onPress={() => onSelectVersion(v.version)}
                 >
@@ -412,7 +412,7 @@ export function PlanDetailScreen({
               </Text>
               <TouchableOpacity
                 style={styles.headerBtn}
-                activeOpacity={0.8}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => onSelectVersion(null)}
               >
@@ -431,7 +431,7 @@ export function PlanDetailScreen({
                 <View style={styles.chipRow}>
                   <TouchableOpacity
                     style={[styles.chip, effectiveFromVersion === null && styles.chipActive]}
-                    activeOpacity={0.8}
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     onPress={() => setDiffFromVersion(null)}
                   >
@@ -448,7 +448,7 @@ export function PlanDetailScreen({
                     <TouchableOpacity
                       key={`from-${v.version}`}
                       style={[styles.chip, effectiveFromVersion === v.version && styles.chipActive]}
-                      activeOpacity={0.8}
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       onPress={() => setDiffFromVersion(v.version)}
                     >
@@ -470,7 +470,7 @@ export function PlanDetailScreen({
                 <View style={styles.chipRow}>
                   <TouchableOpacity
                     style={[styles.chip, effectiveToVersion === null && styles.chipActive]}
-                    activeOpacity={0.8}
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     onPress={() => setDiffToVersion(null)}
                   >
@@ -487,7 +487,7 @@ export function PlanDetailScreen({
                     <TouchableOpacity
                       key={`to-${v.version}`}
                       style={[styles.chip, effectiveToVersion === v.version && styles.chipActive]}
-                      activeOpacity={0.8}
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       onPress={() => setDiffToVersion(v.version)}
                     >
@@ -584,7 +584,7 @@ export function PlanDetailScreen({
             {!viewingHistory ? (
               <TouchableOpacity
                 style={styles.secondaryBtn}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('planPage.addStep')}
                 onPress={onAddStep}
@@ -612,7 +612,7 @@ export function PlanDetailScreen({
                       <View style={styles.stepFoot}>
                         <TouchableOpacity
                           style={[styles.iconBtn, i === 0 && styles.iconBtnDisabled]}
-                          activeOpacity={0.8}
+                          activeOpacity={0.6}
                           accessibilityRole="button"
                           accessibilityLabel={t('planPage.moveUp')}
                           disabled={i === 0}
@@ -625,7 +625,7 @@ export function PlanDetailScreen({
                             styles.iconBtn,
                             i === displaySteps.length - 1 && styles.iconBtnDisabled,
                           ]}
-                          activeOpacity={0.8}
+                          activeOpacity={0.6}
                           accessibilityRole="button"
                           accessibilityLabel={t('planPage.moveDown')}
                           disabled={i === displaySteps.length - 1}
@@ -635,7 +635,7 @@ export function PlanDetailScreen({
                         </TouchableOpacity>
                         <TouchableOpacity
                           style={styles.iconBtn}
-                          activeOpacity={0.8}
+                          activeOpacity={0.6}
                           accessibilityRole="button"
                           accessibilityLabel={t('planPage.removeStep')}
                           onPress={() => onRemoveStep(step.id)}
@@ -651,7 +651,7 @@ export function PlanDetailScreen({
                   <View style={styles.stepBadges}>
                     <TouchableOpacity
                       style={[styles.badge, { backgroundColor: statusPalette.bg }]}
-                      activeOpacity={0.8}
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       accessibilityLabel={t('planPage.stepStatusLabel')}
                       disabled={viewingHistory}
@@ -671,7 +671,7 @@ export function PlanDetailScreen({
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={[styles.badge, { backgroundColor: priorityPalette.bg }]}
-                      activeOpacity={0.8}
+                      activeOpacity={0.6}
                       accessibilityRole="button"
                       accessibilityLabel={t('planPage.stepPriorityLabel')}
                       disabled={viewingHistory}

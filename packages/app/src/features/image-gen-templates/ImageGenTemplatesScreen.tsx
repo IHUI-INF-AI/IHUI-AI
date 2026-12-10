@@ -124,7 +124,7 @@ export function ImageGenTemplatesScreen({
     <TouchableOpacity
       style={styles.card}
       onPress={() => onOpenPreview(item)}
-      activeOpacity={0.7}
+      activeOpacity={0.6}
       accessibilityRole="button"
       accessibilityLabel={item.name}
     >
@@ -189,7 +189,7 @@ export function ImageGenTemplatesScreen({
                 <TouchableOpacity
                   style={styles.retryBtn}
                   onPress={onRetry}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('imageGenTemplates.retry')}
                 >
@@ -227,7 +227,7 @@ export function ImageGenTemplatesScreen({
               <TouchableOpacity
                 onPress={onClosePreview}
                 hitSlop={8}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('common.close')}
               >
@@ -250,7 +250,7 @@ export function ImageGenTemplatesScreen({
               onPress={() => {
                 if (preview?.prompt) onCopy(preview.prompt)
               }}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('imageGenTemplates.copy')}
             >
@@ -266,7 +266,7 @@ export function ImageGenTemplatesScreen({
               onPress={() => {
                 if (preview) onCopyAndCreate(preview)
               }}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('imageGenTemplates.goCreate')}
             >

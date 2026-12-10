@@ -119,7 +119,7 @@ export function RecruitmentScreen({
                 accessibilityRole="button"
                 key={seg.id}
                 style={styles.buyBtn}
-                activeOpacity={0.85}
+                activeOpacity={0.6}
                 onPress={onPurchase}
               >
                 <Text style={styles.buyText}>{t(TRADER_PLAN_PROMO_KEYS.purchase)}</Text>
@@ -133,7 +133,7 @@ export function RecruitmentScreen({
                   <TouchableOpacity
                     style={styles.qrWrap}
                     testID="trader-plan-qrcode"
-                    activeOpacity={0.9}
+                    activeOpacity={0.6}
                     delayLongPress={300}
                     onLongPress={onQrcodeLongPress}
                     accessibilityRole="image"

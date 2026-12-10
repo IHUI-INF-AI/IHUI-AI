@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
-  closePressed: { opacity: 0.7 } as ViewStyle,
+  closePressed: { opacity: 0.6 } as ViewStyle,
   coinWrap: {
     width: COIN_SIZE,
     height: COIN_SIZE,
@@ -423,7 +423,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadius.md, // 与外盒同档(面层超出盒圆角会穿帮)
   } as ViewStyle,
   buttonPressed: {
-    opacity: 0.7,
+    opacity: 0.6,
   } as ViewStyle,
   primaryButtonText: {
     fontSize: BUTTON_FONT_SIZE,

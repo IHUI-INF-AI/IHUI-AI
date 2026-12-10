@@ -103,7 +103,7 @@ export default function ArticleHotScreen() {
             <TouchableOpacity
               style={styles.retryBtn}
               onPress={() => void load()}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.retryText}>{t('articleHot.retry')}</Text>
             </TouchableOpacity>
@@ -116,7 +116,7 @@ export default function ArticleHotScreen() {
           <TouchableOpacity
             style={styles.retryBtn}
             onPress={() => void load(true)}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
           >
             <Text style={styles.retryText}>{t('articleHot.refresh')}</Text>
           </TouchableOpacity>
@@ -137,7 +137,7 @@ export default function ArticleHotScreen() {
             <TouchableOpacity
               key={item.id}
               style={styles.row}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               onPress={() => navigation.navigate('ArticleDetail', { id: item.id })}
             >
               <View style={[styles.rank, index < 3 && styles.rankTop]}>

@@ -198,6 +198,7 @@ export function ActionAnchorChip({
   const ink = isUser ? tokens.brand.cta : tokens.brandAccent.deep
   return (
     <TouchableOpacity
+      activeOpacity={0.6}
       style={[styles.anchorChip, isUser ? styles.anchorChipUser : null]}
       hitSlop={6}
       onPress={() => {

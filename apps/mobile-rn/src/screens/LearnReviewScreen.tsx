@@ -211,7 +211,7 @@ export default function LearnReviewScreen() {
             <TouchableOpacity
               style={styles.retryBtn}
               onPress={() => void load()}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               <Text style={styles.retryText}>{t('learnReview.retry')}</Text>
             </TouchableOpacity>
@@ -287,7 +287,7 @@ export default function LearnReviewScreen() {
                     <TouchableOpacity
                       style={styles.primaryBtn}
                       onPress={nextQuestion}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                     >
                       <Text style={styles.primaryBtnText}>{t('learnReview.nextQuestion')}</Text>
                     </TouchableOpacity>
@@ -306,7 +306,7 @@ export default function LearnReviewScreen() {
                           ]}
                           onPress={() => void submitQuality(option.value)}
                           disabled={submitting}
-                          activeOpacity={0.7}
+                          activeOpacity={0.6}
                         >
                           <Text style={[styles.qualityText, { color: option.fg }]}>
                             {t(option.labelKey)}

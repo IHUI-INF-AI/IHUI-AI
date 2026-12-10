@@ -41,7 +41,7 @@ export function VipEnterpriseEntry({ t, onPress, colorScheme = 'light' }: VipEnt
       <Text style={styles.points}>{t('vip.enterprise.points')}</Text>
       <TouchableOpacity
         accessibilityRole="button"
-        activeOpacity={0.7}
+        activeOpacity={0.6}
         onPress={onPress}
         style={styles.btn}
       >

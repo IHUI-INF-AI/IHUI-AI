@@ -160,7 +160,7 @@ export function FavoriteScreen({
               accessibilityRole="button"
               onPress={() => onDelete(item)}
               style={styles.deleteBtn}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
               <Text style={styles.deleteBtnText}>{t('favorites.remove')}</Text>

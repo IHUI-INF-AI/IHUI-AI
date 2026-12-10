@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
     // 投影:通知面板卡 → 档位 md(原 2/.1/10 + elevation 5)
     ...ELEVATION_STEPS.md,
   } as ViewStyle,
-  pressed: { opacity: 0.92 } as ViewStyle,
+  pressed: { opacity: 0.6 } as ViewStyle,
   header: {
     flexDirection: 'row',
     alignItems: 'center',

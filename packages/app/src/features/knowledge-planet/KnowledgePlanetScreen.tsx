@@ -94,7 +94,7 @@ export function KnowledgePlanetScreen({
                   key={item.id}
                   style={styles.itemCard}
                   onPress={() => onItemClick(item.id)}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <View style={styles.itemCover}>
                     {item.cover ? (

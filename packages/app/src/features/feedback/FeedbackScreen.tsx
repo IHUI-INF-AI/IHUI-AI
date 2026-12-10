@@ -204,7 +204,7 @@ export function FeedbackScreen({
                     accessibilityRole="button"
                     onPress={handlePickImages}
                     style={styles.imageAdd}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     accessibilityLabel={t('feedback.pickImages')}
                   >
                     <Text style={styles.imageAddText}>＋</Text>

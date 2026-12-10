@@ -589,7 +589,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     } as ViewStyle,
     gridCardPressed: {
-      opacity: 0.8,
+      opacity: 0.6,
     } as ViewStyle,
     gridCoverWrap: {
       position: 'relative',

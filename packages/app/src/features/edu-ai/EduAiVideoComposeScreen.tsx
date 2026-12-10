@@ -207,7 +207,7 @@ function UrlRow({
   return (
     <TouchableOpacity
       style={styles.linkRow}
-      activeOpacity={0.75}
+      activeOpacity={0.6}
       accessibilityRole="link"
       onPress={() => {
         void Linking.openURL(url)
@@ -345,7 +345,7 @@ export function EduAiVideoComposeScreen({
             />
             <TouchableOpacity
               style={[styles.ctaBtn, !prompt.trim() || creating ? styles.ctaBtnDisabled : null]}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               disabled={!prompt.trim() || creating}
               onPress={onCreate}
@@ -426,7 +426,7 @@ export function EduAiVideoComposeScreen({
                     {step.status === 'succeeded' ? (
                       <TouchableOpacity
                         style={styles.row}
-                        activeOpacity={0.75}
+                        activeOpacity={0.6}
                         accessibilityRole="button"
                         onPress={() => onToggleStep(viewTask.id, stepKey)}
                       >
@@ -446,7 +446,7 @@ export function EduAiVideoComposeScreen({
                     {step.status === 'failed' ? (
                       <TouchableOpacity
                         style={[styles.outlineBtn, regenerating ? styles.ctaBtnDisabled : null]}
-                        activeOpacity={0.85}
+                        activeOpacity={0.6}
                         accessibilityRole="button"
                         disabled={Boolean(regenerating)}
                         onPress={() => onRegenerate(viewTask.id, stepKey)}
@@ -501,7 +501,7 @@ export function EduAiVideoComposeScreen({
                 <TouchableOpacity
                   key={task.id}
                   style={[styles.historyRow, isViewing ? styles.historyRowActive : null]}
-                  activeOpacity={0.85}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   onPress={() => onViewTask(task.id)}
                 >

@@ -156,7 +156,7 @@ export function AigcPublishScreen({
                 accessibilityRole="button"
                 style={styles.urlAddBtn}
                 onPress={onAddFileByUrl}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
               >
                 <Text style={styles.urlAddText}>{t('aigcPublish.urlAddBtn')}</Text>
               </TouchableOpacity>
@@ -166,7 +166,7 @@ export function AigcPublishScreen({
               style={[styles.pickerBtn, uploading && styles.pickerBtnDisabled]}
               onPress={onPickImage}
               disabled={uploading}
-              activeOpacity={0.7}
+              activeOpacity={0.6}
             >
               {uploading ? (
                 <View style={styles.pickerBtnInner}>
@@ -213,7 +213,7 @@ export function AigcPublishScreen({
                   style={styles.fileAdd}
                   onPress={onPickImage}
                   disabled={uploading}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <Text style={styles.fileAddIcon}>+</Text>
                   <Text style={styles.fileAddText}>
@@ -269,7 +269,7 @@ export function AigcPublishScreen({
           style={[styles.submitBtn, saving && styles.submitDisabled]}
           onPress={onSubmit}
           disabled={saving}
-          activeOpacity={0.85}
+          activeOpacity={0.6}
         >
           {saving ? (
             <ActivityIndicator color={tk.surface.light} size="small" />

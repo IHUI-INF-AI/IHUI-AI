@@ -39,7 +39,7 @@ export function ListPager({ t, page, totalPages, onPageChange, styles }: ListPag
     <View style={styles.pagerRow}>
       <TouchableOpacity
         style={styles.pagerBtn}
-        activeOpacity={0.85}
+        activeOpacity={0.6}
         disabled={prevDisabled}
         accessibilityRole="button"
         accessibilityLabel={t('studentPage.prev')}
@@ -57,7 +57,7 @@ export function ListPager({ t, page, totalPages, onPageChange, styles }: ListPag
       <Text style={styles.pageInfo}>{t('studentPage.pageInfo', { page, total: totalPages })}</Text>
       <TouchableOpacity
         style={styles.pagerBtn}
-        activeOpacity={0.85}
+        activeOpacity={0.6}
         disabled={nextDisabled}
         accessibilityRole="button"
         accessibilityLabel={t('studentPage.next')}

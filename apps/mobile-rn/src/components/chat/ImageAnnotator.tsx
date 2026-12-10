@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
     color: tokens.brand.ctaForeground,
   },
   panelItemPressed: {
-    opacity: 0.85,
+    opacity: 0.6,
   },
 })
 

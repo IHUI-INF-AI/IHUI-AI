@@ -124,6 +124,7 @@ export function SelfHealingScreen() {
           />
           <Text className="mt-2 text-xs text-neutral-500">{t('selfHealing.durationHint')}</Text>
           <TouchableOpacity
+            activeOpacity={0.6}
             disabled={running || !task.trim() || !targetPath.trim()}
             onPress={run}
             className={`mt-3 self-start rounded-md px-4 py-2 ${

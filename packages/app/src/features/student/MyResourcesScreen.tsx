@@ -110,7 +110,7 @@ export function MyResourcesScreen({
           {onRefresh ? (
             <TouchableOpacity
               style={styles.refreshBtn}
-              activeOpacity={0.85}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('studentPage.retry')}
               onPress={onRefresh}
@@ -152,7 +152,7 @@ export function MyResourcesScreen({
                 >
                   <TouchableOpacity
                     style={styles.rowMain}
-                    activeOpacity={0.85}
+                    activeOpacity={0.6}
                     disabled={!onPressItem}
                     accessibilityRole={onPressItem ? 'button' : undefined}
                     accessibilityLabel={onPressItem ? resource.title : undefined}
@@ -193,7 +193,7 @@ export function MyResourcesScreen({
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.iconBtn}
-                    activeOpacity={0.85}
+                    activeOpacity={0.6}
                     disabled={deleting}
                     accessibilityRole="button"
                     accessibilityLabel={t('studentPage.delete')}

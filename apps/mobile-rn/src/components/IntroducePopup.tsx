@@ -543,7 +543,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   } as ViewStyle,
   buttonPressed: {
-    opacity: 0.7,
+    opacity: 0.6,
   } as ViewStyle,
   primaryButtonText: {
     fontSize: BUTTON_FONT_SIZE,

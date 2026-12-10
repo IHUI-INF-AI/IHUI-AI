@@ -153,7 +153,7 @@ export function ConnectedAccountsScreen({
                 style={styles.refresh}
                 onPress={onRefresh}
                 disabled={loading}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={L.refresh}
               >
@@ -172,7 +172,7 @@ export function ConnectedAccountsScreen({
                 <TouchableOpacity
                   style={styles.outlineButton}
                   onPress={onRefresh}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={L.retry}
                 >
@@ -197,7 +197,7 @@ export function ConnectedAccountsScreen({
                         style={styles.outlineButtonSmall}
                         onPress={() => onUnbind(binding)}
                         disabled={unbindingId === binding.id}
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                         accessibilityRole="button"
                         accessibilityLabel={L.unbind}
                       >
@@ -208,7 +208,7 @@ export function ConnectedAccountsScreen({
                       <TouchableOpacity
                         style={styles.button}
                         onPress={() => onBindOnWeb(platform)}
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                         accessibilityRole="button"
                         accessibilityLabel={L.bind}
                       >
@@ -231,7 +231,7 @@ export function ConnectedAccountsScreen({
                     style={styles.outlineButtonSmall}
                     onPress={() => onUnbind(binding)}
                     disabled={unbindingId === binding.id}
-                    activeOpacity={0.7}
+                    activeOpacity={0.6}
                     accessibilityRole="button"
                     accessibilityLabel={L.unbind}
                   >

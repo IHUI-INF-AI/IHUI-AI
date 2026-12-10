@@ -56,7 +56,7 @@ export function TopupFailScreen({
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.primaryBtn}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             onPress={onRetry}
           >
             <Text style={styles.primaryText}>{t('wallet.retryRecharge')}</Text>
@@ -64,7 +64,7 @@ export function TopupFailScreen({
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.secondaryBtn}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             onPress={onContactService}
           >
             <Text style={styles.secondaryText}>{t('wallet.contactSupport')}</Text>

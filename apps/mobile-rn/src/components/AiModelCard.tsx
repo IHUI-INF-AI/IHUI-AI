@@ -159,7 +159,7 @@ export default function AiModelCard({
   const userTypeIcon = userTypeIcons?.[userType]
 
   return (
-    <TouchableOpacity style={styles.card} activeOpacity={0.8} onPress={() => onPress?.(data)}>
+    <TouchableOpacity style={styles.card} activeOpacity={0.6} onPress={() => onPress?.(data)}>
       {/* 顶部:图标 + 名称/描述/人数 */}
       <View style={styles.header}>
         <View style={styles.iconWrap}>
@@ -222,7 +222,7 @@ export default function AiModelCard({
             {GROUP_ACTIONS.map((action) => (
               <TouchableOpacity
                 key={action.key}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 style={styles.actionBtn}
                 onPress={stopBubble(() => actionCallbacks[action.key]?.(data))}
                 accessibilityRole="button"
@@ -242,14 +242,14 @@ export default function AiModelCard({
             {type === 'buy' ? (
               <TouchableOpacity
                 style={styles.buyBtn}
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 onPress={stopBubble(() => onBuyPress?.(data))}
               >
                 <Text style={styles.buyBtnText}>{t('purchase.title')}</Text>
               </TouchableOpacity>
             ) : hasDetail ? (
               <TouchableOpacity
-                activeOpacity={0.7}
+                activeOpacity={0.6}
                 onPress={stopBubble(toggleDetail)}
                 style={styles.payDetailRow}
               >
@@ -278,7 +278,7 @@ export default function AiModelCard({
         <View style={styles.modelFooter}>
           <TouchableOpacity
             style={styles.settingBtn}
-            activeOpacity={0.7}
+            activeOpacity={0.6}
             onPress={stopBubble(() => onSettingPress?.(data))}
           >
             <Text style={styles.settingBtnText}>{t('chat.navSettings')}</Text>

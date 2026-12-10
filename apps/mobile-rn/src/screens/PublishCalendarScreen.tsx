@@ -243,7 +243,7 @@ export default function PublishCalendarScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('publishCalendar.loadFailed')}</Text>
-            <TouchableOpacity onPress={() => void load()} activeOpacity={0.7}>
+            <TouchableOpacity onPress={() => void load()} activeOpacity={0.6}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
             </TouchableOpacity>
           </View>
@@ -262,7 +262,7 @@ export default function PublishCalendarScreen() {
                   key={`${group.key}-${task.id}`}
                   style={styles.card}
                   onPress={() => openPanel(task)}
-                  activeOpacity={0.7}
+                  activeOpacity={0.6}
                 >
                   <View style={styles.cardHead}>
                     <Text style={styles.itemName} numberOfLines={1}>
@@ -362,14 +362,14 @@ export default function PublishCalendarScreen() {
                       <TouchableOpacity
                         style={styles.quickChip}
                         onPress={() => quick(1)}
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                       >
                         <Text style={styles.quickText}>{t('publishCalendar.quickOneHour')}</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={styles.quickChip}
                         onPress={() => quick(24)}
-                        activeOpacity={0.7}
+                        activeOpacity={0.6}
                       >
                         <Text style={styles.quickText}>{t('publishCalendar.quickTomorrow')}</Text>
                       </TouchableOpacity>
@@ -378,7 +378,7 @@ export default function PublishCalendarScreen() {
                       style={[styles.primaryBtn, saving && styles.disabled]}
                       onPress={() => void onReschedule()}
                       disabled={saving}
-                      activeOpacity={0.7}
+                      activeOpacity={0.6}
                     >
                       <Text style={styles.primaryBtnText}>
                         {saving ? t('common.submitting') : t('publishCalendar.rescheduleConfirm')}

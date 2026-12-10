@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   } as ViewStyle,
   closeButtonPressed: {
-    opacity: 0.5,
+    opacity: 0.6,
   } as ViewStyle,
   closeIcon: {
     fontSize: CLOSE_ICON_FONT_SIZE,
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.brandAccent.deep,
   } as ViewStyle,
   levelItemPressed: {
-    opacity: 0.7,
+    opacity: 0.6,
   } as ViewStyle,
   levelInfo: {
     flex: 1,
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   } as ViewStyle,
   confirmButtonPressed: {
-    opacity: 0.85,
+    opacity: 0.6,
   } as ViewStyle,
   confirmButtonText: {
     fontSize: BUTTON_FONT_SIZE,
