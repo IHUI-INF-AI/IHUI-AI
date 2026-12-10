@@ -29,6 +29,14 @@ let speechModule: SpeechModule | null | undefined
 function getSpeech(): SpeechModule | null {
   if (speechModule !== undefined) return speechModule
   try {
+    // require('expo-speech') 只能证明 JS 层模块在：真正的原生模块缺失时，
+    // 它在 speak/stop 里是异步抛 `Cannot find native module 'ExpoSpeech'`，
+    // 外面的 try/catch 抓不到异步异常，会冒成 Uncaught Error 红屏。
+    // 这里先用 expo-modules-core 同步探测原生模块，缺失就直接降级。
+    const core = require('expo-modules-core') as { requireNativeModule?: (name: string) => unknown }
+    if (typeof core.requireNativeModule === 'function') {
+      core.requireNativeModule('ExpoSpeech')
+    }
     speechModule = require('expo-speech') as SpeechModule
   } catch {
     speechModule = null
