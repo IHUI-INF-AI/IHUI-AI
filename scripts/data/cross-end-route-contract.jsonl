@@ -205,7 +205,6 @@
 {"web":"admin/menu","webPath":"/admin/menu","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/menu-permission","webPath":"/admin/menu-permission","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/message-overview","webPath":"/admin/message-overview","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/message-templates","webPath":"/admin/message-templates","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/meta-learner","webPath":"/admin/meta-learner","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/mobile-adapter","webPath":"/admin/mobile-adapter","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/model-pricing","webPath":"/admin/model-pricing","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
@@ -299,7 +298,6 @@
 {"web":"admin/sensitive-word","webPath":"/admin/sensitive-word","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/sensitive-words","webPath":"/admin/sensitive-words","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/shop/funds","webPath":"/admin/shop/funds","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/shop/payments","webPath":"/admin/shop/payments","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/shop/products","webPath":"/admin/shop/products","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/shop/withdrawals","webPath":"/admin/shop/withdrawals","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/signin-rule","webPath":"/admin/signin-rule","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}

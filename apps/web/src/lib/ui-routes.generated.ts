@@ -12,7 +12,7 @@
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
 // sourceCommit: 320856f8a78b8057aba1b05f3964492db0b43d5a
-// inputsSha256: aeec7844b3aa9d6f92dd320ae284844fb204760e52b2d5bf5f18dcca979c295d
+// inputsSha256: ef14e3976c9fc48b4363dd616af8c81f85f81d09962b1061b30ff3b2ef2ee22c
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -77,7 +77,7 @@
 // input: apps/web/app/(main)/admin/dashboard-stat/page.tsx 96b3ea00a4fa7edc9d2ee54ebe6fe7bed37bd911aa8caadb2d6fcfb22ff22597
 // input: apps/web/app/(main)/admin/database-optimization/page.tsx 3aa308a5a6c6219878ec1ab0d5f930df99238e7931a3857577892831a5beed3d
 // input: apps/web/app/(main)/admin/demand-square/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
-// input: apps/web/app/(main)/admin/demand-square/page.tsx 924177cc0321385fea9cbaab3b68b4d07e6d4850dbd5af69ef2f64bd4307bb67
+// input: apps/web/app/(main)/admin/demand-square/page.tsx 06eedbb2f324a5393ed777853414ba8af131ba01146e68420bf41fec42ac6eed
 // input: apps/web/app/(main)/admin/deploy-diagnosis/page.tsx d7b69baf41a9d99bb64a5706f3d56fde2f8b75a0d3b095b30430b348d0839e04
 // input: apps/web/app/(main)/admin/developer-link/page.tsx d42ea464c2f8a526301bd9bd269e65cbe9e59f95d45ba8e2fe99d5b66ac77b9d
 // input: apps/web/app/(main)/admin/developer/page.tsx 109c36aa51fe3f28b2edc71c0a85ef8e88b04fc459ad03c70d7dfaa582e8eb2c
@@ -200,7 +200,6 @@
 // input: apps/web/app/(main)/admin/menu-permission/page.tsx 7dcaa5b68070af38ac9ea91bbfe177f83d3b4b36de5f235296196fe95fd668b9
 // input: apps/web/app/(main)/admin/menu/page.tsx 0ab9b5569858abaebab5cb8880a93a3cc88e0eaca5ef20e83cb503cae55eb3f6
 // input: apps/web/app/(main)/admin/message-overview/page.tsx a1983602b36ce71df37ba779b30499ae1d154b268c4522aa57d7a4cc79aac3a4
-// input: apps/web/app/(main)/admin/message-templates/page.tsx 23b17a21ee1171711b3e16dd0c486e87ee0789bac3aa489828508e707bd5149f
 // input: apps/web/app/(main)/admin/meta-learner/page.tsx d2f11eba63f4ad09982d5a578c28555a5637e2b3924f558a04f00b7efa49d757
 // input: apps/web/app/(main)/admin/mobile-adapter/page.tsx 3cb10e33d92f3b36e7226111ed72a78966819e95dc446bdd95a2e43f16648d2f
 // input: apps/web/app/(main)/admin/model-pricing-console/page.tsx 17735351f099f5206520f1d70d0a19d938962e15d41ca9c6fb1f88e6b513b826
@@ -290,11 +289,10 @@
 // input: apps/web/app/(main)/admin/security/threat-dashboard/page.tsx de510b4fff4a2621ac9ee53aafd66dd7d74f6d1d807e4aba43714b59230820e5
 // input: apps/web/app/(main)/admin/sensitive-word/page.tsx 30bb234526e25288c478e237d256821a92a8706789997ad20c2d080079092c9c
 // input: apps/web/app/(main)/admin/shop/funds/page.tsx cfdd6b3c0d9cd14060c57207ae86c644e0baeaad46b43a2324531e55d7303976
-// input: apps/web/app/(main)/admin/shop/payments/page.tsx 22f86ba02d6b29dcc6e246754a60c1d0e787f836e86c6f0a13b71acf9525eae9
 // input: apps/web/app/(main)/admin/shop/products/page.tsx 9166825f023902f6d77116bb1fcfd1a113d039cf49b7b82e883da786c228f50a
 // input: apps/web/app/(main)/admin/shop/withdrawals/page.tsx 432f6fa4f9225fc0b2ffd4011f9cefd621fc336d0b80fe985ed3d1cbf0679781
 // input: apps/web/app/(main)/admin/signin-rule/page.tsx 2f5a9bc8e821ff20cf81d55fb1aab521130d278a7a0955c293f8818e0009601e
-// input: apps/web/app/(main)/admin/site-map/page.tsx a13a2004eb3e0119e899987484e02bcb3188277b6a92fba8e353228e9852f462
+// input: apps/web/app/(main)/admin/site-map/page.tsx 1ca06395ffeefffb15f2df6ff76db7ca7d94a7e13479750cefb184857b66eeca
 // input: apps/web/app/(main)/admin/skill-batch/page.tsx b0e98fc6f14eecfe27c9eb6162987309c415a18d86811a047dd2e7e4a93e4975
 // input: apps/web/app/(main)/admin/skill-categories/page.tsx 1d38feda1ed53edd28b29deed17baf994378c9a987228805b6bce86175336c98
 // input: apps/web/app/(main)/admin/skill-market/page.tsx a8d1b7916d003f9977dec2d7b313315d0b48a8776f8da068bdd8135f6307d609
@@ -303,7 +301,7 @@
 // input: apps/web/app/(main)/admin/skills/page.tsx ec133e44c28944baa809162c2c651d88b608a99ea26ae0c2e43e64775b718323
 // input: apps/web/app/(main)/admin/sms-receive/page.tsx 207029fea605c2ced805f32f308a7601b4f30106b835feb8cb724a0297c6bf17
 // input: apps/web/app/(main)/admin/sms/operations/page.tsx b8f3a6d37aca3a061361b806eaf5f80b7e29dff3157d283663f726a79356ca8a
-// input: apps/web/app/(main)/admin/sms/page.tsx 1d965019d8cfbfe8648784ab579a4d851109a9fd51d77a6cf6977a020b27552e
+// input: apps/web/app/(main)/admin/sms/page.tsx db4d46a7dcc17603b445ad98c171bf05d246015b509df489cc26a3bac24560a8
 // input: apps/web/app/(main)/admin/statistics/page.tsx 4dce3da16b8dfe4fa96cf2086195ac30eb1588c04e30a2ecf44d9224336182e5
 // input: apps/web/app/(main)/admin/system/login-logs/page.tsx 3df3d9fd7857a1fd0a63527c98465f27ec9c8d9f9eac3304860a148c6c018b49
 // input: apps/web/app/(main)/admin/system/monitor/page.tsx 142fd8f1843da6ce520b1b689f6f368656d61f73089669734d14ea3f132d0e93
@@ -934,7 +932,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx c842453b730d7f1900cb2723349c0f04f3838277459f95b9269ea2cdfb66111f
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-10T17:32:58.718Z
+// generatedAt: 2026-12-10T18:21:28.979Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1122,7 +1120,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/menu', param: false, group: 'admin' },
   { path: '/admin/menu-permission', param: false, group: 'admin' },
   { path: '/admin/message-overview', param: false, group: 'admin' },
-  { path: '/admin/message-templates', param: false, group: 'admin' },
   { path: '/admin/meta-learner', param: false, group: 'admin' },
   { path: '/admin/mobile-adapter', param: false, group: 'admin' },
   { path: '/admin/model-pricing', param: false, group: 'admin' },
@@ -1211,7 +1208,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/security/threat-dashboard', param: false, group: 'admin' },
   { path: '/admin/sensitive-word', param: false, group: 'admin' },
   { path: '/admin/shop/funds', param: false, group: 'admin' },
-  { path: '/admin/shop/payments', param: false, group: 'admin' },
   { path: '/admin/shop/products', param: false, group: 'admin' },
   { path: '/admin/shop/withdrawals', param: false, group: 'admin' },
   { path: '/admin/signin-rule', param: false, group: 'admin' },

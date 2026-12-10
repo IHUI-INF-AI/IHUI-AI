@@ -8,7 +8,7 @@ import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Loader2, ShoppingCart, Download, Plus, Edit, Trash2 } from 'lucide-react'
+import { Loader2, ShoppingCart, Download, Plus, Edit, Trash2, Truck } from 'lucide-react'
 import type { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { exportToExcel } from '@/lib/export-utils'
@@ -174,6 +174,17 @@ export function OrdersTab({
     onError: (e: Error) => toast.error(e.message),
   })
 
+  // 发货原挂在 /admin/shop/payments(该页列表接口不存在,永远 404);后端口径本就写 eduOrders,
+  // 与订单管理同一张表,故把唯一有效动作并回订单页,避免第二套支付订单界面。
+  const shipMut = useMutation({
+    mutationFn: (id: string) => api(`/api/admin/shop/payments/${id}/ship`, { method: 'POST' }),
+    onSuccess: () => {
+      toast.success('已标记发货')
+      qc.invalidateQueries({ queryKey: ['admin', 'orders'] })
+    },
+    onError: (e: Error) => toast.error(e.message),
+  })
+
   function openCreate() {
     setEditing(null)
     setForm(EMPTY_FORM)
@@ -300,6 +311,22 @@ export function OrdersTab({
       align: 'right',
       render: (o) => (
         <div className="flex items-center justify-end gap-1">
+          {o.status === 'paid' && !o.remark?.startsWith('已发货') && (
+            <HasPermi code="ai:order:edit">
+              <Tooltip content="发货">
+                <span className="inline-flex">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => shipMut.mutate(o.id)}
+                    disabled={shipMut.isPending}
+                  >
+                    <Truck className="h-4 w-4" />
+                  </Button>
+                </span>
+              </Tooltip>
+            </HasPermi>
+          )}
           <HasPermi code="ai:order:edit">
             <Tooltip content="编辑">
               <Button variant="ghost" size="sm" onClick={() => openEdit(o)}>

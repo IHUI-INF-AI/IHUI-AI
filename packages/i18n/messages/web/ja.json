@@ -4366,19 +4366,6 @@
       "title": "メニューと権限",
       "total": "合計 {total} 件"
     },
-    "messageTemplates": {
-      "colActions": "操作",
-      "colChannel": "チャネル",
-      "colCode": "コード",
-      "colStatus": "ステータス",
-      "colTitle": "タイトル",
-      "disabled": "無効",
-      "edit": "編集",
-      "enabled": "有効",
-      "loading": "読み込み中...",
-      "noData": "データなし",
-      "title": "メッセージテンプレート"
-    },
     "news": {
       "allCategories": "All categories",
       "allStatus": "てステータス",
@@ -5229,34 +5216,6 @@
           "refund": "返金",
           "withdraw": "引き出し"
         }
-      },
-      "payments": {
-        "allStatus": "すべてのステータス",
-        "next": "次へ",
-        "noData": "注文データなし",
-        "prev": "前へ",
-        "searchPlaceholder": "注文番号/ユーザー/商品を検索",
-        "ship": "発送",
-        "status": {
-          "cancelled": "キャンセル",
-          "completed": "完了",
-          "paid": "支払済",
-          "pending": "未払い",
-          "refunded": "返金済",
-          "shipped": "発送済"
-        },
-        "subtitle": "モール注文と配送状態の管理",
-        "table": {
-          "action": "操作",
-          "amount": "金額",
-          "orderNo": "注文番号",
-          "product": "商品",
-          "status": "ステータス",
-          "time": "時間",
-          "user": "ユーザー"
-        },
-        "title": "支払い注文",
-        "total": "合計 {total} 件"
       },
       "products": {
         "allStatus": "すべてのステータス",
@@ -21168,7 +21127,6 @@
     "apiPlatformBilling": "API プラットフォーム課金",
     "apiPlatformUsage": "API プラットフォーム使用量",
     "shopProducts": "ショップ商品",
-    "shopPayments": "ショップ決済",
     "shopWithdrawals": "ショップ出金",
     "shopFunds": "ショップ資金",
     "oauthApps": "OAuth アプリ",

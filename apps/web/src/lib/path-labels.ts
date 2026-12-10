@@ -199,7 +199,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/admin/learn', spec: { ns: 'admin', key: 'learn.title' } },
   { href: '/admin/menu', spec: { ns: 'admin', key: 'menu.title' } },
   { href: '/admin/menu-permission', spec: { ns: 'admin', key: 'menuPermission.title' } },
-  { href: '/admin/message-templates', spec: { ns: 'admin', key: 'messageTemplates.title' } },
   { href: '/admin/oss', spec: { ns: 'admin', key: 'oss.title' } },
   { href: '/admin/private-letters', spec: { ns: 'admin', key: 'privateLetters.title' } },
   { href: '/admin/refund/[id]', spec: { ns: 'admin', key: 'refund.title' } },

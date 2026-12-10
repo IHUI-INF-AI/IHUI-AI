@@ -4637,19 +4637,6 @@
       "title": "菜單權限",
       "total": "共 {total} 條"
     },
-    "messageTemplates": {
-      "colActions": "操作",
-      "colChannel": "渠道",
-      "colCode": "編碼",
-      "colStatus": "狀態",
-      "colTitle": "標題",
-      "disabled": "禁用",
-      "edit": "編輯",
-      "enabled": "啟用",
-      "loading": "加載中...",
-      "noData": "暫無數據",
-      "title": "消息模板管理"
-    },
     "news": {
       "allCategories": "全部分類",
       "allStatus": "全部狀態",
@@ -5500,34 +5487,6 @@
           "refund": "退款",
           "withdraw": "提現"
         }
-      },
-      "payments": {
-        "allStatus": "全部狀態",
-        "next": "下一頁",
-        "noData": "暫無訂單數據",
-        "prev": "上一頁",
-        "searchPlaceholder": "搜索訂單號/用戶/商品",
-        "ship": "發貨",
-        "status": {
-          "cancelled": "已取消",
-          "completed": "已完成",
-          "paid": "已支付",
-          "pending": "待支付",
-          "refunded": "已退款",
-          "shipped": "已發貨"
-        },
-        "subtitle": "管理商城訂單與發貨狀態",
-        "table": {
-          "action": "操作",
-          "amount": "金額",
-          "orderNo": "訂單號",
-          "product": "商品",
-          "status": "狀態",
-          "time": "時間",
-          "user": "用戶"
-        },
-        "title": "支付訂單",
-        "total": "共 {total} 條"
       },
       "products": {
         "allStatus": "全部狀態",
@@ -21518,7 +21477,6 @@
     "apiPlatformBilling": "API 平臺計費",
     "apiPlatformUsage": "API 平臺用量",
     "shopProducts": "商城商品",
-    "shopPayments": "商城支付",
     "shopWithdrawals": "商城提領",
     "shopFunds": "商城資金",
     "oauthApps": "OAuth 應用",
