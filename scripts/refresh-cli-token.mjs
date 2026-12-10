@@ -38,7 +38,14 @@ const GLOBAL_SETTINGS = path.join(os.homedir(), '.ihui', 'settings.json');
  * @returns {{ path: string, data: any } | null}
  */
 function loadSettings() {
-  for (const p of [PROJECT_SETTINGS, GLOBAL_SETTINGS]) {
+  // 2026-12-11:加显式路径口。计划任务以 SYSTEM 跑时 os.homedir() 是
+  // C:\Windows\system32\config\systemprofile,那里的 .ihui/settings.json 没有 apiKey,
+  // 于是任务每周都判「配置错误」退出 1(实测 Last Result=1)。任务载荷用
+  // IHUI_SETTINGS_PATH 指到真正在用的那份(Administrator\.ihui\settings.json),
+  // 判据不变:只认存在且能解析的那一份,读不到就照旧往下一个候选找。
+  const explicit = String(process.env.IHUI_SETTINGS_PATH || '').trim();
+  const candidates = explicit ? [explicit] : [PROJECT_SETTINGS, GLOBAL_SETTINGS];
+  for (const p of candidates) {
     try {
       if (fs.existsSync(p)) {
         const raw = fs.readFileSync(p, 'utf8');
@@ -122,7 +129,10 @@ async function main() {
   const { path: settingsPath, data: cfg } = settings;
   console.info('[refresh-cli-token] Using settings:', settingsPath);
 
-  const apiUrl = cfg.apiUrl;
+  // 2026-12-11:apiUrl 允许环境变量兜底。实际在用的 Administrator 配置里只有 apiKey/defaultModel
+  // (写入方没落 apiUrl),旧实现直接判「Missing apiUrl」退出 1 —— 这正是一条恒红任务的成色。
+  // 兜底只补"端点位置"这一个事实,凭据仍只从配置文件读。
+  const apiUrl = cfg.apiUrl || String(process.env.IHUI_API_URL || '').trim();
   const apiKey = cfg.apiKey;
   const refreshToken = cfg.refreshToken;
   if (!apiUrl) {
