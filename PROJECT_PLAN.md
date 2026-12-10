@@ -20,7 +20,7 @@
 - [ ] G-29 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-08/dep-advisory-radar;证据:pnpm audit critical=27/high=57/moderate=45/low=10)〔同题原号 G-71〕〔同题原号 G-71 G-26〕〔同题原号 G-26〕
 - [ ] G-44 [dep-advisory] decompress 依赖安全通告(critical×4,CWE-22, CWE-59, CWE-732)可升至 >=4.2.2(登记@2026-12-07/dep-advisory-radar;证据:pnpm audit critical=8/high=49/moderate=39/low=10)
 
-- [ ] O76 总管巨组件拆分（web 已完成第一刀：MasterMyTasksPanel 抽出 my-tasks-shared.tsx（工具/头像/接口层，1499→1160 行）；余 MasterCreatedAgentsPanel 1464／MasterRegistryConsole 1177／MasterChatPanel（别席在改）主体待拆；登记 2026-12-09，进展 2026-12-10）
+- [ ] O76 总管巨组件拆分（web 已落三刀：①MasterMyTasksPanel→my-tasks-shared.tsx（1499→1194）；②MasterCreatedAgentsPanel→created-agents-card.tsx（1464→1266）；③MasterRegistryConsole→registry-console-shared.tsx（1241→998）。余三个根组件仍是单一大状态组件，要拆到 250 行需把取数抽成 hook、渲染拆成带回调子视图，属结构性手术待排期；MasterChatPanel 别席在改不动；登记 2026-12-09，进展 2026-12-10）
 
 
 
