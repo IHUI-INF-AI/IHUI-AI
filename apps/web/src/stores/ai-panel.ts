@@ -200,15 +200,15 @@ interface AiPanelState {
 
 /**
  * 全局 AI docked 面板状态。
- * - open 不持久化:每次刷新默认展开(2026-07-19 改,符合"AI 对话框默认弹出"的全局设定)
- *   merge 函数强制覆盖 rehydrate 后的 open=true,防止旧版本 localStorage 残留的 open=false 干扰
+ * - open 不持久化:每次刷新按档位定默认 —— 停靠档(≥1280)展开,窄档收起,
+ *   避免手机上全屏抽屉把整页盖死(2026-12-11 改);merge 里同步按档位覆盖
  * - width 持久化:保留用户拖拽偏好
  */
 export const useAiPanelStore = create<AiPanelState>()(
   persist(
     (set, get) => ({
-      // open=true:AI 对话框默认弹出展开(用户规则 2026-07-20 确认)
-      open: true,
+      // 2026-12-11:默认开只在停靠档(≥1280)成立;手机/平板档刷新即全屏抽屉会盖住整页。
+      open: getPanelBucket(readViewportWidth()) === 'docked',
       width: AI_PANEL_DEFAULT_WIDTH,
       isResizing: false,
       activeWorkspace: null,
@@ -365,7 +365,10 @@ export const useAiPanelStore = create<AiPanelState>()(
         return {
           ...currentState,
           ...persisted,
-          open: true,
+          // 2026-12-11:open 只应在停靠档(≥1280)默认开。手机上(<640)面板是全屏抽屉,
+          // 默认开等于把整页盖死(实测 /master、/m/master、/master-float 三处均被盖)。
+          // 用户要说话自己点页头/浮球叫出来,不该刷新就先把内容挡上。
+          open: getPanelBucket(viewport.width) === 'docked',
           floatMode: false,
           // D182 工作面全屏同为会话级:rehydrate 后强制回默认,防旧残留把工作面锁在全屏
           workAreaFullscreen: false,
