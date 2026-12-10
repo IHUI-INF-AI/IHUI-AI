@@ -19,6 +19,7 @@ import {
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { axisPairOrDefaults, effectiveAxisPair } from '@/lib/permission-axes'
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * 权限双轴选择器(79 号票,2026-10-23 立)。
@@ -75,7 +76,7 @@ function AxisChip({
   onClick: () => void
 }) {
   return (
-    <button
+    <TapTarget
       type="button"
       role="radio"
       aria-checked={selected}
@@ -95,7 +96,7 @@ function AxisChip({
       )}
     >
       {label}
-    </button>
+    </TapTarget>
   )
 }
 
@@ -123,7 +124,7 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
       <div className="flex items-center gap-1.5">
         <Layers className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="text-size-caption font-medium text-foreground">{t('axesTitle')}</span>
-        <button
+        <TapTarget
           type="button"
           onClick={() => setAxes(null)}
           disabled={disabled || explicit === null}
@@ -137,7 +138,7 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
           )}
         >
           {t('axesFollowMode')}
-        </button>
+        </TapTarget>
       </div>
       <p className="text-size-badge leading-snug text-muted-foreground">{t('axesHint')}</p>
       {/* 79 号票(2026-10-25):显式选择落在本机(localStorage),刷新后自动恢复,

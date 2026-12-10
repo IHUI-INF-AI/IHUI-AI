@@ -31,6 +31,7 @@ import {
   type TimelineEventType,
 } from '@/stores/timeline-store'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
+import { TapTarget } from '@ihui/ui-react'
 
 // 语义档直接从全端真相源(shared/icons/semantic-icons.ts → 生成物)取,
 // 不再本地手工同步 STREAM_KIND_ICONS(历史上这里手工对齐,极易漂移)。
@@ -484,7 +485,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
           aria-hidden
         />
       )}
-      <button
+      <TapTarget
         type="button"
         onClick={onClick}
         disabled={!isClickable}
@@ -533,7 +534,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
         <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground/50">
           {formatRelativeTime(event.timestamp, nowMs)}
         </span>
-      </button>
+      </TapTarget>
       {isExpandable && isExpanded && (
         <div className="px-2 py-1">
           {description && (

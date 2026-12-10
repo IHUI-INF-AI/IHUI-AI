@@ -11,7 +11,7 @@ import { postTerminalInput } from '@ihui/api-client'
 // b76-13 票7(2026-09-30 立):消费侧集合裁尾唯一出口 —— 裁尾与"少列了多少"原子产出,
 // 淘汰的条数必须渲染成「N more」露出,不许静默截断(判据见 scripts/check-list-cap-honesty.mjs)。
 import { tailWithOmittedCount } from '@ihui/api-client/client'
-import { Button, Input } from '@ihui/ui-react'
+import { Button, Input, TapTarget } from '@ihui/ui-react'
 import { FoldableSection } from './foldable-section'
 import { CopyButton } from './copy-button'
 import { useChatStore, type TerminalInteractionState } from '@/stores/chat'
@@ -321,7 +321,7 @@ const TerminalItem = React.memo(function TerminalItem({ term }: { term: Terminal
               data-testid={`terminal-copy-output-${term.id}`}
             />
             {liveOutput && (
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => clearTerminalOutput(term.id)}
                 className="rounded-md px-1 text-label text-muted-foreground/70 transition-colors hover:bg-accent/60 hover:text-foreground"
@@ -329,7 +329,7 @@ const TerminalItem = React.memo(function TerminalItem({ term }: { term: Terminal
                 data-testid={`terminal-clear-live-${term.id}`}
               >
                 {t('terminal.clearLive')}
-              </button>
+              </TapTarget>
             )}
           </div>
           {outputHasAnsi && outputSpans ? (
@@ -348,14 +348,14 @@ const TerminalItem = React.memo(function TerminalItem({ term }: { term: Terminal
           {hiddenChars > 0 && (
             <div className="flex items-center gap-1.5">
               {hasMoreLocalOutput && (
-                <button
+                <TapTarget
                   type="button"
                   onClick={() => setShowAllOutput(true)}
                   className="rounded-md px-1 py-px text-label text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
                   data-testid={`terminal-show-more-${term.id}`}
                 >
                   {tStatus('showMore')}
-                </button>
+                </TapTarget>
               )}
               <StreamTag tone="neutral" testId={`terminal-truncated-${term.id}`}>
                 {t('terminal.truncated', { total: sourceTotal })}

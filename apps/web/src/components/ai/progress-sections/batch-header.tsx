@@ -9,6 +9,7 @@ import { ChevronRight, Zap, Users, Bot } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { ProgressRing } from './progress-ring'
+import { TapTarget } from '@ihui/ui-react'
 
 export type BatchStatus = 'running' | 'completed' | 'failed' | 'partial'
 
@@ -108,7 +109,7 @@ export const BatchHeader = React.memo(function BatchHeader({
         aria-hidden
       />
       <div className={cn('rounded-md border', toneCls.bg, toneCls.border)}>
-        <button
+        <TapTarget
           type="button"
           onClick={toggle}
           aria-expanded={!collapsed}
@@ -163,7 +164,7 @@ export const BatchHeader = React.memo(function BatchHeader({
           {meta && (
             <span className="shrink-0 text-size-badge text-muted-foreground/60">{meta}</span>
           )}
-        </button>
+        </TapTarget>
         {subtitle && !collapsed && (
           <div className="px-2 py-1 text-size-badge text-muted-foreground/60">
             <Bot className="mr-0.5 inline h-2.5 w-2.5" aria-hidden />

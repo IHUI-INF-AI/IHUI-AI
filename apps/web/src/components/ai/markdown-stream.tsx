@@ -119,6 +119,7 @@ const MermaidDiagram = dynamic(() => import('@/components/media/MermaidDiagram')
 
 // 语法高亮组件懒加载,避免首屏 bundle 过大
 import type { Prism as PrismType } from 'react-syntax-highlighter'
+import { TapTarget } from '@ihui/ui-react'
 type PrismComponent = typeof PrismType
 const SyntaxHighlighter = dynamic(
   (): Promise<PrismComponent> =>
@@ -290,14 +291,14 @@ function InlineHtmlPreview({ code }: { code: string }) {
         <span className="text-size-badge font-medium text-muted-foreground">
           {t('artifactPreview')}
         </span>
-        <button
+        <TapTarget
           type="button"
           onClick={() => openCanvas(code)}
           className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted/60 hover:text-foreground"
         >
           <Maximize2 className="h-3 w-3" />
           {t('canvasOpenInCanvas')}
-        </button>
+        </TapTarget>
       </div>
       <iframe
         title="inline-html-preview"
@@ -341,7 +342,7 @@ function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => 
         <span className="truncate text-size-badge font-medium text-muted-foreground">
           {t('codeRun.title')}
         </span>
-        <button
+        <TapTarget
           type="button"
           onClick={onClose}
           data-testid="code-run-close"
@@ -349,7 +350,7 @@ function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => 
           aria-label={t('codeRun.close')}
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
+        </TapTarget>
       </div>
       <div className="max-h-[240px] overflow-auto p-2">
         <code className="block break-all font-mono text-size-caption text-muted-foreground">

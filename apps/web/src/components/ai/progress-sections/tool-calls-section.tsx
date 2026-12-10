@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { Wrench, FileText, Search, FileEdit, Terminal, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 // b76-13 票7(2026-09-30 立):消费侧集合裁尾唯一出口 —— 裁尾与"少列了多少"原子产出,
 // 淘汰的条数必须渲染成「N more」露出,不许静默截断(判据见 scripts/check-list-cap-honesty.mjs)。
@@ -508,7 +508,7 @@ export const ToolCallsSection = React.memo(function ToolCallsSection({
               const count = statusCounts[f]
               if (f !== 'all' && count === 0) return null
               return (
-                <button
+                <TapTarget
                   key={f}
                   type="button"
                   onClick={() => setStatusFilter(f)}
@@ -522,7 +522,7 @@ export const ToolCallsSection = React.memo(function ToolCallsSection({
                   data-testid={`tool-filter-${f}`}
                 >
                   {t(STATUS_FILTER_TKEY[f])} {count}
-                </button>
+                </TapTarget>
               )
             })}
           </div>

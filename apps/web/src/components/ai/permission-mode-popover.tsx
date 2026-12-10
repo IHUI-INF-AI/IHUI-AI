@@ -63,6 +63,7 @@ import { isBrowserHandleWorkspaceKey } from '@/lib/workspace-context-loader'
 // 79 号票(2026-10-25 立):双轴的本机记忆。本弹层由输入框常驻渲染,是最早的稳定挂载点;
 // 在此读回 localStorage,并在 store 的 permissionAxes 变化时落盘(含"跟随单轴"时的清空)。
 import { usePermissionAxesPersistence } from '@/lib/permission-axes-prefs'
+import { TapTarget } from '@ihui/ui-react'
 
 /** 层栈 id(见 @/lib/overlay-stack):本弹层的 Esc 只在栈顶时被消费 */
 const PERMISSION_MODE_OVERLAY_ID = 'permission-mode-popover'
@@ -435,7 +436,7 @@ export function PermissionModePopover({
         </button>
       ) : (
         <Tooltip content={currentTitle}>
-          <button
+          <TapTarget
             ref={triggerRef}
             type="button"
             disabled={disabled}
@@ -484,7 +485,7 @@ export function PermissionModePopover({
                 aria-hidden="true"
               />
             )}
-          </button>
+          </TapTarget>
         </Tooltip>
       )}
       {/* 首次启用高风险模式确认弹窗(2026-07-25 深化,深度对齐统一规范)
@@ -529,7 +530,7 @@ export function PermissionModePopover({
                   只在 bypass-permissions 模式显示,点击唤起宿主的 PermissionModeInfoModal */}
               {currentMode === 'bypass-permissions' && onExplainMode && (
                 <Tooltip content={t('infoButtonTitle')} className={NESTED_FLOATING_Z_CLASS}>
-                  <button
+                  <TapTarget
                     type="button"
                     onClick={() => onExplainMode('bypass-permissions')}
                     className="inline-flex h-5 w-5 items-center justify-center rounded-md text-amber-700 transition-colors hover:bg-amber-500/15 dark:text-amber-400"
@@ -537,7 +538,7 @@ export function PermissionModePopover({
                     data-testid="permission-mode-info-button"
                   >
                     <Info className="h-3 w-3" aria-hidden="true" />
-                  </button>
+                  </TapTarget>
                 </Tooltip>
               )}
               <button
@@ -668,7 +669,7 @@ export function PermissionModePopover({
           {/* P3 3-3 权限继承:把当前模式设为用户全局默认(未显式配置的工作区沿用) */}
           <Tooltip content={t('setDefaultHint')} className={NESTED_FLOATING_Z_CLASS}>
             <span className="inline-flex w-full">
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => {
                   setDefault.mutate(currentMode, {
@@ -688,7 +689,7 @@ export function PermissionModePopover({
                   <Pin className="h-3 w-3 shrink-0" />
                 )}
                 {t('setAsDefault')}
-              </button>
+              </TapTarget>
             </span>
           </Tooltip>
 

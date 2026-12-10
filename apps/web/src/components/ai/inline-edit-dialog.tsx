@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, X, Loader2, Sparkles, AlertCircle } from 'lucide-react'
-import { CloseButton } from '@ihui/ui-react'
+import { CloseButton, TapTarget } from '@ihui/ui-react'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { useInlineEditStore } from '@/stores/inline-edit'
 import { useInlineEdit } from '@/hooks/use-inline-edit'
@@ -107,7 +107,7 @@ export function InlineEditDialog() {
           className="min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-muted-foreground/60 disabled:opacity-60"
         />
         {isStreaming ? (
-          <button
+          <TapTarget
             onClick={() => {
               closeInlineEdit()
             }}
@@ -115,7 +115,7 @@ export function InlineEditDialog() {
             aria-label={t('stopAriaLabel')}
           >
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          </button>
+          </TapTarget>
         ) : (
           <CloseButton onClick={() => closeInlineEdit()} aria-label={t('closeAriaLabel')} />
         )}

@@ -11,6 +11,7 @@ import { Copy, FolderOpen, Heart, Plus, ScrollText, StickyNote, Trash2 } from 'l
 import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { memoryToYaml, useMemoryStore, type MemoryCategory } from '@/stores/memory'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * MemoryCards — Typed Memory 记忆卡片(W25,2026-09-14 立,遵循统一工程规范)。
@@ -65,7 +66,7 @@ export function MemoryCards() {
           const Icon = CATEGORY_ICON[cat]
           const count = entries.filter((e) => e.category === cat).length
           return (
-            <button
+            <TapTarget
               key={cat}
               type="button"
               role="tab"
@@ -86,7 +87,7 @@ export function MemoryCards() {
                   {count}
                 </span>
               )}
-            </button>
+            </TapTarget>
           )
         })}
       </div>
@@ -108,7 +109,7 @@ export function MemoryCards() {
               className="flex items-start gap-1.5 rounded-md border px-2 py-1.5 text-label"
             >
               <span className="min-w-0 flex-1 break-words whitespace-pre-wrap">{e.content}</span>
-              <button
+              <TapTarget
                 type="button"
                 data-testid={`memory-item-remove-${i}`}
                 aria-label={t('remove')}
@@ -116,7 +117,7 @@ export function MemoryCards() {
                 className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
               >
                 <Trash2 className="h-3 w-3" />
-              </button>
+              </TapTarget>
             </div>
           ))
         )}

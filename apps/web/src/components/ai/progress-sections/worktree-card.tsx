@@ -25,6 +25,7 @@ import {
   type WorktreeState,
   type WorktreeTone,
 } from '@ihui/shared/chat/worktree-lifecycle'
+import { TapTarget } from '@ihui/ui-react'
 
 /** 语义色档 → 样式(判定层只给语义,端内只做这一处样式映射) */
 const TONE_CLASS: Record<WorktreeTone, string> = {
@@ -158,14 +159,14 @@ export function WorktreeCard({
               {actionLabel.reclaimDisk}
             </button>
           ) : null}
-          <button
+          <TapTarget
             type="button"
             onClick={() => onAction('dismiss')}
             data-action="dismiss"
             className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
           >
             {actionLabel.dismiss}
-          </button>
+          </TapTarget>
         </div>
       ) : null}
     </div>
