@@ -420,6 +420,10 @@ export default function RemotePage() {
   const mseQueueRef = React.useRef<ArrayBuffer[]>([])
   const framesRef = React.useRef(0)
   const bytesRef = React.useRef(0)
+  // 帧率/码率按最近 3 秒滑动平均显示：单秒帧计数受采集、编码、网络抖动影响，
+  // 会在 30↔60 之间来回窜；平均后读数贴着真实稳定水平，不再秒级跳变。
+  const fpsWindowRef = React.useRef<number[]>([])
+  const bytesWindowRef = React.useRef<number[]>([])
   const phaseRef = React.useRef<Phase>('idle')
   // 同一条连接 1.5 秒内只发一次 start：paired 与 host_online 会相邻到达，
   // 重复发会让被控端重建一次会话，画面上看就是闪一下。
@@ -491,10 +495,19 @@ export default function RemotePage() {
 
   React.useEffect(() => {
     const timer = window.setInterval(() => {
+      const fpsWin = fpsWindowRef.current
+      const bpsWin = bytesWindowRef.current
+      fpsWin.push(framesRef.current)
+      bpsWin.push(bytesRef.current)
+      if (fpsWin.length > 3) fpsWin.shift()
+      if (bpsWin.length > 3) bpsWin.shift()
+      const secs = fpsWin.length
+      const avgFps = fpsWin.reduce((a, b) => a + b, 0) / secs
+      const avgKbps = (bpsWin.reduce((a, b) => a + b, 0) * 8) / 1000 / secs
       setStats((prev) => ({
         ...prev,
-        fps: framesRef.current,
-        kbps: Math.round((bytesRef.current * 8) / 1000),
+        fps: Math.round(avgFps),
+        kbps: Math.round(avgKbps),
       }))
       framesRef.current = 0
       bytesRef.current = 0
@@ -566,6 +579,10 @@ export default function RemotePage() {
     setLatency(null)
     setTransfer(null)
     downloadRef.current = null
+    fpsWindowRef.current = []
+    bytesWindowRef.current = []
+    framesRef.current = 0
+    bytesRef.current = 0
     const audio = audioCtxRef.current
     audioCtxRef.current = null
     audioCursorRef.current = 0

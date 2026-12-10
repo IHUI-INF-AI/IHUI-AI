@@ -1050,8 +1050,10 @@ class CapturePipeline:
 
         def encode(frame):
             nonlocal pts, last_sent
-            # 光标不在桌面位图里，必须自己画（否则控制端看不见指针）
-            frame = draw_cursor(frame)
+            # dxcam 给的是复用缓存帧，先落一份新数组；光标在这份新数组上原地叠加，
+            # 省掉光标段每帧再整帧拷贝一份（约 11MB）的开销。
+            frame = np.array(frame, copy=True)
+            frame = draw_cursor(frame, inplace=True)
             vf = av.VideoFrame.from_ndarray(frame, format="rgb24")
             if need_scale:
                 # PyAV 走 sws_scale 直接缩放并转 yuv420p，比 numpy 切片再转更省
@@ -1966,7 +1968,10 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                     q.put_nowait(packet)
                 except Exception:  # noqa: BLE001
                     pass
-            await asyncio.sleep(0.004)
+            # 队列空（编码慢或静态无新帧）才短睡让出事件循环；有积压帧时连续发出，
+            # 不再被固定 4ms 睡眠压低推流上限（2026-12-10 帧率漂移排查）。
+            if not frames:
+                await asyncio.sleep(0.004)
 
     pump = asyncio.create_task(pump_frames())
 
