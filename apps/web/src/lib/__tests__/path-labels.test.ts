@@ -14,7 +14,7 @@
  * 5. 5 语言前缀全覆盖:`en` / `ko` / `ja` / `zh-TW` / `zh-CN` 全部能剥离
  */
 import { describe, it, expect } from 'vitest'
-import { resolvePathLabelSpec } from '../path-labels'
+import { resolvePathDynamicLabel, resolvePathLabelSpec } from '../path-labels'
 
 describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
   it('根路径 / 命中 nav.home(回归)', () => {
@@ -130,6 +130,16 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
 
   it('/download 精确命中 download.title(新建命名空间)', () => {
     expect(resolvePathLabelSpec('/download')).toEqual({ ns: 'download', key: 'title' })
+  })
+})
+
+describe('resolvePathDynamicLabel 后台标签栏错名回归', () => {
+  it('标签栏不再显示提示语/泛化名', () => {
+    expect(resolvePathDynamicLabel('/admin/member/companies')).toBe('公司管理')
+    expect(resolvePathDynamicLabel('/admin/point/rules')).toBe('积分规则')
+    expect(resolvePathDynamicLabel('/admin/resources/categories')).toBe('资源分类管理')
+    expect(resolvePathDynamicLabel('/admin/distribution/orders')).toBe('分销订单')
+    expect(resolvePathDynamicLabel('/admin/i18n-dashboard/compare')).toBe('语言对比')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
