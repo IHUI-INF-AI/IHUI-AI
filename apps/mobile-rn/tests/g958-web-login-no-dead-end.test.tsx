@@ -58,6 +58,9 @@ vi.mock('@ihui/rn-app', async () => {
   const wrapFocus = await import('../../../packages/app/src/hooks/use-wrap-focus')
   const moreLink = await import('../../../packages/app/src/components/MoreLink')
   const scaled = await import('../../../packages/app/src/hooks/scaled-text')
+  // 2FA 输入框 2026-12-11 从 useWrapFocus 归位到输入框唯一实现 TextField(族归位:
+  // 那个 hook 是给"描边画在外层容器"的搜索行用的),替身同步补这条真出口。
+  const textField = await import('../../../packages/app/src/components/TextField')
   const Fake = (props: Record<string, unknown>) => {
     sharedPropsCaptured.push(props)
     return createElement('div', { 'data-testid': 'shared-login-screen' })
@@ -67,6 +70,7 @@ vi.mock('@ihui/rn-app', async () => {
     getTokens: tokens.getTokens,
     tokens: tokens.tokens,
     useWrapFocus: wrapFocus.useWrapFocus,
+    TextField: textField.TextField,
     useFontMultiplier: moreLink.useFontMultiplier,
     scaleText: scaled.scaleText,
   }

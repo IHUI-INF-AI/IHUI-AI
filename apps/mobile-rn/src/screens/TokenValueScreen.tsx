@@ -246,6 +246,7 @@ export default function TokenValueScreen() {
         />
         {range === 'custom' ? (
           <View style={styles.customRangeRow}>
+            {/* input-exempt: 数值面板日期格(紧凑宽 + 品牌色聚焦档,换件会改版式与聚焦取色) */}
             <TextInput
               style={[
                 styles.dateInput,
@@ -265,6 +266,7 @@ export default function TokenValueScreen() {
               keyboardType="numbers-and-punctuation"
             />
             <Text style={[styles.rangeTilde, { color: tokens.text.secondary }]}>~</Text>
+            {/* input-exempt: 数值面板日期格(紧凑宽 + 品牌色聚焦档,换件会改版式与聚焦取色) */}
             <TextInput
               style={[
                 styles.dateInput,
