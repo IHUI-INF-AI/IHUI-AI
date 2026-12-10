@@ -145,6 +145,11 @@ export type { CloseButtonProps } from './components/close-button'
 // 禁止业务代码手写 h-7 w-7 / h-8 w-8 等散装尺寸。
 export { IconButton } from './components/icon-button'
 export type { IconButtonProps } from './components/icon-button'
+// TapTarget:无外观可点层(2026-12-11 立),与 RN/共享屏的 Tappable 对位。
+// 只承接聚焦环/禁用/type 统一行为,不注入尺寸颜色圆角 —— 整行可点项、拖拽柄、卡片本体这一档用它,
+// 不要再写裸 <button> 手抄 focus 类(apps/web 曾为此手抄 280 行 / 209 文件)。
+export { TapTarget } from './components/tap-target'
+export type { TapTargetProps } from './components/tap-target'
 // LoginForm 共享登录表单(2026-07-26 抽取到共享包,4 tab + 8 第三方登录 + 协议复选框 + 协议弹窗)
 export {
   LoginForm,
