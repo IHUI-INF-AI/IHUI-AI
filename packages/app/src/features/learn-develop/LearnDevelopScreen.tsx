@@ -14,6 +14,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LearnDevelopEntry, LearnDevelopScreenProps } from '../../types'
 
@@ -136,12 +137,10 @@ export function LearnDevelopScreen({
             ) : (
               <View style={styles.courseList}>
                 {courses.map((course) => (
-                  <Pressable
+                  <Tappable
                     key={course.id}
-                    style={({ pressed }) => [
-                      styles.courseCard,
-                      pressed && styles.courseCardPressed,
-                    ]}
+                    style={styles.courseCard}
+                    pressedStyle={styles.courseCardPressed}
                     onPress={() => onCoursePress?.(course.id)}
                     accessibilityRole="button"
                     accessibilityLabel={course.title}
@@ -164,7 +163,7 @@ export function LearnDevelopScreen({
                           : `¥${course.price.toFixed(2)}`}
                       </Text>
                     </View>
-                  </Pressable>
+                  </Tappable>
                 ))}
               </View>
             )}

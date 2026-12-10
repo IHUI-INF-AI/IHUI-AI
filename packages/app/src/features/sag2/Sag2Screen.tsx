@@ -21,7 +21,6 @@ import {
   View,
   Text,
   ScrollView,
-  Pressable,
   StyleSheet,
   type TextStyle,
   type ViewStyle,
@@ -32,6 +31,7 @@ import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { Tappable } from '@ihui/ui-native'
 import type { Sag2ScreenProps, Sag2StatusView } from '@ihui/types'
 
 export type { Sag2ScreenProps }
@@ -159,32 +159,26 @@ function SearchPanel({
     <View style={styles.panel}>
       {/* 模式切换:快速 = 离线 BM25;深度 = 多跳 + 引用锚点 */}
       <View style={styles.modeRow}>
-        <Pressable
+        <Tappable
           accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.modeBtn,
-            mode === 'quick' && styles.modeBtnActive,
-            pressed && styles.modeBtnPressed,
-          ]}
+          style={[styles.modeBtn, mode === 'quick' && styles.modeBtnActive]}
+          pressedStyle={styles.modeBtnPressed}
           onPress={() => onModeChange('quick')}
         >
           <Text style={[styles.modeText, mode === 'quick' && styles.modeTextActive]}>
             {t('sag2Lexical.quick')}
           </Text>
-        </Pressable>
-        <Pressable
+        </Tappable>
+        <Tappable
           accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.modeBtn,
-            mode === 'deep' && styles.modeBtnActive,
-            pressed && styles.modeBtnPressed,
-          ]}
+          style={[styles.modeBtn, mode === 'deep' && styles.modeBtnActive]}
+          pressedStyle={styles.modeBtnPressed}
           onPress={() => onModeChange('deep')}
         >
           <Text style={[styles.modeText, mode === 'deep' && styles.modeTextActive]}>
             {t('sag2Lexical.deep')}
           </Text>
-        </Pressable>
+        </Tappable>
       </View>
 
       <TextField
@@ -196,16 +190,17 @@ function SearchPanel({
         placeholderTextColor={styles.meta.color}
         multiline
       />
-      <Pressable
+      <Tappable
         accessibilityRole="button"
-        style={({ pressed }) => [styles.primaryBtn, pressed && styles.primaryBtnPressed]}
+        style={styles.primaryBtn}
+        pressedStyle={styles.primaryBtnPressed}
         onPress={onSearch}
         disabled={loading}
       >
         <Text style={styles.primaryBtnText}>
           {loading ? t('sag2Lexical.loading') : t(mode === 'quick' ? 'quick' : 'deep')}
         </Text>
-      </Pressable>
+      </Tappable>
 
       {/* 纯词法判定(modelCalls=0)时如实展示,不把 BM25 分数伪装成模型证据。 */}
       {modelCalls === 0 ? (
@@ -238,13 +233,14 @@ function SearchPanel({
       {/* 融合:只在深度结果非空时可触发 */}
       {mode === 'deep' && deepRows.length > 0 ? (
         <View style={styles.fuseBlock}>
-          <Pressable
+          <Tappable
             accessibilityRole="button"
-            style={({ pressed }) => [styles.fuseBtn, pressed && styles.fuseBtnPressed]}
+            style={styles.fuseBtn}
+            pressedStyle={styles.fuseBtnPressed}
             onPress={onFuse}
           >
             <Text style={styles.fuseBtnText}>{t('sag2Lexical.fuse')}</Text>
-          </Pressable>
+          </Tappable>
           {fused ? (
             <View style={styles.fuseResult}>
               <Text style={styles.meta}>
