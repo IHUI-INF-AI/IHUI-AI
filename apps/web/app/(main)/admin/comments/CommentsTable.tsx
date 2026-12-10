@@ -9,12 +9,6 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Loader2, MessageSquare, Eye, Trash2, X } from 'lucide-react'
 import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
   Button,
   Dialog,
   DialogContent,
@@ -24,122 +18,144 @@ import {
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
+import { DataTable, type Column } from '@/components/data'
 import { fetchCommentDetail, deleteComment, formatTime, initials } from './helpers'
 import type { CommentItem } from './types'
-
-const COLSPAN = 7
 
 interface Props {
   list: CommentItem[]
   isLoading: boolean
+  page: number
+  pageSize: number
+  total: number
+  onPageChange: (page: number) => void
   onOpenDetail: (id: string) => void
   onDelete: (item: CommentItem) => void
   deletePending: boolean
 }
 
-export function CommentsTable({ list, isLoading, onOpenDetail, onDelete, deletePending }: Props) {
+export function CommentsTable({
+  list,
+  isLoading,
+  page,
+  pageSize,
+  total,
+  onPageChange,
+  onOpenDetail,
+  onDelete,
+  deletePending,
+}: Props) {
   const t = useTranslations('admin.comments')
-  return (
-    <div className="overflow-x-auto rounded-lg border">
-      <Table>
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{t('colContent')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colTopicType')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colUser')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colResourceId')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colStatus')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colTime')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('colActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="px-4 py-10 text-center text-muted-foreground">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : list.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="px-4 py-10 text-center text-muted-foreground">
-                <MessageSquare className="mx-auto mb-2 h-8 w-8 opacity-40" />
-                {t('noData')}
-              </TableCell>
-            </TableRow>
-          ) : (
-            list.map((item) => {
-              const name = item.userNickname ?? '-'
-              return (
-                <TableRow key={item.id} className="hover:bg-muted/30">
-                  <TableCell className="max-w-xs truncate px-4 py-2.5">
-                    {item.isDeleted ? (
-                      <span className="italic text-muted-foreground">{t('deletedContent')}</span>
-                    ) : (
-                      <span className="truncate">{item.content}</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <code className="rounded bg-muted px-1.5 py-0.5 text-label">
-                      {item.resourceType}
-                    </code>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-md bg-muted text-label font-medium">
-                        {initials(name)}
-                      </span>
-                      <span className="text-body">{name}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="max-w-[120px] truncate px-4 py-2.5 text-label text-muted-foreground">
-                    {item.resourceId}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
-                        item.isDeleted
-                          ? 'bg-red-500/10 text-red-600 dark:text-red-400'
-                          : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
-                      )}
-                    >
-                      {item.isDeleted ? t('statusDeleted') : t('statusNormal')}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                    {formatTime(item.createdAt)}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Tooltip content={t('viewDetail')}>
-                        <Button variant="ghost" size="sm" onClick={() => onOpenDetail(item.id)}>
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                      <Tooltip content={t('delete')}>
-                        <span className="inline-flex">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => onDelete(item)}
-                            className="text-destructive hover:text-destructive"
-                            disabled={deletePending || item.isDeleted}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </span>
-                      </Tooltip>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )
-            })
+
+  const columns: Column<CommentItem>[] = [
+    {
+      key: 'content',
+      title: t('colContent'),
+      render: (item) =>
+        item.isDeleted ? (
+          <span className="italic text-muted-foreground">{t('deletedContent')}</span>
+        ) : (
+          <span className="block max-w-xs truncate">{item.content}</span>
+        ),
+    },
+    {
+      key: 'resourceType',
+      title: t('colTopicType'),
+      render: (item) => (
+        <code className="rounded bg-muted px-1.5 py-0.5 text-label">{item.resourceType}</code>
+      ),
+    },
+    {
+      key: 'user',
+      title: t('colUser'),
+      render: (item) => {
+        const name = item.userNickname ?? '-'
+        return (
+          <div className="flex items-center gap-2">
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-muted text-label font-medium">
+              {initials(name)}
+            </span>
+            <span className="text-body">{name}</span>
+          </div>
+        )
+      },
+    },
+    {
+      key: 'resourceId',
+      title: t('colResourceId'),
+      render: (item) => (
+        <span className="block max-w-[120px] truncate text-label text-muted-foreground">
+          {item.resourceId}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      title: t('colStatus'),
+      render: (item) => (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
+            item.isDeleted
+              ? 'bg-red-500/10 text-red-600 dark:text-red-400'
+              : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
           )}
-        </TableBody>
-      </Table>
-    </div>
+        >
+          {item.isDeleted ? t('statusDeleted') : t('statusNormal')}
+        </span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: t('colTime'),
+      render: (item) => (
+        <span className="text-label text-muted-foreground">{formatTime(item.createdAt)}</span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      align: 'right',
+      render: (item) => (
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip content={t('viewDetail')}>
+            <Button variant="ghost" size="sm" onClick={() => onOpenDetail(item.id)}>
+              <Eye className="h-4 w-4" />
+            </Button>
+          </Tooltip>
+          <Tooltip content={t('delete')}>
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onDelete(item)}
+                className="text-destructive hover:text-destructive"
+                disabled={deletePending || item.isDeleted}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </span>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ]
+
+  return (
+    <DataTable
+      columns={columns}
+      data={list}
+      rowKey={(item) => item.id}
+      loading={isLoading}
+      emptyState={
+        <div className="py-3">
+          <MessageSquare className="mx-auto mb-2 h-8 w-8 opacity-40" />
+          {t('noData')}
+        </div>
+      }
+      pagination={{ page, pageSize, total }}
+      onPageChange={onPageChange}
+    />
   )
 }
 

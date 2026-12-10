@@ -22,7 +22,7 @@ import {
   selectClass,
 } from './helpers'
 import type { CommentItem, StatusFilter, TopicType } from './types'
-import { BackButton, ListPager } from '@/components/common'
+import { BackButton } from '@/components/common'
 
 export default function AdminCommentsPage() {
   const t = useTranslations('admin.comments')
@@ -78,7 +78,6 @@ export default function AdminCommentsPage() {
   }
 
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const list = data?.list ?? []
   const mockMode = !!error && list.length === 0
 
@@ -155,20 +154,13 @@ export default function AdminCommentsPage() {
       <CommentsTable
         list={list}
         isLoading={isLoading}
+        page={page}
+        pageSize={PAGE_SIZE}
+        total={total}
+        onPageChange={setPage}
         onOpenDetail={setDrawerId}
         onDelete={handleDelete}
         deletePending={deleteMut.isPending}
-      />
-
-      <ListPager
-        summary={t('total', { total })}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={t('pageOf', { page, totalPages })}
-        prevLabel={t('prev')}
-        nextLabel={t('next')}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
       />
 
       <CommentDrawer
