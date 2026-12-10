@@ -94,7 +94,12 @@ function main() {
   const baselinePath = defaultBaselinePath(ROOT, 'container-hardening')
 
   const { files, error } = listRepoFiles(ROOT, { exts: [] })
-  const dockerfiles = files.filter((f) => /(?:^|\/)Dockerfile[^/]*$/.test(f))
+  /* 2026-12-10 实测的假红:文件名匹配 `Dockerfile*` 并不等于它是 Dockerfile。
+     `scripts/tests/Dockerfile-api-build-guard.test.mjs` 是**测这道门的测试文件**,
+     被当成 Dockerfile 扫出「整份没有 USER 指令」——把测试当构建面判红,
+     等于让这道门自己给自己制造一条永远清不掉的红。测试与构建产物一律不进扫描面。 */
+  const NOT_A_DOCKERFILE = /(?:^|\/)(?:tests?|__tests__)\/|\.(?:test|spec)\.[cm]?[jt]sx?$/
+  const dockerfiles = files.filter((f) => /(?:^|\/)Dockerfile[^/]*$/.test(f) && !NOT_A_DOCKERFILE.test(f))
   if (!dockerfiles.length) {
     console.log('[container-hardening] ❔ 未判定：仓库内没有 Dockerfile')
     return 2

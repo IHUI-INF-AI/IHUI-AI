@@ -305,7 +305,7 @@ async function main(init) {
       init.program +
       '\\n}'
     const stripped = stripTypeScriptTypes(wrapper, { mode: 'strip' })
-    program = new Function('return (' + stripped + ')')()
+    program = new Function('return (' + stripped + ')')() // security-exempt: PTC 执行器本体,入参走 globalNames 白名单与 fakeConsole,不接请求拼接
   } catch (error) {
     finishException(error)
     return

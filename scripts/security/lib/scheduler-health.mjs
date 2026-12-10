@@ -279,6 +279,14 @@ export function classifyTask(entry, opts = {}) {
     return { name, verdict: 'warn', reason: 'Status=Disabled 且未标记为有意停用' }
   }
 
+  /* ⓪a2 常驻进程腿(2026-12-10 立)。任务壳只负责把守护进程拉起来,进程活着的形态就是
+     Status=Running 且 Next Run Time=N/A —— 它在 Windows 里永远"跑不完"。
+     按周期过期判会把活着的守护判成死的(实测 IHUI-Console-Watcher 存活 1449 分钟被判"过期")。
+     只有 roster 显式登记 resident=true 的腿走这一档;进程真死了会落回下面的周期判定。 */
+  if (entry.resident === true && /running/i.test(String(status))) {
+    return { name, verdict: 'ok', reason: '常驻进程存活(Status=Running;任务是壳,不按周期判)' }
+  }
+
   /* ⓪b 一次性任务不参与周期失效判定(2026-11-30 立)。
      判据:TimeTrigger 且无 Repetition/ScheduleBy(由采集面 enrich() 标 oneTime)。
      它没有 Next Run,Last Result 是历史手工动作;把它当周期任务会让本机残留的

@@ -56,6 +56,10 @@ export const GATES = Object.freeze([
   { id: 'host-triage', script: 'check-host-triage.mjs', supportsBaseline: false, label: '主机失陷（webshell/外连/持久化）' },
   { id: 'redteam-selftest', script: 'check-redteam-selftest.mjs', supportsBaseline: false, label: '红队回归（11 必拦 + 5 不误伤）' },
   { id: 'evidence-chain', script: 'check-evidence-chain.mjs', supportsBaseline: false, label: '证据链完整性（防篡改）' },
+  // 2026-12-10 第五批(一条真事故换来的):关键修复的内容断言。
+  // d4d5b71285 修过的证据链并发锁被 3c7b402a45 整段删除、一周无人察觉 ⇒
+  // 不是"缺哪道判据",是**修完没人记得它必须还在**。清单在 scripts/data/critical-invariants.json。
+  { id: 'critical-invariants', script: 'check-critical-invariants.mjs', supportsBaseline: false, label: '关键修复在位（不被合并静默回退）' },
   { id: 'defense-posture', script: 'check-defense-posture.mjs', supportsBaseline: false, label: '攻防态势（越界数/覆盖率/MTTD）' },
   // ── 取证地基两面纳入同一张表(2026-11-26 第四批)──────────────────────
   // 凌晨账号锁定事故暴露的真缺口,不是「还缺哪个探测器」,而是「探测器读的那张纸会不会被抽走」:
