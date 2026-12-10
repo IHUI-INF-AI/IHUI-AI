@@ -11,7 +11,10 @@ import { toast } from 'sonner'
 
 import { fetchApi } from '@/lib/api'
 import { Button } from '@ihui/ui-react'
+import { ListPager } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
+
+const PAGE_SIZE = 20
 
 type ReportStatus = 'pending' | 'resolved' | 'all'
 
@@ -48,14 +51,20 @@ function fmt(value: string | null): string {
 
 export default function GenAppReportsPage() {
   const [status, setStatus] = React.useState<ReportStatus>('pending')
+  const [page, setPage] = React.useState(1)
   const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
 
+  // 切换「待处置/已处置/全部」后回到第一页，避免停在筛选结果的空页。
+  React.useEffect(() => {
+    setPage(1)
+  }, [status])
+
   const { data, isLoading, error, refetch, isFetching } = useQuery({
-    queryKey: ['admin', 'gen-app-reports', status],
+    queryKey: ['admin', 'gen-app-reports', status, page],
     queryFn: async () => {
       const res = await fetchApi<ReportList>(
-        `/api/admin/gen-apps/reports?status=${status}&pageSize=100`,
+        `/api/admin/gen-apps/reports?status=${status}&page=${page}&pageSize=${PAGE_SIZE}`,
       )
       if (!res.success) throw new Error(res.error)
       return res.data as ReportList
@@ -99,6 +108,9 @@ export default function GenAppReportsPage() {
     if (!ok) return
     resolve.mutate({ reportId: item.id, action })
   }
+
+  const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6">
@@ -152,8 +164,9 @@ export default function GenAppReportsPage() {
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="font-[weight:inherit] w-full min-w-[640px] text-left text-body">
+        <>
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <table className="font-[weight:inherit] w-full min-w-[640px] text-left text-body">
             <thead className="font-[weight:inherit] bg-slate-50 text-label text-slate-500">
               <tr>
                 <th className="px-4 py-3 font-medium">应用</th>
@@ -232,7 +245,18 @@ export default function GenAppReportsPage() {
               ))}
             </tbody>
           </table>
-        </div>
+          </div>
+          <ListPager
+            summary={`共 ${total} 条`}
+            page={page}
+            totalPages={totalPages}
+            pageLabel={`${page} / ${totalPages}`}
+            prevLabel="上一页"
+            nextLabel="下一页"
+            onPrev={() => setPage((p) => Math.max(1, p - 1))}
+            onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+          />
+        </>
       )}
     </div>
   )

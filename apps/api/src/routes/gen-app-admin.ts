@@ -5,7 +5,7 @@
 // 生成式应用广场举报审核台：管理员查看举报、驳回或强制下架。
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm'
 import { z } from 'zod'
 import {
   genAppJobs,
@@ -125,6 +125,10 @@ export async function genAppAdminRoutes(server: FastifyInstance) {
                 .where(inArray(users.id, reporterIds))
             : []
         const reporterMap = new Map(reporterRows.map((row) => [row.id, row]))
+        const [totalRow] = await tx
+          .select({ total: count() })
+          .from(genAppJobs)
+          .where(where)
 
         return success({
           items: rows.map((row) => {
@@ -145,7 +149,7 @@ export async function genAppAdminRoutes(server: FastifyInstance) {
               finishedAt: row.finishedAt?.toISOString() ?? null,
             }
           }),
-          total: rows.length,
+          total: totalRow?.total ?? 0,
         })
       })
     },
