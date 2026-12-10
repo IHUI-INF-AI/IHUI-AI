@@ -129,8 +129,6 @@
 {"web":"admin/edu/learn/recorded","webPath":"/admin/edu/learn/recorded","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/edu/learn/records","webPath":"/admin/edu/learn/records","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/edu/learn/remind","webPath":"/admin/edu/learn/remind","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/edu/learn/signup-batch","webPath":"/admin/edu/learn/signup-batch","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/edu/learn/signup-batchlesson","webPath":"/admin/edu/learn/signup-batchlesson","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/edu/learn/topics","webPath":"/admin/edu/learn/topics","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/edu/organization","webPath":"/admin/edu/organization","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/edu/platform","webPath":"/admin/edu/platform","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
@@ -229,7 +227,6 @@
 {"web":"admin/oauth-apps","webPath":"/admin/oauth-apps","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/oauth-audit-dashboard","webPath":"/admin/oauth-audit-dashboard","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/oauth/apps","webPath":"/admin/oauth/apps","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/oauth/audit","webPath":"/admin/oauth/audit","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/oauth/tokens","webPath":"/admin/oauth/tokens","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/online-users","webPath":"/admin/online-users","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/operlog","webPath":"/admin/operlog","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
