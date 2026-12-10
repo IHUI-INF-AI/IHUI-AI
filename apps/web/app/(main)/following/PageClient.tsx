@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 import { Users, UserPlus, UserMinus, Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { UserCard } from '@/components/business'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { BackButton, AuthGatePrompt, LogPager } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 interface FollowUser {
@@ -157,27 +157,15 @@ function FollowingContent() {
               })}
             </div>
             {totalPages > 1 && (
-              <div className="flex items-center justify-center gap-3">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="rounded-md border px-3 py-1.5 text-label text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {tc('prevPage')}
-                </button>
-                <span className="text-label text-muted-foreground">
-                  {tc('pageOf', { page, total: totalPages })}
-                </span>
-                <button
-                  type="button"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="rounded-md border px-3 py-1.5 text-label text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {tc('nextPage')}
-                </button>
-              </div>
+              <LogPager
+                summary={tc('pageOf', { page, total: totalPages })}
+                page={page}
+                totalPages={totalPages}
+                onPrev={() => setPage((p) => Math.max(1, p - 1))}
+                onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+                prevLabel={tc('prevPage')}
+                nextLabel={tc('nextPage')}
+              />
             )}
           </div>
         )}

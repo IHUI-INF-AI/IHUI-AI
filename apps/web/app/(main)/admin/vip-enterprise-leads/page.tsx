@@ -10,7 +10,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
+import { BackButton, LogPager } from '@/components/common'
 import { apiOrThrow } from '@/lib/api'
 
 interface EnterpriseLead {
@@ -136,21 +136,17 @@ export default function AdminVipEnterpriseLeadsPage() {
           )}
 
           {totalPages > 1 ? (
-            <div className="flex items-center justify-center gap-2 pt-2">
-              <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                上一页
-              </Button>
-              <span className="font-[weight:inherit] text-body text-text-secondary">
-                {page} / {totalPages}
-              </span>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={page >= totalPages}
-                onClick={() => setPage(page + 1)}
-              >
-                下一页
-              </Button>
+            <div className="pt-2">
+              <LogPager
+                summary=""
+                page={page}
+                totalPages={totalPages}
+                onPrev={() => setPage(page - 1)}
+                onNext={() => setPage(page + 1)}
+                prevLabel="上一页"
+                nextLabel="下一页"
+                pageLabel={`${page} / ${totalPages}`}
+              />
             </div>
           ) : null}
         </CardContent>
