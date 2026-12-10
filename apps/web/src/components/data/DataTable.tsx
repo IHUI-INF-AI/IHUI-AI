@@ -33,6 +33,10 @@ interface DataTableProps<T> {
   loadingRows?: number
   /** 空态自定义（保留业务图标与文案）；不传则用通用「暂无数据」 */
   emptyState?: React.ReactNode
+  /** 整行点击（如进入详情）；操作列按钮需自行 stopPropagation */
+  onRowClick?: (row: T) => void
+  /** 行附加样式，如 cursor-pointer */
+  rowClassName?: string
   className?: string
 }
 
@@ -59,6 +63,8 @@ function DataTableImpl<T>({
   loading = false,
   loadingRows = 3,
   emptyState,
+  onRowClick,
+  rowClassName,
   className,
 }: DataTableProps<T>) {
   const t = useTranslations('dataTable')
@@ -190,9 +196,13 @@ function DataTableImpl<T>({
               </tr>
             ) : (
               sortedData.map(({ row, index }) => (
-                <tr key={rowKey(row, index)} className="transition-colors hover:bg-muted/30">
+                <tr
+                  key={rowKey(row, index)}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  className={cn('transition-colors hover:bg-muted/30', rowClassName)}
+                >
                   {selectable && (
-                    <td className="w-10 px-3 py-2.5">
+                    <td className="w-10 px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
                       <Checkbox
                         checked={selected.has(rowKey(row, index))}
                         onChange={() => toggleRow(row, index)}

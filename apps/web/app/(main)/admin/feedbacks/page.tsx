@@ -20,7 +20,7 @@ import { FeedbackTable } from './FeedbackTable'
 import { FeedbackEditDialog, FeedbackCreateDialog } from './FeedbackDialog'
 import { PAGE_SIZE, EMPTY_CREATE, EMPTY_SEARCH, EMPTY_EDIT_FORM, EXPORT_COLUMNS } from './helpers'
 import type { AdminFeedbackItem, ListData, SearchState, EditForm, CreateForm } from './types'
-import { BackButton, ListPager } from '@/components/common'
+import { BackButton } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
 export default function AdminFeedbacksPage() {
@@ -164,7 +164,6 @@ export default function AdminFeedbacksPage() {
 
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   return (
     <div className="space-y-4 px-4 py-4">
@@ -204,21 +203,13 @@ export default function AdminFeedbacksPage() {
         list={list}
         isLoading={isLoading}
         error={error as Error | null}
+        page={page}
+        pageSize={PAGE_SIZE}
+        total={total}
+        onPageChange={setPage}
         onEdit={openEdit}
         onDelete={handleDelete}
       />
-
-      {totalPages > 1 && (
-        <ListPager
-          summary={`${t('total', { total })} · ${t('pageInfo', { page, totalPages })}`}
-          page={page}
-          totalPages={totalPages}
-          prevLabel={t('prev')}
-          nextLabel={t('next')}
-          onPrev={() => setPage((p) => Math.max(1, p - 1))}
-          onNext={() => setPage((p) => p + 1)}
-        />
-      )}
 
       <FeedbackEditDialog
         open={open}

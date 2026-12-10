@@ -12,14 +12,9 @@ import { Loader2, FileText } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { BackButton, ListPager } from '@/components/common'
+import { BackButton } from '@/components/common'
+import { DataTable, type Column } from '@/components/data'
 import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
   Button,
   Label,
   Select,
@@ -134,7 +129,6 @@ export default function AdminInvoiceApplicationsPage() {
 
   const rows = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const dateFmt = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
     month: '2-digit',
@@ -144,14 +138,71 @@ export default function AdminInvoiceApplicationsPage() {
   })
   const currencyFmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
 
-  const emptyCell = (msg: string, icon = true) => (
-    <TableRow>
-      <TableCell colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
-        {icon && <FileText className="mx-auto mb-2 h-8 w-8 opacity-40" />}
-        {msg}
-      </TableCell>
-    </TableRow>
-  )
+  const columns: Column<InvoiceApplication>[] = [
+    {
+      key: 'invoiceType',
+      title: '发票类型',
+      render: (a) => {
+        const typeLabel =
+          a.invoiceType === 'company'
+            ? '企业'
+            : a.invoiceType === 'personal'
+              ? '个人'
+              : a.invoiceType
+        return (
+          <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium">
+            {typeLabel}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'amount',
+      title: '金额',
+      render: (a) => <span className="font-medium">{currencyFmt.format(Number(a.amount))}</span>,
+    },
+    {
+      key: 'email',
+      title: '邮箱',
+      render: (a) => <span className="text-muted-foreground">{a.email ?? '—'}</span>,
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (a) => {
+        const sc = STATUS_CFG[a.status] ?? STATUS_CFG.pending
+        return (
+          <span
+            className={cn(
+              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              sc.cls,
+            )}
+          >
+            {sc.label}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'createdAt',
+      title: '申请时间',
+      render: (a) => (
+        <span className="text-label text-muted-foreground">
+          {dateFmt.format(new Date(a.createdAt))}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      align: 'right',
+      render: (a) => (
+        <Button size="sm" variant="outline" onClick={() => openStatus(a)}>
+          审核
+        </Button>
+      ),
+    },
+  ]
 
   return (
     <div className="space-y-4 px-4 py-4">
@@ -181,85 +232,23 @@ export default function AdminInvoiceApplicationsPage() {
         ))}
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
-        <Table>
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">发票类型</TableHead>
-              <TableHead className="px-4 py-2.5">金额</TableHead>
-              <TableHead className="px-4 py-2.5">邮箱</TableHead>
-              <TableHead className="px-4 py-2.5">状态</TableHead>
-              <TableHead className="px-4 py-2.5">申请时间</TableHead>
-              <TableHead className="px-4 py-2.5 text-right">操作</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  加载中...
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              emptyCell('接口未配置或加载失败')
-            ) : rows.length === 0 ? (
-              emptyCell('暂无发票申请')
-            ) : (
-              rows.map((a) => {
-                const sc = STATUS_CFG[a.status] ?? STATUS_CFG.pending
-                const typeLabel =
-                  a.invoiceType === 'company'
-                    ? '企业'
-                    : a.invoiceType === 'personal'
-                      ? '个人'
-                      : a.invoiceType
-                return (
-                  <TableRow key={a.id} className="hover:bg-muted/30">
-                    <TableCell className="px-4 py-2.5">
-                      <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium">
-                        {typeLabel}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 font-medium">
-                      {currencyFmt.format(Number(a.amount))}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 text-muted-foreground">
-                      {a.email ?? '—'}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                          sc.cls,
-                        )}
-                      >
-                        {sc.label}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                      {dateFmt.format(new Date(a.createdAt))}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 text-right">
-                      <Button size="sm" variant="outline" onClick={() => openStatus(a)}>
-                        审核
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      <ListPager
-        summary={`共 ${total} 条`}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={error ? [] : rows}
+        rowKey={(a) => a.id}
+        loading={isLoading}
+        emptyState={
+          error ? (
+            <div className="text-destructive">接口未配置或加载失败</div>
+          ) : (
+            <div className="py-3">
+              <FileText className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              暂无发票申请
+            </div>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
 
       <Dialog open={!!target} onOpenChange={(o) => (!o && !mut.isPending ? closeDialog() : null)}>
