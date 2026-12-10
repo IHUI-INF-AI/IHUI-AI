@@ -60,6 +60,10 @@ export const vueToNextRedirects = [
   { source: '/admin/org/department', destination: '/admin/auth-dept', permanent: true },
   { source: '/admin/learn/lesson', destination: '/admin/edu/learn', permanent: true },
   { source: '/admin/learn/signup', destination: '/admin/learn/signups', permanent: true },
+  // 2026-12-11 旧课程/证书入口直接落到真页,不再经过 /edu/courses、/certificate 两道跳转壳。
+  { source: '/edu/learn', destination: '/learn', permanent: true },
+  { source: '/edu/courses', destination: '/learn', permanent: true },
+  { source: '/edu/certificates', destination: '/certificate/verify', permanent: true },
   { source: '/admin/exam/list', destination: '/admin/edu/exam', permanent: true },
   { source: '/admin/exam/question', destination: '/admin/edu/exam/questions', permanent: true },
   // 2026-12-06:后台旧前缀与教育/系统规范页一对一直达,去掉“旧地址→旧页→规范页”的二段跳。
@@ -111,7 +115,6 @@ export const vueToNextRedirects = [
   { source: '/admin/setting/carousel', destination: '/admin/carousel', permanent: true },
   { source: '/admin/setting/agreement', destination: '/admin/agreements', permanent: true },
   { source: '/admin/sms/template', destination: '/admin/sms', permanent: true },
-  { source: '/edu/learn', destination: '/edu/courses', permanent: true },
   { source: '/edu/learn/detail/:courseId', destination: '/edu/courses/:courseId', permanent: true },
   { source: '/edu/learn/certificate', destination: '/certificate/verify', permanent: true },
   { source: '/edu/member', destination: '/student', permanent: true },
@@ -125,7 +128,7 @@ export const vueToNextRedirects = [
   { source: '/chat-history', destination: '/chat/history', permanent: true },
   { source: '/about/contact-us', destination: '/about', permanent: true },
   { source: '/about/news-center', destination: '/news', permanent: true },
-  { source: '/courses', destination: '/edu/courses', permanent: true },
+  { source: '/courses', destination: '/learn', permanent: true },
   { source: '/courses/:id', destination: '/edu/courses/:id', permanent: true },
   { source: '/ask', destination: '/asks', permanent: true },
   { source: '/ask/:id', destination: '/asks/:id', permanent: true },
@@ -205,6 +208,16 @@ export const vueToNextRedirects = [
   { source: '/user/ask', destination: '/student/my-asks', permanent: true },
   { source: '/user/circle', destination: '/student/my-circles', permanent: true },
   { source: '/user/resource', destination: '/student/my-resources', permanent: true },
+  // 2026-12-11 个人中心重复实现继续收敛:
+  // 学习记录(最多 100 条、无分页)并入学员中心「我的课程」(同 lessonSignUps,带封面/分页/状态);
+  // 考试记录(无总分/无详情)并入会员中心「考试记录」(同 getMyRecords,带分页与成绩详情)。
+  { source: '/user/learn-record', destination: '/student/my-lessons', permanent: true },
+  { source: '/user/exam', destination: '/member/exam/record', permanent: true },
+  // 会员中心四个 404 墓碑改为 308 到全站真页,旧书签不再撞死链。
+  { source: '/member/favorites', destination: '/favorites', permanent: true },
+  { source: '/member/feedback', destination: '/feedback', permanent: true },
+  { source: '/member/help', destination: '/help', permanent: true },
+  { source: '/member/settings', destination: '/settings', permanent: true },
   // 2026-12-11 教育报表收敛:学习进度与课程学习报表同接口同数据,排行榜无任何后端接口。
   // 前者归一到真实课程报表,后者归一到真实学员报表。
   {

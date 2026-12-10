@@ -196,18 +196,19 @@ const MESSAGES_CHILDREN: NavItem[] = [
 /** /user 13 项作为 /user/profile 的三级子菜单 */
 const USER_CHILDREN: NavItem[] = [
   { href: '/user/profile', labelKey: 'userProfile', icon: User },
-  { href: '/user/security', labelKey: 'userSecurity', icon: Shield },
+  { href: '/settings/login-security', labelKey: 'userSecurity', icon: Shield },
   { href: '/notifications', labelKey: 'userNotifications', icon: Bell },
   { href: '/user/realname', labelKey: 'userRealname', icon: ShieldCheck },
   { href: '/user/subscription', labelKey: 'userSubscription', icon: CreditCard },
-  // 2026-08-30 注:学习记录明细列表(API /api/learn/records,逐条课程记录),与 /edu/progress 不同(后者为聚合统计仪表盘),两者均保留
-  { href: '/user/learn-record', labelKey: 'userLearnRecord', icon: BookOpen },
+  // 2026-08-30 注:学习进度聚合统计仪表盘(API /api/edu/progress,总学时/周时长/分类进度),与
+  // /student/my-lessons(逐条报名课程,带封面/分页/状态)不同,两者均保留
+  { href: '/student/my-lessons', labelKey: 'userLearnRecord', icon: BookOpen },
   { href: '/comments', labelKey: 'userComment', icon: MessageSquare },
   { href: '/following?tab=followers', labelKey: 'userFans', icon: Users },
   { href: '/student/my-asks', labelKey: 'userAsk', icon: HelpCircle },
   { href: '/student/my-circles', labelKey: 'userCircle', icon: CircleIcon },
   { href: '/student/my-resources', labelKey: 'userResource', icon: FolderOpen },
-  { href: '/user/exam', labelKey: 'userExam', icon: FileCheck },
+  { href: '/member/exam/record', labelKey: 'userExam', icon: FileCheck },
   { href: '/user/sign-up', labelKey: 'userSignUp', icon: ClipboardList },
 ]
 
@@ -299,7 +300,7 @@ const EDU_ITEMS: NavItem[] = [
   // 学习工具
   { href: '/edu/notes', labelKey: 'eduNotes', icon: NotebookPen },
   { href: '/edu/qa', labelKey: 'eduQa', icon: HelpCircle },
-  // 2026-08-30 注:学习进度聚合统计仪表盘(API /api/edu/progress,总学时/周时长/分类进度),与 /user/learn-record 不同(后者为逐条学习记录明细),两者均保留
+  // 2026-08-30 注:学习进度聚合统计仪表盘(API /api/edu/progress,总学时/周时长/分类进度),与 /student/my-lessons(逐条报名课程)不同,两者均保留
   { href: '/edu/progress', labelKey: 'eduProgress', icon: BarChart3 },
   // 2026-08-11 家长端入口(家长-学生绑定管理 + 孩子数据查看)
   { href: '/edu/parent', labelKey: 'eduParentPortal', icon: UsersRound, quick: true },

@@ -699,11 +699,7 @@
 // input: apps/web/app/(main)/member/dashboard/page.tsx 23c90c18230bc6d287e7af274004adaa0612dd3c33633aba298cb71e305ef496
 // input: apps/web/app/(main)/member/exam/record/page.tsx c7b9c4c1429547d45c60ab1727f59085f00dfff5abbcf913622c2a7a09ad3d08
 // input: apps/web/app/(main)/member/exam/sign-up/page.tsx a7a9ac07e3dc799b6369ea3be295af0e9a4c95308fa4b349086a846f71c2d4b1
-// input: apps/web/app/(main)/member/favorites/page.tsx 87bfaf387f17bc16da13e29182ff22da3386c2b9d0999ce0a008454af83cbbb5
-// input: apps/web/app/(main)/member/feedback/page.tsx 3023b526559d029be092dc31a87c21b72c0f3b2d93f0e3e1d31348c60cb468c6
-// input: apps/web/app/(main)/member/help/page.tsx c6fef240935f755d5fffca87c6d5900766bf23d10b913a13c10f28451897a551
 // input: apps/web/app/(main)/member/history/page.tsx ab2065350d5aaad0a661d4d8b26992b1d405b562125aa9d6d057b6953b84dcd3
-// input: apps/web/app/(main)/member/settings/page.tsx 3a0fb7da21093eaf906beb955b7e730c7fa9ba2870db9117b6f2f581578d5070
 // input: apps/web/app/(main)/members/page.tsx dd7ecafa52a4019314119737672cb22433af4d39ef93ffb8df5501f01d541e4c
 // input: apps/web/app/(main)/memory-manager/page.tsx 6be8d253b99e384b8be559d28d8828ed22f7af5ac7d7e735b39dcf4d475f2e2a
 // input: apps/web/app/(main)/memory/[id]/page.tsx aa87c22226e7b4f4618429c44041536bd60b8774b1a7109580b93eadb0363876
@@ -880,10 +876,8 @@
 // input: apps/web/app/(main)/use-cases/sales/page.tsx f7bc048e2dbb01b038ee0d56da966b7299a315f0962778fca24fb4bf1a40c15e
 // input: apps/web/app/(main)/user/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/user/comment/page.tsx a7f783fae5508533de3f7fbe3b6583245675b85effe624cfbb7852a1841ac0dd
-// input: apps/web/app/(main)/user/exam/page.tsx 8ae94d55bab9392dd8a01d7d1bf501e80eb43ee4b444d9376f407d9e1b5bd1e5
 // input: apps/web/app/(main)/user/fans/page.tsx 6fd5c76f4f0133ea182df6e77f9046a8b6615bad862450b027ee46b3788b330b
 // input: apps/web/app/(main)/user/follow/page.tsx a62775f2c9ac0b6a6edc5df211c98f382d04bd7fcfa8397cb3cb5bda8a67a071
-// input: apps/web/app/(main)/user/learn-record/page.tsx 86086473d5f4e089fed4611a75a053b95c186ac867de223f7cd80b641c5aee63
 // input: apps/web/app/(main)/user/profile/page.tsx a4b6bbcdf4400facaf845f78e2ab9fa23f4b496bad95ddf959f033973b014948
 // input: apps/web/app/(main)/user/qr-code/page.tsx e06e8d8b6465fc55882ba873910862cb81498829654a6e42d9f2231358b55e8d
 // input: apps/web/app/(main)/user/realname/page.tsx 3af217a8efcf168cd6d85805402c92b13af922314d6e45271e73bf726055e11b
@@ -1644,11 +1638,7 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/member/dashboard', param: false, group: 'member' },
   { path: '/member/exam/record', param: false, group: 'member' },
   { path: '/member/exam/sign-up', param: false, group: 'member' },
-  { path: '/member/favorites', param: false, group: 'member' },
-  { path: '/member/feedback', param: false, group: 'member' },
-  { path: '/member/help', param: false, group: 'member' },
   { path: '/member/history', param: false, group: 'member' },
-  { path: '/member/settings', param: false, group: 'member' },
   { path: '/members', param: false, group: 'members' },
   { path: '/memory', param: false, group: 'memory' },
   { path: '/memory-manager', param: false, group: 'memory-manager' },
@@ -1827,10 +1817,8 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/use-cases/sales', param: false, group: 'use-cases' },
   { path: '/user/:id', param: true, group: 'user' },
   { path: '/user/comment', param: false, group: 'user' },
-  { path: '/user/exam', param: false, group: 'user' },
   { path: '/user/fans', param: false, group: 'user' },
   { path: '/user/follow', param: false, group: 'user' },
-  { path: '/user/learn-record', param: false, group: 'user' },
   { path: '/user/profile', param: false, group: 'user' },
   { path: '/user/qr-code', param: false, group: 'user' },
   { path: '/user/realname', param: false, group: 'user' },
