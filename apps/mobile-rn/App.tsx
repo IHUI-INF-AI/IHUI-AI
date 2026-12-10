@@ -66,6 +66,7 @@ import { RN_FONT_FAMILIES, type RnThemeTokens } from '@ihui/design-tokens'
 import { isVideoImmersive, subscribeVideoImmersive } from './src/lib/video-immersive'
 import type { LoginResult } from '@ihui/api-client'
 import { GlobalFloatBox } from './src/components/GlobalFloatBox'
+import { shouldHideGlobalFloatBox } from './src/lib/float-box-visibility'
 import { InkBackdrop } from './src/components/InkBackdrop'
 import { HostToastLayer } from './src/host/HostToastLayer'
 import { PrivacyPolicyModal } from './src/components/PrivacyPolicyModal'
@@ -682,8 +683,10 @@ function AppContent() {
               未登录时这三个功能页不在导航器里(token 条件分支),先引导到登录页。
               2026-10-25 修启动即崩:i18n 扫尾批给它加了 useI18n(accessibilityLabel 取译文),
               却仍挂在本 Provider 之外 ⇒ release 包一启动即抛 useI18n 上下文错误
-              (AppConfirmHost 同型问题的第二次发生,真机 boot 崩溃栈实证)。 */}
-          {immersiveWebview ? null : (
+              (AppConfirmHost 同型问题的第二次发生,真机 boot 崩溃栈实证)。
+              2026-12-10 再收一处:会话页(Route 'Master')不挂 —— 收起态竖条正好压住
+              聊天输入行的发送键(横屏 1640 实测),判据单源 src/lib/float-box-visibility.ts。 */}
+          {immersiveWebview || shouldHideGlobalFloatBox(focusedRoute) ? null : (
             <GlobalFloatBox
               onPromote={() => goFloat('Promote')}
               onConsult={() => goFloat('CustomerService')}
