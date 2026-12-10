@@ -1,6 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { Tappable } from '@ihui/ui-native'
 
 /**
  * 「我的任务」的一张任务卡（2026-12-10 O76 第三十一刀），从屏内列表体原样抽出。
@@ -9,7 +10,7 @@
  * 取数、暂停继续、详情弹窗全部经回调交回宿主与屏本体。
  */
 import { Activity, ChevronDown, ChevronRight, GitBranchPlus } from 'lucide-react-native'
-import { ActivityIndicator, Pressable, Text, View, type ViewStyle } from 'react-native'
+import { ActivityIndicator, Text, View, type ViewStyle } from 'react-native'
 import {
   isMasterRunActive,
   masterStatusLabel,
@@ -56,152 +57,151 @@ export function MasterTaskCard({
   onToggle: (run: MasterRunView) => void
   onControl: (runId: string, action: 'pause' | 'resume' | 'stop') => void
 }) {
-  
-    const tone = masterStatusTone(run.status)
-    const expanded = expandedId === run.id
-    const active = isMasterRunActive(run.status)
-    const goal = stripInternalIds(run.goal || run.definitionName || '')
-    const mine = steps[run.id] ?? []
-    return (
-      <Pressable
-        key={run.id}
-        onPress={() => (onSelectRun ? onSelectRun(run) : void onToggle(run))}
-        style={styles.card as ViewStyle}
-        accessibilityRole="button"
-      >
-        <View style={styles.cardTop}>
-          <View style={[styles.badge, { backgroundColor: toneBg(tk, tone) }]}>
-            <View style={[styles.dot, { backgroundColor: toneColor(tk, tone) }]} />
-            <Text style={[styles.badgeText, { color: toneColor(tk, tone) }]}>
-              {masterStatusLabel(run.status)}
-            </Text>
-          </View>
-          {active ? <Activity size={13} color={toneColor(tk, tone)} style={styles.pulse} /> : null}
-          <Text style={styles.time}>{shortTime(run.createdAt, locale)}</Text>
+  const tone = masterStatusTone(run.status)
+  const expanded = expandedId === run.id
+  const active = isMasterRunActive(run.status)
+  const goal = stripInternalIds(run.goal || run.definitionName || '')
+  const mine = steps[run.id] ?? []
+  return (
+    <Tappable
+      key={run.id}
+      onPress={() => (onSelectRun ? onSelectRun(run) : void onToggle(run))}
+      style={styles.card as ViewStyle}
+      accessibilityRole="button"
+    >
+      <View style={styles.cardTop}>
+        <View style={[styles.badge, { backgroundColor: toneBg(tk, tone) }]}>
+          <View style={[styles.dot, { backgroundColor: toneColor(tk, tone) }]} />
+          <Text style={[styles.badgeText, { color: toneColor(tk, tone) }]}>
+            {masterStatusLabel(run.status)}
+          </Text>
         </View>
+        {active ? <Activity size={13} color={toneColor(tk, tone)} style={styles.pulse} /> : null}
+        <Text style={styles.time}>{shortTime(run.createdAt, locale)}</Text>
+      </View>
 
-        <Text style={styles.goal} numberOfLines={expanded ? undefined : 3}>
-          {goal}
+      <Text style={styles.goal} numberOfLines={expanded ? undefined : 3}>
+        {goal}
+      </Text>
+
+      <View style={styles.metaRow}>
+        <Text style={styles.metaItem}>
+          {readableAgentName(run.metadata?.leadAgent) || t('masterTasks.agentFallback')}
         </Text>
-
-        <View style={styles.metaRow}>
+        {run.artifactCount > 0 ? (
           <Text style={styles.metaItem}>
-            {readableAgentName(run.metadata?.leadAgent) || t('masterTasks.agentFallback')}
-          </Text>
-          {run.artifactCount > 0 ? (
-            <Text style={styles.metaItem}>
-              {t('masterTasks.artifacts', { count: run.artifactCount })}
-            </Text>
-          ) : null}
-          {run.metadata?.conversationTaskIndex !== null &&
-          run.metadata?.conversationTaskIndex !== undefined ? (
-            <Text style={styles.metaItem}>#{run.metadata.conversationTaskIndex}</Text>
-          ) : null}
-        </View>
-
-        {run.errorMessage ? (
-          <Text style={styles.errorLine} numberOfLines={2}>
-            {stripInternalIds(run.errorMessage)}
+            {t('masterTasks.artifacts', { count: run.artifactCount })}
           </Text>
         ) : null}
-        {controlError?.runId === run.id ? (
-          <Text style={styles.errorLine}>{controlError.message}</Text>
+        {run.metadata?.conversationTaskIndex !== null &&
+        run.metadata?.conversationTaskIndex !== undefined ? (
+          <Text style={styles.metaItem}>#{run.metadata.conversationTaskIndex}</Text>
         ) : null}
+      </View>
 
-        {expanded ? (
-          <View style={styles.steps}>
-            <View style={styles.stepsHead}>
-              <GitBranchPlus size={12} color={tk.text.secondary} />
-              <Text style={styles.stepsTitle}>{t('masterTasks.steps')}</Text>
-            </View>
-            {stepsLoading === run.id ? (
-              <View style={styles.stepRow}>
-                <ActivityIndicator size="small" color={tk.text.secondary} />
-                <Text style={styles.stepText}>{t('masterTasks.loadingSteps')}</Text>
-              </View>
-            ) : mine.length === 0 ? (
-              <Text style={styles.stepEmpty}>{t('masterTasks.noSteps')}</Text>
-            ) : (
-              mine.slice(0, 24).map((step, idx) => (
-                <View key={`${run.id}-${idx}`} style={styles.stepRow}>
-                  <ChevronRight size={12} color={tk.text.tertiary} />
-                  <Text style={styles.stepText} numberOfLines={1}>
-                    {readableAgentName(step.agent) || t('masterTasks.agentFallback')}
-                  </Text>
-                  {step.status ? (
-                    <Text style={styles.stepStatus}>{masterStatusLabel(step.status)}</Text>
-                  ) : null}
-                  {step.durationMs ? (
-                    <Text style={styles.stepDuration}>{fmtDuration(step.durationMs, locale)}</Text>
-                  ) : null}
-                </View>
-              ))
-            )}
+      {run.errorMessage ? (
+        <Text style={styles.errorLine} numberOfLines={2}>
+          {stripInternalIds(run.errorMessage)}
+        </Text>
+      ) : null}
+      {controlError?.runId === run.id ? (
+        <Text style={styles.errorLine}>{controlError.message}</Text>
+      ) : null}
+
+      {expanded ? (
+        <View style={styles.steps}>
+          <View style={styles.stepsHead}>
+            <GitBranchPlus size={12} color={tk.text.secondary} />
+            <Text style={styles.stepsTitle}>{t('masterTasks.steps')}</Text>
           </View>
-        ) : null}
+          {stepsLoading === run.id ? (
+            <View style={styles.stepRow}>
+              <ActivityIndicator size="small" color={tk.text.secondary} />
+              <Text style={styles.stepText}>{t('masterTasks.loadingSteps')}</Text>
+            </View>
+          ) : mine.length === 0 ? (
+            <Text style={styles.stepEmpty}>{t('masterTasks.noSteps')}</Text>
+          ) : (
+            mine.slice(0, 24).map((step, idx) => (
+              <View key={`${run.id}-${idx}`} style={styles.stepRow}>
+                <ChevronRight size={12} color={tk.text.tertiary} />
+                <Text style={styles.stepText} numberOfLines={1}>
+                  {readableAgentName(step.agent) || t('masterTasks.agentFallback')}
+                </Text>
+                {step.status ? (
+                  <Text style={styles.stepStatus}>{masterStatusLabel(step.status)}</Text>
+                ) : null}
+                {step.durationMs ? (
+                  <Text style={styles.stepDuration}>{fmtDuration(step.durationMs, locale)}</Text>
+                ) : null}
+              </View>
+            ))
+          )}
+        </View>
+      ) : null}
 
-        <View style={styles.cardFoot}>
-          {onControlRun && active ? (
-            <>
-              {run.status === 'paused' ? (
-                <Pressable
-                  onPress={() => void onControl(run.id, 'resume')}
-                  disabled={controlBusy !== ''}
-                  style={styles.footAction as ViewStyle}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.footActionText}>{t('masterTasks.resume')}</Text>
-                </Pressable>
-              ) : (
-                <Pressable
-                  onPress={() => void onControl(run.id, 'pause')}
-                  disabled={controlBusy !== ''}
-                  style={styles.footAction as ViewStyle}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.footActionText}>{t('masterTasks.pause')}</Text>
-                </Pressable>
-              )}
-              <Pressable
-                onPress={() => void onControl(run.id, 'stop')}
+      <View style={styles.cardFoot}>
+        {onControlRun && active ? (
+          <>
+            {run.status === 'paused' ? (
+              <Tappable
+                onPress={() => void onControl(run.id, 'resume')}
                 disabled={controlBusy !== ''}
                 style={styles.footAction as ViewStyle}
                 accessibilityRole="button"
               >
-                <Text style={[styles.footActionText, { color: tk.danger.deepText }]}>
-                  {t('masterTasks.stop')}
-                </Text>
-              </Pressable>
-            </>
-          ) : null}
-          {onInspect ? (
-            <Pressable
-              onPress={() => onInspect(run)}
+                <Text style={styles.footActionText}>{t('masterTasks.resume')}</Text>
+              </Tappable>
+            ) : (
+              <Tappable
+                onPress={() => void onControl(run.id, 'pause')}
+                disabled={controlBusy !== ''}
+                style={styles.footAction as ViewStyle}
+                accessibilityRole="button"
+              >
+                <Text style={styles.footActionText}>{t('masterTasks.pause')}</Text>
+              </Tappable>
+            )}
+            <Tappable
+              onPress={() => void onControl(run.id, 'stop')}
+              disabled={controlBusy !== ''}
               style={styles.footAction as ViewStyle}
               accessibilityRole="button"
             >
-              <Text style={styles.footActionText}>{t('masterTasks.inspect')}</Text>
-            </Pressable>
-          ) : null}
-          {onSelectRun ? (
-            <Text style={styles.openHint}>{t('masterTasks.open')}</Text>
-          ) : (
-            <Pressable
-              onPress={() => void onToggle(run)}
-              style={styles.footAction as ViewStyle}
-              accessibilityRole="button"
-            >
-              <ChevronDown
-                size={13}
-                color={tk.text.secondary}
-                style={expanded ? styles.rotated : undefined}
-              />
-              <Text style={styles.expandText}>
-                {expanded ? t('masterTasks.collapse') : t('masterTasks.expand')}
+              <Text style={[styles.footActionText, { color: tk.danger.deepText }]}>
+                {t('masterTasks.stop')}
               </Text>
-            </Pressable>
-          )}
-        </View>
-      </Pressable>
-    )
-  }
+            </Tappable>
+          </>
+        ) : null}
+        {onInspect ? (
+          <Tappable
+            onPress={() => onInspect(run)}
+            style={styles.footAction as ViewStyle}
+            accessibilityRole="button"
+          >
+            <Text style={styles.footActionText}>{t('masterTasks.inspect')}</Text>
+          </Tappable>
+        ) : null}
+        {onSelectRun ? (
+          <Text style={styles.openHint}>{t('masterTasks.open')}</Text>
+        ) : (
+          <Tappable
+            onPress={() => void onToggle(run)}
+            style={styles.footAction as ViewStyle}
+            accessibilityRole="button"
+          >
+            <ChevronDown
+              size={13}
+              color={tk.text.secondary}
+              style={expanded ? styles.rotated : undefined}
+            />
+            <Text style={styles.expandText}>
+              {expanded ? t('masterTasks.collapse') : t('masterTasks.expand')}
+            </Text>
+          </Tappable>
+        )}
+      </View>
+    </Tappable>
+  )
+}
