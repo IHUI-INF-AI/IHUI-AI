@@ -20,18 +20,18 @@ import {
   Platform,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native'
-import type { TextInput } from 'react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { escapeRegExp, searchMessages } from '@ihui/shared/utils/message-search'
 import { X } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native'
-import { currentRnTheme, tokens } from '../../theme/active-tokens'
+import { tokens } from '../../theme/active-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../../lib/use-dialog-height'
 import type { TFunction } from '@ihui/types'
-import { EmptyState, TextField } from '@ihui/rn-app'
+import { EmptyState } from '@ihui/rn-app'
 
 export interface ChatSearchMessage {
   id: string
@@ -56,6 +56,7 @@ export function ChatSearchModal({
   onSelectMessage,
 }: ChatSearchModalProps) {
   const [query, setQuery] = useState('')
+  const [focused, setFocused] = useState(false)
   const inputRef = useRef<TextInput>(null)
   // 有滚动列表的弹层:固定高度 + 上限配对,给 FlatList 确定测量边界。
   const dialogHeightStyle = useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.businessForm)
@@ -97,12 +98,13 @@ export function ChatSearchModal({
             </Tappable>
           </View>
 
-          <TextField
+          <TextInput
             ref={inputRef}
-            colorScheme={currentRnTheme()}
-            style={styles.searchField}
+            style={[styles.input, focused && styles.inputFocused]}
             value={query}
             onChangeText={setQuery}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             placeholder={t('chat.searchPlaceholder')}
             placeholderTextColor={tokens.text.secondary}
             returnKeyType="search"
@@ -201,7 +203,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
-  searchField: {
+  input: {
     height: rnControlHeight.touch,
     flexShrink: 0,
     borderRadius: rnRadius.md,
@@ -211,6 +213,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     fontSize: rnType.body.size,
     color: tokens.text.primary,
+  },
+  inputFocused: {
+    borderColor: tokens.text.primary,
   },
   count: {
     marginTop: rnSpacing.xs,

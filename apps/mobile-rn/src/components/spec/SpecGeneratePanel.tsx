@@ -431,7 +431,6 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
         <Text className="mt-3 text-xs font-medium text-neutral-500 dark:text-neutral-400">
           {t('spec.workspaceLabel')}
         </Text>
-        {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
         <TextInput
           value={workspacePath}
           onChangeText={setWorkspacePath}
@@ -482,7 +481,6 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           })}
         </View>
 
-        {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
         {scopeType !== 'workspace' ? (
           <TextInput
             value={scopePath}
@@ -841,7 +839,6 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   )
                 })}
               </View>
-              {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
               <TextInput
                 value={requirement}
                 onChangeText={setRequirement}

@@ -23,7 +23,7 @@ import {
   X,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { CloseButton, SearchInput, TapTarget } from '@ihui/ui-react'
+import { CloseButton, SearchInput } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import {
@@ -465,7 +465,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
         </div>
         <div className="flex items-center gap-0.5">
           {/* 控制帧 `reload_skills`:运行时热重载磁盘上的 SKILL.md(用户改完不必重启服务) */}
-          <TapTarget
+          <button
             type="button"
             onClick={() => void handleReloadSkills()}
             disabled={reloading}
@@ -480,9 +480,9 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
               <RefreshCw className="h-3 w-3" />
             )}
             <span>{reloading ? t('reloadSkillsRunning') : t('reloadSkills')}</span>
-          </TapTarget>
+          </button>
           {/* 控制帧 `reload_plugins`:重扫插件面 + 回灌最新命令列表(与上面「重载技能」分工不同) */}
-          <TapTarget
+          <button
             type="button"
             onClick={() => void handleReloadPlugins()}
             disabled={pluginsReloading}
@@ -497,9 +497,9 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
               <RefreshCw className="h-3 w-3" />
             )}
             <span>{pluginsReloading ? t('reloadPluginsRunning') : t('reloadPlugins')}</span>
-          </TapTarget>
+          </button>
           {isAuthenticated && (
-            <TapTarget
+            <button
               type="button"
               onClick={() => {
                 setEditing(null)
@@ -509,7 +509,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
             >
               <Plus className="h-3 w-3" />
               <span>{t('create')}</span>
-            </TapTarget>
+            </button>
           )}
         </div>
       </div>
@@ -634,7 +634,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
       {/* Tab 栏 */}
       <div className="flex items-center gap-0.5 overflow-x-auto rounded-md bg-muted/50 p-0.5">
         {TABS.map((tab) => (
-          <TapTarget
+          <button
             key={tab.key}
             type="button"
             onClick={() => setActiveTab(tab.key)}
@@ -646,7 +646,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
             )}
           >
             {t(tab.labelKey)}
-          </TapTarget>
+          </button>
         ))}
       </div>
 
@@ -726,7 +726,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
             {filteredBuiltin.map((skill) => {
               const Icon = skill.icon
               return (
-                <TapTarget
+                <button
                   key={skill.id}
                   type="button"
                   onClick={() => handlePickBuiltin(skill)}
@@ -747,7 +747,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
                       {skill.desc}
                     </div>
                   </div>
-                </TapTarget>
+                </button>
               )
             })}
           </>
@@ -899,30 +899,30 @@ function CustomSkillItem({
         </div>
       </button>
       <div className="flex shrink-0 items-center gap-0.5">
-        <TapTarget
+        <button
           type="button"
           onClick={() => onToggleEnabled(!skill.enabled)}
           aria-label={skill.enabled ? t('disable') : t('enable')}
           className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           {skill.enabled ? <X className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
-        </TapTarget>
-        <TapTarget
+        </button>
+        <button
           type="button"
           onClick={onEdit}
           aria-label={t('edit')}
           className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <Pencil className="h-3 w-3" />
-        </TapTarget>
-        <TapTarget
+        </button>
+        <button
           type="button"
           onClick={onDelete}
           aria-label={t('delete')}
           className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
         >
           <Trash2 className="h-3 w-3" />
-        </TapTarget>
+        </button>
       </div>
     </div>
   )
@@ -964,14 +964,14 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
         <span className="text-size-caption font-medium text-foreground">
           {skill ? t('editTitle') : t('createTitle')}
         </span>
-        <TapTarget
+        <button
           type="button"
           onClick={onCancel}
           aria-label={t('cancel')}
           className="flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <X className="h-3 w-3" />
-        </TapTarget>
+        </button>
       </div>
       <input
         type="text"
@@ -1019,13 +1019,13 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
         className="thin-scroll w-full resize-none rounded-md border border-border bg-background px-2 py-1 text-label leading-snug outline-none focus:border-foreground/20"
       />
       <div className="flex items-center justify-end gap-1">
-        <TapTarget
+        <button
           type="button"
           onClick={onCancel}
           className="rounded-md px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           {t('cancel')}
-        </TapTarget>
+        </button>
         <button
           type="button"
           onClick={handleSave}
@@ -1061,7 +1061,7 @@ function AiSkillItem({ skill, onPick }: AiSkillItemProps) {
         ? tp('categoryCode')
         : tp('categoryMedia')
   return (
-    <TapTarget
+    <button
       type="button"
       onClick={onPick}
       className={cn(
@@ -1098,7 +1098,7 @@ function AiSkillItem({ skill, onPick }: AiSkillItemProps) {
           </div>
         )}
       </div>
-    </TapTarget>
+    </button>
   )
 }
 
@@ -1303,13 +1303,13 @@ export function AiSkillInvokeDialog({
         </div>
       )}
       <div className="flex items-center justify-end gap-1">
-        <TapTarget
+        <button
           type="button"
           onClick={onCancel}
           className="rounded-md px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           {t('invokeBackToList')}
-        </TapTarget>
+        </button>
         <button
           type="button"
           onClick={handleSubmit}
@@ -1384,13 +1384,13 @@ export function AiSkillResultDialog({
         </div>
       )}
       <div className="flex items-center justify-end gap-1">
-        <TapTarget
+        <button
           type="button"
           onClick={onClose}
           className="rounded-md px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           {t('invokeBackToList')}
-        </TapTarget>
+        </button>
         {result.ok && onSendToChat && (
           <button
             type="button"
