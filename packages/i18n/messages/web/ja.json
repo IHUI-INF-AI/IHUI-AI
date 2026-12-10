@@ -10140,6 +10140,7 @@
     },
     "envInfoButton": "環境情報",
     "expandConversation": "会話を展開",
+    "autoCollapsedHint": "折りたたみました ↑ で展開",
     "collapsePanel": "入力バーに折りたたむ",
     "maximizeFloat": "パネルを最大化",
     "restoreFloat": "パネルを元に戻す",

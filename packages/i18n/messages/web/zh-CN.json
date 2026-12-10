@@ -10107,6 +10107,7 @@
     },
     "envInfoButton": "环境信息",
     "expandConversation": "展开对话",
+    "autoCollapsedHint": "已收起,点 ↑ 展开",
     "collapsePanel": "收起成输入条",
     "maximizeFloat": "最大化浮窗",
     "restoreFloat": "还原浮窗",

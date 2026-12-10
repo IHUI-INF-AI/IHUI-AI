@@ -461,7 +461,13 @@ const aiPricingRoutes: FastifyPluginAsync = async (server) => {
       .where(or(eq(aiPricing.modelId, model), ilike(aiPricing.modelId, `%/${bare}`)))
       .limit(500)
     const row = pickCurrentPricingRow(rows, model, bare)
-    if (!row) return reply.status(404).send(error(404, '模型定价不存在'))
+    if (!row) {
+      // 2026-12-10:未收录不再回 404。
+      // 按模型名探价目是常态,本地模型(qwen3.5:4b 这类 ollama 命名)与新上线模型本来就
+      // 没有价目行;回 404 会让浏览器控制台留一条红、也会把「没价目」读成「接口挂了」。
+      // 语义上「未收录」不是「资源不存在」,如实回 200 + data:null,调用方按 null 处理。
+      return reply.send(success(null))
+    }
     const { vendor, label } = detectVendor(row.modelId)
     return reply.send(
       success({

@@ -10111,6 +10111,7 @@
     },
     "envInfoButton": "Environment Info",
     "expandConversation": "Expand Conversation",
+    "autoCollapsedHint": "Collapsed — click ↑ to expand",
     "collapsePanel": "Collapse to input bar",
     "maximizeFloat": "Maximize panel",
     "restoreFloat": "Restore panel",

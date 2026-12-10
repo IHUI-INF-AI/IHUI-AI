@@ -487,8 +487,8 @@ T1 判的是**工作树**(不是 HEAD 面),所以「本轮哪些包真的需要�
 - **判什么**:共享屏(`packages/app/src`)、RN 壳(`apps/mobile-rn/src`)、`packages/ui-native/src`、共享 UI spec(`packages/shared/src`)、小程序(`apps/miniapp-taro/src`)、Web(`apps/web/app` + `apps/web/src`)、`packages/ui-react/src`、扩展端(`apps/extension/entrypoints`)里再出现 `fontSize` 裸数值 / px / rpx 字面量 / `rpx(n)` / `toUnit(n)` / JSX `fontSize={字面量}` / 三元里的 `'Npx'` / Tailwind 任意 `text-[Npx|Nrpx|Nrem]` / 未映射的 `text-7xl|8xl|9xl` / CSS 裸 `font-size: Npx|rpx|rem|em|%|pt`、`font-weight` 数字/关键字、`font-family` 裸栈、`font-style` 关键字、TS/TSX 字符串内联 CSS 的 `font-size: N…`、`font-weight: N|bold`、`font-family:` 裸栈、`font: Npx/…` 简写、`const *_FONT* = 数字`、`fontWeight` 数值或 `'bold'` / `'normal'`、`fontFamily` 字符串、`fontStyle` 字符串、`fontSize: rnGeometry.text*`,即红。唯一源:字号 `rnType` / `taroType` 的 18 档、字重 `FONT_WEIGHTS`(300–800)、字族 `RN_FONT_FAMILIES`(`sans` / `mono` / `monoIos`)、字形 `FONT_STYLES`;Web/扩展端 Tailwind 标准字号类由 `styles/tailwind-text-aliases.css` 的 `--text-xs|sm|…|6xl → --text-*` 别名锁住,RN/小程序标准字号类由 `tailwind-preset.js` 的 `fontSize` 10 档映射锁住。
 - **字形盒**:图标/emoji/头像首字母/logo/装饰序号不是文字号阶,统一走 `GLYPH_BOX_SIZES`(RN/共享屏)与 `var(--glyph-*)`(小程序/CSS)、`--glyph-decor-*`(Web 装饰序号);`@font-glyph` 仅保留人工标注,字形盒豁免读数为 0。
 - **其它文件级标注**:`@font-doc` 用于 PDF/PPTX/证书/分享图/导出 HTML/独立打印面保真;`@font-display` 品牌展示字族;`@font-config` 外观枚举;`@font-runtime` 代码编辑器/外观面板字号上下限;`@font-fallback` 独立错误页系统字体;`@font-ios` Safari 输入框 ≥16px 防缩放。`@font-face` 字体资源元数据不判。
-- **面**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;门体自带 `--self-test`(54 个正反样本)。现读 `TYPOGRAPHY_TOKEN=PASS (0 raw font size/weight/family/style, 0 glyph-box exemptions, 1 ios exemptions, 15 doc files)`。
-- **出口**:`node scripts/check-typography-tokens.mjs [--staged|--worktree|--self-test]`。提交面编号 `332`,push 面编号 `332p`;应急 `HUSKY_SKIP_TYPOGRAPHY=1`。
+- **面与档位(2026-12-10 收口)**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;三者一律按「**逐文件对锚点棘轮**」判——锚点 = 被审面的父面(HEAD 面锚 `HEAD^`,`--staged`/`--worktree` 锚 `HEAD`),只有「该文件现读数 > 锚点读数」才算新增并判红,存量只报数(AGENTS §5/§12e,存量不为零的判据不得挂成 blocking)。要看清账进度走 `--full` 全量档:任何裸值即红,人工审计用,不进提交链。门体自带 `--self-test`(60 个正反样本,含 6 条棘轮样本)。现读 `TYPOGRAPHY_TOKEN=PASS (新增 0 处;存量 58 处按文件对 HEAD^ 棘轮只报数)`。
+- **出口**:`node scripts/check-typography-tokens.mjs [--staged|--worktree|--full|--self-test]`。提交面编号 `332`,push 面编号 `332p`;应急 `HUSKY_SKIP_TYPOGRAPHY=1`。
 - **关联小程序构建边界(2026-11-28)**:`apps/miniapp-taro/config/expo-native-boundary-plugin.ts` 在 h5/mini 两段 `webpackChain` 拦截真实 `node_modules/expo-modules-core/`,报出 issuer + request 并中止;新增 Expo 依赖必须走 `src/rn-compat/*` 承载面 + config alias,不得把未编译 TS 拖到产物阶段。单测 `apps/miniapp-taro/tests/expo-native-boundary-plugin.test.ts`。
 
 ### 第 302/302p 项 check-cross-end-parity-drift.mjs(漂移回归棘轮,G-04 已闭环)
@@ -626,7 +626,7 @@ HUSKY_SKIP_TYPECHECK=1 git push   # 紧急 push,不推荐
 | 330p | `scripts/check-cross-end-route-contract.mjs` | `HUSKY_SKIP_CROSS_END_ROUTE_CONTRACT=1` | blocking(push 面同判据,防绕过 pre-commit 直推) |
 | 331 | `scripts/check-control-height-tokens.mjs` | `HUSKY_SKIP_CONTROL_HEIGHT=1` | blocking(单行控件 height/minHeight 裸数值即红;多行输入按规则豁免) |
 | 331p | `scripts/check-control-height-tokens.mjs` | `HUSKY_SKIP_CONTROL_HEIGHT=1` | blocking(push 面同判据,防绕过 pre-commit 直推) |
-| 332 | `scripts/check-typography-tokens.mjs` | `HUSKY_SKIP_TYPOGRAPHY=1` | blocking(字号/字重/字族/字形裸值即红;含 TS 字符串内联 CSS;字形盒走 `GLYPH_BOX_SIZES`/`--glyph-*`) |
+| 332 | `scripts/check-typography-tokens.mjs` | `HUSKY_SKIP_TYPOGRAPHY=1` | blocking(逐文件对 `HEAD^` 棘轮:只拦本次新增的裸字号/字重/字族/字形;存量只报数;含 TS 字符串内联 CSS;`--full` 全量档任意裸值即红) |
 | 332p | `scripts/check-typography-tokens.mjs` | `HUSKY_SKIP_TYPOGRAPHY=1` | blocking(push 面同判据,防绕过 pre-commit 直推) |
 | 86 | `scripts/check-verify-tmp-files.mjs` | `HUSKY_SKIP_VERIFY_TMP_FILES=1` | blocking(2026-11-06 由 warn 升档;前置 = 全量档存量 0) |
 

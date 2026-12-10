@@ -16,6 +16,7 @@ import {
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 import { MessageSquare, Plus, Users } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { Tappable } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CircleListItem, CircleListScreenProps } from '../../types'
 
@@ -190,14 +191,15 @@ export function CircleIndexScreen({
         </ScrollView>
       )}
       {hideFab ? null : (
-        <Pressable
+        <Tappable
           onPress={onCreatePost}
           accessibilityRole="button"
           accessibilityLabel={t('circle.index.goPublish')}
-          style={({ pressed }) => [styles.fab, pressed ? styles.fabPressed : null]}
+          style={styles.fab}
+          pressedStyle={styles.fabPressed}
         >
           <Plus size={24} color={tk.brand.ctaForeground} />
-        </Pressable>
+        </Tappable>
       )}
     </GlassPage>
   )

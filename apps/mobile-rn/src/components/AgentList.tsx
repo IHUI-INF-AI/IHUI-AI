@@ -34,6 +34,7 @@ import { Check } from 'lucide-react-native'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
+import Empty from './common/Empty'
 
 /** 单个 Agent 条目(对齐 Uniapp AgentListItem 核心字段) */
 export interface AgentListItem {
@@ -232,7 +233,7 @@ export default function AgentList({
             <Text style={styles.noMoreText}>{t('order.noMore')}</Text>
           ) : null}
           {items.length === 0 && !isLoading ? (
-            <Text style={styles.emptyText}>{emptyText}</Text>
+            <Empty bare text={emptyText} />
           ) : null}
         </ScrollView>
       </View>
@@ -371,12 +372,6 @@ const styles = StyleSheet.create({
   noMoreText: {
     textAlign: 'center',
     paddingVertical: rnSpacing['sm-loose'],
-    fontSize: rnType.bodySm.size,
-    color: tokens.text.medium,
-  },
-  emptyText: {
-    textAlign: 'center',
-    paddingVertical: rnSpacing['2xl'],
     fontSize: rnType.bodySm.size,
     color: tokens.text.medium,
   },

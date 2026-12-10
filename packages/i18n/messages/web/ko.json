@@ -10140,6 +10140,7 @@
     },
     "envInfoButton": "환경 정보",
     "expandConversation": "대화 펼치기",
+    "autoCollapsedHint": "접었습니다 ↑ 로 펼치기",
     "collapsePanel": "입력 바로 접기",
     "maximizeFloat": "패널 최대화",
     "restoreFloat": "패널 복원",
