@@ -263,7 +263,7 @@ export function VoicePanel({
             {realtimeState === 'error' ? (
               <Text style={styles.realtimeErrorText}>{errText}</Text>
             ) : null}
-            <Pressable
+            <Tappable
               onPress={() => {
                 void onStartRealtimeVoice?.()
               }}
@@ -287,12 +287,12 @@ export function VoicePanel({
                   <Text style={styles.realtimeBtnText}>{realtimeLabel}</Text>
                 </View>
               )}
-            </Pressable>
+            </Tappable>
             {/* D126 语音回合:live 态下在三态区下渲染「按住说话」按压入口。
                 只发按压事件(onPressIn/onPressOut),录音/回合调用都由上层接线。 */}
             {realtimeState === 'live' ? (
               <>
-                <Pressable
+                <Tappable
                   onPressIn={() => onTalkPress?.(true)}
                   onPressOut={() => onTalkPress?.(false)}
                   disabled={turnBusy}
@@ -317,7 +317,7 @@ export function VoicePanel({
                       </Text>
                     </View>
                   )}
-                </Pressable>
+                </Tappable>
                 {typeof turnNote === 'string' && turnNote.trim() !== '' ? (
                   <Text style={styles.turnNoteText}>{turnNote}</Text>
                 ) : null}
@@ -333,7 +333,7 @@ export function VoicePanel({
               {TTS_VOICE_OPTIONS.map((opt) => (
                 // 守门 131 改型:marginHorizontal 槽位留外层,可视盒(ttsOptionBtn)+pressed
                 // 淡出落内层数组形态(ttsOptionBtn 的边距已搬到 slot 档,数值原样)。
-                <Pressable
+                <Tappable
                   key={opt}
                   onPress={() => onSelect(opt)}
                   style={styles.ttsOptionBtnSlot}
@@ -345,7 +345,7 @@ export function VoicePanel({
                       <Text style={styles.ttsOptionText}>{opt}</Text>
                     </View>
                   )}
-                </Pressable>
+                </Tappable>
               ))}
             </View>
           )}

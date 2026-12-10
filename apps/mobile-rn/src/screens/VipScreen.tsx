@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { Linking, Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { Linking, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { QrCode } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import {
@@ -43,6 +43,7 @@ import { rpx } from '../utils/rpx'
 
 import { rnType, FONT_WEIGHTS, rnRadius, taroSpacing, rnSpacing } from '@ihui/design-tokens'
 import { useHostPorts } from '../host/use-host-ports'
+import { Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -583,7 +584,7 @@ export function VipScreen() {
       {/* 新客体验入口(与 Web 顶部 ¥19.9 横幅同口径):不进正式价格卡,单条直达体验档。
           文案按本文件顶部的 i18n-content-exempt-file 豁免用中文单语常量。 */}
       {experienceLevel ? (
-        <Pressable
+        <Tappable
           style={styles.experienceBanner}
           onPress={() => {
             void pay({
@@ -612,7 +613,7 @@ export function VipScreen() {
               </Text>
             </View>
           )}
-        </Pressable>
+        </Tappable>
       ) : null}
 
       {/* 权益介绍入口(对齐 Uniapp vip_info/index.vue 行 59-71 触发入口) */}
@@ -623,7 +624,7 @@ export function VipScreen() {
               会被整份静默丢掉。改法 = 外层只承槽位(flex:1 决定行内等分),pressed 反馈与
               可视盒(entryButton:底色/圆角/padding/居中)一并落进内层 View 数组形态。
               外层无底色,淡出仍覆盖整颗可见按钮 ⇒ 观感逐像素同前。 */}
-          <Pressable
+          <Tappable
             style={styles.entryButtonSlot}
             onPress={() => setIntroIndexVisible(true)}
             accessibilityRole="button"
@@ -634,8 +635,8 @@ export function VipScreen() {
                 <Text style={styles.entryButtonText}>{t('profile.membershipSection')}</Text>
               </View>
             )}
-          </Pressable>
-          <Pressable
+          </Tappable>
+          <Tappable
             style={styles.entryButtonSlot}
             onPress={() => setIntroIndexsVisible(true)}
             accessibilityRole="button"
@@ -646,8 +647,8 @@ export function VipScreen() {
                 <Text style={styles.entryButtonText}>{tStatic('uiText.traderBenefits')}</Text>
               </View>
             )}
-          </Pressable>
-          <Pressable
+          </Tappable>
+          <Tappable
             style={styles.entryButtonSlot}
             onPress={() => setPrivateAdvisoryVisible(true)}
             accessibilityRole="button"
@@ -658,7 +659,7 @@ export function VipScreen() {
                 <Text style={styles.entryButtonText}>{tStatic('uiText.privateAdvisor')}</Text>
               </View>
             )}
-          </Pressable>
+          </Tappable>
         </View>
       </View>
 
@@ -720,7 +721,7 @@ export function VipScreen() {
                 </View>
                 {/* 立即开通按钮(对齐 Uniapp introduce-popup/index.vue 订阅 CTA,显式点击支付)
                     守门 131 改型:外层承槽位(marginTop+高度),可视盒与 pressed 淡出在内层。 */}
-                <Pressable
+                <Tappable
                   style={styles.subscribeButtonSlot}
                   onPress={() => pay(plan)}
                   accessibilityRole="button"
@@ -731,7 +732,7 @@ export function VipScreen() {
                       <Text style={styles.subscribeButtonText}>{t('vipScreen.subscribe')}</Text>
                     </View>
                   )}
-                </Pressable>
+                </Tappable>
               </View>
             )
           })}
@@ -743,7 +744,7 @@ export function VipScreen() {
 
       {/* 等级升级机制装饰区(对齐 Uniapp levelIndex.vue 行 21-29 钻石装饰)
           守门 131 改型:外承 margin 槽位,行盒 + 底色 + pressed 淡出落内层。 */}
-      <Pressable
+      <Tappable
         style={styles.levelBanner}
         onPress={() => {
           // nav-B:等级横幅走跨端逻辑名 VipUpgrade(落 VipLevel 同一壳,参数 id 一致)
@@ -764,10 +765,10 @@ export function VipScreen() {
             </View>
           </View>
         )}
-      </Pressable>
+      </Tappable>
 
       {/* 操盘手专属权益横幅(品牌色卡片,title + subtitle) */}
-      <Pressable
+      <Tappable
         style={styles.traderBanner}
         onPress={() => {
           // 孤儿路由修复:VipTrader 注册无入口,点击操盘手横幅进入开通页
@@ -782,7 +783,7 @@ export function VipScreen() {
             <Text style={styles.traderBannerSubtitle}>{t('vipScreen.banner.traderSubtitle')}</Text>
           </View>
         )}
-      </Pressable>
+      </Tappable>
     </>
   )
 
@@ -886,7 +887,7 @@ export function VipScreen() {
         <Text style={styles.qrCodeTitle}>{t('vipScreen.qr.title')}</Text>
         <Text style={styles.qrCodeHint}>{t('vipScreen.qr.hint')}</Text>
         {/* 二维码弹层关闭按钮(守门 131 改型:槽位在外,可视盒 + pressed 淡出在内层) */}
-        <Pressable
+        <Tappable
           style={styles.qrCloseButtonSlot}
           onPress={() => setServicePopupVisible(false)}
           accessibilityRole="button"
@@ -897,7 +898,7 @@ export function VipScreen() {
               <Text style={styles.qrCloseText}>{t('vipScreen.qr.close')}</Text>
             </View>
           )}
-        </Pressable>
+        </Tappable>
       </BottomPops>
     </>
   )

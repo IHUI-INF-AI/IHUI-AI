@@ -37,11 +37,11 @@ vi.mock('@react-navigation/native', () => ({
 }))
 
 vi.mock('@ihui/ui-native', () => ({
-  Card: (props: { children?: ReactNode }) => createElement('div', null, props.children),
+  Card: (props: { children?: ReactNode }) => createElement('div', null, typeof props.children === 'function' ? (props.children as unknown as (s: { pressed: boolean }) => ReactNode)({ pressed: false }) : props.children),
   // Tappable 由 packages/ui-native/src/index.ts:36 导出,OrderScreen 的依赖链用到它。
   // mock 只给 Card 会让该引用在运行时抛 'No Tappable export is defined'。
   Tappable: (props: { children?: ReactNode; onPress?: () => void }) =>
-    createElement('div', { onClick: props.onPress }, props.children),
+    createElement('div', { onClick: props.onPress }, typeof props.children === 'function' ? (props.children as unknown as (s: { pressed: boolean }) => ReactNode)({ pressed: false }) : props.children),
   // 加载态单源;订单屏的判据在数据与结算链,不在转圈外观
   Loading: () => null,
 }))

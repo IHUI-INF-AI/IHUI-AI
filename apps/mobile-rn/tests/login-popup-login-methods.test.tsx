@@ -38,7 +38,7 @@ vi.mock('@ihui/rn-app', () => {
 })
 vi.mock('@ihui/ui-native', () => ({
   Tappable: ({ children, onPress }: { children: ReactNode; onPress?: () => void }) => (
-    <div onClick={onPress}>{children}</div>
+    <div onClick={onPress}>{typeof children === 'function' ? (children as unknown as (s: { pressed: boolean }) => ReactNode)({ pressed: false }) : children}</div>
   ),
   // 2026-12-10 补:LogInPopUp 的按钮内加载态已从裸 ActivityIndicator 收到
   // @ihui/ui-native 的 Loading(端内唯一行内加载出口)。这份 mock 是"部分导出",

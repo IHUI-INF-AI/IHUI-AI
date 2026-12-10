@@ -300,7 +300,7 @@ export function ConfirmPurchasePopUp({
                 interop 对非数组声明执行「展开函数」得到空对象 ⇒ 整份内联 style 静默消失
                 (守门 131 那一型)。外框拿盒与布局,面层只拿 pressed。
                 这一处的按压态是背景色,所以圆角必须与外框同档,否则按压底色会露出方角。 */}
-            <Pressable
+            <Tappable
               style={styles.cancelButton}
               onPress={onCancel}
               disabled={loading}
@@ -317,8 +317,8 @@ export function ConfirmPurchasePopUp({
                   <Text style={styles.cancelButtonText}>{cancelLabel}</Text>
                 </View>
               )}
-            </Pressable>
-            <Pressable
+            </Tappable>
+            <Tappable
               style={[styles.confirmButton, payDisabled ? styles.confirmButtonDisabled : null]}
               onPress={handlePay}
               disabled={payDisabled}
@@ -339,7 +339,7 @@ export function ConfirmPurchasePopUp({
                   )}
                 </View>
               )}
-            </Pressable>
+            </Tappable>
           </View>
 
           {/* 协议区(对齐 Uniapp agreement "点击立即支付，表示同意《用户协议》",勾选后启用支付) */}

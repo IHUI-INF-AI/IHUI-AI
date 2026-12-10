@@ -89,6 +89,19 @@ vi.mock('../src/components/BottomPops', async (importOriginal) => {
 })
 
 vi.mock('@ihui/ui-native', () => ({
+  Tappable: (props: {
+    children?: ReactNode
+    onPress?: () => void
+    [k: string]: unknown
+  }) =>
+    createElement(
+      'div',
+      { onClick: props.onPress },
+      typeof props.children === 'function'
+        ? (props.children as unknown as (s: { pressed: boolean }) => ReactNode)({ pressed: false })
+        : props.children,
+    ),
+
   Button: (props: {
     children?: ReactNode
     onPress?: () => void

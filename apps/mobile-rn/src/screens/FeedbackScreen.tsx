@@ -18,7 +18,7 @@ import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as ImagePicker from '@/platform/image-picker'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { FeedbackScreen as SharedFeedbackScreen } from '@ihui/rn-app'
 import { fetchApi, uploadFileMultipart } from '@ihui/api-client'
 import { useI18n } from '../i18n'
@@ -26,6 +26,7 @@ import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import type { FeedbackSubmitPayload } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
+import { Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -95,7 +96,7 @@ export function FeedbackScreen() {
       {/* 反馈记录入口(孤儿路由修复:FeedbackHistory 注册无入口,由反馈页补挂)
           守门 131 改型:historyBtn 无边距、内容自定高 ⇒ 外层不设 style(通栏宽/命中盒不变),
           行盒 + pressed 淡出落内层数组形态。 */}
-      <Pressable
+      <Tappable
         onPress={() => navigation.navigate('FeedbackHistory')}
         accessibilityRole="button"
         accessibilityLabel={t('feedbackHistory.title')}
@@ -105,7 +106,7 @@ export function FeedbackScreen() {
             <Text style={styles.historyBtnText}>{tStatic('uiText.viewFeedbackHistory')}</Text>
           </View>
         )}
-      </Pressable>
+      </Tappable>
     </View>
   )
 }

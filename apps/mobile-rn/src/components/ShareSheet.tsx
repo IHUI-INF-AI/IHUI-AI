@@ -28,6 +28,7 @@ import { FONT_WEIGHTS, OAUTH_BRAND_COLORS, rnRadius, rnSpacing, rnType } from '@
 import { shareWebPageToSession, shareWebPageToTimeline } from '../lib/wechat'
 import { tokens } from '../theme/active-tokens'
 import { WechatFriendIcon, WechatMomentsIcon } from './WechatBrandIcons'
+import { Tappable } from '@ihui/ui-native'
 
 /** 图标块边长 */
 const ICON_TILE = 56
@@ -135,7 +136,7 @@ export function ShareSheet(props: ShareSheetProps): React.JSX.Element | null {
           <Text style={styles.title}>{tStatic('uiText.shareTo')}</Text>
           <View style={styles.row}>
             {/* 微信好友 */}
-            <Pressable
+            <Tappable
               style={styles.option}
               onPress={() => void shareToWechat('session')}
               accessibilityRole="button"
@@ -149,9 +150,9 @@ export function ShareSheet(props: ShareSheetProps): React.JSX.Element | null {
                   <Text style={styles.optionLabel}>{tStatic('businesscard.shareWechat')}</Text>
                 </View>
               )}
-            </Pressable>
+            </Tappable>
             {/* 朋友圈 */}
-            <Pressable
+            <Tappable
               style={styles.option}
               onPress={() => void shareToWechat('timeline')}
               accessibilityRole="button"
@@ -165,9 +166,9 @@ export function ShareSheet(props: ShareSheetProps): React.JSX.Element | null {
                   <Text style={styles.optionLabel}>{tStatic('businesscard.shareMoments')}</Text>
                 </View>
               )}
-            </Pressable>
+            </Tappable>
             {/* 复制链接 */}
-            <Pressable
+            <Tappable
               style={styles.option}
               onPress={() => void copyLink()}
               accessibilityRole="button"
@@ -181,10 +182,10 @@ export function ShareSheet(props: ShareSheetProps): React.JSX.Element | null {
                   <Text style={styles.optionLabel}>{tStatic('promote.copyLink')}</Text>
                 </View>
               )}
-            </Pressable>
+            </Tappable>
           </View>
           {/* 取消 */}
-          <Pressable
+          <Tappable
             style={styles.cancelButton}
             onPress={onClose}
             accessibilityRole="button"
@@ -195,7 +196,7 @@ export function ShareSheet(props: ShareSheetProps): React.JSX.Element | null {
                 <Text style={styles.cancelText}>{tStatic('auth.twoFactorCancel')}</Text>
               </View>
             )}
-          </Pressable>
+          </Tappable>
         </View>
       </View>
     </Modal>

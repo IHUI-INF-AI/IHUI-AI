@@ -55,6 +55,7 @@ import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../theme/glass-bar-surfa
 import { GlassSheen } from './GlassSheen'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
+import { Tappable } from '@ihui/ui-native'
 
 export interface BottomPopsProps {
   visible: boolean
@@ -230,7 +231,7 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
               {/* 守门 131 那一型:函数形态 style 落在 Pressable 上会被 cssInterop 展开成空对象,
                   整份内联样式静默消失。closeButton 只有定尺寸与居中(无底色/描边/圆角,即无绘制),
                   故布局档以静态对象形态留在外层,只把按压态 opacity 下移到子 View 数组形态。 */}
-              <Pressable
+              <Tappable
                 style={styles.closeButton}
                 onPress={handleClose}
                 hitSlop={8}
@@ -242,7 +243,7 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
                     <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
                   </View>
                 )}
-              </Pressable>
+              </Tappable>
             </View>
           </View>
 
@@ -330,7 +331,7 @@ export function AppConfirmHost() {
           const isDanger = btn.style === 'destructive'
           const isCancel = btn.style === 'cancel'
           return (
-            <Pressable
+            <Tappable
               key={i}
               style={[
                 styles.confirmBtn,
@@ -359,7 +360,7 @@ export function AppConfirmHost() {
                   </Text>
                 </View>
               )}
-            </Pressable>
+            </Tappable>
           )
         })}
       </View>

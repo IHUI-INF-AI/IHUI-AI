@@ -40,28 +40,36 @@ type TappableProps = Omit<PressableProps, 'style'> & {
  * RN 侧的主流写法,interop 对它逐元素合并,值保留)。
  */
 export const Tappable = forwardRef<View, TappableProps>(function Tappable(
-  { style, pressedStyle, onPressIn, onPressOut, ...rest },
+  { style, pressedStyle, onPressIn, onPressOut, children, ...rest },
   ref,
 ) {
   const [pressed, setPressed] = useState(false)
+  // 函数 children({({ pressed }) => ...})自己画按压态 —— 这时不能再叠本组件的 0.6,
+  // 否则同一颗按钮吃两套淡出(观感偏深,且与设计档 pressedStyle 冲突)。pressed 交给
+  // Pressable 原样回传给调用方,本组件的 useState 也随之停摆,省掉一次多余重渲染。
+  const isFnChildren = typeof children === 'function'
   return (
     <Pressable
       {...rest}
       ref={ref}
       onPressIn={(e) => {
-        setPressed(true)
+        if (!isFnChildren) setPressed(true)
         onPressIn?.(e)
       }}
       onPressOut={(e) => {
-        setPressed(false)
+        if (!isFnChildren) setPressed(false)
         onPressOut?.(e)
       }}
       style={
-        pressedStyle
-          ? [style, pressed && pressedStyle]
-          : [style, pressed && { opacity: PRESSED_OPACITY }]
+        isFnChildren
+          ? [style]
+          : pressedStyle
+            ? [style, pressed && pressedStyle]
+            : [style, pressed && { opacity: PRESSED_OPACITY }]
       }
-    />
+    >
+      {children}
+    </Pressable>
   )
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

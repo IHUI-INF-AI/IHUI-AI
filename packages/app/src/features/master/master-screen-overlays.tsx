@@ -12,11 +12,14 @@ import { MasterAgentEditorSheet } from './MasterAgentEditorSheet'
 import { MasterAgentCreateSheet } from './MasterAgentCreateSheet'
 import { MasterAgentsSheet } from './master-screen-agents-sheet'
 import { MasterHistorySheet } from './master-screen-history-sheet'
+import { MasterMemorySheet } from './master-screen-memory-sheet'
 import { MasterMoreSheet } from './master-screen-more-sheet'
+import { MasterPersonaSheet } from './master-screen-persona-sheet'
 import { MasterAgentDeleteConfirm } from './master-screen-confirm'
 import type { SharedMasterScreenProps } from './master-screen-types'
 import type { MasterScreenUi } from './use-master-screen-ui'
 import type { createMasterStyles } from './master-styles'
+import type { AppThemeTokens } from '../../theme/tokens'
 
 type ScreenStyles = ReturnType<typeof createMasterStyles> & {
   [key: string]: unknown
@@ -32,7 +35,7 @@ export function MasterScreenOverlays({
   ui: MasterScreenUi
   screen: SharedMasterScreenProps
   styles: ScreenStyles
-  tk: ReturnType<typeof import('../../theme/tokens').getTokens>
+  tk: AppThemeTokens
   mode: 'light' | 'dark'
 }) {
   const {
@@ -65,6 +68,10 @@ export function MasterScreenOverlays({
     onOpenApprovals,
     approvalsLabel = '待确认',
     approvalsCount = 0,
+    memory,
+    memoryLabel = '记忆',
+    persona,
+    personaLabel = '沟通偏好',
   } = screen
   const {
     moreOpen,
@@ -73,6 +80,10 @@ export function MasterScreenOverlays({
     setHistoryOpen,
     agentsOpen,
     setAgentsOpen,
+    memoryOpen,
+    setMemoryOpen,
+    personaOpen,
+    setPersonaOpen,
     createOpen,
     setCreateOpen,
     agentConfirmId,
@@ -86,6 +97,8 @@ export function MasterScreenOverlays({
     pendingDefinition,
     toggleHistory,
     toggleAgents,
+    toggleMemory,
+    togglePersona,
   } = ui
 
   return (
@@ -101,12 +114,46 @@ export function MasterScreenOverlays({
         tasksLabel={tasksLabel}
         approvalsLabel={approvalsLabel}
         approvalsCount={approvalsCount}
+        memoryLabel={memoryLabel}
+        personaLabel={personaLabel}
         historyLabel={historyLabel}
         onOpenAgents={onRefreshAgents ? toggleAgents : undefined}
         onOpenTasks={onOpenTasks}
         onOpenApprovals={onOpenApprovals}
+        onOpenMemory={memory ? toggleMemory : undefined}
+        onOpenPersona={persona ? togglePersona : undefined}
         onOpenHistory={onRefreshAgents || onOpenSession ? toggleHistory : undefined}
       />
+
+      {/* 记忆(2026-12-11):只读展示总管这会儿记得什么;写入/遗忘仍在对话里 */}
+      {memory ? (
+        <MasterMemorySheet
+          open={memoryOpen}
+          onClose={() => setMemoryOpen(false)}
+          styles={styles as never}
+          tk={tk}
+          groups={memory.groups}
+          loading={memory.loading ?? false}
+          error={memory.error ?? ''}
+          onRefresh={memory.onRefresh}
+          titleLabel={memoryLabel}
+        />
+      ) : null}
+
+      {/* 沟通偏好(2026-12-11):回答长短/主动程度/怎么称呼你,与 Web 同一份数据 */}
+      {persona ? (
+        <MasterPersonaSheet
+          open={personaOpen}
+          onClose={() => setPersonaOpen(false)}
+          styles={styles as never}
+          tk={tk}
+          value={persona.value}
+          saving={persona.saving ?? false}
+          error={persona.error ?? ''}
+          onSave={persona.onSave}
+          titleLabel={personaLabel}
+        />
+      ) : null}
 
       <MasterHistorySheet
         open={historyOpen}

@@ -17,7 +17,7 @@ import { GlassSheen } from './GlassSheen'
  * - 浅色优雅风,系统字体,配色走 主题 token 入口(brand/success/warning/danger)
  */
 import { tokens } from '../theme/active-tokens'
-import { Modal, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native'
+import { Modal, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { useI18n } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
 
@@ -96,7 +96,7 @@ export function PurchaseNoticePopUp({
             {/* 守门 131 那一型:函数形态 style 落在 Pressable 上会被 cssInterop 展开成空对象,
                 整份内联样式静默消失。按钮盒含底色/圆角(有绘制),整盒下移到子 View 数组形态;
                 外边距是纯布局档,以静态对象留在外层槽位,宽度由 primaryButtonFace 显式还给盒子。 */}
-            <Pressable
+            <Tappable
               style={styles.primaryButtonSlot}
               onPress={onPrimary}
               accessibilityRole="button"
@@ -113,7 +113,7 @@ export function PurchaseNoticePopUp({
                   <Text style={styles.primaryLabel}>{primaryLabel}</Text>
                 </View>
               )}
-            </Pressable>
+            </Tappable>
           </View>
         </View>
       </View>

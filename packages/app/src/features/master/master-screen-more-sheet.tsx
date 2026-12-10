@@ -8,7 +8,15 @@
  * 页头收敛后的低频入口集合：智能体 / 任务 / 待确认 / 历史，底部抽屉形态。
  */
 import { Text, TouchableOpacity, View } from 'react-native'
-import { ChevronRight, History, ListTodo, ShieldAlert, Sparkles } from 'lucide-react-native'
+import {
+  Brain,
+  ChevronRight,
+  History,
+  ListTodo,
+  ShieldAlert,
+  SlidersHorizontal,
+  Sparkles,
+} from 'lucide-react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 
@@ -21,10 +29,14 @@ export function MasterMoreSheet({
   tasksLabel,
   approvalsLabel,
   approvalsCount,
+  memoryLabel = '记忆',
+  personaLabel = '沟通偏好',
   historyLabel,
   onOpenAgents,
   onOpenTasks,
   onOpenApprovals,
+  onOpenMemory,
+  onOpenPersona,
   onOpenHistory,
 }: {
   open: boolean
@@ -35,10 +47,14 @@ export function MasterMoreSheet({
   tasksLabel: string
   approvalsLabel: string
   approvalsCount: number
+  memoryLabel?: string
+  personaLabel?: string
   historyLabel: string
   onOpenAgents?: () => void
   onOpenTasks?: () => void
   onOpenApprovals?: () => void
+  onOpenMemory?: () => void
+  onOpenPersona?: () => void
   onOpenHistory?: () => void
 }) {
   if (!open) return null
@@ -105,6 +121,38 @@ export function MasterMoreSheet({
             <Text style={styles.moreRowText}>
               {approvalsCount > 0 ? `${approvalsLabel} ${approvalsCount}` : approvalsLabel}
             </Text>
+            <ChevronRight size={16} color={tk.text.tertiary} />
+          </TouchableOpacity>
+        ) : null}
+        {onOpenMemory ? (
+          <TouchableOpacity
+            activeOpacity={0.6}
+            style={styles.moreRow}
+            onPress={() => {
+              onClose()
+              onOpenMemory()
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={memoryLabel}
+          >
+            <Brain size={18} color={tk.text.secondary} />
+            <Text style={styles.moreRowText}>{memoryLabel}</Text>
+            <ChevronRight size={16} color={tk.text.tertiary} />
+          </TouchableOpacity>
+        ) : null}
+        {onOpenPersona ? (
+          <TouchableOpacity
+            activeOpacity={0.6}
+            style={styles.moreRow}
+            onPress={() => {
+              onClose()
+              onOpenPersona()
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={personaLabel}
+          >
+            <SlidersHorizontal size={18} color={tk.text.secondary} />
+            <Text style={styles.moreRowText}>{personaLabel}</Text>
             <ChevronRight size={16} color={tk.text.tertiary} />
           </TouchableOpacity>
         ) : null}

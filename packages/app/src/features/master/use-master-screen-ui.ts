@@ -10,10 +10,7 @@
  */
 import { useState } from 'react'
 import { buildPageAssistPrompt } from '@ihui/shared/chat/page-assist'
-import type {
-  MasterAgentSummary,
-  SharedMasterScreenProps,
-} from './master-screen-types'
+import type { MasterAgentSummary, SharedMasterScreenProps } from './master-screen-types'
 
 export interface MasterScreenUi {
   draft: string
@@ -26,6 +23,10 @@ export interface MasterScreenUi {
   setHistoryOpen: (open: boolean) => void
   agentsOpen: boolean
   setAgentsOpen: (open: boolean) => void
+  memoryOpen: boolean
+  setMemoryOpen: (open: boolean) => void
+  personaOpen: boolean
+  setPersonaOpen: (open: boolean) => void
   createOpen: boolean
   setCreateOpen: (open: boolean) => void
   agentConfirmId: string | null
@@ -43,6 +44,8 @@ export interface MasterScreenUi {
   useOrigin: () => void
   toggleHistory: () => void
   toggleAgents: () => void
+  toggleMemory: () => void
+  togglePersona: () => void
 }
 
 export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenUi {
@@ -54,6 +57,7 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
     agentDraftSaver,
     onRefreshSessions,
     onRefreshAgents,
+    memory,
     originPageName = null,
     originEntityId = null,
     originPathname = null,
@@ -63,6 +67,8 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
   const [moreOpen, setMoreOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [agentsOpen, setAgentsOpen] = useState(false)
+  const [memoryOpen, setMemoryOpen] = useState(false)
+  const [personaOpen, setPersonaOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const [agentConfirmId, setAgentConfirmId] = useState<string | null>(null)
   const [definitionConfirmId, setDefinitionConfirmId] = useState<string | null>(null)
@@ -93,6 +99,27 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
     setAgentConfirmId(null)
     // 每次打开都重取:智能体可能刚在 Web 端新建或删掉
     if (next) onRefreshAgents?.()
+  }
+
+  /**
+   * 记忆抽屉:记忆会在对话里随时增长(说一句「记住…」就多一条),
+   * 所以每次打开都重取一次,和会话/智能体抽屉同一条规矩。
+   */
+  const toggleMemory = () => {
+    const next = !memoryOpen
+    setMemoryOpen(next)
+    setHistoryOpen(false)
+    setAgentsOpen(false)
+    if (next) memory?.onRefresh?.()
+  }
+
+  /** 偏好抽屉:每次打开都按宿主当前值刷新,Web 端刚改过也能立刻看到 */
+  const togglePersona = () => {
+    const next = !personaOpen
+    setPersonaOpen(next)
+    setHistoryOpen(false)
+    setAgentsOpen(false)
+    setMemoryOpen(false)
   }
 
   /** 待确认删除的那条(按 id 取,不缓存整对象,清单变化时不会用到过期名字) */
@@ -139,6 +166,10 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
     setHistoryOpen,
     agentsOpen,
     setAgentsOpen,
+    memoryOpen,
+    setMemoryOpen,
+    personaOpen,
+    setPersonaOpen,
     createOpen,
     setCreateOpen,
     agentConfirmId,
@@ -156,6 +187,8 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
     useOrigin,
     toggleHistory,
     toggleAgents,
+    toggleMemory,
+    togglePersona,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

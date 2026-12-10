@@ -34,6 +34,7 @@ import { tokens } from '../theme/active-tokens'
 import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
 import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../theme/glass-bar-surface'
 import { GlassSheen } from './GlassSheen'
+import { Tappable } from '@ihui/ui-native'
 
 // 装饰图(拷贝自原 uniapp static/images,require 内联避免类型声明问题)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -235,7 +236,7 @@ export function IntroducePopup({
               // 按压态不得写成「函数形态 style」挂在 Pressable 上:Pressable 注册过 cssInterop,
               // interop 对非数组声明执行「展开函数」得到空对象 ⇒ 整份内联 style 静默消失
               // (守门 131 那一型)。外框拿盒与布局,面层只拿 pressed。
-              <Pressable
+              <Tappable
                 key={btn.key}
                 style={btn.primary ? styles.primaryButton : styles.secondaryButton}
                 onPress={() => handleButton(btn.action)}
@@ -257,7 +258,7 @@ export function IntroducePopup({
                     </Text>
                   </View>
                 )}
-              </Pressable>
+              </Tappable>
             )
           })}
         </View>

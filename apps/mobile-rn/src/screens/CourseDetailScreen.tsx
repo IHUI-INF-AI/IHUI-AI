@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -28,6 +28,7 @@ import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { NavChrome } from '../components/NavChrome'
 import { useHostPorts } from '../host/use-host-ports'
+import { Tappable } from '@ihui/ui-native'
 
 type Route = RouteProp<RootStackParamList, 'CourseDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'CourseDetail'>
@@ -163,7 +164,7 @@ export function CourseDetailScreen() {
         {/* 动态按压态不得写成函数形态的 style:Pressable 被 cssInterop 注册过,函数声明会被展开成
             空对象而整份内联样式静默消失(守门 131 立项那一型)。外层只留纯布局档 flex 承接三个按钮
             的等分宽度,盒子的底色/圆角/内距下移到子 View 的数组形态上 —— 可见位置与尺寸一字不变。 */}
-        <Pressable
+        <Tappable
           style={styles.entryBtnHit}
           onPress={() => onNavigate('CourseCatalog', { courseId: id })}
           accessibilityRole="button"
@@ -174,8 +175,8 @@ export function CourseDetailScreen() {
               <Text style={styles.entryBtnText}>{t('courseDetail.lessons')}</Text>
             </View>
           )}
-        </Pressable>
-        <Pressable
+        </Tappable>
+        <Tappable
           style={styles.entryBtnHit}
           onPress={() => onNavigate('CourseComment', { courseId: id })}
           accessibilityRole="button"
@@ -186,8 +187,8 @@ export function CourseDetailScreen() {
               <Text style={styles.entryBtnText}>{t('courseComment.title')}</Text>
             </View>
           )}
-        </Pressable>
-        <Pressable
+        </Tappable>
+        <Tappable
           style={styles.entryBtnHit}
           onPress={() => onNavigate('TeacherDetail', { id })}
           accessibilityRole="button"
@@ -198,9 +199,9 @@ export function CourseDetailScreen() {
               <Text style={styles.entryBtnText}>{t('live.lecturer')}</Text>
             </View>
           )}
-        </Pressable>
+        </Tappable>
         {/* 课程作业入口(web /learn/[id]/homework;2026-10-28 起有原生屏,此前 RN 零承载) */}
-        <Pressable
+        <Tappable
           style={styles.entryBtnHit}
           onPress={() => onNavigate('CourseHomework', { id })}
           accessibilityRole="button"
@@ -211,7 +212,7 @@ export function CourseDetailScreen() {
               <Text style={styles.entryBtnText}>{t('learnHomework.title')}</Text>
             </View>
           )}
-        </Pressable>
+        </Tappable>
       </View>
     </View>
   )

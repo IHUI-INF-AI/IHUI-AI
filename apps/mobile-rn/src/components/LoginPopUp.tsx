@@ -72,7 +72,7 @@ import {
   LOGIN_POPUP_TITLE_MARGIN_BOTTOM_PX,
 } from '@ihui/shared/ui/login-popup-spec'
 import { BadgeCheck, Check, Phone, User } from 'lucide-react-native'
-import { Image, Modal, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native'
+import { Image, Modal, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { useState } from 'react'
 import { CarrierOneClickError, carrierLogin, getRecentPhone } from '../lib/carrier-one-click'
 import { PasswordField, TextField } from '@ihui/rn-app'
@@ -293,23 +293,23 @@ export function LoginPopUp({
               {/* 按压态不得写成「函数形态 style」挂在 Pressable 上:Pressable 注册过 cssInterop,
                   interop 对非数组声明执行「展开函数」得到空对象 ⇒ 整份内联 style 静默消失
                   (守门 131 那一型)。拆成「外框承载声明好的盒/布局 + 面层承载 pressed」。 */}
-              <Pressable style={styles.primaryButton} onPress={onPrimary}>
+              <Tappable style={styles.primaryButton} onPress={onPrimary}>
                 {({ pressed }) => (
                   <View style={[styles.face, pressed ? styles.primaryButtonPressed : null]}>
                     <Text style={styles.primaryButtonLabel}>{primaryLabel}</Text>
                   </View>
                 )}
-              </Pressable>
-              <Pressable style={styles.secondaryButton} onPress={onSecondary}>
+              </Tappable>
+              <Tappable style={styles.secondaryButton} onPress={onSecondary}>
                 {({ pressed }) => (
                   <View style={[styles.face, pressed ? styles.secondaryButtonPressed : null]}>
                     <Text style={styles.secondaryButtonLabel}>{secondaryLabel}</Text>
                   </View>
                 )}
-              </Pressable>
+              </Tappable>
               {/* 登录方式(与小程序端同槽;传入才渲染):一键登录 / 网页授权 / 账号密码兜底 */}
               {onOneClickLogin ? (
-                <Pressable
+                <Tappable
                   style={styles.primaryButton}
                   onPress={() => void handleOneClickLogin()}
                   disabled={oneClickLoading}
@@ -323,7 +323,7 @@ export function LoginPopUp({
                       )}
                     </View>
                   )}
-                </Pressable>
+                </Tappable>
               ) : null}
               {onWebAuthLogin ? (
                 <Tappable style={styles.methodLink} onPress={onWebAuthLogin}>
@@ -354,7 +354,7 @@ export function LoginPopUp({
                         hideLabel={t('a11y.hidePassword')}
                         textContentType="password"
                       />
-                      <Pressable
+                      <Tappable
                         style={styles.primaryButton}
                         onPress={() => void handlePasswordLogin()}
                         disabled={pwdSubmitting}
@@ -368,7 +368,7 @@ export function LoginPopUp({
                             )}
                           </View>
                         )}
-                      </Pressable>
+                      </Tappable>
                     </>
                   ) : (
                     <Tappable style={styles.methodLink} onPress={() => setPwdOpen(true)}>
@@ -504,7 +504,7 @@ function ProfileForm({
     <View>
       {/* 头像 */}
       <View style={styles.avatarWrap}>
-        <Pressable
+        <Tappable
           style={styles.avatar}
           onPress={onChooseAvatar}
           accessibilityLabel={t('lp.changeAvatarA11y')}
@@ -518,7 +518,7 @@ function ProfileForm({
               )}
             </View>
           )}
-        </Pressable>
+        </Tappable>
         <Text style={styles.changeAvatar}>{tStatic('user.profile.avatar')}</Text>
       </View>
 
@@ -550,7 +550,7 @@ function ProfileForm({
         </View>
         <Text style={[styles.roleText, { color: roleColor }]}>{t(roleLabelKey(role))}</Text>
         {showUpgrade ? (
-          <Pressable
+          <Tappable
             style={styles.upgradeButton}
             onPress={onUpgrade}
             accessibilityLabel={t('lp.upgradeA11y')}
@@ -560,7 +560,7 @@ function ProfileForm({
                 <Text style={styles.upgradeLabel}>{tStatic('lp.upgradeA11y')}</Text>
               </View>
             )}
-          </Pressable>
+          </Tappable>
         ) : null}
       </View>
 
@@ -580,7 +580,7 @@ function ProfileForm({
           keyboardType="phone-pad"
         />
         {onBindPhone ? (
-          <Pressable
+          <Tappable
             style={styles.bindButton}
             onPress={() => void handleBindPhone()}
             disabled={bindPhoneLoading}
@@ -595,7 +595,7 @@ function ProfileForm({
                 )}
               </View>
             )}
-          </Pressable>
+          </Tappable>
         ) : null}
       </View>
       {phoneError ? <Text style={styles.errorText}>{phoneError}</Text> : null}
@@ -603,7 +603,7 @@ function ProfileForm({
       {/* 保存 / 登出 */}
       <View style={styles.footer}>
         {onSave ? (
-          <Pressable
+          <Tappable
             style={styles.footerButton}
             onPress={handleSave}
             accessibilityLabel={t('lp.saveA11y')}
@@ -613,10 +613,10 @@ function ProfileForm({
                 <Text style={styles.footerLabel}>{tStatic('lp.saveA11y')}</Text>
               </View>
             )}
-          </Pressable>
+          </Tappable>
         ) : null}
         {onLogout ? (
-          <Pressable
+          <Tappable
             style={[styles.footerButton, styles.footerButtonLogout]}
             onPress={onLogout}
             accessibilityLabel={t('lp.logoutA11y')}
@@ -628,7 +628,7 @@ function ProfileForm({
                 </Text>
               </View>
             )}
-          </Pressable>
+          </Tappable>
         ) : null}
       </View>
     </View>

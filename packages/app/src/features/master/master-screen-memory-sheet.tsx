@@ -1,0 +1,135 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 「AI 总管」的记忆抽屉（2026-12-11 补）。
+ *
+ * 为什么补：Web 驾驶舱有 MasterMemoryPanel，手机端只能在总管屏外翻日志。
+ * 这一页只回答一个问题——「总管这会儿记得我什么」，按作用域分组、只读展示；
+ * 写入与遗忘仍走对话里的 memory_write / memory_forget，屏上不做删除，避免误触不可恢复。
+ *
+ * 数据由宿主注入（memory.groups），本文件不碰网络：与智能体/任务抽屉同一条约定。
+ */
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { Brain, RefreshCw, X } from 'lucide-react-native'
+import type { AppThemeTokens } from '../../theme/tokens'
+import type { createMasterStyles } from './master-styles'
+import type { MasterMemoryGroup } from './master-screen-types'
+
+const PER_GROUP_LIMIT = 6
+
+export function MasterMemorySheet({
+  open,
+  onClose,
+  styles,
+  tk,
+  groups,
+  loading = false,
+  error = '',
+  onRefresh,
+  titleLabel = '总管记忆',
+  emptyLabel = '总管还没记住任何内容。在对话里说「记住…」，这条就会沉到这里。',
+}: {
+  open: boolean
+  onClose: () => void
+  styles: ReturnType<typeof createMasterStyles>
+  tk: AppThemeTokens
+  groups: MasterMemoryGroup[]
+  loading?: boolean
+  error?: string
+  onRefresh?: () => void
+  titleLabel?: string
+  emptyLabel?: string
+}) {
+  if (!open) return null
+  const total = groups.reduce((sum, group) => sum + group.items.length, 0)
+
+  return (
+    <>
+      <TouchableOpacity
+        activeOpacity={0.6}
+        style={styles.sheetBackdrop}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel="关闭记忆"
+      />
+      <View style={styles.sheet}>
+        <View style={styles.sheetHeader}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+            <Brain size={16} color={tk.text.secondary} />
+            <Text style={styles.sheetTitle}>{titleLabel}</Text>
+            {total > 0 ? <Text style={styles.sheetHint}>{`${total} 条`}</Text> : null}
+          </View>
+          {onRefresh ? (
+            <TouchableOpacity
+              activeOpacity={0.6}
+              style={styles.headerAction}
+              onPress={onRefresh}
+              disabled={loading}
+              accessibilityRole="button"
+              accessibilityLabel="刷新记忆"
+            >
+              <RefreshCw size={16} color={loading ? tk.text.tertiary : tk.text.secondary} />
+            </TouchableOpacity>
+          ) : null}
+          <TouchableOpacity
+            activeOpacity={0.6}
+            style={styles.headerAction}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="关闭"
+          >
+            <X size={16} color={tk.text.secondary} />
+          </TouchableOpacity>
+        </View>
+
+        {error ? <Text style={styles.sheetHint}>{`读取失败：${error}`}</Text> : null}
+        {!error && loading && total === 0 ? (
+          <Text style={styles.sheetHint}>正在取记忆…</Text>
+        ) : null}
+        {!error && !loading && total === 0 ? (
+          <View style={styles.sheetEmpty}>
+            <Text style={styles.sheetEmptyText}>{emptyLabel}</Text>
+          </View>
+        ) : null}
+
+        {total > 0 ? (
+          <ScrollView style={styles.sheetList} contentContainerStyle={styles.sheetListContent}>
+            {groups.map((group) => (
+              <View key={group.scope} style={{ marginBottom: 14 }}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    marginBottom: 6,
+                  }}
+                >
+                  <Text style={styles.sheetTitle}>{group.label}</Text>
+                  <Text style={styles.sheetHint}>{`${group.items.length} 条`}</Text>
+                </View>
+                {group.items.slice(0, PER_GROUP_LIMIT).map((item) => (
+                  <Text
+                    key={item.id}
+                    // 长按可选中复制：用户常要把"总管记的这条"发给别人或贴进文档
+                    selectable
+                    style={[styles.sheetHint, { marginBottom: 4, lineHeight: 19 }]}
+                  >
+                    {item.text}
+                  </Text>
+                ))}
+                {group.items.length > PER_GROUP_LIMIT ? (
+                  <Text style={styles.sheetHint}>
+                    {`还有 ${group.items.length - PER_GROUP_LIMIT} 条未展开`}
+                  </Text>
+                ) : null}
+              </View>
+            ))}
+          </ScrollView>
+        ) : null}
+      </View>
+    </>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

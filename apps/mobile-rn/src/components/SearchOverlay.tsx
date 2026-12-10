@@ -30,7 +30,7 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react'
 import {
   Modal,
-  Pressable,
+ 
   ScrollView,
   StyleSheet,
   Text,
@@ -127,7 +127,7 @@ function WordRow({ icon, label, onPress }: WordRowProps) {
         : tokens.text.medium
   const Icon = icon === 'clock' ? Clock : icon === 'flame' ? Flame : Search
   return (
-    <Pressable
+    <Tappable
       onPress={onPress}
       style={styles.wordRow}
       accessibilityRole="button"
@@ -141,7 +141,7 @@ function WordRow({ icon, label, onPress }: WordRowProps) {
           </Text>
         </View>
       )}
-    </Pressable>
+    </Tappable>
   )
 }
 
@@ -262,14 +262,14 @@ export const SearchOverlay = memo(function SearchOverlay({
     >
       {/* 遮罩:全屏可点关闭(对齐 web `fixed inset-0 bg-black/40`);style 数组形态,
           按压反馈走 children 渲染函数(守门 131:函数形态 style 会被 cssInterop 吃掉) */}
-      <Pressable
+      <Tappable
         style={[styles.backdrop, { backgroundColor: tokens.overlay.modal }]}
         onPress={handleClose}
         accessibilityRole="button"
         accessibilityLabel={t('common.close')}
       >
         {({ pressed }) => <View style={[styles.backdropFace, pressed ? BACKDROP_PRESSED : null]} />}
-      </Pressable>
+      </Tappable>
       {/* 面板容器:状态栏避让 + 顶部留白,水平居中(web top-2 形态) */}
       <View style={[styles.panelWrap, { paddingTop: insets.top + PANEL_TOP_GAP }]}>
         <View style={[styles.panel, { width: panelWidth, maxHeight: panelMaxHeight }]}>
@@ -369,7 +369,7 @@ export const SearchOverlay = memo(function SearchOverlay({
                 ) : null}
                 {!loading && !error
                   ? results.map((item) => (
-                      <Pressable
+                      <Tappable
                         key={`${item.type}_${item.id}`}
                         onPress={() => handleItemPress(item)}
                         style={styles.card}
@@ -388,7 +388,7 @@ export const SearchOverlay = memo(function SearchOverlay({
                             </Text>
                           </View>
                         )}
-                      </Pressable>
+                      </Tappable>
                     ))
                   : null}
               </View>

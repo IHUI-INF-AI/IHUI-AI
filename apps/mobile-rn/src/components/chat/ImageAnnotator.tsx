@@ -17,7 +17,7 @@ import {
   Modal,
   PanResponder,
   Platform,
-  Pressable,
+ 
   StyleSheet,
   Text,
   View,
@@ -615,7 +615,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
 
           <View style={styles.toolRow}>
             {PEN_COLORS.map((swatch) => (
-              <Pressable
+              <Tappable
                 key={swatch}
                 onPress={() => setColor(swatch)}
                 style={styles.colorSwatch}
@@ -632,7 +632,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
                     ]}
                   />
                 )}
-              </Pressable>
+              </Tappable>
             ))}
           </View>
 

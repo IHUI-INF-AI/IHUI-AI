@@ -28,7 +28,7 @@ import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnControlHeight } from '@i
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Image,
-  Pressable,
+ 
   ScrollView,
   Share,
   StyleSheet,
@@ -66,7 +66,7 @@ import { rpx } from '../utils/rpx'
 import { FREE_RESOURCE_URL } from '../constants/links'
 import { NavChrome } from '../components/NavChrome'
 import { buildSharePayload } from './share-payload'
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -354,7 +354,7 @@ export function ShareScreen() {
                   <Image source={{ uri: imageUri }} style={styles.preview} resizeMode="cover" />
                   {/* 守门 131 改型:absolute 定位盒(position/top/right/24×24)是外层槽位,
                       底色圆角等可视档进满尺寸内层 face,pressed 淡出仍覆盖整颗圆钮。 */}
-                  <Pressable
+                  <Tappable
                     hitSlop={6}
                     style={styles.clearBtn}
                     onPress={() => setImageUri('')}
@@ -366,11 +366,11 @@ export function ShareScreen() {
                         <Text style={styles.clearText}>×</Text>
                       </View>
                     )}
-                  </Pressable>
+                  </Tappable>
                 </View>
               ) : (
                 // 守门 131 改型:pickerBox 定高无边距 ⇒ 外层不设 style,虚线盒 + pressed 落内层。
-                <Pressable
+                <Tappable
                   onPress={pickImage}
                   accessibilityRole="button"
                   accessibilityLabel={t('home.pubPermAlbumImage')}
@@ -381,7 +381,7 @@ export function ShareScreen() {
                       <Text style={styles.pickerHint}>{tStatic('uiText.tapToPickImage')}</Text>
                     </View>
                   )}
-                </Pressable>
+                </Tappable>
               )}
             </View>
           </ScrollView>
@@ -390,7 +390,7 @@ export function ShareScreen() {
           <View style={styles.bottomBar}>
             {/* 守门 131 改型:shareBtn 定高无边距 ⇒ 外层不设 style(父 bottomBar 默认拉伸,
                 命中盒与原 Pressable 全等),品牌底 + pressed 淡出落内层。 */}
-            <Pressable
+            <Tappable
               onPress={handleShare}
               disabled={sharing}
               accessibilityRole="button"
@@ -405,7 +405,7 @@ export function ShareScreen() {
                   )}
                 </View>
               )}
-            </Pressable>
+            </Tappable>
           </View>
         )}
       />

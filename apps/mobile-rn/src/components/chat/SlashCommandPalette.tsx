@@ -199,7 +199,7 @@ export function SlashCommandPalette({
                 return (
                   // 按压态不写成函数形态的 style(Pressable 被 cssInterop 注册过,函数声明
                   // 会被展开成空对象)—— 外层裸 Pressable 只承接点击与无障碍语义,可视盒落子 View。
-                  <Pressable
+                  <Tappable
                     key={cmd.id}
                     onPress={() => onSelect(cmd)}
                     style={styles.itemSlot}
@@ -230,7 +230,7 @@ export function SlashCommandPalette({
                         <Text style={styles.itemTrigger}>{cmd.trigger}</Text>
                       </View>
                     )}
-                  </Pressable>
+                  </Tappable>
                 )
               })
             )}
