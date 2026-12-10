@@ -9,9 +9,9 @@ import { useShallow } from 'zustand/react/shallow'
 import { WorkPanel, WebViewFrame } from '@ihui/ui-react'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { Maximize2, Minimize2, PictureInPicture2, Plus, X } from 'lucide-react'
+import { Maximize2, Minimize2, PictureInPicture2, Plus, X, Search, ChevronUp, ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
-import { useWorkPanelStore } from '@/stores/work-panel'
+import { useWorkPanelStore, normalizeUrl } from '@/stores/work-panel'
 import { useMounted } from '@/hooks/use-mounted'
 import { useWebViewFrameLabels } from '@/hooks/use-web-view-frame-labels'
 import {
@@ -24,7 +24,9 @@ import {
   dockedBrowserBack,
   dockedBrowserCloseTab,
   dockedBrowserDevtools,
+  dockedBrowserFind,
   dockedBrowserForward,
+  dockedBrowserZoom,
   dockedBrowserHome,
   dockedBrowserNavigate,
   dockedBrowserNewTab,
@@ -320,7 +322,19 @@ export function WebWorkPanel() {
     }
     const raw = addressInput.trim()
     if (!raw) return
-    const target = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`
+    // 与 iframe/外部浏览器共用同一套判定：有域名补 https，没域名按搜索词处理。
+    // 2026-12-11 修：停靠档原先无条件补 https://，用户输入「吉林税务 登录」
+    // 会被当成域名导航到不存在的主机，地址栏搜索形同虚设。
+    const normalized = normalizeUrl(raw)
+    if (!normalized) return
+    let target = normalized
+    if (target.startsWith('/')) {
+      try {
+        target = new URL(target, window.location.origin).toString()
+      } catch {
+        return
+      }
+    }
     void runDockAction(() => dockedBrowserNavigate(target))
   }, [addressInput, isDockedMode, isReadOnlyPip, navigate, runDockAction])
 
@@ -453,6 +467,7 @@ export function WebWorkPanel() {
     }
   }, [desktop, isDockedMode, dockUrlKey])
 
+  const lastClosedDockUrlRef = React.useRef<string | null>(null)
   const handleDockTabSelect = React.useCallback(
     (id: number) => {
       void runDockAction(() => dockedBrowserSwitchTab(id))
@@ -461,13 +476,191 @@ export function WebWorkPanel() {
   )
   const handleDockTabClose = React.useCallback(
     (id: number) => {
+      const closing = dockTabs.find((t) => t.id === id)
+      if (closing?.url) lastClosedDockUrlRef.current = closing.url
       void runDockAction(() => dockedBrowserCloseTab(id))
     },
-    [runDockAction],
+    [dockTabs, runDockAction],
   )
   const handleDockTabNew = React.useCallback(() => {
     void runDockAction(() => dockedBrowserNewTab())
   }, [runDockAction])
+  const handleDockTabNewWithUrl = React.useCallback(
+    (url: string) => {
+      void runDockAction(() => dockedBrowserNewTab(url))
+    },
+    [runDockAction],
+  )
+
+  // 真实浏览器能力（2026-12-11）：页内查找、用户缩放、标签快捷键。
+  // 停靠页是 OS 级子 webview，父文档拿不到它的 DOM，查找/缩放必须走原生命令；
+  // 普通 iframe 档只提示，不假装能查（跨源沙箱内本来就无法访问）。
+  const [findOpen, setFindOpen] = React.useState(false)
+  const [findText, setFindText] = React.useState('')
+  const [zoomPct, setZoomPct] = React.useState(100)
+  const findInputRef = React.useRef<HTMLInputElement>(null)
+  const openFind = React.useCallback(() => {
+    if (!isDockedMode) {
+      toast.info('页内查找仅支持桌面端停靠浏览器')
+      return
+    }
+    setFindOpen(true)
+    window.requestAnimationFrame(() => {
+      findInputRef.current?.focus()
+      findInputRef.current?.select()
+    })
+  }, [isDockedMode])
+  const runFind = React.useCallback(
+    (backwards = false) => {
+      if (!isDockedMode) return
+      const needle = findText.trim()
+      if (!needle) return
+      void runDockAction(() => dockedBrowserFind(needle, !backwards, false))
+    },
+    [findText, isDockedMode, runDockAction],
+  )
+  const closeFind = React.useCallback(() => {
+    setFindOpen(false)
+    if (isDockedMode) void runDockAction(() => dockedBrowserFind('', true, false))
+  }, [isDockedMode, runDockAction])
+  const applyZoom = React.useCallback(async (action: 'in' | 'out' | 'reset') => {
+    const factor = await dockedBrowserZoom(action)
+    if (factor != null) {
+      setZoomPct(Math.round(factor * 100))
+      toast.success(`页面缩放 ${Math.round(factor * 100)}%`)
+    }
+  }, [])
+  React.useEffect(() => {
+    if (!isDockedMode) return
+    void dockedBrowserZoom('get').then((factor) => {
+      if (factor != null) setZoomPct(Math.round(factor * 100))
+    })
+  }, [isDockedMode])
+  const cycleDockTab = React.useCallback(
+    (direction: 1 | -1) => {
+      if (isDockedMode) {
+        if (dockTabs.length < 2) return
+        const index = dockTabs.findIndex((t) => t.active)
+        const next = dockTabs[(index + direction + dockTabs.length) % dockTabs.length]
+        if (next) handleDockTabSelect(next.id)
+        return
+      }
+      if (tabs.length < 2) return
+      const index = tabs.findIndex((t) => t.id === activeTabId)
+      const next = tabs[(index + direction + tabs.length) % tabs.length]
+      if (next) setActiveTab(next.id)
+    },
+    [activeTabId, dockTabs, handleDockTabSelect, isDockedMode, setActiveTab, tabs],
+  )
+  const handleNewTabShortcut = React.useCallback(() => {
+    if (isDockedMode) handleDockTabNew()
+    else newTab()
+  }, [handleDockTabNew, isDockedMode, newTab])
+  const handleCloseTabShortcut = React.useCallback(() => {
+    if (isDockedMode) {
+      const activeDock = dockTabs.find((t) => t.active)
+      if (activeDock) handleDockTabClose(activeDock.id)
+      return
+    }
+    if (activeTabId) closeTab(activeTabId)
+  }, [activeTabId, closeTab, dockTabs, handleDockTabClose, isDockedMode])
+  const handleReopenTabShortcut = React.useCallback(() => {
+    if (isDockedMode && lastClosedDockUrlRef.current) {
+      const url = lastClosedDockUrlRef.current
+      lastClosedDockUrlRef.current = null
+      void runDockAction(() => dockedBrowserNewTab(url))
+      return
+    }
+    if (!isDockedMode) newTab()
+  }, [isDockedMode, newTab, runDockAction])
+
+  // 页面有焦点时（焦点在原生子 webview 里）父 React 收不到按键：
+  // Rust 侧 AcceleratorKeyPressed 把浏览器快捷键转成这个事件，这里执行同一套动作。
+  React.useEffect(() => {
+    if (!desktop) return
+    let alive = true
+    let off: (() => void) | undefined
+    void import('@tauri-apps/api/event')
+      .then(({ listen }) =>
+        listen<{ action?: string }>('embedded-browser://dock-shortcut', (event) => {
+          if (!alive) return
+          switch (event.payload?.action) {
+            case 'find':
+              openFind()
+              break
+            case 'zoom-in':
+              void applyZoom('in')
+              break
+            case 'zoom-out':
+              void applyZoom('out')
+              break
+            case 'zoom-reset':
+              void applyZoom('reset')
+              break
+            case 'new-tab':
+              handleNewTabShortcut()
+              break
+            case 'reopen-tab':
+              handleReopenTabShortcut()
+              break
+            case 'close-tab':
+              handleCloseTabShortcut()
+              break
+            case 'next-tab':
+              cycleDockTab(1)
+              break
+            case 'prev-tab':
+              cycleDockTab(-1)
+              break
+            default:
+              break
+          }
+        }),
+      )
+      .then((unlisten) => {
+        if (alive) off = unlisten
+        else unlisten()
+      })
+      .catch(() => {
+        /* 非 Tauri 或事件插件未就绪：不影响面板 */
+      })
+    return () => {
+      alive = false
+      off?.()
+    }
+  }, [
+    applyZoom,
+    cycleDockTab,
+    desktop,
+    handleCloseTabShortcut,
+    handleNewTabShortcut,
+    handleReopenTabShortcut,
+    openFind,
+  ])
+
+  // 页面里的 target=_blank / window.open：Rust 拦截后发到这里，开成内部标签，
+  // 不再弹出一个不可控的独立 WebView 窗（这可是登录/OAuth 跳转最常见的入口）。
+  React.useEffect(() => {
+    if (!desktop) return
+    let alive = true
+    let off: (() => void) | undefined
+    void import('@tauri-apps/api/event')
+      .then(({ listen }) =>
+        listen<{ url?: string }>('embedded-browser://dock-new-window', (event) => {
+          const target = event.payload?.url
+          if (alive && target) handleDockTabNewWithUrl(target)
+        }),
+      )
+      .then((unlisten) => {
+        if (alive) off = unlisten
+        else unlisten()
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+      off?.()
+    }
+  }, [desktop, handleDockTabNewWithUrl])
   // 「切换为独立窗口」是打开独立窗口的**唯一**入口(2026-10-24 用户规则)
   const handlePopout = React.useCallback(() => {
     if (!isDockedMode) return
@@ -693,6 +886,13 @@ export function WebWorkPanel() {
       {dockTabs.map((t) => (
         <div
           key={t.id}
+          onAuxClick={(e) => {
+            // 中键关闭标签：真实浏览器的基础操作，避免只能精准点小叉。
+            if (e.button !== 1) return
+            e.preventDefault()
+            e.stopPropagation()
+            handleDockTabClose(t.id)
+          }}
           className={
             t.active
               ? 'font-[weight:inherit] flex min-w-0 max-w-[180px] items-center gap-1 rounded-md bg-background px-2 py-1 text-label text-foreground shadow-elevation-sm'
@@ -727,6 +927,36 @@ export function WebWorkPanel() {
         <Plus className="h-3.5 w-3.5" />
       </button>
       <div className="ml-auto flex shrink-0 items-center gap-0.5 pl-1">
+        <Tooltip content="缩小页面（Ctrl+-）">
+          <button
+            type="button"
+            aria-label="缩小页面"
+            onClick={() => void applyZoom('out')}
+            className="inline-flex h-6 w-5 items-center justify-center rounded-md text-label text-muted-foreground hover:bg-background/60"
+          >
+            −
+          </button>
+        </Tooltip>
+        <Tooltip content="重置为 100%（Ctrl+0）">
+          <button
+            type="button"
+            aria-label={`当前页面缩放 ${zoomPct}%，点击重置`}
+            onClick={() => void applyZoom('reset')}
+            className="inline-flex h-6 min-w-9 items-center justify-center rounded-md px-1 text-[10px] tabular-nums text-muted-foreground hover:bg-background/60"
+          >
+            {zoomPct}%
+          </button>
+        </Tooltip>
+        <Tooltip content="放大页面（Ctrl++）">
+          <button
+            type="button"
+            aria-label="放大页面"
+            onClick={() => void applyZoom('in')}
+            className="inline-flex h-6 w-5 items-center justify-center rounded-md text-label text-muted-foreground hover:bg-background/60"
+          >
+            +
+          </button>
+        </Tooltip>
         <Tooltip content={panelLayout === 'float' ? '退出悬浮' : '悬浮'}>
           <button
             type="button"
@@ -899,6 +1129,56 @@ export function WebWorkPanel() {
   const handlePanelKeyDown = React.useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       const mod = e.ctrlKey || e.metaKey
+      if (e.key === 'Escape' && findOpen) {
+        e.preventDefault()
+        e.stopPropagation()
+        closeFind()
+        return
+      }
+      // 查找条内部 Enter/Shift+Enter：焦点在输入框时优先走查找，不触发地址栏提交。
+      if (findOpen && e.key === 'Enter' && document.activeElement === findInputRef.current) {
+        e.preventDefault()
+        e.stopPropagation()
+        runFind(e.shiftKey)
+        return
+      }
+      if (mod && (e.key === 'f' || e.key === 'F')) {
+        e.preventDefault()
+        e.stopPropagation()
+        openFind()
+        return
+      }
+      if (mod && (e.key === '=' || e.key === '+' || e.key === '-')) {
+        e.preventDefault()
+        e.stopPropagation()
+        void applyZoom(e.key === '-' ? 'out' : 'in')
+        return
+      }
+      if (mod && e.key === '0') {
+        e.preventDefault()
+        e.stopPropagation()
+        void applyZoom('reset')
+        return
+      }
+      if (mod && e.key === 'Tab') {
+        e.preventDefault()
+        e.stopPropagation()
+        cycleDockTab(e.shiftKey ? -1 : 1)
+        return
+      }
+      if (mod && (e.key === 't' || e.key === 'T')) {
+        e.preventDefault()
+        e.stopPropagation()
+        if (e.shiftKey) handleReopenTabShortcut()
+        else handleNewTabShortcut()
+        return
+      }
+      if (mod && (e.key === 'w' || e.key === 'W')) {
+        e.preventDefault()
+        e.stopPropagation()
+        handleCloseTabShortcut()
+        return
+      }
       if (e.altKey && e.key === 'ArrowLeft') {
         // 停靠档走原生命令(前端历史栈是空的)
         e.preventDefault()
@@ -941,7 +1221,22 @@ export function WebWorkPanel() {
         input?.select()
       }
     },
-    [handleBack, handleForward, handleReload, isDockedMode, runDockAction],
+    [
+      applyZoom,
+      closeFind,
+      cycleDockTab,
+      findOpen,
+      handleBack,
+      handleCloseTabShortcut,
+      handleForward,
+      handleNewTabShortcut,
+      handleReopenTabShortcut,
+      handleReload,
+      isDockedMode,
+      openFind,
+      runDockAction,
+      runFind,
+    ],
   )
 
   if (!effectiveOpen) return null
@@ -966,6 +1261,53 @@ export function WebWorkPanel() {
       className={panelLayoutClass}
       data-testid="web-work-panel"
     >
+      {findOpen ? (
+        <div
+          data-testid="dock-find-bar"
+          className="absolute right-3 top-1 z-[1100] flex items-center gap-1 rounded-lg border border-stroke-default bg-shell-panel px-2 py-1.5 shadow-elevation-lg"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault()
+              e.stopPropagation()
+              closeFind()
+            }
+          }}
+        >
+          <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          <input
+            ref={findInputRef}
+            value={findText}
+            onChange={(e) => setFindText(e.target.value)}
+            placeholder="在页面中查找"
+            aria-label="在页面中查找"
+            className="h-7 w-44 bg-transparent text-label text-foreground outline-none placeholder:text-muted-foreground"
+          />
+          <button
+            type="button"
+            aria-label="上一个"
+            onClick={() => runFind(true)}
+            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <ChevronUp className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label="下一个"
+            onClick={() => runFind(false)}
+            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <ChevronDown className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label="关闭查找"
+            onClick={closeFind}
+            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : null}
       <WorkPanel
         open={effectiveOpen}
         onClose={closePanel}

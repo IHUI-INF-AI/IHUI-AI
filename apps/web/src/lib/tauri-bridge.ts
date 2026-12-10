@@ -1167,11 +1167,34 @@ export function dockedBrowserHome(): Promise<string | null> {
 
 /** 元素点选开关(与独立窗口同一份 PICK_JS;结果走 embedded-browser://element-picked)。 */
 export function dockedBrowserPick(on: boolean): Promise<string | null> {
-  return invokeDockAction('embedded_browser_dock_pick', { on })
+  return invokeDockAction('embedded_browser_dock_pick', { enabled: on })
 }
 
 export function dockedBrowserDevtools(): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_devtools')
+}
+
+/** 停靠浏览器用户缩放（真实浏览器能力）：in/out/reset/get，返回百分比倍率。 */
+export async function dockedBrowserZoom(
+  action: 'in' | 'out' | 'reset' | 'get',
+): Promise<number | null> {
+  if (!isTauri()) return null
+  try {
+    return await invokeDockIpc<number>('embedded_browser_dock_zoom', { action })
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    console.warn('[embedded-browser] zoom failed:', err.code, err.message)
+    return null
+  }
+}
+
+/** 停靠浏览器页内查找：调用 Chromium 原生查找，forward=false 表示向上。 */
+export function dockedBrowserFind(
+  text: string,
+  forward = true,
+  matchCase = false,
+): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_find', { text, forward, matchCase })
 }
 
 /** 停靠浏览器当前落点 URL(登录跳转后地址栏跟随);未打开返回 null。 */

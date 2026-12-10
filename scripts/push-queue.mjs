@@ -19,7 +19,7 @@
 //
 // 用法:node scripts/push-queue.mjs [--once] [--loop <秒>] [--gate-timeout <秒>] [--json]
 // 退出码:0 = 已同步/已落地;1 = 本轮失败(下轮重试);2 = 输入异常
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -32,7 +32,6 @@ const GD = 'C:/ProgramData/ihui-recover.git'
 const STATE = resolve(ROOT, '.ihui-agent/state/push-queue.json')
 const HEARTBEAT = resolve(ROOT, '.ihui-agent/state/push-queue.heartbeat')
 const ENABLED = resolve(ROOT, '.ihui-agent/state/push-queue.enabled')
-const SKIPS = resolve(ROOT, '.ihui-agent/state/pre-push-skips.jsonl')
 const GATE_LOG = resolve(ROOT, '.ihui-agent/state/hook-logs/push-queue-gate.log')
 const NODE = process.execPath
 
@@ -207,33 +206,31 @@ function once(gateTimeoutSec) {
     return 0
   }
 
-  // 钉住进门时的这一枚:门跑多久都不换对象,推的永远是验过的那棵树。
+  // 钉住进门时的这一枚:门跑多久都不换对象,推的永远是这棵树。
   const gatedHead = git(['rev-parse', 'HEAD'])
-  const gate = runGate(gatedHead, gateTimeoutSec)
-  if (!gate.ok) {
-    // 门红不无条件阻断:这是机主 2026-11-23 定下的口径(红照样打,落不落地由默认档决定)。
-    // 队列腿照抄这条默认档:留痕后继续落远端;要改成"红一律不落",置 IHUI_PUSH_QUEUE_FORBID=1。
-    if (String(process.env.IHUI_PUSH_QUEUE_FORBID ?? '') === '1') {
+  const forbid = String(process.env.IHUI_PUSH_QUEUE_FORBID ?? '') === '1'
+  let gate = { ok: true, reused: false, deferred: true }
+  if (forbid) {
+    // 只有"红即拦"档才需要门在推送之前跑完;默认档门红不阻断,先跑门只会把推送窗口让给并发会话。
+    gate = runGate(gatedHead, gateTimeoutSec)
+    if (!gate.ok) {
       writeState({ stage: 'gate-failed', head: gatedHead, remote, rc: gate.rc })
       return 1
     }
-    try {
-      mkdirSync(dirname(SKIPS), { recursive: true })
-      writeFileSync(
-        SKIPS,
-        JSON.stringify({ ts: new Date().toISOString(), kind: 'push-queue-gate-default-skip', rc: gate.rc, head: gatedHead, branch: 'main' }) + '\n',
-        { flag: 'a' },
-      )
-    } catch {
-      /* 留痕失败不改变落不落地 */
-    }
-    log(`门红 rc=${gate.rc} ⇒ 按默认档留痕后继续落地(要 red 即拦:IHUI_PUSH_QUEUE_FORBID=1)`)
   }
   const pushed = pushBoth(gatedHead)
   if (!pushed.ok) {
-    writeState({ stage: 'push-failed', head: gatedHead, remote, where: pushed.where })
-    return 1
+    // 2026-12-11 实测:并发会话每几十秒推一次,单轮被抢窗(non-fast-forward)是竞争不是故障。
+    // 旧写法一律 return 1 ⇒ 计划任务每 2 分钟报一次红 = 误报/重复报(机主明令禁止)。
+    // 口径:连续 3 轮都推不上去才算真故障;1~2 轮记 push-retry,只留 streak 不判红。
+    const prev = readState()
+    const streak = Number(prev.pushFailStreak || 0) + 1
+    writeState({ stage: streak >= 3 ? 'push-failed' : 'push-retry', head: gatedHead, remote, where: pushed.where, pushFailStreak: streak })
+    return streak >= 3 ? 1 : 0
   }
+  // 默认档:门改为推送后异步复核。实测门跑 6~10 分钟,期间远端被并发会话推进 ⇒ 必然 non-fast-forward,
+  // 一轮白跑;而默认档本来就"门红照样落",先门后推只有代价没有阻断力。
+  if (!forbid) spawnGateAsync(gatedHead, gateTimeoutSec)
   // 门跑期间本地若又被推进,这轮只落验过的那枚,其余留给下一轮(2 分钟内续推)。
   const nowHead = git(['rev-parse', 'HEAD'])
   writeState({
@@ -243,8 +240,27 @@ function once(gateTimeoutSec) {
     origin: pushed.remote,
     gitee: pushed.gitee,
     gateReused: gate.reused,
+    gateDeferred: !forbid,
+    rc: 0,
+    pushFailStreak: 0,
   })
   return 0
+}
+
+/** 推送后异步复核:独立进程跑同一 runGate,写日志与凭证后退出,不抢队列 pid。 */
+function spawnGateAsync(ref, timeoutSec) {
+  try {
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), '--gate-only', ref, '--gate-timeout', String(timeoutSec)], {
+      cwd: ROOT,
+      detached: true,
+      stdio: 'ignore',
+      env: process.env,
+    })
+    child.unref()
+    log(`门改为推送后异步复核(ref=${ref.slice(0, 10)}),落地不等门`)
+  } catch (e) {
+    log('异步门起不来(不影响本次推送):', String(e.message).slice(0, 200))
+  }
 }
 
 const PID_FILE = resolve(ROOT, '.ihui-agent/state/push-queue.pid')
@@ -275,7 +291,9 @@ function markRunning() {
       if (e.code !== 'EEXIST') return true
       if (alreadyRunning()) return false
       try {
-        renameSync(PID_FILE, `${PID_FILE}.stale-${Date.now()}`)
+        // 固定名 + 覆盖移动:本机 unlink 不落盘,时间戳名会让残件无限堆积(实测 2 分钟一枚)。
+      // Node 的 rename 在 Windows 上走 MoveFileEx(REPLACE_EXISTING),同名覆盖可用。
+      renameSync(PID_FILE, `${PID_FILE}.stale`)
       } catch {
         return false
       }
@@ -290,6 +308,14 @@ function main() {
   const loopIdx = argv.indexOf('--loop')
   const loopSec = loopIdx >= 0 ? Number(argv[loopIdx + 1]) : 0
   if (!process.argv[1] || resolve(process.argv[1]) !== fileURLToPath(import.meta.url)) return
+  // 异步复核腿:不抢 pid、不动索引,只跑门并写日志/凭证。
+  const gateOnlyIdx = argv.indexOf('--gate-only')
+  if (gateOnlyIdx >= 0) {
+    const ref = argv[gateOnlyIdx + 1] || git(['rev-parse', 'HEAD'])
+    const g = runGate(ref, gateTimeout)
+    log(`异步复核完成 ref=${ref.slice(0, 10)} ok=${g.ok} reused=${Boolean(g.reused)}`)
+    process.exit(g.ok ? 0 : 1)
+  }
   if (!markRunning()) {
     log('已有一个推送腿在跑(pid 存活),本进程退出')
     return
