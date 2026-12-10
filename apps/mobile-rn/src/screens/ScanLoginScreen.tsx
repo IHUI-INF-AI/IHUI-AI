@@ -4,7 +4,7 @@
 
 // 平台特有:依赖 expo-camera 相机与条码扫描 API,不进共享层。
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Linking, StyleSheet, Text, View } from 'react-native'
 import { CameraView, useCameraPermissions } from '@/platform/camera'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -184,13 +184,13 @@ export function ScanLoginScreen() {
           <Text style={styles.hintWhite}>
             {submitting ? t('scanLogin.submitting') : t('scanLogin.hint')}
           </Text>
-          <Pressable
+          <Tappable
             style={styles.cancelButton}
             onPress={() => navigation.goBack()}
             accessibilityRole="button"
           >
             <Text style={styles.cancelButtonText}>{t('common.cancel')}</Text>
-          </Pressable>
+          </Tappable>
         </View>
       </SafeAreaView>
     </View>

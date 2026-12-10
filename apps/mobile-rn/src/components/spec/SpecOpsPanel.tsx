@@ -15,7 +15,8 @@
  * 二次确认，避免手机误触直接落盘/提交。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
+import { ActivityIndicator, Text, TextInput, View } from 'react-native'
 import {
   getSpecPipelineStatus,
   getSpecWatchStatus,
@@ -351,7 +352,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
         ).map((item) => {
           const active = tool === item.key
           return (
-            <Pressable
+            <Tappable
               key={item.key}
               onPress={() => setTool(item.key)}
               className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
@@ -367,7 +368,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
               >
                 {t(item.label)}
               </Text>
-            </Pressable>
+            </Tappable>
           )
         })}
       </View>
@@ -377,7 +378,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
           <Text className="text-xs leading-5 text-neutral-500 dark:text-neutral-400">
             {t('spec.pipelineHint')}
           </Text>
-          <Pressable
+          <Tappable
             onPress={() => setAutoCommit((prev) => !prev)}
             disabled={pipelineBusy}
             className="mt-2 flex-row items-center"
@@ -396,11 +397,11 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
             <Text className="ml-2 text-xs text-neutral-700 dark:text-neutral-300">
               {t('spec.pipelineAutoCommit')}
             </Text>
-          </Pressable>
+          </Tappable>
           <Text className="mt-1 text-[11px] leading-4 text-neutral-500 dark:text-neutral-400">
             {t('spec.pipelineAutoCommitHint')}
           </Text>
-          <Pressable
+          <Tappable
             onPress={() => void runPipeline()}
             disabled={pipelineBusy}
             className={`mt-2 flex-row items-center justify-center rounded-lg px-4 py-2.5 ${
@@ -421,7 +422,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                     : 'spec.pipelineRun',
               )}
             </Text>
-          </Pressable>
+          </Tappable>
           {pipelineConfirm ? (
             <Text className="mt-1 text-xs leading-5 text-amber-700 dark:text-amber-400">
               {t('spec.pipelineConfirmHint')}
@@ -434,7 +435,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
           {pipelineResult ? <PipelineResultView t={t} result={pipelineResult} /> : null}
           {pipelineResult?.backupDir ? (
             <>
-              <Pressable
+              <Tappable
                 onPress={() => void rollback()}
                 disabled={rollbackBusy}
                 className={`mt-2 flex-row items-center justify-center rounded-lg border px-4 py-2 ${
@@ -455,7 +456,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                         : 'spec.pipelineRollback',
                   )}
                 </Text>
-              </Pressable>
+              </Tappable>
               {rollbackConfirm ? (
                 <Text className="mt-1 text-xs text-amber-700 dark:text-amber-400">
                   {t('spec.pipelineRollbackHint')}
@@ -488,10 +489,12 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                 placeholderTextColor={tokens.text.secondary}
                 onFocus={() => setFocusedField('statusId')}
                 onBlur={() => setFocusedField(null)}
-                style={focusedField === 'statusId' ? { borderColor: tokens.text.primary } : undefined}
+                style={
+                  focusedField === 'statusId' ? { borderColor: tokens.text.primary } : undefined
+                }
                 className="mr-2 flex-1 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
               />
-              <Pressable
+              <Tappable
                 onPress={() => void queryStatus()}
                 disabled={statusBusy}
                 className="rounded-lg bg-neutral-100 px-3 py-2 dark:bg-neutral-800"
@@ -503,7 +506,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                     {t('spec.pipelineStatusQuery')}
                   </Text>
                 )}
-              </Pressable>
+              </Tappable>
             </View>
             {statusError ? (
               <Text className="mt-1 text-xs text-red-600 dark:text-red-400">{statusError}</Text>
@@ -517,7 +520,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
             {t('spec.watchHint')}
           </Text>
           <View className="mt-2 flex-row flex-wrap">
-            <Pressable
+            <Tappable
               onPress={() => void loadWatch()}
               disabled={watchBusy}
               className="mb-2 mr-2 rounded-lg bg-neutral-100 px-3 py-2 dark:bg-neutral-800"
@@ -529,8 +532,8 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                   {t('spec.watchRefresh')}
                 </Text>
               )}
-            </Pressable>
-            <Pressable
+            </Tappable>
+            <Tappable
               onPress={() => void startWatch()}
               disabled={watchBusy}
               className="mb-2 rounded-lg bg-neutral-900 px-3 py-2 dark:bg-neutral-100"
@@ -538,7 +541,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
               <Text className="text-xs font-semibold text-white dark:text-neutral-900">
                 {t(watchBusy ? 'spec.watchStarting' : 'spec.watchStart')}
               </Text>
-            </Pressable>
+            </Tappable>
           </View>
           {watchError ? (
             <Text className="mt-1 text-xs text-red-600 dark:text-red-400">{watchError}</Text>
@@ -553,7 +556,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                   <Text className="flex-1 text-xs font-semibold text-neutral-900 dark:text-neutral-100">
                     {watcher.watchId} · {t('spec.watchActive')}
                   </Text>
-                  <Pressable
+                  <Tappable
                     onPress={() => void stopWatch(watcher.watchId)}
                     disabled={watchStopId === watcher.watchId}
                     className="rounded-md bg-red-50 px-2 py-1 dark:bg-red-950"
@@ -561,7 +564,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                     <Text className="text-[11px] font-semibold text-red-600 dark:text-red-400">
                       {t(watchStopId === watcher.watchId ? 'spec.watchStopping' : 'spec.watchStop')}
                     </Text>
-                  </Pressable>
+                  </Tappable>
                 </View>
                 <Text
                   selectable

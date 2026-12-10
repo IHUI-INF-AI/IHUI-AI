@@ -17,7 +17,6 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -1380,7 +1379,7 @@ export function LoginScreen() {
         >
           {/* 外层由遮罩 Pressable 换成避让层,点遮罩取消的手势下移到这枚满屏 Pressable
               (与 BottomPops / VerifyCodeModal 同形态);不补这层,"点空白取消 2FA"会静默失效。 */}
-          <Pressable style={StyleSheet.absoluteFill} onPress={cancel2fa} />
+          <Tappable style={StyleSheet.absoluteFill} onPress={cancel2fa} />
           <Tappable style={styles.agreementModalCard} onPress={() => {}}>
             <View style={styles.agreementModalHeader}>
               <Text style={styles.agreementModalTitle}>{t('auth.twoFactorTitle')}</Text>

@@ -35,6 +35,8 @@ vi.mock('@ihui/ui-native', () => ({
   Input: (props: { value?: string; placeholder?: string; [k: string]: unknown }) =>
     createElement('input', { value: props.value ?? '', placeholder: props.placeholder }),
   Loading: () => createElement('div', null, 'loading'),
+  Tappable: (props: { children?: ReactNode; onPress?: () => void }) =>
+    createElement('button', { onClick: props.onPress }, props.children),
 }))
 
 import { AgentRuntimePanel } from '../src/components/AgentRuntimePanel'

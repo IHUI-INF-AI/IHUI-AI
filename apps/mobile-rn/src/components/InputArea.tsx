@@ -48,7 +48,6 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -608,7 +607,7 @@ export function InputArea({
                   {/* 中部恒挂载 Pressable 持有触摸:短按聚焦输入,长按 450ms 直接录音
                       (2026-09-22 用户定稿「长按输入框直接语音」)。TextField 只作展示,
                       触摸由外层持有,录音态波形与文本切换不丢松开事件。 */}
-                  <Pressable
+                  <Tappable
                     style={styles.voiceTouchArea}
                     delayLongPress={450}
                     onLongPress={() => {
@@ -657,7 +656,7 @@ export function InputArea({
                         editable={!disabled}
                       />
                     </View>
-                  </Pressable>
+                  </Tappable>
                   {/* 字符计数(2026-12-05 真机):从工具条挪到文本行右上、展开钮左侧。
                       工具条 7 个控件在 360 逻辑宽上放不下,会把发送键挤出屏幕
                       (ChatScreen 挂 VoiceNote 时实测),计数挪走即腾出 40px。 */}
@@ -684,7 +683,7 @@ export function InputArea({
             <View style={styles.toolbarRow}>
               {/* 麦克风:长按开始录音,松开结束(2026-10-16 起由调用方上传发语音消息);
                   短按 = 调用方声明的另一入口(主对话屏切实时语音对话模式),不传则不响应 */}
-              <Pressable
+              <Tappable
                 style={[styles.micInShell, micActive ? styles.micInShellActive : null]}
                 onPress={onMicPress}
                 onLongPress={() => {
@@ -712,7 +711,7 @@ export function InputArea({
                     color={voiceRecording ? tokens.text.primary : tokens.text.secondary}
                   />
                 )}
-              </Pressable>
+              </Tappable>
 
               {modelButtonNode}
               {/* 模型参数配置入口已收进模型选择弹层(2026-12-07):工具条只保留
@@ -862,7 +861,7 @@ export function InputArea({
                 { paddingBottom: Math.max(insets.bottom, rnSpacing.md) },
               ]}
             >
-              <Pressable
+              <Tappable
                 style={styles.micInShell}
                 onLongPress={onVoiceStart}
                 onPressOut={onVoiceEnd}
@@ -873,7 +872,7 @@ export function InputArea({
                 accessibilityLabel={t('iaa.holdAsk')}
               >
                 <Mic size={INPUT_AREA_GLYPH_MD_PX} color={tokens.text.secondary} />
-              </Pressable>
+              </Tappable>
               {modelButtonNode}
               {onPlusToggle !== undefined ? (
                 <View style={styles.plusInShellGap}>
