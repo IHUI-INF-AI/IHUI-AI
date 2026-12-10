@@ -41,6 +41,8 @@ vi.mock('@ihui/ui-native', () => ({
   Input: (props: { value?: string; placeholder?: string; [k: string]: unknown }) =>
     createElement('input', { value: props.value ?? '', placeholder: props.placeholder }),
   Loading: () => createElement('div', null, 'loading'),
+  Tappable: (props: { children?: ReactNode; onPress?: () => void }) =>
+    createElement('button', { onClick: props.onPress }, props.children),
 }))
 
 // '@ihui/shared' 与 '@ihui/shared/constants' 在 vitest.config 里 alias 到**同一个** mock 文件,

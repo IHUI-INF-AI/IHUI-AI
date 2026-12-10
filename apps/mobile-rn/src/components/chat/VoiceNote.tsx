@@ -37,7 +37,7 @@
  */
 import { useDialogHeightStyle } from '../../lib/use-dialog-height'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AppState, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AppState, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   Archive,
   ArchiveRestore,
@@ -369,7 +369,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={closePanel}>
         <View style={styles.backdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={closePanel} />
+          <Tappable style={StyleSheet.absoluteFill} onPress={closePanel} />
           <View style={[styles.panel, dialogHeightStyle]} testID="voice-note-panel">
             {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
             <GlassSheen variant="sheet" />

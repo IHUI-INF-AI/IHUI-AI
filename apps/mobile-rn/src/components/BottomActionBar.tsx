@@ -24,7 +24,6 @@ import { tokens, currentRnTheme } from '../theme/active-tokens'
 import {
   Animated,
   Image,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -628,7 +627,7 @@ function ChatInputBar(props: BottomActionBarProps) {
       {/* 输入行:语音 + TextInput + 发送 */}
       <View style={styles.inputRow}>
         {onToggleVoiceInput !== undefined ? (
-          <Pressable
+          <Tappable
             style={[styles.voiceBtn, voiceInputEnabled || recording ? styles.voiceBtnActive : null]}
             onPress={onToggleVoiceInput}
             onLongPress={onStartLongPress}
@@ -641,7 +640,7 @@ function ChatInputBar(props: BottomActionBarProps) {
               size={rnGeometry.glyphMd}
               color={recording ? tokens.brand.ctaForeground : tokens.text.secondary}
             />
-          </Pressable>
+          </Tappable>
         ) : null}
 
         {/* G-978007:TextInput → 共享 TextField(聚焦墨档描边,亮纯黑/暗纯白);聚焦只换色

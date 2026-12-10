@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { View, Text, Pressable, ScrollView } from 'react-native'
+import { View, Text, ScrollView } from 'react-native'
 import { rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { Check, X } from 'lucide-react-native'
@@ -12,7 +12,7 @@ import { useAgentRuntime, toolDisplayKey, permissionDecisionWord } from '@ihui/s
 import { permissionTierWordKeys } from '@ihui/shared/chat'
 import { useI18n } from '../i18n'
 
-import { Input, Loading } from '@ihui/ui-native'
+import { Input, Loading, Tappable } from '@ihui/ui-native'
 
 /** 端内 legacy 包装只取 sessionId;共享层组件要求的 labels/t 由本端 useI18n 自行解析,不向调用方摊派。 */
 export interface LegacyAgentRuntimePanelProps {
@@ -68,7 +68,7 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
         {status === 'completed' ? <Check size={12} color={tokens.success.deep} /> : null}
         {status === 'failed' ? <X size={12} color={tokens.danger.deepText} /> : null}
         <View className="flex-1" />
-        <Pressable
+        <Tappable
           onPress={handleClear}
           disabled={status === 'running'}
           className="rounded-md px-2 py-1 active:opacity-60"
@@ -77,7 +77,7 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
           <Text className="text-xs" style={{ color: tokens.text.medium }}>
             {t('agent.runtimeClear')}
           </Text>
-        </Pressable>
+        </Tappable>
       </View>
 
       {/* minHeight 与小程序同档(120):短内容时面板不塌成一条,两端同形 */}
@@ -163,20 +163,20 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
             }}
           />
           {status === 'running' ? (
-            <Pressable
+            <Tappable
               onPress={handleStop}
               className="ml-2 h-9 items-center justify-center rounded-md bg-red-500 px-3 active:opacity-60"
             >
               <Text className="text-xs text-white">{t('agent.runtimeStop')}</Text>
-            </Pressable>
+            </Tappable>
           ) : (
-            <Pressable
+            <Tappable
               onPress={handleSend}
               disabled={!input.trim()}
               className="ml-2 h-9 items-center justify-center rounded-md bg-orange-500 px-3 disabled:opacity-40 active:opacity-60"
             >
               <Text className="text-xs text-white">{t('agent.runtimeSend')}</Text>
-            </Pressable>
+            </Tappable>
           )}
         </View>
       </View>

@@ -16,7 +16,7 @@
  * 没有工作区时如实报错，不伪造本地路径。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Platform, Pressable, Text, TextInput, View } from 'react-native'
+import { Platform, Text, TextInput, View } from 'react-native'
 import Clipboard from '@react-native-clipboard/clipboard'
 import {
   diffSpec,
@@ -504,7 +504,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           <Text className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">{notice}</Text>
         ) : null}
 
-        <Pressable
+        <Tappable
           onPress={() => void onGenerate()}
           disabled={busy || preparing}
           className={`mt-3 flex-row items-center justify-center rounded-lg px-4 py-2.5 ${
@@ -517,7 +517,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           <Text className="ml-2 text-sm font-semibold text-white dark:text-neutral-900">
             {busy ? t('spec.generating') : t('spec.generate')}
           </Text>
-        </Pressable>
+        </Tappable>
 
         {result ? (
           <View className="mt-4 border-t border-neutral-200 pt-3 dark:border-neutral-800">
@@ -577,7 +577,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
             {TOOLS.map((item) => {
               const active = tool === item.key
               return (
-                <Pressable
+                <Tappable
                   key={item.key}
                   onPress={() => onToggleTool(item.key)}
                   disabled={preparing || busy}
@@ -596,7 +596,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   >
                     {t(item.label)}
                   </Text>
-                </Pressable>
+                </Tappable>
               )
             })}
           </View>

@@ -50,7 +50,6 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -148,7 +147,7 @@ export function VerifyCodeModal({
         style={styles.root}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Tappable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.center}>
           <View style={styles.card}>
             <Tappable

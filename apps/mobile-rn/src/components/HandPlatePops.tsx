@@ -54,7 +54,6 @@ import {
   Modal,
   PanResponder,
   type PanResponderInstance,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -298,7 +297,7 @@ export function HandPlatePops({
       <View style={styles.root}>
         {/* 半透明遮罩(点击关闭) */}
         <Animated.View pointerEvents="auto" style={[styles.mask, { opacity: maskOpacity }]}>
-          <Pressable
+          <Tappable
             style={StyleSheet.absoluteFill}
             onPress={handleClose}
             accessibilityLabel={t('common.closeOverlay')}

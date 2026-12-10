@@ -14,7 +14,7 @@
  *      媒体参数用 Chip 选择器,音色用下拉展开列表(替代旧 Vue picker)。
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Modal, View, Text, Pressable, ScrollView, Switch } from 'react-native'
+import { Modal, View, Text, ScrollView, Switch } from 'react-native'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 import type { ModelConfigType } from '@ihui/ui-native'
@@ -141,7 +141,7 @@ function buildInitialValues(variables: ModelConfigVariable[]): Record<string, un
 
 function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable
+    <Tappable
       onPress={onPress}
       className="rounded-md active:opacity-60"
       style={{
@@ -160,7 +160,7 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
       >
         {label}
       </Text>
-    </Pressable>
+    </Tappable>
   )
 }
 
@@ -231,14 +231,14 @@ function RatioSelector({
   return (
     <View>
       <View className="mb-1.5 flex-row items-center">
-        <Pressable
+        <Tappable
           onPress={() => setSizeIndex(null)}
           className="mr-1.5 flex-row items-center rounded-md px-2.5 py-1.5 active:opacity-60"
           style={{ backgroundColor: tokens.surface.muted }}
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={MODEL_CONFIG_INLINE_GLYPH_PX} color={tokens.text.secondary} />
-        </Pressable>
+        </Tappable>
         <Text className="text-xs font-medium" style={{ color: tokens.text.medium }}>
           {sizeKey}
         </Text>
@@ -596,7 +596,7 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
 
       {isAudio ? (
         <Row label={t('profile.cfgTimbre')}>
-          <Pressable
+          <Tappable
             onPress={() => setTimbreOpen((v) => !v)}
             className="rounded-md px-2.5 py-2 active:opacity-60"
             style={{ backgroundColor: tokens.surface.muted }}
@@ -604,7 +604,7 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
             <Text className="text-xs" style={{ color: tokens.text.primary }}>
               {voiceList.find((x) => x.id === config.timbre)?.name ?? t('profile.cfgTimbrePick')}
             </Text>
-          </Pressable>
+          </Tappable>
           {timbreOpen ? (
             <View
               className="mt-1.5 rounded-md border p-1"
@@ -674,7 +674,7 @@ function BasicModelConfigDialog({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable className="flex-1 bg-black/20" onPress={onClose}>
+      <Tappable className="flex-1 bg-black/20" onPress={onClose}>
         <View className="mt-auto" style={{ backgroundColor: tokens.surface.card }}>
           <View className="flex-row items-center justify-between px-4 py-3">
             <Text className="text-sm font-semibold" style={{ color: tokens.text.primary }}>
@@ -704,16 +704,16 @@ function BasicModelConfigDialog({
 
           <View className="flex-row gap-2 px-4 pb-4 pt-2">
             {onPromoteToDefaults ? (
-              <Pressable
+              <Tappable
                 onPress={onPromoteToDefaults}
                 className="items-center justify-center rounded-md px-2 py-2.5 active:opacity-60"
               >
                 <Text className="text-xs" style={{ color: tokens.text.secondary }}>
                   {t('profile.cfgPromoteDefaults')}
                 </Text>
-              </Pressable>
+              </Tappable>
             ) : null}
-            <Pressable
+            <Tappable
               onPress={onClose}
               className="flex-1 items-center rounded-md py-2.5 active:opacity-60"
               style={{ backgroundColor: tokens.surface.muted }}
@@ -721,17 +721,17 @@ function BasicModelConfigDialog({
               <Text className="text-xs" style={{ color: tokens.text.secondary }}>
                 {t('common.cancel')}
               </Text>
-            </Pressable>
-            <Pressable
+            </Tappable>
+            <Tappable
               onPress={onClose}
               className="flex-1 items-center rounded-md py-2.5 active:opacity-60"
               style={{ backgroundColor: tokens.success.DEFAULT }}
             >
               <Text className="text-xs text-white">{t('common.save')}</Text>
-            </Pressable>
+            </Tappable>
           </View>
         </View>
-      </Pressable>
+      </Tappable>
     </Modal>
   )
 }

@@ -21,7 +21,7 @@
 
 import { t as tStatic } from '../i18n'
 import * as React from 'react'
-import { AppState, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
+import { AppState, Modal, StyleSheet, Text, View } from 'react-native'
 import { ShieldCheck, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
@@ -245,7 +245,7 @@ export function AutoInstallGuide(): React.JSX.Element | null {
         onRequestClose={handleConsentCancel}
       >
         <View style={styles.modalRoot}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={handleConsentCancel} />
+          <Tappable style={StyleSheet.absoluteFill} onPress={handleConsentCancel} />
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>无障碍服务用途说明</Text>
             <View style={styles.modalItem}>

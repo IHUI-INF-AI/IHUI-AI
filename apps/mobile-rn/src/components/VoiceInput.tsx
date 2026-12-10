@@ -18,15 +18,7 @@
  * 本地 Props extends Minimal 并追加 aiServiceUrl/language + 清除扩展。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  Animated,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { Animated, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import {
   AudioModule,
   RecordingPresets,
@@ -240,7 +232,7 @@ export function VoiceInput({
   return (
     <View style={styles.container}>
       {/* 语音按钮:长按录音,松开转写 */}
-      <Pressable
+      <Tappable
         onLongPress={handleLongPress}
         onPressOut={handlePressOut}
         delayLongPress={300}
@@ -269,7 +261,7 @@ export function VoiceInput({
         ) : (
           <Text style={styles.idleText}>{placeholder ?? t('voice.holdToTalk')}</Text>
         )}
-      </Pressable>
+      </Tappable>
 
       {/* 清除按钮(有结果时显示,对齐原版 clearIcon) */}
       {lastResult !== '' ? (

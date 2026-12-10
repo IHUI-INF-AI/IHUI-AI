@@ -18,7 +18,6 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -1983,7 +1982,7 @@ export function HomeScreen() {
           style={shellStyles.modelModalBackdrop}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <Pressable
+          <Tappable
             style={StyleSheet.absoluteFill}
             onPress={closeModelModal}
             accessibilityLabel={t('home.a11yCloseModels')}
@@ -2161,7 +2160,7 @@ export function HomeScreen() {
         statusBarTranslucent
       >
         <View style={shellStyles.materialBackdrop}>
-          <Pressable
+          <Tappable
             style={StyleSheet.absoluteFill}
             onPress={() => setShowMaterialList(false)}
             accessibilityLabel={t('home.a11yCloseMatList')}
@@ -2200,7 +2199,7 @@ export function HomeScreen() {
         statusBarTranslucent
       >
         <View style={shellStyles.detailDialogMask}>
-          <Pressable
+          <Tappable
             style={StyleSheet.absoluteFill}
             onPress={closeMaterialDetail}
             accessibilityLabel={t('home.a11yCloseMatDetail')}
@@ -2277,7 +2276,7 @@ export function HomeScreen() {
           accessibilityRole="button"
           accessibilityLabel={t('home.closeBtn')}
         >
-          <Pressable style={shellStyles.qrContent} onPress={(e) => e.stopPropagation()}>
+          <Tappable style={shellStyles.qrContent} onPress={(e) => e.stopPropagation()}>
             <Tappable
               onLongPress={() => void handleLongPressQrCode()}
               delayLongPress={500}
@@ -2296,7 +2295,7 @@ export function HomeScreen() {
             >
               <Text style={shellStyles.qrCloseText}>×</Text>
             </Tappable>
-          </Pressable>
+          </Tappable>
         </Tappable>
       </Modal>
       {/* 分享领智汇值弹窗(对齐 Uniapp ai_index share-points-popup)
