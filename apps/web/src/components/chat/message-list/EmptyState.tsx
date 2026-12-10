@@ -27,6 +27,26 @@ export interface EmptyStateProps {
   t: (key: string) => string
 }
 
+/**
+ * 空态随容器高度的三档布局(2026-12-10 用户定档「88% 高时空态太空」)。
+ * - compact(<323):短容器,隐去吉祥物/口号,只留标题与 chips(400×360 不裁切)。
+ * - tall(≥620):高容器(88% 浮窗的消息区约 700),欢迎块从"垂直居中"改成"贴上方 10% 起步",
+ *   把下半屏让给输入区;纯居中时上下各留 180px 空洞,读起来像"内容散了"。
+ * - 中间档沿用居中。
+ */
+export function emptyStateLayout(height: number): {
+  compact: boolean
+  tall: boolean
+  padTop: number
+} {
+  const h = Number.isFinite(height) && height > 0 ? height : 0
+  return {
+    compact: h > 0 && h < 323,
+    tall: h >= 620,
+    padTop: h >= 620 ? Math.round(h * 0.1) : 0,
+  }
+}
+
 /** 空状态:引导模板 + 加载/标题提示(2026-07-28 立)。 */
 export function EmptyState({
   isLoading,
@@ -43,9 +63,7 @@ export function EmptyState({
   // P2-11(2026-12-04):固定五连提示词对教育页/内容页没有语境。按当前路由给 3 条
   // 可直接执行的业务提示;其他页保留原有五连作为通用入口。
   const isEduPage = /^\/(edu|learn|exam|lecturers|schedule|dashboard)(\/|$)/.test(pathname)
-  const isContentPage = /^\/(news|announcements|topics|asks|circles|resources)(\/|$)/.test(
-    pathname,
-  )
+  const isContentPage = /^\/(news|announcements|topics|asks|circles|resources)(\/|$)/.test(pathname)
   // 空状态引导模板与附加栏 Popover 共用 i18n 键;contextual 组仅空态按路由选用。
   const contextualTemplates = isEduPage
     ? [
@@ -90,28 +108,32 @@ export function EmptyState({
   // (吉祥物 96 + 标题 24 + 提示 20~40 + 口号 43 + chips 68 + 间距/内边距 24),
   // 低于它就隐去装饰件,保证标题与提示词 chips 在 400×360 最小浮窗里完整可见。
   const boxRef = useRef<HTMLDivElement>(null)
-  const [compact, setCompact] = useState(false)
+  const [boxHeight, setBoxHeight] = useState(0)
   useEffect(() => {
     const el = boxRef.current
     if (!el || typeof ResizeObserver === 'undefined') return
     const ro = new ResizeObserver((entries) => {
       const h = entries[0]?.contentRect.height ?? 0
-      if (h > 0) setCompact(h < 323)
+      if (h > 0) setBoxHeight(h)
     })
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+  const { compact, tall, padTop } = emptyStateLayout(boxHeight)
   return (
     // 短容器兜底(2026-12-09):浮窗可被拉到 400×360,消息区只剩 ~160px,而空态完整内容
     // 约 300px。原先 `h-full + justify-center` 直接溢出:顶部吉祥物被裁、底部 chips
     // 压进输入卡片(用户实报「内容重叠错乱」)。外层可滚动兜底,内层 min-h-full 保证
     // 内容不足时仍居中;compact 档隐去装饰件,保住标题与提示词 chips。
-    <div ref={boxRef} className="h-full overflow-y-auto">
+    // 高容器(2026-12-10):tall 档贴上方 10% 起步,把下半屏让给输入区。
+    <div ref={boxRef} data-testid="empty-state-box" className="h-full overflow-y-auto">
       <div
         className={cn(
-          'flex min-h-full flex-col items-center justify-center text-center',
+          'flex min-h-full flex-col items-center text-center',
+          tall ? 'justify-start' : 'justify-center',
           compact ? 'gap-2 p-2' : 'gap-4 p-3',
         )}
+        style={tall ? { paddingTop: padTop } : undefined}
       >
         {/* 品牌吉祥物「小方」接入空态(2026-11-15):AI 对话的"在场者"由品牌角色承担,
             替代此前的纯图标版 logo.png。这里用原始「招手」动图,空态是唯一需要"打招呼"的位;
