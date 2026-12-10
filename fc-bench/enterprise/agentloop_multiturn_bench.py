@@ -557,6 +557,9 @@ def _check_assertions(view: dict[str, Any], assertions: list[dict[str, Any]]) ->
 
 # 守卫/审批类拦截:引擎按设计拦下未授权/无显式意图/只读轮写动作/注入扫描等。
 # 这类失败单列一桶,不与"模型选错工具""结果没对上"混计,避免把守卫正确出手读成模型退化。
+# 2026-12-10 补全:其余"按设计拦截、调用未执行"的族同属守卫出手 —— 双轴禁止、审批策略
+# deny、自动复核拒绝、permission_request 钩子 deny、pre_tool_use 钩子拒绝、无进展收敛
+# (死循环守卫拦重复动作)。历史读数里 no_progress 曾被漏进 engine_error 混计,这里对齐。
 GUARD_BLOCKED_ERROR_TYPES = frozenset({
     "readonly_turn_blocked",
     "needs_explicit_intent",
@@ -565,6 +568,12 @@ GUARD_BLOCKED_ERROR_TYPES = frozenset({
     "user_rejected",
     "injection_blocked",
     "scan_blocked",
+    "axis_forbid",
+    "approval_policy_deny",
+    "auto_review_denied",
+    "permission_request_denied",
+    "hook_denied",
+    "no_progress",
 })
 
 # 参数非法:模型调了工具、名字也对,但必填键缺失/形状不符,被入口统一校验拦下。
@@ -587,7 +596,7 @@ def _turn_failure_bucket(
 
     桶:
     - ``passed``: 本回合通过;
-    - ``guard_blocked``: 调用被守卫/审批类拦截(只读轮写动作/缺显式意图/权限/超时/拒绝/注入/扫描);
+    - ``guard_blocked``: 调用被守卫/审批类拦截(只读轮写动作/缺显式意图/权限/超时/拒绝/注入/扫描/双轴禁止/策略拒绝/钩子拒绝/自动复核/无进展收敛);
     - ``invalid_args``: 工具名对、也发起了调用,但必填/形状不符被入口参数校验拦下;
     - ``no_tool_call``: 模型空回,本轮没有任何工具调用;
     - ``wrong_tool``: 期望工具没被调到(选错或漏调);
@@ -1155,6 +1164,12 @@ async def main() -> int:
             ("guard_blocked", dict(expect="submit_approval", called=["approve_request"],
                                    results=[{"error_type": "needs_explicit_intent"}],
                                    tool_hit=False, asserted=False, success=False)),
+            ("guard_blocked", dict(expect="repeat_query", called=["read_document"],
+                                   results=[{"error_type": "no_progress"}],
+                                   tool_hit=True, asserted=False, success=False)),
+            ("guard_blocked", dict(expect="run_command", called=["run_command"],
+                                   results=[{"error_type": "approval_policy_deny"}],
+                                   tool_hit=True, asserted=False, success=False)),
             ("invalid_args", dict(expect="read_document", called=["read_document"],
                                   results=[{"error_type": "invalid_arguments"}],
                                   tool_hit=True, asserted=False, success=False)),
