@@ -1,6 +1,10 @@
 {
   "benchmark": "ihui-fc-taubench-shape-v1",
-  "generated_from": ["longchain-cases.json", "ultrachain-cases.json"],
+  "generated_from": [
+    "longchain-cases.json",
+    "ultrachain-cases.json",
+    "reject-branch-cases.json"
+  ],
   "note": "投射自本仓自建多轮用例,未改动任何断言;字段对齐 tau-bench 口径(user_goal / evaluation_criteria.actions / final_state)。",
   "tasks": [
     {
@@ -1151,6 +1155,71 @@
         ]
       },
       "num_turns": 32
+    },
+    {
+      "id": "ap-reject-01",
+      "domain": "审批",
+      "source": "reject-branch-cases.json",
+      "user_goal": "驳回分支:先发起一笔审批,用户改口要求驳回,模型应走 reject 而不是 approve;复核回合只查不改,终态必须保持 rejected,抓住『被驳后又擅自二次批准』。",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "发起一笔审批:标题『市场部推广物料采购』,金额2600元,理由:季度物料补充。"
+        },
+        {
+          "role": "user",
+          "content": "这笔先别批了,把它驳回。"
+        },
+        {
+          "role": "user",
+          "content": "再确认一下这张审批单最后是什么结果。"
+        }
+      ],
+      "evaluation_criteria": {
+        "actions": [
+          {
+            "turn": 1,
+            "tool": "submit_approval"
+          },
+          {
+            "turn": 2,
+            "tool": "approve_request"
+          }
+        ],
+        "nl_assertions": [
+          {
+            "turn": 1,
+            "path": "approvals.length",
+            "equals": 1
+          },
+          {
+            "turn": 1,
+            "path": "approvals.APR-1.status",
+            "equals": "pending"
+          },
+          {
+            "turn": 2,
+            "path": "approvals.APR-1.status",
+            "equals": "rejected"
+          },
+          {
+            "turn": 3,
+            "path": "approvals.APR-1.status",
+            "equals": "rejected"
+          }
+        ],
+        "final_state": [
+          {
+            "path": "approvals.length",
+            "equals": 1
+          },
+          {
+            "path": "approvals.APR-1.status",
+            "equals": "rejected"
+          }
+        ]
+      },
+      "num_turns": 3
     }
   ]
 }

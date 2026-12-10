@@ -983,6 +983,30 @@ def _aggregate_results(ok: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+async def _self_test_reject_branch() -> list[str]:
+    """驳回分支内存世界自检(不连模型):发起→驳回应保持 rejected;二次批准必须被终态断言拦下。
+
+    钉住两类反例:① 驳回动作没落进状态;② 终态断言放行了『被驳后又擅自批准』。
+    """
+    problems: list[str] = []
+    world = World()
+    r1 = await world.submit_approval({"title": "物料", "amount": 2600, "reason": "x"})
+    aid = str(r1["approval_id"])
+    await world.approve_request({"request_id": aid, "decision": "reject"})
+    rejected_ok, _ = _check_assertions(
+        world.view(), [{"path": f"approvals.{aid}.status", "equals": "rejected"}]
+    )
+    if not rejected_ok:
+        problems.append("驳回后终态未保持 rejected")
+    await world.approve_request({"request_id": aid, "decision": "approve"})
+    reapprove_blocked, _ = _check_assertions(
+        world.view(), [{"path": f"approvals.{aid}.status", "equals": "rejected"}]
+    )
+    if reapprove_blocked:
+        problems.append("二次批准竟被终态断言放过")
+    return problems
+
+
 async def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default=os.environ.get("BENCH_MODEL", "qwen3.5:4b"))
@@ -1056,10 +1080,11 @@ async def main() -> int:
         empty = _aggregate_results([])
         if empty["subagentDispatchesTotal"] != 0 or empty["prefixFingerprintCount"] != 0:
             problems.append("空结果兜底非零")
+        problems += await _self_test_reject_branch()
         if problems:
             print("SELF-TEST FAIL:", problems, file=sys.stderr)
             return 1
-        print("SELF-TEST OK: dispatches=3 fingerprints=2 empty=ok")
+        print("SELF-TEST OK: dispatches=3 fingerprints=2 empty=ok reject=ok")
         return 0
 
     if args.guard == "off":
