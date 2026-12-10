@@ -73,11 +73,15 @@ if [ -f scripts/check-worktree-runtime.mjs ]; then
 fi
 
 # 仅对 GitHub 的 main 推送做快进前置;推新分支/tag/Gitee 不拦。
+# 2026-12-11 加固:这里的 git fetch 原来没有超时 —— 出网一慢(实测代理偶发假死)整个 push 就
+# 永久挂住,钩子被杀后又会留下"pid 已退出"的串行锁,后续每推一次都要等满 stale 期才回收,
+# 多席并发下推送队列永远清不空(本席连续 12 轮收敛全废、6 枚 push 进程挂死 5~20 分钟的直接根因)。
+# 现给网络步骤加硬超时:超时按"出网不可达"同一出口处理(exit 1),绝不无声挂死。
 if [ "$IS_MAIN_PUSH" -eq 1 ]; then
   case "${2:-}" in
     *github.com*)
-      if ! FETCH_OUT=$(git fetch --no-tags origin main 2>&1); then
-        printf '%s\n' "❌ 推送前置失败:GitHub 出网不可达(代理 127.0.0.1:7897 未通/连接被重置)。本轮不跑 5 分钟推送门,先修出网。" >&2
+      if ! FETCH_OUT=$(timeout "${IHUI_PUSH_FETCH_TIMEOUT:-90}" git fetch --no-tags origin main 2>&1); then
+        printf '%s\n' "❌ 推送前置失败:GitHub 出网不可达或取远端超时(上限 ${IHUI_PUSH_FETCH_TIMEOUT:-90}s;代理 127.0.0.1:7897 未通/连接被重置)。本轮不跑 5 分钟推送门,先修出网。" >&2
         printf '%s\n' "$FETCH_OUT" | tail -n 3 >&2
         exit 1
       fi

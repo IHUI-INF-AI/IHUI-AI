@@ -18,6 +18,7 @@ import {
   ChevronDown,
   Trash2,
   Clock,
+  Wrench,
 } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '../lib/overlay-stack'
@@ -95,6 +96,11 @@ export interface WorkPanelProps {
   onPickToggle?: () => void
   onDevtools?: () => void
   onPopout?: () => void
+  /**
+   * 修复页面(2026-12-10):清磁盘缓存(不动 Cookie)后重载。
+   * 页面白屏/永远 loading 而刷新无效时用 —— 停靠浏览器 HTTP 缓存损坏的唯一确定出口。
+   */
+  onRepair?: () => void
   showStop?: boolean
   isPicking?: boolean
   /** 导航能力 */
@@ -374,6 +380,12 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
           {onOpenExternal && (
             <ToolbarButton onClick={onOpenExternal} title={labels.openExternal}>
               <ExternalLink className="h-4 w-4" />
+            </ToolbarButton>
+          )}
+          {/* 修复页面:只在停靠档传了 onRepair 时出现。文案走业务中文,不露参数名。 */}
+          {onRepair && (
+            <ToolbarButton onClick={onRepair} title="修复页面">
+              <Wrench className="h-4 w-4" />
             </ToolbarButton>
           )}
           {/* 2026-09-16 全项目统一关闭按钮 token(标题栏行内,不加 POSITION) */}

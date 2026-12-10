@@ -2589,6 +2589,12 @@
           "markdownDescription": "Enables the embedded_browser_dock_home command without any pre-configured scope."
         },
         {
+          "description": "Enables the embedded_browser_dock_measured command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-measured",
+          "markdownDescription": "Enables the embedded_browser_dock_measured command without any pre-configured scope."
+        },
+        {
           "description": "Enables the embedded_browser_dock_navigate command without any pre-configured scope.",
           "type": "string",
           "const": "allow-embedded-browser-dock-navigate",
@@ -2623,6 +2629,12 @@
           "type": "string",
           "const": "allow-embedded-browser-dock-reload",
           "markdownDescription": "Enables the embedded_browser_dock_reload command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the embedded_browser_dock_repair command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-embedded-browser-dock-repair",
+          "markdownDescription": "Enables the embedded_browser_dock_repair command without any pre-configured scope."
         },
         {
           "description": "Enables the embedded_browser_dock_stop command without any pre-configured scope.",
@@ -2991,6 +3003,12 @@
           "markdownDescription": "Enables the reset_window_state command without any pre-configured scope."
         },
         {
+          "description": "Enables the resize_window_by command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-resize-window-by",
+          "markdownDescription": "Enables the resize_window_by command without any pre-configured scope."
+        },
+        {
           "description": "Enables the resolve_close_choice command without any pre-configured scope.",
           "type": "string",
           "const": "allow-resolve-close-choice",
@@ -3067,6 +3085,12 @@
           "type": "string",
           "const": "allow-set-tray-status",
           "markdownDescription": "Enables the set_tray_status command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the set_window_rect command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-window-rect",
+          "markdownDescription": "Enables the set_window_rect command without any pre-configured scope."
         },
         {
           "description": "Enables the start_resize command without any pre-configured scope.",
@@ -3199,6 +3223,12 @@
           "type": "string",
           "const": "allow-update-v2-take-rollback-notice",
           "markdownDescription": "Enables the update_v2_take_rollback_notice command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the window_display_state command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-window-display-state",
+          "markdownDescription": "Enables the window_display_state command without any pre-configured scope."
         },
         {
           "description": "Enables the workbuddy_quarantine_delete command without any pre-configured scope.",
@@ -3567,6 +3597,12 @@
           "markdownDescription": "Denies the embedded_browser_dock_home command without any pre-configured scope."
         },
         {
+          "description": "Denies the embedded_browser_dock_measured command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-measured",
+          "markdownDescription": "Denies the embedded_browser_dock_measured command without any pre-configured scope."
+        },
+        {
           "description": "Denies the embedded_browser_dock_navigate command without any pre-configured scope.",
           "type": "string",
           "const": "deny-embedded-browser-dock-navigate",
@@ -3601,6 +3637,12 @@
           "type": "string",
           "const": "deny-embedded-browser-dock-reload",
           "markdownDescription": "Denies the embedded_browser_dock_reload command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the embedded_browser_dock_repair command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-embedded-browser-dock-repair",
+          "markdownDescription": "Denies the embedded_browser_dock_repair command without any pre-configured scope."
         },
         {
           "description": "Denies the embedded_browser_dock_stop command without any pre-configured scope.",
@@ -3969,6 +4011,12 @@
           "markdownDescription": "Denies the reset_window_state command without any pre-configured scope."
         },
         {
+          "description": "Denies the resize_window_by command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-resize-window-by",
+          "markdownDescription": "Denies the resize_window_by command without any pre-configured scope."
+        },
+        {
           "description": "Denies the resolve_close_choice command without any pre-configured scope.",
           "type": "string",
           "const": "deny-resolve-close-choice",
@@ -4045,6 +4093,12 @@
           "type": "string",
           "const": "deny-set-tray-status",
           "markdownDescription": "Denies the set_tray_status command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_window_rect command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-window-rect",
+          "markdownDescription": "Denies the set_window_rect command without any pre-configured scope."
         },
         {
           "description": "Denies the start_resize command without any pre-configured scope.",
@@ -4177,6 +4231,12 @@
           "type": "string",
           "const": "deny-update-v2-take-rollback-notice",
           "markdownDescription": "Denies the update_v2_take_rollback_notice command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the window_display_state command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-window-display-state",
+          "markdownDescription": "Denies the window_display_state command without any pre-configured scope."
         },
         {
           "description": "Denies the workbuddy_quarantine_delete command without any pre-configured scope.",

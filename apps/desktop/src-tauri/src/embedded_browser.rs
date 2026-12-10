@@ -230,6 +230,50 @@ pub const WEBVIEW2_BROWSER_ARGS: &str = "--renderer-process-limit=2 \
 --js-flags=--max-old-space-size=256 --scavenger_max_new_space_capacity_mb=8 \
 --disk-cache-size=52428800";
 
+/// 本机调试口(默认关闭):设 `IHUI_WEBVIEW_DEBUG_PORT=9224`,或放一个
+/// `%LOCALAPPDATA%\com.ihui.desktop\webview-debug-port.txt`(内容=端口号)时,
+/// 给所有内置浏览器子 webview 追加 `--remote-debugging-port=<port>`,供本机诊断
+/// 与自动化(取 Cookie / 驱动税局页面)使用。端口绑在 127.0.0.1,不对外网暴露。
+///
+/// 为什么需要它:Tauri 一旦显式传 `additional_browser_args`,环境变量
+/// `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` 就会被忽略;要在不改默认行为的前提下
+/// 开一次口子,只能在这里按需拼接。文件兜底的原因见 [`webview_debug_port`]。
+///
+/// 默认不设 ⇒ 返回值与 [`WEBVIEW2_BROWSER_ARGS`] 逐字相同(零行为变化)。
+pub fn browser_args() -> String {
+    match webview_debug_port() {
+        Some(port) => format!("{WEBVIEW2_BROWSER_ARGS} --remote-debugging-port={port}"),
+        None => WEBVIEW2_BROWSER_ARGS.to_string(),
+    }
+}
+
+/// 调试口取值:环境变量优先,其次 `%LOCALAPPDATA%\com.ihui.desktop\webview-debug-port.txt`。
+///
+/// 为什么还要文件兜底:Windows 进程环境从**父进程**继承,`setx` 只改注册表,
+/// 已在运行的 explorer.exe 拿不到新变量 —— 从桌面/开始菜单点开的应用照样没有。
+/// 文件放在应用数据目录里,任何启动方式都生效;删掉文件即关闭(默认无文件 = 关)。
+fn webview_debug_port() -> Option<String> {
+    let valid = |p: &str| {
+        let p = p.trim();
+        !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()) && p.parse::<u16>().is_ok()
+    };
+    if let Ok(p) = std::env::var("IHUI_WEBVIEW_DEBUG_PORT") {
+        if valid(&p) {
+            return Some(p.trim().to_string());
+        }
+    }
+    let base = std::env::var("LOCALAPPDATA").ok()?;
+    let file = std::path::Path::new(&base)
+        .join("com.ihui.desktop")
+        .join("webview-debug-port.txt");
+    let p = std::fs::read_to_string(file).ok()?;
+    if valid(&p) {
+        Some(p.trim().to_string())
+    } else {
+        None
+    }
+}
+
 // ==================== 工具条注入脚本(纯 CSSOM,零 IPC) ====================
 
 /// 工具条注入脚本。定义 `window.__ihuiNav(action, params)`(哨兵导航出口)与
@@ -1206,6 +1250,110 @@ pub fn set_suspend(webview: &tauri::webview::Webview, suspend: bool) {
     }
 }
 
+/// 只清**磁盘缓存**(不动 Cookie / localStorage / 登录态),Windows / WebView2。
+///
+/// 为什么需要(2026-12-10 真机事故):停靠页某个标签的 HTTP 缓存一旦损坏
+/// (典型诱因:进程外直接删改该 profile 下的 sqlite 文件、磁盘写入被打断),
+/// 解析器会永远卡在 `<script src>` 上 —— `document.readyState` 一直是 `loading`、
+/// 页面全白、刷新按钮也没用,而网络本身是通的。此时唯一有效的是清缓存后重载。
+///
+/// 走官方 `ICoreWebView2Profile2::ClearBrowsingData(DISK_CACHE)`:
+/// - 不动 Cookie ⇒ 不会把用户从税局/商店等站点登出;
+/// - 完成回调是异步的,这里用 `recv_timeout` 等最多 3 秒,**不在 UI 线程上等**
+///   (调用方在后台线程;import 处已注明 with_webview 不能重入消息循环)。
+/// 返回 true = 已发出清理且回调成功;false = 运行时太旧/调用失败(调用方仍可重载)。
+pub fn clear_disk_cache(webview: &tauri::webview::Webview) -> bool {
+    #[cfg(windows)]
+    {
+        use std::sync::{mpsc, Arc, Mutex};
+        use std::time::Duration;
+        use webview2_com::Microsoft::Web::WebView2::Win32::{
+            ICoreWebView2Profile2, ICoreWebView2_13,
+            COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE,
+        };
+        use webview2_com::ClearBrowsingDataCompletedHandler;
+        use windows_core::Interface;
+
+        let (tx, rx) = mpsc::channel::<bool>();
+        let tx = Arc::new(Mutex::new(Some(tx)));
+        let tx_fail = tx.clone();
+        let tx_done = tx.clone();
+        let delivered = webview.with_webview(move |pw| {
+            let controller = pw.controller();
+            let core = match unsafe { controller.CoreWebView2() } {
+                Ok(c) => c,
+                Err(e) => {
+                    log::warn!("[embedded-browser] 清缓存失败(取 CoreWebView2): {e}");
+                    if let Some(t) = tx_fail.lock().ok().and_then(|mut g| g.take()) {
+                        let _ = t.send(false);
+                    }
+                    return;
+                }
+            };
+            // Profile 只在 ICoreWebView2_13 上（基接口/_2 都没有）⇒ 先 cast 再取。
+            let core13: ICoreWebView2_13 = match core.cast() {
+                Ok(x) => x,
+                Err(e) => {
+                    log::warn!("[embedded-browser] 清缓存失败(CoreWebView2_13 不可用): {e}");
+                    if let Some(t) = tx_fail.lock().ok().and_then(|mut g| g.take()) {
+                        let _ = t.send(false);
+                    }
+                    return;
+                }
+            };
+            let profile = match unsafe { core13.Profile() } {
+                Ok(p) => p,
+                Err(e) => {
+                    log::warn!("[embedded-browser] 清缓存失败(取 Profile): {e}");
+                    if let Some(t) = tx_fail.lock().ok().and_then(|mut g| g.take()) {
+                        let _ = t.send(false);
+                    }
+                    return;
+                }
+            };
+            // ClearBrowsingData 只在 Profile2 上;Runtime < 88 时 cast 失败 ⇒ 放弃。
+            let p2: ICoreWebView2Profile2 = match profile.cast() {
+                Ok(x) => x,
+                Err(e) => {
+                    log::warn!("[embedded-browser] 清缓存失败(Profile2 不可用): {e}");
+                    if let Some(t) = tx_fail.lock().ok().and_then(|mut g| g.take()) {
+                        let _ = t.send(false);
+                    }
+                    return;
+                }
+            };
+            let handler = ClearBrowsingDataCompletedHandler::create(Box::new(move |hr| {
+                let ok = hr.is_ok();
+                if let Err(e) = hr {
+                    log::warn!("[embedded-browser] 清缓存回调失败: {e}");
+                }
+                if let Some(t) = tx_done.lock().ok().and_then(|mut g| g.take()) {
+                    let _ = t.send(ok);
+                }
+                Ok(())
+            }));
+            unsafe {
+                if let Err(e) = p2.ClearBrowsingData(COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE, &handler)
+                {
+                    log::warn!("[embedded-browser] 清缓存调用失败: {e}");
+                    if let Some(t) = tx_fail.lock().ok().and_then(|mut g| g.take()) {
+                        let _ = t.send(false);
+                    }
+                }
+            }
+        });
+        if delivered.is_err() {
+            return false;
+        }
+        rx.recv_timeout(Duration::from_secs(3)).unwrap_or(false)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = webview;
+        false
+    }
+}
+
 /// 对整个内嵌浏览器(当前活动标签页)设置内存档位。
 #[allow(dead_code)]
 pub fn set_active_memory_low(app: &AppHandle, low: bool) {
@@ -1385,9 +1533,10 @@ fn build_tab_builder(
     let app_for_load = app.clone();
     // F-100:令牌在建窗时生成,只进入注入脚本与本 webview 的导航拦截闭包。
     let sentinel_token = new_sentinel_token();
+    let browser_args_str = browser_args();
     let mut builder = WebviewBuilder::new(label, WebviewUrl::External(url))
         .user_agent(CHROME_UA)
-        .additional_browser_args(WEBVIEW2_BROWSER_ARGS)
+        .additional_browser_args(&browser_args_str)
         .devtools(true);
     // 独立 profile:见 [`BROWSER_PROFILE_DIR`] 注释 —— 与主窗共用默认 folder 时,
     // options 不一致会被 WebView2 以 `0x8007139F` 拒建,而错误又被 runtime 吞掉。
@@ -1483,6 +1632,7 @@ fn spawn_degraded_window(
     let app_for_nav = app.clone();
     // F-100:降级窗同样注入 per-webview 令牌(单 webview 也是独立一条链路)。
     let sentinel_token = new_sentinel_token();
+    let browser_args_str = browser_args();
     let mut degraded_builder = tauri::WebviewWindowBuilder::new(
         app,
         BROWSER_WINDOW_LABEL,
@@ -1496,7 +1646,7 @@ fn spawn_degraded_window(
     .decorations(true)
     .background_color(Color(0x24, 0x24, 0x24, 0xff))
     .user_agent(CHROME_UA)
-    .additional_browser_args(WEBVIEW2_BROWSER_ARGS);
+    .additional_browser_args(&browser_args_str);
     if let Some(dir) = browser_data_dir(app) {
         degraded_builder = degraded_builder.data_directory(dir);
     }
