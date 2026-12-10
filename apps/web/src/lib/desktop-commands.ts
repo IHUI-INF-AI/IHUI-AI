@@ -55,6 +55,8 @@ export const DESKTOP_COMMANDS = {
   resetWindowState: 'reset_window_state',
   /** 按增量缩放主窗(网页驱动的 8 方向缩放;owner: tauri-bridge) */
   resizeWindowBy: 'resize_window_by',
+  /** 查询主窗显示态 normal/maximized/fullscreen(顶层窗口按钮图标;owner: tauri-bridge) */
+  windowDisplayState: 'window_display_state',
   /** 托盘状态与未读数(owner: tauri-bridge) */
   setTrayStatus: 'set_tray_status',
   /** 阻止系统休眠开关(owner: wake-lock) */

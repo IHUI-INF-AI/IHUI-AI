@@ -89,6 +89,7 @@ fn main() {
             "open_admin_window",
             "start_resize",
             "resize_window_by",
+            "window_display_state",
             "toggle_fullscreen",
             "toggle_always_on_top",
             "screenshot_screen",
