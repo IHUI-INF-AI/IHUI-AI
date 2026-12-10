@@ -13,7 +13,10 @@ vi.mock('next/navigation', () => ({
 }))
 // FamilyNavBar 隐藏路由小隐藏项标题走 nav.* 词条；测试只验 href 归族，回显键名即可。
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () =>
+    Object.assign((key: string) => key, {
+      has: (_key: string) => false,
+    }),
 }))
 
 import { FamilyNavBar } from '../FamilyNavBar'
@@ -33,7 +36,9 @@ function routeMatchers(): RegExp[] {
   return UI_ROUTES.map((route) => {
     const pattern = route.path
       .split('/')
-      .map((segment) => (segment.startsWith(':') ? '[^/]+' : segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+      .map((segment) =>
+        segment.startsWith(':') ? '[^/]+' : segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+      )
       .join('/')
     return new RegExp(`^${pattern}$`)
   })
@@ -42,7 +47,10 @@ function routeMatchers(): RegExp[] {
 function readFamilyHrefs(): string[] {
   // 直接读源码里的族表:FAMILIES 是模块级常量,不会出现在组件函数的 toString() 里。
   // jsdom 下 import.meta.url 不是 file:// 协议,按 vitest 的 cwd(apps/web)取绝对路径。
-  const source = readFileSync(resolve(process.cwd(), 'src/components/layout/FamilyNavBar.tsx'), 'utf8')
+  const source = readFileSync(
+    resolve(process.cwd(), 'src/components/layout/FamilyNavBar.tsx'),
+    'utf8',
+  )
   const familyBlock = source.slice(source.indexOf('const FAMILIES'), source.indexOf('/** 语言前缀'))
   return [...familyBlock.matchAll(/href:\s*'([^']+)'/g)].map((match) => match[1])
 }
@@ -74,8 +82,17 @@ describe('FamilyNavBar', () => {
     expect(nav).not.toBeNull()
     expect(nav?.getAttribute('aria-label')).toBe('知识导航')
 
-    const labels = [...container.querySelectorAll('a, span[aria-current="page"]')].map((el) => el.textContent)
-    expect(labels).toEqual(['记忆搜索', '知识库管理', 'RAG 知识库', '知识卡片', '知识图谱', '知识星球'])
+    const labels = [...container.querySelectorAll('a, span[aria-current="page"]')].map(
+      (el) => el.textContent,
+    )
+    expect(labels).toEqual([
+      '记忆搜索',
+      '知识库管理',
+      'RAG 知识库',
+      '知识卡片',
+      '知识图谱',
+      '知识星球',
+    ])
 
     const current = container.querySelectorAll('[aria-current="page"]')
     expect(current).toHaveLength(1)

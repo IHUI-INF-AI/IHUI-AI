@@ -73,4 +73,20 @@ describe('页面治理 V2 跳转边界', () => {
     expect(bySource.get('/admin/edu/learn/progress')).toBe('/admin/edu/reports/lessonstudy')
     expect(bySource.get('/admin/edu/learn/ranking')).toBe('/admin/edu/reports/memberstudy')
   })
+
+  it('个人学习/考试与会员四页只保留功能更完整的真页', () => {
+    expect(bySource.get('/user/learn-record')).toBe('/student/my-lessons')
+    expect(bySource.get('/user/exam')).toBe('/member/exam/record')
+    expect(bySource.get('/member/favorites')).toBe('/favorites')
+    expect(bySource.get('/member/feedback')).toBe('/feedback')
+    expect(bySource.get('/member/help')).toBe('/help')
+    expect(bySource.get('/member/settings')).toBe('/settings')
+  })
+
+  it('课程与证书旧入口一跳到位,不再经过中间跳转壳', () => {
+    expect(bySource.get('/courses')).toBe('/learn')
+    expect(bySource.get('/edu/learn')).toBe('/learn')
+    expect(bySource.get('/edu/courses')).toBe('/learn')
+    expect(bySource.get('/edu/certificates')).toBe('/certificate/verify')
+  })
 })

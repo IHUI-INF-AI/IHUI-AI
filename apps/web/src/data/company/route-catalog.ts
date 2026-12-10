@@ -45,7 +45,7 @@ const EXCLUDED_EXACT = new Set([
   '/qoder-reset',
   '/workbuddy-reset',
   '/m/master',
-  // 2026-12-10 页面收敛：已合并到 /favorites、/feedback、/help，保留路由仅返回 404。
+  // 2026-12-10 页面收敛：已 308 归一到 /favorites、/feedback、/help、/settings，不再单独占目录。
   '/member/favorites',
   '/member/feedback',
   '/member/help',

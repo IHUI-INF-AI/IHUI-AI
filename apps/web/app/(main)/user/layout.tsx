@@ -64,13 +64,7 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
   // 2026-12-06:子页统一单 H1。正文自带主题 <h1> 的页面,容器标题降级为 <p>;
   // 只有正文没有主题标题的页面,才继续由容器标题充当该页唯一 H1。
   // 新增子页时:正文有 <h1> 就不要加进本清单;正文没有,才加进来。
-  const shellTitledPaths = new Set([
-    '/user',
-    '/user/exam',
-    '/user/profile',
-    '/user/realname',
-    '/user/sign-up',
-  ])
+  const shellTitledPaths = new Set(['/user', '/user/profile', '/user/realname', '/user/sign-up'])
   const cleanPath = pathname.replace(/\/+$/, '')
   const shellOwnsHeading = shellTitledPaths.has(cleanPath)
   const navGroups: CategoryNavGroup[] = [
@@ -95,14 +89,14 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
       label: t('navInteraction'),
       items: [
         { href: '/following?tab=followers', label: t('navFans'), icon: UserCheck },
-        { href: '/user/follow', label: t('navFollow'), icon: UserPlus },
+        { href: '/following', label: t('navFollow'), icon: UserPlus },
         { href: '/user/sign-up', label: t('navSignUp'), icon: ClipboardList },
       ],
     },
     {
       label: t('navLearning'),
       items: [
-        { href: '/user/exam', label: t('navExam'), icon: FileQuestion },
+        { href: '/member/exam/record', label: t('navExam'), icon: FileQuestion },
         { href: '/student/my-resources', label: t('navResource'), icon: Download },
       ],
     },

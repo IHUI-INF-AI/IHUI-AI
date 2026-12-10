@@ -144,7 +144,8 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
 ]
 
 /** 收敛前(同一刻现读 personalGroup flatten)href 多重集逐字快照,21 条。
- *  /favorites 与 /user/profile 各以"父项+子菜单首子项"出现 2 次。 */
+ *  /favorites 与 /user/profile 各以"父项+子菜单首子项"出现 2 次。
+ *  2026-12-11:学习记录/我的考试/账号安全改指学员中心、会员考试记录与设置中心真页。 */
 const PERSONAL_PRE_CONVERGENCE_SNAPSHOT = [
   '/comments',
   '/favorites',
@@ -153,18 +154,18 @@ const PERSONAL_PRE_CONVERGENCE_SNAPSHOT = [
   '/following',
   '/following?tab=followers',
   '/help',
+  '/member/exam/record',
   '/notifications',
+  '/settings/login-security',
   '/student',
   '/student/my-asks',
   '/student/my-circles',
+  '/student/my-lessons',
   '/student/my-resources',
   '/subscriptions',
-  '/user/exam',
-  '/user/learn-record',
   '/user/profile',
   '/user/profile',
   '/user/realname',
-  '/user/security',
   '/user/sign-up',
   '/user/subscription',
 ]
