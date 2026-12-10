@@ -26,6 +26,7 @@ import { MyQuestsBoard } from '@/components/quests/my-quests-board'
 import { resumeSessionGoal, controlGoalState } from '@ihui/api-client'
 import { useChatStore } from '@/stores/chat'
 import { useGoalStore, type GoalStatus } from '@/stores/goal'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * GoalCard — /goal 会话目标卡片(W24,2026-09-14 立)。
@@ -290,7 +291,7 @@ export function GoalCard() {
           </>
         ) : (
           <>
-            <button
+            <TapTarget
               type="button"
               data-testid="goal-edit"
               aria-label={t('editAriaLabel')}
@@ -298,8 +299,8 @@ export function GoalCard() {
               className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               <Pencil className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </TapTarget>
+            <TapTarget
               type="button"
               data-testid="goal-collapse-toggle"
               aria-label={expanded ? t('collapse') : t('expand')}
@@ -312,7 +313,7 @@ export function GoalCard() {
               ) : (
                 <ChevronDown className="h-3.5 w-3.5" />
               )}
-            </button>
+            </TapTarget>
           </>
         )}
       </div>
@@ -389,7 +390,7 @@ export function GoalCard() {
                 className="flex items-center gap-1.5 rounded-md bg-destructive/5 px-2 py-1 text-label"
               >
                 <span className="min-w-0 flex-1 break-words text-destructive">{b}</span>
-                <button
+                <TapTarget
                   type="button"
                   data-testid={`goal-blocker-remove-${i}`}
                   aria-label={t('blockerRemove')}
@@ -397,7 +398,7 @@ export function GoalCard() {
                   className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
                   <X className="h-3 w-3" />
-                </button>
+                </TapTarget>
               </div>
             ))}
             <div className="flex gap-1.5">

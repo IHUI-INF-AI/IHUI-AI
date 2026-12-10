@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, Crown, GitCompareArrows, Trophy } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useBestOfStore } from '@/stores/best-of'
 import type { BestOfCandidate } from '@/api/best-of-api'
@@ -145,7 +145,7 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
             {t('diffToggle')}
           </button>
         )}
-        <button
+        <TapTarget
           type="button"
           data-testid="best-of-clear"
           onClick={() => {
@@ -155,7 +155,7 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
           className="rounded-md px-2 py-0.5 text-muted-foreground transition-colors hover:bg-accent"
         >
           {t('clear')}
-        </button>
+        </TapTarget>
       </div>
       {displayTask && (
         <p className="line-clamp-2 text-label text-muted-foreground">

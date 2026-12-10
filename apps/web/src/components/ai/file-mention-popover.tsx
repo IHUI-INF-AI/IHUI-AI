@@ -19,7 +19,7 @@ import { useTranslations } from 'next-intl'
 import type { LucideIcon } from 'lucide-react'
 import { BookOpen, Code2, Folder, Terminal, FileText } from 'lucide-react'
 
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { getBrowserWorkspaceHandle } from '@/lib/workspace-context-loader'
 import { useAiPanelStore } from '@/stores/ai-panel'
@@ -343,7 +343,7 @@ export function FileMentionPopover({
           const DimIcon = View.icon
           const active = dim.id === activeDim.id
           return (
-            <button
+            <TapTarget
               key={dim.id}
               type="button"
               role="tab"
@@ -359,7 +359,7 @@ export function FileMentionPopover({
             >
               <DimIcon className={cn('h-3.5 w-3.5 shrink-0', View.colorClass)} />
               <span>{tm(dim.labelNs, dim.labelKey)}</span>
-            </button>
+            </TapTarget>
           )
         })}
       </div>
@@ -404,7 +404,7 @@ export function FileMentionPopover({
                   </li>
                 )}
                 <li>
-                  <button
+                  <TapTarget
                     type="button"
                     data-idx={idx}
                     data-testid={`mention-item-${item.selection.id}`}
@@ -437,7 +437,7 @@ export function FileMentionPopover({
                         {item.kind === 'semantic' ? (item.desc ?? item.path) : item.path}
                       </span>
                     </div>
-                  </button>
+                  </TapTarget>
                 </li>
               </React.Fragment>
             )

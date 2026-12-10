@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { formatTokenCount } from '@/lib/model-context-capacity'
 import { CONTEXT_LEDGER_CATEGORIES, type ContextLedgerCategory } from '@ihui/shared'
 import { useContextLedger, type ContextLedgerRecord } from '@/hooks/use-chat/context-ledger'
+import { TapTarget } from '@ihui/ui-react'
 
 /** 七类的展示名与颜色（按 CONTEXT_LEDGER_CATEGORIES 固定顺序取用，不另行排序）。 */
 const CATEGORY_META: Record<
@@ -236,7 +237,7 @@ export function ContextLedgerPanel({
             {items.map((item) => {
               const active = shown.id === item.id
               return (
-                <button
+                <TapTarget
                   key={item.id}
                   type="button"
                   onClick={() => select(item)}
@@ -256,7 +257,7 @@ export function ContextLedgerPanel({
                   <span className="w-12 shrink-0 text-right text-muted-foreground">
                     {item.compacted ? '已压缩' : '未压缩'}
                   </span>
-                </button>
+                </TapTarget>
               )
             })}
           </div>

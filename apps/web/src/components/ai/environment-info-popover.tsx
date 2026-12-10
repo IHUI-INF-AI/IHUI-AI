@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { IconButton } from '@ihui/ui-react'
+import { IconButton, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { useRouter } from 'next/navigation'
 import { useEnvironmentInfoStore } from '@/stores/environment-info'
@@ -470,7 +470,7 @@ function LocalServersSection({
   return (
     <>
       <div className="flex h-8 items-center pr-2" data-testid="env-info-row-local-servers">
-        <button
+        <TapTarget
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
@@ -487,7 +487,7 @@ function LocalServersSection({
           ) : (
             <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
           )}
-        </button>
+        </TapTarget>
         <IconButton
           onClick={() => void probe()}
           aria-label={t('refreshLocalServers')}
@@ -588,7 +588,7 @@ function ExpandableRow({
   testId?: string
 }) {
   return (
-    <button
+    <TapTarget
       type="button"
       onClick={onToggle}
       aria-expanded={expanded}
@@ -607,7 +607,7 @@ function ExpandableRow({
       ) : (
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
       )}
-    </button>
+    </TapTarget>
   )
 }
 
@@ -712,7 +712,7 @@ function PullRequestRow({
   // 有远程但未配置 token / 未检测 → 可点击的"连接 GitHub"配置入口
   if (githubStatus?.ghConfigured !== true) {
     return (
-      <button
+      <TapTarget
         type="button"
         onClick={onConnectGithub}
         className="flex h-8 w-full items-center gap-2 px-3 text-left transition-colors hover:bg-accent/40"
@@ -723,7 +723,7 @@ function PullRequestRow({
           {t('prConnectHint')}
         </span>
         <Settings2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-      </button>
+      </TapTarget>
     )
   }
   // 已配 token 且查询失败 → 灰色降级文案

@@ -15,6 +15,7 @@ import { useTerminalSession } from '@/hooks/use-terminal-session'
 import { useTerminalDockStore } from '@/stores/terminal-dock'
 import { useChatStore } from '@/stores/chat'
 import { AgentTerminalFace } from '@/components/ai/agent-terminal-face'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * AI 面板底部 PowerShell 终端停靠面板(2026-08-17 立)。
@@ -91,7 +92,7 @@ export function AiTerminalDock() {
               showAgentFace ? t('terminalDock.backToIde') : t('terminalDock.showAgentFace')
             }
           >
-            <button
+            <TapTarget
               type="button"
               onClick={() => setShowAgentFace((v) => !v)}
               aria-expanded={showAgentFace}
@@ -106,27 +107,27 @@ export function AiTerminalDock() {
               )}
             >
               <Monitor className="h-3.5 w-3.5" />
-            </button>
+            </TapTarget>
           </Tooltip>
           <Tooltip content={t('terminalDock.newSession')}>
-            <button
+            <TapTarget
               type="button"
               onClick={handleNew}
               aria-label={t('terminalDock.newSession')}
               className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             >
               <Plus className="h-3.5 w-3.5" />
-            </button>
+            </TapTarget>
           </Tooltip>
           <Tooltip content={t('terminalDock.collapse')}>
-            <button
+            <TapTarget
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t('terminalDock.collapse')}
               className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             >
               <ChevronDown className="h-3.5 w-3.5" />
-            </button>
+            </TapTarget>
           </Tooltip>
         </div>
       </div>

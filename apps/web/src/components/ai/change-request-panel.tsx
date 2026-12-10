@@ -36,6 +36,7 @@ import { toast } from '@/components/common'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useEnvironmentInfoStore } from '@/stores/environment-info'
 import { startChangeRequestPolling, useChangeRequestsStore } from '@/stores/change-requests'
+import { TapTarget } from '@ihui/ui-react'
 
 const SUMMARY_TONE: Record<ChangeRequestChecksSummary, string> = {
   failing: 'text-destructive',
@@ -210,7 +211,7 @@ export function ChangeRequestPanel() {
               {t('lastUpdated', { time: formatTime(entry?.lastFetchedAt ?? null) })}
             </span>
           ) : null}
-          <button
+          <TapTarget
             type="button"
             aria-label={t('refresh')}
             data-testid="change-request-refresh"
@@ -219,7 +220,7 @@ export function ChangeRequestPanel() {
             className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
           >
             <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} aria-hidden="true" />
-          </button>
+          </TapTarget>
         </span>
       </div>
 

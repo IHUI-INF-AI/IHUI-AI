@@ -15,6 +15,7 @@ import { viewOfSelection } from '@/components/chat/mention/dimension-views'
 import type { MentionSelection } from '@ihui/shared/chat/mention-engine'
 // 2026-09-15 治理:定位/portal 逻辑统一收敛到 PortalPanel(全项目浮层一套逻辑)
 import { PortalPanel } from '@/components/feedback/portal-panel'
+import { TapTarget } from '@ihui/ui-react'
 
 // ============================================================================
 // W20 九类 # 上下文选择器弹层 + 类型徽章 chips(遵循统一工程规范)
@@ -84,7 +85,7 @@ export function ContextSelectorPopover({
             const Icon = category.icon
             return (
               <li key={category.kind}>
-                <button
+                <TapTarget
                   type="button"
                   data-idx={idx}
                   data-testid={`context-selector-item-${category.kind}`}
@@ -107,7 +108,7 @@ export function ContextSelectorPopover({
                       {tm(category.labelNs, category.descKey)}
                     </p>
                   </div>
-                </button>
+                </TapTarget>
               </li>
             )
           })

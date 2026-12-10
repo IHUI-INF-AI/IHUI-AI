@@ -26,6 +26,7 @@
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 /** 连接器授权卡五态(穷尽,组件内不得有 default 分支) */
 export const CONNECTOR_AUTH_STATES = [
@@ -133,14 +134,14 @@ export function ConnectorAuthCard({
             </button>
           ) : null}
           {/* 负向出口:三态恒在,拒绝只影响该连接器动作,不阻断本轮对话 */}
-          <button
+          <TapTarget
             type="button"
             onClick={() => onAction?.('decline')}
             data-action="decline"
             className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             {t('decline')}
-          </button>
+          </TapTarget>
         </div>
       ) : null}
 
