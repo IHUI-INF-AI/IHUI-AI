@@ -35,6 +35,17 @@ interface Family {
 
 const FAMILIES: Family[] = [
   {
+    ariaLabel: '知识导航',
+    items: [
+      { href: '/knowledge', label: '记忆搜索' },
+      { href: '/knowledge-base', label: '知识库管理' },
+      { href: '/knowledge-rag', label: 'RAG 知识库' },
+      { href: '/knowledge-cards', label: '知识卡片' },
+      { href: '/knowledge-graph', label: '知识图谱' },
+      { href: '/knowledge-planet', label: '知识星球' },
+    ],
+  },
+  {
     ariaLabel: '记忆与上下文导航',
     items: [
       { href: '/memory', label: '记忆库' },
