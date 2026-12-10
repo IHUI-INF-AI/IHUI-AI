@@ -25,10 +25,9 @@ import {
 import {
   COMPANY_DEPARTMENTS,
   COMPANY_PUBLIC_ASSETS,
-  COMPANY_ROUTE_TOTAL,
   COMPANY_TOTAL_CAPABILITIES,
 } from '@/data/company/departments'
-import { companyDeptRouteCount } from '@/data/company/route-catalog'
+import { COMPANY_USER_PAGE_TOTAL, companyDeptRouteCount } from '@/data/company/route-catalog'
 
 import { CompanyAiButton } from './company-ai-button'
 import { useCompanyAccess } from './company-access'
@@ -80,7 +79,7 @@ export function CompanyOverview() {
         {[
           { label: '部门', value: COMPANY_DEPARTMENTS.length, suffix: '个' },
           { label: '能力', value: COMPANY_TOTAL_CAPABILITIES, suffix: '项' },
-          { label: '可直达页面', value: COMPANY_ROUTE_TOTAL, suffix: '个' },
+          { label: '用户页面', value: COMPANY_USER_PAGE_TOTAL, suffix: '个' },
         ].map((item) => (
           <div
             key={item.label}
