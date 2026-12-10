@@ -18,7 +18,7 @@ import {
   ArrowDown,
   Gauge,
 } from 'lucide-react'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import { COMPANY_RELAYS, PERSONAL_RELAY_NOTE } from './api-relays'
 import { encodePrefill } from './vendor-platforms'
 import { highlight } from './text-utils'
@@ -156,7 +156,7 @@ export function ApiRelaysSection() {
   function handleRelayImport(baseUrl: string, name: string) {
     const payload = encodePrefill({
       providerCode: 'openai',
-      name: `${name} 中转`,
+      name: t('relayNameSuffix', { name }),
       baseUrlOverride: baseUrl,
       apiFormat: 'openai_chat',
     })
@@ -220,7 +220,7 @@ export function ApiRelaysSection() {
               placeholder={t('searchPlaceholder')}
             />
             <div className="flex flex-wrap gap-1">
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => setActiveVendor(null)}
                 className={`rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
@@ -230,9 +230,9 @@ export function ApiRelaysSection() {
                 }`}
               >
                 {t('allVendors')}
-              </button>
+              </TapTarget>
               {allVendors.map((v) => (
-                <button
+                <TapTarget
                   key={v}
                   type="button"
                   onClick={() => setActiveVendor((cur) => (cur === v ? null : v))}
@@ -243,14 +243,14 @@ export function ApiRelaysSection() {
                   }`}
                 >
                   {v}
-                </button>
+                </TapTarget>
               ))}
             </div>
             {/* 计费模式筛选 */}
             <div className="flex flex-wrap items-center gap-1">
               <span className="text-size-badge text-muted-foreground/70">{t('billingLabel')}:</span>
               {BILLING_FILTERS.map((f) => (
-                <button
+                <TapTarget
                   key={f.key}
                   type="button"
                   onClick={() => setActiveBilling((cur) => (cur === f.key ? 'all' : f.key))}
@@ -266,13 +266,13 @@ export function ApiRelaysSection() {
                   >
                     {billingCounts[f.key]}
                   </span>
-                </button>
+                </TapTarget>
               ))}
             </div>
             {/* 排序 */}
             <div className="flex flex-wrap items-center gap-1">
               <span className="text-size-badge text-muted-foreground/70">{t('sortLabel')}:</span>
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => toggleRelaySort('name')}
                 className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
@@ -289,8 +289,8 @@ export function ApiRelaysSection() {
                     <ArrowDown className="h-2 w-2" />
                   )
                 ) : null}
-              </button>
-              <button
+              </TapTarget>
+              <TapTarget
                 type="button"
                 onClick={() => toggleRelaySort('billing')}
                 className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
@@ -307,9 +307,9 @@ export function ApiRelaysSection() {
                     <ArrowDown className="h-2 w-2" />
                   )
                 ) : null}
-              </button>
+              </TapTarget>
               {speedMap.size > 0 ? (
-                <button
+                <TapTarget
                   type="button"
                   onClick={() => toggleRelaySort('speed')}
                   className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
@@ -326,9 +326,9 @@ export function ApiRelaysSection() {
                       <ArrowDown className="h-2 w-2" />
                     )
                   ) : null}
-                </button>
+                </TapTarget>
               ) : null}
-              <button
+              <TapTarget
                 type="button"
                 onClick={handleSpeedTestAll}
                 disabled={testing || filtered.length === 0}
@@ -336,7 +336,7 @@ export function ApiRelaysSection() {
               >
                 <Gauge className={`h-2.5 w-2.5 ${testing ? 'animate-spin' : ''}`} />
                 <span>{testing ? t('speedTesting') : t('speedTest')}</span>
-              </button>
+              </TapTarget>
             </div>
             <p className="text-size-badge text-muted-foreground/80">
               {t('resultCount', { count: filtered.length, total: COMPANY_RELAYS.length })}

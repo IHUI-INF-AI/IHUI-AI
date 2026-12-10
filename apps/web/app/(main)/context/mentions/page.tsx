@@ -8,6 +8,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useTranslations } from 'next-intl'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchMentions, fetchSymbols, fetchTableSchema } from '@/lib/context-api'
@@ -21,6 +22,7 @@ export default function ContextMentionsPage() {
   // 2026-10-15 登录态门(与 context/page.tsx 同型):/api/context/* 后端 JWT 鉴权,
   // 未就绪/未登录不发注定 401 的查询
   const { allow } = useAuthGate()
+  const t = useTranslations('contextHub')
   const [activeType, setActiveType] = React.useState<ContextType>('file')
   const [query, setQuery] = React.useState('')
   const [selected, setSelected] = React.useState<Mention | null>(null)
@@ -63,18 +65,16 @@ export default function ContextMentionsPage() {
           className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-3 w-3" />
-          返回上下文总览
+          {t('backToOverview')}
         </Link>
-        <h1 className="mt-1 text-heading font-bold tracking-tight">@ 提及检索</h1>
-        <p className="mt-0.5 text-body text-muted-foreground">
-          按类型搜索文件 / 目录 / 符号 / 数据库表 / 网页,并查看详情
-        </p>
+        <h1 className="mt-1 text-heading font-bold tracking-tight">{t('mentionsTitle')}</h1>
+        <p className="mt-0.5 text-body text-muted-foreground">{t('mentionsSubtitle')}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-[1fr_360px]">
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-body">检索</CardTitle>
+            <CardTitle className="text-body">{t('searchCard')}</CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
             <MentionSearch
@@ -97,10 +97,10 @@ export default function ContextMentionsPage() {
                   <div className="flex flex-col items-center gap-2 py-10 text-center text-body text-muted-foreground">
                     <span>
                       {isLoading
-                        ? '检索中…'
+                        ? t('searching')
                         : debouncedQ.length === 0
-                          ? '请输入符号关键词'
-                          : '暂无结果'}
+                          ? t('symbolHint')
+                          : t('noResult')}
                     </span>
                     {!isLoading && debouncedQ.length > 0 ? (
                       <AiAssistButton
@@ -137,12 +137,12 @@ export default function ContextMentionsPage() {
 
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-body">详情</CardTitle>
+            <CardTitle className="text-body">{t('detailCard')}</CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
             {!selected ? (
               <div className="py-8 text-center text-body text-muted-foreground">
-                选择左侧结果查看详情
+                {t('detailHint')}
               </div>
             ) : (
               <DetailPanel
@@ -170,6 +170,7 @@ function DetailPanel({
   isLoadingSchema: boolean
   symbol: SymbolResult | null
 }) {
+  const t = useTranslations('contextHub')
   return (
     <div className="space-y-3">
       <div>
@@ -208,22 +209,22 @@ function DetailPanel({
         (isLoadingSchema ? (
           <div className="flex items-center gap-2 text-label text-muted-foreground">
             <Loader2 className="h-3 w-3 animate-spin" />
-            加载 schema…
+            {t('loadingSchema')}
           </div>
         ) : schema ? (
           <div>
             <p className="text-label font-medium text-muted-foreground">
-              表结构({schema.columns.length} 列)
+              {t('schemaCols', { count: schema.columns.length })}
             </p>
             <div className="mt-1 max-h-[280px] overflow-y-auto rounded-md border">
               <div className="overflow-x-auto">
                 <table className="w-full text-label">
                   <thead className="bg-muted/50">
                     <tr>
-                      <th className="px-2 py-1 text-left font-medium">列</th>
-                      <th className="px-2 py-1 text-left font-medium">类型</th>
-                      <th className="px-2 py-1 text-center font-medium">空</th>
-                      <th className="px-2 py-1 text-center font-medium">主键</th>
+                      <th className="px-2 py-1 text-left font-medium">{t('colName')}</th>
+                      <th className="px-2 py-1 text-left font-medium">{t('colType')}</th>
+                      <th className="px-2 py-1 text-center font-medium">{t('colNullable')}</th>
+                      <th className="px-2 py-1 text-center font-medium">{t('colPrimary')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -241,7 +242,7 @@ function DetailPanel({
             </div>
           </div>
         ) : (
-          <p className="text-label text-muted-foreground">无法加载 schema</p>
+          <p className="text-label text-muted-foreground">{t('schemaFailed')}</p>
         ))}
     </div>
   )

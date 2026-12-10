@@ -20,6 +20,7 @@ import {
   type AgreementPayload,
 } from '@/lib/rn-pilot/agreement-view-model'
 import { useSharedScreenT } from '@/lib/rn-pilot/use-shared-screen-t'
+import { TapTarget } from '@ihui/ui-react'
 
 type AgreementType = 'user' | 'privacy'
 
@@ -69,7 +70,7 @@ export default function AgreementPage() {
       {/* 协议类型切换 */}
       <div className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1">
         {TABS.map((tab) => (
-          <button
+          <TapTarget
             key={tab.key}
             onClick={() => setActiveType(tab.key)}
             className={cn(
@@ -80,7 +81,7 @@ export default function AgreementPage() {
             )}
           >
             {t(tab.labelKey)}
-          </button>
+          </TapTarget>
         ))}
       </div>
 

@@ -16,7 +16,7 @@ import {
   eduParentBindingRecords,
   eduParentBindingReject,
 } from '@ihui/api-client'
-import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, TapTarget } from '@ihui/ui-react'
 import { Alert, ConfirmDialog, Tooltip } from '@/components/feedback'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -246,30 +246,30 @@ export default function ParentBindPage() {
                     {b.status === 'pending' && (
                       <>
                         <Tooltip content={t('bind.confirm')}>
-                          <button
+                          <TapTarget
                             onClick={() => confirmMutation.mutate(b.id)}
                             className="rounded-md p-2 text-emerald-600 transition-colors hover:bg-emerald-50"
                           >
                             <CheckCircle2 className="h-4 w-4" />
-                          </button>
+                          </TapTarget>
                         </Tooltip>
                         <Tooltip content={t('bind.reject')}>
-                          <button
+                          <TapTarget
                             onClick={() => rejectMutation.mutate(b.id)}
                             className="rounded-md p-2 text-red-600 transition-colors hover:bg-red-50"
                           >
                             <XCircle className="h-4 w-4" />
-                          </button>
+                          </TapTarget>
                         </Tooltip>
                       </>
                     )}
                     <Tooltip content={tc('delete')}>
-                      <button
+                      <TapTarget
                         onClick={() => setShowDeleteId(b.id)}
                         className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent"
                       >
                         <Trash2 className="h-4 w-4" />
-                      </button>
+                      </TapTarget>
                     </Tooltip>
                   </div>
                 </div>

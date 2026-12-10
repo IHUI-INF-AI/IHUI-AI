@@ -49,14 +49,33 @@ function fitWidth(side: PaneSide, value: number, other: number, total: number): 
   return Math.min(upper, Math.max(min, clamped))
 }
 
-function fitAll(widths: PaneWidths, total: number): PaneWidths {
-  if (!total) return widths
-  const left = fitWidth('left', widths.left, widths.right, total)
-  const right = fitWidth('right', widths.right, left, total)
-  return left === widths.left && right === widths.right ? widths : { left, right }
-}
+/**
+ * 2026-12-11 补单侧模式：总管对话收进全局面板后，这一页只剩「智能体库 | 动态」两栏，
+ * 左侧不再有可拖的栏。若仍把 left 当作占位参与收口，右栏上限会白少 400px。
+ * `sides` 声明哪几侧真的可拖，未声明的一侧不占宽度、也不参与拟合。
+ */
+export function usePaneResize<T extends HTMLElement>(
+  hostRef?: React.RefObject<T | null>,
+  options?: { sides?: PaneSide[] },
+) {
+  const sides = options?.sides ?? (['left', 'right'] as PaneSide[])
+  const isActive = (side: PaneSide) => sides.includes(side)
+  const otherOf = (side: PaneSide, widths: PaneWidths): number => {
+    const other: PaneSide = side === 'left' ? 'right' : 'left'
+    return isActive(other) ? widths[other] : 0
+  }
+  const fitAll = (widths: PaneWidths, total: number): PaneWidths => {
+    if (!total) return widths
+    let next = widths
+    if (isActive('left')) {
+      next = { ...next, left: fitWidth('left', next.left, otherOf('left', next), total) }
+    }
+    if (isActive('right')) {
+      next = { ...next, right: fitWidth('right', next.right, otherOf('right', next), total) }
+    }
+    return next.left === widths.left && next.right === widths.right ? widths : next
+  }
 
-export function usePaneResize<T extends HTMLElement>(hostRef?: React.RefObject<T | null>) {
   const [widths, setWidths] = React.useState<PaneWidths>({
     left: PANE_LIMITS.left.fallback,
     right: PANE_LIMITS.right.fallback,
@@ -135,8 +154,7 @@ export function usePaneResize<T extends HTMLElement>(hostRef?: React.RefObject<T
       const delta = event.clientX - drag.startX
       const raw = drag.side === 'left' ? drag.start + delta : drag.start - delta
       const current = widthsRef.current
-      const other = drag.side === 'left' ? current.right : current.left
-      const value = fitWidth(drag.side, raw, other, total())
+      const value = fitWidth(drag.side, raw, otherOf(drag.side, current), total())
       if (value === current[drag.side]) return
       apply({ ...current, [drag.side]: value })
     },
@@ -164,8 +182,7 @@ export function usePaneResize<T extends HTMLElement>(hostRef?: React.RefObject<T
   const nudge = React.useCallback(
     (side: PaneSide, step: number) => {
       const current = widthsRef.current
-      const other = side === 'left' ? current.right : current.left
-      const value = fitWidth(side, current[side] + step, other, total())
+      const value = fitWidth(side, current[side] + step, otherOf(side, current), total())
       if (value === current[side]) return
       const next: PaneWidths = { ...current, [side]: value }
       apply(next)

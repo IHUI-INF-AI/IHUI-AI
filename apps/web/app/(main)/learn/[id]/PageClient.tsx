@@ -13,7 +13,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeft, Clock, Users, PlayCircle, Play, Check, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
 import { ProgressBar } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { formatCny } from '@/lib/display-currency'
@@ -206,7 +206,7 @@ export default function CourseDetailPage() {
                     </summary>
                     <div className="space-y-1 px-4 pb-4">
                       {chapter.sections.map((sec) => (
-                        <button
+                        <TapTarget
                           key={sec.id}
                           type="button"
                           onClick={() => {
@@ -234,7 +234,7 @@ export default function CourseDetailPage() {
                               <span>{sec.duration}</span>
                             </span>
                           )}
-                        </button>
+                        </TapTarget>
                       ))}
                     </div>
                   </details>

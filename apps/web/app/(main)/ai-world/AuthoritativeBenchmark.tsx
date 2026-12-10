@@ -18,21 +18,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react'
-import {
-  Card,
-  CardContent,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@ihui/ui-react'
+import { Card, CardContent, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TapTarget } from '@ihui/ui-react'
 import type { AiWorldAuthoritativeLeaderboard, AiWorldLeaderboardSourceId } from '@ihui/types'
 import raw from '@/data/authoritative-leaderboard.json'
 import { apiOrThrow } from '@/lib/api'
@@ -1099,7 +1085,7 @@ export function AuthoritativeBenchmark() {
             const Icon = v.icon
             const active = view === v.key
             return (
-              <button
+              <TapTarget
                 key={v.key}
                 type="button"
                 onClick={() => setView(v.key)}
@@ -1111,7 +1097,7 @@ export function AuthoritativeBenchmark() {
               >
                 <Icon className="h-3.5 w-3.5" />
                 <span>{v.label}</span>
-              </button>
+              </TapTarget>
             )
           })}
         </div>

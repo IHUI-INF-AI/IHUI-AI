@@ -7,11 +7,11 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { AlertCircle, ArrowLeft, Loader2, RotateCw } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
 import { fetchVisualization } from '@/lib/context-api'
 import { TokenPieChart } from '@/components/context/TokenPieChart'
 import { TokenHistoryChart } from '@/components/context/TokenHistoryChart'
@@ -19,6 +19,8 @@ import { AiAssistButton } from '@/components/ai/ai-assist'
 
 export default function ContextVisualizationPage() {
   // 2026-10-15 登录态门(与 knowledge-base 同型):未就绪/未登录不发注定 401 的查询
+  const t = useTranslations('contextHub')
+  const locale = useLocale()
   const tGate = useTranslations('chatHistory')
   const { allow } = useAuthGate()
   const [conversationId, setConversationId] = React.useState('')
@@ -40,33 +42,33 @@ export default function ContextVisualizationPage() {
             className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
           >
             <ArrowLeft className="h-3 w-3" />
-            返回上下文总览
+            {t('backToOverview')}
           </Link>
-          <h1 className="mt-1 text-heading font-bold tracking-tight">Token 可视化</h1>
+          <h1 className="mt-1 text-heading font-bold tracking-tight">{t('vizTitle')}</h1>
           <p className="mt-0.5 text-body text-muted-foreground">
-            查看当前会话 Token 分布饼图、历史趋势与压缩事件
+            {t('vizSubtitle')}
           </p>
         </div>
-        <button
+        <TapTarget
           type="button"
           onClick={() => void vizQ.refetch()}
           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <RotateCw className="h-3 w-3" />
-          刷新
-        </button>
+          {t('refresh')}
+        </TapTarget>
       </div>
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-body">会话过滤</CardTitle>
+          <CardTitle className="text-body">{t('sessionFilter')}</CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
           <div className="flex items-center gap-2">
             <input
               value={conversationId}
               onChange={(e) => setConversationId(e.target.value)}
-              placeholder="输入 conversationId(留空查全部)"
+              placeholder={t('sessionFilterPlaceholder')}
               className="h-8 flex-1 rounded-md border border-input bg-transparent px-2.5 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             />
           </div>
@@ -78,16 +80,16 @@ export default function ContextVisualizationPage() {
       ) : vizQ.isLoading ? (
         <div className="flex items-center justify-center py-8 text-muted-foreground">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          加载中…
+          {t('loading')}
         </div>
       ) : vizQ.error ? (
         <div className="flex items-center gap-3 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-body text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>加载失败:{(vizQ.error as Error).message}</span>
+          <span>{t('loadFailed')}: {(vizQ.error as Error).message}</span>
         </div>
       ) : !data ? (
         <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
-          <p>暂无数据</p>
+          <p>{t('noData')}</p>
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.visualization_empty' }} />
         </div>
       ) : (
@@ -95,7 +97,7 @@ export default function ContextVisualizationPage() {
           <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-[360px_1fr]">
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-body">当前分布</CardTitle>
+                <CardTitle className="text-body">{t('currentDist')}</CardTitle>
               </CardHeader>
               <CardContent className="pt-0">
                 <TokenPieChart distribution={data.current} size={220} />
@@ -104,7 +106,7 @@ export default function ContextVisualizationPage() {
 
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-body">历史趋势</CardTitle>
+                <CardTitle className="text-body">{t('historyTrend')}</CardTitle>
               </CardHeader>
               <CardContent className="pt-0">
                 <TokenHistoryChart data={data.history} />
@@ -114,11 +116,11 @@ export default function ContextVisualizationPage() {
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-body">压缩事件({events.length})</CardTitle>
+              <CardTitle className="text-body">{t('compressEvents', { count: events.length })}</CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
               {events.length === 0 ? (
-                <div className="py-8 text-center text-body text-muted-foreground">暂无压缩事件</div>
+                <div className="py-8 text-center text-body text-muted-foreground">{t('noCompressEvents')}</div>
               ) : (
                 <ol className="space-y-2">
                   {events.map((e, i) => {
@@ -133,7 +135,7 @@ export default function ContextVisualizationPage() {
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-label font-medium">
-                            {new Intl.DateTimeFormat('zh-CN', {
+                            {new Intl.DateTimeFormat(locale, {
                               month: '2-digit',
                               day: '2-digit',
                               hour: '2-digit',

@@ -16,6 +16,7 @@ import type { FeedbackItem, FeedbackType } from './types'
 import { FeedbackList } from './FeedbackList'
 import { FeedbackForm } from './FeedbackForm'
 import { BackButton } from '@/components/common'
+import { TapTarget } from '@ihui/ui-react'
 
 /** i18n 静态映射表 — 用于消除 `t(\`tab_${var}\`)` 动态拼接 */
 const TAB_KEY: Record<'list' | 'new', string> = {
@@ -152,7 +153,7 @@ export default function FeedbackPage() {
 
       <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-muted/30 p-1">
         {(['list', 'new'] as const).map((v) => (
-          <button
+          <TapTarget
             key={v}
             type="button"
             onClick={() => setTab(v)}
@@ -164,7 +165,7 @@ export default function FeedbackPage() {
             )}
           >
             {t(TAB_KEY[v] ?? 'tab_unknown')}
-          </button>
+          </TapTarget>
         ))}
       </div>
 

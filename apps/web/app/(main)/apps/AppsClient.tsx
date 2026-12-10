@@ -122,7 +122,7 @@ export function AppsClient() {
     try {
       specRaw = JSON.parse(json)
     } catch (err) {
-      setIssues([`spec 不是合法 JSON:${err instanceof Error ? err.message : '解析失败'}`])
+      setIssues([`${t('invalidJson')}: ${err instanceof Error ? err.message : ''}`])
       return
     }
     const draft = {
@@ -218,7 +218,7 @@ export function AppsClient() {
               <input
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
-                placeholder="我的应用"
+                placeholder={t('myApps')}
                 className="font-[weight:inherit] w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-body"
               />
             </label>
@@ -345,6 +345,16 @@ export function AppsClient() {
           </div>
         ))}
       </div>
+    </div>
+  )
+}
+
+export function AppsHeader() {
+  const t = useTranslations('apps')
+  return (
+    <div>
+      <h1 className="text-display font-bold leading-tight">{t('myApps')}</h1>
+      <p className="mt-1 text-body text-muted-foreground">{t('myAppsDesc')}</p>
     </div>
   )
 }

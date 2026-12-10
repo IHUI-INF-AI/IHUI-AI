@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { History } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * 研究任务本地历史(2026-09-07 工作线 B)。
@@ -84,7 +85,7 @@ export function HistoryPanel({ activeId, onSelect }: HistoryPanelProps) {
       <ul className="space-y-1">
         {items.map((it) => (
           <li key={it.researchId}>
-            <button
+            <TapTarget
               type="button"
               onClick={() => onSelect(it)}
               className={cn(
@@ -101,7 +102,7 @@ export function HistoryPanel({ activeId, onSelect }: HistoryPanelProps) {
                   minute: '2-digit',
                 }).format(new Date(it.savedAt))}
               </span>
-            </button>
+            </TapTarget>
           </li>
         ))}
       </ul>

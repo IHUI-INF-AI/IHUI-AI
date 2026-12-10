@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Palette, Copy, Check, Loader2, AlertTriangle, Code2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /** D31 设计稿转码(2026-09-26 立):Figma Frame/组件 → 可运行前端代码。
  *  贴 fileKey + nodeId → 选 target(React+Tailwind / Taro)→ 展示生成代码。
@@ -93,7 +93,7 @@ export default function FigmaImportPage() {
       <section className="space-y-3 rounded-lg border border-border bg-card p-3">
         <div className="flex flex-wrap gap-1.5">
           {TARGETS.map((k) => (
-            <button
+            <TapTarget
               key={k}
               type="button"
               onClick={() => setTarget(k)}
@@ -105,7 +105,7 @@ export default function FigmaImportPage() {
               )}
             >
               {k === 'react' ? t('targetReact') : t('targetTaro')}
-            </button>
+            </TapTarget>
           ))}
         </div>
 

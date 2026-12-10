@@ -22,7 +22,7 @@ import {
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { Button, Card, CardContent, Input, Label, TapTarget } from '@ihui/ui-react'
 
 import { BackButton, Empty } from '@/components/common'
 import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
@@ -525,7 +525,7 @@ export default function EduAiVideoComposePage() {
                 const isViewing = viewTask?.id === task.id
                 return (
                   <li key={task.id}>
-                    <button
+                    <TapTarget
                       type="button"
                       onClick={() => setViewTaskId(task.id)}
                       className={cn(
@@ -557,7 +557,7 @@ export default function EduAiVideoComposePage() {
                       >
                         {t(STATUS_LABEL_KEY[task.status])}
                       </span>
-                    </button>
+                    </TapTarget>
                   </li>
                 )
               })}

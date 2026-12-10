@@ -44,26 +44,7 @@ import {
 } from '@ihui/api-client'
 import { BackButton, toast } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Button,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  Label,
-  Badge,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Label, Badge, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { AiAlert } from '@/components/ai/ai-assist'
 
@@ -1032,7 +1013,7 @@ export default function MealPage() {
   const renderMealCard = (meal: MealRecipe) => {
     const color = MEAL_COLORS[meal.mealType as keyof typeof MEAL_COLORS] ?? 'bg-gray-500'
     return (
-      <button
+      <TapTarget
         key={meal.id}
         type="button"
         className={cn(
@@ -1043,7 +1024,7 @@ export default function MealPage() {
       >
         <div className="truncate font-medium">{meal.dishName}</div>
         {meal.ingredients && <div className="truncate opacity-80">{meal.ingredients}</div>}
-      </button>
+      </TapTarget>
     )
   }
 
@@ -1059,13 +1040,13 @@ export default function MealPage() {
             {Icon && <Icon className="h-3.5 w-3.5 text-muted-foreground" />}
             <span className="text-label font-medium">{mtLabelKey ? t(mtLabelKey) : mealType}</span>
           </div>
-          <button
+          <TapTarget
             type="button"
             className="rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent"
             onClick={() => handleAddMeal(date, mealType)}
           >
             <Plus className="h-3.5 w-3.5" />
-          </button>
+          </TapTarget>
         </div>
         {mealsForType.length === 0 ? (
           <p className="py-2 text-center text-size-badge text-muted-foreground">
@@ -1317,13 +1298,13 @@ export default function MealPage() {
                               )}
                             >
                               <div className="flex items-center justify-end">
-                                <button
+                                <TapTarget
                                   type="button"
                                   className="rounded-md p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100 group-focus-within:opacity-100 hover:opacity-100"
                                   onClick={() => handleAddMeal(dateStr, mt.value)}
                                 >
                                   <Plus className="h-3 w-3" />
-                                </button>
+                                </TapTarget>
                               </div>
                               {mealsForCell.length > 0 && (
                                 <div className="space-y-1">

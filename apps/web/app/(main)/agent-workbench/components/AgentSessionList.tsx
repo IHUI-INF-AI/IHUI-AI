@@ -6,14 +6,7 @@
 
 import * as React from 'react'
 import { Loader2, MessageSquare } from 'lucide-react'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  cn,
-} from '@ihui/ui-react'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, cn, TapTarget } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
@@ -159,7 +152,7 @@ export function AgentSessionList({ agentId }: Props) {
             {sessions.map((s) => {
               const badge = SESSION_STATUS[s.status] ?? SESSION_STATUS.completed
               return (
-                <button
+                <TapTarget
                   key={s.id}
                   type="button"
                   onClick={() => openSession(s)}
@@ -185,7 +178,7 @@ export function AgentSessionList({ agentId }: Props) {
                       {s.messageCount}
                     </span>
                   </div>
-                </button>
+                </TapTarget>
               )
             })}
           </div>

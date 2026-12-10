@@ -3,11 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../MasterChatPanel', () => ({
-  MasterChatPanel: () => <div data-testid="master-chat">对话面板</div>,
-}))
 vi.mock('../MasterCreatedAgentsPanel', () => ({
   MasterCreatedAgentsPanel: () => <div data-testid="master-agents">智能体库</div>,
 }))
@@ -31,18 +28,38 @@ vi.mock('../MasterPersonaSettings', () => ({
   MasterPersonaSettings: () => <div data-testid="master-persona-form">偏好表单</div>,
 }))
 
+import { useAiPanelStore } from '@/stores/ai-panel'
 import { MasterCockpit } from '../MasterCockpit'
 
 afterEach(cleanup)
 
+beforeEach(() => {
+  // 每个用例从「面板不在总管形态」起步：进页 effect 会把它切过去，断言才说明问题。
+  useAiPanelStore.setState({ masterMode: false, open: false, floatMode: false })
+})
+
 describe('MasterCockpit', () => {
-  it('一屏三块：对话、智能体库、动态栏都在', () => {
+  it('这一页不再自带对话框：只留智能体库与动态栏', () => {
     render(<MasterCockpit />)
 
-    expect(screen.getByTestId('master-chat')).toBeTruthy()
+    expect(screen.queryByTestId('master-chat')).toBeNull()
     expect(screen.getByTestId('master-agents')).toBeTruthy()
     expect(screen.getByTestId('master-pulse')).toBeTruthy()
     expect(screen.getByText('AI 总管')).toBeTruthy()
+  })
+
+  it('进页即把全局面板切到总管形态（对话唯一入口）', () => {
+    render(<MasterCockpit />)
+
+    expect(useAiPanelStore.getState().masterMode).toBe(true)
+  })
+
+  it('页头「总管对话」把全局面板切回总管形态', () => {
+    render(<MasterCockpit />)
+    useAiPanelStore.setState({ masterMode: false })
+
+    fireEvent.click(screen.getByRole('button', { name: /打开总管对话/ }))
+    expect(useAiPanelStore.getState().masterMode).toBe(true)
   })
 
   it('工作区抽屉最多一层：点开显示面板，点关闭收起', () => {

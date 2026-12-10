@@ -5,16 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import {
-  Card,
-  CardContent,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-} from '@ihui/ui-react'
+import { Card, CardContent, Table, TableHeader, TableBody, TableHead, TableRow, TableCell, TapTarget } from '@ihui/ui-react'
 import { FlaskConical } from 'lucide-react'
 import raw from '@/data/benchmark-leaderboard.json'
 
@@ -98,7 +89,7 @@ export function BenchmarkTable() {
 
         <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-card p-1">
           {benchmarks.map((b) => (
-            <button
+            <TapTarget
               key={b}
               type="button"
               onClick={() => setActive(b)}
@@ -109,7 +100,7 @@ export function BenchmarkTable() {
               }`}
             >
               {b}
-            </button>
+            </TapTarget>
           ))}
         </div>
 

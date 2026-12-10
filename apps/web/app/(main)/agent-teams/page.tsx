@@ -22,6 +22,7 @@ import {
 } from '@ihui/api-client'
 import { BackButton } from '@/components/common'
 import { RunDetail } from './run-detail'
+import { TapTarget } from '@ihui/ui-react'
 
 type StatusFilter = 'all' | 'running' | 'completed' | 'failed'
 
@@ -157,7 +158,7 @@ export default function AgentTeamsPage() {
             <ul className="max-h-[32rem] space-y-1 overflow-y-auto thin-scroll">
               {filtered.map((d) => (
                 <li key={d.id}>
-                  <button
+                  <TapTarget
                     type="button"
                     onClick={() => setSelectedId(d.id)}
                     className={cn(
@@ -180,7 +181,7 @@ export default function AgentTeamsPage() {
                     <div className="mt-0.5 pl-4 text-size-badge text-muted-foreground">
                       {[d.agentRole, d.orchestration, d.updatedAt].filter(Boolean).join(' · ')}
                     </div>
-                  </button>
+                  </TapTarget>
                 </li>
               ))}
             </ul>

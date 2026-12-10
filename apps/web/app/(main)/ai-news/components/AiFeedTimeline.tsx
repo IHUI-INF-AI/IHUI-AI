@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Flame, TrendingUp, TrendingDown, ExternalLink, Rss, LineChart } from 'lucide-react'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import type { AiFeedTimelineItem } from '@/lib/ai-news-api'
 import { CHART_TEXT_LIGHT } from '@ihui/design-tokens'
 import { formatCompact, getLocale } from '@/lib/number-format'
@@ -54,12 +54,12 @@ const TREND_LIST = [
 
 type TitleLang = 'zh' | 'en' | 'ja' | 'ko'
 
-const LANG_LIST: Array<{ key: TitleLang; label: string }> = [
-  { key: 'zh', label: '中' },
-  { key: 'en', label: 'EN' },
-  { key: 'ja', label: '日' },
-  { key: 'ko', label: '한' },
-]
+const LANG_LIST = [
+  { key: 'zh', labelKey: 'langZh' },
+  { key: 'en', labelKey: 'langEn' },
+  { key: 'ja', labelKey: 'langJa' },
+  { key: 'ko', labelKey: 'langKo' },
+] as const
 
 const LLM_CATEGORY_KEY_MAP: Record<string, string> = {
   'ai-models': 'feed.categoryModel',
@@ -264,7 +264,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
             {CHANNEL_LIST.map((ch) => {
               const isActive = activeChannel === ch.key
               return (
-                <button
+                <TapTarget
                   key={ch.key || 'channel-all'}
                   type="button"
                   onClick={() => setActiveChannel(ch.key)}
@@ -275,7 +275,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
                   }`}
                 >
                   {t(ch.labelKey)}
-                </button>
+                </TapTarget>
               )
             })}
           </div>
@@ -284,19 +284,19 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
             {LANG_LIST.map((lng) => {
               const isActive = titleLang === lng.key
               return (
-                <button
+                <TapTarget
                   key={lng.key}
                   type="button"
                   onClick={() => setTitleLang(lng.key)}
-                  aria-label={t('feed.langSwitch', { lang: lng.label })}
+                  aria-label={t('feed.langSwitch', { lang: t(lng.labelKey) })}
                   className={`inline-flex h-5 min-w-[24px] items-center justify-center rounded-md px-1.5 text-size-caption font-medium transition-colors ${
                     isActive
                       ? 'bg-foreground text-background'
                       : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                   }`}
                 >
-                  {lng.label}
-                </button>
+                  {t(lng.labelKey)}
+                </TapTarget>
               )
             })}
           </div>
@@ -307,7 +307,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
           {CATEGORY_LIST.map((cat) => {
             const isActive = activeCategory === cat.key
             return (
-              <button
+              <TapTarget
                 key={cat.key || 'category-all'}
                 type="button"
                 onClick={() => setActiveCategory(cat.key)}
@@ -318,7 +318,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
                 }`}
               >
                 {t(cat.labelKey)}
-              </button>
+              </TapTarget>
             )
           })}
         </div>
@@ -328,7 +328,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
           {TREND_LIST.map((tr) => {
             const isActive = activeTrend === tr.key
             return (
-              <button
+              <TapTarget
                 key={tr.key || 'trend-all'}
                 type="button"
                 onClick={() => setActiveTrend(tr.key)}
@@ -339,7 +339,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
                 }`}
               >
                 {t(tr.labelKey)}
-              </button>
+              </TapTarget>
             )
           })}
         </div>

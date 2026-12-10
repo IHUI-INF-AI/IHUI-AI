@@ -19,7 +19,7 @@ import {
   ShieldAlert,
   Sparkles,
 } from 'lucide-react'
-import { Button, cn } from '@ihui/ui-react'
+import { Button, cn, TapTarget } from '@ihui/ui-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { useAuthStore } from '@/stores/auth'
 import { Tooltip } from '@/components/feedback'
@@ -248,7 +248,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
                   </span>
                 </Tooltip>
               )}
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => {
                   setUsingFallback(false)
@@ -258,7 +258,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
                 className="ml-2 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-primary hover:bg-accent/40"
               >
                 <RotateCw className="h-2.5 w-2.5" aria-hidden /> {t('retry')}
-              </button>
+              </TapTarget>
             </span>
           ) : running ? (
             <span className="flex items-center gap-1 text-muted-foreground">

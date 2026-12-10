@@ -6,7 +6,7 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { ArticleCategory } from './types'
 
@@ -25,7 +25,7 @@ export function ArticlesSidebar({ categories, categoryId, onSelectCategory }: Pr
           <CardTitle className="text-body">{t('categories')}</CardTitle>
         </CardHeader>
         <CardContent className="min-[640px]:p-3 space-y-1 p-3 pt-0">
-          <button
+          <TapTarget
             type="button"
             onClick={() => onSelectCategory('all')}
             className={cn(
@@ -36,9 +36,9 @@ export function ArticlesSidebar({ categories, categoryId, onSelectCategory }: Pr
             )}
           >
             {t('allCategories')}
-          </button>
+          </TapTarget>
           {categories.map((c) => (
-            <button
+            <TapTarget
               key={c.id}
               type="button"
               onClick={() => onSelectCategory(c.id)}
@@ -50,7 +50,7 @@ export function ArticlesSidebar({ categories, categoryId, onSelectCategory }: Pr
               )}
             >
               {c.name}
-            </button>
+            </TapTarget>
           ))}
         </CardContent>
       </Card>

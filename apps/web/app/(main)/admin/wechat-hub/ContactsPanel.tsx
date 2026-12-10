@@ -7,17 +7,7 @@
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Loader2, Save, Search } from 'lucide-react'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Input,
-  Label,
-  Switch,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, Switch, TapTarget } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import type { WechatBackend, WechatContactView } from '@ihui/types'
 import GroupMembersCard from './GroupMembersCard'
@@ -132,7 +122,7 @@ export default function ContactsPanel({
           ) : (
             <div className="max-h-[520px] space-y-1 overflow-y-auto pr-1">
               {contacts.map((item) => (
-                <button
+                <TapTarget
                   key={item.id}
                   type="button"
                   onClick={() => setContactId(item.id)}
@@ -153,7 +143,7 @@ export default function ContactsPanel({
                   <span className="font-[weight:inherit] mt-0.5 block truncate text-label text-muted-foreground">
                     {item.platformUserId} · 最近 {formatTime(item.lastSeenAt)}
                   </span>
-                </button>
+                </TapTarget>
               ))}
             </div>
           )}

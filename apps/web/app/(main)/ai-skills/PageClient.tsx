@@ -35,16 +35,7 @@ import {
 import { BackButton } from '@/components/common'
 import { Badge } from '@/components/data'
 import { Tooltip } from '@/components/feedback'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-  SearchInput,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, SearchInput, TapTarget } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 
@@ -235,7 +226,7 @@ export default function AiSkillsPageClient() {
               { key: 'coming', label: t('tabComingSoon') },
             ] as const
           ).map((tab) => (
-            <button
+            <TapTarget
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key as TabKey)}
@@ -247,7 +238,7 @@ export default function AiSkillsPageClient() {
               )}
             >
               {tab.label}
-            </button>
+            </TapTarget>
           ))}
         </div>
         <SearchInput
@@ -265,7 +256,7 @@ export default function AiSkillsPageClient() {
               { key: 'hot', label: t('sortHot') },
             ] as const
           ).map((opt) => (
-            <button
+            <TapTarget
               key={opt.key}
               type="button"
               onClick={() => setSortKey(opt.key)}
@@ -279,7 +270,7 @@ export default function AiSkillsPageClient() {
               )}
             >
               {opt.label}
-            </button>
+            </TapTarget>
           ))}
         </div>
       </div>

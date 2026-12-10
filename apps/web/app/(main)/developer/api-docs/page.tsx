@@ -11,7 +11,7 @@ import { Code, Loader2, Search, Copy, Rocket, KeyRound, Zap, Coins } from 'lucid
 import { toast } from 'sonner'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, Input } from '@ihui/ui-react'
+import { Card, CardContent, Input, TapTarget } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { ErrorCodeTable } from '@/components/api-docs/ErrorCodeTable'
@@ -276,7 +276,7 @@ export default function ApiDocsPage() {
                   </p>
                   <div className="space-y-0.5">
                     {g.endpoints.map((e) => (
-                      <button
+                      <TapTarget
                         key={e.id}
                         onClick={() => setSelectedId(e.id)}
                         className={cn(
@@ -295,7 +295,7 @@ export default function ApiDocsPage() {
                           {e.method}
                         </span>
                         <span className="truncate">{e.path}</span>
-                      </button>
+                      </TapTarget>
                     ))}
                   </div>
                 </div>
@@ -313,12 +313,12 @@ export default function ApiDocsPage() {
                     {selected.method}
                   </span>
                   <code className="flex-1 min-w-0 text-body font-medium">{selected.path}</code>
-                  <button
+                  <TapTarget
                     onClick={() => copyPath(selected.path)}
                     className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   >
                     <Copy className="h-3.5 w-3.5" />
-                  </button>
+                  </TapTarget>
                 </div>
                 <p className="text-body text-muted-foreground">{selected.summary}</p>
                 {selected.params && selected.params.length > 0 && (

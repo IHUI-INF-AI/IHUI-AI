@@ -11,6 +11,7 @@ import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.projection.MediaProjection
 import android.util.Base64
+import android.util.Log
 import android.view.Surface
 
 /**
@@ -37,6 +38,19 @@ class ScreenEncoder(
   private var surface: Surface? = null
   private var display: VirtualDisplay? = null
   private var thread: Thread? = null
+
+  // —— 帧管道（2026-12-11 机主定案：#14 采集/编码/发送三段解耦）——
+  // 编码输出线程只负责「取帧入队」，独立发送线程负责 socket.send。
+  // 队列有界（2 帧）且丢旧保新：网络一慢，旧帧被丢掉，延迟不累积；
+  // 以前单线程直连 socket 时，积压全压在 okhttp 内部队列（16MB≈16 秒画面），
+  // 表现就是 30/60 漂移、越看越延迟。
+  private var sender: Thread? = null
+  private val frameLock = Object()
+  private val frameQueue = ArrayDeque<Frame>()
+  private val minIntervalMs = 1000L / fps.coerceAtLeast(1)
+  @Volatile private var dropped = 0L
+  @Volatile private var sentCount = 0L
+  private var lastQueuedPts = -1L
 
   @Volatile private var running = false
   private var sps: ByteArray? = null
@@ -87,15 +101,23 @@ class ScreenEncoder(
 
     running = true
     thread = Thread({ drainLoop() }, "ihui-screen-encoder").also { it.start() }
+    sender = Thread({ senderLoop() }, "ihui-frame-sender").also { it.start() }
   }
 
   fun stop() {
     running = false
+    synchronized(frameLock) { frameLock.notifyAll() }
     try {
       thread?.join(600)
     } catch (_: InterruptedException) {
     }
     thread = null
+    try {
+      sender?.join(600)
+    } catch (_: InterruptedException) {
+    }
+    sender = null
+    synchronized(frameLock) { frameQueue.clear() }
     try {
       codec?.stop()
     } catch (_: Throwable) {
@@ -147,7 +169,7 @@ class ScreenEncoder(
           // avcC 还没发给控制端时，帧发过去也没人解得动，直接丢，等 config buffer
           if (readySent) {
             val avcc = toAvcc(raw)
-            if (avcc.isNotEmpty()) onFrame(avcc, key, info.presentationTimeUs / 1000)
+            if (avcc.isNotEmpty()) enqueue(Frame(avcc, key, info.presentationTimeUs / 1000))
           }
         }
       }
@@ -235,6 +257,59 @@ class ScreenEncoder(
       off += 4 + n.size
     }
     return out
+  }
+
+  /**
+   * 编码输出线程只入队：目标帧率护栏 + 有界队列丢旧保新。
+   * 关键帧优先保留（先丢普通帧），队里全是关键帧时才丢最旧。
+   */
+  private fun enqueue(frame: Frame) {
+    if (lastQueuedPts >= 0 && frame.ptsMs - lastQueuedPts < minIntervalMs * 8 / 10) {
+      dropped += 1
+      return
+    }
+    lastQueuedPts = frame.ptsMs
+    synchronized(frameLock) {
+      if (frameQueue.size >= MAX_QUEUE) {
+        var victim: Frame? = null
+        for (f in frameQueue) {
+          if (!f.key) {
+            victim = f
+            break
+          }
+        }
+        frameQueue.remove(victim ?: frameQueue.first())
+        dropped += 1
+      }
+      frameQueue.addLast(frame)
+      frameLock.notifyAll()
+    }
+  }
+
+  /** 独立发送线程：队列空则等；运行结束且队列取空即退出。 */
+  private fun senderLoop() {
+    while (true) {
+      val frame = synchronized(frameLock) {
+        while (frameQueue.isEmpty()) {
+          if (!running) return
+          frameLock.wait(100)
+        }
+        frameQueue.removeFirst()
+      }
+      onFrame(frame.data, frame.key, frame.ptsMs)
+      sentCount += 1
+      if ((sentCount + dropped) % 300 == 0L) {
+        Log.d(TAG, "frame stats sent=$sentCount dropped=$dropped")
+      }
+    }
+  }
+
+  private class Frame(val data: ByteArray, val key: Boolean, val ptsMs: Long)
+
+  private companion object {
+    /** 有界队列上限：2 帧 ≈ 33ms@60fps，超出的旧帧直接丢，保低延迟。 */
+    const val MAX_QUEUE = 2
+    const val TAG = "IhuiScreenEncoder"
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

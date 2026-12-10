@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils'
 import { getSquare, reportSquareApp, toggleFavorite } from '@/gen-app/client'
 import type { GenAppSquareItem, GenAppSquareList } from '@/gen-app/types'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { TapTarget } from '@ihui/ui-react'
 
 const SORTS = [
   { key: 'recommend', label: '推荐', icon: Sparkles },
@@ -234,7 +235,7 @@ export default function AppSquarePage() {
           {SORTS.map((item) => {
             const Icon = item.icon
             return (
-              <button
+              <TapTarget
                 key={item.key}
                 type="button"
                 onClick={() => setSort(item.key)}
@@ -247,7 +248,7 @@ export default function AppSquarePage() {
               >
                 <Icon className="h-3.5 w-3.5" />
                 {item.label}
-              </button>
+              </TapTarget>
             )
           })}
         </div>

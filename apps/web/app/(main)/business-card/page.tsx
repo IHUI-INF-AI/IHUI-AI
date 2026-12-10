@@ -14,7 +14,7 @@ import { CreditCard, Plus, Star, Share2, Loader2, Pencil, Trash2 } from 'lucide-
 import { apiOrThrow } from '@/lib/api'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { getInitials } from '@/components/data/Avatar'
 
@@ -189,14 +189,14 @@ export default function BusinessCardPage() {
                         <Pencil className="h-3.5 w-3.5" />
                       </Link>
                       <Tooltip content={t('delete')}>
-                        <button
+                        <TapTarget
                           type="button"
                           onClick={() => removeMut.mutate(card.id)}
                           disabled={removeMut.isPending}
                           className="inline-flex items-center rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        </TapTarget>
                       </Tooltip>
                     </div>
                   </div>

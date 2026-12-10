@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
@@ -30,6 +31,7 @@ function formatToken(n: number): string {
 }
 
 export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageChartProps) {
+  const t = useTranslations('agentRuntime')
   // 登录态门:未就绪/未登录不发注定 401 的消耗查询(登录态门 campaign)
   const { allow } = useAuthGate()
   const [data, setData] = React.useState<TokenUsageItem[]>([])
@@ -81,22 +83,22 @@ export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageCh
   return (
     <Card className="h-full">
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">Token 消耗</CardTitle>
+        <CardTitle className="text-base">{t('tabToken')}</CardTitle>
       </CardHeader>
       <CardContent>
         {loading ? (
           <div className="flex items-center justify-center py-8 text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            加载中...
+            {t('loading')}
           </div>
         ) : data.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
-            <p>{error ? '接口暂不可用,暂无数据' : '暂无 Token 消耗记录'}</p>
+            <p>{error ? t('apiUnavailable') : t('noTokenUsage')}</p>
             <AiAssistButton
               ctx={{
                 channel: 'list',
                 errorCode: 'agent_runtime.token_usage_empty',
-                errorText: error ? '接口暂不可用,暂无数据' : undefined,
+                errorText: error ? t('apiUnavailable') : undefined,
               }}
             />
           </div>
@@ -104,15 +106,15 @@ export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageCh
           <div className="space-y-4">
             <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-2">
               <div className="rounded-md border bg-muted/30 p-2">
-                <div className="text-size-badge text-muted-foreground">总消耗</div>
+                <div className="text-size-badge text-muted-foreground">{t('totalConsumption')}</div>
                 <div className="text-body font-bold">{formatToken(total)}</div>
               </div>
               <div className="rounded-md border bg-muted/30 p-2">
-                <div className="text-size-badge text-muted-foreground">平均</div>
+                <div className="text-size-badge text-muted-foreground">{t('avg')}</div>
                 <div className="text-body font-bold">{formatToken(avg)}</div>
               </div>
               <div className="rounded-md border bg-muted/30 p-2">
-                <div className="text-size-badge text-muted-foreground">峰值</div>
+                <div className="text-size-badge text-muted-foreground">{t('peak')}</div>
                 <div className="text-body font-bold">{formatToken(totals.peak)}</div>
               </div>
             </div>
@@ -141,7 +143,7 @@ export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageCh
                         <div className="text-primary/60">
                           Completion: {formatToken(d.completion)}
                         </div>
-                        <div className="font-bold">合计: {formatToken(sum)}</div>
+                        <div className="font-bold">{t('totalLabel', { value: formatToken(sum) })}</div>
                       </div>
                     )}
                   </div>
@@ -158,7 +160,7 @@ export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageCh
                 <span className="inline-block h-2 w-2 rounded-md bg-primary/40" />
                 Completion
               </span>
-              <span className="ml-auto">{data.length} 个会话</span>
+              <span className="ml-auto">{t('sessionCount', { count: data.length })}</span>
             </div>
           </div>
         )}

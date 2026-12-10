@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl'
 import { Loader2, AlertCircle, ChevronRight, FileText } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { Card, CardHeader, CardTitle, CardContent, Badge, Button } from '@ihui/ui-react'
+import { Card, CardHeader, CardTitle, CardContent, Badge, Button, TapTarget } from '@ihui/ui-react'
 import {
   type StudyPlan,
   PLAN_STATUS_VARIANTS,
@@ -64,7 +64,7 @@ export function StudyPlanList({
               const isUnsplitted = plan.planType === 'monthly' && children.length === 0
               return (
                 <div key={plan.id}>
-                  <button
+                  <TapTarget
                     type="button"
                     className={cn(
                       'w-full px-4 py-3 text-left transition-colors hover:bg-accent/50',
@@ -134,12 +134,12 @@ export function StudyPlanList({
                         {t('edit')}
                       </Button>
                     </div>
-                  </button>
+                  </TapTarget>
                   {/* Child plans rendered as sub-items */}
                   {children.length > 0 && (
                     <div className="bg-muted/20">
                       {children.map((child) => (
-                        <button
+                        <TapTarget
                           key={child.id}
                           type="button"
                           className={cn(
@@ -161,7 +161,7 @@ export function StudyPlanList({
                           <span className="shrink-0 text-muted-foreground">
                             {formatDateDisplay(child.startDate)}~{formatDateDisplay(child.endDate)}
                           </span>
-                        </button>
+                        </TapTarget>
                       ))}
                     </div>
                   )}

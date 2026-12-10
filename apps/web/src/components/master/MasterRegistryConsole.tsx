@@ -9,15 +9,14 @@
  */
 'use client'
 
-import { MasterChatPanel } from './MasterChatPanel'
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterConversationArtifactsPanel } from './MasterConversationArtifactsPanel'
-import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { SharedMasterTasksView } from './SharedMasterTasksView'
 import { SharedAgentTeamsPage } from '@/components/shared-agent-teams-page'
 import { useRegistryConsole } from './registry-console-data'
 import { ApprovalConfirmDialog, type ConsoleView } from './registry-console-shared'
 import { RegistryApprovalList } from './registry-approval-list'
+import { useAiPanelStore } from '@/stores/ai-panel'
 import {
   RegistryConsoleHeader,
   RegistryConsoleSidebar,
@@ -86,32 +85,21 @@ export function MasterRegistryConsole({
             {ctx.view === 'collab' && <SharedAgentTeamsPage />}
 
             {ctx.view === 'chat' && (
-              <>
-                {ctx.pendingApprovalCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      ctx.setApprovalTab('pending')
-                      ctx.setView('approvals')
-                    }}
-                    className="mx-4 mt-3 flex shrink-0 items-center justify-between gap-3 rounded-md border border-master-gold-soft bg-master-gold-soft px-3 py-2 text-left text-size-label text-master-gold transition hover:bg-master-soft-3"
-                  >
-                    <span>有 {ctx.pendingApprovalCount} 条删除申请等你确认。</span>
-                    <span className="shrink-0 font-medium underline underline-offset-2">
-                      去处理
-                    </span>
-                  </button>
-                )}
-                <MasterIdentityHeader
-                  name={ctx.masterName}
-                  maxLength={ctx.masterNameMax}
-                  onRename={ctx.renameMaster}
-                  onReset={ctx.resetMaster}
-                />
-                <div className="min-h-0 flex-1">
-                  <MasterChatPanel key={ctx.chatKey} masterName={ctx.masterName} />
-                </div>
-              </>
+              // 2026-12-11 用户定档「必须全局使用全局唯一的 AI 面板」:
+              // 这里原本是第三个对话框(前两个是 /master 页左栏与全局面板),现在收敛成引导卡。
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+                <p className="max-w-sm text-size-body-sm text-master-ink-muted">
+                  总管对话只有一个入口：全局 AI
+                  面板。工作区这里不再单独开第二个对话框，免得两边各聊一半。
+                </p>
+                <button
+                  type="button"
+                  onClick={() => useAiPanelStore.getState().openMaster()}
+                  className="inline-flex h-8 items-center rounded-md bg-master-ink px-3 text-xs font-medium text-master-ink-foreground transition hover:opacity-90"
+                >
+                  打开总管对话
+                </button>
+              </div>
             )}
 
             {ctx.view === 'tasks' && <SharedMasterTasksView masterName={ctx.masterName} />}

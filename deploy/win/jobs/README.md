@@ -97,6 +97,10 @@
 - 03:56：v3.6 首次上机暴露一个 bug——冻结只写工作树、没修「索引标删(D) + 工作树未跟踪(??)」的僵尸索引态，下一轮 `align` 仍把同一批文件算成活跃写入，连冻 4 轮原地打转。修法：对 `??`/`D` 两态改用 `git checkout HEAD -- ":(literal)<path>"`（索引+工作树一起回 HEAD），对 `M`/`MM`/`A`/`R` 仍只写工作树、不动索引（避免洗掉别人 staged 的改动）。
 - 03:59–04:01：v3.6 修好后一次通过：`HOT_FROZEN n=3` → `UNTRACKED_PRUNED n=22` → `ALIGN_OK n=0 remain_md=0` → `PKG_REBUILT=design-tokens` → `Compiled successfully in 43s` → `HOT_THAWED n=3 restored=3 dirty=0` → **`BUILD_OK bid=EfpSlFeUdqj9wfYctPuB4 sec=89`**。`deploy-latest.ps1` 换位后双槽 `BUILD_ID` 一致、8851/8852/8801 全 200、`/edu/courses` 308；marker 与 `IHUI_BUILD_SHA` 补写为 `47f2f02897`；公网探针 **8/8**（收起条 241、`inside=true`）。
 - 04:05：生产 `ihui-prod\apps\web` 下 78 个历史目录盘点出 **33.14 GB**（`__nextstale-staging-*` 23 个、`.next-*-prev/old/broken/stale/other-*`、`.rollback.retired-*` 20 个、`node_modules.stale-*` 1.4 GB、`.next-847.tgz` 58 MB），按「保留 `.next-blue`/`.next-green`/`.next`/`.rollback` 本体，其余全清」回收。
+- 04:07–04:10：清理落地——生产 74 个目录 + 1 个 tgz 共 **28.77 GB**，构建源 10 个历史 `.next-*` 共 **7.94 GB**，合计 **36.71 GB**；D 盘空闲 189.1 → 224.6 GB，双槽与 health 均未受影响。
+- 04:26：v3.6 第二轮暴露第二个误报——`next build` 自己会往 `apps/web/tsconfig.json` 追加 `.next-build/types`、并重写 `next-env.d.ts`，这两个文件被当成"构建期间被改"⇒ `HOT_THAWED dirty=2` → `BUILD_DISCARDED_HOT_CHANGED` 白丢产物。修法：`Test-HotEligible` 与 thaw 的脏判定同时排除这两个路径（构建自身写的不算别人写）。
+- 04:28–04:30：修好后 `HOT_NONE`（当时确无热文件）→ `ALIGN_OK n=109 remain_md=0` → `Compiled successfully in 43s` → `BUILD_OK bid=se_28LfZp9S9o2BYm03OV sec=120` → 换位 `commit=d1099f9879`，双槽 bid 一致、8851/8852/8801 全 200、公网 200、`/edu/courses` 308。
+- 04:38–04:40：AI 浮窗收起态解释由「3.2 秒后退场」改为**常驻**（探针曾在 bid `se_28Lf…` 上测到 `notice=false`，说明短暂提示在真机拖拽节奏下会被错过）→ 重新构建 `BUILD_OK bid=lnFaQ2PS69Q2-5pwx28zf sec=82` → 换位 `commit=44d9b5ac00`，公网探针 **8/8**（`notice=true`）。
 
 ## 注意
 

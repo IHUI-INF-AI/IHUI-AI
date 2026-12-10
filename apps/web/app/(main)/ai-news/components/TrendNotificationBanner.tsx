@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Flame, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react'
-import { CloseButton } from '@ihui/ui-react'
+import { CloseButton, TapTarget } from '@ihui/ui-react'
 import { fetchAiFeedNotifications, type TrendNotification } from '@/lib/ai-news-api'
 import { formatRelativeTime } from '@/lib/date-utils'
 
@@ -164,14 +164,14 @@ export function TrendNotificationBanner() {
             +{growthPct}%
           </span>
         ) : null}
-        <button
+        <TapTarget
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-label={expanded ? t('feed.trendNotifyCollapse') : t('feed.trendNotifyExpand')}
           className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-orange-600 transition-colors hover:bg-orange-500/15 dark:text-orange-400"
         >
           {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-        </button>
+        </TapTarget>
         <CloseButton
           aria-label={t('feed.trendNotifyClose')}
           onClick={handleDismiss}

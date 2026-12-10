@@ -137,9 +137,9 @@ export default function MyCommissionPage() {
         </h1>
       </header>
 
-      {/* 2026-09-30 登录态门 */}
+      {/* 2026-09-30 登录态门；2026-12-11 文案走词库（原先英文态直接露中文） */}
       {!allow ? (
-        <AuthGatePrompt message="请先登录后查看佣金" />
+        <AuthGatePrompt message={tc('loginRequired')} actionLabel={tc('login')} />
       ) : (
         <>
           <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-3">

@@ -41,6 +41,7 @@ import {
   type FreeTokenOffer,
 } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 /** 还在跑（含停着等人）的状态。 */
 const ACTIVE_STATUSES: readonly FreeTokenClaimRunStatus[] = [
@@ -158,14 +159,14 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
               {t('claimAgentTitle')}
             </h3>
           </div>
-          <button
+          <TapTarget
             type="button"
             onClick={onClose}
             aria-label={t('claimAgentClose')}
             className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X className="h-4 w-4" />
-          </button>
+          </TapTarget>
         </header>
 
         {(capability || offer.agentClaim?.capability) && (

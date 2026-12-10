@@ -15,7 +15,7 @@ import {
   TYPE_STEPS,
 } from '@ihui/design-tokens'
 import { CloseButton } from '@ihui/ui-react'
-import type { LeaderboardEntry, ModelCapabilities } from '@/lib/ai-news-api'
+import type { LeaderboardEntry } from '@/lib/ai-news-api'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { parseNumeric } from './text-utils'
 import { PriceChart } from './PriceChart'
@@ -27,16 +27,17 @@ interface Props {
 }
 
 const RADAR_COLORS = [CHART_BLUE, CHART_ORANGE, CHART_GREEN, CHART_PURPLE, CHART_PINK]
-const RADAR_LABELS: Array<{ key: keyof ModelCapabilities; label: string }> = [
-  { key: 'coding', label: '代码' },
-  { key: 'math', label: '数学' },
-  { key: 'reasoning', label: '推理' },
-  { key: 'creative', label: '创意' },
-  { key: 'chinese', label: '中文' },
-]
+const RADAR_LABELS = [
+  { key: 'coding', labelKey: 'radarCoding' },
+  { key: 'math', labelKey: 'radarMath' },
+  { key: 'reasoning', labelKey: 'radarReasoning' },
+  { key: 'creative', labelKey: 'radarCreative' },
+  { key: 'chinese', labelKey: 'radarChinese' },
+] as const
 
 /** 多模型能力雷达叠加图(5 维,不同颜色叠加) */
 function MultiRadar({ entries }: { entries: LeaderboardEntry[] }) {
+  const t = useTranslations('aiNews')
   const size = 220
   const cx = size / 2
   const cy = size / 2
@@ -122,7 +123,7 @@ function MultiRadar({ entries }: { entries: LeaderboardEntry[] }) {
             fontSize={TYPE_STEPS.badge.size}
             fontWeight={500}
           >
-            {l.label}
+            {t(l.labelKey)}
           </text>
         )
       })}

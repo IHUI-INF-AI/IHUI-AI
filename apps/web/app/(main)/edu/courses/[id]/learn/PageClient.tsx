@@ -21,7 +21,7 @@ import {
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, TapTarget } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -251,7 +251,7 @@ export default function EduCourseLearnPage() {
             </CardHeader>
             <CardContent className="min-[640px]:p-2 space-y-0.5 p-2">
               {sections.map((s, i) => (
-                <button
+                <TapTarget
                   key={s.id}
                   type="button"
                   onClick={() => {
@@ -271,7 +271,7 @@ export default function EduCourseLearnPage() {
                     </span>
                   )}
                   <span className="line-clamp-1 flex-1">{s.title}</span>
-                </button>
+                </TapTarget>
               ))}
             </CardContent>
           </Card>

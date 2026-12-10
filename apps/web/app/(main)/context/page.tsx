@@ -20,15 +20,17 @@ import { TokenPieChart } from '@/components/context/TokenPieChart'
 import type { ContextSource, ContextType } from '@ihui/shared/context/index'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
-const SUB_PAGES = [
-  { href: '/context/mentions', title: '@ 提及检索', desc: '检索文件 / 符号 / 数据库 / 网页' },
-  { href: '/context/visualization', title: 'Token 可视化', desc: '查看分布饼图与历史趋势' },
-  { href: '/context/compression', title: '压缩统计', desc: '查看最近 10 次压缩详情' },
+const SUB_PAGE_DEFS = [
+  { href: '/context/mentions', titleKey: 'subMentionsTitle', descKey: 'subMentionsDesc' },
+  { href: '/context/visualization', titleKey: 'subVizTitle', descKey: 'subVizDesc' },
+  { href: '/context/compression', titleKey: 'subCompressTitle', descKey: 'subCompressDesc' },
 ] as const
 
 export default function ContextOverviewPage() {
   // 2026-10-15 登录态门(与 knowledge-base 同型):未就绪/未登录不发注定 401 的查询
   const tGate = useTranslations('chatHistory')
+  // 2026-12-11 全页五语言化(原先英文态整页中文)
+  const t = useTranslations('contextHub')
   const { allow } = useAuthGate()
   const qc = useQueryClient()
   const sourcesQ = useQuery({
@@ -54,7 +56,7 @@ export default function ContextOverviewPage() {
       updates: Array<{ type: ContextType; enabled?: boolean; budgetPercent?: number }>,
     ) => updateSources(updates),
     onError: (e: Error) => {
-      toast.error('上下文源设置保存失败', { description: e.message })
+      toast.error(t('saveFailed'), { description: e.message })
       void qc.invalidateQueries({ queryKey: ['context', 'sources'] })
     },
   })
@@ -85,10 +87,8 @@ export default function ContextOverviewPage() {
       <BackButton />
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-heading font-bold tracking-tight">上下文</h1>
-          <p className="mt-0.5 text-body text-muted-foreground">
-            管理对话上下文源、预算分配与 Token 分布
-          </p>
+          <h1 className="text-heading font-bold tracking-tight">{t('overviewTitle')}</h1>
+          <p className="mt-0.5 text-body text-muted-foreground">{t('overviewSubtitle')}</p>
         </div>
         <Button
           variant="ghost"
@@ -99,7 +99,7 @@ export default function ContextOverviewPage() {
           }}
         >
           <RotateCw className="h-3.5 w-3.5" />
-          刷新
+          {t('refresh')}
         </Button>
       </div>
 
@@ -108,25 +108,25 @@ export default function ContextOverviewPage() {
       ) : isLoading ? (
         <div className="flex items-center justify-center py-8 text-muted-foreground">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          加载中…
+          {t('loading')}
         </div>
       ) : sourcesQ.error || vizQ.error ? (
         <div className="flex items-center gap-3 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-body text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>加载失败:{(sourcesQ.error ?? vizQ.error)?.message ?? '未知错误'}</span>
+          <span>{t('loadFailed')}:{(sourcesQ.error ?? vizQ.error)?.message ?? t('unknownError')}</span>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-body">当前会话 Token 分布</CardTitle>
+              <CardTitle className="text-body">{t('tokenDistTitle')}</CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
               {dist ? (
                 <TokenPieChart distribution={dist} />
               ) : (
                 <div className="flex flex-col items-center gap-2 py-10 text-center text-body text-muted-foreground">
-                  <span>暂无会话数据,发起对话后再次刷新</span>
+                  <span>{t('tokenEmpty')}</span>
                   <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.session_empty' }} />
                 </div>
               )}
@@ -135,7 +135,7 @@ export default function ContextOverviewPage() {
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-body">上下文源</CardTitle>
+              <CardTitle className="text-body">{t('sourcesTitle')}</CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
               {sources.length > 0 ? (
@@ -146,7 +146,7 @@ export default function ContextOverviewPage() {
                 />
               ) : (
                 <div className="flex flex-col items-center gap-2 py-10 text-center text-body text-muted-foreground">
-                  <span>暂无可用源</span>
+                  <span>{t('sourcesEmpty')}</span>
                   <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.sources_empty' }} />
                 </div>
               )}
@@ -157,20 +157,20 @@ export default function ContextOverviewPage() {
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-body">子页面</CardTitle>
+          <CardTitle className="text-body">{t('subPagesTitle')}</CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-2 pt-0 min-[640px]:grid-cols-3">
-          {SUB_PAGES.map((p) => (
+          {SUB_PAGE_DEFS.map((p) => (
             <Link
               key={p.href}
               href={p.href}
               className="group flex flex-col gap-1 rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
             >
               <div className="flex items-center justify-between">
-                <p className="text-body font-medium">{p.title}</p>
+                <p className="text-body font-medium">{t(p.titleKey)}</p>
                 <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
               </div>
-              <p className="text-label text-muted-foreground">{p.desc}</p>
+              <p className="text-label text-muted-foreground">{t(p.descKey)}</p>
             </Link>
           ))}
         </CardContent>

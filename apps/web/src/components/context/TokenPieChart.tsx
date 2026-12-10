@@ -6,6 +6,7 @@
 
 import type { TokenDistribution } from '@ihui/shared/context/index'
 import { CHART_INDIGO } from '@ihui/design-tokens'
+import { useTranslations } from 'next-intl'
 
 /** 5 类源的颜色映射(与 CONTEXT_TYPE_COLORS 共用色板) */
 export const TOKEN_COLORS = {
@@ -16,12 +17,12 @@ export const TOKEN_COLORS = {
   database: 'var(--chart-6)',
 } as const
 
-export const TOKEN_LABELS = {
-  history: '对话历史',
-  codebase: '代码库',
-  mention: '@ 提及',
-  web: '网页',
-  database: '数据库',
+export const TOKEN_LABEL_KEYS = {
+  history: 'typeHistory',
+  codebase: 'typeCodebase',
+  mention: 'typeMention',
+  web: 'typeWeb',
+  database: 'typeDatabase',
 } as const
 
 interface PieSlice {
@@ -46,6 +47,7 @@ function describeArc(cx: number, cy: number, r: number, startAngle: number, endA
 }
 
 export function TokenPieChart({ distribution, size = 220 }: TokenPieChartProps) {
+  const t = useTranslations('contextHub')
   const slices: PieSlice[] = [
     { key: 'history', value: distribution.historyTokens },
     { key: 'codebase', value: distribution.codebaseTokens },
@@ -77,7 +79,7 @@ export function TokenPieChart({ distribution, size = 220 }: TokenPieChartProps) 
         height={size}
         viewBox={`0 0 ${size} ${size}`}
         role="img"
-        aria-label="Token 分布饼图"
+        aria-label={t('pieAria')}
       >
         {total === 0 ? (
           <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--muted)" strokeWidth={2} />
@@ -91,7 +93,7 @@ export function TokenPieChart({ distribution, size = 220 }: TokenPieChartProps) 
               strokeWidth={1.5}
             >
               <title>
-                {TOKEN_LABELS[p.key]}: {p.value} tokens
+                {t(TOKEN_LABEL_KEYS[p.key])}: {p.value} tokens
               </title>
             </path>
           ))
@@ -123,7 +125,7 @@ export function TokenPieChart({ distribution, size = 220 }: TokenPieChartProps) 
               className="inline-block h-2.5 w-2.5 rounded-md"
               style={{ backgroundColor: TOKEN_COLORS[s.key] }}
             />
-            <span className="text-muted-foreground">{TOKEN_LABELS[s.key]}</span>
+            <span className="text-muted-foreground">{t(TOKEN_LABEL_KEYS[s.key])}</span>
             <span className="ml-auto font-medium tabular-nums">{s.value.toLocaleString()}</span>
           </div>
         ))}
