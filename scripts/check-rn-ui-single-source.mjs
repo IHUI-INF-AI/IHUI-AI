@@ -113,22 +113,24 @@ const RULES = [
     //   ② 手势类 —— onResponder*/onPointer*/android_ripple/onLongPress,按压语义不同。
     //   ③ style 取函数 / 引用了 pressed 的写法,同上。
     // 剩下的"纯点击"才是该收编的;本判据只拦新增,存量按棘轮报数。
-    re: /<Pressable\b/g,
+    re: /<(Pressable|TouchableOpacity)\b/g,
     count: countBarePressable,
     fix: '按压反馈用 @ihui/ui-native 的 Tappable;函数 children / 手势类 / 自定义 pressed 样式属合法形态,保持原样',
   },
 ]
 
 /**
- * R6 专用计数:只数「纯点击、能被 Tappable 零风险替代」的 <Pressable>,
+ * R6 专用计数:只数「纯点击、能被 Tappable 零风险替代」的 <Pressable> / <TouchableOpacity>,
  * 豁免函数 children、手势类、引用 pressed 的写法(见 R6 注释里的三条)。
+ * TouchableOpacity 是同一件事的第三条手写通道(自带 activeOpacity 默认 0.2),同样该收编。
  */
 function countBarePressable(text) {
   const src = stripComments(text)
   let n = 0
-  const re = /<Pressable\b/g
+  const re = /<(Pressable|TouchableOpacity)\b/g
   let m
   while ((m = re.exec(src))) {
+    const tag = m[1]
     // 跨行找标签结束的 '>'(按 {} 与引号深度;属性里的 => 不能当结束)
     let i = m.index + m[0].length
     let depth = 0
@@ -152,9 +154,9 @@ function countBarePressable(text) {
       re.lastIndex = i + 1
       continue
     }
-    // 豁免②:函数 children
+    // 豁免②:函数 children(TouchableOpacity 不吃函数 children,无需豁免)
     const tail = src.slice(i + 1, i + 64)
-    if (/^\s*\{\s*\(\s*\{/.test(tail)) continue
+    if (tag === 'Pressable' && /^\s*\{\s*\(\s*\{/.test(tail)) continue
     n += 1
     re.lastIndex = i + 1
   }

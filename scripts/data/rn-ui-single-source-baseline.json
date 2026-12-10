@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-10T16:36:50.692Z",
+  "generatedAt": "2026-12-10T17:01:40.569Z",
   "fileCount": 655,
   "rules": [
     {
@@ -41,7 +41,7 @@
     "R3": 2,
     "R4": 24,
     "R5": 28,
-    "R6": 34
+    "R6": 35
   },
   "files": {
     "R1": {
@@ -149,8 +149,9 @@
       "components/chat/NotesPanel.tsx": 1,
       "components/chat/SlashCommandPalette.tsx": 1,
       "components/chat/VoicePanel.tsx": 1,
-      "screens/ChatScreen.tsx": 9,
-      "screens/PlazaScreen.tsx": 1
+      "screens/ChatScreen.tsx": 8,
+      "screens/PlazaScreen.tsx": 1,
+      "screens/SubagentDispatchDetailScreen.tsx": 2
     }
   }
 }
