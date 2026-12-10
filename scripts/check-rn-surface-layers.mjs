@@ -24,8 +24,15 @@
  *      `surface-light-ok: <原因>` 豁免,作用域 = 所在 style 块。
  *      悬浮控件不在 R1 射程内:`position: 'absolute'` 的块是压在图片/地图/画布上的浮层,
  *      本来就该在两态都读得出(不是"页面里的一块区域"),用页底色反而会糊进底图。
- *   R2(warn)`backgroundColor: *.surface.bg` 落在 card/panel/box/sheet 等卡片键上 ——
- *      与页底同色 = 卡片不可见。只报数不拦(存量已在 2026-12-09 清理,防回潮用 warn 提醒)。
+ *   R2(blocking)`backgroundColor: *.surface.bg` 落在 card/panel/box/sheet 等卡片键上 ——
+ *      与页底同色 = 卡片不可见。存量已归零(2026-12-10),升 blocking 防回潮。
+ *   R3(blocking)页面级根容器(`flex: 1` + root 型键)底色只许 `surface.bg` / `transparent` /
+ *      不写底色(由导航器 sceneStyle 铺)。整页刷成 card/muted 会让"整屏变成一张卡"。
+ *      全屏黑底(视频播放 / 扫码 / 图片标注)行内写 `fullscreen-dark-ok: <原因>` 豁免。
+ *   R4(blocking)大块区域容器(region 型键 + padding + 圆角 + 无固定高度)禁 `surface.muted`
+ *      / `surface.inputBg` —— muted 在亮档比卡暗(下沉)、暗档比卡亮(浮起),同一令牌两主题
+ *      语义相反,铺在大块上就是"有些块浮起、有些块下沉"的不一致。确需保留(工具栏槽 / 图位
+ *      占位底)行内写 `region-bg-ok: <原因>` 豁免。
  *
  * 用法:
  *   node scripts/check-rn-surface-layers.mjs            # 判仓库
@@ -48,6 +55,27 @@ const BG_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.bg\\b`
 const WAIVER_RE = /surface-light-ok\s*:/
 /** 悬浮控件判据:绝对定位块压在图片/地图/画布上,不是页面里的"区域",不归 R1 管 */
 const FLOATING_RE = /position\s*:\s*['"]absolute['"]/
+/** R3 豁免:全屏黑底查看器(视频播放 / 扫码 / 图片标注) */
+const FULLSCREEN_DARK_OK_RE = /fullscreen-dark-ok\s*:/
+/** R3 豁免:页底取自局部变量(门静态看不到变量值,由作者自证等于 surface.bg) */
+const PAGE_BG_OK_RE = /page-bg-ok\s*:/
+/** R3 白名单:遮罩层天然不是页底色 */
+const OVERLAY_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.overlay\\.`)
+/** R3 白名单:web 桩件目录(编译替身,不是产品界面) */
+const STUB_PATH_RE = /src\/lib\/web-stubs\//
+/** R4 豁免:区域容器确需铺灰底(工具栏槽 / 图位占位底) */
+const REGION_BG_OK_RE = /region-bg-ok\s*:/
+
+/** 页面级根容器键 */
+const ROOT_KEY_RE =
+ /^(container|root|screen|page|pageContainer|shell|main|viewport|wizardContainer|rootContainer|screenRoot|pageRoot|rootView|screenContainer|pageShell)$/
+/** 区域级容器键(页面里的一块,不是卡片也不是控件) */
+const REGION_KEY_RE =
+ /^(section|sectionBody|block|area|zone|band|group|wrap|wrapper|panel|body|content|contentBox|listWrap|listContainer|cardContainer|inner|box|frame|surface|layout|panelBody|boxBody)$/i
+const MUTED_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.(?:muted|inputBg)\\b`)
+const FIXED_HEIGHT_RE = /height\s*:\s*(?:[0-9]{1,3}\s*[,}]|rpx\(|rnControlHeight|rnp\()/
+const PAD_RE = /padding(?:Vertical|Horizontal|Top|Bottom|Left|Right)?\s*:\s*(?:rnSpacing\.|rpx\(|[0-9]{1,2}\b)/
+const RADIUS_RE = /borderRadius\s*:\s*(?:rnRadius\.|rnRadiusFor\.|[0-9]{1,2}\b)/
 
 /** 卡片类键:落在这些键上的 surface.bg = 与页底同色卡片 */
 const CARD_KEY_RE =
@@ -81,9 +109,10 @@ export function extractStyleBlocks(src) {
   return blocks
 }
 
-export function judgeSource(src) {
+export function judgeSource(src, relPath = '') {
   const blocking = []
   const warn = []
+  const isStub = STUB_PATH_RE.test(relPath)
   for (const block of extractStyleBlocks(src)) {
     // 豁免标记允许写在样式块内,或紧邻样式键上一行(单行样式的注释位)
     const waived = WAIVER_RE.test(block.text) || WAIVER_RE.test(block.prefix || '')
@@ -93,7 +122,32 @@ export function judgeSource(src) {
       blocking.push({ line: block.line, key: block.key, rule: 'R1', detail: 'surface.light 作容器底' })
     }
     if (BG_BG_RE.test(block.text) && CARD_KEY_RE.test(block.key)) {
-      warn.push({ line: block.line, key: block.key, rule: 'R2', detail: '卡片键用页底色,与页底同色不可见' })
+      blocking.push({ line: block.line, key: block.key, rule: 'R2', detail: '卡片键用页底色,与页底同色不可见' })
+    }
+    // R3:页面级根容器只许 bg / transparent / 不写底色;全屏黑与局部变量页底需显式豁免
+    if (!isStub && ROOT_KEY_RE.test(block.key) && /flex\s*:\s*1\b/.test(block.text)) {
+      const painted = /backgroundColor\s*:/.test(block.text)
+      const isBg =
+        BG_BG_RE.test(block.text) ||
+        /backgroundColor\s*:\s*['"]transparent['"]/.test(block.text) ||
+        OVERLAY_RE.test(block.text)
+      const waivedR3 =
+        FULLSCREEN_DARK_OK_RE.test(block.text) ||
+        FULLSCREEN_DARK_OK_RE.test(block.prefix || '') ||
+        PAGE_BG_OK_RE.test(block.text) ||
+        PAGE_BG_OK_RE.test(block.prefix || '')
+      if (painted && !isBg && !waivedR3) {
+        blocking.push({ line: block.line, key: block.key, rule: 'R3', detail: '页面根容器不是页底色/透明' })
+      }
+    }
+    // R4:大块区域容器禁 muted / inputBg(同一令牌两主题语义相反)
+    if (REGION_KEY_RE.test(block.key) && MUTED_BG_RE.test(block.text)) {
+      const small = FIXED_HEIGHT_RE.test(block.text)
+      const regional = PAD_RE.test(block.text) && RADIUS_RE.test(block.text)
+      const ok = REGION_BG_OK_RE.test(block.text) || REGION_BG_OK_RE.test(block.prefix || '')
+      if (regional && !small && !ok) {
+        blocking.push({ line: block.line, key: block.key, rule: 'R4', detail: '大块区域容器用 muted/inputBg 底(两主题语义相反)' })
+      }
     }
   }
   return { blocking, warn }
@@ -104,10 +158,19 @@ function selfTest() {
     ['card: { backgroundColor: tk.surface.light },', 1, 0],
     ['card: { backgroundColor: tk.surface.card },', 0, 0],
     ['thumb: { backgroundColor: tk.surface.light }, // surface-light-ok: 开关滑块', 0, 0],
-    ['card: { backgroundColor: tk.surface.bg },', 0, 1],
+    ['card: { backgroundColor: tk.surface.bg },', 1, 0],
     ['container: { flex: 1, backgroundColor: tk.surface.bg },', 0, 0],
     ['dialog: (tk: AppThemeTokens): CSSProperties => ({\n  backgroundColor: tk.surface.light,\n}),', 1, 0],
     ["close: { position: 'absolute', backgroundColor: tk.surface.light },", 0, 0],
+    // R3:页面根容器只许页底色/透明/不写底色
+    ['container: { flex: 1, backgroundColor: tk.surface.card },', 1, 0],
+    ['container: { flex: 1 },', 0, 0],
+    ['root: { flex: 1, backgroundColor: tk.gray.black }, // fullscreen-dark-ok: 全屏图片标注', 0, 0],
+    ['root: { flex: 1, backgroundColor: tk.gray.black },', 1, 0],
+    // R4:大块区域容器禁 muted/inputBg
+    ['panel: { padding: rnSpacing.md, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted },', 1, 0],
+    ['panel: { padding: rnSpacing.md, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted }, // region-bg-ok: 工具栏槽底', 0, 0],
+    ['frame: { height: 56, padding: rnSpacing.sm, borderRadius: rnRadius.md, backgroundColor: tk.surface.muted },', 0, 0],
   ]
   let failed = 0
   for (const [src, expectBlock, expectWarn] of cases) {
@@ -175,19 +238,19 @@ function main() {
   for (const rel of files) {
     const src = readAt(rel)
     if (src === null) continue
-    const { blocking: b, warn: w } = judgeSource(src)
+    const { blocking: b, warn: w } = judgeSource(src, rel)
     for (const item of b) blocking.push({ file: rel, ...item })
     for (const item of w) warns.push({ file: rel, ...item })
   }
 
   if (blocking.length === 0) {
-    console.log(`[rn-surface-layers] R1 通过:0 处容器用 surface.light 作底(${files.length} 个文件)`)
+    console.log(`[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底;${files.length} 个文件)`)
   } else {
-    console.log(`[rn-surface-layers] R1 红:${blocking.length} 处容器用 surface.light 作底`)
-    for (const item of blocking) console.log(`  ${item.file}:${item.line} [${item.key}] ${item.detail}`)
+    console.log(`[rn-surface-layers] 红:${blocking.length} 处容器底色违反四层契约`)
+    for (const item of blocking) console.log(`  ${item.file}:${item.line} [${item.key}] [${item.rule}] ${item.detail}`)
   }
   if (warns.length > 0) {
-    console.log(`[rn-surface-layers] R2 提醒:${warns.length} 处卡片键用 surface.bg 作底(与页底同色)`)
+    console.log(`[rn-surface-layers] 提醒:${warns.length} 处待人工确认(默认只报数)`)
     if (verbose) for (const item of warns) console.log(`  ${item.file}:${item.line} [${item.key}] ${item.detail}`)
   }
   process.exit(blocking.length === 0 ? 0 : 1)

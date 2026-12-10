@@ -589,7 +589,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       padding: rnSpacing.md,
       borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: 'transparent',
     },
     panelMetaRow: {
       flexDirection: 'row',

@@ -105,6 +105,7 @@ const styles = StyleSheet.create({
   // ── 全屏编辑器容器 ──
   root: {
     flex: 1,
+    // fullscreen-dark-ok: 全屏图片标注画布,两态都压黑底才看得清描线
     backgroundColor: tokens.surface.dark,
   },
   header: {

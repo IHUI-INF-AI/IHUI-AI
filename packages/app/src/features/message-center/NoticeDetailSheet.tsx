@@ -196,7 +196,7 @@ function createStyles(tk: AppThemeTokens) {
     body: {
       marginTop: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: 'transparent',
       // 抽屉有 maxHeight 82%:正文必须可收缩,否则超长消息会把 footer/关闭按钮顶出屏幕
       flexShrink: 1,
     },

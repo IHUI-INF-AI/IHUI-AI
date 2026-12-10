@@ -195,7 +195,7 @@ export function ConnectorAuthCard({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: {
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadius.md,
       padding: rnSpacing.md,
       gap: rnSpacing['xs-loose'],

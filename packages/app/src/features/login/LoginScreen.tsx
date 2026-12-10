@@ -1566,7 +1566,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       // 固定成视口高、超出部分不参与滚动测量；改成 flexGrow 让页面先按内容取高、
       // 内容不足时再长满视口，既保留原垂直居中，也让大字号能滚到底。
       flexGrow: 1,
-      backgroundColor: surface,
+      // 页底跟全站一个色(此前用 surface=浅色白/暗色卡色,登录页单独一张白脸,与主应用页底不一致)
+      backgroundColor: tk.surface.bg,
       paddingHorizontal: rnSpacing['md-loose'],
       // 垂直居中:内容不足一屏时上下留白均衡,避免底部大片空白(2026-09-04)
       justifyContent: 'center',

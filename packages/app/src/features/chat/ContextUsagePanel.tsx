@@ -263,7 +263,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['xs-loose'],
       padding: rnSpacing.sm,
       borderRadius: rnRadius.xl,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: 'transparent',
     },
     panelTitle: {
       fontSize: rnType.label.size,

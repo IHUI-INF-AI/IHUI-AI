@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
   frame: {
     marginBottom: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.muted,
+    backgroundColor: 'transparent',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.light,
   },
