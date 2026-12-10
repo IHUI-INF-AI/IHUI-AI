@@ -123,6 +123,9 @@ export const vueToNextRedirects = [
   { source: '/admin/shop/payments', destination: '/admin/orders', permanent: true },
   // 2026-12-11:仪表板统计只覆盖 3 张图,BI 仪表板数据面更全;旧地址 308,只留一套数据概览。
   { source: '/admin/dashboard-stat', destination: '/admin/bi-dashboard', permanent: true },
+  // 2026-12-11:工单回复页只是脱离工单上下文的只读回复表,不带 ticketId 时永远空态;
+  // /admin/ticket 已内置回复表单与状态流转,旧地址 308 回工单管理。
+  { source: '/admin/ticket-reply', destination: '/admin/ticket', permanent: true },
   { source: '/edu/learn/detail/:courseId', destination: '/edu/courses/:courseId', permanent: true },
   { source: '/edu/learn/certificate', destination: '/certificate/verify', permanent: true },
   { source: '/edu/member', destination: '/student', permanent: true },

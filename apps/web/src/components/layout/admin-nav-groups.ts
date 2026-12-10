@@ -544,6 +544,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: SlidersHorizontal,
         dynamicLabel: '系统配置',
       },
+      // 2026-12-11:对象存储配置原先误挂在“客服工单”组,与工单毫无关系,归回系统运营。
+      {
+        href: '/admin/oss-config',
+        labelKey: 'dashboard',
+        icon: Server,
+        dynamicLabel: '对象存储配置',
+      },
       {
         href: '/admin/schedule',
         labelKey: 'dashboard',
@@ -951,18 +958,6 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: MessageSquare,
         dynamicLabel: '工单管理',
-      },
-      {
-        href: '/admin/ticket-reply',
-        labelKey: 'dashboard',
-        icon: MessageSquareReply,
-        dynamicLabel: '工单回复',
-      },
-      {
-        href: '/admin/oss-config',
-        labelKey: 'dashboard',
-        icon: Server,
-        dynamicLabel: '对象存储配置',
       },
     ],
   },
