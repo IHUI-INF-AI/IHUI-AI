@@ -118,6 +118,7 @@ export function useCrudResource<T extends { id: string }>(opts: {
   return {
     list: query.data?.list ?? [],
     total: query.data?.total ?? 0,
+    pageSize: PAGE_SIZE,
     totalPages: Math.max(1, Math.ceil((query.data?.total ?? 0) / PAGE_SIZE)),
     isLoading: query.isLoading,
     search,
