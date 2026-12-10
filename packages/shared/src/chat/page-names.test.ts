@@ -45,6 +45,9 @@ describe('pageNameFromPath', () => {
     expect(PAGE_NAMES['/admin/revenue-stat']).toBe('营收统计')
     expect(PAGE_NAMES['/admin/user-stat']).toBe('用户统计')
     expect(PAGE_NAMES['/admin/visit-trend']).toBe('访问趋势')
+    // 2026-12-11:/admin/post 是岗位管理,不是论坛帖子;旧值会让 AI 把人事页叫成帖子页。
+    expect(PAGE_NAMES['/admin/post']).toBe('岗位管理')
+    expect(PAGE_NAMES['/admin/fin-accounting']).toBe('财务账套')
   })
 
   it('字典无重复值污染(纯提示语不得当页名)', () => {
