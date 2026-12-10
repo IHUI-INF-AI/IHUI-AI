@@ -32,7 +32,6 @@ import { RemoteTuneupPanel, type TuneupState } from './RemoteTuneupPanel'
 import type { ChannelState, ProbeState, SuggestState } from './remote-types'
 import { RemoteChannelBar, StatusDot, describeAgo } from './RemoteChannelBar'
 import { useRemoteAccess } from './use-remote-access'
-import { TapTarget } from '@ihui/ui-react'
 
 /**
  * 远程终端控制台(2026-12-08 立,2026-12-09 升级为「配一次、任何设备一键连」)。
@@ -500,15 +499,15 @@ export function RemoteConsole() {
                 </span>
               </div>
               <div className="flex items-center gap-0.5">
-                <TapTarget
+                <button
                   type="button"
                   onClick={() => void refresh()}
                   className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
                   aria-label="刷新主机库"
                 >
                   <RefreshCw className={cn('h-3.5 w-3.5', hostsLoading && 'animate-spin')} />
-                </TapTarget>
-                <TapTarget
+                </button>
+                <button
                   type="button"
                   onClick={() => {
                     setLocalError(null)
@@ -518,7 +517,7 @@ export function RemoteConsole() {
                   aria-label="新建远程连接"
                 >
                   <Plus className="h-4 w-4" />
-                </TapTarget>
+                </button>
               </div>
             </div>
 
@@ -600,21 +599,21 @@ export function RemoteConsole() {
                       </button>
                     </div>
                     <div className="mt-1 flex items-center gap-1 pl-4">
-                      <TapTarget
+                      <button
                         type="button"
                         onClick={() => void probeHost(h)}
                         className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
                       >
                         测一下
-                      </TapTarget>
-                      <TapTarget
+                      </button>
+                      <button
                         type="button"
                         onClick={() => void runTuneup(h)}
                         className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
                       >
                         体检
-                      </TapTarget>
-                      <TapTarget
+                      </button>
+                      <button
                         type="button"
                         onClick={() => {
                           setLocalError(null)
@@ -623,8 +622,8 @@ export function RemoteConsole() {
                         className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-background hover:text-foreground"
                       >
                         编辑
-                      </TapTarget>
-                      <TapTarget
+                      </button>
+                      <button
                         type="button"
                         onClick={() => {
                           // 不用原生 confirm(项目禁用原生弹窗):改成"再点一次才算删"
@@ -647,7 +646,7 @@ export function RemoteConsole() {
                         aria-label={pendingDeleteId === h.id ? '再点一次确认删除' : '删除'}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                      </TapTarget>
+                      </button>
                     </div>
                   </div>
                 )
@@ -681,7 +680,7 @@ export function RemoteConsole() {
                     )}
                   </div>
                   <div className="flex items-center gap-1">
-                    <TapTarget
+                    <button
                       type="button"
                       onClick={() => (activeHost ? void runTuneup(activeHost) : undefined)}
                       className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -689,30 +688,30 @@ export function RemoteConsole() {
                     >
                       <Shield className="h-3.5 w-3.5" />
                       被控端
-                    </TapTarget>
-                    <TapTarget
+                    </button>
+                    <button
                       type="button"
                       onClick={() => void reconnect()}
                       className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                       重连
-                    </TapTarget>
-                    <TapTarget
+                    </button>
+                    <button
                       type="button"
                       onClick={disconnect}
                       className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                       <Unplug className="h-3.5 w-3.5" />
                       断开
-                    </TapTarget>
+                    </button>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1 border-b border-stroke-subtle bg-muted/20 px-2 py-1">
                   <div className="contents">
                     {quickCommands.map((q) => (
-                      <TapTarget
+                      <button
                         key={q.id}
                         type="button"
                         onClick={() => runQuick(q)}
@@ -727,9 +726,9 @@ export function RemoteConsole() {
                       >
                         {COMMAND_ICON_BY_ID[q.id] ?? <Command className="h-3.5 w-3.5" />}
                         {pendingCommandId === q.id ? '再点一次确认' : q.label}
-                      </TapTarget>
+                      </button>
                     ))}
-                    <TapTarget
+                    <button
                       type="button"
                       onClick={() => setCmdPanelOpen((v) => !v)}
                       className="flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
@@ -737,7 +736,7 @@ export function RemoteConsole() {
                     >
                       <Plus className="h-3.5 w-3.5" />
                       常用命令
-                    </TapTarget>
+                    </button>
                     {toast && (
                       <span className="ml-auto truncate text-[11px] text-muted-foreground">
                         {toast}
