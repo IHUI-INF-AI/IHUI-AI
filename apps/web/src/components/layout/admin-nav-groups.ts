@@ -548,6 +548,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: Server,
         dynamicLabel: '对象存储配置',
       },
+      // 2026-12-11:存储驱动页管理各云厂商驱动,原先只能靠全站页面索引找,补到运营管理。
+      {
+        href: '/admin/oss',
+        labelKey: 'dashboard',
+        icon: Server,
+        dynamicLabel: '存储驱动',
+      },
       {
         href: '/admin/schedule',
         labelKey: 'dashboard',

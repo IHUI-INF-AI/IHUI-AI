@@ -10,9 +10,11 @@ import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
 import { Button, Input, Card, CardContent } from '@ihui/ui-react'
 import type { OssConfig, OssConfigForm, OssConfigListData, OssConfigStatus } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 import { PasswordInput } from '@/components/ui/password-input'
 import { useConfirm } from '@/hooks/use-confirm'
+
+const PAGE_SIZE = 20
 
 const EMPTY: OssConfigForm = {
   name: '',
@@ -39,17 +41,26 @@ export default function AdminOssConfigPage() {
   const [editing, setEditing] = React.useState<OssConfig | null>(null)
   const [form, setForm] = React.useState<OssConfigForm>(EMPTY)
   const [open, setOpen] = React.useState(false)
+  const [search, setSearch] = React.useState('')
+  const [page, setPage] = React.useState(1)
+
+  const query = React.useMemo(() => {
+    const q = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
+    if (search.trim()) q.set('search', search.trim())
+    return q.toString()
+  }, [page, search])
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin', 'oss-config'],
+    queryKey: ['admin', 'oss-config', query],
     queryFn: async () => {
-      const r = await fetchApi<OssConfigListData>(`${RES}?pageSize=200`)
+      const r = await fetchApi<OssConfigListData>(`${RES}?${query}`)
       if (!r.success) throw new Error(r.error)
       return r.data
     },
   })
   const list = data?.list ?? []
   const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   const saveMut = useMutation({
     mutationFn: () => {
@@ -96,7 +107,18 @@ export default function AdminOssConfigPage() {
           新建配置
         </Button>
       </div>
-      <p className="text-body text-muted-foreground">共 {total} 个配置</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-body text-muted-foreground">共 {total} 个配置</p>
+        <Input
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value)
+            setPage(1)
+          }}
+          placeholder="搜索名称或值"
+          className="h-8 w-full max-w-xs"
+        />
+      </div>
       <div className="overflow-x-auto rounded-lg border bg-card">
         <table className="w-full text-body">
           <thead className="text-left text-label uppercase text-muted-foreground">
@@ -191,6 +213,16 @@ export default function AdminOssConfigPage() {
           </tbody>
         </table>
       </div>
+      <ListPager
+        summary={`共 ${total} 条`}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={`${page} / ${totalPages}`}
+        prevLabel="上一页"
+        nextLabel="下一页"
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+      />
       {open && (
         <Card>
           <CardContent className="space-y-3 py-4">
