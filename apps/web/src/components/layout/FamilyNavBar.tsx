@@ -201,7 +201,7 @@ const FAMILIES: Family[] = [
       { href: '/student/my-articles', label: '我的文章', labelKey: 'myArticlesNav' },
       { href: '/student/my-asks', label: '我的问答', labelKey: 'myQa' },
       { href: '/student/my-circles', label: '我的圈子', labelKey: 'myCircles' },
-      { href: '/student/my-comments', label: '我的评论', labelKey: 'myComments' },
+      { href: '/comments', label: '我的评论', labelKey: 'myComments' },
       { href: '/student/my-resources', label: '我的资源', labelKey: 'myResources' },
       { href: '/student/offline-records', label: '线下记录', labelKey: 'offlineRecords' },
     ],

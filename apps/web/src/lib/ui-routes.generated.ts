@@ -672,7 +672,6 @@
 // input: apps/web/app/(main)/learn/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/learn/[id]/rate/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/learn/buyconfirm/page.tsx 832f3347693415d4fce788faeffb0d9441afed480364754afa506b881ca5ceae
-// input: apps/web/app/(main)/learn/map/page.tsx f288009391e0719c52fcb6adb90f8f4db3ebe918c69bb1669e29cb18ecf4cfd7
 // input: apps/web/app/(main)/learn/page.tsx f5c1012e2f8c04064dcc3537a667433c7d2125a266e2bc08bb570141ebe55564
 // input: apps/web/app/(main)/learn/payment/confirm/page.tsx 832f3347693415d4fce788faeffb0d9441afed480364754afa506b881ca5ceae
 // input: apps/web/app/(main)/learn/review/page.tsx 88fd55946b14cac62352f24975058dd14c97020cc1fa1dfc6567d77106057b81
@@ -835,7 +834,6 @@
 // input: apps/web/app/(main)/student/my-articles/page.tsx bfd4bc6c71daa5746c2f8b3eef57a8f99d9ed5f22d6cf785dfc7023786f71b0c
 // input: apps/web/app/(main)/student/my-asks/page.tsx 862d36669a7ca92d4096102a0d4edd1ff42c6a6bcec815ca0daebae0eff42044
 // input: apps/web/app/(main)/student/my-circles/page.tsx a62311d221bf5a94e54b6a764d0a88ae4187d57e4671471a0feaf00645b09e49
-// input: apps/web/app/(main)/student/my-comments/page.tsx 93a6d9e50682c3a570ec949a27bf1d411fee682f270f4f7d36d35cad60bd5553
 // input: apps/web/app/(main)/student/my-lessons/page.tsx 1971e269cce5a57a7b74c2355c34fbe838a43e893f3430a3664685a0504e53f3
 // input: apps/web/app/(main)/student/my-resources/page.tsx bf231e2390f94da00ee59649ed53da2196eb49f5950daa5b70e32dd4a58c9573
 // input: apps/web/app/(main)/student/notes/page.tsx 8eb7e4ca8dc6baf0d083778d10f4a3f74628a35b2eef22600e3f1f9edcfed1b6
@@ -1623,7 +1621,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/learn/:id/homework', param: true, group: 'learn' },
   { path: '/learn/:id/rate', param: true, group: 'learn' },
   { path: '/learn/buyconfirm', param: false, group: 'learn' },
-  { path: '/learn/map', param: false, group: 'learn' },
   { path: '/learn/payment/confirm', param: false, group: 'learn' },
   { path: '/learn/review', param: false, group: 'learn' },
   { path: '/learn/topic', param: false, group: 'learn' },
@@ -1791,7 +1788,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/student/my-articles', param: false, group: 'student' },
   { path: '/student/my-asks', param: false, group: 'student' },
   { path: '/student/my-circles', param: false, group: 'student' },
-  { path: '/student/my-comments', param: false, group: 'student' },
   { path: '/student/my-lessons', param: false, group: 'student' },
   { path: '/student/my-resources', param: false, group: 'student' },
   { path: '/student/notes', param: false, group: 'student' },

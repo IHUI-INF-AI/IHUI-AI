@@ -190,6 +190,11 @@ export const vueToNextRedirects = [
   // 2026-12-10 会员订阅重复页收敛:旧 /member/subscription 接错社交流水接口,
   // 真实订阅(套餐/续费/自动续费/合同)统一到 /user/subscription,旧书签 308 归一。
   { source: '/member/subscription', destination: '/user/subscription', permanent: true },
+  // 2026-12-10 学习地图与我的评论去重:
+  // /learn/map 是 /learn/maps 的旧别名页,无导航入口,统一到功能更全的 /edu-ai/map;
+  // /student/my-comments 与 /comments 同用 GET /api/comments/mine,统一到 /comments。
+  { source: '/learn/map', destination: '/edu-ai/map', permanent: true },
+  { source: '/student/my-comments', destination: '/comments', permanent: true },
   { source: '/messages', destination: '/messages/notice', permanent: true },
   { source: '/share', destination: '/', permanent: true },
   { source: '/skills', destination: '/skills/market', permanent: true },
