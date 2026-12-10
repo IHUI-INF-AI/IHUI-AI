@@ -175,9 +175,22 @@ function countBarePressable(text) {
 function countBareTextInput(text) {
   const lines = text.split('\n')
   const used = new Set()
+  let inBlock = false
   let n = 0
   for (let i = 0; i < lines.length; i++) {
-    if (!/<TextInput\b/.test(lines[i])) continue
+    const line = lines[i]
+    const wasInBlock = inBlock
+    // 块注释区间(/* … */ 跨行):JSDoc 示例里写的 <TextInput 不是真实用法。
+    const open = line.indexOf('/*')
+    const close = line.indexOf('*/')
+    if (open >= 0 && (close < 0 || close < open)) inBlock = true
+    else if (close >= 0 && wasInBlock) inBlock = false
+    if (!/<TextInput\b/.test(line)) continue
+    if (wasInBlock || /^\s*\*/.test(line) || /^\s*\/\*/.test(line)) continue
+    // 泛型/类型位:viz `useRef<TextInput | null>(null)`、`useRef<TextInput>(null)`
+    // 这类是类型实参,不是渲染出一个输入框 —— 数进来会让这条门永远归不到零。
+    const at = line.indexOf('<TextInput') + '<TextInput'.length
+    if (/^(\s*[|>,;)])/.test(line.slice(at, at + 2))) continue
     // 一条留痕只认领紧跟它的第一个标签:否则相邻两处会被同一行豁免一起放掉。
     let mark = -1
     for (let j = i; j >= Math.max(0, i - 8); j--) {
@@ -341,6 +354,10 @@ function selfTest() {
       id: 'R4',
       want: 1,
     },
+    // R4 不许把类型位与注释算成违规:这四例曾让 R4 永远停在 5(纯误报)
+    { text: 'const ref = useRef<TextInput | null>(null)', id: 'R4', want: 0 },
+    { text: 'const ref = useRef<TextInput>(null)', id: 'R4', want: 0 },
+    { text: '/**\n *   <TextInput onChangeText={f} />\n */\n<View />', id: 'R4', want: 0 },
     { text: 'style={{ opacity: 0.7 }} // activeOpacity 只是注释', id: 'R3', want: 0 },
     // R6 三例:纯点击该拦 / 函数 children 豁免 / 手势类豁免
     { text: '<Pressable onPress={go} style={styles.btn}>\n  <Text>去</Text>\n</Pressable>', id: 'R6', want: 1 },
