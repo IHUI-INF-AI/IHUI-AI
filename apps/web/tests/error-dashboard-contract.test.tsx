@@ -31,6 +31,7 @@ vi.mock('next-intl', () => ({
 vi.mock('@/components/common', () => ({
   BackButton: () => null,
   TruncatedText: ({ value }: { value: React.ReactNode }) => <span>{value}</span>,
+  ListPager: () => null,
 }))
 
 import ErrorDashboardPage from '../app/(main)/admin/error-dashboard/page'
@@ -97,8 +98,8 @@ function stubApi() {
     const list = ALERT_ROWS.filter(
       (r) => (!severity || r.severity === severity) && (!status || r.status === status),
     )
-    // 后端信封是 success({ list, page, pageSize }),不是裸数组
-    return { success: true, data: { list, page: 1, pageSize: 20 } }
+    // 后端信封是 success({ list, total, page, pageSize })，不是裸数组
+    return { success: true, data: { list, total: list.length, page: 1, pageSize: 20 } }
   })
 }
 
