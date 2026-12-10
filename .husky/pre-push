@@ -52,11 +52,15 @@ PUSH_LOCK_UNIT="pre-push-$$-$(date +%s)"
 if [ -n "${IHUI_GIT_LOCK_UNIT:-}" ]; then
   : # 父进程已持写锁(safe-commit/post-commit 派生),同 unit 不重复抢
 elif command -v node >/dev/null 2>&1 && [ -f "$IHUI_LOCK_SCRIPT" ]; then
-  if node "$IHUI_LOCK_SCRIPT" acquire --unit "$PUSH_LOCK_UNIT" --timeout 600000 --stale 600000 >/dev/null 2>&1; then
+  # 2026-12-11 改短:原 --timeout/--stale 都是 600000(10 分钟)。实测一次被杀的 push 留下
+  # pid 已退出的锁,后续每次 push 都要原地等满 10 分钟才回收 —— 多席并发下这条队列永远清不空,
+  # 落地面整体停摆(本席连续 12 轮收敛全废的直接原因)。改为:等 120s 就失败退出(上游重试),
+  # 死亡持有者的锁 90s 即可被抢,活进程的锁仍绝不被抢(stale-lock-claim 的活 pid 判据不变)。
+  if node "$IHUI_LOCK_SCRIPT" acquire --unit "$PUSH_LOCK_UNIT" --timeout 120000 --stale 90000 >/dev/null 2>&1; then
     PUSH_LOCK_HELD=1
     trap 'if [ "$PUSH_LOCK_HELD" = "1" ]; then node "$IHUI_LOCK_SCRIPT" release --unit "$PUSH_LOCK_UNIT" >/dev/null 2>&1 || true; fi' EXIT
   else
-    printf '%s\n' "❌ 推送串行锁获取失败:另一个写操作持锁超过 10 分钟。先查 node scripts/git-lock.mjs status,不要并发再推。" >&2
+    printf '%s\n' "❌ 推送串行锁获取失败:另一个写操作仍在持锁(等满 120s 未拿到)。先查 node scripts/git-lock.mjs status,稍后重试;不要并发再推。" >&2
     exit 1
   fi
 fi
