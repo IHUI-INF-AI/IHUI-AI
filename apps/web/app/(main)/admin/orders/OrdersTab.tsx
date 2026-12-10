@@ -24,7 +24,7 @@ import {
   ORDER_TAB_LABEL_KEY,
   ORDER_TYPE_KEY,
 } from './types'
-import { ListPager } from '@/components/common'
+import { DataTable, type Column } from '@/components/data'
 import {
   Button,
   Input,
@@ -237,8 +237,95 @@ export function OrdersTab({
   }
 
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const orders = data?.list ?? []
+
+  const columns: Column<EduOrder>[] = [
+    {
+      key: 'orderNo',
+      title: t('orderNo'),
+      render: (o) => <span className="font-mono text-label">{o.orderNo}</span>,
+    },
+    {
+      key: 'orderType',
+      title: t('orderType'),
+      render: (o) => (
+        <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium">
+          {t(ORDER_TYPE_KEY[o.orderType === 'course' ? 'course' : 'card'] ?? o.orderType)}
+        </span>
+      ),
+    },
+    {
+      key: 'target',
+      title: t('target'),
+      render: (o) => <span className="block max-w-xs break-words">{o.targetTitle ?? '-'}</span>,
+    },
+    {
+      key: 'amount',
+      title: t('amount'),
+      render: (o) => <span className="font-medium">{currencyFmt.format(Number(o.payAmount))}</span>,
+    },
+    {
+      key: 'payType',
+      title: t('payType'),
+      render: (o) => <span className="text-muted-foreground">{o.payType ?? '-'}</span>,
+    },
+    {
+      key: 'status',
+      title: t('status'),
+      render: (o) => {
+        const sc = ORDER_STATUS_CFG[o.status]
+        return (
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              sc.cls,
+            )}
+          >
+            <span className={cn('h-1.5 w-1.5 rounded-full', sc.dot)} />
+            {t(ORDER_STATUS_KEY[o.status] ?? 'status_unknown')}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'createdAt',
+      title: t('createdAt'),
+      render: (o) => (
+        <span className="text-muted-foreground">{dateFmt.format(new Date(o.createdAt))}</span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      align: 'right',
+      render: (o) => (
+        <div className="flex items-center justify-end gap-1">
+          <HasPermi code="ai:order:edit">
+            <Tooltip content="编辑">
+              <Button variant="ghost" size="sm" onClick={() => openEdit(o)}>
+                <Edit className="h-4 w-4" />
+              </Button>
+            </Tooltip>
+          </HasPermi>
+          <HasPermi code="ai:order:remove">
+            <Tooltip content="删除">
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleDelete(o)}
+                  className="text-destructive hover:text-destructive"
+                  disabled={deleteMut.isPending}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </span>
+            </Tooltip>
+          </HasPermi>
+        </div>
+      ),
+    },
+  ]
 
   const selectClass =
     'h-8 w-full rounded-md border border-input bg-transparent px-2 py-1 text-xs shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
@@ -384,117 +471,23 @@ export function OrdersTab({
         )}
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-body">
-          <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
-            <tr>
-              <th className="px-4 py-2.5 font-medium">{t('orderNo')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('orderType')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('target')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('amount')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('payType')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('status')}</th>
-              <th className="px-4 py-2.5 font-medium">{t('createdAt')}</th>
-              <th className="px-4 py-2.5 font-medium text-right">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              <tr>
-                <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </td>
-              </tr>
-            ) : error ? (
-              <tr>
-                <td colSpan={8} className="px-4 py-10 text-center text-destructive">
-                  {(error as Error).message}
-                </td>
-              </tr>
-            ) : orders.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">
-                  <ShoppingCart className="mx-auto mb-2 h-8 w-8 opacity-40" />
-                  {t('noData')}
-                </td>
-              </tr>
-            ) : (
-              orders.map((o) => {
-                const sc = ORDER_STATUS_CFG[o.status]
-                return (
-                  <tr key={o.id} className="transition-colors hover:bg-muted/30">
-                    <td className="px-4 py-2.5 font-mono text-label">{o.orderNo}</td>
-                    <td className="px-4 py-2.5">
-                      <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium">
-                        {t(
-                          ORDER_TYPE_KEY[o.orderType === 'course' ? 'course' : 'card'] ??
-                            o.orderType,
-                        )}
-                      </span>
-                    </td>
-                    <td className="max-w-xs break-words px-4 py-2.5">{o.targetTitle ?? '-'}</td>
-                    <td className="px-4 py-2.5 font-medium">
-                      {currencyFmt.format(Number(o.payAmount))}
-                    </td>
-                    <td className="px-4 py-2.5 text-muted-foreground">{o.payType ?? '-'}</td>
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                          sc.cls,
-                        )}
-                      >
-                        <span className={cn('h-1.5 w-1.5 rounded-full', sc.dot)} />
-                        {t(ORDER_STATUS_KEY[o.status] ?? 'status_unknown')}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 text-muted-foreground">
-                      {dateFmt.format(new Date(o.createdAt))}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <HasPermi code="ai:order:edit">
-                          <Tooltip content="编辑">
-                            <Button variant="ghost" size="sm" onClick={() => openEdit(o)}>
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                          </Tooltip>
-                        </HasPermi>
-                        <HasPermi code="ai:order:remove">
-                          <Tooltip content="删除">
-                            <span className="inline-flex">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDelete(o)}
-                                className="text-destructive hover:text-destructive"
-                                disabled={deleteMut.isPending}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </span>
-                          </Tooltip>
-                        </HasPermi>
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <ListPager
-        summary={t('total', { total })}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={t('page', { page, total: totalPages })}
-        prevLabel={t('prev')}
-        nextLabel={t('next')}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={error ? [] : orders}
+        rowKey={(o) => o.id}
+        loading={isLoading}
+        emptyState={
+          error ? (
+            <div className="text-destructive">{(error as Error).message}</div>
+          ) : (
+            <div className="py-3">
+              <ShoppingCart className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              {t('noData')}
+            </div>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
 
       <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : closeDialog())}>
