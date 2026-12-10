@@ -9,15 +9,17 @@
  *  ① spec 的平台纯度 —— tabs-spec 里出现任何 import(尤其 react-native / @tarojs / react),
  *     被拉进被检程序的就不再是纯数据(根桶事故同型:一端的编译约束顺着 import 爬进另一端);
  *  ② spec 导出面 —— 本票点名的六个常量必须在位,防"下沉时漏项"被当成"本来就没有";
- *  ③ 两端壳接线 —— **每个**导出常量都要被两端壳 import **且在正文中被消费**;
+ *  ③ 壳接线 —— **每个**导出常量都要被 web / 小程序壳 import **且在正文中被消费**;
  *     只 import 不用 = 「造好没装车」,而这正是本票唯一真正要防的事(视觉照旧分叉,
  *     账上却写着已收口);
  *  ④ 平台专属项保留 —— web 的 `px-3`(trigger 横向内距,Radix 按内容定宽)与
- *     `data-[state=active]` 选中态、RN 的 `flex-1`(tab 均分 list)是"承载机制差异,
- *     允许不同形",下沉时误删即属越界收口;
- *  ⑤ 导出面不回退 —— web 四件套(Tabs/TabsList/TabsTrigger/TabsContent)两端壳各自点位:
- *     web 四件都在位,RN 的单组件 Tabs 在位点(无 TabsList 等拆分件 —— RN 的 Tabs 是整条 tablist,
+ *     `data-[state=active]` 选中态是 web 承载机制,允许不同形,下沉时误删即属越界收口;
+ *  ⑤ 导出面不回退 —— web 四件套(Tabs/TabsList/TabsTrigger/TabsContent)在位;
+ *     小程序单组件 Tabs 在位点(无 TabsList 等拆分件 —— 小程序 Tabs 是整条 tablist,
  *     与 web 的 Radix 四件结构不同,属结构差异而非欠债)。
+ * 说明:RN 端旧第二实现 `packages/ui-native/src/tabs.tsx` 已于 2026-12-09 退役(守门 341 S8),
+ *     RN 页签唯一实现为 `common/SegmentedTabs.tsx`,独立形态(恒高 control 档 + brand.cta 反转),
+ *     不接本 spec,故本测试不再设 RN 腿。
  * 每条判据都是**源码级**(readFileSync + 剥注释):两端壳不在本包的被检程序里,
  * import 它们会把 RN / react-dom 的编译约束带进 shared 的 tsc —— 那正是本票要拆掉的东西。
  * 判据一律实现为纯函数(问题列表),变异自证才能把"改坏的源码"喂回同一把尺子。
@@ -54,7 +56,7 @@ const ROOT = repoRoot()
 
 const SPEC_SRC = readFileSync(join(ROOT, 'packages/shared/src/ui/tabs-spec.ts'), 'utf8')
 const WEB_SRC = readFileSync(join(ROOT, 'packages/ui-react/src/components/tabs.tsx'), 'utf8')
-const RN_SRC = readFileSync(join(ROOT, 'packages/ui-native/src/tabs.tsx'), 'utf8')
+const MP_SRC = readFileSync(join(ROOT, 'apps/miniapp-taro/src/components/Tabs.tsx'), 'utf8')
 
 /** 两端壳引入 spec 的子路径(禁挂根桶:挂根桶会把整棵 src/chat 拉进被检程序,O81 实测 0→8 错) */
 const SPEC_SUBPATH = '@ihui/shared/ui/tabs-spec'
@@ -192,19 +194,14 @@ function platformOnlyProblems(src: string, side: string): string[] {
     if (!/data-\[state=active\]/.test(code))
       out.push('web 壳丢了平台专属 data-[state=active](选中态)')
   }
-  if (side === 'RN') {
-    // RN 的 tab 是 flex-1 均分 list,这是 RN 布局机制,必须保留;且 web 的 px-3 不应泄露进 RN
-    if (!/flex-1/.test(code)) out.push('RN 壳丢了平台专属 flex-1(tab 均分布局)')
-    if (/px-3/.test(code)) out.push('RN 壳混入了 web 专属 px-3(不该下沉却下沉了)')
-  }
   return out
 }
 
-/** ⑤ 导出面不回退:web 四件套都在位;RN 的单组件 Tabs 在位点(结构不同,无 TabsList 等拆分件)。
+/** ⑤ 导出面不回退:web 四件套都在位;小程序单组件 Tabs 在位点(结构不同,无 TabsList 等拆分件)。
  * 判据只看 **export 声明**(export { ... } / export function X / export const X),不看全文 —— 否则
  * 组件定义 `const TabsContent = ...` 那处出现会让"从 export 里摘掉"这型失效漏检。 */
 const WEB_PARTS = ['Tabs', 'TabsList', 'TabsTrigger', 'TabsContent']
-const RN_PARTS = ['Tabs']
+const MP_PARTS = ['Tabs']
 
 function exportProblems(src: string, parts: string[]): string[] {
   const code = stripComments(src)
@@ -257,13 +254,13 @@ describe('② spec 导出面', () => {
   })
 })
 
-describe('③ 两端壳接线(每个导出常量都要 import 且真消费)', () => {
+describe('③ 壳接线(每个导出常量都要 import 且真消费)', () => {
   it('现态:web 壳接走 spec 全部常量', () => {
     expect(specWiringProblems(WEB_SRC, 'web')).toEqual([])
   })
 
-  it('现态:RN 壳接走 spec 全部常量', () => {
-    expect(specWiringProblems(RN_SRC, 'RN')).toEqual([])
+  it('现态:小程序壳接走 spec 全部常量', () => {
+    expect(specWiringProblems(MP_SRC, '小程序')).toEqual([])
   })
 
   it('本锁有牙:web 壳把圆角档改回字面量(import 还在,消费断开)⇒ 判据必须红', () => {
@@ -283,42 +280,11 @@ describe('③ 两端壳接线(每个导出常量都要 import 且真消费)', ()
     expect(dirty).not.toBe(WEB_SRC)
     expect(specWiringProblems(dirty, 'web').length).toBeGreaterThan(0)
   })
-
-  it('本锁有牙:RN 壳把消费改回字面量(import 还在,消费断开)⇒ 判据必须红', () => {
-    const dirty = RN_SRC.replace('height: TABS_LIST_HEIGHT_PX', 'height: 36')
-    expect(dirty).not.toBe(RN_SRC)
-    expect(specWiringProblems(dirty, 'RN').length).toBeGreaterThan(0)
-  })
-
-  it('本锁有牙:RN 壳漏引一个常量 ⇒ 判据必须红', () => {
-    const dirty = RN_SRC.replace('  TABS_TRIGGER_RADIUS_TIER,\n', '')
-    expect(dirty).not.toBe(RN_SRC)
-    expect(specWiringProblems(dirty, 'RN').length).toBeGreaterThan(0)
-  })
-
-  it('本锁有牙:整条 import 删掉(回到端内写死)⇒ 判据必须红', () => {
-    const dirty = RN_SRC.replace(
-      new RegExp(`import\\s*\\{[^}]*\\}\\s*from\\s*['"]${SPEC_SUBPATH}['"]\\n`),
-      '',
-    )
-    expect(dirty).not.toBe(RN_SRC)
-    expect(specWiringProblems(dirty, 'RN').length).toBeGreaterThan(0)
-  })
 })
 
 describe('④ 平台专属项:允许不同形,但不许下沉时误删', () => {
   it('现态:web 保留 px-3 与 data-[state=active]', () => {
     expect(platformOnlyProblems(WEB_SRC, 'web')).toEqual([])
-  })
-
-  it('现态:RN 保留 flex-1,且不混入 web px-3', () => {
-    expect(platformOnlyProblems(RN_SRC, 'RN')).toEqual([])
-  })
-
-  it('本锁有牙:RN 壳删掉 flex-1 ⇒ 平台专属判据必须红', () => {
-    const dirty = RN_SRC.replace('className="flex-1"', 'className=""')
-    expect(dirty).not.toBe(RN_SRC)
-    expect(platformOnlyProblems(dirty, 'RN').length).toBeGreaterThan(0)
   })
 })
 
@@ -327,8 +293,8 @@ describe('⑤ 导出面不回退', () => {
     expect(exportProblems(WEB_SRC, WEB_PARTS)).toEqual([])
   })
 
-  it('现态:RN 的单组件 Tabs 在位点', () => {
-    expect(exportProblems(RN_SRC, RN_PARTS)).toEqual([])
+  it('现态:小程序单组件 Tabs 在位点', () => {
+    expect(exportProblems(MP_SRC, MP_PARTS)).toEqual([])
   })
 
   it('本锁有牙:web 壳删掉 TabsContent ⇒ 导出面判据必须红', () => {
