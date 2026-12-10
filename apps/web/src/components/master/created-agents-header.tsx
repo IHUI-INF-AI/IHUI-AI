@@ -1,0 +1,213 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 「我的智能体」页头与提示条（2026-12-10 O76 第九刀）：
+ * 三档页签、新建表单、批量条、通知与「建好即派活」成功条，从 MasterCreatedAgentsPanel.tsx 原样搬出。
+ */
+'use client'
+
+import { Loader2, MessageCircle, Plus, RefreshCw, Sparkles } from 'lucide-react'
+
+import { MasterAgentCreateForm } from './MasterAgentCreateForm'
+import type { CreatedAgentsCtx } from './created-agents-data'
+
+export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
+  return (
+    <>
+      <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-7 py-6">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-size-headline font-semibold leading-8 text-master-ink">
+              我的智能体
+            </h2>
+            <div className="flex rounded-md border border-master-line bg-master-surface p-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  ctx.setView('active')
+                  ctx.setSelected(new Set())
+                }}
+                aria-pressed={ctx.view === 'active'}
+                className={`rounded-md px-2.5 py-1 text-size-caption transition ${
+                  ctx.view === 'active'
+                    ? 'bg-master-soft-3 text-master-ink'
+                    : 'text-master-ink-subtle hover:text-master-ink'
+                }`}
+              >
+                在用的
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  ctx.setView('deleted')
+                  ctx.setSelected(new Set())
+                }}
+                aria-pressed={ctx.view === 'deleted'}
+                className={`rounded-md px-2.5 py-1 text-size-caption transition ${
+                  ctx.view === 'deleted'
+                    ? 'bg-master-soft-3 text-master-ink'
+                    : 'text-master-ink-subtle hover:text-master-ink'
+                }`}
+              >
+                回收站
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  ctx.setView('all')
+                  ctx.setSelected(new Set())
+                }}
+                aria-pressed={ctx.view === 'all'}
+                className={`rounded-md px-2.5 py-1 text-size-caption transition ${
+                  ctx.view === 'all'
+                    ? 'bg-master-soft-3 text-master-ink'
+                    : 'text-master-ink-subtle hover:text-master-ink'
+                }`}
+              >
+                全部（三套）
+              </button>
+            </div>
+          </div>
+          <p className="mt-1 max-w-[680px] text-size-label leading-5 text-master-ink-subtle">
+            {ctx.view === 'deleted'
+              ? '删掉的智能体在这躺 30 天，期间可以恢复；超过 30 天才会真正清掉。'
+              : ctx.view === 'all'
+                ? '注册表、工作台、子智能体角色三处各存一份，这里一次看全；每项标明来源和能做的动作，改动仍回原处。'
+                : '当前账号创建的全部智能体定义都在这里，不按某一次对话或入口裁剪；总管能调度、停用和删除。跑过的任务去「我的任务」看。'}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {ctx.view === 'active' && (
+            <button
+              type="button"
+              onClick={() => {
+                ctx.setCreateError('')
+                ctx.setJustCreated(null)
+                ctx.setCreateOpen((open) => !open)
+              }}
+              aria-expanded={ctx.createOpen}
+              className="inline-flex items-center gap-1.5 rounded-md bg-master-ink px-3 py-2 text-size-label font-medium text-master-surface transition hover:opacity-90"
+            >
+              <Plus className={`h-3.5 w-3.5 transition ${ctx.createOpen ? 'rotate-45' : ''}`} />
+              {ctx.createOpen ? '收起新建' : '新建智能体'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void ctx.load(false)}
+            disabled={ctx.loading}
+            className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${ctx.loading ? 'animate-spin' : ''}`} />
+            刷新
+          </button>
+        </div>
+      </header>
+
+      {ctx.createOpen && ctx.view === 'active' && (
+        <div className="shrink-0 px-7 pt-4">
+          <MasterAgentCreateForm
+            knownTools={ctx.knownTools}
+            knownSkills={ctx.knownSkills}
+            busy={ctx.creating}
+            error={ctx.createError}
+            onSubmit={ctx.createAgent}
+            onCancel={() => ctx.setCreateOpen(false)}
+          />
+        </div>
+      )}
+
+      {ctx.selectedCount > 0 && (
+        <div className="shrink-0 px-7 pt-4">
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-master-line-2 bg-master-soft-2 px-3 py-2 text-size-label text-master-ink-muted">
+            <span>已选 {ctx.selectedCount} 个</span>
+            {ctx.bulkBusy ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                正在处理 {ctx.bulkDone}/{ctx.selectedCount}…
+              </span>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void ctx.bulkAction(ctx.view === 'deleted' ? 'restore' : 'disable')
+                  }
+                  className="rounded-md border border-master-line bg-master-surface px-2.5 py-1 text-size-caption text-master-ink transition hover:bg-master-soft-3"
+                >
+                  {ctx.view === 'deleted' ? '恢复所选' : '停用所选'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => ctx.setSelected(new Set())}
+                  className="rounded-md px-2 py-1 text-size-caption text-master-ink-subtle transition hover:bg-master-soft-3"
+                >
+                  清空选择
+                </button>
+              </>
+            )}
+            <span className="text-size-caption text-master-ink-faint">
+              删除不参与批量：每次删除都要你亲手确认名字。
+            </span>
+          </div>
+        </div>
+      )}
+
+      {(ctx.notice || ctx.error) && (
+        <div className="shrink-0 px-7 pt-4">
+          {ctx.notice && (
+            <div className="rounded-md border border-master-soft-4 bg-master-canvas px-4 py-2.5 text-size-label text-master-ink-muted">
+              {ctx.notice}
+            </div>
+          )}
+          {ctx.error && (
+            <div className="rounded-md border border-master-red-soft bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
+              {ctx.error}
+              <button
+                type="button"
+                onClick={() => void ctx.load(false)}
+                className="ml-2 underline underline-offset-2"
+              >
+                重试
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* O71 建完即派活：刚建好的智能体给一条带直达按钮的成功条，
+          点「立即派活」直接开对话抽屉派第一件活，不用再去列表里找它。 */}
+      {ctx.justCreated && ctx.view === 'active' && (
+        <div className="shrink-0 px-7 pt-4">
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-master-green-soft bg-master-green-soft px-4 py-2.5 text-size-label text-master-ink">
+            <Sparkles className="h-4 w-4 shrink-0 text-master-green" />
+            <span className="min-w-0 flex-1">
+              「{ctx.justCreated.displayName}」建好了，现在就能给它派第一件活。
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                ctx.setChatTarget(ctx.justCreated)
+                ctx.setJustCreated(null)
+              }}
+              className="inline-flex items-center gap-1.5 rounded-md bg-master-ink px-3 py-1.5 text-size-label font-medium text-master-ink-foreground transition hover:opacity-90"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              立即派活
+            </button>
+            <button
+              type="button"
+              aria-label="关闭建好提示"
+              onClick={() => ctx.setJustCreated(null)}
+              className="rounded-md px-2 py-1 text-size-caption text-master-ink-subtle transition hover:bg-master-soft-3"
+            >
+              稍后
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
