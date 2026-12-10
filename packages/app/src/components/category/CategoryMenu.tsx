@@ -18,7 +18,7 @@ import {
 } from 'react-native'
 import { ChevronDown } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { CategoryItem, ColorSchemeName } from './types'
 import { Tappable } from '@ihui/ui-native'
 import { CategoryItemContent, categoryItemA11yLabel } from './category-bar-core'
@@ -436,7 +436,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: ColorSchemeName) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['xs-loose'],
-      minHeight: 32,
+      minHeight: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,

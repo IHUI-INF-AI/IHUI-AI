@@ -4,6 +4,7 @@
 
 import {
   FONT_WEIGHTS,
+  rnControlHeight,
   rnHue,
   rnHueTintOnly,
   rnRadius,
@@ -143,7 +144,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     /* 按钮几何与字:对齐 Web 原版 Button size=sm —— 固定 32 高(h-8)+ px-3 + text-xs + font-medium(2026-12-07 逐像素收尾) */
     primaryBtn: {
-      height: 32,
+      height: rnControlHeight.compact,
       justifyContent: 'center',
       alignItems: 'center',
       paddingHorizontal: rnSpacing.md,
@@ -158,7 +159,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
     },
     secondaryBtn: {
       alignSelf: 'flex-start',
-      height: 32,
+      height: rnControlHeight.compact,
       justifyContent: 'center',
       alignItems: 'center',
       paddingHorizontal: rnSpacing.md,

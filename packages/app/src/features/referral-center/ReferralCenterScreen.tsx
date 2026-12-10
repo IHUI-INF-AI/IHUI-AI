@@ -7,7 +7,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { GlassPage } from '../../components/GlassPage'
@@ -187,7 +187,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },
-    label: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: 600 },
+    label: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     desc: { fontSize: rnType.body.size, color: tk.text.secondary },
     muted: { fontSize: rnType.body.size, color: tk.text.secondary },
     mutedSmall: { fontSize: rnType.body.size, color: tk.text.secondary },
@@ -199,7 +199,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     emptyBox: { alignItems: 'center', gap: rnSpacing.xs },
     codeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    code: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: 700, letterSpacing: 2 },
+    code: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.bold, letterSpacing: 2 },
     copyBtn: {
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.sm,
@@ -211,7 +211,7 @@ function createStyles(tk: AppThemeTokens) {
     statRow: { flexDirection: 'row', gap: rnSpacing.sm },
     statCard: { flex: 1 },
     statLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
-    statValue: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: 600 },
+    statValue: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     statPositive: { color: tk.success.deepText },
     row: {
       flexDirection: 'row',
@@ -221,7 +221,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     rowLeft: { gap: rnSpacing['2xs'] },
     rowTitle: { fontSize: rnType.body.size, color: tk.text.primary },
-    rowAmount: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: 600 },
+    rowAmount: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

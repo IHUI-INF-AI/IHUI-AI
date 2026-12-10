@@ -26,6 +26,7 @@ import { ShieldCheck, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
   ELEVATION_STEPS,
+  rnControlHeight,
   rnRadius,
   rnSpacing,
   rnType,
@@ -330,8 +331,8 @@ const styles = StyleSheet.create({
   },
   titleWrap: { flex: 1, minWidth: 0, gap: rnSpacing['2xs'] },
   closeBtn: {
-    width: 32,
-    height: 32,
+    width: rnControlHeight.compact,
+    height: rnControlHeight.compact,
     marginTop: -rnSpacing.xs,
     marginRight: -rnSpacing.xs,
     alignItems: 'center',

@@ -19,7 +19,7 @@
 import { useMemo, useState } from 'react'
 import { Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native'
 import { Check, ChevronDown, ClipboardPaste, FileText, X } from 'lucide-react-native'
-import { rnControlHeight, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 
@@ -147,7 +147,7 @@ function PickerSheet({
               paddingVertical: rnSpacing.sm,
             }}
           >
-            <Text style={{ fontSize: rnType.body.size, fontWeight: '600' }}>{title}</Text>
+            <Text style={{ fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold }}>{title}</Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={closeLabel}
@@ -349,7 +349,7 @@ export function LlmProviderFormSheet({
             >
               <X size={20} color={tone.text.primary} />
             </Pressable>
-            <Text style={{ fontSize: rnType.title.size, fontWeight: '600' }}>
+            <Text style={{ fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold }}>
               {isEdit
                 ? t('llmSettings.v2.providerDialog.titleEdit')
                 : t('llmSettings.v2.providerDialog.title')}
@@ -565,7 +565,7 @@ export function LlmProviderFormSheet({
               <Text
                 style={{
                   fontSize: rnType.body.size,
-                  fontWeight: '600',
+                  fontWeight: FONT_WEIGHTS.semibold,
                   color: tone.brand.ctaForeground,
                 }}
               >

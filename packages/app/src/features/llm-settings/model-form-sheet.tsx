@@ -19,7 +19,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native'
 import { ChevronDown, Code2, Copy, Settings2, Sparkles, X } from 'lucide-react-native'
-import { rnControlHeight, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 
@@ -278,7 +278,7 @@ export function LlmModelFormSheet({
         >
           <X size={20} color={tone.text.primary} />
         </Pressable>
-        <Text style={{ fontSize: rnType.title.size, fontWeight: '600' }} numberOfLines={1}>
+        <Text style={{ fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold }} numberOfLines={1}>
           {t(
             isEdit ? 'llmSettings.v2.modelDialog.editTitle' : 'llmSettings.v2.modelDialog.newTitle',
           )}
@@ -373,7 +373,7 @@ export function LlmModelFormSheet({
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
               <Settings2 size={14} color={tone.text.secondary} />
               <Text
-                style={{ fontSize: rnType.body.size, fontWeight: '600', color: tone.text.primary }}
+                style={{ fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tone.text.primary }}
               >
                 {t('llmSettings.v2.modelParams.title')}
               </Text>
@@ -546,7 +546,7 @@ export function LlmModelFormSheet({
           <Text
             style={{
               fontSize: rnType.body.size,
-              fontWeight: '600',
+              fontWeight: FONT_WEIGHTS.semibold,
               color: tone.brand.ctaForeground,
             }}
           >
