@@ -56,11 +56,11 @@ function tryGit(args, opts) {
 }
 
 /** 起一个 node 子进程(不是 git),用于跑门与写凭证。 */
-function tryNode(scriptArgs, { timeout = 120_000 } = {}) {
+function tryNode(scriptArgs, { timeout = 120_000, env = process.env } = {}) {
   try {
     return {
       ok: true,
-      out: execFileSync(NODE, scriptArgs, { cwd: ROOT, encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'pipe'] }).trim(),
+      out: execFileSync(NODE, scriptArgs, { cwd: ROOT, encoding: 'utf8', timeout, env, stdio: ['ignore', 'pipe', 'pipe'] }).trim(),
     }
   } catch (e) {
     return { ok: false, out: `${e.stdout ?? ''}${e.stderr ?? ''}`.trim() }
@@ -137,8 +137,21 @@ function runGate(ref, gateTimeoutSec) {
   }
   log(`凭证未命中(${att.reason}) ⇒ 对 ${ref.slice(0, 10)} 跑完整 push 门(上限 ${gateTimeoutSec}s)`)
   mkdirSync(dirname(GATE_LOG), { recursive: true })
+  // 2026-12-11:必须把「本次推送的改动面」喂给门。runner 只有在 PUSH_SCOPE_FILES 非空时才按面收窄,
+  // 空面 ⇒ 79 道全量跑(实测 10~20 分钟,还把并发诊断的并行池打到 26/8)。面 = origin/main..将要推的那枚。
+  let scope = ''
+  try {
+    scope = git(['diff', '--name-only', 'origin/main', ref], { timeout: 120_000 })
+  } catch {
+    scope = ''
+  }
+  const scopeCount = scope ? scope.split(/\r?\n/).filter(Boolean).length : 0
+  log(scopeCount ? `推送面 ${scopeCount} 个文件 ⇒ 门按面收窄` : '推送面取不到 ⇒ 按全量门跑(fail-closed)')
   const started = Date.now()
-  const r = tryNode(['scripts/guardian-runner.mjs', '--push-gate'], { timeout: gateTimeoutSec * 1000 })
+  const r = tryNode(['scripts/guardian-runner.mjs', '--push-gate'], {
+    timeout: gateTimeoutSec * 1000,
+    env: { ...process.env, PUSH_SCOPE_FILES: scope },
+  })
   const rc = r.ok ? 0 : 1
   try {
     writeFileSync(GATE_LOG, `${new Date().toISOString()} push-queue gate ref=${ref} rc=${rc} elapsed=${Math.round((Date.now() - started) / 1000)}s\n${r.out}\n`, { flag: 'w' })
