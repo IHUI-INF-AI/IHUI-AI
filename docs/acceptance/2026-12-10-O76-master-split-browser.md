@@ -49,8 +49,18 @@
 
 贯通。每一轮请求都带 page_context（页面名 / 路径 / 标题 / 页面提示）；失败任务卡的「重试 / 换人重跑 / 我接手」把错误原文与会话 id 放进队列回给总管；流式出错时把后端原话作为系统消息落进对话，不吞成一句「出错了」。
 
+## 管理员态复核
+
+O76 只动总管页，但同轮把管理后台这条链也过了一遍：给 e2e 管理员账号配口令，用真浏览器打开 `/admin/site-map`，`/api/auth/me` 200、`roleId: 1`、页面 200、`denied: false`、`httpErrors: []`。
+
+过程中挖出并修掉一个真实缺陷。`apps/api/scripts/seed-test-users.ts` 的重置只写口令、roleId、status，不碰 `twoFactorEnabled`，于是 e2e_admin 被开过 TOTP 之后，密码对了也拿不到 token——服务端回的是 `twoFactorRequired: true` 加一个 challengeToken，而 `apps/web/e2e/fixtures.ts` 那边只抛「登录响应缺少 token 字段」，读的人只能往库连错或口令错上猜。修法两处：seed 的 update 与 insert 都显式写 `twoFactorEnabled: false` 与 `twoFactorSecret: null`（测试号不是人的账号，重置成可登录态与重置口令同级）；fixtures 在缺 token 时先认 `twoFactorRequired`，把账号与出路写进报错行。
+
+改后实测：seed 两个号全过；管理员登录 `roleId=1`、昵称「E2E Admin」、`/admin/site-map` 标题「全站页面索引 · 管理后台」、`denied:false`、`httpErrors: []`；e2e 的 `tsc --noEmit` rc=0。
+
 ## 后续工作
 
+- 价目噪声：登录态打开 `/master` 会打一条 `404 /api/ai-pricing/resolve?model=qwen3.5%3A4b`。这是「未收录该模型」的预期答案（本地模型本来没有价目），`getModelPriceCny` 已把它吞成 null，界面上没有任何表现。要改成 200 空态，就得动所有靠 404 判断「未收录」的调用方，收益不抵风险，留作已知噪声。
+- 一次性 500：某次复核记录到 `500 /api/browser/sessions/attention`，复测为偶发。直打 ai-service 8803 与经 web 8801 代理都是 200，连跑三轮未再复现；该路由在 `browser_hub.py` 里声明于 `/sessions/{session_id}` 之前，不存在静态段被参数段吞掉的问题。
 - 全站布局层认证态首帧不一致：带登录态打开 `/master` 时浏览器报一次 `Minified React error #418`（服务端渲染出「登录 / 空工作区」，客户端首帧从本地存储恢复登录态后已是另一套文本）。已做对照实验定死范围——干净访客打开同一页 0 报错、登录态 1 报错，与 O76 拆分无关，属 `(main)/layout.tsx` 侧栏认证态的既有架构问题，React 会自动整树重建、功能零影响。修法要动全站布局（服务端读 cookie 注入初始态，或把认证区块做成挂载后再渲染），风险面比本轮大，未在本轮擅自改。
 
 ---
