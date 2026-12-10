@@ -436,7 +436,7 @@ function SwipeableConversationItem({
       </View>
       {/* 内容(上层,跟随手势平移) */}
       <Animated.View style={{ transform: [{ translateX }] }} {...panResponder.panHandlers}>
-        <Pressable
+        <Tappable
           className="flex-row items-center rounded-md active:opacity-60"
           style={{
             backgroundColor: selected ? tokens.surface.muted : tokens.surface.card,
@@ -489,7 +489,7 @@ function SwipeableConversationItem({
               {item.modelConfig?.name || t('drawer.defaultModel')}
             </Text>
           </View>
-        </Pressable>
+        </Tappable>
       </Animated.View>
     </View>
   )
@@ -553,7 +553,7 @@ interface NavRowModel {
 function NavRow({ item }: { item: NavRowModel }) {
   const { Icon, active } = item
   return (
-    <Pressable
+    <Tappable
       onPress={item.onPress}
       accessibilityRole="button"
       accessibilityLabel={item.label}
@@ -581,7 +581,7 @@ function NavRow({ item }: { item: NavRowModel }) {
           {item.label}
         </Text>
       )}
-    </Pressable>
+    </Tappable>
   )
 }
 
@@ -599,7 +599,7 @@ function NavExpandableRow({ item }: { item: NavRowModel }) {
   return (
     <View>
       <View className="flex-row items-center">
-        <Pressable
+        <Tappable
           onPress={item.onPress}
           className="flex-1 flex-row items-center rounded-md active:opacity-60"
           style={[drawerRowStyle, active ? styles.navRowActive : null]}
@@ -616,8 +616,8 @@ function NavExpandableRow({ item }: { item: NavRowModel }) {
           >
             {item.label}
           </Text>
-        </Pressable>
-        <Pressable
+        </Tappable>
+        <Tappable
           style={{ width: WEB_ROW_HEIGHT, height: WEB_ROW_HEIGHT }}
           onPress={() => setExpanded((v) => !v)}
           className="items-center justify-center rounded-md active:opacity-60"
@@ -628,7 +628,7 @@ function NavExpandableRow({ item }: { item: NavRowModel }) {
           <View style={{ transform: [{ rotate: expanded ? '0deg' : '-90deg' }] }}>
             <ChevronDown size={rnGeometry.glyphSm} color={tokens.text.secondary} />
           </View>
-        </Pressable>
+        </Tappable>
       </View>
       {expanded && item.children ? (
         // web NAV_CHILD_CLASS pl-5 = 20px 左缩进(与父级图标位置对齐)
@@ -651,7 +651,7 @@ interface NavDomainRowProps {
 
 function NavDomainRow({ label, Icon, onPress }: NavDomainRowProps) {
   return (
-    <Pressable
+    <Tappable
       onPress={onPress}
       className="flex-row items-center rounded-md active:opacity-60"
       style={drawerRowStyle}
@@ -661,7 +661,7 @@ function NavDomainRow({ label, Icon, onPress }: NavDomainRowProps) {
       <Text numberOfLines={1} className="flex-1 font-medium" style={styles.navRowText}>
         {label}
       </Text>
-    </Pressable>
+    </Tappable>
   )
 }
 
@@ -680,7 +680,7 @@ function NavGroupSection({ title, variant, defaultOpen, items }: NavGroupSection
   return (
     // web 非首个分组 pt-2 = 8px(分组之间的呼吸位)
     <View style={{ marginTop: WEB_SECTION_GAP }}>
-      <Pressable
+      <Tappable
         onPress={() => setExpanded((v) => !v)}
         className="flex-row items-center rounded-md active:opacity-60"
         style={{
@@ -707,7 +707,7 @@ function NavGroupSection({ title, variant, defaultOpen, items }: NavGroupSection
             color={variant === 'hot' ? tokens.danger.DEFAULT : tokens.text.secondary}
           />
         </View>
-      </Pressable>
+      </Tappable>
       {expanded ? (
         // web 分组内容:flex-col gap-0.5 + pl-2(8px 右缩进) —— gap 2、左内边距 8
         <View style={{ rowGap: 2, paddingLeft: 8 }}>
@@ -1212,7 +1212,7 @@ export function Drawer(props: DrawerProps) {
               {/* web 160px 侧栏顶部同形(实拍核对 2026-12-08):左侧品牌字标 80×26,
                   右侧 PanelLeftRounded 收拢键;此前按「160 只留收拢键」理解把字标藏了,
                   与生产截图不符,已按 web 恢复。 */}
-              <Pressable
+              <Tappable
                 onPress={handleLogoPress}
                 style={{ flex: 1, minWidth: 0 }}
                 className="h-9 flex-row items-center active:opacity-60"
@@ -1221,8 +1221,8 @@ export function Drawer(props: DrawerProps) {
                 accessibilityLabel={t('legal.backToHome')}
               >
                 <LogoWordmark width={HEADER_LOGO_WIDTH} height={HEADER_LOGO_HEIGHT} />
-              </Pressable>
-              <Pressable
+              </Tappable>
+              <Tappable
                 style={undefined}
                 onPress={onClose}
                 className="h-9 w-9 items-center justify-center rounded-md active:opacity-60"
@@ -1233,7 +1233,7 @@ export function Drawer(props: DrawerProps) {
                 {/* 收拢键图标(2026-10-15 用户定):与 web 端侧边栏拉出态同款的
                     PanelLeftRounded(箭头朝左 = 收拢方向);墨迹 text.medium 对齐 web text-foreground/80 */}
                 <PanelLeftRounded size={rnGeometry.glyphMd} color={tokens.text.medium} />
-              </Pressable>
+              </Tappable>
             </View>
 
             {/* 会话列表(可滚动)+ 多端一致滚动淡出:包装层与视口同界,遮罩贴上下沿(仅溢出方向) */}
@@ -1273,7 +1273,7 @@ export function Drawer(props: DrawerProps) {
                   {/* 2. 快捷区:「新建任务」透明行(web BTN_NEW_CONVERSATION_CLASS 同构:
                       2026-11-11 起不常驻灰底,避免被误读成选中态) */}
                   <View style={{ marginBottom: 4 }}>
-                    <Pressable
+                    <Tappable
                       onPress={handleCreateNewChat}
                       className="flex-row items-center rounded-md active:opacity-60"
                       style={drawerRowStyle}
@@ -1287,7 +1287,7 @@ export function Drawer(props: DrawerProps) {
                       >
                         {t('drawer.newChat')}
                       </Text>
-                    </Pressable>
+                    </Tappable>
                   </View>
 
                   {/* 2a. 插件市场(web 快捷区第 3 枚 /plugins);RN 真实可达路由 = SkillMarketList */}
@@ -1628,7 +1628,7 @@ export function Drawer(props: DrawerProps) {
                         不是主导航 h-9 行高;右侧灰计数与 web 同位置(收纳项数量,现读数据)。
                         点行就地展开 AI/教育/内容/交易等低频域,不再跳独立页。
                         web 我的 510 → 更多 514 = 4px,故此处 marginTop 4。 */}
-                    <Pressable
+                    <Tappable
                       onPress={toggleMore}
                       accessibilityRole="button"
                       accessibilityState={{ expanded: moreExpanded }}
@@ -1670,7 +1670,7 @@ export function Drawer(props: DrawerProps) {
                       >
                         {moreCount}
                       </Text>
-                    </Pressable>
+                    </Tappable>
                   </View>
 
                   {/* 4b. 自定义栏(web CustomNavSection 同构):登录态专属,标题行「自定义 +」,
@@ -1834,7 +1834,7 @@ export function Drawer(props: DrawerProps) {
                 2026-10-21 与 web 同步:上下对称 8px;底色继续继承抽屉的 surface.bg(同源)。 */}
             <View className="shrink-0" style={{ paddingHorizontal: 8, paddingVertical: 8 }}>
               {isLoggedIn ? (
-                <Pressable
+                <Tappable
                   onPress={() => setUserMenuOpen((v) => !v)}
                   className="flex-row items-center rounded-md active:opacity-60"
                   style={drawerRowStyle}
@@ -1854,7 +1854,7 @@ export function Drawer(props: DrawerProps) {
                   >
                     {displayName}
                   </Text>
-                </Pressable>
+                </Tappable>
               ) : (
                 // web SidebarUserRow 未登录 trigger 同形:整宽 h-9 实底按钮、左图标 + 左对齐文字,
                 // 不是"头像占位 + 登录二字"的透明行。底色/前景走 brand.cta 一对,明暗自动翻面。
@@ -1888,7 +1888,7 @@ export function Drawer(props: DrawerProps) {
                   style={[styles.userMenu, { bottom: insets.bottom + USER_MENU_BOTTOM_OFFSET }]}
                 >
                   {userMenuItems.map(({ key, labelKey, Icon, onPress }) => (
-                    <Pressable
+                    <Tappable
                       style={undefined}
                       key={key}
                       onPress={onPress}
@@ -1903,7 +1903,7 @@ export function Drawer(props: DrawerProps) {
                       >
                         {t(labelKey)}
                       </Text>
-                    </Pressable>
+                    </Tappable>
                   ))}
                 </View>
               </>
