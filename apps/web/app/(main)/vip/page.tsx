@@ -358,32 +358,38 @@ export default function VipPage() {
                     </span>
                     {!isPermanent && hasRecurring && (
                       <Badge variant="primary" className="ml-1">
-                        连续包月
+                        {t('badgeRecurringMonthly')}
                       </Badge>
                     )}
                     {!isPermanent && maxTrialDays > 0 && (
-                      <span className="text-label text-primary">前 {maxTrialDays} 天试用</span>
+                      <span className="text-label text-primary">
+                        {t('trialDaysHint', { days: maxTrialDays })}
+                      </span>
                     )}
                     {monthlyEquivalent > 0 && (
                       <span className="text-label text-emerald-600">
-                        折合 {formatCNY(monthlyEquivalent)}/月
-                        {savePercent > 0 ? `，比月付省 ${savePercent}%` : ''}
+                        {t('cardMonthlyEquivalent', { price: formatCNY(monthlyEquivalent) })}
+                        {savePercent > 0 ? t('cardSavePercent', { percent: savePercent }) : ''}
                       </span>
                     )}
                     {level.firstPurchaseDiscountBps ? (
                       <Badge variant="primary" className="ml-1">
-                        首单{' '}
-                        {((10000 - level.firstPurchaseDiscountBps) / 1000)
-                          .toFixed(1)
-                          .replace('.0', '')}{' '}
-                        折
+                        {t('cardFirstOrderOff', {
+                          off: ((10000 - level.firstPurchaseDiscountBps) / 1000)
+                            .toFixed(1)
+                            .replace('.0', ''),
+                          percent: Math.round(level.firstPurchaseDiscountBps / 100),
+                        })}
                       </Badge>
                     ) : null}
                     {level.renewalDiscountBps ? (
                       <span className="text-label text-amber-600">
-                        续费{' '}
-                        {((10000 - level.renewalDiscountBps) / 1000).toFixed(1).replace('.0', '')}{' '}
-                        折
+                        {t('cardRenewalOff', {
+                          off: ((10000 - level.renewalDiscountBps) / 1000)
+                            .toFixed(1)
+                            .replace('.0', ''),
+                          percent: Math.round(level.renewalDiscountBps / 100),
+                        })}
                       </span>
                     ) : null}
                   </div>

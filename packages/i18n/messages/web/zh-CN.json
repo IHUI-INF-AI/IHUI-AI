@@ -25759,7 +25759,13 @@
     "quotaVipMultiple": "（{multiple} 倍）",
     "quotaMonthlyBonus": "，每月再送 {points} 点起",
     "referEarn": "推广赚佣金",
-    "enterpriseQuote": "企业版询价（团队 / 席位方案）"
+    "enterpriseQuote": "企业版询价（团队 / 席位方案）",
+    "badgeRecurringMonthly": "连续包月",
+    "trialDaysHint": "前 {days} 天试用",
+    "cardMonthlyEquivalent": "折合 {price}/月",
+    "cardSavePercent": "，比月付省 {percent}%",
+    "cardFirstOrderOff": "首单 {off} 折",
+    "cardRenewalOff": "续费 {off} 折"
   },
   "wallet": {
     "ledgerTitle": "账户流水",
