@@ -9,7 +9,8 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
-import { BackButton, ListPager } from '@/components/common'
+import { BackButton } from '@/components/common'
+import { DataTable, type Column } from '@/components/data'
 import {
   BarChart3,
   Button,
@@ -18,14 +19,7 @@ import {
   CheckCircle,
   ChevronLeft,
   DollarSign,
-  Loader2,
   SearchInput,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   Users,
 } from '@ihui/ui-react'
 
@@ -65,11 +59,39 @@ export default function EduReportsSignupPage() {
 
   const rows = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const totalSignups = rows.reduce((a, r) => a + r.totalSignups, 0)
   const totalPaid = rows.reduce((a, r) => a + r.paidSignups, 0)
   const totalRevenue = rows.reduce((a, r) => a + r.revenue, 0)
   const noEndpoint = isNotFound(error)
+
+  const columns: Column<SignupReport>[] = [
+    {
+      key: 'targetTitle',
+      title: '名称',
+      render: (r) => <span className="font-medium">{r.targetTitle}</span>,
+    },
+    {
+      key: 'targetType',
+      title: '类型',
+      render: (r) => <span className="text-muted-foreground">{r.targetType}</span>,
+    },
+    { key: 'totalSignups', title: '报名总数', render: (r) => r.totalSignups },
+    {
+      key: 'paidSignups',
+      title: '已支付',
+      render: (r) => <span className="text-emerald-600">{r.paidSignups}</span>,
+    },
+    {
+      key: 'pendingSignups',
+      title: '待支付',
+      render: (r) => <span className="text-amber-600">{r.pendingSignups}</span>,
+    },
+    {
+      key: 'revenue',
+      title: '收入',
+      render: (r) => <span className="font-semibold">¥{r.revenue.toFixed(2)}</span>,
+    },
+  ]
 
   return (
     <div className="space-y-4 px-4 py-4">
@@ -131,73 +153,28 @@ export default function EduReportsSignupPage() {
         />
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
-        <Table>
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">名称</TableHead>
-              <TableHead className="px-4 py-2.5">类型</TableHead>
-              <TableHead className="px-4 py-2.5">报名总数</TableHead>
-              <TableHead className="px-4 py-2.5">已支付</TableHead>
-              <TableHead className="px-4 py-2.5">待支付</TableHead>
-              <TableHead className="px-4 py-2.5">收入</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  加载中...
-                </TableCell>
-              </TableRow>
-            ) : noEndpoint ? (
-              <TableRow>
-                <TableCell colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
-                  <BarChart3 className="mx-auto mb-2 h-8 w-8 opacity-40" />
-                  报表接口未配置
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={6} className="px-4 py-10 text-center text-destructive">
-                  {(error as Error).message}
-                </TableCell>
-              </TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
-                  <BarChart3 className="mx-auto mb-2 h-8 w-8 opacity-40" />
-                  暂无数据
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((r) => (
-                <TableRow key={r.id} className="hover:bg-muted/30">
-                  <TableCell className="px-4 py-2.5 font-medium">{r.targetTitle}</TableCell>
-                  <TableCell className="px-4 py-2.5 text-muted-foreground">
-                    {r.targetType}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">{r.totalSignups}</TableCell>
-                  <TableCell className="px-4 py-2.5 text-emerald-600">{r.paidSignups}</TableCell>
-                  <TableCell className="px-4 py-2.5 text-amber-600">{r.pendingSignups}</TableCell>
-                  <TableCell className="px-4 py-2.5 font-semibold">
-                    ¥{r.revenue.toFixed(2)}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      <ListPager
-        summary={`共 ${total} 条`}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={noEndpoint || error ? [] : rows}
+        rowKey={(r) => r.id}
+        loading={isLoading}
+        emptyState={
+          noEndpoint ? (
+            <div className="py-3">
+              <BarChart3 className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              报表接口未配置
+            </div>
+          ) : error ? (
+            <div className="text-destructive">{(error as Error).message}</div>
+          ) : (
+            <div className="py-3">
+              <BarChart3 className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              暂无数据
+            </div>
+          )
+        }
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
     </div>
   )
