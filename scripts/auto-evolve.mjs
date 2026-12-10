@@ -48,6 +48,7 @@ import {
   linkSync,
   renameSync,
   rmSync,
+  readdirSync,
 } from 'node:fs'
 import { join, dirname, basename } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1806,8 +1807,39 @@ export function settlePriorDispatches({
   return outs
 }
 
-/** 派单前过滤 48h 降权票；纯函数，自检不读真账。 */
-export function filterDownweightedRows(rows = [], { isDownweighted = isRulerDownweighted, keyOf = ticketKeyOf } = {}) {
+/**
+ * 「上一轮落账失败/顺延、清单还在」的票(2026-12-10 立)。
+ *
+ * 立因(现读):台账里 `artifact-commit-failed` 的 why 写的是"下一轮重试",但下一轮的结构
+ * 只有"结算 → 派新会话":没有任何一支会拿遗留清单重落 ⇒ 那句话是空话。O99 的产物因此
+ * 停在未跟踪面,而票本身照样会被重新派一班(白烧一轮预算)。
+ *
+ * 判据取"每票最近一条 dispatch 动作":只有它仍是落账失败/顺延才算待补;之后任何
+ * `artifact-committed` 都会把它顶掉(不重复落同一份)。清单不在位的不算(无从重试)。
+ */
+export function pendingLandingTickets({ ledger = [], manifestExists = () => false, limit = 2 } = {}) {
+  const RETRYABLE = new Set([
+    'artifact-commit-failed',
+    'artifact-commit-deferred',
+    'artifact-manifest-stale',
+    'artifact-verify-failed',
+  ])
+  const lastDispatchOf = new Map()
+  for (const e of ledger) {
+    if (!e || !e.ticketKey) continue
+    if (String(e.mode ?? '') !== 'dispatch') continue
+    lastDispatchOf.set(String(e.ticketKey), e)
+  }
+  const out = []
+  for (const [k, e] of lastDispatchOf) {
+    if (!RETRYABLE.has(String(e.action ?? ''))) continue
+    if (!manifestExists(k)) continue
+    out.push({ ticketKey: k, ticketLine: String(e.ticketLine ?? ''), action: String(e.action) })
+  }
+  return out.slice(-limit)
+}
+
+/** 派单前过滤 48h 降权票；纯函数，自检不读真账。 */export function filterDownweightedRows(rows = [], { isDownweighted = isRulerDownweighted, keyOf = ticketKeyOf } = {}) {
   const kept = []
   const skipped = []
   for (const row of rows) {
@@ -3210,6 +3242,99 @@ export function shouldRetryPrecommitGateBody(text) {
   return provenance && batchUndetermined && notRed && !individualRed
 }
 
+/**
+ * 门 47(溯源水印覆盖)在私有索引下的"自愈补跑"判据(2026-12-10 立)。
+ *
+ * 立因(现读,O99 实测):isolated-git 把 GIT_INDEX_FILE 指到进程独占索引,而 `git commit`
+ * 全程持着 `<idx>.lock` ⇒ 门 47 的 `git add` 结构性失败,只能把注入写进工作区并 exit 1。
+ * 对交互提交那是"请手动 add 后重试";对自治链路,没有这一支就等于**永远落不了账**
+ * (O99 会话 453.8s 成功、产物 3/3 通过,就卡在这里)。本器因此自己补注入 + 原样重跑一次,
+ * 让 isolated-git 重新 read-tree/add 把工作区里的水印带进索引。
+ */
+export function shouldRetryAfterWatermarkSelfHeal(evidence) {
+  const s = String(evidence ?? '')
+  if (!/溯源水印|watermark-coverage/.test(s)) return false
+  return /注入已写入工作区|git add 同步暂存区失败|自愈后索引面仍不达标/.test(s)
+}
+
+/** 逐枚把水印注入工作区(`scripts/watermark.mjs inject` 幂等);失败不吞,返回失败名单。 */
+export function injectWatermarksFor(files, { root = ROOT } = {}) {
+  const declared = (Array.isArray(files) ? files : []).map((f) => String(f ?? '').trim()).filter(Boolean)
+  const script = join(root, 'scripts', 'watermark.mjs')
+  if (!existsSync(script)) return { ok: false, failed: declared, why: 'scripts/watermark.mjs 不在位' }
+  const failed = []
+  for (const f of declared) {
+    const r = spawnSync(process.execPath, [script, 'inject', f], {
+      cwd: root,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+      timeout: 120_000,
+      encoding: 'utf8',
+    })
+    if (r.status !== 0) failed.push(f)
+  }
+  return { ok: failed.length === 0, failed, why: failed.length ? `注入失败:${failed.join(',')}` : '' }
+}
+
+/**
+ * 票面自带的验收命令(2026-12-10 立,自治环的"自己验证"一格)。
+ *
+ * 立因(现读,O100 实证):会话交出的 `scripts/tests/autonomy-close-round.test.mjs` 自身
+ * **1/2 红**(断言写错),而代码面尺子/语法门都判绿 —— 因为**没有任何一环去跑票面写的
+ * `验收:` 命令**。于是"自动开发"能把一片红测试原样落进 HEAD,再在下一轮被读成"已落地待结清"。
+ * 判据只认窄形态:`node --test <路径>`,且该路径必须在本票候选清单里(不替别的票跑命令);
+ * 解析不出 ⇒ 返回空集(不猜、不假绿),由调用方如实记"无验收可跑"。
+ */
+export function acceptanceCommandsOf(ticketText, files = []) {
+  const text = String(ticketText ?? '')
+  const declared = new Set((Array.isArray(files) ? files : []).map((f) => normalizeRepoPath(f)))
+  const out = []
+  const re = /node\s+--test\s+([^\s;,，。、)）]+)/g
+  let m
+  while ((m = re.exec(text))) {
+    const p = m[1].replace(/^['"`]|['"`]$/g, '').replace(/\\/g, '/')
+    if (!declared.has(p)) continue
+    if (!out.includes(p)) out.push(p)
+  }
+  return out
+}
+
+/** 真跑票面验收(串行、逐条);任一条非零即判红,不把"跑不起来"折成绿。 */
+export function runAcceptanceCommands(paths, { cwd = ROOT, timeout = 300_000 } = {}) {
+  for (const p of paths) {
+    let r
+    try {
+      r = spawnSync(process.execPath, ['--test', p], {
+        cwd,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+        timeout,
+        encoding: 'utf8',
+        maxBuffer: 16 * 1024 * 1024,
+      })
+    } catch (e) {
+      return { ok: false, ran: paths.indexOf(p), why: `验收起不来:node --test ${p}(${e?.message ?? e})` }
+    }
+    if (r.status !== 0) {
+      const tail = `${String(r.stdout ?? '')}\n${String(r.stderr ?? '')}`.trim().slice(-600)
+      return {
+        ok: false,
+        ran: paths.indexOf(p) + 1,
+        why: `验收红:node --test ${p}(rc=${r.status ?? '?'})｜${tail}`,
+      }
+    }
+  }
+  return { ok: true, ran: paths.length }
+}
+
+/** 票面验收 + 代码面尺子的合成闸:两关都过才算"可落账"。 */
+export function verifyTicketAcceptance({ ticketText, files = [], cwd = ROOT } = {}) {
+  const cmds = acceptanceCommandsOf(ticketText, files)
+  if (cmds.length === 0) return { ok: true, ran: 0, why: '票面未写可跑的验收命令(不假绿:本票只过代码面尺子)' }
+  const r = runAcceptanceCommands(cmds, { cwd })
+  return r.ok ? { ok: true, ran: r.ran, why: `验收 ${r.ran} 条全绿` } : { ok: false, ran: r.ran ?? 0, why: r.why }
+}
+
 /** 只取本次提交新增的钩子日志(锁内单写者,日志尾段就是本枚的判词)。 */
 function hookLogDelta(path, beforeSize) {
   try {
@@ -3218,6 +3343,42 @@ function hookLogDelta(path, beforeSize) {
     // 必须从 beforeSize 这个字节偏移起取:整段尾 64KB 会把上一轮的旧红行
     // (如 ❌ [298]) 一起吃进来,令 shouldRetryPrecommitGateBody 误判"本轮判红"而拒绝重试。
     return buf.subarray(beforeSize).toString('utf8').slice(-65536)
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * 取本次提交**真正写到哪份日志**(2026-12-10 立,现读实证)。
+ *
+ * 立因:钩子主体经 `wscript hook-run-hidden.vbs` 落地时,输出写的是**每轮一份**的
+ * `.ihui-agent/state/hook-logs/pre-commit/wsh-*.log`,canonical `pre-commit.log` 只在
+ * 部分路径上追加。O100 实测:门 47 的红写在 wsh-*.log 里,而 attempt() 只读 canonical ⇒
+ * `evidence` 里没有"水印"字样 ⇒ 补水印重试的判据永远不成立(看起来像"修了没生效")。
+ * 三态:目录不在/读不到 ⇒ 空串(不猜);只看 sinceMs 之后改过的非 `.end` 分片。
+ */
+function hookRunLogDeltaSince(dir, sinceMs, limit = 65536) {
+  let names
+  try {
+    names = readdirSync(dir)
+  } catch {
+    return ''
+  }
+  let newest = null
+  for (const n of names) {
+    if (!n.startsWith('wsh-') || n.endsWith('.end')) continue
+    const abs = join(dir, n)
+    try {
+      const st = statSync(abs)
+      if (st.mtimeMs + 2000 < sinceMs) continue
+      if (!newest || st.mtimeMs > newest.mtimeMs) newest = { abs, mtimeMs: st.mtimeMs }
+    } catch {
+      /* 单枚取不到不影响其余分片 */
+    }
+  }
+  if (!newest) return ''
+  try {
+    return readFileSync(newest.abs, 'utf8').slice(-limit)
   } catch {
     return ''
   }
@@ -3234,6 +3395,7 @@ export function runLandCommit({ files, message, env = {} }) {
   const beforeSha = headShaOf()
   const declared = files.map((f) => normalizeRepoPath(f))
   const hookLogPath = join(ROOT, '.ihui-agent', 'state', 'hook-logs', 'pre-commit.log')
+  const hookRunLogDir = join(ROOT, '.ihui-agent', 'state', 'hook-logs', 'pre-commit')
   const hookSize = () => {
     try {
       return statSync(hookLogPath).size
@@ -3243,6 +3405,7 @@ export function runLandCommit({ files, message, env = {} }) {
   }
   const attempt = (extraEnv = {}) => {
     const logBefore = hookSize()
+    const startedMs = Date.now()
     const r = spawnSync(process.execPath, [LAND_COMMIT, 'commit', '-m', message, '--', ...files], {
       stdio: ['ignore', 'pipe', 'pipe'],
       cwd: ROOT,
@@ -3282,7 +3445,10 @@ export function runLandCommit({ files, message, env = {} }) {
           },
         })
     const proof = five.ok ? five : reverse && reverse.ok ? reverse : null
-    const evidence = `${stderr}\n${stdout}\n${hookLogDelta(hookLogPath, logBefore)}`
+    const evidence = `${stderr}\n${stdout}\n${hookLogDelta(hookLogPath, logBefore)}\n${hookRunLogDeltaSince(
+      hookRunLogDir,
+      startedMs,
+    )}`
     return { tail, status, five, reverse, proof, evidence }
   }
   let a = attempt()
@@ -3293,6 +3459,15 @@ export function runLandCommit({ files, message, env = {} }) {
     console.error('↻ 门体与被判修订不同代(未判定)⇒ 带 IHUI_GATE_BODY_SOURCE=worktree 重试一次(显式声明,如实落痕)')
     a = attempt({ IHUI_GATE_BODY_SOURCE: 'worktree' })
   }
+  // 水印门只写工作区(私有索引下它的 add 拿不到锁)⇒ 本器补注入后原样重跑一次。
+  let watermarkRetried = false
+  if (!a.proof && shouldRetryAfterWatermarkSelfHeal(a.evidence)) {
+    watermarkRetried = true
+    console.error('↻ 水印门自愈只写了工作区(私有索引下它拿不到 add 锁)⇒ 本器补注入后重跑一次')
+    const wm = injectWatermarksFor(declared)
+    if (!wm.ok) console.error(`⚠ 水印补注入未全成(${wm.why})⇒ 仍按一次重试,失败如实落账`)
+    a = attempt()
+  }
   const { tail, status, five, reverse } = a
   const proof = a.proof
   if (!proof) {
@@ -3300,6 +3475,7 @@ export function runLandCommit({ files, message, env = {} }) {
     if (reverse) parts.push(`反查:${reverse.why}`)
     if (status !== 0) parts.push(`isolated-git 退出码 ${status}`)
     if (gateBodyRetried) parts.push('已按工作树门体重试一次')
+    if (watermarkRetried) parts.push('已补水印重试一次')
     const lockTimeout = isLandLockTimeout(status, tail)
     // 子进程被本层超时掐断(status=null)而 HEAD 未推进 ⇒ 同属"这轮没轮到",顺延而非判失败。
     const timedOut = status === null
@@ -3432,11 +3608,6 @@ export function poolLegs({ promUrl = 'http://127.0.0.1:8815' } = {}) {
   return []
 }
 
-/** 只取 model id 的便捷封装。 */
-function poolModelSegments(opts = {}) {
-  return poolLegs(opts).map((x) => x.model)
-}
-
 /** 多腿兜底队列:除主模型外的可用腿,依成功率排序;读不到就退回既有静态兜底。 */
 function poolFallbackModels(gates = {}, { limit = 4, promUrl = 'http://127.0.0.1:8815' } = {}) {
   const rows = [...poolLegs({ promUrl })].sort(
@@ -3452,9 +3623,6 @@ function poolFallbackModels(gates = {}, { limit = 4, promUrl = 'http://127.0.0.1
 export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http://127.0.0.1:8815' } = {}) {
   const avail = poolLegs({ promUrl })
   if (!avail.length) return gates.sessionModel
-  // 2026-12-09:闸门腿在可用清单里就钉住它,不再按 quota 抢到 qwen 再撞 429。
-  // 选腿的目的是"腿不在位才换",不是每班都重新赌一次上游限流;真坏了再用 poolFallbackModels。
-  if (avail.some((x) => x.model === gates.sessionModel)) return gates.sessionModel
   const now = Date.now()
   // 2026-12-09 二次收口:只读不写的班次(no-write)与零产出(no-progress)同等降权 ——
   // 实证:deepseek-v4-flash ratio=1.0 却被顶上主位,连跑两轮各 16 万 token、writeTried=0,
@@ -3470,6 +3638,26 @@ export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http:/
       )
       .map((r) => String(r.model)),
   )
+  // 2026-12-09:上游 429/限流过的腿冷却;否则零写入重试会反复撞同一张 429。
+  const limited = new Set(
+    rows
+      .filter(
+        (r) =>
+          r &&
+          r.model &&
+          (r.action === 'provider-limited' || /429|rate limit|上游.*繁忙/i.test(String(r.why ?? ''))) &&
+          now - Date.parse(r.ts) < 6 * 3600_000,
+      )
+      .map((r) => String(r.model)),
+  )
+  // 闸门腿可用且没在冷却 ⇒ 钉住它;只有它坏了/刚零写入/刚限流才按号池证据换腿。
+  // 选腿的目的是"腿不在位才换",不是每班都重新赌一次上游限流。
+  if (
+    avail.some((x) => x.model === gates.sessionModel) &&
+    !tired.has(gates.sessionModel) &&
+    !limited.has(gates.sessionModel)
+  )
+    return gates.sessionModel
   // 真写过文件(writeOk=1/true)的腿加分:这是"肯动手"的唯一硬证据。
   const wrote = new Set(
     rows
@@ -3484,6 +3672,7 @@ export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http:/
     return (
       (x.quota === 1 ? 10000 : 0) +
       (tired.has(x.model) ? -8000 : 0) +
+      (limited.has(x.model) ? -9000 : 0) +
       (wrote.has(x.model) ? 3000 : 0) +
       Math.round(Number(x.ratio) * 1000) +
       cap * 10
@@ -3507,6 +3696,19 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
   if (!gates.enabled && !dryRun) {
     console.log('⏸ 调度未启用(gates.enabled=false);观察期请用 --dry-run 巡检。不派发、不记派发账。')
     return
+  }
+  // 落账前的合成闸(2026-12-10 立):代码面尺子 + 票面自带验收命令。
+  // 只在这里建一份,两个落账入口(会话后 / 遗留清单重试)共用同一把尺,不各写一支。
+  const gateOfTicket = (ticketKey, ticketText) => (ctx) => {
+    const files = ctx?.files ?? []
+    const g = runCodeRulerGate({ gates, ticketKey, files })
+    if (g && g.ok === false) return g
+    const v = verifyTicketAcceptance({ ticketText, files, cwd: ROOT })
+    if (v.ok) {
+      if (v.ran > 0) console.log(`✅ 票面验收:${v.why}`)
+      return g
+    }
+    return { ok: false, action: 'artifact-verify-failed', why: `票面验收未过 ⇒ 不落账(下一轮重派):${v.why}` }
   }
   // ---- O6504 人工阀清单前置读 + O6502 成本熔断前置闸(2026-10-25 立,二者均 fail-closed)----
   // 清单读不到/形状坏 ⇒ exit 2 未判定,绝不回落成"没有人工阀"(§0.3)。
@@ -3733,6 +3935,56 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
           ticketLine: s.ticketLine,
           why: s.why,
         })
+      }
+    }
+    // ---- 遗留清单补落账(2026-12-10 立)----
+    // 上一轮 artifact-commit-failed/deferred 的清单若还在,本轮**原样**重试落地:
+    // 不新开会话、不放宽判据,只把"下一轮重试"从一句话变成真有这一支。
+    if (!dryRun) {
+      const pending = pendingLandingTickets({
+        ledger,
+        manifestExists: (k) => readArtifactManifest(k) !== null,
+      })
+      for (const p of pending) {
+        const row = allRows.find((r) => ticketKeyOf(String(r.text ?? '')) === p.ticketKey)
+        if (!row) {
+          record({
+            mode: 'dispatch',
+            action: 'artifact-retry-skipped',
+            ticketKey: p.ticketKey,
+            why: '遗留清单的票已不在派单面 ⇒ 不重试(交给结清/摘行)',
+          })
+          continue
+        }
+        const again = landTicketArtifacts({
+          ticketKey: p.ticketKey,
+          ticketText: row.text,
+          manifestText: readArtifactManifest(p.ticketKey),
+          statusFn: gitPorcelainOf,
+          commitFn: runLandCommit,
+          preCommitGate: gateOfTicket(p.ticketKey, row.text),
+          dryRun: false,
+        })
+        record({
+          mode: 'dispatch',
+          action: again.action,
+          ticketKey: p.ticketKey,
+          ticketLine: String(row.text ?? '').slice(0, 200),
+          files: again.files,
+          dropped: again.dropped,
+          retryOf: p.action,
+          manifestSource: 'session',
+          why: `遗留清单重试:${again.why}`,
+        })
+        if (again.action === 'artifact-committed') {
+          console.log(
+            `✅ 遗留清单补落账:${p.ticketKey} 落地 ${again.files.length} 枚 —— ${again.files.join(', ')}`,
+          )
+        } else {
+          console.error(
+            `⚠ 遗留清单重试未成(${again.action}):${String(again.why ?? '').slice(0, 200)}`,
+          )
+        }
       }
     }
     // ---- 空转记忆闸(2026-11-04 立;判据单源 scripts/lib/autonomy-nonprogress.mjs,本层零复算 §0.6)----
@@ -4393,7 +4645,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         manifestText: declaredManifest ?? derivedManifest,
         statusFn: gitPorcelainOf,
         commitFn: runLandCommit,
-        preCommitGate: (ctx) => runCodeRulerGate({ gates, ticketKey: key, files: ctx?.files ?? [] }),
+        preCommitGate: gateOfTicket(key, ticket.text),
         dryRun: false,
       })
       record({
@@ -5815,6 +6067,34 @@ async function main(args) {
         )
       }
     }
+  }
+  // 结清轮(2026-12-10 立,全链路自动化最后一段)。
+  // 立因(现读):落账腿只把产物提交进 HEAD,票行仍是 `- [ ]`;下一轮 `landedCommitOfTicket`
+  // 命中即记 landedSkipped、永不再派,可派面被"已落地待结清"越占越少 —— 自己开发却不自己收口,
+  // 计划面只会越跑越窄(实测本轮 11 行里 0 行可派)。autonomy-close 的判据单源就是落账提交里的
+  // `票键:<key>`:只在有据可查时把 `- [ ]` 翻成 `- [x] ✅(日期/自治)`,一枚都不猜。
+  if (!args.includes('--no-close') && !args.includes('--dry-run')) {
+    const cr = spawnSync(process.execPath, [join(ROOT, 'scripts', 'autonomy-close.mjs'), '--apply'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      cwd: ROOT,
+      windowsHide: true,
+      timeout: 300_000,
+      encoding: 'utf8',
+    })
+    const cOut = String(cr.stdout ?? '').trim()
+    const nothing = /"action":\s*"nothing-to-close"/.test(cOut)
+    if (cOut) console.log(`── 结清轮 ──\n${cOut.split('\n').slice(0, 12).join('\n')}`)
+    record({
+      mode: 'dispatch',
+      action: cr.status === 0 ? 'autonomy-close' : 'autonomy-close-failed',
+      closed: nothing ? 0 : null,
+      rc: cr.status,
+      why:
+        cr.status === 0
+          ? `结清轮完成${nothing ? '(无已落地待结清)' : ''}`
+          : `结清轮未完成:${String(cr.stderr ?? '').trim().slice(-300)}`,
+    })
+    if (cr.status !== 0) console.error(`⚠ 结清轮未判定(rc=${cr.status ?? '?'})⇒ 票行不动,不冒充结清`)
   }
   return out
 }
