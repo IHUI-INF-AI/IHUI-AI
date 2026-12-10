@@ -548,6 +548,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: Server,
         dynamicLabel: '对象存储配置',
       },
+      // 2026-12-11:存储驱动页管理各云厂商驱动,原先只能靠全站页面索引找,补到运营管理。
+      {
+        href: '/admin/oss',
+        labelKey: 'dashboard',
+        icon: Server,
+        dynamicLabel: '存储驱动',
+      },
       {
         href: '/admin/schedule',
         labelKey: 'dashboard',
@@ -693,6 +700,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: SlidersHorizontal,
         dynamicLabel: '大模型配置',
+      },
+      // 2026-12-11:定价管控台能看缺价/猜价/无来源留痕并内联改价,原先只能手敲 URL。
+      {
+        href: '/admin/model-pricing-console',
+        labelKey: 'dashboard',
+        icon: BadgeDollarSign,
+        dynamicLabel: '定价管控台',
       },
       // P0-5 模型 API 中转站(2026-07-29 立,5 个入口)
       { href: '/admin/relay', labelKey: 'adminRelayOverview', icon: Zap },
