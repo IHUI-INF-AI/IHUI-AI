@@ -9,6 +9,7 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle,
@@ -558,6 +559,13 @@ export default function PricingConsolePage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link
+            href="/admin/ai-pricing"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-label hover:bg-muted"
+          >
+            <Coins className="size-3" />
+            全量价目维护
+          </Link>
           <button
             type="button"
             onClick={() => backfillCosts.mutate()}
@@ -1093,7 +1101,10 @@ export default function PricingConsolePage() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="font-[weight:inherit] text-body">模型价目</CardTitle>
+          <CardTitle className="font-[weight:inherit] text-body">模型价目（快速修价）</CardTitle>
+          <p className="font-[weight:inherit] text-label text-muted-foreground">
+            这里只内联改 token 输入/输出单价；新增模型、按次/按张/按视频计费走「全量价目维护」。
+          </p>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
