@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useEffect } from 'react'
 import Link from 'next/link'
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { QRCodeCanvas } from 'qrcode.react'
 import { Crown, Check, Loader2, ArrowLeft, CheckCircle2 } from 'lucide-react'
@@ -101,21 +101,37 @@ function DetailsContent() {
     { id: 'alipay', label: tp('checkout.alipay') },
   ]
 
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['vip-levels'],
-    queryFn: () => apiOrThrow<{ items: VipLevel[] }>('/api/vip/levels'),
-    retry: 1,
-  })
+  // 2026-12-10:不用 useQuery —— 生产实测该页在「工作区右侧视图」里时,它的订阅更新
+  // 不触发重渲染:数据 3 秒就到了,页面却要等 15 秒兜底计时器顶一下才出内容。
+  // 改成组件自己 fetch + setState,数据一到就渲染。
+  const [levels, setLevels] = React.useState<VipLevel[]>([])
+  const [loadingLevels, setLoadingLevels] = React.useState(true)
+  const [levelError, setLevelError] = React.useState<string | null>(null)
+  const loadLevels = React.useCallback(async () => {
+    setLoadingLevels(true)
+    setLevelError(null)
+    try {
+      const res = await apiOrThrow<{ items: VipLevel[] }>('/api/vip/levels')
+      setLevels(res.items ?? [])
+    } catch (e) {
+      setLevelError((e as Error).message)
+    } finally {
+      setLoadingLevels(false)
+    }
+  }, [])
+
+  React.useEffect(() => {
+    void loadLevels()
+  }, [loadLevels])
 
   // 15 秒仍未出结果就给「重试」出口 —— 用户永远不会看到一个不动的转圈。
   const [slow, setSlow] = React.useState(false)
   React.useEffect(() => {
-    if (!isLoading && levelId !== null) return
+    if (!loadingLevels && levelId !== null) return
     const timer = setTimeout(() => setSlow(true), 15000)
     return () => clearTimeout(timer)
-  }, [isLoading, levelId])
+  }, [loadingLevels, levelId])
 
-  const levels = data?.items ?? []
   const level = levels.find((l) => l.id === levelId)
 
   const orderMut = useMutation({
@@ -179,7 +195,7 @@ function DetailsContent() {
 
   const benefits = level && Array.isArray(level.benefits) ? level.benefits : []
 
-  if (isLoading || levelId === null) {
+  if (loadingLevels || levelId === null) {
     return (
       <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
@@ -191,7 +207,7 @@ function DetailsContent() {
               size="sm"
               onClick={() => {
                 setSlow(false)
-                void refetch()
+                void loadLevels()
               }}
             >
               重试
@@ -204,10 +220,10 @@ function DetailsContent() {
     )
   }
 
-  if (error) {
+  if (levelError) {
     return (
       <div className="ui-card rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-        {(error as Error).message}
+        {levelError}
       </div>
     )
   }
