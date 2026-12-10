@@ -53,8 +53,8 @@ export function GenAppsPanel() {
     try {
       const data = await listMyApps({ pageSize: 60, status, q })
       setItems(data.items ?? [])
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('loadAppsFailed'))
+    } catch {
+      toast.error(t('loadAppsFailed'))
     } finally {
       setLoading(false)
     }
@@ -69,8 +69,8 @@ export function GenAppsPanel() {
     try {
       const data = await listTrashApps()
       setTrash(data.items ?? [])
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('loadTrashFailed'))
+    } catch {
+      toast.error(t('loadTrashFailed'))
     } finally {
       setTrashLoading(false)
     }
@@ -83,8 +83,8 @@ export function GenAppsPanel() {
       await deleteGenApp(app.id)
       toast.success(t('movedToTrash'))
       await load()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('deleteFailed'))
+    } catch {
+      toast.error(t('deleteFailed'))
     } finally {
       setBusyId(null)
     }
@@ -96,8 +96,8 @@ export function GenAppsPanel() {
       await restoreGenApp(id)
       toast.success(t('restored'))
       await Promise.all([load(), loadTrash()])
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('restoreFailed'))
+    } catch {
+      toast.error(t('restoreFailed'))
     } finally {
       setBusyId(null)
     }
