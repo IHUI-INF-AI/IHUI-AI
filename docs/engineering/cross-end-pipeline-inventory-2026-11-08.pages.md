@@ -450,7 +450,6 @@
 - `admin/agents`
 - `admin/articles`
 - `admin/configs`
-- `admin/dashboard-stat`
 - `admin/edu/course`
 - `admin/edu/exam`
 - `admin/feedbacks`

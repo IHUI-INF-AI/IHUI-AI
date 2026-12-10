@@ -97,4 +97,8 @@ describe('页面治理 V2 跳转边界', () => {
   it('支付订单死页归一到唯一订单管理页', () => {
     expect(bySource.get('/admin/shop/payments')).toBe('/admin/orders')
   })
+
+  it('薄仪表板统计归一到 BI 仪表板', () => {
+    expect(bySource.get('/admin/dashboard-stat')).toBe('/admin/bi-dashboard')
+  })
 })
