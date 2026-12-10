@@ -24,6 +24,8 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+// 无外观可点层:焦点环/禁用/type 统一由 TapTarget 承接,不再逐处手抄 focus 类
+import { TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { NavLink } from './NavLink'
@@ -134,20 +136,18 @@ function SortableCustomItem({
         )}
       >
         <Tooltip content={dragLabel}>
-          <button
-            type="button"
+          <TapTarget
             {...attributes}
             {...listeners}
             aria-label={dragLabel}
             data-testid={`nav-custom-drag-${item.href}`}
-            className="flex h-6 w-6 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus active:cursor-grabbing"
+            className="flex h-6 w-6 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-foreground/10 hover:text-foreground active:cursor-grabbing"
           >
             <GripVertical className="h-3.5 w-3.5" />
-          </button>
+          </TapTarget>
         </Tooltip>
         <Tooltip content={removeLabel}>
-          <button
-            type="button"
+          <TapTarget
             onClick={(e) => {
               e.preventDefault()
               e.stopPropagation()
@@ -155,10 +155,10 @@ function SortableCustomItem({
             }}
             aria-label={removeLabel}
             data-testid={`nav-custom-remove-${item.href}`}
-            className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-foreground/10 hover:text-foreground"
           >
             <X className="h-3.5 w-3.5" />
-          </button>
+          </TapTarget>
         </Tooltip>
       </div>
     </div>
@@ -288,15 +288,14 @@ const CustomNavSection = React.memo(function CustomNavSection({
     return (
       <div className="pt-2">
         <Tooltip content={t('customAddTitle')} side="right">
-          <button
-            type="button"
+          <TapTarget
             onClick={openDialog}
             aria-label={t('customAddTitle')}
             data-testid="nav-custom-add"
-            className="mx-auto flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-item-hover-bg hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="mx-auto flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-item-hover-bg hover:text-foreground"
           >
             <Plus className="h-5 w-5 shrink-0" />
-          </button>
+          </TapTarget>
         </Tooltip>
         <div className="flex flex-col gap-0.5">
           {customItems.map((item) => (
@@ -325,13 +324,12 @@ const CustomNavSection = React.memo(function CustomNavSection({
           标题本身是折叠开关(与热门/管理一致),+ 号按钮 24×24 独立点击区,
           避免嵌套按钮:标题按钮只负责展开/收起,加号只负责打开添加弹层。 */}
       <div className="flex items-center gap-1.5 px-2.5 pb-1.5 pt-1.5">
-        <button
-          type="button"
+        <TapTarget
           onClick={toggleOpen}
           aria-expanded={open}
           aria-label={t('customGroup')}
           data-testid="nav-custom-toggle"
-          className="group/cgrp flex min-w-0 flex-1 items-center gap-1.5 rounded-md text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="group/cgrp flex min-w-0 flex-1 items-center gap-1.5 rounded-md text-left"
         >
           <span className="min-w-0 whitespace-nowrap text-left text-body font-semibold uppercase tracking-wider text-muted-foreground/60">
             {t('customGroup')}
@@ -342,34 +340,31 @@ const CustomNavSection = React.memo(function CustomNavSection({
               !open && '-rotate-90',
             )}
           />
-        </button>
+        </TapTarget>
         <Tooltip content={t('customAddTitle')}>
-          <button
-            type="button"
+          <TapTarget
             onClick={openDialog}
             aria-label={t('customAddTitle')}
             data-testid="nav-custom-add"
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-sidebar-item-hover-bg hover:text-accent-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-sidebar-item-hover-bg hover:text-accent-foreground"
           >
             <Plus className="h-4 w-4" />
-          </button>
+          </TapTarget>
         </Tooltip>
       </div>
 
       {open &&
         (customItems.length === 0 ? (
-          <button
-            type="button"
+          <TapTarget
             onClick={openDialog}
             className={cn(
               'flex h-9 w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-body font-medium leading-none whitespace-nowrap transition-colors',
               'text-muted-foreground/60 hover:bg-sidebar-item-hover-bg hover:text-foreground',
-              ' focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
             )}
           >
             <Plus className="h-5 w-5 shrink-0" />
             <span className="min-w-0 whitespace-nowrap text-left">{t('customEmptyHint')}</span>
-          </button>
+          </TapTarget>
         ) : (
           <DndContext
             // 显式 id:不传时 dnd-kit 用 useId 生成,SSR/CSR 两侧不一致会触发

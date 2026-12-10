@@ -15902,6 +15902,8 @@
       "itemsTitle": "문항별 채점",
       "itemIndex": "{index}번 문제",
       "itemScore": "득점 {score}점",
+      "subjectAny": "미지정",
+      "settingsSummary": "과목: {subject} · 만점: {maxScore}",
       "itemStudent": "학생 답안: ",
       "itemCorrect": "정답: ",
       "itemErrorType": "오답 원인: ",

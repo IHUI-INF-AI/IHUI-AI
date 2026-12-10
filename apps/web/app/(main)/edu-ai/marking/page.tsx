@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import {
   CheckCircle,
+  ChevronDown,
   ClipboardCheck,
   Lightbulb,
   Loader2,
@@ -18,7 +19,7 @@ import {
   XCircle,
 } from 'lucide-react'
 
-import { Button, Card, CardContent, Label } from '@ihui/ui-react'
+import { Card, CardContent, Label } from '@ihui/ui-react'
 import { uploadFileMultipart, resolveFileUrl } from '@ihui/api-client'
 
 import { BackButton } from '@/components/common'
@@ -194,49 +195,18 @@ export default function EduAiMarkingPage() {
   }
 
   return (
-    <div className="space-y-4 px-4 py-4">
+    <div className="mx-auto w-full max-w-3xl space-y-4 py-2">
       <BackButton fallbackHref="/edu" />
       <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
-          <PenLine className="h-7 w-7 text-primary" />
+        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
+          <PenLine className="h-6 w-6 text-primary" />
           {t('photoTitle')}
         </h1>
         <p className="text-label text-muted-foreground">{t('photoSubtitle')}</p>
       </header>
 
       <Card>
-        <CardContent className="min-[640px]:p-3 space-y-4 p-3">
-          <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="mk-subject">{t('subject')}</Label>
-              <select
-                id="mk-subject"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
-              >
-                <option value="">{t('subjectPlaceholder')}</option>
-                {SUBJECT_OPTIONS.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="mk-max">{t('maxScore')}</Label>
-              <input
-                id="mk-max"
-                type="number"
-                min={1}
-                max={1000}
-                value={maxScore}
-                onChange={(e) => setMaxScore(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
-              />
-            </div>
-          </div>
-
+        <CardContent className="space-y-3 p-3">
           <AiInputBar
             value={requirement}
             onChange={setRequirement}
@@ -259,15 +229,53 @@ export default function EduAiMarkingPage() {
             removeLabel={t('removePhoto')}
           />
 
-          <div className="flex items-center gap-3">
-            <Button onClick={handleGrade} disabled={!canSubmit}>
-              {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              {loading ? t('grading') : t('gradeBtn')}
-            </Button>
-            <p className="text-label text-muted-foreground">
-              {t('photoHint', { count: MAX_IMAGES })}
-            </p>
-          </div>
+          {/* 可选设置默认收起(2026-12-11 简化):普通用户打开就是「拍照 → 开始批改」,
+              学科/满分不填也能出结果(后端按整卷 100 分兜底),需要时再展开。 */}
+          <details className="group rounded-md border border-stroke-subtle">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-label text-muted-foreground">
+              <span className="truncate">
+                {t('settingsSummary', {
+                  subject: subject || t('subjectAny'),
+                  maxScore: maxScore || t('defaultMax'),
+                })}
+              </span>
+              <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="grid grid-cols-1 gap-3 px-3 pb-3 min-[640px]:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="mk-subject">{t('subject')}</Label>
+                <select
+                  id="mk-subject"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                >
+                  <option value="">{t('subjectPlaceholder')}</option>
+                  {SUBJECT_OPTIONS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="mk-max">{t('maxScore')}</Label>
+                <input
+                  id="mk-max"
+                  type="number"
+                  min={1}
+                  max={1000}
+                  value={maxScore}
+                  onChange={(e) => setMaxScore(e.target.value)}
+                  className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                />
+              </div>
+            </div>
+          </details>
+
+          <p className="text-label text-muted-foreground">
+            {t('photoHint', { count: MAX_IMAGES })}
+          </p>
 
           {error && (
             <AiAlert

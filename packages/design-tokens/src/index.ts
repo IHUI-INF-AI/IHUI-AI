@@ -129,6 +129,11 @@ export {
   iconButtonIconClasses,
 } from './icon-button.js'
 
+// 键盘焦点环唯一真相源(2026-12-11 立):同一串类此前硬编码在 button/icon-button/close-button
+// 三处,并被 apps/web 的 280 行 / 209 个文件逐字手抄。新增可点层一律引用本常量,
+// 或直接用 ui-react 的 TapTarget(无外观可点层)。
+export { FOCUS_RING_CLASS } from './focus-ring.js'
+
 // 生成的文档(PDF/Email/落地页)配色唯一真相源。
 export {
   DOC_BG,
