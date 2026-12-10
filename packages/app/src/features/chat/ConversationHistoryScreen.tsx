@@ -27,6 +27,7 @@ import {
   View,
 } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { ChevronRight } from 'lucide-react-native'
 import type { ConversationHistoryRow, ConversationHistoryScreenProps } from '@ihui/types'
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
 
@@ -179,7 +180,7 @@ export function ConversationHistoryScreen({
         accessibilityRole="button"
       >
         <Text style={styles.importText}>{tt('conversationImport.pageTitle', '外部会话导入')}</Text>
-        <Text style={styles.chevron}>›</Text>
+        <ChevronRight size={18} color={tk.text.medium} />
       </TouchableOpacity>
 
       {degraded && !loading ? (
@@ -287,10 +288,10 @@ function createStyles(tk: AppThemeTokens) {
     searchInput: {
       minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadius.xl,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
       fontSize: rnType.body.size,
       color: tk.text.primary,
     },
@@ -306,7 +307,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     importText: { flex: 1, fontSize: rnType.label.size, color: tk.text.medium },
-    chevron: { fontSize: rnType.heading.size, color: tk.text.medium },
     noticeRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -344,17 +344,15 @@ function createStyles(tk: AppThemeTokens) {
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      padding: rnSpacing.md,
+      padding: rnSpacing['md-loose'],
       marginBottom: rnSpacing.sm,
       borderRadius: rnRadius.lg,
-      borderWidth: 1,
-      borderColor: 'transparent',
       backgroundColor: tk.surface.card,
     },
     rowIcon: {
       width: 40,
       height: 40,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.muted,
     },
     iconFallback: { borderWidth: 1, borderColor: tk.border.light },
