@@ -3,10 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
-import { ChevronLeft, ChevronRight, Gift, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Gift, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button, SearchInput } from '@ihui/ui-react'
 import type { Lottery, LotteryStatus } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, LogPager } from '@/components/common'
+import { DataTable, type Column } from '@/components/data'
 import { CrudFormDialog, useCrudResource, type CrudField } from '@/components/admin/crud-resource'
 
 const BADGE: Record<LotteryStatus, string> = {
@@ -21,7 +22,6 @@ const STATUS_LABEL: Record<LotteryStatus, string> = {
   finished: '已结束',
   cancelled: '已取消',
 }
-const c = 'px-4 py-3'
 const fmt = (v: string | null) => (v ? v.replace('T', ' ').slice(0, 16) : '—')
 
 const FORM_FIELDS: CrudField[] = [
@@ -49,7 +49,66 @@ export default function AdminLotteryPage() {
     queryKey: ['admin', 'lottery'],
   })
   const { list, total, totalPages } = crud
-  const head = ['活动名称', '消耗积分', '参与/中奖', '奖品数', '状态', '时间', '操作']
+  const columns: Column<Lottery>[] = [
+    {
+      key: 'name',
+      title: '活动名称',
+      render: (l) => <span className="font-medium">{l.name}</span>,
+    },
+    {
+      key: 'costPoints',
+      title: '消耗积分',
+      render: (l) => (
+        <span className="tabular-nums">
+          {l.costPoints}
+          <span className="text-muted-foreground">/次</span>
+        </span>
+      ),
+    },
+    {
+      key: 'participants',
+      title: '参与/中奖',
+      render: (l) => (
+        <span className="tabular-nums">
+          {l.participants}
+          <span className="text-muted-foreground">/{l.winners}</span>
+        </span>
+      ),
+    },
+    { key: 'prizes', title: '奖品数', render: (l) => l.prizes.length },
+    {
+      key: 'status',
+      title: '状态',
+      render: (l) => (
+        <span className={`rounded px-2 py-0.5 text-label ${BADGE[l.status]}`}>
+          {STATUS_LABEL[l.status]}
+        </span>
+      ),
+    },
+    {
+      key: 'time',
+      title: '时间',
+      render: (l) => (
+        <span className="text-label text-muted-foreground">
+          {fmt(l.startTime)} ~ {fmt(l.endTime)}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      render: (l) => (
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="icon-sm" onClick={() => crud.openEdit(l)}>
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="icon-sm" onClick={() => void crud.remove(l.id)}>
+            <Trash2 className="h-4 w-4 text-rose-500" />
+          </Button>
+        </div>
+      ),
+    },
+  ]
   return (
     <div className="space-y-4 px-4 py-4">
       <BackButton />
@@ -72,93 +131,22 @@ export default function AdminLotteryPage() {
           </Button>
         </div>
       </div>
-      <div className="rounded-lg border border-border bg-card">
-        <div className="overflow-x-auto">
-          <table className="w-full text-body">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                {head.map((h) => (
-                  <th key={h} className={`${c} font-medium`}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {!list.length ? (
-                <tr>
-                  <td colSpan={7} className={`${c} py-8 text-center text-muted-foreground`}>
-                    {crud.isLoading ? '…' : '暂无活动'}
-                  </td>
-                </tr>
-              ) : (
-                list.map((l: Lottery) => (
-                  <tr key={l.id}>
-                    <td className={`${c} font-medium`}>{l.name}</td>
-                    <td className={`${c} tabular-nums`}>
-                      {l.costPoints}
-                      <span className="text-muted-foreground">/次</span>
-                    </td>
-                    <td className={`${c} tabular-nums`}>
-                      {l.participants}
-                      <span className="text-muted-foreground">/{l.winners}</span>
-                    </td>
-                    <td className={c}>{l.prizes.length}</td>
-                    <td className={c}>
-                      <span className={`rounded px-2 py-0.5 text-label ${BADGE[l.status]}`}>
-                        {STATUS_LABEL[l.status]}
-                      </span>
-                    </td>
-                    <td className={`${c} text-label text-muted-foreground`}>
-                      {fmt(l.startTime)} ~ {fmt(l.endTime)}
-                    </td>
-                    <td className={c}>
-                      <div className="flex items-center gap-1">
-                        <Button variant="ghost" size="icon-sm" onClick={() => crud.openEdit(l)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => void crud.remove(l.id)}
-                        >
-                          <Trash2 className="h-4 w-4 text-rose-500" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">共 {total} 条</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={crud.page <= 1}
-            onClick={() => crud.setPage(crud.page - 1)}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            上一页
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {crud.page} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={crud.page >= totalPages}
-            onClick={() => crud.setPage(crud.page + 1)}
-          >
-            下一页
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <DataTable
+        columns={columns}
+        data={list}
+        rowKey={(l) => l.id}
+        loading={crud.isLoading}
+        emptyState={<div className="py-3">暂无活动</div>}
+      />
+      <LogPager
+        summary={`共 ${total} 条`}
+        page={crud.page}
+        totalPages={totalPages}
+        onPrev={() => crud.setPage(crud.page - 1)}
+        onNext={() => crud.setPage(crud.page + 1)}
+        prevLabel="上一页"
+        nextLabel="下一页"
+      />
       <CrudFormDialog
         open={!!crud.dialog}
         mode={crud.dialog?.mode ?? 'create'}
