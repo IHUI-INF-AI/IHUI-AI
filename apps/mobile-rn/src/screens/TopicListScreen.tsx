@@ -17,7 +17,7 @@ import { useCallback, useMemo, useState } from 'react'
 import {
   FlatList,
   Image,
-  Pressable,
+ 
   RefreshControl,
   StyleSheet,
   Text,
@@ -25,7 +25,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Hash, Search } from 'lucide-react-native'
@@ -145,7 +145,7 @@ export function TopicListScreen() {
   const renderItem = ({ item }: { item: TopicItem }) => (
     // 守门 131 改型:card 的 marginHorizontal/marginBottom 是列表行槽位属性,提到外层 cardSlot
     // (命中区止于 margin 外沿,与旧函数形态一致);行盒/底色/圆角/padding 原样留内层。
-    <Pressable
+    <Tappable
       style={styles.cardSlot}
       onPress={() => goTopic(item)}
       accessibilityRole="button"
@@ -182,7 +182,7 @@ export function TopicListScreen() {
           <ChevronRight size={18} color={tk.text.secondary} />
         </View>
       )}
-    </Pressable>
+    </Tappable>
   )
 
   return (

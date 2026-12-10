@@ -185,7 +185,13 @@ vi.mock('@ihui/ui-native', () => ({
     // style 可能是 RN 的数组形态;react-dom 只认扁平对象,直接下发会抛「set on proxy」
     const flat = (v: unknown): unknown =>
       Array.isArray(v) ? Object.assign({}, ...v.filter(Boolean).map(flat)) : v
-    return createElement('button', { ...rest, onClick: onPress, style: flat(style) }, children)
+    return createElement(
+      'button',
+      { ...rest, onClick: onPress, style: flat(style) },
+      typeof children === 'function'
+        ? (children as unknown as (s: { pressed: boolean }) => ReactNode)({ pressed: false })
+        : children,
+    )
   },
   // 加载态单源(@ihui/ui-native 的 Loading);本套件判的是取数时机,不判转圈外观
   Loading: () => null,

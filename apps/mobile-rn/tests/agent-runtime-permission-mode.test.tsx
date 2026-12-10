@@ -39,7 +39,7 @@ vi.mock('@ihui/ui-native', () => ({
     createElement('input', { value: props.value ?? '', placeholder: props.placeholder }),
   Loading: () => createElement('div', null, 'loading'),
   Tappable: (props: { children?: ReactNode; onPress?: () => void }) =>
-    createElement('button', { onClick: props.onPress }, props.children),
+    createElement('button', { onClick: props.onPress }, typeof props.children === 'function' ? (props.children as unknown as (s: { pressed: boolean }) => ReactNode)({ pressed: false }) : props.children),
 }))
 
 // '@ihui/shared' alias 到 mock 文件,chat barrel 由 vitest.config alias 到真实源码;

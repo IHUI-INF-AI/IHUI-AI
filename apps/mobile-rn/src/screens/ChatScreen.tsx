@@ -4585,7 +4585,7 @@ export function ChatScreen() {
         {functionPanelItems.map((item) => (
           // 守门 131 改型:panelItem 无边距、有定高 ⇒ 外层不设 style(父列默认拉伸+内容定高,
           // 命中盒与原 Pressable 全等),可视行盒 + pressed 淡出落内层。
-          <Pressable
+          <Tappable
             key={item.key}
             onPress={item.onPress}
             accessibilityRole="button"
@@ -4599,9 +4599,9 @@ export function ChatScreen() {
                 <Text style={styles.panelItemText}>{item.label}</Text>
               </View>
             )}
-          </Pressable>
+          </Tappable>
         ))}
-        <Pressable
+        <Tappable
           onPress={closeFunctionPanel}
           style={styles.panelCancelBtnSlot}
           accessibilityRole="button"
@@ -4612,7 +4612,7 @@ export function ChatScreen() {
               <Text style={styles.panelCancelText}>{tStatic('auth.twoFactorCancel')}</Text>
             </View>
           )}
-        </Pressable>
+        </Tappable>
       </BottomPops>
 
       {/* 逐轮轨迹(整个会话每一轮的时间/token/工具账) */}

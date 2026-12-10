@@ -32,7 +32,12 @@ const seen = vi.hoisted((): Probe[] => [])
 vi.mock('react-native', () => ({
   Pressable: (props: Probe) => {
     seen.push(props)
-    return createElement('div', null, (props.children as ReactNode) ?? null)
+    // 函数 children 按 Pressable 的真实契约回传一个 pressed 状态;其余照旧当节点渲染。
+    const kids =
+      typeof props.children === 'function'
+        ? (props.children as (s: { pressed: boolean }) => ReactNode)({ pressed: false })
+        : props.children
+    return createElement('div', null, (kids as ReactNode) ?? null)
   },
   StyleSheet: {
     create: (s: Record<string, unknown>) => s,
@@ -133,6 +138,20 @@ describe('Tappable 按压反馈', () => {
     expect(last().style).toEqual([base, pressedStyle])
     pressOut()
     expect(last().style).toEqual([base, false])
+  })
+
+  // 2026-12-11:函数 children 档。调用方自己拿 pressed 画内层样式时,组件不能再叠自己那层 0.6 ——
+  // 否则同一颗按钮吃两套淡出(观感偏深),而且与调用方设计档冲突。这条钉住"二选一"。
+  it('函数 children:不叠默认不透明度,内层自绘按压态由调用方决定', () => {
+    seen.length = 0
+    const child = (s: { pressed: boolean }) =>
+      createElement('span', null, s.pressed ? '按下' : '常态')
+    render(createElement(Tappable, { style: base, children: child }))
+    expect(last().style).toEqual([base])
+    pressIn()
+    expect(last().style).toEqual([base])
+    pressOut()
+    expect(last().style).toEqual([base])
   })
 
   it('没给 pressedStyle 时才走默认不透明度(两档互斥,不是叠加)', () => {

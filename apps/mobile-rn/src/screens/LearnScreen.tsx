@@ -18,7 +18,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -34,6 +34,7 @@ import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { Smartphone, Users, PenLine, BarChart3 } from 'lucide-react-native'
 import type { LearnCategory, ProgressOverview } from '@ihui/types'
+import { Tappable } from '@ihui/ui-native'
 export type { LearnCategory }
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -97,7 +98,7 @@ export function LearnScreen() {
         {/* 动态按压态不得写成函数形态的 style:Pressable 被 cssInterop 注册过,函数声明会被展开成
             空对象而整份内联样式静默消失(守门 131 立项那一型)。外层只留纯布局档 flex 承接两个按钮
             的等分宽度,盒子的底色/圆角/内距下移到子 View 的数组形态上 —— 可见位置与尺寸一字不变。 */}
-        <Pressable
+        <Tappable
           style={styles.entryBtnHit}
           onPress={() => navigation.navigate('LearnDevelop')}
           accessibilityRole="button"
@@ -108,8 +109,8 @@ export function LearnScreen() {
               <Text style={styles.entryBtnText}>{t('study.learnA11y')}</Text>
             </View>
           )}
-        </Pressable>
-        <Pressable
+        </Tappable>
+        <Tappable
           style={styles.entryBtnHit}
           onPress={() => navigation.navigate('AiCareer')}
           accessibilityRole="button"
@@ -120,7 +121,7 @@ export function LearnScreen() {
               <Text style={styles.entryBtnText}>{t('study.careerA11y')}</Text>
             </View>
           )}
-        </Pressable>
+        </Tappable>
       </View>
       <SharedLearnScreen
         t={t}

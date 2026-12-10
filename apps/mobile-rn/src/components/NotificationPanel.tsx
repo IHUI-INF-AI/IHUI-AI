@@ -202,7 +202,7 @@ export function PushBanner({
         {/* 守门 131 那一型:函数形态 style 落在 Pressable 上会被 cssInterop 展开成空对象,
             整份内联样式静默消失。卡片盒含底色/圆角/阴影(有绘制),整盒下移到子 View 数组形态;
             改前宽度由横幅容器的列布局 stretch 撑出,故内层用 cardFace 显式把宽度还给盒子。 */}
-        <Pressable
+        <Tappable
           onPress={() => {
             onClick?.()
             onClose?.()
@@ -246,7 +246,7 @@ export function PushBanner({
               ) : null}
             </View>
           )}
-        </Pressable>
+        </Tappable>
       </View>
     </Modal>
   )

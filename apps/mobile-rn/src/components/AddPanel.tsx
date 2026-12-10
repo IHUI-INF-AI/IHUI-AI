@@ -22,7 +22,7 @@
  * (含 heroItem)执行业务后统一收起面板。
  */
 import { type ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { ChevronRight, Plus } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { BottomPops } from './BottomPops'
@@ -116,7 +116,7 @@ export function AddPanel({
   return (
     <BottomPops visible={visible} onClose={onClose} title={titleProp ?? t('common.add')}>
       {heroItem ? (
-        <Pressable
+        <Tappable
           disabled={heroItem.disabled}
           onPress={() => pressItem(heroItem)}
           accessibilityRole="button"
@@ -146,11 +146,11 @@ export function AddPanel({
               <ChevronRight size={rnGeometry.glyphMd} color={tokens.text.secondary} />
             </View>
           )}
-        </Pressable>
+        </Tappable>
       ) : null}
       <View style={[styles.iconGroup, heroItem ? styles.iconGroupWithHero : null]}>
         {items.map((item) => (
-          <Pressable
+          <Tappable
             key={item.key}
             disabled={item.disabled}
             onPress={() => pressItem(item)}
@@ -171,7 +171,7 @@ export function AddPanel({
                 </Text>
               </View>
             )}
-          </Pressable>
+          </Tappable>
         ))}
       </View>
     </BottomPops>

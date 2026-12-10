@@ -74,7 +74,7 @@ vi.mock('@ihui/ui-native', () => ({
   Loading: () => createElement('div', null, 'loading'),
   // FloatBox 的关闭钮走 Tappable;缺它会整树抛 No "Tappable" export
   Tappable: (props: { children?: ReactNode; onPress?: () => void }) =>
-    createElement('div', { onClick: props.onPress }, props.children),
+    createElement('div', { onClick: props.onPress }, typeof props.children === 'function' ? (props.children as unknown as (s: { pressed: boolean }) => ReactNode)({ pressed: false }) : props.children),
 }))
 
 vi.mock('expo-font', () => ({ useFonts: () => [true] }))

@@ -110,7 +110,13 @@ vi.mock('@ihui/ui-native', () => ({
     const { children, onPress, accessibilityLabel, ...rest } = props
     const extra: Record<string, unknown> = {}
     if (typeof accessibilityLabel === 'string') extra['aria-label'] = accessibilityLabel
-    return createElement('button', { ...rest, ...extra, onClick: onPress }, children)
+    return createElement(
+      'button',
+      { ...rest, ...extra, onClick: onPress },
+      typeof children === 'function'
+        ? (children as unknown as (s: { pressed: boolean }) => ReactNode)({ pressed: false })
+        : children,
+    )
   },
   // 加载态单源;本套件判的是强制更新阻塞层,不判转圈外观
   Loading: () => null,

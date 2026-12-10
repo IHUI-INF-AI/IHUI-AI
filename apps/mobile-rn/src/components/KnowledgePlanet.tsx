@@ -20,7 +20,7 @@ import { useState } from 'react'
 import {
   FlatList,
   Image,
-  Pressable,
+ 
   RefreshControl,
   StyleSheet,
   Text,
@@ -37,6 +37,7 @@ import { Eye, MessageCircle, Share2, ThumbsUp, type LucideIcon } from 'lucide-re
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 import { useI18n } from '../i18n'
+import { Tappable } from '@ihui/ui-native'
 
 export interface KnowledgePlanetItem {
   id: string
@@ -164,7 +165,7 @@ export function KnowledgePlanet({
       // 按压态不得写成函数形态的 style:Pressable 被 cssInterop 注册过,函数声明会被展开成
       // 空对象而整份内联样式静默消失(守门 131 立项那一型)。改为外层裸 Pressable 只承接点击,
       // 卡片的视觉盒落到子 View 的数组形态上,并用撑满档保持原来"整行宽"的卡片外观。
-      <Pressable
+      <Tappable
         onPress={() => onItemClick(item.id)}
         accessibilityRole="button"
         accessibilityLabel={item.title}
@@ -230,7 +231,7 @@ export function KnowledgePlanet({
             ) : null}
           </View>
         )}
-      </Pressable>
+      </Tappable>
     )
   }
 

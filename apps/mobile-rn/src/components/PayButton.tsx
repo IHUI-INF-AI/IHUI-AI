@@ -13,12 +13,12 @@
  * - 浅色优雅风;圆角守门(12);无分割线;类型零 any。
  * 平台特有:依赖 react-native Pressable,不适合共享层。
  */
-import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 
 import { FONT_WEIGHTS, rnRadiusFor, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 /** 购买图标形态(对齐 Uniapp pay_btn itemData.type) */
 export type PayButtonType = 'freeuse' | 'freetime' | 'hasbuy' | 'monthly'
@@ -73,7 +73,7 @@ export function PayButton({
       // 展开成空对象而整份内联样式静默消失(守门 131 立项那一型)。外层裸 Pressable 只承接点击与
       // 无障碍语义,带底色/描边/圆角的按钮盒整体下移到子 View 的数组形态上;盒子留外层会把描边挤到
       // padding 内圈,所以必须整盒下移,并用撑满档把原来由父级 stretch 给出的宽度还给盒子。
-      <Pressable
+      <Tappable
         onPress={onPress}
         disabled={isBlocked}
         accessibilityRole="button"
@@ -91,14 +91,14 @@ export function PayButton({
             <Text style={[styles.typeText, { color: meta.color }]}>{typeText}</Text>
           </View>
         )}
-      </Pressable>
+      </Tappable>
     )
   }
 
   return (
     // 同上(守门 131 那一型):函数形态的 style 落在 Pressable 上会被整份丢掉,故外层只承接交互,
     // 按钮盒与其按压/禁用态落到子 View 的数组形态上,宽度由撑满档保持原来的"整行宽"外观。
-    <Pressable
+    <Tappable
       onPress={onPress}
       disabled={isBlocked}
       accessibilityRole="button"
@@ -120,7 +120,7 @@ export function PayButton({
           )}
         </View>
       )}
-    </Pressable>
+    </Tappable>
   )
 }
 

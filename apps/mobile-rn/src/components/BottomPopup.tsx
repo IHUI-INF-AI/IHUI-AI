@@ -32,6 +32,7 @@ import {
 import { tokens } from '../theme/active-tokens'
 import type { VipLevelItem2 } from '@ihui/rn-app'
 import { useI18n, t as tStatic } from '../i18n'
+import { Tappable } from '@ihui/ui-native'
 
 export interface BottomPopupProps {
   visible: boolean
@@ -103,7 +104,7 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
             {/* 关闭钮这一档只有宽/高/居中三条纯布局档(无底色无描边),所以盒子留在外层即可,
                 只把按压态的透明度下移到子 View —— 它没有背景可画,内外两层的观感全等;
                 外层保留尺寸与 hitSlop,命中区一分不减。 */}
-            <Pressable
+            <Tappable
               style={styles.closeButton}
               onPress={handleClose}
               hitSlop={8}
@@ -117,7 +118,7 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
                   </Text>
                 </View>
               )}
-            </Pressable>
+            </Tappable>
           </View>
           <Text style={styles.subtitle}>{tStatic('uiText.selectTierThenActivate')}</Text>
 
@@ -139,7 +140,7 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
                   // 档位行带底色/圆角/描边 —— 属"整盒下移"那一档:外层裸 Pressable 只承接点击与
                   // 无障碍语义,盒子(含选中态与按压态)整体下移到子 View 的数组形态上,再用撑满档
                   // 把原来由父级 stretch 给出的整行宽还给盒子。留外层会把描边挤到 padding 内圈。
-                  <Pressable
+                  <Tappable
                     key={level.id}
                     onPress={() => setSelectedId(level.id)}
                     accessibilityRole="button"
@@ -174,7 +175,7 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
                         </Text>
                       </View>
                     )}
-                  </Pressable>
+                  </Tappable>
                 )
               })
             )}
@@ -182,7 +183,7 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
 
           {/* 确认按钮带底色与圆角 —— 同"整盒下移":外层只承接点击/禁用与无障碍语义,
               盒子(含禁用态与按压态)落到子 View 的数组形态上,宽度由撑满档保持原来的整行宽。 */}
-          <Pressable
+          <Tappable
             onPress={handleConfirm}
             disabled={!selectedId}
             accessibilityRole="button"
@@ -200,7 +201,7 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
                 <Text style={styles.confirmButtonText}>{t('vipScreen.subscribe')}</Text>
               </View>
             )}
-          </Pressable>
+          </Tappable>
         </View>
       </View>
     </Modal>

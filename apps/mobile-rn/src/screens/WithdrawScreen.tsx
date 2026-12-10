@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { appAlert, BottomPops, sheetButton } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -15,7 +15,7 @@ import type { WithdrawBankCardOption } from '@ihui/types'
 import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -278,7 +278,7 @@ export function WithdrawScreen() {
             <Text style={[styles.error, { color: tk.danger.deepText }]}>{stepUpError}</Text>
           ) : null}
           <View style={[sheetButton.row, styles.btnRow]}>
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               style={[sheetButton.base, sheetButton.cancel]}
               onPress={() => setStepUpOpen(false)}
@@ -291,8 +291,8 @@ export function WithdrawScreen() {
                   <Text style={sheetButton.cancelText}>{t('withdraw.stepUpCancel')}</Text>
                 </View>
               )}
-            </Pressable>
-            <Pressable
+            </Tappable>
+            <Tappable
               accessibilityRole="button"
               style={[sheetButton.base, sheetButton.primary]}
               onPress={() => void submitStepUp()}
@@ -307,7 +307,7 @@ export function WithdrawScreen() {
                   )}
                 </View>
               )}
-            </Pressable>
+            </Tappable>
           </View>
         </View>
       </BottomPops>

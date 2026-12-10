@@ -231,7 +231,7 @@ export function NotesPanel({
             </Tappable>
           </View>
 
-          <Pressable
+          <Tappable
             style={styles.newRecordSlot}
             onPress={onRecordNew}
             accessibilityRole="button"
@@ -243,7 +243,7 @@ export function NotesPanel({
                 <Text style={styles.newRecordText}>{tStatic('chat.notes.recordNew')}</Text>
               </View>
             )}
-          </Pressable>
+          </Tappable>
 
           {loading ? (
             <Text style={styles.loadingText}>{tStatic('about.loading')}</Text>
@@ -264,7 +264,7 @@ export function NotesPanel({
           ) : (
             <ScrollView style={styles.notesScroll} showsVerticalScrollIndicator={false}>
               {notes.map((note) => (
-                <Pressable
+                <Tappable
                   key={note.id}
                   onPress={() => onInsertNote(note)}
                   style={styles.notesRowSlot}
@@ -283,7 +283,7 @@ export function NotesPanel({
                       </Text>
                     </View>
                   )}
-                </Pressable>
+                </Tappable>
               ))}
             </ScrollView>
           )}

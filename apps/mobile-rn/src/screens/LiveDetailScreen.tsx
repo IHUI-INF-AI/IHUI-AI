@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getLiveById, subscribeLive, type Live } from '@ihui/api-client'
@@ -25,6 +25,7 @@ import { WS_BASE_URL } from '../lib/config'
 import { LiveChatClient, type ChatMessage, type ChatStatus } from '../lib/ws/chat-client'
 import { NavChrome } from '../components/NavChrome'
 import { LiveVideoWebView } from '../components/LiveVideoWebView'
+import { Tappable } from '@ihui/ui-native'
 
 type Route = RouteProp<RootStackParamList, 'LiveDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'LiveDetail'>
@@ -158,7 +159,7 @@ export function LiveDetailScreen() {
         {/* 动态按压态不得写成函数形态的 style:Pressable 被 cssInterop 注册过,函数声明会被展开成
             空对象而整份内联样式静默消失(守门 131 立项那一型)。外层只留纯布局档 flex 承接两个按钮
             的等分宽度,盒子的底色/圆角/内距下移到子 View 的数组形态上 —— 可见位置与尺寸一字不变。 */}
-        <Pressable
+        <Tappable
           style={styles.entryBtnHit}
           onPress={() => navigation.navigate('LivePreview', { id })}
           accessibilityRole="button"
@@ -169,8 +170,8 @@ export function LiveDetailScreen() {
               <Text style={styles.entryBtnText}>{t('livePreview.title')}</Text>
             </View>
           )}
-        </Pressable>
-        <Pressable
+        </Tappable>
+        <Tappable
           style={styles.entryBtnHit}
           onPress={() => navigation.navigate('LiveHost')}
           accessibilityRole="button"
@@ -181,7 +182,7 @@ export function LiveDetailScreen() {
               <Text style={styles.entryBtnText}>{t('liveDetail.hostMode')}</Text>
             </View>
           )}
-        </Pressable>
+        </Tappable>
       </View>
       <SharedLiveDetailScreen
         t={t}

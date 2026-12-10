@@ -7,7 +7,7 @@ import { useTheme } from '../context/ThemeContext'
 import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnControlHeight } from '@ihui/design-tokens'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Pressable, ScrollView, Share, Text, View } from 'react-native'
+import { ScrollView, Share, Text, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 import { captureRef } from 'react-native-view-shot'
 import { Asset, requestPermissionsAsync } from '@/platform/media-library'
@@ -36,6 +36,7 @@ import { useI18n, t as tStatic } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -430,7 +431,7 @@ export function DistributionScreen() {
             守门 131 改型:shareBtn 无边距定高自含 ⇒ 外层不设 style(父 wrap 默认拉伸,
             命中盒 = 原 Pressable 盒),可视盒 + pressed 淡出落内层数组形态。 */}
         <View style={shellStyles.shareBtnWrap}>
-          <Pressable
+          <Tappable
             onPress={() => setShareQrVisible(true)}
             accessibilityRole="button"
             accessibilityLabel={t('dist.shareQrA11y')}
@@ -440,7 +441,7 @@ export function DistributionScreen() {
                 <Text style={shellStyles.shareBtnText}>{tStatic('uiText.shareQrInvite')}</Text>
               </View>
             )}
-          </Pressable>
+          </Tappable>
         </View>
         <SharedDistributionScreen
           t={t}

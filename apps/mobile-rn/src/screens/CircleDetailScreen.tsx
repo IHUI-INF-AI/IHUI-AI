@@ -6,7 +6,7 @@ import { t as tStatic } from '../i18n'
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useCallback, useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -20,6 +20,7 @@ import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useRefreshOnFocus } from '../hooks'
+import { Tappable } from '@ihui/ui-native'
 
 interface ApiCircle {
   id: string
@@ -164,7 +165,7 @@ export function CircleDetailScreen() {
       {/* 群聊入口(孤儿路由修复:CircleChat 注册无入口,圈子详情补挂)
           守门 131 改型:chatBtn 无边距、内容自定高 ⇒ 外层不设 style(通栏宽/命中盒不变),
           行盒 + pressed 淡出落内层数组形态。 */}
-      <Pressable
+      <Tappable
         onPress={() =>
           navigation.navigate('CircleChat', {
             circleId: circle?.id ?? id,
@@ -179,7 +180,7 @@ export function CircleDetailScreen() {
             <Text style={styles.chatBtnText}>{tStatic('uiText.enterGroupChat')}</Text>
           </View>
         )}
-      </Pressable>
+      </Tappable>
     </View>
   )
 }

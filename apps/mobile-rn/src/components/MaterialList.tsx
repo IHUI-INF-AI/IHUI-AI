@@ -29,7 +29,7 @@ import { FileText, Image as ImageIcon, Library, Music, Video, X } from 'lucide-r
 import {
   FlatList,
   Image,
-  Pressable,
+ 
   StyleSheet,
   Text,
   View,
@@ -277,7 +277,7 @@ export default function MaterialList({
       <View style={styles.header}>
         <Text style={styles.headerTitle}>{tStatic('common.myCreation')}</Text>
         {onClose ? (
-          <Pressable
+          <Tappable
             hitSlop={8}
             onPress={onClose}
             accessibilityRole="button"
@@ -288,7 +288,7 @@ export default function MaterialList({
                 <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
               </View>
             )}
-          </Pressable>
+          </Tappable>
         ) : null}
       </View>
 

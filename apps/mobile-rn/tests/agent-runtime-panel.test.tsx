@@ -14,7 +14,7 @@ vi.mock('@ihui/api-client', () => ({
 vi.mock('react-native', () => {
   const mk = (name: string) =>
     function MockComp(props: { children?: ReactNode }) {
-      return createElement(name, props, props.children)
+      return createElement(name, props, typeof props.children === 'function' ? (props.children as unknown as (s: { pressed: boolean }) => ReactNode)({ pressed: false }) : props.children)
     }
   return {
     // 主题单例(src/theme/active-tokens.ts)在模块求值时调 Appearance.getColorScheme(),
@@ -36,7 +36,7 @@ vi.mock('@ihui/ui-native', () => ({
     createElement('input', { value: props.value ?? '', placeholder: props.placeholder }),
   Loading: () => createElement('div', null, 'loading'),
   Tappable: (props: { children?: ReactNode; onPress?: () => void }) =>
-    createElement('button', { onClick: props.onPress }, props.children),
+    createElement('button', { onClick: props.onPress }, typeof props.children === 'function' ? (props.children as unknown as (s: { pressed: boolean }) => ReactNode)({ pressed: false }) : props.children),
 }))
 
 import { AgentRuntimePanel } from '../src/components/AgentRuntimePanel'

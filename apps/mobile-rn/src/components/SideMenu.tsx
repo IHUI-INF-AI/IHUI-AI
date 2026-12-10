@@ -11,7 +11,7 @@
  */
 import { FONT_WEIGHTS, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { useEffect, useRef } from 'react'
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Animated, Modal, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens as tk } from '../theme/active-tokens'
 import type { AppIcon } from '@ihui/types'
@@ -84,7 +84,7 @@ export default function SideMenu({
               // 按压态不得写成「函数形态 style」挂在 Pressable 上:Pressable 注册过 cssInterop,
               // interop 对非数组声明执行「展开函数」得到空对象 ⇒ 整份内联 style 静默消失(守门 131
               // 那一型)。外框拿盒与排布声明,面层只拿 pressed;横排与 gap 逐字搬到面层。
-              <Pressable
+              <Tappable
                 key={item.key}
                 accessibilityRole="button"
                 accessibilityLabel={item.label}
@@ -106,7 +106,7 @@ export default function SideMenu({
                     </Text>
                   </View>
                 )}
-              </Pressable>
+              </Tappable>
             )
           })}
         </Animated.View>
