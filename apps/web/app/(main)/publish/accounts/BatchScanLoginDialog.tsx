@@ -716,7 +716,7 @@ export function BatchScanLoginDialog({
               </div>
               {/* 2026-09-30 会话复用开关:仅内置档消费(外部档走用户真实浏览器,无此概念) */}
               {mode === 'internal' && (
-                <button
+                <Button variant="outline"
                   type="button"
                   onClick={toggleReuseSession}
                   className="flex w-full items-center justify-between rounded-md border border-input px-3 py-2 text-label text-muted-foreground transition-colors hover:bg-accent/40"
@@ -727,7 +727,7 @@ export function BatchScanLoginDialog({
                       ? t('accounts.scanLoginReuseOn')
                       : t('accounts.scanLoginReuseOff')}
                   </span>
-                </button>
+                </Button>
               )}
             </div>
           )}

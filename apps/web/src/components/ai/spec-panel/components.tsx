@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { SCOPE_OPTIONS, TAB_OPTIONS } from './constants'
 import type { SpecPanelApi } from './useSpecPanel'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
   const { t } = p
@@ -139,14 +139,14 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
         </button>
       </Tooltip>
       {/* 导出 */}
-      <button
+      <Button variant="outline"
         type="button"
         onClick={p.handleDownload}
         className="ml-auto flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60"
       >
         <Download className="h-3 w-3" />
         <span>导出</span>
-      </button>
+      </Button>
     </div>
   )
 }
@@ -234,7 +234,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
         <Play className="h-3 w-3" />
         <span>启动</span>
       </button>
-      <button
+      <Button variant="outline"
         type="button"
         onClick={p.refreshWatchStatus}
         disabled={p.watchLoading}
@@ -242,7 +242,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
       >
         <EyeOff className="h-3 w-3" />
         <span>刷新</span>
-      </button>
+      </Button>
       {p.watchStatus?.watchers.length ? (
         <div className="flex flex-wrap items-center gap-1">
           {p.watchStatus.watchers.map((w) => (

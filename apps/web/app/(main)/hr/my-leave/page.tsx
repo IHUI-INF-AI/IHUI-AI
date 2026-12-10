@@ -71,7 +71,7 @@ function LeaveApproval({ leaveId }: { leaveId: string }) {
 
   return (
     <div className="space-y-1">
-      <button
+      <Button variant="outline"
         type="button"
         className="inline-flex items-center gap-1 rounded-md border border-stroke-subtle px-2 py-0.5 text-label hover:bg-muted"
         aria-expanded={open}
@@ -79,7 +79,7 @@ function LeaveApproval({ leaveId }: { leaveId: string }) {
       >
         <ChevronDown className={open ? 'h-3.5 w-3.5 rotate-180' : 'h-3.5 w-3.5'} />
         {t('approvalOpen')}
-      </button>
+      </Button>
       {open && q.isLoading ? (
         <span className="block text-label text-muted-foreground">{t('loading')}</span>
       ) : open && q.error ? (

@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -132,13 +133,13 @@ export default function SkillEarningsPage() {
             onChange={(event) => setSettlementMonth(event.target.value)}
           />
           {settlementMonth && (
-            <button
+            <Button variant="outline"
               type="button"
               className="inline-flex h-9 items-center rounded-md border border-stroke-default px-3 text-label font-medium hover:bg-muted/40"
               onClick={() => setSettlementMonth('')}
             >
               {t('settlementAllPeriods')}
-            </button>
+            </Button>
           )}
         </div>
       </div>

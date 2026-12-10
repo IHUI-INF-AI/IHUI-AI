@@ -231,13 +231,13 @@ export default function ComputerUsePage() {
             {status}
           </span>
           <span className="ml-auto flex flex-wrap gap-2">
-            <button
+            <Button variant="outline"
               onClick={takeScreenshot}
               disabled={busy || !openInfo}
               className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
             >
               <Camera className="h-3.5 w-3.5" /> {t('screenshot')}
-            </button>
+            </Button>
             <label className="flex items-center gap-1 text-label text-muted-foreground">
               <input
                 type="checkbox"
@@ -246,13 +246,13 @@ export default function ComputerUsePage() {
               />
               {t('fullPage')}
             </label>
-            <button
+            <Button variant="outline"
               onClick={extractText}
               disabled={busy || !openInfo}
               className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
             >
               <FileText className="h-3.5 w-3.5" /> {t('extractText')}
-            </button>
+            </Button>
             <button
               onClick={() => refreshSnapshot()}
               disabled={busy || !openInfo}
@@ -260,13 +260,13 @@ export default function ComputerUsePage() {
             >
               <ScanSearch className="h-3.5 w-3.5" /> {t('refreshSnapshot')}
             </button>
-            <button
+            <Button variant="outline"
               onClick={closeBrowser}
               disabled={busy || !openInfo}
               className="inline-flex items-center gap-1.5 rounded-md border border-destructive/40 px-3 py-1.5 text-label font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
             >
               <CircleX className="h-3.5 w-3.5" /> {t('close')}
-            </button>
+            </Button>
           </span>
         </div>
         {openInfo && (

@@ -13,6 +13,7 @@
  */
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
@@ -87,7 +88,7 @@ export function ApproverChain({
           onChange={(e) => setManual(e.target.value)}
           placeholder={t('approverUuidHint')}
         />
-        <button
+        <Button variant="outline"
           className="font-[weight:inherit] rounded-md border border-stroke-default px-2 py-1 text-label hover:bg-muted"
           onClick={() => {
             add(manual)
@@ -95,7 +96,7 @@ export function ApproverChain({
           }}
         >
           {t('addApprover')}
-        </button>
+        </Button>
         {users.length > 0 && (
           <select
             className={appField}

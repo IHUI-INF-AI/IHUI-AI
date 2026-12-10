@@ -315,7 +315,7 @@ export function StartCommandBar() {
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className="text-caption text-muted-foreground">试试：</span>
         {EXAMPLES.map((example) => (
-          <button
+          <Button variant="outline"
             key={example}
             type="button"
             className="rounded-md border border-stroke-default px-3 py-1 text-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -326,7 +326,7 @@ export function StartCommandBar() {
             }}
           >
             {example}
-          </button>
+          </Button>
         ))}
       </div>
 

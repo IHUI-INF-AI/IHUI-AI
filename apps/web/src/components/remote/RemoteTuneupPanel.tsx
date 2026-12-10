@@ -71,7 +71,9 @@ export function RemoteTuneupPanel({
             <Shield className="h-4 w-4 shrink-0 text-muted-foreground" />
             被控端体检
             {hostname ? (
-              <span className="font-[weight:inherit] truncate text-label text-muted-foreground">{hostname}</span>
+              <span className="font-[weight:inherit] truncate text-label text-muted-foreground">
+                {hostname}
+              </span>
             ) : null}
           </span>
           <TapTarget
@@ -133,14 +135,14 @@ export function RemoteTuneupPanel({
         )}
 
         <div className="mt-2 flex items-center gap-2">
-          <button
+          <Button variant="outline"
             type="button"
             onClick={onRefresh}
             disabled={loading}
             className="font-[weight:inherit] rounded-md border border-stroke-default px-2.5 py-1.5 text-label text-foreground hover:bg-accent disabled:opacity-50"
           >
             {loading ? '检查中…' : '重新检查'}
-          </button>
+          </Button>
           <Button
             type="button"
             onClick={onApply}

@@ -19,7 +19,7 @@ import {
   sshFieldErrorKey,
   type SshFormValues,
 } from './model'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 interface NewSessionMenuProps {
   loading: boolean
@@ -271,14 +271,14 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                   rows={3}
                   className="rounded-md border border-border bg-background p-1.5 font-mono text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                 />
-                <button
+                <Button variant="outline"
                   type="button"
                   className="flex items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   onClick={() => privateKeyFileRef.current?.click()}
                 >
                   <FileText className="h-3 w-3" />
                   <span>{t('terminalTabBar.selectPrivateKeyFile')}</span>
-                </button>
+                </Button>
                 <input
                   ref={privateKeyFileRef}
                   type="file"

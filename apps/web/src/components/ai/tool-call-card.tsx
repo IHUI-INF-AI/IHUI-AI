@@ -67,7 +67,7 @@ import { streamKindForTool } from './progress-sections/tool-category'
 import { FilePreview, type ImagePreviewItem } from '@/components/media/FilePreview'
 import type { InlineDiffInfo } from './types'
 import type { DiffApplyStatus } from '@/stores/chat'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 interface ToolCallCardProps {
   toolName: string
@@ -1446,7 +1446,7 @@ function PendingTaskBlock({
         <code className="block min-w-0 flex-1 truncate rounded-md bg-muted/40 px-1.5 py-0.5 font-mono text-size-caption text-muted-foreground">
           {taskId}
         </code>
-        <button
+        <Button variant="outline"
           type="button"
           onClick={onRefresh}
           disabled={checking}
@@ -1460,7 +1460,7 @@ function PendingTaskBlock({
           ) : (
             <span>{t('pendingRefresh')}</span>
           )}
-        </button>
+        </Button>
       </div>
       {pollStatus === 'stopped' && (
         <p className="text-size-caption text-muted-foreground/60">{t('pendingStopped')}</p>
@@ -2027,14 +2027,14 @@ export const ToolCallCard = React.memo(function ToolCallCard({
             )}
           {/* P2 联动:成功执行 + 含 URL → "在工作展示区打开" 按钮 */}
           {canOpenInWorkPanel && (
-            <button
+            <Button variant="outline"
               type="button"
               onClick={handleOpenInWorkPanel}
               className="inline-flex items-center gap-1 rounded-md border border-stroke-subtle bg-background px-2 py-1 text-size-badge hover:bg-muted/40"
             >
               <ExternalLink className="h-3 w-3" />
               <span>{t('openInWorkPanel')}</span>
-            </button>
+            </Button>
           )}
         </StreamDetail>
       )}

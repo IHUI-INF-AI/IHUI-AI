@@ -113,14 +113,14 @@ export function InstancesPanel() {
           onChange={setApproverId}
           placeholder={t('optionalUuid')}
         />
-        <button
+        <Button variant="outline"
           className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-body hover:bg-muted disabled:opacity-50"
           disabled={escalateMut.isPending}
           onClick={() => escalateMut.mutate()}
         >
           <ArrowUpRight className="h-3.5 w-3.5" />
           {t('escalateScan')}
-        </button>
+        </Button>
       </div>
 
       <div className="flex flex-wrap items-end gap-2 rounded-lg border border-stroke-subtle p-3">

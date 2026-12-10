@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { IconButton, TapTarget } from '@ihui/ui-react'
+import { Button, IconButton, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { useRouter } from 'next/navigation'
 import { useEnvironmentInfoStore } from '@/stores/environment-info'
@@ -185,7 +185,7 @@ function ErrorHint({ message, onRetry, t }: { message: string; onRetry: () => vo
     <div className="px-3 py-3" data-testid="env-info-error">
       <div className="text-size-label font-medium text-destructive">{t('errorTitle')}</div>
       <div className="mt-1 break-all text-size-label text-muted-foreground">{message}</div>
-      <button
+      <Button variant="outline"
         type="button"
         onClick={onRetry}
         className="mt-2 inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-size-label text-foreground transition-colors hover:bg-accent"
@@ -193,7 +193,7 @@ function ErrorHint({ message, onRetry, t }: { message: string; onRetry: () => vo
       >
         <RefreshCw className="h-3.5 w-3.5" aria-hidden />
         {t('retry')}
-      </button>
+      </Button>
     </div>
   )
 }

@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { Loader2, RefreshCw, CheckCircle2, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useQueryClient } from '@tanstack/react-query'
@@ -229,14 +230,14 @@ export function AppQrPanel({ refreshKey, agreementAccepted }: AppQrPanelProps) {
         <XCircle className="h-8 w-8 text-destructive" />
         <p className="text-body text-destructive">{t('appQrFailed')}</p>
         {errorMsg && <p className="text-label text-muted-foreground">{errorMsg}</p>}
-        <button
+        <Button variant="outline"
           type="button"
           onClick={handleRetry}
           className="mt-1 inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-muted"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           {t('appQrRetry')}
-        </button>
+        </Button>
       </div>
     )
   }
@@ -256,14 +257,14 @@ export function AppQrPanel({ refreshKey, agreementAccepted }: AppQrPanelProps) {
         )}
       </div>
       {isExpired ? (
-        <button
+        <Button variant="outline"
           type="button"
           onClick={handleRetry}
           className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-muted"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           {t('appQrExpired')}
-        </button>
+        </Button>
       ) : (
         <p className="text-body text-muted-foreground">{t('appQrWaiting')}</p>
       )}

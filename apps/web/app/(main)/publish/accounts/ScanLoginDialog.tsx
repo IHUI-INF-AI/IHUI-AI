@@ -824,7 +824,7 @@ export function ScanLoginDialog({
                   </Select>
                 )}
               </div>
-              <button
+              <Button variant="outline"
                 type="button"
                 onClick={toggleReuseSession}
                 disabled={isBusy}
@@ -834,7 +834,7 @@ export function ScanLoginDialog({
                 <span className={reuseSession ? 'font-medium text-foreground' : ''}>
                   {reuseSession ? t('accounts.scanLoginReuseOn') : t('accounts.scanLoginReuseOff')}
                 </span>
-              </button>
+              </Button>
               <Button
                 onClick={() => void handleStart()}
                 disabled={!platform || isBusy}

@@ -153,13 +153,13 @@ export function InlineEditDialog() {
         <div className="flex items-center justify-between gap-2">
           <span className="text-size-badge text-muted-foreground/70">{t('followUpHint')}</span>
           <div className="flex items-center gap-1">
-            <button
+            <Button variant="outline"
               onClick={rejectPatch}
               className="flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <X className="h-3 w-3" />
               <span>{t('reject')}</span>
-            </button>
+            </Button>
             <Button
               onClick={acceptPatch}
               className="flex items-center gap-1 rounded-md bg-cta px-2 py-1 text-label text-cta-foreground hover:bg-cta/90"

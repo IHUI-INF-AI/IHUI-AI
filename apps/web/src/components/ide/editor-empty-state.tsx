@@ -20,7 +20,7 @@ import { AgentsMdGenerator } from './agents-md-generator'
 import { cn } from '@/lib/utils'
 import { usePrompt } from '@/hooks/use-confirm'
 import type { FileNode } from '@ihui/types'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 const SHORTCUTS = [
   { keys: ['Ctrl', 'P'], labelKey: 'editorEmpty.scOpenFile' },
@@ -161,13 +161,13 @@ export function EditorEmptyState() {
             </div>
             <div className="flex gap-2">
               {!workspacePath && (
-                <button
+                <Button variant="outline"
                   onClick={handleOpenFolder}
                   className="flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-label text-foreground transition-colors hover:bg-muted/40"
                 >
                   <FolderOpen className="h-3.5 w-3.5" />
                   <span>{t('editorEmpty.browseFiles')}</span>
-                </button>
+                </Button>
               )}
               {QUICK_ACTIONS.map((item) => (
                 <button

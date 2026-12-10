@@ -2206,9 +2206,7 @@ export default function RemotePage() {
         }
       } else {
         setWakeMsg(
-          res.error
-            ? friendlyError(res.error)
-            : '唤醒失败：先打开同网段的另一台电脑并登录被控端',
+          res.error ? friendlyError(res.error) : '唤醒失败：先打开同网段的另一台电脑并登录被控端',
         )
       }
     } catch (e) {
@@ -2620,13 +2618,13 @@ export default function RemotePage() {
                 spellCheck={false}
                 className="h-8 flex-1 rounded-md border border-white/25 bg-white/5 px-2 font-mono text-label text-white outline-none placeholder:text-white/40 focus:border-white/60"
               />
-              <button
+              <Button variant="outline"
                 type="submit"
                 disabled={!termInput.trim()}
                 className="inline-flex h-8 items-center rounded-md border border-white/30 px-2.5 text-label text-white hover:bg-white/10 disabled:opacity-40"
               >
                 执行
-              </button>
+              </Button>
             </form>
           </div>
         )}
@@ -2693,13 +2691,13 @@ export default function RemotePage() {
                       placeholder="C:/Users/Administrator/Desktop/a.zip"
                       className="h-9 min-w-0 flex-1 rounded-md border border-white/25 bg-white/10 px-2.5 text-body text-white placeholder:text-white/40 focus:border-white focus:outline-none"
                     />
-                    <button
+                    <Button variant="outline"
                       type="button"
                       onClick={downloadFile}
                       className="inline-flex h-9 shrink-0 items-center rounded-md border border-white/30 px-2.5 text-body hover:bg-white/10"
                     >
                       取回
-                    </button>
+                    </Button>
                   </div>
                 </div>
                 {transfer && (
@@ -2934,13 +2932,13 @@ export default function RemotePage() {
           )}
           {hostState === 'online' && (
             <>
-              <button
+              <Button variant="outline"
                 type="button"
                 onClick={hostOffline}
                 className="inline-flex h-8 items-center gap-1.5 rounded-md border border-stroke-strong px-3 hover:bg-black/5 dark:hover:bg-white/5"
               >
                 下线
-              </button>
+              </Button>
               <span className="text-emerald-600 dark:text-emerald-400">已连接</span>
               {hostInfo && (
                 <span className="tabular-nums text-black/60 dark:text-white/60">
@@ -3475,13 +3473,13 @@ export default function RemotePage() {
                 </button>
               </div>
               <div className="grid grid-cols-4 gap-1">
-                <button
+                <Button variant="outline"
                   type="button"
                   onClick={toggleFullscreen}
                   className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
                 >
                   {fullscreen ? '退出全屏' : '全屏'}
-                </button>
+                </Button>
                 <button
                   type="button"
                   onClick={() => sendCombo('KeyD')}
@@ -3635,13 +3633,13 @@ export default function RemotePage() {
                   placeholder="电脑文件路径"
                   className="h-8 min-w-0 flex-1 rounded-md border border-white/20 bg-white/10 px-2 text-label text-white placeholder:text-white/40 focus:border-white focus:outline-none"
                 />
-                <button
+                <Button variant="outline"
                   type="button"
                   onClick={downloadFile}
                   className="rounded-md border border-white/20 px-2 text-label hover:bg-white/10"
                 >
                   取回
-                </button>
+                </Button>
               </div>
               {monitors.length > 1 && (
                 <div className="flex flex-wrap gap-1">

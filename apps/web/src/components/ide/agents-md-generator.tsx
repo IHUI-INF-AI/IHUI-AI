@@ -154,14 +154,14 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
               {busy === 'write' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span>{busy === 'write' ? t('agentsMd.writing') : t('agentsMd.write')}</span>
             </Button>
-            <button
+            <Button variant="outline"
               type="button"
               onClick={handleDiscard}
               disabled={busy !== null}
               className="rounded-md border border-border px-3 py-1.5 text-label text-muted-foreground transition-colors hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {t('agentsMd.discard')}
-            </button>
+            </Button>
           </div>
         </div>
       )}

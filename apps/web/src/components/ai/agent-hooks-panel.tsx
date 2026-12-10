@@ -111,14 +111,14 @@ export function AgentHooksPanel() {
             <Plus className="h-3 w-3" />
             {t('add')}
           </Button>
-          <button
+          <Button variant="outline"
             type="button"
             data-testid="agent-hooks-test"
             onClick={handleTest}
             className="rounded-md border border-border px-2 py-1.5 text-label text-foreground transition-colors hover:bg-accent/50"
           >
             {t('test')}
-          </button>
+          </Button>
         </div>
       </div>
 

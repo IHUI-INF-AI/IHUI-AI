@@ -5,6 +5,7 @@
 'use client'
 // 2026-09-09 0-6 组件拆分:底部结果 + 控制区从 agent-pane.tsx 抽出
 import { useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { Trash2, AlertCircle, Square, HelpCircle, Pause, Play } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -124,7 +125,7 @@ export function AgentResultFooter({
             {isPaused ? t('agentPane.paused') : t('agentPane.running')}
           </span>
         )}
-        <button
+        <Button variant="outline"
           type="button"
           onClick={onStop}
           disabled={!isRunning}
@@ -133,9 +134,9 @@ export function AgentResultFooter({
         >
           <Square className="h-3 w-3" aria-hidden />
           <span>{t('agentPane.stop')}</span>
-        </button>
+        </Button>
         {showPause && (
-          <button
+          <Button variant="outline"
             type="button"
             onClick={onPause}
             disabled={!pauseAvailable || pending !== null}
@@ -145,10 +146,10 @@ export function AgentResultFooter({
           >
             <Pause className="h-3 w-3" aria-hidden />
             <span>{t('agentPane.pause')}</span>
-          </button>
+          </Button>
         )}
         {showResume && (
-          <button
+          <Button variant="outline"
             type="button"
             onClick={onResume}
             disabled={pending !== null}
@@ -158,9 +159,9 @@ export function AgentResultFooter({
           >
             <Play className="h-3 w-3" aria-hidden />
             <span>{t('agentPane.resume')}</span>
-          </button>
+          </Button>
         )}
-        <button
+        <Button variant="outline"
           type="button"
           onClick={onClear}
           disabled={isRunning}
@@ -169,7 +170,7 @@ export function AgentResultFooter({
         >
           <Trash2 className="h-3 w-3" aria-hidden />
           <span>{t('agentPane.clear')}</span>
-        </button>
+        </Button>
         {taskId && (
           <Tooltip content={taskId}>
             <span className="ml-auto truncate text-size-badge text-muted-foreground/60">

@@ -200,12 +200,12 @@ export function FlowsPanel() {
             {form.id ? t('saveFlow') : t('createFlow')}
           </Button>
           {form.id && (
-            <button
+            <Button variant="outline"
               className="font-[weight:inherit] rounded-md border border-stroke-default px-3 py-1.5 text-body hover:bg-muted"
               onClick={() => setForm(EMPTY)}
             >
               {t('cancel')}
-            </button>
+            </Button>
           )}
         </div>
       </div>

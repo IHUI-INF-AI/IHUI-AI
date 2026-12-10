@@ -31,7 +31,7 @@ import {
   type TimelineEventType,
 } from '@/stores/timeline-store'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 // 语义档直接从全端真相源(shared/icons/semantic-icons.ts → 生成物)取,
 // 不再本地手工同步 STREAM_KIND_ICONS(历史上这里手工对齐,极易漂移)。
@@ -644,7 +644,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                       已回滚
                     </span>
                   ) : (
-                    <button
+                    <Button variant="outline"
                       type="button"
                       onClick={handleRollback}
                       disabled={!evidence!.rollback.available || rollbackState === 'rolling'}
@@ -657,7 +657,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                         <RotateCcw className="h-2.5 w-2.5" aria-hidden />
                       )}
                       回滚
-                    </button>
+                    </Button>
                   )}
                   {rollbackState === 'failed' && (
                     <span className="text-size-badge text-destructive">回滚失败</span>

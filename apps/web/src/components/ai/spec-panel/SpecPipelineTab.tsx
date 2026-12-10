@@ -7,7 +7,7 @@ import { Loader2, Workflow, History, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { SpecPanelApi } from './useSpecPanel'
 import { STAGE_STATUS_BADGE } from './constants'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
   const { t } = p
@@ -51,16 +51,16 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
           placeholder="pipeline ID(查询用)"
           className="h-7 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-foreground/20 focus:outline-none"
         />
-        <button
+        <Button variant="outline"
           type="button"
           onClick={p.handleRefreshPipelineStatus}
           className="flex shrink-0 whitespace-nowrap h-7 items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-foreground hover:bg-muted/60"
         >
           <History className="h-3 w-3" />
           <span>刷新状态</span>
-        </button>
+        </Button>
         {(p.pipelineResult?.backupDir || p.pipelineStatus?.backupDir) && (
-          <button
+          <Button variant="outline"
             type="button"
             onClick={p.handleRollback}
             disabled={p.pipelineLoading}
@@ -68,7 +68,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
           >
             <RotateCcw className="h-3 w-3" />
             <span>回滚</span>
-          </button>
+          </Button>
         )}
       </div>
       {/* 5 阶段进度条 */}

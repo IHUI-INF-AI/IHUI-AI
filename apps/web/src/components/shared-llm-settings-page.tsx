@@ -503,14 +503,14 @@ export function SharedLlmSettingsPage() {
             </p>
             <div className="flex flex-wrap justify-center gap-2">
               {quickStartTemplates.map((tpl) => (
-                <button
+                <Button variant="outline"
                   key={tpl.code}
                   type="button"
                   onClick={openCreateProvider}
                   className="rounded-md border border-input px-3 py-1 text-label transition-colors hover:border-brand-accent-deep hover:bg-primary/5"
                 >
                   {tpl.name}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
