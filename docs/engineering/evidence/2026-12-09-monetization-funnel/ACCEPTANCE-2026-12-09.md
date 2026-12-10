@@ -848,4 +848,64 @@ Release APK 内 `assets/index.android.bundle`（15,913,972 B）是 Hermes 字节
 - 字体 subset 与品牌图压缩（需视觉拍板）。
 - 族内导航英文态截图留证。
 - 真实微信 / 支付宝扣款仍需李总本人持账号操作。
+
+---
+
+## 第三十六轮（2026-12-11 05:00–06:45）：六页五语言彻底闭环 + 生产隧道故障恢复
+
+### 0. 起因与授权
+
+李总指令：把 /distribution/commission、/agent-runtime、/context、/apps、/blog、/ai-news 六页「英文态仍露中文」的全部清理干净，与盈利漏斗遗留一并彻底闭环。上文 §7 登记的「6 页属全站国际化范畴、已登记为后续」本轮全部落地。
+
+### 1. 六页五语言改造（zh-CN / en / ja / ko / zh-TW，键集一致）
+
+| 页面族 | 新增/补键 | 改动文件 | 说明 |
+| --- | --- | --- | --- |
+| /context 族 | contextHub 73 键 | 9 文件 | /context、/context/mentions、/context/visualization、/context/compression 四页 + SourceList、TokenPieChart、TokenHistoryChart、CompressionStatsTable、MentionSearch 五组件；时间戳统一 Intl.DateTimeFormat(locale) |
+| /agent-runtime | agentRuntime 53 键 | 6 文件 | 主页面 + ToolCallTree、SessionTree、MemoryPanel、TokenUsageChart、ErrorHeatmap；STATUS_META/LAYER_META 改 labelKey |
+| /apps | apps 补 35 键（总 73 键） | 3 文件 | GenAppsPanel 37 处、AppsClient 并新增 AppsHeader 导出（供服务端 page.tsx 渲染） |
+| /ai-news | aiNewsFeed 50 键（新建） | 5 文件 | 主体 ai-world/NewsFeed.tsx（581 行，/ai-news 与 /ai-world 共用）全量改造；另补 ModelCompareDialog、AiFeedTimeline、HotRanking、ApiRelaysSection 共 11 处 |
+| /blog | — | — | 仅 3 行 metadata + 18 条文章数据，判定为内容数据不翻译，未改 |
+| /distribution/commission | common.loginRequired / common.login | 1 文件 | AuthGatePrompt 改 tc() |
+
+### 2. 验收后补漏三处
+
+- `auth-gate-prompt.tsx`：actionLabel 去中文默认值，改 common.login（修复 /context、/context/visualization、/context/compression 三页「登录」按钮）。
+- `gen-app/workspace-host.tsx`：新建 genAppWorkspace 25 键 × 5 语言，27 处替换（登录闸、加载/空态/重试、标签栏、全屏、分享、发布、草稿/已发布状态、标签上限弹窗等）。
+- `apps/GenAppsPanel.tsx`：load / loadTrash / onDelete / onRestore 四处 catch 不再直出 error.message（服务端中文原文），改 toast.error(t(...)) 英文键 —— 修复英文态 /apps 未登录时 Toast 显示「请先登录」的残留（提交 9766e05d6）。
+
+### 3. 生产隧道故障与恢复（05:45–06:07，约 22 分钟）
+
+- 05:45:26 本机 cloudflared 与 Cloudflare edge 四条连接同时断开（日志 7844 端口 access forbidden），重连后 www/api 全站 530（Error 1033）。
+- 根因：账户内 tunnel 已于 12/07 重建为 ihui-local（516969d7），但本机守护仍用旧 token（c3dd81ac，DNS 不指向）；且新 tunnel ingress 仍是旧端口 8801/8802（实际生产在 8804/8805）。
+- 恢复：① 用 cert.pem 生成 516969d7 token → 启动（4 条连接 Registered）；② 起 8801→8804 / 8802→8805 桥接，www/api 恢复 200；③ 改 start-ihui-local-v2.vbs 指向 token-ihui-local；④ 用 build-web-safely.ps1 重建 .next-prod 并原子切换 8801，回到「8801 = next start 新构建」正常架构；⑤ 06:24 清理重复 cloudflared 实例（23996），消除双实例抢连接导致的 530 抖动。
+- 教训：验收必须确认页面是真实站点（title/正文）。隧道挂了会让「0 中文」出假阳性 —— Cloudflare 错误页本就是英文。
+
+### 4. 生产英文态验收（真实浏览器 www.aizhs.top，构建 XhrMvGvRqPgkYDCOhZzrB）
+
+| 页面 | 中文条目 | 结果 |
+| --- | --- | --- |
+| /context | 0 | OK |
+| /context/mentions | 0 | OK |
+| /context/visualization | 0 | OK |
+| /context/compression | 0 | OK |
+| /agent-runtime | 0 | OK |
+| /apps | 0 | OK（GenAppsPanel 修复生效） |
+| /ai-news | 0（UI） | OK，资讯标题/摘要属内容数据不翻译 |
+| /blog | 0 | OK（06:47 复验） |
+| /distribution/commission | 0 | OK（06:47 复验） |
+
+- 合计 TOTAL_ZH=0，MISSING=none；lang=en-US。截图 shots-r35/ 七张，result.json 同步更新（06:22–06:24）。
+- 采样说明：本轮 result 的 guardAtDCL=false 系脚本先打开页面、之后才注入语言所致；首帧守卫在第三十五轮已实测（guardDCL=true、body opacity=0、语言包就位后摘除），本轮代码未变化。
+
+### 5. 提交
+
+- a5d7a3e64（六页 26 文件首批）+ 9766e05d6（GenAppsPanel 4 处 catch），双远端逐 sha 同源：本地 HEAD == origin/main == gitee/main == 9766e05d6。
+
+### 6. 遗留（本轮后）
+
+- sso.aizhs.top 仍 502（8850 无服务）；ssh.aizhs.top 需在 Cloudflare 侧把 hostname 加回 516969d7 ingress（本机无法自行完成）。
+- 云文档 token、桌面端云主机验收、在线支付沙箱、退款原路、税务发票、合伙人自动分级（§11 其余项）仍按原状登记。
+- /ai-news 资讯内容是否翻译属内容策略，待李总拍板；当前按「不翻译」执行。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

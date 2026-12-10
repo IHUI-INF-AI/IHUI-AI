@@ -1,0 +1,83 @@
+{
+ "rows": [
+  {
+   "p": "/context",
+   "ms": 7944,
+   "status": "ok",
+   "lang": "en-US",
+   "guardAtDCL": false,
+   "opacityAtDCL": "1",
+   "guardNow": false,
+   "zh": 0,
+   "sample": []
+  },
+  {
+   "p": "/context/mentions",
+   "ms": 21809,
+   "status": "ok",
+   "lang": "en-US",
+   "guardAtDCL": false,
+   "opacityAtDCL": "1",
+   "guardNow": false,
+   "zh": 0,
+   "sample": []
+  },
+  {
+   "p": "/context/visualization",
+   "ms": 7107,
+   "status": "ok",
+   "lang": "en-US",
+   "guardAtDCL": false,
+   "opacityAtDCL": "1",
+   "guardNow": false,
+   "zh": 0,
+   "sample": []
+  },
+  {
+   "p": "/context/compression",
+   "ms": 7105,
+   "status": "ok",
+   "lang": "en-US",
+   "guardAtDCL": false,
+   "opacityAtDCL": "1",
+   "guardNow": false,
+   "zh": 0,
+   "sample": []
+  },
+  {
+   "p": "/agent-runtime",
+   "ms": 7082,
+   "status": "ok",
+   "lang": "en-US",
+   "guardAtDCL": false,
+   "opacityAtDCL": "1",
+   "guardNow": false,
+   "zh": 0,
+   "sample": []
+  },
+  {
+   "p": "/apps",
+   "ms": 7072,
+   "status": "ok",
+   "lang": "en-US",
+   "guardAtDCL": false,
+   "opacityAtDCL": "1",
+   "guardNow": false,
+   "zh": 0,
+   "sample": []
+  },
+  {
+   "p": "/ai-news",
+   "ms": 17505,
+   "status": "ok",
+   "lang": "en-US",
+   "guardAtDCL": false,
+   "opacityAtDCL": "1",
+   "guardNow": false,
+   "zh": 0,
+   "sample": []
+  }
+ ],
+ "total": 0,
+ "missing": []
+}
