@@ -779,4 +779,73 @@ Release APK 内 `assets/index.android.bundle`（15,913,972 B）是 Hermes 字节
 - `FamilyNavBar` 20 族的族内导航英文态截图仍缺（源码与五语言键已全量上线，仅未留证）。
 - 生产一次性计划任务（`IHUI-Build-R36` / `IHUI-Build-R36B` 等）与 `.next-*.broken-*` 目录待清理。
 - 真实微信 / 支付宝扫码扣款、余额实扣仍需李总本人持账号操作。
+
+## 第三十五轮（2026-12-11 04:30 前后）：首帧语言守卫 + 英文态中文残留归零
+
+### 1. 本轮要解决的错误状态
+
+网页端是 `output: 'export'` 静态导出，服务端恒按 zh-CN 渲染，语言只能由客户端 `I18nProvider` 动态换。慢网/冷缓存下这段窗口能长达十余秒 —— 英文、日文、韩文、繁体用户在切换完成前会先读到大段中文，属于「看得见但读不懂」，比慢本身更伤。
+
+### 2. 修法（三处最小改动，commit `486de6774`）
+
+- `apps/web/app/layout.tsx`：bootstrap IIFE 末尾读 `localStorage['ihui-language']`，缺失时回退 cookie `locale`；命中非中文即给 `<html>` 挂 `data-i18n-pending`，并设 8 秒兜底定时器强制摘除。
+- `apps/web/app/globals.css`：`html[data-i18n-pending] body { opacity: 0 }`，并给 `<html>` 铺 `var(--color-surface-bg)` 底色，避免白闪。
+- `apps/web/src/providers/i18n-provider.tsx`：新增 effect，`locale` 为中文、或目标语言包已换入（`messages !== ZH_CN`）时移除该属性。
+
+设计取舍：只对非中文挂标记，中文用户零影响；脚本被拦、语言包加载失败等任何异常都由 8 秒兜底解封，不会白屏。
+
+### 3. 同批清零的残留
+
+- 侧栏「AI总管」入口三处（tooltip / aria-label / 可见文字）改走 `aiChat.masterTitle`（zh-CN AI总管、zh-TW AI總管、en AI Steward、ja AIスチュワード、ko AI 스튜어드）。
+- `/models-pricing` 全页 25 键五语言化（新增 `modelsPricing` 命名空间），厂商分组改按当前语言名排序；顺带补 `pricing.cycleMonthly` / `pricing.cycleYearly` 两个缺失键（英文态原先直接把键名画在界面上）。
+- `/vip` 登录闸按钮补 `actionLabel`，非中文不再显示默认中文「登录」。
+
+### 4. 生产验收（真实 Chromium，www.aizhs.top，en 偏好，2026-12-11 04:3x）
+
+| 页面 | 中文残留 | 缺键告警 | 耗时 |
+| --- | --- | --- | --- |
+| /vip | 0 | 0 | 10.2 s |
+| /vip/details | 0 | 0 | 8.0 s |
+| /vip/credits | 0 | 0 | 7.6 s |
+| /vip/referral | 0 | 0 | 7.6 s |
+| /vip/trader | 0 | 0 | 7.5 s |
+| /pricing | 0 | 0 | 8.3 s |
+| /models-pricing | 0 | 0 | 8.3 s |
+
+- 中文偏好对照：`/pricing` 不挂守卫、正常显示中文。
+- 守卫生效证据（独立探针，DOMContentLoaded 时刻采样）：`data-i18n-pending="1"`、`getComputedStyle(body).opacity = "0"`；移除属性后回到 `1`。
+- 线上产物确认：HTML 含脚本特征（`_lc=_lr`）、主 CSS 含 `data-i18n-pending` 规则，两处都已上线。
+- 截图 8 张存于 `shots-r34/`（7 页英文态 + 1 张中文态对照）。
+
+### 5. 一处探测误报的更正（自检）
+
+当轮验收脚本先报 `guardEver=false`，看起来像守卫没触发。复核发现是**探测方法自身的问题**：在 `addInitScript` 里对 `document.documentElement` 注册 MutationObserver 时该元素尚未创建（about:blank 阶段），异常被 try/catch 吞掉、观察者从未注册。改用「DOMContentLoaded 时刻直接读属性 + 读计算样式」后确认守卫 100% 生效。**结论以直接采样为准，不以 observer 计数为准。**
+
+### 6. 首屏体积的最终口径（承接第三十三轮的更正）
+
+- 生产实测约 5.4 MB 压缩传输 / 93–108 个资源；字体 2.1 MB（HarmonyOS Sans SC 三个字重）、品牌图 1.3 MB（`xiaofang-wave.webp` 1.03 MB）、JS 约 1.9 MB。
+- 已有缓解：字体全部 `font-display: swap`；图片按 priority 区分 `loading`、`decoding=async`。
+- 未做且需拍板的：字体 subset 切片与品牌动图压缩属视觉/素材决策；代码分割收益有限（JS 仅 1.9 MB）。本轮因此把力气放在「消除错误语言状态」这个用户可感知的真问题上。
+
+### 7. 全站英文态扫描（44 个族导航代表页，dev 8801）
+
+- 干净 37 页、超时 1 页（/distribution/referrer）、仍有中文 6 页：
+
+| 页面 | 中文条目数 | 说明 |
+| --- | --- | --- |
+| /ai-news | 212 | 整页未 i18n |
+| /blog | 18 | 列表与分类标签 |
+| /apps | 8 | 生成式应用页 |
+| /context | 7 | 上下文页（含未登录提示） |
+| /agent-runtime | 3 | 运行时可观测页 |
+| /distribution/commission | 1 | 未登录提示 |
+
+- 这 6 页属「全站国际化」范畴（非盈利漏斗），已登记为后续，本轮未擅自动工。
+
+### 8. 遗留（本轮后）
+
+- 上述 6 页的英文态中文残留（/ai-news 为大头）。
+- 字体 subset 与品牌图压缩（需视觉拍板）。
+- 族内导航英文态截图留证。
+- 真实微信 / 支付宝扣款仍需李总本人持账号操作。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
