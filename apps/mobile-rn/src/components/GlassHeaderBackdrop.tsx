@@ -74,11 +74,12 @@ export function GlassHeaderBackdrop({
           cornerRadius={borderRadius}
           variant="clear"
           backdropSource={androidBackdrop}
-          // 2026-12-10 真机二轮实证(与底栏同一条结论):0.52 档下正文滚到页头背后时
-          // 「智能体 / 模型选择」这类正文标题会与页头标题同屏可读,用户看到两层字叠在
-          // 一起、分不清哪行是页头。抬到与底栏同口径(暗 0.90 / 亮 0.86):正文只留极淡
-          // 色块,页头文字重新成为这一条唯一的可读层,玻璃感仍由 blurRadius+受光层承担。
-          tintColor={withAlpha(glassTint, scheme === 'dark' ? 0.9 : 0.86)}
+          // 2026-12-11 李总三度报「液态玻璃样式都丢了」:12-10 为压正文透字把 tint 抬到
+          // 暗 0.90 / 亮 0.86,实拍就成了压在页面上的一块灰蓝实色卡 —— 模糊在、玻璃没了。
+          // 本轮与底栏 12% 白同口径回归:降回暗 0.42 / 亮 0.38,字继续由 RenderEffect
+          // 真取样模糊兜住(blurRadius 24),玻璃受光由 GlassBarLighting 承接;
+          // 只有「无取样源的二级页静态面」才保留近实底(下方 solidGlass 分支)。
+          tintColor={withAlpha(glassTint, scheme === 'dark' ? 0.42 : 0.38)}
           blurRadius={24}
           refraction={false}
         />
@@ -95,11 +96,12 @@ export function GlassHeaderBackdrop({
   if (androidBlur) {
     return (
       <View style={[styles.fill, { borderRadius, overflow: 'hidden' }]}>
-        {/* 底衬:即使某台机器上 dimezis 模糊没生效,正文也只剩 10% 影,不会读出字。
-            模糊生效时它被糊层盖住,只贡献冷蓝色。 */}
+        {/* 底衬:即使某台机器上 dimezis 模糊没生效,正文也只剩 35% 影,不会读出字。
+            模糊生效时它被糊层盖住,只贡献冷蓝底色。(2026-12-11 与原生取样分支同批
+            从 0.985 近实底降到 0.35,玻璃感回归) */}
         <View
           pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { backgroundColor: solidGlass }]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(glassTint, 0.35) }]}
         />
         <BlurView
           intensity={scheme === 'dark' ? 68 : 74}
@@ -109,13 +111,13 @@ export function GlassHeaderBackdrop({
           style={StyleSheet.absoluteFill}
         />
         {/* 与底栏同一枚冷蓝 tint：模糊层只负责糊，颜色由这层定，顶底才同色。
-            2026-12-10 与原生玻璃路径同口径抬档(暗 0.90 / 亮 0.86):0.55 档在 dimezis
-            模糊强度不足的机型上仍会读出背后正文,页头标题被抢读。 */}
+            2026-12-11 同批降档(暗 0.42 / 亮 0.38):12-10 为压透字抬到 0.90/0.86,
+            实拍成压在页面上的实色卡;字改由 BlurView(intensity 68/74) 兜住。 */}
         <View
           pointerEvents="none"
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: withAlpha(glassTint, scheme === 'dark' ? 0.9 : 0.86) },
+            { backgroundColor: withAlpha(glassTint, scheme === 'dark' ? 0.42 : 0.38) },
           ]}
         />
         <GlassBarLighting radius={borderRadius} />
