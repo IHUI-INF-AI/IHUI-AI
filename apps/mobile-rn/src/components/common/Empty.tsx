@@ -36,6 +36,10 @@ export interface EmptyProps {
   dense?: boolean
   /** 极简档:只一行居中灰字(不画图标圆)。收编端内「暂无数据」纯文字形态用,零观感变化。 */
   bare?: boolean
+  /** 极简档三轴受控档(见共享层 EmptyStateProps:字号/色调/上下留白);不传即默认档。 */
+  bareSize?: 'caption' | 'bodySm' | 'body' | 'label'
+  bareTone?: 'medium' | 'secondary'
+  barePadding?: 'none' | 'lg' | 'xl' | '2xl' | '3xl' | '5xl'
 }
 
 const DEFAULT_ICON = PackageOpen
@@ -51,13 +55,24 @@ export default function Empty({
   onAction,
   dense = false,
   bare = false,
+  bareSize,
+  bareTone,
+  barePadding,
 }: EmptyProps): React.JSX.Element {
   const { t } = useI18n()
   const text = textProp ?? t('common.empty')
 
   // 极简档不画图标:跳过 icon 解析,直接交给共享层一行文字分支
   if (bare) {
-    return <EmptyState title={text} bare />
+    return (
+      <EmptyState
+        title={text}
+        bare
+        bareSize={bareSize}
+        bareTone={bareTone}
+        barePadding={barePadding}
+      />
+    )
   }
 
   let glyph: string | undefined

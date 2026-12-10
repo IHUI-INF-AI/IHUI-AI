@@ -496,7 +496,8 @@ T1 判的是**工作树**(不是 HEAD 面),所以「本轮哪些包真的需要�
 - **为什么要有这条门(2026-12-11 现读)**:`apps/web` 里 `<Button>` 3595 处(导入分布在 1235 个文件,几乎全走 `@ihui/ui-react`),同时并存 **1922 处裸 `<button>`(770 个文件),其中 0 处接过 `buttonVariants` 基座**,1332 处自带「内边距 + 圆角 + 底色/描边 + 高度」四件套——等于各自手搓了一套按钮。两套并存 ⇒ 圆角/间距/悬停/禁用/聚焦环逐页漂移。此前没有任何门拦过裸 `<button>`,所以新页面想怎么写就怎么写,这是"按钮不统一"的机制根因。
 - **判什么**:`apps/web/app` + `apps/web/src` 的 `.tsx`(排除测试/快照)里,裸 `<button` 标签(花括号感知解析完整开标签,跨行也认)同时满足「未出现 `buttonVariants`」+「className 文本命中按钮外观四件套 ≥3 类」(pad `px-*/py-*/p-*`、radius `rounded*`、surface `bg-*/border*`、size `h-*/py-*/min-h-*`)⇒ 红。图标按钮(`grid h-8 w-8 rounded-md hover:bg-*`)会命中 3 类而判红,**这是故意的**:统一出路是 `<Button size="icon" variant="ghost">`。
 - **放行**:`<Button>` 组件本身、无 className 的结构性按钮、只挂 1–2 类的、以及元素上一行写 `button-exempt: <原因>` 的行内豁免(逐行生效)。
-- **面与档位**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;三者一律按「**逐文件对锚点棘轮**」判——锚点 = 被审面的父面(HEAD 面锚 `HEAD^`,`--staged`/`--worktree` 锚 `HEAD`),只有「该文件现读数 > 锚点读数」才算新增并判红,存量只报数(AGENTS §5/§12e)。`--full` 全量档任意自搓按钮即红(人工清账用,不进提交链);`--list` 打逐条明细。门体自带 `--self-test`(17 个正反样本,含 5 条棘轮样本)。现读 `WEB_BUTTON_SINGLE_SOURCE=PASS (新增 0 处;存量 1332 处按文件对 HEAD^ 棘轮只报数)`。
+- **第二判据「裸 focus-visible:outline」(2026-12-11 立)**:声明了 `focus-visible:outline` 但**不带 style 词**(`-solid`/`-none`/`-dashed`)即红。成因是 `cn()` 背后的 tailwind-merge 把裸 `outline` 与 `outline-2` 归进同一冲突组,后者胜出 ⇒ 类被吞掉、`outline-style` 落回默认。真浏览器实测:交给 twMerge 的 `focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus` 出来只剩后三项。存量 272 处(多为 input/textarea 的纯字符串 className,不经 cn 因此侥幸能用)按同一套逐文件棘轮只报数。新写法一律 `focus-visible:outline-solid`,或直接引 `FOCUS_RING_CLASS` / `<TapTarget>`(单源 `packages/design-tokens/src/focus-ring.ts`)。
+- **面与档位**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;三者一律按「**逐文件对锚点棘轮**」判——锚点 = 被审面的父面(HEAD 面锚 `HEAD^`,`--staged`/`--worktree` 锚 `HEAD`),只有「该文件现读数 > 锚点读数」才算新增并判红,存量只报数(AGENTS §5/§12e)。`--full` 全量档任意自搓按钮/裸 outline 即红(人工清账用,不进提交链);`--list` 打逐条明细。门体自带 `--self-test`(21 个正反样本,含 5 条棘轮样本与 4 条裸 outline 样本)。现读 `WEB_BUTTON_SINGLE_SOURCE=PASS (新增 0 处;存量 1325 处)` + `FOCUS_BARE_OUTLINE=PASS (新增 0 处;存量 272 处)`。
 - **出口**:`node scripts/check-web-button-single-source.mjs [--staged|--worktree|--full|--list|--self-test]`。提交面编号 `343`,push 面编号 `343p`;应急 `HUSKY_SKIP_WEB_BUTTON_SINGLE_SOURCE=1`。
 - **棘轮判据单源**:`countByFile` / `compareWithAnchor` 唯一实现 = `scripts/lib/ratchet-by-file.mjs`,门 332 与门 343 共用(AGENTS §6,禁止各写一遍)。
 
@@ -638,7 +639,7 @@ HUSKY_SKIP_TYPECHECK=1 git push   # 紧急 push,不推荐
 | 331p | `scripts/check-control-height-tokens.mjs` | `HUSKY_SKIP_CONTROL_HEIGHT=1` | blocking(push 面同判据,防绕过 pre-commit 直推) |
 | 332 | `scripts/check-typography-tokens.mjs` | `HUSKY_SKIP_TYPOGRAPHY=1` | blocking(逐文件对 `HEAD^` 棘轮:只拦本次新增的裸字号/字重/字族/字形;存量只报数;含 TS 字符串内联 CSS;`--full` 全量档任意裸值即红) |
 | 332p | `scripts/check-typography-tokens.mjs` | `HUSKY_SKIP_TYPOGRAPHY=1` | blocking(push 面同判据,防绕过 pre-commit 直推) |
-| 343 | `scripts/check-web-button-single-source.mjs` | `HUSKY_SKIP_WEB_BUTTON_SINGLE_SOURCE=1` | blocking(逐文件对 `HEAD^` 棘轮:只拦本次新增的自搓裸 `<button>`;存量 1332 只报数;`--full` 全量档任意自搓即红) |
+| 343 | `scripts/check-web-button-single-source.mjs` | `HUSKY_SKIP_WEB_BUTTON_SINGLE_SOURCE=1` | blocking(逐文件对 `HEAD^` 棘轮:只拦本次新增的自搓裸 `<button>` 与裸 `focus-visible:outline`;存量 1325/272 只报数;`--full` 全量档任意一处即红) |
 | 343p | `scripts/check-web-button-single-source.mjs` | `HUSKY_SKIP_WEB_BUTTON_SINGLE_SOURCE=1` | blocking(push 面同判据,防绕过 pre-commit 直推) |
 | 86 | `scripts/check-verify-tmp-files.mjs` | `HUSKY_SKIP_VERIFY_TMP_FILES=1` | blocking(2026-11-06 由 warn 升档;前置 = 全量档存量 0) |
 

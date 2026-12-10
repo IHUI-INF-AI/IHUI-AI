@@ -30,7 +30,7 @@ import { Copy, Download, Play, Square, Trash2, X } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
-import { CategoryMenu } from '@ihui/rn-app'
+import { CategoryMenu, EmptyState } from '@ihui/rn-app'
 import { useTheme } from '../../context/ThemeContext'
 import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../../theme/glass-bar-surface'
 import { GlassSheen } from '../GlassSheen'
@@ -211,9 +211,13 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
               />
             )}
             ListEmptyComponent={
-              <Text style={styles.empty}>
-                {on ? t('chat.streamInspectorWaiting') : t('chat.streamInspectorHint')}
-              </Text>
+              <EmptyState
+                title={on ? t('chat.streamInspectorWaiting') : t('chat.streamInspectorHint')}
+                bare
+                bareSize="bodySm"
+                bareTone="secondary"
+                barePadding="xl"
+              />
             }
             ListFooterComponent={
               total > RENDER_CAP ? (
@@ -406,12 +410,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tokens.text.primary,
-  },
-  empty: {
-    paddingVertical: rnSpacing.xl,
-    textAlign: 'center',
-    fontSize: rnType.bodySm.size,
-    color: tokens.text.secondary,
   },
   footerNote: {
     paddingVertical: rnSpacing.xs,

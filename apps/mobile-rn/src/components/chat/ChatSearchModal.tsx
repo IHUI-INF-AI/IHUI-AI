@@ -31,6 +31,7 @@ import { tokens } from '../../theme/active-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../../lib/use-dialog-height'
 import type { TFunction } from '@ihui/types'
+import { EmptyState } from '@ihui/rn-app'
 
 export interface ChatSearchMessage {
   id: string
@@ -138,7 +139,15 @@ export function ChatSearchModal({
               </Tappable>
             )}
             ListEmptyComponent={
-              query.trim() ? <Text style={styles.empty}>{t('chat.searchEmpty')}</Text> : null
+              query.trim() ? (
+                <EmptyState
+                  title={t('chat.searchEmpty')}
+                  bare
+                  bareSize="bodySm"
+                  bareTone="secondary"
+                  barePadding="xl"
+                />
+              ) : null
             }
           />
         </View>
@@ -232,12 +241,6 @@ const styles = StyleSheet.create({
   mark: {
     backgroundColor: tokens.warning.light,
     color: tokens.text.primary,
-  },
-  empty: {
-    paddingVertical: rnSpacing.xl,
-    textAlign: 'center',
-    fontSize: rnType.bodySm.size,
-    color: tokens.text.secondary,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -21,6 +21,7 @@ import { boundaryAnchorLines, formatRemovedRange } from '../../utils/compaction-
 import { tokens } from '../../theme/active-tokens'
 import { rpx } from '../../utils/rpx'
 import { Tappable } from '@ihui/ui-native'
+import { EmptyState } from '@ihui/rn-app'
 
 export interface CompactionBoundaryNoteProps {
   boundary: CompactBoundary
@@ -56,7 +57,13 @@ export function CompactionBoundaryNote({ boundary }: CompactionBoundaryNoteProps
             </View>
           ))}
           {lines.length === 0 ? (
-            <Text style={styles.empty}>{tStatic('uiText.compactionNoSnippets')}</Text>
+            <EmptyState
+              title={tStatic('uiText.compactionNoSnippets')}
+              bare
+              bareSize="caption"
+              bareTone="medium"
+              barePadding="none"
+            />
           ) : null}
         </View>
       ) : null}
@@ -110,10 +117,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     lineHeight: rpx(32),
     color: tokens.text.secondary,
-  },
-  empty: {
-    fontSize: rnType.caption.size,
-    color: tokens.text.medium,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

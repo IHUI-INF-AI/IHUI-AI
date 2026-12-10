@@ -29,6 +29,7 @@ import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens
 import { rpx } from '../../utils/rpx'
 import type { SlashCommand } from '../../lib/slash-commands'
 import { Tappable } from '@ihui/ui-native'
+import { EmptyState } from '@ihui/rn-app'
 
 /** 图标名 → 组件(与 SlashCommand.icon 字符串一一对应;未登记的名字不渲染图标) */
 const SLASH_ICONS: Record<string, typeof Cpu> = {
@@ -136,10 +137,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emptyText: {
-    fontSize: rnType.body.size,
-    color: tokens.text.secondary,
-  },
 })
 
 interface SlashCommandPaletteProps {
@@ -191,7 +188,13 @@ export function SlashCommandPalette({
           <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
             {commands.length === 0 ? (
               <View style={styles.emptyWrap}>
-                <Text style={styles.emptyText}>{t('slashCmd.paletteEmpty')}</Text>
+                <EmptyState
+                  title={t('slashCmd.paletteEmpty')}
+                  bare
+                  bareSize="body"
+                  bareTone="secondary"
+                  barePadding="none"
+                />
               </View>
             ) : (
               commands.map((cmd, index) => {
