@@ -10,7 +10,6 @@ import { Brain, Globe2, Layers, Network, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { KnowledgeList } from '@/components/knowledge/KnowledgeList'
-import { KnowledgeSubnav } from '@/components/knowledge/knowledge-subnav'
 import { fetchAiServiceJson } from '@/lib/api'
 
 interface MemorySearchResult {
@@ -66,9 +65,6 @@ export default function KnowledgePage() {
         <h1 className="text-lg font-semibold">{t('title')}</h1>
       </div>
       <p className="text-body text-muted-foreground">{t('subtitle')}</p>
-
-      <KnowledgeSubnav active="memory" />
-
       <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-4">
         {knowledgeTools.map((tool) => (
           <Link

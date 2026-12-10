@@ -14,6 +14,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { GlobalErrorBanner } from '@/components/common/GlobalErrorBanner'
 import { ConnectivityBanner } from '@/components/layout/ConnectivityBanner'
 import { GenAppWorkspaceHost } from '@/gen-app/workspace-host'
+import { FamilyNavBar } from '@/components/layout/FamilyNavBar'
 
 /**
  * MainShell — (main) 路由组的工作区卡片容器(2026-07-30 第十四次修订:精简)
@@ -210,6 +211,7 @@ export function MainShell({ children }: { children: React.ReactNode }) {
               (用户需求:internet server error 这种错误提示应该从页面上面滑下来,常驻直到错误解决) */}
           <GlobalErrorBanner />
           <GenAppWorkspaceHost />
+          <FamilyNavBar />
           {children}
         </main>
       </div>
