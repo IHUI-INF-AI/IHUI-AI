@@ -77,6 +77,32 @@ const listeners = new Set<() => void>()
 
 /** 当前活跃会话(由 MessageList 上报)。null = 新会话(落 draft 键) */
 let activeScope: string | null = null
+/**
+ * 留痕的两个硬边界(2026-12-11 补):
+ * - `authEnabled`: 未登录时绝不记录。登录页的人机验证引导、登录失败原因都属于登录页，
+ *   不属于任何 AI 会话；旧实现会把它们塞进 `__draft__`，登录后才在聊天里冒出来。
+ * - `surfaceRefs`: 只有真正挂载了消息列表的界面才能记录。否则在设置页/登录页点一下，
+ *   也会写进上一次打开的会话，造成“没进对话却看到对话报错”的错觉。
+ *
+ * 两个条件必须同时成立；任一不成立时只让 toast 自己显示，不落留痕、不占消息流。
+ */
+let authEnabled = false
+let surfaceRefs = 0
+
+/** 登录态变化由 auth store 单点上报（登录成功 true / 登出、失效 false）。 */
+export function setNoticeLogAuthEnabled(enabled: boolean): void {
+  if (authEnabled === enabled) return
+  authEnabled = enabled
+  emit()
+}
+
+/** 消息列表挂载/卸载时上报；用计数兼容多窗格与 StrictMode 的重复挂载。 */
+export function setNoticeLogSurfaceActive(active: boolean): void {
+  const next = active ? surfaceRefs + 1 : Math.max(0, surfaceRefs - 1)
+  if (next === surfaceRefs) return
+  surfaceRefs = next
+  emit()
+}
 /** 记录 id 的会话内前缀:避免跨重启与磁盘上的旧记录撞 id(同 RN 侧处理) */
 const sessionNonce = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 let seq = 0
@@ -125,6 +151,8 @@ export function setNoticeScope(conversationId: string | null): void {
 export function recordNotice(kind: NoticeKind, text: string): void {
   const trimmed = typeof text === 'string' ? text.trim() : ''
   if (!trimmed) return
+  // 登录页/无会话界面只弹 toast，不写对话留痕：留痕必须属于一个已登录、已挂载的会话。
+  if (!authEnabled || surfaceRefs === 0) return
   const conversationId = activeScope
   const key = noticeLogStorageKey(conversationId)
   const prev = logs.get(key) ?? EMPTY
@@ -169,13 +197,19 @@ function subscribeKey(fn: () => void): () => void {
 export function useNoticeLog(conversationId: string | null): readonly ChatNotice[] {
   const key = noticeLogStorageKey(conversationId)
   const subscribe = useCallback((fn: () => void) => subscribeKey(fn), [])
-  const getSnapshot = useCallback(() => logs.get(key) ?? EMPTY, [key])
+  const getSnapshot = useCallback(() => {
+    // 未登录或消息列表已卸载时不展示任何留痕，避免登录页/首页的提示串进对话。
+    if (!authEnabled || surfaceRefs === 0) return EMPTY
+    return logs.get(key) ?? EMPTY
+  }, [key])
   const getServerSnapshot = useCallback(() => EMPTY, [])
   const list = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 
   useEffect(() => {
     // 挂载/切会话:上报作用域(供 Toaster 记录时定位)+ 确保已读回
+    setNoticeLogSurfaceActive(true)
     setNoticeScope(conversationId)
+    return () => setNoticeLogSurfaceActive(false)
   }, [conversationId])
 
   return list

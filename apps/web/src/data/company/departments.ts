@@ -8,7 +8,7 @@
  * 口径：
  *  - 只做**归口与命名**，不新增、不删除任何页面；每条 href 都指向已存在路由。
  *  - 一个能力 = 一个业务入口 + 若干保留页面（pages），既整合入口，又不丢已开发功能。
- *  - 部门 pageCount 来自 935 条原始 Web 路由体检的归口读数（当前 UI_ROUTES 用户页为 934）；
+ *  - 部门 pageCount 来自 935 条原始 Web 路由体检的归口读数（当前 UI_ROUTES 用户页为 913）；
  *    含跨部门共用页，故合计大于总数。
  *  - 图标从现有导航清单按 href 反查，避免第二份图标表漂移。
  */
@@ -169,7 +169,7 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
         capabilities: [
           {
             name: '全站功能索引',
-            summary: '934 个用户页按部门与关键词统一检索，不再靠记 URL。',
+            summary: '913 个用户页按部门与关键词统一检索，不再靠记 URL。',
             href: '/all',
           },
           {
@@ -833,7 +833,7 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
             name: '员工帮助',
             summary: '帮助中心与反馈。',
             href: '/help',
-            pages: [p('帮助中心', '/help'), p('反馈', '/feedback')],
+            pages: [p('反馈', '/feedback')],
           },
         ],
       },
@@ -1163,7 +1163,7 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
             name: '帮助中心',
             summary: '帮助与支持。',
             href: '/help',
-            pages: [p('支持', '/support'), p('帮助中心', '/help')],
+            pages: [p('支持', '/support')],
           },
         ],
       },
@@ -1207,11 +1207,7 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
             summary: 'OAuth 审计、应用与令牌。',
             href: '/admin/oauth-audit-dashboard',
             adminOnly: true,
-            pages: [
-              p('授权审计看板', '/admin/oauth-audit-dashboard'),
-              p('授权应用', '/admin/oauth/apps'),
-              p('授权令牌', '/admin/oauth/tokens'),
-            ],
+            pages: [p('授权应用', '/admin/oauth/apps'), p('授权令牌', '/admin/oauth/tokens')],
           },
           {
             name: '数据权利',
@@ -1290,9 +1286,9 @@ export const COMPANY_REGISTERED_PAGES = (() => {
 })()
 
 /**
- * 用户页总数：以当前 `ui-routes.generated.ts` 的 934 条 UI_ROUTES 为准。
+ * 用户页总数：以当前 `ui-routes.generated.ts` 的 913 条 UI_ROUTES 为准。
  * 早期 935 条体检清单还含 sso/auth、旧路由等非公司页，已按当前路由表收口。
  * 只作展示锚点，不参与归口计算。
  */
-export const COMPANY_ROUTE_TOTAL = 934
+export const COMPANY_ROUTE_TOTAL = 913
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

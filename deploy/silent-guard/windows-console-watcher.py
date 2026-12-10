@@ -32,8 +32,13 @@ try:
 except Exception:
     pass
 
-LOG = r'C:\IHUI-AI\logs\window-hide-watcher.log'
+# 日志落点必须随机器走:旧值写死 C:\IHUI-AI,本机仓库在 D:\ ⇒ 守卫每写一行都失败且静默,
+# "藏了哪些窗口"这一维就永远没有证据(2026-12-04 实测)。默认落用户目录,可用环境变量覆盖。
+LOG = os.environ.get('IHUI_SILENT_GUARD_LOG') or os.path.join(
+    os.environ.get('USERPROFILE') or os.path.expanduser('~'),
+    '.ihui-silent-guard', 'window-hide-watcher.log')
 MUTEX_NAME = 'Global\\IHUI_ConsoleWatcher'
+CONHOST_CLSID = '{B23D10C0-E52E-411E-9D5B-C09FDF709C7D}'
 
 user32 = ctypes.WinDLL('user32', use_last_error=True)
 kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
@@ -227,7 +232,15 @@ def why_target(pid):
             # 旧判据漏掉 ⇒ 登录时弹 PowerShell。项目路径族一并认定为“自己人”。
             is_ours = (
                 'ihui-ai' in cmd or '@ihui/' in cmd or 'ihui-work' in cmd or 'ma-api' in cmd or
-                'ihui-pnpm-store' in cmd or 'programdata\\ihui' in cmd or '\\.ihui-agent\\' in cmd
+                'ihui-pnpm-store' in cmd or 'programdata\\ihui' in cmd or '\\.ihui-agent\\' in cmd or
+                # 2026-12-04 补:生产仓在 D:\DevEnv\ihui-prod,命令行里没有 ihui-ai 字样 ⇒ 旧判据漏掉,
+                # 「next build」窗口正是从这条路径起的(部署/构建脚本在 ihui-prod\deploy\win)。
+                'ihui-prod' in cmd or 'devenv\\ihui' in cmd or 'ihui-deploy-build' in cmd or
+                # 2026-12-11 补:agent 会话工作目录里的临时 .cmd(推送/测试/构建包装脚本,
+                # run-land-push.cmd / run-test-guard.cmd / build-run.cmd)既不含 ihui-ai
+                # 也不在 scripts/deploy 下 ⇒ 旧判据放行,桌面上常驻黑框(实测 3 个)。
+                # 用户手开的终端不会带着 .doubao\agent_mode\workspace 这种路径。
+                '.doubao\\agent_mode\\workspace' in cmd
             )
             # 只认"批处理式"调用；用户手开的交互终端（命令行无这些特征）永远不匹配。
             batchy = (
@@ -304,6 +317,33 @@ def on_event(_hook, event, hwnd, _id_object, _id_child, _thread, _ms):
         hide_if_target(hwnd, 'hook')
 
 
+def ensure_conhost_delegation():
+    """把 HKCU 控制台委托键钉回 conhost。
+
+    为什么守卫自己做这一件事:本守卫只认 ConsoleWindowClass,而 Win11 默认把新控制台
+    交给 Windows Terminal(CASCADIA 类)⇒ 窗口一弹出来守卫就是"看不见"的(2026-12-04 实测)。
+    委托键被系统更新/他人改回 WT 时,守卫在重启那一刻把它掰回来并留一行证据。
+    """
+    try:
+        import winreg
+        key = winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, r'Console\%%Startup', 0,
+                                 winreg.KEY_READ | winreg.KEY_WRITE)
+        changed = False
+        for name in ('DelegationConsole', 'DelegationTerminal'):
+            try:
+                cur, _ = winreg.QueryValueEx(key, name)
+            except OSError:
+                cur = ''
+            if str(cur).strip().upper() != CONHOST_CLSID:
+                winreg.SetValueEx(key, name, 0, winreg.REG_SZ, CONHOST_CLSID)
+                changed = True
+        winreg.CloseKey(key)
+        if changed:
+            log('delegation repaired -> conhost')
+    except Exception:
+        pass
+
+
 def main():
     mutex = kernel32.CreateMutexW(None, False, MUTEX_NAME)
     if not mutex:
@@ -315,7 +355,8 @@ def main():
         kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), 0x00000080)  # HIGH_PRIORITY_CLASS
     except Exception:
         pass
-    log('watcher started pid=%d' % os.getpid())
+    ensure_conhost_delegation()
+    log('watcher started pid=%d log=%s' % (os.getpid(), LOG))
     sweep()
     threading.Thread(target=poll_forever, daemon=True).start()
 

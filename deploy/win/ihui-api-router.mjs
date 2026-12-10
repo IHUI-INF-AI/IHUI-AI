@@ -931,6 +931,13 @@ function proxyHttp(req, res, attempt, edgeReason = 'off', replay = null, bodySca
       upRes.resume()
       return
     }
+    // 2026-12-11 稳定性修复：超时路径可能已经回过 504（或客户端已断开），
+    // 此时上游迟到响应再 writeHead 会抛 ERR_HTTP_HEADERS_SENT 把整个路由进程打崩，
+    // 表现为 web 路由每分钟重启一次。头已发出就只把上游响应排空，不再写。
+    if (res.headersSent || res.writableEnded) {
+      upRes.resume()
+      return
+    }
     // 补安全响应头(变更 C):只补上游没设的,不覆盖 api 自身已设的安全头。
     res.writeHead(upRes.statusCode || 502, applySecurityHeaders(upRes.headers, ADD_SECURITY_HEADERS))
     upRes.pipe(res)

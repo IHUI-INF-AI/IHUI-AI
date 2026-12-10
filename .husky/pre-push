@@ -41,6 +41,24 @@ if printf '%s\n' "$PUSH_REFS" | awk 'NF>=4 && ($1=="refs/heads/main" || $3=="ref
 elif [ -z "$PUSH_REFS" ] && [ "$(git symbolic-ref --short HEAD 2>/dev/null || true)" = "main" ]; then
   case "${2:-}" in *github.com*) IS_MAIN_PUSH=1 ;; esac
 fi
+# ─── 2026-12-11 单写者推送队列接管(见 scripts/push-queue.mjs 头注释)───
+# 立因:一次完整 push 门是 79 道检查串一遍(单道 80~108s,合计 10~20 分钟)。多席各自在
+# 钩子里跑门 ⇒ 一台机同时 3~5 个门互相抢 CPU,门越跑越慢、远端越推越远,谁都不落地。
+# 现在把"跑门 + 落双远端"收口到一条推送腿;本进程看到腿活着(心跳 10 分钟内)就把推送交出去。
+# 这里**明确 exit 1** 而不是 exit 0:不能对调用方假装"推成功了",要让它知道"已入队、等落地"。
+# 队列腿自己用 --no-verify,不会再进本钩子;开关文件 push-queue.enabled 由安装/卸载脚本控制。
+if [ "$IS_MAIN_PUSH" -eq 1 ] && [ "${IHUI_PUSH_QUEUE_RUN:-0}" != "1" ] && [ -f .ihui-agent/state/push-queue.enabled ]; then
+  if [ -n "$(find .ihui-agent/state/push-queue.heartbeat -mmin -10 2>/dev/null)" ]; then
+    printf '%s\n' "📥 本次推送已交给单写者推送队列(scripts/push-queue.mjs):它会对当前树跑一次完整 push 门并落双远端,落地后回读 SHA 自证。本进程不再跑 10~20 分钟推送门。" >&2
+    printf '%s\n' "   要看进度:Get-Content .ihui-agent/state/push-queue.json;要退回老口径:删掉 .ihui-agent/state/push-queue.enabled" >&2
+    mkdir -p .ihui-agent/state 2>/dev/null || true
+    printf '{"ts":"%s","kind":"push-handoff-to-queue","head":"%s","branch":"%s"}\n' \
+      "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(git rev-parse HEAD 2>/dev/null)" "$(git symbolic-ref -q --short HEAD 2>/dev/null)" \
+      >> .ihui-agent/state/push-handoff.jsonl 2>/dev/null || true
+    exit 1
+  fi
+fi
+
 # ─── 2026-12-03 推送串行化 + 快进前置(根治“5 分钟门跑完才被 non-FF 拒绝”)───
 # 背景:多 agent 并发 push 时,每个 push 都要跑完整 push 门(约 5 分钟),远端在这段时间
 # 持续前移;等门跑完再推,必然 non-FF,现场被误读成“TLS/网络问题”。
@@ -89,8 +107,31 @@ if [ "$IS_MAIN_PUSH" -eq 1 ]; then
         printf '%s\n' "❌ 本地 main 落后或已分叉:先跑 node scripts/git-sync-converge.mjs 收敛,再推送;禁止在 stale HEAD 上跑 5 分钟门。" >&2
         exit 1
       fi
+      # ─── 2026-12-11 无改动推送直接放行 ───
+      # 单写者推送腿(push-queue)会持续把 origin/main 推到与本地同 SHA;此后任何会话再 push
+      # 都是空推。旧行为是空推也照样跑完整个 5 分钟门(实测白烧 CPU,还和真推送抢机器)。
+      # 只在「本次只推 refs/heads/main 这一条、且本地 SHA 与远端完全相同」时短路。
+      if [ -n "$PUSH_REFS" ] && [ "$(printf '%s\n' "$PUSH_REFS" | awk 'NF>=4' | wc -l | tr -d ' ')" = "1" ]; then
+        _local_sha=$(printf '%s\n' "$PUSH_REFS" | awk 'NF>=2{print $2; exit}')
+        if [ -n "$_local_sha" ] && [ "$_local_sha" = "$(git rev-parse origin/main 2>/dev/null || true)" ]; then
+          printf '%s\n' "✅ 本地 main 与 origin/main 同 SHA($_local_sha),本次为空推,直接放行(不跑推送门)" >&2
+          exit 0
+        fi
+      fi
       ;;
   esac
+fi
+
+# ─── 2026-12-11 推送门结果复用(单写者推送腿)───
+# push-queue 腿对「有提交要推」的树跑一次完整 push 门,结论写成本地凭证
+# (.ihui-agent/state/push-gate-attestation.json,整目录被 .gitignore 忽略)。
+# 凭证按 git 树哈希比对:同一棵树 = 同一份内容,才会跳过重跑;树一变,凭证即失效回落全量。
+# 这不是放宽门,而是把「跑门」从每次 push 的必经路径挪到推送腿 —— 门照跑,只是跑一次。
+PUSH_GATE_ATTESTED=0
+if [ "$IS_MAIN_PUSH" -eq 1 ] && [ -f scripts/lib/push-attestation.mjs ]; then
+  if "${IHUI_NODE}" scripts/lib/push-attestation.mjs check --ref HEAD >/dev/null 2>&1; then
+    PUSH_GATE_ATTESTED=1
+  fi
 fi
 
 if [ -z "$PUSH_REFS" ]; then
@@ -648,8 +689,15 @@ EOF
   # ─── 弹窗根治(2026-09-22,详见 scripts/hook-run-hidden.vbs 头注释) ────
   # 原 3 处裸 node 在无 console 上下文(GUI git 面板/WMI 链/IDE 隐藏 shell)触发
   # push 时各弹可见控制台窗口;统一 wscript 隐藏包装,输出转 hook-logs 并按需回显。
-  wscript //nologo scripts/hook-run-hidden.vbs pre-push-gate scripts/guardian-runner.mjs --push-gate
-  _gate_rc=$?
+  # 2026-12-11:同一棵树的推送门凭证存在 ⇒ 跳过重跑(凭证由 scripts/push-queue.mjs 的
+  # 单写者推送腿跑门时写入;判据是树哈希,不是时间戳口头的"跑过了")。
+  if [ "${PUSH_GATE_ATTESTED:-0}" = "1" ]; then
+    printf '%s\n' "✅ 推送门结果复用:当前树已由推送腿跑过完整 push 门(凭证 .ihui-agent/state/push-gate-attestation.json),跳过重跑" >&2
+    _gate_rc=0
+  else
+    wscript //nologo scripts/hook-run-hidden.vbs pre-push-gate scripts/guardian-runner.mjs --push-gate
+    _gate_rc=$?
+  fi
   # 清理本次范围清单(门已跑完,临时文件不再需要;失败也不影响判定)。
   if [ -n "$PUSH_SCOPE_MANIFEST" ]; then
     rm -rf "$(dirname "$PUSH_SCOPE_MANIFEST")" 2>/dev/null || true

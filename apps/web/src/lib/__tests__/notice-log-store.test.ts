@@ -18,9 +18,12 @@ import type * as NoticeLogStore from '../notice-log-store'
 const DRAFT_KEY = `${NOTICE_LOG_STORAGE_PREFIX}:${NOTICE_LOG_DRAFT_KEY}`
 
 /** 每次拿一份全新的模块实例:store 是模块级单例,不重置会互相污染 */
-async function freshStore(): Promise<typeof NoticeLogStore> {
+async function freshStore(authEnabled = true): Promise<typeof NoticeLogStore> {
   vi.resetModules()
-  return await import('../notice-log-store')
+  const store = await import('../notice-log-store')
+  store.setNoticeLogAuthEnabled(authEnabled)
+  store.setNoticeLogSurfaceActive(true)
+  return store
 }
 
 /** 等一轮微任务,让 hydrate/flush 这类 fire-and-forget 的 Promise 落定 */
@@ -68,6 +71,15 @@ describe('recordNotice — 记录与持久化', () => {
     store.recordNotice('info', '   ')
     await settle()
     expect(readPersisted(`${NOTICE_LOG_STORAGE_PREFIX}:conv-1`)).toBeNull()
+  })
+
+  it('未登录时只弹 toast,不写 draft 留痕(登录页提示不得进对话)', async () => {
+    const store = await freshStore(false)
+    store.setNoticeScope(null)
+    await settle()
+    store.recordNotice('error', '请先完成人机验证')
+    await settle()
+    expect(readPersisted(DRAFT_KEY)).toBeNull()
   })
 })
 
