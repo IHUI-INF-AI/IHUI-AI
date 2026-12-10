@@ -38,6 +38,7 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "restore_window_state",
     "reset_window_state",
     "resize_window_by",
+    "window_display_state",
     "set_tray_status",
     "set_sleep_prevention",
     "update_v2_sync_autostart",
