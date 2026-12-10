@@ -48,6 +48,7 @@ import {
   linkSync,
   renameSync,
   rmSync,
+  readdirSync,
 } from 'node:fs'
 import { join, dirname, basename } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1821,6 +1822,7 @@ export function pendingLandingTickets({ ledger = [], manifestExists = () => fals
     'artifact-commit-failed',
     'artifact-commit-deferred',
     'artifact-manifest-stale',
+    'artifact-verify-failed',
   ])
   const lastDispatchOf = new Map()
   for (const e of ledger) {
@@ -3274,6 +3276,65 @@ export function injectWatermarksFor(files, { root = ROOT } = {}) {
   return { ok: failed.length === 0, failed, why: failed.length ? `注入失败:${failed.join(',')}` : '' }
 }
 
+/**
+ * 票面自带的验收命令(2026-12-10 立,自治环的"自己验证"一格)。
+ *
+ * 立因(现读,O100 实证):会话交出的 `scripts/tests/autonomy-close-round.test.mjs` 自身
+ * **1/2 红**(断言写错),而代码面尺子/语法门都判绿 —— 因为**没有任何一环去跑票面写的
+ * `验收:` 命令**。于是"自动开发"能把一片红测试原样落进 HEAD,再在下一轮被读成"已落地待结清"。
+ * 判据只认窄形态:`node --test <路径>`,且该路径必须在本票候选清单里(不替别的票跑命令);
+ * 解析不出 ⇒ 返回空集(不猜、不假绿),由调用方如实记"无验收可跑"。
+ */
+export function acceptanceCommandsOf(ticketText, files = []) {
+  const text = String(ticketText ?? '')
+  const declared = new Set((Array.isArray(files) ? files : []).map((f) => normalizeRepoPath(f)))
+  const out = []
+  const re = /node\s+--test\s+([^\s;,，。、)）]+)/g
+  let m
+  while ((m = re.exec(text))) {
+    const p = m[1].replace(/^['"`]|['"`]$/g, '').replace(/\\/g, '/')
+    if (!declared.has(p)) continue
+    if (!out.includes(p)) out.push(p)
+  }
+  return out
+}
+
+/** 真跑票面验收(串行、逐条);任一条非零即判红,不把"跑不起来"折成绿。 */
+export function runAcceptanceCommands(paths, { cwd = ROOT, timeout = 300_000 } = {}) {
+  for (const p of paths) {
+    let r
+    try {
+      r = spawnSync(process.execPath, ['--test', p], {
+        cwd,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+        timeout,
+        encoding: 'utf8',
+        maxBuffer: 16 * 1024 * 1024,
+      })
+    } catch (e) {
+      return { ok: false, ran: paths.indexOf(p), why: `验收起不来:node --test ${p}(${e?.message ?? e})` }
+    }
+    if (r.status !== 0) {
+      const tail = `${String(r.stdout ?? '')}\n${String(r.stderr ?? '')}`.trim().slice(-600)
+      return {
+        ok: false,
+        ran: paths.indexOf(p) + 1,
+        why: `验收红:node --test ${p}(rc=${r.status ?? '?'})｜${tail}`,
+      }
+    }
+  }
+  return { ok: true, ran: paths.length }
+}
+
+/** 票面验收 + 代码面尺子的合成闸:两关都过才算"可落账"。 */
+export function verifyTicketAcceptance({ ticketText, files = [], cwd = ROOT } = {}) {
+  const cmds = acceptanceCommandsOf(ticketText, files)
+  if (cmds.length === 0) return { ok: true, ran: 0, why: '票面未写可跑的验收命令(不假绿:本票只过代码面尺子)' }
+  const r = runAcceptanceCommands(cmds, { cwd })
+  return r.ok ? { ok: true, ran: r.ran, why: `验收 ${r.ran} 条全绿` } : { ok: false, ran: r.ran ?? 0, why: r.why }
+}
+
 /** 只取本次提交新增的钩子日志(锁内单写者,日志尾段就是本枚的判词)。 */
 function hookLogDelta(path, beforeSize) {
   try {
@@ -3282,6 +3343,42 @@ function hookLogDelta(path, beforeSize) {
     // 必须从 beforeSize 这个字节偏移起取:整段尾 64KB 会把上一轮的旧红行
     // (如 ❌ [298]) 一起吃进来,令 shouldRetryPrecommitGateBody 误判"本轮判红"而拒绝重试。
     return buf.subarray(beforeSize).toString('utf8').slice(-65536)
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * 取本次提交**真正写到哪份日志**(2026-12-10 立,现读实证)。
+ *
+ * 立因:钩子主体经 `wscript hook-run-hidden.vbs` 落地时,输出写的是**每轮一份**的
+ * `.ihui-agent/state/hook-logs/pre-commit/wsh-*.log`,canonical `pre-commit.log` 只在
+ * 部分路径上追加。O100 实测:门 47 的红写在 wsh-*.log 里,而 attempt() 只读 canonical ⇒
+ * `evidence` 里没有"水印"字样 ⇒ 补水印重试的判据永远不成立(看起来像"修了没生效")。
+ * 三态:目录不在/读不到 ⇒ 空串(不猜);只看 sinceMs 之后改过的非 `.end` 分片。
+ */
+function hookRunLogDeltaSince(dir, sinceMs, limit = 65536) {
+  let names
+  try {
+    names = readdirSync(dir)
+  } catch {
+    return ''
+  }
+  let newest = null
+  for (const n of names) {
+    if (!n.startsWith('wsh-') || n.endsWith('.end')) continue
+    const abs = join(dir, n)
+    try {
+      const st = statSync(abs)
+      if (st.mtimeMs + 2000 < sinceMs) continue
+      if (!newest || st.mtimeMs > newest.mtimeMs) newest = { abs, mtimeMs: st.mtimeMs }
+    } catch {
+      /* 单枚取不到不影响其余分片 */
+    }
+  }
+  if (!newest) return ''
+  try {
+    return readFileSync(newest.abs, 'utf8').slice(-limit)
   } catch {
     return ''
   }
@@ -3298,6 +3395,7 @@ export function runLandCommit({ files, message, env = {} }) {
   const beforeSha = headShaOf()
   const declared = files.map((f) => normalizeRepoPath(f))
   const hookLogPath = join(ROOT, '.ihui-agent', 'state', 'hook-logs', 'pre-commit.log')
+  const hookRunLogDir = join(ROOT, '.ihui-agent', 'state', 'hook-logs', 'pre-commit')
   const hookSize = () => {
     try {
       return statSync(hookLogPath).size
@@ -3307,6 +3405,7 @@ export function runLandCommit({ files, message, env = {} }) {
   }
   const attempt = (extraEnv = {}) => {
     const logBefore = hookSize()
+    const startedMs = Date.now()
     const r = spawnSync(process.execPath, [LAND_COMMIT, 'commit', '-m', message, '--', ...files], {
       stdio: ['ignore', 'pipe', 'pipe'],
       cwd: ROOT,
@@ -3346,7 +3445,10 @@ export function runLandCommit({ files, message, env = {} }) {
           },
         })
     const proof = five.ok ? five : reverse && reverse.ok ? reverse : null
-    const evidence = `${stderr}\n${stdout}\n${hookLogDelta(hookLogPath, logBefore)}`
+    const evidence = `${stderr}\n${stdout}\n${hookLogDelta(hookLogPath, logBefore)}\n${hookRunLogDeltaSince(
+      hookRunLogDir,
+      startedMs,
+    )}`
     return { tail, status, five, reverse, proof, evidence }
   }
   let a = attempt()
@@ -3594,6 +3696,19 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
   if (!gates.enabled && !dryRun) {
     console.log('⏸ 调度未启用(gates.enabled=false);观察期请用 --dry-run 巡检。不派发、不记派发账。')
     return
+  }
+  // 落账前的合成闸(2026-12-10 立):代码面尺子 + 票面自带验收命令。
+  // 只在这里建一份,两个落账入口(会话后 / 遗留清单重试)共用同一把尺,不各写一支。
+  const gateOfTicket = (ticketKey, ticketText) => (ctx) => {
+    const files = ctx?.files ?? []
+    const g = runCodeRulerGate({ gates, ticketKey, files })
+    if (g && g.ok === false) return g
+    const v = verifyTicketAcceptance({ ticketText, files, cwd: ROOT })
+    if (v.ok) {
+      if (v.ran > 0) console.log(`✅ 票面验收:${v.why}`)
+      return g
+    }
+    return { ok: false, action: 'artifact-verify-failed', why: `票面验收未过 ⇒ 不落账(下一轮重派):${v.why}` }
   }
   // ---- O6504 人工阀清单前置读 + O6502 成本熔断前置闸(2026-10-25 立,二者均 fail-closed)----
   // 清单读不到/形状坏 ⇒ exit 2 未判定,绝不回落成"没有人工阀"(§0.3)。
@@ -3847,7 +3962,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
           manifestText: readArtifactManifest(p.ticketKey),
           statusFn: gitPorcelainOf,
           commitFn: runLandCommit,
-          preCommitGate: (ctx) => runCodeRulerGate({ gates, ticketKey: p.ticketKey, files: ctx?.files ?? [] }),
+          preCommitGate: gateOfTicket(p.ticketKey, row.text),
           dryRun: false,
         })
         record({
@@ -4530,7 +4645,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         manifestText: declaredManifest ?? derivedManifest,
         statusFn: gitPorcelainOf,
         commitFn: runLandCommit,
-        preCommitGate: (ctx) => runCodeRulerGate({ gates, ticketKey: key, files: ctx?.files ?? [] }),
+        preCommitGate: gateOfTicket(key, ticket.text),
         dryRun: false,
       })
       record({
@@ -5952,6 +6067,34 @@ async function main(args) {
         )
       }
     }
+  }
+  // 结清轮(2026-12-10 立,全链路自动化最后一段)。
+  // 立因(现读):落账腿只把产物提交进 HEAD,票行仍是 `- [ ]`;下一轮 `landedCommitOfTicket`
+  // 命中即记 landedSkipped、永不再派,可派面被"已落地待结清"越占越少 —— 自己开发却不自己收口,
+  // 计划面只会越跑越窄(实测本轮 11 行里 0 行可派)。autonomy-close 的判据单源就是落账提交里的
+  // `票键:<key>`:只在有据可查时把 `- [ ]` 翻成 `- [x] ✅(日期/自治)`,一枚都不猜。
+  if (!args.includes('--no-close') && !args.includes('--dry-run')) {
+    const cr = spawnSync(process.execPath, [join(ROOT, 'scripts', 'autonomy-close.mjs'), '--apply'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      cwd: ROOT,
+      windowsHide: true,
+      timeout: 300_000,
+      encoding: 'utf8',
+    })
+    const cOut = String(cr.stdout ?? '').trim()
+    const nothing = /"action":\s*"nothing-to-close"/.test(cOut)
+    if (cOut) console.log(`── 结清轮 ──\n${cOut.split('\n').slice(0, 12).join('\n')}`)
+    record({
+      mode: 'dispatch',
+      action: cr.status === 0 ? 'autonomy-close' : 'autonomy-close-failed',
+      closed: nothing ? 0 : null,
+      rc: cr.status,
+      why:
+        cr.status === 0
+          ? `结清轮完成${nothing ? '(无已落地待结清)' : ''}`
+          : `结清轮未完成:${String(cr.stderr ?? '').trim().slice(-300)}`,
+    })
+    if (cr.status !== 0) console.error(`⚠ 结清轮未判定(rc=${cr.status ?? '?'})⇒ 票行不动,不冒充结清`)
   }
   return out
 }

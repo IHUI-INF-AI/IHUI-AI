@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { pendingLandingTickets, shouldRetryAfterWatermarkSelfHeal } from '../auto-evolve.mjs'
+import { acceptanceCommandsOf, pendingLandingTickets, shouldRetryAfterWatermarkSelfHeal } from '../auto-evolve.mjs'
 
 const MANIFEST = (k) => k === 'k-failed' || k === 'k-deferred'
 
@@ -83,5 +83,14 @@ test('水印门只写工作区 ⇒ 判重试;别的门的失败不在此列', ()
   )
   assert.equal(shouldRetryAfterWatermarkSelfHeal('❌ 门 12 编码:文件非 UTF-8'), false)
   assert.equal(shouldRetryAfterWatermarkSelfHeal(''), false)
+})
+
+test('票面验收只认本票清单里的 node --test,不替别票跑命令', () => {
+  const text = 'O100 测试: 新建 scripts/tests/a.test.mjs;验收:node --test scripts/tests/a.test.mjs 全绿。'
+  assert.deepEqual(acceptanceCommandsOf(text, ['scripts/tests/a.test.mjs']), ['scripts/tests/a.test.mjs'])
+  // 清单里没有它 ⇒ 不跑(不替别的票执行命令)
+  assert.deepEqual(acceptanceCommandsOf(text, ['scripts/tests/b.test.mjs']), [])
+  // 票面没写验收 ⇒ 空集(不假绿,由调用方如实记"无验收可跑")
+  assert.deepEqual(acceptanceCommandsOf('O1 随便写点什么', ['scripts/tests/a.test.mjs']), [])
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
