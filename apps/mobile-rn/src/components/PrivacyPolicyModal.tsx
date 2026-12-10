@@ -19,6 +19,7 @@
  * 故 onRequestClose 返回空函数,阻止 Android 返回键关闭弹窗。
  */
 import {
+  BackHandler,
   Modal,
   ScrollView,
   StyleSheet,
@@ -26,7 +27,6 @@ import {
   View,
   type ViewStyle,
 } from 'react-native'
-import { appAlert } from './BottomPops'
 import { Shield, Lock, CornerDownLeft } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { PRIVACY_POLICY_PARAGRAPHS, PRIVACY_POLICY_TITLE } from '../constants/privacyPolicy'
@@ -79,8 +79,14 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
   const cardHeightStyle = useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.tall)
 
   const handleDisagree = () => {
-    // 复刻 Uniapp preventClose:不允许关闭,RN 用 Alert 提示
-    appAlert(t('home.pubTip'), t('privacy.mustAgree'), [{ text: t('common.gotIt') }])
+    // 2026-12-11 真机缺陷修复(原实现 = appAlert 二层弹窗,按钮点不动):
+    // 本组件自身就是一个 RN Modal(独立 Window),原实现在它之上再弹 appAlert 的
+    // BottomPops Modal。Android 上两个平级 Modal 抢 Window 层级:提示层虽然可见
+    // (从本层卡片下方的空白区露出来),但触摸事件被本层遮罩吃掉 —— 点「知道了」
+    // 等于点遮罩(又触发一次 handleDisagree),视觉毫无变化,用户只能按系统返回键,
+    // 且提示层关掉后仍停在隐私页,误以为卡死。
+    // 语义正解 = 不同意即退出应用(微信/支付宝同款合规做法),不再叠第二层弹窗。
+    BackHandler.exitApp()
   }
 
   const handleAgree = () => {

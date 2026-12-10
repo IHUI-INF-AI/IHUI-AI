@@ -110,11 +110,23 @@ export async function openSsoLogin(): Promise<string | null> {
   const state = makeSsoState()
   await rememberPendingState(state)
   const url = getSsoLoginUrl(state)
-  const result = await WebBrowser.openAuthSessionAsync(url, SSO_REDIRECT_URI)
-  if (result.type === 'success' && result.url) {
+  // 2026-12-11 真机缺陷(「打开网页登录」静默死键):
+  // 设备没有支持 Chrome Custom Tabs 的浏览器时,openAuthSessionAsync 返回的
+  // Promise 可能永不 settle —— 上游 useLoginForm.ssoLoginAction 的 finally 跑不到,
+  // ssoLoading 永远停在 true,SSO 按钮被 disabled 永久禁用:用户看到的就是
+  // 「点了完全没反应」(无红字、无转圈)。45s 上限兜底,超时按「未完成」收口,
+  // 保证 finally 一定执行、按钮一定恢复可点。
+  const SSO_OPEN_TIMEOUT_MS = 45_000
+  const result = await Promise.race([
+    WebBrowser.openAuthSessionAsync(url, SSO_REDIRECT_URI),
+    new Promise<null>((resolve) => {
+      setTimeout(() => resolve(null), SSO_OPEN_TIMEOUT_MS)
+    }),
+  ])
+  if (result?.type === 'success' && result.url) {
     return result.url
   }
-  // 用户取消/失败:这次登录未完成,清掉已发出的 state(避免它挂在那里等下一个人用)
+  // 用户取消/失败/超时:这次登录未完成,清掉已发出的 state(避免它挂在那里等下一个人用)
   await clearPendingState()
   return null
 }

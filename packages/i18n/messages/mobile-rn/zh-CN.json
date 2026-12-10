@@ -342,6 +342,7 @@
     "webPreviewHint": "网页预览暂不支持微信及第三方登录,请使用手机号验证码或账号密码登录。",
     "webSsoNotSupported": "网页预览暂不支持一键授权登录,请使用手机 App,或直接在下方输入账密登录",
     "ssoCancelled": "用户取消授权",
+    "ssoOpenFailed": "无法打开登录网页,请检查设备浏览器(需支持 Chrome 自定义标签页),或改用账号密码/验证码登录",
     "ssoNoCode": "SSO 回跳未包含 code",
     "ssoTokenFail": "SSO 换取 token 失败",
     "carrierNotConfigured": "运营商一键登录未配置,已切换到短信验证码登录",

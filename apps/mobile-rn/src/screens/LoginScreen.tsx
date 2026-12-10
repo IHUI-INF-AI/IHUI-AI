@@ -507,7 +507,17 @@ export function LoginScreen() {
           error: t('login.webSsoNotSupported'),
         }
       }
-      const redirectUrl = await openSsoLogin()
+      // 2026-12-11 真机缺陷:「打开网页登录」点下去毫无反应(静默死键)。
+      // openSsoLogin 内部走 expo-web-browser 的 openAuthSessionAsync —— 设备无
+      // 支持 Custom Tabs 的浏览器时它会抛异常,ssoLogin 随之 reject,而按钮调用点
+      // (`onPress: () => void form.ssoLoginAction()`)没有 catch,unhandled rejection
+      // 在 UI 上不留任何痕迹。此处兜住异常并转成可见文案,同时保留原有成功链路。
+      let redirectUrl: string | null = null
+      try {
+        redirectUrl = await openSsoLogin()
+      } catch {
+        return { success: false, error: t('login.ssoOpenFailed') }
+      }
       if (!redirectUrl) return { success: false, error: t('login.ssoCancelled') }
       const code = extractSsoCode(redirectUrl)
       if (!code) return { success: false, error: t('login.ssoNoCode') }
