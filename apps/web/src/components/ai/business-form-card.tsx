@@ -24,7 +24,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Button, Input, Label, TapTarget } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import type { FormResponseStatus } from '@/stores/business-forms'
@@ -237,23 +237,23 @@ export function BusinessFormCard({
           ))}
           {fold.foldNeeded ? (
             attendeesExpanded ? (
-              <button
+              <TapTarget
                 type="button"
                 className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground/70 hover:text-foreground"
                 data-attendees-collapse=""
                 onClick={() => setAttendeesExpanded(false)}
               >
                 {t(fold.collapseKey)}
-              </button>
+              </TapTarget>
             ) : (
-              <button
+              <TapTarget
                 type="button"
                 className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground/70 hover:text-foreground"
                 data-attendees-expand=""
                 onClick={() => setAttendeesExpanded(true)}
               >
                 {t(fold.expandKey, { count: fold.overflowCount })}
-              </button>
+              </TapTarget>
             )
           ) : null}
         </div>

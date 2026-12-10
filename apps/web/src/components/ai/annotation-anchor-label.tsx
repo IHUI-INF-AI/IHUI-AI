@@ -31,6 +31,7 @@ import {
   type AnnotationAnchorLabelId,
   type AnnotationAnchorState,
 } from '@ihui/shared/chat/annotation-anchors'
+import { TapTarget } from '@ihui/ui-react'
 
 export interface AnnotationAnchorLabelProps {
   /** 锚点坐标(kind + 各类坐标字段) */
@@ -138,7 +139,7 @@ export function AnnotationAnchorLabel({
             >
               {t('addToTask')}
             </button>
-            <button
+            <TapTarget
               type="button"
               onClick={() => {
                 onCancel?.(anchor)
@@ -148,8 +149,8 @@ export function AnnotationAnchorLabel({
               data-action="cancel"
             >
               {t('cancel')}
-            </button>
-            <button
+            </TapTarget>
+            <TapTarget
               type="button"
               onClick={() => {
                 onDelete?.(anchor)
@@ -159,16 +160,16 @@ export function AnnotationAnchorLabel({
               data-action="delete"
             >
               {t('delete')}
-            </button>
+            </TapTarget>
             {relabelable && (state === 'cancelled' || state === 'idle') ? (
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => run('relabel')}
                 className="rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60"
                 data-action="relabel"
               >
                 {t('relabel')}
-              </button>
+              </TapTarget>
             ) : null}
           </div>
         </>

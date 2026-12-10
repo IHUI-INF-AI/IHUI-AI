@@ -18,7 +18,7 @@ import {
   Rows2,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, CardFooter, TapTarget } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -357,7 +357,7 @@ export function InlineDiffCard({
               >
                 {t('diffHunk.stageFile')}
               </button>
-              <button
+              <TapTarget
                 type="button"
                 onClick={unstageFileHunks}
                 disabled={isApplying || partialBusy || stagedHunks.size === 0}
@@ -365,7 +365,7 @@ export function InlineDiffCard({
                 data-testid="diff-unstage-file"
               >
                 {t('diffHunk.unstageFile')}
-              </button>
+              </TapTarget>
             </>
           )}
           <span className="shrink-0 rounded-md bg-green-500/15 px-1.5 py-0.5 text-size-badge tabular-nums text-green-600">
@@ -381,7 +381,7 @@ export function InlineDiffCard({
             className="flex shrink-0 items-center gap-0.5 rounded-md bg-muted/40 p-0.5"
             data-testid="inline-diff-mode"
           >
-            <button
+            <TapTarget
               type="button"
               onClick={() => setMode('unified')}
               aria-pressed={mode === 'unified'}
@@ -395,8 +395,8 @@ export function InlineDiffCard({
             >
               <Rows2 className="h-3 w-3" aria-hidden />
               <span>{tIde('diffStats.unified')}</span>
-            </button>
-            <button
+            </TapTarget>
+            <TapTarget
               type="button"
               onClick={() => setMode('split')}
               aria-pressed={mode === 'split'}
@@ -410,13 +410,13 @@ export function InlineDiffCard({
             >
               <Columns2 className="h-3 w-3" aria-hidden />
               <span>{tIde('diffStats.split')}</span>
-            </button>
+            </TapTarget>
           </div>
           {/* D98①:单卡已审阅切换(Tooltip 给已审态文案,不占用行内空间) */}
           <Tooltip
             content={reviewed ? tIde('diffReview.markedAsViewed') : tIde('diffReview.markAsViewed')}
           >
-            <button
+            <TapTarget
               type="button"
               onClick={toggleReviewed}
               aria-label={
@@ -432,7 +432,7 @@ export function InlineDiffCard({
               data-testid="inline-diff-reviewed"
             >
               {reviewed ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-            </button>
+            </TapTarget>
           </Tooltip>
           <span
             className={cn(
@@ -495,14 +495,14 @@ export function InlineDiffCard({
                 ? t('diffComment.targetLine', { line: commentTarget.line })
                 : t('diffComment.targetFile')}
             </span>
-            <button
+            <TapTarget
               type="button"
               onClick={() => setCommentTarget(null)}
               className="shrink-0 rounded-md px-1 py-0.5 text-size-badge text-muted-foreground/70 transition-colors hover:bg-accent/40 hover:text-foreground"
               data-testid="diff-comment-close"
             >
               {t('diffComment.close')}
-            </button>
+            </TapTarget>
           </div>
           <DiffCommentPanel
             filePath={diffInfo.file_path}

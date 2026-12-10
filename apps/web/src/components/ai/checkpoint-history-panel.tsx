@@ -8,7 +8,7 @@ import * as React from 'react'
 import { History, ChevronDown, RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 import type { CheckpointScope } from '@/api/checkpoint-api'
@@ -66,7 +66,7 @@ export function CheckpointHistoryPanel({
                 ['both', t('scopeBoth')],
               ] as Array<[CheckpointScope, string]>
             ).map(([s, label]) => (
-              <button
+              <TapTarget
                 key={s}
                 type="button"
                 data-testid={`checkpoint-scope-${s}`}
@@ -79,7 +79,7 @@ export function CheckpointHistoryPanel({
                 )}
               >
                 {label}
-              </button>
+              </TapTarget>
             ))}
           </div>
         </div>

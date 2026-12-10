@@ -26,7 +26,7 @@ import {
   COMPOSER_MENU_ROW_VALUE_CLASS,
 } from '@/lib/composer-menu-row'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-import { IconButton } from '@ihui/ui-react'
+import { IconButton, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { createPortal } from 'react-dom'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
@@ -787,7 +787,7 @@ export function ContextUsageRing({
                   const topDetail = expandable ? seg.details[0] : undefined
                   return (
                     <div key={seg.key} data-testid={`context-usage-attribution-row-${seg.key}`}>
-                      <button
+                      <TapTarget
                         type="button"
                         onClick={() => expandable && toggleSegment(seg.key)}
                         disabled={!expandable}
@@ -829,7 +829,7 @@ export function ContextUsageRing({
                         <span className="w-11 shrink-0 text-right tabular-nums text-muted-foreground">
                           {seg.observed ? formatShare(seg.share) : '—'}
                         </span>
-                      </button>
+                      </TapTarget>
 
                       {!seg.observed && (
                         <p className="py-0.5 pl-6 text-size-badge leading-relaxed text-muted-foreground">

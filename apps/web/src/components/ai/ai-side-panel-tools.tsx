@@ -74,6 +74,7 @@ import { WorkspaceFolderSelector } from '@/components/ai/workspace-folder-select
 import { DispatchSubagentDialog } from '@/components/ai/dispatch-subagent-dialog'
 import type { BackgroundAgent, SwarmData } from '@/components/ai/types'
 import type { SubagentDispatch } from '@ihui/shared/subagents'
+import { TapTarget } from '@ihui/ui-react'
 
 /** Trace 面板数据由本地消息派生(AgentTraceViewer 契约) */
 interface TraceData {
@@ -821,15 +822,15 @@ export function AiSidePanelTools() {
       className="absolute inset-0 z-30 flex min-h-0 flex-col bg-shell-panel"
     >
       <div className="flex shrink-0 items-center justify-between bg-muted/30 px-3 py-2">
-        <button
+        <TapTarget
           type="button"
           data-testid="task-center-back-to-tools"
           onClick={() => setActiveTab('plan')}
           className="rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
         >
           ← {tCenter('backToTools')}
-        </button>
-        <button
+        </TapTarget>
+        <TapTarget
           type="button"
           data-testid="task-center-close"
           aria-label={tCenter('close')}
@@ -838,7 +839,7 @@ export function AiSidePanelTools() {
           className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
         >
           <X className="h-4 w-4" />
-        </button>
+        </TapTarget>
       </div>
       <div data-testid="task-center-focus" className="min-h-0 flex-1 overflow-y-auto p-3">
         <TaskCenterPanel />
@@ -867,7 +868,7 @@ export function AiSidePanelTools() {
               className="flex items-center rounded-md bg-muted p-0.5"
             >
               {(['sections', 'tabs'] as const).map((mode) => (
-                <button
+                <TapTarget
                   key={mode}
                   type="button"
                   data-testid={`task-monitor-mode-${mode}`}
@@ -881,7 +882,7 @@ export function AiSidePanelTools() {
                   )}
                 >
                   {tm(mode === 'sections' ? 'modeSections' : 'modeTabs')}
-                </button>
+                </TapTarget>
               ))}
             </div>
           </div>
@@ -902,7 +903,7 @@ export function AiSidePanelTools() {
                 className="flex gap-1 overflow-x-auto px-2 pb-1.5"
               >
                 {TAB_KEYS.map((key) => (
-                  <button
+                  <TapTarget
                     key={key}
                     type="button"
                     role="tab"
@@ -919,7 +920,7 @@ export function AiSidePanelTools() {
                     )}
                   >
                     {t(TAB_LABEL_KEY[key])}
-                  </button>
+                  </TapTarget>
                 ))}
               </div>
 

@@ -8,6 +8,7 @@ import * as React from 'react'
 import { CornerDownLeft, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
+import { TapTarget } from '@ihui/ui-react'
 
 interface DiffCommentPanelProps {
   /** 被评论文件路径(与 diffInfo.file_path 一致) */
@@ -116,7 +117,7 @@ export function DiffCommentPanel({
                   : t('diffComment.fileLevel')}
               </span>
               <span className="min-w-0 flex-1 break-words text-foreground/80">{c.comment}</span>
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => removeDiffComment(c.id)}
                 aria-label={t('diffComment.remove')}
@@ -124,7 +125,7 @@ export function DiffCommentPanel({
                 data-testid={`diff-comment-remove-${c.id}`}
               >
                 <Trash2 className="h-2.5 w-2.5" />
-              </button>
+              </TapTarget>
             </li>
           ))}
         </ul>

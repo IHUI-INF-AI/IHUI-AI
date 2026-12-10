@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { DiffHunk } from '@/lib/hunk-diff'
 import { computeHunkDiff } from '@/lib/hunk-diff'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * Hunk 级 diff 控制条(2026-09-18 立,W5:hunk 级接受/拒绝/部分应用)。
@@ -77,7 +78,7 @@ export function HunkHeader({
       <span className="shrink-0 tabular-nums text-green-500">+{hunk.added}</span>
       <span className="shrink-0 tabular-nums text-red-500">-{hunk.removed}</span>
       {/* D88:暂存 / 取消暂存 按钮(staged 后切换为还原) */}
-      <button
+      <TapTarget
         type="button"
         onClick={staged ? onUnstage : onStage}
         disabled={disabled}
@@ -92,7 +93,7 @@ export function HunkHeader({
         data-testid={`diff-hunk-stage-${hunk.id}`}
       >
         {staged ? t('diffHunk.unstageHunk') : t('diffHunk.stageHunk')}
-      </button>
+      </TapTarget>
       <span
         className={cn(
           'ml-auto inline-flex shrink-0 items-center gap-1',
@@ -147,7 +148,7 @@ export function HunkToolbar({
       className="flex flex-wrap items-center gap-2 bg-muted/30 px-3 py-2"
       data-testid="diff-hunk-toolbar"
     >
-      <button
+      <TapTarget
         type="button"
         onClick={onApplySelected}
         disabled={!canApply}
@@ -166,7 +167,7 @@ export function HunkToolbar({
             ? t('diffHunk.applyingSelected')
             : t('diffHunk.applySelected', { count: acceptedCount })}
         </span>
-      </button>
+      </TapTarget>
       <span className="shrink-0 text-size-badge text-muted-foreground/70">
         {t('diffHunk.selectedSummary', { accepted: acceptedCount, total })}
       </span>

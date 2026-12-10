@@ -22,7 +22,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { Camera, Check, ChevronDown, ImagePlus, Loader2, Send, Sparkles, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 export interface AiInputImage {
   url: string
@@ -204,7 +204,7 @@ export function AiInputBar({
 
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
-            <button
+            <TapTarget
               type="button"
               disabled={disabled || models.length === 0}
               className={cn(
@@ -217,7 +217,7 @@ export function AiInputBar({
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <span className="truncate">{selectedName}</span>
               <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            </button>
+            </TapTarget>
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content

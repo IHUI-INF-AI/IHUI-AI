@@ -50,6 +50,7 @@ import {
   type ThreeWayBlock,
   type ThreeWayMerge,
 } from '@/lib/diff-three-way'
+import { TapTarget } from '@ihui/ui-react'
 
 // ============================================================================
 // 共用行原语
@@ -111,7 +112,7 @@ function RowCommentButton({
   label: string
 }): React.JSX.Element {
   return (
-    <button
+    <TapTarget
       type="button"
       onClick={() => onComment(lineNo, text)}
       aria-label={label}
@@ -119,7 +120,7 @@ function RowCommentButton({
       data-testid={`diff-row-comment-${lineNo}`}
     >
       <MessageSquarePlus className="h-3 w-3" aria-hidden />
-    </button>
+    </TapTarget>
   )
 }
 
@@ -562,7 +563,7 @@ function ConflictPanel({
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-1">
         {SOURCE_CHOICES.map((c) => (
-          <button
+          <TapTarget
             key={c}
             type="button"
             onClick={() => onChoose(block.id, c)}
@@ -576,7 +577,7 @@ function ConflictPanel({
             data-testid={`diff-3way-choose-${c}-${block.id}`}
           >
             <span>{labels[CHOICE_LABEL_KEY[c]]}</span>
-          </button>
+          </TapTarget>
         ))}
       </div>
     </div>
@@ -711,22 +712,22 @@ export function ThreeWayMergeView({
         </span>
         {conflictTotal > 0 && (
           <>
-            <button
+            <TapTarget
               type="button"
               onClick={() => handleChooseAll('ours')}
               className="rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/60 hover:text-foreground"
               data-testid="diff-3way-all-ours"
             >
               <span>{labels.useOurs}</span>
-            </button>
-            <button
+            </TapTarget>
+            <TapTarget
               type="button"
               onClick={() => handleChooseAll('theirs')}
               className="rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/60 hover:text-foreground"
               data-testid="diff-3way-all-theirs"
             >
               <span>{labels.useTheirs}</span>
-            </button>
+            </TapTarget>
           </>
         )}
       </div>
@@ -770,7 +771,7 @@ export function ThreeWayMergeView({
             <span className="flex-1 text-size-badge text-muted-foreground">
               {t('diffViewer.mergedResult')}
             </span>
-            <button
+            <TapTarget
               type="button"
               onClick={handleCopyMerged}
               className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
@@ -778,7 +779,7 @@ export function ThreeWayMergeView({
             >
               <Copy className="h-3 w-3" aria-hidden />
               <span>{t('diffViewer.copyMerged')}</span>
-            </button>
+            </TapTarget>
           </div>
           <pre className="overflow-x-auto whitespace-pre text-size-caption text-foreground">
             {merged}

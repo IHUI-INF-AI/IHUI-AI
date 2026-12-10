@@ -32,6 +32,7 @@ import { injectionKindKey } from '@ihui/shared'
 
 import { cn } from '@/lib/utils'
 import { readFoldPolicyMode, type FoldPolicyMode } from '@/components/chat/message-list/fold-policy'
+import { TapTarget } from '@ihui/ui-react'
 
 export interface ContextAssemblyInjection {
   kind: string
@@ -70,7 +71,7 @@ function AssemblyInjectionRow({ injection }: { injection: ContextAssemblyInjecti
 
   return (
     <div data-testid={`assembly-injection-${injection.kind}`}>
-      <button
+      <TapTarget
         type="button"
         onClick={() => canExpand && setOpen((v) => !v)}
         aria-expanded={canExpand ? open : undefined}
@@ -93,7 +94,7 @@ function AssemblyInjectionRow({ injection }: { injection: ContextAssemblyInjecti
           <span className="w-3 shrink-0" aria-hidden />
         )}
         <span className="min-w-0 flex-1 truncate">{label}</span>
-      </button>
+      </TapTarget>
       {open && injection.fullText ? (
         <pre className="mx-1 mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/50 p-2 font-mono text-size-caption leading-relaxed text-muted-foreground">
           {injection.fullText}
@@ -134,7 +135,7 @@ export function ContextAssemblyBar({
       className={cn('mt-1 rounded-md border border-stroke-subtle bg-muted/30', className)}
       data-testid="context-assembly-bar"
     >
-      <button
+      <TapTarget
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
@@ -158,7 +159,7 @@ export function ContextAssemblyBar({
           )}
           aria-hidden
         />
-      </button>
+      </TapTarget>
       {open ? (
         <div className="px-1.5 pb-1" data-testid="context-assembly-panel">
           {injections.map((injection, i) => (
