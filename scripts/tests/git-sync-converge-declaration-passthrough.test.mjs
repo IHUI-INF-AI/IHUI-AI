@@ -19,6 +19,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   DECLARATION_FLAGS,
+  cliDeclarationArgs,
   declarationArgs,
   declaredTheirsDocs,
   preAdvanceLocalPreserved,
@@ -33,16 +34,20 @@ await ensureUnionModule()
 
 const argv = (...rest) => ['node', 'scripts/git-sync-converge.mjs', ...rest]
 
+// ①–⑦ 测的是**人的动作面** = cliDeclarationArgs(纯 CLI,不去重、不并持久档)。
+// 2026-12-10 修:此前这几条直接调 declarationArgs,而它在 2026-11-11 起把持久档
+// 折进了返回值 ⇒ 断言测到的是"命令行 ∪ 持久档"的合成面,七条全红而生产无罪。
+// 持久档那一层由 ⑨ 单独钉,谁的契约归谁测(§0.6 同一份实现,不两处各写一份判据)。
 test('① 六种声明旗号都转发,且保留原值', () => {
   for (const flag of DECLARATION_FLAGS) {
-    assert.deepEqual(declarationArgs(argv(flag, 'PROJECT_PLAN.md')), [flag, 'PROJECT_PLAN.md'], `${flag} 未转发`)
+    assert.deepEqual(cliDeclarationArgs(argv(flag, 'PROJECT_PLAN.md')), [flag, 'PROJECT_PLAN.md'], `${flag} 未转发`)
   }
   // 反证:声明旗号与值必须成对出现,缺一不可(只转发旗号 = 子进程拿不到路径)。
-  assert.deepEqual(declarationArgs(argv('--take-theirs-doc')), [], '只有旗号没有值时必须不转发')
+  assert.deepEqual(cliDeclarationArgs(argv('--take-theirs-doc')), [], '只有旗号没有值时必须不转发')
 })
 
 test('② 多条声明保持命令行顺序(顺序变了会改变 pending 声明的命中面)', () => {
-  const out = declarationArgs(
+  const out = cliDeclarationArgs(
     argv('--take-theirs-doc', 'AGENTS.md', '--take-ours', 'README.md', '--supersede', 'PROJECT_PLAN.md=x.json'),
   )
   assert.deepEqual(out, [
@@ -57,38 +62,49 @@ test('② 多条声明保持命令行顺序(顺序变了会改变 pending 声明
 
 test('③ 缺值不代猜:后面紧跟另一个旗号 ⇒ 该条丢弃,不编默认路径', () => {
   // 实测形态:`--take-theirs-doc --branch main` —— 人的笔误,不得被读成"声明了 --branch"。
-  assert.deepEqual(declarationArgs(argv('--take-theirs-doc', '--branch', 'main')), [])
+  assert.deepEqual(cliDeclarationArgs(argv('--take-theirs-doc', '--branch', 'main')), [])
   // 且不得因此吞掉后面那条合法声明。
-  assert.deepEqual(declarationArgs(argv('--take-theirs-doc', '--take-ours', 'README.md')), [
+  assert.deepEqual(cliDeclarationArgs(argv('--take-theirs-doc', '--take-ours', 'README.md')), [
     '--take-ours',
     'README.md',
   ])
 })
 
 test('④ 非声明旗号与裸位置参数一律不转发(含本器自己的 --dry-run/--status/--no-proxy)', () => {
-  const out = declarationArgs(argv('--dry-run', '--status', '--no-proxy', '--rounds', '3', 'main'))
+  const out = cliDeclarationArgs(argv('--dry-run', '--status', '--no-proxy', '--rounds', '3', 'main'))
   assert.deepEqual(out, [], `非声明旗号被误转发:${JSON.stringify(out)}`)
 })
 
 test('⑤ 重复声明逐条保留(去重会把"声明两次"读成"声明一次")', () => {
-  const out = declarationArgs(argv('--take-theirs-doc', 'AGENTS.md', '--take-theirs-doc', 'AGENTS.md'))
+  const out = cliDeclarationArgs(argv('--take-theirs-doc', 'AGENTS.md', '--take-theirs-doc', 'AGENTS.md'))
   assert.deepEqual(out, ['--take-theirs-doc', 'AGENTS.md', '--take-theirs-doc', 'AGENTS.md'])
 })
 
 test('⑥ 值与旗号同形的边界:值以 -- 开头一律当旗号(不接受),普通值照收', () => {
-  assert.deepEqual(declarationArgs(argv('--resolve', '--x=y')), [], '值以 -- 开头必须不转发')
-  assert.deepEqual(declarationArgs(argv('--resolve', 'a.mjs=b.txt')), ['--resolve', 'a.mjs=b.txt'])
+  assert.deepEqual(cliDeclarationArgs(argv('--resolve', '--x=y')), [], '值以 -- 开头必须不转发')
+  assert.deepEqual(cliDeclarationArgs(argv('--resolve', 'a.mjs=b.txt')), ['--resolve', 'a.mjs=b.txt'])
   // argv 前两位(mode/script)不参与判定:即便里面混进旗号字样也不得被读成声明。
-  assert.deepEqual(declarationArgs(['--take-theirs-doc', 'PROJECT_PLAN.md', '--take-ours', 'README.md']), [
+  assert.deepEqual(cliDeclarationArgs(['--take-theirs-doc', 'PROJECT_PLAN.md', '--take-ours', 'README.md']), [
     '--take-ours',
     'README.md',
   ])
 })
 
-test('⑦ declarationArgs 对非数组入参不抛(派生点可能被注入 undefined)', () => {
+test('⑦ cliDeclarationArgs 对非数组入参不抛(派生点可能被注入 undefined)', () => {
   for (const bad of [undefined, null, 'string', 0, {}]) {
-    assert.deepEqual(declarationArgs(bad), [], `入参 ${String(bad)} 抛了或不返回空数组`)
+    assert.deepEqual(cliDeclarationArgs(bad), [], `入参 ${String(bad)} 抛了或不返回空数组`)
   }
+})
+
+test('⑨ 合成层:declarationArgs = CLI ∪ 持久档(去重),两层不得互相顶掉', () => {
+  const key = 'apps/miniapp-taro/src/app.config.ts'
+  // 持久档这一层必须真被并入(文件里登记过的路径,单给 CLI 拿不到)。
+  const merged = declarationArgs(argv('--take-ours', 'README.md'))
+  assert.ok(merged.includes('--take-ours'), 'CLI 声明在合成面丢了')
+  assert.ok(merged.includes(key), '持久档没有被并入合成面(文件缺失或解析口径坏了)')
+  // 去重:同一路径 CLI 与持久档各写一次,合成面只许出现一次。
+  const twice = declarationArgs(argv('--take-theirs', key))
+  assert.equal(twice.filter((x) => x === key).length, 1, '合成面必须去重')
 })
 
 test('⑧ declaredTheirsDocs:无声明返回 null(不是空 Map),有声明按路径取键,理由不进键', () => {
