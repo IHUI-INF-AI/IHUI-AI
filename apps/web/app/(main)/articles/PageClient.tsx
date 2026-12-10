@@ -11,7 +11,6 @@ import { Newspaper } from 'lucide-react'
 import { SearchInput } from '@ihui/ui-react'
 
 import { BackButton } from '@/components/common'
-import { ContentSubnav } from '@/components/content/content-subnav'
 import { ArticlesList } from './ArticlesList'
 import { ArticlesSidebar } from './ArticlesSidebar'
 import { listArticleCategories, listArticles } from '@ihui/api-client'
@@ -65,7 +64,6 @@ export default function ArticlesPageClient() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
       <BackButton />
-      <ContentSubnav active="articles" />
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <Newspaper className="h-6 w-6 text-primary" />

@@ -31,6 +31,8 @@ interface Family {
   /** 无障碍标签 */
   ariaLabel: string
   items: FamilyItem[]
+  /** 额外的前缀(动态路由,如 /messages/:type),参与「是否属于本族」判定,不出现在导航里 */
+  extraPrefixes?: string[]
 }
 
 const FAMILIES: Family[] = [
@@ -83,6 +85,56 @@ const FAMILIES: Family[] = [
       { href: '/feature-center', label: '功能中心' },
     ],
   },
+  {
+    ariaLabel: '应用导航',
+    items: [
+      { href: '/apps', label: '我的应用' },
+      { href: '/app-square', label: '生成应用广场' },
+    ],
+  },
+  {
+    ariaLabel: '技能导航',
+    items: [
+      { href: '/ai-skills', label: 'AI 技能库' },
+      { href: '/skills/market', label: '技能市场' },
+    ],
+  },
+  {
+    ariaLabel: '社区导航',
+    items: [
+      { href: '/community', label: '社区' },
+      { href: '/plaza', label: '广场' },
+    ],
+  },
+  {
+    ariaLabel: '资讯导航',
+    items: [
+      { href: '/news', label: '行业资讯' },
+      { href: '/ai-news', label: 'AI 情报台' },
+    ],
+  },
+  {
+    ariaLabel: '内容导航',
+    items: [
+      { href: '/blog', label: '技术博客' },
+      { href: '/articles', label: 'AI 技术文章' },
+    ],
+  },
+  {
+    ariaLabel: '定价导航',
+    items: [
+      { href: '/pricing', label: '会员定价' },
+      { href: '/models-pricing', label: '模型定价' },
+    ],
+  },
+  {
+    ariaLabel: '收件箱导航',
+    items: [
+      { href: '/messages/notice', label: '站内消息' },
+      { href: '/notifications', label: '通知中心' },
+    ],
+    extraPrefixes: ['/messages'],
+  },
 ]
 
 /** 语言前缀(app/(main)/en、/ja、/ko、/zh-TW、/zh-CN 是独立目录),匹配前先剥掉 */
@@ -100,9 +152,14 @@ function matches(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
+function familyOwns(pathname: string, family: Family): boolean {
+  const prefixes = [...family.items.map((item) => item.href), ...(family.extraPrefixes ?? [])]
+  return prefixes.some((prefix) => matches(pathname, prefix))
+}
+
 function findFamily(pathname: string): Family | null {
   for (const family of FAMILIES) {
-    if (family.items.some((item) => matches(pathname, item.href))) return family
+    if (familyOwns(pathname, family)) return family
   }
   return null
 }

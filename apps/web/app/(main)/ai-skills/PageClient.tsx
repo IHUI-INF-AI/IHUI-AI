@@ -33,7 +33,6 @@ import {
   type PerSkillStats,
 } from '@ihui/api-client/endpoints/ai-skills'
 import { BackButton } from '@/components/common'
-import { SkillsSubnav } from '@/components/skills/skills-subnav'
 import { Badge } from '@/components/data'
 import { Tooltip } from '@/components/feedback'
 import {
@@ -199,7 +198,6 @@ export default function AiSkillsPageClient() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-4">
       <BackButton />
-      <SkillsSubnav active="library" />
       {/* 顶部:标题 + 统计 */}
       <header className="space-y-1">
         <div className="flex items-center justify-between gap-2">

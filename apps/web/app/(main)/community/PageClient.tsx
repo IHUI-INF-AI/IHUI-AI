@@ -31,7 +31,6 @@ import { useAgent } from '@/hooks/use-agent'
 import { apiOrThrow as api } from '@/lib/api'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { useTheme } from '@/hooks/use-theme'
-import { CommunitySubnav } from '@/components/community/community-subnav'
 
 interface BannerRow {
   id?: string | number
@@ -192,10 +191,7 @@ export default function CommunityPageClient() {
 
   return (
     <div>
-      {/* 2026-12-09:社区一级入口内保留「广场」二级页签；/plaza 页面与 URL 原样不动。 */}
-      <div className="mx-auto w-full max-w-6xl px-4 pt-4">
-        <CommunitySubnav active="home" />
-      </div>
+      {/* 「广场」页签由工作区顶部的族导航承担；/plaza 页面与 URL 原样不动。 */}
       <CommunityHomeScreen
       labels={labels}
       colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}

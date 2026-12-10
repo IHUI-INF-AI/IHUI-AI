@@ -11,7 +11,6 @@ import { Card, CardContent, Badge } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { listBlogPosts, listBlogCategories } from '@/lib/blog'
 import { BackButton } from '@/components/common'
-import { ContentSubnav } from '@/components/content/content-subnav'
 
 export const metadata: Metadata = {
   title: '技术博客',
@@ -33,7 +32,6 @@ export default async function BlogIndexPage() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
       <BackButton />
-      <ContentSubnav active="blog" />
       <header className="space-y-3 text-center min-[768px]:text-left">
         <div className="flex items-center justify-center gap-2 min-[768px]:justify-start">
           <BookOpen className="h-7 w-7 text-primary" />
