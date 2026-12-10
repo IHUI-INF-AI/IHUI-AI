@@ -3141,7 +3141,7 @@ export function AISidePanel() {
                     以为面板坏了。 */}
                 {autoCollapseNotice ? (
                   <span className="pointer-events-none absolute right-9 top-1/2 -translate-y-1/2 whitespace-nowrap text-[11px] leading-none text-muted-foreground">
-                    已收起,点 ↑ 展开
+                    {tc('autoCollapsedHint')}
                   </span>
                 ) : null}
                 {/* 向上展开按钮(2026-12-10):面板拉到接近满高会被**自动**收成这条输入条,
