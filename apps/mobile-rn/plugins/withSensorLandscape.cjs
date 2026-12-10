@@ -10,18 +10,15 @@
 // 下一次 prebuild / 换机重建就被模板洗回 `unspecified`(真机实测:旧包竖屏、页签被压成 8 字省略)。
 // app.json 的 `"orientation": "landscape"` 只能生成单向 landscape;这里补成 `sensorLandscape`,
 // 允许左右两侧横握都能用(平板/车载支架常见)。两者叠加即"永久强制横屏"。
+//
+// 变更判据不写在这里:`.MainActivity` 定位与目标值都在 `sensor-landscape-manifest.cjs` 里,
+// 那份是纯函数、被 tests/with-sensor-landscape.test.ts 直接钉住;本文件只负责挂到 mod 上。
 const { withAndroidManifest } = require('expo/config-plugins')
-
-const MAIN_ACTIVITY = '.MainActivity'
+const { setSensorLandscape } = require('./sensor-landscape-manifest.cjs')
 
 module.exports = function withSensorLandscape(config) {
   return withAndroidManifest(config, (cfg) => {
-    const application = cfg.modResults?.manifest?.application?.[0]
-    const activities = application?.activity ?? []
-    const main = activities.find((a) => a?.$?.['android:name'] === MAIN_ACTIVITY)
-    if (main) {
-      main.$['android:screenOrientation'] = 'sensorLandscape'
-    }
+    setSensorLandscape(cfg.modResults?.manifest)
     return cfg
   })
 }
