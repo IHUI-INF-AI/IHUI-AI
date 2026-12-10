@@ -343,7 +343,9 @@ export default function EduAiMarkingPage() {
                             <Icon className="h-3.5 w-3.5" />
                             {item.verdict || t('verdictUnknown')}
                           </span>
-                          <span className="ml-auto text-label tabular-nums">{`${item.score}/${result.maxScore}`}</span>
+                          <span className="ml-auto text-label tabular-nums">
+                            {t('itemScore', { score: item.score })}
+                          </span>
                         </div>
                         <p className="mt-1 whitespace-pre-wrap text-body">{item.question}</p>
                         {item.studentAnswer ? (

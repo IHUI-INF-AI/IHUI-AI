@@ -8,6 +8,7 @@
 import { FlatList, Text, TouchableOpacity, View } from 'react-native'
 import { X } from 'lucide-react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { MasterSessionRow } from './master-screen-items'
 import type { MasterSessionSummary } from './master-screen-types'
 import type { createMasterStyles } from './master-styles'
@@ -17,10 +18,11 @@ export function MasterHistorySheet({
   onClose,
   styles,
   tk,
+  mode,
   sessions,
   sessionsLoading,
   currentSessionId,
-  emptySessionsLabel,
+  emptySessionsLabel = '还没有可翻的对话。聊过一轮之后,这里会按时间排好。',
   onOpenSession,
   onDeleteSession,
 }: {
@@ -28,10 +30,11 @@ export function MasterHistorySheet({
   onClose: () => void
   styles: ReturnType<typeof createMasterStyles>
   tk: AppThemeTokens
+  mode: 'light' | 'dark'
   sessions?: MasterSessionSummary[]
   sessionsLoading: boolean
   currentSessionId: string | null
-  emptySessionsLabel: string
+  emptySessionsLabel?: string
   onOpenSession?: (sessionId: string) => void
   onDeleteSession?: (sessionId: string) => void
 }) {
@@ -64,6 +67,10 @@ export function MasterHistorySheet({
         {!sessionsLoading && (sessions?.length ?? 0) === 0 ? (
           <View style={styles.sheetEmpty}>
             <Text style={styles.sheetEmptyText}>{emptySessionsLabel}</Text>
+            <InlineAiAsk
+              prompt="我还没有历史对话,想开始第一轮,帮我看看总管能帮我做什么"
+              colorScheme={mode}
+            />
           </View>
         ) : (
           <FlatList
