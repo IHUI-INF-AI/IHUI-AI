@@ -373,14 +373,16 @@ fn clamp_to_main_client(app: &AppHandle, rect: DockRect) -> DockRect {
     }
     let x = rect.x.max(0.0);
     let y = rect.y.max(0.0);
-    // 右缘收到客户区右缘内侧一条预留间距(DOCK_RIGHT_GAP,与底部留白同值)；
-    // 上报矩形本身就更窄时不会被多扣，只在它顶到右缘时把宽度收进来。
+    // 右缘/下缘都收到客户区内侧同一条预留间距(DOCK_RIGHT_GAP 8px)，与工作区
+    // 卡片 `pr-2`/`bottom-2` 一致。只信上报矩形会在旧 chunk 或测量瞬时把页面
+    // 顶到窗口边框，这里做最后一道硬约束，任何窗口尺寸下都保留 8px。
     let right_limit = main_w - DOCK_RIGHT_GAP;
+    let bottom_limit = main_h - DOCK_RIGHT_GAP;
     DockRect {
         x,
         y,
         width: rect.width.min((right_limit - x).max(80.0)),
-        height: rect.height.min((main_h - y).max(80.0)),
+        height: rect.height.min((bottom_limit - y).max(80.0)),
     }
 }
 
