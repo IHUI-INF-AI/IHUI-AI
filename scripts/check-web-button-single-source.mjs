@@ -54,7 +54,8 @@ const ROOT = resolve(import.meta.dirname, '..')
 const TARGETS = ['apps/web/app', 'apps/web/src']
 const FILE_RE = /\.tsx$/
 // 测试/快照/工作台生成器语料不算 UI 源码面;`gen-app` 是可视化搭建器的宿主壳,同样有独立约定。
-const EXCLUDE_RE = /(\.test\.|__tests__[/\\]|[/\\]tests?[/\\]|node_modules|[/\\]dist[/\\]|\.stories\.)/
+const EXCLUDE_RE =
+  /(\.test\.|__tests__[/\\]|[/\\]tests?[/\\]|node_modules|[/\\]dist[/\\]|\.stories\.)/
 const SHAPE_RULES = {
   pad: /\bpx-\d|\bpy-\d|\bp-\d|\bpx-\[/,
   radius: /\brounded(?:-|")?|\brounded-(?:xs|sm|md|lg|xl|2xl|3xl|full|none)\b/,
@@ -63,6 +64,10 @@ const SHAPE_RULES = {
 }
 const BASE_EVIDENCE = /\bbuttonVariants\b/
 const EXEMPT_RE = /button-exempt:\s*(\S[^\n]*)?/
+// 裸 `focus-visible:outline`(后不跟 `-`):经 cn() 被 tailwind-merge 吞掉,环永远画不出来。
+// 现读全仓 382 行 / 291 文件是这个写法(多为 input/textarea 的纯字符串 className,不经 cn 侥幸能用)。
+// 新写法只许 `outline-solid` / `outline-none` 等带 style 词的形态,或直接用 FOCUS_RING_CLASS / TapTarget。
+const BARE_OUTLINE_RE = /\bfocus-visible:outline(?!-)/
 
 /** 锚点面(被审面的父面),与门 332 同一口径。 */
 const ANCHOR_REV = { head: 'HEAD^', staged: 'HEAD', worktree: 'HEAD' }
@@ -162,8 +167,24 @@ function scanTsx(rel, text, sink) {
     const hit = Object.values(SHAPE_RULES).filter((r) => r.test(cls)).length
     if (hit < 3) continue
     const line = lineAt(masked, m.index)
-    if (EXEMPT_RE.test(rawLines[line - 1] ?? '') || EXEMPT_RE.test(rawLines[line - 2] ?? '')) continue
+    if (EXEMPT_RE.test(rawLines[line - 1] ?? '') || EXEMPT_RE.test(rawLines[line - 2] ?? ''))
+      continue
     sink.push({ file: rel, line, kind: 'rawButton', value: cls.trim().slice(0, 120) })
+  }
+}
+
+/**
+ * 裸 `focus-visible:outline` 扫描(与按钮判据同一份取材面;逐行定位,豁免标记同口径)。
+ * 为什么单独成组:这 382 行不是按钮,而是 input/textarea 等聚焦控件;但同一串写法一旦进了
+ * cn(),tailwind-merge 会把它吞掉 —— 新增写法必须用 `outline-solid`。
+ */
+function scanBareOutline(rel, text, sink) {
+  const rawLines = text.split('\n')
+  const lines = maskComments(text).split('\n')
+  for (let i = 0; i < lines.length; i += 1) {
+    if (!BARE_OUTLINE_RE.test(lines[i])) continue
+    if (EXEMPT_RE.test(rawLines[i] ?? '') || EXEMPT_RE.test(rawLines[i - 1] ?? '')) continue
+    sink.push({ file: rel, line: i + 1, kind: 'bareOutline', value: lines[i].trim().slice(0, 120) })
   }
 }
 
@@ -179,7 +200,11 @@ function selfTest() {
       text: 'const A = () => <button className={cn(buttonVariants({ variant: "ghost" }))} />',
       want: 0,
     },
-    { name: '无 className ⇒ 放行', text: 'const A = () => <button type="button" onClick={f}>x</button>', want: 0 },
+    {
+      name: '无 className ⇒ 放行',
+      text: 'const A = () => <button type="button" onClick={f}>x</button>',
+      want: 0,
+    },
     {
       name: '只挂两类 ⇒ 放行(组件承载不了的细粒度)',
       text: 'const A = () => <button className="rounded-md bg-transparent">x</button>',
@@ -195,7 +220,11 @@ function selfTest() {
       text: 'const A = () => (\n  // button-exempt: 画布内浮动工具条,须按画布坐标定位\n  <button className="px-2 py-1 rounded bg-card border" />\n)',
       want: 0,
     },
-    { name: 'Button 组件不算裸 button', text: 'const A = () => <Button className="px-3 rounded bg-primary" />', want: 0 },
+    {
+      name: 'Button 组件不算裸 button',
+      text: 'const A = () => <Button className="px-3 rounded bg-primary" />',
+      want: 0,
+    },
     {
       name: '注释里的 button 不判',
       text: '// <button className="px-3 py-2 rounded bg-primary" />\nconst a = 1',
@@ -222,7 +251,40 @@ function selfTest() {
       want: 0,
     },
   ]
+  // 裸 outline 判据的正反样本(2026-12-11 立:twMerge 会吞掉裸 outline)
   let bad = 0
+  const outlineCases = [
+    {
+      name: '裸 focus-visible:outline + outline-2 ⇒ 红(会被 twMerge 吞)',
+      text: 'className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"',
+      want: 1,
+    },
+    {
+      name: 'outline-solid ⇒ 放行',
+      text: 'className="focus-visible:outline-solid focus-visible:outline-2"',
+      want: 0,
+    },
+    {
+      name: 'outline-none(明确意图) ⇒ 放行',
+      text: 'className="focus-visible:outline-none"',
+      want: 0,
+    },
+    {
+      name: '注释里的裸写法不判',
+      text: '// focus-visible:outline focus-visible:outline-2\nconst a = 1',
+      want: 0,
+    },
+  ]
+  for (const c of outlineCases) {
+    const sink = []
+    scanBareOutline('self-test.tsx', c.text, sink)
+    if (sink.length !== c.want) {
+      bad += 1
+      console.error(
+        `SELF_TEST=FAIL case=${c.name} want=${c.want} got=${sink.length} ${JSON.stringify(sink)}`,
+      )
+    }
+  }
   for (const c of cases) {
     const sink = []
     scanTsx('self-test.tsx', c.text, sink)
@@ -234,11 +296,29 @@ function selfTest() {
     }
   }
   const ratchet = [
-    { name: '棘轮:逐文件持平不判新增', now: ['a.tsx', 'a.tsx'], base: ['a.tsx', 'a.tsx'], added: 0, stock: 2 },
+    {
+      name: '棘轮:逐文件持平不判新增',
+      now: ['a.tsx', 'a.tsx'],
+      base: ['a.tsx', 'a.tsx'],
+      added: 0,
+      stock: 2,
+    },
     { name: '棘轮:存量减少不判新增', now: ['a.tsx'], base: ['a.tsx', 'a.tsx'], added: 0, stock: 1 },
-    { name: '棘轮:文件内增加判差值', now: ['a.tsx', 'a.tsx', 'a.tsx'], base: ['a.tsx'], added: 2, stock: 1 },
+    {
+      name: '棘轮:文件内增加判差值',
+      now: ['a.tsx', 'a.tsx', 'a.tsx'],
+      base: ['a.tsx'],
+      added: 2,
+      stock: 1,
+    },
     { name: '棘轮:锚点没有该文件则全算新增', now: ['b.tsx'], base: [], added: 1, stock: 0 },
-    { name: '棘轮:跨文件互不抵扣', now: ['a.tsx', 'b.tsx'], base: ['a.tsx', 'a.tsx'], added: 1, stock: 1 },
+    {
+      name: '棘轮:跨文件互不抵扣',
+      now: ['a.tsx', 'b.tsx'],
+      base: ['a.tsx', 'a.tsx'],
+      added: 1,
+      stock: 1,
+    },
   ]
   for (const c of ratchet) {
     const r = compareWithAnchor(
@@ -253,7 +333,7 @@ function selfTest() {
     }
   }
   if (bad) process.exit(1)
-  console.log(`SELF_TEST=PASS (${cases.length + ratchet.length} cases)`)
+  console.log(`SELF_TEST=PASS (${cases.length + outlineCases.length + ratchet.length} cases)`)
   process.exit(0)
 }
 
@@ -278,7 +358,11 @@ function specOf(face, rel) {
 }
 
 function main() {
-  const picked = selectFace({ staged: hasFlag('--staged'), worktree: hasFlag('--worktree'), def: 'head' })
+  const picked = selectFace({
+    staged: hasFlag('--staged'),
+    worktree: hasFlag('--worktree'),
+    def: 'head',
+  })
   if (picked.error) {
     console.error(`WEB_BUTTON_SINGLE_SOURCE=UNDETERMINED ${picked.error}`)
     process.exit(2)
@@ -292,19 +376,24 @@ function main() {
     list = listFaceFiles(ROOT, face, { paths: TARGETS })
   } catch (e) {
     if (e instanceof Undetermined) {
-      console.error(`WEB_BUTTON_SINGLE_SOURCE=UNDETERMINED 枚举被审面失败(face=${face}):${e.message}`)
+      console.error(
+        `WEB_BUTTON_SINGLE_SOURCE=UNDETERMINED 枚举被审面失败(face=${face}):${e.message}`,
+      )
       process.exit(2)
     }
     throw e
   }
   const files = list.filter((p) => FILE_RE.test(p) && !EXCLUDE_RE.test(p))
   if (files.length === 0) {
-    console.error(`WEB_BUTTON_SINGLE_SOURCE=UNDETERMINED 枚举到 0 个候选文件(face=${face}),判死不记绿`)
+    console.error(
+      `WEB_BUTTON_SINGLE_SOURCE=UNDETERMINED 枚举到 0 个候选文件(face=${face}),判死不记绿`,
+    )
     process.exit(2)
   }
 
   const texts = faceTexts(face, files)
   const judged = []
+  const outlined = []
   const unjudged = []
   for (const rel of files) {
     const text = texts.get(specOf(face, rel))
@@ -313,28 +402,42 @@ function main() {
       continue
     }
     scanTsx(rel, text, judged)
+    scanBareOutline(rel, text, outlined)
   }
   if (unjudged.length > 0) {
-    console.error(`WEB_BUTTON_SINGLE_SOURCE=UNDETERMINED (${unjudged.length} files unreadable, face=${face})`)
+    console.error(
+      `WEB_BUTTON_SINGLE_SOURCE=UNDETERMINED (${unjudged.length} files unreadable, face=${face})`,
+    )
     for (const p of unjudged.slice(0, 20)) console.error(`  ${p}`)
     process.exit(2)
   }
 
   if (fullMode) {
-    if (!judged.length) {
-      console.log(`WEB_BUTTON_SINGLE_SOURCE=PASS (全量档:0 自搓按钮, face=${face})`)
+    if (!judged.length && !outlined.length) {
+      console.log(`WEB_BUTTON_SINGLE_SOURCE=PASS (全量档:0 自搓按钮 / 0 裸 outline, face=${face})`)
       process.exit(0)
     }
-    console.error(`WEB_BUTTON_SINGLE_SOURCE=FAIL (全量档:${judged.length} 处自搓按钮, face=${face})`)
-    if (listMode) for (const v of judged) console.error(`  ${v.file}:${v.line}  ${v.value}`)
-    console.error(FIX_HINT)
+    if (judged.length) {
+      console.error(
+        `WEB_BUTTON_SINGLE_SOURCE=FAIL (全量档:${judged.length} 处自搓按钮, face=${face})`,
+      )
+      if (listMode) for (const v of judged) console.error(`  ${v.file}:${v.line}  ${v.value}`)
+      console.error(FIX_HINT)
+    }
+    if (outlined.length) {
+      console.error(
+        `FOCUS_BARE_OUTLINE=FAIL (全量档:${outlined.length} 处裸 focus-visible:outline —— 经 cn() 会被 twMerge 吞,改成 focus-visible:outline-solid 或直接用 FOCUS_RING_CLASS/TapTarget, face=${face})`,
+      )
+      if (listMode) for (const v of outlined) console.error(`  ${v.file}:${v.line}  ${v.value}`)
+    }
     process.exit(1)
   }
 
   // 棘轮:锚点 = 被审面的父面。取不到锚点面 ⇒ 未判定,绝不折成 0 基线。
   const anchorRev = ANCHOR_REV[face]
-  const anchorFiles = [...new Set(judged.map((v) => v.file))]
+  const anchorFiles = [...new Set([...judged, ...outlined].map((v) => v.file))]
   const anchorSink = []
+  const anchorOutlineSink = []
   if (anchorFiles.length > 0) {
     let anchorTexts
     try {
@@ -344,7 +447,9 @@ function main() {
       )
     } catch (e) {
       if (e instanceof Undetermined) {
-        console.error(`WEB_BUTTON_SINGLE_SOURCE=UNDETERMINED 锚点面(${anchorRev})取不到:${e.message}`)
+        console.error(
+          `WEB_BUTTON_SINGLE_SOURCE=UNDETERMINED 锚点面(${anchorRev})取不到:${e.message}`,
+        )
         process.exit(2)
       }
       throw e
@@ -354,14 +459,20 @@ function main() {
       // 锚点面没有该文件 ⇒ 基线 0(新文件,违规全算新增);null 只代表「该面没有此路径」。
       if (text === null || text === undefined) continue
       scanTsx(rel, text, anchorSink)
+      scanBareOutline(rel, text, anchorOutlineSink)
     }
   }
 
   const { increased, added, stock } = compareWithAnchor(judged, anchorSink)
-  if (added === 0) {
+  const oc = compareWithAnchor(outlined, anchorOutlineSink)
+  const outlineFail = oc.added > 0
+  if (added === 0 && !outlineFail) {
     const top = [...countByFile(judged)].sort((a, b) => b[1] - a[1]).slice(0, 8)
     console.log(
       `WEB_BUTTON_SINGLE_SOURCE=PASS (新增 0 处;存量 ${stock} 处按文件对 ${anchorRev} 棘轮只报数,不阻塞;face=${face})`,
+    )
+    console.log(
+      `FOCUS_BARE_OUTLINE=PASS (新增 0 处;存量 ${oc.stock} 处按文件对 ${anchorRev} 棘轮只报数;face=${face})`,
     )
     if (stock > 0) {
       console.log('  存量前 8 个文件(`--full` 看全量、`--list` 看明细):')
@@ -369,14 +480,32 @@ function main() {
     }
     process.exit(0)
   }
-  console.error(
-    `WEB_BUTTON_SINGLE_SOURCE=FAIL (新增 ${added} 处,锚点 ${anchorRev};另有存量 ${stock} 处只报数;face=${face})`,
-  )
-  for (const r of increased) {
-    console.error(`  ${r.file} 现 ${r.now} 处 / 锚点 ${r.anchor} 处 ⇒ 新增 ${r.added}`)
+  if (added > 0) {
+    console.error(
+      `WEB_BUTTON_SINGLE_SOURCE=FAIL (新增 ${added} 处,锚点 ${anchorRev};另有存量 ${stock} 处只报数;face=${face})`,
+    )
+    for (const r of increased) {
+      console.error(`  ${r.file} 现 ${r.now} 处 / 锚点 ${r.anchor} 处 ⇒ 新增 ${r.added}`)
+    }
+    if (listMode) for (const v of judged) console.error(`  ${v.file}:${v.line}  ${v.value}`)
+    console.error(FIX_HINT)
+  } else {
+    console.log(
+      `WEB_BUTTON_SINGLE_SOURCE=PASS (新增 0 处;存量 ${stock} 处按文件对 ${anchorRev} 棘轮只报数;face=${face})`,
+    )
   }
-  if (listMode) for (const v of judged) console.error(`  ${v.file}:${v.line}  ${v.value}`)
-  console.error(FIX_HINT)
+  if (outlineFail) {
+    console.error(
+      `FOCUS_BARE_OUTLINE=FAIL (新增 ${oc.added} 处,锚点 ${anchorRev};另有存量 ${oc.stock} 处只报数;face=${face})`,
+    )
+    for (const r of oc.increased) {
+      console.error(`  ${r.file} 现 ${r.now} 处 / 锚点 ${r.anchor} 处 ⇒ 新增 ${r.added}`)
+    }
+    if (listMode) for (const v of outlined) console.error(`  ${v.file}:${v.line}  ${v.value}`)
+    console.error(
+      '改用 focus-visible:outline-solid,或直接引 FOCUS_RING_CLASS / <TapTarget>(裸 outline 会被 tailwind-merge 吞掉)。',
+    )
+  }
   process.exit(1)
 }
 

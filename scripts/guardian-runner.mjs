@@ -7008,10 +7008,11 @@ const checks = [
     ].join('\n'),
   },
   // 343:Web 按钮单源。裸 <button> 自搓按钮外观(内边距+圆角+底色/描边+高度 ≥3 类)即红;
-  // 存量 1332 处按文件对锚点棘轮只报数,只拦本次新增。
+  // 裸 `focus-visible:outline`(会被 tailwind-merge 吞掉)同门第二判据 ⇒ 红;
+  // 存量 1325 处 / 272 处按文件对锚点棘轮只报数,只拦本次新增。
   {
     id: '343',
-    label: '🔘 Web 按钮单一基座门(裸 <button> 自搓外观即红,应走 Button/buttonVariants)',
+    label: '🔘 Web 按钮单一基座门(裸 <button> 自搓外观 / 裸 focus-visible:outline 即红)',
     script: 'check-web-button-single-source.mjs',
     args: [],
     mode: 'blocking',
@@ -7021,6 +7022,9 @@ const checks = [
       '  💡 红 = 本次改动**新增**了自搓外观的裸 <button>(同时写了内边距 + 圆角 + 底色/描边 + 高度)。',
       '     改法：用 `@ihui/ui-react` 的 <Button>，或 className={cn(buttonVariants({ variant, size }))}；',
       '     图标按钮用 <Button size="icon" variant="ghost">，不要每处自己写 h-8 w-8 rounded-md hover:bg-*。',
+      '     另：整行可点/拖拽柄/卡片本体这类「没有外观」的可点层用 <TapTarget>(不注入尺寸颜色,视觉零变化)。',
+      '     第二种红 = 新增了裸 `focus-visible:outline`(不带 -solid):经 cn() 会被 tailwind-merge 吞掉,',
+      '     环永远画不出来。写成 `focus-visible:outline-solid`,或直接引 FOCUS_RING_CLASS / <TapTarget>。',
       '     档位：逐文件对锚点棘轮，只拦本次新增；存量看全量跑 node scripts/check-web-button-single-source.mjs --full。',
       '     确有结构性理由（画布浮动工具条等）在元素上一行写 `button-exempt: <原因>`。',
       '     应急放行：HUSKY_SKIP_WEB_BUTTON_SINGLE_SOURCE=1 git commit ...（不推荐；跳过会留痕）',
@@ -8839,7 +8843,7 @@ const pushGateChecks = [
   // 343p:同上(push 面,防止绕过 pre-commit 直推)。
   {
     id: '343p',
-    label: '🔘 Web 按钮单一基座门(裸 <button> 自搓外观即红,应走 Button/buttonVariants)',
+    label: '🔘 Web 按钮单一基座门(裸 <button> 自搓外观 / 裸 focus-visible:outline 即红)',
     script: 'check-web-button-single-source.mjs',
     args: [],
     mode: 'blocking',
@@ -8848,7 +8852,8 @@ const pushGateChecks = [
     onFailHint: [
       '  💡 红 = 本次改动**新增**了自搓外观的裸 <button>(同时写了内边距 + 圆角 + 底色/描边 + 高度)。',
       '     改法：用 `@ihui/ui-react` 的 <Button>，或 className={cn(buttonVariants({ variant, size }))}；',
-      '     图标按钮用 <Button size="icon" variant="ghost">。',
+      '     图标按钮用 <Button size="icon" variant="ghost">；整行可点/拖拽柄用 <TapTarget>。',
+      '     第二种红 = 新增了裸 `focus-visible:outline`(不带 -solid),经 cn() 会被 tailwind-merge 吞掉。',
       '     档位：逐文件对锚点棘轮，只拦本次新增；存量看全量跑 node scripts/check-web-button-single-source.mjs --full。',
       '     应急放行：HUSKY_SKIP_WEB_BUTTON_SINGLE_SOURCE=1 git push ...（不推荐；跳过会留痕）',
     ].join('\n'),
