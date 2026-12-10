@@ -657,6 +657,7 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     let _ = main.eval(
         r#"
 (function () {
+  window.__ihuiDockMeasure = function () {
   try {
     var styleId = 'ihui-dock-zero-padding';
     var style = document.getElementById(styleId);
@@ -732,15 +733,17 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     var cbr = parseFloat(cs.borderRightWidth) || 0;
     var cbb = parseFloat(cs.borderBottomWidth) || 0;
     var sx = cc.left + cbl;
-    var contentTop = cc.top + cbt;
-    var sy = hostRect.top - contentTop <= 16 ? contentTop : hostRect.top;
+    // 页面 = 容器卡片内容区（边框盒）：上缘取容器自己的上沿（即工具条/地址栏下沿），
+    // 不用宿位占位块的上沿——新 UI 把标签条/地址栏换了排版后，占位块会被内容流往下
+    // 推，页面跟着下移就是"地址栏下面空一条"的根因。
+    var sy = cc.top + cbt;
     if (sy < bounds.top) sy = bounds.top;
-    // 右/下沿取面板可见边界；底部再顶到主窗视口底：面板自身还留了一条底距，
-    // 页面停在面板底上，观感就是"没贴住底、底下有条缝"。页面必须真正落到底沿。
-    var sright = bounds.right;
-    var vh = document.documentElement.clientHeight || window.innerHeight || 0;
-    var sbottom = bounds.bottom;
-    if (vh > sbottom) sbottom = vh;
+    // 右/下沿取容器内容区自身的边，再收回面板可见范围：页面与容器严丝合缝，
+    // 卡片到窗口底那条留白是卡片外边距，不归页面。
+    var sright = cc.right - cbr;
+    var sbottom = cc.bottom - cbb;
+    if (sright > bounds.right) sright = bounds.right;
+    if (sbottom > bounds.bottom) sbottom = bounds.bottom;
     if (sx < bounds.left) sx = bounds.left;
     // 遮挡裁剪：AI 会话面板等浮层比内容区 z 更高，在 DOM 里盖在宿位上。
     // 只按面板矩形铺，原生页会钻到浮层底下，只露出右半截（用户看到的就是
@@ -759,29 +762,18 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
       }
       return false;
     };
-    var _asc = function (from, to, step) {
-      for (var v = from; v <= to; v += step) { if (_hit(v, py0)) return v; }
-      return -1;
-    };
-    var py0 = Math.round((sy + sbottom) / 2);
-    var px0 = Math.round((sx + sright) / 2);
-    var L0 = Math.round(sx), R0 = Math.round(sright), T0 = Math.round(sy), B0 = Math.round(sbottom);
-    // 左/右（水平行 py0）
-    var vL = -1, vR = -1, vT = -1, vB = -1, v = 0;
-    for (v = L0; v <= R0; v += 16) { if (_hit(v, py0)) { var l0 = v; break; } }
-    for (v = R0; v >= L0; v -= 16) { if (_hit(v, py0)) { var r0 = v; break; } }
-    // 细扫 ±16 补到 2px 精度
-    vL = -1; vR = -1;
-    for (v = Math.max(L0, l0 - 16); v <= l0; v += 2) { if (_hit(v, py0)) { vL = v; break; } }
-    for (v = Math.min(R0, r0 + 16); v >= r0; v -= 2) { if (_hit(v, py0)) { vR = v; break; } }
-    // 上/下（垂直列 px0）
-    for (v = T0; v <= B0; v += 16) { if (_hit(px0, v)) { var t0 = v; break; } }
-    for (v = B0; v >= T0; v -= 16) { if (_hit(px0, v)) { var b0 = v; break; } }
-    vT = -1; vB = -1;
-    for (v = Math.max(T0, t0 - 16); v <= t0; v += 2) { if (_hit(px0, v)) { vT = v; break; } }
-    for (v = Math.min(B0, b0 + 16); v >= b0; v -= 2) { if (_hit(px0, v)) { vB = v; break; } }
-    if (vL >= 0 && vR >= 0 && vR - vL >= 80) { sx = vL; sright = vR + 1; }
-    if (vT >= 0 && vB >= 0 && vB - vT >= 80) { sy = vT; sbottom = vB + 1; }
+    // 逐点实测只用来判"整块被别的浮层盖住"（折叠态、纯 AI 面板态），绝不再用它
+    // 往里收边：收边会让页面比容器小一圈，用户看到的就是"底下/右侧一条缝"。
+    if (!_hit(Math.round((sx + sright) / 2), Math.round((sy + sbottom) / 2))) {
+      try {
+        if (window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke) {
+          window.__TAURI_INTERNALS__.invoke('embedded_browser_dock_measured', {
+            x: 0, y: 0, width: 0, height: 0, dock: false
+          }).catch(function () {});
+        }
+      } catch (e) {}
+      return;
+    }
     var isDock = panelRect.width >= window.innerWidth * 0.45;
     var target = {
       x: sx,
@@ -830,6 +822,10 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
       }).catch(function () {});
     } catch (e) {}
   } catch (e) {}
+  };
+  try { window.__ihuiDockMeasure(); } catch (e) {}
+  if (window.__ihuiDockTimer) { try { clearInterval(window.__ihuiDockTimer); } catch (e) {} }
+  window.__ihuiDockTimer = setInterval(function () { try { window.__ihuiDockMeasure(); } catch (e) {} }, 400);
 })();
 "#,
     );
