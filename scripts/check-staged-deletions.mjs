@@ -219,6 +219,12 @@ export function classifySpecifier(spec, file, p, liveSet) {
   // 别名与整仓库路径字面量这两个形态也必须走同一条"歧义放过":同 stem 的另一份实现还在审面上
   // ⇒ 引用没断(门 98 D4 规定的正确修法正是删掉这一份)。缺这一层就会与门 99 互咬。
   if (altSiblingsAlive(p, liveSet)) return null
+  // 跨目录同 basename 误撞:说明符本身就是仓内精确路径,且它在审面上指向**另一枚存活文件**
+  // ⇒ 引用的是那一枚,不是 P(2026-12-10:web 壳 tabs.tsx 与退役 RN 壳同名跨包,基名桶撞车)。
+  if (liveSet) {
+    const bareNorm = bare.replace(/^\//, '')
+    if (bareNorm !== p && liveSet.has(bareNorm)) return null
+  }
   if (bare === p || bare.replace(/^\//, '') === p) return { kind: 'path-literal', spec }
   const segs = bare.split('/').filter(Boolean)
   const parent = dirOf(p).split('/').filter(Boolean).pop()
