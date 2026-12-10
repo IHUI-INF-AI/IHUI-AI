@@ -20,7 +20,7 @@
 - [ ] G-29 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-08/dep-advisory-radar;证据:pnpm audit critical=27/high=57/moderate=45/low=10)〔同题原号 G-71〕〔同题原号 G-71 G-26〕〔同题原号 G-26〕
 - [ ] G-44 [dep-advisory] decompress 依赖安全通告(critical×4,CWE-22, CWE-59, CWE-732)可升至 >=4.2.2(登记@2026-12-07/dep-advisory-radar;证据:pnpm audit critical=8/high=49/moderate=39/low=10)
 
-- [ ] O76 总管巨组件拆分（web 已落：①MasterMyTasksPanel→my-tasks-shared.tsx（1499→1194）；②MasterCreatedAgentsPanel 收口→根 117 行 + 数据层 created-agents-data.ts 490 + 页头 created-agents-header 213／全部视图 created-agents-unified 360／弹层群 created-agents-dialogs 258 + 卡片 created-agents-card 280（1464 行全部落地）；③MasterRegistryConsole 收口→根 157 + 数据层 registry-console-data 479 + 四视图 chrome 132／definition-list 150／approval-list 175／definition-drawer 80 + 共同件 243（1241 全落地）；master 153 例全绿。余 MasterMyTasksPanel 1194 一个根组件待按同法拆（数据层+视图）；MasterChatPanel 981 别席在改不动；登记 2026-12-09，进展 2026-12-10）
+- [ ] O76 总管巨组件拆分（三个巨型根组件全部收口、均 ≤250 行：①MasterMyTasksPanel 1193→13（入口只挂载），下挂数据层 my-tasks-data 283、台账板 210／页头 92／层级 223／运行行 207／清空弹层 163／明细弹层 216／工具层 my-tasks-shared 354；②MasterCreatedAgentsPanel 1266→117，下挂数据层 created-agents-data 490／页头 213／全部视图 360／弹层群 258／卡片 280；③MasterRegistryConsole 1241→157，下挂数据层 registry-console-data 479／四视图 132·150·175·80／共同件 243；master 153 例全绿。余：四个数据/工具层仍 283–490 行未到 250 以内，下一刀该按同一套 hook 分层法继续切；MasterChatPanel 981 别席在改不动；登记 2026-12-09，进展 2026-12-10）
 
 
 
