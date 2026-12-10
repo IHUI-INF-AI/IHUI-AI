@@ -11,11 +11,14 @@
  *
  * 数据由宿主注入（memory.groups），本文件不碰网络：与智能体/任务抽屉同一条约定。
  */
+import { useState } from 'react'
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
-import { Brain, RefreshCw, X } from 'lucide-react-native'
+import { Input } from '@ihui/ui-native'
+import { Brain, RefreshCw, Search, X } from 'lucide-react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterMemoryGroup } from './master-screen-types'
+import { filterMemoryGroups } from './use-master-memory'
 
 const PER_GROUP_LIMIT = 6
 
@@ -42,13 +45,17 @@ export function MasterMemorySheet({
   titleLabel?: string
   emptyLabel?: string
 }) {
+  // 记忆会越攒越多:只分组不搜索,找一条旧约定要一路翻。搜索在本地做,不再打接口。
+  const [keyword, setKeyword] = useState('')
   if (!open) return null
-  const total = groups.reduce((sum, group) => sum + group.items.length, 0)
+  const allTotal = groups.reduce((sum, group) => sum + group.items.length, 0)
+  const visibleGroups = filterMemoryGroups(groups, keyword)
+  const total = visibleGroups.reduce((sum, group) => sum + group.items.length, 0)
+  const filtering = keyword.trim().length > 0
 
   return (
     <>
       <TouchableOpacity
-        activeOpacity={0.6}
         style={styles.sheetBackdrop}
         onPress={onClose}
         accessibilityRole="button"
@@ -59,11 +66,14 @@ export function MasterMemorySheet({
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
             <Brain size={16} color={tk.text.secondary} />
             <Text style={styles.sheetTitle}>{titleLabel}</Text>
-            {total > 0 ? <Text style={styles.sheetHint}>{`${total} 条`}</Text> : null}
+            {allTotal > 0 ? (
+              <Text style={styles.sheetHint}>
+                {filtering ? `${total} / ${allTotal} 条` : `${allTotal} 条`}
+              </Text>
+            ) : null}
           </View>
           {onRefresh ? (
             <TouchableOpacity
-              activeOpacity={0.6}
               style={styles.headerAction}
               onPress={onRefresh}
               disabled={loading}
@@ -74,7 +84,6 @@ export function MasterMemorySheet({
             </TouchableOpacity>
           ) : null}
           <TouchableOpacity
-            activeOpacity={0.6}
             style={styles.headerAction}
             onPress={onClose}
             accessibilityRole="button"
@@ -84,19 +93,42 @@ export function MasterMemorySheet({
           </TouchableOpacity>
         </View>
 
+        {allTotal > 0 ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+            <Search size={14} color={tk.text.tertiary} />
+            <View style={{ flex: 1 }}>
+              <Input value={keyword} onChangeText={setKeyword} placeholder="搜记忆内容" />
+            </View>
+            {keyword ? (
+              <TouchableOpacity
+                onPress={() => setKeyword('')}
+                accessibilityRole="button"
+                accessibilityLabel="清空搜索"
+              >
+                <X size={14} color={tk.text.tertiary} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
+
         {error ? <Text style={styles.sheetHint}>{`读取失败：${error}`}</Text> : null}
-        {!error && loading && total === 0 ? (
+        {!error && loading && allTotal === 0 ? (
           <Text style={styles.sheetHint}>正在取记忆…</Text>
         ) : null}
-        {!error && !loading && total === 0 ? (
+        {!error && !loading && allTotal === 0 ? (
           <View style={styles.sheetEmpty}>
             <Text style={styles.sheetEmptyText}>{emptyLabel}</Text>
+          </View>
+        ) : null}
+        {!error && allTotal > 0 && total === 0 ? (
+          <View style={styles.sheetEmpty}>
+            <Text style={styles.sheetEmptyText}>{`没有匹配「${keyword.trim()}」的记忆`}</Text>
           </View>
         ) : null}
 
         {total > 0 ? (
           <ScrollView style={styles.sheetList} contentContainerStyle={styles.sheetListContent}>
-            {groups.map((group) => (
+            {visibleGroups.map((group) => (
               <View key={group.scope} style={{ marginBottom: 14 }}>
                 <View
                   style={{

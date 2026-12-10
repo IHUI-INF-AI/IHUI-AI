@@ -43,6 +43,26 @@ export function groupMemoryRows(rows: MemoryRow[]): MasterMemoryGroup[] {
   return [...buckets.values()].sort((a, b) => b.items.length - a.items.length)
 }
 
+/** 按关键词筛记忆：命中条目原文或分组名即保留；某组被筛空就整组收起。 */
+export function filterMemoryGroups(
+  groups: MasterMemoryGroup[],
+  keyword: string,
+): MasterMemoryGroup[] {
+  const needle = keyword.trim().toLowerCase()
+  if (!needle) return groups
+  return groups
+    .map((group) => {
+      const groupHit = group.label.toLowerCase().includes(needle)
+      return {
+        ...group,
+        items: groupHit
+          ? group.items
+          : group.items.filter((item) => item.text.toLowerCase().includes(needle)),
+      }
+    })
+    .filter((group) => group.items.length > 0)
+}
+
 export function useMasterMemory(request?: MasterRequest) {
   const [groups, setGroups] = useState<MasterMemoryGroup[]>([])
   const [loading, setLoading] = useState(false)

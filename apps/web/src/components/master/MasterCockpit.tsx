@@ -4,7 +4,7 @@
 
 'use client'
 
-/* eslint-disable jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-static-element-interactions -- 总管弹层沿用「点遮罩关闭」与 Persona 同款写法，Esc 与右上关闭按钮均已补，骨架沿用存量，不改交互范式 */
+ 
 
 /**
  * 总管驾驶舱（2026-12-09 立）。
@@ -24,6 +24,8 @@ import { MasterPulseRail } from './MasterPulseRail'
 import { MasterRegistryConsole, type ConsoleView } from './MasterRegistryConsole'
 import { MasterCockpitHeader, type CockpitPane } from './master-cockpit-header'
 import { MasterMemoryDialog, MasterPersonaDialog } from './master-cockpit-dialogs'
+import { MasterPaneHandle } from './master-pane-handle'
+import { usePaneResize } from './use-pane-resize'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterPersona } from '@/hooks/use-master-persona'
 import { cn } from '@/lib/utils'
@@ -34,6 +36,9 @@ export function MasterCockpit() {
   const [personaOpen, setPersonaOpen] = React.useState(false)
   const [memoryOpen, setMemoryOpen] = React.useState(false)
   const { persona, save: savePersona } = useMasterPersona()
+  // 栏宽可拖(2026-12-11):两侧宽度记在本地,大屏不必被迫接受 400/320 的固定比例。
+  const panesRef = React.useRef<HTMLDivElement>(null)
+  const { widths, beginDrag, onPointerMove, endDrag, reset, nudge } = usePaneResize(panesRef)
 
   // Esc 收起偏好/记忆弹层：只靠点遮罩关，键盘用户会被困在弹层里。
   React.useEffect(() => {
@@ -63,10 +68,20 @@ export function MasterCockpit() {
         onOpenLightMaster={openLightMaster}
       />
 
-      <div className="flex min-h-0 flex-1 gap-3 px-3 pb-3">
+      <div
+        ref={panesRef}
+        data-master-panes=""
+        className="flex min-h-0 flex-1 gap-3 px-3 pb-3"
+        style={
+          {
+            '--pane-left': `${widths.left}px`,
+            '--pane-right': `${widths.right}px`,
+          } as React.CSSProperties
+        }
+      >
         <section
           className={cn(
-            'flex min-h-0 w-full shrink-0 flex-col overflow-hidden rounded-xl border border-master-soft-4 bg-master-surface lg:w-[400px]',
+            'flex min-h-0 w-full shrink-0 flex-col overflow-hidden rounded-xl border border-master-line-2 bg-master-surface lg:w-[var(--pane-left)]',
             pane !== 'chat' && 'max-lg:hidden',
           )}
           aria-label="总管对话"
@@ -74,9 +89,19 @@ export function MasterCockpit() {
           <MasterChatPanel />
         </section>
 
+        <MasterPaneHandle
+          side="left"
+          value={widths.left}
+          onPointerDown={beginDrag('left')}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onReset={reset}
+          onNudge={nudge}
+        />
+
         <section
           className={cn(
-            'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-master-soft-4 bg-master-surface',
+            'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-master-line-2 bg-master-surface',
             pane !== 'agents' && 'max-lg:hidden',
           )}
           aria-label="智能体库"
@@ -84,7 +109,22 @@ export function MasterCockpit() {
           <MasterCreatedAgentsPanel className="rounded-xl" />
         </section>
 
-        <aside className={cn('w-full shrink-0 lg:w-[320px]', pane !== 'pulse' && 'max-lg:hidden')}>
+        <MasterPaneHandle
+          side="right"
+          value={widths.right}
+          onPointerDown={beginDrag('right')}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onReset={reset}
+          onNudge={nudge}
+        />
+
+        <aside
+          className={cn(
+            'w-full shrink-0 lg:w-[var(--pane-right)]',
+            pane !== 'pulse' && 'max-lg:hidden',
+          )}
+        >
           <MasterPulseRail onOpen={(view) => setOpsView(view)} />
         </aside>
       </div>
@@ -103,7 +143,7 @@ export function MasterCockpit() {
               <div className="flex items-center gap-2">
                 <Link
                   href="/workspace"
-                  className="text-[11px] text-master-ink-subtle underline-offset-2 hover:underline"
+                  className="text-caption text-master-ink-subtle underline-offset-2 hover:underline"
                 >
                   回工作空间
                 </Link>
