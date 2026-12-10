@@ -13,7 +13,7 @@
 // 会话数据源复用移动端既有 listConversations(与 ChatScreen/HomeScreen 同一接口)。
 // 屏体形态对齐 ApiKeysScreen:自包含 RN 组件 + tokens 样式表,不依赖共享层插槽。
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -52,7 +52,8 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 import type { DeviceTaskExecutionPayload, DeviceTaskFileDiff } from '@ihui/types'
-import { tokens } from '../theme/active-tokens'
+import { TextField } from '@ihui/rn-app'
+import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { appAlert } from '../components/BottomPops'
@@ -115,7 +116,6 @@ export default function DevicesScreen() {
   const [delegating, setDelegating] = useState<string | null>(null)
   // G2:委派指令(留空 = 服务端取该会话最后一条 user 消息)
   const [delegatePrompt, setDelegatePrompt] = useState('')
-  const [promptFocused, setPromptFocused] = useState(false)
   // G4:改动先审(执行端跑完把文件级 diff 推上来,逐文件收下/回退)
   const [reviewDiff, setReviewDiff] = useState(false)
   /** 正在审阅的改动(taskId + 文件表 + 勾选集合 + 展开的 patch) */
@@ -487,12 +487,11 @@ export default function DevicesScreen() {
                       <Text style={styles.panelTitle}>
                         {t('devices.delegatePickHint', { name: device.name })}
                       </Text>
-                      <TextInput
-                        style={[styles.input, promptFocused ? styles.inputFocused : null]}
+                      <TextField
+                        colorScheme={currentRnTheme()}
+                        style={styles.input}
                         value={delegatePrompt}
                         onChangeText={setDelegatePrompt}
-                        onFocus={() => setPromptFocused(true)}
-                        onBlur={() => setPromptFocused(false)}
                         placeholder={t('devices.delegatePromptPlaceholder')}
                         placeholderTextColor={tokens.text.secondary}
                         autoCapitalize="none"
@@ -890,8 +889,6 @@ function makeStyles() {
       fontSize: rnType.bodySm.size,
       color: tokens.text.primary,
     },
-    // 聚焦换色不换宽(门 212):墨档是"描边不得取墨"的唯一例外位,只在此条件形态出现
-    inputFocused: { borderColor: tokens.text.primary },
     convRow: {
       flexDirection: 'row',
       alignItems: 'center',

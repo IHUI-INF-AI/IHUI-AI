@@ -184,6 +184,7 @@ export function VerifyCodeModal({
                   永不产生可见描边,聚焦视觉由上方 6 个格子的 isFocused 档承担
                   (boxFocused 已对齐墨档);故不改套共享 TextField —— 套了也没有
                   任何像素可见,反而给注册表添一个假输入框。 */}
+              {/* input-exempt: 隐藏键盘接收器(1×1、opacity 0,聚焦视觉由上方格子承担),见文件头注 */}
               <TextInput
                 ref={hiddenInputRef}
                 value={fullCode}
