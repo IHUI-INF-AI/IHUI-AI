@@ -343,6 +343,7 @@
     "webSsoNotSupported": "웹 미리보기는 원클릭 인증 로그인을 지원하지 않습니다. 모바일 앱 사용을 아래에 계정 비밀번호로 로그인하세요",
     "ssoCancelled": "사용자가 인증을 취소했습니다",
     "ssoOpenFailed": "로그인 페이지를 열 수 없습니다. 기기 브라우저(Chrome 맞춤 탭 지원 필요)를 확인하거나 계정/비밀번호로 로그인하세요.",
+    "ssoExternalWaiting": "로그인 페이지를 시스템 브라우저에서 열었습니다. 완료되면 이 앱으로 자동 돌아옵니다.",
     "ssoNoCode": "SSO 리다이렉트에 code가 없습니다",
     "ssoTokenFail": "SSO token 교환에 실패했습니다",
     "carrierNotConfigured": "통신사 원클릭 로그인 미설정, 문자 인증 로그인으로 전환했습니다",

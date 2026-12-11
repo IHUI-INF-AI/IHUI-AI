@@ -343,6 +343,7 @@
     "webSsoNotSupported": "Web preview does not support one-click authorized login; use the mobile app, or sign in below with account and password",
     "ssoCancelled": "Authorization cancelled",
     "ssoOpenFailed": "Unable to open the sign-in page. Check the device browser (Chrome Custom Tabs required), or sign in with account password / verification code.",
+    "ssoExternalWaiting": "Login page opened in your system browser. It will return here automatically when done — please continue there.",
     "ssoNoCode": "SSO redirect did not include a code",
     "ssoTokenFail": "SSO token exchange failed",
     "carrierNotConfigured": "Carrier one-click login is not configured; switched to SMS code login",
