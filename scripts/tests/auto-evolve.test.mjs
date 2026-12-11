@@ -1271,8 +1271,10 @@ test('Ⓚc 接线锁:真闸门真用了 {sessionModel},两处填充真传值(§0
   // (备用模型那一档),按字面量只数得到 1 处。改成认"值里含 gates.sessionModel"的填充点。
   // 2026-12-11 再修:--probe 那处已升级为 `preferredSessionModel(gates, …)`(换腿健忘窗),
   // 不再裸取 gates.sessionModel ⇒ 旧正则只剩 1 处、恒红。两型都认。
+  // 2026-12-11 三修:probe 改为逐腿循环后,填充值成了循环变量 `leg`(腿序由 preferredSessionModel
+  // 定,再按 poolFallbackModels 补)—— 值不再是"含 gates.sessionModel 的表达式",三型一起认。
   const WIRE_RE =
-    /sessionModel:\s*(?:[^,\n]*gates\.sessionModel|preferredSessionModel\(\s*gates)/g
+    /sessionModel:\s*(?:[^,\n]*gates\.sessionModel|preferredSessionModel\(\s*gates|leg\s*[,}])/g
   const wired = (src.match(WIRE_RE) ?? []).length
   assert.ok(wired >= 2, `填充点只 ${wired} 处:--probe 或真派发有一处没接`)
   const mutant = 'fillTemplate(resolved, { promptFile, ticketLine, ticketKey })'
