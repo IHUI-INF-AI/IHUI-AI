@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Receipt, TrendingUp, TrendingDown, Wallet } from 'lucide-react'
-import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
+import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue, Button } from '@ihui/ui-react'
 
 import { BillingSummaryCards } from './BillingSummaryCards'
 import { BillingRecordsTable } from './BillingRecordsTable'
@@ -18,15 +18,26 @@ import { BackButton } from '@/components/common'
 
 export default function AdminApiPlatformBillingPage() {
   const t = useTranslations('adminApiBilling')
+  const tc = useTranslations('common')
   const [type, setType] = React.useState('all')
   const [status, setStatus] = React.useState('all')
 
-  const { data: summary } = useQuery({
+  const {
+    data: summary,
+    isLoading: summaryLoading,
+    isError: summaryError,
+    refetch: refetchSummary,
+  } = useQuery({
     queryKey: ['admin', 'api-platform', 'billing', 'summary'],
     queryFn: () => api<BillingSummary>('/api/admin/api-platform/billing/summary'),
   })
 
-  const { data: records = [], isLoading } = useQuery({
+  const {
+    data: records = [],
+    isLoading,
+    isError: recordsError,
+    refetch: refetchRecords,
+  } = useQuery({
     queryKey: ['admin', 'api-platform', 'billing', type, status],
     queryFn: () => {
       const qs = new URLSearchParams()
@@ -38,26 +49,34 @@ export default function AdminApiPlatformBillingPage() {
     },
   })
 
+  const summaryValue = (value: number): number | null =>
+    summaryLoading || summaryError || !summary ? null : value
+
   const cards = [
     {
       label: t('totalRecharge'),
-      value: summary?.totalRecharge ?? 0,
+      value: summaryValue(summary?.totalRecharge ?? 0),
       icon: TrendingUp,
       cls: 'text-emerald-600',
     },
     {
       label: t('totalConsume'),
-      value: summary?.totalConsume ?? 0,
+      value: summaryValue(summary?.totalConsume ?? 0),
       icon: TrendingDown,
       cls: 'text-amber-600',
     },
     {
       label: t('totalRefund'),
-      value: summary?.totalRefund ?? 0,
+      value: summaryValue(summary?.totalRefund ?? 0),
       icon: Receipt,
       cls: 'text-red-600',
     },
-    { label: t('balance'), value: summary?.balance ?? 0, icon: Wallet, cls: 'text-primary' },
+    {
+      label: t('balance'),
+      value: summaryValue(summary?.balance ?? 0),
+      icon: Wallet,
+      cls: 'text-primary',
+    },
   ]
 
   return (
@@ -70,6 +89,15 @@ export default function AdminApiPlatformBillingPage() {
         </h1>
         <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
+
+      {summaryError ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-body text-amber-700">
+          <span>{tc('loadFailed')}</span>
+          <Button variant="outline" size="sm" onClick={() => void refetchSummary()}>
+            {tc('retry')}
+          </Button>
+        </div>
+      ) : null}
 
       <BillingSummaryCards cards={cards} />
 
@@ -98,7 +126,12 @@ export default function AdminApiPlatformBillingPage() {
         </Select>
       </div>
 
-      <BillingRecordsTable list={records} isLoading={isLoading} />
+      <BillingRecordsTable
+        list={records}
+        isLoading={isLoading}
+        isError={recordsError}
+        onRetry={() => void refetchRecords()}
+      />
     </div>
   )
 }

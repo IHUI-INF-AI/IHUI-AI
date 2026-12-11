@@ -8,10 +8,11 @@ import * as React from 'react'
 import { bizDayKey, bizDaysAgoKey, bizMonthDayLabel, bizTodayKey } from '@/lib/biz-day'
 import { useQuery } from '@tanstack/react-query'
 import { Bell, Megaphone, Mail, Sparkles, Loader2, TrendingUp } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { eduApi } from '@/lib/edu'
 import { StatCard } from '@/components/data'
 import { LineChart } from '@/components/charts'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
 
 interface NotifItem {
@@ -46,18 +47,34 @@ function buildTrend(items: NotifItem[]): { labels: string[]; data: number[] } {
 }
 
 export default function MessageOverviewPage() {
+  const tc = useTranslations('common')
   const todayStr = bizTodayKey()
 
-  const { data: notifData, isLoading: ln } = useQuery({
+  const {
+    data: notifData,
+    isLoading: ln,
+    isError: notifError,
+    refetch: refetchNotif,
+  } = useQuery({
     queryKey: ['msg-overview', 'notifications'],
     queryFn: () => eduApi<PageList<NotifItem>>('/api/notifications?pageSize=100'),
   })
-  const { data: annData, isLoading: la } = useQuery({
+  const {
+    data: annData,
+    isLoading: la,
+    isError: annError,
+    refetch: refetchAnn,
+  } = useQuery({
     queryKey: ['msg-overview', 'announcements'],
     queryFn: () =>
       eduApi<PageList<unknown>>('/api/admin/messages/announcements?includeUnpublished=true'),
   })
-  const { data: letterData, isLoading: ll } = useQuery({
+  const {
+    data: letterData,
+    isLoading: ll,
+    isError: letterError,
+    refetch: refetchLetter,
+  } = useQuery({
     queryKey: ['msg-overview', 'private-letters'],
     queryFn: () => eduApi<PageList<unknown>>('/api/admin/private-letters?pageSize=100'),
   })
@@ -70,20 +87,34 @@ export default function MessageOverviewPage() {
   const trend = React.useMemo(() => buildTrend(notifList), [notifList])
 
   const cards = [
-    { title: '通知总数', value: notifData?.total ?? notifList.length, icon: Bell, loading: ln },
+    {
+      title: '通知总数',
+      value: notifData?.total ?? notifList.length,
+      icon: Bell,
+      loading: ln,
+      error: notifError,
+    },
     {
       title: '公告总数',
       value: annData?.total ?? annData?.list?.length ?? 0,
       icon: Megaphone,
       loading: la,
+      error: annError,
     },
     {
       title: '私信总数',
       value: letterData?.total ?? letterData?.list?.length ?? 0,
       icon: Mail,
       loading: ll,
+      error: letterError,
     },
-    { title: '今日新增通知', value: todayNew, icon: Sparkles, loading: ln },
+    {
+      title: '今日新增通知',
+      value: todayNew,
+      icon: Sparkles,
+      loading: ln,
+      error: notifError,
+    },
   ]
 
   return (
@@ -99,12 +130,29 @@ export default function MessageOverviewPage() {
           <StatCard
             key={c.title}
             title={c.title}
-            value={c.loading ? '—' : c.value}
+            value={c.loading || c.error ? '—' : c.value}
             icon={c.icon}
             loading={c.loading}
           />
         ))}
       </div>
+
+      {notifError || annError || letterError ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-body text-amber-700">
+          <span>{tc('loadFailed')}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              if (notifError) void refetchNotif()
+              if (annError) void refetchAnn()
+              if (letterError) void refetchLetter()
+            }}
+          >
+            {tc('retry')}
+          </Button>
+        </div>
+      ) : null}
 
       <Card>
         <CardHeader className="pb-2">
@@ -118,6 +166,13 @@ export default function MessageOverviewPage() {
             <div className="flex items-center justify-center py-10 text-muted-foreground">
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
               加载中...
+            </div>
+          ) : notifError ? (
+            <div className="flex flex-col items-center justify-center gap-2 py-10 text-muted-foreground">
+              <span>{tc('loadFailed')}</span>
+              <Button variant="outline" size="sm" onClick={() => void refetchNotif()}>
+                {tc('retry')}
+              </Button>
             </div>
           ) : (
             <LineChart data={trend.data} xAxis={trend.labels} height={260} smooth />
