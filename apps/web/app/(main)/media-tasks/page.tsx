@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
-import { Button } from '@ihui/ui-react'
+import { Button, SelectableChip } from '@ihui/ui-react'
 import { AuthGatePrompt, ListPager } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -383,36 +383,28 @@ export default function MediaTasksPage() {
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex flex-wrap gap-1">
               {statusFilters.map((f) => (
-                <button
+                <SelectableChip
                   key={f.key}
-                  type="button"
+                  size="sm"
+                  className="px-2.5 py-1 text-label"
+                  selected={statusFilter === f.key}
                   onClick={() => switchFilter(setStatusFilter)(f.key)}
-                  className={cn(
-                    'rounded-md border px-2.5 py-1 text-label transition-colors',
-                    statusFilter === f.key
-                      ? 'border-stroke-selected bg-primary/10 text-primary'
-                      : 'border-stroke-subtle text-muted-foreground hover:bg-muted/40',
-                  )}
                 >
                   {f.label}
-                </button>
+                </SelectableChip>
               ))}
             </div>
             <div className="flex flex-wrap gap-1">
               {kindFilters.map((f) => (
-                <button
+                <SelectableChip
                   key={f.key}
-                  type="button"
+                  size="sm"
+                  className="px-2.5 py-1 text-label"
+                  selected={kindFilter === f.key}
                   onClick={() => switchFilter(setKindFilter)(f.key)}
-                  className={cn(
-                    'rounded-md border px-2.5 py-1 text-label transition-colors',
-                    kindFilter === f.key
-                      ? 'border-stroke-selected bg-primary/10 text-primary'
-                      : 'border-stroke-subtle text-muted-foreground hover:bg-muted/40',
-                  )}
                 >
                   {f.label}
-                </button>
+                </SelectableChip>
               ))}
             </div>
           </div>
