@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T07:33:42.970Z",
-  "fileCount": 1153,
+  "generatedAt": "2026-12-11T07:41:44.097Z",
+  "fileCount": 1155,
   "rules": [
     {
       "id": "R1",
@@ -58,6 +58,11 @@
       "id": "R11",
       "label": "直接调 console.*(日志无唯一出口、按环境调不了档)",
       "fix": "日志走 @ihui/ui-native 的 log.warn / log.error / log.info(签名与 console 一致,生产只留 warn/error)"
+    },
+    {
+      "id": "R12",
+      "label": "Dimensions.get 静态取屏高(分屏/折叠屏后不跟着变)",
+      "fix": "弹层/限高容器用 @ihui/ui-native 的 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.*),比例只在该表定义"
     }
   ],
   "totals": {
@@ -71,7 +76,8 @@
     "R8": 0,
     "R9": 0,
     "R10": 0,
-    "R11": 0
+    "R11": 0,
+    "R12": 0
   },
   "files": {
     "R1": {},
@@ -84,6 +90,7 @@
     "R8": {},
     "R9": {},
     "R10": {},
-    "R11": {}
+    "R11": {},
+    "R12": {}
   }
 }

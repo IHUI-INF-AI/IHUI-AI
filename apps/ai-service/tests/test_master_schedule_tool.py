@@ -41,6 +41,8 @@ class FakeScheduler:
         owner_user_id: str | None = None,
     ) -> dict[str, Any]:
         self.list_calls.append({"conversation_id": conversation_id, "owner_user_id": owner_user_id})
+        if self.stub:
+            return {"ok": True, "tasks": [], "count": 0, "stub": True}
         tasks = [
             task
             for task in self.tasks.values()
@@ -331,4 +333,15 @@ async def test_stub_scheduler_is_not_reported_as_created(fake_scheduler: FakeSch
     assert envelope["ok"] is False
     assert envelope["error"]["code"] == "SCHEDULER_UNAVAILABLE"
     assert "不会响" in envelope["error"]["message"]
+
+
+@pytest.mark.asyncio
+async def test_stub_scheduler_list_is_not_reported_as_empty(fake_scheduler: FakeScheduler) -> None:
+    # stub 模式列表恒空 —— 报「0 条」等于骗用户一件都没建过。
+    fake_scheduler.stub = True
+    tool = MasterScheduleTool()
+    envelope = await tool.handle({"action": "list"}, user_id="user-1")
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "SCHEDULER_UNAVAILABLE"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

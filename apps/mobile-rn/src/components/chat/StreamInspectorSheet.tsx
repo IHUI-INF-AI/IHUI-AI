@@ -14,7 +14,7 @@
  * 关闭面板即停采集,避免后台静默累积对话原文。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Dimensions, FlatList, Share, StyleSheet, Text, View } from 'react-native'
+import { FlatList, Share, StyleSheet, Text, View } from 'react-native'
 import { AppModal } from '../common/AppModal'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -32,6 +32,9 @@ import { Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { CategoryMenu, EmptyState } from '@ihui/rn-app'
+
+import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
+import { useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
 import { useTheme } from '../../context/ThemeContext'
 import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../../theme/glass-bar-surface'
 import { GlassSheen } from '../GlassSheen'
@@ -53,6 +56,8 @@ export interface StreamInspectorSheetProps {
 
 export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamInspectorSheetProps) {
   const { resolvedTheme } = useTheme()
+  // 弹层高度单一出口(R12):不在 StyleSheet 里写 Dimensions.get —— 那个值取一次就定死
+  const sheetMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)
   const [on, setOn] = useState(false)
   const [frames, setFrames] = useState<readonly RawStreamFrame[]>([])
   const [total, setTotal] = useState(0)
@@ -131,7 +136,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
   return (
     <AppModal visible={visible} variant="slide" statusBarTranslucent={false} onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, sheetMaxStyle]}>
           {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
           <GlassSheen variant="sheet" />
           <View style={styles.header}>
@@ -296,7 +301,7 @@ const styles = StyleSheet.create({
     backgroundColor: GLASS_MODAL_SCRIM,
   },
   sheet: {
-    maxHeight: Dimensions.get('window').height * 0.88,
+    maxHeight: undefined, // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull) 叠加
     // 2026-12-09 统一玻璃弹层(底部 sheet):冷调玻璃底 + 上沿圆角 + 外投影,不自写底色
     ...GLASS_SHEET_SURFACE,
     paddingHorizontal: rnSpacing.md,

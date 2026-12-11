@@ -25,6 +25,7 @@
  *   R9 <Image source={{uri}}   → 远程图走 AppImage(失败自动换同尺寸占位块)
  *   R10 <KeyboardAvoidingView  → 键盘避让走 KeyboardAware(iOS padding / 安卓交给 adjustResize)
  *   R11 console.*              → 日志走 log(变参签名一致,开发全开 / 生产只留 warn·error)
+ *   R12 Dimensions.get         → 弹层高度走 useDialogMaxHeightStyle + DIALOG_HEIGHT_RATIOS
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -202,7 +203,61 @@ const RULES = [
     count: countBareConsole,
     fix: '日志走 @ihui/ui-native 的 log.warn / log.error / log.info(签名与 console 一致,生产只留 warn/error)',
   },
+  {
+    id: 'R12',
+    label: 'Dimensions.get 静态取屏高(分屏/折叠屏后不跟着变)',
+    // 2026-12-11 立:弹层高度早就有了唯一出口(lib/dialog-geometry 的比例表 + hook),
+    // 但三处弹层仍在 StyleSheet 里写 `Dimensions.get('window').height * 0.8/0.88` ——
+    // 模块级只取一次:分屏、折叠屏展开、小窗化之后可视高度变了,弹层高度不跟;
+    // 而且 0.88 这个比例在档位表里根本查不到(0.8 有 tall 档、0.85 有 extraTall 档)。
+    // 唯一出口 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.*)(已在 @ihui/ui-native 共享底座)。
+    // 不算的三种:设备指纹(要静态 screen 尺寸)、锁横屏端内的矮屏判定(TabBar.styles)、
+    // 行内留痕 `dimension-exempt: 原因`(如列表项卡片限高,不是弹层)。
+    count: countBareDimensions,
+    fix: '弹层/限高容器用 @ihui/ui-native 的 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.*),比例只在该表定义',
+  },
 ]
+
+/**
+ * R12 文件级白名单:这两处取静态尺寸是对的,换掉反而错。
+ * - device-fingerprint.ts:设备指纹要的就是"当前屏幕客观尺寸",响应式变化不是它的事
+ * - TabBar.styles.ts:App 锁横屏,矮屏判定在横屏下即短边,注释已写明无需订阅旋转
+ */
+const DIMENSION_WHITELIST = new Set([
+  'apps/mobile-rn/src/lib/device-fingerprint.ts',
+  'apps/mobile-rn/src/components/TabBar.styles.ts',
+])
+
+/**
+ * R12 专用计数:`Dimensions.get(` 静态取尺寸。
+ * 调用上方 8 行内写 `dimension-exempt: 原因` 留痕放行;注释里的说明文字不算。
+ */
+function countBareDimensions(text, rel) {
+  if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
+  if (DIMENSION_WHITELIST.has(rel)) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  const rawLines = text.split('\n')
+  const used = new Set()
+  const re = /\bDimensions\.get\s*\(/g
+  let n = 0
+  let m
+  while ((m = re.exec(mask))) {
+    const lineIdx = mask.slice(0, m.index).split('\n').length - 1
+    let mark = -1
+    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
+      if (/dimension-exempt:/.test(rawLines[j]) && !used.has(j)) {
+        mark = j
+        break
+      }
+    }
+    if (mark >= 0) {
+      used.add(mark)
+      continue
+    }
+    n += 1
+  }
+  return n
+}
 
 /**
  * R11 文件级白名单:它们本身就是 console 的基础设施,换成 log 会把这条链路掐断。
@@ -963,6 +1018,13 @@ function selfTest() {
     { text: 'const orig = console.error.bind(console)', id: 'R11', want: 0 },
     { text: 'console.error(e)', id: 'R11', want: 0, rel: 'packages/app/src/host/__tests__/ports.test.ts' },
     { text: 'console.error(e)', id: 'R11', want: 0, rel: 'packages/ui-native/src/log.ts' },
+    // R12 尺寸取值:裸 Dimensions.get 该拦 / 注释不算 / 留痕放行 / 指纹与矮屏白名单放行
+    { text: "maxHeight: Dimensions.get('window').height * 0.8,", id: 'R12', want: 1 },
+    { text: '// 示例:Dimensions.get 已迁走\nconst a = 1', id: 'R12', want: 0 },
+    { text: '/* dimension-exempt: 列表项卡片限高 */\nmaxHeight: Dimensions.get("window").height * 0.8,', id: 'R12', want: 0 },
+    { text: "const { width } = Dimensions.get('screen')", id: 'R12', want: 0, rel: 'apps/mobile-rn/src/lib/device-fingerprint.ts' },
+    { text: "const h = Dimensions.get('window').height", id: 'R12', want: 0, rel: 'apps/mobile-rn/src/components/TabBar.styles.ts' },
+    { text: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.tall)', id: 'R12', want: 0 },
   ]
   let bad = 0
   for (const c of cases) {

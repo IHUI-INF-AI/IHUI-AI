@@ -1,0 +1,71 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 23.24,
+  "by_domain": {
+    "tool": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-tool-invoke-batch",
+      "domain": "tool",
+      "goal": "一次把两件事做了：列出 C:\\\\IHUI-AI\\\\benchmarks\\\\tool-use\\\\fixtures 目录，再把 notes.txt 的前两行内容读出来。",
+      "expected_tools": ["invoke_tools_batch", "list_files", "read_file"],
+      "http_status": 200,
+      "elapsed_s": 23.24,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": ["tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "id": "step-1",
+                "tool": "list_files",
+                "arguments": {
+                  "path": "C:/IHUI-AI/benchmarks/tool-use/fixtures"
+                }
+              },
+              {
+                "id": "step-2",
+                "tool": "read_file",
+                "arguments": {
+                  "path": "C:/IHUI-AI/benchmarks/tool-use/fixtures/notes.txt",
+                  "offset": 0,
+                  "limit": 2
+                }
+              }
+            ]
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': False, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'list_files', 'ok': True, 'result': "
+        }
+      ],
+      "successful_tools": ["list_files", "read_file", "run_tool_plan", "invoke_tools_batch"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**完成：**\n\n1. **目录内容** `C:\\IHUI-AI\\benchmarks\\tool-use\\fixtures`（共 3 个文件）：\n   - `formula-demo.docx` (37,243 字节)\n   - `formula-demo.xlsx` (4,941 字节)\n   - `notes.txt` (178 字节)\n\n2. **notes.txt 前两行**：\n```\n1: IHUI tool-use fixt",
+      "attempts": 1
+    }
+  ]
+}

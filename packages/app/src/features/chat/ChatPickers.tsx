@@ -13,11 +13,13 @@
  * - materials 仅在给了 activeCategory 时按 category 等值过滤，过滤不改组内顺序。
  */
 import { useMemo } from 'react'
-import { Pressable, ScrollView, StyleSheet, Dimensions, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { DIALOG_HEIGHT_RATIOS } from '@ihui/ui-native/dialog-geometry'
+import { useDialogMaxHeightStyle } from '@ihui/ui-native/use-dialog-height'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { AppImage, AppModal, Tappable } from '@ihui/ui-native'
@@ -113,6 +115,8 @@ export function ChatPickers({
   onMaterialOpen,
   onMaterialRemove,
 }: ChatPickersProps) {
+  // 弹层高度单一出口(R12):不在样式表里写 Dimensions.get
+  const sheetMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.tall)
   const tokens = useMemo(() => getTokens(colorScheme), [colorScheme])
   const styles = useMemo(() => createStyles(tokens), [tokens])
 
@@ -131,7 +135,7 @@ export function ChatPickers({
       >
         <Pressable
           accessibilityRole="button"
-          style={styles.sheet}
+          style={[styles.sheet, sheetMaxStyle]}
           onPress={(event) => event.stopPropagation()}
         >
           <View style={styles.header}>
@@ -303,7 +307,7 @@ function createStyles(tokens: AppThemeTokens) {
       justifyContent: 'flex-end',
     },
     sheet: {
-      maxHeight: Dimensions.get('window').height * 0.8,
+      maxHeight: undefined, // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.tall) 叠加
       backgroundColor: tokens.surface.card,
       borderTopLeftRadius: rnRadius.xl,
       borderTopRightRadius: rnRadius.xl,

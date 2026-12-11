@@ -1,0 +1,59 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 3.0,
+  "avg_elapsed_s": 62.53,
+  "by_domain": {
+    "code": {
+      "total": 1,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "task-code-search-read",
+      "domain": "code",
+      "goal": "在仓库里搜索包含 tool_search 的文件，再读 apps/ai-service/app/services/tool_search.py 前 40 行，说明这个模块负责什么。",
+      "expected_tools": ["file_search", "read_file"],
+      "http_status": 200,
+      "elapsed_s": 62.53,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "search_codebase",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'search_codebase', 'query': 'tool_search', 'path': 'C:\\\\IHUI-AI', 'pattern': '', 'symbol_type': '', 'use_semantic': False, 'matches': [{'path': 'analysis\\\\raccoon-acp-brow"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "read_file",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'read_file', 'path': 'C:\\\\IHUI-AI\\\\apps\\\\ai-service\\\\app\\\\services\\\\tool_search.py', 'content': '1: # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top"
+        }
+      ],
+      "successful_tools": ["search_codebase", "read_file"],
+      "missing": ["file_search"],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "## 搜索结果与模块说明\n\n**搜索到的文件**：代码检索在 `analysis/` 目录下的多个浏览器验收脚本中大量引用了 `tool_search`（作为外部工具调用），核心实现位于 **`apps/ai-service/app/services/tool_search.py`**。\n\n---\n\n### `apps/ai-service/app/services/tool_search.py` 前 40 行解读\n\n该模块是 **“工",
+      "attempts": 1
+    }
+  ]
+}

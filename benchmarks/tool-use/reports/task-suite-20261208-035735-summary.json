@@ -1,0 +1,160 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 0,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 1,
+  "transport_errors": 0,
+  "budget_hard_stops": 1,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 0.0,
+  "avg_elapsed_s": 0.0,
+  "by_domain": {},
+  "results": [
+    {
+      "id": "task-fin-tax-social",
+      "domain": "finance_hr",
+      "goal": "按月薪 12000、长春、有一个 3 岁孩子，先算专项附加扣除，再算社保和公积金合计。",
+      "expected_tools": ["special_deduction_calc", "social_insurance_calc"],
+      "http_status": 200,
+      "elapsed_s": 52.91,
+      "status": "failed",
+      "iterations": 4,
+      "error": "已达硬停止阈值(101.3% ≥ 100%)",
+      "transport_error": false,
+      "infra_error": true,
+      "step_count": 6,
+      "step_types": ["tool", "tool", "tool", "tool", "tool", "tool"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "special_deduction_calc",
+          "tool_args": {
+            "employees": [{}],
+            "period": "2025-01",
+            "child_edu_monthly": "2000",
+            "infant_monthly": "2000",
+            "housing_loan_monthly": "1000",
+            "rent_tier": "city_pop_le_1m",
+            "elderly_only_monthly": "3000",
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'special_deduction_calc', 'ok': True, 'period': '2025-01', 'progress': {'phase': 'validate', 'phaseIndex': 3, 'of': 4, 'completed': 0.75, 'next': 'persist'}, 'phases': ['p"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "social_insurance_calc",
+          "tool_args": {
+            "period": "2025-01",
+            "employees": [{}],
+            "social_avg_wage": "8000",
+            "city": "长春",
+            "province": "吉林",
+            "base_floor_ratio": "0.6",
+            "base_cap_ratio": "3",
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'social_insurance_calc', 'ok': False, 'errorCode': 'INVALID_INPUT', 'message': 'employees[0].gross: 金额缺失或形态非法'}"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "special_deduction_calc",
+          "tool_args": {
+            "employees": [
+              {
+                "name": "员工1",
+                "children_under_3": 0,
+                "children_edu": 1,
+                "housing_loan": false,
+                "rent": false,
+                "elderly_only": false
+              }
+            ],
+            "period": "2025-01",
+            "child_edu_monthly": 2000,
+            "infant_monthly": 2000,
+            "housing_loan_monthly": 1000,
+            "rent_tier": "city_pop_gt_1m",
+            "elderly_only_monthly": 3000,
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'special_deduction_calc', 'ok': True, 'period': '2025-01', 'progress': {'phase': 'validate', 'phaseIndex': 3, 'of': 4, 'completed': 0.75, 'next': 'persist'}, 'phases': ['p"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "social_insurance_calc",
+          "tool_args": {
+            "period": "2025-01",
+            "employees": [
+              {
+                "name": "员工1",
+                "gross": 12000
+              }
+            ],
+            "social_avg_wage": 8000,
+            "city": "长春",
+            "province": "吉林",
+            "base_floor_ratio": 0.6,
+            "base_cap_ratio": 3,
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'social_insurance_calc', 'ok': True, 'progress': {'phase': 'compute', 'phaseIndex': 1, 'of': 1, 'completed': 1.0, 'next': None}, 'phaseResult': {'summary': {'headcount': 1"
+        },
+        {
+          "iteration": 3,
+          "tool_name": "special_deduction_calc",
+          "tool_args": {
+            "employees": [
+              {
+                "name": "员工1",
+                "child_education": 1,
+                "infant_care": 0,
+                "housing_loan_interest": false,
+                "housing_rent": false,
+                "elderly_support": false,
+                "continuing_education": false,
+                "major_medical": false
+              }
+            ],
+            "period": "2025-01",
+            "child_edu_monthly": 2000,
+            "infant_monthly": 2000,
+            "housing_loan_monthly": 1000,
+            "rent_tier": "city_pop_gt_1m",
+            "elderly_only_monthly": 3000,
+            "output_dir": "tmp/artifacts"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'special_deduction_calc', 'ok': True, 'period': '2025-01', 'progress': {'phase': 'validate', 'phaseIndex': 3, 'of': 4, 'completed': 0.75, 'next': 'persist'}, 'phases': ['p"
+        },
+        {
+          "iteration": 4,
+          "tool_name": "get_tool_schema",
+          "tool_args": {
+            "name": "special_deduction_calc"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'special_deduction_calc', 'schema': {'name': 'special_deduction_calc', 'description': '个税七项专项附加扣除计算(财务部板块插件)。逐人产出七项明细 + 合计,合计可直接喂给 ai_tax_filing/_iit_cumulativ"
+        }
+      ],
+      "successful_tools": [
+        "special_deduction_calc",
+        "special_deduction_calc",
+        "social_insurance_calc",
+        "special_deduction_calc",
+        "get_tool_schema"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    }
+  ]
+}
