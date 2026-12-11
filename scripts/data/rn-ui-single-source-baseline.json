@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T11:26:07.383Z",
-  "fileCount": 1164,
+  "generatedAt": "2026-12-11T13:34:40.056Z",
+  "fileCount": 1168,
   "rules": [
     {
       "id": "R1",
@@ -83,6 +83,16 @@
       "id": "R16",
       "label": "RN 原生 <Switch> 直取(共享自绘开关零消费)",
       "fix": "开关统一走 @ihui/ui-native 的 Switch(checked / onCheckedChange,几何取 switch-spec);trackColor / thumbColor / ios_backgroundColor 一律删(配色由 spec 定)"
+    },
+    {
+      "id": "R17",
+      "label": "useColorScheme 直取(绕过用户主题偏好,色档第二条出口)",
+      "fix": "色档一律取 @ihui/ui-native 的 useAppColorScheme()(端注入的 resolvedTheme 优先,无 Provider 才回落系统);只有 ThemeContext 与 color-scheme 本体可以直接读系统"
+    },
+    {
+      "id": "R18",
+      "label": "Linking.openURL 直取(外链打开无统一失败出口)",
+      "fix": "外链一律走 @ihui/ui-native 的 openExternal(url, onFail)(返回 boolean、从不抛,失败提示文案由调用方按语境选 i18n key)"
     }
   ],
   "totals": {
@@ -101,7 +111,9 @@
     "R13": 0,
     "R14": 0,
     "R15": 0,
-    "R16": 0
+    "R16": 0,
+    "R17": 0,
+    "R18": 0
   },
   "files": {
     "R1": {},
@@ -119,6 +131,8 @@
     "R13": {},
     "R14": {},
     "R15": {},
-    "R16": {}
+    "R16": {},
+    "R17": {},
+    "R18": {}
   }
 }
