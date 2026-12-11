@@ -408,6 +408,9 @@ overrides:
   # 2026-12-11 G-45：form-data 2.3.3 -> 2.5.4（minor；request@2.88.2 的 ^2.x 区间仍满足）
   # decompress 4.2.2 / storybook 10.6.2 在源上不存在，见票面结清说明
   form-data: 2.5.4
+  # 2026-12-12 G-71：vm2 是 @tarojs/webpack5-runner → @ihui/miniapp-taro 的嵌套依赖；
+  # 改 package.json 无效，手改 lock 会被 pnpm 重算冲掉（实测回退 3.11.6），只有这里钉得住
+  vm2: 3.11.7
 
 # 原 package.json pnpm.peerDependencyRules 迁移至此:
 peerDependencyRules:
