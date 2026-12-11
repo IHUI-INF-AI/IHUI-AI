@@ -41,7 +41,7 @@ import {
   type FreeTokenOffer,
 } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /** 还在跑（含停着等人）的状态。 */
 const ACTIVE_STATUSES: readonly FreeTokenClaimRunStatus[] = [
@@ -269,7 +269,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
 
         {/* 人该做的那一步 → 一个明确的「继续」 */}
         {(status === 'needs_login' || status === 'needs_human') && !run?.resumeRequestedAt && (
-          <button
+          <Button
             type="button"
             onClick={() => void resume()}
             disabled={resuming}
@@ -278,7 +278,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
           >
             {resuming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             {t('claimAgentResume')}
-          </button>
+          </Button>
         )}
         {(status === 'needs_login' || status === 'needs_human') && run?.resumeRequestedAt && (
           <p className="mt-2 text-size-badge text-emerald-300">{t('claimAgentResuming')}</p>

@@ -10,6 +10,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import {
   CircleX,
   FlaskConical,
@@ -102,14 +103,14 @@ export default function SelfHealingPage() {
         </div>
         <div className="flex items-center justify-between">
           <p className="text-label text-muted-foreground">{t('durationHint')}</p>
-          <button
+          <Button
             onClick={() => void run()}
             disabled={loading || !task.trim() || !targetPath.trim()}
             className="inline-flex items-center gap-2 rounded-md bg-cta px-4 py-2 text-body font-medium text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
             {loading ? t('running') : t('run')}
-          </button>
+          </Button>
         </div>
       </div>
 

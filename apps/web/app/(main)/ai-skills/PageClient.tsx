@@ -196,14 +196,14 @@ export default function AiSkillsPageClient() {
             <SkillIcon className="h-6 w-6 text-primary" />
             <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
           </div>
-          <button
+          <Button
             type="button"
             onClick={() => setImportOpen(true)}
             className="inline-flex items-center gap-1 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90"
           >
             <Upload className="h-3.5 w-3.5" />
             {td('importBtn')}
-          </button>
+          </Button>
         </div>
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         <div className="flex flex-wrap items-center gap-2 pt-1 text-label text-muted-foreground">

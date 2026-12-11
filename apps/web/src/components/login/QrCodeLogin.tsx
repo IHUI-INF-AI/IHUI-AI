@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import type { ThirdPartyPlatform } from '@ihui/types'
@@ -75,14 +76,14 @@ export function QrCodeLogin({ platform, refreshKey, embed = false }: QrCodeLogin
             <p className="text-label leading-5 text-muted-foreground">
               {t('auth.agreementNoticeDesc')}
             </p>
-            <button
+            <Button
               type="button"
               data-testid="qr-agreement-agree"
               onClick={() => setAppAgreed(true)}
               className="rounded-md bg-cta px-4 py-2 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90"
             >
               {t('auth.agreementNoticeAgree')}
-            </button>
+            </Button>
             <p className="flex flex-wrap items-center justify-center gap-x-1 text-label leading-5 text-muted-foreground">
               <a
                 href="/agreement/user-agreement"

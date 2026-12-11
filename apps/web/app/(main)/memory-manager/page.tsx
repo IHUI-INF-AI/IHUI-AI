@@ -14,6 +14,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { Brain, CircleX, Loader2, Plus, Search, Sparkles, Trash2, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
@@ -149,12 +150,12 @@ export default function MemoryManagerPage() {
             )}
             {t('extract')}
           </button>
-          <button
+          <Button
             onClick={() => setNewOpen((v) => !v)}
             className="inline-flex items-center gap-1.5 rounded-md bg-cta px-3 py-1.5 text-body font-medium text-cta-foreground transition hover:opacity-90"
           >
             <Plus className="h-4 w-4" /> {t('add')}
-          </button>
+          </Button>
         </div>
       </div>
       <p className="mb-4 text-body text-muted-foreground">{t('subtitle')}</p>
@@ -225,13 +226,13 @@ export default function MemoryManagerPage() {
             >
               {t('cancel')}
             </button>
-            <button
+            <Button
               onClick={() => void handleCreate()}
               disabled={!newContent.trim()}
               className="rounded-md bg-cta px-3 py-1.5 text-body font-medium text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
             >
               {t('save')}
-            </button>
+            </Button>
           </div>
         </div>
       )}

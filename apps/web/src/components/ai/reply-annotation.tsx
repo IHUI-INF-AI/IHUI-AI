@@ -329,7 +329,7 @@ export function ReplyAnnotationLayer({
                         data-testid={`annotation-edit-input-${ann.id}`}
                       />
                       <div className="flex items-center gap-1.5">
-                        <button
+                        <Button
                           type="button"
                           onClick={() => handleEditSave(ann.id)}
                           disabled={editDraft.trim().length === 0}
@@ -337,7 +337,7 @@ export function ReplyAnnotationLayer({
                           data-testid={`annotation-edit-save-${ann.id}`}
                         >
                           {t('save')}
-                        </button>
+                        </Button>
                         <TapTarget
                           type="button"
                           onClick={() => {

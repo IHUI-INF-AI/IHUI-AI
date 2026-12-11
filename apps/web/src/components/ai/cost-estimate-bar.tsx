@@ -5,6 +5,7 @@
 'use client'
 
 import { Coins } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { useCostGuardStore } from '@/stores/cost-guard'
 import { formatUsd } from '@/lib/display-currency'
@@ -43,7 +44,7 @@ export function CostEstimateBar() {
               })
             : t('negotiationFallback')}
         </span>
-        <button
+        <Button
           type="button"
           onClick={() => {
             pendingConfirm(true)
@@ -53,7 +54,7 @@ export function CostEstimateBar() {
           className="shrink-0 rounded-md bg-cta px-2.5 py-1 text-size-caption font-medium text-cta-foreground transition-colors hover:bg-cta/90"
         >
           {t('confirmSend')}
-        </button>
+        </Button>
         <button
           type="button"
           onClick={() => {

@@ -13,6 +13,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import {
   Activity,
   CheckCircle2,
@@ -142,14 +143,14 @@ export default function AgentStepRecorderPage() {
           placeholder={t('runIdPlaceholder')}
           className="flex-1 rounded-md border bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
         />
-        <button
+        <Button
           onClick={() => void loadRun(runId, 1)}
           disabled={loading || !runId.trim()}
           className="inline-flex items-center gap-2 rounded-md bg-cta px-4 py-2 text-body font-medium text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
           {t('load')}
-        </button>
+        </Button>
       </div>
 
       {needLogin && (

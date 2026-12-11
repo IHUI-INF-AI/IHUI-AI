@@ -1392,7 +1392,7 @@ export function AiSkillResultDialog({
           {t('invokeBackToList')}
         </button>
         {result.ok && onSendToChat && (
-          <button
+          <Button
             type="button"
             onClick={() => {
               onSendToChat(result.content)
@@ -1401,15 +1401,15 @@ export function AiSkillResultDialog({
             className="rounded-md bg-cta px-2 py-1 text-size-caption text-cta-foreground transition-colors hover:bg-cta/90"
           >
             {t('invokeSendToChat')}
-          </button>
+          </Button>
         )}
-        <button
+        <Button
           type="button"
           onClick={() => onFillInput(result.content)}
           className="rounded-md bg-cta px-2 py-1 text-size-caption text-cta-foreground transition-colors hover:bg-cta/90"
         >
           {t('invokeFillInput')}
-        </button>
+        </Button>
       </div>
     </div>
   )
