@@ -179,7 +179,7 @@ export default function VoiceSttPage() {
               </div>
             </div>
           ) : (
-            <button
+            <Button variant="outline"
               type="button"
               onClick={() => fileInputRef.current?.click()}
               className="flex w-full flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-muted-foreground/30 py-10 text-center transition-colors hover:border-stroke-strong hover:bg-accent"
@@ -187,7 +187,7 @@ export default function VoiceSttPage() {
               <Upload className="h-8 w-8 text-muted-foreground" />
               <span className="text-body font-medium">{t('selectFile')}</span>
               <span className="text-label text-muted-foreground">{t('supported')}</span>
-            </button>
+            </Button>
           )}
 
           {/* 语言选择 */}

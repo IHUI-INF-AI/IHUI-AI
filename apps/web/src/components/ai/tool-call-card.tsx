@@ -610,7 +610,7 @@ function ArtifactPathCard({
             <BarChart3 className="h-3.5 w-3.5 shrink-0 text-primary" />
             <span className="truncate">{fileName}</span>
           </span>
-          <button
+          <Button variant="outline"
             type="button"
             onClick={() => void copy(filePath)}
             data-testid="tool-call-copy-path"
@@ -618,7 +618,7 @@ function ArtifactPathCard({
           >
             {copied ? <Check className="h-3 w-3 text-green-600" /> : <Copy className="h-3 w-3" />}
             <span>{copied ? t('pathCopied') : t('copyPath')}</span>
-          </button>
+          </Button>
         </div>
         <p className="mt-1 truncate font-mono text-size-badge text-muted-foreground/70">
           <span className="mr-1 text-muted-foreground/50">{t('filePathLabel')}:</span>

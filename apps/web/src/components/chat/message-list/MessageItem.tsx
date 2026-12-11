@@ -2202,7 +2202,7 @@ const MessageItem = React.memo(function MessageItem({
           className="mt-0.5 flex items-center gap-1"
           data-testid={`message-selection-actions-${m.id}`}
         >
-          <button
+          <Button variant="outline"
             type="button"
             onClick={handleQuoteSelection}
             data-testid={`message-quote-selection-${m.id}`}
@@ -2210,8 +2210,8 @@ const MessageItem = React.memo(function MessageItem({
           >
             <Quote className="h-3 w-3" aria-hidden />
             <span>{t('quoteSelection')}</span>
-          </button>
-          <button
+          </Button>
+          <Button variant="outline"
             type="button"
             onClick={handleAddSelectionAttachment}
             data-testid={`message-selection-attachment-${m.id}`}
@@ -2219,8 +2219,8 @@ const MessageItem = React.memo(function MessageItem({
           >
             <Paperclip className="h-3 w-3" aria-hidden />
             <span>{t('selectionActions.addAsAttachment')}</span>
-          </button>
-          <button
+          </Button>
+          <Button variant="outline"
             type="button"
             onClick={handleAnnotateSelection}
             data-testid={`message-selection-annotate-${m.id}`}
@@ -2228,7 +2228,7 @@ const MessageItem = React.memo(function MessageItem({
           >
             <PenLine className="h-3 w-3" aria-hidden />
             <span>{t('selectionAnnotations.add')}</span>
-          </button>
+          </Button>
         </div>
       )}
 

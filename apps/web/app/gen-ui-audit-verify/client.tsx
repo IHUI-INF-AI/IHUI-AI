@@ -5,6 +5,7 @@
 'use client'
 
 import { useCallback, useRef, useState, type ChangeEvent } from 'react'
+import { Button } from '@ihui/ui-react'
 
 import { fetchApi } from '@/lib/api'
 
@@ -125,7 +126,7 @@ export function VerifyClient() {
             className="sr-only"
             onChange={onInputChange}
           />
-          <button
+          <Button variant="outline"
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={busy}
@@ -137,7 +138,7 @@ export function VerifyClient() {
             <span className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
               {fileName ? `已选择：${fileName}` : '文件只发送到当前站点的公开验签 API'}
             </span>
-          </button>
+          </Button>
 
           <div className="font-[weight:inherit] mt-4 flex flex-wrap items-center gap-3 text-label">
             <a
@@ -149,13 +150,13 @@ export function VerifyClient() {
               查看公开公钥
             </a>
             {fileName && (
-              <button
+              <Button variant="outline"
                 type="button"
                 onClick={reset}
                 className="rounded-md border border-stroke-field px-3 py-1.5 text-muted-foreground hover:text-foreground"
               >
                 重新选择
-              </button>
+              </Button>
             )}
           </div>
         </div>

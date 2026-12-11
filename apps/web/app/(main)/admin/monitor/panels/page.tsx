@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { Tooltip } from '@/components/feedback'
 import { PageContainer } from '@/components/common/PageContainer'
-import { Tabs, TabsList, TabsTrigger, TabsContent, TapTarget } from '@ihui/ui-react'
+import { Button, Tabs, TabsContent, TabsList, TabsTrigger, TapTarget } from '@ihui/ui-react'
 import type { NativeDashboard } from './dashboard-config.generated'
 import { rkey, materializeExpr, stepFor, DashboardGrid } from './panel-render'
 import type { QueryResult } from './panel-render'
@@ -476,14 +476,14 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
               />
               {autoRefresh ? `${countdown}s` : '已暂停'}
             </button>
-            <button
+            <Button size="xs" variant="outline"
               type="button"
               onClick={() => dashboard && void load(dashboard, rangeSec)}
               disabled={loading || !dashboard}
-              className="h-7 rounded-md border border-border px-2 text-size-caption text-foreground transition-colors hover:border-info/40 hover:text-info-text disabled:opacity-50"
+              className="rounded-md border border-border px-2 text-size-caption text-foreground transition-colors hover:border-info/40 hover:text-info-text disabled:opacity-50"
             >
               刷新
-            </button>
+            </Button>
             {updatedAt && (
               <span className="text-size-badge tabular-nums text-muted-foreground">
                 更新于 {updatedAt.toLocaleTimeString('zh-CN', { hour12: false })}

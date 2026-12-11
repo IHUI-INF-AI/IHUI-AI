@@ -47,7 +47,7 @@ import {
   toggleAiPipMaximized,
 } from '@/lib/tauri-bridge'
 import { useAuthStore } from '@/stores/auth'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 const KIND_COLOR: Record<BrowserPipStatusKind, string> = {
   connecting: '#9aa3af',
@@ -764,13 +764,13 @@ export function AiPipMonitor({
             {error || labels.connecting}
           </span>
           {error && (
-            <button
+            <Button variant="outline"
               type="button"
               onClick={reconnect}
               className="pointer-events-auto mt-2 rounded-md border border-white/15 bg-white/[0.06] px-2 py-1 text-size-badge text-slate-200 hover:bg-white/10"
             >
               {labels.reconnect}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -986,14 +986,14 @@ export function AiPipMonitor({
             >
               {currentUrl || labels.title}
             </span>
-            <button
+            <Button size="xs" variant="outline"
               type="button"
               onClick={() => void onHandover()}
-              className="inline-flex h-7 flex-none items-center gap-1 rounded-md border border-white/20 bg-white/[0.08] px-2.5 text-size-badge font-semibold text-slate-100 backdrop-blur-sm transition-colors hover:bg-white/15"
+              className="inline-flex flex-none items-center gap-1 rounded-md border border-white/20 bg-white/[0.08] px-2.5 text-size-badge font-semibold text-slate-100 backdrop-blur-sm transition-colors hover:bg-white/15"
             >
               <Maximize2 className="h-2.5 w-2.5" />
               {labels.handover}
-            </button>
+            </Button>
           </div>
         </footer>
       )}

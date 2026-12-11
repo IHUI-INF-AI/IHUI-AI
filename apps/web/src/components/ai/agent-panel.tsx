@@ -394,13 +394,13 @@ export function AgentPanel() {
                 {selected.description || selected.botName || selected.agentId}
               </p>
             </div>
-            <button
+            <Button variant="outline"
               type="button"
               onClick={() => setShowPicker(true)}
               className="shrink-0 rounded-md border border-border px-1.5 py-0.5 text-caption text-muted-foreground hover:text-foreground"
             >
               {t('switch')}
-            </button>
+            </Button>
           </div>
 
           {loadingDetail ? (
@@ -432,14 +432,14 @@ export function AgentPanel() {
               {capabilities.suggestedQuestions.length > 0 ? (
                 <div className="flex flex-wrap gap-1">
                   {capabilities.suggestedQuestions.slice(0, 4).map((question) => (
-                    <button
+                    <Button variant="outline"
                       key={question}
                       type="button"
                       onClick={() => setInput(question)}
                       className="rounded-full border border-primary/30 bg-primary/5 px-1.5 py-0.5 text-badge text-primary hover:bg-primary/10"
                     >
                       {question}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               ) : null}

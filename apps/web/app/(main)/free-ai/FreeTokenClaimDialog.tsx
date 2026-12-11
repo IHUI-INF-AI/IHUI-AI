@@ -316,13 +316,13 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
                 <ExternalLink className="h-2.5 w-2.5" />
               </a>
             )}
-            <button
+            <Button variant="outline"
               type="button"
               onClick={onClose}
               className="rounded-md border border-stroke-default px-2.5 py-1 text-size-badge text-muted-foreground transition-colors hover:text-foreground"
             >
               {t('claimAgentClose')}
-            </button>
+            </Button>
           </div>
         </footer>
       </div>
