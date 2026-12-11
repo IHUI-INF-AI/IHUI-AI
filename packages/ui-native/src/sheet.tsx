@@ -4,7 +4,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Animated, Modal, PanResponder, Pressable, useWindowDimensions, View } from './rn'
+import { Animated, PanResponder, Pressable, useWindowDimensions, View } from './rn'
+import { AppModal } from './app-modal'
 import { ELEVATION_STEPS, cn } from '@ihui/design-tokens'
 import {
   SHEET_ANIM_DURATION_MS,
@@ -90,7 +91,8 @@ export function Sheet({ open, onOpenChange, children, side = 'bottom' }: SheetPr
   const close = () => onOpenChange?.(false)
 
   return (
-    <Modal visible={modalVisible} transparent animationType="none" onRequestClose={close}>
+    <AppModal visible={modalVisible} variant="none" onRequestClose={close}>
+      {/* pressable-exempt: 遮罩层,按压即关闭,不应带按压态反馈 */}
       <Pressable className="flex-1 bg-black/50" onPress={close}>
         <Animated.View
           onStartShouldSetResponder={() => true}
@@ -117,7 +119,7 @@ export function Sheet({ open, onOpenChange, children, side = 'bottom' }: SheetPr
           {children}
         </Animated.View>
       </Pressable>
-    </Modal>
+    </AppModal>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

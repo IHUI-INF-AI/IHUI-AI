@@ -3,20 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-  Dimensions,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, Dimensions, type TextStyle, type ViewStyle } from 'react-native'
 import { Check } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
@@ -40,6 +27,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
+import { AppModal } from '@ihui/ui-native'
 export type {
   EduTeacherClass,
   EduTeacherPlanForm,
@@ -586,10 +574,9 @@ export function EduTeacherStudyPlanScreen({
       </ScrollView>
 
       {/* ── 学期选择 ── */}
-      <Modal
+      <AppModal
         visible={picker === 'term'}
-        transparent
-        animationType="fade"
+        variant="fade"
         onRequestClose={() => setPicker(null)}
       >
         <View
@@ -648,13 +635,12 @@ export function EduTeacherStudyPlanScreen({
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </AppModal>
 
       {/* ── 班级选择 ── */}
-      <Modal
+      <AppModal
         visible={picker === 'class'}
-        transparent
-        animationType="fade"
+        variant="fade"
         onRequestClose={() => setPicker(null)}
       >
         <View
@@ -715,10 +701,10 @@ export function EduTeacherStudyPlanScreen({
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </AppModal>
 
       {/* ── 计划表单(受控:值在宿主,onFormChange 回写) ── */}
-      <Modal visible={formOpen} transparent animationType="fade" onRequestClose={onCloseForm}>
+      <AppModal visible={formOpen} variant="fade" onRequestClose={onCloseForm}>
         <View style={styles.modalRoot} accessibilityViewIsModal onAccessibilityEscape={onCloseForm}>
           {/* 遮罩绝对定位铺底:表单里的 TextInput 不被 scrim 包住,点击才不会被抢焦点 */}
           <TouchableOpacity
@@ -860,7 +846,7 @@ export function EduTeacherStudyPlanScreen({
             </View>
           </KeyboardAvoidingView>
         </View>
-      </Modal>
+      </AppModal>
     </GlassPage>
   )
 }

@@ -17,8 +17,8 @@
  * 本组件接收的 `t` 是「全路径」函数,调用时写完整键名。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Pressable, ScrollView, Switch, Text, View } from 'react-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 import { ChevronDown, Code2, Copy, Settings2, Sparkles, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
@@ -576,10 +576,9 @@ export function LlmModelFormSheet({
   )
 
   return (
-    <Modal
+    <AppModal
       visible={visible}
-      animationType={isDialog ? 'fade' : 'slide'}
-      transparent={isDialog}
+      variant="none"
       onRequestClose={onClose}
     >
       <View
@@ -614,7 +613,7 @@ export function LlmModelFormSheet({
           {body}
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -3,18 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import {
-  FlatList,
-  Modal,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Dimensions,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Dimensions, Text, TouchableOpacity, View } from 'react-native'
 import { Sparkles, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
@@ -32,6 +21,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
+import { AppModal } from '@ihui/ui-native'
 /**
  * ImageGenTemplatesScreen — 跨端共享「提示词模板屏」(门 39 六屏共享化第二批)。
  *
@@ -206,10 +196,9 @@ export function ImageGenTemplatesScreen({
         }
       />
 
-      <Modal
+      <AppModal
         visible={preview !== null}
-        transparent
-        animationType="fade"
+        variant="fade"
         onRequestClose={onClosePreview}
       >
         <Pressable
@@ -274,7 +263,7 @@ export function ImageGenTemplatesScreen({
             </TouchableOpacity>
           </Pressable>
         </Pressable>
-      </Modal>
+      </AppModal>
     </GlassPage>
   )
 }

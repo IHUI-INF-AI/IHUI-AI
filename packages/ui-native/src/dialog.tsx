@@ -3,7 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { ComponentProps, ReactNode } from 'react'
-import { Modal, Pressable, Text, View } from './rn'
+import { Pressable, Text, View } from './rn'
+import { AppModal } from './app-modal'
 import { cn } from '@ihui/design-tokens'
 import { DIALOG_MAX_WIDTH_TIER } from '@ihui/shared/ui/dialog-spec'
 
@@ -18,7 +19,8 @@ export interface DialogProps {
 
 export function Dialog({ visible, onClose, children, className }: DialogProps) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <AppModal visible={visible} variant="fade" onRequestClose={() => onClose?.()}>
+      {/* pressable-exempt: 遮罩层,按压即关闭,不应带按压态反馈 */}
       <Pressable className="flex-1 items-center justify-center bg-black/50" onPress={onClose}>
         <View
           onStartShouldSetResponder={() => true}
@@ -32,7 +34,7 @@ export function Dialog({ visible, onClose, children, className }: DialogProps) {
           {children}
         </View>
       </Pressable>
-    </Modal>
+    </AppModal>
   )
 }
 

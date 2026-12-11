@@ -28,7 +28,7 @@ import {
 } from '@/lib/document-annotations'
 import { AnnotationAnchorCapture } from '@/components/chat/annotation-anchor'
 import { PDFTextLayer } from './PDFTextLayer'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 interface PDFViewerProps {
   url: string
@@ -405,12 +405,12 @@ export function PDFViewer({
           </Tooltip>
           {documentId ? (
             <Tooltip content="AI 预审本页">
-              <button
+              <Button variant="brand-ai"
                 type="button"
                 onClick={() => void runAiReview()}
                 disabled={aiReviewBusy || aiFullReviewBusy || !pageState.pdfPage}
                 aria-label="AI 预审本页"
-                className="flex items-center gap-1 rounded-md bg-violet-600 px-2 py-1 text-size-caption font-medium text-white transition-colors hover:bg-violet-700 disabled:opacity-60"
+                className="flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium transition-colors disabled:opacity-60"
               >
                 {aiReviewBusy ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -418,7 +418,7 @@ export function PDFViewer({
                   <Sparkles className="h-3.5 w-3.5" />
                 )}
                 AI 预审
-              </button>
+              </Button>
             </Tooltip>
           ) : null}
           {documentId && numPages > 1 ? (

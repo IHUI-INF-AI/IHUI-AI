@@ -199,6 +199,11 @@
   --color-warning-foreground: #fafafa;
   --color-info: #0da2e7;
   --color-info-foreground: #fafafa;
+  /* AI 创作主题色(2026-12-12 立):媒体/文档创作域的主行动按钮底色,
+   * 此前面板里逐处写裸 `bg-violet-600 text-white`,同性质按钮三处不同深浅。
+   * 值取 violet-600,与既有 6 处实底调用逐字相等,迁移零观感变化。 */
+  --color-brand-ai: #7c3aed;
+  --color-brand-ai-foreground: #fafafa;
   --color-brand-50: #f4f4f5;
   --color-brand-100: #e4e4e7;
   --color-brand-200: #d4d4d8;

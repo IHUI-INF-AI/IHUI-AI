@@ -4,7 +4,7 @@
 
 import type { ReactNode } from 'react'
 import { useMemo, useState } from 'react'
-import { ActivityIndicator, Image, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Package, ShoppingCart } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import {
@@ -16,7 +16,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { Tappable } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -278,10 +278,9 @@ export function EduShopScreen({
         )}
       </ScrollView>
 
-      <Modal
+      <AppModal
         visible={cancelTarget !== null}
-        transparent
-        animationType="fade"
+        variant="fade"
         onRequestClose={() => setCancelTarget(null)}
       >
         <View
@@ -317,7 +316,7 @@ export function EduShopScreen({
             </View>
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </GlassPage>
   )
 }

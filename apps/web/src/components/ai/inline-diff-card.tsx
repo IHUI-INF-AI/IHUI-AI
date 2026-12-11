@@ -521,11 +521,11 @@ export function InlineDiffCard({
           </span>
         ) : (
           <>
-            <button
+            <Button variant="success"
               type="button"
               onClick={onApply}
               disabled={isApplying}
-              className="inline-flex items-center gap-1.5 rounded-md bg-green-600 px-3 py-1.5 text-label font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isApplying ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -533,7 +533,7 @@ export function InlineDiffCard({
                 <Check className="h-3.5 w-3.5" />
               )}
               <span>{isApplying ? t('diffHunk.applyingSelected') : 'Accept'}</span>
-            </button>
+            </Button>
             <Button variant="outline"
               type="button"
               onClick={onReject}

@@ -43,11 +43,11 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
         )}
         {p.currentStatus === 'pending_review' && (
           <>
-            <button
+            <Button size="xs" variant="success"
               type="button"
               onClick={p.handleApprove}
               disabled={p.reviewLoading}
-              className="flex shrink-0 whitespace-nowrap h-7 items-center gap-1 rounded-md bg-green-600 px-3 text-label font-medium text-white hover:bg-green-600/90 disabled:opacity-60"
+              className="flex shrink-0 whitespace-nowrap items-center gap-1 px-3 text-label font-medium disabled:opacity-60"
             >
               {p.reviewLoading ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -55,18 +55,17 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
                 <CheckCircle className="h-3 w-3" />
               )}
               <span>通过</span>
-            </button>
-            <button
+            </Button>
+            <Button size="xs" variant="destructive"
               type="button"
               onClick={p.handleReject}
               disabled={p.reviewLoading}
-              className="flex shrink-0 whitespace-nowrap h-7 items-center gap-1 rounded-md bg-red-600 px-3 text-label font-medium text-white hover:bg-red-600/90 disabled:opacity-60"
+              className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md px-3 text-label font-medium disabled:opacity-60"
             >
               <Square className="h-3 w-3" />
               <span>拒绝</span>
-            </button>
-            <input
-              type="text"
+            </Button>
+            <input type="text"
               value={p.reviewComment}
               onChange={(e) => p.setReviewComment(e.target.value)}
               placeholder={t('rejectReasonPlaceholder')}

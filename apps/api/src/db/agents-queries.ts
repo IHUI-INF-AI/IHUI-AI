@@ -126,6 +126,9 @@ export interface UpdateAgentInput {
   sort?: number
   publishedAt?: Date | null
   remark?: string | null
+  /** 2026-12-11：总管对话里改提示词/模型（与 CreateAgentInput 的 H-3 字段对齐）。 */
+  agentPrompt?: string | null
+  agentModel?: string | null
 }
 
 export async function updateAgent(
@@ -171,12 +174,7 @@ export async function disableLinkedDefinitions(agentId: string): Promise<string[
   const rows = await db
     .update(agentDefinitions)
     .set({ status: 'disabled', isDispatchable: false, updatedAt: new Date() })
-    .where(
-      and(
-        eq(agentDefinitions.marketAgentId, agentId),
-        eq(agentDefinitions.status, 'active'),
-      ),
-    )
+    .where(and(eq(agentDefinitions.marketAgentId, agentId), eq(agentDefinitions.status, 'active')))
     .returning({ id: agentDefinitions.id })
   return rows.map((row) => row.id)
 }

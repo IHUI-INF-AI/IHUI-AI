@@ -285,6 +285,10 @@ export const MENU_SECTIONS: MenuSection[] = [
       { key: 'Favorites', labelKey: 'menu.favorites', icon: Star },
       // Following(2026-09-04 收敛):关注列表为 Follow(关注+粉丝双 Tab)子集,菜单入口并入 Follow
       { key: 'Follow', labelKey: 'menu.follow', icon: Handshake },
+      // 2026-12-11:补「我的名片」—— BusinessCard 路由自注册起全仓无调用方(只有社区组里的
+      // BusinessCardEdit 管编辑),名片查看/管理屏成了深链才能到的孤岛;i18n 复用已有
+      // businessCardManage.title(五语言齐),不新增词条。
+      { key: 'BusinessCard', labelKey: 'businessCardManage.title', icon: IdCard },
       // 「我的收藏」曾在此再挂一条 Favorite(单数):两条路由渲染同一枚共享屏、共用同一份
       // useFavoriteScreenModel(见 FavoriteScreen/FavoritesScreen 头注),菜单上就是同名的两条入口。
       // 抽屉侧只挂 Favorites(drawer-nav 的「我的学习」父项也指向它),故按抽屉口径保留

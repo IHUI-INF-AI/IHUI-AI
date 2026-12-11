@@ -24,6 +24,7 @@ import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 import { ChatPaneProvider } from '@/stores/chat-pane-context'
 import type { ChatMessage } from '@/stores/chat'
 import { MasterNudge } from './MasterNudge'
+import { MasterMorningBrief } from './MasterMorningBrief'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import {
   buildPlanConfirmText,
@@ -224,6 +225,8 @@ export function MasterChatPanel({
         beforeInput={
           <>
             <MasterNudge sessionId={sessionId} />
+            {/* 每天第一次打开时把昨儿的账说一句；当天播过、昨天没跑、取不到数都不出声。 */}
+            <MasterMorningBrief />
             <MasterSessionTasks sessionId={sessionId} />
           </>
         }

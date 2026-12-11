@@ -268,6 +268,8 @@ progress {
   --color-warning-foreground: #fafafa;
   --color-info: #0da2e7;
   --color-info-foreground: #fafafa;
+  --color-brand-ai: #7c3aed;
+  --color-brand-ai-foreground: #fafafa;
   --color-brand-50: #f4f4f5;
   --color-brand-100: #e4e4e7;
   --color-brand-200: #d4d4d8;
@@ -629,6 +631,10 @@ progress {
   --color-master-blue-foreground: #ffffff;
   --color-master-violet-foreground: #ffffff;
   --color-master-orange-foreground: #ffffff;
+
+  /* 以下 2 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-brand-ai: #7c3aed;
+  --color-brand-ai-foreground: #fafafa;
 }
 
 /* ===== 阿里妈妈方圆体 VF — 统一项目字体 (对齐原项目) =====
@@ -967,7 +973,11 @@ iframe#webpack-dev-server-client-overlay {
   --color-master-blue-foreground: #ffffff;
   --color-master-violet-foreground: #ffffff;
   --color-master-orange-foreground: #ffffff;
-  /* ===== Tailwind v3 alpha 通道三元组(自动同步自 tokens.css,勿手动编辑;
+
+  /* 以下 2 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-brand-ai: #7c3aed;
+  --color-brand-ai-foreground: #fafafa;
+/* ===== Tailwind v3 alpha 通道三元组(自动同步自 tokens.css,勿手动编辑;
      给 bg/text/border-*-/<透明度> 用,见 packages/design-tokens/src/tailwind-alpha-plugin.ts)===== */
   --color-foreground-rgb: 10, 10, 10;
   --color-primary-rgb: 0, 0, 0;

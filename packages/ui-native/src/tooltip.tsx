@@ -4,7 +4,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Animated, Modal, Pressable, Text, View, type ViewStyle } from './rn'
+import { Animated, Pressable, Text, View, type ViewStyle } from './rn'
+import { AppModal } from './app-modal'
 import { ELEVATION_STEPS, cn, type RnElevation } from '@ihui/design-tokens'
 import { Tappable } from './tappable'
 import {
@@ -119,7 +120,8 @@ export function Tooltip({ children, content, side = 'top' }: TooltipProps) {
       <Tappable ref={triggerRef} onLongPress={show} delayLongPress={300}>
         {children}
       </Tappable>
-      <Modal visible={visible} transparent animationType="none" onRequestClose={hide}>
+      <AppModal visible={visible} variant="none" onRequestClose={hide}>
+        {/* pressable-exempt: 遮罩层,按压即隐藏,不应带按压态反馈 */}
         <Pressable className="flex-1" onPress={hide}>
           <Animated.View
             pointerEvents="none"
@@ -150,7 +152,7 @@ export function Tooltip({ children, content, side = 'top' }: TooltipProps) {
             </View>
           </Animated.View>
         </Pressable>
-      </Modal>
+      </AppModal>
     </>
   )
 }

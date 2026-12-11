@@ -779,7 +779,9 @@ export type RootStackParamList = {
   AigcList: undefined
   ModelPlaza: undefined
   Developer: { id: string }
-  BusinessCard: { userId?: string }
+  // 2026-12-11:补 | undefined —— BusinessCardScreen 自身按 route.params?.userId 分支
+  // (无 id 走管理态),「全部功能→社交」的「我的名片」就是无参进入,原类型只允许带对象。
+  BusinessCard: { userId?: string } | undefined
   Recruitment: undefined
   VipTrader: undefined
   DevEnter: undefined

@@ -15,6 +15,7 @@ import { TimelineTab } from './TimelineTab'
 import { FileContextMenu } from './FileContextMenu'
 import { getFileIcon, getFileColor } from '../file-icons'
 import { cn } from '@/lib/utils'
+import { Button } from '@ihui/ui-react'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
 /** 层栈 id(见 @/lib/overlay-stack):文件右键菜单的 Esc 只在栈顶时被消费 */
@@ -386,15 +387,15 @@ export function FileExplorer() {
                         <span className="truncate text-red-500">
                           {t('fileExplorer.confirmDelete')}
                         </span>
-                        <button
+                        <Button variant="destructive"
                           onClick={(e) => {
                             e.stopPropagation()
                             void handleDelete()
                           }}
-                          className="rounded-md bg-red-500 px-1.5 py-0.5 text-label text-white hover:bg-red-600"
+                          className="rounded-md px-1.5 py-0.5 text-label"
                         >
                           {t('fileExplorer.confirm')}
-                        </button>
+                        </Button>
                         <TapTarget
                           onClick={(e) => {
                             e.stopPropagation()

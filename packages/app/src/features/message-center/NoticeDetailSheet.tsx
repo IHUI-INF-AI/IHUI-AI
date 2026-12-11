@@ -11,13 +11,14 @@
  */
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { useMemo, useEffect, useState } from 'react'
-import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { NoticeDetailSheetProps } from '@ihui/types'
 import { noticeTypeLabelKey } from '@ihui/shared/notifications'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
+import { AppModal } from '@ihui/ui-native'
 /** 详情/Props 类型 re-export(单一来源 @ihui/types) */
 export type { NoticeDetailSheetProps }
 
@@ -46,12 +47,10 @@ export function NoticeDetailSheet({
   }
 
   return (
-    <Modal
+    <AppModal
       visible={visible && detail !== null}
-      transparent
-      animationType="fade"
+      variant="fade"
       onRequestClose={onClose}
-      // 安卓返回键 / 小程序遮罩点击统一走 onClose;内容区不吃遮罩事件
     >
       <View style={styles.root} accessibilityViewIsModal onAccessibilityEscape={onClose}>
         <TouchableOpacity
@@ -134,7 +133,7 @@ export function NoticeDetailSheet({
           </View>
         )}
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 

@@ -345,14 +345,14 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
             {/* 硬停(掐断本地流)与暂停(服务端在安全点停住循环)是两件事,所以两个动作
                 各留各的入口:运行中额外给一枚紧凑停止钮,主钮则分岔成 暂停 / 继续 / 执行。 */}
             {status === 'running' && (
-              <button
+              <Button variant="destructive" size="icon-lg"
                 type="button"
                 onClick={handleStop}
                 aria-label={t('stop')}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-red-500 text-white transition-colors hover:bg-red-600"
+                className="transition-colors"
               >
                 <Square className="h-3.5 w-3.5" />
-              </button>
+              </Button>
             )}
             {status === 'running' ? (
               <Button

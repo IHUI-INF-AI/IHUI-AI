@@ -3,17 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import {
-  FlatList,
-  Image,
-  Modal,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native'
+import { FlatList, Image, StyleSheet, Text, TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native'
 import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   canComputeJumpVisibility,
@@ -34,6 +24,7 @@ import { stripInlineMarkdown } from '@ihui/shared/utils/strip-inline-markdown'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ChatScreenMessage, TFunction } from '../../types'
 
+import { AppModal } from '@ihui/ui-native'
 /**
  * 块 2:AI 聊天消息列表 —— 跨端共享(纯展示,零平台 API)
  *
@@ -266,7 +257,7 @@ export function ChatMessageBubble({
       </TouchableOpacity>
 
       {previewUri !== null ? (
-        <Modal visible transparent animationType="fade" onRequestClose={() => setPreviewUri(null)}>
+        <AppModal visible variant="fade" onRequestClose={() => setPreviewUri(null)}>
           <TouchableOpacity
             style={styles.fullscreen}
             activeOpacity={1}
@@ -282,7 +273,7 @@ export function ChatMessageBubble({
               resizeMode="contain"
             />
           </TouchableOpacity>
-        </Modal>
+        </AppModal>
       ) : null}
     </View>
   )

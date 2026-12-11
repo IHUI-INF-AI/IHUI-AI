@@ -41,6 +41,12 @@ const buttonVariants = cva(
         secondary:
           'bg-secondary text-secondary-foreground shadow-elevation-sm hover:bg-secondary/80',
         link: 'text-primary underline-offset-4 hover:underline',
+        // 语义档三件套(2026-12-12 立,收编此前 36 处裸语义色实底按钮):
+        // 令牌已存在(--color-success / --color-warning / --color-brand-ai),此处只做档位归位,
+        // 底色与前景逐字取自对应令牌,故迁移零观感变化。详见 docs/GATEKEEPERS.md 第 343 项。
+        success: 'bg-success text-success-foreground shadow-elevation-sm hover:bg-success/90',
+        warning: 'bg-warning text-warning-foreground shadow-elevation-sm hover:bg-warning/90',
+        'brand-ai': 'bg-brand-ai text-brand-ai-foreground shadow-elevation-sm hover:bg-brand-ai/90',
 
         primary: 'bg-cta text-cta-foreground shadow-elevation-sm hover:bg-cta/90',
         'hero-cta':
@@ -79,6 +85,10 @@ const buttonVariants = cva(
         'icon-xs': ICON_BUTTON_SIZE,
         'icon-sm': ICON_BUTTON_SIZE,
         icon: ICON_BUTTON_SIZE,
+        // 2026-12-12 立档:36px 图标档。此前仅 agent-runtime-panel 的"硬停"钮用 h-9 w-9
+        // 覆盖(运行时掐断本地流,视觉上要与同排 default 高按钮齐平,32 太小 40 太大),
+        // 按 §4 立档收编,禁止继续用 className 覆盖。
+        'icon-lg': 'h-9 w-9',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },

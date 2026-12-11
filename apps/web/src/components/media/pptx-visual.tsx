@@ -17,7 +17,7 @@ import {
 } from '@/lib/document-annotations'
 import { AnnotationAnchorCapture } from '@/components/chat/annotation-anchor'
 import { toast } from '@/components/common'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /**
  * PPTX 版式化预览(2026-11-26 立)。
@@ -1219,11 +1219,11 @@ function VisualSlideView({
       <div className="mt-1 flex items-center justify-between px-0.5 text-size-badge text-muted-foreground">
         <span>第 {slide.index} 张</span>
         {onAiReview ? (
-          <button
+          <Button variant="brand-ai"
             type="button"
             onClick={onAiReview}
             disabled={aiReviewBusy}
-            className="flex items-center gap-1 rounded bg-violet-600 px-1.5 py-0.5 font-medium text-white transition-colors hover:bg-violet-700 disabled:opacity-60"
+            className="flex items-center gap-1 rounded px-1.5 py-0.5 font-medium transition-colors disabled:opacity-60"
             aria-label={`AI 预审第 ${slide.index} 张`}
           >
             {aiReviewBusy ? (
@@ -1232,7 +1232,7 @@ function VisualSlideView({
               <Sparkles className="h-3 w-3" />
             )}
             AI 预审
-          </button>
+          </Button>
         ) : null}
       </div>
       {(slide.notes || slide.index > 0) && (

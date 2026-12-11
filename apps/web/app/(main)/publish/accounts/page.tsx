@@ -318,17 +318,17 @@ export default function AccountsPage() {
       {!loading && pendingPlatforms.length > 0 && (
         <div className="rounded-md border border-dashed border-orange-500/30 bg-orange-500/5 p-3">
           <div className="mb-1.5 flex items-center gap-2">
-            <button
+            <Button variant="warning"
               type="button"
               onClick={() => setQuickScanOpen(true)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-orange-500 px-2.5 py-1 text-label font-semibold text-white shadow-elevation-sm transition-colors hover:bg-orange-600"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-label font-semibold shadow-elevation-sm transition-colors"
             >
               <QrCode className="h-3.5 w-3.5" />
               <span>{t('accounts.batchScanBtn')}</span>
               <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-white/20 px-1 text-size-badge font-semibold leading-none tabular-nums">
                 {quickScanQueue.length}
               </span>
-            </button>
+            </Button>
             <span className="text-label font-medium text-orange-600 dark:text-orange-400">
               待配置平台 — 也可点击下方平台逐个配置
             </span>
