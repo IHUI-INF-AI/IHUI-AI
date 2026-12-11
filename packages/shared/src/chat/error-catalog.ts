@@ -137,6 +137,29 @@ export const ERROR_CODE_CATALOG: Readonly<Record<string, ErrorCatalogEntry>> = O
     actionKey: 'SKIPPED_AFTER_FAILURE.action',
     category: 'runtimeException',
   },
+  // —— 守门 94(R1)补录 2026-12-11:INVALID_PLAN_GRAPH 由 apps/ai-service/app/routers/agents.py:1126
+  //   产出(计划图的依赖边/节点不合约)。与 INVALID_PLAN/INVALID_PLAN_ARGUMENTS 同档 invalidResponse;
+  //   动作是"检查计划依赖后重试",不是原地硬跑。
+  INVALID_PLAN_GRAPH: {
+    titleKey: 'INVALID_PLAN_GRAPH.title',
+    actionKey: 'INVALID_PLAN_GRAPH.action',
+    category: 'invalidResponse',
+  },
+  // —— 守门 94(R1)补录 2026-12-11:RUN_FAILED 由 apps/ai-service/app/services/scheduler_service.py:538
+  //   产出(调度器一轮执行抛错)。语义是运行时异常 ⇒ runtimeException;动作是"看执行日志后重试"。
+  RUN_FAILED: {
+    titleKey: 'RUN_FAILED.title',
+    actionKey: 'RUN_FAILED.action',
+    category: 'runtimeException',
+  },
+  // —— 守门 94(R1)补录 2026-12-11:SKIPPED_DEPENDENCY_FAILED 由 apps/ai-service/app/routers/agents.py:1201
+  //   产出(上游依赖步骤已失败,本轮跳过)。与 SKIPPED_AFTER_FAILURE 同档 runtimeException;
+  //   动作是"先修前置失败任务"。
+  SKIPPED_DEPENDENCY_FAILED: {
+    titleKey: 'SKIPPED_DEPENDENCY_FAILED.title',
+    actionKey: 'SKIPPED_DEPENDENCY_FAILED.action',
+    category: 'runtimeException',
+  },
   // —— 守门 94(R1)补录:TOOL_PLAN_TIMEOUT 由 run_tool_plan 的总预算闸产出(计划总预算耗尽、后续步骤未执行)。
   TOOL_PLAN_TIMEOUT: {
     titleKey: 'TOOL_PLAN_TIMEOUT.title',

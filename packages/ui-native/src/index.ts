@@ -88,6 +88,20 @@ export {
 } from './app-modal'
 export { Collapsible, type CollapsibleProps } from './collapsible'
 
+// 2026-12-12 美化细化第一批：动效与触感三件套
+// - PressScale：弹簧按压升级档（Tappable 的 0.6 透明度档不动，两档并存）；
+// - FadeSlideIn：列表/卡片入场（stagger 用 delay）；
+// - haptics：触感单源，宿主注入 expo-haptics，共享层只发意图。
+export { PressScale, type PressScaleProps } from './press-scale'
+export { FadeSlideIn, type FadeSlideInProps } from './fade-slide-in'
+export {
+  setHapticsAdapter,
+  setHapticsEnabled,
+  isHapticsEnabled,
+  triggerHaptic,
+  type HapticKind,
+} from './haptics'
+
 // 日志唯一出口(R11):变参签名与 console 一致,按环境定档,生产只留 warn/error
 export { log, setLogLevel } from './log'
 

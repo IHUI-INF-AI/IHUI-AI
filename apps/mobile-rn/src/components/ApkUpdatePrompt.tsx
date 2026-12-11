@@ -35,7 +35,6 @@ import {
   type ApkStore,
 } from '../lib/apk-update'
 import { UPDATE_CARD_STYLES } from './update-card-styles'
-import { modalSurfaceColor } from '../theme/glass-bar-surface'
 import { UpdateCardGlow } from './update-card-glow'
 import { appAlert } from './BottomPops'
 
@@ -139,8 +138,6 @@ export function ApkUpdatePromptView({
           style={[
             styles.card,
             UPDATE_CARD_STYLES.cardSurface,
-            // 2026-12-11 与 OTA 卡同批:整包更新浮卡回归玻璃介质(渲染时按主题求值)
-            { backgroundColor: modalSurfaceColor() },
             { top: insets.top + UPDATE_PROMPT.mobile.top },
           ]}
           onLayout={(e) => {

@@ -23,7 +23,7 @@ import {
 import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { wrapFocusInk } from '../../hooks/use-wrap-focus'
 
-import { AppImage, Input, Loading, Tappable } from '@ihui/ui-native'
+import { AppImage, Input, Loading, PressScale, Tappable } from '@ihui/ui-native'
 export type { MessageInputAgentVariable, MessageInputFile, MessageInputProps }
 
 const VOICE_BAR_COUNT = 30
@@ -292,26 +292,28 @@ export function MessageInput({
             </Tappable>
           ) : null}
           {isStreaming ? (
-            <Tappable
+            <PressScale
               accessibilityRole="button"
               style={[styles.sendBtn, styles.sendBtnStop]}
               onPress={onStop}
+              haptic="medium"
             >
               <Text style={styles.sendBtnText}>{t('messageInput.stop')}</Text>
-            </Tappable>
+            </PressScale>
           ) : isSending ? (
             <View style={[styles.sendBtn, styles.sendBtnDisabled]}>
               <Loading size={20} color={tk.surface.light} />
             </View>
           ) : (
-            <Tappable
+            <PressScale
               accessibilityRole="button"
               style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
               onPress={onSend}
               disabled={!canSend}
+              haptic={canSend ? 'light' : null}
             >
               <Text style={styles.sendBtnText}>{t('messageInput.send')}</Text>
-            </Tappable>
+            </PressScale>
           )}
         </View>
       </View>

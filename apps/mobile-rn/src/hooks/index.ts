@@ -13,7 +13,7 @@
  * 本文件统一 re-export shared 工具 hook,各 Screen 可按需 import:
  *   import { useDebounce, useCountdown, usePagination, useLoadMore } from '../hooks'
  *
- * 注意:use-auth 不 re-export(mobile-rn 用本地 AuthContext + SSO deep link)。
+ * 注意:use-auth 不 re-export(mobile-rn 用本地 AuthContext;网页授权 SSO 已于 2026-12-11 整体摘除)。
  * 业务 hook(use-agents / use-articles / use-chat / use-social-list)供 Screen 主动改用。
  */
 export { useDebounce, useDebouncedCallback } from '@ihui/shared/hooks/use-debounce'

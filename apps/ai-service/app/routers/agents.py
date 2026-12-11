@@ -11,6 +11,8 @@ L5-10(2026-08-12):AgentLoopV2 执行器(env AGENT_EXECUTOR=loop_v2 启用,
 """
 
 import asyncio
+import copy
+import hashlib
 import json
 import logging
 import os
@@ -40,7 +42,6 @@ from ..core.worker_exec_context import (
     worker_exec_scope,
 )
 from ..services.agent_checkpoint import AgentLoopCheckpoint
-from ..services.tool_schema import validate_tool_arguments
 from ..services.agent_deliverables import get_deliverables
 from ..services.agent_events import (
     AGENT_SUBSCRIBE_EVENTS,
@@ -91,12 +92,17 @@ from ..services.goal_completion_gate import (
 from ..services.memory import memory_store
 from ..services.run_ownership import owner_of, record_ownership, release_ownership
 from ..services.skills import skill_evolution_service
+from ..services.task_reasoning import (
+    extract_plan_refs,
+    plan_batches,
+    resolve_step_arguments,
+)
 from ..services.tool_plan_policy import (
     canonical_plan_tool_name,
     is_read_only,
     plan_write_approved,
 )
-from ..services.task_reasoning import plan_batches
+from ..services.tool_schema import validate_tool_arguments
 from ..services.vector_memory import vector_memory
 from ..utils.tool_call_args import normalize_tool_call_args
 
@@ -986,6 +992,33 @@ _META_TOOL_NAMES: frozenset[str] = frozenset(
     }
 )
 
+
+def _plan_step_ok(result: Any) -> bool:
+    """计划内层回执是否真的成功（与主循环同一业务判据）。
+
+    只看 ``ok is False`` 会把 ``errorCode`` / ``blocked`` / ``success=false``
+    的失败当成功；计划台账随后就会把没做成的步骤记成 succeeded。
+    """
+    if isinstance(result, dict):
+        if result.get("ok") is False:
+            return False
+        if result.get("isError") is True:
+            return False
+        if result.get("errorCode"):
+            return False
+        if result.get("blocked") is True:
+            return False
+        if result.get("success") is False:
+            return False
+        verify = result.get("_verify")
+        if isinstance(verify, dict) and str(verify.get("verdict") or "").strip().lower() in {
+            "fail",
+            "suspect",
+        }:
+            return False
+    return True
+
+
 def _build_run_tool_plan_tool(
     *,
     scope: set[str],
@@ -1003,16 +1036,38 @@ def _build_run_tool_plan_tool(
     """
     from ..services.agent_loop_v2 import ToolDefinition, _matches_high_risk_name
     from ..services.mcp_server import _ADMIN_ONLY_TOOLS, mcp_server
+    from ..services.tool_approval_descriptor import is_mutating_tool
     from ..services.tool_schema import coerce_tool_arguments
+
+    # 计划内层写幂等（2026-12-11）：同一循环实例内重复提交同一写计划/同一步
+    # 不得把“再建一份”当成新意图。缓存键 = 工具名 + 规范化参数；只缓存成功，
+    # 失败仍允许重试；并行同批重复步骤用 in-flight 未来串行化，后来者等结果。
+    _write_cache: dict[str, dict[str, Any]] = {}
+    _write_inflight: dict[str, asyncio.Future[dict[str, Any] | None]] = {}
+
+    def _bool_arg(value: Any, default: bool) -> bool:
+        if isinstance(value, bool):
+            return value
+        if value is None:
+            return default
+        if isinstance(value, str):
+            return value.strip().lower() in {"1", "true", "yes", "on"}
+        return bool(value)
 
     async def _run(args: dict[str, Any]) -> Any:
         raw_steps = args.get("steps")
+        if isinstance(raw_steps, str):
+            # 弱模型会把数组序列化成 JSON 字符串；能无损还原就继续，不因包装层失败。
+            try:
+                raw_steps = json.loads(raw_steps)
+            except (TypeError, ValueError):
+                raw_steps = None
         if not isinstance(raw_steps, list) or not raw_steps:
             return {"ok": False, "errorCode": "INVALID_PLAN", "error": "steps 必须是非空数组"}
         if len(raw_steps) > 8:
             return {"ok": False, "errorCode": "INVALID_PLAN", "error": "steps 最多 8 步"}
-        parallel = bool(args.get("parallel", False))
-        fail_fast = bool(args.get("fail_fast", True))
+        parallel = _bool_arg(args.get("parallel"), False)
+        fail_fast = _bool_arg(args.get("fail_fast"), True)
         try:
             total_budget = max(1.0, min(float(os.environ.get("TOOL_PLAN_TIMEOUT", "45")), 90.0))
         except (TypeError, ValueError):
@@ -1030,6 +1085,11 @@ def _build_run_tool_plan_tool(
                 str(raw.get("tool") or "").strip(), scope
             )
             raw_args = raw.get("arguments") or {}
+            if isinstance(raw_args, str):
+                try:
+                    raw_args = json.loads(raw_args)
+                except (TypeError, ValueError):
+                    pass
             if not isinstance(raw_args, dict):
                 return {
                     "ok": False,
@@ -1083,6 +1143,11 @@ def _build_run_tool_plan_tool(
             schema = getattr(by_name[name], "input_schema", None) or getattr(
                 by_name[name], "parameters", None
             )
+            # 步骤结果引用（2026-12-11）：参数里可以写
+            # `{{steps.<id>.result.<path>}}`，从**前序真实回执**取值，例如
+            # “查到文件路径后再读该文件”。有占位符时本步的 schema 校验推迟到
+            # 解析后执行；否则占位符字符串会被类型校验误杀。
+            _refs = extract_plan_refs(raw_args)
             # 与单工具入口同口径：strict 档把可选参数表达成 nullable，模型会把
             # 未填字段写成 null。计划器旧实现直接拿原始 args 过 jsonschema，
             # 一个 `classId: null` 就把整条多步计划判死（2026-12-04 任务集实测
@@ -1091,27 +1156,48 @@ def _build_run_tool_plan_tool(
             coerced_args = coerce_tool_arguments(schema, raw_args)
             if not isinstance(coerced_args, dict):
                 coerced_args = raw_args
-            invalid = _validate_tool_arguments(schema, coerced_args, tool_name=name)
-            if invalid is not None:
-                return {
-                    **invalid,
-                    "errorCode": "INVALID_PLAN_ARGUMENTS",
-                    "step": index,
-                    "tool": name,
-                }
+            if not _refs:
+                invalid = _validate_tool_arguments(schema, coerced_args, tool_name=name)
+                if invalid is not None:
+                    return {
+                        **invalid,
+                        "errorCode": "INVALID_PLAN_ARGUMENTS",
+                        "step": index,
+                        "tool": name,
+                    }
+            raw_deps = raw.get("depends_on")
+            if isinstance(raw_deps, str):
+                try:
+                    _parsed_deps = json.loads(raw_deps)
+                except (TypeError, ValueError):
+                    _parsed_deps = raw_deps
+                raw_deps = _parsed_deps if isinstance(_parsed_deps, list) else [raw_deps]
+            if not isinstance(raw_deps, list):
+                raw_deps = []
+            _deps = [
+                str(dep).strip()
+                for dep in raw_deps
+                if isinstance(dep, str) and dep.strip()
+            ]
+            for _ref in sorted(_refs):
+                if _ref not in _deps:
+                    _deps.append(_ref)
             prepared.append(
                 {
-                    "id": str(raw.get("id") or f"step-{index + 1}"),
+                    "id": str(raw.get("id") or "").strip() or f"step-{index + 1}",
                     "tool": name,
-                    "arguments": coerced_args,
-                    "depends_on": (
-                        [
-                            str(dep).strip()
-                            for dep in (raw.get("depends_on") or [])
-                            if isinstance(dep, str) and dep.strip()
-                        ]
-                        if isinstance(raw.get("depends_on"), list)
-                        else []
+                    "arguments": coerced_args if not _refs else raw_args,
+                    "has_templates": bool(_refs),
+                    "schema": schema,
+                    "depends_on": _deps,
+                    # 失败依赖仍执行（2026-12-11）：用于“失败后补偿/通知/清理”
+                    # 这类步骤。默认关，避免把“依赖失败”静默变成“照跑”。
+                    "allow_failed_dependency": (
+                        raw.get("allow_failed_dependency") is True
+                        or str(raw.get("allow_failed_dependency") or "")
+                        .strip()
+                        .lower()
+                        in {"1", "true", "yes", "on"}
                     ),
                 }
             )
@@ -1119,6 +1205,7 @@ def _build_run_tool_plan_tool(
         loop = asyncio.get_running_loop()
         deadline = loop.time() + total_budget
         has_dependencies = any(item.get("depends_on") for item in prepared)
+        by_id_results: dict[str, dict[str, Any]] = {}
         batches, graph_errors = plan_batches(prepared)
         if graph_errors:
             return {
@@ -1127,30 +1214,65 @@ def _build_run_tool_plan_tool(
                 "error": "；".join(graph_errors[:5]),
             }
 
-        async def _run_one(item: dict[str, Any]) -> dict[str, Any]:
-            remaining = deadline - loop.time()
-            if remaining <= 0:
-                return {
-                    "id": item["id"],
-                    "tool": item["tool"],
-                    "ok": False,
-                    "errorCode": "TOOL_PLAN_TIMEOUT",
-                    "error": "计划总预算耗尽，未执行",
-                }
+        # 计划内层写幂等：缓存与 in-flight 在 _build 闭包（跨多次 executor 调用），
+        # 只在循环实例存活期内生效。
+
+        def _write_key(tool_name: str, arguments: Any) -> str:
+            try:
+                payload = json.dumps(
+                    arguments,
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                    default=str,
+                )
+            except Exception:  # noqa: BLE001 - 非 JSON 参数退化为 repr，仍能去重
+                payload = repr(arguments)
+            digest = hashlib.sha256(payload.encode("utf-8", "replace")).hexdigest()[:24]
+            return f"{tool_name}:{digest}"
+
+        def _replay_write(
+            item: dict[str, Any], cached: dict[str, Any]
+        ) -> dict[str, Any]:
+            replayed = copy.deepcopy(cached)
+            replayed["id"] = item["id"]
+            replayed["tool"] = item["tool"]
+            replayed["duplicate_skipped"] = True
+            replayed["idempotency_replay_of"] = str(cached.get("id") or "")
+            replayed["idempotency_note"] = (
+                "同一工具+参数在本循环已成功执行，未重复执行；复用上次结果。"
+            )
+            replayed["duration_ms"] = 0.0
+            return replayed
+
+        async def _execute(
+            item: dict[str, Any], resolved_args: Any, remaining: float
+        ) -> dict[str, Any]:
             started = loop.time()
             try:
                 result = await asyncio.wait_for(
                     mcp_server.call_tool(
                         item["tool"],
-                        item["arguments"],
+                        resolved_args,
                         user_role=user_role,
                         user_id=user_id or None,
                         session_id=session_key or None,
                     ),
                     timeout=remaining,
                 )
-                ok = not (isinstance(result, dict) and result.get("ok") is False)
-                error = result.get("error") if isinstance(result, dict) else None
+                ok = _plan_step_ok(result)
+                error = (
+                    (result.get("error") or result.get("errorCode"))
+                    if isinstance(result, dict)
+                    else None
+                )
+                verify = result.get("_verify") if isinstance(result, dict) else None
+                if not error and isinstance(verify, dict):
+                    verdict = str(verify.get("verdict") or "").strip().lower()
+                    if verdict in {"fail", "suspect"}:
+                        error = str(
+                            verify.get("reason") or f"工具回执未通过校验({verdict})"
+                        )[:500]
                 return {
                     "id": item["id"],
                     "tool": item["tool"],
@@ -1178,6 +1300,79 @@ def _build_run_tool_plan_tool(
                     "duration_ms": round((loop.time() - started) * 1000, 2),
                 }
 
+        async def _run_one(item: dict[str, Any]) -> dict[str, Any]:
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                return {
+                    "id": item["id"],
+                    "tool": item["tool"],
+                    "ok": False,
+                    "errorCode": "TOOL_PLAN_TIMEOUT",
+                    "error": "计划总预算耗尽，未执行",
+                }
+            resolved_args = item["arguments"]
+            if item.get("has_templates"):
+                resolved_args, ref_errors = resolve_step_arguments(
+                    item["arguments"], by_id_results
+                )
+                if ref_errors:
+                    return {
+                        "id": item["id"],
+                        "tool": item["tool"],
+                        "ok": False,
+                        "errorCode": "INVALID_PLAN_ARGUMENTS",
+                        "error": "；".join(ref_errors[:5]),
+                    }
+                schema = item.get("schema")
+                coerced = coerce_tool_arguments(schema, resolved_args)
+                if not isinstance(coerced, dict):
+                    coerced = resolved_args
+                invalid = _validate_tool_arguments(
+                    schema, coerced, tool_name=item["tool"]
+                )
+                if invalid is not None:
+                    return {
+                        **invalid,
+                        "id": item["id"],
+                        "tool": item["tool"],
+                        "ok": False,
+                        "errorCode": "INVALID_PLAN_ARGUMENTS",
+                    }
+                resolved_args = coerced
+
+            if not is_mutating_tool(item["tool"]):
+                return await _execute(item, resolved_args, remaining)
+
+            key = _write_key(item["tool"], resolved_args)
+            while True:
+                cached = _write_cache.get(key)
+                if cached is not None:
+                    return _replay_write(item, cached)
+                pending = _write_inflight.get(key)
+                if pending is not None:
+                    prior = await asyncio.shield(pending)
+                    if prior is not None:
+                        return _replay_write(item, prior)
+                    continue
+                future: asyncio.Future[dict[str, Any] | None] = loop.create_future()
+                if _write_inflight.get(key) is not None:
+                    continue
+                _write_inflight[key] = future
+                break
+            try:
+                result = await _execute(item, resolved_args, remaining)
+                if result.get("ok"):
+                    _write_cache[key] = result
+                    future.set_result(result)
+                else:
+                    future.set_result(None)
+                return result
+            finally:
+                if _write_inflight.get(key) is future:
+                    _write_inflight.pop(key, None)
+                if not future.done():
+                    future.set_result(None)
+
         if has_dependencies:
             # 依赖图执行：同一波次内互不依赖，可并行；依赖失败/被跳过时，
             # 后继步骤不执行并明确回执，绝不把“没跑”记成“跑过”。
@@ -1188,11 +1383,16 @@ def _build_run_tool_plan_tool(
                 ready: list[dict[str, Any]] = []
                 for step_id in batch:
                     item = by_id[step_id]
-                    blocked_deps = [
-                        dep
-                        for dep in item.get("depends_on") or []
-                        if status.get(dep) is not True
-                    ]
+                    blocked_deps = []
+                    for dep in item.get("depends_on") or []:
+                        dep_status = status.get(dep)
+                        if dep_status is True:
+                            continue
+                        # 允许失败依赖的步骤，在前置明确“未成功”（失败/被跳过）时仍放行；
+                        # 缺键代表尚未轮到，继续拦，避免把“没跑”当“跑过”。
+                        if dep_status is False and item.get("allow_failed_dependency"):
+                            continue
+                        blocked_deps.append(dep)
                     if blocked_deps:
                         by_id_results[step_id] = {
                             "id": step_id,
@@ -1296,6 +1496,9 @@ def _build_run_tool_plan_tool(
             "批准后才执行。高危工具/元工具不可经本工具调用。"
             "适合“列目录再读文件”“查 A 再查 B 再汇总”这类多步任务，减少模型往返。"
             "有先后关系时用 depends_on 标出前置步骤；无依赖的步骤可并行。"
+            "需要把前一步结果传给后一步时，在 arguments 里写 "
+            "{{steps.<步骤id>.result.<字段路径>}}（如 "
+            "{{steps.s1.result.data.id}}），计划器会自动把该步设为后继依赖。"
             "用户明确说“先搜索再读取”或点出多个动作时，每个动作必须单独成步；"
             "不能因为已经知道文件路径、或觉得某步“没必要”，就跳过用户要求的前置步骤。"
         ),
@@ -1313,7 +1516,11 @@ def _build_run_tool_plan_tool(
                             "tool": plan_tool_schema,
                             "arguments": {
                                 "type": "object",
-                                "description": "该工具的参数对象",
+                                "description": (
+                                    "该工具的参数对象；可写 "
+                                    "{{steps.<id>.result.<路径>}} 引用前序步骤回执，"
+                                    "失败补偿可引用 .error / .errorCode / .ok"
+                                ),
                                 "additionalProperties": True,
                             },
                             "depends_on": {
@@ -1323,6 +1530,14 @@ def _build_run_tool_plan_tool(
                                 "description": (
                                     "前置步骤 id；同一波次内互不依赖的步骤可并行。"
                                     "前置失败时本步会明确标记跳过，不会把没跑记成跑过。"
+                                ),
+                            },
+                            "allow_failed_dependency": {
+                                "type": "boolean",
+                                "default": False,
+                                "description": (
+                                    "true=前置步骤未成功（失败/被跳过）时仍执行本步，"
+                                    "用于补偿/通知/清理，可引用 {{steps.<id>.error}} 读取失败原因"
                                 ),
                             },
                         },
@@ -1788,6 +2003,35 @@ def _is_loop_v2_enabled() -> bool:
     return val.strip().lower() in ("loop_v2", "v2")
 
 
+async def _load_restored_plan(
+    session_id: str | None,
+    task_text: str | None,
+) -> dict[str, Any] | None:
+    """取同会话上一轮未收口且与本轮目标相关的计划快照（唯一装配判定点）。
+
+    普通新用户轮“继续/补上”才继承；新开无关任务不继承。取不到 checkpoint
+    或快照损坏一律按无计划降级，绝不阻塞本轮。
+    """
+    if not session_id:
+        return None
+    try:
+        from ..services.agent_checkpoint import get_agent_checkpoint_manager
+        from ..services.task_reasoning import PlanLedger, should_restore_plan
+
+        checkpoint = await get_agent_checkpoint_manager().load_latest_by_session(
+            session_id
+        )
+        if checkpoint is None or not isinstance(checkpoint.metadata, dict):
+            return None
+        raw_plan = checkpoint.metadata.get("plan_ledger")
+        ledger = PlanLedger.from_dict(raw_plan)
+        if ledger.audit() and should_restore_plan(ledger.goal, task_text):
+            return raw_plan if isinstance(raw_plan, dict) else None
+    except Exception as exc:  # noqa: BLE001 - 继承失败降级，不阻塞本轮
+        logger.warning("跨轮计划继承失败(session=%s): %s", session_id, exc)
+    return None
+
+
 async def _new_v2_loop(
     *,
     model: str | None,
@@ -1855,20 +2099,7 @@ async def _new_v2_loop(
     # 跨用户轮计划继承：同会话上一轮若留下未收口计划，且本轮目标明确是
     # “继续/补上”或与旧目标有实质重合，就把台账带进新循环；新开无关任务
     # 不继承，避免旧失败压住新问题。取不到 checkpoint 一律按无计划降级。
-    _restored_plan: dict[str, Any] | None = None
-    if session_id:
-        try:
-            from ..services.agent_checkpoint import get_agent_checkpoint_manager
-            from ..services.task_reasoning import PlanLedger, should_restore_plan
-
-            _cp = await get_agent_checkpoint_manager().load_latest_by_session(session_id)
-            if _cp is not None and isinstance(_cp.metadata, dict):
-                _raw_plan = _cp.metadata.get("plan_ledger")
-                _ledger = PlanLedger.from_dict(_raw_plan)
-                if _ledger.audit() and should_restore_plan(_ledger.goal, task_text):
-                    _restored_plan = _raw_plan
-        except Exception as _plan_exc:  # noqa: BLE001 - 继承失败降级，不阻塞本轮
-            logger.warning("跨轮计划继承失败(session=%s): %s", session_id, _plan_exc)
+    _restored_plan = await _load_restored_plan(session_id, task_text)
 
     return AgentLoopV2(
         _make_loop_v2_llm(

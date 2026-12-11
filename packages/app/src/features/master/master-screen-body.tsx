@@ -13,7 +13,7 @@ import { ChevronRight, FileText, LoaderCircle, Mic, Repeat, Send } from 'lucide-
 import { getTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 
-import { Input, Tappable } from '@ihui/ui-native'
+import { FadeSlideIn, Input, PressScale, Tappable } from '@ihui/ui-native'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
 export function MasterEmptyState({
@@ -29,19 +29,24 @@ export function MasterEmptyState({
 }) {
   return (
     <View style={styles.welcome}>
+      {/* 2026-12-12 美化细化:欢迎语逐行浮入(70ms 递减 stagger),让"第一次见面"有呼吸感 */}
       {restoring ? (
-        <Text style={styles.welcomeLine}>正在读回上次的对话…</Text>
+        <FadeSlideIn delay={80}>
+          <Text style={styles.welcomeLine}>正在读回上次的对话…</Text>
+        </FadeSlideIn>
       ) : (
-        welcomeLines.map((line) => (
-          <Text key={line} style={styles.welcomeLine}>
-            {line}
-          </Text>
+        welcomeLines.map((line, index) => (
+          <FadeSlideIn key={`${index}-${line}`} delay={80 + index * 70}>
+            <Text style={styles.welcomeLine}>{line}</Text>
+          </FadeSlideIn>
         ))
       )}
       {originLabel ? (
-        <Text style={styles.welcomeHint}>
-          我看见你在「{originLabel}」页,点下方「接着这页聊」我就能直接看这一页。
-        </Text>
+        <FadeSlideIn delay={80 + welcomeLines.length * 70}>
+          <Text style={styles.welcomeHint}>
+            我看见你在「{originLabel}」页,点下方「接着这页聊」我就能直接看这一页。
+          </Text>
+        </FadeSlideIn>
       ) : null}
     </View>
   )
@@ -73,52 +78,51 @@ export function MasterNoticeBars({
   const tk = getTokens(mode)
   return (
     <>
-        {errorText ? (
-          <View style={styles.errorBar}>
-            <Text style={styles.errorBarText}>{errorText}</Text>
-          </View>
-        ) : null}
+      {errorText ? (
+        <View style={styles.errorBar}>
+          <Text style={styles.errorBarText}>{errorText}</Text>
+        </View>
+      ) : null}
 
-        {originLabel ? (
-          <Tappable
-            style={styles.originBar}
-            onPress={onUseOrigin}
-            accessibilityRole="button"
-            accessibilityLabel={`接着${originLabel}聊`}
-          >
-            <Text style={styles.originBarText} numberOfLines={1}>
-              接着「{originLabel}」聊
-            </Text>
-          </Tappable>
-        ) : null}
+      {originLabel ? (
+        <Tappable
+          style={styles.originBar}
+          onPress={onUseOrigin}
+          accessibilityRole="button"
+          accessibilityLabel={`接着${originLabel}聊`}
+        >
+          <Text style={styles.originBarText} numberOfLines={1}>
+            接着「{originLabel}」聊
+          </Text>
+        </Tappable>
+      ) : null}
 
-        {onOpenArtifacts && artifactsCount > 0 ? (
-          <Tappable
-            style={styles.artifactsBar}
-            onPress={onOpenArtifacts}
-            accessibilityRole="button"
-            accessibilityLabel={`看本次对话的${artifactsCount}个产物`}
-          >
-            <FileText size={13} color={tk.brandAccent.deep} />
-            <Text style={styles.artifactsBarText} numberOfLines={1}>
-              {artifactsLabel} {artifactsCount}
-            </Text>
-            <ChevronRight size={13} color={tk.text.tertiary} />
-          </Tappable>
-        ) : null}
+      {onOpenArtifacts && artifactsCount > 0 ? (
+        <Tappable
+          style={styles.artifactsBar}
+          onPress={onOpenArtifacts}
+          accessibilityRole="button"
+          accessibilityLabel={`看本次对话的${artifactsCount}个产物`}
+        >
+          <FileText size={13} color={tk.brandAccent.deep} />
+          <Text style={styles.artifactsBarText} numberOfLines={1}>
+            {artifactsLabel} {artifactsCount}
+          </Text>
+          <ChevronRight size={13} color={tk.text.tertiary} />
+        </Tappable>
+      ) : null}
 
-        {voiceErrorText ? (
-          <View style={styles.errorBar}>
-            <Text style={styles.errorBarText}>{voiceErrorText}</Text>
-          </View>
-        ) : voiceStatusText ? (
-          <View style={styles.voiceStatusBar}>
-            <Text style={styles.voiceStatusText} numberOfLines={1}>
-              {voiceStatusText}
-            </Text>
-          </View>
-        ) : null}
-
+      {voiceErrorText ? (
+        <View style={styles.errorBar}>
+          <Text style={styles.errorBarText}>{voiceErrorText}</Text>
+        </View>
+      ) : voiceStatusText ? (
+        <View style={styles.voiceStatusBar}>
+          <Text style={styles.voiceStatusText} numberOfLines={1}>
+            {voiceStatusText}
+          </Text>
+        </View>
+      ) : null}
     </>
   )
 }
@@ -164,66 +168,59 @@ export function MasterComposer({
 }) {
   return (
     <View style={styles.composer}>
-          {onVoiceToggle ? (
-            <Tappable
-              style={[styles.voiceButton, voiceRecording ? styles.voiceButtonActive : null]}
-              onPress={onVoiceToggle}
-              disabled={sending || voiceBusy}
-              accessibilityRole="button"
-              accessibilityLabel={
-                voiceRecording ? '停止录音并转写' : voiceBusy ? '正在转写' : voiceLabel
-              }
-            >
-              {voiceBusy ? (
-                <LoaderCircle size={16} color={tk.text.secondary} />
-              ) : (
-                <Mic
-                  size={16}
-                  color={voiceRecording ? tk.brand.ctaForeground : tk.text.secondary}
-                />
-              )}
-            </Tappable>
-          ) : null}
-          {onVoiceHandsFreeToggle ? (
-            <Tappable
-              style={[styles.voiceButton, voiceHandsFree ? styles.voiceButtonHandsFree : null]}
-              onPress={onVoiceHandsFreeToggle}
-              disabled={voiceBusy}
-              accessibilityRole="button"
-              accessibilityState={{ selected: voiceHandsFree }}
-              accessibilityLabel={
-                voiceHandsFree ? `退出${voiceHandsFreeLabel}` : voiceHandsFreeLabel
-              }
-            >
-              <Repeat
-                size={15}
-                color={voiceHandsFree ? tk.brand.ctaForeground : tk.text.secondary}
-              />
-            </Tappable>
-          ) : null}
-          <Input
-            plain
-            style={[styles.input, inputFocused ? styles.inputFocused : null]}
-            value={draft}
-            onChangeText={setDraft}
-            onFocus={() => setInputFocused(true)}
-            onBlur={() => setInputFocused(false)}
-            placeholder={placeholder}
-            placeholderTextColor={tk.text.secondary}
-            multiline
-            editable={!sending}
-            accessibilityLabel={placeholder}
-          />
-          <Tappable
-            style={[styles.sendButton, canSend ? null : styles.sendButtonDisabled]}
-            onPress={onSubmit}
-            disabled={!canSend}
-            accessibilityRole="button"
-            accessibilityLabel={sendLabel}
-          >
-            <Send size={16} color={tk.brand.ctaForeground} />
-          </Tappable>
-        </View>
+      {onVoiceToggle ? (
+        <PressScale
+          style={[styles.voiceButton, voiceRecording ? styles.voiceButtonActive : null]}
+          onPress={onVoiceToggle}
+          disabled={sending || voiceBusy}
+          accessibilityRole="button"
+          accessibilityLabel={
+            voiceRecording ? '停止录音并转写' : voiceBusy ? '正在转写' : voiceLabel
+          }
+        >
+          {voiceBusy ? (
+            <LoaderCircle size={16} color={tk.text.secondary} />
+          ) : (
+            <Mic size={16} color={voiceRecording ? tk.brand.ctaForeground : tk.text.secondary} />
+          )}
+        </PressScale>
+      ) : null}
+      {onVoiceHandsFreeToggle ? (
+        <PressScale
+          style={[styles.voiceButton, voiceHandsFree ? styles.voiceButtonHandsFree : null]}
+          onPress={onVoiceHandsFreeToggle}
+          disabled={voiceBusy}
+          accessibilityRole="button"
+          accessibilityState={{ selected: voiceHandsFree }}
+          accessibilityLabel={voiceHandsFree ? `退出${voiceHandsFreeLabel}` : voiceHandsFreeLabel}
+        >
+          <Repeat size={15} color={voiceHandsFree ? tk.brand.ctaForeground : tk.text.secondary} />
+        </PressScale>
+      ) : null}
+      <Input
+        plain
+        style={[styles.input, inputFocused ? styles.inputFocused : null]}
+        value={draft}
+        onChangeText={setDraft}
+        onFocus={() => setInputFocused(true)}
+        onBlur={() => setInputFocused(false)}
+        placeholder={placeholder}
+        placeholderTextColor={tk.text.secondary}
+        multiline
+        editable={!sending}
+        accessibilityLabel={placeholder}
+      />
+      <PressScale
+        style={[styles.sendButton, canSend ? null : styles.sendButtonDisabled]}
+        onPress={onSubmit}
+        disabled={!canSend}
+        haptic={canSend ? 'light' : null}
+        accessibilityRole="button"
+        accessibilityLabel={sendLabel}
+      >
+        <Send size={16} color={tk.brand.ctaForeground} />
+      </PressScale>
+    </View>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

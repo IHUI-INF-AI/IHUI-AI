@@ -5,7 +5,6 @@
 
 import Constants from 'expo-constants'
 import { Platform } from 'react-native'
-import { SSO_CLIENT_IDS } from '@ihui/shared/constants'
 import { version as PKG_VERSION } from '../../package.json'
 
 /** app.config.js 把对外版本号写进 extra.appVersion(2026-11-28 全端统一后生效)。 */
@@ -140,17 +139,11 @@ export const WS_BASE_URL = process.env.EXPO_PUBLIC_WS_BASE_URL || API_BASE_URL
 
 export { TOKEN_STORAGE_KEY, REFRESH_TOKEN_STORAGE_KEY } from '@ihui/shared/constants'
 
-/**
- * SSO 配置(移动端作为 SSO client 接入 web 登录中心)
- *
- * 流程:
- * 1. 用户点"使用网页账号登录" → openAuthSession 打开 web /sso/login?redirect=ihui://sso/callback&client_id=mobile-rn
- * 2. 用户在 web 登录后,web 生成 30s sso_code,跳 ihui://sso/callback?sso_code=xxx
- * 3. 系统拦截 deep link,拿 sso_code 调 /api/auth/sso/exchange 换 token → 自动登录
- */
+/** Web 站点根地址(WebView、分享链接等用途)。 */
 export const WEB_BASE_URL = process.env.EXPO_PUBLIC_WEB_URL || 'http://localhost:8801'
-export const SSO_CLIENT_ID = SSO_CLIENT_IDS.MOBILE_RN
-export const SSO_REDIRECT_URI = 'ihui://sso/callback'
+
+// 2026-12-11 产品定案:App 不再提供网页授权登录。原 SSO_CLIENT_ID / SSO_REDIRECT_URI
+// (ihui://sso/callback)已随 src/lib/sso.ts 一并删除,App 登录只走验证码/账密与原生第三方 SDK。
 
 /**
  * 连通性出口的**旁证**探针地址(台账 G-1113920)。

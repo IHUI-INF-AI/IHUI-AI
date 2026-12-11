@@ -6,7 +6,7 @@
  * BottomPops 底部弹出层 (mobile-rn 端)
  *
  * 1:1 复刻历史 Uniapp bottom-pops/index.vue:
- * - 底部锚定弹出层,遮罩取玻璃统一档 GLASS_MODAL_SCRIM,点击遮罩关闭
+ * - 底部锚定弹出层,遮罩取通用档 SOLID_MODAL_SCRIM(2026-12-12 玻璃回退),点击遮罩关闭
  * - 内容卡片:顶部圆角 12(borderTopLeftRadius/borderTopRightRadius,AGENTS §4 圆角守门)
  * - 抓手条(36×4 muted 圆条):给下拉关闭手势可见 affordance(2026-10-19 增)
  * - 顶部标题栏(item-center):paddingHorizontal 20 / paddingVertical 15,flex-row space-between
@@ -48,6 +48,7 @@ import {
   rnSpacing,
   FONT_WEIGHTS,
   rnType,
+  ELEVATION_STEPS,
 } from '@ihui/design-tokens'
 import { SOLID_MODAL_SCRIM, SOLID_SHEET_SURFACE } from '../theme/modal-surface'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'

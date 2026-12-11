@@ -29,7 +29,7 @@ import type {
   TFunction,
 } from '@ihui/types'
 
-import { AppImage, AppModal, Input, Tappable } from '@ihui/ui-native'
+import { AppImage, AppModal, Input, PressScale, Tappable } from '@ihui/ui-native'
 export type ChatComposerToggleKey =
   'webSearch' | 'deepThink' | 'imageGen' | 'fileContext' | 'agentMode'
 
@@ -439,37 +439,35 @@ export function ChatComposer({
             </Tappable>
           ) : null}
 
-          {/* 发送/停止二态互斥:loading 时只显示停止 */}
+          {/* 发送/停止二态互斥:loading 时只显示停止。2026-12-12:两个主操作换弹簧按压 + 触感 */}
           {loading ? (
-            <Tappable
+            <PressScale
               accessibilityRole="button"
               style={[styles.sendBtn, styles.stopBtn]}
               onPress={onStop}
+              haptic="medium"
               accessibilityLabel={stopLabel || t('chat.stop')}
             >
               <Text style={styles.stopBtnText}>{stopLabel || t('chat.stop')}</Text>
-            </Tappable>
+            </PressScale>
           ) : (
-            <Tappable
+            <PressScale
               accessibilityRole="button"
               style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
               onPress={handleSubmit}
               disabled={!canSend}
+              haptic={canSend ? 'light' : null}
               accessibilityLabel={t('messageInput.send')}
             >
               <Text style={styles.sendBtnText}>{t('messageInput.send')}</Text>
-            </Tappable>
+            </PressScale>
           )}
         </View>
       </View>
 
       {/* 模型选择面板(打开态由 props 控制,组件内不自带开关) */}
       {modelPickerOpen ? (
-        <AppModal
-          visible
-          variant="fade"
-          onRequestClose={() => onModelSelectClose?.()}
-        >
+        <AppModal visible variant="fade" onRequestClose={() => onModelSelectClose?.()}>
           <View
             style={styles.pickerOverlay}
             accessibilityViewIsModal

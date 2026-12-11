@@ -34,8 +34,7 @@ import {
   rnCssLight,
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
-import { modalSurfaceColor } from '../theme/glass-bar-surface'
-import { GlassSheen } from './GlassSheen'
+// 2026-12-12 玻璃回退:浮层卡与确认弹窗回实底 surface.card(见 modal-surface 说明)
 import { Tappable } from '@ihui/ui-native'
 import {
   ackAutoInstallGuide,
@@ -179,14 +178,12 @@ export function AutoInstallGuide(): React.JSX.Element | null {
 
   return (
     <View
-      style={[styles.card, { backgroundColor: modalSurfaceColor() }]}
+      style={styles.card}
       pointerEvents="box-none"
       accessibilityRole="alert"
       accessibilityLabel="开启全自动更新"
     >
-      {/* 2026-12-11 李总报「液态玻璃样式都丢了」:浮层卡从实底 surface.card 回归玻璃介质,
-          受光层(受光边/柔光/色散/底暗边)与九个弹层同一枚 GlassSheen,圆角对齐卡片 lg */}
-      <GlassSheen variant="modal" radius={rnRadius.lg} />
+      {/* 2026-12-12 玻璃回退:浮层卡回改造前实底 surface.card(卡片 lg 圆角) */}
       <View style={styles.header}>
         <View style={styles.iconBadge}>
           <ShieldCheck size={16} color={tokens.brandAccent.deep} />
@@ -244,11 +241,15 @@ export function AutoInstallGuide(): React.JSX.Element | null {
           </Text>
         </Tappable>
       </View>
-      <AppModal visible={consentOpen} variant="fade" statusBarTranslucent={false} onRequestClose={handleConsentCancel}>
+      <AppModal
+        visible={consentOpen}
+        variant="fade"
+        statusBarTranslucent={false}
+        onRequestClose={handleConsentCancel}
+      >
         <View style={styles.modalRoot}>
           <Tappable style={StyleSheet.absoluteFill} onPress={handleConsentCancel} />
-          <View style={[styles.modalCard, { backgroundColor: modalSurfaceColor() }]}>
-            <GlassSheen variant="modal" radius={rnRadius.lg} />
+          <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>无障碍服务用途说明</Text>
             <View style={styles.modalItem}>
               <Text style={styles.modalBody}>
@@ -391,7 +392,8 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
     padding: rnSpacing.lg,
     borderRadius: rnRadius.lg,
-    // 2026-12-11 同步回归玻璃介质(渲染处内联 modalSurfaceColor(),见 Modal 内 GlassSheen)
+    // 2026-12-12 玻璃回退:回改造前实底卡
+    backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'transparent',
     ...ELEVATION_STEPS.lg,

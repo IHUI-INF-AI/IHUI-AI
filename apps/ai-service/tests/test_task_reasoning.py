@@ -9,7 +9,9 @@ from __future__ import annotations
 from app.services.task_reasoning import (
     PlanLedger,
     build_plan_nudge,
+    extract_plan_refs,
     plan_batches,
+    resolve_step_arguments,
     should_restore_plan,
 )
 
@@ -174,7 +176,66 @@ def test_nudge_marks_repeated_failure() -> None:
 def test_should_restore_plan_only_for_related_goal() -> None:
     assert should_restore_plan("把合同导出成 PDF 并发给客户", "继续") is True
     assert should_restore_plan("把合同导出成 PDF 并发给客户", "接着把刚才的合同发出去") is True
+    assert should_restore_plan("把合同导出成 PDF 并发给客户", "剩下的也做完") is True
     assert should_restore_plan("把合同导出成 PDF 并发给客户", "查一下明天天气") is False
     assert should_restore_plan("", "继续") is False
     assert should_restore_plan("把合同导出成 PDF", "") is False
+
+
+def test_extract_plan_refs_nested() -> None:
+    args = {
+        "path": "{{steps.s1.result.path}}",
+        "items": [{"id": "{{steps.s2.result.data.0.id}}"}, "no-ref"],
+    }
+    assert extract_plan_refs(args) == {"s1", "s2"}
+    assert extract_plan_refs({"x": "{{steps.bad"}) == set()
+    assert extract_plan_refs({"x": "{{steps.查合同.result.编号}}"}) == {"查合同"}
+
+
+def test_resolve_step_arguments_keeps_types_and_paths() -> None:
+    results = {
+        "s1": {
+            "id": "s1",
+            "ok": True,
+            "result": {"data": {"id": "TKT-1", "count": 3}, "path": "a/b"},
+        },
+        "s2": {"id": "s2", "ok": True, "result": [{"id": "X"}]},
+    }
+    resolved, errors = resolve_step_arguments(
+        {
+            "id": "{{steps.s1.result.data.id}}",
+            "count": "{{ steps.s1.result.data.count }}",
+            "label": "编号 {{steps.s1.result.data.id}}",
+            "obj": "{{steps.s1.result.data}}",
+            "first": "{{steps.s2.result.0.id}}",
+            "cn": "{{steps.查合同.result.编号}}",
+        },
+        {**results, "查合同": {"ok": True, "result": {"编号": "HT-7"}}},
+    )
+    assert errors == []
+    assert resolved["id"] == "TKT-1"
+    assert resolved["count"] == 3
+    assert resolved["label"] == "编号 TKT-1"
+    assert resolved["obj"] == {"id": "TKT-1", "count": 3}
+    assert resolved["first"] == "X"
+    assert resolved["cn"] == "HT-7"
+
+
+def test_resolve_step_arguments_reports_unresolved() -> None:
+    _, errors = resolve_step_arguments(
+        {"id": "{{steps.missing.result.id}}"}, {}
+    )
+    assert errors and "不存在" in errors[0]
+
+    _, errors = resolve_step_arguments(
+        {"id": "{{steps.s1.result.nope}}"},
+        {"s1": {"ok": True, "result": {"id": "TKT-1"}}},
+    )
+    assert errors and "无法解析" in errors[0]
+
+    _, errors = resolve_step_arguments(
+        {"id": "{{steps.s1.result.id}}"},
+        {"s1": {"ok": False, "error": "boom", "result": None}},
+    )
+    assert errors and "未成功" in errors[0]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

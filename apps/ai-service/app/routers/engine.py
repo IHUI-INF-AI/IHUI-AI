@@ -74,7 +74,11 @@ def _make_loop_factory() -> Any:
         from ..core.hook_runtime import build_registered_hook_runtime
         from ..core.token_baseline import CHAIN_MAIN
         from ..services.agent_loop_v2 import AgentLoopV2, instructional_inputs_from_env
-        from .agents import _build_loop_v2_tools, _make_loop_v2_llm
+        from .agents import (
+            _build_loop_v2_tools,
+            _load_restored_plan,
+            _make_loop_v2_llm,
+        )
 
         # V3 #47 第二格:角色过桥。spec["role_id"] 由 agent_engine._spec(thread) 给出,
         # 而 thread.role_id 只可能来自承载层绑定的已验证身份(_bind_principal)。
@@ -115,6 +119,10 @@ def _make_loop_factory() -> Any:
             _model = default_chat_model_for_task(
                 spec.get("session_id"), spec.get("goal")
             )
+        _restored_plan = await _load_restored_plan(
+            str(spec.get("session_id") or "") or None,
+            str(spec.get("goal") or "") or None,
+        )
         return AgentLoopV2(
             _make_loop_v2_llm(_model),
             tools=tools,
@@ -146,6 +154,8 @@ def _make_loop_factory() -> Any:
             # 第七遍对齐(2026-11-14):会话工作目录过桥,供循环逐迭代重算工作区
             # 指令链(AGENTS.md/CLAUDE.md 深层发现 + 轮内变更补发)。None = 零行为。
             workspace=spec.get("workspace"),
+            # 跨用户轮计划继承(2026-12-11):引擎线程与 agents 主链同一装配判定。
+            restored_plan=_restored_plan,
         )
 
     return _factory

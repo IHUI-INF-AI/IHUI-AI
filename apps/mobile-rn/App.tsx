@@ -48,6 +48,7 @@ import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
 import { reportScreenView, settleScreenTime } from './src/lib/visit-tracker'
 import { parseChatHandoffToken, consumeChatHandoffToken } from './src/lib/chat-handoff'
 import { registerWechat } from './src/lib/wechat'
+import { installHapticsAdapter } from './src/lib/haptics'
 import { usePush } from './src/hooks/use-push'
 import { Notifications } from './src/platform/push'
 import {
@@ -222,8 +223,8 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
  */
 // 2026-11-24:注册端标识 —— 必须在任何会话请求之前执行(模块顶层,早于组件挂载)
 setClientPlatform('rn')
-// 2026-11-24:注册端标识 —— 必须在任何会话请求之前执行(模块顶层,早于组件挂载)
-setClientPlatform('rn')
+// 2026-12-12 美化细化:注入共享层触感单源(共享屏只发意图,expo-haptics 只活在 RN 端)
+installHapticsAdapter()
 // 注入全局默认字体（React Native 限制，defaultProps 需要 any 断言）
 /* eslint-disable @typescript-eslint/no-explicit-any */
 ;(Text as any).defaultProps = {
@@ -551,7 +552,7 @@ function AppInner() {
 }
 
 /**
- * 将 OAuth deep link 换取的 JWT 写入 rnAuthStore(与 AuthContext.applySsoCode 同语义)。
+ * 将 OAuth deep link 换取的 JWT 写入 rnAuthStore(与 AuthContext 登录成功写 store 同一语义)。
  *
  * App.tsx 位于 AuthProvider 之外,无法用 useAuth(),但 rnAuthStore 是 zustand 实例,
  * 可直接 import 调用,跨组件树更新认证态(AuthContext 订阅同一 store,会自动重渲染)。
@@ -566,7 +567,7 @@ function AppContent() {
   const { resolvedTheme, skin } = useTheme()
 
   // 初始化微信 SDK + OAuth deep link 监听(ihui://oauth/callback?platform=xxx&code=xxx&state=xxx)
-  // 与 SSO deep link(ihui://sso/callback)互不干扰,后者由 AuthContext 监听
+  // 2026-12-11 定案后网页授权 SSO 链路已整体摘除,这里只剩原生第三方 OAuth 回跳。
   useEffect(() => {
     let unsubOAuth: (() => void) | null = null
     void registerWechat()

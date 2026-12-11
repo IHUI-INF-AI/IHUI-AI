@@ -35,8 +35,7 @@ import { CategoryMenu, EmptyState } from '@ihui/rn-app'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
 import { useTheme } from '../../context/ThemeContext'
-import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../../theme/glass-bar-surface'
-import { GlassSheen } from '../GlassSheen'
+import { SOLID_MODAL_SCRIM, SOLID_SHEET_SURFACE } from '../../theme/modal-surface'
 
 import { copyText } from '../../lib/clipboard-copy'
 const RENDER_CAP = 300
@@ -136,11 +135,14 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
   }
 
   return (
-    <AppModal visible={visible} variant="slide" statusBarTranslucent={false} onRequestClose={onClose}>
+    <AppModal
+      visible={visible}
+      variant="slide"
+      statusBarTranslucent={false}
+      onRequestClose={onClose}
+    >
       <View style={styles.overlay}>
         <View style={[styles.sheet, sheetMaxStyle]}>
-          {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
-          <GlassSheen variant="sheet" />
           <View style={styles.header}>
             <View style={styles.headerText}>
               <Text style={styles.title}>{t('chat.streamInspectorTitle')}</Text>
@@ -300,12 +302,12 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: GLASS_MODAL_SCRIM,
+    backgroundColor: SOLID_MODAL_SCRIM,
   },
   sheet: {
     maxHeight: undefined, // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull) 叠加
-    // 2026-12-09 统一玻璃弹层(底部 sheet):冷调玻璃底 + 上沿圆角 + 外投影,不自写底色
-    ...GLASS_SHEET_SURFACE,
+    // 2026-12-12 玻璃回退:回改造前实底卡(上沿 panel=xl 同档)
+    ...SOLID_SHEET_SURFACE,
     paddingHorizontal: rnSpacing.md,
     paddingTop: rnSpacing.md,
     paddingBottom: rnSpacing.lg,

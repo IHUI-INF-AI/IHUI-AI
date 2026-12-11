@@ -110,6 +110,16 @@ export type RnAiInputGlowTokens = {
   strong: string
 }
 
+/**
+ * AI 微光族(--color-glow-gold-soft / --color-glow-gold-strong,2026-12-12 品牌 AI 质感)。
+ * 黑金微光:只做光晕/边缘发光,不做实底填充(实底走顶层 gold / goldMuted)。
+ * 明暗两档不同值(暗档更亮,深底上光要透得出来),派生自 tokens.css,勿手改值。
+ */
+export type RnGlowTokens = {
+  goldSoft: string
+  goldStrong: string
+}
+
 export type RnModelTypeTokens = {
   text: string
   textBg: string
@@ -222,6 +232,8 @@ export const rnTokens = {
      必须是「命名空间 + DEFAULT」而不是顶层标量:mobile-rn 的 theme/active-tokens.ts 按命名空间
      浅拷与就地覆写(clonePalette / apply),顶层字符串会被摊成字符对象 ⇒ 运行时是不合法颜色。 */
   agentName: { DEFAULT: '#517bff' } satisfies RnAgentNameTokens,
+  /* AI 微光族亮档(2026-12-12 品牌 AI 质感):只做光晕/边缘发光,不做实底;派生自 tokens.css */
+  glow: { goldSoft: 'rgba(212, 175, 106, 0.1)', goldStrong: 'rgba(212, 175, 106, 0.26)' },
   /* 描边角色档:值与 rnCssLight.stroke* 同源,由 sync-rn-tokens.mjs 派生 */
   stroke: {
     subtle: 'rgba(0, 0, 0, 0.06)',
@@ -329,6 +341,8 @@ export type RnThemeTokens = {
   stroke: RnStrokeTokens
   /* AI 输入卡聚焦紫辉光(--color-ai-input-glow-*;明暗同值,派生自 tokens.css) */
   aiInputGlow: RnAiInputGlowTokens
+  /* AI 微光族(--color-glow-gold-*;明暗两档,派生自 tokens.css;黑金微光只做光晕不做实底) */
+  glow: RnGlowTokens
   gray: {
     50: string
     100: string
@@ -426,6 +440,8 @@ export const rnLightTokens: RnThemeTokens = {
     avBg: '#e8f5e9',
   },
   agentName: { DEFAULT: '#517bff' },
+  /* AI 微光族亮档(2026-12-12 品牌 AI 质感):只做光晕/边缘发光,不做实底;派生自 tokens.css */
+  glow: { goldSoft: 'rgba(212, 175, 106, 0.1)', goldStrong: 'rgba(212, 175, 106, 0.26)' },
   /* 描边角色档:值与 rnCssLight.stroke* 同源,由 sync-rn-tokens.mjs 派生(--color-stroke-*),勿手改 */
   stroke: {
     subtle: 'rgba(0, 0, 0, 0.06)',
@@ -547,6 +563,8 @@ export const rnDarkTokens: RnThemeTokens = {
     avBg: '#e8f5e9',
   },
   agentName: { DEFAULT: '#517bff' },
+  /* AI 微光族暗档(2026-12-12 品牌 AI 质感):深底上更亮,0.14 / 0.34;派生自 tokens.css */
+  glow: { goldSoft: 'rgba(230, 201, 134, 0.14)', goldStrong: 'rgba(230, 201, 134, 0.34)' },
   /* 描边角色档:值与 rnCssDark.stroke* 同源,由 sync-rn-tokens.mjs 派生(--color-stroke-*),勿手改 */
   stroke: {
     subtle: 'rgba(255, 255, 255, 0.08)',
@@ -660,6 +678,8 @@ export const rnCssLight = {
   warningForeground: '#fafafa',
   info: '#0da2e7',
   infoForeground: '#fafafa',
+  brandAi: '#7c3aed',
+  brandAiForeground: '#fafafa',
   brand50: '#f4f4f5',
   brand100: '#e4e4e7',
   brand200: '#d4d4d8',
@@ -704,6 +724,8 @@ export const rnCssLight = {
   toastForeground: '#ffffff',
   gold: '#d4af6a',
   goldMuted: 'rgba(212, 175, 106, 0.12)',
+  glowGoldSoft: 'rgba(212, 175, 106, 0.1)',
+  glowGoldStrong: 'rgba(212, 175, 106, 0.26)',
   alipayBlue: '#1677ff',
   successTagBg: '#e8f5e9',
   scrim: 'rgba(0, 0, 0, 0.6)',
@@ -897,6 +919,8 @@ export const rnCssDark = {
   warningForeground: '#fafafa',
   info: '#30aee8',
   infoForeground: '#fafafa',
+  brandAi: '#7c3aed',
+  brandAiForeground: '#fafafa',
   brand50: '#f4f4f5',
   brand100: '#e4e4e7',
   brand200: '#d4d4d8',
@@ -941,6 +965,8 @@ export const rnCssDark = {
   toastForeground: '#ffffff',
   gold: '#e6c986',
   goldMuted: 'rgba(230, 201, 134, 0.14)',
+  glowGoldSoft: 'rgba(230, 201, 134, 0.14)',
+  glowGoldStrong: 'rgba(230, 201, 134, 0.34)',
   alipayBlue: '#1677ff',
   successTagBg: 'rgba(22, 163, 74, 0.16)',
   scrim: 'rgba(0, 0, 0, 0.6)',

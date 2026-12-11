@@ -635,6 +635,10 @@ progress {
   /* 以下 2 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-brand-ai: #7c3aed;
   --color-brand-ai-foreground: #fafafa;
+
+  /* 以下 2 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-glow-gold-soft: rgba(212, 175, 106, 0.1);
+  --color-glow-gold-strong: rgba(212, 175, 106, 0.26);
 }
 
 /* ===== 阿里妈妈方圆体 VF — 统一项目字体 (对齐原项目) =====
@@ -977,6 +981,10 @@ iframe#webpack-dev-server-client-overlay {
   /* 以下 2 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-brand-ai: #7c3aed;
   --color-brand-ai-foreground: #fafafa;
+
+  /* 以下 2 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-glow-gold-soft: rgba(212, 175, 106, 0.1);
+  --color-glow-gold-strong: rgba(212, 175, 106, 0.26);
 /* ===== Tailwind v3 alpha 通道三元组(自动同步自 tokens.css,勿手动编辑;
      给 bg/text/border-*-/<透明度> 用,见 packages/design-tokens/src/tailwind-alpha-plugin.ts)===== */
   --color-foreground-rgb: 10, 10, 10;
@@ -1234,6 +1242,10 @@ iframe#webpack-dev-server-client-overlay {
   --color-master-blue-foreground: #1c2733;
   --color-master-violet-foreground: #2b2133;
   --color-master-orange-foreground: #33241a;
+
+  /* 以下 2 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-glow-gold-soft: rgba(230, 201, 134, 0.14);
+  --color-glow-gold-strong: rgba(230, 201, 134, 0.34);
 }
 
 /* ===== 通用工具类 ===== */

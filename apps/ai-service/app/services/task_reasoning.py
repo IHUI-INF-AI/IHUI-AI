@@ -32,8 +32,10 @@
 from __future__ import annotations
 
 import json
+import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Any, Iterable
+from typing import Any
 
 MAX_PLAN_STEPS = 8
 
@@ -53,6 +55,129 @@ def _args_key(args: Any) -> str:
         return json.dumps(args, sort_keys=True, ensure_ascii=False, default=str)
     except Exception:  # noqa: BLE001 - 指纹失败退化为 repr，不阻塞台账
         return repr(args)
+
+
+#: 步骤回执引用：``{{steps.<id>.result.<path>}}``（也支持 error/errorCode/ok）。
+#: 只读回执字段，不执行任何表达式；路径按 dict key / list 下标逐段取。
+_PLAN_REF_RE = re.compile(
+    r"\{\{\s*steps\.([^.\s{}]+)\.(result|error|errorCode|ok)"
+    r"((?:\.[^.\s{}]+)*)\s*\}\}"
+)
+
+_PLAN_REF_FIELDS = frozenset({"result", "error", "errorCode", "ok"})
+
+
+def extract_plan_refs(value: Any) -> set[str]:
+    """收集参数里引用到的步骤 id（含嵌套对象/数组）。"""
+    refs: set[str] = set()
+
+    def _walk(node: Any) -> None:
+        if isinstance(node, str):
+            for match in _PLAN_REF_RE.finditer(node):
+                refs.add(match.group(1))
+        elif isinstance(node, list):
+            for item in node:
+                _walk(item)
+        elif isinstance(node, dict):
+            for item in node.values():
+                _walk(item)
+
+    _walk(value)
+    return refs
+
+
+def _resolve_path(value: Any, path: str) -> tuple[bool, Any]:
+    """按 ``.a.0.b`` 逐段取值；取不到返回 (False, None)，不抛异常。"""
+    current = value
+    for token in [part for part in path.split(".") if part]:
+        if isinstance(current, dict):
+            if token not in current:
+                return False, None
+            current = current[token]
+        elif isinstance(current, list):
+            try:
+                index = int(token)
+            except (TypeError, ValueError):
+                return False, None
+            if index < 0 or index >= len(current):
+                return False, None
+            current = current[index]
+        else:
+            return False, None
+    return True, current
+
+
+def resolve_step_arguments(
+    arguments: Any,
+    step_results: dict[str, dict[str, Any]],
+) -> tuple[Any, list[str]]:
+    """把步骤参数里的步骤回执占位符解析成真实结果。
+
+    占位符形如 ``{{steps.<id>.result.<path>}}``，也支持 ``error`` /
+    ``errorCode`` / ``ok``（失败补偿步骤用）。返回 ``(resolved, errors)``；
+    errors 非空时调用方不得执行该步。只用前序步骤的**真实回执**，不查模型
+    历史、不做表达式求值：
+    - 引用的步骤不存在 / 尚未执行 / 回执缺字段 ⇒ 明确报错；
+    - 引用失败步骤的 ``result`` ⇒ 报错（失败步骤没有可信 result）；
+    - 整串只有一个占位符时保留原类型（对象/数字都能直接传），
+      混在文本里的占位符只接受标量。
+    """
+    errors: list[str] = []
+
+    def _walk(node: Any) -> Any:
+        if isinstance(node, list):
+            return [_walk(item) for item in node]
+        if isinstance(node, dict):
+            return {key: _walk(value) for key, value in node.items()}
+        if not isinstance(node, str) or "{{" not in node:
+            return node
+        matches = list(_PLAN_REF_RE.finditer(node))
+        if not matches:
+            return node
+        whole = len(matches) == 1 and matches[0].span() == (0, len(node))
+
+        def _one(match: re.Match[str]) -> Any:
+            step_id, field_name, path = match.group(1), match.group(2), match.group(3)
+            record = step_results.get(step_id)
+            if not isinstance(record, dict):
+                errors.append(f"引用的步骤 {step_id} 不存在或尚未执行")
+                return match.group(0)
+            if field_name not in _PLAN_REF_FIELDS:
+                errors.append(f"步骤 {step_id} 不支持引用字段 {field_name}")
+                return match.group(0)
+            if field_name == "result" and record.get("ok") is False:
+                errors.append(f"步骤 {step_id} 未成功，不能引用它的 result")
+                return match.group(0)
+            if field_name not in record:
+                errors.append(f"步骤 {step_id} 的回执缺少字段 {field_name}")
+                return match.group(0)
+            found, value = _resolve_path(record.get(field_name), path)
+            if not found:
+                errors.append(
+                    f"引用 {match.group(0)} 无法解析（路径不存在）"
+                )
+                return match.group(0)
+            return value
+
+        if whole:
+            return _one(matches[0])
+        pieces: list[str] = []
+        cursor = 0
+        for match in matches:
+            value = _one(match)
+            if isinstance(value, (dict, list)):
+                errors.append(
+                    f"引用 {match.group(0)} 是对象/数组，只能作为整个参数值使用"
+                )
+                value = match.group(0)
+            pieces.append(node[cursor : match.start()])
+            pieces.append("" if value is None else str(value))
+            cursor = match.end()
+        pieces.append(node[cursor:])
+        return "".join(pieces)
+
+    resolved = _walk(arguments)
+    return resolved, errors
 
 
 def _safe_non_negative_int(value: Any, default: int = 0) -> int:
@@ -306,7 +431,7 @@ class PlanLedger:
         }
 
     @classmethod
-    def from_dict(cls, data: Any) -> "PlanLedger":
+    def from_dict(cls, data: Any) -> PlanLedger:
         """从 checkpoint 快照恢复；坏数据一律返回空账，不半信半疑。"""
         if not isinstance(data, dict):
             return cls()
@@ -460,6 +585,10 @@ _CONTINUATION_MARKERS = (
     "补上",
     "收尾",
     "完成它",
+    "剩下",
+    "其余",
+    "未完",
+    "没做完",
 )
 
 

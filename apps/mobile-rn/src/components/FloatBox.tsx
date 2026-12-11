@@ -42,9 +42,6 @@ import {
 } from '@ihui/shared/ui/float-box-spec'
 
 import { rnType, rnCssColor, rnRadius, rnSpacing } from '@ihui/design-tokens'
-import { tokens as tk } from '../theme/active-tokens'
-import { GLASS_BAR_SURFACE, GLASS_FLOAT_SHADOW } from '../theme/glass-bar-surface'
-import { GlassBarLighting } from './GlassBarLighting'
 // toast 上限按应用框架实际宽(430 壳)取(2026-10-15 修溢出):原用视口宽 586×0.8=450,
 // 超长文案时 toast 横跨出 #root 被裁右侧;原生无 #root 回退窗口宽行为不变(与 SearchOverlay 同轨)。
 import { useAppFrameWidth } from './Carousel'
@@ -220,9 +217,7 @@ export function FloatBox({
     // 判据取 wantsShow 而非 shown:被抢占时 visible 仍为 true 而 shown 已为 false,
     // 用 shown 会把「被顶掉」误报成「空白文案」。
     if (visible && !wantsShow && __DEV__) {
-      log.warn(
-        `[FloatBox] 收到空白文案(type=${type})已不出图 —— 请修生产者,不要在本组件补兜底文案`,
-      )
+      log.warn(`[FloatBox] 收到空白文案(type=${type})已不出图 —— 请修生产者,不要在本组件补兜底文案`)
     }
   }, [visible, wantsShow, type])
 
@@ -280,20 +275,17 @@ export function FloatBox({
   return (
     <Animated.View
       pointerEvents={shown ? 'auto' : 'none'}
-      style={[styles.container, { maxWidth, opacity, transform: [{ translateY }] }]}
+      style={[
+        styles.container,
+        { maxWidth, opacity, transform: [{ translateY }], backgroundColor: surface.bg },
+      ]}
       accessibilityRole="alert"
       accessibilityLabel={message}
     >
-      {/* 玻璃受光层(与顶栏/底栏/弹窗同一枚材质):语义色只留在图标和关闭键上,
-          底色一律 glass.bg,不再用四色实底 —— 实底弹条是李总这轮点名要统一的那一型。
-          受光层收进独立裁剪子层,外框不挂 overflow,悬浮投影才能落在盒外。 */}
-      <View style={styles.clip}>
-        <GlassBarLighting radius={rnRadius.lg} />
-      </View>
       <View style={styles.contentRow}>
-        <Icon size={FLOAT_BOX_ICON_SIZE_PX} color={surface.bg} />
+        <Icon size={FLOAT_BOX_ICON_SIZE_PX} color={surface.fg} />
         <Text
-          style={[styles.message, scaleText(styles.message), { color: tk.text.primary }]}
+          style={[styles.message, scaleText(styles.message), { color: surface.fg }]}
           numberOfLines={2}
           allowFontScaling={false}
         >
@@ -307,7 +299,7 @@ export function FloatBox({
         style={styles.closeBtn}
         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
       >
-        <X size={16} color={tk.text.secondary} />
+        <X size={16} color={surface.fg} />
       </Tappable>
     </Animated.View>
   )
@@ -323,18 +315,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: FLOAT_BOX_TOAST_PADDING_X_PX,
     paddingVertical: FLOAT_BOX_TOAST_PADDING_Y_PX,
-    // 与顶栏/底栏共用同一枚玻璃面;toast 比停靠条小一档圆角
-    ...GLASS_BAR_SURFACE,
-    // 只有真悬浮的提示才加投影(停靠条不加,否则 3x 屏会画出一圈"描边")
-    ...GLASS_FLOAT_SHADOW,
+    // 2026-12-12 玻璃回退:提示条回改造前语义色实底(对齐 web sonner richColors),
+    // 底色由 render 按 type 内联传 surface.bg,前景统一 surface.fg。
     borderRadius: rnRadius.lg,
     gap: FLOAT_BOX_TOAST_ROW_GAP_PX,
-  } as ViewStyle,
-  // 圆角裁剪层:只裁内部受光层;投影留在外框,不得把 overflow 写回 container
-  clip: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: rnRadius.lg,
-    overflow: 'hidden',
   } as ViewStyle,
   contentRow: {
     flex: 1,
