@@ -781,7 +781,14 @@ class TaskScheduler:
                 raise RuntimeError(
                     f"master_notify 写会话失败: {result.get('errorCode') or result.get('message') or 'unknown'}"
                 )
-            return "已写进总管会话"
+            # 摘要带上通知正文的前 120 字(2026-12-12):「看结果」要能回答「到底提醒了什么」,
+            # 而不是只回一句「已写进会话」——通知落在哪个会话属于实现细节,这里不提。
+            digest = _brief(
+                str(callback.get("title") or "").strip()
+                or str(callback.get("text") or "").strip(),
+                120,
+            )
+            return f"已写进总管会话：{digest}" if digest else "已写进总管会话"
         elif cb_type == "shell":
             command = callback.get("command")
             if not command:

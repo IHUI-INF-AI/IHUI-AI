@@ -745,4 +745,25 @@ def test_summarize_carries_last_result() -> None:
     assert MasterScheduleTool._summarize(task)["lastResult"] == "HTTP 200"
     task.pop("last_result")
     assert MasterScheduleTool._summarize(task)["lastResult"] is None
+
+
+@pytest.mark.asyncio
+async def test_master_notify_summary_carries_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    """提醒类摘要要带上正文(2026-12-12):「看结果」得能回答「到底提醒了什么」。"""
+    from app.services import master_notify
+    from app.services.scheduler_service import TaskScheduler
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        return {"ok": True, "sessionId": "u:master-notify", "written": True}
+
+    monkeypatch.setattr(master_notify, "notify_master", fake_notify)
+    svc = TaskScheduler.__new__(TaskScheduler)
+    summary = await svc._execute_callback(
+        {"type": "master_notify", "userId": "u", "text": "看看昨天的失败复盘"}
+    )
+    assert summary == "已写进总管会话：看看昨天的失败复盘"
+    # 正文为空时不硬凑冒号
+    assert await svc._execute_callback({"type": "master_notify", "userId": "u", "text": "  "}) == (
+        "已写进总管会话"
+    )
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
