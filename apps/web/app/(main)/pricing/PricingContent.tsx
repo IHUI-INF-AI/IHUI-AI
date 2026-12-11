@@ -7,19 +7,20 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { useQuery } from '@tanstack/react-query'
 import { Check, Crown, Loader2, Sparkles } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
+import { isRetiredCatalogOffer } from '@ihui/shared'
 import { BackButton } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
 import { inferVipTier, vipLevelLabel } from '@/lib/vip-level-label'
-import { SocialProof } from './SocialProof'
 import { ComparisonTable } from './ComparisonTable'
-import { Testimonials } from './Testimonials'
 import { Guarantee } from './Guarantee'
+// 2026-12-11 停用：SocialProof（12,847 注册 / 3,294 月活 / 87 家企业客户等硬编码数字）与
+// Testimonials（6 条编造的「真实用户反馈」）属于未经验证的宣传内容，与「不伪造案例」原则和
+// 广告法冲突，页面不再渲染；等接入真实运营统计与真实授权评价后再恢复。
 
 interface VipBenefits {
   dailyTokenLimit?: number | null
@@ -85,17 +86,41 @@ export function PricingContent(): React.JSX.Element {
     { key: 'concurrency', label: t('benefitConcurrency') },
   ]
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['pricing-vip-levels'],
-    queryFn: fetchVipLevels,
-  })
+  // 2026-12-11：同 /vip 售卖页——useQuery 在生产实测里请求一次都不发出，价格区永久「加载中」。
+  // 改成组件自己 fetch + setState，数据一到就渲染；15 秒未返回给「重试」出口，不让用户干等。
+  const [data, setData] = React.useState<VipLevel[] | null>(null)
+  const [isLoading, setIsLoading] = React.useState(true)
+  const [error, setError] = React.useState<Error | null>(null)
+  const [slow, setSlow] = React.useState(false)
+  const loadLevels = React.useCallback(async () => {
+    setIsLoading(true)
+    setError(null)
+    setSlow(false)
+    try {
+      setData(await fetchVipLevels())
+    } catch (e) {
+      setError(e instanceof Error ? e : new Error(String(e)))
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+  React.useEffect(() => {
+    void loadLevels()
+  }, [loadLevels])
+  React.useEffect(() => {
+    if (!isLoading) return
+    const timer = setTimeout(() => setSlow(true), 15000)
+    return () => clearTimeout(timer)
+  }, [isLoading])
 
   const levels = React.useMemo(() => {
     if (!data) return []
     // 只展示合法档位（tier 0-3）。线上存在内部测试 SKU（level_value=99、0.01 元），
     // 它在公开定价页只会渲染成一张无标题的 $0.00 卡，必须挡在外。
+    // 同时按 catalog 单源剔除已下架档位（与 /vip 同一判据），两个售卖页口径必须一致。
     return [...data]
       .filter((l) => l.status === 1 && inferVipTier(l) >= 0)
+      .filter((l) => !isRetiredCatalogOffer({ price: l.price, durationDays: l.durationDays }))
       .sort((a, b) => a.levelValue - b.levelValue)
   }, [data])
 
@@ -119,22 +144,35 @@ export function PricingContent(): React.JSX.Element {
         </p>
       </section>
 
-      <SocialProof />
+      {/* 2026-12-11 停用 SocialProof：硬编码的注册/月活/企业客户数字属虚假宣传，不得再渲染 */}
 
       {/* 2026-09-18:移除月付/年付切换——后端无年付商品,年价展示与实付金额不符 */}
 
       {/* 4 档对比卡片 */}
       <section className="mt-8 grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4 min-[1024px]:items-start">
         {isLoading ? (
-          <div className="col-span-full flex items-center justify-center py-8 text-muted-foreground">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            {tc('loading')}
+          <div className="col-span-full flex flex-col items-center justify-center gap-2 py-8 text-muted-foreground">
+            <span className="flex items-center">
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              {tc('loading')}
+            </span>
+            {slow && (
+              <Button size="sm" variant="outline" onClick={() => void loadLevels()}>
+                {tc('retry')}
+              </Button>
+            )}
           </div>
         ) : error ? (
           <div className="col-span-full rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-            {(error as Error).message === 'PRICING_LOAD_FAILED'
-              ? t('loadError')
-              : (error as Error).message}
+            <p>{error.message === 'PRICING_LOAD_FAILED' ? t('loadError') : error.message}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => void loadLevels()}>
+                {tc('retry')}
+              </Button>
+              <Button size="sm" variant="outline" asChild>
+                <Link href="/vip">{tc('back')}</Link>
+              </Button>
+            </div>
           </div>
         ) : levels.length === 0 ? (
           <div className="col-span-full flex flex-col items-center gap-3 rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
@@ -167,9 +205,7 @@ export function PricingContent(): React.JSX.Element {
                 )}
                 <CardContent className="min-[640px]:p-3 flex flex-1 flex-col p-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-semibold">
-                      {vipLevelLabel(level, isZh, t)}
-                    </h2>
+                    <h2 className="text-lg font-semibold">{vipLevelLabel(level, isZh, t)}</h2>
                     <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
                       {tierLabel(level)}
                     </span>
@@ -239,7 +275,7 @@ export function PricingContent(): React.JSX.Element {
 
       <ComparisonTable />
 
-      <Testimonials />
+      {/* 2026-12-11 停用 Testimonials：编造的署名用户评价属虚假宣传，不得再渲染 */}
 
       <Guarantee />
 
