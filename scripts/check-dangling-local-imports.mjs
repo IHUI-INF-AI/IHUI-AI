@@ -170,7 +170,12 @@ const EXT = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']
  *  剩下的路径仍须存在 —— 首版把 6 处 `?raw` 全误判成 D2。 */
 const SRC_RE = /\.(ts|tsx|js|jsx|mjs|cjs)$/
 const SKIP_DIR =
-  /(^|\/)(node_modules|dist|\.next|\.expo|build|android|ios)\/|^(?:apps|packages)\/[^/]+\/coverage\/|^coverage[/]/
+  /(^|\/)(node_modules|dist|\.next|\.expo|build|android|ios)\/|^(?:apps|packages)\/[^/]+\/coverage\/|^coverage[/]|^rescue[/]/
+// 2026-12-11:`rescue/` 是救援快照归档(AGENTS §0.14 生产外来改动原样留证,改写即篡改证据),
+// 里面 300+ 枚旧脚本按当年目录结构相对导入,在当前树里当然解析不到 —— 那是归档物的历史形态,
+// 不是本门要拦的"活导入指向死文件"。此前全量档 7 处红**全部**落在 rescue/(evals-keep/o72-keep/
+// prod-foreign-20261206-tree/untracked-snapshot-20261203),把门逼成恒红;`apps/api/tests/rescue-*`
+// 这类真源码目录不在此列(带前缀,不被 `^rescue/` 命中)。
 // **不要把 `coverage` 当输出目录整段跳过**:2026-11-28 实测 `apps/web/src/components/connectors/coverage/`
 // 是连接器覆盖率面板的**源码目录**,被这条正则连坐后 `headFiles` 里没有它的 blob,门 98 读到 null
 // 正文 ⇒ 对 `CoveragePanel` 报了一条 D1 假红。输出目录只可能是仓根/端根的 `coverage/`,而那一类

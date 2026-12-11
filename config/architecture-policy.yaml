@@ -643,6 +643,9 @@ modules:
       # 2026-12-06 补登(门 103 D3):web 的 RN 预览壳从 `@ihui/rn-app/components/SearchInput`
       # 复用同一枚搜索输入,package.json#exports 已声明该精确入口。
       - './components/SearchInput'
+      # 2026-12-11 补登(门 103 D3):小程序 app.tsx 从 `@ihui/rn-app/components/ai-ask-bridge`
+      # 接同一份 AI 提问桥;package.json#exports 已声明该精确入口(D3 判据只认申报表,不猜真实 exports)。
+      - './components/ai-ask-bridge'
   - id: 'packages/ui-react'
     package: '@ihui/ui-react'
     layer: 'composite'
@@ -675,6 +678,15 @@ modules:
       # 2026-12-06 补登(门 103 D3):packages/app 的 SearchInput 复用 `@ihui/ui-native/tappable`
       # 作为可点基座,package.json#exports 已声明该精确入口。
       - './tappable'
+      # 2026-12-11 补登(门 103 D3):RN 端 60+ 屏一直在用的四个子路径,exports 早已声明,
+      # 申报表却只登了 `.` 与 './tappable' ⇒ 全量档 62 处 D3 全落在这几条上(门恒红)。
+      # 四条都是共享层无 UI 状态的工具面:外链打开、系统分享、弹窗几何、弹窗高度。
+      - './open-external'
+      - './share'
+      - './dialog-geometry'
+      - './use-dialog-height'
+      # 主题色同步:RN 的 dark: 类依赖它落 store(2026-11-04 起被 mobile-rn 直接消费)。
+      - './color-scheme'
   - id: 'apps/web'
     package: '@ihui/web'
     layer: 'product'
