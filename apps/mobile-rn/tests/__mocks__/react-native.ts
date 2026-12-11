@@ -60,6 +60,7 @@ const mk = (tag: string) =>
       onSubmitEditing,
       onLongPress,
       accessibilityLabel,
+      accessibilityRole,
       accessibilityState,
       ref,
       ...rest
@@ -97,6 +98,14 @@ const mk = (tag: string) =>
         if (e.key === 'Enter') (onSubmitEditing as () => void)()
       }
     if (typeof accessibilityLabel === 'string') extra['aria-label'] = accessibilityLabel
+    /**
+     * RN 的 accessibilityRole 在 DOM 侧对应 role(2026-12-11 补,R16 开关单源带出来的缺口):
+     * 自绘开关(@ihui/ui-native 的 Switch)不渲染 input[type=checkbox],而是
+     * `Pressable accessibilityRole="switch"` + `accessibilityState={{checked}}`;
+     * 不映射 role,「四枚开关真上屏」这类 a11y 判据只能查到一个没有语义的 <button>,
+     * 断出来的是"替身没这个字段",不是组件错。真身 react-native-web 也是这么映射的。
+     */
+    if (typeof accessibilityRole === 'string') extra.role = accessibilityRole
     /**
      * RN 的 accessibilityState 在 DOM 侧对应 aria-selected / aria-disabled(2026-12-09 补):
      * 页签、分类项这类「选中即状态」的控件,a11y 断言只能查 aria-*,不映射则

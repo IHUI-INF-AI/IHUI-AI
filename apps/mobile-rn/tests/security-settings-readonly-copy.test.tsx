@@ -56,9 +56,8 @@ vi.mock('@react-navigation/native-stack', () => ({}))
 // SecuritySettingsScreen 出口;本判据量的是共享屏真身渲出的那行字 ⇒ 按相对路径直连源文件转发
 // (与 g-469-course-filter-axis-e2e.test.tsx 同一写法:转发真身,不复刻实现)。
 vi.mock('@ihui/rn-app', async () => {
-  const shared = await import(
-    '../../../packages/app/src/features/security-settings/SecuritySettingsScreen'
-  )
+  const shared =
+    await import('../../../packages/app/src/features/security-settings/SecuritySettingsScreen')
   return { SecuritySettingsScreen: shared.SecuritySettingsScreen }
 })
 
@@ -158,8 +157,11 @@ describe('安全设置屏只读提示:不得对用户说"后端不支持修改"'
     const { container } = render(createElement(RnSecuritySettingsShell))
     await waitFor(() => expect(screen.getByText(zh('securitySettings.title'))).toBeTruthy())
 
-    // 共享替身把 RN <Switch> 落成 input[type=checkbox];本屏不传 onToggle 时必须是 0 枚。
-    expect(container.querySelectorAll('input[type="checkbox"]')).toHaveLength(0)
+    // 共享屏的开关走 @ihui/ui-native 自绘件:Pressable accessibilityRole="switch"
+    // + accessibilityState={{checked}},渲染成 [role="switch"](不再是 input[type=checkbox],
+    // 那是 RN 原生 Switch 的 DOM 形态 —— 2026-12-11 收编到共享件后语义更准)。
+    // 本屏不传 onToggle 时必须是 0 枚。
+    expect(container.querySelectorAll('[role="switch"]')).toHaveLength(0)
     expect(screen.getAllByText(zh('securitySettings.stateOn'))).toHaveLength(2)
     expect(screen.getAllByText(zh('securitySettings.stateOff'))).toHaveLength(2)
 
@@ -170,14 +172,14 @@ describe('安全设置屏只读提示:不得对用户说"后端不支持修改"'
         sections: [
           {
             key: 'security',
-            items: (['passwordEnabled', 'biometricEnabled', 'twoFactorEnabled', 'loginAlert'] as const).map(
-              (key) => ({
-                key,
-                label: shellT(`securitySettings.${key.replace(/Enabled$/, '')}`),
-                value: SETTINGS[key],
-                onToggle: vi.fn(),
-              }),
-            ),
+            items: (
+              ['passwordEnabled', 'biometricEnabled', 'twoFactorEnabled', 'loginAlert'] as const
+            ).map((key) => ({
+              key,
+              label: shellT(`securitySettings.${key.replace(/Enabled$/, '')}`),
+              value: SETTINGS[key],
+              onToggle: vi.fn(),
+            })),
           },
         ],
         loading: false,
@@ -185,7 +187,7 @@ describe('安全设置屏只读提示:不得对用户说"后端不支持修改"'
         onBack: () => {},
       } as unknown as Parameters<typeof SharedSecuritySettingsScreen>[0]),
     )
-    expect(control.container.querySelectorAll('input[type="checkbox"]')).toHaveLength(4)
+    expect(control.container.querySelectorAll('[role="switch"]')).toHaveLength(4)
     expect(
       Array.from(control.container.querySelectorAll('span')).filter(
         (el) => el.textContent === zh('securitySettings.stateOn'),

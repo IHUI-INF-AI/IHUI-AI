@@ -119,9 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // 启动门 fail-open:上限一到先放 UI(凭据镜像若随后才完成,登录态会自己追上;
     // 只是这一轮可能少一次主动续期 —— 401 拦截器仍在,不会把已登录用户判成未登录)。
     const gate = setTimeout(() => {
-      log.warn(
-        `[boot] initApi 超过 ${INIT_GATE_TIMEOUT_MS}ms 未落定,先放行 UI(启动门 fail-open)`,
-      )
+      log.warn(`[boot] initApi 超过 ${INIT_GATE_TIMEOUT_MS}ms 未落定,先放行 UI(启动门 fail-open)`)
       if (alive) setReady(true)
     }, INIT_GATE_TIMEOUT_MS)
     initApi()
@@ -179,13 +177,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     recoveredTokenRef.current = token
     let cancelled = false
     void (async () => {
-      const res = await getProfile()
-      if (cancelled) return
-      if (res.success && res.data) {
-        rnAuthStore.getState().setUser(res.data)
-        setCredentialsRejected(false)
-      } else if (res.status === 401 || res.status === 403) {
-        setCredentialsRejected(true)
+      try {
+        const res = await getProfile()
+        if (cancelled) return
+        if (res.success && res.data) {
+          rnAuthStore.getState().setUser(res.data)
+          setCredentialsRejected(false)
+        } else if (res.status === 401 || res.status === 403) {
+          setCredentialsRejected(true)
+        }
+      } catch {
+        // 抛出型失败(网络中断、替身缺导出)与 {success:false} 同档:保持沉默。
+        // 上方注释写的「失败保持沉默」此前只覆盖了返回错误码那条路,抛出这条路没人接,
+        // 会变成 console 之外的 unhandled rejection(2026-12-11 全量跑暴露)。
       }
     })()
     return () => {
