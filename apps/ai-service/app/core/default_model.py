@@ -72,9 +72,19 @@ if {f"{code}/" for code in RETIRED_PROVIDERS} != set(RETIRED_MODEL_PREFIXES):
     )
 
 # 末位兜底链(2026-12-07):号池实测 200 腿;原 agnes 末位链已耗尽免费额度,整体摘除。
+# 2026-12-11:补入 pollinations/openai-fast 作第三档。它曾于 2026-11-27 被整体摘除,
+# 理由是「生成式 UI 调用返回 422 MODEL_NOT_CONFIGURED」——事后查明那**不是它的错**,
+# 是 apps/api relay 的两处缺陷(upstreamEndpointUrl 对带路径的 baseUrl 硬补 /v1;
+# pushCandidate 漏传建模时算好的 upstreamModel),两处已修并各带单测。
+# 本侧 pollinations 走 llm_gateway 的 `pollinations/` 分支:base 取 free_provider_registry
+# 的 default_base_url(`https://text.pollinations.ai/openai`),交给 LiteLLM 拼
+# `/chat/completions`,**不经过**上面那个被修掉的拼接口径,故本侧无需同样修法。
+# 额度为每 IP 每 45 秒 1 次(响应体自带 `Retry after Ns`)⇒ 只能垫在两条号池腿之后,
+# 「大面积不可用时慢但能出」优于「全失败」。不得前移。
 _LAST_RESORT_CHAIN: tuple[str, ...] = (
     "ihui_relay/raccoon/sn-qwen4-max",
     "ihui_relay/raccoon/sn-sensenova-6-8-flash-lite",
+    "pollinations/openai-fast",
 )
 
 

@@ -865,3 +865,83 @@ Free limit reached: 1 reply every 45 seconds per IP.
 ### 16.8 诚实边界
 
 pollinations 每 45 秒 1 次的额度,决定了它**只能做兜底、不能做主力**。它的价值是「别的渠道全挂时,至少有一条不花钱、不要 key、不依赖任何客户端的路还能出一次话」;要把它当主通道用,唯一出路是付费拿 key —— 按零付费红线不做。
+
+---
+
+## 17. 把 pollinations 接进两侧末位兜底链（2026-12-11）
+
+### 17.1 为什么做这一步
+
+第 16 章把 relay 层的 pollinations 打通了，但它当时只是 `upstream-pool` 组里的一个候选键。
+apps/api 内部那些「不显式指定模型」的调用（生成标题、语义摘要、AI feed、生成式 UI 降级链）
+拿的是**另一条链**——末位兜底链。第 16 章之前，这条链里没有 pollinations，
+也就是说：主模型全挂时，这些内部调用**没有**这条「零成本、不要 key、不依赖任何客户端」的最后一条腿。
+
+### 17.2 排查中发现的真问题：兜底链其实有三份，且各不相同
+
+| 位置                                        | 常量                                  | 改动前的值                                                                          |
+| ------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------- |
+| `apps/api/src/utils/retired-providers.ts`   | `LAST_RESORT_MODEL_CHAIN`             | `agnes/agnes-3.0-flash`, `agnes/agnes-2.5-flash`                                    |
+| `apps/ai-service/app/core/default_model.py` | `_LAST_RESORT_CHAIN`                  | `ihui_relay/raccoon/sn-qwen4-max`, `ihui_relay/raccoon/sn-sensenova-6-8-flash-lite` |
+| `apps/ai-service/app/core/llm_gateway.py`   | `_default_model_chain()` 的 `or` 分支 | `ihui_relay/raccoon/sn-qwen4-max`, `workbuddy/deepseek-v4-flash`                    |
+
+TS 侧注释原本写着「同 Python 侧 `_LAST_RESORT_CHAIN` 同族同序」——**这句话从 2026-12-07 起就不成立了**
+（那天 Python 侧换成了号池腿，TS 侧没跟）。查 `scripts/tests/retired-providers-parity.test.mjs`：
+它只对账**退役前缀清单**（`RETIRED_MODEL_PREFIXES` ≡ `RETIRED_PROVIDER_PREFIXES`），
+**不校验兜底链内容**，所以这个漂移一直没人拦、也没打红。
+
+结论：两侧兜底链本来就不是「同一份」，硬同步反而可能把某一侧不可用的档塞进另一侧。
+本轮**只做两件事**：各侧按本侧可用性面加一档 pollinations 垫底；把 TS 侧那句不成立的注释改成诚实的描述。
+
+### 17.3 改了什么
+
+| #   | 文件                                                      | 改动                                                                                                                                                                             |
+| --- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `apps/api/src/utils/retired-providers.ts`                 | `LAST_RESORT_MODEL_CHAIN` 加第三档 `pollinations/openai-fast`（排在两个 agnes 腿之后）；注释补 2026-12-11 的复核结论，并删掉「同族同序」这句假话                                 |
+| 2   | `apps/api/src/routes/__tests__/gen-ui-model-plan.test.ts` | 「末位兜底不再包含 pollinations」改为「三档，pollinations 垫最后」；保留原断言位置与理由注释                                                                                     |
+| 3   | `apps/ai-service/app/core/default_model.py`               | `_LAST_RESORT_CHAIN` 加第三档 `pollinations/openai-fast`；注释写明两件事：本侧走 `llm_gateway` 的 `pollinations/` 分支、**不经过**那个被修掉的拼接口径；额度 45 秒/次 ⇒ 只能垫底 |
+| 4   | `apps/ai-service/tests/test_default_model_chain_d208.py`  | 见 17.4（既有过时断言，非本轮功能改动）                                                                                                                                          |
+
+### 17.4 顺手修掉一条自 2026-12-07 起因过时而恒红的测试
+
+`tests/test_default_model_chain_d208.py::test_default_chain_primary_and_fallback` 断言
+`Settings(_env_file=None).litellm_model == "gemini/gemini-3.8-flash"`，
+而 `config.py` 第 86 行的代码默认值在 2026-12-07 已改成 `ihui_relay/raccoon/sn-sensenova-6-8-flash-lite`
+（同文件第 85 行注释：「默认主力模型:号池实测 200 腿」）。**代码改了、断言没跟**，
+这条测试自那天起就是红的。本轮把断言改成现值（`raccoon lite` + `raccoon qwen4-max`），
+并保留它「钉代码默认值、不让部署配置背锅」的原意。
+
+这条**不是本轮功能改出来的红**，是存量的过时断言；修它属于收尾，不改变任何运行行为。
+
+### 17.5 live 验证（两条腿各打一次真请求）
+
+| 腿                                  | 形态                                                                                              | 结果                                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Python / ai-service（LiteLLM 直连） | `openai/openai-fast` + `api_base=https://text.pollinations.ai/openai` + `api_key=no-key-required` | **200**，内容「收到」，`finish=stop`                                                     |
+| Python / 带 tools                   | 同上 + `tools=[get_weather]` + `tool_choice=auto`                                                 | **200**，`finish=tool_calls`，参数 `{"city":"上海"}`，`id=call_MVopCgL6M5mlHvRKSMFrOvDs` |
+| TS / relay（第 16 章已验）          | `pollinations/openai-fast` 经 relay 转发                                                          | **200** 普通对话 + **200** `finish=tool_calls` 参数 `{"city":"上海"}`                    |
+
+解析面单独钉过一次（纯函数，无 IO）：
+
+```
+LLMGateway._resolve_provider("pollinations/openai-fast")
+→ [None, "https://text.pollinations.ai/openai", "openai/openai-fast"]
+```
+
+`api_key=None`（keyless 正确）、`api_base` 不带 `/v1`（正确）、`litellm_model` 带 `openai/` 前缀交给 LiteLLM（正确）。
+
+### 17.6 回归
+
+| 面                         | 命令                                                                                        | 结果                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| TS 末位链 + 生成式 UI 计划 | `vitest run src/routes/__tests__/gen-ui-model-plan.test.ts tests/retired-providers.test.ts` | **26 例全过**                                                |
+| TS relay 六文件            | 见 16.7                                                                                     | **118 例全过**（原 112 + 新增 6）                            |
+| Python 默认模型两条        | `pytest tests/test_default_model_chain_d208.py tests/test_default_model_centralized.py`     | **23 例全过**（修 17.4 那条之前是 22 过 1 红）               |
+| 跨语言退役清单对账         | `node --test scripts/tests/retired-providers-parity.test.mjs`                               | **13 例全过**                                                |
+| tsc                        | 本轮改动的三个 TS 文件                                                                      | **零类型错误**（全仓仍有其他席位文件的存量报错，与本轮无关） |
+
+### 17.7 诚实边界
+
+1. pollinations 的额度仍是**每 IP 每 45 秒 1 次**，第 17 章的接入**没有**改变这个事实。它现在的定位是「两条实测 200 的腿都挂时的第三档」，并发上来时会被 `acquireKeyProviderSlot` 跳过（relay 侧）或直接 429（ai-service 侧），这是设计意图，不是缺陷。
+2. `llm_gateway._default_model_chain()` 的 `or` 分支（第三份兜底链）本轮**没有动**。它只在 `litellm_model` 与 `litellm_fallback_model` **都为空**时才生效，而 `config.py` 两个默认值都非空 ⇒ 这条分支在当前配置下不可达。要不要把它也统一，属于清理范畴，不是能力缺口。
+3. 说「两条腿都通了」的依据是上面三次真请求，**不是**读代码推断；三次请求的形状与两条链在运行期的实际形状一致（已用 `_resolve_provider` 的返回值对齐）。
