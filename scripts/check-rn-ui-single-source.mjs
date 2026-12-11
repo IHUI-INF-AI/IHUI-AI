@@ -33,6 +33,7 @@
  *   R17 useColorScheme() 直取  → 走 @ihui/ui-native 的 useAppColorScheme()(尊重用户主题偏好)
  *   R18 Linking.openURL 直取   → 走 @ihui/ui-native 的 openExternal()(返回 boolean,失败有兜底)
  *   R19 Share.share 直取       → 走 @ihui/ui-native 的 shareContent()(返 shared/dismissed/failed,安卓只认 message)
+ *   R20 TouchableOpacity 直取  → 按压一律走 @ihui/ui-native 的 Tappable(Pressable 自绘)
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -311,6 +312,16 @@ const RULES = [
     count: countDirectShare,
     fix: "分享一律走 @ihui/ui-native 的 shareContent({title?,message?,url?}, onFail?)(返回 'shared'|'dismissed'|'failed'、从不抛;Android 只认 message)",
   },
+  // R20:原生 TouchableOpacity(2026-12-11 立)。R3/R6 只判了 `activeOpacity=` 与裸 `<Pressable>`,
+  // `TouchableOpacity` 这个**第三条按压实现**从缝里漏了过去 —— 本轮在共享屏
+  // `master-screen-memory-sheet.tsx` 抓到 1 处(该文件自己已经 import 了 Tappable,
+  // 遮罩层却用原生件),按门口径它是"同一语义的第三种实现",不是合理分支。
+  {
+    id: 'R20',
+    label: 'TouchableOpacity 直取(按压第三种实现)',
+    count: countTouchableOpacity,
+    fix: '按压一律走 @ihui/ui-native 的 Tappable(Pressable 自绘,pressed 态在组件内部持有)',
+  },
 ]
 
 /**
@@ -405,6 +416,51 @@ function countDirectShare(text, rel) {
   }
   let n = 0
   const re = /\bShare\s*\.\s*share\s*\(/g
+  let m
+  while ((m = re.exec(mask))) {
+    if (exempted(m.index)) continue
+    n += 1
+  }
+  return n
+}
+
+/**
+ * R20 专用计数:`TouchableOpacity` 直取 —— 按压的第三种实现。
+ *
+ * 唯一出口 = packages/ui-native/src/tappable.tsx 的 Tappable(Pressable 自绘)。
+ * 连 import 一起判:`import { TouchableOpacity } from 'react-native'` 本身就是
+ * "这个文件打算自己搓一套按压反馈"的证据(注释里提到名字不算,剥注释后不计)。
+ */
+function countTouchableOpacity(text, rel) {
+  if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  const rawLines = text.split('\n')
+  const lineStarts = [0]
+  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
+  const lineOf = (idx) => {
+    let lo = 0
+    let hi = lineStarts.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1
+      if (lineStarts[mid] <= idx) lo = mid
+      else hi = mid - 1
+    }
+    return lo
+  }
+  const used = new Set()
+  /** 该行往上 8 行内写 `touchable-exempt: 原因` 即放行;一条只认领一处 */
+  const exempted = (idx) => {
+    const ln = lineOf(idx)
+    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
+      if (/touchable-exempt:/.test(rawLines[j]) && !used.has(j)) {
+        used.add(j)
+        return true
+      }
+    }
+    return false
+  }
+  let n = 0
+  const re = /\bTouchableOpacity\b/g
   let m
   while ((m = re.exec(mask))) {
     if (exempted(m.index)) continue
@@ -1690,6 +1746,26 @@ function selfTest() {
       want: 0,
     },
     { text: '// 注释里写 Share.share(x) 不算', id: 'R19', want: 0 },
+    // R20 按压:import 与使用都算直取 / 走 Tappable 放行 / 注释与测试不算 / 留痕放行
+    { text: "import { TouchableOpacity, View } from 'react-native'", id: 'R20', want: 1 },
+    { text: '<TouchableOpacity style={s} onPress={f} />', id: 'R20', want: 1 },
+    { text: '<Tappable style={s} onPress={f} />', id: 'R20', want: 0 },
+    {
+      text: '// 说明里写 TouchableOpacity 不算\nconst x = 1',
+      id: 'R20',
+      want: 0,
+    },
+    {
+      text: '<TouchableOpacity onPress={f} />',
+      id: 'R20',
+      want: 0,
+      rel: 'packages/app/src/features/x/__tests__/a.test.tsx',
+    },
+    {
+      text: '/* touchable-exempt: 第三方日历件要求原生手势 */\n<TouchableOpacity onPress={f} />',
+      id: 'R20',
+      want: 0,
+    },
   ]
   let bad = 0
   for (const c of cases) {
