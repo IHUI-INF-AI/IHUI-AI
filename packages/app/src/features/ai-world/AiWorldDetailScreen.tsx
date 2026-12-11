@@ -4,7 +4,7 @@
 
 import { useMemo, type ReactNode } from 'react'
 import { Calendar, Eye, Sparkles, Star, Tag } from 'lucide-react-native'
-import { Linking, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -13,7 +13,7 @@ import { AiWorldBrandImage } from './AiWorldBrandImage'
 import { createAiWorldDetailStyles } from './ai-world-detail-styles'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, openExternal } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 /** 条目详情展示数据 — 由 wrapper 从 GET /api/ai-world/:id 的 world DTO 映射 */
 export interface AiWorldDetailData {
@@ -207,7 +207,7 @@ export function AiWorldDetailScreen({
                 <Tappable
                   style={styles.infoCell}
                   accessibilityRole="link"
-                  onPress={() => void Linking.openURL(world.officialUrl!)}
+                  onPress={() => void openExternal(world.officialUrl!)}
                 >
                   <Text style={styles.infoLabel}>官网</Text>
                   <Text style={styles.infoValue} numberOfLines={1}>

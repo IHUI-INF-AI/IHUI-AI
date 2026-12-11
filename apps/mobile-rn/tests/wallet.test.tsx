@@ -89,24 +89,25 @@ vi.mock('../src/components/BottomPops', async (importOriginal) => {
 })
 
 vi.mock('@ihui/ui-native', () => ({
-    // AppModal:端内 components/common/AppModal.tsx 是 ui-native 的纯 re-export,
-    // 整包 mock 后必须在这里补一个能挂载 children 的替身,否则弹层一开就崩
-    AppModal: (props: { visible?: boolean; children?: unknown }) =>
-      props.visible === false ? null : props.children,
-    // 常用出口替身(R1 Loading):旧 mock 只登记了当时用到的几个,组件一旦换出口就炸
-    Loading: () => null,
-    // 新出口替身(R8 Refreshable / R9 AppImage / R10 KeyboardAware / R11 log):
-    // 真实组件依赖原生模块,测试里只需符号存在且 children 能透传
-    Refreshable: () => null,
-    AppImage: () => null,
-    KeyboardAware: (p: { children?: unknown }) => p.children,
-    log: { debug() {}, info() {}, warn() {}, error() {} },
-    setLogLevel() {},
-  Tappable: (props: {
-    children?: ReactNode
-    onPress?: () => void
-    [k: string]: unknown
-  }) =>
+  // R18 外链单源:openExternal 是纯函数(真实现可留),setOpenExternalFailureHandler
+  // 由 AppConfirmHost 挂载期调用 —— 整包 mock 后必须给符号,否则提示栈一挂就崩。
+  openExternal: async () => true,
+  setOpenExternalFailureHandler: () => {},
+
+  // AppModal:端内 components/common/AppModal.tsx 是 ui-native 的纯 re-export,
+  // 整包 mock 后必须在这里补一个能挂载 children 的替身,否则弹层一开就崩
+  AppModal: (props: { visible?: boolean; children?: unknown }) =>
+    props.visible === false ? null : props.children,
+  // 常用出口替身(R1 Loading):旧 mock 只登记了当时用到的几个,组件一旦换出口就炸
+  Loading: () => null,
+  // 新出口替身(R8 Refreshable / R9 AppImage / R10 KeyboardAware / R11 log):
+  // 真实组件依赖原生模块,测试里只需符号存在且 children 能透传
+  Refreshable: () => null,
+  AppImage: () => null,
+  KeyboardAware: (p: { children?: unknown }) => p.children,
+  log: { debug() {}, info() {}, warn() {}, error() {} },
+  setLogLevel() {},
+  Tappable: (props: { children?: ReactNode; onPress?: () => void; [k: string]: unknown }) =>
     createElement(
       'div',
       { onClick: props.onPress },

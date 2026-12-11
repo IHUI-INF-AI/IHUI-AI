@@ -1331,7 +1331,8 @@
     "loadMore": "Load more",
     "user": "User",
     "retryShort": "Retry",
-    "known": "OK"
+    "known": "OK",
+    "cannotOpenLink": "Cannot open this link. Check whether the matching app is installed."
   },
   "network": {
     "offline": "You're offline. Some features are unavailable.",
@@ -8243,11 +8244,9 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "deleting": "Deleting…"
-  }
-,
+  },
   "eduMarking": {
-    "title": "AI Homework Grading"
-  ,
+    "title": "AI Homework Grading",
     "subtitle": "Snap a photo of the homework and get per-question grading and scores",
     "subject": "Subject",
     "subjectPlaceholder": "e.g. Math",
@@ -8282,4 +8281,6 @@
     "maxPhotos": "Up to 6 photos",
     "uploadFailed": "Image upload failed",
     "needInput": "Take a photo first, or type the requirements",
-    "modelPick": "Choose a grading model"}}
+    "modelPick": "Choose a grading model"
+  }
+}

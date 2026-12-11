@@ -1331,7 +1331,8 @@
     "loadMore": "더 불러오기",
     "user": "사용자",
     "retryShort": "재시도",
-    "known": "확인"
+    "known": "확인",
+    "cannotOpenLink": "이 링크를 열 수 없습니다. 해당 앱이 설치되어 있는지 확인해 주세요."
   },
   "network": {
     "offline": "네트워크가 연결되지 않아 일부 기능을 사용할 수 없습니다",
@@ -8243,11 +8244,9 @@
     "cancel": "취소",
     "delete": "삭제",
     "deleting": "삭제 중…"
-  }
-,
+  },
   "eduMarking": {
-    "title": "AI 과제 채점"
-  ,
+    "title": "AI 과제 채점",
     "subtitle": "과제 사진 한 장이면 AI가 문항별로 채점합니다",
     "subject": "과목",
     "subjectPlaceholder": "예: 수학",
@@ -8282,4 +8281,6 @@
     "maxPhotos": "최대 6장",
     "uploadFailed": "이미지 업로드 실패",
     "needInput": "먼저 과제 사진을 찍거나 문제 조건을 입력하세요",
-    "modelPick": "채점 모델 선택"}}
+    "modelPick": "채점 모델 선택"
+  }
+}

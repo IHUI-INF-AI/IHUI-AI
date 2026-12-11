@@ -22,11 +22,24 @@
  */
 import { tokens } from '../theme/active-tokens'
 import { useEffect, useRef, useState } from 'react'
-import { Animated, Easing, PanResponder, type PanResponderInstance, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type TextStyle, type ViewStyle } from 'react-native'
+import {
+  Animated,
+  Easing,
+  PanResponder,
+  type PanResponderInstance,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
 import { AppModal } from './common/AppModal'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X } from 'lucide-react-native'
-import { useI18n } from '../i18n'
+import { useI18n, tGlobal } from '../i18n'
 
 import {
   rnControlHeight,
@@ -40,7 +53,7 @@ import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../theme/glass-bar-surfa
 import { GlassSheen } from './GlassSheen'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
-import { KeyboardAware, Tappable } from '@ihui/ui-native'
+import { KeyboardAware, Tappable, setOpenExternalFailureHandler } from '@ihui/ui-native'
 
 export interface BottomPopsProps {
   visible: boolean
@@ -183,9 +196,7 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
           是改动面最小的加法(RN Modal 是独立原生窗,挂在 Modal 外的避让对它不生效)。
           此前弹层里任何 autoFocus 输入框都被键盘整个盖住 —— 而本件是全端底部弹层的唯一承载件。
           Android 交 adjustResize,与端内既有 7 处 KAV 同一写法。 */}
-      <KeyboardAware
-        style={styles.root}
-      >
+      <KeyboardAware style={styles.root}>
         {/* 半透明遮罩(点击关闭) */}
         <Animated.View pointerEvents="auto" style={[styles.mask, { opacity: maskOpacity }]}>
           <Pressable
@@ -282,6 +293,19 @@ export function appAlert(title: string, message?: string, buttons?: AppConfirmBu
   emitConfirm()
 }
 
+/**
+ * 外链打不开的全局兜底(2026-12-11,R18)。
+ *
+ * 为什么注册在这里:`packages/app` 的共享屏调 `openExternal(url)` 时不传文案(共享层
+ * 不该知道端用的是什么提示栈),由端注册一处默认兜底。本文件是 `appAlert` 的家,
+ * 注册点贴着实现放,改提示栈只动这一处。
+ * 文案走 `tGlobal`(组件树外翻译),随用户语言变。
+ *
+ * 为什么放在 AppConfirmHost 挂载期而不是模块顶层:模块级副作用会让**每个**
+ * `vi.mock('@ihui/ui-native')` 的套件都被迫给 `setOpenExternalFailureHandler` 补键,
+ * 哪怕它根本不渲染提示栈。挂载期注册语义也更准 —— "提示栈就绪后才接管兜底",
+ * 宿主没挂时 openExternal 保持静默(= 改造前行为,不倒退)。
+ */
 export function AppConfirmHost() {
   const [spec, setSpec] = useState<AppConfirmSpec | null>(confirmSpec)
   // 2026-12-11 真机缺陷(「弹层里再弹提示 → 按钮点不动」的通用根因):
@@ -291,6 +315,11 @@ export function AppConfirmHost() {
   // 上层 Modal 的遮罩吃掉,只有系统返回键有效)。每次唤醒换一次 key 强制重建
   // Modal,使本层永远成为「最新创建」的 Window,从而压在任何已打开弹层之上。
   const [seq, setSeq] = useState(0)
+  // 提示栈就绪 ⇒ 接管外链失败的全局兜底;卸载时摘掉,回到"共享屏自己传文案"的语义。
+  useEffect(() => {
+    setOpenExternalFailureHandler(() => appAlert(tGlobal('common.cannotOpenLink')))
+    return () => setOpenExternalFailureHandler(null)
+  }, [])
   useEffect(() => {
     const listener = (): void => {
       setSpec(confirmSpec)

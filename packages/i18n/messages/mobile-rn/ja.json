@@ -1331,7 +1331,8 @@
     "loadMore": "さらに読み込む",
     "user": "ユーザー",
     "retryShort": "再試行",
-    "known": "了解"
+    "known": "了解",
+    "cannotOpenLink": "このリンクを開けません。対応するアプリがインストールされているかご確認ください。"
   },
   "network": {
     "offline": "ネットワークが切断されました。一部の機能は利用できません",
@@ -8243,11 +8244,9 @@
     "cancel": "キャンセル",
     "delete": "削除",
     "deleting": "削除中…"
-  }
-,
+  },
   "eduMarking": {
-    "title": "AI 宿題採点"
-  ,
+    "title": "AI 宿題採点",
     "subtitle": "宿題を撮影すると、AI が設問ごとに採点します",
     "subject": "教科",
     "subjectPlaceholder": "例:数学",
@@ -8282,4 +8281,6 @@
     "maxPhotos": "最大6枚",
     "uploadFailed": "画像のアップロードに失敗しました",
     "needInput": "まず宿題を撮影するか、問題文を入力してください",
-    "modelPick": "採点モデルを選択"}}
+    "modelPick": "採点モデルを選択"
+  }
+}

@@ -1331,7 +1331,8 @@
     "loadMore": "載入更多",
     "user": "用戶",
     "retryShort": "重試",
-    "known": "知道了"
+    "known": "知道了",
+    "cannotOpenLink": "無法開啟該連結，請確認是否已安裝對應應用程式"
   },
   "network": {
     "offline": "網路已中斷,部分功能不可用",
@@ -8243,11 +8244,9 @@
     "cancel": "取消",
     "delete": "刪除",
     "deleting": "刪除中…"
-  }
-,
+  },
   "eduMarking": {
-    "title": "AI 作業批改"
-  ,
+    "title": "AI 作業批改",
     "subtitle": "拍一張作業照片,AI 逐題批改並給分",
     "subject": "學科",
     "subjectPlaceholder": "如:數學",
@@ -8282,4 +8281,6 @@
     "maxPhotos": "最多 6 張",
     "uploadFailed": "圖片上傳失敗",
     "needInput": "先拍一張作業照片,或寫下題目要求",
-    "modelPick": "選擇批改模型"}}
+    "modelPick": "選擇批改模型"
+  }
+}

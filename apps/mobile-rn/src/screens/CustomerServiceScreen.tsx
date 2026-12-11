@@ -4,7 +4,6 @@
 
 import { useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { Linking } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -15,6 +14,8 @@ import {
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
+import { openExternal } from '@ihui/ui-native/open-external'
+import { appAlert } from '../components/BottomPops'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 export function CustomerServiceScreen() {
@@ -51,10 +52,12 @@ export function CustomerServiceScreen() {
   }, [t, reloadKey])
 
   const onCall = () => {
-    if (info?.phone) void Linking.openURL(`tel:${info.phone}`)
+    if (info?.phone)
+      void openExternal(`tel:${info.phone}`, () => appAlert(t('common.cannotOpenLink')))
   }
   const onEmail = () => {
-    if (info?.email) void Linking.openURL(`mailto:${info.email}`)
+    if (info?.email)
+      void openExternal(`mailto:${info.email}`, () => appAlert(t('common.cannotOpenLink')))
   }
 
   return (

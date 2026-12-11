@@ -23,7 +23,7 @@
  * 入口:mobile-rn 原生导航;小程序 pkg-user/assistant 经 @rn-shells 壳承载镜像(非独占)。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Linking, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
 import {
@@ -41,7 +41,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 
-import { KeyboardAware } from '@ihui/ui-native'
+import { KeyboardAware, openExternal } from '@ihui/ui-native'
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Assistant'>
 type AssistantRoute = RouteProp<RootStackParamList, 'Assistant'>
 
@@ -259,7 +259,7 @@ export default function AssistantScreen() {
   /** 音频/文件/视频打开(对齐历史 openAudio/openFile:APP 内 openURL) */
   const handleOpenUrl = useCallback(
     (url: string) => {
-      void Linking.openURL(url).catch(() => appAlert(t('chatRoom.cannotOpenLink')))
+      void openExternal(url, () => appAlert(t('chatRoom.cannotOpenLink')))
     },
     [t],
   )
@@ -296,13 +296,7 @@ export default function AssistantScreen() {
 
   // 键盘避让仅聊天态需要(对齐原实现 iOS padding)
   if (chat) {
-    return (
-      <KeyboardAware
-        style={styles.flex}
-      >
-        {content}
-      </KeyboardAware>
-    )
+    return <KeyboardAware style={styles.flex}>{content}</KeyboardAware>
   }
   return <View style={styles.flex}>{content}</View>
 }

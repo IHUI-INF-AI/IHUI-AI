@@ -11,7 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens
 // 且两处措辞/样式必然漂移)或抽成组件。这里选后者,并让取词键也从 `aiAssistantChat.*`
 // 抬到 `chatDisclosure.*`(交代区不再是 AI 助手聊天页专属,命名空间跟着归属走)。
 import { useState } from 'react'
-import { Linking, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { ChevronDown, ChevronRight, Zap } from 'lucide-react-native'
 import { rnLightTokens as tokens } from '@ihui/design-tokens'
 import { sendToolApprovalResponse } from '@ihui/api-client'
@@ -19,8 +19,9 @@ import { useI18n } from '../i18n'
 import { rpx } from '../utils/rpx'
 import type { MessageCitation, MessageInjection, SteerNotice } from '../utils/chat-render-model'
 import { permissionTierWordKeys } from '@ihui/shared/chat'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, openExternal } from '@ihui/ui-native'
 
+import { appAlert } from './BottomPops'
 /**
  * 引用来源列表:来源标签 + 条目文字。
  * 只有 **http(s)** 外链才给跳转(仓库相对路径在手机端没有可打开的目标,给了就是死链)。
@@ -54,7 +55,7 @@ export function CitationList({
                 accessibilityRole="link"
                 accessibilityLabel={url}
                 onPress={() => {
-                  void Linking.openURL(url)
+                  void openExternal(url, () => appAlert(t('common.cannotOpenLink')))
                 }}
               >
                 {body}

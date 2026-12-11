@@ -17,7 +17,7 @@ import {
   Subtitles,
   XCircle,
 } from 'lucide-react-native'
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { semanticIconComponent } from '../../lib/generated/semantic-icons'
 import { getTokens } from '../../theme/tokens'
@@ -25,7 +25,7 @@ import { TextField } from '../../components/TextField'
 import { createEduAiStyles, EDU_AI_PALETTE, type EduAiTone } from './edu-ai-styles'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, openExternal } from '@ihui/ui-native'
 /** 步骤名/状态与 packages/api-client/src/endpoints/edu-ai.ts VideoComposeStep* 逐字段同形(结构兼容,薄壳直传)。 */
 export type EduAiVideoStepName = 'script' | 'material' | 'compose' | 'subtitle'
 export type EduAiVideoStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -210,7 +210,7 @@ function UrlRow({
       style={styles.linkRow}
       accessibilityRole="link"
       onPress={() => {
-        void Linking.openURL(url)
+        void openExternal(url)
       }}
     >
       <ExternalLink size={13} color={tk.brandAccent.deep} strokeWidth={2} />

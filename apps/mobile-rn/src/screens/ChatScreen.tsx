@@ -39,7 +39,6 @@ import * as DocumentPicker from '@/platform/document-picker'
 import { File, Paths } from '@/platform/fs'
 import {
   Keyboard,
-  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -317,7 +316,7 @@ import {
   RN_FONT_FAMILIES,
 } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
-import { AppImage, KeyboardAware, Loading, log, Tappable } from '@ihui/ui-native'
+import { AppImage, KeyboardAware, Loading, log, Tappable, openExternal } from '@ihui/ui-native'
 import { useHostPorts } from '../host/use-host-ports'
 
 // ── 类型定义(强类型,禁用 any) ──
@@ -2969,7 +2968,7 @@ export function ChatScreen() {
         onActionAnchor={(anchor) => {
           // D99 宿主分发:openurl 且 payload 为 http(s) 走系统浏览器;其余类型回落「填入输入框」
           if (anchor.type === 'openurl' && anchor.payload && /^https?:\/\//.test(anchor.payload)) {
-            void Linking.openURL(anchor.payload)
+            void openExternal(anchor.payload, () => appAlert(t('common.cannotOpenLink')))
             return
           }
           setPrompt((p) => (p ? `${p} ${anchor.label}` : anchor.label))
@@ -4209,11 +4208,7 @@ export function ChatScreen() {
           主入口行;对齐 Uniapp showMaterialList + MaterialList 组件;头部与关闭钮
           (含 X)由 MaterialList onClose 渲染,外部不再重复造头部) */}
       {showMaterialList ? (
-        <AppModal
-          visible={showMaterialList}
-          variant="slide"
-          onRequestClose={closeMaterialList}
-        >
+        <AppModal visible={showMaterialList} variant="slide" onRequestClose={closeMaterialList}>
           <Tappable style={styles.modalMask} onPress={closeMaterialList}>
             <Pressable
               style={[styles.materialPopup, dialogHeightStyle]}
@@ -4376,9 +4371,7 @@ export function ChatScreen() {
         variant="fade"
         onRequestClose={() => setUrlInputVisible(false)}
       >
-        <KeyboardAware
-          style={styles.modalMask}
-        >
+        <KeyboardAware style={styles.modalMask}>
           {/* 外层由 Pressable 换成避让层后,点遮罩关闭的手势下移到这枚满屏 Pressable
               (与 BottomPops / VerifyCodeModal 同一形态),否则"点空白处关掉"会静默失效。 */}
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setUrlInputVisible(false)} />
@@ -4689,9 +4682,7 @@ export function ChatScreen() {
         onRequestClose={() => setFangdaVisible(false)}
       >
         {/* 放大输入是 multiline 输入框,没有避让层时键盘会把输入区与发送键一起盖住 */}
-        <KeyboardAware
-          style={styles.fangdaContainer}
-        >
+        <KeyboardAware style={styles.fangdaContainer}>
           <View style={styles.fangdaHeader}>
             <Text style={styles.fangdaTitle}>{tStatic('uiText.expandInput')}</Text>
             <Tappable

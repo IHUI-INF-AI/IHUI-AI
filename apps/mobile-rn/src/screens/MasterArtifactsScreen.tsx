@@ -14,7 +14,6 @@
  * 打不开（文件类型系统没有阅读器）时不弹原生窗，屏里给一行"去网页版试试"。
  */
 import { useEffect } from 'react'
-import { Linking } from 'react-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 
@@ -33,6 +32,8 @@ import { getToken } from '../lib/token'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import * as FileSystem from '../platform/fs'
 
+import { openExternal } from '@ihui/ui-native/open-external'
+import { appAlert } from '../components/BottomPops'
 type Nav = NativeStackNavigationProp<RootStackParamList, 'MasterArtifacts'>
 type Route = RouteProp<RootStackParamList, 'MasterArtifacts'>
 
@@ -51,10 +52,9 @@ export function MasterArtifactsScreen() {
 
   const artifacts = useMasterArtifacts({
     load: async (id) => {
-      const res = await fetchApi<MasterArtifactApiPayload>(
-        `${WEB_BASE_URL}/api/master/artifacts`,
-        { params: { sessionId: id } },
-      )
+      const res = await fetchApi<MasterArtifactApiPayload>(`${WEB_BASE_URL}/api/master/artifacts`, {
+        params: { sessionId: id },
+      })
       if (!res.success) throw new Error()
       return res.data ?? {}
     },
@@ -80,7 +80,7 @@ export function MasterArtifactsScreen() {
     // getContentUriAsync 属于 expo-file-system 的 legacy 面，平台门面单独挂在 LegacyFs 上；
     // 直接调 FileSystem.getContentUriAsync 在新版根 API 里不存在（tsc 会报 TS2339）。
     const contentUri = await FileSystem.LegacyFs.getContentUriAsync(downloaded.uri)
-    await Linking.openURL(contentUri)
+    await openExternal(contentUri, () => appAlert(t('common.cannotOpenLink')))
   }
 
   return (

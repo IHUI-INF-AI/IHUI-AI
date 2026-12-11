@@ -10,7 +10,7 @@
  * 替代原 buildMockMember mock 数据(对齐 Uniapp distribution_personnel_list/detail.vue)。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Linking, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -22,6 +22,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 
+import { openExternal } from '@ihui/ui-native/open-external'
 type LocalParamList = RootStackParamList & {
   TeamDetail: { memberId: string }
   DistributionOrderList: undefined
@@ -69,7 +70,7 @@ export default function TeamDetailScreenWrapper() {
       return
     }
     const phone = String(member.phone).replace(/[^\d+]/g, '')
-    void Linking.openURL(`tel:${phone}`).catch(() => {
+    void openExternal(`tel:${phone}`, () => {
       appAlert(t('home.pubTip'), t('teamDetail.callFail'))
     })
   }

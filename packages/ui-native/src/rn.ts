@@ -103,6 +103,15 @@ const Platform = (optionalExport('Platform') ?? {
 }) as typeof RN.Platform
 const useWindowDimensions = (optionalExport('useWindowDimensions') ??
   (() => ({ width: 375, height: 667, scale: 1, fontScale: 1 }))) as typeof RN.useWindowDimensions
+/** R18 档:外链打开。web/小程序替身下只保留"调用即成功"的空实现(不真开窗) */
+const Linking = (optionalExport('Linking') ?? {
+  openURL: async () => undefined,
+  canOpenURL: async () => true,
+  createURL: (path: string) => path,
+  addEventListener: () => ({ remove() {} }),
+  removeEventListener: () => {},
+  getInitialURL: async () => null,
+}) as typeof RN.Linking
 const _View = (optionalExport('View') ?? FallbackView) as typeof RN.View
 
 type WithClass<T> = T & { className?: string }
@@ -147,6 +156,7 @@ export const Animated = _Animated as typeof _Animated & {
 export {
   ActivityIndicator,
   KeyboardAvoidingView,
+  Linking,
   Modal,
   PanResponder,
   Platform,

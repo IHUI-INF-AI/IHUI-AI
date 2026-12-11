@@ -19,8 +19,8 @@
  *   在 RN 上假接会造成"能点但存不进去"的假成功,故本屏只做浏览/搜索/详情/下载。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Linking, ScrollView, Text, View } from 'react-native'
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { ScrollView, Text, View } from 'react-native'
+import { Tappable, Refreshable, openExternal } from '@ihui/ui-native'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -198,7 +198,7 @@ export function ResourcesScreen() {
         if (!res.success) throw new Error(res.error || t('resources.downloadFailed'))
         const url = res.data?.url
         if (!url) throw new Error(t('resources.noDownloadUrl'))
-        await Linking.openURL(url)
+        if (!(await openExternal(url))) throw new Error(t('resources.downloadFailed'))
       } catch (e) {
         appAlert(
           t('common.loadFailed'),

@@ -21,7 +21,7 @@ import {
   Users,
   Wrench,
 } from 'lucide-react-native'
-import { Linking, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -31,7 +31,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { Input, Tappable, Refreshable } from '@ihui/ui-native'
+import { Input, Tappable, Refreshable, openExternal } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 /** 与 web /edu-ai 四目录页同构的四个入口(aigc-tools / certification / courses / policy)。 */
 export type EduAiTab = 'aigc' | 'cert' | 'courses' | 'policy'
@@ -385,7 +385,7 @@ function LinkText({
       style={styles.linkRow}
       accessibilityRole="link"
       onPress={() => {
-        void Linking.openURL(url)
+        void openExternal(url)
       }}
     >
       <ExternalLink size={13} color={tk.brandAccent.deep} strokeWidth={2} />
