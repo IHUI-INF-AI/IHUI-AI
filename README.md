@@ -7008,7 +7008,7 @@ scan-web-dead-i18n-keys
 - `check-a11y-suite.mjs`:共享屏可访问性套件聚合判定;自查 `node scripts/check-a11y-suite.mjs`。
 - `check-control-height-tokens.mjs`:控件高度 token 档位对账;自查 `node scripts/check-control-height-tokens.mjs`。
 - `check-rn-interaction-hygiene.mjs`:RN 交互卫生(命中尺寸 / 按压反馈 / 键盘点击穿透 / 按压档位漂移 / 内容字号缩放);自查 `node scripts/check-rn-interaction-hygiene.mjs`。
-- `check-rn-ui-single-source.mjs`:RN 基础控件单一出口(ActivityIndicator / Modal / activeOpacity / TextInput / 屏内自建空态样式 / 可替代的裸 Pressable 六档,差值棘轮只拦新增;R6 豁免函数 children 与手势类);自查 `node scripts/check-rn-ui-single-source.mjs`;应急 `HUSKY_SKIP_RN_UI_SINGLE_SOURCE=1`。
+- `check-rn-ui-single-source.mjs`:RN 基础控件单一出口(ActivityIndicator / Modal / activeOpacity / TextInput / 屏内自建空态样式 / 可替代的裸 Pressable / 语义色字面量 七档,七档均已归零并转零容忍,差值棘轮只拦新增;R6 豁免函数 children、手势类与遮罩关闭层,R7 豁免中性叠加、token 本体与玻璃材质文件);自查 `node scripts/check-rn-ui-single-source.mjs`;自测 `--self-test`;应急 `HUSKY_SKIP_RN_UI_SINGLE_SOURCE=1`。
 - `check-sanitizer-bypass.mjs`:消毒器旁路调用拦截;自查 `node scripts/check-sanitizer-bypass.mjs`。
 - `check-selftest-registrant-evaluates.mjs`:自检注册器可求值判定;自查 `node scripts/check-selftest-registrant-evaluates.mjs`。
 - `check-sequence-lag.mjs`:序列滞后与断档判定;自查 `node scripts/check-sequence-lag.mjs`。
