@@ -88,6 +88,33 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-11**
+- 🐞 修复:R10 补齐两个漏落文件 + 组件本体留痕 (1a6977c90)
+- ♻️ 重构:末位兜底链三份合一，llm_gateway 复用 default_model 单一真相源 (fd52bc81f)
+- 🚀 新功能/改进:键盘避让收成唯一出口 KeyboardAware —— R10 档 21 处归零,九档扩为十档零容忍 (94c9ce255)
+- 🐞 修复:定时提醒 stub 模式不许假成功——调度器无持久化时明确报 SCHEDULER_UNAVAILABLE（建了不会响≠建好了）并补测试 (021e7a264)
+- 🐞 修复:会员中心「操盘手专属权益」白底白字 —— 底色取 brand.cta 而文字取 text.primary,暗档两值都近白,整行看不见 (e9c622918)
+- 🔧 工程/其他:R9 基线转零容忍(R1..R9 全 0)+ README 九档 (5fc9c9fb9)
+- 🚀 新功能/改进:远程图收成唯一出口 AppImage —— R9 档 135 处归零,八档扩为九档零容忍 (99015f7b5)
+- 🐞 修复:设置总览修坏链并替换三处原生弹窗 (f03e72b3d)
+- 🚀 新功能/改进:总管补定时提醒 master_schedule——底座调度器与 master_notify 早已贯通但总管面没这条腿；调度器任务加 owner_user_id，list/cancel 按人收口（不再只服务 admin 面） (4c20c2e99)
+- 🔧 工程/其他:R8 基线转零容忍(R1..R8 全 0)+ 门体基线守卫修正 + README 八档 (53ed94cf2)
+- 🚀 新功能/改进:下拉刷新收成唯一出口 Refreshable —— R8 档 143 处归零,七档扩为八档零容忍 (ba9608eb6)
+- 📚 文档:auto-triage 自动登记(grafana-alerts;第 1 期感知层产线动作,O65) (89d860678)
+- 📚 文档:守门索引同步到七档 —— RN UI 单源已全档归零并转零容忍 (906c5cbea)
+- 🚀 新功能/改进:第七档「语义色字面量」归零 —— 颜色也只剩一个源头 (695230fd4)
+- 🐞 修复:补上 R6 遮罩关闭层的两条豁免(具名样式族 + 压暗类名)与 4 例自测 (1514970f9)
+- 🚀 新功能/改进:R6 裸 Pressable 三根面归零 —— 六档全零容忍,RN 端 UI 单源收官 (c49c1630f)
+- 🔧 工程/其他:R3 归零后重算单源基线 (5c5780799)
+- ♻️ 重构:R3 手写 activeOpacity 归零，按压反馈统一到 Tappable (536d92d48)
+- 🔧 工程/其他:派生产物按 HEAD 面重生成并落地(检出档)—— 补 G5 在工作树滞后那一格的重跑出路 (ba33ca0c8)
+- 🔧 工程/其他:派生产物按 HEAD 面重生成并落地(检出档)—— 补 G5 在工作树滞后那一格的重跑出路 (c7e27c6cd)
+- 🔧 工程/其他:R4 归零后重算单源基线 (4dc02bb74)
+- ♻️ 重构:R4 裸 TextInput 三根面归零，输入框收编到三处供给方 (09fa7df97)
+- 🔧 工程/其他:R1 归零后重算单源基线 (3b94306de)
+- ♻️ 重构:R1 裸 ActivityIndicator 归零，行内转圈统一走 ui-native Loading (9f1d3012f)
+- 🐞 修复:网页登录 Custom Tabs 不可用时退回系统浏览器 —— 老实现直接抛异常只给红字死路 (4c6c889f5)
+- 🚀 新功能/改进:T2 单测层默认按引用面圈测试(vitest related), --full-t2 走整包, 解候选必被整包红拒的死锁 (ff6259938)
+- 🔧 工程/其他:删除旧课程分类章节的 308 跳转壳 (40a9b62d5)
 - 📚 文档:第 37 轮 —— 公网入口腿双隧道恢复 + /blog 客户端 i18n + 语言竞态修复 + 真实验收 (328e4516e)
 - 🐞 修复:语言偏好刷新竞态 + 错误文案英文出口 + blog frontmatter 泄露 (acc5f9e1e)
 - 🐞 修复:zhipu 通道打通 + 数据层诚实化 (8584df295)
@@ -7008,7 +7035,7 @@ scan-web-dead-i18n-keys
 - `check-a11y-suite.mjs`:共享屏可访问性套件聚合判定;自查 `node scripts/check-a11y-suite.mjs`。
 - `check-control-height-tokens.mjs`:控件高度 token 档位对账;自查 `node scripts/check-control-height-tokens.mjs`。
 - `check-rn-interaction-hygiene.mjs`:RN 交互卫生(命中尺寸 / 按压反馈 / 键盘点击穿透 / 按压档位漂移 / 内容字号缩放);自查 `node scripts/check-rn-interaction-hygiene.mjs`。
-- `check-rn-ui-single-source.mjs`:RN 基础控件单一出口(ActivityIndicator / Modal / activeOpacity / TextInput / 屏内自建空态样式 / 可替代的裸 Pressable / 语义色字面量 / 裸 RefreshControl / 远程图无失败兜底 九档,九档均已归零并转零容忍,差值棘轮只拦新增;R6 豁免函数 children、手势类与遮罩关闭层,R7 豁免中性叠加、token 本体与玻璃材质文件,R8 豁免组件本体 refreshable.tsx 与行内留痕 refresh-exempt,R9 豁免本地资源、自带 onError 与行内留痕 image-exempt;品牌色转圈走 Refreshable 的 tone="brand",远程图统一走 AppImage);自查 `node scripts/check-rn-ui-single-source.mjs`;自测 `--self-test`;应急 `HUSKY_SKIP_RN_UI_SINGLE_SOURCE=1`。
+- `check-rn-ui-single-source.mjs`:RN 基础控件单一出口(ActivityIndicator / Modal / activeOpacity / TextInput / 屏内自建空态样式 / 可替代的裸 Pressable / 语义色字面量 / 裸 RefreshControl / 远程图无失败兜底 / 裸 KeyboardAvoidingView 十档,十档均已归零并转零容忍,差值棘轮只拦新增;R6 豁免函数 children、手势类与遮罩关闭层,R7 豁免中性叠加、token 本体与玻璃材质文件,R8 豁免组件本体 refreshable.tsx 与行内留痕 refresh-exempt,R9 豁免本地资源、自带 onError 与行内留痕 image-exempt,R10 豁免测试文件里的字符串断言与行内留痕 keyboard-exempt;品牌色转圈走 Refreshable 的 tone="brand",远程图统一走 AppImage,键盘避让统一走 KeyboardAware);自查 `node scripts/check-rn-ui-single-source.mjs`;自测 `--self-test`;应急 `HUSKY_SKIP_RN_UI_SINGLE_SOURCE=1`。
 - `check-sanitizer-bypass.mjs`:消毒器旁路调用拦截;自查 `node scripts/check-sanitizer-bypass.mjs`。
 - `check-selftest-registrant-evaluates.mjs`:自检注册器可求值判定;自查 `node scripts/check-selftest-registrant-evaluates.mjs`。
 - `check-sequence-lag.mjs`:序列滞后与断档判定;自查 `node scripts/check-sequence-lag.mjs`。
