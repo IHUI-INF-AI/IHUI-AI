@@ -105,20 +105,20 @@ export function EnvironmentCommitDialog() {
       size="md"
       footer={
         <>
-          <Button variant="outline"
+          <Button size="sm" variant="outline"
             type="button"
             onClick={() => closeCommitDialog()}
             disabled={busy !== null}
-            className="inline-flex h-8 items-center justify-center rounded-md border border-border px-3 text-label text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+            className="inline-flex items-center justify-center rounded-md border border-border px-3 text-label text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
             data-testid="env-commit-cancel"
           >
             {tcommon('cancel')}
           </Button>
-          <Button variant="outline"
+          <Button size="sm" variant="outline"
             type="button"
             onClick={() => void runCommitPush(false)}
             disabled={!commitMsg.trim() || busy !== null || !workspacePath}
-            className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border px-3 text-label font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1 rounded-md border border-border px-3 text-label font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
             data-testid="env-commit-only"
           >
             {busy === 'commit' ? (

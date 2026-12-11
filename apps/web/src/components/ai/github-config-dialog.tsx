@@ -253,11 +253,11 @@ export function GithubConfigDialog() {
       title={t('connectGithub')}
       size="md"
       footer={
-        <Button variant="outline"
+        <Button size="sm" variant="outline"
           type="button"
           onClick={() => closeGithubConfig()}
           disabled={busy !== null}
-          className="inline-flex h-8 items-center justify-center rounded-md border border-border px-3 text-label text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+          className="inline-flex items-center justify-center rounded-md border border-border px-3 text-label text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
           data-testid="github-token-cancel"
         >
           {tcommon('cancel')}
@@ -293,11 +293,11 @@ export function GithubConfigDialog() {
             )}
           </div>
           {hasToken && (
-            <Button variant="outline"
+            <Button size="sm" variant="outline"
               type="button"
               onClick={() => void handleClear()}
               disabled={busy !== null}
-              className="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-md border border-border px-3 text-label font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+              className="inline-flex shrink-0 items-center justify-center gap-1 rounded-md border border-border px-3 text-label font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
               data-testid="github-token-clear"
             >
               {busy === 'clear' && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
@@ -368,10 +368,10 @@ export function GithubConfigDialog() {
             <div className="flex flex-col gap-2 rounded-md border border-border p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-label text-muted-foreground">{t('userCode')}</span>
-                <Button variant="outline"
+                <Button size="xs" variant="outline"
                   type="button"
                   onClick={() => void handleCopyCode()}
-                  className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-size-caption text-muted-foreground transition-colors hover:bg-accent"
+                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 text-size-caption text-muted-foreground transition-colors hover:bg-accent"
                   data-testid="github-copy-code"
                 >
                   <Copy className="h-3 w-3" aria-hidden />

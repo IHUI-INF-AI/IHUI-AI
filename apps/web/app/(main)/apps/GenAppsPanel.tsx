@@ -117,7 +117,7 @@ export function GenAppsPanel() {
               setTrashOpen((v) => !v)
               if (!trashOpen) void loadTrash()
             }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-stroke-default px-3 text-caption hover:bg-accent"
+            className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-3 text-caption hover:bg-accent"
           >
             <ArchiveRestore className="h-4 w-4" />
             {t('trash')}
@@ -176,11 +176,11 @@ export function GenAppsPanel() {
                         : t('purgeAt', { date: fmtDate(item.purgeAt, locale) })}
                     </p>
                   </div>
-                  <Button variant="outline"
+                  <Button size="sm" variant="outline"
                     type="button"
                     disabled={busyId === item.id}
                     onClick={() => void onRestore(item.id)}
-                    className="inline-flex h-8 items-center gap-1 rounded-md border border-stroke-default px-2 text-caption hover:bg-accent disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 text-caption hover:bg-accent disabled:opacity-50"
                   >
                     {busyId === item.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
