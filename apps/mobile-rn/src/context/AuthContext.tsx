@@ -15,8 +15,6 @@ import {
 } from 'react'
 import { getProfile, loginByAccount, logout as apiLogout, type AuthUser } from '@ihui/api-client'
 import { initApi, getRefreshToken } from '../lib/token'
-import { getInitialSsoCode, subscribeSsoDeepLink, exchangeSsoCode } from '../lib/sso'
-import { exchangeSsoCodeOnce } from '../lib/sso-exchange-once'
 import { shouldPromptSessionExpired } from '../lib/session-expired'
 import { rnAuthStore, useAuthStore, hydrateAuth } from '../stores/auth-store'
 import { log } from '@ihui/ui-native'
@@ -41,7 +39,6 @@ interface AuthContextValue {
    */
   sessionLost: boolean
   login: (account: string, password: string) => Promise<LoginResult>
-  loginBySso: () => Promise<LoginResult>
   logout: () => Promise<void>
   /**
    * 登录成功后回跳的路由名(对齐 uniapp setStorageSync('returnUrl', ...) 机制):
@@ -97,25 +94,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [returnUrl, setReturnUrl] = useState<string | null>(null)
 
   /**
-   * 用 sso_code 换 token 并写入 auth-store(同步镜像 tokenStore)。
-   * isAlive 由启动链注入:SSO 回跳可能晚于卸载落地,写 auth 前先判活跃。
+   * 启动链:initApi → 镜像 tokenStore → 等持久化 user 落地 → 放行 UI。
+   * 2026-12-11 产品定案(李总):App 不再提供网页授权登录,SSO deep-link 的
+   * 冷启动检查与订阅整条链路同批摘除(原 lib/sso / sso-exchange-once 已删)。
    */
-  const applySsoCode = useCallback(
-    (code: string, isAlive: () => boolean = () => true): Promise<boolean> =>
-      exchangeSsoCodeOnce(code, exchangeSsoCode, async (data) => {
-        if (!isAlive()) return
-        await rnAuthStore.getState().setAuth({
-          token: data.accessToken,
-          refreshToken: data.refreshToken,
-          user: data.user,
-        })
-      }),
-    [],
-  )
-
   useEffect(() => {
     let alive = true
-    let unsub: (() => void) | null = null
     // 启动门 fail-open:上限一到先放 UI(凭据镜像若随后才完成,登录态会自己追上;
     // 只是这一轮可能少一次主动续期 —— 401 拦截器仍在,不会把已登录用户判成未登录)。
     const gate = setTimeout(() => {
@@ -125,29 +109,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     initApi()
       .then(async () => {
         clearTimeout(gate)
-        // 整条启动链都可能跨越卸载:dead 后不再动本地 state,也不再发起 SSO 交换。
+        // 整条启动链都可能跨越卸载:dead 后不再动本地 state。
         if (alive) {
           // 镜像 tokenStore → auth-store,统一数据源
           hydrateAuth()
           // 等持久化 user 落地再放行 UI(见 USER_HYDRATION_WAIT_MS 上方注释)
           await waitForUserHydration()
           if (alive) setReady(true)
-
-          // 冷启动时检查 SSO deep link(若应用因 ihui://sso/callback?sso_code=xxx 唤起)
-          const initialCode = await getInitialSsoCode()
-          if (alive && initialCode) {
-            await applySsoCode(initialCode, () => alive)
-          }
-        }
-        // 订阅必须落地拿到 unsub:cleanup 早于赋值时它恒为 null,卸载后 deep link
-        // 监听仍挂着;若此刻已 dead,拿到 unsub 后立即自行退订。
-        unsub = subscribeSsoDeepLink(async (code) => {
-          if (!alive) return
-          await applySsoCode(code, () => alive)
-        })
-        if (!alive) {
-          unsub()
-          unsub = null
         }
       })
       .catch((e) => {
@@ -160,9 +128,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       alive = false
       clearTimeout(gate)
-      if (unsub) unsub()
     }
-  }, [applySsoCode])
+  }, [])
 
   /**
    * 「有票没座位」自愈(2026-12-10 真机定性):`/auth/login/email` 只回 userId + 双 token,
@@ -210,27 +177,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { success: false, error: res.error }
   }, [])
 
-  const loginBySso = useCallback(async (): Promise<LoginResult> => {
-    const { openSsoLogin } = await import('../lib/sso')
-    const opened = await openSsoLogin()
-    if (!opened) {
-      return { success: false, error: '用户取消授权' }
-    }
-    if (opened.type === 'external') {
-      // Custom Tabs 不可用,已退回系统浏览器(见 lib/sso.ts)。回跳由本 Context 的
-      // deep-link 监听接管,这里只回一句状态说明,不算失败。
-      return { success: false, error: '已用系统浏览器打开登录页，完成后会自动返回' }
-    }
-    // openAuthSession 返回的 URL 含 sso_code,直接换 token
-    const { extractSsoCode } = await import('../lib/sso')
-    const code = extractSsoCode(opened.url)
-    if (!code) {
-      return { success: false, error: 'SSO 回跳未包含 code' }
-    }
-    const ok = await applySsoCode(code)
-    return ok ? { success: true } : { success: false, error: 'SSO 换取 token 失败' }
-  }, [applySsoCode])
-
   const logout = useCallback(async (): Promise<void> => {
     const refreshToken = getRefreshToken()
     if (refreshToken) {
@@ -254,12 +200,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ready,
       sessionLost,
       login,
-      loginBySso,
       logout,
       returnUrl,
       setReturnUrl,
     }),
-    [user, token, ready, sessionLost, login, loginBySso, logout, returnUrl, setReturnUrl],
+    [user, token, ready, sessionLost, login, logout, returnUrl, setReturnUrl],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
