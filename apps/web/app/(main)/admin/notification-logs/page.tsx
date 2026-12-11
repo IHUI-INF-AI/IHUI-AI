@@ -25,7 +25,12 @@ export default function NotificationLogsPage() {
 
   const params = React.useMemo(() => buildQueryParams(search, page, PAGE_SIZE), [search, page])
 
-  const { data, isLoading } = useQuery({
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['admin', 'notification-logs', params],
     queryFn: () => apiOrThrow<ListData>(`${RESOURCE}?${new URLSearchParams(params)}`),
   })
@@ -59,7 +64,13 @@ export default function NotificationLogsPage() {
         onQuery={() => setPage(1)}
       />
 
-      <NotificationLogTable list={list} isLoading={isLoading} onDetail={setDetail} />
+      <NotificationLogTable
+        list={list}
+        isLoading={isLoading}
+        isError={isError}
+        onRetry={() => void refetch()}
+        onDetail={setDetail}
+      />
 
       {total > 0 && (
         <ListPager
