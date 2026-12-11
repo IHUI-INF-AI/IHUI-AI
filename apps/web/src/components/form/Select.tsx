@@ -189,7 +189,7 @@ export function Select({
             // 自写 popover 用 useClickOutside 关闭后焦点回到 trigger 上,看似"莫名其妙的边框"。
             // 改 focus-visible 后:鼠标点击不会显示焦点环(只有键盘 Tab 焦点或脚本式 .focus() 才显示),
             // 符合 W3C :focus-visible 设计意图,WCAG 2.4.7 可访问性保留。
-            ' focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+            ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
             'disabled:cursor-not-allowed disabled:opacity-50',
             error && 'border-destructive',
           )}

@@ -208,7 +208,7 @@ export function ReasoningEffortAxis({
         <div className="mt-2 px-3">
           <div
             className={cn(
-              'relative h-5 rounded-md outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+              'relative h-5 rounded-md outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
               railDisabled && 'opacity-60',
             )}
             role="radiogroup"
@@ -281,7 +281,7 @@ export function ReasoningEffortAxis({
                     onClick={() => onChange?.(active ? undefined : effort)}
                     className={cn(
                       'absolute top-0 h-5 w-5 -translate-x-1/2 rounded-full transition-colors',
-                      ' focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                      ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
                       blocked ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-white/10',
                     )}
                     style={{ left: `${percentOf(index)}%` }}

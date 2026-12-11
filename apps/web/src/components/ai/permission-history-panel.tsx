@@ -412,7 +412,7 @@ export function PermissionHistoryPanel({
         // `button[data-state='closed']:focus-visible { box-shadow: none }` 抑制规则,
         // 否则面板关闭后 useEffect 把焦点归还到 trigger,焦点环会常驻显示。
         data-state={open ? 'open' : 'closed'}
-        className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+        className="focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
         onClick={() => setOpen(!open)}
       >
         <Clock4 aria-hidden="true" />

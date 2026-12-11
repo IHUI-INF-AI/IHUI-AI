@@ -346,7 +346,7 @@ function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => 
           type="button"
           onClick={onClose}
           data-testid="code-run-close"
-          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
           aria-label={t('codeRun.close')}
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />

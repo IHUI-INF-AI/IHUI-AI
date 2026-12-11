@@ -38,7 +38,7 @@ const RAIL_BTN_CLASS = cn(
   'relative flex h-9 w-9 items-center justify-center rounded-md',
   'text-muted-foreground transition-colors',
   'hover:bg-sidebar-item-hover-bg hover:text-foreground',
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
 )
 
 export function SidebarRailActions({ actions }: { actions: SidebarRailAction[] }) {
