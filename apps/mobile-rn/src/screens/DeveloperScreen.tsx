@@ -4,7 +4,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { View } from 'react-native'
-import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getDeveloperDevInfo, type DeveloperDevInfo } from '@ihui/api-client'
@@ -19,6 +18,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
+import { copyText } from '../lib/clipboard-copy'
 /**
  * DeveloperScreen 开发者空间页(mobile-rn 端薄壳)
  *
@@ -114,7 +114,7 @@ export default function DeveloperScreen() {
   const copyApiKey = useCallback(
     (apiKey: string): void => {
       try {
-        Clipboard.setString(apiKey)
+        copyText(apiKey)
         notify('devSpace.copied')
       } catch {
         notify('devSpace.copyFailed')
@@ -126,7 +126,7 @@ export default function DeveloperScreen() {
   const openProblem = useCallback(
     (url: string): void => {
       try {
-        Clipboard.setString(url)
+        copyText(url)
         notify('devSpace.linkCopied')
       } catch {
         notify('devSpace.linkCopyFailed')

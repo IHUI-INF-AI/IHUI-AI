@@ -29,13 +29,13 @@ import type {
   MessageTab,
   NoticeDetailData,
 } from '@ihui/types'
-import Clipboard from '@react-native-clipboard/clipboard'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { useRefreshOnFocus } from '../hooks'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useHostPorts } from '../host/use-host-ports'
 
+import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 interface MessagePage {
@@ -430,7 +430,7 @@ export function MessageCenterScreen() {
         onClose={() => setNoticeDetail(null)}
         onDelete={(detail) => void handleDeleteNotice(detail)}
         onCopy={(detail) => {
-          Clipboard.setString(noticeDetailCopyText(detail))
+          copyText(noticeDetailCopyText(detail))
         }}
         // G2 深链与 Web「查看会话」同义:关闭抽屉后进对应会话(无 sessionId 时不渲染该按钮)
         onOpenSession={(sessionId) => {

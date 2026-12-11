@@ -3,12 +3,18 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
-import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
@@ -78,6 +84,7 @@ import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { useRefreshOnFocus } from '../hooks'
 import { useHostPorts } from '../host/use-host-ports'
 
+import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type RootNav = NativeStackNavigationProp<RootStackParamList>
 
@@ -570,7 +577,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   const handleDrawerClaimFree = useCallback((): void => {
     setDrawerVisible(false)
     try {
-      Clipboard.setString(FREE_RESOURCE_URL)
+      copyText(FREE_RESOURCE_URL)
       showToast(t('aiAssistant.copyOkToast'), 'success')
     } catch {
       showToast(t('profile.copyFailRetry'), 'warning')
@@ -663,7 +670,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   }
 
   /** 底部 Tab 切换(对齐原 customTabBar 5 主 Tab;广场/动态为 RootStack 独立路由) */
-    const handleTabChange = (key: TabBarKey): void => {
+  const handleTabChange = (key: TabBarKey): void => {
     navigateTabBar(rootNav, key, 'aiShop')
   }
 
@@ -880,7 +887,12 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         onGoHome={handleDrawerGoHome}
         onNavigateExtra={handleNavigateExtra}
       />
-      <AppModal visible={tagWrapVisible} variant="fade" statusBarTranslucent={false} onRequestClose={() => setTagWrapVisible(false)}>
+      <AppModal
+        visible={tagWrapVisible}
+        variant="fade"
+        statusBarTranslucent={false}
+        onRequestClose={() => setTagWrapVisible(false)}
+      >
         <View style={styles.trackOverlay}>
           <Tappable style={{ flex: 1 }} onPress={() => setTagWrapVisible(false)} />
           {/* 顶距自加 `insets.top`:targetSdk 36 起 Android 强制 edge-to-edge,本 Modal 的窗口

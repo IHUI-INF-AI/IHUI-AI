@@ -34,6 +34,7 @@
  *   R18 Linking.openURL 直取   → 走 @ihui/ui-native 的 openExternal()(返回 boolean,失败有兜底)
  *   R19 Share.share 直取       → 走 @ihui/ui-native 的 shareContent()(返 shared/dismissed/failed,安卓只认 message)
  *   R20 TouchableOpacity 直取  → 按压一律走 @ihui/ui-native 的 Tappable(Pressable 自绘)
+ *   R21 Clipboard.setString    → 写剪贴板走 mobile-rn/lib/clipboard-copy 的 copyText(空串判失败)
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -322,6 +323,16 @@ const RULES = [
     count: countTouchableOpacity,
     fix: '按压一律走 @ihui/ui-native 的 Tappable(Pressable 自绘,pressed 态在组件内部持有)',
   },
+  // R21:写剪贴板(2026-12-11 立)。`Clipboard.setString` 被直接调了 27 处 / 24 文件,
+  // 只有 6 处自己接 try/catch,其余 21 处抛错就静默 —— 用户点"复制"照样看到"已复制",
+  // 粘出来却是上一次的内容。另有 use-clipboard hook 自己实现了一套(第三个实现)。
+  // 两条 API 事实:setString 返回 void(不告诉你成没成)、空串复制是无意义动作不是成功。
+  {
+    id: 'R21',
+    label: 'Clipboard.setString 直取(写剪贴板无统一失败出口)',
+    count: countDirectClipboard,
+    fix: '写剪贴板一律走 apps/mobile-rn/src/lib/clipboard-copy 的 copyText(text)(空串判失败、抛错 log.warn 并返 false、从不抛)',
+  },
 ]
 
 /**
@@ -461,6 +472,52 @@ function countTouchableOpacity(text, rel) {
   }
   let n = 0
   const re = /\bTouchableOpacity\b/g
+  let m
+  while ((m = re.exec(mask))) {
+    if (exempted(m.index)) continue
+    n += 1
+  }
+  return n
+}
+
+/**
+ * R21 专用计数:`Clipboard.setString*()` 直取 —— 写剪贴板的重复出口。
+ *
+ * 唯一出口 = apps/mobile-rn/src/lib/clipboard-copy.ts 的 copyText(text)。
+ * 只判"写":`Clipboard.getString` / `hasString` 是读,没有第二条实现,不在射程。
+ */
+function countDirectClipboard(text, rel) {
+  if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
+  const ALLOW_FILES = [/\/mobile-rn\/src\/lib\/clipboard-copy\.ts$/]
+  if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  const rawLines = text.split('\n')
+  const lineStarts = [0]
+  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
+  const lineOf = (idx) => {
+    let lo = 0
+    let hi = lineStarts.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1
+      if (lineStarts[mid] <= idx) lo = mid
+      else hi = mid - 1
+    }
+    return lo
+  }
+  const used = new Set()
+  /** 该行往上 8 行内写 `clipboard-exempt: 原因` 即放行;一条只认领一处 */
+  const exempted = (idx) => {
+    const ln = lineOf(idx)
+    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
+      if (/clipboard-exempt:/.test(rawLines[j]) && !used.has(j)) {
+        used.add(j)
+        return true
+      }
+    }
+    return false
+  }
+  let n = 0
+  const re = /\bClipboard\s*\.\s*setString\w*\s*\(/g
   let m
   while ((m = re.exec(mask))) {
     if (exempted(m.index)) continue
@@ -1764,6 +1821,28 @@ function selfTest() {
     {
       text: '/* touchable-exempt: 第三方日历件要求原生手势 */\n<TouchableOpacity onPress={f} />',
       id: 'R20',
+      want: 0,
+    },
+    // R21 剪贴板:写该拦 / 走 copyText 放行 / 读不算 / 出口本体与测试放行 / 留痕放行
+    { text: 'Clipboard.setString(text)', id: 'R21', want: 1 },
+    { text: 'await Clipboard . setStringAsync( x )', id: 'R21', want: 1 },
+    { text: 'if (!copyText(text)) toast(fail)', id: 'R21', want: 0 },
+    { text: 'const s = await Clipboard.getString()', id: 'R21', want: 0 },
+    {
+      text: 'Clipboard.setString(content)',
+      id: 'R21',
+      want: 0,
+      rel: 'apps/mobile-rn/src/lib/clipboard-copy.ts',
+    },
+    {
+      text: 'Clipboard.setString(x)',
+      id: 'R21',
+      want: 0,
+      rel: 'apps/mobile-rn/tests/clipboard-copy.test.ts',
+    },
+    {
+      text: '/* clipboard-exempt: 需要在原生层直接写多段 */\nClipboard.setStrings(list)',
+      id: 'R21',
       want: 0,
     },
   ]

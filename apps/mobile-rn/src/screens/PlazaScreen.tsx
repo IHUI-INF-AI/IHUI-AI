@@ -23,7 +23,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import Clipboard from '@react-native-clipboard/clipboard'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import {
   deleteConversation,
@@ -70,6 +69,7 @@ import {
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { Tappable } from '@ihui/ui-native'
 
+import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type RootNav = NativeStackNavigationProp<RootStackParamList>
 
@@ -343,7 +343,7 @@ export function PlazaScreen() {
   const handleDrawerClaimFree = () => {
     setDrawerVisible(false)
     // 真复制资料链接后再提示(对齐原项目 lingqu → setClipboardData)
-    Clipboard.setString(FREE_RESOURCE_URL)
+    copyText(FREE_RESOURCE_URL)
     showFloat(t('plaza.index.linkCopied'), 'success')
   }
 

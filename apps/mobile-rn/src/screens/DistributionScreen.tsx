@@ -11,7 +11,6 @@ import { ScrollView, Text, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 import { captureRef } from 'react-native-view-shot'
 import { Asset, requestPermissionsAsync } from '@/platform/media-library'
-import Clipboard from '@react-native-clipboard/clipboard'
 import { tokens } from '../theme/active-tokens'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -38,6 +37,7 @@ import { rpx } from '../utils/rpx'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { Tappable, shareContent } from '@ihui/ui-native'
 
+import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /** 收益卡 Tab(注入共享屏 earningsCard;切换只回传 key) */
@@ -98,7 +98,7 @@ export function DistributionScreen() {
       return
     }
     try {
-      Clipboard.setString(inviteLink)
+      copyText(inviteLink)
       showFloat(t('dist.linkCopied'), 'success')
     } catch {
       showFloat(t('profile.copyFailRetry'), 'warning')

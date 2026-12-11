@@ -24,11 +24,11 @@ import {
   NoticeDetailSheet,
 } from '@ihui/rn-app'
 import type { NotificationListItem, NotificationRowStatus } from '@ihui/rn-app'
-import Clipboard from '@react-native-clipboard/clipboard'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
+import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /** 后端列表项(契约面)→ 共享屏的展示项;两边字段名不同形,不映射就会静默失真。 */
@@ -178,7 +178,7 @@ export function NotificationListScreen() {
         onClose={() => setNoticeDetail(null)}
         onDelete={(detail) => void removeNotice(detail.id)}
         onCopy={(detail) => {
-          Clipboard.setString(noticeDetailCopyText(detail))
+          copyText(noticeDetailCopyText(detail))
         }}
         onOpenSession={(sessionId) => {
           setNoticeDetail(null)

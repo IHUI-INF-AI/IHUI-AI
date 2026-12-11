@@ -3,28 +3,18 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { createUseClipboard } from '@ihui/shared/hooks/use-clipboard'
+import { copyText } from '../lib/clipboard-copy'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { log } from '@ihui/ui-native'
 
 /**
  * 剪贴板 Hook(mobile-rn 平台实现)
  *
- * 注入 @react-native-clipboard/clipboard 到 @ihui/shared 工厂,
- * 返回统一的 { copy, read, lastCopied } 接口。
+ * 写入走 lib/clipboard-copy 的唯一出口(空串保护 + 抛错兜底同一处),
+ * 读取仍直接接原生层 —— 读没有第二条实现,且出口只管"写"。
  */
 export const useClipboard = createUseClipboard({
-  writeText: (text: string): boolean => {
-    try {
-      if (Clipboard && Clipboard.setString) {
-        Clipboard.setString(text)
-        return true
-      }
-      return false
-    } catch (err) {
-      log.warn('[useClipboard] setString failed:', err)
-      return false
-    }
-  },
+  writeText: (text: string): boolean => copyText(text),
   readText: async (): Promise<string> => {
     try {
       if (Clipboard && Clipboard.getString) {

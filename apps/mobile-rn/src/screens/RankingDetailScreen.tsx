@@ -30,11 +30,11 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import type { RankingItem } from '@ihui/types'
 import { useI18n } from '../i18n'
 import { FREE_RESOURCE_URL } from '../constants/links'
-import Clipboard from '@react-native-clipboard/clipboard'
 import { NavChrome } from '../components/NavChrome'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { useRefreshOnFocus } from '../hooks'
 
+import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type RootNav = NativeStackNavigationProp<RootStackParamList>
 type RankingDetailRouteProp = RouteProp<RootStackParamList, 'RankingDetail'>
@@ -100,7 +100,7 @@ export default function RankingDetailScreenWrapper() {
   const onClaimFree = () => {
     closeDrawer()
     try {
-      Clipboard.setString(FREE_RESOURCE_URL)
+      copyText(FREE_RESOURCE_URL)
       appAlert(t('drawer.claimFree'), t('studyIndex.receiveFreeBody'))
     } catch {
       appAlert(t('drawer.claimFree'), t('profile.copyFailRetry'))

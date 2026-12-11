@@ -6,7 +6,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import Clipboard from '@react-native-clipboard/clipboard'
 import { fetchApi, rotateDeveloperApiKey } from '@ihui/api-client'
 import { ApiKeysScreen as SharedApiKeysScreen } from '@ihui/rn-app'
 import {
@@ -24,6 +23,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
+import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /**
@@ -149,7 +149,7 @@ export default function ApiKeysScreen() {
 
   const onCopy = useCallback(
     (text: string, kind: 'key' | 'secret') => {
-      Clipboard.setString(text)
+      copyText(text)
       appAlert(
         t('common.hint'),
         kind === 'secret' ? t('apiKeys.secretCopied') : t('apiKeys.copied'),
