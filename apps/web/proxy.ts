@@ -213,7 +213,11 @@ export async function proxy(request: NextRequest) {
   const csp = buildCsp({ dev: isDev })
   // 所有"放行"出口都走这里:响应头带静态策略。不再写 x-nonce。
   const pass = (): NextResponse => {
-    const res = NextResponse.next()
+    // 2026-12-11:把请求路径透给 RSC —— 根 layout 据此判定 /en 独立英文路由组,
+    // 让 <html lang> 在英文页固定为 en(此前残留中文 cookie 时会被渲染成 zh-CN)。
+    const requestHeaders = new Headers(request.headers)
+    requestHeaders.set('x-pathname', pathname)
+    const res = NextResponse.next({ request: { headers: requestHeaders } })
     if (!isNonHtmlPath(pathname)) {
       res.headers.set('content-security-policy', csp)
     }

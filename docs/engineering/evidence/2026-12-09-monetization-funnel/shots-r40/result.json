@@ -3,10 +3,11 @@
     "tag": "en",
     "path": "/",
     "title": "IHUI AI Community — 8 Platforms · 100+ LLMs · In-House CLI · Save ¥180K/Year",
-    "lang": "zh-CN",
+    "lang": "en",
     "expect": "IHUI AI Community",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_root.png"
   },
@@ -18,6 +19,7 @@
     "expect": "AI Industry News",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_news.png"
   },
@@ -29,6 +31,7 @@
     "expect": "AI Engineering Articles",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_articles.png"
   },
@@ -40,6 +43,7 @@
     "expect": "FAQ",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_faq.png"
   },
@@ -51,6 +55,7 @@
     "expect": "Contact Us",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_contact.png"
   },
@@ -62,6 +67,7 @@
     "expect": "Use Cases",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_use_cases.png"
   },
@@ -73,6 +79,7 @@
     "expect": "Compare",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_compare.png"
   },
@@ -84,6 +91,7 @@
     "expect": "Model Pricing",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_models_pricing.png"
   },
@@ -95,6 +103,7 @@
     "expect": "Developer Portal",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_developers.png"
   },
@@ -102,10 +111,11 @@
     "tag": "en",
     "path": "/enterprise",
     "title": "Enterprise — IHUI AI | Private Deployment & Customization",
-    "lang": "zh-CN",
+    "lang": "en",
     "expect": "Enterprise",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_enterprise.png"
   },
@@ -117,6 +127,7 @@
     "expect": "Enterprise Inquiry",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_enterprise_inquiry.png"
   },
@@ -128,6 +139,7 @@
     "expect": "Start Using AI for Free",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_free_ai.png"
   },
@@ -139,6 +151,7 @@
     "expect": "AI Agent Marketplace",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_agents.png"
   },
@@ -146,10 +159,11 @@
     "tag": "en",
     "path": "/models",
     "title": "AI Model Marketplace — 176+ Models Unified | IHUI AI",
-    "lang": "en",
+    "lang": "zh-CN",
     "expect": "AI Model Marketplace",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_models.png"
   },
@@ -161,6 +175,7 @@
     "expect": "Community Plaza",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_plaza.png"
   },
@@ -172,6 +187,7 @@
     "expect": "Community",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_community.png"
   },
@@ -183,6 +199,7 @@
     "expect": "MCP Store",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_mcp_store.png"
   },
@@ -194,6 +211,7 @@
     "expect": "Capability Market",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_capability_market.png"
   },
@@ -205,6 +223,7 @@
     "expect": "About Us",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_about.png"
   },
@@ -216,6 +235,7 @@
     "expect": "System Status",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_status.png"
   },
@@ -227,6 +247,7 @@
     "expect": "Announcements",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_announcements.png"
   },
@@ -238,6 +259,7 @@
     "expect": "Terms of Service",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_agreement.png"
   },
@@ -249,6 +271,7 @@
     "expect": "AI World",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_ai_world.png"
   },
@@ -260,6 +283,7 @@
     "expect": "Skill Market",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_skills_market.png"
   },
@@ -271,6 +295,7 @@
     "expect": "Documentation",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_docs.png"
   },
@@ -278,10 +303,11 @@
     "tag": "en",
     "path": "/download/desktop",
     "title": "Download — IHUI AI",
-    "lang": "zh-CN",
+    "lang": "en",
     "expect": "Download",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_download_desktop.png"
   },
@@ -293,6 +319,7 @@
     "expect": "Terms of Service",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_legal_terms.png"
   },
@@ -304,6 +331,7 @@
     "expect": "Usage Policy",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_legal_usage_policy.png"
   },
@@ -315,6 +343,7 @@
     "expect": "Supported Regions",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_legal_supported_regions.png"
   },
@@ -326,6 +355,7 @@
     "expect": "Service-Specific Terms",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "en_legal_service_specific_terms.png"
   },
@@ -337,6 +367,7 @@
     "expect": "AI 業界ニュース",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "ja_news.png"
   },
@@ -348,6 +379,7 @@
     "expect": "私たちについて",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "ja_about.png"
   },
@@ -359,6 +391,7 @@
     "expect": "スキルマーケット",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "ja_skills_market.png"
   },
@@ -370,6 +403,7 @@
     "expect": "AI 업계 뉴스",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "ko_news.png"
   },
@@ -381,6 +415,7 @@
     "expect": "회사 소개",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "ko_about.png"
   },
@@ -392,6 +427,7 @@
     "expect": "AI 產業資訊",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "zhTW_news.png"
   },
@@ -403,6 +439,7 @@
     "expect": "關於我們",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "zhTW_about.png"
   },
@@ -414,6 +451,7 @@
     "expect": "AI 行业资讯",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "zh_news.png"
   },
@@ -425,7 +463,68 @@
     "expect": "关于我们",
     "expectOk": true,
     "hasZh": false,
+    "doubleSuffix": false,
     "error": "",
     "shot": "zh_about.png"
+  },
+  {
+    "tag": "en",
+    "path": "/en",
+    "title": "IHUI AI — All-in-One AI Operating System | Agent Marketplace & RAG | IHUI AI",
+    "lang": "en",
+    "expect": "IHUI AI — All-in-One AI Operating System",
+    "expectOk": true,
+    "hasZh": false,
+    "doubleSuffix": false,
+    "error": "",
+    "shot": "en_en.png"
+  },
+  {
+    "tag": "en",
+    "path": "/en/pricing",
+    "title": "Pricing — Simple, Transparent Plans | IHUI AI",
+    "lang": "en",
+    "expect": "Pricing — Simple, Transparent Plans",
+    "expectOk": true,
+    "hasZh": false,
+    "doubleSuffix": false,
+    "error": "",
+    "shot": "en_en_pricing.png"
+  },
+  {
+    "tag": "en",
+    "path": "/en/docs",
+    "title": "Documentation — Guides & API Reference | IHUI AI",
+    "lang": "en",
+    "expect": "Documentation — Guides",
+    "expectOk": true,
+    "hasZh": false,
+    "doubleSuffix": false,
+    "error": "",
+    "shot": "en_en_docs.png"
+  },
+  {
+    "tag": "en",
+    "path": "/en/agents",
+    "title": "AI Agent Marketplace — 200+ Agent Templates | IHUI AI",
+    "lang": "en",
+    "expect": "AI Agent Marketplace",
+    "expectOk": true,
+    "hasZh": false,
+    "doubleSuffix": false,
+    "error": "",
+    "shot": "en_en_agents.png"
+  },
+  {
+    "tag": "en",
+    "path": "/en/models",
+    "title": "AI Model Hub — 176+ Models Unified API | IHUI AI",
+    "lang": "en",
+    "expect": "AI Model Hub",
+    "expectOk": true,
+    "hasZh": false,
+    "doubleSuffix": false,
+    "error": "",
+    "shot": "en_en_models.png"
   }
 ]

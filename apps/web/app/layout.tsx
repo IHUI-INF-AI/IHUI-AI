@@ -283,7 +283,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const isStaticExport = process.env.EXPORT_STATIC === 'true' || process.env.GITHUB_PAGES === 'true'
   const cookieStore = isStaticExport ? null : await cookies()
   const cookieLocale = cookieStore?.get(LOCALE_COOKIE)?.value
-  const locale: LocaleCode = isSupportedLocale(cookieLocale) ? cookieLocale : DEFAULT_LOCALE
+  // 2026-12-11:/en 独立英文路由组优先于 cookie —— 英文页 URL 不该因为残留中文 cookie
+  // 就把 <html lang> 渲染成 zh-CN(SEO 与读屏都按 lang 判语种)。x-pathname 由 proxy.ts 注入。
+  const pathHeaders = isStaticExport ? null : await headers()
+  const requestPathname = pathHeaders?.get('x-pathname') ?? ''
+  const isEnRoute = requestPathname === '/en' || requestPathname.startsWith('/en/')
+  const locale: LocaleCode = isEnRoute
+    ? 'en'
+    : isSupportedLocale(cookieLocale)
+      ? cookieLocale
+      : DEFAULT_LOCALE
   // 2026-12-11:非中文 locale 由服务端直接带上词库(RSC payload),客户端首帧即正确语言;
   // 不再依赖 1MB 语言包 chunk 的异步 fetch(公网实测 5s 仍未到)与首帧守卫兜底。
   // 静态导出(EXPORT_STATIC)不支持 cookies(),退回客户端动态加载。
