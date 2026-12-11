@@ -24,7 +24,18 @@ const DUPLICATE_ADMIN_ROUTES = new Set([
   '/admin/edu/course/categories',
   '/admin/edu/course/chapters',
 ])
-const UI_ROUTES = ALL_UI_ROUTES.filter((route) => !DUPLICATE_ADMIN_ROUTES.has(route.path))
+
+/** 内部 POC 工具在生产环境直接 404,索引页不再列出,避免用户点开即报错。 */
+const POC_ADMIN_PREFIXES = ['/admin/configs-spec', '/admin/gen-ui']
+
+function isHiddenAdminRoute(pathname: string): boolean {
+  return (
+    DUPLICATE_ADMIN_ROUTES.has(pathname) ||
+    POC_ADMIN_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+  )
+}
+
+const UI_ROUTES = ALL_UI_ROUTES.filter((route) => !isHiddenAdminRoute(route.path))
 
 function siteMapPageName(pathname: string): string | null {
   return knownPageNameFromPath(pathname)
