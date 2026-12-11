@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { Metadata, Viewport } from 'next'
+import type { AbstractIntlMessages } from 'next-intl'
 import { Suspense } from 'react'
 import Script from 'next/script'
 import { cookies, headers } from 'next/headers'
@@ -31,6 +32,8 @@ import { AppearanceProvider } from '@/providers/appearance-provider'
 import { QueryProvider } from '@/providers/query-provider'
 import { GlobalHooksProvider } from '@/providers/global-hooks-provider'
 import { I18nProvider } from '@/providers/i18n-provider'
+import { mergeMessages } from '@ihui/i18n/loader'
+import type { Messages } from '@ihui/i18n/types'
 import { LoginDialog } from '@/components/login/LoginDialog'
 import { LoginRedirectListener } from '@/components/login/LoginRedirectListener'
 import { GlobalShell } from '@/components/layout/GlobalShell'
@@ -231,6 +234,42 @@ export const viewport: Viewport = {
   ],
 }
 
+// 2026-12-11 全站强制动态渲染:Root Layout 读语言 cookie 决定 <html lang> 与首帧 messages,
+// 静态预渲染会把这些冻结成构建期中文(实测 /agent-runtime、/distribution/commission 的 SSR
+// lang 恒为 zh-CN,而 /blog 因 generateMetadata 读 cookie 才是动态)。Cloudflare 实测
+// cf-cache-status=DYNAMIC(HTML 本就不进 CDN 缓存),强制动态无实际损失。
+export const dynamic = 'force-dynamic'
+
+/**
+ * 非中文 locale 的服务端词库加载(2026-12-11 立)。
+ * 只在 server component 里执行,打包进 server bundle,不进客户端公共包;
+ * 结果经 RSC payload 直接下发,客户端首帧即正确语言(省掉 1MB chunk 的异步 fetch)。
+ */
+async function loadLocaleMessages(locale: LocaleCode): Promise<AbstractIntlMessages | null> {
+  const loaders: Record<string, () => Promise<[Messages, Messages]>> = {
+    en: async () => [
+      (await import('@ihui/i18n/messages/shared/en.json')).default as Messages,
+      (await import('@ihui/i18n/messages/web/en.json')).default as Messages,
+    ],
+    ja: async () => [
+      (await import('@ihui/i18n/messages/shared/ja.json')).default as Messages,
+      (await import('@ihui/i18n/messages/web/ja.json')).default as Messages,
+    ],
+    ko: async () => [
+      (await import('@ihui/i18n/messages/shared/ko.json')).default as Messages,
+      (await import('@ihui/i18n/messages/web/ko.json')).default as Messages,
+    ],
+    'zh-TW': async () => [
+      (await import('@ihui/i18n/messages/shared/zh-TW.json')).default as Messages,
+      (await import('@ihui/i18n/messages/web/zh-TW.json')).default as Messages,
+    ],
+  }
+  const load = loaders[locale]
+  if (!load) return null
+  const [shared, web] = await load()
+  return mergeMessages(shared, web) as unknown as AbstractIntlMessages
+}
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // 2026-07-27:语言切换改为客户端 I18nProvider 驱动(响应 useLanguageStore.locale 变化)。
   // 服务端不再调用 getMessages/getLocale(原 i18n/request.ts 硬编码 zh-CN,Provider 无法响应切换)。
@@ -245,6 +284,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const cookieStore = isStaticExport ? null : await cookies()
   const cookieLocale = cookieStore?.get(LOCALE_COOKIE)?.value
   const locale: LocaleCode = isSupportedLocale(cookieLocale) ? cookieLocale : DEFAULT_LOCALE
+  // 2026-12-11:非中文 locale 由服务端直接带上词库(RSC payload),客户端首帧即正确语言;
+  // 不再依赖 1MB 语言包 chunk 的异步 fetch(公网实测 5s 仍未到)与首帧守卫兜底。
+  // 静态导出(EXPORT_STATIC)不支持 cookies(),退回客户端动态加载。
+  const initialMessages =
+    isStaticExport || locale === 'zh-CN' ? undefined : ((await loadLocaleMessages(locale)) ?? undefined)
   // 逐请求 CSP nonce 的**消费端**(2026-10-30 立机制,2026-10-31 补消费):proxy.ts 把同一份
   // nonce 同时写进请求头 x-nonce 与响应头 CSP;Next 只给**它自己**生成的脚本打标,本文件里
   // 手写的 bootstrap 与 next-themes 的注入脚本必须自己消费 —— 否则 nonce 分支(按 CSP3 不带
@@ -295,7 +339,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{
-            __html: `(function(){var d=document.documentElement;var panelWidthRestored=false;d.style.setProperty('--z-base','1');d.style.setProperty('--z-sticky','990');d.style.setProperty('--z-modal','2000');d.style.setProperty('--z-popover','2001');d.style.setProperty('--z-notification','9999');d.style.setProperty('--z-max','10003');d.style.setProperty('--z-0','0');d.style.setProperty('--z-header','100');d.style.setProperty('--z-dropdown','1000');d.style.setProperty('--z-overlay','1000');d.style.setProperty('--z-loading','10000');try{var sw=localStorage.getItem('sidebar-width');if(sw){var sn=parseInt(sw,10);if(sn>=${rnGeometry.drawerWidth}&&sn<=${rnGeometry.sidebarMaxWidth}){d.style.setProperty('--sidebar-width',sn+'px');}else{d.style.setProperty('--sidebar-width','${rnGeometry.drawerWidth}px');}}else{d.style.setProperty('--sidebar-width','${rnGeometry.drawerWidth}px');}}catch(e){d.style.setProperty('--sidebar-width','${rnGeometry.drawerWidth}px');}try{if(localStorage.getItem('sidebar-collapsed')==='true'){d.style.setProperty('--sidebar-width','${rnGeometry.sidebarCollapsedWidth}px');}}catch(e){}try{var raw=localStorage.getItem('ihui-ai-panel');if(raw){var p=JSON.parse(raw);var w=p&&p.state&&p.state.width;if(typeof w==='number'&&w>=320&&w<=720){d.style.setProperty('--ai-panel-width',w+'px');d.style.setProperty('--ai-panel-occupy',(w+6)+'px');panelWidthRestored=true;}}}catch(e){}if(!panelWidthRestored){d.style.setProperty('--ai-panel-width','480px');d.style.setProperty('--ai-panel-occupy','486px');}try{var stored=localStorage.getItem('theme');if(stored!=='light'&&stored!=='dark'){var isTauri=('__TAURI_INTERNALS__' in window)||('__TAURI__' in window);if(isTauri){d.classList.add('dark');d.style.colorScheme='dark';}}}catch(e){}try{var _lr=localStorage.getItem('ihui-language');var _lc=_lr?(JSON.parse(_lr).state||{}).locale:null;if(!_lc){var _cm=document.cookie.match(/(?:^|;\\s*)locale=([^;]+)/);if(_cm)_lc=decodeURIComponent(_cm[1]);}if(_lc&&String(_lc).indexOf('zh')!==0){d.setAttribute('data-i18n-pending','1');setTimeout(function(){d.removeAttribute('data-i18n-pending');},8000);}}catch(e){}})();`,
+            __html: `(function(){var d=document.documentElement;var panelWidthRestored=false;d.style.setProperty('--z-base','1');d.style.setProperty('--z-sticky','990');d.style.setProperty('--z-modal','2000');d.style.setProperty('--z-popover','2001');d.style.setProperty('--z-notification','9999');d.style.setProperty('--z-max','10003');d.style.setProperty('--z-0','0');d.style.setProperty('--z-header','100');d.style.setProperty('--z-dropdown','1000');d.style.setProperty('--z-overlay','1000');d.style.setProperty('--z-loading','10000');try{var sw=localStorage.getItem('sidebar-width');if(sw){var sn=parseInt(sw,10);if(sn>=${rnGeometry.drawerWidth}&&sn<=${rnGeometry.sidebarMaxWidth}){d.style.setProperty('--sidebar-width',sn+'px');}else{d.style.setProperty('--sidebar-width','${rnGeometry.drawerWidth}px');}}else{d.style.setProperty('--sidebar-width','${rnGeometry.drawerWidth}px');}}catch(e){d.style.setProperty('--sidebar-width','${rnGeometry.drawerWidth}px');}try{if(localStorage.getItem('sidebar-collapsed')==='true'){d.style.setProperty('--sidebar-width','${rnGeometry.sidebarCollapsedWidth}px');}}catch(e){}try{var raw=localStorage.getItem('ihui-ai-panel');if(raw){var p=JSON.parse(raw);var w=p&&p.state&&p.state.width;if(typeof w==='number'&&w>=320&&w<=720){d.style.setProperty('--ai-panel-width',w+'px');d.style.setProperty('--ai-panel-occupy',(w+6)+'px');panelWidthRestored=true;}}}catch(e){}if(!panelWidthRestored){d.style.setProperty('--ai-panel-width','480px');d.style.setProperty('--ai-panel-occupy','486px');}try{var stored=localStorage.getItem('theme');if(stored!=='light'&&stored!=='dark'){var isTauri=('__TAURI_INTERNALS__' in window)||('__TAURI__' in window);if(isTauri){d.classList.add('dark');d.style.colorScheme='dark';}}}catch(e){}try{var _lr=localStorage.getItem('ihui-language');var _lc=_lr?(JSON.parse(_lr).state||{}).locale:null;if(!_lc){var _cm=document.cookie.match(/(?:^|;\\s*)locale=([^;]+)/);if(_cm)_lc=decodeURIComponent(_cm[1]);}if(_lc&&String(_lc).indexOf('zh')!==0){d.setAttribute('data-i18n-pending','1');setTimeout(function(){d.removeAttribute('data-i18n-pending');},4000);}}catch(e){}})();`,
           }}
         />
         {/*
@@ -596,7 +640,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               ——它要 useTheme() 才能读到并改写 next-themes 的当前值。 */}
           <ThemeCloudSync />
           <AppearanceProvider>
-            <I18nProvider>
+            <I18nProvider initialLocale={locale} initialMessages={initialMessages}>
               <QueryProvider>
                 <TooltipProvider>
                   <GlobalHooksProvider>

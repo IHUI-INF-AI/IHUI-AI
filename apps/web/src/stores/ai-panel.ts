@@ -208,7 +208,11 @@ export const useAiPanelStore = create<AiPanelState>()(
   persist(
     (set, get) => ({
       // 2026-12-11:默认开只在停靠档(≥1280)成立;手机/平板档刷新即全屏抽屉会盖住整页。
-      open: getPanelBucket(readViewportWidth()) === 'docked',
+      // 2026-12-11 二次:首帧一律 false。SSR 拿不到真实视口,readViewportWidth() 会回落到
+      // 兜底 1280(docked=true),而手机客户端首帧算出 360(sheet=false) ⇒ 两侧渲染结果相反,
+      // 触发 hydration mismatch(真机实测 "2 Issues" 即此条)。真实档位交给 rehydrate 的
+      // merge 用 window.innerWidth 校正:桌面端表现为首帧后一帧展开,手机端保持关闭。
+      open: false,
       width: AI_PANEL_DEFAULT_WIDTH,
       isResizing: false,
       activeWorkspace: null,

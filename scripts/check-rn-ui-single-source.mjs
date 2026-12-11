@@ -117,6 +117,13 @@ const RULES = [
     //      Tappable 内部把 children 透传给 Pressable 并叠加自身 0.6 不透明度 ⇒ 双档淡出。
     //   ② 手势类 —— onResponder*/onPointer*/android_ripple/onLongPress,按压语义不同。
     //   ③ style 取函数 / 引用了 pressed 的写法,同上。
+    //   ④ 事件吞噬容器 —— onPress={(e) => e.stopPropagation()}:内容区吞掉冒泡,不是按钮,
+    //      换成 Tappable 会给"点内容区"加上 0.6 淡出,语义直接错(2026-12-11 逐处取证:
+    //      ChatScreen 弹层内容、NotesPanel/VoicePanel/SlashCommandPalette 列表体、PlazaScreen 身份卡)。
+    //   ⑤ 遮罩关闭层 —— style={StyleSheet.absoluteFill} / 全屏 overlay:点空白关闭,
+    //      视觉上不该有按压缩放;换 Tappable 会整屏闪一下(2026-12-11 取证 8 处)。
+    //   ⑥ className 自带按压反馈 —— active:opacity-*:nativewind 已画出反馈,
+    //      再套 Tappable 是双档淡出(2026-12-11 取证 Drawer 的 active:opacity-60 一族)。
     // 剩下的"纯点击"才是该收编的;本判据只拦新增,存量按棘轮报数。
     re: /<(Pressable|TouchableOpacity)\b/g,
     count: countBarePressable,
@@ -131,6 +138,32 @@ const RULES = [
  */
 function countBarePressable(text) {
   const src = stripComments(text)
+  const lines = src.split('\n')
+  // 行起始偏移表(留痕按"标签所在行往上 8 行"找,行号要从字符偏移反推)
+  const lineStarts = [0]
+  for (let k = 0; k < src.length; k++) if (src[k] === '\n') lineStarts.push(k + 1)
+  const lineOf = (idx) => {
+    let lo = 0
+    let hi = lineStarts.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1
+      if (lineStarts[mid] <= idx) lo = mid
+      else hi = mid - 1
+    }
+    return lo
+  }
+  /** 标签上方 8 行内写 `{/* pressable-exempt: 原因 *\/}` 即放行;一条只认领一处 */
+  const exempted = (idx) => {
+    const ln = lineOf(idx)
+    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
+      if (/pressable-exempt:/.test(lines[j]) && !used.has(j)) {
+        used.add(j)
+        return true
+      }
+    }
+    return false
+  }
+  const used = new Set()
   let n = 0
   const re = /<(Pressable|TouchableOpacity)\b/g
   let m
@@ -154,15 +187,20 @@ function countBarePressable(text) {
     const selfClosing = src[i - 1] === '/'
     // 豁免①:手势/自定义按压/引用 pressed
     if (/onLongPress|onResponder|onPointer|android_ripple|\bpressed\b/.test(attrs)) continue
+    // 豁免④⑤:事件吞噬容器 / 遮罩关闭层(2026-12-11 取证,换成 Tappable 语义直接错)
+    if (/stopPropagation/.test(attrs)) continue
+    if (/StyleSheet\.absoluteFill/.test(attrs)) continue
+    // 豁免⑥:className 已自带按压反馈(nativewind active:opacity-*),再套 Tappable 是双档
+    if (/active:opacity/.test(attrs)) continue
     if (selfClosing) {
-      n += 1
+      if (!exempted(m.index)) n += 1
       re.lastIndex = i + 1
       continue
     }
     // 豁免②:函数 children(TouchableOpacity 不吃函数 children,无需豁免)
     const tail = src.slice(i + 1, i + 64)
     if (tag === 'Pressable' && /^\s*\{\s*\(\s*\{/.test(tail)) continue
-    n += 1
+    if (!exempted(m.index)) n += 1
     re.lastIndex = i + 1
   }
   return n
@@ -404,6 +442,17 @@ function selfTest() {
     { text: '<Pressable onPress={go} style={styles.btn}>\n  <Text>去</Text>\n</Pressable>', id: 'R6', want: 1 },
     { text: '<Pressable onPress={go}>\n  {({ pressed }) => <View style={pressed ? a : b} />}\n</Pressable>', id: 'R6', want: 0 },
     { text: '<Pressable onLongPress={del} onPress={go}><Text>x</Text></Pressable>', id: 'R6', want: 0 },
+    // R6 三条新豁免(2026-12-11 取证):事件吞噬容器 / 遮罩关闭层 / className 自带按压反馈
+    { text: '<Pressable style={s.body} onPress={(e) => e.stopPropagation()}>x</Pressable>', id: 'R6', want: 0 },
+    { text: '<Pressable style={StyleSheet.absoluteFill} onPress={onClose} />', id: 'R6', want: 0 },
+    { text: '<Pressable className="px-2 active:opacity-60" onPress={go}>x</Pressable>', id: 'R6', want: 0 },
+    // R6 留痕通道两例:带留痕放行 / 超 8 行不管用
+    { text: '{/* pressable-exempt: 全屏遮罩关闭层 */}\n<Pressable style={styles.overlay} onPress={onClose} />', id: 'R6', want: 0 },
+    {
+      text: '{/* pressable-exempt: 太远 */}\n' + '\n'.repeat(9) + '<Pressable style={styles.overlay} onPress={onClose} />',
+      id: 'R6',
+      want: 1,
+    },
     // R5 四例:自建 empty 键该拦 / 块注释留痕放行 / 注释里的示例不算 / 一处留痕不牵连同文件第二处
     { text: "StyleSheet.create({\n  empty: {\n    alignItems: 'center',\n  },\n})", id: 'R5', want: 1 },
     {

@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T00:05:48.987Z",
-  "fileCount": 653,
+  "generatedAt": "2026-12-11T01:25:46.744Z",
+  "fileCount": 654,
   "rules": [
     {
       "id": "R1",
@@ -41,7 +41,7 @@
     "R3": 0,
     "R4": 0,
     "R5": 0,
-    "R6": 33
+    "R6": 0
   },
   "files": {
     "R1": {},
@@ -97,23 +97,6 @@
     "R3": {},
     "R4": {},
     "R5": {},
-    "R6": {
-      "components/BottomPops.tsx": 1,
-      "components/BottomPopup.tsx": 1,
-      "components/ConfirmPurchasePopUp.tsx": 1,
-      "components/Drawer.tsx": 7,
-      "components/ImagePreviewModal.tsx": 1,
-      "components/IntroducePopup.tsx": 1,
-      "components/NotificationPanel.tsx": 2,
-      "components/ShareRewardDialog.tsx": 1,
-      "components/ShareSheet.tsx": 1,
-      "components/UserInfoCard.tsx": 1,
-      "components/VideoPlayer.tsx": 4,
-      "components/chat/NotesPanel.tsx": 1,
-      "components/chat/SlashCommandPalette.tsx": 1,
-      "components/chat/VoicePanel.tsx": 1,
-      "screens/ChatScreen.tsx": 8,
-      "screens/PlazaScreen.tsx": 1
-    }
+    "R6": {}
   }
 }

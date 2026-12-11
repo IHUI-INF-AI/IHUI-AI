@@ -11774,6 +11774,7 @@
     "notFound": "文章不存在或已删除",
     "readMinutes": "约 {count} 分钟阅读",
     "readMore": "阅读全文",
+    "uncategorized": "未分类",
     "relatedTitle": "相关文章",
     "stats": "共 {count} 篇文章,持续更新中",
     "subtitle": "IHUI AI 团队分享 AI Agent / LLM / RAG / MCP / 多端架构 / 开源商业化等深度技术文章",

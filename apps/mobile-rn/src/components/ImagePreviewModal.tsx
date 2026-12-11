@@ -209,6 +209,7 @@ export default function ImagePreviewModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      {/* pressable-exempt: 全屏遮罩关闭层,点空白关预览,不应有按压缩放 */}
       <Pressable style={styles.overlay} onPress={onClose}>
         <View style={styles.closeBtn}>
           <Tappable

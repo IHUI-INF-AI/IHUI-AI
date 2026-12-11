@@ -11764,6 +11764,7 @@
     "notFound": "Article not found",
     "readMinutes": "~{count} min read",
     "readMore": "Read more",
+    "uncategorized": "Uncategorized",
     "relatedTitle": "Related articles",
     "stats": "{count} articles, updated regularly",
     "subtitle": "Deep-dive articles from IHUI AI on AI Agent / LLM / RAG / MCP / multi-end architecture / open-source monetization",
