@@ -19,8 +19,10 @@
  * 用法:
  *   node scripts/ensure-ai-service-residency.mjs            # = --ensure
  *   node scripts/ensure-ai-service-residency.mjs --ensure    --quiet
- *   node scripts/ensure-ai-service-residency.mjs --status    # 人读全量读数
+ *   node scripts/ensure-ai-service-residency.mjs --status    # 人读全量读数(含实际实例数/监听者)
  *   node scripts/ensure-ai-service-residency.mjs --stop      # 收自己拉起的那枚(账本+创建时刻双匹配)
+ *   node scripts/ensure-ai-service-residency.mjs --prune-strays [--apply]
+ *        # 清反复手工重启留下的多余实例(默认预演;判据见 lib.planStrayPrune)
  */
 // CLI 输出出口(与 check-*/pool 系列同形态:stdout 走 write,告警走 console.error)
 import fs from 'node:fs'
@@ -37,6 +39,9 @@ import {
   serializePidRecord,
   parsePidRecord,
   shouldRotateLog,
+  planStrayPrune,
+  summarizeInstanceFleet,
+  UVICORN_CMD_PATTERN,
   PID_FILE_NAME,
   LOG_FILE_NAME,
 } from './lib/ai-service-residency-runtime.mjs'
@@ -109,6 +114,65 @@ function readPidRecord() {
 function pidAlive(rec) {
   if (!rec) return false
   return procStartMsOf(rec.pid) !== null
+}
+
+/**
+ * 实际在跑的 uvicorn 实例清单 + 8803 监听者(2026-12-11 立)。
+ * 立因:12 对实例堆在一起的那次,--status 只读账本那一枚 pid,一路显示「一切正常」,
+ * 正是这个盲区让堆积无人发现。取不到 ⇒ error 字段点名,调用侧按「未判定」处理(不猜)。
+ */
+function readFleet() {
+  const script = [
+    "$ErrorActionPreference='SilentlyContinue'",
+    "$epoch=[datetime]'1970-01-01T00:00:00Z'",
+    `$items=@(Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine -match '${UVICORN_CMD_PATTERN}' } | ForEach-Object { '{"pid":'+$_.ProcessId+',"parentPid":'+$_.ParentProcessId+',"createdAtMs":'+[int64]($_.CreationDate.ToUniversalTime()-$epoch).TotalMilliseconds+'}' })`,
+    '$listener=Get-NetTCPConnection -LocalPort 8803 -State Listen | Select-Object -First 1 -ExpandProperty OwningProcess',
+    "$lp = if ($listener) { [string]$listener } else { 'null' }",
+    `'{"instances":['+($items -join ',')+'],"listenerPid":'+$lp+'}'`,
+  ].join('; ')
+  const r = spawnSync(
+    'powershell.exe',
+    ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
+    { windowsHide: true, timeout: 20_000, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' },
+  )
+  if (r.status !== 0) {
+    return { instances: [], listenerPid: null, error: `进程/端口查询失败(exit ${r.status})` }
+  }
+  try {
+    const parsed = JSON.parse(String(r.stdout ?? '').trim() || '{}')
+    const instances = Array.isArray(parsed.instances)
+      ? parsed.instances.filter((i) => Number.isInteger(i?.pid))
+      : []
+    const listenerPid = Number.isInteger(parsed.listenerPid) ? parsed.listenerPid : null
+    return { instances, listenerPid }
+  } catch (e) {
+    return {
+      instances: [],
+      listenerPid: null,
+      error: `读数解析失败:${e instanceof Error ? e.message : String(e)}`,
+    }
+  }
+}
+
+/** 结束一个进程:先 process.kill,EPERM 再退 taskkill(高完整性进程只有后者可能通)。 */
+function killPid(pid) {
+  try {
+    process.kill(pid)
+    return { ok: true, via: 'kill', detail: '' }
+  } catch {
+    /* 落到 taskkill */
+  }
+  const r = spawnSync('taskkill', ['/F', '/PID', String(pid)], {
+    windowsHide: true,
+    timeout: 15_000,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    encoding: 'utf8',
+  })
+  return {
+    ok: r.status === 0,
+    via: 'taskkill',
+    detail: String(r.stderr ?? r.stdout ?? '').trim(),
+  }
 }
 
 /**
@@ -229,17 +293,83 @@ async function doStatus() {
   const rec = readPidRecord()
   const alive = pidAlive(rec)
   const runtime = pickRuntime()
+  const fleet = readFleet()
+  let piled = false
   out(`health(${healthProbeUrl()}) = ${up ? 'UP' : 'DOWN'}`)
   out(
     `pid 账本 = ${rec ? `pid=${rec.pid} alive=${alive} procStart记账=${rec.procStartMs !== null}` : '无(从未由本器拉起)'}`,
   )
+  if (fleet.error) {
+    out(`实例数 = 未判定(${fleet.error})`)
+  } else {
+    const sum = summarizeInstanceFleet(fleet)
+    out(`实例数 = ${sum.text} · 8803 监听者=${fleet.listenerPid ?? '无'}`)
+    if (sum.verdict === 'piled') {
+      piled = true
+      const plan = planStrayPrune({
+        instances: fleet.instances,
+        listenerPid: fleet.listenerPid,
+        healthUp: up,
+      })
+      out(`  堆积处置 = ${plan.mode}: ${plan.why}`)
+      if (plan.mode === 'prune') {
+        out(`  预演(不落地):保留 ${plan.keep.join('/')} · 清 ${plan.kill.join('/')}`)
+        out('  真清 = node scripts/ensure-ai-service-residency.mjs --prune-strays --apply')
+      }
+    }
+  }
   out(
     `运行时选择 = ${runtime ? `${runtime.command} [${runtime.args.join(' ')}]` : '无可用运行时 ⇒ 未判定'}`,
   )
   out(
     `log = ${LOG_FILE}${fs.existsSync(LOG_FILE) ? ` (${fs.statSync(LOG_FILE).size}B)` : ' 尚未生成'}`,
   )
+  // 退出码:0 在位 / 1 不在位但运行时可用 / 2 未判定 / 3 在位但实例堆积(2026-12-11 起)
+  if (piled) return 3
   return up || alive ? 0 : runtime ? 1 : 2
+}
+
+/**
+ * 清堆积(2026-12-11 立):12 对实例互抢资源是「静默退出」的真因,但清理必须可证明谁在干活。
+ * 判据全在 lib 的 planStrayPrune:health UP + 查得到 8803 监听者 + 监听者在实例清单里,
+ * 三条缺一即 refuse;只保留监听者及其父进程(shim),其余按需清。默认预演,--apply 才真清。
+ */
+async function doPrune({ apply }) {
+  const up = await probeHealth(4000)
+  const fleet = readFleet()
+  if (fleet.error) {
+    console.error(`❌ 未判定:${fleet.error}`)
+    return 2
+  }
+  const plan = planStrayPrune({
+    instances: fleet.instances,
+    listenerPid: fleet.listenerPid,
+    healthUp: up,
+  })
+  out(`PRUNE ${plan.mode} — ${plan.why}`)
+  if (plan.mode === 'refuse') return 2
+  if (plan.mode === 'clean') return 0
+  out(`  保留 ${plan.keep.join('/')}`)
+  out(`  待清 ${plan.kill.join('/')}`)
+  if (!apply) {
+    out('  (预演;加 --apply 才真清)')
+    return 0
+  }
+  let ok = 0
+  let fail = 0
+  for (const pid of plan.kill) {
+    const r = killPid(pid)
+    if (r.ok) ok += 1
+    else fail += 1
+    logLine(`PRUNE-KILL pid=${pid} ok=${r.ok} via=${r.via}${r.detail ? ` ${r.detail}` : ''}`)
+  }
+  await new Promise((r) => setTimeout(r, 1500))
+  const after = readFleet()
+  out(`  结果 清掉 ${ok} · 失败 ${fail} · 剩 ${summarizeInstanceFleet(after).text}`)
+  logLine(
+    `PRUNE kept=${plan.keep.join(',')} killed=${ok} failed=${fail} left=${after.instances?.length ?? '?'}`,
+  )
+  return fail === 0 ? 0 : 2
 }
 
 async function doStop() {
@@ -290,6 +420,7 @@ async function main() {
   const quiet = argv.includes('--quiet')
   if (argv.includes('--status')) return doStatus()
   if (argv.includes('--stop')) return doStop()
+  if (argv.includes('--prune-strays')) return doPrune({ apply: argv.includes('--apply') })
   return doEnsure({ quiet })
 }
 
