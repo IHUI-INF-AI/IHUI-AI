@@ -262,6 +262,15 @@ const skipped = (rel) =>
  */
 export const OUT_OF_SCOPE = [
   {
+    // 救援快照(AGENTS §14「生产签出外来改动一律落仓 rescue/」):是某一时刻生产目录的原样拷贝,
+    // 供溯源与比对,**不参与任何构建/发布**。快照里的文件若被提升为正式代码,必须先移出 rescue/,
+    // 移出后自然回到 SCAN_DIRS 受本门约束 —— 所以按前缀整树摘除不会给正式代码开逃逸口。
+    // 登记于 2026-12-12(判据 C 报出 15 处,全部落在 rescue/prod-foreign-20261206-tree/)。
+    re: /^rescue\//,
+    why: '生产外来改动救援快照(AGENTS §14),非运行代码,仅供溯源;提升为正式代码须移出 rescue/,届时回到本门覆盖',
+    bExempt: true,
+  },
+  {
     re: /(^|\/)(assets|public|static)\//,
     why: '静态美术资产:svg/图片里的 rx/ry 是图形轮廓本身,不是 UI 容器圆角,方档化等于改美术',
     // bExempt = 这条声明同时把文件**从 B 判据里摘出去**。过去只有判据 C 认这张表,而 B 照扫 ——
