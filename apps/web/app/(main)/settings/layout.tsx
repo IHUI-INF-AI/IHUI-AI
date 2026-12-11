@@ -64,7 +64,6 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     '/settings/authorizations',
     '/settings/billing',
     '/settings/connected-accounts',
-    '/settings/dashboard',
     '/settings/data-export',
     '/settings/devices',
     '/settings/icp-record',

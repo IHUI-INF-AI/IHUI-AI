@@ -26,7 +26,7 @@ import { LanguageCard } from './LanguageCard'
 import { SidebarCard } from './SidebarCard'
 import { MiniappQrCard } from './MiniappQrCard'
 import { DesktopSettingsCard } from './DesktopSettingsCard'
-import { SIDEBAR_KEY } from './helpers'
+import { SIDEBAR_KEY, SUB_PAGES } from './helpers'
 
 import { useAuthStore } from '@/stores/auth'
 import { canSeeTenantAdminEntry } from '@/components/sidebar/use-nav-visibility'
@@ -66,9 +66,10 @@ export default function SettingsPage() {
     <div className="px-4 space-y-3 py-4">
       <BackButton />
       <Tabs defaultValue="appearance" className="flex w-full flex-col gap-3">
-        <TabsList className="grid w-full shrink-0 grid-cols-2 self-start">
+        <TabsList className="grid w-full shrink-0 grid-cols-3 self-start">
           <TabsTrigger value="appearance">{t('appearance')}</TabsTrigger>
           <TabsTrigger value="security">{t('securityCenter')}</TabsTrigger>
+          <TabsTrigger value="all">{t('allSettings')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="appearance" className="min-h-0">
@@ -125,6 +126,35 @@ export default function SettingsPage() {
             <SessionManager />
             <IpWhitelist />
             <LoginHistory />
+          </div>
+        </TabsContent>
+
+        {/* 全部设置:直接消费 helpers 的 SUB_PAGES(唯一事实源),
+            原 /settings/dashboard 的 17 条索引并入本页,旧地址 301 到 /settings。 */}
+        <TabsContent value="all" className="min-h-0">
+          <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+            {SUB_PAGES.map((item) => {
+              const Icon = item.icon
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="group flex items-center gap-3 rounded-xs border p-4 transition-colors hover:bg-accent"
+                >
+                  <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-body font-medium">{t(item.titleKey)}</div>
+                    <p className="mt-0.5 line-clamp-2 text-label text-muted-foreground">
+                      {t(item.descKey)}
+                    </p>
+                  </div>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </Link>
+              )
+            })}
           </div>
         </TabsContent>
       </Tabs>

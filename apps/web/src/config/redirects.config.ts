@@ -234,6 +234,9 @@ export const vueToNextRedirects = [
   { source: '/member/feedback', destination: '/feedback', permanent: true },
   { source: '/member/help', destination: '/help', permanent: true },
   { source: '/member/settings', destination: '/settings', permanent: true },
+  // 2026-12-11 设置总览合并:/settings/dashboard 的索引已并入 /settings「全部设置」页签,
+  // 旧地址 301;静态导出下页面本体保留一次客户端兜底跳转。
+  { source: '/settings/dashboard', destination: '/settings', permanent: true },
   // 2026-12-11 教育报表收敛:学习进度与课程学习报表同接口同数据,排行榜无任何后端接口。
   // 前者归一到真实课程报表,后者归一到真实学员报表。
   {
