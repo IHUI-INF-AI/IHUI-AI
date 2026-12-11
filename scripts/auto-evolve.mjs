@@ -4455,7 +4455,17 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       // person-qwen4-max(doubao 上游限流)2 分 27 秒就判死整票并记 session-failed,
       // 而池里 deepseek-v4-flash 十几分钟前刚 probe 通过(167.7s)。腿坏 ≠ 票坏;
       // 不换腿就等于"哪条腿评分高,哪条腿决定成功率"。只补 1 条,不拿票面时间做赌注。
-      if (!quota && !dryRun && res.action === 'session-failed' && res.exitCode === 1) {
+      // 2026-12-12 收口:max_iterations 截断的班次不再换腿重试。
+      // O4 实证:会话被 16 轮上限切断时,产物往往已经完整躺在工作树里(helpers.tsx 224 行 +
+      // 面板 -40 行),再换一条腿重跑 12 分钟,只会在同一处再撞一次上限,然后把一份已完成的
+      // 产物判成两次失败。截断是"话没说完",不是"腿坏了"—— 该由收口回读与落账腿接管。
+      if (
+        !quota &&
+        !dryRun &&
+        res.action === 'session-failed' &&
+        res.exitCode === 1 &&
+        String(res.stopReason ?? '') !== 'max_iterations'
+      ) {
         const [altLeg] = poolFallbackModels({ ...gates, sessionModel: usedModel }, { limit: 1 })
         if (altLeg && altLeg !== usedModel) {
           console.error(`⏳ 首选腿 ${usedModel} 派发失败(${res.action})⇒ 换 ${altLeg} 再试一次`)

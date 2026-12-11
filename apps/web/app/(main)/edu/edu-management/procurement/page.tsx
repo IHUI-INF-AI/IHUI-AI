@@ -46,9 +46,6 @@ import { formatMoney } from '@/lib/format'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { toast } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
-import { OPT_KEY, PROC_KEY, SUP_KEY } from './constants'
-import type { SupplierRow } from './types'
-import { SupplierEditDialog } from './components/supplier-edit-dialog'
 import {
   Card,
   CardContent,
@@ -161,6 +158,19 @@ interface VerificationFull {
   error: string | null
 }
 
+interface SupplierRow {
+  id: string
+  name: string
+  category: string | null
+  contactPerson: string | null
+  phone: string | null
+  address: string | null
+  licenseInfo: string | null
+  status: string | null
+  notes: string | null
+  createdAt: string
+  updatedAt: string
+}
 
 interface SupplierOption {
   id: string
@@ -195,6 +205,9 @@ interface Paged<T> {
 
 /* ─── Constants ─── */
 
+const PROC_KEY = 'edu-canteen-procurement'
+const SUP_KEY = 'edu-canteen-supplier'
+const OPT_KEY = 'edu-canteen-supplier-options'
 
 /** 服务端 image 字段上限 13MB 字符(data URI);base64 膨胀 4/3,原图限 9MB 留余量。 */
 const MAX_IMAGE_SIZE = 9 * 1024 * 1024
@@ -227,6 +240,15 @@ const STATUS_OPTIONS: Array<{ value: string; labelKey: string }> = [
 ]
 
 /** 供应商分类: value 为后端存储/CSV 导出的字面值(不翻译), labelKey 仅用于取显示词。 */
+const SUPPLIER_CATEGORIES: Array<{ value: string; labelKey: string }> = [
+  { value: '蔬菜', labelKey: 'supplierCategory.vegetable' },
+  { value: '肉禽', labelKey: 'supplierCategory.meatPoultry' },
+  { value: '水产', labelKey: 'supplierCategory.aquatic' },
+  { value: '粮油', labelKey: 'supplierCategory.grainOil' },
+  { value: '调味', labelKey: 'supplierCategory.seasoning' },
+  { value: '冻品', labelKey: 'supplierCategory.frozen' },
+  { value: '其他', labelKey: 'supplierCategory.other' },
+]
 
 const VERIFY_TYPE_KEYS: Record<string, string> = {
   extract: 'verifyType.extract',
@@ -2088,6 +2110,185 @@ function SupplierTab() {
   )
 }
 
+function SupplierEditDialog({
+  initial,
+  open,
+  onOpenChange,
+}: {
+  initial: SupplierRow | null
+  open: boolean
+  onOpenChange: (v: boolean) => void
+}) {
+  const t = useTranslations('eduProcurement')
+  const qc = useQueryClient()
+  const [form, setForm] = React.useState({
+    name: '',
+    category: '',
+    contactPerson: '',
+    phone: '',
+    address: '',
+    licenseInfo: '',
+    status: 'active',
+    notes: '',
+  })
+  const [saving, setSaving] = React.useState(false)
+
+  React.useEffect(() => {
+    if (initial) {
+      setForm({
+        name: initial.name,
+        category: initial.category ?? '',
+        contactPerson: initial.contactPerson ?? '',
+        phone: initial.phone ?? '',
+        address: initial.address ?? '',
+        licenseInfo: initial.licenseInfo ?? '',
+        status: initial.status ?? 'active',
+        notes: initial.notes ?? '',
+      })
+    } else {
+      setForm({
+        name: '',
+        category: '',
+        contactPerson: '',
+        phone: '',
+        address: '',
+        licenseInfo: '',
+        status: 'active',
+        notes: '',
+      })
+    }
+  }, [initial, open])
+
+  const update = (key: keyof typeof form, value: string) =>
+    setForm((prev) => ({ ...prev, [key]: value }))
+
+  const handleSave = async () => {
+    if (!form.name.trim()) {
+      toast.error(t('supplier.nameRequired'))
+      return
+    }
+    const body = {
+      name: form.name.trim(),
+      category: form.category.trim() || undefined,
+      contactPerson: form.contactPerson.trim() || undefined,
+      phone: form.phone.trim() || undefined,
+      address: form.address.trim() || undefined,
+      licenseInfo: form.licenseInfo.trim() || undefined,
+      status: form.status as 'active' | 'inactive',
+      notes: form.notes.trim() || undefined,
+    }
+    setSaving(true)
+    try {
+      if (initial) {
+        await apiOrThrow(`/api/edu-canteen/supplier/${initial.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+      } else {
+        await apiOrThrow('/api/edu-canteen/supplier', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+      }
+      toast.success(initial ? t('toast.supplierUpdated') : t('toast.supplierCreated'))
+      qc.invalidateQueries({ queryKey: [SUP_KEY] })
+      qc.invalidateQueries({ queryKey: [OPT_KEY] })
+      onOpenChange(false)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('toast.saveFailed'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{initial ? t('supplier.editTitle') : t('supplier.create')}</DialogTitle>
+        </DialogHeader>
+        <div className="grid gap-3 py-1">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-1.5">
+              <Label>{t('supplier.nameLabel')}</Label>
+              <Input value={form.name} onChange={(e) => update('name', e.target.value)} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>{t('supplier.colCategory')}</Label>
+              <Select
+                value={form.category || 'none'}
+                onValueChange={(v) => update('category', v === 'none' ? '' : v)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={t('common.pleaseSelect')} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">{t('supplier.uncategorized')}</SelectItem>
+                  {SUPPLIER_CATEGORIES.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {t(item.labelKey)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>{t('supplier.colContact')}</Label>
+              <Input
+                value={form.contactPerson}
+                onChange={(e) => update('contactPerson', e.target.value)}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>{t('supplier.colPhone')}</Label>
+              <Input value={form.phone} onChange={(e) => update('phone', e.target.value)} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>{t('col.status')}</Label>
+              <Select value={form.status} onValueChange={(v) => update('status', v)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">{t('supplier.active')}</SelectItem>
+                  <SelectItem value="inactive">{t('supplier.inactive')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>{t('supplier.license')}</Label>
+              <Input
+                value={form.licenseInfo}
+                placeholder={t('supplier.licensePlaceholder')}
+                onChange={(e) => update('licenseInfo', e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="grid gap-1.5">
+            <Label>{t('supplier.address')}</Label>
+            <Input value={form.address} onChange={(e) => update('address', e.target.value)} />
+          </div>
+          <div className="grid gap-1.5">
+            <Label>{t('common.notes')}</Label>
+            <Input value={form.notes} onChange={(e) => update('notes', e.target.value)} />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            {t('common.cancel')}
+          </Button>
+          <Button onClick={handleSave} disabled={saving}>
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+            {t('common.save')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 /* ═══════════════════════ 页面入口 ═══════════════════════ */
 
 export default function CanteenProcurementPage() {
@@ -2144,4 +2345,3 @@ export default function CanteenProcurementPage() {
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
