@@ -32,6 +32,8 @@ class FakeScheduler:
         self.add_calls: list[dict[str, Any]] = []
         self.list_calls: list[dict[str, Any]] = []
         self.remove_calls: list[dict[str, Any]] = []
+        self.update_calls: list[dict[str, Any]] = []
+        self.run_calls: list[dict[str, Any]] = []
         self.fail_add = False
         self.stub = False
 
@@ -110,6 +112,46 @@ class FakeScheduler:
                 }
         self.tasks.pop(task_id, None)
         return {"ok": True, "task_id": task_id}
+
+    async def update_task(
+        self,
+        task_id: str,
+        trigger_config: dict[str, Any] | None = None,
+        callback: dict[str, Any] | None = None,
+        enabled: bool | None = None,
+        is_admin: bool = False,
+        trigger_type: str | None = None,
+    ) -> dict[str, Any]:
+        self.update_calls.append(
+            {
+                "task_id": task_id,
+                "trigger_type": trigger_type,
+                "trigger_config": trigger_config,
+                "callback": callback,
+            }
+        )
+        task = self.tasks.get(task_id)
+        if task is None:
+            return {"ok": False, "errorCode": "NOT_FOUND", "message": f"任务不存在: {task_id}"}
+        if trigger_type:
+            task["trigger_type"] = trigger_type
+        if trigger_config is not None:
+            task["trigger_config"] = trigger_config
+        if callback is not None:
+            task["callback"] = callback
+        return {"ok": True, "task_id": task_id, "next_run_at": task.get("next_run_at", "")}
+
+    async def run_now(self, task_id: str, owner_user_id: str | None = None) -> dict[str, Any]:
+        self.run_calls.append({"task_id": task_id, "owner_user_id": owner_user_id})
+        task = self.tasks.get(task_id)
+        if task is None:
+            return {"ok": False, "errorCode": "NOT_FOUND", "message": f"任务不存在: {task_id}"}
+        if owner_user_id is not None and str(task.get("owner_user_id") or "") != owner_user_id:
+            return {"ok": False, "errorCode": "FORBIDDEN", "message": "这不是你的定时任务"}
+        task["last_run_at"] = "2026-12-11T05:00:00+00:00"
+        task["last_status"] = "ok"
+        task["last_error"] = ""
+        return {"ok": True, "taskId": task_id, "ranAt": "2026-12-11T05:00:00+00:00"}
 
 
 @pytest.fixture()
@@ -556,4 +598,130 @@ async def test_list_marks_pipeline_target(fake_scheduler: FakeScheduler) -> None
     assert item["kind"] == "dispatch"
     assert item["mode"] == "pipeline"
     assert item["target"] == "流水线 2 步"
+
+
+# ===== update / run（2026-12-11）=====
+
+
+def _seed(task: dict[str, Any] | None = None, **patch: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "task_id": "task-1",
+        "trigger_type": "cron",
+        "trigger_config": {"hour": "9", "minute": "0"},
+        "callback": {"type": "master_notify", "userId": "user-1", "text": "原来的话"},
+        "owner_user_id": "user-1",
+        "enabled": True,
+        "created_at": "2026-12-11T04:00:00+00:00",
+        "next_run_at": "2026-12-12T01:00:00+00:00",
+    }
+    base.update(patch)
+    return base
+
+
+@pytest.mark.asyncio
+async def test_update_only_time_keeps_original_callback(fake_scheduler: FakeScheduler) -> None:
+    fake_scheduler.tasks["task-1"] = _seed()
+    envelope = await MasterScheduleTool().handle(
+        {"action": "update", "taskId": "task-1", "dailyAt": "10:30"},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    call = fake_scheduler.update_calls[0]
+    assert call["trigger_type"] == "cron"
+    assert call["trigger_config"] == {"hour": "10", "minute": "30"}
+    assert call["callback"] == {"type": "master_notify", "userId": "user-1", "text": "原来的话"}
+
+
+@pytest.mark.asyncio
+async def test_update_text_keeps_dispatch_target(fake_scheduler: FakeScheduler) -> None:
+    fake_scheduler.tasks["task-1"] = _seed(
+        callback={
+            "type": "mcp_tool",
+            "tool_name": "master_scheduled_dispatch",
+            "args": {"__user_id": "user-1", "definition": "内容策划助手", "task": "整理选题", "note": "旧话"},
+        }
+    )
+    envelope = await MasterScheduleTool().handle(
+        {"action": "update", "taskId": "task-1", "text": "新话"},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    callback = fake_scheduler.update_calls[0]["callback"]
+    assert callback["type"] == "mcp_tool"
+    assert callback["args"]["definition"] == "内容策划助手"
+    assert callback["args"]["task"] == "整理选题"
+    assert callback["args"]["note"] == "新话"
+
+
+@pytest.mark.asyncio
+async def test_update_blank_dispatch_to_turns_back_to_remind(fake_scheduler: FakeScheduler) -> None:
+    fake_scheduler.tasks["task-1"] = _seed(
+        callback={
+            "type": "mcp_tool",
+            "tool_name": "master_scheduled_dispatch",
+            "args": {"__user_id": "user-1", "definition": "内容策划助手", "task": "整理选题"},
+        }
+    )
+    envelope = await MasterScheduleTool().handle(
+        {"action": "update", "taskId": "task-1", "dispatchTo": ""},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    callback = fake_scheduler.update_calls[0]["callback"]
+    assert callback["type"] == "master_notify"
+    assert callback["text"] == ""
+
+
+@pytest.mark.asyncio
+async def test_update_rejects_other_users_task(fake_scheduler: FakeScheduler) -> None:
+    fake_scheduler.tasks["task-1"] = _seed(owner_user_id="user-2")
+    envelope = await MasterScheduleTool().handle(
+        {"action": "update", "taskId": "task-1", "text": "改一下"},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "TASK_FORBIDDEN"
+    assert fake_scheduler.update_calls == []
+
+
+@pytest.mark.asyncio
+async def test_update_requires_task_id(fake_scheduler: FakeScheduler) -> None:
+    envelope = await MasterScheduleTool().handle(
+        {"action": "update", "text": "改一下"},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "SCHEDULE_TASK_ID_REQUIRED"
+
+
+@pytest.mark.asyncio
+async def test_run_now_marks_last_status(fake_scheduler: FakeScheduler) -> None:
+    fake_scheduler.tasks["task-1"] = _seed()
+    envelope = await MasterScheduleTool().handle(
+        {"action": "run", "taskId": "task-1"},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["ranAt"] == "2026-12-11T05:00:00+00:00"
+    assert envelope["data"]["ran"]["lastStatus"] == "ok"
+    assert fake_scheduler.run_calls[0] == {"task_id": "task-1", "owner_user_id": "user-1"}
+
+
+@pytest.mark.asyncio
+async def test_run_now_rejects_other_users_task(fake_scheduler: FakeScheduler) -> None:
+    fake_scheduler.tasks["task-1"] = _seed(owner_user_id="user-2")
+    envelope = await MasterScheduleTool().handle(
+        {"action": "run", "taskId": "task-1"},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "TASK_FORBIDDEN"
+    assert "不属于当前账号" in envelope["error"]["message"]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -162,9 +162,9 @@ describe('UserFansScreen 渲染委托与内容', () => {
     // 载体计数:回关按钮(CTA 载体)= 1,加载更多按钮 = 1(2<3)
     // 取钮走 buttonsByLabel(共享替身把 accessibilityLabel 归一成 aria-label,口径同 cart)
     expect(buttonsByLabel(val('userFans.follow'))).toHaveLength(1)
-    expect(
-      document.querySelectorAll('button[accessibilityrole="button"]').length,
-    ).toBeGreaterThanOrEqual(3)
+    // 载体计数:按标准 role 查 —— 共享替身 2026-12-11 起把 accessibilityRole 映射成 DOM 的 role
+    // (此前靠 React 把未知属性透传成 accessibilityrole 小写串,那是怪癖不是语义)
+    expect(document.querySelectorAll('button[role="button"]').length).toBeGreaterThanOrEqual(3)
   })
 
   it('回关:点击真的 POST /api/follows/u1 并弹成功提示,该行转为已关注态', async () => {

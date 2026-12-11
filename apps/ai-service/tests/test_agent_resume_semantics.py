@@ -34,12 +34,15 @@ def _receipt(
     ).to_dict()
 
 
-def test_scope_mutating_is_fail_closed_for_other():
+def test_scope_mutating_uses_read_write_metadata():
     assert sem.describe_tool_scope("read_file").mutating is False
     assert sem.describe_tool_scope("write_file").mutating is True
     assert sem.describe_tool_scope("run_command").mutating is True
-    # 未知工具归 other:注解没有明说只读,就按副作用面处理
-    assert sem.describe_tool_scope("get_weather").mutating is True
+    # 2026-12-11:读前缀(get_/list_/query_…)的工具按只读处理;
+    # 完全不认识的工具仍然 fail-closed,按副作用面处理。
+    assert sem.describe_tool_scope("get_weather").mutating is False
+    assert sem.describe_tool_scope("list_schedule").mutating is False
+    assert sem.describe_tool_scope("some_mcp_tool").mutating is True
     assert sem.describe_tool_scope("some_mcp_tool").scope == "other"
 
 

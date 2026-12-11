@@ -30,7 +30,7 @@ from .registry import MasterToolError
 
 TOOL_NAME = "master_schedule"
 
-ACTION_VALUES = ["list", "create", "cancel"]
+ACTION_VALUES = ["list", "create", "update", "cancel", "run"]
 
 INPUT_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -105,7 +105,10 @@ DESCRIPTION = (
     "多智能体流水线：mode=\"pipeline\" + steps=[{name, inputTemplate}（支持 {input}/{prev_output}）] "
     "+ task 作初始输入；并行/评审等：mode=\"parallel|debate|vote|critique|team\" + agents=[{name, goal}]。"
     "到点自动跑，跑完把结果和失败原因汇报回总管会话。"
-    "cancel 撤销（taskId 必填，只能撤自己的）。每人最多 20 条。"
+    "update 改一条（taskId 必填）：只给要改的字段——改时间给时间三选一、改文案给 text、"
+    "改派活目标给 dispatchTo/mode，没给的沿用原值。"
+    "cancel 撤销（taskId 必填，只能撤自己的）。"
+    "run 立刻试跑一次（taskId 必填）：不等下一个触发点，马上验证这条配置对不对。每人最多 20 条。"
 )
 
 _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())
@@ -194,6 +197,123 @@ class MasterScheduleTool:
     description = DESCRIPTION
     input_schema = INPUT_SCHEMA
 
+    def _normalize_schedule_payload(
+        self, payload: dict[str, Any], *, for_update: bool = False
+    ) -> dict[str, Any]:
+        """
+        把 create / update 共用的字段语义收口到一处（2026-12-11）。
+
+        - 派活 / 工作流 / 纯提醒三形态的互斥与必填只在这里判一次；
+        - `for_update` 只放宽「纯提醒必须有 text」这一条：改时间/改目标时可以不带文案。
+        """
+        dispatch_to = str(payload.get("dispatchTo") or "").strip()
+        mode = str(payload.get("mode") or "").strip()
+        text = str(payload.get("text") or "").strip()
+        task = str(payload.get("task") or "").strip()
+        workflow = bool(mode) and mode != "single"
+        if workflow and mode not in _WORKFLOW_MODES:
+            raise MasterToolError(
+                "SCHEDULE_MODE_INVALID",
+                f"mode 只支持 single 或 {sorted(_WORKFLOW_MODES)}",
+            )
+        if dispatch_to and workflow:
+            raise MasterToolError(
+                "SCHEDULE_MODE_CONFLICT",
+                "dispatchTo 是单人派活；要做流水线/多人编排请改用 mode + steps/agents，两种写法只给一种",
+            )
+        if workflow:
+            # 多智能体工作流：到点把整条编排真跑一遍，跑完汇报。
+            if not task:
+                raise MasterToolError(
+                    "SCHEDULE_TASK_REQUIRED",
+                    f"{mode} 编排必须给 task：到点的顶层目标（pipeline 会作为初始输入）",
+                )
+            payload["mode"] = mode
+            payload["task"] = task
+            if mode == "pipeline":
+                payload["steps"] = _normalize_steps(payload.get("steps"))
+                payload.pop("agents", None)
+            else:
+                payload["agents"] = _normalize_agents(mode, payload.get("agents"))
+                payload.pop("steps", None)
+        elif dispatch_to:
+            # 自动派活形态：到点把 task 真的派给该智能体跑，跑完回报。
+            if not task:
+                raise MasterToolError(
+                    "SCHEDULE_TASK_REQUIRED",
+                    "自动派活模式（dispatchTo）必须给 task：要这个智能体到点做什么",
+                )
+            payload["dispatchTo"] = dispatch_to
+            payload["task"] = task
+        elif not for_update and not text:
+            raise MasterToolError(
+                "SCHEDULE_TEXT_REQUIRED",
+                "提醒模式必须给 text（到点要说的那句话）；要自动派活请给 dispatchTo + task",
+            )
+        if text:
+            payload["text"] = text
+        return payload
+
+    def _build_callback(self, payload: dict[str, Any], user_id: str) -> dict[str, Any]:
+        """create / update 共用的回调构造：从参数形状生成调度器要的 callback。"""
+        title = str(payload.get("title") or "").strip()
+        dispatch_mode = str(payload.get("mode") or "").strip()
+        if payload.get("dispatchTo") or dispatch_mode:
+            # 自动派活/工作流：回调走内部工具 `master_scheduled_dispatch`（不暴露给 LLM 的
+            # 隐藏 handler）。args 全部由服务端构造，用户只能给 dispatchTo/task/mode/steps/agents
+            # 的值，无法注入 tool_name 或任意回调参数 —— 不放大既有 mcp_tool 回调面。
+            dispatch_args: dict[str, Any] = {
+                "__user_id": user_id,
+                "task": payload["task"],
+            }
+            if dispatch_mode and dispatch_mode != "single":
+                dispatch_args["mode"] = dispatch_mode
+                if payload.get("steps"):
+                    dispatch_args["steps"] = payload["steps"]
+                if payload.get("agents"):
+                    dispatch_args["agents"] = payload["agents"]
+            else:
+                dispatch_args["definition"] = payload["dispatchTo"]
+            if title:
+                dispatch_args["title"] = title
+            if payload.get("text"):
+                dispatch_args["note"] = payload["text"]
+            return {
+                "type": "mcp_tool",
+                "tool_name": "master_scheduled_dispatch",
+                "args": dispatch_args,
+            }
+        callback: dict[str, Any] = {
+            "type": "master_notify",
+            "userId": user_id,
+            "text": payload.get("text") or "",
+        }
+        if title:
+            callback["title"] = title
+        return callback
+
+    @staticmethod
+    def _params_from_callback(callback: dict[str, Any]) -> dict[str, Any]:
+        """把现有回调还原成 create 的参数形状，供 update 回填未给的字段。"""
+        if str(callback.get("type") or "") != "mcp_tool":
+            params: dict[str, Any] = {"text": callback.get("text") or ""}
+            if callback.get("title"):
+                params["title"] = callback.get("title")
+            return params
+        args = callback.get("args") if isinstance(callback.get("args"), dict) else {}
+        params = {"text": args.get("note") or "", "task": args.get("task") or ""}
+        if args.get("definition"):
+            params["dispatchTo"] = args.get("definition")
+        if args.get("mode"):
+            params["mode"] = args.get("mode")
+        if args.get("steps"):
+            params["steps"] = args.get("steps")
+        if args.get("agents"):
+            params["agents"] = args.get("agents")
+        if args.get("title"):
+            params["title"] = args.get("title")
+        return params
+
     def _build_create_trigger(self, arguments: dict[str, Any]) -> tuple[str, dict[str, Any]]:
         """把三种人话时间形态翻成调度器的 (trigger_type, trigger_config)。"""
         daily_at = str(arguments.get("dailyAt") or "").strip()
@@ -251,59 +371,20 @@ class MasterScheduleTool:
         for key, value in arguments.items():
             if key in _ALLOWED_ARGS and key != "action" and value is not None:
                 payload[key] = value
-        if action == "create":
-            dispatch_to = str(payload.get("dispatchTo") or "").strip()
-            mode = str(payload.get("mode") or "").strip()
-            text = str(payload.get("text") or "").strip()
-            task = str(payload.get("task") or "").strip()
-            workflow = bool(mode) and mode != "single"
-            if workflow and mode not in _WORKFLOW_MODES:
-                raise MasterToolError(
-                    "SCHEDULE_MODE_INVALID",
-                    f"mode 只支持 single 或 {sorted(_WORKFLOW_MODES)}",
-                )
-            if dispatch_to and workflow:
-                raise MasterToolError(
-                    "SCHEDULE_MODE_CONFLICT",
-                    "dispatchTo 是单人派活；要做流水线/多人编排请改用 mode + steps/agents，两种写法只给一种",
-                )
-            if workflow:
-                # 多智能体工作流：到点把整条编排真跑一遍，跑完汇报。
-                if not task:
-                    raise MasterToolError(
-                        "SCHEDULE_TASK_REQUIRED",
-                        f"{mode} 编排必须给 task：到点的顶层目标（pipeline 会作为初始输入）",
-                    )
-                payload["mode"] = mode
-                payload["task"] = task
-                if mode == "pipeline":
-                    payload["steps"] = _normalize_steps(payload.get("steps"))
-                    payload.pop("agents", None)
-                else:
-                    payload["agents"] = _normalize_agents(mode, payload.get("agents"))
-                    payload.pop("steps", None)
-            elif dispatch_to:
-                # 自动派活形态：到点把 task 真的派给该智能体跑，跑完回报。
-                if not task:
-                    raise MasterToolError(
-                        "SCHEDULE_TASK_REQUIRED",
-                        "自动派活模式（dispatchTo）必须给 task：要这个智能体到点做什么",
-                    )
-                payload["dispatchTo"] = dispatch_to
-                payload["task"] = task
-            else:
-                if not text:
-                    raise MasterToolError(
-                        "SCHEDULE_TEXT_REQUIRED",
-                        "提醒模式必须给 text（到点要说的那句话）；要自动派活请给 dispatchTo + task",
-                    )
-            if text:
-                payload["text"] = text
-            payload["triggerType"], payload["triggerConfig"] = self._build_create_trigger(payload)
-        if action == "cancel":
+        if action in ("create", "update"):
+            payload = self._normalize_schedule_payload(payload, for_update=(action == "update"))
+            if action == "create":
+                payload["triggerType"], payload["triggerConfig"] = self._build_create_trigger(payload)
+            elif any(key in payload for key in ("dailyAt", "everyMinutes", "at")):
+                # update 允许不改时间：给了才重建触发器（三选一仍互斥）。
+                payload["triggerType"], payload["triggerConfig"] = self._build_create_trigger(payload)
+        if action in ("cancel", "run", "update"):
             task_id = str(payload.get("taskId") or "").strip()
             if not task_id:
-                raise MasterToolError("SCHEDULE_TASK_ID_REQUIRED", "cancel 必须给 taskId（先用 list 查）")
+                raise MasterToolError(
+                    "SCHEDULE_TASK_ID_REQUIRED",
+                    f"{action} 必须给 taskId（先用 list 查）",
+                )
             payload["taskId"] = task_id
         return payload
 
@@ -352,6 +433,10 @@ class MasterScheduleTool:
             "nextRunAt": task.get("next_run_at") or None,
             "createdAt": task.get("created_at"),
             "enabled": bool(task.get("enabled")),
+            # 最近一次执行结果(2026-12-11):列表要能回答"跑没跑、成没成"。
+            "lastRunAt": task.get("last_run_at") or None,
+            "lastStatus": task.get("last_status") or None,
+            "lastError": task.get("last_error") or None,
         }
 
     async def handle(self, arguments: dict[str, Any], *, user_id: str) -> dict[str, Any]:
@@ -417,41 +502,8 @@ class MasterScheduleTool:
                         "SCHEDULE_QUOTA_REACHED",
                         f"你已经有 {_MAX_TASKS_PER_USER} 条定时提醒了，先 list 看一遍、cancel 掉不要的再建",
                     )
-                title = str(payload.get("title") or "").strip()
                 dispatch_mode = str(payload.get("mode") or "").strip()
-                if payload.get("dispatchTo") or dispatch_mode:
-                    # 自动派活/工作流：回调走内部工具 `master_scheduled_dispatch`（不暴露给 LLM 的
-                    # 隐藏 handler）。args 全部由服务端构造，用户只能给 dispatchTo/task/mode/steps/agents
-                    # 的值，无法注入 tool_name 或任意回调参数 —— 不放大既有 mcp_tool 回调面。
-                    dispatch_args: dict[str, Any] = {
-                        "__user_id": user_id,
-                        "task": payload["task"],
-                    }
-                    if dispatch_mode and dispatch_mode != "single":
-                        dispatch_args["mode"] = dispatch_mode
-                        if payload.get("steps"):
-                            dispatch_args["steps"] = payload["steps"]
-                        if payload.get("agents"):
-                            dispatch_args["agents"] = payload["agents"]
-                    else:
-                        dispatch_args["definition"] = payload["dispatchTo"]
-                    if title:
-                        dispatch_args["title"] = title
-                    if payload.get("text"):
-                        dispatch_args["note"] = payload["text"]
-                    callback: dict[str, Any] = {
-                        "type": "mcp_tool",
-                        "tool_name": "master_scheduled_dispatch",
-                        "args": dispatch_args,
-                    }
-                else:
-                    callback = {
-                        "type": "master_notify",
-                        "userId": user_id,
-                        "text": payload["text"],
-                    }
-                    if title:
-                        callback["title"] = title
+                callback = self._build_callback(payload, user_id)
                 result = await task_scheduler.add_task(
                     None,
                     payload["triggerType"],
@@ -484,6 +536,80 @@ class MasterScheduleTool:
                         "triggerType": payload["triggerType"],
                         "triggerConfig": payload["triggerConfig"],
                         "text": payload.get("text") or payload.get("task"),
+                    }
+                )
+
+            if action == "update":
+                check = await task_scheduler.get_task(payload["taskId"])
+                current = check.get("task")
+                if not check.get("ok") or not isinstance(current, dict):
+                    raise MasterToolError(
+                        "SCHEDULE_TASK_NOT_FOUND", f"没有这条提醒：{payload['taskId']}"
+                    )
+                if str(current.get("owner_user_id") or "") != user_id:
+                    raise MasterToolError("TASK_FORBIDDEN", "这不是你的定时任务，不能改")
+                given = {
+                    key: payload[key]
+                    for key in (
+                        "text",
+                        "title",
+                        "dailyAt",
+                        "everyMinutes",
+                        "at",
+                        "dispatchTo",
+                        "task",
+                        "mode",
+                        "agents",
+                        "steps",
+                    )
+                    if key in payload
+                }
+                # 未给的字段从现有回调回填：只改时间时，派活目标与文案必须原样保住。
+                merged = {**self._params_from_callback(current.get("callback") or {}), **given}
+                merged = self._normalize_schedule_payload(merged, for_update=True)
+                result = await task_scheduler.update_task(
+                    payload["taskId"],
+                    trigger_config=payload.get("triggerConfig"),
+                    trigger_type=payload.get("triggerType"),
+                    callback=self._build_callback(merged, user_id),
+                )
+                if not result.get("ok"):
+                    raise MasterToolError(
+                        str(result.get("errorCode") or "SCHEDULE_UPDATE_FAILED"),
+                        str(result.get("message") or "定时任务没改成"),
+                    )
+                refreshed = await task_scheduler.get_task(payload["taskId"])
+                return envelope(
+                    data={
+                        "taskId": payload["taskId"],
+                        "updated": (
+                            self._summarize(refreshed.get("task") or {})
+                            if refreshed.get("ok")
+                            else None
+                        ),
+                    }
+                )
+
+            if action == "run":
+                result = await task_scheduler.run_now(payload["taskId"], owner_user_id=user_id)
+                if not result.get("ok"):
+                    error_code = str(result.get("errorCode") or "SCHEDULE_RUN_FAILED")
+                    message = str(result.get("message") or "试跑失败")
+                    if error_code == "FORBIDDEN":
+                        # 与 cancel/update 同一枚对外错误码，HTTP 面 403 映射无需再加空格。
+                        error_code = "TASK_FORBIDDEN"
+                        message = "该定时任务不属于当前账号，不能试跑"
+                    raise MasterToolError(error_code, message)
+                refreshed = await task_scheduler.get_task(payload["taskId"])
+                return envelope(
+                    data={
+                        "taskId": payload["taskId"],
+                        "ranAt": result.get("ranAt"),
+                        "ran": (
+                            self._summarize(refreshed.get("task") or {})
+                            if refreshed.get("ok")
+                            else None
+                        ),
                     }
                 )
 

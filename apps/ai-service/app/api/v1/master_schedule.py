@@ -37,6 +37,9 @@ def _status_for_error(code: str) -> int:
         return 403
     if code == "SCHEDULER_UNAVAILABLE":
         return 503
+    # 手动试跑失败是「这条任务的回调真的跑不起来」，不是参数错，给 500 让前端分开说。
+    if code in {"RUN_FAILED", "SCHEDULE_RUN_FAILED"}:
+        return 500
     # 参数类错误统一 400：缺必填、值非法、两种形态互斥、配额满。
     # 判据沿用工具层错误码命名（单一真相源），这里只做状态码映射。
     if code.startswith("SCHEDULE_") and (
@@ -57,6 +60,25 @@ class ScheduleCreateBody(BaseModel):
     """
 
     text: str = Field(min_length=1, max_length=500)
+    title: str | None = Field(default=None, max_length=80)
+    dailyAt: str | None = Field(default=None, max_length=8)
+    everyMinutes: int | None = Field(default=None, ge=5, le=1440)
+    at: str | None = Field(default=None, max_length=40)
+    dispatchTo: str | None = Field(default=None, max_length=120)
+    task: str | None = Field(default=None, max_length=500)
+    mode: str | None = Field(default=None, max_length=32)
+    agents: list[dict[str, Any]] | None = None
+    steps: list[dict[str, Any]] | None = None
+
+
+class ScheduleUpdateBody(BaseModel):
+    """改一条定时任务的入参：全部可选，只给要改的字段（2026-12-11）。
+
+    `text` 在这里不再必填——只改时间或只改派活目标时不该被迫重写文案。
+    `dispatchTo` 给空串是显式语义：把这条从「到点派活」改回「纯提醒」。
+    """
+
+    text: str | None = Field(default=None, max_length=500)
     title: str | None = Field(default=None, max_length=80)
     dailyAt: str | None = Field(default=None, max_length=8)
     everyMinutes: int | None = Field(default=None, ge=5, le=1440)
@@ -127,6 +149,49 @@ async def create_master_schedule(body: ScheduleCreateBody, request: Request) -> 
                 continue
         payload[key] = value
     result = await master_schedule_tool.handle(payload, user_id=user_id)
+    if not result.get("ok"):
+        _fail(result)
+    return {"code": 0, "message": "ok", "data": result.get("data")}
+
+
+@router.patch("/schedule/{task_id}")
+async def update_master_schedule(
+    task_id: str, body: ScheduleUpdateBody, request: Request
+) -> dict[str, Any]:
+    """改一条定时任务（只能改自己的）。只给要改的字段，没给的沿用原值。"""
+    user_id = await _principal_user_id(request)
+    if not user_id:
+        raise HTTPException(
+            status_code=401,
+            detail={"code": "SCHEDULE_LOGIN_REQUIRED", "message": "改定时任务需要先登录"},
+        )
+    payload: dict[str, Any] = {"action": "update", "taskId": task_id}
+    for key, value in body.model_dump(exclude_none=True).items():
+        if isinstance(value, str):
+            value = value.strip()
+            # dispatchTo 的空串是「改回纯提醒」的显式语义，其余字段空串等于没给。
+            if not value and key != "dispatchTo":
+                continue
+        payload[key] = value
+    result = await master_schedule_tool.handle(payload, user_id=user_id)
+    if not result.get("ok"):
+        _fail(result)
+    return {"code": 0, "message": "ok", "data": result.get("data")}
+
+
+@router.post("/schedule/{task_id}/run")
+async def run_master_schedule(task_id: str, request: Request) -> dict[str, Any]:
+    """立刻试跑一次：不等下一个触发点，马上验证这条配置对不对。"""
+    user_id = await _principal_user_id(request)
+    if not user_id:
+        raise HTTPException(
+            status_code=401,
+            detail={"code": "SCHEDULE_LOGIN_REQUIRED", "message": "试跑定时任务需要先登录"},
+        )
+    result = await master_schedule_tool.handle(
+        {"action": "run", "taskId": task_id},
+        user_id=user_id,
+    )
     if not result.get("ok"):
         _fail(result)
     return {"code": 0, "message": "ok", "data": result.get("data")}

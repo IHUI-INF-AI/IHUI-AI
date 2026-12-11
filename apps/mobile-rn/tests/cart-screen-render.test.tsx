@@ -172,8 +172,9 @@ describe('CartScreen 渲染委托与内容', () => {
     expect(buttonsByLabel(container, val('common.delete'))).toHaveLength(2)
     expect(buttonsByLabel(container, '+')).toHaveLength(2)
     expect(buttonsByLabel(container, '-')).toHaveLength(2)
-    // 勾选位:2 行 + 全选
-    expect(container.querySelectorAll('button[accessibilityrole="checkbox"]')).toHaveLength(3)
+    // 勾选位:2 行 + 全选。查标准 role —— 共享替身 2026-12-11 起把 RN 的 accessibilityRole
+    // 映射成 DOM 的 role(此前靠 React 把未知属性透传成 accessibilityrole 小写串,那是怪癖不是语义)。
+    expect(container.querySelectorAll('button[role="checkbox"]')).toHaveLength(3)
   })
 
   it('数量 +1 真的改合计(件数与总价同步)', async () => {

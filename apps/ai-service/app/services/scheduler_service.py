@@ -372,6 +372,11 @@ class TaskScheduler:
             "enabled": True,
             "created_at": _now_iso(),
             "next_run_at": "",
+            # 最近一次执行结果(2026-12-11):列表要能回答"这条到底跑没跑、成没成"。
+            # 只留最后一次,不堆历史(历史失败仍进 _REDIS_LOG_PREFIX 的那本账)。
+            "last_run_at": "",
+            "last_status": "",
+            "last_error": "",
         }
         if self._scheduler is not None and task["enabled"]:
             try:
@@ -467,6 +472,47 @@ class TaskScheduler:
             }
         return {"ok": True, "task": task}
 
+    async def run_now(self, task_id: str, owner_user_id: str | None = None) -> dict[str, Any]:
+        """
+        手动试跑一次(2026-12-11)。
+
+        设计取舍：
+        - **不 claim slot**：手动跑不该占用调度器的触发标记，也不该让下一次正常触发被去重掉；
+          代价是同一分钟手动连点会真跑两次，这是用户主动行为，可接受。
+        - 归属必须由调用方显式给：给了 owner 就只认自己的任务，存量无主任务一律拒绝。
+        - 结果写回 last_run_at / last_status / last_error，列表能立刻看见「刚才那次成没成」。
+        """
+        if self._is_stub():
+            return _unavailable_result()
+        got = await self.get_task(task_id)
+        if not got.get("ok"):
+            return {
+                "ok": False,
+                "errorCode": str(got.get("errorCode") or "NOT_FOUND"),
+                "message": str(got.get("message") or f"任务不存在: {task_id}"),
+            }
+        task = got.get("task") or {}
+        if owner_user_id is not None and str(task.get("owner_user_id") or "") != owner_user_id:
+            return {
+                "ok": False,
+                "errorCode": "FORBIDDEN",
+                "message": "这不是你的定时任务",
+            }
+        callback = task.get("callback")
+        if not isinstance(callback, dict) or not callback.get("type"):
+            return {"ok": False, "errorCode": "INVALID_CALLBACK", "message": "这条任务的回调坏了"}
+        try:
+            await self._execute_callback(callback)
+        except Exception as e:
+            message = f"{type(e).__name__}: {e}"
+            logger.warning("[scheduler_service] 手动试跑 %s 失败: %s", task_id, message)
+            await self._record_run(task_id, "error", message)
+            await self._log_failure(task_id, message)
+            return {"ok": False, "errorCode": "RUN_FAILED", "message": message}
+        ran_at = _now_iso()
+        await self._record_run(task_id, "ok")
+        return {"ok": True, "taskId": task_id, "ranAt": ran_at}
+
     async def update_task(
         self,
         task_id: str,
@@ -474,6 +520,7 @@ class TaskScheduler:
         callback: dict[str, Any] | None = None,
         enabled: bool | None = None,
         is_admin: bool = False,
+        trigger_type: str | None = None,
     ) -> dict[str, Any]:
         if self._is_stub():
             return {"ok": True, "stub": True}
@@ -490,7 +537,14 @@ class TaskScheduler:
                 "errorCode": "NOT_FOUND",
                 "message": f"任务不存在: {task_id}",
             }
-        trigger_type = current["trigger_type"]
+        # 2026-12-11:允许换触发类型（每天 ↔ 每隔一段 ↔ 一次性）；不给则沿用原类型。
+        resolved_trigger_type = trigger_type or current["trigger_type"]
+        if resolved_trigger_type not in _VALID_TRIGGER_TYPES:
+            return {
+                "ok": False,
+                "errorCode": "INVALID_TRIGGER",
+                "message": f"无效 trigger_type: {resolved_trigger_type}",
+            }
         new_trigger_config = (
             trigger_config if trigger_config is not None else current["trigger_config"]
         )
@@ -501,12 +555,13 @@ class TaskScheduler:
         new_callback = callback if callback is not None else current["callback"]
         new_enabled = enabled if enabled is not None else current["enabled"]
         try:
-            trigger = _build_trigger(trigger_type, new_trigger_config)
+            trigger = _build_trigger(resolved_trigger_type, new_trigger_config)
         except ValueError as e:
             return {"ok": False, "errorCode": "INVALID_TRIGGER", "message": str(e)}
         # 重新启用却排不进去时,不能改完存储再回 ok(调用方会当成已经排上)。
         if new_enabled and (self._scheduler is None or not self._started):
             return _unavailable_result()
+        current["trigger_type"] = resolved_trigger_type
         current["trigger_config"] = new_trigger_config
         current["callback"] = new_callback
         current["enabled"] = new_enabled
@@ -521,7 +576,7 @@ class TaskScheduler:
                     self._scheduler.add_job(
                         self._job_wrapper,
                         trigger=trigger,
-                        args=[task_id, new_callback, trigger_type, new_trigger_config],
+                        args=[task_id, new_callback, resolved_trigger_type, new_trigger_config],
                         id=task_id,
                         replace_existing=True,
                     )
@@ -611,8 +666,12 @@ class TaskScheduler:
         try:
             await self._execute_callback(callback)
         except Exception as e:
-            logger.warning("[scheduler_service] 任务 %s 执行失败: %s", task_id, e)
-            await self._log_failure(task_id, f"{type(e).__name__}: {e}")
+            message = f"{type(e).__name__}: {e}"
+            logger.warning("[scheduler_service] 任务 %s 执行失败: %s", task_id, message)
+            await self._record_run(task_id, "error", message)
+            await self._log_failure(task_id, message)
+            return
+        await self._record_run(task_id, "ok")
 
     async def _execute_callback(self, callback: dict[str, Any]) -> None:
         cb_type = callback.get("type")
@@ -746,6 +805,9 @@ class TaskScheduler:
                 "enabled": "true" if task.get("enabled") else "false",
                 "created_at": task.get("created_at", ""),
                 "next_run_at": task.get("next_run_at", ""),
+                "last_run_at": task.get("last_run_at", ""),
+                "last_status": task.get("last_status", ""),
+                "last_error": task.get("last_error", ""),
             }
             await self._redis.hset(key, mapping=mapping)
             await self._redis.expire(key, _REDIS_TTL_SECONDS)
@@ -764,7 +826,29 @@ class TaskScheduler:
             "enabled": raw.get("enabled") == "true",
             "created_at": raw.get("created_at", ""),
             "next_run_at": raw.get("next_run_at", ""),
+            "last_run_at": raw.get("last_run_at") or "",
+            "last_status": raw.get("last_status") or "",
+            "last_error": raw.get("last_error") or "",
         }
+
+    async def _record_run(self, task_id: str, status: str, error: str | None = None) -> None:
+        """把最近一次执行结果写回任务本体（只留最后一次）。
+
+        记录是附加值：写失败（Redis 掉线、测试桩缺方法）不能反过来打断执行本身，
+        否则「任务跑完了但记账没写成」会变成一次假失败。
+        """
+        at = _now_iso()
+        patch = {"last_run_at": at, "last_status": status, "last_error": error or ""}
+        try:
+            if self._redis is not None:
+                await self._redis.hset(_REDIS_KEY_PREFIX + task_id, mapping=patch)
+                await self._redis.expire(_REDIS_KEY_PREFIX + task_id, _REDIS_TTL_SECONDS)
+                return
+            task = self._memory_fallback.get(task_id)
+            if task is not None:
+                task.update(patch)
+        except Exception as e:  # noqa: BLE001 -- 记账失败不冒泡
+            logger.debug("[scheduler_service] 记录执行结果失败(%s): %s", task_id, e)
 
     async def _log_failure(self, task_id: str, message: str) -> None:
         entry = {"at": _now_iso(), "error": message}

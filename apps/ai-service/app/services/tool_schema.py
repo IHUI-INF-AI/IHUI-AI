@@ -581,6 +581,155 @@ def validate_tool_output(name: str, result: Any) -> str | None:
     return None
 
 
+def _example_value_for_spec(name: str, spec: Any) -> Any:
+    """给一个字段生成"照着填就能过"的示例值。
+
+    只用于错误体里的处方，不写回入参、不替模型做决定。优先用 schema 自带的
+    default/examples，其次按字段名猜常见形状（月份/日期/路径/ID），最后按类型给
+    最小合法值。猜错也不会执行，模型仍可按自己的业务值替换。
+    """
+    if not isinstance(spec, dict):
+        return None
+    for key in ("default", "example", "examples"):
+        if key in spec:
+            value = spec[key]
+            if isinstance(value, list):
+                return value[0] if value else None
+            return value
+    enum = spec.get("enum")
+    if isinstance(enum, list) and enum:
+        return enum[0]
+    declared = spec.get("type")
+    if isinstance(declared, list):
+        declared = next((t for t in declared if t != "null"), None)
+    lowered = name.lower()
+    if declared == "string":
+        if "month" in lowered:
+            return "2026-12"
+        if "date" in lowered or lowered.endswith("day"):
+            return "2026-12-11"
+        if "path" in lowered or "file" in lowered:
+            return "C:/tmp/example.txt"
+        if "url" in lowered or "link" in lowered:
+            return "https://example.com"
+        if "email" in lowered:
+            return "user@example.com"
+        if lowered.endswith("id") or lowered == "id":
+            return "id-1"
+        if "query" in lowered or "keyword" in lowered:
+            return "关键词"
+        return "示例"
+    if declared == "integer":
+        return 1
+    if declared == "number":
+        return 1.0
+    if declared == "boolean":
+        return True
+    if declared == "array":
+        return []
+    if declared == "object":
+        return {}
+    return None
+
+
+def _argument_prescription(
+    schema: dict[str, Any],
+    arguments: dict[str, Any],
+    error: Any,
+    *,
+    tool_name: str,
+) -> dict[str, Any]:
+    """把 jsonschema 的英文报错翻成"下一步怎么改"的中文处方（2026-12-11 立）。
+
+    处方只描述最小修正，不替模型补业务值：
+      - required 缺失 → 点名缺哪个键，并给一份只含该键的示例对象；
+      - type 不符     → 点名字段、期望类型、实际类型，并给可替换示例；
+      - 多余键        → 点名要删的键；
+      - enum 不符     → 列出允许值。
+    处方随错误体一起回灌，模型下一轮不必再从英文 message 里猜。
+    """
+    validator = str(getattr(error, "validator", "") or "")
+    path = "$" + "".join(
+        f"[{part}]" if isinstance(part, int) else f".{part}"
+        for part in getattr(error, "absolute_path", [])
+    )
+    props = schema.get("properties") if isinstance(schema.get("properties"), dict) else {}
+    tool_example = TOOL_EXAMPLES.get(tool_name) if tool_name else None
+    if validator == "required":
+        required = getattr(error, "validator_value", None)
+        instance = getattr(error, "instance", None)
+        missing = [
+            str(key)
+            for key in (required or [])
+            if not isinstance(instance, dict) or key not in instance
+        ]
+        field = missing[0] if missing else ""
+        example: dict[str, Any] = {}
+        if isinstance(tool_example, dict):
+            example.update({k: v for k, v in tool_example.items() if k in missing})
+        for key in missing:
+            if key not in example:
+                example[key] = _example_value_for_spec(key, props.get(key))
+        return {
+            "action": "add_required",
+            "field": field,
+            "fields": missing,
+            "example": example,
+            "hint": (
+                f"缺少必填参数 {', '.join(missing)}；按 example 补上后再调用一次。"
+                if missing
+                else "缺少必填参数；按工具 schema 的 required 列表补齐。"
+            ),
+        }
+    if validator == "type":
+        expected = getattr(error, "validator_value", None)
+        got = getattr(error, "instance", None)
+        field = path.split(".")[-1].split("[")[0] if path != "$" else ""
+        return {
+            "action": "fix_type",
+            "field": field,
+            "path": path,
+            "expected": expected,
+            "got": got,
+            "example": _example_value_for_spec(field, props.get(field) or {"type": expected}),
+            "hint": (
+                f"字段 {path} 需要 {expected} 类型，当前是 {type(got).__name__}；"
+                "按 example 换成正确类型，不要传字符串化的对象/数字。"
+            ),
+        }
+    if validator == "additionalProperties":
+        allowed = set(props)
+        extras = [str(key) for key in arguments if key not in allowed and not str(key).startswith("__")]
+        return {
+            "action": "remove_extra",
+            "fields": extras,
+            "allowed": sorted(allowed),
+            "hint": (
+                f"删除未声明字段 {', '.join(extras)}；只保留 schema 允许的字段。"
+                if extras
+                else "删除 schema 未声明的额外字段。"
+            ),
+        }
+    if validator == "enum":
+        allowed = getattr(error, "validator_value", None)
+        field = path.split(".")[-1].split("[")[0] if path != "$" else ""
+        return {
+            "action": "use_enum",
+            "field": field,
+            "path": path,
+            "allowed": allowed if isinstance(allowed, list) else [],
+            "example": (allowed[0] if isinstance(allowed, list) and allowed else None),
+            "hint": f"字段 {path} 只能取枚举里的值：{allowed}。",
+        }
+    return {
+        "action": "fix_value",
+        "path": path,
+        "expected": str(getattr(error, "validator", "") or ""),
+        "got": getattr(error, "instance", None),
+        "hint": f"按 {path} 的 schema 约束修正参数后再调用一次。",
+    }
+
+
 def validate_tool_arguments(
     schema: Any, arguments: dict[str, Any], *, tool_name: str = ""
 ) -> dict[str, Any] | None:
@@ -669,6 +818,11 @@ def validate_tool_arguments(
         "expected": str(first.validator),
         "got": got,
         "retryable": True,
+        # 2026-12-11:处方随错误体一起回灌。模型拿到的不再只有英文 jsonschema
+        # 报错，而是"缺哪个键/该换成什么类型/该删哪些键"的可执行下一步。
+        "prescription": _argument_prescription(
+            schema, arguments, first, tool_name=tool_name
+        ),
         # 2026-12-06：补 tool 名。参数错误体也是工具输出，缺它就会被输出契约
         # （required 含 tool）再判一次 "输出不符合 outputSchema"，把参数问题说成契约问题。
         **({"tool": tool_name} if tool_name else {}),

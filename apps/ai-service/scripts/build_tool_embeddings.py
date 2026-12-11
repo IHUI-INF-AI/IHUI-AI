@@ -51,6 +51,9 @@ def embed(config: dict[str, Any], model: str, texts: list[str], input_type: str,
                 headers={"Authorization": f"Bearer {config['api_key']}", "Content-Type": "application/json"},
                 json={"model": model, "input": batch, "input_type": input_type},
                 timeout=60,
+                # 2026-12-11:与运行时 `_embed_query` 同口径直连，不继承系统代理；
+                # 本机一个已停掉的 127.0.0.1:7897 代理会让重建无声失败。
+                proxies={"http": None, "https": None},
             )
             if response.status_code == 429 or response.status_code >= 500:
                 time.sleep(2**attempt + 1)

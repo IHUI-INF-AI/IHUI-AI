@@ -82,13 +82,14 @@ class Settings(BaseSettings):
     # 注意:这是 max 边界(压长不抬短);极短探测请求仍保留原值,不受 min 抬升。
     multi_agent_wait_max_timeout_ms: int = 60000
 
-    # 默认主力模型:号池实测 200 腿(.env LITELLM_MODEL 覆盖本默认值)。
-    litellm_model: str = "ihui_relay/raccoon/sn-sensenova-6-8-flash-lite"
+    # 默认主力模型:生产实测 200 腿(.env LITELLM_MODEL 覆盖本默认值)。
+    # 2026-12-11 对齐出厂脚本:旧 `ihui_relay/raccoon/*` 已封禁,新机器不得再落到死腿。
+    litellm_model: str = "workbuddy/deepseek-v4-flash"
     # 外部 Anthropic 兼容客户端透传的 model 名(如 claude-sonnet-4-5)不是本池可解析
     # 的 id 时,Anthropic 兼容端点回落到该模型;为空 = 不回落(保持原 model)。
     anthropic_compat_default_model: str = ""
-    # 默认链同族兜底:首选不可用时(auto-route 降级/候选池为空)退到该号池实测腿。
-    litellm_fallback_model: str = "ihui_relay/raccoon/sn-qwen4-max"
+    # 默认链同族兜底:首选不可用时(auto-route 降级/候选池为空)退到该实测腿。
+    litellm_fallback_model: str = "workbuddy/deepseek-v4.1-flash"
     # Agent tool loop 最大轮数(被 llm.py /llm/complete/stream 读取,2026-07-24 修复硬编码 3 的 bug)
     # 8 轮可覆盖"截图→识别→点击→再截图→输入→提交"等多步操作,同时留 2 轮余量防失控
     max_agent_iterations: int = 8

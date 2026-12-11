@@ -1,0 +1,69 @@
+{
+  "probe": "model-tool-calls",
+  "generated_at": "2026-12-11T11:19:51.987740+00:00",
+  "provider": "nvidia",
+  "tool_names": ["get_weather", "create_ticket"],
+  "results": [
+    {
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "status": "native",
+      "native_calls": [
+        {
+          "name": "get_weather",
+          "args": {
+            "city": "长春"
+          }
+        }
+      ],
+      "text_calls": [],
+      "content_prefix": "",
+      "usage": {
+        "prompt_tokens": 492,
+        "completion_tokens": 96,
+        "total_tokens": 588,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 69
+        }
+      },
+      "elapsed_s": 1.91
+    },
+    {
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3.5-bolt-e4b",
+      "status": "native",
+      "native_calls": [
+        {
+          "name": "get_weather",
+          "args": {
+            "city": "长春"
+          }
+        }
+      ],
+      "text_calls": [],
+      "content_prefix": "",
+      "usage": {
+        "prompt_tokens": 195,
+        "completion_tokens": 16,
+        "total_tokens": 211,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "elapsed_s": 0.85
+    }
+  ],
+  "summary": {
+    "total": 2,
+    "native": 2,
+    "text": 0,
+    "none": 0,
+    "error": 0
+  }
+}

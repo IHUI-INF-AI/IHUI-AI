@@ -47,6 +47,20 @@ import { SpecAdvancedPanel } from '../SpecAdvancedPanel'
 
 const t = (key: string): string => key
 
+/**
+ * 工具选择收进共享 CategoryMenu 后「选中某个工具」是**两步**,不是一步:
+ *   ① 收起态只回显首项(「spec.impactAction」),输入区一律不渲染 —— `tool` 初值 null;
+ *   ② 点触发器展开网格,再点目标项才算选中。
+ * 以前是横排 chip 常驻,一步点得到;组件换了形态,用例必须按真实交互走,
+ * 否则报的是「收起态没有输入框」,看起来像实现丢了功能。
+ */
+function openTool(label: string) {
+  fireEvent.click(screen.getByRole('button', { name: 'spec.impactAction' }))
+  // 面板里的目标项:面板在触发器之后挂载,取最后一个即 chip 本体(首个是触发器回显)
+  const chips = screen.getAllByText(label)
+  fireEvent.click(chips[chips.length - 1] as HTMLElement)
+}
+
 const SCOPE = { type: 'workspace' as const, path: undefined }
 const BASE_SPEC = '---\nstatus: draft\n---\n# 规范\n\n内容'
 
@@ -92,7 +106,7 @@ describe('SpecAdvancedPanel 高级工作流', () => {
       },
     })
     renderPanel()
-    fireEvent.click(screen.getByText('spec.impactAction'))
+    openTool('spec.impactAction')
     fireEvent.change(screen.getByPlaceholderText('spec.impactPlaceholder'), {
       target: { value: '把登录改成手机号' },
     })
@@ -129,7 +143,7 @@ describe('SpecAdvancedPanel 高级工作流', () => {
       data: { applied: ['src/auth.ts'], failed: [], backupDir: '/backup/spec' },
     })
     renderPanel()
-    fireEvent.click(screen.getByText('spec.applyAction'))
+    openTool('spec.applyAction')
     fireEvent.click(screen.getByText('spec.applyGenerate'))
     await waitFor(() => expect(patchMock).toHaveBeenCalledTimes(1))
     expect(patchMock).toHaveBeenCalledWith({
@@ -174,7 +188,7 @@ describe('SpecAdvancedPanel 高级工作流', () => {
       },
     })
     renderPanel({ onSpecChange })
-    fireEvent.click(screen.getByText('spec.reviewAction'))
+    openTool('spec.reviewAction')
     expect(screen.getByText('spec.reviewSubmit')).toBeTruthy()
     fireEvent.click(screen.getByText('spec.reviewSubmit'))
     await waitFor(() => expect(submitReviewMock).toHaveBeenCalledTimes(1))
@@ -231,7 +245,7 @@ describe('SpecAdvancedPanel 高级工作流', () => {
       },
     })
     renderPanel()
-    fireEvent.click(screen.getByText('spec.branchAction'))
+    openTool('spec.branchAction')
     expect(await screen.findByText('feature-auth')).toBeTruthy()
     expect(screen.getByText(/spec\.branchCurrent/)).toBeTruthy()
     fireEvent.click(screen.getByText('spec.branchDiff'))

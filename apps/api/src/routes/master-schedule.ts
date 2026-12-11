@@ -145,5 +145,104 @@ export const masterScheduleRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(502).send({ code: 502, message: '定时任务面暂时不可达', data: null })
     }
   })
+
+  /**
+   * 改一条（2026-12-11）：只给要改的字段。
+   *
+   * 与建一样只做白名单与形态校验；「改成派活还是改成纯提醒」的语义在 ai-service 判。
+   * `dispatchTo` 的空串单独放行——它是「把这条改回纯提醒」的显式意图，
+   * 其余字段的空串一律当成「没给」。
+   */
+  server.patch('/schedule/:taskId', async (request, reply) => {
+    const params = request.params as { taskId?: string }
+    const taskId = String(params.taskId ?? '')
+    if (!TASK_ID_PATTERN.test(taskId)) {
+      return reply.status(400).send({ code: 400, message: '任务编号不合法', data: null })
+    }
+    const raw = (request.body ?? {}) as Record<string, unknown>
+    const allowed = [
+      'text',
+      'title',
+      'dailyAt',
+      'everyMinutes',
+      'at',
+      'dispatchTo',
+      'task',
+      'mode',
+      'agents',
+      'steps',
+    ]
+    const payload: Record<string, unknown> = {}
+    for (const key of allowed) {
+      const value = raw[key]
+      if (value === undefined || value === null) continue
+      if (typeof value === 'string') {
+        const trimmed = value.trim()
+        if (!trimmed && key !== 'dispatchTo') continue
+        payload[key] = key === 'dispatchTo' ? trimmed : value
+        continue
+      }
+      if (Array.isArray(value) && value.length === 0) continue
+      payload[key] = value
+    }
+    if (Object.keys(payload).length === 0) {
+      return reply.status(400).send({ code: 400, message: '没有要改的字段', data: null })
+    }
+    try {
+      const upstream = await aiServiceFetch(
+        request,
+        `${UPSTREAM_SCHEDULE_PATH}/${encodeURIComponent(taskId)}`,
+        {
+          method: 'PATCH',
+          headers: buildForwardHeaders(request),
+          body: JSON.stringify(payload),
+          timeoutMs: 20_000,
+        },
+      )
+      const text = await upstream.text()
+      reply.status(upstream.status)
+      if (!text) return reply.send({ code: 0, message: 'ok', data: {} })
+      try {
+        return reply.send(JSON.parse(text))
+      } catch {
+        return reply.type('text/plain').send(text)
+      }
+    } catch (err) {
+      request.log.warn({ err, taskId }, 'master schedule update forward failed')
+      return reply.status(502).send({ code: 502, message: '定时任务面暂时不可达', data: null })
+    }
+  })
+
+  /** 立刻试跑一次（2026-12-11）：到点之前先验证这条配置能不能真跑起来。 */
+  server.post('/schedule/:taskId/run', async (request, reply) => {
+    const params = request.params as { taskId?: string }
+    const taskId = String(params.taskId ?? '')
+    if (!TASK_ID_PATTERN.test(taskId)) {
+      return reply.status(400).send({ code: 400, message: '任务编号不合法', data: null })
+    }
+    try {
+      const upstream = await aiServiceFetch(
+        request,
+        `${UPSTREAM_SCHEDULE_PATH}/${encodeURIComponent(taskId)}/run`,
+        {
+          method: 'POST',
+          headers: buildForwardHeaders(request),
+          // 试跑可能要真跑一次派活，给足时间，别让转发层的 deadline 先掐断。
+          timeoutMs: 120_000,
+        },
+      )
+      const text = await upstream.text()
+      reply.status(upstream.status)
+      if (!text) return reply.send({ code: 0, message: 'ok', data: {} })
+      try {
+        return reply.send(JSON.parse(text))
+      } catch {
+        return reply.type('text/plain').send(text)
+      }
+    } catch (err) {
+      request.log.warn({ err, taskId }, 'master schedule run forward failed')
+      return reply.status(502).send({ code: 502, message: '定时任务面暂时不可达', data: null })
+    }
+  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
