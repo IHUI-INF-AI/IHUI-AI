@@ -63,7 +63,6 @@ import { orderThirdPartyOptionsByRegion, useLoginRegionPlan } from '../hooks/use
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
 import { useAuth } from '../context/AuthContext'
 import { credentialStorage } from '../lib/credential-storage'
-import { exchangeSsoCode, extractSsoCode, openSsoLogin } from '../lib/sso'
 import { isWechatAvailable, isWechatInstalled, sendWechatAuth } from '../lib/wechat'
 import { preloadTenantProviders } from '../lib/tenant-providers'
 import {
@@ -112,7 +111,7 @@ import { KeyboardAware, Loading, Tappable } from '@ihui/ui-native'
  * - 协议同意:onAgreedChange + onOpenTerms(onNavigate('Agreement')) + onOpenPrivacy(navigate('Privacy'))
  * - 忘记密码:WebView 复用 web `/forgot-password`(XUI-068 起不再跳改密屏 —— 改密屏要旧密码,是死环)
  * - 注册链接:navigate('Register')
- * - 保留现有 SSO 跳转链路(复用 useLoginForm.ssoLogin + lib/sso)
+ * - 不提供网页授权登录入口(2026-12-11 产品定案:App 内登录只走验证码/账密与原生第三方 SDK)
  * - 登录成功回跳:AuthContext.returnUrl 机制(对齐 uniapp setStorageSync('returnUrl'))
  * - 未绑定手机号:第三方登录返回"请先绑定手机号"时 navigate('ChangePhone')(对齐 uniapp)
  * - 错误提示:纯错误类 Alert 改 FloatBox 非阻塞提示(对齐 uniapp uni.showToast)
@@ -288,7 +287,7 @@ const TABS: readonly LoginTab[] = ['email', 'phone', 'password']
 const CODE_COUNTDOWN_SECONDS = 60
 
 // G-958:H5(web 预览)不支持第三方/一键授权登录时的唯一如实提示。
-// 不得提及"网页授权/跳转网页端"——该出路被本文件 ssoLogin 的 web 分支明令拒绝,
+// 不得提及"网页授权/跳转网页端"——App 整体不提供该入口(2026-12-11 产品定案),
 // 指向它即自相矛盾死路(用例:tests/g958-web-login-no-dead-end.test.tsx)。
 // [2026-10-24 i18n]原 WEB_PREVIEW_LOGIN_HINT 顶层常量已去重至 login.webPreviewHint 键。
 
@@ -441,7 +440,7 @@ export function LoginScreen() {
     pending2faResolve.current = null
   }, [])
 
-  // ===== 账号密码登录 + SSO(复用共享 hook) =====
+  // ===== 账号密码登录(复用共享 hook) =====
   const form = useLoginForm({
     loginApi: async (account, password): Promise<LoginApiResult> => {
       const res = await loginByAccount(account, password)
@@ -490,49 +489,10 @@ export function LoginScreen() {
       setLoginHistory(credentialStorage.loadLoginHistory())
       navigateAfterLogin()
     },
-    ssoLogin: async (): Promise<LoginApiResult> => {
-      // web 预览无系统浏览器授权会话与 deep link 回跳通道(openAuthSessionAsync
-      // 不支持 web),点击必然失败——直接给明确指引,不再抛 auth.ssoFailed
-      if (Platform.OS === 'web') {
-        return {
-          success: false,
-          error: t('login.webSsoNotSupported'),
-        }
-      }
-      // 2026-12-11 真机缺陷:「打开网页登录」点下去毫无反应(静默死键)。
-      // openSsoLogin 内部走 expo-web-browser 的 openAuthSessionAsync —— 设备无
-      // 支持 Custom Tabs 的浏览器时它会抛异常,ssoLogin 随之 reject,而按钮调用点
-      // (`onPress: () => void form.ssoLoginAction()`)没有 catch,unhandled rejection
-      // 在 UI 上不留任何痕迹。此处兜住异常并转成可见文案,同时保留原有成功链路。
-      let opened: Awaited<ReturnType<typeof openSsoLogin>> = null
-      try {
-        opened = await openSsoLogin()
-      } catch {
-        return { success: false, error: t('login.ssoOpenFailed') }
-      }
-      if (!opened) return { success: false, error: t('login.ssoCancelled') }
-      if (opened.type === 'external') {
-        // Custom Tabs 不可用,已用系统浏览器打开登录页(见 lib/sso.ts 的 external 分支)。
-        // 回跳由 AuthContext 的 deep-link 监听接管;这里给一句"去浏览器继续"的提示,
-        // 不能报成"已取消"——那会让用户以为没开成,反复重按。
-        return { success: false, error: t('login.ssoExternalWaiting') }
-      }
-      const code = extractSsoCode(opened.url)
-      if (!code) return { success: false, error: t('login.ssoNoCode') }
-      const data = await exchangeSsoCode(code)
-      if (!data) return { success: false, error: t('login.ssoTokenFail') }
-      fullUserRef.current = data.user
-      return {
-        success: true,
-        accessToken: data.accessToken,
-        refreshToken: data.refreshToken,
-        user: {
-          id: data.user.id,
-          nickname: data.user.nickname,
-          avatar: data.user.avatar,
-        },
-      }
-    },
+    // 2026-12-11 产品定案(李总):App 不提供「网页授权登录 / 打开网页登录」入口。
+    // 原 ssoLogin 注入整段摘除 —— 它只服务于登录屏上的浏览器授权按钮,而 App 的登录
+    // 只应走本机内的验证码/账密与原生第三方 SDK。lib/sso 仍保留给 AuthContext 的
+    // deep-link 回跳(AuthContext 内部独立使用),与本屏无关。
   })
 
   // ===== 冷启动:会话恢复只走 token store,不再用口令静默重登(2026-11-30 零口令留存) =====
@@ -915,17 +875,18 @@ export function LoginScreen() {
       // 微信:原生 SDK 授权(web 平台 / SDK 未就绪 → 各自如实提示)
       if (platform === 'wechat') {
         if (Platform.OS === 'web') {
-          // G-958:本文件 ssoLogin 在 web 平台直接返回「网页预览暂不支持一键授权登录」,
-          // 弹窗不得再把用户指向那条被同一函数拒绝的"前往网页端"出路;给 H5 真实可行的路径。
+          // G-958:H5 无系统浏览器授权会话/deep-link 回跳,App 也不再提供网页授权入口;
+          // 弹窗不得把用户指向任何"前往网页端"出路,只给 H5 上真实可行的路径。
           appAlert(t('auth.thirdPartyLogin'), t('login.webPreviewHint'), [
             { text: t('common.gotIt'), style: 'cancel' },
           ])
           return
         }
         if (!isWechatAvailable()) {
+          // 2026-12-11:App 不再提供「前往网页端授权」出路(该入口已整体摘除),
+          // 弹窗只如实告知并引导回 App 内的验证码/账密登录。
           appAlert(t('auth.thirdPartyLogin'), t('login.wechatH5Hint'), [
-            { text: t('common.cancel'), style: 'cancel' },
-            { text: t('login.goWeb'), onPress: () => void form.ssoLoginAction() },
+            { text: t('common.gotIt'), style: 'cancel' },
           ])
           return
         }
@@ -968,8 +929,8 @@ export function LoginScreen() {
 
       // web 预览不支持 openAuthSessionAsync(系统浏览器授权会话),
       // 苹果/Google/飞书/钉钉/企微/支付宝/GitHub 的 OAuth 跳转在 web 平台不可用。
-      // G-958:提示只准如实说明"网页预览不支持"+给出 H5 可行路径 —— 此前引导"前往网页端"
-      // 但该出路被本文件 ssoLogin 的 web 分支明令拒绝,是用户点下去必撞的自我矛盾死路。
+      // G-958:提示只准如实说明"网页预览不支持"+给出 H5 可行路径 —— 此前引导"前往网页端",
+      // 而 App 已整体不提供网页授权入口(2026-12-11),指向它必是自我矛盾死路。
       if (Platform.OS === 'web') {
         appAlert(t('auth.thirdPartyLogin'), t('login.webPreviewHint'), [
           { text: t('common.gotIt'), style: 'cancel' },
@@ -1081,21 +1042,10 @@ export function LoginScreen() {
         return
       }
 
-      // 其余未知平台:引导走网页端 SSO
-      setThirdPartyLoadingPlatform(platform)
+      // 其余未知平台:App 内没有原生 SDK,如实告知并引导回 App 内的验证码/账密登录
+      // (2026-12-11:不再引导「前往网页端」,该出路已随网页授权入口整体摘除)
       appAlert(t('auth.thirdPartyLogin'), t('login.sdkPending', { name: option.label }), [
-        {
-          text: t('common.cancel'),
-          onPress: () => setThirdPartyLoadingPlatform(null),
-          style: 'cancel',
-        },
-        {
-          text: t('login.goWeb'),
-          onPress: () => {
-            setThirdPartyLoadingPlatform(null)
-            void form.ssoLoginAction()
-          },
-        },
+        { text: t('common.gotIt'), style: 'cancel' },
       ])
     },
     [t, form, thirdPartyOptions, applyOAuthResult, showToast, navigateAfterLogin, navigation],
@@ -1214,9 +1164,8 @@ export function LoginScreen() {
             onLogin={handlePasswordLogin}
             // 协议拦截/提交错误的红字渲染在内容顶部,滚到底点登录时宿主把视口收回顶部(2026-12-10 真机定性)
             onRevealFeedback={revealTopFeedback}
-            // G-958:web 预览无系统浏览器授权会话/deep link 回跳通道,不渲染"打开网页登录"按钮
-            // (点下去必被本文件 ssoLogin 的 web 分支拒绝);原生端保持现有 SSO 链路。
-            onSsoLogin={Platform.OS === 'web' ? undefined : form.ssoLoginAction}
+            // 2026-12-11 产品定案(李总):App 不提供「网页授权登录」按钮。
+            // 不传 onSsoLogin ⇒ 共享登录屏不渲染该入口;原生端也不再跳浏览器授权。
             colorScheme={resolvedTheme}
             logoNode={
               <Image
