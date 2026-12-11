@@ -4,7 +4,6 @@
 
 import type { ComponentType } from 'react'
 import {
-  LayoutDashboard,
   BarChart3,
   User,
   Receipt,
@@ -95,18 +94,13 @@ export const NAV_GROUPS: readonly SettingsNavGroup[] = [
       { href: '/settings/billing', labelKey: 'billingTitle', icon: Receipt },
       { href: '/settings/usage', labelKey: 'usageTitle', icon: BarChart3 },
       { href: '/settings/data-export', labelKey: 'dataExportTitle', icon: Download },
-      { href: '/settings/dashboard', labelKey: 'dashboardTitle', icon: LayoutDashboard },
+      // 2026-12-11:/settings/dashboard 的索引已并入 /settings「全部设置」,
+      // 旧地址 301;此处不再重复挂「总览」入口。
     ],
   },
 ]
 
 export const SUB_PAGES = [
-  {
-    href: '/settings/dashboard',
-    icon: LayoutDashboard,
-    titleKey: 'dashboardTitle',
-    descKey: 'dashboardDesc',
-  },
   { href: '/user/profile', icon: User, titleKey: 'profileTitle', descKey: 'profileDesc' },
   { href: '/settings/billing', icon: Receipt, titleKey: 'billingTitle', descKey: 'billingDesc' },
   {
