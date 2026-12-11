@@ -228,6 +228,44 @@ function ownerTagName(lines, lineIndex) {
   return ''
 }
 
+/**
+ * 变量字面量逃逸:命中行在一个 `const X = '…裸 outline…'` 里,而 X 又在别处落进
+ * `cn(X, …)` 的实参 —— 这种写法静态看命中行"不在 wrapper 内",实际一样会被吞。
+ * 实测样本:`a2a/page.tsx` 的 `textareaClassName` 只在一处经 `cn(textareaClassName, …)` 使用,
+ * 那一处焦点环此前就没画出来。所以必须做一层变量追踪,否则这 6 处永远停在 SUSPECT 池里。
+ */
+const WRAPPER_NAMES = ['cn', 'clsx', 'twMerge', 'cx', 'classNames']
+
+/** 全文件范围内,name 是否出现在某个 wrapper 调用的圆括号实参里 */
+function wrapperArgsHave(text, name) {
+  const re = new RegExp(`\\b(${WRAPPER_NAMES.join('|')})\\s*\\(`, 'g')
+  let m
+  while ((m = re.exec(text))) {
+    const start = m.index + m[0].length - 1
+    let depth = 0
+    for (let k = start; k < text.length; k += 1) {
+      if (text[k] === '(') depth += 1
+      else if (text[k] === ')') {
+        depth -= 1
+        if (depth === 0) {
+          if (new RegExp(`\\b${name}\\b`).test(text.slice(start + 1, k))) return true
+          break
+        }
+      }
+    }
+  }
+  return false
+}
+
+/** 命中行往上 4 行内最近的 const/let 变量名(没有则空串) */
+function owningVarName(lines, lineIndex) {
+  for (let k = lineIndex; k >= Math.max(0, lineIndex - 4); k -= 1) {
+    const cm = /(?:const|let)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=/.exec(lines[k])
+    if (cm) return cm[1]
+  }
+  return ''
+}
+
 function scanBareOutline(rel, text, sink, suspectSink) {
   const rawLines = text.split('\n')
   const masked = maskComments(text)
@@ -255,6 +293,12 @@ function scanBareOutline(rel, text, sink, suspectSink) {
     }
     const before = masked.slice(0, offsets[i] + lines[i].search(BARE_OUTLINE_RE))
     if (!insideWrapperCall(before)) {
+      // 变量字面量逃逸:命中行本身不在 wrapper 内,但变量在别处落进了 cn()
+      const varName = owningVarName(lines, i)
+      if (varName && wrapperArgsHave(masked, varName)) {
+        sink.push({ file: rel, line: i + 1, kind: 'bareOutline', value: `${lines[i].trim().slice(0, 100)} [变量 ${varName} 经 cn() 使用]` })
+        continue
+      }
       // 静态读不准:不判红也不装作无事,单列成清单靠诉人工复核
       suspectSink?.push({ file: rel, line: i + 1, kind: 'bareOutlineSuspect', value: lines[i].trim().slice(0, 120) })
       continue
@@ -357,6 +401,22 @@ function selfTest() {
     {
       name: '注释里的裸写法不判',
       text: '// focus-visible:outline focus-visible:outline-2\nconst a = 1',
+      want: 0,
+    },
+    {
+      name: '变量字面量经 cn() 使用 ⇒ 红(变量追踪)',
+      text: [
+        "const inputCls = 'flex rounded-md focus-visible:outline focus-visible:outline-2'",
+        'const A = () => <div className={cn(inputCls, "font-mono")} />',
+      ].join('\n'),
+      want: 1,
+    },
+    {
+      name: '变量字面量只传给原生标签 ⇒ 放行',
+      text: [
+        "const inputCls = 'flex rounded-md focus-visible:outline focus-visible:outline-2'",
+        'const A = () => <textarea className={inputCls} />',
+      ].join('\n'),
       want: 0,
     },
   ]
