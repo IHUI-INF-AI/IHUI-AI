@@ -2,12 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getAsks } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { AskListScreen as SharedAskListScreen, type AskListItem } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -60,65 +61,46 @@ export function AskListScreen() {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const navigation = useNavigation<NavigationProp>()
-  const [asks, setAsks] = useState<AskListItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [error, setError] = useState('')
-  const [page, setPage] = useState(1)
-  const [hasMore, setHasMore] = useState(true)
-  const loadingMoreRef = useRef(false)
 
   /**
-   * 取第 next 页。page=1 替换、>1 追加 —— 小程序端此前用 useReachBottom 自己翻页,
-   * 而这一屏的 RN 侧只取第一页(后端信封带 total ⇒ 能算还有没有下一页)。
+   * 取第 page 页。page=1 替换、>1 追加 —— 这段语义交给 `usePaginatedList`,
+   * 本函数只负责"把后端信封翻译成共享类型"。
+   *
+   * 手写版缺的三道防护现在由 hook 兜住:过期响应丢弃(下拉刷新与上拉追页并发时
+   * 旧页后到不得拼到新列表后面)、上拉连点锁、以及取数抛错时必收尾 —— 原实现
+   * `await fetchPage(1)` 外面没有 try/catch,网络异常会让 loading 永远停在 true
+   * (屏幕卡在骨架屏上出不来)。
    */
-  const fetchPage = async (next: number) => {
-    const res = await getAsks({ page: next, pageSize: ASKS_PAGE_SIZE })
-    if (res.success) {
+  const fetchAsks = useCallback(
+    async ({ page, pageSize }: { page: number; pageSize: number }) => {
+      const res = await getAsks({ page, pageSize })
+      if (!res.success) {
+        return { success: false as const, error: apiFailureToText(res, t('askList.loadFailed')) }
+      }
       const data = res.data as unknown as AsksPage
-      const rows = (data?.list ?? []).map(toAskListItem)
-      setAsks((prev) => (next === 1 ? rows : [...prev, ...rows]))
-      setHasMore(next * ASKS_PAGE_SIZE < (data?.total ?? 0))
-      setPage(next)
-    } else if (next === 1) {
-      setError(apiFailureToText(res, t('askList.loadFailed')))
-    }
-    return res
-  }
+      return {
+        success: true as const,
+        data: { list: (data?.list ?? []).map(toAskListItem), total: data?.total ?? 0 },
+      }
+    },
+    [t],
+  )
 
-  const load = async (refresh = false) => {
-    if (refresh) setRefreshing(true)
-    else setLoading(true)
-    setError('')
-    await fetchPage(1)
-    setLoading(false)
-    setRefreshing(false)
-  }
-
-  const loadMore = async () => {
-    if (loading || refreshing || loadingMoreRef.current || !hasMore) return
-    loadingMoreRef.current = true
-    await fetchPage(page + 1)
-    loadingMoreRef.current = false
-  }
-
-  useEffect(() => {
-    void load()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const list = usePaginatedList<AskListItem>(fetchAsks, ASKS_PAGE_SIZE, {
+    // 后端页边界因数据插入回退时,同一条问答会出现在相邻两页
+    dedupeBy: (item) => item.id,
+  })
 
   return (
     <SharedAskListScreen
       t={t}
-      items={asks}
-      loading={loading}
-      refreshing={refreshing}
-      error={error}
-      onRefresh={() => load(true)}
-      onRetry={() => {
-        void load(true)
-      }}
-      onLoadMore={() => void loadMore()}
+      items={list.items}
+      loading={list.loading}
+      refreshing={list.refreshing}
+      error={list.error}
+      onRefresh={list.refresh}
+      onRetry={list.refresh}
+      onLoadMore={list.loadMore}
       onPressItem={(id) => navigation.navigate('AskDetail', { id })}
       onCreate={() => navigation.navigate('AskCreate')}
       onBack={() => navigation.goBack()}

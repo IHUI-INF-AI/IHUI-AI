@@ -29,13 +29,21 @@ describe('XUI-069 请求竞态:过期响应必须丢弃', () => {
     expect(count(DEVICES, /if \(seq === reqSeqRef\.current\) set/g)).toBe(3)
   })
 
-  it('DistributionOrderListScreen 翻页响应带序号守卫', () => {
-    expect(DIST).toContain('const reqSeqRef = useRef(0)')
-    expect(DIST).toContain('const seq = (reqSeqRef.current += 1)')
-    expect(DIST).toContain('if (seq !== reqSeqRef.current) return')
-    expect(DIST.indexOf('if (seq !== reqSeqRef.current) return')).toBeLessThan(
-      DIST.indexOf('setOrders('),
+  it('DistributionOrderListScreen 翻页走 usePaginatedList(序号守卫在 hook 本体)', () => {
+    // 2026-12-11 R23:本屏原来手写 reqSeqRef 做过期响应丢弃,现已收编到
+    // @ihui/shared/hooks/use-paginated-list。断言从"本文件出现这三行"改成
+    // "本屏确实用上那个带守卫的出口,且出口本体仍带守卫" —— 否则以后任何人重写这一屏
+    // 都得把同样的三行抄回来,锁的是实现细节而不是防护本身。
+    const HOOK = readFileSync(
+      join(__dirname, '../../../../../packages/shared/src/hooks/use-paginated-list.ts'),
+      'utf8',
     )
+    expect(DIST).toContain("from '@ihui/shared/hooks/use-paginated-list'")
+    expect(DIST).toContain('usePaginatedList<CommissionRecord>')
+    expect(HOOK).toContain('const requestSeqRef = useRef(0)')
+    expect(HOOK).toContain('const seq = ++requestSeqRef.current')
+    // 成功分支与 catch 各一处:过期响应两条路都不许落地
+    expect(count(HOOK, /if \(seq !== requestSeqRef\.current\) return/g)).toBe(2)
   })
 })
 

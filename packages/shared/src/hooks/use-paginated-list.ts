@@ -10,6 +10,15 @@ export type Fetcher<T> = (query: {
   pageSize: number
 }) => Promise<{ success: true; data: PageData<T> | T[] } | { success: false; error?: string }>
 
+/**
+ * 取数语义:
+ * - `initial` 首屏 —— 整屏 loading,替换 items
+ * - `refresh` 下拉重置 —— 下拉指示器,替换 items
+ * - `append`  上拉追页 —— 底部加载指示,追加 items(可按 dedupeBy 去重)
+ * - `jump`    页码跳转 —— 整屏 loading,替换 items(翻页型列表用)
+ */
+type PageFetchMode = 'initial' | 'refresh' | 'append' | 'jump'
+
 export interface PaginatedListResult<T> {
   items: T[]
   loading: boolean
@@ -18,22 +27,45 @@ export interface PaginatedListResult<T> {
   error: string
   page: number
   total: number
+  /** 总页数。后端不给 total 时恒为 0(不知道总数就没有"第几页/共几页"可显示) */
+  totalPages: number
   /** 还有下一页(判据见 fetch 内两分支:后端给 total 就按条数,不给就按本页条数) */
   hasMore: boolean
   refresh: () => void
   loadMore: () => void
+  /** 跳到指定页(**替换**语义,不是追加):页码导航型列表用;与 loadMore 共用同一把并发锁 */
+  goToPage: (page: number) => void
   removeItem: (predicate: (item: T) => boolean) => void
+}
+
+export interface UsePaginatedListOptions<T> {
+  /**
+   * 追加分页时按此键去重(默认不去重)。
+   *
+   * 后端页边界会因数据插入而回退:第 1 页取完、别人插了一条新数据,再取第 2 页时
+   * 原来第 20 条会被挤到第 2 页首位 ⇒ 列表里同一项出现两次。
+   * 传 `(item) => item.id` 即可消除;不传则保持历史行为(直接拼接)。
+   */
+  dedupeBy?: (item: T) => string | number
 }
 
 /**
  * 分页列表管理 Hook(无平台依赖,纯 React hooks)
  *
  * 在 shared/use-pagination 纯状态 hook 之上扩展列表管理:
- * items / loading / refreshing / loadingMore / error / refresh / loadMore / removeItem。
+ * items / loading / refreshing / loadingMore / error / refresh / loadMore / goToPage / removeItem。
  *
  * 各端(RN/Taro/Web)可直接 re-export 使用,避免重复实现。
+ *
+ * **fetcher 必须稳定**(useCallback 包裹)。本 hook 的挂载取数挂在 `[fetch]` 上,
+ * 而 fetch 依赖 fetcher 身份:传内联箭头函数会让每次渲染都重建 fetch ⇒ 无限重取第一页。
  */
-export function usePaginatedList<T>(fetcher: Fetcher<T>, pageSize = 20): PaginatedListResult<T> {
+export function usePaginatedList<T>(
+  fetcher: Fetcher<T>,
+  pageSize = 20,
+  options: UsePaginatedListOptions<T> = {},
+): PaginatedListResult<T> {
+  const { dedupeBy } = options
   const [items, setItems] = useState<T[]>([])
   // 初值必须是 true:effect 在 paint 之后才跑,写 false 会让首帧"既不 loading 也没数据",
   // 列表屏的 `loading && items.length === 0` 骨架屏判据当场落空 ⇒ 先闪一帧空态再进骨架
@@ -51,13 +83,18 @@ export function usePaginatedList<T>(fetcher: Fetcher<T>, pageSize = 20): Paginat
   // requestSeq 用于丢弃被刷新/新请求覆盖的过期响应,避免旧页数据后到把列表拼错。
   const requestSeqRef = useRef(0)
   const loadingMoreLockRef = useRef(false)
+  /** 合并策略与"何时重取"无关,走 ref 让调用方可以内联传,不逼它再包一层 useCallback */
+  const dedupeByRef = useRef(dedupeBy)
+  dedupeByRef.current = dedupeBy
 
   const fetch = useCallback(
-    async (nextPage: number, isRefresh: boolean) => {
+    async (nextPage: number, mode: PageFetchMode) => {
       const seq = ++requestSeqRef.current
-      if (nextPage === 1) {
+      // replace 语义:首屏/下拉重置/跳页都是"这一页就是全部",只有 append 才往后面接
+      const replaces = mode !== 'append'
+      if (replaces) {
         loadingMoreLockRef.current = false
-        if (isRefresh) setRefreshing(true)
+        if (mode === 'refresh') setRefreshing(true)
         else setLoading(true)
       } else {
         loadingMoreLockRef.current = true
@@ -69,11 +106,22 @@ export function usePaginatedList<T>(fetcher: Fetcher<T>, pageSize = 20): Paginat
         if (seq !== requestSeqRef.current) return
         if (res.success) {
           const list = Array.isArray(res.data) ? res.data : res.data.list
-          setItems((prev) => (nextPage === 1 ? list : [...prev, ...list]))
+          setItems((prev) => {
+            if (replaces) return list
+            const key = dedupeByRef.current
+            if (!key) return [...prev, ...list]
+            const seen = new Set(prev.map(key))
+            return [...prev, ...list.filter((item) => !seen.has(key(item)))]
+          })
           setLastCount(list.length)
           if (!Array.isArray(res.data)) {
-            setTotal(res.data.total)
-            setTotalKnown(true)
+            const nextTotal = res.data.total
+            // total 缺失/非有限数绝不能当作 0:hasMore 会恒为 false,第二页永远取不到。
+            // 取不到总数就退回"本页是否取满"那一路(见下面 hasMore)。
+            if (typeof nextTotal === 'number' && Number.isFinite(nextTotal)) {
+              setTotal(nextTotal)
+              setTotalKnown(true)
+            }
           }
           setPage(nextPage)
         } else {
@@ -96,19 +144,29 @@ export function usePaginatedList<T>(fetcher: Fetcher<T>, pageSize = 20): Paginat
   )
 
   useEffect(() => {
-    void fetch(1, false)
+    void fetch(1, 'initial')
   }, [fetch])
 
   const hasMore = totalKnown ? items.length < total : lastCount === pageSize
+  const totalPages = totalKnown && pageSize > 0 ? Math.max(1, Math.ceil(total / pageSize)) : 0
 
   const refresh = useCallback(() => {
-    void fetch(1, true)
+    void fetch(1, 'refresh')
   }, [fetch])
 
   const loadMore = useCallback(() => {
     if (loadingMoreLockRef.current || !hasMore) return
-    void fetch(page + 1, false)
+    void fetch(page + 1, 'append')
   }, [fetch, hasMore, page])
+
+  const goToPage = useCallback(
+    (target: number) => {
+      if (!Number.isFinite(target) || target < 1 || target === page) return
+      if (loadingMoreLockRef.current) return
+      void fetch(Math.floor(target), 'jump')
+    },
+    [fetch, page],
+  )
 
   const removeItem = useCallback((predicate: (item: T) => boolean) => {
     setItems((prev) => prev.filter((item) => !predicate(item)))
@@ -123,9 +181,11 @@ export function usePaginatedList<T>(fetcher: Fetcher<T>, pageSize = 20): Paginat
     error,
     page,
     total,
+    totalPages,
     hasMore,
     refresh,
     loadMore,
+    goToPage,
     removeItem,
   }
 }
