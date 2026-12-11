@@ -15,6 +15,7 @@ from __future__ import annotations
 import base64
 import difflib
 import json
+import logging
 import math
 import os
 import re
@@ -33,6 +34,8 @@ DATA_DIR = Path(__file__).with_name("tool_search_data")
 EMBEDDING_MODEL = "nvidia/nemotron-3.5-embed-1b"
 EMBEDDING_ALPHA = 0.4
 EMBEDDING_FILE = DATA_DIR / "tool-embeddings-nvidia-nemotron-3.5-embed-1b.json"
+
+logger = logging.getLogger(__name__)
 
 # 常驻核心工具：高频、低歧义、且覆盖“读 / 写 / 跑 / 搜 / 看 / 交付”基本盘。
 # 高危工具（write_file / run_command / browser_click_element / computer_* 等）不在这里，
@@ -583,12 +586,22 @@ def _embed_query(text: str) -> list[float] | None:
             # 默认 3s：检索是模型回合内的关键路径，等 15s 再回退等于把一次工具
             # 选择拖成超时；3s 足够覆盖正常网络往返，失败照样回退 BM25。
             timeout=float(os.environ.get("TOOL_SEARCH_EMBEDDING_TIMEOUT", "3")),
+            # 2026-12-11:直连，不继承 Windows 系统代理。本机注册表里有一个已停掉的
+            # 127.0.0.1:7897 代理，requests 默认 trust_env=True 会读到它，导致每次
+            # query 向量都秒失败、静默回退 BM25 —— 检索读数因此长期看不到向量增益。
+            proxies={"http": None, "https": None},
         )
         if response.status_code != 200:
+            logger.warning(
+                "工具检索 query 向量失败，回退 BM25(status=%s)", response.status_code
+            )
             _mark_embedding_down()
             return None
         vector = response.json()["data"][0]["embedding"]
-    except Exception:  # noqa: BLE001 - 任何网络/配置失败都回退 BM25，不能阻断检索
+    except Exception as exc:  # noqa: BLE001 - 任何网络/配置失败都回退 BM25，不能阻断检索
+        logger.warning(
+            "工具检索 query 向量异常，回退 BM25(%s)", exc.__class__.__name__
+        )
         _mark_embedding_down()
         return None
     with _QUERY_LOCK:

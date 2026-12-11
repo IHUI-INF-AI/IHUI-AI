@@ -218,6 +218,177 @@ def _classify_scope(tool_name: str) -> str:
     return "other"
 
 
+# ── 工具读写元数据（2026-12-11）────────────────────────────────────────────
+# 背景：只读轮守卫原来用 `_MUTATION_TOOL_RE` 扫工具名，`list_schedule` 因为名字里
+# 带 `schedule` 被当成写动作拦下；32 回合长链里连拦 3 次触发 doom loop，整题从
+# 31/32 掉到 0/1。名字正则无法区分 `schedule_task`（写）与 `list_schedule`（读），
+# 所以把“读/写”升级为**前缀 + 显式例外**的单一判定：
+#   - 读前缀：查询/读取类工具，默认只读；
+#   - 读例外：名字不以读前缀开头、但确实只读的工具；
+#   - 写例外：名字命中读前缀、但实际会改状态的工具（当前没有，留扩展口）；
+#   - 其余一律按写处理（保守方向：不确定时宁可拦，不可静默执行）。
+# 新增工具若属于读面，必须同时补进 `_READ_ONLY_EXACT`，否则会被当写动作。
+_READ_ONLY_PREFIXES: tuple[str, ...] = (
+    "list_",
+    "query_",
+    "get_",
+    "read_",
+    "search_",
+    "fetch_",
+    "check_",
+    "show_",
+    "describe_",
+    "preview_",
+    "render_",
+    "analyze_",
+    "analyse_",
+    "parse_",
+    "summarize_",
+    "inspect_",
+    "validate_",
+    "evaluate_",
+    "count_",
+    "calc",
+    "compare_",
+    "explain_",
+    "diagnose_",
+    "lookup_",
+    "find_",
+    "precheck_",
+    "edu_list_",
+    "edu_payment_summary",
+    "edu_my_bills",
+    "hr_my_",
+    "hr_payroll_calc",
+    "social_insurance_calc",
+    "special_deduction_calc",
+    "workbook_read_",
+    "sheet_formula_",
+)
+
+# 名字不以读前缀开头、但确实只读的工具。只列“业务状态只读”的工具；浏览器/桌面的
+# 点击、输入、关闭标签仍按写处理，避免只读轮里偷偷产生外部副作用。
+_READ_ONLY_EXACT: frozenset[str] = frozenset(
+    {
+        "browser_screenshot",
+        "browser_extract_dom",
+        "browser_get_attribute",
+        "browser_console_messages",
+        "browser_network_requests",
+        "browser_wait_for_element",
+        "browser_switch_tab",
+        "browser_hover",
+        "browser_scroll",
+        "browser_navigate",
+        "browser_selfcheck",
+        "browser_selfcheck_screenshot",
+        "screenshot_url",
+        "computer_screenshot_screen",
+        "computer_active_window",
+        "computer_clipboard_get",
+        "computer_mouse_move",
+        "computer_mouse_scroll",
+        "bg_task_status",
+        "bg_command_output",
+        "workflow_instance_status",
+        "document_tables",
+        "audio_transcription",
+        "voice_tts",
+        "vision_analyze",
+        "present_files",
+        "ask_user_question",
+        "advisor_consult",
+        "proactive_suggestion",
+        "todo_read",
+        "subagent_tools",
+        "subagent_roles",
+        "agent_registry",
+        "agent_teams",
+        "workspace_agents",
+        "tool_pack",
+        "context_recall",
+        "session_search",
+        "knowledge_lookup",
+        "list_symbol_definitions",
+        "list_project_rules",
+        "read_project_rule",
+        "find_import_edges",
+        "fetch_readable",
+        "fetch_url",
+        "map_site",
+        "crawl_site",
+        "extract_web",
+        "image_search",
+        "search_web",
+        "search_knowledge",
+        "workbook_read_range",
+        "workbook_open",
+        "workbook_close",
+        "sheet_formula_eval",
+        "sheet_formula_validate",
+        "request_business_form",
+        "file_search",
+        "investigate_codebase",
+        "generate_chart",
+        # 计划模式白名单里的连接器/办公只读入口（与 plan_mode.READONLY_TOOLS 同源，
+        # 但这里只判“业务状态是否只读”，不承担计划模式的高风险屏蔽）。
+        "current_memory",
+        "available_skills",
+        "connector_capabilities",
+        "connector_call_read",
+        "feishu_doc_read",
+        "feishu_sheet_info",
+        "feishu_sheet_read",
+        "feishu_bitable_query",
+        "excel_read",
+        "excel_aggregate",
+        "word_read",
+        "pdf_read",
+        "pdf_batch_read",
+        "publish_preflight",
+        "hr_insurance_readiness",
+    }
+)
+
+# 名字命中读前缀、但会改状态的工具；当前没有，保留扩展口。
+_WRITE_EXACT: frozenset[str] = frozenset(
+    {"get_or_create", "ensure_state", "refresh_index"}
+)
+
+# 执行族由审批门单独兜底（run_command 可能只是 ls/cat），不在“业务写动作”射程内。
+_EXEC_FAMILY: frozenset[str] = frozenset(
+    {
+        "run_command",
+        "terminal",
+        "run_python",
+        "sandbox_session",
+        "run_command_background",
+        "run_in_background",
+    }
+)
+
+
+def is_mutating_tool(tool_name: str) -> bool:
+    """工具是否会改业务/外部状态。
+
+    只用于“只读轮里该不该拦”与“other 作用域能否安全重跑”；执行族（run_command
+    等）刻意返回 False —— 它们由审批门兜底，不在本判定的射程内，否则 `ls/cat`
+    这类只读命令会在用户说“看看”时被误拦。
+
+    保守方向：名字不认识时返回 True，宁可多拦一次，不可静默执行。
+    """
+    name = (tool_name or "").strip()
+    if not name:
+        return True
+    if name in _EXEC_FAMILY:
+        return False
+    if name in _WRITE_EXACT:
+        return True
+    if name in _READ_ONLY_EXACT:
+        return False
+    return not any(name.startswith(prefix) for prefix in _READ_ONLY_PREFIXES)
+
+
 def _is_destructive(argv: list[str] | None, command: str | None) -> bool:
     text = command or (" ".join(argv) if argv else "")
     if not text:
@@ -341,5 +512,6 @@ __all__ = [
     "OPERATION_SCOPES",
     "RISK_LEVELS",
     "describe_tool_request",
+    "is_mutating_tool",
 ]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

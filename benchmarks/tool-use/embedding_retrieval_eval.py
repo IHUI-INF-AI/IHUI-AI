@@ -41,10 +41,14 @@ def provider_config(provider: str) -> dict[str, Any]:
 def embed(config: dict[str, Any], model: str, texts: list[str], input_type: str, batch_size: int = 32) -> list[list[float]]:
     url = config["api_base"].rstrip("/") + "/embeddings"
     vectors: list[list[float]] = []
+    # 本机注册表残留代理已停；默认 trust_env 会把所有请求打到 127.0.0.1:7897
+    # 并 ConnectError，评测会把"网络被代理劫持"误记成"嵌入不可用"。
+    session = requests.Session()
+    session.trust_env = False
     for start in range(0, len(texts), batch_size):
         batch = texts[start : start + batch_size]
         for attempt in range(4):
-            response = requests.post(
+            response = session.post(
                 url,
                 headers={"Authorization": f"Bearer {config['api_key']}", "Content-Type": "application/json"},
                 json={"model": model, "input": batch, "input_type": input_type},

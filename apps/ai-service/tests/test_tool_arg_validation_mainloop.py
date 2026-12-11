@@ -80,6 +80,52 @@ def test_error_body_carries_tool_name() -> None:
     assert err["tool"] == "hr_my_payroll_periods"
 
 
+def test_missing_required_has_add_required_prescription() -> None:
+    """缺必填键时处方点名缺哪个键，并给一份可直接照抄的示例对象。"""
+    err = validate_tool_arguments(SCHEMA_MONTH, {}, tool_name="hr_my_payroll")
+    assert err is not None
+    prescription = err["prescription"]
+    assert prescription["action"] == "add_required"
+    assert prescription["field"] == "periodMonth"
+    assert prescription["example"]["periodMonth"] == "2026-12"
+    assert "periodMonth" in prescription["hint"]
+
+
+def test_wrong_type_has_fix_type_prescription() -> None:
+    err = validate_tool_arguments(SCHEMA_MONTH, {"periodMonth": 202610})
+    assert err is not None
+    prescription = err["prescription"]
+    assert prescription["action"] == "fix_type"
+    assert prescription["field"] == "periodMonth"
+    assert prescription["expected"] == "string"
+    assert prescription["example"] == "2026-12"
+
+
+def test_extra_key_has_remove_extra_prescription() -> None:
+    err = validate_tool_arguments(
+        ZERO_ARG, {"periodMonth": "2026-10", "__user_id": "u-1"}
+    )
+    assert err is not None
+    prescription = err["prescription"]
+    assert prescription["action"] == "remove_extra"
+    assert "periodMonth" in prescription["fields"]
+    assert "__user_id" not in prescription["fields"], "宿主注入键不是模型参数，不该被点名删除"
+
+
+def test_enum_error_has_allowed_values() -> None:
+    schema = {
+        "type": "object",
+        "properties": {"status": {"type": "string", "enum": ["draft", "published"]}},
+        "required": ["status"],
+        "additionalProperties": False,
+    }
+    err = validate_tool_arguments(schema, {"status": "deleted"})
+    assert err is not None
+    prescription = err["prescription"]
+    assert prescription["action"] == "use_enum"
+    assert prescription["allowed"] == ["draft", "published"]
+
+
 def test_validation_switch_off_skips(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TOOL_ARG_VALIDATION", "off")
     # 开关关掉后即便必填缺失也放行（回退旧行为，由 handler 兜底）。

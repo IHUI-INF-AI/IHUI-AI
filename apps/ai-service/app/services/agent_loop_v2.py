@@ -47,6 +47,7 @@ routers/agents.py 的固定 SSE 订阅列表(它只订阅 tool.before/after 等)
 
 import asyncio
 import contextlib
+import copy
 import hashlib
 import inspect
 import json
@@ -215,6 +216,12 @@ from .multi_action_guard import (
     is_multi_action_goal,
     is_write_intent_goal,
     tool_names_of,
+)
+from .tool_approval_descriptor import is_mutating_tool
+from .task_contract import (
+    build_contract_nudge,
+    derive_requirements,
+    missing_requirements,
 )
 from .tool_plan_policy import (
     plan_has_write_steps,
@@ -629,12 +636,9 @@ _READ_TURN_WRITE_RE = re.compile(
 )
 # 业务写动作的工具名族(引擎级 run_command/terminal/python 不在此列:它们本身可以是
 # 只读的 ls/cat,且已由审批门兜底)。
-_MUTATION_TOOL_RE = re.compile(
-    r"(create|update|delete|submit|send|approve|reject|reply|publish|post|assign|"
-    r"close|merge|import|upload|move|rename|export|schedule|add|insert|save|trigger|"
-    r"write_|edit|remove)",
-    re.IGNORECASE,
-)
+# 2026-12-11:名字正则升级为 `tool_approval_descriptor.is_mutating_tool` 的读写元数据
+# 判定 —— 正则无法区分 `schedule_task`(写)与 `list_schedule`(读),后者在 32 回合
+# 长链里被连拦 3 次触发 doom loop。旧正则保留在 git 历史,不在运行期使用。
 
 # 前缀高危族内的**只读观察豁免**(2026-12-06 立)。
 # 判据只有一条:这个动作读的是"用户屏幕上已经显示的东西",不写入、不发送、不改状态。
@@ -3333,6 +3337,10 @@ class AgentLoopV2:
         # 去重 —— 否则工具失败后每轮都再逼一次,把短问答拖成重试循环。
         self._attempted_tool_signatures: list[tuple[str, str]] = []
         self._multi_action_nudges: int = 0
+        # 交付契约守卫(2026-12-11):目标明确要求"发出去/排日程/审批掉/导出成文件",
+        # 模型做完了前半段却没有对应动作就收尾时补步。上限一次,避免把正常短答
+        # 拖成循环;判据与工具面识别在 services.task_contract 单一真相源。
+        self._contract_nudges: int = 0
         # 无进展收敛守卫(2026-12-09):同一工具同一组参数连续返回完全相同的结果,
         # 判为"原地打转"——第 N+1 次不再执行,直接回一条替代路径提示。
         # 立因:企业多轮集 mt-approval-02 里模型连续 6 轮重复 list_pending_approvals,
@@ -3346,6 +3354,11 @@ class AgentLoopV2:
         )
         self._no_progress_state: dict[str, tuple[int, str]] = {}
         self._no_progress_blocks: int = 0
+        # 写操作幂等台账(2026-12-11):同一 run 内完全相同的写调用只真正执行一次。
+        # 键 = 工具名 + 规范化参数指纹;只缓存成功结果,失败不缓存。重复调用回放
+        # 首次结果并带 `duplicate_skipped=true`,让模型看到"这件事已经做过了",
+        # 不再把同一张工单/同一封提醒发两遍。
+        self._tool_idempotency: dict[str, Any] = {}
         # 写意图收尾守卫(2026-12-04):目标是命令式写任务、工具面有写类工具、
         # 已成功探查但零写操作就收尾时补步。上限两次,避免把短问答拖成循环。
         self._write_intent_nudges: int = 0
@@ -3805,7 +3818,11 @@ class AgentLoopV2:
         self._attempted_tool_signatures = []
         self._no_progress_state = {}
         self._no_progress_blocks = 0
+        # 幂等台账按 run 重置:同一 run 内的重复写要回放,跨 run 的"再建一张"
+        # 是用户的真实意图,不能被上一轮缓存吞掉。
+        self._tool_idempotency = {}
         self._multi_action_nudges = 0
+        self._contract_nudges = 0
         self._write_intent_nudges = 0
         self._evidence_gap_nudges = 0
         self._continuation_nudges = 0
@@ -3867,7 +3884,101 @@ class AgentLoopV2:
                 return False
             if res.get("isError") is True:
                 return False
+            # 2026-12-11:业务回执带 errorCode / blocked / success=false 也算失败。
+            # 企业多轮集里 `file_edit` 的 NOT_FOUND 只带 errorCode,旧判据会把它
+            # 当成已完成一步,写意图守卫因此不补步。
+            if res.get("errorCode"):
+                return False
+            if res.get("blocked") is True:
+                return False
+            if res.get("success") is False:
+                return False
         return True
+
+    # ── 写操作幂等台账(2026-12-11)────────────────────────────────────────────
+    _IDEMPOTENCY_MAX_ENTRIES = 256
+
+    def _idempotency_key(self, tc: ToolCall) -> str | None:
+        """同一 run 内“完全相同的写调用”的键;只读/执行族返回 None。
+
+        参数按 JSON 排序后取 sha256 前 24 位:同一组参数的不同键序、不同空白
+        归一成同一键;参数里含不可序列化对象时退化不做幂等(宁可重复执行,
+        也不拿 repr 当身份误杀不同调用)。
+        """
+        if not is_mutating_tool(tc.name):
+            return None
+        if not isinstance(tc.args, dict):
+            return None
+        try:
+            payload = json.dumps(
+                tc.args,
+                sort_keys=True,
+                ensure_ascii=False,
+                default=str,
+                separators=(",", ":"),
+            )
+        except Exception:  # noqa: BLE001 - 键算不出来就不做幂等,不阻断执行
+            return None
+        digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:24]
+        return f"{tc.name}:{digest}"
+
+    def _replay_duplicate_write(self, tc: ToolCall) -> ToolResult | None:
+        """命中同一 run 内已成功的完全相同写调用 → 回放首次结果,不再执行。"""
+        key = self._idempotency_key(tc)
+        if key is None:
+            return None
+        cached = self._tool_idempotency.get(key)
+        if cached is None:
+            return None
+        logger.info(
+            "写操作幂等回放: tool=%s, 原调用=%s, 本次调用=%s, session=%s",
+            tc.name,
+            cached.tool_call_id,
+            tc.id,
+            self._session_id or "",
+        )
+        try:
+            replayed = copy.deepcopy(cached.result)
+        except Exception:  # noqa: BLE001 - 不可深拷贝就按原对象回放
+            replayed = cached.result
+        if isinstance(replayed, dict):
+            replayed = dict(replayed)
+            replayed["duplicate_skipped"] = True
+            replayed["idempotency_replay_of"] = cached.tool_call_id
+            replayed["idempotency_note"] = (
+                "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+            )
+        else:
+            replayed = {
+                "ok": True,
+                "duplicate_skipped": True,
+                "idempotency_replay_of": cached.tool_call_id,
+                "idempotency_note": (
+                    "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+                ),
+                "result": replayed,
+            }
+        return ToolResult(
+            tool_call_id=tc.id,
+            name=tc.name,
+            result=replayed,
+            duration_ms=0.0,
+        )
+
+    def _remember_idempotent_result(self, tc: ToolCall, tr: ToolResult) -> None:
+        """成功写调用记入台账;失败不记(下一轮允许重试修正)。"""
+        if not self._tool_result_succeeded(tr):
+            return
+        key = self._idempotency_key(tc)
+        if key is None:
+            return
+        ledger = getattr(self, "_tool_idempotency", None)
+        if ledger is None:
+            ledger = {}
+            self._tool_idempotency = ledger
+        if len(ledger) >= self._IDEMPOTENCY_MAX_ENTRIES and key not in ledger:
+            ledger.pop(next(iter(ledger)), None)
+        ledger[key] = tr
 
     def _note_executed_tools(
         self,
@@ -4073,6 +4184,50 @@ class AgentLoopV2:
             # 一个动作都没做 ⇒ 纯问答/空谈,交给首轮低信号守卫,不在这里拖轮次。
             return None
         return build_write_intent_nudge(goal, self._executed_tool_signatures)
+
+    def _maybe_contract_nudge(
+        self, iteration: int, tools_schema: list[dict[str, Any]] | None
+    ) -> str | None:
+        """交付契约守卫:目标要求发出去/排日程/审批掉/导出,但没有任何对应动作。
+
+        只在目标句式明确、当前工具面确有同类工具、且模型已经做过至少一个成功
+        动作时触发(零动作档由证据空档守卫负责,不在这里重复拖轮次)。上限一次,
+        ``AGENT_TASK_CONTRACT_GUARD=off`` 可整体关闭。
+        """
+        if self._contract_nudges >= 1:
+            return None
+        if iteration >= self.max_iterations:
+            return None
+        if os.environ.get("AGENT_TASK_CONTRACT_GUARD", "").strip().lower() in {
+            "off",
+            "0",
+            "false",
+            "never",
+            "disabled",
+        }:
+            return None
+        goal = self._run_goal.strip()
+        if not goal:
+            return None
+        names = tool_names_of(tools_schema)
+        if not names:
+            return None
+        requirements = derive_requirements(goal, names)
+        if not requirements:
+            return None
+        executed = {name for name, _fingerprint in self._executed_tool_signatures}
+        if not executed:
+            return None
+        missing = missing_requirements(requirements, executed)
+        if not missing:
+            return None
+        logger.info(
+            "交付契约缺口: kinds=%s, executed=%s, iteration=%d",
+            ",".join(req.kind for req in missing),
+            ",".join(sorted(executed)[:6]),
+            iteration,
+        )
+        return build_contract_nudge(missing, executed)
 
     def _maybe_continuation_nudge(
         self,
@@ -7515,6 +7670,18 @@ class AgentLoopV2:
                         )
                         continue
 
+                    # 交付契约守卫(2026-12-11):目标明确要求"发出去/排日程/审批掉/
+                    # 导出成文件",模型做完了前半段却没有对应外部动作就收尾时补一轮。
+                    # 放在写意图之后:写文件已由上一道管住,本道只补"写完之后还要
+                    # 发/排/审/交付"的第二段。
+                    _contract_nudge = self._maybe_contract_nudge(i, tools_schema)
+                    if _contract_nudge is not None:
+                        messages.append({"role": "user", "content": _contract_nudge})
+                        self._contract_nudges += 1
+                        if self._contract_nudges == 1:
+                            self._force_tool_choice_retry = True
+                        continue
+
                     # Hook 引擎: message.receive(1-5 起经事件流层发射)
                     await self._events.message_receive(
                         session_id=self._session_id or "",
@@ -10420,6 +10587,15 @@ class AgentLoopV2:
                         error_type="invalid_arguments",
                     )
 
+        # 写操作幂等(2026-12-11):同一 run 内完全相同的写调用已成功执行过,
+        # 直接回放首次结果,不再执行第二次。位置在无进展/意图/只读守卫之前:
+        # 回放不是新的写动作,不该被"这一轮只让查"拦成 doom loop;模型看到
+        # `duplicate_skipped=true` 后能接着做下一步。
+        _idempotent_replay = self._replay_duplicate_write(tc)
+        if _idempotent_replay is not None:
+            self._trace_result_ready(tc)
+            return _idempotent_replay
+
         # 无进展收敛(2026-12-09):同一工具同一组参数已连续返回相同结果时,
         # 第 N+1 次直接拦下并回替代路径,不再白烧一轮预算。位置在一切审批/守卫
         # 之前:拦的是"重复动作",不是"危险动作",不需要用户看见。
@@ -11296,6 +11472,8 @@ class AgentLoopV2:
                     # 无进展收敛账本:只有真正成功的终态结果才记账;失败/仍在跑
                     # 都在 _note_tool_progress 里清零。
                     self._note_tool_progress(tc, _final_result)
+                    # 幂等台账:成功写调用记下,同 run 内完全相同的下一次直接回放。
+                    self._remember_idempotent_result(tc, _final_result)
                     # 动态装载(2026-12-09):检索命中高危候选后装进下一轮工具面,
                     # 否则模型只能看到名字、无法按真名直接调用(高危禁止走 invoke_tool)。
                     if tc.name in _TOOL_DISCOVERY_TOOLS:
@@ -11451,7 +11629,7 @@ class AgentLoopV2:
         """
         if not self._readonly_turn_guard or not self._turn_is_read_only:
             return None
-        if not _MUTATION_TOOL_RE.search(tc.name):
+        if not is_mutating_tool(tc.name):
             return None
         return (
             f"本轮用户只要求查看/查询,但调用了写动作 {tc.name};已拦下不执行。"

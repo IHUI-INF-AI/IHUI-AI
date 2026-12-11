@@ -43,6 +43,10 @@ def provider_config(provider: str) -> dict[str, Any]:
 
 def chat(config: dict[str, Any], model: str, prompt: str, max_tokens: int = 1024) -> tuple[str, dict[str, Any]]:
     url = config["api_base"].rstrip("/") + "/chat/completions"
+    # 本机注册表残留代理已停；默认 trust_env 会把请求打到 127.0.0.1:7897
+    # 并 ConnectError，评测会把"网络被代理劫持"误记成"模型选错"。
+    session = requests.Session()
+    session.trust_env = False
     payload = {
         "model": model,
         "messages": [
@@ -53,7 +57,7 @@ def chat(config: dict[str, Any], model: str, prompt: str, max_tokens: int = 1024
         "max_tokens": max_tokens,
     }
     for attempt in range(5):
-        response = requests.post(
+        response = session.post(
             url,
             headers={"Authorization": f"Bearer {config['api_key']}", "Content-Type": "application/json"},
             json=payload,

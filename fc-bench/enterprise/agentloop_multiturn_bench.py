@@ -709,7 +709,10 @@ class OllamaLLM:
         tool_payload = self._tool_payload(tools)
         if tool_payload:
             body["tools"] = tool_payload
-        async with httpx.AsyncClient(timeout=240) as client:
+        # trust_env=False:本机注册表残留 127.0.0.1:7897 代理(代理已停),
+        # httpx 默认读环境代理 ⇒ 每次调用都 ConnectError,基准会把"网络被代理
+        # 劫持"误记成"模型不调工具"。2026-12-11 实测全部 11 回合因此 0 分。
+        async with httpx.AsyncClient(timeout=240, trust_env=False) as client:
             response = await client.post(f"{OLLAMA_BASE}/api/chat", json=body)
         if response.status_code != 200:
             raise RuntimeError(f"ollama_http_{response.status_code}: {response.text[:160]}")
@@ -811,7 +814,8 @@ class OpenAICompatLLM:
         last_error = ""
         response = None
         for attempt in range(4):
-            async with httpx.AsyncClient(timeout=300) as client:
+            # 同 OllamaLLM:绕过系统残留代理,否则外部通道全部 ConnectError。
+            async with httpx.AsyncClient(timeout=300, trust_env=False) as client:
                 response = await client.post(
                     f"{self.base_url}/chat/completions", json=body, headers=headers
                 )

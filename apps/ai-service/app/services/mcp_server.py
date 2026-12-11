@@ -15608,7 +15608,12 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="context_recall",
-        description="语义回捞被上下文压缩丢弃的旧消息(只读)",
+        description=(
+            "语义回捞被上下文压缩丢弃的旧消息（只读）。何时用：当前窗口看不到、"
+            "但你记得“之前提过”的旧约束/旧数字/旧决定；或压缩事件后需要原文核对。"
+            "不要用：查最近消息（直接看历史）、查知识库（用 search_knowledge）。"
+            "示例：query=“上次定的预算是多少”。返回命中的旧消息片段与相似度。"
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -15744,7 +15749,11 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="list_files",
-        description="列出目录内容(返回子项名称/类型/大小;路径必须在工作区白名单内)",
+        description=(
+            "列出目录第一层内容(子项名称/类型/大小;路径必须在工作区白名单内)。"
+            "何时用:开工前确认文件是否存在、找入口文件;不要用:读文件正文(用 read_file)、"
+            "递归找文件(用 file_search)。返回 ok/path/items。"
+        ),
         input_schema={
             "type": "object",
             "properties": {"path": {"type": "string", "description": f"目录绝对或相对路径,默认当前目录;{_CONTEXT_URI_HINT}"}},
@@ -15829,7 +15838,11 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="file_edit",
-        description="精细编辑文件:精确替换 old_string 为 new_string,带 conflict 检测",
+        description=(
+            "精细编辑已存在的文件:把 old_string 精确替换为 new_string,带唯一匹配/冲突检测。"
+            "何时用:改现有文件的一小段;不要用:新建文件(用 write_file)、整文件重写。"
+            "先 read_file 看到原文再传 old_string;多处同样文本且都要改时置 replace_all=true。"
+        ),
         input_schema={
             "type": "object",
             "required": ["file_path", "old_string", "new_string"],
@@ -16019,7 +16032,12 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="web_search",
-        description="网页搜索(复用 DuckDuckGo Lite HTML,无 API key)。支持 1-10 个 queries 并发检索并按 URL 去重合并",
+        description=(
+            "联网网页搜索(DuckDuckGo Lite,无 API key):给 query 单查或 queries 并发查,"
+            "结果按 URL 去重合并。何时用:需要最新公开信息、竞品/政策/新闻;"
+            "不要用:已知具体网址(用 fetch_url)、查本机文件(用 file_search)。"
+            "返回每条结果的标题/URL/摘要,摘要只作线索,关键事实再 fetch_url 核对原文。"
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -16050,7 +16068,11 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="search_web",
-        description="DuckDuckGo Lite 搜索(支持 query 单查询或 queries 多查询并发合并)",
+        description=(
+            "DuckDuckGo Lite 搜索(兼容旧名):能力与 web_search 同源,支持 query 单查或 "
+            "queries 多查并发合并。新代码优先用 web_search;本工具保留给旧调用方。"
+            "不要用:已知网址(fetch_url)、本机文件(file_search)。"
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -16094,7 +16116,12 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="file_search",
-        description="搜索文件内容(真实文件系统搜索,支持文件名 glob + 内容关键词)",
+        description=(
+            "在真实文件系统里搜文件名/文件内容。何时用：找文件位置、找某段代码或文案"
+            "落在哪个文件。不要用：语义代码检索用 search_codebase；看目录结构用 "
+            "list_files/render_repo_tree。示例："
+            "{\"query\":\"function call\",\"path\":\"apps/ai-service\",\"pattern\":\"*.py\"}。"
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -16147,7 +16174,12 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="db_query",
-        description="数据库只读查询(真实 postgres,仅允许 SELECT/WITH,参数化 + 超时 + 行数限制)",
+        description=(
+            "对真实 Postgres 跑只读 SQL（仅 SELECT/WITH，参数化 + 超时 + 行数上限）。"
+            "何时用：需要业务库的精确统计/明细。不要用：写库走对应业务工具；"
+            "不知道表结构先查 information_schema。示例："
+            "{\"sql\":\"SELECT count(*) FROM tickets WHERE status=$1\",\"params\":[\"open\"]}。"
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -16161,7 +16193,11 @@ _TOOLS: list[MCPTool] = [
     # ===== AI 自动控制浏览器(12 个,由 extension 端执行)=====
     MCPTool(
         name="browser_screenshot",
-        description="浏览器截图(chrome.tabs.captureVisibleTab,返回 base64 PNG)",
+        description=(
+            "截当前浏览器标签页（返回 base64 PNG）。何时用：需要视觉确认布局/弹窗/渲染，"
+            "或点击前确认目标。不要用：只取文本（browser_extract_dom）；截系统桌面用 "
+            "computer_screenshot_screen。area=element 时给 selector。"
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -16172,7 +16208,12 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="browser_click_element",
-        description="点击浏览器页面元素(CSS 选择器定位)",
+        description=(
+            "点击浏览器页面元素（CSS 选择器定位）。何时用：展开菜单、提交表单、翻页。"
+            "不要用：只想读内容（用 browser_extract_dom）；元素还没出现先 "
+            "browser_wait_for_element；点击前先截图确认目标。示例："
+            "{\"selector\":\"button[type=submit]\"}。"
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -16185,7 +16226,12 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="browser_type_text",
-        description="在浏览器输入框输入文本(CSS 选择器定位)",
+        description=(
+            "向浏览器输入框输入文本（CSS 选择器定位）。何时用：搜索框、登录/业务表单填写。"
+            "不要用：读输入框现有值（用 browser_get_attribute 取 value）。clear=true "
+            "先清空；delay 用于触发前端防抖。示例："
+            "{\"selector\":\"input[name=q]\",\"text\":\"长春天气\"}。"
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -16224,7 +16270,11 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="browser_navigate",
-        description="浏览器导航到指定 URL",
+        description=(
+            "浏览器打开指定 URL。何时用：需要进入新页面、站内跳转、后续要点击/截图。"
+            "不要用：只要正文优先 fetch_url（不用浏览器，更省）；已打开页面直接 "
+            "browser_extract_dom。示例：{\"url\":\"https://example.com\"}。"
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -16443,8 +16493,9 @@ _TOOLS: list[MCPTool] = [
     MCPTool(
         name="get_diagnostics",
         description=(
-            "读取某文件的语言服务诊断(错误/警告/提示 + 行号列号)。"
-            "编辑后用它在同一份判据下自检,不必先跑完整构建。"
+            "读取某文件的语言服务诊断（错误/警告/提示 + 行号列号）。何时用：编辑后用"
+            "同一份判据自检，不必先跑完整构建；定位类型/语法错误。不要用：需要跑测试"
+            "（generate_test）或命令输出（run_command）。"
         ),
         input_schema={
             "type": "object",
@@ -16464,7 +16515,11 @@ _TOOLS: list[MCPTool] = [
     # ===== AI 自动控制电脑(10 个,由 desktop 端 Tauri 执行)=====
     MCPTool(
         name="computer_screenshot_screen",
-        description="电脑截屏(返回 base64 PNG,支持多显示器 + 区域截取)",
+        description=(
+            "截当前电脑屏幕（返回 base64 PNG，支持多显示器 + 区域截取）。何时用："
+            "需要看桌面应用、浏览器之外的窗口，或确认鼠标点击位置。不要用：截网页用 "
+            "browser_screenshot；只读窗口标题用 computer_active_window。"
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -17338,8 +17393,9 @@ _TOOLS: list[MCPTool] = [
     MCPTool(
         name="summarize_artifacts",
         description=(
-            "聚合当前会话的 plans/sources/artifacts/tool_calls。"
-            "纯本地缓存读取(进程内,重启即丢),不调外部 API。所有用户可用。"
+            "聚合当前会话的 plans/sources/artifacts/tool_calls。何时用：收尾汇报、"
+            "交接、避免重复读文件。不要用：跨会话检索（session_search）；进程重启后"
+            "缓存为空。纯本地缓存读取，不调外部 API。所有用户可用。"
         ),
         input_schema={
             "type": "object",
@@ -17400,9 +17456,10 @@ _TOOLS: list[MCPTool] = [
     MCPTool(
         name="schedule_task",
         description=(
-            "调度定时任务(once/recurring)。"
-            "仅记录到进程内任务列表,需 ai-service 后台 worker 启动才会自动执行。"
-            "admin 专属工具。"
+            "创建定时/周期任务（once/recurring）。何时用：用户明确说“每天/每周/到点”"
+            "要自动执行。不要用：一次性提醒用 schedule_wakeup；查看已有任务用 "
+            "list_scheduled_tasks。仅登记到进程内任务列表，需 ai-service 后台 worker "
+            "启动才会执行；admin 专属。"
         ),
         input_schema={
             "type": "object",
@@ -19685,7 +19742,11 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="todo_read",
-        description="读回本会话当前任务板(按会话隔离、2 小时滑动过期)。",
+        description=(
+            "读回本会话当前任务板（按会话隔离、2 小时滑动过期）。何时用：多步任务"
+            "开始/续跑前确认进度，避免重复做。不要用：写任务板用 todo_write；"
+            "跨会话任务用 schedule_task。示例：{}。"
+        ),
         input_schema={
             "type": "object",
             "properties": {},

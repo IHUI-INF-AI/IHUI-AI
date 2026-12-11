@@ -33,7 +33,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from .tool_approval_descriptor import OPERATION_SCOPES, _classify_scope
+from .tool_approval_descriptor import OPERATION_SCOPES, _classify_scope, is_mutating_tool
 
 # ---------------------------------------------------------------------------
 # 封闭集(新增值必须同时在这里登记,避免自由字符串漂移)
@@ -134,8 +134,12 @@ def describe_tool_scope(
 
     `read_only_hint` 只认 MCP 注解的 True 值(`app/core/mcp_tool_approval.py`
     的 `ToolAnnotations.read_only_hint`);缺失 / None / False 一律不减免 ——
-    "注解没说是只读"不等于只读。`other`(含未知 MCP 工具)按副作用面处理,
-    与审批链的保守方向一致:不确定时不静默重复执行。
+    "注解没说是只读"不等于只读。
+
+    业务工具(scope=other)不再一律按副作用面处理:2026-12-11 起用
+    `tool_approval_descriptor.is_mutating_tool` 的读写元数据判定，`list_schedule`
+    这类查询工具不会被当成写动作；浏览器/桌面动作仍按副作用面处理，避免
+    只读轮里悄悄点按钮。执行/网络/数据库作用域保持保守，仍按副作用面。
     """
     scope = _classify_scope(tool_name)
     if scope not in OPERATION_SCOPES:
@@ -143,6 +147,8 @@ def describe_tool_scope(
     mutating = True
     if read_only_hint is True or scope in _READ_ONLY_SCOPES:
         mutating = False
+    elif scope == "other" and not tool_name.startswith(("computer_", "browser_")):
+        mutating = is_mutating_tool(tool_name)
     return ToolScope(scope=scope, mutating=mutating)
 
 

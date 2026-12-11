@@ -86,4 +86,48 @@ def test_write_verb_in_read_request_is_respected() -> None:
     """“把结果写到文件里”是写请求,不能被误判成只读轮。"""
     loop = _loop("查一下库存,把结果写到文件里。")
     assert loop._turn_is_read_only is False
+
+
+def test_list_schedule_is_read_not_write() -> None:
+    """`list_schedule` 名字带 schedule,但它是查询;旧正则误伤导致 32 回合长链 doom loop。"""
+    loop = _loop("列一下我的日程。")
+    assert loop._turn_is_read_only is True
+    assert loop._readonly_turn_block(_tc("list_schedule")) is None
+
+
+def test_schedule_task_is_still_blocked_on_read_only_turn() -> None:
+    """真正写日程的工具仍要拦,不能因为修误伤把写面一起放掉。"""
+    loop = _loop("列一下我的日程。")
+    reason = loop._readonly_turn_block(_tc("schedule_task"))
+    assert reason is not None
+    assert "schedule_task" in reason
+
+
+def test_publish_and_workbook_read_family_allowed() -> None:
+    """发布/表格/待办/控制台的只读族不能被名字里的 publish/workbook 吓成写动作。"""
+    loop = _loop("看看有哪些发布账号和表格范围,再看看待办和控制台。")
+    assert loop._turn_is_read_only is True
+    for name in (
+        "list_publish_accounts",
+        "get_publish_stats",
+        "workbook_read_range",
+        "workbook_open",
+        "file_search",
+        "investigate_codebase",
+        "publish_preflight",
+        "hr_insurance_readiness",
+        "todo_read",
+        "browser_console_messages",
+        "bg_task_status",
+        "workflow_instance_status",
+    ):
+        assert loop._readonly_turn_block(_tc(name)) is None, name
+
+
+def test_business_write_family_still_blocked() -> None:
+    loop = _loop("看看这个会话里有什么。")
+    assert loop._turn_is_read_only is True
+    for name in ("send_to_session", "create_ticket", "write_file", "update_document"):
+        assert loop._readonly_turn_block(_tc(name)) is not None, name
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
