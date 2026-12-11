@@ -357,7 +357,7 @@ fi
 # 范围:只判分支引用(refs/heads/*)。纯 tag 推送已在上面 exit;tag 指向的提交由祖先判据
 #   约束为 origin/main 的祖先(备份 tag 命名空间除外)⇒ 不引入未审提交。
 # 三态:0 = 区间面无生成物;1 = 检出生成物,阻断;2 = 取不到区间面(不报绿,阻断)。
-# 应急:HUSKY_SKIP_STAGED_ARTIFACTS=1(与提交侧同一开关,仅判据确有误报时按)。
+# 应急:HUSKY_SKIP_STAGED_ARTIFACTS=1(与提交侧同一开关,仅判据确有误报时按;2026-12-11 补接线)。
 _art_args=""
 _art_ref_n=0
 _art_undetermined=0
@@ -394,9 +394,14 @@ while IFS=' ' read -r _a_lref _a_lsha _a_rref _a_rsha; do
 done <<EOF
 $PUSH_REFS
 EOF
+if [ "${HUSKY_SKIP_STAGED_ARTIFACTS:-}" = "1" ]; then
+  printf '%s\n' "⚠️ HUSKY_SKIP_STAGED_ARTIFACTS=1 ⇒ 本次跳过生成物拦截(应急开关已按,仅限判据误报时)" >&2
+  _art_ref_n=0
+fi
 if [ "$_art_ref_n" -gt 0 ] && [ -n "$_art_args" ]; then
   # 逐词拆开是刻意:每个 `--rev <range>` 是一对参数(range 内无空格)
-  wscript //nologo scripts/hook-run-hidden.vbs pre-push-artifacts scripts/check-staged-artifacts.mjs $_art_args
+  # wscript 在 Git Bash 的 PATH 里不可见(实测 exit 127 = command not found),必须用系统绝对路径。
+  "${SYSTEMROOT:-C:/Windows}/System32/wscript.exe" //nologo scripts/hook-run-hidden.vbs pre-push-artifacts scripts/check-staged-artifacts.mjs $_art_args
   _art_rc=$?
   if [ "$_art_rc" -eq 1 ]; then
     tail -40 .ihui-agent/state/hook-logs/pre-push-artifacts.log >&2 || true

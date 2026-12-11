@@ -53,7 +53,7 @@ vi.mock('@/lib/sso-desktop-bridge', () => ({ rememberSsoEmbeddedWindow: vi.fn() 
 vi.mock('@ihui/shared', () => ({
   buildSsoLoginUrl: () => 'https://example.test/sso/login',
   SSO_CLIENT_IDS: { DESKTOP: 'desktop', WEB: 'web' },
-  WEB_BASE: 'https://aizhs.top',
+  WEB_BASE: 'https://www.aizhs.top',
 }))
 vi.mock('@/hooks/use-desktop', () => ({ useDesktop: () => ({ isDesktop: false }) }))
 vi.mock('@/hooks/use-media-query', () => ({ useIsMobile: () => false }))
