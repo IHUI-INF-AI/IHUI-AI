@@ -101,6 +101,8 @@ export function I18nProvider({
 }) {
   const locale = useLanguageStore((s) => s.locale)
   const setInitialized = useLanguageStore((s) => s.setInitialized)
+  // 提前取(原在下方 <title> 覆写段声明):<html lang> 同步 effect 也要判 /en 路由
+  const pathname = usePathname()
 
   // 标记初始化完成(供需要等待 i18n 就绪的客户端逻辑使用)
   useEffect(() => {
@@ -110,12 +112,15 @@ export function I18nProvider({
   // 语言切换后同步 <html lang>:app/layout.tsx:219 服务端恒写 'zh-CN'(语言已改为客户端驱动),
   // 而 `document.documentElement.lang` 是 5+ 处取词口径的真值源(number-format.ts:23 与
   // ai-news 4 个组件都读它),不同步则英文界面仍按 zh-CN 格式化数字、AT 也读错语种。
+  // 2026-12-11:/en 独立英文路由组强制 lang=en —— 干净访客的 store 默认 zh-CN,
+  // 若照 store 覆盖,英文页 <html lang> 会在 hydration 后从 en 翻回 zh-CN(实测 2.5s 后翻转)。
   useEffect(() => {
-    document.documentElement.lang = locale
+    const isEnRoute = !!pathname && (pathname === '/en' || pathname.startsWith('/en/'))
+    document.documentElement.lang = isEnRoute ? 'en' : locale
     // 同步补写 cookie:用户清过 cookie 但留着 localStorage 偏好时,只改 DOM 会让下一次
     // SSR 又退回 zh-CN(闪烁一次)。每次挂载都把 store 真值镜像回去,SSR 与客户端才收敛。
     writeLocaleCookie(locale)
-  }, [locale])
+  }, [locale, pathname])
 
   // 2026-09-06 产品名本地化(用户决策:中文→智汇AI,其他→IHUI AI)。
   // 仅桌面端(Tauri)同步窗口标题与 document.title;web 端 SEO 标题由 Next metadata 管理,不动。
@@ -180,7 +185,6 @@ export function I18nProvider({
   }, [locale, messages])
 
   // 重点页 <title> 按语言覆写(非 Tauri、非中文偏好、精确匹配才动)
-  const pathname = usePathname()
   useEffect(() => {
     if (isTauri() || locale.startsWith('zh') || !pathname) return
     // 容错尾斜杠;messages 变化后重跑 —— 服务端直出前首帧 messages 可能是 ZH_CN

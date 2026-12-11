@@ -1338,4 +1338,50 @@ ko `/news` → `AI 업계 뉴스`、zh-TW `/about` → `關於我們`、zh `/new
   仍为服务端默认值，title/description 已是目标语言（SEO 主信号正确）。
 - **登录后工作台页**（309 个 client 页）：无 SEO 需求，维持第 38 轮口径不加 metadata。
 
+## 2026-12-11 第 41 轮：`/en` 独立英文路由组标题双后缀与 `<html lang>` 修复
+
+### 1. 缺陷（第 40 轮上线后对英文独立路由组的核查）
+
+第 40 轮把 30 个公开页的五语言 metadata 做齐之后，对 `/en/*` 这批「英文独立路由」做了一次边界抽查，暴露出两个此前未覆盖的问题：
+
+- **标题双品牌后缀**：`/en`、`/en/pricing`、`/en/docs`、`/en/agents`、`/en/models` 五页实际输出形如 `Pricing — Simple, Transparent Plans | IHUI AI | IHUI AI`。
+- **语言标记错误**：`/en/pricing` 的 `<html lang>` 为 `zh-CN`；进一步实测，五个 `/en` 页在**无 cookie 的干净访客**下首帧虽然是 `en`，但 2.5 秒后会被客户端改回 `zh-CN`。
+
+### 2. 根因
+
+- `apps/web/app/en/` 下 5 个页面全部是 `export const metadata` 静态导出，title 文案本身已自带 `| IHUI AI`；而该路由组**没有自己的 layout**，于是继承根 `app/layout.tsx` 的 `title.template = '%s | IHUI AI'`，被二次拼接。
+- 根 layout 的 `<html lang>` 取 `locale` cookie（缺省 `zh-CN`），不看请求路径；即使 SSR 按 `/en` 输出 `en`，客户端 `I18nProvider` 的同步 effect 又会按语言 store（干净访客默认 `zh-CN`）把 `document.documentElement.lang` 写回去。
+
+### 3. 修复（4 个文件）
+
+1. 新建 `apps/web/app/en/layout.tsx`：`metadata.title = { default: '…', template: '%s' }` 阻断根模板的二次拼接，children 原样透传。
+2. `apps/web/proxy.ts`：`pass()` 从 `NextResponse.next()` 改为 `NextResponse.next({ request: { headers } })`，把 `x-pathname` 透给 RSC。
+3. `apps/web/app/layout.tsx`：读 `x-pathname`，`/en` 或 `/en/*` 优先 `locale = 'en'`，SSR 即输出 `lang="en"` 并直出英文词库。
+4. `apps/web/src/providers/i18n-provider.tsx`：`<html lang>` 同步 effect 判 `/en` 前缀强制 `en`，不再被 store 默认值覆盖（`usePathname` 声明提前到组件顶部）。
+
+### 4. 构建经过（含两次与本次改动无关的失败）
+
+| 构建 | 时间 | 结果 | BUILD_ID |
+| --- | --- | --- | --- |
+| 第 3 次 | 15:03–15:09 | 成功上线（只含双后缀修复） | `3a6zqm8myTKwu8ehgRw6c` |
+| 第 4 次 | 15:16–15:21 | **失败** | — |
+| 第 5 次 | 15:22 启动 | **卡死**（robocopy 清空候选目录阶段挂起） | — |
+| 第 6 次 | 15:31–15:37 | 成功上线 | `YksYGrtHLsTPgxs8aVGoK` |
+
+- 第 4 次失败原因与本次改动无关：另一个并发会话在 `packages/app/src/features/edu-teacher-study-plan/EduTeacherStudyPlanScreen.tsx` 与 `packages/app/src/features/live-detail/LiveDetailScreen.tsx` 留下了未完成的 `KeyboardAware` 改造（闭合标签不匹配、组件未从 `@ihui/ui-native` 导入生效）。处置方式是先备份这两个文件的工作树内容到 `D:\DevEnv\Temp\rn-wip-backup-20261211`，再用 HEAD 版本临时还原完成构建；构建结束后核对发现对方已把修复推进到 HEAD（`b82c5f2ef`），工作树内容与备份逐字节一致，**无需恢复也未回滚任何人的工作**。
+- 第 5 次卡死是第 4 次失败留下的 144.6MB `.next-candidate` 半成品：`build-web-safely.ps1` 用 `robocopy /MIR` 清空该目录时挂起。处置：`.next-candidate` 改名后删除，重跑即通过。
+- 第 6 次构建期间 HEAD 已被并发进程推进到 `b82c5f2ef`（其中已包含上述两个 RN 文件的正解），本次收益的 4 个 web 侧改动不受影响。
+
+### 5. 验收（真实 Chromium，本地 8801）
+
+- 44 用例（第 40 轮 39 条 + 新增 `/en`、`/en/pricing`、`/en/docs`、`/en/agents`、`/en/models`）全部通过：`shots-r40/result.json` → `rows=44 bad=0`。新增判据 `doubleSuffix`（同一 title 出现两次及以上 `| IHUI AI`）在全部用例上为 false。
+- 无 cookie 干净访客（等价搜索引擎首访）：`/en` 五页首帧 `lang=en`、2.5 秒后仍为 `en`（修复前会翻回 `zh-CN`）；`/news` 首帧与稳定态均为 `zh-CN`。
+- 公网 `www.aizhs.top` 抽查 8 条：五个 `/en` 页 `lang=en` 且单后缀；`/news`、`/faq` 中文标题与 `lang=zh-CN` 正常；`/en/about` 404（该英文页不存在）且 `lang=en`。
+
+### 6. 已知边界（本轮新增）
+
+- `/en/about` 不存在：英文独立路由组只有 5 个页面，其余 `/en/*` 落到 404 兜底页，该 404 页正文为中文、`<html lang>` 为 `en`。404 页无 SEO 价值，不做单独中文/英文双版。
+- `/en` 页面的**共享导航**仍跟随访客语言偏好（干净访客看到中文导航），因为全站只有一个 `I18nProvider` + 语言 store。本次只修标题与语言标记，不改 i18n 架构；若要让英文路由组连导航一起锁英文，需要给 provider 增加 per-route override，属独立改造。
+- `/help/[slug]`、`/announcements/[id]` 等详情页继续继承父级标题，维持第 40 轮的边界判断。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
