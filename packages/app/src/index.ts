@@ -641,6 +641,11 @@ export type { SegmentedTabItem, SegmentedTabsProps } from './components'
 
 export { tokens, lightTokens, darkTokens, getTokens } from './theme/tokens'
 export type { AppTokens, AppThemeMode, AppThemeTokens } from './theme/tokens'
+export {
+  AppColorSchemeContext,
+  AppColorSchemeProvider,
+  useAppColorScheme,
+} from './theme/color-scheme'
 
 export type {
   TFunction,
