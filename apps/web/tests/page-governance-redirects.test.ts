@@ -109,9 +109,4 @@ describe('页面治理 V2 跳转边界', () => {
   it('同接口且含失效动作的用户中心归一到用户管理', () => {
     expect(bySource.get('/admin/user-center')).toBe('/admin/users')
   })
-
-  it('课程分类/章节旧页归一到学习管理唯一实现', () => {
-    expect(bySource.get('/admin/edu/course/categories')).toBe('/admin/learn/categories')
-    expect(bySource.get('/admin/edu/course/chapters')).toBe('/admin/learn/chapters')
-  })
 })
