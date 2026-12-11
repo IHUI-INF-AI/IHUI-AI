@@ -21302,7 +21302,6 @@
     "forge": "파이프라인",
     "moreGroupLabel": "더보기",
     "marketShort": "Market",
-    "aiWorldFavorites": "AI 월드 즐겨찾기",
     "membershipNavAria": "멤버십 및 요금",
     "membershipCenter": "멤버십 및 요금",
     "membershipPricing": "멤버십 요금",
@@ -33607,8 +33606,6 @@
   "toolsPage": {
     "title": "도구 센터",
     "subtitle": "플랫폼이 제공하는 다양한 도구를 이용해 보세요",
-    "pdfDesc": "PDF 병합·분할·워터마크를 브라우저에서 처리",
-    "sttDesc": "녹음을 다국어로 텍스트 변환하고 자막 내보내기 지원",
     "empty": "도구가 없습니다",
     "categoryAi": "AI 도구",
     "categoryDev": "개발 도구",

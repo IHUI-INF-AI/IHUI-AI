@@ -2333,12 +2333,7 @@
     "lifetime": "终身有效"
   },
   "vip": {
-    "enterprise": {
-      "title": "企业版 · 团队 / 席位方案",
-      "desc": "免费企业诊断（30 分钟线上）｜私有知识库 + 专属交付",
-      "points": "年费方案与席位报价按团队规模定，支持私有化部署",
-      "action": "了解企业方案"
-    },
+    "enterprise": {},
     "benefitList": {
       "unlimitedChat": "无限对话",
       "exclusiveModel": "专属模型",
