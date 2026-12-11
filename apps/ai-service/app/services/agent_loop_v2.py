@@ -3823,6 +3823,9 @@ class AgentLoopV2:
         self._tool_idempotency = {}
         self._multi_action_nudges = 0
         self._contract_nudges = 0
+        self._verification_nudges = 0
+        self._verify_events: list[tuple[int, str, str, str, str]] = []
+        self._verify_event_seq = 0
         self._write_intent_nudges = 0
         self._evidence_gap_nudges = 0
         self._continuation_nudges = 0
@@ -4184,6 +4187,45 @@ class AgentLoopV2:
             # 一个动作都没做 ⇒ 纯问答/空谈,交给首轮低信号守卫,不在这里拖轮次。
             return None
         return build_write_intent_nudge(goal, self._executed_tool_signatures)
+
+    def _maybe_verification_nudge(self, iteration: int) -> str | None:
+        """收尾前对账:写工具回执 fail/suspect 且后来没有 pass,补一轮修复。
+
+        与交付契约的分界:契约管"有没有做",本层管"做了但回执说没成/证据不足"。
+        只认 is_mutating_tool,且跳过审批拒绝/只读轮拦截等有意拒绝。上限一次。
+        """
+        if self._verification_nudges >= 1:
+            return None
+        if iteration >= self.max_iterations:
+            return None
+        if os.environ.get("AGENT_TOOL_VERIFICATION_GUARD", "").strip().lower() in {
+            "off",
+            "0",
+            "false",
+            "never",
+            "disabled",
+        }:
+            return None
+        from .tool_result_verifier import unresolved_verdicts  # noqa: PLC0415
+
+        unresolved = unresolved_verdicts(self._verify_events)
+        if not unresolved:
+            return None
+        self._verification_nudges += 1
+        lines = [
+            f"{tool}（{verdict}: {reason or '回执证据不足'}）"
+            for tool, verdict, reason, _hint in unresolved[:3]
+        ]
+        hints = "；".join(
+            hint for _tool, _verdict, _reason, hint in unresolved[:3] if hint
+        )
+        return (
+            "[编排层校验] 下列写操作的回执不足以证明已经成功:"
+            + "；".join(lines)
+            + "。请先回读现场/修正参数后重试"
+            + (f"（{hints}）" if hints else "")
+            + ";如果确实无法完成,直接说明卡点,不要宣称已经完成。"
+        )
 
     def _maybe_contract_nudge(
         self, iteration: int, tools_schema: list[dict[str, Any]] | None
@@ -7655,6 +7697,20 @@ class AgentLoopV2:
                             self._force_tool_choice_retry = True
                         continue
 
+                    # 工具回执终态校验(2026-12-11):写工具回执 fail/suspect 且后来没有
+                    # pass,不能凭模型一句"已完成"收尾;先补一轮修复/回读。
+                    _verify_nudge = self._maybe_verification_nudge(i)
+                    if _verify_nudge is not None:
+                        messages.append({"role": "user", "content": _verify_nudge})
+                        if self._verification_nudges == 1:
+                            self._force_tool_choice_retry = True
+                        logger.info(
+                            "工具回执终态未解决(fail/suspect),注入第 %d 次修复提示(iteration=%d)",
+                            self._verification_nudges,
+                            i,
+                        )
+                        continue
+
                     # 写意图收尾守卫(2026-12-04):读一遍就收尾的写任务不记 completed。
                     _write_nudge = self._maybe_write_intent_nudge(i, tools_schema)
                     if _write_nudge is not None:
@@ -9488,7 +9544,51 @@ class AgentLoopV2:
             return tool_results
         from .tool_result_verifier import verify_tool_results  # noqa: PLC0415 - 惰性导入避免循环
 
-        return verify_tool_results(tool_calls, tool_results)
+        verified = verify_tool_results(tool_calls, tool_results)
+        self._record_verify_events(verified)
+        return verified
+
+    def _record_verify_events(self, tool_results: list[ToolResult]) -> None:
+        """把 verifier 的 fail/suspect/pass 记成时间线,供收尾前一次性对账。"""
+        intentional = {
+            "needs_explicit_intent",
+            "readonly_turn_blocked",
+            "approval_policy_deny",
+            "policy_denied",
+            "blocked",
+            "no_progress",
+        }
+        for tr in tool_results:
+            name = str(getattr(tr, "name", "") or "").strip()
+            if not name or not is_mutating_tool(name):
+                continue
+            if str(getattr(tr, "error_type", "") or "") in intentional:
+                continue
+            payload = getattr(tr, "result", None)
+            verdict: dict[str, Any] | None = None
+            if isinstance(payload, dict):
+                raw = payload.get("_verify")
+                if isinstance(raw, dict):
+                    verdict = raw
+            state = str((verdict or {}).get("verdict") or "").strip().lower()
+            if state in {"fail", "suspect"}:
+                self._verify_event_seq += 1
+                self._verify_events.append(
+                    (
+                        self._verify_event_seq,
+                        name,
+                        state,
+                        str((verdict or {}).get("reason") or "")[:200],
+                        str((verdict or {}).get("hint") or "")[:240],
+                    )
+                )
+            elif isinstance(payload, dict) and not state:
+                # verifier 认为 pass 的写工具结果:同工具后续 pass 可清掉旧失败。
+                self._verify_event_seq += 1
+                self._verify_events.append(
+                    (self._verify_event_seq, name, "pass", "", "")
+                )
+
 
     def _inject_perception_context(
         self, tool_results: list[ToolResult], messages: list[dict[str, Any]]

@@ -26,6 +26,8 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
+from .tool_approval_descriptor import is_mutating_tool
+
 __all__ = [
     "ContractRequirement",
     "derive_requirements",
@@ -124,6 +126,34 @@ _TOOL_PATTERNS: dict[str, tuple[str, ...]] = {
     ),
 }
 
+# 通用写动作:用户明确要求"创建/提交/更新/删除某业务对象"时,不能只读一遍就收尾。
+# 与上面四类固定句式的区别:这里按"动词 + 对象"认,对象到工具族的映射只做窄片段匹配,
+# 且只认写工具(is_mutating_tool),避免 query_contract 之类读工具冒充完成。
+_WRITE_VERB = re.compile(
+    r"(创建|新建|建立|提交|发起|更新|修改|删除|移除|写入|录入|登记|上传|生成)"
+)
+_WRITE_OBJECTS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("文档", ("document", "doc")),
+    ("表格", ("spreadsheet", "sheet", "workbook")),
+    ("合同", ("contract",)),
+    ("工单", ("ticket",)),
+    ("报销", ("expense", "reimbursement")),
+    ("审批", ("approve", "approval", "review")),
+    ("日程", ("schedule", "event", "calendar")),
+    ("会议", ("schedule", "event", "calendar", "meeting")),
+    ("任务", ("task", "todo")),
+    ("记录", ("record", "db_", "database")),
+    ("数据", ("record", "db_", "database", "write")),
+    ("文件", ("file", "upload", "write_file")),
+    ("客户", ("customer",)),
+    ("订单", ("order",)),
+    ("库存", ("inventory",)),
+    ("报告", ("report",)),
+)
+_NEGATIVE_WRITE_CUE = re.compile(r"(不要|别|无需|不用|禁止|勿|不需要|别去)")
+_QUESTION_WRITE_CUE = re.compile(r"(怎么|如何|怎样|步骤|流程|教程|说明一下)")
+
+
 
 class ContractRequirement:
     """一条交付要求:kind + 人类可读说明 + 本工具面里命中的工具名。"""
@@ -156,6 +186,58 @@ def requirement_tool_names(
     return tuple(sorted(set(hits)))
 
 
+def _write_tool_names(text: str, available_tools: Iterable[str]) -> tuple[str, ...]:
+    """按目标里出现的业务对象,找可用的写工具;只认 is_mutating_tool。"""
+    mentioned = [
+        fragments
+        for obj, fragments in _WRITE_OBJECTS
+        if obj in text
+    ]
+    if not mentioned:
+        return ()
+    hits: set[str] = set()
+    for name in available_tools:
+        raw = str(name)
+        lowered = raw.lower()
+        if not is_mutating_tool(raw):
+            continue
+        if any(
+            any(fragment in lowered for fragment in fragments)
+            for fragments in mentioned
+        ):
+            hits.add(raw)
+    return tuple(sorted(hits))
+
+
+def _derive_write_requirement(
+    text: str, available_tools: Iterable[str]
+) -> ContractRequirement | None:
+    """从"动词 + 业务对象"派生一条通用写动作契约。
+
+    以下情况不触发,避免把咨询/否定/读操作误判成写任务:
+      - 问句/教程(怎么、如何、步骤、流程)出现在目标里;
+      - 动词前 8 个字内出现否定词(不要、别、无需...);
+      - 目标里没有可用的写工具。
+    """
+    names = tuple(str(name) for name in available_tools)
+    if not names:
+        return None
+    if _QUESTION_WRITE_CUE.search(text):
+        return None
+    for match in _WRITE_VERB.finditer(text):
+        prefix = text[max(0, match.start() - 8) : match.start()]
+        if _NEGATIVE_WRITE_CUE.search(prefix):
+            continue
+        tools = _write_tool_names(text, names)
+        if tools:
+            return ContractRequirement(
+                "write",
+                "把用户指定的业务对象真正创建/更新/提交",
+                tools,
+            )
+    return None
+
+
 def derive_requirements(
     goal: str, available_tools: Iterable[str] | None = None
 ) -> tuple[ContractRequirement, ...]:
@@ -177,6 +259,11 @@ def derive_requirements(
         if names and not tools:
             continue
         requirements.append(ContractRequirement(kind, label, tools))
+    write_requirement = _derive_write_requirement(text, names)
+    if write_requirement is not None:
+        covered = {tool for req in requirements for tool in req.tools}
+        if not set(write_requirement.tools).issubset(covered):
+            requirements.append(write_requirement)
     return tuple(requirements)
 
 
