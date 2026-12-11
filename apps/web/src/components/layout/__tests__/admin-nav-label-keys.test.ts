@@ -189,5 +189,35 @@ describe('ADMIN_NAV 标签键完整性(2026-10-19 根治)', () => {
       expect(hrefs, `${sibling} 应走页内标签,不再单列侧栏`).not.toContain(sibling)
     }
   })
+
+  it('⑥ 课程管理工作台:四个学习页都有页内入口,不再各自裸奔', () => {
+    const workspaceSrc = readFileSync(
+      join(REPO, 'apps/web/src/components/layout/admin-workspace-tabs.tsx'),
+      'utf8',
+    )
+    const learnStart = workspaceSrc.indexOf('export const LEARN_TABS')
+    const learnBlock = workspaceSrc.slice(
+      learnStart,
+      workspaceSrc.indexOf('const WORKSPACES', learnStart),
+    )
+    for (const href of [
+      '/admin/learn/chapters',
+      '/admin/learn/categories',
+      '/admin/learn/signups',
+      '/admin/learn/topic/category',
+    ]) {
+      expect(learnBlock, `${href} 应挂在课程管理标签里`).toContain(`href: '${href}'`)
+    }
+    const all = [...ADMIN_NAV, ...ADMIN_NAV_GROUPS.flatMap((group) => group.items)]
+    const hrefs = all.map((item) => item.href)
+    expect(hrefs.filter((href) => href === '/admin/learn/chapters')).toHaveLength(1)
+    for (const sibling of [
+      '/admin/learn/categories',
+      '/admin/learn/signups',
+      '/admin/learn/topic/category',
+    ]) {
+      expect(hrefs, `${sibling} 应走页内标签,不再单列侧栏`).not.toContain(sibling)
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

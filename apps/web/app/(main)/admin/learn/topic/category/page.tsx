@@ -6,12 +6,10 @@
 
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
-import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
   Button,
-  ChevronLeft,
   Dialog,
   DialogContent,
   DialogFooter,
@@ -263,12 +261,6 @@ export default function AdminLearnTopicCategoryPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/admin/learn">
-            <ChevronLeft className="h-4 w-4" />
-            返回学习管理
-          </Link>
-        </Button>
         <SearchInput
           value={search}
           onChange={(e) => setSearch(e.target.value)}
