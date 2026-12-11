@@ -7,11 +7,12 @@
  *
  * 六个输入行与聚焦态描边从抽屉原样抽出，宿主只负责滚动容器与底部按钮。
  */
-import { ScrollView, Text, TextInput } from 'react-native'
+import { ScrollView, Text } from 'react-native'
 import type { createMasterStyles } from './master-styles'
 import type { getTokens } from '../../theme/tokens'
 import type { CreateForm } from './master-agent-create-form-model'
 
+import { Input } from '@ihui/ui-native'
 type MasterStyles = ReturnType<typeof createMasterStyles>
 type MasterTokens = ReturnType<typeof getTokens>
 
@@ -39,7 +40,8 @@ export function MasterAgentCreateFields({
       keyboardShouldPersistTaps="handled"
     >
           <Text style={styles.editorLabel}>显示名</Text>
-          <TextInput
+          <Input
+            plain
             style={[
               styles.editorInput,
               focusedField === 'displayName' ? styles.inputFocused : null,
@@ -54,7 +56,8 @@ export function MasterAgentCreateFields({
           />
 
           <Text style={styles.editorLabel}>一句话描述</Text>
-          <TextInput
+          <Input
+            plain
             style={[
               styles.editorInput,
               focusedField === 'description' ? styles.inputFocused : null,
@@ -69,7 +72,8 @@ export function MasterAgentCreateFields({
           />
 
           <Text style={styles.editorLabel}>系统提示词</Text>
-          <TextInput
+          <Input
+            plain
             style={[
               styles.editorInput,
               styles.editorPromptInput,
@@ -87,7 +91,8 @@ export function MasterAgentCreateFields({
           />
 
           <Text style={styles.editorLabel}>模型</Text>
-          <TextInput
+          <Input
+            plain
             style={[styles.editorInput, focusedField === 'model' ? styles.inputFocused : null]}
             value={form.model}
             onChangeText={(text) => patch('model', text)}
@@ -100,7 +105,8 @@ export function MasterAgentCreateFields({
           />
 
           <Text style={styles.editorLabel}>工具（逗号分隔，可留空）</Text>
-          <TextInput
+          <Input
+            plain
             style={[styles.editorInput, focusedField === 'tools' ? styles.inputFocused : null]}
             value={form.tools}
             onChangeText={(text) => patch('tools', text)}
@@ -113,7 +119,8 @@ export function MasterAgentCreateFields({
           />
 
           <Text style={styles.editorLabel}>技能（逗号分隔，可留空）</Text>
-          <TextInput
+          <Input
+            plain
             style={[styles.editorInput, focusedField === 'skills' ? styles.inputFocused : null]}
             value={form.skills}
             onChangeText={(text) => patch('skills', text)}
@@ -130,3 +137,4 @@ export function MasterAgentCreateFields({
     </ScrollView>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

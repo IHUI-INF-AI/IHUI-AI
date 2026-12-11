@@ -8,11 +8,12 @@
  * 五个输入行、接调度开关与错误行从抽屉原样抽出，抽屉只留加载态与底部按钮。
  */
 import { Check } from 'lucide-react-native'
-import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import type { createMasterStyles } from './master-styles'
 import type { getTokens } from '../../theme/tokens'
 import type { MasterAgentDraft } from './use-master-agents'
 
+import { Input } from '@ihui/ui-native'
 type MasterStyles = ReturnType<typeof createMasterStyles>
 type MasterTokens = ReturnType<typeof getTokens>
 
@@ -40,7 +41,8 @@ export function MasterAgentEditorFields({
             keyboardShouldPersistTaps="handled"
           >
             <Text style={styles.editorLabel}>显示名</Text>
-            <TextInput
+            <Input
+              plain
               style={[
                 styles.editorInput,
                 focusedField === 'displayName' ? styles.inputFocused : null,
@@ -55,7 +57,8 @@ export function MasterAgentEditorFields({
             />
 
             <Text style={styles.editorLabel}>一句话描述</Text>
-            <TextInput
+            <Input
+              plain
               style={[
                 styles.editorInput,
                 focusedField === 'description' ? styles.inputFocused : null,
@@ -70,7 +73,8 @@ export function MasterAgentEditorFields({
             />
 
             <Text style={styles.editorLabel}>系统提示词</Text>
-            <TextInput
+            <Input
+              plain
               style={[
                 styles.editorInput,
                 styles.editorPromptInput,
@@ -88,7 +92,8 @@ export function MasterAgentEditorFields({
             />
 
             <Text style={styles.editorLabel}>模型</Text>
-            <TextInput
+            <Input
+              plain
               style={[styles.editorInput, focusedField === 'model' ? styles.inputFocused : null]}
               value={form.model}
               onChangeText={(text) => patch('model', text)}
@@ -101,7 +106,8 @@ export function MasterAgentEditorFields({
             />
 
             <Text style={styles.editorLabel}>温度（0 到 2，越大越发散）</Text>
-            <TextInput
+            <Input
+              plain
               style={[
                 styles.editorInput,
                 focusedField === 'temperature' ? styles.inputFocused : null,
@@ -143,3 +149,4 @@ export function MasterAgentEditorFields({
           </ScrollView>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -12,16 +12,7 @@ import {
 } from '@ihui/design-tokens'
 
 import { useMemo, useState } from 'react'
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  FlatList,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-} from 'react-native'
+import { View, Text, TouchableOpacity, FlatList, RefreshControl, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { HelpListItem, HelpScreenProps } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
@@ -30,6 +21,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { filterHelpItems } from './filter-help-items'
 import { assertRequiredPort } from '../../host/ports'
 
+import { Input } from '@ihui/ui-native'
 /** 帮助列表共享屏 — props 注入式跨端组件 */
 export type { HelpListItem, HelpScreenProps }
 export { filterHelpItems } from './filter-help-items'
@@ -167,7 +159,8 @@ export function HelpScreen({
 
       {onSearchChange ? (
         <View style={styles.searchWrap}>
-          <TextInput
+          <Input
+            plain
             style={[styles.searchInput, searchFocused && styles.searchInputFocused]}
             value={searchValue ?? ''}
             onChangeText={onSearchChange}
@@ -196,7 +189,8 @@ export function HelpScreen({
               <View style={styles.feedbackCard}>
                 <Text style={styles.sectionTitle}>{t('feedback.title')}</Text>
                 <Text style={styles.fieldLabel}>{t('certApply.name')}</Text>
-                <TextInput
+                <Input
+                  plain
                   style={styles.fieldInput}
                   value={feedbackName ?? ''}
                   onChangeText={onFeedbackNameChange}
@@ -206,7 +200,8 @@ export function HelpScreen({
                   autoCorrect={false}
                 />
                 <Text style={styles.fieldLabel}>{t('feedback.contact')}</Text>
-                <TextInput
+                <Input
+                  plain
                   style={styles.fieldInput}
                   value={feedbackContact ?? ''}
                   onChangeText={onFeedbackContactChange}
@@ -216,7 +211,8 @@ export function HelpScreen({
                   autoCorrect={false}
                 />
                 <Text style={styles.fieldLabel}>{t('courseQAAsk.question')}</Text>
-                <TextInput
+                <Input
+                  plain
                   style={[styles.fieldInput, styles.fieldInputMulti]}
                   value={feedbackContent ?? ''}
                   onChangeText={onFeedbackContentChange}

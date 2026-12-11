@@ -10,11 +10,12 @@
  * 三块都是"看得见但不算事"的部位：空态说人话、通知条只报当前一句、
  * 输入区收语音/连续对话/发送。状态全部由屏本体持有，这里只画与回传。
  */
-import { Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { Text, TouchableOpacity, View } from 'react-native'
 import { ChevronRight, FileText, LoaderCircle, Mic, Repeat, Send } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 
+import { Input } from '@ihui/ui-native'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
 export function MasterEmptyState({
@@ -206,7 +207,8 @@ export function MasterComposer({
               />
             </TouchableOpacity>
           ) : null}
-          <TextInput
+          <Input
+            plain
             style={[styles.input, inputFocused ? styles.inputFocused : null]}
             value={draft}
             onChangeText={setDraft}

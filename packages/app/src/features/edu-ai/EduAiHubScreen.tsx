@@ -21,15 +21,7 @@ import {
   Users,
   Wrench,
 } from 'lucide-react-native'
-import {
-  Linking,
-  RefreshControl,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { Linking, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -39,6 +31,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
+import { Input } from '@ihui/ui-native'
 /** 与 web /edu-ai 四目录页同构的四个入口(aigc-tools / certification / courses / policy)。 */
 export type EduAiTab = 'aigc' | 'cert' | 'courses' | 'policy'
 
@@ -483,7 +476,8 @@ function EduAiSearchBox({
   return (
     <View style={[styles.searchBox, ff.focusBorder]}>
       <Search size={15} color={tk.text.secondary} strokeWidth={2} />
-      <TextInput
+      <Input
+        plain
         style={styles.searchInput}
         value={value}
         onChangeText={onChangeText}

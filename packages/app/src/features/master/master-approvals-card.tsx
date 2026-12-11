@@ -6,8 +6,8 @@
  * 一条待确认申请卡（2026-12-10 O76 第二十六刀），从屏内列表体原样抽出。
  */
 import { Check, ShieldAlert, X } from 'lucide-react-native'
-import { Text, TextInput, View, type ViewStyle } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Text, View, type ViewStyle } from 'react-native'
+import { Input, Tappable } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { impactLine, shortWhen, type MasterApprovalSummary } from './master-approvals-meta'
 import type { createApprovalStyles } from './master-approvals-styles'
@@ -74,7 +74,8 @@ export function MasterApprovalItemCard({
           <Text style={styles.confirmHint}>
             {t('masterApprovals.confirmHint', { name: item.definitionName })}
           </Text>
-          <TextInput
+          <Input
+            plain
             value={typedName}
             onChangeText={setTypedName}
             placeholder={item.definitionName}
@@ -134,3 +135,4 @@ export function MasterApprovalItemCard({
     </View>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

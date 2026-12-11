@@ -251,6 +251,7 @@ export function SearchInput({
             {isRecording ? VOICE_RECORDING_TEXT : VOICE_IDLE_TEXT}
           </Text>
         </Pressable>
+      /* input-exempt: SearchInput 组件本体,搜索框的统一供给方 */
       ) : (
         <TextInput
           style={[
