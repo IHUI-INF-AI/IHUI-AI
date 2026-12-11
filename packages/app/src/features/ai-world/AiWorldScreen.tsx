@@ -220,18 +220,10 @@ export function AiWorldScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text numberOfLines={1}>{t('aiWorld.title')}</Text>
           <View style={styles.headerActions}>
-            <Tappable
-              accessibilityRole="button"
-              onPress={onPressFavorites}
-              hitSlop={HIT_SLOP}
-            >
+            <Tappable accessibilityRole="button" onPress={onPressFavorites} hitSlop={HIT_SLOP}>
               <Text style={styles.headerActionText}>{t('aiWorld.favorites')}</Text>
             </Tappable>
-            <Tappable
-              accessibilityRole="button"
-              onPress={onPressHistory}
-              hitSlop={HIT_SLOP}
-            >
+            <Tappable accessibilityRole="button" onPress={onPressHistory} hitSlop={HIT_SLOP}>
               <Text style={styles.headerActionText}>{t('aiWorld.history')}</Text>
             </Tappable>
           </View>
@@ -328,12 +320,7 @@ export function AiWorldScreen({
             <FlatList
               data={rankings}
               keyExtractor={(item) => item.id}
-              refreshControl={
-                <Refreshable
-                  refreshing={rankLoading}
-                  onRefresh={onRetryRankings}
-                />
-              }
+              refreshControl={<Refreshable refreshing={rankLoading} onRefresh={onRetryRankings} />}
               ListEmptyComponent={
                 rankLoading ? null : (
                   <EmptyState title={t('aiWorld.rankEmpty')} colorScheme={colorScheme} />
@@ -359,11 +346,7 @@ export function AiWorldScreen({
                 returnKeyType="search"
               />
               {filterActive || filterLoading ? (
-                <Tappable
-                  accessibilityRole="button"
-                  onPress={onClearFilter}
-                  hitSlop={HIT_SLOP}
-                >
+                <Tappable accessibilityRole="button" onPress={onClearFilter} hitSlop={HIT_SLOP}>
                   <Text style={styles.cancelText}>{t('common.cancel')}</Text>
                 </Tappable>
               ) : null}
@@ -401,10 +384,7 @@ export function AiWorldScreen({
             onEndReached={hasMore ? onEndReached : undefined}
             onEndReachedThreshold={0.35}
             refreshControl={
-              <Refreshable
-                refreshing={refreshing || filterLoading}
-                onRefresh={onRefresh}
-              />
+              <Refreshable refreshing={refreshing || filterLoading} onRefresh={onRefresh} />
             }
             ListEmptyComponent={
               filterLoading ? null : (

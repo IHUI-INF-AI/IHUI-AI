@@ -5,14 +5,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import {
-  FlatList,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -136,12 +129,7 @@ export function AiSkillScreen({
           data={items}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
-          refreshControl={
-            <Refreshable
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-            />
-          }
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           ListEmptyComponent={<EmptyState title={t('aiSkill.empty')} colorScheme={colorScheme} />}
           renderItem={({ item }) => (
             // 卡片盒由 PressableCard 承接(描边/圆角/底色 + 按压缩放反馈);

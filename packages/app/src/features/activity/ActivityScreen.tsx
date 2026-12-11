@@ -86,7 +86,8 @@ export function ActivityScreen({
           renderItem={({ item }) => (
             <Tappable
               accessibilityRole="button"
-              style={styles.card}feedback={Boolean(onItemPress)}
+              style={styles.card}
+              feedback={Boolean(onItemPress)}
               onPress={onItemPress ? () => onItemPress(item) : undefined}
             >
               <View style={styles.titleRow}>

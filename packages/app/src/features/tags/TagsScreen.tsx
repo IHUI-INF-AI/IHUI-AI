@@ -135,12 +135,7 @@ export function TagsScreen({
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
-          onRefresh ? (
-            <Refreshable
-              refreshing={loading}
-              onRefresh={onRefresh}
-            />
-          ) : undefined
+          onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
         }
       >
         <View style={styles.hero}>

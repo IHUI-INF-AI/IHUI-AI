@@ -17,13 +17,7 @@
  */
 
 import { useMemo, useState, type ReactNode } from 'react'
-import {
-  FlatList,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native'
+import { FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from './ScreenStates'
@@ -202,7 +196,8 @@ export function GenericListScreen<T>({
       <View style={styles.tableRowWrap}>
         <Tappable
           accessibilityRole="button"
-          accessibilityLabel={readItemLabel(item)}feedback={Boolean(onRowClick || canExpand)}
+          accessibilityLabel={readItemLabel(item)}
+          feedback={Boolean(onRowClick || canExpand)}
           onPress={() => {
             if (onRowClick) onRowClick(item)
             else if (canExpand) setExpandedKey(expanded ? null : key)
@@ -259,12 +254,7 @@ export function GenericListScreen<T>({
           keyExtractor={rowKey}
           contentContainerStyle={styles.listBody}
           refreshControl={
-            onRefresh ? (
-              <Refreshable
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-              />
-            ) : undefined
+            onRefresh ? <Refreshable refreshing={refreshing} onRefresh={onRefresh} /> : undefined
           }
           ListHeaderComponent={
             tableMode && isWide ? (
@@ -308,7 +298,8 @@ export function GenericListScreen<T>({
               ) : (
                 <Tappable
                   accessibilityRole="button"
-                  accessibilityLabel={readItemLabel(item)}feedback={Boolean(onRowClick)}
+                  accessibilityLabel={readItemLabel(item)}
+                  feedback={Boolean(onRowClick)}
                   onPress={onRowClick ? () => onRowClick(item) : undefined}
                   style={styles.card}
                 >

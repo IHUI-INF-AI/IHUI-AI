@@ -65,11 +65,7 @@ export function CourseEnrollScreen({
           returnKeyType="search"
           onSubmitEditing={onSearch}
         />
-        <Tappable
-          accessibilityRole="button"
-          style={styles.searchBtn}
-          onPress={onSearch}
-        >
+        <Tappable accessibilityRole="button" style={styles.searchBtn} onPress={onSearch}>
           <Text style={styles.searchBtnText}>{t('common.search')}</Text>
         </Tappable>
       </View>

@@ -3,7 +3,14 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
-import { FlatList, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
+import {
+  FlatList,
+  StyleSheet,
+  Text,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ArticleListItem, ArticleListScreenProps } from '../../types'
 
@@ -205,100 +212,97 @@ export function ArticleListScreen({
           <FlatList<ArticleListItem>
             data={listData}
             keyExtractor={(item) => item.id}
-            contentContainerStyle={[
-              styles.listBody,
-              { paddingBottom: contentBottomPadding },
-            ]}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
-          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
-          onEndReached={onEndReached}
-          onEndReachedThreshold={0.4}
-          onScroll={handleScroll}
-          scrollEventThrottle={16}
-          ref={(ref: unknown) => onListRef?.(ref)}
-          ListHeaderComponent={
-            pinned ? (
-              <PressableCard
-                style={styles.pinnedCard}
-                onPress={() => onPressItem(pinned)}
+            contentContainerStyle={[styles.listBody, { paddingBottom: contentBottomPadding }]}
+            ItemSeparatorComponent={() => <View style={styles.separator} />}
+            refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
+            onEndReached={onEndReached}
+            onEndReachedThreshold={0.4}
+            onScroll={handleScroll}
+            scrollEventThrottle={16}
+            ref={(ref: unknown) => onListRef?.(ref)}
+            ListHeaderComponent={
+              pinned ? (
+                <PressableCard
+                  style={styles.pinnedCard}
+                  onPress={() => onPressItem(pinned)}
+                  colorScheme={colorScheme}
+                >
+                  <View style={styles.pinnedBadge}>
+                    <Text style={styles.pinnedBadgeText}>{t('news.pinned')}</Text>
+                  </View>
+                  <Text style={styles.pinnedTitle} numberOfLines={2}>
+                    {pinned.title}
+                  </Text>
+                  {pinned.summary ? (
+                    <Text style={styles.summary} numberOfLines={2}>
+                      {pinned.summary}
+                    </Text>
+                  ) : null}
+                  <View style={styles.metaRow}>
+                    <Text style={styles.author}>{pinned.author}</Text>
+                    <Text style={styles.meta}>
+                      {t('articleList.views')} {pinned.views} ·{' '}
+                      {formatArticleDate(pinned.publishedAt)}
+                    </Text>
+                  </View>
+                </PressableCard>
+              ) : null
+            }
+            ListFooterComponent={
+              loadingMore ? (
+                <View style={styles.footer}>
+                  <Loading size={20} color={tk.brand.DEFAULT} />
+                  <Text style={styles.footerText}>{t('common.loading')}</Text>
+                </View>
+              ) : noMore && listData.length > 0 ? (
+                <View style={styles.footer}>
+                  <Text style={styles.footerText}>{t('common.noMore')}</Text>
+                </View>
+              ) : null
+            }
+            ListEmptyComponent={
+              /* P2 修复:空状态添加引导文字 + 刷新按钮 */
+              <EmptyState
+                title={t('articleList.empty')}
+                actionLabel={t('common.retry')}
+                onAction={onRefresh}
                 colorScheme={colorScheme}
-              >
-                <View style={styles.pinnedBadge}>
-                  <Text style={styles.pinnedBadgeText}>{t('news.pinned')}</Text>
-                </View>
-                <Text style={styles.pinnedTitle} numberOfLines={2}>
-                  {pinned.title}
-                </Text>
-                {pinned.summary ? (
-                  <Text style={styles.summary} numberOfLines={2}>
-                    {pinned.summary}
-                  </Text>
-                ) : null}
-                <View style={styles.metaRow}>
-                  <Text style={styles.author}>{pinned.author}</Text>
-                  <Text style={styles.meta}>
-                    {t('articleList.views')} {pinned.views} ·{' '}
-                    {formatArticleDate(pinned.publishedAt)}
-                  </Text>
-                </View>
-              </PressableCard>
-            ) : null
-          }
-          ListFooterComponent={
-            loadingMore ? (
-              <View style={styles.footer}>
-                <Loading size={20} color={tk.brand.DEFAULT} />
-                <Text style={styles.footerText}>{t('common.loading')}</Text>
-              </View>
-            ) : noMore && listData.length > 0 ? (
-              <View style={styles.footer}>
-                <Text style={styles.footerText}>{t('common.noMore')}</Text>
-              </View>
-            ) : null
-          }
-          ListEmptyComponent={
-            /* P2 修复:空状态添加引导文字 + 刷新按钮 */
-            <EmptyState
-              title={t('articleList.empty')}
-              actionLabel={t('common.retry')}
-              onAction={onRefresh}
-              colorScheme={colorScheme}
-            />
-          }
-          renderItem={({ item }) => {
-            const isRead = readSet.has(item.id)
-            return (
-              <PressableCard
-                style={[styles.card, isRead ? styles.cardRead : null]}
-                onPress={() => onPressItem(item)}
-                colorScheme={colorScheme}
-              >
-                <View style={styles.titleRow}>
-                  <Text
-                    style={[styles.cardTitle, isRead ? styles.cardTitleRead : null]}
-                    numberOfLines={2}
-                  >
-                    {item.title}
-                  </Text>
-                </View>
-                {item.summary ? (
-                  <Text style={styles.summary} numberOfLines={2}>
-                    {item.summary}
-                  </Text>
-                ) : null}
-                {item.category ? <Text style={styles.categoryText}>{item.category}</Text> : null}
-                <View style={styles.metaRow}>
-                  <Text style={styles.author}>{item.author}</Text>
-                  <Text style={styles.meta}>
-                    {t('articleList.views')} {item.views} · {formatArticleDate(item.publishedAt)}
-                  </Text>
-                </View>
-                {item.source ? <Text style={styles.sourceText}>{item.source}</Text> : null}
-              </PressableCard>
-            )
-          }}
-        />
-      )}
+              />
+            }
+            renderItem={({ item }) => {
+              const isRead = readSet.has(item.id)
+              return (
+                <PressableCard
+                  style={[styles.card, isRead ? styles.cardRead : null]}
+                  onPress={() => onPressItem(item)}
+                  colorScheme={colorScheme}
+                >
+                  <View style={styles.titleRow}>
+                    <Text
+                      style={[styles.cardTitle, isRead ? styles.cardTitleRead : null]}
+                      numberOfLines={2}
+                    >
+                      {item.title}
+                    </Text>
+                  </View>
+                  {item.summary ? (
+                    <Text style={styles.summary} numberOfLines={2}>
+                      {item.summary}
+                    </Text>
+                  ) : null}
+                  {item.category ? <Text style={styles.categoryText}>{item.category}</Text> : null}
+                  <View style={styles.metaRow}>
+                    <Text style={styles.author}>{item.author}</Text>
+                    <Text style={styles.meta}>
+                      {t('articleList.views')} {item.views} · {formatArticleDate(item.publishedAt)}
+                    </Text>
+                  </View>
+                  {item.source ? <Text style={styles.sourceText}>{item.source}</Text> : null}
+                </PressableCard>
+              )
+            }}
+          />
+        )}
       </View>
 
       {/* 返回顶部:外观/几何由共享 ScrollJumpButton 单一源给出 */}

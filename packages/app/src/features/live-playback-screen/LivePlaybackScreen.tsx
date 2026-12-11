@@ -118,11 +118,7 @@ export function LivePlaybackScreen({
         )}
       />
 
-      <AppModal
-        visible={!!activeItem}
-        variant="slide"
-        onRequestClose={onClosePlayer}
-      >
+      <AppModal visible={!!activeItem} variant="slide" onRequestClose={onClosePlayer}>
         <View
           style={styles.modalOverlay}
           accessibilityViewIsModal

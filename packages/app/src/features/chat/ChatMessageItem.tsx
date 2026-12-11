@@ -18,7 +18,7 @@
  */
 
 import { useCallback, useMemo, useState, type ReactElement } from 'react'
-import { Image, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { taroType, FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, taroSpacing } from '@ihui/design-tokens'
 import { isErrorTurn } from '@ihui/shared/chat'
 import { thinkingTitleView } from '@ihui/shared/chat/element-pack'

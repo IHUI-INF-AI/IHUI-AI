@@ -12,14 +12,7 @@ import {
 } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import {
-  FlatList,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { Check } from 'lucide-react-native'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -138,11 +131,7 @@ export function KnowledgeBaseScreen({
               ) : null}
             </Tappable>
           ) : null}
-          <Tappable
-            accessibilityRole="button"
-            style={styles.cardBody}
-            onPress={onPress}
-          >
+          <Tappable accessibilityRole="button" style={styles.cardBody} onPress={onPress}>
             <Text style={styles.cardTitle} numberOfLines={1}>
               {item.title}
             </Text>

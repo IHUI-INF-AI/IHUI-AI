@@ -220,11 +220,7 @@ export function ModelIncomeScreen({
         }}
       />
 
-      <AppModal
-        visible={showWithdrawModal}
-        variant="slide"
-        onRequestClose={onCloseWithdraw}
-      >
+      <AppModal visible={showWithdrawModal} variant="slide" onRequestClose={onCloseWithdraw}>
         <View
           style={styles.modalMask}
           accessibilityViewIsModal
