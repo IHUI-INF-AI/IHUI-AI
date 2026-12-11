@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   TrendingUp,
   Users,
@@ -25,7 +25,7 @@ import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import type { TrendGranularity, VisitTrendResponse } from './types'
 import { BackButton } from '@/components/common'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 const FALLBACK: VisitTrendResponse = {
   granularity: 'day',
@@ -47,8 +47,9 @@ const GRANULARITY_OPTS: { value: TrendGranularity; label: string }[] = [
 
 export default function VisitTrendPage() {
   const locale = useLocale()
+  const tc = useTranslations('common')
   const [granularity, setGranularity] = React.useState<TrendGranularity>('day')
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin', 'stats', 'visit-trend', granularity],
     queryFn: async () => {
       const r = await fetchApi<VisitTrendResponse>(
@@ -61,6 +62,7 @@ export default function VisitTrendPage() {
   })
   const numFmt = new Intl.NumberFormat(locale)
   const stats = data ?? FALLBACK
+  const unavailable = isLoading || isError
   const peak = Math.max(1, ...stats.trend.map((p) => p.pv))
   const totalSrc = stats.bySource.reduce((s, x) => s + x.pv, 0) || 1
 
@@ -98,25 +100,25 @@ export default function VisitTrendPage() {
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
         <StatCard
           title="总 PV"
-          value={numFmt.format(stats.totalPv)}
+          value={unavailable ? '—' : numFmt.format(stats.totalPv)}
           icon={Eye}
           loading={isLoading}
         />
         <StatCard
           title="总 UV"
-          value={numFmt.format(stats.totalUv)}
+          value={unavailable ? '—' : numFmt.format(stats.totalUv)}
           icon={Users}
           loading={isLoading}
         />
         <StatCard
           title="新增访客"
-          value={numFmt.format(stats.newUv)}
+          value={unavailable ? '—' : numFmt.format(stats.newUv)}
           icon={UserPlus}
           loading={isLoading}
         />
         <StatCard
           title="覆盖城市"
-          value={numFmt.format(stats.cityCount)}
+          value={unavailable ? '—' : numFmt.format(stats.cityCount)}
           icon={MapPin}
           loading={isLoading}
         />
@@ -138,6 +140,13 @@ export default function VisitTrendPage() {
                 <Skeleton className="h-3 w-8" />
               </div>
             ))}
+          </div>
+        ) : isError ? (
+          <div className="flex flex-col items-center gap-2 rounded-md border border-dashed py-10 text-center text-body text-muted-foreground">
+            <span>{tc('loadFailed')}</span>
+            <Button variant="outline" size="sm" onClick={() => void refetch()}>
+              {tc('retry')}
+            </Button>
           </div>
         ) : stats.trend.length === 0 ? (
           <div className="rounded-md border border-dashed py-10 text-center text-body text-muted-foreground">
@@ -174,7 +183,14 @@ export default function VisitTrendPage() {
             <Globe className="h-4 w-4 text-primary" />
             来源占比
           </h2>
-          {stats.bySource.length === 0 ? (
+          {isError ? (
+            <div className="flex flex-col items-center gap-2 rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
+              <span>{tc('loadFailed')}</span>
+              <Button variant="outline" size="sm" onClick={() => void refetch()}>
+                {tc('retry')}
+              </Button>
+            </div>
+          ) : stats.bySource.length === 0 ? (
             <div className="rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
               暂无数据
             </div>
@@ -205,7 +221,14 @@ export default function VisitTrendPage() {
             <FileText className="h-4 w-4 text-primary" />
             热门页面
           </h2>
-          {stats.topPages.length === 0 ? (
+          {isError ? (
+            <div className="flex flex-col items-center gap-2 rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
+              <span>{tc('loadFailed')}</span>
+              <Button variant="outline" size="sm" onClick={() => void refetch()}>
+                {tc('retry')}
+              </Button>
+            </div>
+          ) : stats.topPages.length === 0 ? (
             <div className="rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
               暂无数据
             </div>

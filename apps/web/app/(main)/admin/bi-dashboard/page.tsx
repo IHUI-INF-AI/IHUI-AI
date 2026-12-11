@@ -174,6 +174,7 @@ export default function BiDashboardPage() {
     staleTime: 60_000,
   })
   const d = data ?? EMPTY
+  const unavailable = isLoading || Boolean(error)
   // 2026-10-26:后端旧版本缺块时不得让 .map 崩掉整页(此前 trend/categories/sources
   // 三个字段后端根本没返回 ⇒ 打开就是错误边界)。这里逐块兜底成空数组。
   const trendRows = d.trend ?? []
@@ -304,7 +305,7 @@ export default function BiDashboardPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-display font-bold">
-                  {isLoading ? '—' : formatNumber(d[c.key] as number)}
+                  {unavailable ? '—' : formatNumber(d[c.key] as number)}
                 </div>
               </CardContent>
             </Card>
@@ -326,9 +327,11 @@ export default function BiDashboardPage() {
                 <Icon className="h-4 w-4 text-sky-600" />
               </CardHeader>
               <CardContent>
-                <div className="text-display font-bold">{isLoading ? '—' : formatNumber(main)}</div>
+                <div className="text-display font-bold">
+                  {unavailable ? '—' : formatNumber(main)}
+                </div>
                 <p className="mt-1 text-label text-muted-foreground">
-                  {c.sub} {isLoading ? '—' : formatNumber(sub)}
+                  {c.sub} {unavailable ? '—' : formatNumber(sub)}
                 </p>
               </CardContent>
             </Card>
