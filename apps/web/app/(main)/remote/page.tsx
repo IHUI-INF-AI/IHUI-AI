@@ -2621,7 +2621,7 @@ export default function RemotePage() {
               <Button variant="outline"
                 type="submit"
                 disabled={!termInput.trim()}
-                className="inline-flex h-8 items-center rounded-md border border-white/30 px-2.5 text-label text-white hover:bg-white/10 disabled:opacity-40"
+                className="inline-flex items-center rounded-md border border-white/30 px-2.5 text-label text-white hover:bg-white/10 disabled:opacity-40" size="sm"
               >
                 执行
               </Button>
@@ -2694,7 +2694,7 @@ export default function RemotePage() {
                     <Button variant="outline"
                       type="button"
                       onClick={downloadFile}
-                      className="inline-flex h-9 shrink-0 items-center rounded-md border border-white/30 px-2.5 text-body hover:bg-white/10"
+                      className="inline-flex shrink-0 items-center rounded-md border border-white/30 px-2.5 text-body hover:bg-white/10"
                     >
                       取回
                     </Button>
@@ -2935,7 +2935,7 @@ export default function RemotePage() {
               <Button variant="outline"
                 type="button"
                 onClick={hostOffline}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-stroke-strong px-3 hover:bg-black/5 dark:hover:bg-white/5"
+                className="inline-flex items-center gap-1.5 rounded-md border border-stroke-strong px-3 hover:bg-black/5 dark:hover:bg-white/5" size="sm"
               >
                 下线
               </Button>
