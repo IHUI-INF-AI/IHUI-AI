@@ -14,17 +14,34 @@ import { fetchAiLiveChannels, fetchAllLeaderboardEntries, getFundingItems } from
 import { BackButton } from '@/components/common'
 import { generateArticleSchema, type ArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
-import { isNonZhPreferred } from '@/lib/localized-meta'
+import { readPreferredLocale } from '@/lib/localized-meta'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('aiNews')
-  // 2026-12-11: 非中文偏好给英文 title(ja/ko/zh-TW 暂回落英文,登记)
-  if (await isNonZhPreferred()) {
-    return {
-      title: 'AI News — AIHOT Daily · 24h Live · Aggregated',
-      description:
-        'Real-time AI industry news, model leaderboards, funding rounds and live channels — aggregated by IHUI AI.',
-    }
+  // 2026-12-11: 五语言 metadata（ja/ko/zh-TW 不再回落英文）；内容数据本身不翻译。
+  const locale = await readPreferredLocale()
+  if (locale !== 'zh') {
+    const AIR_NEWS_META = {
+      'zh-TW': {
+        title: 'AI 新聞 — AIHOT 每日 · 24 小時直播 · 聚合',
+        description: '即時 AI 產業新聞、模型排行榜、融資輪次與直播頻道——由 IHUI AI 聚合。',
+      },
+      en: {
+        title: 'AI News — AIHOT Daily · 24h Live · Aggregated',
+        description:
+          'Real-time AI industry news, model leaderboards, funding rounds and live channels — aggregated by IHUI AI.',
+      },
+      ja: {
+        title: 'AI ニュース — AIHOT デイリー · 24時間ライブ · 集約',
+        description:
+          'リアルタイムの AI 業界ニュース、モデルランキング、資金調達、ライブチャンネルを IHUI AI が集約。',
+      },
+      ko: {
+        title: 'AI 뉴스 — AIHOT 데일리 · 24시간 라이브 · 집계',
+        description: '실시간 AI 업계 뉴스, 모델 리더보드, 투자 라운드, 라이브 채널을 IHUI AI가 집계.',
+      },
+    } as const
+    return AIR_NEWS_META[locale]
   }
   return {
     title: t('metaTitle'),

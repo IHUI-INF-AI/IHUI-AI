@@ -4,15 +4,27 @@
 
 import type { Metadata } from 'next'
 import { PricingContent } from './PricingContent'
-import { isNonZhPreferred } from '@/lib/localized-meta'
+import { localizedMeta } from '@/lib/localized-meta'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const en = await isNonZhPreferred()
+  const meta = await localizedMeta({
+    title: {
+      zh: 'VIP 会员定价',
+      'zh-TW': 'VIP 會員定價',
+      en: 'VIP Pricing',
+      ja: 'VIP 料金プラン',
+      ko: 'VIP 요금제',
+    },
+    description: {
+      zh: '智汇 AI 平台 VIP 会员 4 档定价方案:免费 / 个人 / 团队 / 企业,月付/年付灵活选择,年付享 2 个月免费。',
+      'zh-TW': '智匯 AI 平台 VIP 會員 4 檔定價方案:免費 / 個人 / 團隊 / 企業,月付/年付靈活選擇,年付享 2 個月免費。',
+      en: 'IHUI AI VIP pricing: Free / Pro / Team / Enterprise, monthly or yearly billing, 2 months free on yearly.',
+      ja: 'IHUI AI VIP 料金プラン：Free / Pro / Team / Enterprise、月払い・年払い、年払いは 2 か月分無料。',
+      ko: 'IHUI AI VIP 요금제: Free / Pro / Team / Enterprise, 월간/연간 결제, 연간 결제 시 2개월 무료.',
+    },
+  })
   return {
-    title: en ? 'VIP Pricing' : 'VIP 会员定价',
-    description: en
-      ? 'IHUI AI VIP pricing: Free / Pro / Team / Enterprise, monthly or yearly billing, 2 months free on yearly.'
-      : '智汇 AI 平台 VIP 会员 4 档定价方案:免费 / 个人 / 团队 / 企业,月付/年付灵活选择,年付享 2 个月免费。',
+    ...meta,
     alternates: {
       canonical: '/pricing',
       languages: {

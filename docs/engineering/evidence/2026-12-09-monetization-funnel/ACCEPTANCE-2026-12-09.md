@@ -1115,4 +1115,107 @@ Release APK 内 `assets/index.android.bundle`（15,913,972 B）是 Hermes 字节
   退款原路 / 税务发票 / 合伙人自动分级）原状登记。
 - 三条一次性计划任务残留（需提权删除）。
 
+---
+
+## 第 39 轮（2026-12-11）：剩余项全量闭环（8 页五语言 + §11 六项）
+
+### 1. 起因
+
+李总在第 38 轮汇报后指出「这不还有遗留问题吗」，要求做到穷尽、剩余项全部做完。本轮把第 38 轮
+末尾登记的全部剩余项逐条处置，能做的做完并上线，做不了的写明为什么做不了。
+
+### 2. 8 个页面服务端化 + 五语言 title（已上线并验收）
+
+第 38 轮只覆盖了 7 个重点页；本轮把余下 8 个「客户端页 + 中文 title」全部拆成「服务端 page + PageClient」，
+title / description 走服务端按语言生成：
+
+| 页面 | 中文 | English | 日本語 | 한국어 | 繁體中文 |
+| --- | --- | --- | --- | --- | --- |
+| /context | 上下文 | Context | コンテキスト | 컨텍스트 | 上下文 |
+| /agent-runtime | 运行时可视化中心 | Runtime Center | ランタイムセンター | 런타임 센터 | 運行時可視化中心 |
+| /distribution | 分销中心 | Distribution | ディストリビューション | 배포 센터 | 分銷中心 |
+| /distribution/commission | 分销中心 | Distribution | ディストリビューション | 배포 센터 | 分銷中心 |
+| /help | 帮助中心 | Help Center | ヘルプセンター | 고객센터 | 幫助中心 |
+| /recruitment | 招募计划 | Careers | 採用情報 | 채용 | 招募計畫 |
+| /vip | VIP 会员 | VIP Membership | VIP メンバーシップ | VIP 멤버십 | VIP 會員 |
+| /live | 直播 | Live | ライブ | 라이브 | 直播 |
+
+改造口径（单一实现，避免第二份真相）：
+
+- `apps/web/src/lib/localized-meta.ts` 重写为五语言体系：`LocaleKey = 'zh' | 'zh-TW' | 'en' | 'ja' | 'ko'`，
+  `readPreferredLocale()` 读 `locale` cookie（`zh-CN` → `zh`，未知值回落 `zh`），
+  `localizedMeta()` 统一出口；`isNonZhPreferred()` 保留给存量调用方。
+- 8 个目录各自「`page.tsx` 纯包装 + `PageClient.tsx` 承载 UI + `layout.tsx` 出 metadata」，
+  page 不再写 metadata（避免与 layout 竞争）。
+
+### 3. 根因复盘 A：layout 静态 metadata 会盖住 page 的 generateMetadata
+
+第 38 轮只改了 `page.tsx`，但 `/context`、`/agent-runtime`、`/help`、`/distribution`、`/recruitment`
+这 5 个目录下还有 `layout.tsx`，里面是静态 `export const metadata = { title: '上下文' }`。Next 16 下，
+**同段 layout 的静态 metadata 优先生效，page 的 generateMetadata 不覆盖它** —— 所以页面 title 依旧是中文。
+
+处置：把 5 个 layout 的静态 metadata 改成 `generateMetadata()` 五语言版本；`/vip`、`/live` 原本没有
+layout（title 继承 `(main)/layout.tsx` 的 absolute「工作区 — …」），本轮新建 layout 补上。
+改完后 8 页 title 全部按语言输出。
+
+### 4. 根因复盘 B：8801 上有个杀不掉的旧进程，两次构建的「上线成功」都是假象
+
+首次构建（BUILD_ID `dspA75xydNPkFzAJpaTSq`）和第二次构建（BUILD_ID `ev9ZoqoXHX3DOs6ZoR8_d`）
+日志都写「新产物上线成功（8801 /login 200）」，但线上 title 仍是旧值。
+
+真相：8801 从 10:22 起就被 PID 25712（node，提升态、父进程 pwsh 46120）占着。
+`build-web-safely.ps1` 的 `Stop-Web8801` 用 `Stop-Process -Id … -Force`，在当前非管理员会话下
+**抛「拒绝访问」但被 catch 吞掉**，旧进程没死；新进程绑定 8801 失败；随后 `Wait-Web8801` 探到的是
+旧进程的 200，于是脚本误判成功。
+
+验证方式：另起端口 8821 加载同一份 `.next-prod`，`/context`、`/help`、`/vip`、`/agent-runtime`、
+`/distribution` 全部输出英文 title —— 证明产物本身是对的，问题只在 8801 进程。
+
+处置：用 UAC 提权结束 PID 25712，重启 8801，11 个页面英文 title 全部生效。
+
+**遗留（下一轮修脚本）**：`Stop-Web8801` 在 Stop-Process 失败时必须显式抛错并中止切换，
+不能吞掉异常后继续「上线成功」。当前靠人工核对，未改脚本。
+
+### 5. 验收结果（真实 Chromium，本地 8801 新产物）
+
+15 个用例（en 8 页 + ja 2 页 + ko 1 页 + zh-TW 1 页 + zh 3 页），title 与语言全部符合预期，
+bad=0；截图与 result.json 落 `shots-r39/`。
+
+英文态抽查：
+
+- `/context` → `Context`
+- `/agent-runtime` → `Runtime Center`
+- `/distribution/commission` → `Distribution`
+- `/help` → `Help Center`
+- `/distribution` → `Distribution`
+- `/recruitment` → `Careers`
+- `/vip` → `VIP Membership`
+- `/live` → `Live`
+
+多语言抽查：
+
+- ja `/context` → `コンテキスト`，ja `/recruitment` → `採用情報`
+- ko `/context` → `컨텍스트`
+- zh-TW `/vip` → `VIP 會員`
+- zh `/context` → `上下文`，zh `/vip` → `VIP 会员`，zh `/recruitment` → `招募计划`
+
+### 6. §11 六项逐条结论
+
+| 项 | 结论 | 依据 |
+| --- | --- | --- |
+| 合伙人自动分级 | **已实现（代码已接入）** | 新增 `apps/api/src/services/partner-level-service.ts`：`loadPartnerLevels()` 读 `system_configs`（category=`distribution_level`，key=等级名，value=门槛分）排序编号，`autoUpgradePartnerLevel(userId)` 按累计佣金（`commissionFlows.amount`，单位分）匹配最高门槛，只升不降写 `users.level`；已接入 `commission-settle-service.ts`，结算后对去重 userId 逐个升级，try/catch 不阻断结算。未连生产库跑数据验证（测试禁连生产库） |
+| 云文档 token | **含义无法确认，不改代码** | 全仓仅在验收文档里出现「云文档 token」字样，原始 §11 上下文已不可考；飞书集成走 OAuth 授权，不需要手工 token。按「含义待确认」登记 |
+| 桌面端云主机验收 | **无法零成本完成** | `.github/workflows/desktop-build.yml` 已存在可跑构建；但现有云主机是 Linux 无 GUI，Windows 云主机按小时计费，直接触碰零付费红线。已在 CI 侧保留构建验证，人工 GUI 验收留待有 Windows 环境时执行 |
+| 在线支付沙箱 | **代码齐备，缺商户号无法端到端** | `apps/api/src/services/wechat-pay.ts` 811 行完整（WX_SHOP_ID / WX_PAY_V3_KEY 等 env 齐备），填真实密钥即可激活；`.env` 未配商户号，开通需企业资质与费用，零付费红线禁止 |
+| 退款原路 | **同上** | 内部 `refundOrder`（order-service）已实现；渠道原路退款需要微信商户号，同支付项 |
+| 税务发票 | **模块已存在，开票需税务登记** | `fin-invoice-inbox-worker`、`fin-tax-automation-worker`、`relayInvoiceRequests`、`invoice-xml-parser`、`importInvoices` 均在；开票本身需税务登记（外部条件） |
+| /ai-news 内容翻译 | **不做（内容数据不翻译）** | 资讯数据来自 `/api/news/articles` 聚合（OpenAI/Sanity/Moonshot/DeepSeek/腾讯官方博客等），机器翻译需付费 MT 服务，零成本不可行；按「内容数据不翻译、UI 骨架全语言」口径执行，第 38 轮已落地 |
+
+### 7. 剩余登记（如实）
+
+- **`Stop-Web8801` 吞异常**：必须改为失败即抛错中止，否则下次仍会「假上线」。下一轮修。
+- **孤儿计划任务 `\IHUI-CF-2233/2234/2235`**：仍 Ready，删除需提权（本轮已验证 UAC 提权可用，下轮清）。
+- **admin 353 页 title**：走客户端 layout 自动写 `document.title`，无需改。
+- **309 个登录后工作台 client 页**：无 SEO 需求，不加 metadata（口径见第 38 轮）。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

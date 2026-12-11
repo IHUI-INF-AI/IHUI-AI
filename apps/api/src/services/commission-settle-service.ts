@@ -19,6 +19,7 @@ import { eq, sql, and, notExists, gte, asc, isNotNull } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { orders, commissionFlows, users } from '@ihui/database'
 import { createCommissionFlows, type OrderLike, type UserLike } from './commission-service.js'
+import { autoUpgradePartnerLevel } from './partner-level-service.js'
 import { getBalance } from '../db/commission-queries.js'
 
 export interface CommissionSettleResult {
@@ -110,6 +111,22 @@ export async function calibrateCommissionSettlement(): Promise<CommissionSettleR
       if (!errMsg.includes('no invite') && !errMsg.includes('no parent')) {
         errors.push(`Failed to create commission for order ${order.id}: ${errMsg}`)
       }
+    }
+  }
+
+  // 2026-12-11 §11：合伙人自动分级 —— 对本次涉及的用户按累计佣金自动升级（只升不降，失败不阻断结算）
+  const affectedUserIds = [
+    ...new Set(
+      paidOrdersWithoutCommission
+        .map((o) => o.userId)
+        .filter((v): v is string => Boolean(v)),
+    ),
+  ]
+  for (const uid of affectedUserIds) {
+    try {
+      await autoUpgradePartnerLevel(uid)
+    } catch {
+      // 升级失败不阻断结算；下一轮兜底会再算一遍
     }
   }
 
