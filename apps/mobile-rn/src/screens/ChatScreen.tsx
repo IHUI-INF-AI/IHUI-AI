@@ -317,7 +317,7 @@ import {
   RN_FONT_FAMILIES,
 } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
-import { KeyboardAware, AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { AppImage, KeyboardAware, Loading, log, Tappable } from '@ihui/ui-native'
 import { useHostPorts } from '../host/use-host-ports'
 
 // ── 类型定义(强类型,禁用 any) ──
@@ -1064,7 +1064,7 @@ export function ChatScreen() {
       .catch((err: unknown) => {
         if (noticeScopeKeyRef.current !== key) return
         noticeReadyKeyRef.current = key
-        if (__DEV__) console.warn('[notice-log] 读回失败,本次留痕仅存活于内存:', err)
+        if (__DEV__) log.warn('[notice-log] 读回失败,本次留痕仅存活于内存:', err)
       })
   }, [])
 
@@ -1076,7 +1076,7 @@ export function ChatScreen() {
       const keys: Array<string | null> = [conversationId, nextConversationId]
       for (const cid of keys) {
         void clearNoticeLog(noticeLogStorage, cid).catch((err: unknown) => {
-          if (__DEV__) console.warn('[notice-log] 清除失败(不影响本次使用):', err)
+          if (__DEV__) log.warn('[notice-log] 清除失败(不影响本次使用):', err)
         })
       }
     },
@@ -1094,7 +1094,7 @@ export function ChatScreen() {
     setNotices([])
     noticeReadyKeyRef.current = noticeLogStorageKey(null)
     void clearNoticeLog(noticeLogStorage, null).catch((err: unknown) => {
-      if (__DEV__) console.warn('[notice-log] 清除 draft 失败(不影响本次使用):', err)
+      if (__DEV__) log.warn('[notice-log] 清除 draft 失败(不影响本次使用):', err)
     })
   }, [])
 
@@ -1110,7 +1110,7 @@ export function ChatScreen() {
   useEffect(() => {
     if (noticeReadyKeyRef.current !== noticeScopeKey) return
     void saveNoticeLog(noticeLogStorage, conversationId, notices).catch((err: unknown) => {
-      if (__DEV__) console.warn('[notice-log] 写盘失败,本次留痕仅在内存:', err)
+      if (__DEV__) log.warn('[notice-log] 写盘失败,本次留痕仅在内存:', err)
     })
   }, [notices, noticeScopeKey, conversationId])
 
@@ -1668,7 +1668,7 @@ export function ChatScreen() {
       // 工具委派(浏览器端 fs 执行族):RN 无工作区句柄,最小态 = 计数 + 日志行
       onToolDelegate: (event) => {
         streamDiagRef.current.toolDelegate += 1
-        console.info(
+        log.info(
           `[chat] tool-delegate #${streamDiagRef.current.toolDelegate} ${event.tool_name} iter=${event.iteration}`,
         )
       },
@@ -1688,7 +1688,7 @@ export function ChatScreen() {
       // 终端实时输出增量:主屏无终端面板(AI 助手屏才有),最小态 = 计数 + 日志行
       onTerminalDelta: (event) => {
         streamDiagRef.current.terminalDelta += 1
-        console.info(
+        log.info(
           `[chat] terminal-delta #${streamDiagRef.current.terminalDelta} id=${event.terminalId} len=${event.text?.length ?? 0}`,
         )
       },
@@ -1697,7 +1697,7 @@ export function ChatScreen() {
       // (与 onTerminalDelta 同一约定),不接 postTerminalInput(手机上代答是假 affordance)。
       onTerminalInteraction: (event) => {
         streamDiagRef.current.terminalInteraction += 1
-        console.info(
+        log.info(
           `[chat] terminal-interaction #${streamDiagRef.current.terminalInteraction} id=${event.terminalId}`,
         )
       },
@@ -1708,19 +1708,19 @@ export function ChatScreen() {
       // 子代理生命周期:主屏无 SubAgentActivityFeed 渲染位,最小态 = 计数 + 日志行
       onSubagentSpawn: (event) => {
         streamDiagRef.current.subagentSpawn += 1
-        console.info(
+        log.info(
           `[chat] subagent-spawn #${streamDiagRef.current.subagentSpawn} id=${event.id} task=${event.task}`,
         )
       },
       onSubagentProgress: (event) => {
         streamDiagRef.current.subagentProgress += 1
-        console.info(
+        log.info(
           `[chat] subagent-progress #${streamDiagRef.current.subagentProgress} id=${event.id} phase=${event.phase}`,
         )
       },
       onSubagentEnd: (event) => {
         streamDiagRef.current.subagentEnd += 1
-        console.info(
+        log.info(
           `[chat] subagent-end #${streamDiagRef.current.subagentEnd} id=${event.id} status=${event.status}`,
         )
       },
@@ -1911,7 +1911,7 @@ export function ChatScreen() {
       // 多 agent 分路增量:主屏无 agent 运行时面板(web 专用),最小态 = 计数 + 日志行
       onAgentDelta: (agentId, delta) => {
         streamDiagRef.current.agentDelta += 1
-        console.info(
+        log.info(
           `[chat] agent-delta #${streamDiagRef.current.agentDelta} agent=${agentId} len=${delta.length}`,
         )
       },

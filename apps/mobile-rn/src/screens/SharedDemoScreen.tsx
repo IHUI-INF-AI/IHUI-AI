@@ -32,6 +32,7 @@ import { APP_VERSION } from '../lib/config'
 
 import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import { useHostPorts } from '../host/use-host-ports'
+import { log } from '@ihui/ui-native'
 
 type Tab = 'about' | 'profile' | 'settings' | 'cards'
 
@@ -140,8 +141,8 @@ export function SharedDemoScreen() {
           orderCount={5}
           colorScheme={resolvedTheme}
           menuSections={menuSections}
-          onNavigate={(key) => console.info('nav:', key)}
-          onLogout={() => console.info('logout')}
+          onNavigate={(key) => log.info('nav:', key)}
+          onLogout={() => log.info('logout')}
           onBack={() => setTab('about')}
         />
       )}
@@ -159,14 +160,14 @@ export function SharedDemoScreen() {
           notifications={notifications}
           onToggleNotification={(k, v) => setNotifications((prev) => ({ ...prev, [k]: v }))}
           onChangePassword={async (o, n) => {
-            console.info('pwd:', o, n)
+            log.info('pwd:', o, n)
             return true
           }}
-          onAlert={(title, msg) => console.info('alert:', title, msg)}
+          onAlert={(title, msg) => log.info('alert:', title, msg)}
           onConfirm={(_title, _msg, onOk) => onOk()}
-          onLogout={() => console.info('logout')}
+          onLogout={() => log.info('logout')}
           menuItems={menuItems}
-          onMenuPress={(key) => console.info('menu:', key)}
+          onMenuPress={(key) => log.info('menu:', key)}
           appVersion={APP_VERSION}
           onBack={() => setTab('about')}
         />
@@ -182,8 +183,8 @@ export function SharedDemoScreen() {
             benefits={['专属客服', '每日双倍积分', '课程 8 折', '会员专享', '生日礼遇']}
             price={29900}
             colorScheme={resolvedTheme}
-            onPurchasePress={() => console.info('vip:purchase')}
-            onPress={() => console.info('vip:press')}
+            onPurchasePress={() => log.info('vip:purchase')}
+            onPress={() => log.info('vip:press')}
           />
 
           <Text style={styles.sectionTitle}>{tStatic('uiText.demoUserInfoCard')}</Text>
@@ -197,8 +198,8 @@ export function SharedDemoScreen() {
             email="lisihan@example.com"
             phone="186****9808"
             colorScheme={resolvedTheme}
-            onFollowPress={() => console.info('user:follow')}
-            onPress={() => console.info('user:press')}
+            onFollowPress={() => log.info('user:follow')}
+            onPress={() => log.info('user:press')}
           />
 
           <Text style={styles.sectionTitle}>{tStatic('uiText.demoBusinessCard')}</Text>
@@ -213,8 +214,8 @@ export function SharedDemoScreen() {
             location="深圳·南山"
             bio="专注 AI 智能体与企业智能化解决方案"
             colorScheme={resolvedTheme}
-            onContactPress={() => console.info('biz:contact')}
-            onPress={() => console.info('biz:press')}
+            onContactPress={() => log.info('biz:contact')}
+            onPress={() => log.info('biz:press')}
           />
 
           <Text style={styles.sectionTitle}>{tStatic('uiText.demoAgentCard')}</Text>
@@ -229,7 +230,7 @@ export function SharedDemoScreen() {
             isFree={false}
             price={9900}
             colorScheme={resolvedTheme}
-            onPress={() => console.info('agent:press')}
+            onPress={() => log.info('agent:press')}
           />
 
           <Text style={styles.sectionTitle}>{tStatic('uiText.demoCourseCard')}</Text>
@@ -245,7 +246,7 @@ export function SharedDemoScreen() {
             rating={4.9}
             tags={['LangGraph', 'MCP', '实战']}
             colorScheme={resolvedTheme}
-            onPress={() => console.info('course:press')}
+            onPress={() => log.info('course:press')}
           />
         </ScrollView>
       )}

@@ -30,6 +30,7 @@ import {
 } from '@/platform/audio'
 import { voiceSttFromReactNative } from '@ihui/api-client'
 import { isCredentialRejected, runWithFreshToken } from '../lib/token'
+import { log } from '@ihui/ui-native'
 
 const RECORD_MAX_SECONDS = 60
 // 授权请求兜底超时:内嵌/无麦克风的浏览器里 getUserMedia 系授权可能永远 pending
@@ -185,7 +186,7 @@ export function useVoiceRecorder({
       // reason 走 isCredentialRejected(判据单源在 lib/token,端内不再写第二份 401 口径);
       // 未接线时退化为 console.warn —— 两条分支都不清凭据、都不结束会话。
       const reason: 'credential' | 'other' = isCredentialRejected(e) ? 'credential' : 'other'
-      console.warn(
+      log.warn(
         `[rn-voice] useVoiceRecorder STT failed reason=${reason} ` +
           `detail=${e instanceof Error ? e.message : 'unknown error'}`,
       )

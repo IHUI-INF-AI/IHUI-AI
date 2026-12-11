@@ -43,8 +43,7 @@ import { useI18n } from '../i18n'
 import { API_BASE_URL } from '../lib/config'
 import { ensureFreshToken } from '../lib/token'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Loading, Tappable } from '@ihui/ui-native'
-
+import { Loading, log, Tappable } from '@ihui/ui-native'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 interface PublishAccount {
@@ -224,7 +223,7 @@ export default function PublishAccountsScreen() {
     const frame = `${scan?.task_id ?? ''}@${scan?.qr_updated_at ?? 0}`
     if (qrRetryFrameRef.current === frame) {
       setScanError(t('common.failed'))
-      console.warn(`[rn-publish] scan QR image load failed frame=${frame}`)
+      log.warn(`[rn-publish] scan QR image load failed frame=${frame}`)
       return
     }
     qrRetryFrameRef.current = frame

@@ -4,7 +4,7 @@
 
 import { useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Loading, log, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'
@@ -119,7 +119,7 @@ export default function VoiceSttScreen() {
       setResult(text)
     } catch (e) {
       setError(t('eduAi.stt.error'))
-      console.warn(
+      log.warn(
         `[rn-voice] VoiceSttScreen transcribe failed: ` +
           `${e instanceof Error ? e.message : 'unknown error'}`,
       )

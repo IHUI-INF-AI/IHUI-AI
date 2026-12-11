@@ -13,6 +13,7 @@ import { useNotificationWebSocket } from './use-websocket'
 // 复用 api-client 的 fetchApi:已通过 initApi() 注入 API_BASE_URL + UA + 自动续期。
 import { fetchApi } from '@ihui/api-client'
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { log } from '@ihui/ui-native'
 
 const DEVICE_ID_STORAGE_KEY = 'ihui-device-id'
 /** 最近一次见到任务的 updatedAt 时间戳(ms),用于 WS 重连后增量补拉 */
@@ -140,11 +141,11 @@ export function useTaskReceiver(token: string | null): UseTaskReceiverReturn {
           body: JSON.stringify({ deviceId, name: deviceName, type: 'mobile' }),
         })
         if (!r.success) {
-          console.warn('[use-task-receiver] register failed:', r.error)
+          log.warn('[use-task-receiver] register failed:', r.error)
         }
       } catch (err) {
         // fetchApi 在 5xx / 网络异常时 throw(仅 4xx 返回 {success:false}),必须兜住,否则成未处理 rejection
-        console.warn('[use-task-receiver] register error:', err)
+        log.warn('[use-task-receiver] register error:', err)
       }
     }
 
@@ -160,7 +161,7 @@ export function useTaskReceiver(token: string | null): UseTaskReceiverReturn {
         heartbeatRef.current = null
       }
       void fetchApi(`/tasks/devices/${deviceId}`, { method: 'DELETE' }).catch((err) => {
-        console.warn('[use-task-receiver] unregister error:', err)
+        log.warn('[use-task-receiver] unregister error:', err)
       })
     }
   }, [token, deviceId])
@@ -298,7 +299,7 @@ export function useTaskReceiver(token: string | null): UseTaskReceiverReturn {
         )
       } catch (err) {
         // fetchApi 在 5xx / 网络异常时 throw(仅 4xx 返回 {success:false}),收敛为 {ok:false} 保证返回契约不变
-        console.warn('[use-task-receiver] approval error:', err)
+        log.warn('[use-task-receiver] approval error:', err)
         return { ok: false, message: '网络异常,请重试' }
       }
       if (!r.success) {

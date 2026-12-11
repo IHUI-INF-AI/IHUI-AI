@@ -13,13 +13,18 @@
  *   根因不是"没人愿意复用",而是共享件的导出出口缺了组件本体(见 packages/app/src/components/index.ts),
  *   出口一打通,存量就该逐批迁走;但**不设闸的话,迁一批的同时会长出两批**。
  *
- * 判据(六档,每档都是"同一件事应当只有一个出口"):
+ * 判据(十一档,每档都是"同一件事应当只有一个出口"):
  *   R1 <ActivityIndicator      → 区块级用 components/common/Loading;行内用 @ihui/ui-native 的 Loading
  *   R2 <Modal                  → 弹层走 BottomPops(端内事实标准,130 处引用)或 @ihui/ui-native 的 Sheet
  *   R3 activeOpacity=          → 按压反馈走 @ihui/ui-native 的 Tappable;卡片用共享 PressableCard
  *   R4 <TextInput              → 输入框用共享 TextField(49 处使用);行内极简用 ui-native 的 Input
  *   R5 屏内 empty* 样式块       → 空态用共享 EmptyState / 端内薄壳 Empty
  *   R6 可替代的裸 <Pressable>   → 同 R3 的唯一出口;函数 children 与手势类属合法形态,判据豁免
+ *   R7 语义色字面量             → 颜色取 design-tokens(屏内写 #262626 是端内另开一条色源)
+ *   R8 <RefreshControl         → 下拉刷新走 @ihui/ui-native 的 Refreshable(颜色随主题)
+ *   R9 <Image source={{uri}}   → 远程图走 AppImage(失败自动换同尺寸占位块)
+ *   R10 <KeyboardAvoidingView  → 键盘避让走 KeyboardAware(iOS padding / 安卓交给 adjustResize)
+ *   R11 console.*              → 日志走 log(变参签名一致,开发全开 / 生产只留 warn·error)
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -184,7 +189,63 @@ const RULES = [
     count: countBareKeyboardAvoiding,
     fix: '用 @ihui/ui-native 的 KeyboardAware(不写 behavior,默认值已按端定好);特殊档位显式传 behavior 覆盖',
   },
+  {
+    id: 'R11',
+    label: '直接调 console.*(日志无唯一出口、按环境调不了档)',
+    // 2026-12-11 立:三根面 41 个文件 118 处直接写 console.warn / console.error / console.info,
+    // 生产包里这些全都会打进 adb logcat —— 每屏那条"接口失败但已兜底"照样叫一次;
+    // 而且没有任何一处能按环境调档:排查线上时想开细一点不行,想静一点只能逐个文件改。
+    // 唯一出口 @ihui/ui-native 的 log(变参签名与 console 完全一致,迁移只换接收者):
+    // 开发全开(debug)、生产只留 warn / error,需要临时开细调 setLogLevel('debug')。
+    // 不算的三种:测试文件里的断言字符串、日志基础设施本体(见 CONSOLE_WHITELIST)、
+    // 行内留痕 `log-exempt: 原因`(必须写成块注释 —— 行注释会先被剥掉,认不出来)。
+    count: countBareConsole,
+    fix: '日志走 @ihui/ui-native 的 log.warn / log.error / log.info(签名与 console 一致,生产只留 warn/error)',
+  },
 ]
+
+/**
+ * R11 文件级白名单:它们本身就是 console 的基础设施,换成 log 会把这条链路掐断。
+ * - log.ts:分级封装层,必须直接调 console
+ * - DevErrorToast.tsx:劫持 console.error 做错误收集(安置早于组件挂载),换掉就收不到错
+ */
+const CONSOLE_WHITELIST = new Set([
+  'packages/ui-native/src/log.ts',
+  'apps/mobile-rn/src/components/DevErrorToast.tsx',
+])
+
+/**
+ * R11 专用计数:裸 console.* 调用。
+ * 测试文件里的字符串断言不算;`.bind(console)` 是在取原函数不是打日志,不算;
+ * 调用上方 8 行内写 `log-exempt: 原因` 留痕放行;块注释里的示例写法不算(等长剥注释后定位)。
+ */
+function countBareConsole(text, rel) {
+  if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
+  if (CONSOLE_WHITELIST.has(rel)) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  const rawLines = text.split('\n')
+  const used = new Set()
+  const re = /\bconsole\.(?:log|info|warn|error|debug)\s*\(/g
+  let n = 0
+  let m
+  while ((m = re.exec(mask))) {
+    if (/\.bind\(\s*$/.test(mask.slice(Math.max(0, m.index - 40), m.index))) continue
+    const lineIdx = mask.slice(0, m.index).split('\n').length - 1
+    let mark = -1
+    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
+      if (/log-exempt:/.test(rawLines[j]) && !used.has(j)) {
+        mark = j
+        break
+      }
+    }
+    if (mark >= 0) {
+      used.add(mark)
+      continue
+    }
+    n += 1
+  }
+  return n
+}
 
 /**
  * R6 专用计数:只数「纯点击、能被 Tappable 零风险替代」的 <Pressable> / <TouchableOpacity>,
@@ -892,11 +953,21 @@ function selfTest() {
     { text: '<KeyboardAvoidingView behavior={b} style={s}>x</KeyboardAvoidingView>', id: 'R10', want: 1 },
     { text: '{/* keyboard-exempt: 底部面板要 height 档 */}\n<KeyboardAvoidingView behavior="height" />', id: 'R10', want: 0 },
     { text: '/**\n * 示例:<KeyboardAvoidingView behavior="padding" />\n */\n<View />', id: 'R10', want: 0 },
+    // R11 日志出口:裸 console 该拦 / log 不算 / 留痕放行 / 注释里的示例不算 /
+    // .bind(console) 是取原函数不是打日志 / 测试文件与日志本体放行
+    { text: "console.warn('[x] failed', e)", id: 'R11', want: 1 },
+    { text: "console.error('[host-port] ' + d)", id: 'R11', want: 1 },
+    { text: "log.warn('[x] failed', e)", id: 'R11', want: 0 },
+    { text: '/* log-exempt: 这一条必须直连 console */\nconsole.error(e)', id: 'R11', want: 0 },
+    { text: '/**\n * 示例:console.warn("x")\n */\nconst a = 1', id: 'R11', want: 0 },
+    { text: 'const orig = console.error.bind(console)', id: 'R11', want: 0 },
+    { text: 'console.error(e)', id: 'R11', want: 0, rel: 'packages/app/src/host/__tests__/ports.test.ts' },
+    { text: 'console.error(e)', id: 'R11', want: 0, rel: 'packages/ui-native/src/log.ts' },
   ]
   let bad = 0
   for (const c of cases) {
     const rule = RULES.find((r) => r.id === c.id)
-    const got = countInText(c.text, rule)
+    const got = countInText(c.text, rule, c.rel)
     if (got !== c.want) {
       bad += 1
       console.error(`✗ 自测失败 ${c.id} 期望 ${c.want} 实得 ${got} :: ${JSON.stringify(c.text)}`)

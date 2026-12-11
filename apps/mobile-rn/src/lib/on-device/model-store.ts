@@ -18,6 +18,7 @@ import { File, LegacyFs, Paths } from '@/platform/fs'
 import { DEFAULT_ON_DEVICE_MODEL } from './model-catalog'
 import { MODEL_DIR_NAME } from './policy'
 import type { OnDeviceModelSpec } from './types'
+import { log } from '@ihui/ui-native'
 
 export function modelDirectory(): string {
   return Paths.join(Paths.document, MODEL_DIR_NAME)
@@ -99,9 +100,9 @@ export async function importModelFromUri(
   }
   const source = new File(uri)
   try {
-    console.warn('[on-device] import source', uri, 'exists', source.exists, 'size', source.size)
+    log.warn('[on-device] import source', uri, 'exists', source.exists, 'size', source.size)
   } catch (err) {
-    console.warn('[on-device] import source probe failed', err instanceof Error ? err.message : err)
+    log.warn('[on-device] import source probe failed', err instanceof Error ? err.message : err)
   }
   const hasBytes = (): boolean => {
     const bytes = getModelBytes(spec)
@@ -122,14 +123,14 @@ export async function importModelFromUri(
     ;(source as unknown as { copy: (to: File) => void }).copy(new File(target))
     if (hasBytes()) return true
   } catch (err) {
-    console.warn('[on-device] File.copy failed', err instanceof Error ? err.message : err)
+    log.warn('[on-device] File.copy failed', err instanceof Error ? err.message : err)
   }
   clearTarget()
   try {
     await LegacyFs.copyAsync({ from: uri, to: target })
     if (hasBytes()) return true
   } catch (err) {
-    console.warn('[on-device] copyAsync failed', err instanceof Error ? err.message : err)
+    log.warn('[on-device] copyAsync failed', err instanceof Error ? err.message : err)
   }
   clearTarget()
   return false

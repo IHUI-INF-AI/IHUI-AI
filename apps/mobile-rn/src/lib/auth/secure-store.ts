@@ -19,6 +19,7 @@
  */
 import { Platform } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { log } from '@ihui/ui-native'
 
 type SecureBackend = {
   getItem(key: string): Promise<string | null>
@@ -57,7 +58,7 @@ async function probeSecureStore(): Promise<SecureStoreNative | null> {
     if (typeof mod.getItemAsync !== 'function' || typeof mod.setItemAsync !== 'function') {
       // 取到了模块对象但方法不全:同样要留痕,否则上层只看到"未加密后端"这句误判文案
       if (typeof __DEV__ === 'undefined' || __DEV__) {
-        console.warn('[secure-store] probe: module loaded but methods missing', Object.keys(mod))
+        log.warn('[secure-store] probe: module loaded but methods missing', Object.keys(mod))
       }
       return null
     }
@@ -66,7 +67,7 @@ async function probeSecureStore(): Promise<SecureStoreNative | null> {
     // 静默吞错会让"取不到模块"与"本该走 fallback"长得一样,排障时只能看到上层那句
     // "native module missing is a build defect"的误判文案 —— dev 下把真实原因打出来。
     if (typeof __DEV__ === 'undefined' || __DEV__) {
-      console.warn('[secure-store] probe failed:', e instanceof Error ? e.message : String(e))
+      log.warn('[secure-store] probe failed:', e instanceof Error ? e.message : String(e))
     }
     return null
   }
@@ -93,7 +94,7 @@ function getBackend(): Promise<SecureBackend> {
               await secure.setItemAsync(k, legacy)
               await AsyncStorage.removeItem(k)
               if (typeof __DEV__ === 'undefined' || __DEV__) {
-                console.warn(`[secure-store] migrated legacy plaintext item into keystore: ${k}`)
+                log.warn(`[secure-store] migrated legacy plaintext item into keystore: ${k}`)
               }
             } catch {
               // 迁移失败不阻断读取:本次仍返回旧值,下次冷启再试
@@ -139,7 +140,7 @@ export async function setSecureItem(
 ): Promise<'stored' | 'skipped-plaintext'> {
   const b = await getBackend()
   if (opts.rejectPlaintext && !b.encrypted && Platform.OS !== 'web') {
-    console.warn(
+    log.warn(
       `[secure-store] refused plaintext persistence for ${key} (backend is not encrypted; ` +
         `native module missing is a build defect — cold start will require re-login)`,
     )

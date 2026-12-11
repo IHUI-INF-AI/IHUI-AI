@@ -24,7 +24,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { tryOfflineReply } from '../lib/on-device/facade'
 
-import { KeyboardAware } from '@ihui/ui-native'
+import { KeyboardAware, log } from '@ihui/ui-native'
 type Route = RouteProp<RootStackParamList, 'AgentChat'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -99,7 +99,7 @@ export function AgentChatScreen() {
     (failedText: string) => {
       void (async () => {
         const reply = await tryOfflineReply(failedText)
-        console.warn('[on-device] offline append', {
+        log.warn('[on-device] offline append', {
           hasReply: !!reply,
           mounted: mountedRef.current,
         })

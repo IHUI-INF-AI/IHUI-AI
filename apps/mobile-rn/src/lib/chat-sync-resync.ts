@@ -23,6 +23,7 @@ import {
   startChatSyncResyncPump,
   type ChatSyncResyncPumpHandle,
 } from '@ihui/shared/chat'
+import { log } from '@ihui/ui-native'
 
 const LOG_TAG = '[chat-sync-resync]'
 
@@ -43,7 +44,7 @@ export function startRnChatSyncResync(): ChatSyncResyncPumpHandle {
       // 只有"没补齐"的两种结局值得留痕;全成功属正常路径,不打日志(避免刷屏)。
       // 日志行写成 ASCII:守门 70 对新增硬编码中文按文件 HEAD 存量棘轮。
       if (outcome.failed === 0 && outcome.dropped === 0) return
-      console.warn(
+      log.warn(
         `${LOG_TAG} conv=${conversationId} attempted=${outcome.attempted} merged=${outcome.merged} dropped=${outcome.dropped} failed=${outcome.failed}`,
       )
     },

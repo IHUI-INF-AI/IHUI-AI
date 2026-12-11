@@ -27,6 +27,7 @@ import type {
   KvPort,
   AsyncKvPort,
 } from '@ihui/types'
+import { log } from '@ihui/ui-native'
 
 export type {
   ListPort,
@@ -127,7 +128,7 @@ export function assertRequiredPort<T>(
 
   if (!reported.has(name)) {
     reported.add(name)
-    console.error(message)
+    log.error(message)
   }
   return { __hostPortError: true, name, message }
 }

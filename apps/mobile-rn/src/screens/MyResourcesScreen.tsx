@@ -12,6 +12,7 @@ import { MyResourcesScreen as SharedMyResourcesScreen } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { log } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -49,7 +50,7 @@ export function MyResourcesScreen() {
         setTotal(res.data.total ?? 0)
       } catch (err) {
         if (!isActive()) return
-        console.warn('[MyResourcesScreen] load failed', err)
+        log.warn('[MyResourcesScreen] load failed', err)
         setError(t('studentPage.fetchFailed'))
       } finally {
         if (isActive()) setLoading(false)

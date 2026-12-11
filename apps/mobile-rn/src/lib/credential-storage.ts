@@ -43,6 +43,7 @@ import {
   pushLoginHistory,
 } from '@ihui/shared/auth/remembered-account'
 import { deleteSecureItem } from './auth/secure-store'
+import { log } from '@ihui/ui-native'
 
 /** 已废弃的口令项名:只用于启动时清除存量,不再有任何写入路径。 */
 const LEGACY_PASSWORD_KEY = 'ihui-remember-password'
@@ -89,7 +90,7 @@ async function hydrate(): Promise<void> {
     try {
       await deleteSecureItem(LEGACY_PASSWORD_KEY)
     } catch (e) {
-      console.warn(
+      log.warn(
         `[rn-auth] legacy remembered password could not be purged from the secure store ` +
           `(will retry on the next cold start): ${e instanceof Error ? e.message : 'unknown error'}`,
       )
@@ -98,7 +99,7 @@ async function hydrate(): Promise<void> {
   } catch (e) {
     // 存储整体不可用(冷启动极端情况):保持默认空值,但必须留痕 —— 静默会把"没读到"
     // 读成"用户没勾",与 lib/token.ts 的 readLogoutMarker 同一条口径。日志走 ASCII(守门 70)。
-    console.warn(
+    log.warn(
       `[rn-auth] credential hydrate failed (remembered credentials fall back to empty for this ` +
         `session, nothing on disk was modified): ${e instanceof Error ? e.message : 'unknown error'}`,
     )

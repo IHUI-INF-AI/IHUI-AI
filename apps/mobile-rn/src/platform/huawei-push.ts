@@ -10,6 +10,7 @@
  * 就把整个推送注册判失败。
  */
 import { NativeModules, Platform } from 'react-native'
+import { log } from '@ihui/ui-native'
 
 /** AGC 应用 ID，不是 secret；可用构建期 env 覆盖。 */
 export const HUAWEI_PUSH_APP_ID = process.env.EXPO_PUBLIC_HUAWEI_PUSH_APP_ID || '115751745'
@@ -46,7 +47,7 @@ export async function getHuaweiPushToken(): Promise<string | null> {
     const token = await mod.getToken(HUAWEI_PUSH_APP_ID)
     return token?.trim() ? token : null
   } catch (err) {
-    console.warn('[push] 华为 HMS token 获取失败，回落 FCM', err)
+    log.warn('[push] 华为 HMS token 获取失败，回落 FCM', err)
     return null
   }
 }
@@ -58,7 +59,7 @@ export async function deleteHuaweiPushToken(): Promise<void> {
   try {
     await mod.deleteToken(HUAWEI_PUSH_APP_ID)
   } catch (err) {
-    console.warn('[push] 删除 HMS token 失败', err)
+    log.warn('[push] 删除 HMS token 失败', err)
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

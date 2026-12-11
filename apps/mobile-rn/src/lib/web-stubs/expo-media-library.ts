@@ -1,3 +1,4 @@
+import { log } from '@ihui/ui-native'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -30,17 +31,17 @@ export interface MediaLibraryPermissionResponse {
 }
 
 async function requestPermissionsAsync(): Promise<MediaLibraryPermissionResponse> {
-  console.warn('[web-stub] expo-media-library 在 web 平台不可用,权限请求返回拒绝')
+  log.warn('[web-stub] expo-media-library 在 web 平台不可用,权限请求返回拒绝')
   return { granted: false, canAskAgain: false, status: 'denied' }
 }
 
 async function createAssetAsync(_uri: string): Promise<Asset | null> {
-  console.warn('[web-stub] expo-media-library 在 web 平台不可用,createAssetAsync 返回 null')
+  log.warn('[web-stub] expo-media-library 在 web 平台不可用,createAssetAsync 返回 null')
   return null
 }
 
 async function saveToLibraryAsync(_localUri: string): Promise<void> {
-  console.warn('[web-stub] expo-media-library 在 web 平台不可用,saveToLibraryAsync 静默跳过')
+  log.warn('[web-stub] expo-media-library 在 web 平台不可用,saveToLibraryAsync 静默跳过')
 }
 
 export { requestPermissionsAsync, createAssetAsync, saveToLibraryAsync }

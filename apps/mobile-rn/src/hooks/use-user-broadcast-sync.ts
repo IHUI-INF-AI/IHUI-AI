@@ -19,6 +19,7 @@ import {
 import { applySnapshot, reconcileNotificationState } from '../lib/notification-state-reconcile'
 import { startRnChatSyncResync, stopRnChatSyncResync } from '../lib/chat-sync-resync'
 import { useNotificationStore } from '../stores/notification'
+import { log } from '@ihui/ui-native'
 
 const LOG_TAG = '[user-broadcast]'
 
@@ -104,7 +105,7 @@ export function useUserBroadcastSync(opts: UseUserBroadcastSyncOptions): void {
       onUndetermined: (raw) => {
         const event =
           typeof raw === 'object' && raw !== null ? (raw as { event?: unknown }).event : undefined
-        console.warn(
+        log.warn(
           // 日志行写成 ASCII:守门 70 对新增硬编码中文按文件 HEAD 存量棘轮(本文件基线 0),
           // 界面文案一律走 i18n,而 console 行不是界面文案 —— 写中文等于给自己加一笔红。
           `${LOG_TAG} unrecognized frame received: event=${typeof event === 'string' ? event : '-'}`,

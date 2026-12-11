@@ -14,6 +14,7 @@ import type { StudentQuickLinkKey, StudentReportFormat } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { log } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -50,7 +51,7 @@ export function StudentCenterScreen() {
         setData(res.data)
       } catch (err) {
         if (!isActive()) return
-        console.warn('[StudentCenterScreen] load failed', err)
+        log.warn('[StudentCenterScreen] load failed', err)
         setError(t('studentPage.fetchFailed'))
         setData(null)
       } finally {
@@ -92,7 +93,7 @@ export function StudentCenterScreen() {
         }
         appAlert(t('studentPage.exportSuccess'), file.uri)
       } catch (err) {
-        console.warn('[StudentCenterScreen] export failed', err)
+        log.warn('[StudentCenterScreen] export failed', err)
         appAlert(t('studentPage.exportError'))
       } finally {
         setExporting(false)

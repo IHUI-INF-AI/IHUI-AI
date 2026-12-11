@@ -7,6 +7,7 @@
  * 用 expo-web-browser 打开支付宝网页支付 URL(无需原生模块)。
  */
 import { WebBrowser } from '@/platform/linking'
+import { log } from '@ihui/ui-native'
 
 /**
  * 调起支付宝网页支付。
@@ -24,7 +25,7 @@ export async function openAlipayPayment(payUrl: string): Promise<boolean> {
       result.type === WebBrowser.WebBrowserResultType.OPENED
     )
   } catch (e) {
-    console.warn('[alipay-pay] openBrowser failed:', e)
+    log.warn('[alipay-pay] openBrowser failed:', e)
     throw new Error('ALIPAY_BROWSER_UNAVAILABLE')
   }
 }

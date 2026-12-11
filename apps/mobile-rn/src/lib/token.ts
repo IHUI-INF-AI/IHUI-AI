@@ -156,7 +156,7 @@ async function writeLogoutMarker(epoch: number): Promise<void> {
   try {
     await AsyncStorage.setItem(SESSION_LOGGED_OUT_KEY, String(epoch))
   } catch (e) {
-    console.warn(
+    log.warn(
       `[rn-auth] failed to persist logout marker (in-memory bit is already set, so auto-login ` +
         `stays suppressed for this process; a cold restart may lose it): ${
           e instanceof Error ? e.message : 'unknown error'
@@ -169,7 +169,7 @@ async function eraseLogoutMarker(): Promise<void> {
   try {
     await AsyncStorage.removeItem(SESSION_LOGGED_OUT_KEY)
   } catch (e) {
-    console.warn(
+    log.warn(
       `[rn-auth] failed to clear logout marker (new session is active in memory, but a cold ` +
         `restart may still suppress auto-login): ${e instanceof Error ? e.message : 'unknown error'}`,
     )
@@ -185,7 +185,7 @@ async function readLogoutMarker(): Promise<boolean> {
   try {
     return (await AsyncStorage.getItem(SESSION_LOGGED_OUT_KEY)) !== null
   } catch (e) {
-    console.warn(
+    log.warn(
       `[rn-auth] failed to read logout marker, treating session as NOT logged out ` +
         `(auto-login stays enabled): ${e instanceof Error ? e.message : 'unknown error'}`,
     )
@@ -338,7 +338,7 @@ export async function initApi(): Promise<void> {
       getSecureItem(REFRESH_TOKEN_STORAGE_KEY),
     ])
   } catch (e) {
-    console.error(
+    log.error(
       `[rn-auth] initApi: credential storage is unreadable, continuing startup as "no credentials" ` +
         `(tokens on disk are NOT touched — a read failure is not a credential invalidation; ` +
         `the next cold start may read fine): ${e instanceof Error ? e.message : 'unknown error'}`,
@@ -359,7 +359,7 @@ export async function initApi(): Promise<void> {
   } catch (e) {
     // 绑定/调度这一段同样不许把启动卡死:宁可这一轮没有主动续期(401 拦截器仍在),
     // 也不能让用户停在启动页;原因必须喊出来,不得静默降级(§0.3)。
-    console.error(
+    log.error(
       `[rn-auth] initApi: api-client binding failed, startup continues without proactive ` +
         `token refresh scheduling: ${e instanceof Error ? e.message : 'unknown error'}`,
     )
@@ -401,7 +401,7 @@ async function refreshOnceLoudly(): Promise<string | null> {
   try {
     return await refreshAccessTokenOnce()
   } catch (e) {
-    console.warn(
+    log.warn(
       `[rn-auth] token refresh threw, proceeding with the current token (credentials untouched): ` +
         `${e instanceof Error ? e.message : 'unknown error'}`,
     )
@@ -582,4 +582,5 @@ export const tokenStore: TokenStore = {
 // Re-export 给 mobile-rn 端使用(从 lib/token-store.ts 迁移,避免维护两个文件)
 export { bindTokenStoreToApiClient } from '@ihui/shared/auth'
 export type { TokenStore, TokenStoreWithUserInfo } from '@ihui/shared/auth'
+import { log } from '@ihui/ui-native'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
