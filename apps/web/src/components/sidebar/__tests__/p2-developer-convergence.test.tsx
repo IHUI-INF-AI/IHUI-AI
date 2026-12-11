@@ -117,7 +117,9 @@ function domainHubHrefs(items: NavItem[]): string[] {
   const { container } = render(<DomainHub title="hub" sections={[{ items }]} />)
   const hrefs = Array.from(container.querySelectorAll('a[href]'))
     .map((a) => a.getAttribute('href'))
-    .filter((h): h is string => h !== null)
+    // DomainHub 顶部固定带一枚「公司」快捷入口(/company),属外壳 chrome、不是清单项,
+    // 与 useNavVisibilityFilter 的过滤结果本就不该相等 —— 比较前剔除。
+    .filter((h): h is string => h !== null && h !== '/company')
   cleanup()
   return [...new Set(hrefs)].sort()
 }

@@ -28,11 +28,12 @@ describe('P2 域入口:TDZ 与清单完整性', () => {
     //  edu    = 8 条顶层 + EDU_ITEMS 29 条 = 37
     //           (2026-12-04 P1-25 把资讯/公告/话题/问答/圈子/资源 6 条移入内容域,故 43→37)
     //  content= 22 条顶层(2026-12-04 P1-25 从教育域迁入 6 条后 16→22;/messages 带 6 个 children,children 不计入本数)
-    //  trade  = 14 条顶层 + MEMBER_ITEMS 12 条 = 26
+    //  trade  = 14 条顶层 + MEMBER_ITEMS 11 条 = 25
+    //           (2026-12-11 会员订阅页 308 归一后退役重复入口,12→11)
     // 注:三处数字均为本测试实跑读数;变更域清单时须同步更新本注释。
     expect(EDU_HUB_ITEMS.length).toBe(37)
     expect(CONTENT_HUB_ITEMS.length).toBe(22)
-    expect(TRADE_HUB_ITEMS.length).toBe(26)
+    expect(TRADE_HUB_ITEMS.length).toBe(25)
   })
 
   it('侧边栏三组各只留 1 个域入口', () => {

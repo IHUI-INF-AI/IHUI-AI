@@ -80,9 +80,10 @@ describe('侧边栏简洁模式:可见项计量', () => {
 
   it('个人域清单不受档位影响(全是用户自己的东西,一个都没标档)', () => {
     // 正向对照:本域若被顺手补上 advancedOnly,收敛后的域入口对普通用户就是空页。
+    // 2026-12-11:个人学习/考试三页 308 归一后退役重复入口,22→21。
     const all = itemsForNormalUser(PERSONAL_HUB_ITEMS)
-    expect(flattenNavItems(all).length).toBe(22)
-    expect(flattenNavItems(filterNavItemsByTier(all, ALL_NAV_TIERS)).length).toBe(22)
+    expect(flattenNavItems(all).length).toBe(21)
+    expect(flattenNavItems(filterNavItemsByTier(all, ALL_NAV_TIERS)).length).toBe(21)
     expect(flattenNavItems(all).some((i) => i.advancedOnly !== undefined)).toBe(false)
   })
 
