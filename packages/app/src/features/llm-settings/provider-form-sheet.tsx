@@ -17,8 +17,8 @@
  * 的五种语言里都已就位,共享层不另立词表。
  */
 import { useMemo, useState } from 'react'
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native'
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
+import { AppModal, Switch, Tappable } from '@ihui/ui-native'
 import { Check, ChevronDown, ClipboardPaste, FileText, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
@@ -304,11 +304,7 @@ export function LlmProviderFormSheet({
   }
 
   return (
-    <AppModal
-      visible={visible}
-      variant="none"
-      onRequestClose={onClose}
-    >
+    <AppModal visible={visible} variant="none" onRequestClose={onClose}>
       <View
         accessibilityViewIsModal
         onAccessibilityEscape={onClose}
@@ -554,7 +550,7 @@ export function LlmProviderFormSheet({
               <Text style={{ fontSize: rnType.body.size, color: tone.text.primary }}>
                 {t('llmSettings.v2.providerDialog.enabled')}
               </Text>
-              <Switch value={draft.enabled} onValueChange={(v) => patch({ enabled: v })} />
+              <Switch checked={draft.enabled} onCheckedChange={(v) => patch({ enabled: v })} />
             </View>
 
             <Tappable

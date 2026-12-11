@@ -13,7 +13,7 @@
  *   根因不是"没人愿意复用",而是共享件的导出出口缺了组件本体(见 packages/app/src/components/index.ts),
  *   出口一打通,存量就该逐批迁走;但**不设闸的话,迁一批的同时会长出两批**。
  *
- * 判据(十一档,每档都是"同一件事应当只有一个出口"):
+ * 判据(十六档,每档都是"同一件事应当只有一个出口"):
  *   R1 <ActivityIndicator      → 区块级用 components/common/Loading;行内用 @ihui/ui-native 的 Loading
  *   R2 <Modal                  → 弹层走 BottomPops(端内事实标准,130 处引用)或 @ihui/ui-native 的 Sheet
  *   R3 activeOpacity=          → 按压反馈走 @ihui/ui-native 的 Tappable;卡片用共享 PressableCard
@@ -26,6 +26,10 @@
  *   R10 <KeyboardAvoidingView  → 键盘避让走 KeyboardAware(iOS padding / 安卓交给 adjustResize)
  *   R11 console.*              → 日志走 log(变参签名一致,开发全开 / 生产只留 warn·error)
  *   R12 Dimensions.get         → 弹层高度走 useDialogMaxHeightStyle + DIALOG_HEIGHT_RATIOS
+ *   R13 时间字符串本地手拼     → 走 @ihui/shared 的 formatDateByTemplate(固定 Asia/Shanghai)
+ *   R14 文件体积本地手算       → 走 @ihui/shared 的 formatFileSize(空值口径留调用点)
+ *   R15 分转元本地手算         → 走 @ihui/shared 的 formatPrice / formatPriceGrouped
+ *   R16 RN 原生 <Switch>       → 走 @ihui/ui-native 的 Switch(自绘,几何取 switch-spec)
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -257,6 +261,21 @@ const RULES = [
     count: countLocalCents,
     fix: '分转元走 @ihui/shared/utils/format 的 formatPrice(cents)(要千分位用 formatPriceGrouped(cents));货币符号与文案留在调用点',
   },
+  {
+    id: 'R16',
+    label: 'RN 原生 <Switch> 直取(共享自绘开关零消费)',
+    // 2026-12-11 立:共享层 packages/ui-native/src/switch.tsx 早在 2026-10-27 就改成了自绘
+    // Neo-Brutalist(几何取 @ihui/shared/ui/switch-spec,与 web 的 ui-react Switch 逐像素对齐:
+    // 3px 硬投影 + 1.5px 前景框 + brand-accent-deep ON 底色),但三根面 **0 个文件用它** ——
+    // 15 处仍 `import { Switch } from 'react-native'`。原生开关是系统外观(iOS 绿胶囊 /
+    // 安卓 Material 滑块),web 是硬投影;三端两张脸。更实际的是 trackColor / thumbColor
+    // 各写各的色(9 处),换主题不跟着动 —— 与 R7 是同一个病根。
+    // 判据只抓 import 面:拿了 react-native 的 Switch,用的就一定是原生件;
+    // 不逐标签看 props —— 15 处 value/onValueChange/trackColor/thumbColor 顺序各异,
+    // 按 JSX 判会把合法写法当违规。
+    count: countNativeSwitch,
+    fix: '开关统一走 @ihui/ui-native 的 Switch(checked / onCheckedChange,几何取 switch-spec);trackColor / thumbColor / ios_backgroundColor 一律删(配色由 spec 定)',
+  },
 ]
 
 /**
@@ -283,6 +302,46 @@ function countLocalCents(text, rel) {
       used.add(mark)
       continue
     }
+    n += 1
+  }
+  return n
+}
+
+/**
+ * R16 专用计数:从 react-native 直取 `Switch`(共享自绘开关零消费)。
+ *
+ * 只判 import 面 —— 拿了 react-native 的 Switch,用的就一定是原生件,不必再看 JSX
+ * (15 处 props 形态各异,按标签判会把合法 props 顺序当违规)。
+ * 认三种写法:`{ Switch }` / 多行花括号 / `{ Switch as RNSwitch }`(换个名字也是原生件);
+ * `{ SwitchProps }` 之类只是类型位,不算。留痕 `switch-exempt: 原因`(块注释)。
+ */
+function countNativeSwitch(text, rel) {
+  if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  const rawLines = text.split('\n')
+  const isSwitchItem = (s) =>
+    s
+      .replace(/^type\s+/, '')
+      .split(/\s+as\s+/)[0]
+      .trim() === 'Switch'
+  let n = 0
+  const re = /import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*'react-native'/g
+  let m
+  while ((m = re.exec(mask))) {
+    const items = m[1]
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+    if (!items.some(isSwitchItem)) continue
+    const lineIdx = mask.slice(0, m.index).split('\n').length - 1
+    let exempted = false
+    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
+      if (/switch-exempt:/.test(rawLines[j])) {
+        exempted = true
+        break
+      }
+    }
+    if (exempted) continue
     n += 1
   }
   return n
@@ -1257,6 +1316,22 @@ function selfTest() {
     { text: 'const p = (priceCents / 100).toLocaleString()', id: 'R15', want: 1 },
     { text: 'return `¥${(cents / 100).toLocaleString()}`', id: 'R15', want: 1 },
     { text: 'const p = formatPriceGrouped(priceCents)', id: 'R15', want: 0 },
+    // R16 开关:原生直取该拦(单行 / 多行 / 改别名三种写法)/ 走 ui-native 放行 /
+    // 类型位 SwitchProps 不算 / 留痕放行
+    { text: "import { ScrollView, Switch, Text } from 'react-native'", id: 'R16', want: 1 },
+    {
+      text: "import {\n  ScrollView,\n  Switch,\n  Text,\n} from 'react-native'",
+      id: 'R16',
+      want: 1,
+    },
+    { text: "import { Switch as RNSwitch } from 'react-native'", id: 'R16', want: 1 },
+    { text: "import { Switch } from '@ihui/ui-native'", id: 'R16', want: 0 },
+    { text: "import { SwitchProps } from 'react-native'", id: 'R16', want: 0 },
+    {
+      text: "/* switch-exempt: 系统设置页要求原生控件 */\nimport { Switch } from 'react-native'",
+      id: 'R16',
+      want: 0,
+    },
   ]
   let bad = 0
   for (const c of cases) {

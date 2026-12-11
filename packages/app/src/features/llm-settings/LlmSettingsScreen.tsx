@@ -21,7 +21,7 @@
  */
 import { useMemo, useState, type ReactNode } from 'react'
 import { toProviderHealthStatus } from '@ihui/api-client/endpoints/llm-settings-types-v2'
-import { ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native'
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import {
   ArrowLeftRight,
   Check,
@@ -49,7 +49,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { Loading, AppModal, Tappable } from '@ihui/ui-native'
+import { AppModal, Loading, Switch, Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 import { formatPrice } from '@ihui/shared/utils/format'
 
@@ -413,8 +413,8 @@ export function LlmSettingsScreen({
                       </View>
                       {onToggleProvider ? (
                         <Switch
-                          value={p.enabled}
-                          onValueChange={(v) => onToggleProvider(p, v)}
+                          checked={p.enabled}
+                          onCheckedChange={(v) => onToggleProvider(p, v)}
                           disabled={isPend(`toggle:${p.id}`)}
                         />
                       ) : null}

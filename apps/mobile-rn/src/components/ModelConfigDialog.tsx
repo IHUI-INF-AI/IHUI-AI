@@ -14,11 +14,11 @@
  *      媒体参数用 Chip 选择器,音色用下拉展开列表(替代旧 Vue picker)。
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { View, Text, ScrollView, Switch } from 'react-native'
+import { View, Text, ScrollView } from 'react-native'
 import { AppModal } from './common/AppModal'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
-import type { ModelConfigType } from '@ihui/ui-native'
+import { ModelConfigType, Switch } from '@ihui/ui-native'
 import { ChevronLeft } from 'lucide-react-native'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 // 本组件所有会显形的几何数字(选项胶囊内衬与间距 / 参数输入框内衬 / 字段标签间距 / 字形)
@@ -300,11 +300,7 @@ function DynamicVariables({
                   <Text className="text-xs" style={{ color: tokens.text.secondary }}>
                     {cur ? t('profile.cfgEnabledOn') : t('profile.cfgEnabledOff')}
                   </Text>
-                  <Switch
-                    value={!!cur}
-                    onValueChange={(nv) => emit({ [v.name]: nv })}
-                    trackColor={{ false: tokens.border.light, true: tokens.brand.DEFAULT }}
-                  />
+                  <Switch checked={!!cur} onCheckedChange={(nv) => emit({ [v.name]: nv })} />
                 </View>
               </Row>
             )
@@ -674,7 +670,12 @@ function BasicModelConfigDialog({
       : TIMBRES.map((tb) => ({ id: tb.id, name: t(tb.nameKey) }))
 
   return (
-    <AppModal visible={visible} variant="fade" statusBarTranslucent={false} onRequestClose={onClose}>
+    <AppModal
+      visible={visible}
+      variant="fade"
+      statusBarTranslucent={false}
+      onRequestClose={onClose}
+    >
       <Tappable className="flex-1 bg-black/20" onPress={onClose}>
         <View className="mt-auto" style={{ backgroundColor: tokens.surface.card }}>
           <View className="flex-row items-center justify-between px-4 py-3">

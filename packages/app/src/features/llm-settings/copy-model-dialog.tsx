@@ -12,8 +12,8 @@
  * 文案统一走 `t('llmSettings.v2.copyDialog.*')`,共享层不另立词表。
  */
 import { useEffect, useState } from 'react'
-import { ScrollView, Switch, Text, View, type ViewStyle } from 'react-native'
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { ScrollView, Text, View, type ViewStyle } from 'react-native'
+import { AppModal, Switch, Tappable } from '@ihui/ui-native'
 import { Copy, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
@@ -219,8 +219,8 @@ export function LlmCopyModelDialog({
               {t(`llmSettings.v2.copyDialog.${f.labelKey}`)}
             </Text>
             <Switch
-              value={fields[f.key]}
-              onValueChange={(v) => setFields((prev) => ({ ...prev, [f.key]: v }))}
+              checked={fields[f.key]}
+              onCheckedChange={(v) => setFields((prev) => ({ ...prev, [f.key]: v }))}
             />
           </View>
         ))}
@@ -262,11 +262,7 @@ export function LlmCopyModelDialog({
   )
 
   return (
-    <AppModal
-      visible={visible}
-      variant="none"
-      onRequestClose={onClose}
-    >
+    <AppModal visible={visible} variant="none" onRequestClose={onClose}>
       <View
         accessibilityViewIsModal
         onAccessibilityEscape={onClose}
