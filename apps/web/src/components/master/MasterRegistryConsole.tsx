@@ -95,7 +95,7 @@ export function MasterRegistryConsole({
                 <button
                   type="button"
                   onClick={() => useAiPanelStore.getState().openMaster()}
-                  className="inline-flex h-8 items-center rounded-md bg-master-ink px-3 text-xs font-medium text-master-ink-foreground transition hover:opacity-90"
+                  className="inline-flex h-8 items-center rounded-md bg-master-ink px-3 text-label font-medium text-master-ink-foreground transition hover:opacity-90"
                 >
                   打开总管对话
                 </button>

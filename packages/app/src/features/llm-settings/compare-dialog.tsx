@@ -26,6 +26,7 @@ import {
   rnCssLight,
 } from '@ihui/design-tokens'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
+import { formatPrice } from '@ihui/shared/utils/format'
 
 export interface LlmCompareModelView {
   id: number | string
@@ -242,7 +243,7 @@ export function LlmCompareDialog({
       label: t('llmSettings.v2.compareDialog.rowCost30d'),
       render: (o) => {
         const v = o.model.usage30dCostCents ?? 0
-        return { text: v > 0 ? `$${(v / 100).toFixed(2)}` : '—', mono: true }
+        return { text: v > 0 ? `$${formatPrice(v)}` : '—', mono: true }
       },
     },
     {

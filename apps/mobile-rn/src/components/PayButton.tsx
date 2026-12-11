@@ -19,6 +19,7 @@ import { useI18n } from '../i18n'
 
 import { FONT_WEIGHTS, rnRadiusFor, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { Loading, Tappable } from '@ihui/ui-native'
+import { formatPrice } from '@ihui/shared/utils/format'
 
 /** 购买图标形态(对齐 Uniapp pay_btn itemData.type) */
 export type PayButtonType = 'freeuse' | 'freetime' | 'hasbuy' | 'monthly'
@@ -61,7 +62,7 @@ export function PayButton({
   onPress,
 }: PayButtonProps): React.JSX.Element {
   const { t } = useI18n()
-  const displayAmount = currency + (amount / 100).toFixed(2)
+  const displayAmount = currency + formatPrice(amount)
   const buttonText = label ?? `${t('payment.payNow')} ${displayAmount}`
   const isBlocked = disabled || loading
 

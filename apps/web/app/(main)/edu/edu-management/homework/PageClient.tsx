@@ -232,7 +232,7 @@ function GradeDialog({
               <div className="space-y-3">
                 <div className="flex items-center gap-3 rounded-md border p-3">
                   <span className="text-label text-muted-foreground">{t('score')}</span>
-                  <span className="text-2xl font-bold tabular-nums">{result.score}</span>
+                  <span className="text-display font-bold tabular-nums">{result.score}</span>
                   <span className="text-label text-muted-foreground">/ 100</span>
                 </div>
                 <div className="space-y-1">

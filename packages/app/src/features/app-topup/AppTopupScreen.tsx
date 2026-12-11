@@ -21,6 +21,7 @@ import { resolveAppTopupSegments } from './view-model'
 import { GlassPage } from '../../components/GlassPage'
 
 import { AppImage, AppModal, Tappable, Refreshable } from '@ihui/ui-native'
+import { formatPrice } from '@ihui/shared/utils/format'
 /** AppTopupScreen props re-export(单一来源 @ihui/types) */
 export type { AppTopupScreenProps }
 export { TOPUP_TIERS } from './view-model'
@@ -103,7 +104,7 @@ export function AppTopupScreen({
         {seg.showBalance ? (
           <View style={styles.balanceCard}>
             <Text style={styles.balanceLabel}>{tx.balanceLabel ?? '账户余额'}</Text>
-            <Text style={styles.balanceValue}>{'¥' + ((balance ?? 0) / 100).toFixed(2)}</Text>
+            <Text style={styles.balanceValue}>{'¥' + formatPrice((balance ?? 0))}</Text>
           </View>
         ) : null}
 

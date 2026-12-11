@@ -28,6 +28,7 @@ import {
 } from '../../components/ScreenStates'
 
 import { Tappable } from '@ihui/ui-native'
+import { formatPrice } from '@ihui/shared/utils/format'
 export type { SkillMarketEntryView, SkillMarketListScreenProps }
 
 /** 技能市场标题/卡片图标:语义单一真相源 packages/shared/src/icons/semantic-icons.ts */
@@ -249,7 +250,7 @@ export function SkillMarketListScreen({
                   ) : null}
                   {item.version ? <Text style={styles.foot}>v{item.version}</Text> : null}
                   {typeof item.priceCents === 'number' && item.priceCents > 0 ? (
-                    <Text style={styles.price}>¥{(item.priceCents / 100).toFixed(2)}</Text>
+                    <Text style={styles.price}>¥{formatPrice(item.priceCents)}</Text>
                   ) : null}
                 </View>
               ) : null}

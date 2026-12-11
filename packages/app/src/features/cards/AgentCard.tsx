@@ -18,6 +18,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppIcon } from '@ihui/types'
 
 import { AppImage } from '@ihui/ui-native'
+import { formatPrice as formatPriceShared } from '@ihui/shared/utils/format'
 export interface AgentCardProps {
   /** 图标组件(AppIcon)/URL(图片)/emoji 字符串 */
   icon: AppIcon | string
@@ -52,7 +53,7 @@ function formatCount(n: number): string {
 
 function formatPrice(cents: number): string {
   if (!Number.isFinite(cents) || cents < 0) return '¥0.00'
-  return `¥${(cents / 100).toFixed(2)}`
+  return `¥${formatPriceShared(cents)}`
 }
 
 function formatRating(r: number): string {

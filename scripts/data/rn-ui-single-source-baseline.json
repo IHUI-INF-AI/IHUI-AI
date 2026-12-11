@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T07:57:28.881Z",
-  "fileCount": 1155,
+  "generatedAt": "2026-12-11T08:27:35.969Z",
+  "fileCount": 1156,
   "rules": [
     {
       "id": "R1",
@@ -73,6 +73,11 @@
       "id": "R14",
       "label": "文件体积本地手算(各写一份 1024 进制,单位与小数位各自决定)",
       "fix": "体积显示走 @ihui/shared/utils/format 的 formatFileSize(bytes),空值口径留在调用点自己判"
+    },
+    {
+      "id": "R15",
+      "label": "分转元本地手算((x / 100).toFixed(2) 各写一份)",
+      "fix": "分转元走 @ihui/shared/utils/format 的 formatPrice(cents);货币符号与文案留在调用点"
     }
   ],
   "totals": {
@@ -89,7 +94,8 @@
     "R11": 0,
     "R12": 0,
     "R13": 0,
-    "R14": 0
+    "R14": 0,
+    "R15": 0
   },
   "files": {
     "R1": {},
@@ -105,6 +111,7 @@
     "R11": {},
     "R12": {},
     "R13": {},
-    "R14": {}
+    "R14": {},
+    "R15": {}
   }
 }
