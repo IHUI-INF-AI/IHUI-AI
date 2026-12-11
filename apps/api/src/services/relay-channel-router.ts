@@ -920,6 +920,12 @@ export async function selectChannelCandidates(
         configId: target.configId,
         groupId,
         groupName,
+        // 2026-12-11 修「带前缀的模型名被原样发给上游」:resolveCandidateTarget 早已算出
+        // 该配置登记的真实上游名,但这里漏带,转发层于是把客户端原样传的
+        // `pollinations/openai-fast` 发给 pollinations,上游回
+        // 404 NOT_FOUND「Model "pollinations/openai-fast" isn't on the Classic API」。
+        // 对不带前缀的模型同名,带上它零影响(转发层见同名直接复用原 body)。
+        upstreamModel: target.upstreamModel,
       },
     })
   }
