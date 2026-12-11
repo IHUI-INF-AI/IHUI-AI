@@ -223,6 +223,8 @@ from .task_contract import (
     derive_requirements,
     missing_requirements,
 )
+from .task_reasoning import PlanLedger, build_plan_nudge
+from .answer_evidence import build_evidence_nudge, unsupported_claims
 from .tool_plan_policy import (
     plan_has_write_steps,
     plan_requires_user_approval,
@@ -3370,6 +3372,12 @@ class AgentLoopV2:
         # 既有四道守卫都要求"本轮零动作"或"写任务/多动作目标",跨回合这一档落在射程外
         # (企业多轮集第三回合整题失败即此型)。判据单源在 core/continuation_intent.py。
         self._continuation_nudges: int = 0
+        # 计划收口守卫(2026-12-11):多步计划的步骤终态台账。与“工具回执终态”
+        # 分界:后者管单次动作成没成,本层管整份计划有没有按依赖跑完。
+        self._plan_ledger: PlanLedger = PlanLedger()
+        self._plan_adherence_nudges: int = 0
+        # 最终回答硬事实取证守卫(2026-12-11):只查数字/日期/链接,不查业务判断。
+        self._answer_evidence_nudges: int = 0
         self._run_goal: str = ""
         self.tool_timeout = tool_timeout
         self.parallel_tool_calls = parallel_tool_calls
@@ -3829,6 +3837,9 @@ class AgentLoopV2:
         self._write_intent_nudges = 0
         self._evidence_gap_nudges = 0
         self._continuation_nudges = 0
+        self._plan_ledger = PlanLedger()
+        self._plan_adherence_nudges = 0
+        self._answer_evidence_nudges = 0
         self._run_goal = ""
         # 续跑:尝试序号按 run 重置;resume 分支会按回执 attempt_seq 重新预置,
         # 保证重试得到 attempt_seq+1 而不是从 1 再来。
@@ -4052,6 +4063,119 @@ class AgentLoopV2:
                 self._executed_tool_signatures.append(
                     (inner, _fingerprint(args_by_id.get(tr.tool_call_id, {})))
                 )
+
+    def _observe_plan(
+        self,
+        tool_calls: list[ToolCall],
+        tool_results: list[ToolResult],
+    ) -> None:
+        """把本轮计划与内层回执记进计划台账(2026-12-11)。
+
+        只登记**真的执行过**的 run_tool_plan：整单被审批拒绝/参数校验拒绝时
+        result 里没有内层 results，登记了只会让收尾守卫对着一份没跑的计划喊缺口。
+        独立工具成功时按同名工具回填计划步骤，承认“没重规划但单独修好了”的路径。
+        """
+        args_by_id = {tc.id: tc.args for tc in tool_calls}
+        for tr in tool_results:
+            name = str(tr.name or "").strip()
+            if name == "run_tool_plan":
+                result = tr.result if isinstance(tr.result, dict) else {}
+                items = result.get("results")
+                raw_steps = (args_by_id.get(tr.tool_call_id) or {}).get("steps")
+                if not isinstance(raw_steps, list) or not isinstance(items, list):
+                    continue
+                errors = self._plan_ledger.register(
+                    raw_steps, generation=self._plan_ledger.generation + 1
+                )
+                if errors:
+                    logger.warning("计划台账登记失败(忽略): %s", "; ".join(errors[:3]))
+                    continue
+                self._plan_ledger.mark_result_items(items)
+                continue
+            if self._tool_result_succeeded(tr):
+                self._plan_ledger.resolve_external(
+                    tool=name,
+                    args=args_by_id.get(tr.tool_call_id, {}),
+                    ok=True,
+                )
+
+    def _maybe_plan_adherence_nudge(self, iteration: int) -> str | None:
+        """计划收口守卫：计划里有未成功步骤时，不把半份计划当完成。
+
+        只补一轮；补完仍不完整也允许收尾——本层是质量守卫，不是无限重试器。
+        ``AGENT_PLAN_ADHERENCE_GUARD=off`` 可整体关闭。
+        """
+        if self._plan_adherence_nudges >= 1:
+            return None
+        if iteration >= self.max_iterations:
+            return None
+        if os.environ.get("AGENT_PLAN_ADHERENCE_GUARD", "").strip().lower() in {
+            "off",
+            "0",
+            "false",
+            "never",
+            "disabled",
+        }:
+            return None
+        if not self._plan_ledger.steps:
+            return None
+        issues = self._plan_ledger.audit()
+        if not issues:
+            return None
+        logger.info(
+            "计划未收口: planned=%d, issues=%s, iteration=%d",
+            len(self._plan_ledger.steps),
+            ",".join(f"{issue.step_id}:{issue.kind}" for issue in issues[:6]),
+            iteration,
+        )
+        return build_plan_nudge(issues)
+
+    def _maybe_answer_evidence_nudge(
+        self,
+        iteration: int,
+        content: str,
+        messages: list[dict[str, Any]],
+    ) -> str | None:
+        """最终回答硬事实取证：数字/日期/链接在工具回执里找不到时补一轮。
+
+        只在**已有成功工具动作**时启用：纯问答没有工具回执，不能拿本层要求
+        模型“必须查一次”。上限一次；``AGENT_ANSWER_EVIDENCE_GUARD=off`` 可关。
+        """
+        if self._answer_evidence_nudges >= 1:
+            return None
+        if iteration >= self.max_iterations:
+            return None
+        if os.environ.get("AGENT_ANSWER_EVIDENCE_GUARD", "").strip().lower() in {
+            "off",
+            "0",
+            "false",
+            "never",
+            "disabled",
+        }:
+            return None
+        if not self._executed_tool_signatures:
+            return None
+        evidence = [
+            str(item.get("content") or "")
+            for item in messages
+            if item.get("role") == "tool"
+        ]
+        user_text = "\n".join(
+            str(item.get("content") or "")
+            for item in messages
+            if item.get("role") == "user"
+        )
+        claims = unsupported_claims(
+            content, evidence_texts=evidence, user_text=user_text
+        )
+        if len(claims) < 2:
+            return None
+        logger.info(
+            "最终回答硬事实未取证: %s, iteration=%d",
+            ",".join(claim.text for claim in claims[:5]),
+            iteration,
+        )
+        return build_evidence_nudge(claims)
 
     def _maybe_multi_action_nudge(self, iteration: int) -> str | None:
         """完成分支的补步判据:多动作目标 + 去重后成功动作不足两个 + 还有轮次。"""
@@ -7711,6 +7835,31 @@ class AgentLoopV2:
                         )
                         continue
 
+                    # 计划收口守卫(2026-12-11):多步计划里有未执行/失败/被跳过的
+                    # 步骤时,不能把半份计划直接总结成完成。放在回执终态之后:
+                    # 单步真假先由上一道判,本道只判整份计划的缺口。
+                    _plan_nudge = self._maybe_plan_adherence_nudge(i)
+                    if _plan_nudge is not None:
+                        messages.append({"role": "user", "content": _plan_nudge})
+                        self._plan_adherence_nudges += 1
+                        if self._plan_adherence_nudges == 1:
+                            self._force_tool_choice_retry = True
+                        continue
+
+                    # 最终回答硬事实取证(2026-12-11):数字/日期/链接必须能在
+                    # 用户原话或工具回执里找到；找不到就补一次取证或改保守表述。
+                    _evidence_claim_nudge = self._maybe_answer_evidence_nudge(
+                        i, content, messages
+                    )
+                    if _evidence_claim_nudge is not None:
+                        messages.append(
+                            {"role": "user", "content": _evidence_claim_nudge}
+                        )
+                        self._answer_evidence_nudges += 1
+                        if self._answer_evidence_nudges == 1:
+                            self._force_tool_choice_retry = True
+                        continue
+
                     # 写意图收尾守卫(2026-12-04):读一遍就收尾的写任务不记 completed。
                     _write_nudge = self._maybe_write_intent_nudge(i, tools_schema)
                     if _write_nudge is not None:
@@ -7885,6 +8034,9 @@ class AgentLoopV2:
                 iteration.tool_results = tool_results
                 # 多动作完整性账本:只记成功执行,元工具按内层结果展开。
                 self._note_executed_tools(tool_calls, tool_results)
+                # 计划台账:登记本轮的 run_tool_plan 与内层终态,供收尾守卫判
+                # “计划有没有跑完”;独立工具成功可回填计划里同名失败步骤。
+                self._observe_plan(tool_calls, tool_results)
 
                 # 6. 把工具结果加入 messages
                 #    先 settle 耐久回执,再把 tool 消息写进历史 —— 崩溃时只有两种

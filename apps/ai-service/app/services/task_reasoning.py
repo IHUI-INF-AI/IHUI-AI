@@ -1,0 +1,342 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""显式计划台账与依赖图判据（单一真相源）。
+
+为什么要有这一层
+----------------
+2026-12-11 前的多步能力只有两种形态：模型自己一轮轮调工具，或调一次
+``run_tool_plan`` 顺序/并行跑 2–8 个步骤。前者没有“计划是否收口”的账本，
+模型可以只做第一步就写总结；后者虽然能执行多步，但步骤之间没有依赖关系，
+一个“先查目录、再读文件、最后汇总”的计划只能靠模型把顺序写死，失败后也
+不知道自己漏了哪一步。
+
+本模块只做三件纯判据（零 IO、零模型调用）：
+
+1. ``PlanLedger``：登记计划、按内层回执标记每一步的终态，收尾前回答
+   “计划里还有没有没成功/没执行的步骤”。它不执行工具，也不替代
+   ``tool_result_verifier``（后者管单次回执真假，本层管整份计划收口）。
+2. ``plan_batches``：把带 ``depends_on`` 的步骤排成拓扑波次；环、未知依赖、
+   重复 id 一律拒绝执行，避免“看起来跑了、其实顺序是错的”。
+3. 可读的补步提示：只描述缺口和出路，不替模型猜业务答案。
+
+与既有守卫的分界
+----------------
+- 写意图/交付契约/多动作：管“有没有做某类动作”；
+- 工具回执终态：管“这次动作到底成没成”；
+- 本模块：管“整份计划有没有按依赖跑完、失败步骤有没有被后续动作补上”。
+三者可以同时命中，但每层只回答自己的问题，不互相冒充。
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from typing import Any, Iterable
+
+MAX_PLAN_STEPS = 8
+
+_PENDING = "pending"
+_RUNNING = "running"
+_SUCCEEDED = "succeeded"
+_FAILED = "failed"
+_SKIPPED = "skipped"
+
+_TERMINAL_OK = frozenset({_SUCCEEDED})
+_TERMINAL_BAD = frozenset({_FAILED, _SKIPPED})
+
+
+def _args_key(args: Any) -> str:
+    """参数指纹：只用于把后续独立调用对回计划步骤，不做安全判定。"""
+    try:
+        return json.dumps(args, sort_keys=True, ensure_ascii=False, default=str)
+    except Exception:  # noqa: BLE001 - 指纹失败退化为 repr，不阻塞台账
+        return repr(args)
+
+
+@dataclass
+class PlanStepState:
+    index: int
+    step_id: str
+    tool: str
+    args_key: str = ""
+    depends_on: tuple[str, ...] = ()
+    status: str = _PENDING
+    attempts: int = 0
+    error: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "index": self.index,
+            "id": self.step_id,
+            "tool": self.tool,
+            "depends_on": list(self.depends_on),
+            "status": self.status,
+            "attempts": self.attempts,
+            "error": self.error,
+        }
+
+
+@dataclass
+class PlanIssue:
+    kind: str
+    step_id: str
+    tool: str
+    detail: str
+
+
+@dataclass
+class PlanLedger:
+    """一次 run 内的计划状态。同一 run 重置，不跨用户/会话共享。"""
+
+    goal: str = ""
+    generation: int = 0
+    steps: list[PlanStepState] = field(default_factory=list)
+    registered_at: int = 0
+
+    def register(self, raw_steps: Iterable[Any], *, generation: int = 0) -> list[str]:
+        """登记一份新计划；返回结构性错误（空表=成功）。
+
+        新计划整体替换旧计划：模型重规划是合法动作，不能让上一版的失败
+        永久压住这一版。旧版状态仍可通过 ``generation`` 与日志追溯。
+        """
+        parsed: list[PlanStepState] = []
+        errors: list[str] = []
+        seen: set[str] = set()
+        for index, raw in enumerate(raw_steps):
+            if not isinstance(raw, dict):
+                errors.append(f"step[{index}] 不是对象")
+                continue
+            step_id = str(raw.get("id") or f"step-{index + 1}").strip()
+            tool = str(raw.get("tool") or "").strip()
+            if not step_id:
+                errors.append(f"step[{index}] 缺少 id")
+                continue
+            if step_id in seen:
+                errors.append(f"step[{index}] id 重复: {step_id}")
+                continue
+            if not tool:
+                errors.append(f"step[{index}] 缺少 tool")
+                continue
+            deps_raw = raw.get("depends_on")
+            deps = (
+                tuple(
+                    str(item).strip()
+                    for item in deps_raw
+                    if isinstance(item, str) and item.strip()
+                )
+                if isinstance(deps_raw, list)
+                else ()
+            )
+            seen.add(step_id)
+            parsed.append(
+                PlanStepState(
+                    index=index,
+                    step_id=step_id,
+                    tool=tool,
+                    args_key=_args_key(raw.get("arguments") or {}),
+                    depends_on=deps,
+                )
+            )
+        if errors:
+            # 新计划结构不合法时清空旧账：不能让上一版的 pending 继续代表
+            # “当前计划”，否则收尾守卫会对着已经作废的计划喊缺口。
+            self.steps = []
+            return errors
+        self.steps = parsed
+        self.generation = max(0, generation)
+        self.registered_at = len(parsed)
+        return []
+
+    def _find(self, *, step_id: str = "", tool: str = "", args: Any = None) -> PlanStepState | None:
+        if step_id:
+            for step in self.steps:
+                if step.step_id == step_id:
+                    return step
+            return None
+        candidates = [step for step in self.steps if step.tool == tool]
+        if args is not None:
+            key = _args_key(args)
+            exact = [step for step in candidates if step.args_key == key]
+            if exact:
+                return exact[0]
+        # 没有参数指纹时优先找还没成功的同名步骤，避免把补跑记到已成功项上。
+        for step in candidates:
+            if step.status not in _TERMINAL_OK:
+                return step
+        return candidates[0] if candidates else None
+
+    def mark(
+        self,
+        *,
+        ok: bool,
+        tool: str = "",
+        step_id: str = "",
+        args: Any = None,
+        error: str = "",
+    ) -> PlanStepState | None:
+        """标记一步终态；找不到对应步骤返回 None（独立动作不硬塞进计划）。"""
+        step = self._find(step_id=step_id, tool=tool, args=args)
+        if step is None:
+            return None
+        step.attempts += 1
+        step.status = _SUCCEEDED if ok else _FAILED
+        if error:
+            step.error = error[:500]
+        return step
+
+    def mark_result_items(self, items: Iterable[Any]) -> None:
+        """按 ``run_tool_plan`` 内层 results 标记；id 优先，缺失时按顺序对位。"""
+        item_list = list(items)
+        for index, item in enumerate(item_list):
+            if not isinstance(item, dict):
+                continue
+            step_id = str(item.get("id") or "").strip()
+            tool = str(item.get("tool") or "").strip()
+            ok = bool(item.get("ok"))
+            error = str(item.get("error") or item.get("errorCode") or "")
+            if not step_id and index < len(self.steps):
+                step = self.steps[index]
+                step.attempts += 1
+                step.status = _SUCCEEDED if ok else _FAILED
+                if error:
+                    step.error = error[:500]
+                continue
+            if step_id:
+                self.mark(ok=ok, step_id=step_id, tool=tool, error=error)
+
+    def resolve_external(self, *, tool: str, args: Any, ok: bool, error: str = "") -> bool:
+        """独立工具调用成功后，把计划里同名未成功步骤视为已补上。
+
+        这是“模型没有重规划、但用一次单独调用修好了失败步骤”的合法路径；
+        只认同名工具，且只在成功时清账，失败不会把别的步骤误标成功。
+        """
+        if not ok:
+            return False
+        step = self._find(tool=tool, args=args)
+        if step is None or step.status in _TERMINAL_OK:
+            return False
+        step.attempts += 1
+        step.status = _SUCCEEDED
+        step.error = ""
+        return True
+
+    def audit(self) -> list[PlanIssue]:
+        """返回未收口项；空表=计划已全部成功或本 run 没有计划。"""
+        issues: list[PlanIssue] = []
+        for step in self.steps:
+            if step.status in _TERMINAL_OK:
+                continue
+            if step.status == _SKIPPED:
+                issues.append(
+                    PlanIssue("skipped", step.step_id, step.tool, step.error or "依赖失败被跳过")
+                )
+            elif step.status == _FAILED:
+                issues.append(
+                    PlanIssue("failed", step.step_id, step.tool, step.error or "执行失败")
+                )
+            else:
+                issues.append(
+                    PlanIssue("pending", step.step_id, step.tool, "尚未执行或未拿到成功回执")
+                )
+        return issues
+
+    def summary(self) -> dict[str, Any]:
+        counts: dict[str, int] = {}
+        for step in self.steps:
+            counts[step.status] = counts.get(step.status, 0) + 1
+        return {
+            "goal": self.goal,
+            "generation": self.generation,
+            "planned": len(self.steps),
+            "status_counts": counts,
+            "steps": [step.to_dict() for step in self.steps],
+        }
+
+
+def plan_batches(steps: Iterable[Any]) -> tuple[list[list[str]], list[str]]:
+    """把计划排成拓扑波次；返回 ``(batches, errors)``。
+
+    - 无 ``depends_on`` 的步骤各自成批（调用方仍可按原 parallel 语义合并）；
+    - 有依赖时，同一批内的步骤互不依赖，可并行；
+    - 重复 id / 未知依赖 / 环一律整单拒绝，不做“跳过坏步骤继续跑”的静默降级。
+    """
+    parsed: list[tuple[str, tuple[str, ...]]] = []
+    errors: list[str] = []
+    seen: set[str] = set()
+    for index, raw in enumerate(steps):
+        if not isinstance(raw, dict):
+            errors.append(f"step[{index}] 不是对象")
+            continue
+        step_id = str(raw.get("id") or f"step-{index + 1}").strip()
+        if not step_id:
+            errors.append(f"step[{index}] 缺少 id")
+            continue
+        if step_id in seen:
+            errors.append(f"step[{index}] id 重复: {step_id}")
+            continue
+        seen.add(step_id)
+        deps_raw = raw.get("depends_on")
+        deps = (
+            tuple(
+                str(item).strip()
+                for item in deps_raw
+                if isinstance(item, str) and item.strip()
+            )
+            if isinstance(deps_raw, list)
+            else ()
+        )
+        for dep in deps:
+            if dep == step_id:
+                errors.append(f"step[{index}] 不能依赖自己: {step_id}")
+        parsed.append((step_id, deps))
+    if errors:
+        return [], errors
+
+    known = {step_id for step_id, _ in parsed}
+    for step_id, deps in parsed:
+        for dep in deps:
+            if dep not in known:
+                errors.append(f"step {step_id} 依赖未知步骤: {dep}")
+    if errors:
+        return [], errors
+
+    remaining = dict(parsed)
+    resolved: set[str] = set()
+    batches: list[list[str]] = []
+    while remaining:
+        ready = [
+            step_id
+            for step_id, deps in remaining.items()
+            if all(dep in resolved for dep in deps)
+        ]
+        if not ready:
+            errors.append("计划依赖存在环，无法排序: " + "、".join(sorted(remaining)))
+            return [], errors
+        batches.append(ready)
+        for step_id in ready:
+            resolved.add(step_id)
+            remaining.pop(step_id, None)
+    return batches, errors
+
+
+def build_plan_nudge(issues: list[PlanIssue], *, max_items: int = 5) -> str:
+    """把未收口项写成一条可执行的补步提示（不替模型编业务答案）。"""
+    if not issues:
+        return ""
+    lines = [
+        "【计划未收口】你提交的多步计划还没全部成功，不能直接总结为已完成。",
+        f"未收口 {len(issues)} 步：",
+    ]
+    for issue in issues[:max_items]:
+        detail = f"：{issue.detail}" if issue.detail else ""
+        lines.append(f"- {issue.step_id} · {issue.tool}（{issue.kind}）{detail}")
+    if len(issues) > max_items:
+        lines.append(f"- 其余 {len(issues) - max_items} 步同类")
+    lines.append(
+        "下一轮只做一件最必要的事：修参数重试失败步骤、换等价工具、或先补依赖步骤；"
+        "若确实无法完成，明确说明缺什么，不要把未执行写成已完成。"
+    )
+    return "\n".join(lines)
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

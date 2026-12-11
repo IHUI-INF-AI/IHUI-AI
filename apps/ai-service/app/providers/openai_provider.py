@@ -25,6 +25,22 @@ from .base_provider import BaseProvider, ProviderError, first_choice_or_raise
 
 logger = logging.getLogger(__name__)
 
+# LiteLLM 网关自己的重试/路由参数不是 OpenAI 请求字段。此前原生适配器把
+# `num_retries` 原样透传，NVIDIA 会 400 "Unsupported parameter(s)"，然后
+# 回落到 LiteLLM 又因路径/模型前缀失败。这里统一剥掉，网关侧仍按原参数重试。
+_GATEWAY_ONLY_KWARGS = frozenset(
+    {
+        "num_retries",
+        "max_retries",
+        "timeout",
+        "request_timeout",
+        "custom_llm_provider",
+        "fallback_models",
+        "api_base",
+        "api_key",
+    }
+)
+
 
 def _with_strict(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """给每枚工具的 function 打上 strict:true。
@@ -61,9 +77,22 @@ class OpenAIProvider(BaseProvider):
             return True
         return bool(type(self).supports_tool_strict)
 
-    def __init__(self, api_key: str, api_base: str | None = None, timeout: float = 60.0):
+    #: 有些 OpenAI 兼容端点的 model id 本身带厂商前缀（NVIDIA 的
+    #: `nvidia/nemotron-...` 就是完整 id，去掉前缀会 404）。由工厂按
+    #: 厂商显式置位，默认仍按旧行为剥前缀。
+    preserve_model_prefix = False
+
+    def __init__(
+        self,
+        api_key: str,
+        api_base: str | None = None,
+        timeout: float = 60.0,
+        *,
+        preserve_model_prefix: bool = False,
+    ):
         super().__init__(api_key, api_base, timeout)
         self.base_url = (api_base or "https://api.openai.com").rstrip("/")
+        self.preserve_model_prefix = preserve_model_prefix
 
     def _api_path(self, path: str) -> str:
         """拼 API 路径:base_url 已带 /v1 时不再重复加一层。
@@ -74,7 +103,7 @@ class OpenAIProvider(BaseProvider):
         """
         suffix = path if path.startswith("/") else f"/{path}"
         if self.base_url.endswith("/v1") and suffix.startswith("/v1/"):
-            return f"{self.base_url}{suffix[3:]}"
+            return f"{self.base_url}/{suffix[len('/v1/'):]}"
         return f"{self.base_url}{suffix}"
 
     def _headers(self) -> dict[str, str]:
@@ -101,7 +130,9 @@ class OpenAIProvider(BaseProvider):
         **kwargs: Any,
     ) -> dict[str, Any]:
         payload: dict[str, Any] = {
-            "model": self._strip_prefix(model),
+            "model": (
+                model if self.preserve_model_prefix else self._strip_prefix(model)
+            ),
             "messages": messages,
         }
         # function calling:OpenAI 用 JSON schema 格式,直接透传 tools/tool_choice
@@ -113,7 +144,9 @@ class OpenAIProvider(BaseProvider):
         if stream:
             payload["stream"] = True
             payload["stream_options"] = {"include_usage": True}
-        payload.update(kwargs)
+        payload.update(
+            {key: value for key, value in kwargs.items() if key not in _GATEWAY_ONLY_KWARGS}
+        )
         return payload
 
     async def complete(
