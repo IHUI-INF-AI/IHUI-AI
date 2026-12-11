@@ -63,6 +63,12 @@ export const LEARN_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/learn/topic/category', label: '专题分类' },
 ]
 
+/** 学员管理:学员列表与等级配置统一入口。 */
+export const STUDENT_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/edu/student', label: '学员管理' },
+  { href: '/admin/edu/student/levels', label: '学员等级' },
+]
+
 const WORKSPACES: AdminWorkspaceTab[][] = [
   PRICING_TABS,
   ANALYTICS_TABS,
@@ -71,6 +77,7 @@ const WORKSPACES: AdminWorkspaceTab[][] = [
   BEHAVIOR_TABS,
   EDU_TABS,
   LEARN_TABS,
+  STUDENT_TABS,
 ]
 
 export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {

@@ -219,5 +219,27 @@ describe('ADMIN_NAV 标签键完整性(2026-10-19 根治)', () => {
       expect(hrefs, `${sibling} 应走页内标签,不再单列侧栏`).not.toContain(sibling)
     }
   })
+
+  it('⑦ 学员工作台与详情入口:等级页、学员/教师详情不再无入口', () => {
+    const workspaceSrc = readFileSync(
+      join(REPO, 'apps/web/src/components/layout/admin-workspace-tabs.tsx'),
+      'utf8',
+    )
+    const start = workspaceSrc.indexOf('export const STUDENT_TABS')
+    const block = workspaceSrc.slice(start, workspaceSrc.indexOf('const WORKSPACES', start))
+    expect(block).toContain("href: '/admin/edu/student'")
+    expect(block).toContain("href: '/admin/edu/student/levels'")
+
+    const studentTable = readFileSync(
+      join(REPO, 'apps/web/app/(main)/admin/edu/student/StudentTable.tsx'),
+      'utf8',
+    )
+    const teacherTable = readFileSync(
+      join(REPO, 'apps/web/app/(main)/admin/edu/teacher/TeacherTable.tsx'),
+      'utf8',
+    )
+    expect(studentTable).toContain('/admin/edu/student/detail?id=')
+    expect(teacherTable).toContain('/admin/edu/teacher/detail?id=')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
