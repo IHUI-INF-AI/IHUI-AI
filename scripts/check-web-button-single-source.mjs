@@ -52,6 +52,11 @@ import { compareWithAnchor, countByFile } from './lib/ratchet-by-file.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const TARGETS = ['apps/web/app', 'apps/web/src']
+// 焦点判据的额外射程(2026-12-12):共享 UI 包是所有按钮/输入/开关的源头,
+// 它内部写成裸 `focus-visible:outline` 会让**每一个引用它的地方**都失去焦点环,
+// 比 apps/web 里的单点缺陷严重得多。实测 11 个文件 13 处(cva 与 cn 实参都会过 twMerge)。
+// 只扩焦点维度、不扩形状维度:形状判据管「自搓一套按钮外观」,基座包本该自己定义外观。
+const FOCUS_EXTRA_TARGETS = ['packages/ui-react/src']
 const FILE_RE = /\.tsx$/
 // 测试/快照/工作台生成器语料不算 UI 源码面;`gen-app` 是可视化搭建器的宿主壳,同样有独立约定。
 const EXCLUDE_RE =
@@ -629,6 +634,34 @@ function main() {
     if (fileExemptState(text) === 'active') continue // 整文件豁免(必须带 @期限,过期自动失效)
     scanTsx(rel, text, judged)
     scanBareOutline(rel, text, outlined, outlineSuspects)
+  }
+
+  // 焦点判据的额外射程:共享 UI 包(只跑裸 outline,不跑自搓按钮判据)。
+  let focusExtraFiles = []
+  try {
+    focusExtraFiles = listFaceFiles(ROOT, face, { paths: FOCUS_EXTRA_TARGETS }).filter(
+      (p) => FILE_RE.test(p) && !EXCLUDE_RE.test(p),
+    )
+  } catch (e) {
+    if (e instanceof Undetermined) {
+      console.error(
+        `FOCUS_BARE_OUTLINE=UNDETERMINED 额外射程枚举失败(face=${face}):${e.message}`,
+      )
+      process.exit(2)
+    }
+    throw e
+  }
+  if (focusExtraFiles.length > 0) {
+    const extraTexts = faceTexts(face, focusExtraFiles)
+    for (const rel of focusExtraFiles) {
+      const text = extraTexts.get(specOf(face, rel))
+      if (text === null || text === undefined) {
+        unjudged.push(rel)
+        continue
+      }
+      if (fileExemptState(text) === 'active') continue
+      scanBareOutline(rel, text, outlined, outlineSuspects)
+    }
   }
   if (unjudged.length > 0) {
     console.error(

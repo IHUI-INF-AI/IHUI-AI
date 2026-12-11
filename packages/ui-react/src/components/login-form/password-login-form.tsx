@@ -468,7 +468,7 @@ export function PasswordLoginForm({
             }}
             className={cn(
               'flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-md border outline-none transition-all duration-200',
-              'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+              'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
               rememberPassword
                 ? 'border-transparent bg-cta text-cta-foreground'
                 : 'border-stroke-field bg-background group-hover:border-foreground/60',
@@ -518,7 +518,7 @@ export function PasswordLoginForm({
                 }}
                 className={cn(
                   'flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-md border outline-none transition-all duration-200',
-                  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
                   savePassword
                     ? 'border-transparent bg-cta text-cta-foreground'
                     : 'border-stroke-field bg-background group-hover:border-foreground/60',

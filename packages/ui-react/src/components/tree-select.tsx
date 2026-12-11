@@ -194,7 +194,7 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
               aria-expanded={hasChildren ? isExpanded : undefined}
               aria-level={depth + 1}
               className={cn(
-                'flex cursor-default select-none items-center gap-1 rounded-md py-1.5 pr-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                'flex cursor-default select-none items-center gap-1 rounded-md py-1.5 pr-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
                 value === node.id && 'bg-accent text-accent-foreground',
               )}
               style={{ paddingLeft: `${depth * 16 + 8}px` }}
