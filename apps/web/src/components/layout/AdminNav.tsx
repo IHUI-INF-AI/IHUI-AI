@@ -21,7 +21,6 @@ import {
   type AdminNavGroup,
   type AdminNavItem,
 } from './admin-nav-groups'
-import { TapTarget } from '@ihui/ui-react'
 
 export type { AdminGroupKey, AdminNavGroup, AdminNavItem } from './admin-nav-groups'
 
@@ -274,6 +273,9 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
     '/admin/behavior': '/admin/behavior-analytics',
     '/admin/edu-settings': '/admin/edu',
     '/admin/meta-learner': '/admin/edu',
+    '/admin/learn/categories': '/admin/learn/chapters',
+    '/admin/learn/signups': '/admin/learn/chapters',
+    '/admin/learn/topic/category': '/admin/learn/chapters',
   }
   const activePath = WORKSPACE_ACTIVE_HREF[pathname] ?? pathname
   const isActive = (href: string) =>
@@ -341,7 +343,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
     const hasActive = group.items.some((i) => isActive(i.href))
     return (
       <div key={group.groupKey} className="space-y-1">
-        <TapTarget
+        <button
           type="button"
           aria-expanded={!isCollapsed}
           aria-controls={`admin-nav-group-${group.groupKey}`}
@@ -367,7 +369,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
               isCollapsed && '-rotate-90',
             )}
           />
-        </TapTarget>
+        </button>
         {!isCollapsed && (
           <div
             id={`admin-nav-group-${group.groupKey}`}
@@ -397,7 +399,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
           )}
           {moreFlatItems.length > 0 && (
             <div className="space-y-1">
-              <TapTarget
+              <button
                 type="button"
                 aria-expanded={showAllFlat}
                 aria-controls="admin-nav-more"
@@ -420,7 +422,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
                     !showAllFlat && '-rotate-90',
                   )}
                 />
-              </TapTarget>
+              </button>
               {showAllFlat && (
                 <div id="admin-nav-more" className="ml-2 space-y-1 rounded-md bg-muted/30 p-1.5">
                   {moreFlatItems.map((item) => renderItem(item, isActive(item.href)))}
@@ -435,7 +437,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
       <nav className="flex flex-wrap gap-1 rounded-md bg-muted/40 p-2 pb-2 min-[1024px]:hidden">
         {pinnedFlatItems.map((item) => renderItem(item, isActive(item.href), true))}
         {(moreFlatItems.length > 0 || ADMIN_NAV_GROUPS.length > 0) && (
-          <TapTarget
+          <button
             type="button"
             aria-expanded={showAllFlat}
             aria-controls="admin-nav-mobile-more"
@@ -456,7 +458,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
                 !showAllFlat && '-rotate-90',
               )}
             />
-          </TapTarget>
+          </button>
         )}
         {showAllFlat && (
           <div id="admin-nav-mobile-more" className="w-full space-y-2 pt-1">
