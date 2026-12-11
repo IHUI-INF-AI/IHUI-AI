@@ -341,7 +341,7 @@ export function OrdersTab({
   ]
 
   const selectClass =
-    'h-8 w-full rounded-md border border-input bg-transparent px-2 py-1 text-xs shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+    'h-8 w-full rounded-md border border-input bg-transparent px-2 py-1 text-xs shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
   const hasSearch =
     search.userId ||
