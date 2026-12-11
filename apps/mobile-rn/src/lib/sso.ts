@@ -100,13 +100,24 @@ export function getSsoLoginUrl(state?: string): string {
 }
 
 /**
+ * openSsoLogin 的三态结果。
+ *
+ * - success  : Custom Tabs 会话正常返回,url 里带 sso_code
+ * - external : Custom Tabs 不可用(如 HyperOS 上 openAuthSessionAsync 直接抛),
+ *              已退回系统浏览器打开登录页 —— 登录完成后的回跳由 AuthContext 的
+ *              deep-link 监听接管,调用方不要当成"取消"处理
+ * - null     : 用户主动取消 / 45s 超时,本次登录未完成
+ */
+export type SsoOpenOutcome = { type: 'success'; url: string } | { type: 'external' } | null
+
+/**
  * 打开 web SSO 登录页,等待用户登录后 deep link 回跳。
  * 返回 deep link URL(含 sso_code query),或 null(用户取消/超时)。
  *
  * 2026-10-31 第 23 批:进入时生成并持久化 state,随授权 URL 发出 —— 本函数返回的 URL
  * 由调用方用本模块的 `extractSsoCode` 提取(它按同一份 pending state 比对)。
  */
-export async function openSsoLogin(): Promise<string | null> {
+export async function openSsoLogin(): Promise<SsoOpenOutcome> {
   const state = makeSsoState()
   await rememberPendingState(state)
   const url = getSsoLoginUrl(state)
@@ -116,19 +127,33 @@ export async function openSsoLogin(): Promise<string | null> {
   // ssoLoading 永远停在 true,SSO 按钮被 disabled 永久禁用:用户看到的就是
   // 「点了完全没反应」(无红字、无转圈)。45s 上限兜底,超时按「未完成」收口,
   // 保证 finally 一定执行、按钮一定恢复可点。
+  //
+  // 2026-12-11 追加第二层:HyperOS 上实测 openAuthSessionAsync 会**直接抛异常**
+  // (即使系统里装了 Chrome 并设为默认 VIEW 处理器)。老实现把异常一路抛到
+  // ssoLogin 的 catch,用户只能看到「请检查设备浏览器」的红字死路。退路是系统浏览器:
+  // 登录页在外部浏览器里跑完,deep link(ihui://sso/callback)把 app 拉回来,
+  // AuthContext 里既有的 subscribeSsoDeepLink 会接住并换票 —— 这条路本来就在,
+  // 只是从没被当作 Custom Tabs 的备用通道用过。走 external 时**必须保留
+  // pendingState**(deep-link 校验要用),不能像取消分支那样清掉。
   const SSO_OPEN_TIMEOUT_MS = 45_000
-  const result = await Promise.race([
-    WebBrowser.openAuthSessionAsync(url, SSO_REDIRECT_URI),
-    new Promise<null>((resolve) => {
-      setTimeout(() => resolve(null), SSO_OPEN_TIMEOUT_MS)
-    }),
-  ])
-  if (result?.type === 'success' && result.url) {
-    return result.url
+  try {
+    const result = await Promise.race([
+      WebBrowser.openAuthSessionAsync(url, SSO_REDIRECT_URI),
+      new Promise<null>((resolve) => {
+        setTimeout(() => resolve(null), SSO_OPEN_TIMEOUT_MS)
+      }),
+    ])
+    if (result?.type === 'success' && result.url) {
+      return { type: 'success', url: result.url }
+    }
+    // 用户取消/失败/超时:这次登录未完成,清掉已发出的 state(避免它挂在那里等下一个人用)
+    await clearPendingState()
+    return null
+  } catch {
+    // Custom Tabs 通道不可用 → 退回系统浏览器;state 保留给 deep-link 校验
+    await Linking.openURL(url)
+    return { type: 'external' }
   }
-  // 用户取消/失败/超时:这次登录未完成,清掉已发出的 state(避免它挂在那里等下一个人用)
-  await clearPendingState()
-  return null
 }
 
 // extractSsoCode 在本文件顶部定义(带 state 比对的本地实现),此处不再 re-export 共享版

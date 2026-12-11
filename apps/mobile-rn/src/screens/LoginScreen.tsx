@@ -504,14 +504,20 @@ export function LoginScreen() {
       // 支持 Custom Tabs 的浏览器时它会抛异常,ssoLogin 随之 reject,而按钮调用点
       // (`onPress: () => void form.ssoLoginAction()`)没有 catch,unhandled rejection
       // 在 UI 上不留任何痕迹。此处兜住异常并转成可见文案,同时保留原有成功链路。
-      let redirectUrl: string | null = null
+      let opened: Awaited<ReturnType<typeof openSsoLogin>> = null
       try {
-        redirectUrl = await openSsoLogin()
+        opened = await openSsoLogin()
       } catch {
         return { success: false, error: t('login.ssoOpenFailed') }
       }
-      if (!redirectUrl) return { success: false, error: t('login.ssoCancelled') }
-      const code = extractSsoCode(redirectUrl)
+      if (!opened) return { success: false, error: t('login.ssoCancelled') }
+      if (opened.type === 'external') {
+        // Custom Tabs 不可用,已用系统浏览器打开登录页(见 lib/sso.ts 的 external 分支)。
+        // 回跳由 AuthContext 的 deep-link 监听接管;这里给一句"去浏览器继续"的提示,
+        // 不能报成"已取消"——那会让用户以为没开成,反复重按。
+        return { success: false, error: t('login.ssoExternalWaiting') }
+      }
+      const code = extractSsoCode(opened.url)
       if (!code) return { success: false, error: t('login.ssoNoCode') }
       const data = await exchangeSsoCode(code)
       if (!data) return { success: false, error: t('login.ssoTokenFail') }

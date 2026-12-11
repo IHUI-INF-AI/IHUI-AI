@@ -343,6 +343,7 @@
     "webSsoNotSupported": "網頁預覽暫不支持一鍵授權登入,請使用手機 App,或直接在下方輸入賬密登入",
     "ssoCancelled": "用戶取消授權",
     "ssoOpenFailed": "無法開啟登入網頁,請檢查裝置瀏覽器(需支援 Chrome 自訂分頁),或改用帳號密碼/驗證碼登入",
+    "ssoExternalWaiting": "已用系統瀏覽器打開登入頁，完成後會自動返回本應用，請在那裡繼續登入",
     "ssoNoCode": "SSO 回跳未包含 code",
     "ssoTokenFail": "SSO 換取 token 失敗",
     "carrierNotConfigured": "運營商一鍵登入未配置,已切換到短訊驗證碼登入",

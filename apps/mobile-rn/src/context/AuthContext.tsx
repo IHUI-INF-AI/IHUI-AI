@@ -207,13 +207,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginBySso = useCallback(async (): Promise<LoginResult> => {
     const { openSsoLogin } = await import('../lib/sso')
-    const redirectUrl = await openSsoLogin()
-    if (!redirectUrl) {
+    const opened = await openSsoLogin()
+    if (!opened) {
       return { success: false, error: '用户取消授权' }
+    }
+    if (opened.type === 'external') {
+      // Custom Tabs 不可用,已退回系统浏览器(见 lib/sso.ts)。回跳由本 Context 的
+      // deep-link 监听接管,这里只回一句状态说明,不算失败。
+      return { success: false, error: '已用系统浏览器打开登录页，完成后会自动返回' }
     }
     // openAuthSession 返回的 URL 含 sso_code,直接换 token
     const { extractSsoCode } = await import('../lib/sso')
-    const code = extractSsoCode(redirectUrl)
+    const code = extractSsoCode(opened.url)
     if (!code) {
       return { success: false, error: 'SSO 回跳未包含 code' }
     }
