@@ -21683,6 +21683,18 @@ def _install_master_tools() -> None:
     from .master_tools.workspace_agents import (
         workspace_agents_tool,
     )
+    # 定时提醒（2026-12-11）：底座调度器（task_scheduler）与 master_notify 回调早已贯通，
+    # 但总管工具面一直没这条腿 —— 用户说「每天九点提醒我」时总管只能干瞪眼。这里补上，
+    # 归属按 owner_user_id 收口（list/cancel 只认自己的），不放大旧 schedule_task 的 admin 面。
+    from .master_tools.schedule import (
+        DESCRIPTION as _master_schedule_desc,
+    )
+    from .master_tools.schedule import (
+        INPUT_SCHEMA as _master_schedule_schema,
+    )
+    from .master_tools.schedule import (
+        master_schedule_tool,
+    )
 
     def _identity(arguments: dict[str, Any]) -> str:
         """身份只认服务端注入的 __user_id,缺失即拒(与 search_codebase 同一纪律)。"""
@@ -21791,6 +21803,17 @@ def _install_master_tools() -> None:
             return {"ok": False, "tool": "subagent_roles",
                     "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
 
+    async def _tool_master_schedule(arguments: dict[str, Any]) -> dict[str, Any]:
+        user_id = _identity(arguments)
+        if not user_id:
+            return {"ok": False, "tool": "master_schedule",
+                    "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
+        try:
+            return await master_schedule_tool.handle(arguments, user_id=user_id)
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "tool": "master_schedule",
+                    "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
     entries = (
         ("agent_registry", _registry_desc, _registry_schema, _tool_agent_registry),
         (
@@ -21814,6 +21837,12 @@ def _install_master_tools() -> None:
             _subagent_roles_desc,
             _subagent_roles_schema,
             _tool_subagent_roles,
+        ),
+        (
+            "master_schedule",
+            _master_schedule_desc,
+            _master_schedule_schema,
+            _tool_master_schedule,
         ),
     )
     for name, desc, schema, handler in entries:

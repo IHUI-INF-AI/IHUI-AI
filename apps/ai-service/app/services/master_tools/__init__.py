@@ -7,6 +7,7 @@
 from .memory import MasterMemoryTool, master_memory_tool
 from .ops import AgentOpsTool, agent_ops_tool
 from .registry import AgentRegistryTool, agent_registry_tool
+from .schedule import MasterScheduleTool, master_schedule_tool
 from .subagent_roles import SubagentRolesTool, subagent_roles_tool
 from .tool_pack import MasterToolPackTool, master_tool_pack
 from .workspace_agents import WorkspaceAgentsTool, workspace_agents_tool
@@ -18,6 +19,8 @@ __all__ = [
     "agent_ops_tool",
     "MasterMemoryTool",
     "master_memory_tool",
+    "MasterScheduleTool",
+    "master_schedule_tool",
     "MasterToolPackTool",
     "master_tool_pack",
     "SubagentRolesTool",
