@@ -94,9 +94,16 @@ describe('defaultGenUiModelPlan', () => {
     ])
   })
 
-  it('末位兜底不再包含未配置的 pollinations，2.5 是实测可用备胎', () => {
-    expect(LAST_RESORT_MODEL_CHAIN).toEqual(['agnes/agnes-3.0-flash', 'agnes/agnes-2.5-flash'])
-    expect(LAST_RESORT_MODEL_CHAIN).not.toContain('pollinations/openai-fast')
+  it('末位兜底三档：两条实测 200 的 agnes 腿在前，pollinations 垫最后', () => {
+    // 2026-12-11:pollinations 于 2026-11-27 被移除的理由是「返回 422 MODEL_NOT_CONFIGURED」,
+    // 事后查明那是本仓 relay 两处缺陷(baseUrl 硬补 /v1 + upstreamModel 漏传),两处已修并各带
+    // 单测,relay 实测普通对话 200、带 tools 返回 tool_calls。故作为第三档接回,
+    // 额度为每 IP 每 45 秒 1 次 ⇒ 只能垫底,不得前移。
+    expect(LAST_RESORT_MODEL_CHAIN).toEqual([
+      'agnes/agnes-3.0-flash',
+      'agnes/agnes-2.5-flash',
+      'pollinations/openai-fast',
+    ])
   })
 })
 

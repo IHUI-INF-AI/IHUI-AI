@@ -2,20 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { localizedMeta } from '@/lib/localized-meta'
+import { PUBLIC_PAGE_META } from '@/lib/public-page-meta'
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import PageClient from './PageClient'
 
-export const metadata: Metadata = {
-  title: '智汇AI 社区 — 智能体推荐与最近使用 | 智汇 AI',
-  description: '智汇AI 社区首页:智能体推荐、分类导航、我的智能体与最近使用记录,一键进入对话。',
-  alternates: { canonical: '/community' },
-  openGraph: {
-    title: '智汇AI 社区 — 智能体推荐与最近使用',
-    description: '智能体推荐 / 分类 / 我的智能体 / 最近使用',
-    url: 'https://aizhs.top/community',
-    type: 'website',
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  return localizedMeta(PUBLIC_PAGE_META.community)
 }
 
 export default function Page() {

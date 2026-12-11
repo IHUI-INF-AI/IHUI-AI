@@ -1,0 +1,468 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import type { LocalizedMetaInput } from './localized-meta'
+
+/**
+ * 公开页 metadata 的单一真相源（2026-12-11 第二批）。
+ *
+ * 用途：把「中文 title 硬编码在 page/layout 里」的公开页统一改成五语言服务端输出。
+ * 每个页面的 generateMetadata 只取这里的一份，禁止在页面里再写第二份文案。
+ * key 与 URL 的对应见每条注释；新增公开页必须同时登记到这里。
+ *
+ * 判据（与 public-html-cache.ts 的公开页清单同精神）：
+ *   - 未登录可访问、无服务端用户态、对搜索引擎有意义；
+ *   - 登录后的工作台页（/chat、/wallet 等）不在此表，它们不参与 SEO。
+ */
+export const PUBLIC_PAGE_META = {
+  news: {
+    title: {
+      zh: 'AI 行业资讯 — 最新人工智能新闻动态 | 智汇 AI',
+      'zh-TW': 'AI 產業資訊 — 最新人工智慧新聞動態 | 智匯 AI',
+      en: 'AI Industry News — Latest AI Updates | IHUI AI',
+      ja: 'AI 業界ニュース — 最新 AI 動向 | IHUI AI',
+      ko: 'AI 업계 뉴스 — 최신 AI 동향 | IHUI AI',
+    },
+    description: {
+      zh: '智汇 AI 行业资讯：聚焦 AI 大模型、Agent、RAG、MCP、多模态等前沿动态。',
+      'zh-TW': '智匯 AI 產業資訊：聚焦 AI 大模型、Agent、RAG、MCP、多模態等前沿動態。',
+      en: 'IHUI AI industry news: large models, agents, RAG, MCP and multimodal updates.',
+      ja: 'IHUI AI 業界ニュース：大規模モデル、エージェント、RAG、MCP、マルチモーダルの最新動向。',
+      ko: 'IHUI AI 업계 뉴스: 대형 모델, 에이전트, RAG, MCP, 멀티모달 최신 동향.',
+    },
+    canonical: '/news',
+  },
+  articles: {
+    title: {
+      zh: 'AI 技术文章 — Agent / LLM / RAG / MCP 深度文章 | 智汇 AI',
+      'zh-TW': 'AI 技術文章 — Agent / LLM / RAG / MCP 深度文章 | 智匯 AI',
+      en: 'AI Engineering Articles — Agent / LLM / RAG / MCP | IHUI AI',
+      ja: 'AI 技術記事 — Agent / LLM / RAG / MCP 解説 | IHUI AI',
+      ko: 'AI 기술 아티클 — Agent / LLM / RAG / MCP 심층 | IHUI AI',
+    },
+    description: {
+      zh: 'Agent、LLM、RAG、MCP 与工程实践深度文章，持续更新。',
+      'zh-TW': 'Agent、LLM、RAG、MCP 與工程實踐深度文章，持續更新。',
+      en: 'In-depth articles on agents, LLMs, RAG, MCP and engineering practice.',
+      ja: 'エージェント、LLM、RAG、MCP とエンジニアリング実践の深掘り記事。',
+      ko: '에이전트, LLM, RAG, MCP 및 엔지니어링 실무 심층 아티클.',
+    },
+    canonical: '/articles',
+  },
+  faq: {
+    title: {
+      zh: '常见问题 — 智汇 AI | 12 个高频问题解答',
+      'zh-TW': '常見問題 — 智匯 AI | 12 個高頻問題解答',
+      en: 'FAQ — IHUI AI | 12 Common Questions Answered',
+      ja: 'よくある質問 — IHUI AI | 12 の頻出質問',
+      ko: '자주 묻는 질문 — IHUI AI | 12가지 핵심 질문',
+    },
+    description: {
+      zh: '关于账号、会员、模型调用、数据安全与发票的 12 个高频问题解答。',
+      'zh-TW': '關於帳號、會員、模型調用、資料安全與發票的 12 個高頻問題解答。',
+      en: 'Answers to 12 common questions about accounts, membership, model access, security and invoices.',
+      ja: 'アカウント、会員、モデル利用、データ安全、請求書に関する 12 のよくある質問。',
+      ko: '계정, 멤버십, 모델 호출, 데이터 보안, 청구서에 관한 12가지 자주 묻는 질문.',
+    },
+    canonical: '/faq',
+  },
+  contact: {
+    title: {
+      zh: '联系我们 — 智汇 AI',
+      'zh-TW': '聯絡我們 — 智匯 AI',
+      en: 'Contact Us — IHUI AI',
+      ja: 'お問い合わせ — IHUI AI',
+      ko: '문의하기 — IHUI AI',
+    },
+    description: {
+      zh: '商务合作、企业采购、技术支持与媒体联络入口。',
+      'zh-TW': '商務合作、企業採購、技術支援與媒體聯絡入口。',
+      en: 'Business cooperation, enterprise procurement, technical support and media contact.',
+      ja: 'ビジネス提携、企業調達、技術サポート、メディア連絡の窓口。',
+      ko: '비즈니스 제휴, 기업 구매, 기술 지원 및 미디어 문의 창구.',
+    },
+    canonical: '/contact',
+  },
+  useCases: {
+    title: {
+      zh: 'IHUI AI 用例中心 — 4 大核心 AI 应用场景 | 2026',
+      'zh-TW': 'IHUI AI 用例中心 — 4 大核心 AI 應用場景 | 2026',
+      en: 'Use Cases — 4 Core AI Scenarios | IHUI AI 2026',
+      ja: 'ユースケース — 4 つの主要 AI シーン | IHUI AI 2026',
+      ko: '사용 사례 — 4대 핵심 AI 시나리오 | IHUI AI 2026',
+    },
+    description: {
+      zh: '内容创作、研发提效、客户服务、知识管理四大场景的落地方法与案例。',
+      'zh-TW': '內容創作、研發提效、客戶服務、知識管理四大場景的落地方法與案例。',
+      en: 'Practical playbooks for content creation, engineering productivity, customer service and knowledge management.',
+      ja: 'コンテンツ制作、開発効率化、カスタマーサービス、知識管理の 4 大シーンの実践方法と事例。',
+      ko: '콘텐츠 제작, 개발 생산성, 고객 서비스, 지식 관리 4대 시나리오의 실전 방법과 사례.',
+    },
+    canonical: '/use-cases',
+  },
+  compare: {
+    title: {
+      zh: 'IHUI AI 产品对比 — Dify / FastGPT 深度对比 | 2026',
+      'zh-TW': 'IHUI AI 產品對比 — Dify / FastGPT 深度對比 | 2026',
+      en: 'Compare — IHUI AI vs Dify / FastGPT | 2026',
+      ja: '比較 — IHUI AI 対 Dify / FastGPT | 2026',
+      ko: '비교 — IHUI AI vs Dify / FastGPT | 2026',
+    },
+    description: {
+      zh: '从架构、模型接入、Agent 能力、部署方式四维对比 IHUI AI 与 Dify、FastGPT。',
+      'zh-TW': '從架構、模型接入、Agent 能力、部署方式四維對比 IHUI AI 與 Dify、FastGPT。',
+      en: 'Compare IHUI AI with Dify and FastGPT across architecture, model access, agents and deployment.',
+      ja: 'アーキテクチャ、モデル接続、エージェント能力、デプロイ方式の 4 軸で IHUI AI と Dify / FastGPT を比較。',
+      ko: '아키텍처, 모델 연동, 에이전트 역량, 배포 방식 4축으로 IHUI AI와 Dify / FastGPT 비교.',
+    },
+    canonical: '/compare',
+  },
+  modelsPricing: {
+    title: {
+      zh: '模型定价 — 智汇 AI | 按量计费透明可查',
+      'zh-TW': '模型定價 — 智匯 AI | 按量計費透明可查',
+      en: 'Model Pricing — IHUI AI | Transparent Pay-as-You-Go',
+      ja: 'モデル料金 — IHUI AI | 従量課金で透明',
+      ko: '모델 가격 — IHUI AI | 투명한 종량제',
+    },
+    description: {
+      zh: '176+ 模型按量计费价格表，输入输出分开计价，支持余额与用量提醒。',
+      'zh-TW': '176+ 模型按量計費價格表，輸入輸出分開計價，支援餘額與用量提醒。',
+      en: 'Pay-as-you-go price list for 176+ models, input/output billed separately with balance alerts.',
+      ja: '176+ モデルの従量課金価格表。入力と出力を分けて課金し、残高と利用量の通知に対応。',
+      ko: '176+ 모델 종량제 가격표. 입력과 출력을 분리 과금하고 잔액 및 사용량 알림 지원.',
+    },
+    canonical: '/models-pricing',
+  },
+  developers: {
+    title: {
+      zh: '开发者门户 — 智汇 AI | OpenAI 兼容 API',
+      'zh-TW': '開發者門戶 — 智匯 AI | OpenAI 相容 API',
+      en: 'Developer Portal — IHUI AI | OpenAI-Compatible API',
+      ja: '開発者ポータル — IHUI AI | OpenAI 互換 API',
+      ko: '개발자 포털 — IHUI AI | OpenAI 호환 API',
+    },
+    description: {
+      zh: 'OpenAI 兼容接口、API Key 管理与用量文档，一次接入调用全部模型。',
+      'zh-TW': 'OpenAI 相容介面、API Key 管理與用量文件，一次接入調用全部模型。',
+      en: 'OpenAI-compatible endpoints, API key management and usage docs — one integration for every model.',
+      ja: 'OpenAI 互換エンドポイント、API キー管理、利用ドキュメント。1 回の接続で全モデルを呼び出し。',
+      ko: 'OpenAI 호환 엔드포인트, API 키 관리, 사용량 문서. 한 번 연동으로 모든 모델 호출.',
+    },
+    canonical: '/developers',
+  },
+  enterprise: {
+    title: {
+      zh: '智汇 AI 企业服务 — 私有化部署与定制',
+      'zh-TW': '智匯 AI 企業服務 — 私有化部署與定製',
+      en: 'Enterprise — IHUI AI | Private Deployment & Customization',
+      ja: 'エンタープライズ — IHUI AI | プライベートデプロイとカスタマイズ',
+      ko: '엔터프라이즈 — IHUI AI | 프라이빗 배포 및 맞춤화',
+    },
+    description: {
+      zh: '私有化部署、专属模型接入、团队权限与合规支持，免费诊断企业 AI 需求。',
+      'zh-TW': '私有化部署、專屬模型接入、團隊權限與合規支援，免費診斷企業 AI 需求。',
+      en: 'Private deployment, dedicated model access, team permissions and compliance support.',
+      ja: 'プライベートデプロイ、専用モデル接続、チーム権限、コンプライアンス支援。',
+      ko: '프라이빗 배포, 전용 모델 연동, 팀 권한 및 컴플라이언스 지원.',
+    },
+    canonical: '/enterprise',
+  },
+  freeAi: {
+    title: {
+      zh: '免费开始使用 AI — 智汇 AI',
+      'zh-TW': '免費開始使用 AI — 智匯 AI',
+      en: 'Start Using AI for Free — IHUI AI',
+      ja: 'AI を無料で始める — IHUI AI',
+      ko: 'AI 무료로 시작하기 — IHUI AI',
+    },
+    description: {
+      zh: '注册即用免费额度，覆盖对话、Agent、RAG 与内容创作，零成本上手。',
+      'zh-TW': '註冊即用免費額度，覆蓋對話、Agent、RAG 與內容創作，零成本上手。',
+      en: 'Free credits on sign-up covering chat, agents, RAG and content creation.',
+      ja: '登録するだけで無料クレジットを付与。チャット、エージェント、RAG、コンテンツ制作に対応。',
+      ko: '가입 즉시 무료 크레딧 제공. 대화, 에이전트, RAG, 콘텐츠 제작 지원.',
+    },
+    canonical: '/free-ai',
+  },
+  agents: {
+    title: {
+      zh: 'AI Agent 市场 — 200+ 智能 Agent 模板 | 智汇 AI',
+      'zh-TW': 'AI Agent 市場 — 200+ 智慧 Agent 範本 | 智匯 AI',
+      en: 'AI Agent Marketplace — 200+ Templates | IHUI AI',
+      ja: 'AI エージェントマーケット — 200+ テンプレート | IHUI AI',
+      ko: 'AI 에이전트 마켓 — 200+ 템플릿 | IHUI AI',
+    },
+    description: {
+      zh: '200+ 可安装的智能 Agent 模板，覆盖办公、研发、内容与数据分析场景。',
+      'zh-TW': '200+ 可安裝的智慧 Agent 範本，覆蓋辦公、研發、內容與資料分析場景。',
+      en: '200+ installable agent templates for office, engineering, content and data analysis.',
+      ja: '200+ のインストール可能なエージェントテンプレート。オフィス、開発、コンテンツ、データ分析に対応。',
+      ko: '200+ 설치 가능한 에이전트 템플릿. 사무, 개발, 콘텐츠, 데이터 분석 지원.',
+    },
+    canonical: '/agents',
+  },
+  models: {
+    title: {
+      zh: 'AI 模型市场 — 176+ 模型统一调度 | 智汇 AI',
+      'zh-TW': 'AI 模型市場 — 176+ 模型統一調度 | 智匯 AI',
+      en: 'AI Model Marketplace — 176+ Models Unified | IHUI AI',
+      ja: 'AI モデルマーケット — 176+ モデル統合 | IHUI AI',
+      ko: 'AI 모델 마켓 — 176+ 모델 통합 | IHUI AI',
+    },
+    description: {
+      zh: '集成 9 大厂商 176+ 模型，统一 API 调度、自动 fallback、按量计费。',
+      'zh-TW': '整合 9 大廠商 176+ 模型，統一 API 調度、自動 fallback、按量計費。',
+      en: '176+ models from 9 providers with unified routing, automatic fallback and pay-as-you-go billing.',
+      ja: '9 社 176+ モデルを統合。統一 API ルーティング、自動フォールバック、従量課金。',
+      ko: '9개 제공사 176+ 모델 통합. 통합 API 라우팅, 자동 폴백, 종량제 과금.',
+    },
+    canonical: '/models',
+  },
+  plaza: {
+    title: {
+      zh: '社区广场 — 圈子 / 问答 / 讨论 | 智汇 AI',
+      'zh-TW': '社群廣場 — 圈子 / 問答 / 討論 | 智匯 AI',
+      en: 'Community Plaza — Circles / Q&A / Discussions | IHUI AI',
+      ja: 'コミュニティ広場 — サークル / Q&A / 議論 | IHUI AI',
+      ko: '커뮤니티 광장 — 서클 / Q&A / 토론 | IHUI AI',
+    },
+    description: {
+      zh: 'AI 从业者的圈子、问答与讨论广场，分享 Agent 玩法与实战经验。',
+      'zh-TW': 'AI 從業者的圈子、問答與討論廣場，分享 Agent 玩法與實戰經驗。',
+      en: 'Circles, Q&A and discussions for AI practitioners sharing agent playbooks and experience.',
+      ja: 'AI 実務者のためのサークル、Q&A、ディスカッション。エージェント活用と実践知を共有。',
+      ko: 'AI 실무자를 위한 서클, Q&A, 토론. 에이전트 활용과 실전 경험 공유.',
+    },
+    canonical: '/plaza',
+  },
+  community: {
+    title: {
+      zh: '智汇 AI 社区 — 智能体推荐与最近使用 | 智汇 AI',
+      'zh-TW': '智匯 AI 社群 — 智慧體推薦與最近使用 | 智匯 AI',
+      en: 'Community — Agent Picks & Recent | IHUI AI',
+      ja: 'コミュニティ — エージェント推薦と最近の利用 | IHUI AI',
+      ko: '커뮤니티 — 에이전트 추천 및 최근 사용 | IHUI AI',
+    },
+    description: {
+      zh: '编辑推荐的智能体与最近使用记录，快速找到顺手的 Agent。',
+      'zh-TW': '編輯推薦的智慧體與最近使用記錄，快速找到順手的 Agent。',
+      en: 'Editor-picked agents and your recent usage, so the right agent is always one click away.',
+      ja: '編集部おすすめのエージェントと最近の利用履歴。使いやすいエージェントをすぐに発見。',
+      ko: '에디터 추천 에이전트와 최근 사용 기록. 손에 맞는 에이전트를 빠르게 발견.',
+    },
+    canonical: '/community',
+  },
+  mcpStore: {
+    title: {
+      zh: 'MCP 商店 — 内置 MCP Server 一键注册 | IHUI AI',
+      'zh-TW': 'MCP 商店 — 內建 MCP Server 一鍵註冊 | IHUI AI',
+      en: 'MCP Store — One-Click MCP Server Registration | IHUI AI',
+      ja: 'MCP ストア — 内蔵 MCP Server をワンクリック登録 | IHUI AI',
+      ko: 'MCP 스토어 — 내장 MCP Server 원클릭 등록 | IHUI AI',
+    },
+    description: {
+      zh: '内置 MCP Server 目录，一键注册到 Agent，扩展工具与数据源能力。',
+      'zh-TW': '內建 MCP Server 目錄，一鍵註冊到 Agent，擴展工具與資料源能力。',
+      en: 'A built-in MCP server catalog: register to your agent in one click and extend tools and data sources.',
+      ja: '内蔵 MCP Server カタログ。ワンクリックでエージェントに登録し、ツールとデータソースを拡張。',
+      ko: '내장 MCP Server 카탈로그. 원클릭으로 에이전트에 등록하고 도구와 데이터 소스 확장.',
+    },
+    canonical: '/mcp-store',
+  },
+  capabilityMarket: {
+    title: {
+      zh: '能力市场 — 平台 MCP 能力一键启用 | IHUI AI',
+      'zh-TW': '能力市場 — 平台 MCP 能力一鍵啟用 | IHUI AI',
+      en: 'Capability Market — One-Click Platform MCP | IHUI AI',
+      ja: 'ケイパビリティマーケット — プラットフォーム MCP をワンクリック有効化 | IHUI AI',
+      ko: '역량 마켓 — 플랫폼 MCP 원클릭 활성화 | IHUI AI',
+    },
+    description: {
+      zh: '平台级 MCP 能力目录，一键启用后所有 Agent 共享。',
+      'zh-TW': '平台級 MCP 能力目錄，一鍵啟用後所有 Agent 共享。',
+      en: 'Platform-level MCP capabilities: enable once and every agent shares them.',
+      ja: 'プラットフォームレベルの MCP 能力カタログ。一度有効化すれば全エージェントで共有。',
+      ko: '플랫폼 수준 MCP 역량 카탈로그. 한 번 활성화하면 모든 에이전트가 공유.',
+    },
+    canonical: '/capability-market',
+  },
+  about: {
+    title: {
+      zh: '关于我们 — 智汇 AI | 全栈 AI 操作系统',
+      'zh-TW': '關於我們 — 智匯 AI | 全棧 AI 作業系統',
+      en: 'About Us — IHUI AI | Full-Stack AI OS',
+      ja: '私たちについて — IHUI AI | フルスタック AI OS',
+      ko: '회사 소개 — IHUI AI | 풀스택 AI OS',
+    },
+    description: {
+      zh: '智汇 AI 团队与产品理念：一个入口调度模型、Agent、知识与工作流。',
+      'zh-TW': '智匯 AI 團隊與產品理念：一個入口調度模型、Agent、知識與工作流。',
+      en: 'The IHUI AI team and product philosophy: one entry point for models, agents, knowledge and workflows.',
+      ja: 'IHUI AI のチームと製品理念。モデル、エージェント、知識、ワークフローを 1 つの入口で。',
+      ko: 'IHUI AI 팀과 제품 철학. 모델, 에이전트, 지식, 워크플로를 하나의 진입점에서.',
+    },
+    canonical: '/about',
+  },
+  enterpriseInquiry: {
+    title: {
+      zh: '企业询价 - IHUI AI 专业服务',
+      'zh-TW': '企業詢價 - IHUI AI 專業服務',
+      en: 'Enterprise Inquiry — IHUI AI Professional Services',
+      ja: '企業お問い合わせ — IHUI AI プロフェッショナルサービス',
+      ko: '기업 문의 — IHUI AI 전문 서비스',
+    },
+    description: {
+      zh: '私有化部署、专属模型、培训与定制开发的企业询价入口。',
+      'zh-TW': '私有化部署、專屬模型、培訓與定製開發的企業詢價入口。',
+      en: 'Request a quote for private deployment, dedicated models, training and custom development.',
+      ja: 'プライベートデプロイ、専用モデル、研修、カスタム開発の見積もり窓口。',
+      ko: '프라이빗 배포, 전용 모델, 교육, 맞춤 개발 견적 문의 창구.',
+    },
+    canonical: '/enterprise/inquiry',
+  },
+  status: {
+    title: {
+      zh: '系统状态 — IHUI AI',
+      'zh-TW': '系統狀態 — IHUI AI',
+      en: 'System Status — IHUI AI',
+      ja: 'システムステータス — IHUI AI',
+      ko: '시스템 상태 — IHUI AI',
+    },
+    description: {
+      zh: 'IHUI-AI 中转站公开状态页，展示各模型可用性、系统总览与最近事件。',
+      'zh-TW': 'IHUI-AI 中轉站公開狀態頁，展示各模型可用性、系統總覽與最近事件。',
+      en: 'Public status page: model availability, system overview and recent incidents.',
+      ja: '公開ステータスページ：モデルの可用性、システム概要、最近のインシデント。',
+      ko: '공개 상태 페이지: 모델 가용성, 시스템 개요, 최근 인시던트.',
+    },
+    canonical: '/status',
+  },
+  announcements: {
+    title: {
+      zh: '平台公告',
+      'zh-TW': '平台公告',
+      en: 'Announcements',
+      ja: 'お知らせ',
+      ko: '공지사항',
+    },
+    canonical: '/announcements',
+  },
+  agreement: {
+    title: {
+      zh: '用户协议',
+      'zh-TW': '使用者協議',
+      en: 'Terms of Service',
+      ja: '利用規約',
+      ko: '이용약관',
+    },
+    canonical: '/agreement',
+  },
+  aiWorld: {
+    title: {
+      zh: 'AI 世界',
+      'zh-TW': 'AI 世界',
+      en: 'AI World',
+      ja: 'AI ワールド',
+      ko: 'AI 월드',
+    },
+    canonical: '/ai-world',
+  },
+  skillsMarket: {
+    title: {
+      zh: 'Skill 市场 — 自进化技能一键安装 | IHUI AI',
+      'zh-TW': 'Skill 市場 — 自進化技能一鍵安裝 | IHUI AI',
+      en: 'Skill Market — One-Click Self-Evolving Skills | IHUI AI',
+      ja: 'スキルマーケット — 自己進化スキルをワンクリック導入 | IHUI AI',
+      ko: '스킬 마켓 — 자기 진화 스킬 원클릭 설치 | IHUI AI',
+    },
+    description: {
+      zh: '浏览智汇 AI 平台自进化 Skill 市场：按关键词/标签检索，查看评分与安装量，一键安装并接入你的 Agent 工作流。',
+      'zh-TW':
+        '瀏覽智匯 AI 平台自進化 Skill 市場：按關鍵詞/標籤檢索，查看評分與安裝量，一鍵安裝並接入你的 Agent 工作流。',
+      en: 'Browse the self-evolving Skill market: search by tag, check ratings and installs, install in one click.',
+      ja: '自己進化スキルのマーケット。タグ検索、評価とインストール数を確認し、ワンクリックで導入。',
+      ko: '자기 진화 스킬 마켓. 태그 검색, 평점과 설치 수 확인 후 원클릭 설치.',
+    },
+    canonical: '/skills/market',
+  },
+  docs: {
+    title: {
+      zh: '文档中心 — 智汇 AI 使用与开发文档',
+      'zh-TW': '文件中心 — 智匯 AI 使用與開發文件',
+      en: 'Documentation — IHUI AI Guides & API Docs',
+      ja: 'ドキュメント — IHUI AI 利用・開発ガイド',
+      ko: '문서 — IHUI AI 사용 및 개발 가이드',
+    },
+    description: {
+      zh: '快速开始、自助部署、Agent、RAG、模型、MCP、工作流与 API 文档。',
+      'zh-TW': '快速開始、自助部署、Agent、RAG、模型、MCP、工作流與 API 文件。',
+      en: 'Quickstart, self-hosting, agents, RAG, models, MCP, workflows and API reference.',
+      ja: 'クイックスタート、セルフホスト、エージェント、RAG、モデル、MCP、ワークフロー、API リファレンス。',
+      ko: '빠른 시작, 셀프 호스팅, 에이전트, RAG, 모델, MCP, 워크플로, API 레퍼런스.',
+    },
+    canonical: '/docs',
+  },
+  download: {
+    title: {
+      zh: '下载客户端 — IHUI AI',
+      'zh-TW': '下載客戶端 — IHUI AI',
+      en: 'Download — IHUI AI',
+      ja: 'ダウンロード — IHUI AI',
+      ko: '다운로드 — IHUI AI',
+    },
+    description: {
+      zh: 'IHUI AI 全平台客户端下载：Web / Desktop（Windows）/ 浏览器扩展 / CLI / iOS / Android / 微信小程序，8 端同源。',
+      'zh-TW':
+        'IHUI AI 全平台客戶端下載：Web / Desktop（Windows）/ 瀏覽器擴充 / CLI / iOS / Android / 微信小程式，8 端同源。',
+      en: 'Download IHUI AI for every platform: Web, Desktop (Windows), browser extension, CLI, iOS, Android.',
+      ja: 'IHUI AI の全プラットフォームクライアント：Web / Desktop（Windows）/ ブラウザ拡張 / CLI / iOS / Android。',
+      ko: 'IHUI AI 전 플랫폼 클라이언트 다운로드: Web / Desktop(Windows) / 브라우저 확장 / CLI / iOS / Android.',
+    },
+    canonical: '/download/desktop',
+  },
+  legalTerms: {
+    title: {
+      zh: '服务条款 — 智汇 AI',
+      'zh-TW': '服務條款 — 智匯 AI',
+      en: 'Terms of Service — IHUI AI',
+      ja: '利用規約 — IHUI AI',
+      ko: '서비스 약관 — IHUI AI',
+    },
+    canonical: '/legal/terms',
+  },
+  legalUsagePolicy: {
+    title: {
+      zh: '使用政策 — 智汇 AI',
+      'zh-TW': '使用政策 — 智匯 AI',
+      en: 'Usage Policy — IHUI AI',
+      ja: '利用ポリシー — IHUI AI',
+      ko: '사용 정책 — IHUI AI',
+    },
+    canonical: '/legal/usage-policy',
+  },
+  legalSupportedRegions: {
+    title: {
+      zh: '支持地区 — 智汇 AI',
+      'zh-TW': '支援地區 — 智匯 AI',
+      en: 'Supported Regions — IHUI AI',
+      ja: '対応地域 — IHUI AI',
+      ko: '지원 지역 — IHUI AI',
+    },
+    canonical: '/legal/supported-regions',
+  },
+  legalServiceSpecificTerms: {
+    title: {
+      zh: '服务特定条款 — 智汇 AI',
+      'zh-TW': '服務特定條款 — 智匯 AI',
+      en: 'Service-Specific Terms — IHUI AI',
+      ja: 'サービス個別条項 — IHUI AI',
+      ko: '서비스별 약관 — IHUI AI',
+    },
+    canonical: '/legal/service-specific-terms',
+  },
+} satisfies Record<string, LocalizedMetaInput>
+
+export type PublicPageMetaKey = keyof typeof PUBLIC_PAGE_META
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

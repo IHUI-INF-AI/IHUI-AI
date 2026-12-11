@@ -15,6 +15,8 @@
  * 见 @/config/public-html-cache。GitHub 未认证上限 60 次/小时/IP,desktop 与 iOS 两条腿
  * 各占 6 次/小时 —— 要缩短窗口先确认限流余量,别把"取不到 ⇒ 降级成 snapshot"调成常态。
  */
+import { localizedMeta } from '@/lib/localized-meta'
+import { PUBLIC_PAGE_META } from '@/lib/public-page-meta'
 import type { Metadata } from 'next'
 import { DownloadDetailContent } from './DownloadDetailContent'
 import { PlatformNotLaunched } from './PlatformNotLaunched'
@@ -34,17 +36,8 @@ interface DownloadPageProps {
 // 静态 metadata(动态 platform 在 DownloadDetailContent 内通过 useTranslations 设置 page title)
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = {
-  title: '下载客户端 — IHUI AI',
-  description:
-    'IHUI AI 全平台客户端下载:Web / Desktop(Windows) / 浏览器扩展 / CLI / iOS / Android / 微信小程序,8 端同源,选择适合你的平台。',
-  alternates: {
-    canonical: '/download/desktop',
-    languages: {
-      'x-default': '/download/desktop',
-      en: '/en/download/desktop',
-    },
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  return localizedMeta(PUBLIC_PAGE_META.download)
 }
 
 // Next.js 16.2.12 动态路由 page 组件(server component,仅参数归一 + 运行期装配 + 渲染 client content)

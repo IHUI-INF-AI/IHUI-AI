@@ -25,11 +25,17 @@ _CATALOG = (
 
 
 def test_default_chain_primary_and_fallback(monkeypatch):
-    """默认链 = 首选 gemini-3.8-flash + 同族兜底 @cf/glm-4.7-flash(均为 D150 实测健康档)。"""
+    """默认链 = 首选号池实测腿 raccoon lite + 同族兜底 raccoon qwen4-max。
+
+    2026-12-11:期望值原为 gemini-3.8-flash + @cf/glm-4.7-flash(2026-10-01 D150 的快照),
+    而 2026-12-07 的换链已把 config.py 两处默认值改成号池实测 200 腿(见 config.py 第 85/90 行注释)。
+    代码改了、断言没跟 ⇒ 这条测试自 12-07 起恒红。本行钉的是「**代码默认值**」本身,
+    部署配置(.env 的 LITELLM_MODEL)不背锅 —— 默认值再漂移仍由这一行捕获。
+    """
     monkeypatch.delenv("LITELLM_MODEL", raising=False)
     monkeypatch.delenv("LITELLM_FALLBACK_MODEL", raising=False)
     fresh = Settings(_env_file=None)
-    assert fresh.litellm_model == "gemini/gemini-3.8-flash"
+    assert fresh.litellm_model == "ihui_relay/raccoon/sn-sensenova-6-8-flash-lite"
     # 链读模块级单例 settings(导入期已被本机 .env 的 LITELLM_MODEL 覆盖),
     # 钉回代码默认再断链组成:默认值漂移由上一行捕获,本机部署配置不背锅。
     monkeypatch.setattr("app.core.config.settings.litellm_model", fresh.litellm_model)
@@ -37,8 +43,8 @@ def test_default_chain_primary_and_fallback(monkeypatch):
         "app.core.config.settings.litellm_fallback_model", fresh.litellm_fallback_model
     )
     assert _default_model_chain() == [
-        "gemini/gemini-3.8-flash",
-        "@cf/zai-org/glm-4.7-flash",
+        "ihui_relay/raccoon/sn-sensenova-6-8-flash-lite",
+        "ihui_relay/raccoon/sn-qwen4-max",
     ]
 
 

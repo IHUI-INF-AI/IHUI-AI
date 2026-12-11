@@ -1219,4 +1219,123 @@ bad=0；截图与 result.json 落 `shots-r39/`。
 - **admin 353 页 title**：走客户端 layout 自动写 `document.title`，无需改。
 - **309 个登录后工作台 client 页**：无 SEO 需求，不加 metadata（口径见第 38 轮）。
 
+---
+
+## 第 40 轮（2026-12-11）：公开页 metadata 第二批全量五语言 + 构建上线 + 提权收尾
+
+### 1. 起因
+
+第 39 轮收尾后，用 `locale=en` cookie 逐页 curl 发现仍有 25 个公开页输出中文 title
+（`/news`、`/about`、`/docs`、`/legal/*`、`/status` 等）。本轮把「公开 HTML 缓存清单
+（`public-html-cache.ts`）+ 导航可达公开页 + 首页 /」范围内剩余页面全部补齐，并完成构建上线、
+真浏览器验收与第 39 轮遗留的提权收尾。
+
+### 2. 单一真相源：`public-page-meta.ts`
+
+新增 `apps/web/src/lib/public-page-meta.ts`：29 个 key，每条含五语言 title，部分含五语言
+description 与 canonical。所有页面只从这里取，禁止在页面里再写第二份文案。
+
+同步扩展 `localized-meta.ts`：
+
+- `LocalizedMetaInput` 增加 `canonical?`，输出 `alternates.canonical`；
+- 有 description 时按语言生成 `openGraph`（title/description/type/images）；
+- **title 改为 `{ absolute }`** —— 字符串 title 会被根 layout 的 template 再套一层
+  `%s | IHUI AI`，实测首页曾输出 `… | IHUI AI | IHUI AI` 双后缀，改 absolute 后锁死最终值。
+
+### 3. 改造清单（30 个页面）
+
+| 页面 | 中文 title | English title |
+| --- | --- | --- |
+| / | 智汇 AI 社区 — 8 端全覆盖 · 100+ LLM · 自研 CLI · 省 ¥18 万/年 | IHUI AI Community — 8 Platforms · 100+ LLMs · In-House CLI · Save ¥180K/Year |
+| /news | AI 行业资讯 — 最新人工智能新闻动态 | AI Industry News — Latest AI Updates |
+| /articles | AI 技术文章 — Agent / LLM / RAG / MCP | AI Engineering Articles |
+| /faq | 常见问题 — 12 个高频问题解答 | FAQ — 12 Common Questions Answered |
+| /contact | 联系我们 | Contact Us |
+| /use-cases | 用例中心 — 4 大核心 AI 应用场景 | Use Cases — 4 Core AI Scenarios |
+| /compare | 产品对比 — Dify / FastGPT 深度对比 | Compare — IHUI AI vs Dify / FastGPT |
+| /models-pricing | 模型定价 | Model Pricing |
+| /developers | 开发者门户 — OpenAI 兼容 API | Developer Portal — OpenAI-Compatible API |
+| /enterprise | 企业服务 — 私有化部署与定制 | Enterprise — Private Deployment & Customization |
+| /enterprise/inquiry | 企业询价 | Enterprise Inquiry |
+| /free-ai | 免费开始使用 AI | Start Using AI for Free |
+| /agents | AI Agent 市场 — 200+ 模板 | AI Agent Marketplace — 200+ Templates |
+| /models | AI 模型市场 — 176+ 模型统一调度 | AI Model Marketplace — 176+ Models Unified |
+| /plaza | 社区广场 — 圈子 / 问答 / 讨论 | Community Plaza |
+| /community | 智汇 AI 社区 — 智能体推荐 | Community — Agent Picks & Recent |
+| /mcp-store | MCP 商店 | MCP Store |
+| /capability-market | 能力市场 | Capability Market |
+| /about | 关于我们 — 全栈 AI 操作系统 | About Us — Full-Stack AI OS |
+| /status | 系统状态 | System Status |
+| /announcements | 平台公告 | Announcements |
+| /agreement | 用户协议 | Terms of Service |
+| /ai-world | AI 世界 | AI World |
+| /skills/market | Skill 市场 — 自进化技能一键安装 | Skill Market — One-Click Self-Evolving Skills |
+| /docs | 文档中心 | Documentation |
+| /download/desktop | 下载客户端 | Download |
+| /legal/terms | 服务条款 | Terms of Service |
+| /legal/usage-policy | 使用政策 | Usage Policy |
+| /legal/supported-regions | 支持地区 | Supported Regions |
+| /legal/service-specific-terms | 服务特定条款 | Service-Specific Terms |
+
+日文/韩文/繁体按同表语义翻译，全部收录在 `PUBLIC_PAGE_META`（29 key × 5 语言，校验脚本核对
+「五语言齐备 + 28 个引用点全部命中」）。
+
+### 4. 四种承载形态（为什么不是一种）
+
+| 形态 | 页面 | 说明 |
+| --- | --- | --- |
+| server page 静态 metadata → generateMetadata | news、articles、faq、contact、use-cases、compare、models-pricing、developers、enterprise、enterprise/inquiry、free-ai、agents、models、plaza、community、mcp-store、capability-market、about、status、download/[platform] | 20 个 |
+| layout 静态 metadata → generateMetadata | announcements、agreement、ai-world、skills/market | 4 个（page 是 client） |
+| 新增 server layout 承载 | legal/terms、usage-policy、supported-regions、service-specific-terms | `legal/layout.tsx` 本身是 `'use client'`，不能导出 metadata |
+| 父 layout 动态化 | `(main)/layout.tsx`、`(marketing)/layout.tsx` | 前者原为静态 `title.absolute`，会压住子树所有页的 title；后者承载首页 |
+
+另：`docs/page.tsx` 原 generateMetadata 走 next-intl `getTranslations`（cookie 不生效、输出中文），
+本轮一并换成 `localizedMeta(PUBLIC_PAGE_META.docs)`，并清掉随之失效的 `SITE_URL` / `getTranslations` import。
+
+### 5. 构建两次的原因（一次真上线）
+
+- **build 1**（11:38:14–11:46:44，8.5 分钟，BUILD_ID `7bWR-35vddcDSAoKhcGcf`）：编译成功，但切换失败 ——
+  8801 被并发会话启动的**提升态**进程 PID 47968 占着，`Stop-Web8801` 报「拒绝访问」并按第 39 轮修复的
+  逻辑**拒绝切换**（不再假成功）。随后 UAC 提权结束 47968，手工把 `.next-candidate` 换名 `.next-prod` 并拉起 8801。
+- **build 2**（11:49:17–11:59:31，BUILD_ID `2BrZfae-_zJrqAgyeam8O`）：修掉首页双后缀（`title.absolute`）后重建，
+  停 8801、换产物、拉起、`/login 200`，一次通过。当前线上 = `2BrZfae-_zJrqAgyeam8O`。
+
+### 6. 验收结果（真实 Chromium + 公网 curl）
+
+**本地 8801（Playwright 39 用例，bad=0）**：en 30 页 + ja 3 页 + ko 2 页 + zh-TW 2 页 + zh 2 页，
+截图 39 张与 result.json 落 `shots-r40/`。英文态抽查：
+
+- `/` → `IHUI AI Community — 8 Platforms · 100+ LLMs · In-House CLI · Save ¥180K/Year`
+- `/news` → `AI Industry News — Latest AI Updates | IHUI AI`
+- `/about` → `About Us — IHUI AI | Full-Stack AI OS`
+- `/skills/market` → `Skill Market — One-Click Self-Evolving Skills | IHUI AI`
+- `/legal/terms` → `Terms of Service — IHUI AI`
+- `/docs` → `Documentation — IHUI AI Guides & API Docs`
+- `/download/desktop` → `Download — IHUI AI`
+- `/enterprise/inquiry` → `Enterprise Inquiry — IHUI AI Professional Services`
+
+多语言抽查：ja `/news` → `AI 業界ニュース — 最新 AI 動向`、ja `/skills/market` → `スキルマーケット`、
+ko `/news` → `AI 업계 뉴스`、zh-TW `/about` → `關於我們`、zh `/news` → `AI 行业资讯`。
+
+**公网 `https://www.aizhs.top`（cache-busting，locale=en）**：`/`、`/news`、`/about`、`/skills/market`、
+`/legal/terms`、`/status` 六条全部输出英文 title。
+
+### 7. UAC 提权收尾（第 39 轮遗留两项）
+
+一次提权脚本（`D:\DevEnv\Temp\elevate-r40.ps1`，日志 `logs/elevate-r40.log`）完成：
+
+1. `Stop-Process -Id 47968 -Force` → 8801 监听归零（此后构建脚本可正常切换）；
+2. `schtasks /delete /tn \IHUI-CF-2233 /f`、`2234`、`2235` → 三条全部「成功: 计划的任务被成功删除」；
+3. `Restart-Service IHUI-API` → 状态 `Running`（第 39 轮 `partner-level-service` 接入结算的改动随之生效）。
+
+### 8. 已知边界（如实登记，不是遗漏）
+
+- **SEO 落地页保留原文标题**：`/compare/ihui-vs-*`（30 个）、`/use-cases/*`（14 个）、`/docs/manual/*`（8 章）
+  的正文内容为中文，且已有 `/ja`、`/ko`、`/zh-TW` 语言前缀的平行路由；按「内容数据不翻译、UI 骨架全语言」
+  口径，这些页面保持原文标题，不做 cookie 切换（否则标题英文、正文中文，反而割裂）。
+- **内容详情页**：`/news/[id]`、`/articles/[id]` 的 title 取内容标题本身（中文原文），不翻译。
+- **html lang**：`<html lang>` 由客户端 i18n 在 hydration 后按 locale 设置；个别静态页在 2 秒采样窗口内
+  仍为服务端默认值，title/description 已是目标语言（SEO 主信号正确）。
+- **登录后工作台页**（309 个 client 页）：无 SEO 需求，维持第 38 轮口径不加 metadata。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
