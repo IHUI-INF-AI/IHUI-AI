@@ -43,20 +43,22 @@ INPUT_SCHEMA: dict[str, Any] = {
         "dailyAt": {"type": "string", "maxLength": 5},
         "everyMinutes": {"type": "integer", "minimum": 5, "maximum": 1440},
         "at": {"type": "string", "maxLength": 40},
+        "dispatchTo": {"type": "string", "maxLength": 120},
+        "task": {"type": "string", "maxLength": 4000},
         "taskId": {"type": "string", "maxLength": 64},
         "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20},
     },
 }
 
 DESCRIPTION = (
-    "定时提醒（总管自己的，按人归属）：用户要「每天/每周/到点提醒我」时用它。"
-    "list 列出自己建的提醒（含下一次触发时间），"
-    "create 建一条（text 必填=到点要说的那句话；时间三选一："
-    "dailyAt=\"09:00\" 每天几点、everyMinutes=120 每多少分钟、at=\"2026-12-12T15:00:00\" 一次性具体时间；"
-    "title 可选小标题）；到点会以通知写进总管会话，绑了 IM 会同步推一条。"
-    "cancel 撤销（taskId 必填，只能撤自己的）。"
-    "每人最多 20 条。本版只做到点提醒，不做到点自动跑智能体 —— "
-    "用户要的是「自动做事」时，先说清这版只提醒，用户在提醒后说一句再 dispatch。"
+    "定时任务（总管自己的，按人归属）：用户要「每天/每周/到点提醒我」或「每天自动帮我跑 XX」时用它。"
+    "list 列出自己建的（含下一次触发时间与类型），"
+    "create 建一条（时间三选一：dailyAt=\"09:00\" 每天几点、everyMinutes=120 每多少分钟、"
+    "at=\"2026-12-12T15:00:00\" 一次性具体时间）；两种形态："
+    "① 提醒 —— text 必填，到点把这句话写进总管会话（绑了 IM 会同步推）；"
+    "② 自动派活 —— dispatchTo 给智能体名字或定义 id、task 写要它做的事，"
+    "到点自动派给该智能体真跑，跑完把结果和失败原因汇报回总管会话；text 可选作说明。"
+    "cancel 撤销（taskId 必填，只能撤自己的）。每人最多 20 条。"
 )
 
 _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())
@@ -137,10 +139,26 @@ class MasterScheduleTool:
             if key in _ALLOWED_ARGS and key != "action" and value is not None:
                 payload[key] = value
         if action == "create":
+            dispatch_to = str(payload.get("dispatchTo") or "").strip()
             text = str(payload.get("text") or "").strip()
-            if not text:
-                raise MasterToolError("SCHEDULE_TEXT_REQUIRED", "create 必须给 text（到点要说的那句话）")
-            payload["text"] = text
+            task = str(payload.get("task") or "").strip()
+            if dispatch_to:
+                # 自动派活形态：到点把 task 真的派给该智能体跑，跑完回报。
+                if not task:
+                    raise MasterToolError(
+                        "SCHEDULE_TASK_REQUIRED",
+                        "自动派活模式（dispatchTo）必须给 task：要这个智能体到点做什么",
+                    )
+                payload["dispatchTo"] = dispatch_to
+                payload["task"] = task
+            else:
+                if not text:
+                    raise MasterToolError(
+                        "SCHEDULE_TEXT_REQUIRED",
+                        "提醒模式必须给 text（到点要说的那句话）；要自动派活请给 dispatchTo + task",
+                    )
+            if text:
+                payload["text"] = text
             payload["triggerType"], payload["triggerConfig"] = self._build_create_trigger(payload)
         if action == "cancel":
             task_id = str(payload.get("taskId") or "").strip()
@@ -152,10 +170,19 @@ class MasterScheduleTool:
     @staticmethod
     def _summarize(task: dict[str, Any]) -> dict[str, Any]:
         callback = task.get("callback") if isinstance(task.get("callback"), dict) else {}
-        text = str(callback.get("text") or "")
+        callback_args = callback.get("args") if isinstance(callback.get("args"), dict) else {}
+        kind = "dispatch" if str(callback.get("type") or "") == "mcp_tool" else "remind"
+        text = str(
+            callback.get("text")
+            or callback_args.get("note")
+            or callback_args.get("task")
+            or ""
+        )
         return {
             "taskId": task.get("task_id"),
-            "title": callback.get("title") or None,
+            "kind": kind,
+            "target": str(callback_args.get("definition") or "") or None,
+            "title": callback.get("title") or callback_args.get("title") or None,
             "text": text if len(text) <= 120 else text[:117] + "…",
             "triggerType": task.get("trigger_type"),
             "triggerConfig": {
@@ -231,14 +258,33 @@ class MasterScheduleTool:
                         "SCHEDULE_QUOTA_REACHED",
                         f"你已经有 {_MAX_TASKS_PER_USER} 条定时提醒了，先 list 看一遍、cancel 掉不要的再建",
                     )
-                callback: dict[str, Any] = {
-                    "type": "master_notify",
-                    "userId": user_id,
-                    "text": payload["text"],
-                }
                 title = str(payload.get("title") or "").strip()
-                if title:
-                    callback["title"] = title
+                if payload.get("dispatchTo"):
+                    # 自动派活：回调走内部工具 `master_scheduled_dispatch`（不暴露给 LLM 的
+                    # 隐藏 handler）。args 全部由服务端构造，用户只能给 dispatchTo/task 的值，
+                    # 无法注入 tool_name 或任意回调参数 —— 不放大既有 mcp_tool 回调面。
+                    dispatch_args: dict[str, Any] = {
+                        "__user_id": user_id,
+                        "definition": payload["dispatchTo"],
+                        "task": payload["task"],
+                    }
+                    if title:
+                        dispatch_args["title"] = title
+                    if payload.get("text"):
+                        dispatch_args["note"] = payload["text"]
+                    callback: dict[str, Any] = {
+                        "type": "mcp_tool",
+                        "tool_name": "master_scheduled_dispatch",
+                        "args": dispatch_args,
+                    }
+                else:
+                    callback = {
+                        "type": "master_notify",
+                        "userId": user_id,
+                        "text": payload["text"],
+                    }
+                    if title:
+                        callback["title"] = title
                 result = await task_scheduler.add_task(
                     None,
                     payload["triggerType"],
@@ -263,9 +309,11 @@ class MasterScheduleTool:
                     data={
                         "taskId": result.get("task_id"),
                         "nextRunAt": result.get("next_run_at") or None,
+                        "kind": "dispatch" if payload.get("dispatchTo") else "remind",
+                        "target": payload.get("dispatchTo") or None,
                         "triggerType": payload["triggerType"],
                         "triggerConfig": payload["triggerConfig"],
-                        "text": payload["text"],
+                        "text": payload.get("text") or payload.get("task"),
                     }
                 )
 
