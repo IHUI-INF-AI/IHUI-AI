@@ -9,6 +9,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getOverview, getInviteInfo, getVipLevels, checkPaymentStatus } from '@ihui/api-client'
 import type { CommissionOverview, InviteInfo, VipLevel } from '@ihui/api-client'
 import { findMonetizationProduct, vipBenefitLabel } from '@ihui/shared'
+import { formatPriceGrouped } from '@ihui/shared/utils/format'
 import {
   VipTraderScreen as SharedVipTraderScreen,
   type VipTraderStat,
@@ -300,7 +301,7 @@ export default function VipTraderScreen() {
     () => {
       appAlert(
         t('vipTrader.openTitle'),
-        `${t('vipTrader.confirmPay')} ¥${(priceCents / 100).toLocaleString()} ${t('vipTrader.openTrader')}?`,
+        `${t('vipTrader.confirmPay')} ¥${formatPriceGrouped(priceCents)} ${t('vipTrader.openTrader')}?`,
         [
           { text: t('common.cancel'), style: 'cancel' },
           { text: t('common.confirm'), onPress: () => void runPay('wechat') },

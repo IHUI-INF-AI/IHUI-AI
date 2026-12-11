@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { formatAmount, formatPhone } from '../format'
+import { formatAmount, formatPhone, formatPrice, formatPriceGrouped } from '../format'
 
 describe('XUI-036 formatPhone:先归一化再脱敏', () => {
   it('+86 前缀不再整串透出', () => {
@@ -41,6 +41,30 @@ describe('XUI-036 formatAmount:空串不是 0', () => {
 
   it('普通金额保持千分位两位小数', () => {
     expect(formatAmount(1234.5)).toBe('1,234.50')
+  })
+})
+
+describe('formatPriceGrouped:分转元的千分位出口(守门 R15 补漏)', () => {
+  it('整数分 ⇒ 元 + 千分位 + 两位小数', () => {
+    expect(formatPriceGrouped(123456)).toBe('1,234.56')
+    expect(formatPriceGrouped(1200)).toBe('12.00')
+  })
+
+  it('不足一元仍补两位小数(与 formatPrice 同口径)', () => {
+    expect(formatPriceGrouped(5)).toBe('0.05')
+    expect(formatPriceGrouped(0)).toBe('0.00')
+  })
+
+  it('非有限数不把 NaN/Infinity 甩给用户', () => {
+    expect(formatPriceGrouped(Number.NaN)).toBe('0.00')
+    expect(formatPriceGrouped(Number.POSITIVE_INFINITY)).toBe('0.00')
+  })
+
+  it('与 formatPrice 的区别只在千分位(阴性对照:不带逗号的档不能串味)', () => {
+    expect(formatPrice(123456)).toBe('1234.56')
+    expect(formatPriceGrouped(123456)).toBe('1,234.56')
+    // 三位以内两者同形
+    expect(formatPrice(9999)).toBe(formatPriceGrouped(9999))
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

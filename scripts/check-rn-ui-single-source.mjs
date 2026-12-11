@@ -243,15 +243,19 @@ const RULES = [
   },
   {
     id: 'R15',
-    label: '分转元本地手算((x / 100).toFixed(2) 各写一份)',
+    label: '分转元本地手算((x / 100).toFixed(2) 或 (x / 100).toLocaleString() 各写一份)',
     // 2026-12-11 立:三根面 22 处各写一份 `(x / 100).toFixed(2)` ——
     // 后端金额统一是「分」,前端要「元」,于是同一件事写了 22 遍:
     // 哪天要改成"分→元+千分位"或"负数带括号",得逐处找。金额是用户最敏感的数字,
     // 更要单一真相源。共享层早有 packages/shared/src/utils/format.ts 的 formatPrice(cents)。
+    // 2026-12-11 补漏:`(x / 100).toLocaleString()` 是同一件事的第二种写法,初版正则只抓
+    // `.toFixed(2)`,这条后门能整块绕过本档。它多出千分位,所以出口是 formatPriceGrouped(cents)
+    // (不是 formatPrice —— 并进去会丢千分位);同时它随设备 locale 变(德语 1.234,56),
+    // 收进固定格式也顺手修掉了"同一笔金额在不同手机上长得不一样"。
     // 不算的三类:测试文件、单位本来就是元的换算(如 x / 10 折扣)、
     // 行内留痕 `money-exempt: 原因`。
     count: countLocalCents,
-    fix: '分转元走 @ihui/shared/utils/format 的 formatPrice(cents);货币符号与文案留在调用点',
+    fix: '分转元走 @ihui/shared/utils/format 的 formatPrice(cents)(要千分位用 formatPriceGrouped(cents));货币符号与文案留在调用点',
   },
 ]
 
@@ -264,7 +268,7 @@ function countLocalCents(text, rel) {
   const rawLines = text.split('\n')
   const used = new Set()
   let n = 0
-  const re = /\/\s*100\s*\)\s*\.toFixed\(\s*2\s*\)/g
+  const re = /\/\s*100\s*\)\s*\.(?:toFixed\(\s*2\s*\)|toLocaleString\(\s*\))/g
   let m
   while ((m = re.exec(mask))) {
     const lineIdx = mask.slice(0, m.index).split('\n').length - 1
@@ -1248,6 +1252,11 @@ function selfTest() {
       want: 0,
       rel: 'packages/app/src/features/x/__tests__/price.test.ts',
     },
+    // 2026-12-11 补漏:(x / 100).toLocaleString() 是同一件事的第二种写法,必须同档拦;
+    // 走 formatPriceGrouped 放行(它才是千分位那一支的正确出口,formatPrice 会丢千分位)
+    { text: 'const p = (priceCents / 100).toLocaleString()', id: 'R15', want: 1 },
+    { text: 'return `¥${(cents / 100).toLocaleString()}`', id: 'R15', want: 1 },
+    { text: 'const p = formatPriceGrouped(priceCents)', id: 'R15', want: 0 },
   ]
   let bad = 0
   for (const c of cases) {
