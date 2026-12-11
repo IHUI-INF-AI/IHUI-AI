@@ -204,10 +204,7 @@ export function MemoryScreen({
     const expanded = expandedId === item.id
     return (
       <View style={styles.card}>
-        <Tappable
-          accessibilityRole="button"
-          onPress={() => onToggleExpand(item.id)}
-        >
+        <Tappable accessibilityRole="button" onPress={() => onToggleExpand(item.id)}>
           <View style={styles.entryHeadRow}>
             <Text style={styles.categoryText} numberOfLines={1}>
               {item.category}
@@ -455,11 +452,7 @@ export function MemoryScreen({
       )}
 
       {/* 新建记忆 Modal(安卓返回键/onCancel 与右上角"取消"同语义关闭,不得让返回键穿透整屏) */}
-      <AppModal
-        visible={createVisible}
-        variant="slide"
-        onRequestClose={onCloseCreate}
-      >
+      <AppModal visible={createVisible} variant="slide" onRequestClose={onCloseCreate}>
         <View style={styles.overlay} accessibilityViewIsModal onAccessibilityEscape={onCloseCreate}>
           <View style={styles.sheet}>
             <View style={styles.sheetHeaderRow}>

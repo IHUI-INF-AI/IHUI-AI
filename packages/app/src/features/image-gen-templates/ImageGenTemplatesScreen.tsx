@@ -160,12 +160,7 @@ export function ImageGenTemplatesScreen({
         numColumns={2}
         columnWrapperStyle={styles.column}
         contentContainerStyle={styles.body}
-        refreshControl={
-          <Refreshable
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-          />
-        }
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         ListHeaderComponent={
           <View style={styles.listHeader}>
             <Text style={styles.subtitle}>{t('imageGenTemplates.subtitle')}</Text>
@@ -193,11 +188,7 @@ export function ImageGenTemplatesScreen({
         }
       />
 
-      <AppModal
-        visible={preview !== null}
-        variant="fade"
-        onRequestClose={onClosePreview}
-      >
+      <AppModal visible={preview !== null} variant="fade" onRequestClose={onClosePreview}>
         <Pressable
           accessibilityRole="button"
           style={styles.overlay}

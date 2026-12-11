@@ -362,9 +362,7 @@ export function TeamKnowledgeScreen({
                   void handleCreateSpace()
                 }}
               >
-                {savingSpace ? (
-                  <Loading size={20} color={tk.brand.ctaForeground} />
-                ) : null}
+                {savingSpace ? <Loading size={20} color={tk.brand.ctaForeground} /> : null}
                 <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
               </Tappable>
               <Tappable
@@ -492,9 +490,7 @@ export function TeamKnowledgeScreen({
                           void handleCreateItem()
                         }}
                       >
-                        {savingItem ? (
-                          <Loading size={20} color={tk.brand.ctaForeground} />
-                        ) : null}
+                        {savingItem ? <Loading size={20} color={tk.brand.ctaForeground} /> : null}
                         <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
                       </Tappable>
                       <Tappable

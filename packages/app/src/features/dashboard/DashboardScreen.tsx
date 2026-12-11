@@ -109,11 +109,7 @@ export function DashboardScreen({
       {error && !isEmpty ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <Tappable
-            accessibilityRole="button"
-            style={styles.retryBtn}
-            onPress={onRefresh}
-          >
+          <Tappable accessibilityRole="button" style={styles.retryBtn} onPress={onRefresh}>
             <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
           </Tappable>
         </View>

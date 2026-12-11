@@ -126,11 +126,7 @@ export function AutomationsScreen({
     ) : (
       <View style={styles.stateWrap}>
         <Text style={styles.errorText}>{text}</Text>
-        <Tappable
-          accessibilityRole="button"
-          style={styles.outlineBtn}
-          onPress={onRefresh}
-        >
+        <Tappable accessibilityRole="button" style={styles.outlineBtn} onPress={onRefresh}>
           <Text style={styles.outlineBtnText}>{t('common.retry')}</Text>
         </Tappable>
       </View>

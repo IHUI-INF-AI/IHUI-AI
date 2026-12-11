@@ -68,12 +68,7 @@ export function MyAgentsScreen({
         data={items}
         keyExtractor={(it) => it.id}
         contentContainerStyle={styles.list}
-        refreshControl={
-          <Refreshable
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-          />
-        }
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         ListEmptyComponent={
           <EmptyState title={t('myAgentsPage.empty')} colorScheme={colorScheme} />
         }

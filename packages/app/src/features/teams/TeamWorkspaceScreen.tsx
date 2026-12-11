@@ -190,11 +190,7 @@ export function TeamWorkspaceScreen({
       <GlassPage style={styles.container} header={header}>
         <View style={styles.center}>
           <Text style={styles.errorText}>{error}</Text>
-          <Tappable
-            accessibilityRole="button"
-            style={styles.retryBtn}
-            onPress={onRefresh}
-          >
+          <Tappable accessibilityRole="button" style={styles.retryBtn} onPress={onRefresh}>
             <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
           </Tappable>
         </View>
@@ -209,12 +205,7 @@ export function TeamWorkspaceScreen({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}
-        refreshControl={
-          <Refreshable
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-          />
-        }
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <View style={styles.infoCard}>
           <Text style={styles.infoName}>{team.name}</Text>

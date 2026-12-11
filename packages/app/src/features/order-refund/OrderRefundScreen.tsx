@@ -114,11 +114,7 @@ export function OrderRefundScreen({
       {error ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <Tappable
-            accessibilityRole="button"
-            style={styles.outlineBtn}
-            onPress={onRefresh}
-          >
+          <Tappable accessibilityRole="button" style={styles.outlineBtn} onPress={onRefresh}>
             <Text style={styles.outlineBtnText}>{t('orderRefund.retry')}</Text>
           </Tappable>
         </View>

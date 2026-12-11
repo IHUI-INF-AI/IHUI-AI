@@ -121,11 +121,7 @@ export function PaymentScreen({
       {error ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <Tappable
-            accessibilityRole="button"
-            style={styles.outlineBtn}
-            onPress={onRefresh}
-          >
+          <Tappable accessibilityRole="button" style={styles.outlineBtn} onPress={onRefresh}>
             <Text style={styles.outlineBtnText}>{t('payment.retry')}</Text>
           </Tappable>
         </View>

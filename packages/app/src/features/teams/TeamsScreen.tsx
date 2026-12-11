@@ -189,12 +189,7 @@ export function TeamsScreen({
           keyExtractor={(item) => item.id}
           contentContainerStyle={hideBackground ? styles.listBodyFlush : styles.listBody}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
-          refreshControl={
-            <Refreshable
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-            />
-          }
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           ListEmptyComponent={
             !loading ? (
               <View style={styles.emptyBox}>

@@ -206,11 +206,7 @@ export function RepoWikiScreen({
               </Text>
               <View style={styles.detailActions}>
                 {renderDetailActions ? renderDetailActions() : null}
-                <Tappable
-                  accessibilityRole="button"
-                  style={styles.outlineBtn}
-                  onPress={handleBack}
-                >
+                <Tappable accessibilityRole="button" style={styles.outlineBtn} onPress={handleBack}>
                   <Text style={styles.outlineBtnText}>{t('repoWiki.backToList')}</Text>
                 </Tappable>
               </View>

@@ -147,10 +147,7 @@ export function VipScreen({
                 <Text style={styles.membershipLevel}>{membership.levelName}</Text>
               </View>
               {introduce ? (
-                <Tappable
-                  accessibilityRole="button"
-                  onPress={introduce.onPress}
-                >
+                <Tappable accessibilityRole="button" onPress={introduce.onPress}>
                   <Text style={styles.introduceLink}>{introduce.label}</Text>
                 </Tappable>
               ) : null}
@@ -224,11 +221,7 @@ export function VipScreen({
             <Text style={styles.buyPriceSymbol}>¥</Text>
             <Text style={styles.buyPriceNumber}>{buyBar.price}</Text>
           </View>
-          <Tappable
-            accessibilityRole="button"
-            style={styles.buyBtn}
-            onPress={buyBar.onPress}
-          >
+          <Tappable accessibilityRole="button" style={styles.buyBtn} onPress={buyBar.onPress}>
             <Text style={styles.buyBtnText}>{buyBar.label}</Text>
           </Tappable>
         </View>

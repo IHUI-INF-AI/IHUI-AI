@@ -96,7 +96,10 @@ export function ToolsScreen({
 
   if (error && !loading) {
     return (
-      <GlassPage style={[styles.container, hideBackground && styles.bgTransparent]} header={hideHeader ? null : header}>
+      <GlassPage
+        style={[styles.container, hideBackground && styles.bgTransparent]}
+        header={hideHeader ? null : header}
+      >
         <View style={[styles.card, styles.errorBox]}>
           <AlertTriangle size={28} color={tk.danger.DEFAULT} strokeWidth={2} />
           <Text style={styles.errorText}>{error}</Text>
@@ -117,7 +120,10 @@ export function ToolsScreen({
 
   if (loading && !tools) {
     return (
-      <GlassPage style={[styles.container, hideBackground && styles.bgTransparent]} header={hideHeader ? null : header}>
+      <GlassPage
+        style={[styles.container, hideBackground && styles.bgTransparent]}
+        header={hideHeader ? null : header}
+      >
         <ScrollView contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}>
           <View style={styles.skeletonTitle} />
           <View style={styles.skeletonRow} />
@@ -131,16 +137,14 @@ export function ToolsScreen({
   const list = tools ?? []
 
   return (
-    <GlassPage style={[styles.container, hideBackground && styles.bgTransparent]} header={hideHeader ? null : header}>
+    <GlassPage
+      style={[styles.container, hideBackground && styles.bgTransparent]}
+      header={hideHeader ? null : header}
+    >
       <ScrollView
         contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}
         refreshControl={
-          onRefresh ? (
-            <Refreshable
-              refreshing={loading}
-              onRefresh={onRefresh}
-            />
-          ) : undefined
+          onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
         }
       >
         {hideHeader ? null : (
