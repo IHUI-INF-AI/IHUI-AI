@@ -14,7 +14,8 @@
  * 关闭面板即停采集,避免后台静默累积对话原文。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Dimensions, FlatList, Modal, Share, StyleSheet, Text, View } from 'react-native'
+import { Dimensions, FlatList, Share, StyleSheet, Text, View } from 'react-native'
+import { AppModal } from '../common/AppModal'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
@@ -128,7 +129,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
   }
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <AppModal visible={visible} variant="slide" statusBarTranslucent={false} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={styles.sheet}>
           {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
@@ -229,7 +230,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
           />
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 

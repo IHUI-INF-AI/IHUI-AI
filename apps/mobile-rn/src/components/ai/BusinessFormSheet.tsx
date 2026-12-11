@@ -19,7 +19,8 @@
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../../lib/use-dialog-height'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AppModal } from '../common/AppModal'
 import { CalendarDays, Check, Mail, X } from 'lucide-react-native'
 import { postFormResponse } from '@ihui/api-client'
 import {
@@ -283,7 +284,7 @@ function FormPanel({
         {statusText ? <Text style={s.chipStatus}>{statusText}</Text> : null}
       </Tappable>
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+      <AppModal visible={open} variant="fade" statusBarTranslucent={false} onRequestClose={onClose}>
         <Tappable style={s.backdrop} onPress={onClose}>
           {/* 卡片是遮罩 Pressable 的子节点:RN responder 由内向外询问,纯 View 不抢占
               ⇒ 点卡片标题栏/空白区会冒泡到遮罩,把正在填写的表单误关。同仓其它弹层
@@ -366,7 +367,7 @@ function FormPanel({
             </View>
           </View>
         </Tappable>
-      </Modal>
+      </AppModal>
     </View>
   )
 }

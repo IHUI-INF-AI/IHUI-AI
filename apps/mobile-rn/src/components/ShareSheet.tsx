@@ -20,8 +20,9 @@ import { useI18n, t as tStatic } from '../i18n'
  *   绿底白色双气泡 + 朋友圈官方七彩光圈,见 WechatBrandIcons.tsx(品牌图形色豁免)
  * - 渲染容器同 ShareRewardDialog:除遮罩 flex:1 外内容全部内在高度(RN Web Modal 安全形态)
  */
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
+import { AppModal } from './common/AppModal'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { Link2 } from 'lucide-react-native'
 import { FONT_WEIGHTS, OAUTH_BRAND_COLORS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -125,7 +126,7 @@ export function ShareSheet(props: ShareSheetProps): React.JSX.Element | null {
   }
 
   return (
-    <Modal visible transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
+    <AppModal visible variant="slide" onRequestClose={onClose}>
       <View style={styles.mask}>
         <Pressable
           style={StyleSheet.absoluteFill}
@@ -199,7 +200,7 @@ export function ShareSheet(props: ShareSheetProps): React.JSX.Element | null {
           </Tappable>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 

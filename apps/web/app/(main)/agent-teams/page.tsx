@@ -22,7 +22,7 @@ import {
 } from '@ihui/api-client'
 import { BackButton } from '@/components/common'
 import { RunDetail } from './run-detail'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 type StatusFilter = 'all' | 'running' | 'completed' | 'failed'
 
@@ -97,14 +97,16 @@ export default function AgentTeamsPage() {
       <div className="mb-4 flex items-center gap-2">
         <UsersRound className="h-5 w-5 text-primary" />
         <h1 className="text-display font-bold">{t('title')}</h1>
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           type="button"
           onClick={() => void refresh()}
           aria-label={t('refresh')}
-          className="ml-auto inline-flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          className="ml-auto bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground"
         >
           <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
-        </button>
+        </Button>
       </div>
 
       {/* 全局统计 */}

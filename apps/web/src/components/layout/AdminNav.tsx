@@ -10,6 +10,7 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { LayoutDashboard, ShieldCheck, ChevronDown, LayoutGrid } from 'lucide-react'
 
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TruncatedText } from '@/components/common'
 import { useAdminRouters } from '@/hooks/use-admin-routers'
@@ -442,12 +443,13 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
       <nav className="flex flex-wrap gap-1 rounded-md bg-muted/40 p-2 pb-2 min-[1024px]:hidden">
         {pinnedFlatItems.map((item) => renderItem(item, isActive(item.href), true))}
         {(moreFlatItems.length > 0 || ADMIN_NAV_GROUPS.length > 0) && (
-          <button
+          <Button
+            variant="ghost"
             type="button"
             aria-expanded={showAllFlat}
             aria-controls="admin-nav-mobile-more"
             onClick={() => setShowAllFlat((v) => !v)}
-            className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            className="gap-1.5 px-3 py-1.5 text-label font-medium text-muted-foreground"
           >
             <LayoutGrid className="h-3.5 w-3.5 shrink-0" />
             {t('common.more')}
@@ -463,7 +465,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
                 !showAllFlat && '-rotate-90',
               )}
             />
-          </button>
+          </Button>
         )}
         {showAllFlat && (
           <div id="admin-nav-mobile-more" className="w-full space-y-2 pt-1">

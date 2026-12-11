@@ -14,7 +14,8 @@
  *      媒体参数用 Chip 选择器,音色用下拉展开列表(替代旧 Vue picker)。
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Modal, View, Text, ScrollView, Switch } from 'react-native'
+import { View, Text, ScrollView, Switch } from 'react-native'
+import { AppModal } from './common/AppModal'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 import type { ModelConfigType } from '@ihui/ui-native'
@@ -673,7 +674,7 @@ function BasicModelConfigDialog({
       : TIMBRES.map((tb) => ({ id: tb.id, name: t(tb.nameKey) }))
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <AppModal visible={visible} variant="fade" statusBarTranslucent={false} onRequestClose={onClose}>
       <Tappable className="flex-1 bg-black/20" onPress={onClose}>
         <View className="mt-auto" style={{ backgroundColor: tokens.surface.card }}>
           <View className="flex-row items-center justify-between px-4 py-3">
@@ -732,7 +733,7 @@ function BasicModelConfigDialog({
           </View>
         </View>
       </Tappable>
-    </Modal>
+    </AppModal>
   )
 }
 

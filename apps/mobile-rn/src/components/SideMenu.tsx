@@ -11,7 +11,8 @@
  */
 import { FONT_WEIGHTS, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { useEffect, useRef } from 'react'
-import { Animated, Modal, StyleSheet, Text, View } from 'react-native'
+import { Animated, StyleSheet, Text, View } from 'react-native'
+import { AppModal } from './common/AppModal'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens as tk } from '../theme/active-tokens'
 import type { AppIcon } from '@ihui/types'
@@ -66,7 +67,7 @@ export default function SideMenu({
   })
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+    <AppModal visible={visible} variant="none" statusBarTranslucent={false} onRequestClose={onClose}>
       <Tappable style={styles.overlay} onPress={onClose}>
         <Animated.View
           style={[
@@ -111,7 +112,7 @@ export default function SideMenu({
           })}
         </Animated.View>
       </Tappable>
-    </Modal>
+    </AppModal>
   )
 }
 

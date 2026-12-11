@@ -12,7 +12,8 @@
  * 只在真有轮次时出现入口;采不到的 token 显示「未采到」,不拿字符数估算。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { FlatList, Modal, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
+import { AppModal } from '../common/AppModal'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   buildTurnTraceRows,
@@ -96,7 +97,7 @@ export function TurnTraceSheet({
   }
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <AppModal visible={visible} variant="slide" statusBarTranslucent={false} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={[styles.sheet, dialogHeightStyle]}>
           <View style={styles.header}>
@@ -171,7 +172,7 @@ export function TurnTraceSheet({
           />
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 
