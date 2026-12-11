@@ -294,13 +294,13 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
               {connectionError && (
                 <p className="mt-1 text-size-badge text-muted-foreground/60">{connectionError}</p>
               )}
-              <button
+              <Button variant="outline"
                 type="button"
                 onClick={() => setRetryKey((k) => k + 1)}
                 className="mt-3 inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-size-caption hover:bg-accent/40"
               >
                 <RotateCw className="h-3 w-3" aria-hidden /> {t('retry')}
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="py-8 text-center text-label text-muted-foreground">{t('noLogs')}</div>

@@ -17,6 +17,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, CheckCircle2, Clock, RefreshCw, ShieldCheck } from 'lucide-react'
 
@@ -161,7 +162,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
             {t('interval', { hours: data.config.interval_hours })}
           </span>
         </div>
-        <button
+        <Button variant="outline"
           type="button"
           onClick={() => void trigger()}
           disabled={busy}
@@ -169,7 +170,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
         >
           <RefreshCw className={`h-3 w-3 ${busy ? 'animate-spin' : ''}`} aria-hidden />
           {busy ? t('triggering') : t('triggerNow')}
-        </button>
+        </Button>
       </header>
 
       <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -218,14 +219,14 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
                   {item.consecutive_failures > 0 ? (
                     <span>{t('failures', { count: item.consecutive_failures })}</span>
                   ) : null}
-                  <button
+                  <Button variant="outline"
                     type="button"
                     onClick={() => void trigger(item.ref)}
                     disabled={busy}
                     className="rounded-md border border-border px-1.5 py-0.5 hover:bg-muted disabled:opacity-50"
                   >
                     {t('retry')}
-                  </button>
+                  </Button>
                 </span>
               </li>
             ))}

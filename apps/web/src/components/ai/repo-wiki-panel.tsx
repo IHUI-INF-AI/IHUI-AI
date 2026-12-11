@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { SearchInput, TapTarget } from '@ihui/ui-react'
+import { Button, SearchInput, TapTarget } from '@ihui/ui-react'
 import { AlertTriangle, BookOpen, Braces, Copy, Sparkles, Trash2 } from 'lucide-react'
 
 import { toast } from '@/components/common'
@@ -195,7 +195,7 @@ export function RepoWikiPanel() {
 
       {/* 操作区:生成 / 自动捕获 / 导出 / 清空 */}
       <div className="grid grid-cols-2 gap-1.5">
-        <button
+        <Button variant="outline"
           type="button"
           data-testid="wiki-generate"
           onClick={() => void handleGenerate()}
@@ -204,7 +204,7 @@ export function RepoWikiPanel() {
         >
           <Sparkles className="h-3 w-3" />
           {generating ? t('generating') : t('generate')}
-        </button>
+        </Button>
         <button
           type="button"
           data-testid="wiki-auto-toggle"
@@ -218,7 +218,7 @@ export function RepoWikiPanel() {
           <BookOpen className="h-3 w-3" />
           {autoCapture ? t('autoOn') : t('autoOff')}
         </button>
-        <button
+        <Button variant="outline"
           type="button"
           data-testid="wiki-export"
           onClick={() => void handleExport()}
@@ -227,7 +227,7 @@ export function RepoWikiPanel() {
         >
           <Copy className="h-3 w-3" />
           {t('export')}
-        </button>
+        </Button>
         <button
           type="button"
           data-testid="wiki-clear"

@@ -19,6 +19,7 @@
  */
 
 import { Activity, ChevronDown, FileText, Pause, Play } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { masterStatusLabel, masterStatusStyle } from './master-utils'
@@ -89,7 +90,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                 </div>
                 <div className="mt-1 flex items-center gap-1">
                   {controllable && (
-                    <button
+                    <Button variant="outline"
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void control(run.id, 'pause')}
@@ -97,10 +98,10 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                     >
                       <Pause className="h-2.5 w-2.5" aria-hidden />
                       暂停
-                    </button>
+                    </Button>
                   )}
                   {resumable && (
-                    <button
+                    <Button variant="outline"
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void control(run.id, 'resume')}
@@ -108,9 +109,9 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                     >
                       <Play className="h-2.5 w-2.5" aria-hidden />
                       继续
-                    </button>
+                    </Button>
                   )}
-                  <button
+                  <Button variant="outline"
                     type="button"
                     onClick={() => void toggleLogs(run.id)}
                     aria-expanded={openLogsFor === run.id}
@@ -118,7 +119,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                   >
                     <FileText className="h-2.5 w-2.5" aria-hidden />
                     日志
-                  </button>
+                  </Button>
                   {run.artifactCount > 0 && (
                     <span className="text-size-badge leading-none text-master-ink-faint">
                       产物 {run.artifactCount}

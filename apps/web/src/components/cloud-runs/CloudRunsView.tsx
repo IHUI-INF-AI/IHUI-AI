@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Clock, Loader2, RefreshCw, Cloud, FileText } from 'lucide-react'
 
@@ -176,7 +177,7 @@ export function CloudRunsView() {
           <Cloud className="h-5 w-5 text-primary" />
           <h1 className="text-display font-bold">{t('title')}</h1>
         </div>
-        <button
+        <Button variant="outline"
           onClick={() => void loadList(data?.page ?? 1)}
           disabled={loading}
           className="inline-flex items-center gap-2 rounded-md border border-input px-3 py-1.5 text-body transition hover:bg-muted disabled:opacity-40"
@@ -187,7 +188,7 @@ export function CloudRunsView() {
             <RefreshCw className="h-4 w-4" />
           )}
           {t('refresh')}
-        </button>
+        </Button>
       </div>
 
       <p className="mb-4 text-body text-muted-foreground">{t('subtitle')}</p>
@@ -209,7 +210,7 @@ export function CloudRunsView() {
           <ul className="space-y-2">
             {data.list.map((run) => (
               <li key={run.run_id}>
-                <button
+                <Button variant="outline"
                   onClick={() => void openDetail(run)}
                   className="w-full rounded-md border border-input p-3 text-left transition hover:border-stroke-strong hover:bg-muted/30"
                 >
@@ -235,30 +236,30 @@ export function CloudRunsView() {
                       </span>
                     )}
                   </div>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
 
           {totalPages > 1 && (
             <div className="mt-4 flex items-center justify-center gap-3 text-body">
-              <button
+              <Button variant="outline"
                 onClick={() => void loadList(Math.max(1, (data.page ?? 1) - 1))}
                 disabled={(data.page ?? 1) <= 1}
                 className="rounded-md border border-input px-3 py-1 transition hover:bg-muted disabled:opacity-40"
               >
                 {t('prev')}
-              </button>
+              </Button>
               <span className="text-muted-foreground">
                 {t('pagination', { page: data.page, totalPages, total: data.total })}
               </span>
-              <button
+              <Button variant="outline"
                 onClick={() => void loadList(Math.min(totalPages, (data.page ?? 1) + 1))}
                 disabled={(data.page ?? 1) >= totalPages}
                 className="rounded-md border border-input px-3 py-1 transition hover:bg-muted disabled:opacity-40"
               >
                 {t('next')}
-              </button>
+              </Button>
             </div>
           )}
         </>

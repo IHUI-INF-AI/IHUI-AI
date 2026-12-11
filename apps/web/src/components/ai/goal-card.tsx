@@ -279,7 +279,7 @@ export function GoalCard() {
             >
               {t('editSave')}
             </Button>
-            <button
+            <Button variant="outline"
               type="button"
               data-testid="goal-edit-cancel"
               aria-label={t('editCancel')}
@@ -287,7 +287,7 @@ export function GoalCard() {
               className="shrink-0 rounded-md border border-input px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent"
             >
               {t('editCancel')}
-            </button>
+            </Button>
           </>
         ) : (
           <>
@@ -350,30 +350,30 @@ export function GoalCard() {
               />
             </div>
             <div className="flex gap-1.5">
-              <button
+              <Button variant="outline"
                 type="button"
                 data-testid="goal-progress-dec"
                 onClick={() => advance(-10)}
                 className="rounded-md border border-input px-2 py-1 text-label transition-colors hover:bg-accent"
               >
                 -10
-              </button>
-              <button
+              </Button>
+              <Button variant="outline"
                 type="button"
                 data-testid="goal-progress-inc"
                 onClick={() => advance(10)}
                 className="rounded-md border border-input px-2 py-1 text-label transition-colors hover:bg-accent"
               >
                 +10
-              </button>
-              <button
+              </Button>
+              <Button variant="outline"
                 type="button"
                 data-testid="goal-progress-set"
                 onClick={() => setProgress(goal.progress >= 100 ? 0 : 100)}
                 className="rounded-md border border-input px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent"
               >
                 {goal.progress >= 100 ? t('resetProgress') : t('fullProgress')}
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -439,7 +439,7 @@ export function GoalCard() {
               {t('continue')}
             </Button>
             {goal.status === 'paused' ? (
-              <button
+              <Button variant="outline"
                 type="button"
                 data-testid="goal-resume"
                 onClick={() => {
@@ -449,9 +449,9 @@ export function GoalCard() {
               >
                 <Play className="h-3 w-3" />
                 {t('resume')}
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button variant="outline"
                 type="button"
                 data-testid="goal-pause"
                 onClick={() => {
@@ -461,9 +461,9 @@ export function GoalCard() {
               >
                 <Pause className="h-3 w-3" />
                 {t('pause')}
-              </button>
+              </Button>
             )}
-            <button
+            <Button variant="outline"
               type="button"
               data-testid="goal-done"
               onClick={() => setStatus('done')}
@@ -471,7 +471,7 @@ export function GoalCard() {
             >
               <CheckCircle2 className="h-3 w-3" />
               {t('done')}
-            </button>
+            </Button>
             <button
               type="button"
               data-testid="goal-clear"

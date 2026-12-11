@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import {
   GitBranch,
@@ -71,7 +72,7 @@ export function EnvironmentInfoFullDialog() {
       <div className="flex h-full flex-col gap-3 overflow-y-auto pr-1 text-label">
         {/* 工具栏:刷新 + 状态 */}
         <div className="flex items-center gap-2">
-          <button
+          <Button variant="outline"
             type="button"
             onClick={() => void fetchStatus(workspacePath)}
             disabled={loading || !workspacePath}
@@ -80,7 +81,7 @@ export function EnvironmentInfoFullDialog() {
           >
             <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} aria-hidden />
             {t('refresh')}
-          </button>
+          </Button>
           {loading && (
             <span className="flex items-center gap-1 text-muted-foreground/70">
               <Loader2 className="h-3 w-3 animate-spin" aria-hidden />

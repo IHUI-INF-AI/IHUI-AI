@@ -357,7 +357,7 @@ export function FreeTokenRadar() {
             <Send className="h-3.5 w-3.5" />
             {t('radarReportOpen')}
           </button>
-          <button
+          <Button variant="outline"
             type="button"
             onClick={() => void load()}
             disabled={loading}
@@ -369,7 +369,7 @@ export function FreeTokenRadar() {
               <RefreshCw className="h-3.5 w-3.5" />
             )}
             {t('radarRetry')}
-          </button>
+          </Button>
         </div>
       </header>
 

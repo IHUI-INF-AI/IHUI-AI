@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Loader2, GitCommit, ArrowDownToLine } from 'lucide-react'
 import { toast } from '@/components/common'
@@ -104,7 +105,7 @@ export function EnvironmentCommitDialog() {
       size="md"
       footer={
         <>
-          <button
+          <Button variant="outline"
             type="button"
             onClick={() => closeCommitDialog()}
             disabled={busy !== null}
@@ -112,8 +113,8 @@ export function EnvironmentCommitDialog() {
             data-testid="env-commit-cancel"
           >
             {tcommon('cancel')}
-          </button>
-          <button
+          </Button>
+          <Button variant="outline"
             type="button"
             onClick={() => void runCommitPush(false)}
             disabled={!commitMsg.trim() || busy !== null || !workspacePath}
@@ -126,7 +127,7 @@ export function EnvironmentCommitDialog() {
               <GitCommit className="h-3 w-3" aria-hidden />
             )}
             {t('commitOnly')}
-          </button>
+          </Button>
           <button
             type="button"
             onClick={() => void runCommitPush(true)}
