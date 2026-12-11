@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T13:53:39.186Z",
+  "generatedAt": "2026-12-11T13:53:53.604Z",
   "fileCount": 1169,
   "rules": [
     {
@@ -125,7 +125,7 @@
     "R17": 0,
     "R18": 0,
     "R19": 0,
-    "R20": 2
+    "R20": 0
   },
   "files": {
     "R1": {},
@@ -147,8 +147,6 @@
     "R17": {},
     "R18": {},
     "R19": {},
-    "R20": {
-      "packages/app/src/features/master/master-screen-memory-sheet.tsx": 2
-    }
+    "R20": {}
   }
 }
