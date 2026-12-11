@@ -35,7 +35,7 @@ import {
   Square,
   X,
 } from 'lucide-react'
-import { Badge, Button, Input, TapTarget } from '@ihui/ui-react'
+import { Badge, Button, Input, TapTarget, SelectableChip } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
@@ -458,20 +458,15 @@ export function UnifiedTaskDashboard() {
       {/* 源过滤 chips */}
       <div className="flex flex-wrap items-center gap-1">
         {SOURCE_FILTERS.map((s) => (
-          <button
+          <SelectableChip
             key={s}
-            type="button"
+            size="sm"
+            selected={sourceFilter === s}
             onClick={() => setSourceFilter(s)}
-            className={cn(
-              'rounded-md border px-2 py-0.5 text-size-badge transition-colors',
-              sourceFilter === s
-                ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                : 'border-border text-muted-foreground hover:bg-muted',
-            )}
             data-testid={`unified-source-${s}`}
           >
             {t(SOURCE_LABEL_KEY[s])}
-          </button>
+          </SelectableChip>
         ))}
       </div>
 

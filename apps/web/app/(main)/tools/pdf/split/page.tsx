@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, FileText, X } from 'lucide-react'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Button, Input, Label, SelectableChip } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import {
   ToolHeader,
@@ -77,19 +77,14 @@ export default function PdfSplitPage() {
         <Label>{t('modeLabel')}</Label>
         <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-2">
           {MODE_KEYS.map((key) => (
-            <button
+            <SelectableChip
               key={key}
-              type="button"
+              className="justify-center px-3 py-2"
+              selected={mode === key}
               onClick={() => setMode(key)}
-              className={cn(
-                'rounded-md border px-3 py-2 text-body transition-colors',
-                mode === key
-                  ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                  : 'hover:bg-accent',
-              )}
             >
               {t(MODE_KEY[key] ?? 'mode.unknown')}
-            </button>
+            </SelectableChip>
           ))}
         </div>
       </div>

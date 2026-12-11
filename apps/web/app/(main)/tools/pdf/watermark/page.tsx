@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { Loader2, FileText, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Button, Input, Label, SelectableChip } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import {
   ToolHeader,
@@ -145,19 +145,14 @@ export default function PdfWatermarkPage() {
         <Label>{t('position')}</Label>
         <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-2">
           {POSITIONS.map((p) => (
-            <button
+            <SelectableChip
               key={p.key}
-              type="button"
+              className="justify-center px-3 py-2"
+              selected={position === p.key}
               onClick={() => setPosition(p.key)}
-              className={cn(
-                'rounded-md border px-3 py-2 text-body transition-colors',
-                position === p.key
-                  ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                  : 'hover:bg-accent',
-              )}
             >
               {t(p.labelKey)}
-            </button>
+            </SelectableChip>
           ))}
         </div>
       </div>

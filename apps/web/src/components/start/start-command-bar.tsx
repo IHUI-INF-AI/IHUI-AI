@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, Sparkles } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, SelectableChip } from '@ihui/ui-react'
 import {
   buildCapabilityLaunchHref,
   buildStartExecution,
@@ -455,10 +455,11 @@ export function StartCommandBar() {
             {pickerPlatforms.map((platform) => {
               const active = pickerSelected.has(platform)
               return (
-                <button
+                <SelectableChip
                   key={platform}
-                  type="button"
-                  aria-pressed={active}
+                  size="sm"
+                  className="px-3 py-1 text-caption font-medium"
+                  selected={active}
                   onClick={() =>
                     setPickerSelected((prev) => {
                       const next = new Set(prev)
@@ -467,14 +468,9 @@ export function StartCommandBar() {
                       return next
                     })
                   }
-                  className={
-                    active
-                      ? 'rounded-md border border-stroke-selected bg-primary/10 px-3 py-1 text-caption font-medium text-primary'
-                      : 'rounded-md border border-border px-3 py-1 text-caption text-muted-foreground hover:bg-muted/40'
-                  }
                 >
                   {startPlatformLabel(platform)}
-                </button>
+                </SelectableChip>
               )
             })}
           </div>
