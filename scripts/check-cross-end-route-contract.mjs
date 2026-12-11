@@ -199,6 +199,10 @@ function main() {
   const excludedByWeb = new Map(evaluated.excluded.map((row) => [row.web, row]))
   const portalSet = evaluated.portalCarried
   const prefixSet = evaluated.prefixExcludedRoutes
+  // gap 档（判过「RN 该内容域零承载」的欠债登记）在 parity 里进 judgedGap；契约层此前漏接这一档，
+  // 导致既有 7 条 gap 行（vip/credits 等）被误判 unclassified。本条与 parity 的 gap 判据同源，
+  // 不再二次判定：有 note 的 gap 行在 parity 已进 judgedGap，本层只做分类映射。
+  const judgedGapSet = new Set((evaluated.judgedGap ?? []).map((row) => row.web))
 
   const rows = []
   const gaps = {
@@ -206,6 +210,7 @@ function main() {
     carrierGap: [],
     miniRouteMissing: [],
     portalPageMissing: [],
+    gapJudged: [],
   }
   const categories = {}
 
@@ -216,6 +221,7 @@ function main() {
     if (row.category === 'carrier-gap') gaps.carrierGap.push(row.web)
     if (row.category === 'mini-route-missing') gaps.miniRouteMissing.push(row.web)
     if (row.category === 'portal-no-mini-page') gaps.portalPageMissing.push(row.web)
+    if (row.category === 'gap-judged') gaps.gapJudged.push(row.web)
   }
 
   for (const webRoute of webRoutes) {
@@ -408,6 +414,21 @@ function main() {
       continue
     }
 
+    // gap 档：台账已判过「RN 该内容域零承载」并登记欠债（note 必填，parity 已验）。
+    // 这一档不是 unclassified（有人判过），也不是 aligned（不冒充对齐）⇒ 单独报数、不阻塞门。
+    if (judgedGapSet.has(web)) {
+      add({
+        web,
+        webPath,
+        category: 'gap-judged',
+        rn: null,
+        shared: null,
+        mini: [],
+        reason: '台账 gap 档：判过 RN 该内容域零承载（欠债登记，见 web-rn-screen-map.jsonl）',
+      })
+      continue
+    }
+
     if (prefixSet.has(web)) {
       add({
         web,
@@ -517,6 +538,7 @@ function main() {
       carrierGap: gaps.carrierGap.length,
       miniRouteMissing: gaps.miniRouteMissing.length,
       portalPageMissing: gaps.portalPageMissing.length,
+      gapJudged: gaps.gapJudged.length,
       total: totalGaps,
     },
     gapItems: gaps,
@@ -607,7 +629,7 @@ function main() {
       `  承载台账 ${summary.carrierLedgerRows} 行 / 共享屏登记 ${summary.registryEntries} 条 / 小程序页 ${summary.miniPages}`,
     )
     console.log(
-      `  真缺口 ${totalGaps}（未分类 ${gaps.unclassified.length} / 承载缺账 ${gaps.carrierGap.length} / 小程序路由不存在的 ${gaps.miniRouteMissing.length} / 门户页缺失 ${gaps.portalPageMissing.length}）`,
+      `  真缺口 ${totalGaps}（未分类 ${gaps.unclassified.length} / 承载缺账 ${gaps.carrierGap.length} / 小程序路由不存在的 ${gaps.miniRouteMissing.length} / 门户页缺失 ${gaps.portalPageMissing.length}）+ 已判欠债 ${gaps.gapJudged.length}`,
     )
     console.log(
       `  rn-only 复核 ${rnOnlyDecided}/${rnOnlyScreens.length} 屏已裁决，${rnOnlyNeedsReview} 屏待审`,

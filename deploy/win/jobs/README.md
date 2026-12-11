@@ -55,7 +55,7 @@
 3. **`freeze-hot-files.ps1 -Freeze`**：先钉住正在被写的源码（见上节），再对齐。
 4. **调用 `align-worktree-head.ps1 -Strict`**：非 0 即中止（26/27/28）——**构建源没对齐就不构建**；若仍 `exit 29`（对齐瞬间又冒出新的活跃写入），最多再冻结/对齐 3 轮，仍不行才 `BUILD_DEFERRED_ACTIVE_WRITES`。
 5. `normalize-app-index.ps1`.
-6. **重建 dist 滞后的 workspace 包**：web 端对这些包走 `package.json exports → dist`，dist 里没有新导出（如 `FOCUS_RING_CLASS`）会让 `next build` 直接失败。逐包比较 `src/` 与 `dist/` 最大 mtime，且**只挑 `main`/`module` 指向 `dist/` 的包**（`main` 指向 `src` 的包如 `ui-react` 由 web 直接编译源码，不需要 dist），用 `scripts/lib/atomic-build.mjs` 重建（有 `scripts/copy-assets.mjs` 时带上 `--copy-assets`），输出 `PKG_REBUILT=a,b SKIP=c:rc`。
+6. **重建 dist 滞后的 workspace 包**：web 端对这些包走 `package.json exports → dist`，dist 里没有新导出（如 `FOCUS_RING_CLASS`）会让 `next build` 直接失败。逐包比较 `src/` 与 `dist/` 最大 mtime，且**只挑 `main`/`module` 指向 `dist/` 的包**（`main` 指向 `src` 的包如 `ui-react` 由 web 直接编译源码，不需要 dist），用 `scripts/lib/atomic-build.mjs` 重建（包内有资产复制脚本时带上 `--copy-assets <脚本相对路径>`），输出 `PKG_REBUILT=a,b SKIP=c:rc`。
 7. **robocopy `packages` 镜像到生产树（含 dist）**：`node_modules/@ihui/*` 是 junction 指向 `D:\DevEnv\ihui-prod\packages`，排除项只留 `node_modules .git .turbo`——**不能再排除 `dist`**，否则生产侧 dist 永远落后源码。
 8. `next build` 输出到**独立目录 `.next-build`**（不碰 `.next-deploy`），彻底避开多会话并发构建抢同一目录导致的 `MOVE_FAIL`。
 9. **产物可信性闸**：构建期间热文件若又被并行会话改写，本次产物可能混入半成品 ⇒ 删掉 `.next-build`、输出 `BUILD_DISCARDED_HOT_CHANGED`、`exit 30`，线上不动，下一轮重来。
