@@ -52,6 +52,7 @@ import {
 } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
+import { formatBytes, formatPercentValue } from '@/lib/format'
 import { EChart } from '@/components/charts/EChart'
 import { cn } from '@/lib/utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
@@ -413,20 +414,11 @@ interface TrendPayload {
 type WallboardT = ReturnType<typeof useTranslations<'admin.wallboard'>>
 
 function fmtBytes(n: number | null | undefined): string {
-  if (typeof n !== 'number' || !Number.isFinite(n)) return '—'
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  let v = n
-  let i = 0
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024
-    i++
-  }
-  return `${v.toFixed(v >= 100 || i === 0 ? 0 : 1)}${units[i]}`
+  return formatBytes(n, { space: false })
 }
 
 function fmtPct(v: number | null | undefined, digits = 2): string {
-  if (typeof v !== 'number' || !Number.isFinite(v)) return '—'
-  return `${v.toFixed(digits)}%`
+  return formatPercentValue(v, { digits })
 }
 
 function fmtClockDigits(d: Date): string {

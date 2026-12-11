@@ -9,6 +9,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
+import { formatNumber } from '@/lib/format'
 import { apiFailureToError } from '@ihui/shared/utils'
 import { PasswordInput } from '@/components/ui/password-input'
 import {
@@ -533,7 +534,7 @@ const EXAMPLE_JSON = `[
 ]`
 
 function fmtNum(v: number | null | undefined): string {
-  return v === null || v === undefined ? '-' : v.toLocaleString()
+  return formatNumber(v, { empty: '-' })
 }
 
 /** POST /admin/relay/accounts/:id/quota 的 data 形状(平台给不到的字段一律留空,不兜 0) */

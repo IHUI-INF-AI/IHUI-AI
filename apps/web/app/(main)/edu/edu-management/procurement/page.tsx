@@ -42,6 +42,7 @@ import {
 
 import { cn } from '@/lib/utils'
 import { fetchRaw, apiOrThrow } from '@/lib/api'
+import { formatMoney } from '@/lib/format'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { toast } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
@@ -273,8 +274,7 @@ const PAGE_SIZE = 20
 /* ─── Helpers ─── */
 
 function fmtAmount(v: number | null | undefined): string {
-  if (v === null || v === undefined) return '—'
-  return `¥${v.toFixed(2)}`
+  return formatMoney(v, { group: false })
 }
 
 function fmtTime(iso: string | null | undefined): string {
