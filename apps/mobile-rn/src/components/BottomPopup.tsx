@@ -3,8 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
-import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../theme/glass-bar-surface'
-import { GlassSheen } from './GlassSheen'
+import { SOLID_MODAL_SCRIM, SOLID_SHEET_SURFACE } from '../theme/modal-surface'
 import { scaleText } from '@ihui/rn-app'
 import Empty from './common/Empty'
 
@@ -20,7 +19,15 @@ import Empty from './common/Empty'
  * 平台特有:依赖 RN Modal/ScrollView/Pressable,不适合共享。
  */
 import { useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
 import { AppModal } from './common/AppModal'
 import { tokens } from '../theme/active-tokens'
 import type { VipLevelItem2 } from '@ihui/rn-app'
@@ -81,8 +88,6 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
           accessibilityLabel={t('bottomPopup.payA11y')}
         />
         <View style={styles.sheet}>
-          {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
-          <GlassSheen variant="sheet" />
           <View style={styles.header}>
             <Text style={styles.title} numberOfLines={1}>
               {tStatic('uiText.selectMembershipTier')}
@@ -108,13 +113,20 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
           </View>
           <Text style={styles.subtitle}>{tStatic('uiText.selectTierThenActivate')}</Text>
 
+          {/* sheet-flex-ok: 档位列表按内容自适应高度,超出 maxHeight 时才由 flexShrink:1 收缩并在内部滚动 */}
           <ScrollView
             style={styles.levelsScroll}
             contentContainerStyle={styles.levelsContent}
             showsVerticalScrollIndicator={false}
           >
             {levels.length === 0 ? (
-              <Empty bare bareSize="bodySm" bareTone="medium" barePadding="xl" text={tStatic('uiText.noTiersAvailable')} />
+              <Empty
+                bare
+                bareSize="bodySm"
+                bareTone="medium"
+                barePadding="xl"
+                text={tStatic('uiText.noTiersAvailable')}
+              />
             ) : (
               levels.map((level) => {
                 const selected = selectedId === level.id
@@ -197,14 +209,14 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: GLASS_MODAL_SCRIM,
+    backgroundColor: SOLID_MODAL_SCRIM,
     justifyContent: 'flex-end',
   } as ViewStyle,
   sheet: {
     width: '100%',
     maxHeight: SHEET_MAX_HEIGHT_PERCENT,
-    // 2026-12-09 统一玻璃弹层(底部 sheet)
-    ...GLASS_SHEET_SURFACE,
+    // 2026-12-12 回退:弹层回实底(用户 12-09 定案,玻璃批次回退)
+    ...SOLID_SHEET_SURFACE,
     paddingHorizontal: SHEET_PADDING,
     paddingTop: SHEET_PADDING,
     paddingBottom: SHEET_PADDING,

@@ -17,13 +17,22 @@
 import { t as tStatic } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { scaleText } from '@ihui/rn-app'
-import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ImageStyle,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
 import { AppModal } from './common/AppModal'
 import { tokens } from '../theme/active-tokens'
 
 import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
-import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../theme/glass-bar-surface'
-import { GlassSheen } from './GlassSheen'
+import { SOLID_MODAL_SCRIM, SOLID_SHEET_SURFACE } from '../theme/modal-surface'
 import { AppImage, Tappable } from '@ihui/ui-native'
 
 // 装饰图(拷贝自原 uniapp static/images,require 内联避免类型声明问题)
@@ -265,8 +274,6 @@ export function IntroducePopup({
           accessibilityLabel={tStatic('introducePopup.closeA11y')}
         />
         <View style={styles.sheet}>
-          {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
-          <GlassSheen variant="sheet" />
           {/* 顶部装饰图(对齐原版 headertitley + headertitlet 左右双图) */}
           {showDecorations ? (
             <View style={styles.decorRow}>
@@ -345,14 +352,15 @@ export function IntroducePopup({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: GLASS_MODAL_SCRIM,
+    backgroundColor: SOLID_MODAL_SCRIM,
     justifyContent: 'flex-end',
   } as ViewStyle,
   sheet: {
     width: '100%',
     maxHeight: SHEET_MAX_HEIGHT_PERCENT,
-    // 2026-12-09 统一玻璃弹层:同一枚 glass.bg + hairline + 大投影(见 glass-bar-surface)
-    ...GLASS_SHEET_SURFACE,
+    // 2026-12-12 玻璃回退:回改造前实底卡(上沿 xl + 原投影档)
+    ...SOLID_SHEET_SURFACE,
+    ...ELEVATION_STEPS.xl,
     paddingHorizontal: SHEET_PADDING_HORIZONTAL,
     paddingTop: SHEET_PADDING_VERTICAL,
     paddingBottom: SHEET_PADDING_VERTICAL,

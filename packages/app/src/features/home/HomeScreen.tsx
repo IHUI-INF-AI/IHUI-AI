@@ -32,7 +32,7 @@ import {
   HOME_PROGRESS_BAR_HEIGHT_PX,
 } from '@ihui/shared/ui/home-layout-spec'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Tappable, Refreshable, FadeSlideIn, PressScale } from '@ihui/ui-native'
 export type { HomeRecommendItem, HomeLiveItem, HomeProgressItem, HomeMenuItem, HomeScreenProps }
 
 function getGreetingKey():
@@ -93,6 +93,8 @@ export function HomeScreen({
   const discoverSection = (
     <View style={styles.section}>
       <View style={styles.discoverCard}>
+        {/* 2026-12-12 品牌 AI 质感:发现宫格铺一层极淡金色微光(装饰层,不压实底、不抢描边) */}
+        <View pointerEvents="none" style={styles.discoverGlow} />
         <Text style={styles.sectionTitle}>{t('menu.sectionDiscover')}</Text>
         <View style={styles.menuGrid}>
           {menuItems.map((m) => (
@@ -123,35 +125,37 @@ export function HomeScreen({
 
   const content = (
     <>
-      <View style={styles.headerRow}>
-        <View style={styles.headerLeft}>
-          <Text style={styles.greeting} numberOfLines={1}>
-            {t(getGreetingKey())}，{userNickname || t('home.guest')}
-          </Text>
-          <Text style={styles.welcome}>{t('home.welcome')}</Text>
+      <FadeSlideIn delay={40} offsetY={8}>
+        <View style={styles.headerRow}>
+          <View style={styles.headerLeft}>
+            <Text style={styles.greeting} numberOfLines={1}>
+              {t(getGreetingKey())}，{userNickname || t('home.guest')}
+            </Text>
+            <Text style={styles.welcome}>{t('home.welcome')}</Text>
+          </View>
+          <View style={styles.headerRight}>
+            <View
+              style={[styles.dot, connected ? styles.dotOn : styles.dotOff]}
+              accessibilityLabel={connected ? 'connected' : 'disconnected'}
+            />
+            <Tappable
+              accessibilityRole="button"
+              onPress={onOpenNotifications}
+              style={styles.bellBtn}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Bell size={18} color={tk.text.medium} />
+              {unreadCount > 0 ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>
+                    {unreadCount > 99 ? '99+' : String(unreadCount)}
+                  </Text>
+                </View>
+              ) : null}
+            </Tappable>
+          </View>
         </View>
-        <View style={styles.headerRight}>
-          <View
-            style={[styles.dot, connected ? styles.dotOn : styles.dotOff]}
-            accessibilityLabel={connected ? 'connected' : 'disconnected'}
-          />
-          <Tappable
-            accessibilityRole="button"
-            onPress={onOpenNotifications}
-            style={styles.bellBtn}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Bell size={18} color={tk.text.medium} />
-            {unreadCount > 0 ? (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>
-                  {unreadCount > 99 ? '99+' : String(unreadCount)}
-                </Text>
-              </View>
-            ) : null}
-          </Tappable>
-        </View>
-      </View>
+      </FadeSlideIn>
 
       <ErrorToast message={error && !nothingToShow ? error : null} />
 
@@ -236,34 +240,35 @@ export function HomeScreen({
                 colorScheme={colorScheme}
               />
             ) : (
-              lives.map((l) => (
-                <Tappable
-                  accessibilityRole="button"
-                  key={l.id}
-                  onPress={() => onPressLive(l.id)}
-                  style={styles.cardSpacing}
-                >
-                  <View style={styles.card}>
-                    <View style={styles.cardHeaderRow}>
-                      <Text style={styles.cardTitle} numberOfLines={1}>
-                        {l.title}
-                      </Text>
-                      <View style={[styles.tag, l.isLive ? styles.tagLive : styles.tagUpcoming]}>
-                        <Text style={[styles.tagText, l.isLive ? null : styles.tagUpcomingText]}>
-                          {l.isLive ? t('live.ongoing') : t('live.upcoming')}
+              lives.map((l, index) => (
+                <FadeSlideIn key={l.id} delay={120 + index * 45} offsetY={10}>
+                  <PressScale
+                    accessibilityRole="button"
+                    onPress={() => onPressLive(l.id)}
+                    style={styles.cardSpacing}
+                  >
+                    <View style={styles.card}>
+                      <View style={styles.cardHeaderRow}>
+                        <Text style={styles.cardTitle} numberOfLines={1}>
+                          {l.title}
                         </Text>
+                        <View style={[styles.tag, l.isLive ? styles.tagLive : styles.tagUpcoming]}>
+                          <Text style={[styles.tagText, l.isLive ? null : styles.tagUpcomingText]}>
+                            {l.isLive ? t('live.ongoing') : t('live.upcoming')}
+                          </Text>
+                        </View>
                       </View>
-                    </View>
-                    {l.lecturerName ? (
-                      <Text style={styles.metaText}>
-                        {t('live.lecturer')}：{l.lecturerName}
+                      {l.lecturerName ? (
+                        <Text style={styles.metaText}>
+                          {t('live.lecturer')}：{l.lecturerName}
+                        </Text>
+                      ) : null}
+                      <Text style={styles.metaTertiary}>
+                        {t('live.startAt')}：{l.startTimeText}
                       </Text>
-                    ) : null}
-                    <Text style={styles.metaTertiary}>
-                      {t('live.startAt')}：{l.startTimeText}
-                    </Text>
-                  </View>
-                </Tappable>
+                    </View>
+                  </PressScale>
+                </FadeSlideIn>
               ))
             )}
           </View>
@@ -283,28 +288,29 @@ export function HomeScreen({
                 colorScheme={colorScheme}
               />
             ) : (
-              recommends.map((c) => (
-                <Tappable
-                  accessibilityRole="button"
-                  key={c.id}
-                  onPress={() => onPressCourse(c.id)}
-                  style={styles.cardSpacing}
-                >
-                  <View style={styles.card}>
-                    <View style={styles.cardHeaderRow}>
-                      <Text style={styles.cardTitle} numberOfLines={1}>
-                        {c.title}
-                      </Text>
-                      <Text style={styles.priceText}>
-                        {c.isFree ? t('course.free') : `¥${c.price.toFixed(2)}`}
+              recommends.map((c, index) => (
+                <FadeSlideIn key={c.id} delay={120 + index * 45} offsetY={10}>
+                  <PressScale
+                    accessibilityRole="button"
+                    onPress={() => onPressCourse(c.id)}
+                    style={styles.cardSpacing}
+                  >
+                    <View style={styles.card}>
+                      <View style={styles.cardHeaderRow}>
+                        <Text style={styles.cardTitle} numberOfLines={1}>
+                          {c.title}
+                        </Text>
+                        <Text style={styles.priceText}>
+                          {c.isFree ? t('course.free') : `¥${c.price.toFixed(2)}`}
+                        </Text>
+                      </View>
+                      <Text style={styles.metaText}>
+                        {c.instructor} · {c.level} ·{' '}
+                        {t('course.studentCount', { count: c.studentCount })}
                       </Text>
                     </View>
-                    <Text style={styles.metaText}>
-                      {c.instructor} · {c.level} ·{' '}
-                      {t('course.studentCount', { count: c.studentCount })}
-                    </Text>
-                  </View>
-                </Tappable>
+                  </PressScale>
+                </FadeSlideIn>
               ))
             )}
           </View>
@@ -408,6 +414,17 @@ function createStyles(tk: AppThemeTokens) {
       padding: HOME_CARD_PADDING_PX,
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.card,
+      overflow: 'hidden',
+    },
+    /* 金色微光装饰层:absoluteFill + 同圆角,pointerEvents none,只做"光"不做底 */
+    discoverGlow: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      borderRadius: rnRadius.lg,
+      backgroundColor: tk.glow.goldSoft,
     },
     sectionHeader: {
       flexDirection: 'row',

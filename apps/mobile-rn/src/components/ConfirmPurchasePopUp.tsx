@@ -7,7 +7,7 @@
  * ConfirmPurchasePopUp 确认购买弹窗(mobile-rn 端)
  *
  * 对齐历史项目 ConfirmPurchasePopUp(会员购买支付弹窗):
- * - Modal 居中弹窗,透明背景 + 统一玻璃遮罩(GLASS_MODAL_SCRIM)
+ * - Modal 居中弹窗,透明背景 + 通用遮罩(SOLID_MODAL_SCRIM,2026-12-12 玻璃回退)
  * - 卡片:maxWidth 320,圆角 12,内边距 24/20,surface.card 浅灰底
  * - 顶部:48×48 圆形图标(success.lighter 背景 + 居中 ✓,success.DEFAULT 颜色)
  * - 标题:18/600/text.primary,居中,marginTop 16
@@ -27,9 +27,8 @@ import { Check, ShoppingCart } from 'lucide-react-native'
 import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { AppModal } from './common/AppModal'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { GLASS_MODAL_SCRIM, GLASS_MODAL_SURFACE } from '../theme/glass-bar-surface'
-import { GlassSheen } from './GlassSheen'
+import { ELEVATION_STEPS, FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { SOLID_MODAL_SCRIM, SOLID_MODAL_SURFACE } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
 import { Loading, Tappable } from '@ihui/ui-native'
 export interface ConfirmPurchaseProduct {
@@ -195,8 +194,6 @@ export function ConfirmPurchasePopUp({
           accessibilityLabel={t('purchaseNotice.closeA11y')}
         />
         <View style={styles.card}>
-          {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
-          <GlassSheen variant="modal" />
           <View style={styles.iconWrap}>
             <Check size={28} color={tokens.success.deepText} />
           </View>
@@ -362,7 +359,7 @@ export function ConfirmPurchasePopUp({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: GLASS_MODAL_SCRIM,
+    backgroundColor: SOLID_MODAL_SCRIM,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: rnSpacing['2xl'],
@@ -370,8 +367,9 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: CARD_MAX_WIDTH,
-    // 2026-12-09 统一玻璃弹层(居中卡)
-    ...GLASS_MODAL_SURFACE,
+    // 2026-12-12 玻璃回退:回改造前实底卡(xl + 原投影档)
+    ...SOLID_MODAL_SURFACE,
+    ...ELEVATION_STEPS.lg,
     paddingHorizontal: CARD_PADDING_HORIZONTAL,
     paddingVertical: CARD_PADDING_VERTICAL,
     alignItems: 'center',

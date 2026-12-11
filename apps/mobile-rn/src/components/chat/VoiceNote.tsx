@@ -78,8 +78,7 @@ import {
 import { useI18n } from '../../i18n'
 import { useVoiceRecorder } from '../../hooks/use-voice-recorder'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
-import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../../theme/glass-bar-surface'
-import { GlassSheen } from '../GlassSheen'
+import { SOLID_MODAL_SCRIM, SOLID_SHEET_SURFACE } from '../../theme/modal-surface'
 import { Loading, Tappable } from '@ihui/ui-native'
 
 /** RN locale → whisper 语言提示(兜底 zh,与 VoiceInput/useVoiceRecorder 默认同档) */
@@ -368,12 +367,15 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
         <AudioLines size={16} color={tokens.text.secondary} />
       </Tappable>
 
-      <AppModal visible={open} variant="fade" statusBarTranslucent={false} onRequestClose={closePanel}>
+      <AppModal
+        visible={open}
+        variant="fade"
+        statusBarTranslucent={false}
+        onRequestClose={closePanel}
+      >
         <View style={styles.backdrop}>
           <Tappable style={StyleSheet.absoluteFill} onPress={closePanel} />
           <View style={[styles.panel, dialogHeightStyle]} testID="voice-note-panel">
-            {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
-            <GlassSheen variant="sheet" />
             <View style={styles.panelHeader}>
               <Text style={styles.panelTitle}>{t('chat.voiceNote.title')}</Text>
               <Tappable
@@ -658,10 +660,10 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
 
 const styles = StyleSheet.create({
   trigger: { paddingHorizontal: rnSpacing.xs, paddingVertical: rnSpacing.xs },
-  backdrop: { flex: 1, backgroundColor: GLASS_MODAL_SCRIM, justifyContent: 'flex-end' },
+  backdrop: { flex: 1, backgroundColor: SOLID_MODAL_SCRIM, justifyContent: 'flex-end' },
   panel: {
-    // 2026-12-09 统一玻璃弹层(底部 sheet):冷调玻璃底 + 上沿圆角 + 外投影,不自写底色
-    ...GLASS_SHEET_SURFACE,
+    // 2026-12-12 玻璃回退:回改造前实底卡(上沿 xl)
+    ...SOLID_SHEET_SURFACE,
     padding: rnSpacing.md,
     maxHeight: undefined,
   },

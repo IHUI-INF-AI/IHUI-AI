@@ -62,80 +62,10 @@ export const GLASS_FLOAT_SHADOW: ViewStyle = {
 }
 
 /**
- * 业务弹窗(居中说明卡 / 底部弹层)统一玻璃面(2026-12-09 李总要求「提示弹窗全部统一」)。
- *
- * 与顶栏/底栏同一枚 `tokens.glass.bg`,只按弹层语义换圆角与投影档:
- * - 圆角 `rnRadius['2xl']`(弹层比停靠条更大一级,避免"贴片感");
- * - 投影 `ELEVATION_STEPS.xl` 后被下面两行收成 24/16(模态比停靠条浮得更高);
- * - 描边只留 hairline 冷灰,不再用实底 `surface.card`;
- * - 仍需内嵌 `GlassBarLighting` 才有"玻璃受光"(顶部 rim + 底部暗边)。
- * 弹层必须自带遮罩(scrim),玻璃底是半透明的,没有遮罩会与页面内容糊在一起。
+ * 2026-12-12 玻璃回退：业务弹窗/弹层/提示条不再铺液态玻璃，统一回改造前实底卡，
+ * 介质与遮罩见 `theme/modal-surface.ts`（SOLID_MODAL_SURFACE / SOLID_SHEET_SURFACE /
+ * SOLID_MODAL_SCRIM）。本文件只保留导航壳（顶栏/底栏）与悬浮提示的玻璃材质。
  */
-/**
- * 弹层玻璃介质色(2026-12-11 真机定谳,AI 作业批改页「拍照/相册」弹层实拍)。
- *
- * 原来这里写死 `#eaf2fd @0.9`(恒定浅冷蓝),在**暗色主题**下弹层是浅色板,
- * 而内部文案取的是 `tokens.text.secondary` 暗档值(#A3A3A3)⇒ 浅灰字压浅灰底,
- * 实测对比度约 1.6:1,「点击下方 + 拍摄…」整段读不出来(截图 ac1-start.png)。
- * 介质色必须跟主题走:亮档沿用李总 2026-12-09 定的冷调玻璃,暗档换深冷玻璃。
- *
- * 用 getter 而不是常量:九个弹层组件都以 `{...GLASS_MODAL_SURFACE}` 展开,
- * 展开时求值 ⇒ 切主题后新挂载的弹层立刻拿到当前档,不必改任何调用点。
- */
-export const modalSurfaceColor = (): string =>
-  currentRnTheme() === 'dark' ? withAlpha('#0e1726', 0.92) : withAlpha('#eaf2fd', 0.9)
-
-/** 弹层静态键(除介质色以外的全部几何/投影/模糊) */
-const GLASS_MODAL_STATIC: ViewStyle = {
-  borderRadius: rnRadius['2xl'],
-  borderWidth: 0,
-  borderColor: 'transparent',
-  ...ELEVATION_STEPS.xl,
-  shadowOpacity: 0.16,
-  shadowRadius: 26,
-  elevation: 14,
-  ...glassBlurLayer,
-}
-
-export const GLASS_MODAL_SURFACE: ViewStyle = Object.defineProperties(
-  { ...GLASS_MODAL_STATIC },
-  {
-    backgroundColor: {
-      get: modalSurfaceColor,
-      enumerable: true,
-      configurable: true,
-    },
-  },
-) as ViewStyle
-
-/**
- * 底部弹层(从屏幕底边上滑的 sheet):同一枚玻璃,圆角只在上沿。
- * 下沿贴屏幕边,不留圆角 —— 否则底角会露出遮罩,像"悬空一块板"。
- */
-export const GLASS_SHEET_SURFACE: ViewStyle = Object.defineProperties(
-  {
-    ...GLASS_MODAL_STATIC,
-    borderTopLeftRadius: rnRadius['2xl'],
-    borderTopRightRadius: rnRadius['2xl'],
-    borderBottomLeftRadius: 0,
-    borderBottomRightRadius: 0,
-    borderBottomWidth: 0,
-  },
-  {
-    backgroundColor: {
-      get: modalSurfaceColor,
-      enumerable: true,
-      configurable: true,
-    },
-  },
-) as ViewStyle
-
-/**
- * 弹层遮罩(2026-12-09 液态玻璃统一配套):玻璃是半透明介质,底下必须是**压暗过的页面**,
- * 否则内容会直接透到弹层上变成字叠字。0.46 比通用的 `tokens.overlay.modal`(0.4)再深一档,
- * 既保住页面的"还在那儿"的空间感,又把 10% 的透光压成真正读不出来的背景。
- */
-export const GLASS_MODAL_SCRIM = 'rgba(3, 10, 22, 0.46)'
 
 /**
  * 底栏玻璃的**亮色 tint**(冷蓝底,材质色不是语义色)。

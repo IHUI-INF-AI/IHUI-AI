@@ -3,57 +3,37 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * GlassSheen —— 弹窗 / 弹层 / 浮层的玻璃受光层(2026-12-09 李总「提示弹窗全部统一」)。
+ * expo-haptics 适配器 —— RN 宿主注入共享层触感单源（2026-12-12 美化细化第一批）。
  *
- * 为什么单独成件:`GLASS_MODAL_SURFACE` 只给底色与投影,没有受光就会读成"白卡";
- * 而 `GlassBarLighting` 必须被**圆角裁掉**才能画满整块面(斜向柔光/色散是整块铺的),
- * 直接把 `overflow:'hidden'` 加在弹窗容器上又会把外投影裁回盒内(顶栏底栏已踩过的坑)。
- * 于是这里做一层**绝对定位的裁剪罩**:不改宿主布局、不碰宿主阴影,只负责把受光层
- * 收进圆角里。
+ * 共享层（`@ihui/ui-native` 的 haptics.ts）只定义"想要一次触感"的意图，
+ * 真实现只在 RN 端存在。Web / 小程序没有 expo-haptics，共享屏也不会因此报错。
  *
- * 两种形态:
- * - `modal`(居中说明卡):四角同圆角,受光边贴整圈圆角(贴合真实玻璃边缘的 facing light);
- * - `sheet`(底部上滑弹层):只有上沿圆角,受光边退回顶部 1px 横向渐变线,
- *   底角保持直角、不画弧形,免得贴屏底的那条边露出一段假圆弧。
- *
- * 用法(必须是宿主容器的**第一个子节点**,它自己不吃布局):
- *   <View style={styles.sheet}>
- *     <GlassSheen variant="sheet" />
- *     ...内容
- *   </View>
+ * 单例安装：模块顶层调用一次即可；重复调用直接返回，不重复绑定。
+ * 每档都 try/catch：模拟器 / 无马达设备会抛错，但绝不能让触感打断交互。
  */
-import { StyleSheet, View } from 'react-native'
-import { rnRadius } from '@ihui/design-tokens'
-import { GlassBarLighting } from './GlassBarLighting'
+import * as Haptics from 'expo-haptics'
+import { setHapticsAdapter, type HapticKind } from '@ihui/ui-native'
 
-export type GlassSheenVariant = 'modal' | 'sheet'
-
-export interface GlassSheenProps {
-  variant?: GlassSheenVariant
-  /** 圆角(px);缺省与 GLASS_MODAL_SURFACE 的 `rnRadius['2xl']` 对齐。 */
-  radius?: number
+const IMPLEMENTATIONS: Record<HapticKind, () => Promise<void>> = {
+  selection: () => Haptics.selectionAsync(),
+  light: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
+  medium: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
+  heavy: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy),
+  success: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+  warning: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
+  error: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
 }
 
-export function GlassSheen({ variant = 'modal', radius = rnRadius['2xl'] }: GlassSheenProps = {}) {
-  const clip =
-    variant === 'sheet'
-      ? {
-          borderTopLeftRadius: radius,
-          borderTopRightRadius: radius,
-          borderBottomLeftRadius: 0,
-          borderBottomRightRadius: 0,
-        }
-      : { borderRadius: radius }
+let installed = false
 
-  return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, clip, styles.clip]}>
-      {/* sheet 不给 radius:GlassBarLighting 只在顶边画 1px 受光,底角不出现假圆弧 */}
-      {variant === 'sheet' ? <GlassBarLighting /> : <GlassBarLighting radius={radius} />}
-    </View>
-  )
+/** RN 宿主启动时调用一次；之后再调无副作用。 */
+export function installHapticsAdapter(): void {
+  if (installed) return
+  installed = true
+  setHapticsAdapter((kind) => {
+    void IMPLEMENTATIONS[kind]().catch(() => {
+      // 设备无马达 / 系统禁用触感时静默
+    })
+  })
 }
-
-const styles = StyleSheet.create({
-  clip: { overflow: 'hidden' },
-})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

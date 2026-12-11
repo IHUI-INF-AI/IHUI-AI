@@ -10,11 +10,15 @@
 import { LoaderCircle, Pencil, Square, Trash2, Volume2 } from 'lucide-react-native'
 import { Text, View } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import type { MasterAgentSummary, MasterChatMessage, MasterSessionSummary } from './master-screen-types'
+import type {
+  MasterAgentSummary,
+  MasterChatMessage,
+  MasterSessionSummary,
+} from './master-screen-types'
 import { AGENT_DELETE_COLOR, formatSessionTime } from './master-screen-chrome'
 import type { createMasterStyles } from './master-styles'
 
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, FadeSlideIn } from '@ihui/ui-native'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
 export function MasterMessageRow({
@@ -37,8 +41,9 @@ export function MasterMessageRow({
   onStopSpeak?: () => void
 }) {
   const isUser = item.role === 'user'
-  
-    return (
+
+  return (
+    <FadeSlideIn offsetY={8} duration={220}>
       <View style={isUser ? styles.bubbleRowUser : styles.assistantBlock}>
         <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAssistant]}>
           <Text
@@ -72,7 +77,8 @@ export function MasterMessageRow({
           </Tappable>
         ) : null}
       </View>
-    )
+    </FadeSlideIn>
+  )
 }
 
 export function MasterSessionRow({
@@ -93,40 +99,40 @@ export function MasterSessionRow({
   onClose: () => void
 }) {
   const stamp = formatSessionTime(item.updatedAt)
-  
-    return (
-      <Tappable
-        style={[styles.sessionRow, active ? styles.sessionRowActive : null]}
-        onPress={() => {
-          onOpen?.(item.sessionId)
-          onClose()
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={`打开对话:${item.title}`}
-      >
-        <View style={styles.sessionBody}>
-          <Text style={styles.sessionTitle} numberOfLines={1}>
-            {item.title}
+
+  return (
+    <Tappable
+      style={[styles.sessionRow, active ? styles.sessionRowActive : null]}
+      onPress={() => {
+        onOpen?.(item.sessionId)
+        onClose()
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`打开对话:${item.title}`}
+    >
+      <View style={styles.sessionBody}>
+        <Text style={styles.sessionTitle} numberOfLines={1}>
+          {item.title}
+        </Text>
+        {item.lastMessage ? (
+          <Text style={styles.sessionPreview} numberOfLines={1}>
+            {item.lastMessage}
           </Text>
-          {item.lastMessage ? (
-            <Text style={styles.sessionPreview} numberOfLines={1}>
-              {item.lastMessage}
-            </Text>
-          ) : null}
-          {stamp ? <Text style={styles.sessionTime}>{stamp}</Text> : null}
-        </View>
-        {onDelete ? (
-          <Tappable
-            style={styles.sessionDelete}
-            onPress={() => onDelete?.(item.sessionId)}
-            accessibilityRole="button"
-            accessibilityLabel={`删除对话:${item.title}`}
-          >
-            <Trash2 size={14} color={tk.text.secondary} />
-          </Tappable>
         ) : null}
-      </Tappable>
-    )
+        {stamp ? <Text style={styles.sessionTime}>{stamp}</Text> : null}
+      </View>
+      {onDelete ? (
+        <Tappable
+          style={styles.sessionDelete}
+          onPress={() => onDelete?.(item.sessionId)}
+          accessibilityRole="button"
+          accessibilityLabel={`删除对话:${item.title}`}
+        >
+          <Trash2 size={14} color={tk.text.secondary} />
+        </Tappable>
+      ) : null}
+    </Tappable>
+  )
 }
 
 export function MasterAgentRow({
@@ -156,89 +162,88 @@ export function MasterAgentRow({
   onConfirmWorkspace: (agentId: string) => void
   onConfirmDefinition: (agentId: string) => void
 }) {
-  
-    // 两条删除链不一样，必须按来源分开：
-    // - 工作台条目：删市场智能体（后端连带停用它的调度定义）；
-    // - 注册表条目：删定义本身，走预检 → 审批单 → 批准，进回收站 30 天可恢复；
-    // - 子智能体角色：只活在服务进程的 Map 里，没有回收站，移动端不提供删除。
-    // 上轮曾按 actions 一刀切，角色条目也会出垃圾桶、点了打到 /api/agents/<角色id>，这里修正。
-    const canDeleteWorkspace =
-      item.actions.includes('delete') && item.source === 'workspace' && !!onDeleteAgent
-    const canDeleteDefinition =
-      item.actions.includes('delete') && item.source === 'registry' && !!onDeleteDefinition
-    const canDelete = canDeleteWorkspace || canDeleteDefinition
-    const canEdit = canEditDefinition && !!item.definitionId
-    const busy = canDeleteWorkspace
-      ? item.id === agentDeleteBusyId
-      : item.id === definitionDeleteBusyId
-    return (
-      <View style={styles.agentRow}>
-        <View style={styles.sessionBody}>
-          <Text style={styles.sessionTitle} numberOfLines={1}>
-            {item.name}
-          </Text>
-          <View style={styles.agentMetaRow}>
-            <Text style={styles.agentMeta}>{item.sourceLabel}</Text>
-            {item.dispatchable ? (
-              <View style={styles.agentBadge}>
-                <Text style={styles.agentBadgeText}>已接调度</Text>
-              </View>
-            ) : null}
-            {item.status !== 'active' ? (
-              <Text style={styles.agentMeta}>
-                {item.status === 'disabled' ? '已停用' : item.status}
-              </Text>
-            ) : null}
-          </View>
-          {item.description ? (
-            <Text style={styles.sessionPreview} numberOfLines={2}>
-              {item.description}
-            </Text>
-          ) : null}
-          {onOpenAgent || canEdit ? (
-            <View style={styles.agentActionRow}>
-              {onOpenAgent ? (
-                <Tappable
-                  style={styles.agentActionButton}
-                  onPress={() => onOpenAgent(item.id)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`看详情:${item.name}`}
-                >
-                  <Text style={styles.agentActionText}>看详情</Text>
-                </Tappable>
-              ) : null}
-              {canEdit ? (
-                <Tappable
-                  style={styles.agentActionButton}
-                  onPress={() => onEditDefinition(item.definitionId ?? '')}
-                  accessibilityRole="button"
-                  accessibilityLabel={`改提示词:${item.name}`}
-                >
-                  <Pencil size={12} color={tk.text.secondary} />
-                  <Text style={styles.agentActionText}>改提示词</Text>
-                </Tappable>
-              ) : null}
+  // 两条删除链不一样，必须按来源分开：
+  // - 工作台条目：删市场智能体（后端连带停用它的调度定义）；
+  // - 注册表条目：删定义本身，走预检 → 审批单 → 批准，进回收站 30 天可恢复；
+  // - 子智能体角色：只活在服务进程的 Map 里，没有回收站，移动端不提供删除。
+  // 上轮曾按 actions 一刀切，角色条目也会出垃圾桶、点了打到 /api/agents/<角色id>，这里修正。
+  const canDeleteWorkspace =
+    item.actions.includes('delete') && item.source === 'workspace' && !!onDeleteAgent
+  const canDeleteDefinition =
+    item.actions.includes('delete') && item.source === 'registry' && !!onDeleteDefinition
+  const canDelete = canDeleteWorkspace || canDeleteDefinition
+  const canEdit = canEditDefinition && !!item.definitionId
+  const busy = canDeleteWorkspace
+    ? item.id === agentDeleteBusyId
+    : item.id === definitionDeleteBusyId
+  return (
+    <View style={styles.agentRow}>
+      <View style={styles.sessionBody}>
+        <Text style={styles.sessionTitle} numberOfLines={1}>
+          {item.name}
+        </Text>
+        <View style={styles.agentMetaRow}>
+          <Text style={styles.agentMeta}>{item.sourceLabel}</Text>
+          {item.dispatchable ? (
+            <View style={styles.agentBadge}>
+              <Text style={styles.agentBadgeText}>已接调度</Text>
             </View>
           ) : null}
+          {item.status !== 'active' ? (
+            <Text style={styles.agentMeta}>
+              {item.status === 'disabled' ? '已停用' : item.status}
+            </Text>
+          ) : null}
         </View>
-        {canDelete ? (
-          <Tappable
-            style={styles.sessionDelete}
-            onPress={() => {
-              if (canDeleteWorkspace) onConfirmWorkspace(item.id)
-              else onConfirmDefinition(item.id)
-            }}
-            disabled={busy}
-            accessibilityRole="button"
-            accessibilityLabel={`删除智能体:${item.name}`}
-          >
-            {busy ? (
-              <LoaderCircle size={14} color={tk.text.secondary} />
-            ) : (
-              <Trash2 size={14} color={AGENT_DELETE_COLOR} />
-            )}
-          </Tappable>
+        {item.description ? (
+          <Text style={styles.sessionPreview} numberOfLines={2}>
+            {item.description}
+          </Text>
+        ) : null}
+        {onOpenAgent || canEdit ? (
+          <View style={styles.agentActionRow}>
+            {onOpenAgent ? (
+              <Tappable
+                style={styles.agentActionButton}
+                onPress={() => onOpenAgent(item.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`看详情:${item.name}`}
+              >
+                <Text style={styles.agentActionText}>看详情</Text>
+              </Tappable>
+            ) : null}
+            {canEdit ? (
+              <Tappable
+                style={styles.agentActionButton}
+                onPress={() => onEditDefinition(item.definitionId ?? '')}
+                accessibilityRole="button"
+                accessibilityLabel={`改提示词:${item.name}`}
+              >
+                <Pencil size={12} color={tk.text.secondary} />
+                <Text style={styles.agentActionText}>改提示词</Text>
+              </Tappable>
+            ) : null}
+          </View>
         ) : null}
       </View>
-    )
+      {canDelete ? (
+        <Tappable
+          style={styles.sessionDelete}
+          onPress={() => {
+            if (canDeleteWorkspace) onConfirmWorkspace(item.id)
+            else onConfirmDefinition(item.id)
+          }}
+          disabled={busy}
+          accessibilityRole="button"
+          accessibilityLabel={`删除智能体:${item.name}`}
+        >
+          {busy ? (
+            <LoaderCircle size={14} color={tk.text.secondary} />
+          ) : (
+            <Trash2 size={14} color={AGENT_DELETE_COLOR} />
+          )}
+        </Tappable>
+      ) : null}
+    </View>
+  )
 }

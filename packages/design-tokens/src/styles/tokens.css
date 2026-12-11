@@ -341,6 +341,11 @@
    * dark 覆盖见 .dark 块 */
   --color-gold: #d4af6a;
   --color-gold-muted: rgba(212, 175, 106, 0.12);
+  /* AI 微光族(2026-12-12 品牌 AI 质感):金色"光"的两个强度档,只用于光晕/边缘发光,
+   * 不做实底填充(实底走 gold / gold-muted)。用途:总管在场标记、AI 输入卡聚焦、
+   * 派单完成态脉冲。亮档取 0.10 / 0.26,压在白底上仍读得出"淡淡一层光"而不脏。 */
+  --color-glow-gold-soft: rgba(212, 175, 106, 0.1);
+  --color-glow-gold-strong: rgba(212, 175, 106, 0.26);
   --color-alipay-blue: #1677ff;
   --color-success-tag-bg: #e8f5e9;
   --color-scrim: rgba(0, 0, 0, 0.6);
@@ -949,6 +954,9 @@ select:-webkit-autofill:focus {
   /* 暗色自适应:金/浅金/浅绿标签提亮(深色背景可读) */
   --color-gold: #e6c986;
   --color-gold-muted: rgba(230, 201, 134, 0.14);
+  /* AI 微光族暗色档(与 @theme 亮色成对):深底上光要更亮才透得出来,0.14 / 0.34 */
+  --color-glow-gold-soft: rgba(230, 201, 134, 0.14);
+  --color-glow-gold-strong: rgba(230, 201, 134, 0.34);
   --color-success-tag-bg: rgba(22, 163, 74, 0.16);
   /* 彩色语义 tint 暗色覆盖(2026-09-06,与上方 @theme 亮色值成对) */
   --color-danger: #ef4444;

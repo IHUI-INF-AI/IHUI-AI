@@ -57,7 +57,6 @@ import { tryAutoApplyApk } from '../lib/auto-install'
 import { AutoInstallGuide } from './AutoInstallGuide'
 import { ApkUpdatePromptView, isApkPromptVisible } from './ApkUpdatePrompt'
 import { UPDATE_CARD_STYLES } from './update-card-styles'
-import { modalSurfaceColor } from '../theme/glass-bar-surface'
 import { UpdateCardGlow } from './update-card-glow'
 import { hideUpdateMini, showUpdateMini } from '../lib/update-mini'
 import { Loading, Tappable } from '@ihui/ui-native'
@@ -356,9 +355,6 @@ export function UpdatePrompt(): React.JSX.Element | null {
           style={[
             styles.card,
             UPDATE_CARD_STYLES.cardSurface,
-            // 2026-12-11 李总「液态玻璃样式都丢了」:OTA 浮卡从实底 surface.card 回归
-            // 玻璃介质(与九个弹层同一枚 modalSurfaceColor,按主题渲染时求值)
-            { backgroundColor: modalSurfaceColor() },
             { top: insets.top + UPDATE_PROMPT.mobile.top },
             {
               transform: [{ translateX: miniX }, { translateY: miniY }, { scale: miniScale }],

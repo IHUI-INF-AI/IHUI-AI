@@ -5,15 +5,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import {
-  Animated,
-  Easing,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { Animated, Easing, StyleSheet, Text, type TextStyle, type ViewStyle } from 'react-native'
 import { WifiOff, Wifi, HelpCircle, type LucideIcon } from 'lucide-react-native'
 import {
   FLOAT_BOX_FONT_SIZE_PX,
@@ -28,8 +20,7 @@ import { rnRadius } from '@ihui/design-tokens'
 import { scaleText } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { tokens as tk } from '../theme/active-tokens'
-import { GLASS_BAR_SURFACE, GLASS_FLOAT_SHADOW } from '../theme/glass-bar-surface'
-import { GlassBarLighting } from './GlassBarLighting'
+import { GLASS_BAR_SURFACE } from '../theme/glass-bar-surface'
 import { useAppFrameWidth } from './Carousel'
 import {
   FADE_IN_DURATION_MS,
@@ -147,7 +138,6 @@ function renderBanner(Icon: LucideIcon, tone: string, label: string, anim: Banne
       style={[
         styles.container,
         GLASS_BAR_SURFACE,
-        GLASS_FLOAT_SHADOW,
         {
           maxWidth: anim.maxWidth,
           opacity: anim.opacity,
@@ -156,10 +146,6 @@ function renderBanner(Icon: LucideIcon, tone: string, label: string, anim: Banne
       ]}
       accessibilityRole="alert"
     >
-      {/** 玻璃受光层:与 FloatBox / 顶栏 / 底栏同一枚材质;收进裁剪子层,外框不挂 overflow */}
-      <View style={styles.clip}>
-        <GlassBarLighting radius={rnRadius.lg} />
-      </View>
       <Icon size={FLOAT_BOX_ICON_SIZE_PX} color={tone} />
       <Text
         style={[styles.message, scaleText(styles.message), { color: tk.text.primary }]}
@@ -188,12 +174,6 @@ const styles = StyleSheet.create({
     paddingVertical: FLOAT_BOX_TOAST_PADDING_Y_PX,
     gap: FLOAT_BOX_TOAST_ROW_GAP_PX,
     borderRadius: rnRadius.lg,
-  } as ViewStyle,
-  // 圆角裁剪层:只裁内部受光层;投影留在外框,不得把 overflow 写回 container
-  clip: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: rnRadius.lg,
-    overflow: 'hidden',
   } as ViewStyle,
   message: {
     flexShrink: 1,

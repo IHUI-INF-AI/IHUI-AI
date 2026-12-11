@@ -21,7 +21,7 @@ import { useI18n } from '../i18n'
  * - 内容区:默认渲染 children(ScrollView 可滚动);传入 purchase 后渲染会员购买内容
  * - PanResponder 实现下拉关闭:在手柄 + 标题栏区域拖拽,
   下拉超过阈值(80px)触发 onClose
- * - 玻璃统一遮罩 GLASS_MODAL_SCRIM,
+ * - 通用遮罩 SOLID_MODAL_SCRIM(2026-12-12 玻璃回退),
   点击遮罩关闭
  * - 动画:translateY 屏幕高度 → 0,
   300ms ease-in-out;关闭保留下滑动画再卸载
@@ -48,13 +48,31 @@ import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 import { useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react-native'
-import { Animated, Easing, PanResponder, type PanResponderInstance, ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle, useWindowDimensions } from 'react-native'
+import {
+  Animated,
+  Easing,
+  PanResponder,
+  type PanResponderInstance,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type TextStyle,
+  type ViewStyle,
+  useWindowDimensions,
+} from 'react-native'
 import { AppModal } from './common/AppModal'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../theme/glass-bar-surface'
-import { GlassSheen } from './GlassSheen'
+import {
+  ELEVATION_STEPS,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
+import { SOLID_MODAL_SCRIM, SOLID_SHEET_SURFACE } from '../theme/modal-surface'
 import { Loading, Tappable } from '@ihui/ui-native'
 
 export interface HandPlatePaymentMethod {
@@ -290,8 +308,6 @@ export function HandPlatePops({
         <Animated.View
           style={[styles.sheet, { transform: [{ translateY }] }, { paddingBottom: insets.bottom }]}
         >
-          {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
-          <GlassSheen variant="sheet" />
           {/* 抓取区:手柄条 + 标题栏(可拖拽下拉关闭) */}
           <View style={styles.grabZone} {...grabPanResponder.panHandlers}>
             {/* 手柄条(grab handle) */}
@@ -434,15 +450,17 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   mask: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: GLASS_MODAL_SCRIM,
+    backgroundColor: SOLID_MODAL_SCRIM,
   } as ViewStyle,
   sheet: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    // 2026-12-09 统一玻璃弹层(底部 sheet)
-    ...GLASS_SHEET_SURFACE,
+    // 2026-12-12 玻璃回退:回改造前实底卡(上沿 xl + 原投影档)
+    ...SOLID_SHEET_SURFACE,
+    overflow: 'hidden',
+    ...ELEVATION_STEPS.lg,
   } as ViewStyle,
   grabZone: {
     paddingTop: HANDLE_AREA_PADDING_V,
