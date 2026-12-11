@@ -8,6 +8,7 @@ import { useDebugStore } from '@/stores/debug'
 import { ChevronRight, ChevronDown } from 'lucide-react'
 import type { DebugScope } from '@/lib/api/debug'
 import { VariableRow } from './VariableRow'
+import { TapTarget } from '@ihui/ui-react'
 
 /** scope 分组(Locals/Globals 等):可折叠,expensive 组首次展开才拉取 */
 export function ScopeGroup({ scope }: { scope: DebugScope }) {
@@ -17,13 +18,13 @@ export function ScopeGroup({ scope }: { scope: DebugScope }) {
   const toggleScope = useDebugStore((s) => s.toggleScope)
   return (
     <div data-testid={`debug-scope-${scope.name}`}>
-      <button
+      <TapTarget
         onClick={() => sessionId && toggleScope(sessionId, scope)}
         className="flex w-full items-center gap-1 px-2 py-0.5 text-left text-label font-medium text-muted-foreground hover:bg-muted/30"
       >
         {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
         <span>{scope.name}</span>
-      </button>
+      </TapTarget>
       {expanded &&
         ((variables ?? []).length > 0 ? (
           (variables ?? []).map((v) => <VariableRow key={v.name} v={v} />)

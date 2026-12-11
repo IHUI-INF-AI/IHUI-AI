@@ -83,15 +83,22 @@ export type CommunityHomeLabelKey =
   | 'recentEmpty'
   | 'myAgents'
   | 'recommended'
+  /** 推荐区空态(可选;未传时回退中文「暂无推荐」) */
+  | 'recommendedEmpty'
   | 'more'
   | 'unknownAgent'
   | 'voiceHint'
   | 'imageHint'
   | 'free'
 
-export type CommunityHomeLabels = Record<Exclude<CommunityHomeLabelKey, 'free'>, string> & {
+export type CommunityHomeLabels = Record<
+  Exclude<CommunityHomeLabelKey, 'free' | 'recommendedEmpty'>,
+  string
+> & {
   /** 免费徽标(可选;旧宿主未传时回退「免费」,避免破坏既有调用方) */
   free?: string
+  /** 推荐区空态文案(可选;旧宿主未传时回退中文兜底,不阻塞首屏) */
+  recommendedEmpty?: string
 }
 
 export interface CommunityHomeBanner {
@@ -353,6 +360,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     chipText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
     empty: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
+    /** 推荐区骨架条:高度取正文字号档,颜色由调用点按主题填 surface.muted */
+    skeletonLine: { height: rnType.body.size, borderRadius: rnRadius.xs },
     avatar: { width: 32, height: 32, borderRadius: 16 },
     recentRow: { gap: rnSpacing.sm },
     recentCard: {
@@ -772,7 +781,43 @@ export function CommunityHomeScreen({
           ) : null}
         </View>
         {recommendedLoading && recommended.length === 0 ? (
-          <Text style={[styles.empty, { color: txt.secondary }]}>…</Text>
+          /* 骨架卡(2026-12-11):原实现只渲染一个「…」,真机上等于整片空白,
+             和"接口挂了"读不出区别。两张与正式卡同尺寸的骨架卡让加载态可见。 */
+          <View style={styles.grid}>
+            {[0, 1].map((slot) => (
+              <View
+                key={`recommended-skeleton-${slot}`}
+                style={[
+                  styles.card,
+                  {
+                    backgroundColor: surface.card,
+                    borderColor: tk.border.light,
+                    width: cardWidth,
+                    maxWidth: cardMaxWidth,
+                  },
+                ]}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                <View style={[styles.cardCover, { backgroundColor: surface.muted }]} />
+                <View style={styles.cardBody}>
+                  <View style={[styles.skeletonLine, { backgroundColor: surface.muted }]} />
+                  <View
+                    style={[styles.skeletonLine, { backgroundColor: surface.muted, width: '62%' }]}
+                  />
+                  <View
+                    style={[styles.skeletonLine, { backgroundColor: surface.muted, width: '40%' }]}
+                  />
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : recommended.length === 0 ? (
+          /* 空态(2026-12-11):筛选 / 搜索无结果或首拉失败都必须有一句话,
+             不允许「智能体推荐」标题下整片空白 —— 真机实拍被读成渲染失败。 */
+          <Text style={[styles.empty, { color: txt.secondary }]}>
+            {labels.recommendedEmpty ?? '暂无推荐'}
+          </Text>
         ) : (
           <View style={styles.grid}>
             {recommended.map((a) => (

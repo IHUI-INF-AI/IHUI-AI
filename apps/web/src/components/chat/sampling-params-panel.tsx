@@ -32,18 +32,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, RotateCcw, SlidersHorizontal, X } from 'lucide-react'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  IconButton,
-  Input,
-  Label,
-  Switch,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, IconButton, Input, Label, Switch, TapTarget } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -115,7 +104,7 @@ function NumberField({
         </Label>
         <div className="flex items-center gap-1">
           {value !== undefined && (
-            <button
+            <TapTarget
               type="button"
               aria-label={t('clearParam', { name: label })}
               data-testid={`${testId}-clear`}
@@ -123,7 +112,7 @@ function NumberField({
               className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             >
               <X className="h-3 w-3" aria-hidden="true" />
-            </button>
+            </TapTarget>
           )}
           <Input
             id={testId}

@@ -590,8 +590,11 @@ const s = StyleSheet.create({
   clearAction: { marginLeft: 'auto', backgroundColor: tokens.error.bg },
   clearText: { color: tokens.error.onBg },
   disabled: { opacity: 0.5 },
+  /* empty-exempt: 卡片内嵌表单空态(Target 28 + 标题 + 提示 + TextField + 新建按钮),不是整屏/列表空态排版族,共享 EmptyState 无此形态 */
   empty: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.xl },
+  /* empty-exempt: 同上,表单空态标题(body/primary,共享档无 body 标题档) */
   emptyTitle: { fontSize: rnType.body.size, color: tokens.text.primary },
+  /* empty-exempt: 同上,表单空态提示(caption/行宽内边距,随表单列宽走) */
   emptyHint: {
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,

@@ -28,7 +28,7 @@ import { permissionDecisionWord } from '@ihui/shared/chat'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 // 2026-09-14 接线 CollapsibleOutput 孤儿组件(规划 5.8 长输出折叠):运行时输出不再裸 pre-wrap 撑爆面板
 import { CollapsibleOutput } from '@/components/ai/collapsible-output'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 interface AgentRuntimePanelProps {
   className?: string
@@ -355,11 +355,11 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
               </button>
             )}
             {status === 'running' ? (
-              <button
+              <Button
                 type="button"
                 onClick={handlePause}
                 disabled={pausePending}
-                className="inline-flex h-9 items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
               >
                 {pausePending ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -367,13 +367,13 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
                   <Pause className="h-3.5 w-3.5" />
                 )}
                 <span>{t('pause')}</span>
-              </button>
+              </Button>
             ) : status === 'paused' ? (
-              <button
+              <Button
                 type="button"
                 onClick={handleResume}
                 disabled={pausePending}
-                className="inline-flex h-9 items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
               >
                 {pausePending ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -381,17 +381,17 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
                   <Play className="h-3.5 w-3.5" />
                 )}
                 <span>{t('resume')}</span>
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button
                 type="button"
                 onClick={handleSend}
                 disabled={!input.trim()}
-                className="inline-flex h-9 items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
               >
                 <Play className="h-3.5 w-3.5" />
                 <span>{t('execute')}</span>
-              </button>
+              </Button>
             )}
           </div>
         </footer>

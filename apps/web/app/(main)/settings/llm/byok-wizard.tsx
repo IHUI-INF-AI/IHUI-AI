@@ -29,15 +29,7 @@ import {
   HelpCircle,
 } from 'lucide-react'
 
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  Label,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Label, TapTarget } from '@ihui/ui-react'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Tooltip } from '@/components/feedback'
 import { verifyLlmKey } from '@ihui/api-client'
@@ -281,7 +273,7 @@ export function ByokWizard() {
                         placeholder={t('apiKeyPlaceholder')}
                         className="pr-20"
                         endAdornment={
-                          <button
+                          <TapTarget
                             type="button"
                             onClick={async () => {
                               try {
@@ -294,7 +286,7 @@ export function ByokWizard() {
                             className="rounded-md p-1 text-muted-foreground hover:bg-accent"
                           >
                             <ClipboardPaste className="h-3.5 w-3.5" />
-                          </button>
+                          </TapTarget>
                         }
                       />
                     </div>

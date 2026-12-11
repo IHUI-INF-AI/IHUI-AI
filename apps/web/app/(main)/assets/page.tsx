@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 
 import { getArtifacts, getBalance, listKnowledgeBases, type PublishAccount } from '@ihui/api-client'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -153,14 +153,14 @@ export default function AssetsPage() {
             {loading ? ' 正在刷新…' : null}
           </p>
         </div>
-        <button
+        <Button variant="outline"
           type="button"
           onClick={exportSummary}
           className="font-[weight:inherit] border-border text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-body"
         >
           <Download className="h-4 w-4" />
           导出清单
-        </button>
+        </Button>
       </header>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

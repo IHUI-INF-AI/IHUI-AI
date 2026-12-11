@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 
@@ -180,13 +181,13 @@ export function AppsClient() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-[weight:inherit] text-body text-muted-foreground">{t('subtitle')}</p>
         <div className="flex gap-2">
-          <button
+          <Button variant="outline"
             type="button"
             onClick={copyPrompt}
             className="font-[weight:inherit] rounded-md border border-border px-3 py-1.5 text-body hover:bg-muted"
           >
             {t('copyPrompt')}
-          </button>
+          </Button>
           <button
             type="button"
             onClick={() => setCreating((value) => !value)}
@@ -266,13 +267,13 @@ export function AppsClient() {
             >
               {saving ? t('saving') : t('save')}
             </button>
-            <button
+            <Button variant="outline"
               type="button"
               onClick={resetForm}
               className="font-[weight:inherit] rounded-md border border-border px-3 py-1.5 text-body hover:bg-muted"
             >
               {t('reset')}
-            </button>
+            </Button>
           </div>
         </section>
       ) : null}

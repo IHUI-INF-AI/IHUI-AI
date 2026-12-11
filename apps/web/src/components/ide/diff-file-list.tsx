@@ -26,6 +26,7 @@ import {
   ListChecks,
   AlertTriangle,
 } from 'lucide-react'
+import { TapTarget } from '@ihui/ui-react'
 
 const STATUS_LABEL: Record<DiffFileStatus, string> = {
   added: 'A',
@@ -201,7 +202,7 @@ export function DiffFileList({
           </span>
           <div className="ml-auto flex shrink-0 items-center gap-0.5">
             {onMarkAllReviewed && (
-              <button
+              <TapTarget
                 type="button"
                 onClick={onMarkAllReviewed}
                 disabled={reviewedCount >= diffFiles.length}
@@ -210,10 +211,10 @@ export function DiffFileList({
               >
                 <ListChecks className="h-3 w-3" aria-hidden />
                 <span>{t('diffReview.markAllViewed')}</span>
-              </button>
+              </TapTarget>
             )}
             {onClearReviewed && reviewedCount > 0 && (
-              <button
+              <TapTarget
                 type="button"
                 onClick={onClearReviewed}
                 className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/60 hover:text-foreground"
@@ -221,7 +222,7 @@ export function DiffFileList({
               >
                 <EyeOff className="h-3 w-3" aria-hidden />
                 <span>{t('diffReview.unmarkAll')}</span>
-              </button>
+              </TapTarget>
             )}
           </div>
         </div>
@@ -325,14 +326,14 @@ function FileRow({
       >
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="min-w-0 flex-1 truncate">{t('diffReview.renderError')}</span>
-        <button
+        <TapTarget
           type="button"
           onClick={() => (onRetryRender ?? (() => void fetchDiffFiles()))()}
           className="shrink-0 rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/60"
           data-testid={`diff-render-retry-${file.id}`}
         >
           <span>{t('diffReview.retry')}</span>
-        </button>
+        </TapTarget>
       </div>
     )
   }
@@ -398,7 +399,7 @@ function FileRow({
       )}
       {showReview && onToggleReviewed && (
         <Tooltip content={reviewed ? t('diffReview.markedAsViewed') : t('diffReview.markAsViewed')}>
-          <button
+          <TapTarget
             type="button"
             onClick={(e) => {
               e.stopPropagation()
@@ -415,7 +416,7 @@ function FileRow({
             data-testid={`diff-reviewed-toggle-${file.id}`}
           >
             {reviewed ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-          </button>
+          </TapTarget>
         </Tooltip>
       )}
       <span className={cn('w-4 text-center font-mono', STATUS_COLOR[file.status])}>
@@ -457,7 +458,7 @@ function FileRow({
           onClick={(e) => e.stopPropagation()}
           data-testid={`diff-row-menu-${file.id}`}
         >
-          <button
+          <TapTarget
             type="button"
             onClick={handleCopyPath}
             className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition-colors hover:bg-accent/40"
@@ -465,8 +466,8 @@ function FileRow({
           >
             <Copy className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
             <span>{t('diffReview.copyPath')}</span>
-          </button>
-          <button
+          </TapTarget>
+          <TapTarget
             type="button"
             onClick={() => handleOpenWith('split')}
             className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition-colors hover:bg-accent/40"
@@ -474,8 +475,8 @@ function FileRow({
           >
             <Columns2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
             <span>{t('diffReview.openWithSplit')}</span>
-          </button>
-          <button
+          </TapTarget>
+          <TapTarget
             type="button"
             onClick={() => handleOpenWith('unified')}
             className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition-colors hover:bg-accent/40"
@@ -483,8 +484,8 @@ function FileRow({
           >
             <Rows2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
             <span>{t('diffReview.openWithUnified')}</span>
-          </button>
-          <button
+          </TapTarget>
+          <TapTarget
             type="button"
             onClick={handleOpenInEditor}
             className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition-colors hover:bg-accent/40"
@@ -492,7 +493,7 @@ function FileRow({
           >
             <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
             <span>{t('diffReview.openInEditor')}</span>
-          </button>
+          </TapTarget>
         </div>
       )}
     </div>

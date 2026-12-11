@@ -16,6 +16,7 @@ import { ChevronRight, Folder, FolderOpen, FileText, Pencil, Trash2, Copy } from
 import { cn } from '@/lib/utils'
 import { getRenamedPath, validateFileName, isPathInWorkspace } from './model'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { TapTarget } from '@ihui/ui-react'
 
 /** 层栈 id(见 @/lib/overlay-stack):重命名输入框(行内编辑态即为一层) */
 const FILE_TREE_RENAME_OVERLAY_ID = 'file-tree-node-rename'
@@ -276,7 +277,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
             >
               {t('fileTreeNode.confirm')}
             </button>
-            <button
+            <TapTarget
               onClick={(e) => {
                 e.stopPropagation()
                 setDeleting(false)
@@ -284,7 +285,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
               className="rounded-md px-1.5 py-0.5 text-label text-muted-foreground hover:bg-muted"
             >
               {t('fileTreeNode.cancel')}
-            </button>
+            </TapTarget>
           </div>
         ) : (
           renderName()
@@ -319,7 +320,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
           onClick={(e) => e.stopPropagation()}
         >
           {menuItems.map((item) => (
-            <button
+            <TapTarget
               key={item.labelKey}
               onClick={() => {
                 item.action()
@@ -329,7 +330,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
             >
               <item.icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <span>{t(item.labelKey)}</span>
-            </button>
+            </TapTarget>
           ))}
         </div>
       )}

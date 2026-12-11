@@ -8,7 +8,7 @@ import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import type { TerminalHistoryEntry } from '@ihui/types'
 import { X } from 'lucide-react'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
 /** 层栈 id(见 @/lib/overlay-stack):Ctrl+R 历史搜索条(挂载即为一层) */
@@ -80,14 +80,14 @@ export function TerminalHistorySearch({
           {entries.length > 0 ? `${index + 1}/${entries.length}` : '0/0'}
         </span>
         <Tooltip content={t('terminalPanel.closeSearchTitle')}>
-          <button
+          <TapTarget
             type="button"
             className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={onClose}
             aria-label={t('terminalPanel.close')}
           >
             <X className="h-3 w-3" />
-          </button>
+          </TapTarget>
         </Tooltip>
       </div>
       <div className="max-h-60 overflow-y-auto">
@@ -99,7 +99,7 @@ export function TerminalHistorySearch({
           </div>
         ) : (
           entries.map((entry, i) => (
-            <button
+            <TapTarget
               key={`${i}-${entry.command}`}
               type="button"
               className={cn(
@@ -125,7 +125,7 @@ export function TerminalHistorySearch({
                   {entry.gitBranch}
                 </span>
               )}
-            </button>
+            </TapTarget>
           ))
         )}
       </div>

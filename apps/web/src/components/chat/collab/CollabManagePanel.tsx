@@ -17,7 +17,7 @@
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { ChevronDown, ChevronRight, Loader2, Mic, Users } from 'lucide-react'
 import {
   subscribeUserBroadcast,
@@ -161,7 +161,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
 
   return (
     <div className="text-label" data-testid="collab-manage-panel">
-      <button
+      <TapTarget
         type="button"
         className="flex items-center gap-1 rounded px-1 py-0.5 text-muted-foreground hover:text-foreground"
         aria-expanded={open}
@@ -173,7 +173,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
           <ChevronRight className="h-3.5 w-3.5" aria-hidden />
         )}
         {t('manageTitle')}
-      </button>
+      </TapTarget>
 
       {open && (
         <div className="mt-1 w-72 rounded-md border border-border bg-muted/30 p-2">

@@ -28,6 +28,7 @@ import {
   pageNameFromPath,
 } from '@/lib/page-context'
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 export interface PageAssistChipProps {
   /** 收到拼好的提示词(宿主把它写进输入框即可;是否发送由用户决定) */
@@ -62,14 +63,14 @@ export function PageAssistChip({ onAnalyze, className }: PageAssistChipProps) {
         <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span className="truncate">{t('pageAssist.looking', { page: displayPage })}</span>
       </span>
-      <button
+      <TapTarget
         type="button"
         onClick={handleAnalyze}
         data-testid="page-assist-analyze"
         className="shrink-0 rounded-md px-1.5 py-0.5 text-label font-medium text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-stroke-focus"
       >
         {t('pageAssist.analyze')}
-      </button>
+      </TapTarget>
     </div>
   )
 }

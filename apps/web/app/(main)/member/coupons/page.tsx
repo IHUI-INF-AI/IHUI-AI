@@ -16,6 +16,7 @@ import { AuthGatePrompt, BackButton } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
 import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
+import { TapTarget } from '@ihui/ui-react'
 
 type CouponStatus = 'unused' | 'used' | 'expired'
 
@@ -84,7 +85,7 @@ export default function MemberCouponsPage() {
 
       <div className="flex flex-nowrap gap-1 rounded-lg border bg-muted/30 p-1">
         {TAB_VALUES.map((v) => (
-          <button
+          <TapTarget
             key={v}
             onClick={() => setTab(v)}
             className={cn(
@@ -95,7 +96,7 @@ export default function MemberCouponsPage() {
             )}
           >
             <span className="whitespace-nowrap">{t(TAB_KEY[v] ?? `tab.${v}`)}</span>
-          </button>
+          </TapTarget>
         ))}
       </div>
 

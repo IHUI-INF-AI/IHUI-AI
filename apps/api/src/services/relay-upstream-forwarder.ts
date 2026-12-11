@@ -240,12 +240,24 @@ function withHeadersTimeout(parent: AbortSignal | undefined): {
 // 内部工具
 // =============================================================================
 
-/** 去 LiteLLM 自定义前缀(stepfun/agnes 等),得到 DB 原始 model_id(即上游真实模型名)。 */
+/**
+ * 去 LiteLLM 自定义前缀(stepfun/agnes/zhipu 等),得到 DB 原始 model_id(即上游真实模型名)。
+ *
+ * 2026-12-11 加 zhipu:智谱渠道按 `zhipu/<model>` 暴露给客户端,但
+ *  - ai_model_config_models 里登记的裸名是 `glm-4-flash`;
+ *  - 账号池/渠道选择按裸名匹配。
+ * 不剥前缀会走到 selectChannelCandidates('zhipu/glm-4-flash') 返回 0 候选,
+ * 然后静默回落 ai-service 报 422 MODEL_NOT_CONFIGURED —— 实测就是这个现象。
+ * 前缀清单只收录「本平台对外暴露前缀、上游真实模型名不带该前缀」的厂商;
+ * 上游自带的 vendor 前缀(如 openai/gpt-*)不在清单里,原样透传。
+ */
 function stripLiteLLMModelPrefix(model: string): string {
   const slashIdx = model.indexOf('/')
   if (slashIdx > 0) {
     const prefix = model.slice(0, slashIdx)
-    if (prefix === 'stepfun' || prefix === 'agnes') return model.slice(slashIdx + 1)
+    if (prefix === 'stepfun' || prefix === 'agnes' || prefix === 'zhipu') {
+      return model.slice(slashIdx + 1)
+    }
   }
   return model
 }
@@ -904,8 +916,7 @@ export async function pipeChannelStream(
       stats.completionTokens = readNum(usage['completion_tokens'])
       stats.totalTokens = readNum(usage['total_tokens'])
       const completionDetails = usage['completion_tokens_details'] as
-        | Record<string, unknown>
-        | undefined
+        Record<string, unknown> | undefined
       stats.reasoningTokens = readNum(completionDetails?.['reasoning_tokens'])
       const details = usage['prompt_tokens_details'] as Record<string, unknown> | undefined
       stats.cacheReadTokens = readNum(details?.['cached_tokens'])

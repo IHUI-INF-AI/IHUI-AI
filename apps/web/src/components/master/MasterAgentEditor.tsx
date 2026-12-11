@@ -22,6 +22,7 @@ import { AgentEditorEditForm } from './master-agent-editor-edit-form'
 import { useAgentEditorModel } from './master-agent-editor-model'
 import { AgentEditorRollbackDialog } from './master-agent-editor-rollback-dialog'
 import { AgentEditorVersions } from './master-agent-editor-versions'
+import { TapTarget } from '@ihui/ui-react'
 
 export interface MasterAgentEditorProps {
   definitionId: string
@@ -69,7 +70,7 @@ export function MasterAgentEditor({
               {detail ? `v${detail.version} · 保存会生成新版本，可随时回到旧版` : '正在读取…'}
             </p>
           </div>
-          <button
+          <TapTarget
             type="button"
             onClick={onClose}
             disabled={saving}
@@ -77,12 +78,12 @@ export function MasterAgentEditor({
             className="rounded-md p-1.5 text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
           >
             <X className="h-4 w-4" />
-          </button>
+          </TapTarget>
         </header>
 
         <div className="flex shrink-0 gap-1 px-4 pt-2">
           {(['edit', 'versions'] as const).map((key) => (
-            <button
+            <TapTarget
               key={key}
               type="button"
               onClick={() => setTab(key)}
@@ -98,7 +99,7 @@ export function MasterAgentEditor({
                 <History className="h-3.5 w-3.5" />
               )}
               {key === 'edit' ? '基本信息' : '版本历史'}
-            </button>
+            </TapTarget>
           ))}
         </div>
 

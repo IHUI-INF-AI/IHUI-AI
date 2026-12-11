@@ -28,7 +28,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { X, Keyboard, ShieldAlert, ShieldCheck, History, Hand, SquareSlash } from 'lucide-react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { NESTED_FLOATING_OVERLAY_Z_CLASS, NESTED_FLOATING_Z_CLASS } from '@/lib/floating-layer'
 
@@ -152,7 +152,7 @@ export function PermissionShortcutsModal({ open, onClose }: PermissionShortcutsM
         </div>
 
         <div className="flex justify-end pt-1">
-          <button
+          <Button
             type="button"
             onClick={onClose}
             className="inline-flex items-center gap-1 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground hover:bg-cta/90"
@@ -160,7 +160,7 @@ export function PermissionShortcutsModal({ open, onClose }: PermissionShortcutsM
           >
             {t('shortcutsClose')}
             <X className="h-3 w-3" aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

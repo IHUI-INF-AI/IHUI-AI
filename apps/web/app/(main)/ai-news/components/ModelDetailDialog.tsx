@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { TrendingUp, TrendingDown, Minus, ExternalLink, Zap, Copy } from 'lucide-react'
 import { Tooltip } from '@/components/feedback'
-import { CloseButton } from '@ihui/ui-react'
+import { Button, CloseButton } from '@ihui/ui-react'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { CapabilityRadar } from './CapabilityRadar'
@@ -317,14 +317,14 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                 ) : null}
               </div>
               {platform.defaultBaseUrl ? (
-                <button
+                <Button
                   type="button"
                   onClick={handleQuickImport}
                   className="inline-flex shrink-0 items-center gap-1 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90"
                 >
                   <Zap className="h-3 w-3" />
                   <span>{t('quickImport')}</span>
-                </button>
+                </Button>
               ) : (
                 <span className="shrink-0 rounded-md bg-muted px-3 py-1.5 text-size-badge text-muted-foreground">
                   {t('noQuickImport')}

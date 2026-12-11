@@ -15,8 +15,8 @@
  * 二次确认，避免手机误触直接落盘/提交。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Tappable } from '@ihui/ui-native'
-import { ActivityIndicator, Text, TextInput, View } from 'react-native'
+import { Loading, Tappable } from '@ihui/ui-native'
+import { Text, TextInput, View } from 'react-native'
 import {
   getSpecPipelineStatus,
   getSpecWatchStatus,
@@ -412,7 +412,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                   : 'bg-neutral-900 dark:bg-neutral-100'
             }`}
           >
-            {pipelineBusy ? <ActivityIndicator size="small" color={tokens.text.inverse} /> : null}
+            {pipelineBusy ? <Loading size={20} color={tokens.text.inverse} /> : null}
             <Text className="ml-2 text-sm font-semibold text-white dark:text-neutral-900">
               {t(
                 pipelineBusy
@@ -445,7 +445,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                 }`}
               >
                 {rollbackBusy ? (
-                  <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                  <Loading size={20} color={tokens.brand.DEFAULT} />
                 ) : null}
                 <Text className="ml-1 text-xs font-semibold text-neutral-700 dark:text-neutral-300">
                   {t(
@@ -479,6 +479,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
               {t('spec.pipelineStatusQuery')}
             </Text>
             <View className="mt-1 flex-row items-center">
+              {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
               <TextInput
                 value={statusId}
                 onChangeText={setStatusId}
@@ -500,7 +501,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                 className="rounded-lg bg-neutral-100 px-3 py-2 dark:bg-neutral-800"
               >
                 {statusBusy ? (
-                  <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                  <Loading size={20} color={tokens.brand.DEFAULT} />
                 ) : (
                   <Text className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
                     {t('spec.pipelineStatusQuery')}
@@ -526,7 +527,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
               className="mb-2 mr-2 rounded-lg bg-neutral-100 px-3 py-2 dark:bg-neutral-800"
             >
               {watchBusy ? (
-                <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                <Loading size={20} color={tokens.brand.DEFAULT} />
               ) : (
                 <Text className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
                   {t('spec.watchRefresh')}

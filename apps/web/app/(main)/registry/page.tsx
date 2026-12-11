@@ -19,7 +19,7 @@ import {
 import { RegistryTabs } from '@/components/registry/RegistryTabs'
 import { RegistryItemCard } from '@/components/registry/RegistryItemCard'
 import { SyncLogPanel } from '@/components/registry/SyncLogPanel'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
 import { cn } from '@/lib/utils'
 import type {
@@ -96,7 +96,7 @@ export default function RegistryPage() {
         <RegistryTabs value={sort} onChange={setSort} />
         <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
           {FILTERS.map((f) => (
-            <button
+            <TapTarget
               key={f.key}
               onClick={() => setFilter(f.key)}
               className={cn(
@@ -107,7 +107,7 @@ export default function RegistryPage() {
               )}
             >
               {f.label}
-            </button>
+            </TapTarget>
           ))}
         </div>
       </div>

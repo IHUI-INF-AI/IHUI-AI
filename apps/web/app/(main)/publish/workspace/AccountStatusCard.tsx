@@ -9,6 +9,7 @@
  * 逻辑全部在页面侧,这里只做展示与回调,避免授权状态机被 UI 拆散。
  */
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Loader2, LogOut, QrCode, RefreshCw, ShieldCheck, ShieldAlert } from 'lucide-react'
 
@@ -83,15 +84,15 @@ export function AccountStatusCard({
           </span>
         )}
         <div className="ml-auto flex gap-2">
-          <button
+          <Button variant="outline"
             type="button"
             className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-label hover:bg-accent/50"
             onClick={onRefresh}
           >
             <RefreshCw className="h-3.5 w-3.5" />
             {t('refresh')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-label text-primary-foreground hover:opacity-90"
             onClick={onLogin}
@@ -99,9 +100,9 @@ export function AccountStatusCard({
           >
             <QrCode className="h-3.5 w-3.5" />
             {loggedIn ? t('relogin') : t('login')}
-          </button>
+          </Button>
           {loggedIn && (
-            <button
+            <Button variant="outline"
               type="button"
               className="inline-flex items-center gap-1 rounded-md border border-destructive/40 px-2.5 py-1 text-label text-destructive hover:bg-destructive/10 disabled:opacity-50"
               onClick={onLogout}
@@ -113,7 +114,7 @@ export function AccountStatusCard({
                 <LogOut className="h-3.5 w-3.5" />
               )}
               {t('logout')}
-            </button>
+            </Button>
           )}
         </div>
       </div>

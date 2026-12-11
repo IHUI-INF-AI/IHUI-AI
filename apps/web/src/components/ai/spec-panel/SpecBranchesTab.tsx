@@ -9,6 +9,7 @@ import { Tooltip } from '@/components/feedback'
 import type { SpecPanelApi } from './useSpecPanel'
 import { BRANCH_STATUS_BADGE, BRANCH_STATUS_LABEL } from './constants'
 import { DiffView } from './components'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
   const { t } = p
@@ -38,7 +39,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
             ))}
           </select>
         </Tooltip>
-        <button
+        <TapTarget
           type="button"
           onClick={p.handleCreateBranch}
           disabled={p.branchLoading || !p.newBranchName.trim()}
@@ -54,15 +55,15 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
             <GitBranch className="h-3 w-3" />
           )}
           <span>创建分支</span>
-        </button>
-        <button
+        </TapTarget>
+        <Button variant="outline"
           type="button"
           onClick={p.refreshBranches}
-          className="flex shrink-0 whitespace-nowrap h-7 items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-foreground hover:bg-muted/60"
+          className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-foreground hover:bg-muted/60" size="xs"
         >
           <History className="h-3 w-3" />
           <span>刷新</span>
-        </button>
+        </Button>
       </div>
 
       {/* SVG 分支图 */}

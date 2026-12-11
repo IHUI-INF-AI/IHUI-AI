@@ -10,6 +10,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { toUserFriendlyMessage } from '@ihui/shared'
 import { rnRadiusFor } from '@ihui/design-tokens'
 import { recordNotice } from '@/lib/notice-log-store'
+import { useLanguageStore } from '@/stores/language'
 
 /**
  * Sonner Toaster + toast 统一入口(2026-07-24 立)。
@@ -51,22 +52,22 @@ function dispatchToast(method: ToastMethod, args: unknown[]) {
  * 对 error/warning 的 args 做中文化处理。
  * args[0] 是 message,args[1] 可能是 string / { description: string } / undefined / 其他对象。
  */
-function localizeErrorArgs(args: unknown[]): unknown[] {
+function localizeErrorArgs(args: unknown[], locale: string): unknown[] {
   const newArgs = [...args]
-  // message 中文化
+  // message 中文化（2026-12-11:按用户语言偏好走中文或英文出口）
   if (typeof newArgs[0] === 'string') {
-    newArgs[0] = toUserFriendlyMessage(newArgs[0])
+    newArgs[0] = toUserFriendlyMessage(newArgs[0], locale)
   } else if (newArgs[0] instanceof Error) {
-    newArgs[0] = toUserFriendlyMessage(newArgs[0])
+    newArgs[0] = toUserFriendlyMessage(newArgs[0], locale)
   }
   // description / data 中文化
   const data = newArgs[1]
   if (typeof data === 'string') {
-    newArgs[1] = toUserFriendlyMessage(data)
+    newArgs[1] = toUserFriendlyMessage(data, locale)
   } else if (data && typeof data === 'object' && 'description' in data) {
     const obj = data as { description?: unknown; [key: string]: unknown }
     if (typeof obj.description === 'string') {
-      newArgs[1] = { ...obj, description: toUserFriendlyMessage(obj.description) }
+      newArgs[1] = { ...obj, description: toUserFriendlyMessage(obj.description, locale) }
     }
   }
   return newArgs
@@ -125,11 +126,13 @@ function noticeTextFor(
 }
 
 export function Toaster(props: ToasterProps) {
+  const locale = useLanguageStore((s) => s.locale)
   useEffect(() => {
     const handler = (e: Event) => {
       const { method, args } = (e as CustomEvent).detail as { method: ToastMethod; args: unknown[] }
-      // error/warning 自动中文化(2026-08-01 立)
-      const finalArgs = method === 'error' || method === 'warning' ? localizeErrorArgs(args) : args
+      // error/warning 自动本地化(2026-08-01 中文化;2026-12-11 起按 locale 走中/英文出口)
+      const finalArgs =
+        method === 'error' || method === 'warning' ? localizeErrorArgs(args, locale) : args
       // 2026-11 对话内留痕:在**唯一出口**记一份,432 处 toast 调用点无需逐个改。
       // 用中文化之后的文案(用户看到什么就留什么),且记失败绝不影响 toast 本身。
       try {
@@ -147,7 +150,7 @@ export function Toaster(props: ToasterProps) {
     }
     window.addEventListener(TOAST_EVENT, handler)
     return () => window.removeEventListener(TOAST_EVENT, handler)
-  }, [])
+  }, [locale])
   // 深度对齐 主流 AI IDE 通知细节(2026-07-31):
   // - richColors: success/error/warning 用语义色背景,而非统一灰白
   // - closeButton: 每条通知可手动关闭(对齐程序标配)

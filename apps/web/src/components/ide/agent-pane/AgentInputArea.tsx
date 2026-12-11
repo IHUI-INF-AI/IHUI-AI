@@ -5,6 +5,7 @@
 'use client'
 // 2026-09-09 0-6 组件拆分:顶部 Agent 任务输入区从 agent-pane.tsx 抽出
 import { useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
 import { Loader2, Play } from 'lucide-react'
 import { MODEL_OPTIONS } from './model'
 
@@ -85,11 +86,11 @@ export function AgentInputArea({
           ))}
         </select>
         <div className="flex-1" />
-        <button
+        <Button
           type="button"
           onClick={onRun}
           disabled={!canRun}
-          className="inline-flex h-7 items-center gap-1 rounded-md bg-cta px-2.5 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-md bg-cta px-2.5 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-40" size="xs"
           data-testid="agent-pane-run-btn"
         >
           {isRunning ? (
@@ -98,7 +99,7 @@ export function AgentInputArea({
             <Play className="h-3 w-3" aria-hidden />
           )}
           <span>{t('agentPane.execute')}</span>
-        </button>
+        </Button>
       </div>
     </div>
   )

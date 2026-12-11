@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Bot, Sparkles, Building2, Gift, Activity, RefreshCw, Loader2 } from 'lucide-react'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, Button } from '@ihui/ui-react'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, Button, TapTarget } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { fetchProvidersHealthSummary, PROVIDERS_HEALTH_SUMMARY_TTL } from '@/lib/models-api'
@@ -168,7 +168,7 @@ function ProviderStatusSummary() {
             </Button>
           </span>
         </Tooltip>
-        <button
+        <TapTarget
           type="button"
           onClick={() => setOpen(true)}
           disabled={isLoading || isError || !data}
@@ -181,7 +181,7 @@ function ProviderStatusSummary() {
           {/* 8px 圆点(装饰点豁免 rounded-full) */}
           <span aria-hidden className={cn('h-2 w-2 shrink-0 rounded-full', summary.dot)} />
           <span className="font-medium">{summary.text}</span>
-        </button>
+        </TapTarget>
       </div>
       {data && (
         <ProviderStatusDialog

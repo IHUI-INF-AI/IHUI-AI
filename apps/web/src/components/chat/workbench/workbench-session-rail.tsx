@@ -34,15 +34,7 @@ import type { Conversation } from '@/components/chat/conversation-list'
 // 2026-11-23:会话 rail 也是纯文本渲染,历史脏标题在这里同样会露出来。
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
 import { filterConversationsByKeyword, groupByDate } from '@/components/sidebar-chat-history'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  SearchInput,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input, SearchInput, TapTarget } from '@ihui/ui-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -276,13 +268,13 @@ function RailRowMenu({
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
-        <button
+        <TapTarget
           type="button"
           aria-label={t('actions.menu')}
           className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
         >
           <MoreVertical className="h-3.5 w-3.5" aria-hidden />
-        </button>
+        </TapTarget>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
         <DropdownMenuItem onSelect={onRename}>

@@ -36,6 +36,7 @@ import {
   SIDEBAR_COLLAPSED_WIDTH,
   SIDEBAR_WIDTH_STORAGE_KEY,
 } from '../sidebar'
+import { TapTarget } from '@ihui/ui-react'
 
 // 2026-09-13 性能重构:侧栏"与路由无关"的子组件统一包 memo。
 // Sidebar 自身订阅 pathname,每次导航落地都会重渲染(这是乐观/真实 active 高亮所必需),
@@ -437,7 +438,7 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
         {/* 「更多」收纳行(2026-12-04,P2-7):展开态才渲染 —— 折叠图标条上文字开关
           无处安放,且 60px 条本身不承担"减少行数"的目标;那里仍平铺图标。 */}
         {!collapsedState && secondaryGroups.length > 0 && (
-          <button
+          <TapTarget
             type="button"
             onClick={toggleMore}
             aria-expanded={showSecondaryGroups}
@@ -456,7 +457,7 @@ const Sidebar = React.memo(function Sidebar({ id, mobileOpen, onCloseMobile }: S
             <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground/60">
               {secondaryGroups.reduce((n, g) => n + g.items.length, 0)}
             </span>
-          </button>
+          </TapTarget>
         )}
 
         <div id={moreGroupContentId} className="space-y-1">

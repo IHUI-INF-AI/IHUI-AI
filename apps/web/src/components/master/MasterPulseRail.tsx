@@ -18,6 +18,7 @@ import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 const ACTIVE: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
 
@@ -106,7 +107,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
         {tiles.map((tile) => {
           const Icon = tile.icon
           return (
-            <button
+            <TapTarget
               key={tile.key}
               type="button"
               onClick={tile.onClick}
@@ -122,7 +123,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
               <span className={cn('text-base font-semibold tabular-nums', tile.tone)}>
                 {tile.value === null ? '—' : tile.value}
               </span>
-            </button>
+            </TapTarget>
           )
         })}
       </div>
@@ -148,7 +149,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
           <ul className="mt-2 min-h-0 space-y-1 overflow-y-auto">
             {recent.map((run) => (
               <li key={run.id}>
-                <button
+                <TapTarget
                   type="button"
                   onClick={() => onOpen?.('tasks')}
                   className="w-full rounded-md px-2 py-1.5 text-left transition hover:bg-master-soft"
@@ -176,7 +177,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
                     <Clock className="h-2.5 w-2.5" aria-hidden />
                     {timeText(run.createdAt)}
                   </div>
-                </button>
+                </TapTarget>
               </li>
             ))}
           </ul>

@@ -39,6 +39,12 @@ import {
   fetchQoderModelsFromBridge,
   getQoderBridgeEndpoint,
 } from '../qoder-bridge-client.js'
+import {
+  buildTextToolCallsChunk,
+  buildTextToolProtocol,
+  collectTextToolNames,
+  parseTextToolCalls,
+} from './text-tool-protocol.js'
 import type {
   AdapterAccountContext,
   AdapterCallOptions,
@@ -167,12 +173,17 @@ function upstreamModelName(model: string): string {
 }
 
 /** 桥请求体:只保留桥会消费的字段,采样参数透传(桥当前忽略,不伪造生效) */
-function buildBridgeBody(req: NormalizedChatRequest): Record<string, unknown> {
+export function buildBridgeBody(req: NormalizedChatRequest): Record<string, unknown> {
   const messages = Array.isArray(req.messages)
     ? req.messages
         .filter((m) => m && typeof m.role === 'string')
         .map((m) => ({ role: m.role, content: m.content }))
     : []
+  // 文本工具桥(2026-12-12):qoder 桥的 options.tools 是 SDK 内置工具白名单,
+  // 不收外部 schema(桥内固定 tools=[]),故把协议作为 system 消息注入正文面。
+  const tools = Array.isArray(req.tools) ? req.tools : []
+  const protocol = tools.length > 0 ? buildTextToolProtocol(tools) : ''
+  if (protocol) messages.unshift({ role: 'system', content: protocol })
   const body: Record<string, unknown> = {
     model: upstreamModelName(req.model),
     messages,
@@ -245,6 +256,62 @@ async function* parseBridgeSse(
   }
 }
 
+/** 带工具时的桥流:先聚合正文,收尾把 [[TOOL_CALL]] 解析成 tool_calls 帧(2026-12-12) */
+async function* parseBridgeSseWithTools(
+  body: ReadableStream<Uint8Array>,
+  allowed: Set<string>,
+): AsyncIterable<Record<string, unknown>> {
+  const chunks: Record<string, unknown>[] = []
+  let text = ''
+  for await (const c of parseBridgeSse(body)) {
+    chunks.push(c)
+    const choices = c['choices'] as Array<Record<string, unknown>> | undefined
+    const delta = choices?.[0]?.['delta'] as Record<string, unknown> | undefined
+    const content = delta?.['content']
+    if (typeof content === 'string') text += content
+  }
+  const head = chunks[0] ?? {}
+  const id = typeof head['id'] === 'string' ? head['id'] : `chatcmpl-qoder-${Date.now().toString(36)}`
+  const model = typeof head['model'] === 'string' ? head['model'] : 'qoder'
+  const created =
+    typeof head['created'] === 'number' ? head['created'] : Math.floor(Date.now() / 1000)
+  const base = { id, object: 'chat.completion.chunk', created, model }
+  const parsed = parseTextToolCalls(text, allowed)
+  yield { ...base, choices: [{ index: 0, delta: { role: 'assistant' }, finish_reason: null }] }
+  if (parsed.text)
+    yield { ...base, choices: [{ index: 0, delta: { content: parsed.text }, finish_reason: null }] }
+  if (parsed.calls.length > 0) {
+    yield buildTextToolCallsChunk({}, parsed.calls, model, 'qoder')
+    return
+  }
+  yield { ...base, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }
+}
+
+/** 非流式:正文里解析 [[TOOL_CALL]],有则改写成 tool_calls message(2026-12-12) */
+function injectQoderToolCalls(
+  completion: Record<string, unknown>,
+  allowed: Set<string>,
+): Record<string, unknown> {
+  const choices = completion['choices'] as Array<Record<string, unknown>> | undefined
+  const first = choices?.[0]
+  const message = first?.['message'] as Record<string, unknown> | undefined
+  const content = message?.['content']
+  if (typeof content !== 'string') return completion
+  const parsed = parseTextToolCalls(content, allowed)
+  if (parsed.calls.length === 0) {
+    if (parsed.text !== content) message!['content'] = parsed.text
+    return completion
+  }
+  message!['content'] = parsed.text || null
+  message!['tool_calls'] = parsed.calls.map((c, i) => ({
+    id: `call_qoder_${Date.now().toString(36)}_${i}`,
+    type: 'function',
+    function: { name: c.name, arguments: JSON.stringify(c.arguments) },
+  }))
+  first!['finish_reason'] = 'tool_calls'
+  return completion
+}
+
 // =============================================================================
 // 适配器(2026-10-23:chat 走 executeChat→本机桥;refresh/quota/健康检查仍直连 openapi)
 // =============================================================================
@@ -302,10 +369,15 @@ async function executeChatViaResidentBridge(
     )
   }
 
+  const tools = Array.isArray(req.tools) ? req.tools : []
+  const allowed = new Set(collectTextToolNames(tools))
   if (req.stream === true && res.body) {
-    return { stream: parseBridgeSse(res.body) }
+    if (allowed.size === 0) return { stream: parseBridgeSse(res.body) }
+    return { stream: parseBridgeSseWithTools(res.body, allowed) }
   }
-  return { completion: (await res.json()) as Record<string, unknown> }
+  const completion = (await res.json()) as Record<string, unknown>
+  if (allowed.size === 0) return { completion }
+  return { completion: injectQoderToolCalls(completion, allowed) }
 }
 
 export const qoderAdapter: RelayUpstreamAdapter = {

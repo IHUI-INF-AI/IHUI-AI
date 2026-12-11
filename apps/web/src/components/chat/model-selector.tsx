@@ -22,7 +22,7 @@ import {
   Sparkles,
   TriangleAlert,
 } from 'lucide-react'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -1328,7 +1328,7 @@ export function ModelSelector({
   return (
     <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenu.Trigger asChild>
-        <button
+        <TapTarget
           type="button"
           disabled={disabled || loading}
           aria-label={label}
@@ -1366,7 +1366,7 @@ export function ModelSelector({
             />
           )}
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-        </button>
+        </TapTarget>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
@@ -1396,7 +1396,7 @@ export function ModelSelector({
                 const active = poolScope === item.value
                 const disabled = item.value === 'personal' && !hasPersonalPoolRoutes(options)
                 return (
-                  <button
+                  <TapTarget
                     key={item.value}
                     type="button"
                     role="radio"
@@ -1440,7 +1440,7 @@ export function ModelSelector({
                     )}
                   >
                     {item.label}
-                  </button>
+                  </TapTarget>
                 )
               })}
             </div>

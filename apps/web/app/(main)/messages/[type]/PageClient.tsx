@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils'
 import type { NotificationItem, NoticeDetailData } from '@ihui/types'
 import { buildNoticeDetail, readNoticeSessionId } from '@ihui/shared/notifications'
 import { BackButton } from '@/components/common'
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { NoticeDetailDialog } from '@/components/feature-center'
@@ -229,7 +229,7 @@ export default function MessageTypePage() {
         <ul className="max-h-[calc(100vh-22rem)] space-y-2 overflow-auto">
           {items.map((item) => (
             <li key={item.id} className="rounded-lg border bg-card">
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => {
                   // 私信区是会话列表:点行进会话(与 RN/小程序同义),不在通知详情里伪造全文
@@ -273,7 +273,7 @@ export default function MessageTypePage() {
                     {dateFmt.format(new Date(item.createdAt))}
                   </p>
                 </div>
-              </button>
+              </TapTarget>
             </li>
           ))}
         </ul>

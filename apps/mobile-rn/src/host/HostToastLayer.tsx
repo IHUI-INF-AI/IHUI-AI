@@ -18,6 +18,7 @@ import { useEffect, useState } from 'react'
 import type { ToastKind } from '@ihui/types'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
 import { subscribeHostToast, HOST_TOAST_DEFAULT_DURATION_MS } from '@ihui/shared/utils/host-toast'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 
 interface HostToastState {
   message: string
@@ -39,7 +40,15 @@ export function HostToastLayer() {
       subscribeHostToast((message, kind, duration) =>
         // 通道已在唯一真相源补好时长;取不到(旧订阅方/直接调用)才回落到同一枚常量,
         // 绝不回落到 FloatBox 的 3000 —— 那等于把刚并掉的三份再拆成两份。
-        setState({ message, kind: KIND_OF[kind], duration: duration ?? HOST_TOAST_DEFAULT_DURATION_MS }),
+        setState({
+          // 2026-12-11 真机:上游网关的裸错误页(Cloudflare 返回 17 字节纯文本
+          // `error code: 1033`)会经 OnToast 端口原样穿透到轻提示,用户看到一串
+          // 英文技术码。此出口统一过 toUserFriendlyMessage:含中文的业务文案原样
+          // 返回(该函数内已有中英判定),只有英文/裸状态码才归一成可读中文。
+          message: toUserFriendlyMessage(message),
+          kind: KIND_OF[kind],
+          duration: duration ?? HOST_TOAST_DEFAULT_DURATION_MS,
+        }),
       ),
     [],
   )

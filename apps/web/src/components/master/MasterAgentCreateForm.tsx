@@ -22,6 +22,7 @@ import { masterRoleLabel } from './master-utils'
 import { AgentCreateSeedPanel } from './agent-create-seed-panel'
 import { useAgentCreateModel } from './agent-create-model'
 import type { AgentCreateDraft } from './agent-create-types'
+import { TapTarget } from '@ihui/ui-react'
 
 export type { AgentCreateDraft }
 
@@ -117,7 +118,7 @@ export function MasterAgentCreateForm({
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-md border border-master-line-2 p-0.5">
             {(['personal', 'team'] as const).map((value) => (
-              <button
+              <TapTarget
                 key={value}
                 type="button"
                 onClick={() => setScope(value)}
@@ -128,7 +129,7 @@ export function MasterAgentCreateForm({
                 }`}
               >
                 {value === 'personal' ? '只我自己用' : '团队共用'}
-              </button>
+              </TapTarget>
             ))}
           </div>
           {scope === 'team' && (
@@ -211,13 +212,13 @@ export function MasterAgentCreateForm({
       )}
 
       <div className="mt-3 flex items-center justify-end gap-2">
-        <button
+        <TapTarget
           type="button"
           onClick={onCancel}
           className="rounded-md px-3 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
         >
           取消
-        </button>
+        </TapTarget>
         <button
           type="button"
           onClick={() => void submit()}

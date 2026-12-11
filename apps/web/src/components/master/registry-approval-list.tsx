@@ -19,6 +19,7 @@ import {
   formatWhen,
   impactSummary,
 } from './registry-console-shared'
+import { TapTarget } from '@ihui/ui-react'
 
 export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
   return (
@@ -40,7 +41,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
             role="tablist"
             aria-label="审批记录"
           >
-            <button
+            <TapTarget
               type="button"
               role="tab"
               aria-selected={ctx.approvalTab === 'pending'}
@@ -57,8 +58,8 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                   {ctx.pendingApprovalCount}
                 </span>
               )}
-            </button>
-            <button
+            </TapTarget>
+            <TapTarget
               type="button"
               role="tab"
               aria-selected={ctx.approvalTab === 'history'}
@@ -70,7 +71,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
               }`}
             >
               已处理
-            </button>
+            </TapTarget>
           </div>
           <button
             type="button"

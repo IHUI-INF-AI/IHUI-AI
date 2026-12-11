@@ -11,7 +11,7 @@ import { Check, Gift, Loader2, RotateCw } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 
@@ -69,7 +69,7 @@ export default function PointsTasksPage() {
         <>
           <div className="mb-4 flex gap-2">
             {TABS.map((key) => (
-              <button
+              <TapTarget
                 key={key}
                 type="button"
                 onClick={() => setTab(key)}
@@ -81,7 +81,7 @@ export default function PointsTasksPage() {
                 )}
               >
                 {t(`tab.${key}`)}
-              </button>
+              </TapTarget>
             ))}
           </div>
 

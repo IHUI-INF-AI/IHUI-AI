@@ -20,8 +20,8 @@ import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Camera, Check, Images, Sparkles } from 'lucide-react-native'
-import { fetchApi, resolveFileUrl, uploadFileMultipart } from '@ihui/api-client'
-import { rnRadiusFor, rnType } from '@ihui/design-tokens'
+import { fetchApi, resolveFileUrl, uploadFileBase64, uploadFileMultipart } from '@ihui/api-client'
+import { rnRadiusFor, rnType, rnSpacing } from '@ihui/design-tokens'
 import {
   EduAiMarkingScreen as SharedEduAiMarkingScreen,
   type EduAiMarkingResult,
@@ -45,6 +45,13 @@ interface VisionModel {
 interface LocalPhoto {
   id: string
   localUri: string
+  /**
+   * picker 直接给出的 JPEG base64(2026-12-11 修):
+   * expo SDK 57 的全局 fetch 是 expo/fetch,其 FormData 转换不支持 RN 旧的
+   * `{uri,type,name}` 文件对象(抛 Unsupported FormDataPart implementation),
+   * 因此 RN 端优先走 base64 上传通道(/api/files/upload/base64)。
+   */
+  base64?: string
   /** 上传后拿到的公开 URL;提交时如缺失则现场补传 */
   url?: string
 }
@@ -101,8 +108,16 @@ export function EduAiMarkingScreen() {
       }
       const picked =
         source === 'camera'
-          ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 })
-          : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 })
+          ? await ImagePicker.launchCameraAsync({
+              mediaTypes: ['images'],
+              quality: 0.8,
+              base64: true,
+            })
+          : await ImagePicker.launchImageLibraryAsync({
+              mediaTypes: ['images'],
+              quality: 0.8,
+              base64: true,
+            })
       if (picked.canceled) return
       const asset = picked.assets?.[0]
       if (!asset?.uri) return
@@ -110,7 +125,14 @@ export function EduAiMarkingScreen() {
       setPhotos((prev) =>
         prev.length >= MAX_PHOTOS
           ? prev
-          : [...prev, { id: `${Date.now()}-${prev.length}`, localUri: asset.uri }],
+          : [
+              ...prev,
+              {
+                id: `${Date.now()}-${prev.length}`,
+                localUri: asset.uri,
+                base64: asset.base64 ?? undefined,
+              },
+            ],
       )
     },
     [photos.length, t],
@@ -122,6 +144,24 @@ export function EduAiMarkingScreen() {
     for (const photo of photos) {
       if (photo.url) {
         urls.push(photo.url)
+        continue
+      }
+      // 2026-12-11 修:expo SDK 57 全局 fetch 的 FormData 不支持 RN 旧文件对象,
+      // picker 给了 base64 时走 base64 通道;拿不到 base64 才回退 multipart(web 端仍走 multipart)。
+      if (photo.base64) {
+        const b64 = await uploadFileBase64({
+          base64: photo.base64,
+          filename: `homework_${photo.id}.jpg`,
+          mime: 'image/jpeg',
+        })
+        if (!b64.success) {
+          setError(`${t('eduMarking.uploadFailed')}: ${b64.error}`)
+          return null
+        }
+        const path = b64.data.file.path
+        const url = resolveFileUrl(path)
+        urls.push(url)
+        setPhotos((prev) => prev.map((p) => (p.id === photo.id ? { ...p, url } : p)))
         continue
       }
       const uploaded = await uploadFileMultipart({
@@ -207,6 +247,30 @@ export function EduAiMarkingScreen() {
               setDockHeight((prev) => (prev === height ? prev : height))
             }}
           >
+            {/* 2026-12-11 真机改版:拍照/相册做成直达主按钮。
+                此前只有输入条「+」里的 AddPanel 一条路 —— 批改页的核心动作被藏在二级
+                面板里,而 AddPanel 在 Android 原生 Modal 内的触摸命中曾整体错位(已修),
+                用户点三下才可能出图。Web 端批改页本就是「直接选文件」,RN 以此对齐。 */}
+            <View style={styles.quickPickRow}>
+              <Tappable
+                style={styles.quickPickBtn}
+                onPress={() => void pickPhoto('camera')}
+                accessibilityRole="button"
+                accessibilityLabel={t('eduMarking.camera')}
+              >
+                <Camera size={18} color={tokens.text.primary} />
+                <Text style={styles.quickPickLabel}>{t('eduMarking.camera')}</Text>
+              </Tappable>
+              <Tappable
+                style={styles.quickPickBtn}
+                onPress={() => void pickPhoto('album')}
+                accessibilityRole="button"
+                accessibilityLabel={t('eduMarking.album')}
+              >
+                <Images size={18} color={tokens.text.primary} />
+                <Text style={styles.quickPickLabel}>{t('eduMarking.album')}</Text>
+              </Tappable>
+            </View>
             <InputArea
               variant="ai-home"
               value={text}
@@ -216,6 +280,10 @@ export function EduAiMarkingScreen() {
               loading={grading}
               sendLabel={t('eduMarking.gradeBtn')}
               images={inputImages}
+              // 2026-12-11 真机缺陷修复:InputArea 的 canSend 默认要求文本非空,
+              // 批改页「只选图不打字」是主用法 —— 少这一条时用户选完图点「批改」
+              // 按钮完全无反应(按钮已被 disabled),真机上卡在最后一公里。
+              extraCanSend={photos.length > 0}
               onImageRemove={(index) => setPhotos((prev) => prev.filter((_, i) => i !== index))}
               onPlusToggle={() => setPanelOpen((prev) => !prev)}
               plusActive={panelOpen}
@@ -320,13 +388,33 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
   },
+  quickPickRow: {
+    flexDirection: 'row',
+    gap: rnSpacing.sm,
+    paddingHorizontal: rnSpacing.md,
+    paddingBottom: rnSpacing.xs,
+  },
+  quickPickBtn: {
+    flex: 1,
+    height: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: rnSpacing.xs,
+    borderRadius: rnRadiusFor.control,
+    backgroundColor: tokens.surface.muted,
+  },
+  quickPickLabel: {
+    fontSize: rnType.label.size,
+    color: tokens.text.primary,
+  },
   sheetList: { flexGrow: 0 },
-  sheetListContent: { gap: 4 },
+  sheetListContent: { gap: rnSpacing.xs },
   modelRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 10,
+    gap: rnSpacing.sm,
+    paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: 11,
     borderRadius: rnRadiusFor.card,
   },

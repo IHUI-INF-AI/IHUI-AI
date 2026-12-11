@@ -9,6 +9,7 @@ import { Check, Copy } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
+import { TapTarget } from '@ihui/ui-react'
 
 interface CopyButtonProps {
   /** 要复制的文本 */
@@ -55,7 +56,7 @@ export const CopyButton = React.memo(function CopyButton({
 
   return (
     <Tooltip content={copied ? t('copied') : resolvedLabel}>
-      <button
+      <TapTarget
         type="button"
         onClick={onCopy}
         aria-label={resolvedLabel}
@@ -67,7 +68,7 @@ export const CopyButton = React.memo(function CopyButton({
         data-testid={testId}
       >
         <Icon className="h-2.5 w-2.5" />
-      </button>
+      </TapTarget>
     </Tooltip>
   )
 })

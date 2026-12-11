@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { useMediaRelease } from './media-release'
 // CSP media-src 为 'self' blob:(无 https: 通配)⇒ 外部 http(s) 源必须走同源代理 /api/media/stream
 import { toMediaStreamUrl } from '@/lib/media-proxy'
+import { TapTarget } from '@ihui/ui-react'
 
 interface VideoPlayerProps {
   src: string
@@ -164,14 +165,14 @@ export function VideoPlayer({
         >
           <AlertCircle className="h-8 w-8" aria-hidden />
           <p className="text-body">{t('videoLoadFailed')}</p>
-          <button
+          <TapTarget
             type="button"
             onClick={() => setNonce((n) => n + 1)}
             aria-label={t('previewRetryAction')}
             className="rounded-md p-1 text-label underline hover:bg-white/20"
           >
             {t('previewRetryAction')}
-          </button>
+          </TapTarget>
         </div>
       )}
       {controls && status !== 'error' && (
@@ -186,44 +187,44 @@ export function VideoPlayer({
             className="mb-2 h-1 w-full cursor-pointer appearance-none rounded-md bg-white/30 accent-primary"
           />
           <div className="flex items-center gap-2 text-white">
-            <button
+            <TapTarget
               onClick={togglePlay}
               aria-label={playing ? t('pause') : t('play')}
               className="rounded-md p-1 hover:bg-white/20"
             >
               {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
-            </button>
-            <button
+            </TapTarget>
+            <TapTarget
               onClick={() => skip(-10)}
               aria-label={t('seekBackward')}
               className="rounded-md p-1 hover:bg-white/20"
             >
               <SkipBack className="h-4 w-4" />
-            </button>
-            <button
+            </TapTarget>
+            <TapTarget
               onClick={() => skip(10)}
               aria-label={t('seekForward')}
               className="rounded-md p-1 hover:bg-white/20"
             >
               <SkipForward className="h-4 w-4" />
-            </button>
-            <button
+            </TapTarget>
+            <TapTarget
               onClick={toggleMute}
               aria-label={mutedState ? t('unmute') : t('mute')}
               className="rounded-md p-1 hover:bg-white/20"
             >
               {mutedState ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
-            </button>
+            </TapTarget>
             <span className="text-label">
               {fmt((progress / 100) * duration)} / {fmt(duration)}
             </span>
-            <button
+            <TapTarget
               onClick={fullscreen}
               aria-label={t('fullscreen')}
               className="ml-auto rounded-md p-1 hover:bg-white/20"
             >
               <Maximize className="h-4 w-4" />
-            </button>
+            </TapTarget>
           </div>
         </div>
       )}

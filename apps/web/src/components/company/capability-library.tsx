@@ -35,6 +35,7 @@ import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
 import { CompanyPageCatalog } from './company-page-catalog'
 import { useCompanyAccess } from './company-access'
+import { TapTarget } from '@ihui/ui-react'
 
 interface Entry {
   dept: (typeof COMPANY_DEPARTMENTS)[number]
@@ -177,7 +178,7 @@ export function CapabilityLibrary() {
         aria-label="能力库视图"
         className="flex w-fit gap-1 rounded-lg border border-stroke-default bg-card p-1"
       >
-        <button
+        <TapTarget
           type="button"
           role="tab"
           aria-selected={view === 'capabilities'}
@@ -190,8 +191,8 @@ export function CapabilityLibrary() {
         >
           按能力
           <span className="ml-1 tabular-nums opacity-80">{uniqueAccessible.length}</span>
-        </button>
-        <button
+        </TapTarget>
+        <TapTarget
           type="button"
           role="tab"
           aria-selected={view === 'pages'}
@@ -204,7 +205,7 @@ export function CapabilityLibrary() {
         >
           全部页面
           <span className="ml-1 tabular-nums opacity-80">{COMPANY_USER_PAGE_TOTAL}</span>
-        </button>
+        </TapTarget>
       </div>
 
       <section aria-label="按部门筛选能力" className="flex gap-2 overflow-x-auto pb-1">

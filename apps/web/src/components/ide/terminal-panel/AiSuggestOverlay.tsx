@@ -7,6 +7,7 @@ import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import type { TerminalSuggestion } from '@ihui/types'
 import { Sparkles, RefreshCw, X } from 'lucide-react'
+import { TapTarget } from '@ihui/ui-react'
 
 interface AiSuggestOverlayProps {
   loading: boolean
@@ -38,7 +39,7 @@ export function AiSuggestOverlay({
         </div>
         <div className="flex items-center gap-0.5">
           <Tooltip content={t('terminalPanel.refreshSuggest')}>
-            <button
+            <TapTarget
               type="button"
               className="flex h-4 w-4 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
               onClick={onRefresh}
@@ -46,17 +47,17 @@ export function AiSuggestOverlay({
               aria-label={t('terminalPanel.refreshSuggest')}
             >
               <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} />
-            </button>
+            </TapTarget>
           </Tooltip>
           <Tooltip content={t('terminalPanel.close')}>
-            <button
+            <TapTarget
               type="button"
               className="flex h-4 w-4 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               onClick={onClose}
               aria-label={t('terminalPanel.close')}
             >
               <X className="h-3 w-3" />
-            </button>
+            </TapTarget>
           </Tooltip>
         </div>
       </div>
@@ -80,7 +81,7 @@ export function AiSuggestOverlay({
         ) : (
           suggestions.map((s, i) => (
             <Tooltip key={`${i}-${s.command}`} content={t('terminalPanel.insertSuggestTitle')}>
-              <button
+              <TapTarget
                 type="button"
                 className="flex w-full flex-col gap-0.5 px-2.5 py-1.5 text-left text-label transition-colors hover:bg-accent"
                 onClick={() => onInsert(s.command)}
@@ -94,7 +95,7 @@ export function AiSuggestOverlay({
                 {s.description && (
                   <span className="text-size-badge text-muted-foreground">{s.description}</span>
                 )}
-              </button>
+              </TapTarget>
             </Tooltip>
           ))
         )}

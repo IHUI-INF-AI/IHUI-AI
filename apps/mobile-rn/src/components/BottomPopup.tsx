@@ -6,6 +6,7 @@ import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihu
 import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../theme/glass-bar-surface'
 import { GlassSheen } from './GlassSheen'
 import { scaleText } from '@ihui/rn-app'
+import Empty from './common/Empty'
 
 /**
  * BottomPopup 支付弹窗(mobile-rn 端)
@@ -62,8 +63,6 @@ const LEVEL_PRICE_FONT_SIZE = rnType.subtitle.size
 
 const BUTTON_HEIGHT = 46
 const BUTTON_FONT_SIZE = rnType.strong.size
-
-const EMPTY_TEXT_FONT_SIZE = rnType.bodySm.size
 
 export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopupProps) {
   const { t } = useI18n()
@@ -128,7 +127,7 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
             showsVerticalScrollIndicator={false}
           >
             {levels.length === 0 ? (
-              <Text style={styles.emptyText}>{tStatic('uiText.noTiersAvailable')}</Text>
+              <Empty bare bareSize="bodySm" bareTone="medium" barePadding="xl" text={tStatic('uiText.noTiersAvailable')} />
             ) : (
               levels.map((level) => {
                 const selected = selectedId === level.id
@@ -268,13 +267,6 @@ const styles = StyleSheet.create({
     gap: LEVEL_ITEM_GAP,
     paddingBottom: rnSpacing.sm,
   } as ViewStyle,
-  emptyText: {
-    fontSize: EMPTY_TEXT_FONT_SIZE,
-    lineHeight: EMPTY_TEXT_FONT_SIZE + 4,
-    color: tokens.text.medium,
-    textAlign: 'center',
-    paddingVertical: rnSpacing.xl,
-  } as TextStyle,
   // 下移到子 View 的盒子用这两档取回原来由父级 stretch 给出的整行宽;不是新的尺寸档。
   levelItemFace: { width: '100%' } as ViewStyle,
   levelItem: {

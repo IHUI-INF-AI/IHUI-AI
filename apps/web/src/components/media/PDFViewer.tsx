@@ -28,6 +28,7 @@ import {
 } from '@/lib/document-annotations'
 import { AnnotationAnchorCapture } from '@/components/chat/annotation-anchor'
 import { PDFTextLayer } from './PDFTextLayer'
+import { TapTarget } from '@ihui/ui-react'
 
 interface PDFViewerProps {
   url: string
@@ -359,48 +360,48 @@ export function PDFViewer({
       <div className="flex items-center justify-between bg-background px-3 py-1.5">
         <div className="flex items-center gap-2">
           <Tooltip content={t('prevPage')}>
-            <button
+            <TapTarget
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1}
               aria-label={t('previous')}
               className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent disabled:opacity-30"
             >
               <ChevronLeft className="h-4 w-4" />
-            </button>
+            </TapTarget>
           </Tooltip>
           <span className="text-label">
             {page} / {numPages}
           </span>
           <Tooltip content={t('nextPage')}>
-            <button
+            <TapTarget
               onClick={() => setPage((p) => Math.min(numPages, p + 1))}
               disabled={page >= numPages}
               aria-label={t('next')}
               className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent disabled:opacity-30"
             >
               <ChevronRight className="h-4 w-4" />
-            </button>
+            </TapTarget>
           </Tooltip>
         </div>
         <div className="flex items-center gap-1">
           <Tooltip content={t('zoomOut')}>
-            <button
+            <TapTarget
               onClick={() => setScale((s) => Math.max(0.5, s - 0.2))}
               aria-label={t('zoomOut')}
               className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent"
             >
               <ZoomOut className="h-4 w-4" />
-            </button>
+            </TapTarget>
           </Tooltip>
           <span className="w-12 text-center text-label">{Math.round(scale * 100)}%</span>
           <Tooltip content={t('zoomIn')}>
-            <button
+            <TapTarget
               onClick={() => setScale((s) => Math.min(3, s + 0.2))}
               aria-label={t('zoomIn')}
               className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent"
             >
               <ZoomIn className="h-4 w-4" />
-            </button>
+            </TapTarget>
           </Tooltip>
           {documentId ? (
             <Tooltip content="AI 预审本页">
@@ -439,7 +440,7 @@ export function PDFViewer({
             </Tooltip>
           ) : null}
           <Tooltip content={textSelectable ? t('textSelectionOff') : t('textSelectionOn')}>
-            <button
+            <TapTarget
               onClick={() => setTextSelectable((v) => !v)}
               className={cn(
                 'rounded-md p-1 transition-colors hover:bg-accent',
@@ -447,7 +448,7 @@ export function PDFViewer({
               )}
             >
               <Type className="h-4 w-4" />
-            </button>
+            </TapTarget>
           </Tooltip>
         </div>
       </div>
@@ -495,7 +496,7 @@ export function PDFViewer({
             >
               {pagePins.map((pin, index) => (
                 <Tooltip key={pin.id} content={pin.label}>
-                  <button
+                  <TapTarget
                     type="button"
                     onClick={(event) => {
                       event.stopPropagation()
@@ -515,7 +516,7 @@ export function PDFViewer({
                   >
                     <MessageSquare className="h-3.5 w-3.5" />
                     <span className="tabular-nums">{index + 1}</span>
-                  </button>
+                  </TapTarget>
                 </Tooltip>
               ))}
             </div>

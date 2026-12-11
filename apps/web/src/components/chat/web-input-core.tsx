@@ -26,6 +26,7 @@ import {
   noteKeyDown,
   noteKeyUp,
 } from '@ihui/shared/chat/enter-submit'
+import { TapTarget } from '@ihui/ui-react'
 
 // 2026-11-16 用户定档:输入不设字数上限(移除 MAX_LENGTH 截断),字符计数仅作参考。
 const MAX_HEIGHT_PX = 320 // 拖拽上限,超出后内部滚动
@@ -282,14 +283,14 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
             <span aria-live="polite" className="min-w-0 flex-1 truncate">
               {t('predictiveEditHint')}
             </span>
-            <button
+            <TapTarget
               type="button"
               aria-label={t('predictiveEditApply')}
               onClick={applyPrediction}
               className="shrink-0 rounded-md px-1.5 py-0.5 text-primary transition-colors hover:bg-accent"
             >
               {t('predictiveEditApply')}
-            </button>
+            </TapTarget>
           </div>
         ) : null}
         <textarea

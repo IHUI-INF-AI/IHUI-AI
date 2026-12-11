@@ -12,6 +12,7 @@
  * 状态机在 useDouyinWorkspace,本文件只负责排版。
  */
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Download, Loader2 } from 'lucide-react'
 
@@ -97,7 +98,7 @@ export default function WorkspacePage() {
           <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
-          <button
+          <Button variant="outline"
             type="button"
             className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-label hover:bg-accent/50 disabled:opacity-50"
             onClick={() => void handleExport()}
@@ -109,7 +110,7 @@ export default function WorkspacePage() {
               <Download className="h-3.5 w-3.5" />
             )}
             {t('exportCsv')}
-          </button>
+          </Button>
           <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
             {t('readOnly')}
           </span>
@@ -154,13 +155,13 @@ export default function WorkspacePage() {
           description={ws.loggedIn ? undefined : t('expiresHint')}
           action={
             ws.loggedIn ? undefined : (
-              <button
+              <Button
                 type="button"
                 className="rounded-md bg-primary px-3 py-1.5 text-label text-primary-foreground hover:opacity-90"
                 onClick={() => void ws.startLogin()}
               >
                 {t('login')}
-              </button>
+              </Button>
             )
           }
         />
@@ -175,14 +176,14 @@ export default function WorkspacePage() {
             />
           ))}
           {ws.hasMore && (
-            <button
+            <Button variant="outline"
               type="button"
               className="w-full rounded-md border py-2 text-label hover:bg-accent/50"
               onClick={() => void ws.loadMore()}
               disabled={ws.listLoading}
             >
               {ws.listLoading ? t('loginWaiting') : t('loadMore')}
-            </button>
+            </Button>
           )}
         </div>
       )}

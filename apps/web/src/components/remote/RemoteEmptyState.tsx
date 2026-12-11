@@ -12,6 +12,7 @@
  */
 
 import { Loader2, Plus, Server, Zap } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 import type { RemoteHost } from './remote-hosts'
 import type { SuggestState } from './remote-types'
 
@@ -30,13 +31,13 @@ export function RemoteEmptyState({ suggest, busy, loading, onAddSuggestion, onMa
     <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
       {suggestion ? (
         <>
-          <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <div className="flex items-center gap-2 text-body font-medium text-foreground">
             <Zap className="h-4 w-4 text-emerald-500" />
             本机已检测到可用的生产服务器
           </div>
           <div className="w-full max-w-[520px] rounded-xl border border-stroke-subtle bg-muted/20 px-4 py-3 text-left">
-            <div className="text-sm text-foreground">{suggestion.name}</div>
-            <div className="mt-1 space-y-0.5 text-xs leading-5 text-muted-foreground">
+            <div className="font-[weight:inherit] text-body text-foreground">{suggestion.name}</div>
+            <div className="font-[weight:inherit] mt-1 space-y-0.5 text-label leading-5 text-muted-foreground">
               <div>
                 {suggestion.username}@{suggestion.host}:{suggestion.port}(经 SSH 隧道)
               </div>
@@ -48,11 +49,11 @@ export function RemoteEmptyState({ suggest, busy, loading, onAddSuggestion, onMa
               </div>
             </div>
           </div>
-          <button
+          <Button
             type="button"
             onClick={onAddSuggestion}
             disabled={busy || loading}
-            className="flex items-center gap-1.5 rounded-md bg-cta px-4 py-2.5 text-sm font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="flex items-center gap-1.5 rounded-md bg-cta px-4 py-2.5 text-body font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {busy || loading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -60,14 +61,14 @@ export function RemoteEmptyState({ suggest, busy, loading, onAddSuggestion, onMa
               <Zap className="h-4 w-4" />
             )}
             一键添加并连接
-          </button>
+          </Button>
           {busy || loading ? (
-            <p className="text-xs text-muted-foreground">正在通过隧道握手,通常 5~10 秒,请稍等…</p>
+            <p className="font-[weight:inherit] text-label text-muted-foreground">正在通过隧道握手,通常 5~10 秒,请稍等…</p>
           ) : null}
           <button
             type="button"
             onClick={onManual}
-            className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+            className="font-[weight:inherit] text-label text-muted-foreground underline-offset-2 hover:underline"
           >
             我想自己填参数
           </button>
@@ -75,26 +76,27 @@ export function RemoteEmptyState({ suggest, busy, loading, onAddSuggestion, onMa
       ) : (
         <>
           <Server className="h-10 w-10 text-muted-foreground/50" />
-          <p className="text-sm text-foreground">点左侧任意一台主机,一键连上</p>
-          <p className="max-w-sm text-xs leading-5 text-muted-foreground">
+          <p className="font-[weight:inherit] text-body text-foreground">点左侧任意一台主机,一键连上</p>
+          <p className="font-[weight:inherit] max-w-sm text-label leading-5 text-muted-foreground">
             主机配置存在云端账号下,换电脑、换浏览器都不用重填。连接由服务端发起,连上后可按上方快捷命令做常用运维。
           </p>
           {suggest?.hint && (
-            <p className="max-w-sm text-xs leading-5 text-muted-foreground">{suggest.hint}</p>
+            <p className="font-[weight:inherit] max-w-sm text-label leading-5 text-muted-foreground">{suggest.hint}</p>
           )}
           {busy || loading ? (
-            <p className="text-xs text-muted-foreground">正在通过隧道握手,通常 5~10 秒,请稍等…</p>
+            <p className="font-[weight:inherit] text-label text-muted-foreground">正在通过隧道握手,通常 5~10 秒,请稍等…</p>
           ) : null}
-          <button
+          <Button
             type="button"
             onClick={onManual}
-            className="flex items-center gap-1.5 rounded-md bg-cta px-3.5 py-2 text-xs font-medium text-cta-foreground transition-opacity hover:opacity-90"
+            className="flex items-center gap-1.5 rounded-md bg-cta px-3.5 py-2 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90"
           >
             <Plus className="h-3.5 w-3.5" />
             新建 SSH 连接
-          </button>
+          </Button>
         </>
       )}
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

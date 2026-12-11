@@ -18,7 +18,7 @@
  * 正文统一主文字色,在玻璃底上 ≥4.5:1;语义色只落图标与关闭键,同样按白玻璃底 ≥4.5:1
  * 守门(见 float-box-toast-contrast.test.tsx)。
  */
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Animated,
   Easing,
@@ -49,6 +49,12 @@ import { GlassBarLighting } from './GlassBarLighting'
 // 超长文案时 toast 横跨出 #root 被裁右侧;原生无 #root 回退窗口宽行为不变(与 SearchOverlay 同轨)。
 import { useAppFrameWidth } from './Carousel'
 import { scaleText } from '@ihui/rn-app'
+import {
+  claimToast,
+  createToastTicket,
+  releaseToast,
+  subscribeToastArbitration,
+} from '../lib/toast-arbiter'
 
 export type FloatBoxType = 'success' | 'error' | 'warning' | 'info'
 
@@ -139,7 +145,15 @@ export function FloatBox({
   onHide,
   duration = DEFAULT_DURATION_MS,
 }: FloatBoxProps) {
-  const shown = floatBoxShouldShow(visible, message)
+  const wantsShow = floatBoxShouldShow(visible, message)
+  // 仲裁(2026-12-11):同屏可能同时挂着多枚 FloatBox(各 tab 常驻 + 全局 HostToastLayer),
+  // 两枚都 absolute 定位在同一顶距 ⇒ 真机拍到两条提示垂直叠着互相遮挡。
+  // 令牌制保证只有最新那条可见,被顶掉的走自己的 onHide 收起(与点 X 同一出口)。
+  const ticketRef = useRef<number | null>(null)
+  if (ticketRef.current === null) ticketRef.current = createToastTicket()
+  const ticket = ticketRef.current
+  const [preempted, setPreempted] = useState(false)
+  const shown = wantsShow && !preempted
   const opacity = useRef(new Animated.Value(0)).current
   const translateY = useRef(new Animated.Value(-SLIDE_DISTANCE_PX)).current
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -178,13 +192,39 @@ export function FloatBox({
     })
   }, [opacity, translateY])
 
+  // 仲裁:显示期间持有令牌;占位期间如果令牌被别人拿走 ⇒ 立即收起(先停渲染,再通知父组件)。
+  // `onHide` 与用户点 X 同一出口,父组件的 visible 会同步复位,不会出现「被顶掉又复活」。
   useEffect(() => {
-    if (visible && !shown && __DEV__) {
+    if (!wantsShow) {
+      setPreempted(false)
+      return
+    }
+    claimToast(ticket)
+    return () => {
+      releaseToast(ticket)
+    }
+  }, [wantsShow, ticket])
+
+  useEffect(
+    () =>
+      subscribeToastArbitration((active) => {
+        if (active !== null && active !== ticket) {
+          setPreempted(true)
+          onHideRef.current?.()
+        }
+      }),
+    [ticket],
+  )
+
+  useEffect(() => {
+    // 判据取 wantsShow 而非 shown:被抢占时 visible 仍为 true 而 shown 已为 false,
+    // 用 shown 会把「被顶掉」误报成「空白文案」。
+    if (visible && !wantsShow && __DEV__) {
       console.warn(
         `[FloatBox] 收到空白文案(type=${type})已不出图 —— 请修生产者,不要在本组件补兜底文案`,
       )
     }
-  }, [visible, shown, type])
+  }, [visible, wantsShow, type])
 
   useEffect(() => {
     if (!shown) {

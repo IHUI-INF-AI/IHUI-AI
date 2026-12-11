@@ -5,7 +5,7 @@
 'use client'
 
 import { RefreshCw } from 'lucide-react'
-import { CloseButton } from '@ihui/ui-react'
+import { Button, CloseButton } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 export interface UpdateNoticeCardProps {
@@ -58,14 +58,14 @@ export function UpdateNoticeCard({
         <p className="font-medium">{title}</p>
         <p className="text-label text-muted-foreground">{body}</p>
       </div>
-      <button
+      <Button
         type="button"
         onClick={onAction}
         disabled={busy}
         className="rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
       >
         {actionLabel}
-      </button>
+      </Button>
       {onClose ? <CloseButton aria-label={closeLabel} onClick={onClose} /> : null}
     </div>
   )

@@ -91,6 +91,45 @@ const STATUS_TO_ZH: Record<number, string> = {
 }
 
 /**
+ * errorCode → 固定英文文案映射（2026-12-11 补，非中文偏好用户的错误兜底）。
+ * 键集必须与 ERROR_CODE_TO_ZH 保持一致，新增档位两表同笔补。
+ */
+const ERROR_CODE_TO_EN: Record<string, string> = {
+  VALIDATION_FAILED: 'Invalid input, please check and retry',
+  UNAUTHORIZED: 'Session expired, please sign in again',
+  FORBIDDEN: 'You do not have permission to perform this action',
+  NOT_FOUND: 'Resource not found',
+  CONFLICT: 'Conflict, please refresh and retry',
+  RATE_LIMITED: 'Too many requests, please try again later',
+  LOCKED: 'Resource is locked, please try again later',
+  INTERNAL_ERROR: 'Server error, please try again later',
+  UPSTREAM_FAILURE: 'Upstream service error, please try again later',
+  SERVICE_UNAVAILABLE: 'Service unavailable, please try again later',
+  MEMBER_EXISTS: 'This member already exists',
+  OPTIMISTIC_LOCK: 'Data was modified by someone else, please refresh and retry',
+  INVALID_MONEY: 'Invalid amount format',
+  INVALID_TIMEZONE: 'Invalid timezone format',
+}
+
+/**
+ * HTTP 状态码 → 英文文案映射（2026-12-11 补）。键集与 STATUS_TO_ZH 保持一致。
+ */
+const STATUS_TO_EN: Record<number, string> = {
+  400: 'Invalid input, please check and retry',
+  401: 'Session expired, please sign in again',
+  403: 'You do not have permission to perform this action',
+  404: 'Resource not found',
+  409: 'Conflict, please refresh and retry',
+  413: 'Request too large, please reduce and retry',
+  422: 'Unable to process the submitted content, please check and retry',
+  429: 'Too many requests, please try again later',
+  500: 'Server error, please try again later',
+  502: 'Bad gateway, please try again later',
+  503: 'Service unavailable, please try again later',
+  504: 'Gateway timeout, please try again later',
+}
+
+/**
  * 英文关键词 → 中文文案映射(按优先级排序,先匹配先返回)。
  * 用于识别裸 Error 的英文 message。
  */
@@ -155,7 +194,8 @@ function isMostlyEnglish(s: string): boolean {
  * 6. 空值 → {@link GENERIC_FAILURE_TEXT}
  *
  * @param error 任意错误(string / Error / { error?, message?, errorCode?, status? } / unknown)
- * @returns 普通用户能看懂的中文消息
+ * @param locale 用户语言偏好（可选；缺省/中文 ⇒ 中文文案；非中文 ⇒ 英文文案。2026-12-11 补）
+ * @returns 普通用户能看懂的消息
  *
  * ⚠️ **返回值恒非空**(第 5/6 步都会给出兜底文案)。因此
  * `toUserFriendlyMessage(e) || '本页自己的文案'` 里的 `||` 分支是**死代码**。
@@ -163,7 +203,11 @@ function isMostlyEnglish(s: string): boolean {
  * `toFriendlyOr(e, '本页文案')` —— 它就是这段判空 + 转文案的两行写法的单一实现。
  * (2026-09-24 实测:mobile-rn 24 处吞错改造先按两行写法落地,2026-11-14 起收成一处出口。)
  */
-export function toUserFriendlyMessage(error: unknown): string {
+export function toUserFriendlyMessage(error: unknown, locale?: string): string {
+  // 2026-12-11:非中文偏好用户一律走英文出口。中文 message 无法逐句翻译 ⇒ 只保留
+  // errorCode/status 两档精确映射,其余回落通用英文兜底(不再把中文原文透给英文用户)。
+  const isZh = !locale || locale.startsWith('zh')
+  const generic = isZh ? GENERIC_FAILURE_TEXT : GENERIC_FAILURE_TEXT_EN
   // 解构出关键字段
   let message: string | undefined
   let errorCode: string | undefined
@@ -196,37 +240,39 @@ export function toUserFriendlyMessage(error: unknown): string {
 
   // 1. errorCode 优先
   if (errorCode) {
-    const zh = ERROR_CODE_TO_ZH[errorCode]
-    if (zh) return zh
+    const text = isZh ? ERROR_CODE_TO_ZH[errorCode] : ERROR_CODE_TO_EN[errorCode]
+    if (text) return text
   }
 
   // 2. HTTP status
   if (status) {
-    const zh = STATUS_TO_ZH[status]
-    if (zh) return zh
+    const text = isZh ? STATUS_TO_ZH[status] : STATUS_TO_EN[status]
+    if (text) return text
   }
 
   // 3. 空值兜底
   if (!message || !message.trim()) {
-    return GENERIC_FAILURE_TEXT
+    return generic
   }
 
   const trimmed = message.trim()
 
-  // 4. 已是中文 → 原样返回(保留业务方精心写的中文文案)
+  // 4. 已是中文 → 中文用户原样返回(保留业务方精心写的中文文案);非中文用户回落英文兜底
   if (!isMostlyEnglish(trimmed)) {
-    return trimmed
+    return isZh ? trimmed : generic
   }
 
-  // 5. 英文关键词匹配
-  for (const { pattern, zh } of ENGLISH_PATTERNS) {
-    if (pattern.test(trimmed)) {
-      return zh
+  // 5. 英文关键词匹配(仅中文用户:把英文裸错误翻成中文;英文用户看英文兜底更稳)
+  if (isZh) {
+    for (const { pattern, zh } of ENGLISH_PATTERNS) {
+      if (pattern.test(trimmed)) {
+        return zh
+      }
     }
   }
 
-  // 6. 英文兜底
-  return GENERIC_FAILURE_TEXT
+  // 6. 兜底
+  return generic
 }
 
 /**
@@ -236,6 +282,9 @@ export function toUserFriendlyMessage(error: unknown): string {
  * 两处各写一份字面量,一旦有人改了其中一处,判等就静默失效。
  */
 export const GENERIC_FAILURE_TEXT = '操作失败,请稍后重试'
+
+/** 通用兜底文案(英文,2026-12-11 补):非中文偏好用户的兜底那一句。 */
+export const GENERIC_FAILURE_TEXT_EN = 'Operation failed, please try again later'
 
 /**
  * 原始异常 → 文案,**识别不出时回落到调用方自己的文案**。
@@ -252,8 +301,8 @@ export const GENERIC_FAILURE_TEXT = '操作失败,请稍后重试'
  * 与 `toUserFriendlyMessage(e) || fallback` 的区别:后者是死代码(前者恒非空),
  * 会把每屏专属文案抹成「操作失败,请稍后重试」。
  */
-export function toFriendlyOr(error: unknown, fallback: string): string {
-  return hasUsableSignal(error) ? toUserFriendlyMessage(error) : fallback
+export function toFriendlyOr(error: unknown, fallback: string, locale?: string): string {
+  return hasUsableSignal(error) ? toUserFriendlyMessage(error, locale) : fallback
 }
 
 /**

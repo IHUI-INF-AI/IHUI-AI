@@ -442,7 +442,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/about-us', labelKey: 'aboutUs', icon: FileText },
   // R90: 运营监控 + 教育批阅
   { href: '/admin/message-overview', labelKey: 'messageOverview', icon: BarChart3 },
-  { href: '/admin/behavior-analytics', labelKey: 'behaviorAnalytics', icon: MousePointerClick },
   {
     href: '/admin/plugins-stats',
     labelKey: 'pluginsStats',
@@ -544,6 +543,18 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: Sparkles,
         dynamicLabel: '主题外观',
       },
+      {
+        href: '/admin/menu',
+        labelKey: 'dashboard',
+        icon: ListChecks,
+        dynamicLabel: '菜单管理',
+      },
+      {
+        href: '/admin/i18n-dashboard',
+        labelKey: 'dashboard',
+        icon: FileText,
+        dynamicLabel: '多语言看板',
+      },
       // 2026-12-11:对象存储配置原先误挂在“客服工单”组,与工单毫无关系,归回系统运营。
       {
         href: '/admin/oss-config',
@@ -604,6 +615,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: MessageSquare,
         dynamicLabel: '评论日志',
+      },
+      {
+        href: '/admin/video-logs',
+        labelKey: 'dashboard',
+        icon: FileImage,
+        dynamicLabel: '视频日志',
       },
       {
         href: '/admin/asks',
@@ -685,6 +702,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: Coins,
         dynamicLabel: '汇率管理',
       },
+      {
+        href: '/admin/user-margin',
+        labelKey: 'dashboard',
+        icon: TrendingUp,
+        dynamicLabel: '用户毛利',
+      },
       // 2026-12-11:财务账套是客户→账套→凭证→报表→报税的主线,原先侧栏完全没有入口。
       {
         href: '/admin/fin-accounting',
@@ -760,7 +783,8 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: SlidersHorizontal,
         dynamicLabel: '大模型配置',
       },
-      // 2026-12-11:技能、供应商健康、AI 指标是排障与运营高频页,原先只能手敲 URL。
+      // 2026-12-11:技能、AI 指标是排障与运营高频页,原先只能手敲 URL。
+      // 供应商健康收进「健康检查」页内标签,不再单列。
       {
         href: '/admin/ai-skills',
         labelKey: 'dashboard',
@@ -768,16 +792,16 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         dynamicLabel: '技能管理',
       },
       {
-        href: '/admin/providers-health',
-        labelKey: 'dashboard',
-        icon: Activity,
-        dynamicLabel: '供应商健康',
-      },
-      {
         href: '/admin/ai-metrics',
         labelKey: 'dashboard',
         icon: Gauge,
         dynamicLabel: 'AI 指标',
+      },
+      {
+        href: '/admin/ai-feed',
+        labelKey: 'dashboard',
+        icon: Newspaper,
+        dynamicLabel: 'AI 资讯采集',
       },
       // 定价治理台不再单独占用侧栏,从「定价工作台」页内标签进入。
       // P0-5 模型 API 中转站(2026-07-29 立,5 个入口)
@@ -962,6 +986,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     icon: GraduationCap,
     items: [
       {
+        href: '/admin/edu',
+        labelKey: 'dashboard',
+        icon: School,
+        dynamicLabel: '教育中心',
+      },
+      {
         href: '/admin/learn/chapters',
         labelKey: 'dashboard',
         icon: BookOpen,
@@ -1022,6 +1052,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: BarChart3,
         dynamicLabel: '分析中心',
       },
+      {
+        href: '/admin/behavior-analytics',
+        labelKey: 'behaviorAnalytics',
+        icon: MousePointerClick,
+        dynamicLabel: '行为分析',
+      },
       { href: '/admin/user-stat', labelKey: 'dashboard', icon: Users, dynamicLabel: '用户统计' },
       {
         href: '/admin/revenue-stat',
@@ -1040,6 +1076,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: Server,
         dynamicLabel: 'Redis 监控',
+      },
+      {
+        href: '/admin/backend-health',
+        labelKey: 'dashboard',
+        icon: Activity,
+        dynamicLabel: '健康检查',
       },
       {
         href: '/admin/downloads',

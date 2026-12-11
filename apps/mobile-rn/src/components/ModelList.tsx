@@ -561,11 +561,13 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.bold,
     lineHeight: 14,
   },
+  /* empty-exempt: 留白/字号唯一源在 @ihui/shared/ui/model-list-spec(MODEL_LIST_EMPTY_*),并入共享档会破坏两端同源;本键同时承载加载态外壳 */
   empty: {
     // 空态纵向留白唯一源在 spec(规则 2 取紧凑档:此前本端 48 vs 小程序 20)
     paddingVertical: MODEL_LIST_EMPTY_PADDING_Y_PX,
     alignItems: 'center',
   },
+  /* empty-exempt: 同上,字号唯一源在跨端 spec,非 rnType 档 */
   emptyText: {
     // 空态字号唯一源在 @ihui/shared/ui/model-list-spec(与小程序 popup 变体同档)
     fontSize: MODEL_LIST_EMPTY_FONT_PX,

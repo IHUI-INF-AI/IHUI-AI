@@ -11,6 +11,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { Loader2, Play, FileText, RefreshCw, Search } from 'lucide-react'
 
 import { useTranslations } from 'next-intl'
@@ -132,14 +133,14 @@ export default function DeepResearchPage() {
               className="w-20 rounded-md border bg-background px-2 py-1 text-body"
             />
           </label>
-          <button
+          <Button
             onClick={start}
             disabled={loading || !query.trim()}
             className="inline-flex items-center gap-2 rounded-md bg-cta px-4 py-2 text-body font-medium text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
             {t('start')}
-          </button>
+          </Button>
         </div>
       </div>
 

@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
 import { formatNumber } from '@/lib/date-utils'
+import { TapTarget } from '@ihui/ui-react'
 
 // ────────────────────────────────────────────────────────────────────────────
 // 类型定义(API 返回结构,字段防御性可选)
@@ -372,14 +373,14 @@ function EventFeedTab() {
           ))}
         </div>
         <div className="ml-auto">
-          <button
+          <TapTarget
             type="button"
             onClick={refresh}
             className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-label transition-colors hover:bg-accent"
           >
             <RefreshCw className="h-3 w-3" />
             <span>{t('events.refresh')}</span>
-          </button>
+          </TapTarget>
         </div>
       </div>
 
@@ -457,7 +458,7 @@ function EventFeedTab() {
                     {relativeTime(e.ts)}
                   </span>
                   {e.payload !== null && e.payload !== undefined && (
-                    <button
+                    <TapTarget
                       type="button"
                       onClick={() => setExpanded((p) => ({ ...p, [id]: !p[id] }))}
                       className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent"
@@ -468,7 +469,7 @@ function EventFeedTab() {
                       ) : (
                         <ChevronRight className="h-3.5 w-3.5" />
                       )}
-                    </button>
+                    </TapTarget>
                   )}
                 </div>
                 {isOpen && e.payload !== null && e.payload !== undefined && (
@@ -1070,7 +1071,7 @@ export function OrchestrationHubPanel() {
         {TABS.map((tab) => {
           const active = activeTab === tab.key
           return (
-            <button
+            <TapTarget
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
@@ -1084,7 +1085,7 @@ export function OrchestrationHubPanel() {
             >
               {tab.icon}
               <span>{t(TAB_KEY[tab.key] ?? 'tabs.unknown')}</span>
-            </button>
+            </TapTarget>
           )
         })}
       </nav>

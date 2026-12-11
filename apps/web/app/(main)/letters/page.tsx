@@ -11,7 +11,7 @@ import { Loader2, Mail, MessageSquare, Search } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Card, Input } from '@ihui/ui-react'
+import { Card, Input, TapTarget } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
 
 import { cn } from '@/lib/utils'
@@ -116,7 +116,7 @@ export default function LettersPage() {
                   {members.map((m) => {
                     const active = selectedId === m.counterpartId
                     return (
-                      <button
+                      <TapTarget
                         key={m.counterpartId}
                         type="button"
                         onClick={() => setSelectedId(m.counterpartId)}
@@ -142,7 +142,7 @@ export default function LettersPage() {
                             {m.letter.content}
                           </p>
                         </div>
-                      </button>
+                      </TapTarget>
                     )
                   })}
                 </div>

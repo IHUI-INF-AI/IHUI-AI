@@ -7,12 +7,13 @@ import { Loader2, ListTree, Download } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { SpecPanelApi } from './useSpecPanel'
 import { PRIORITY_BADGE } from './constants'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 export function SpecTasksTab({ p }: { p: SpecPanelApi }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <button
+        <TapTarget
           type="button"
           onClick={p.handleSplitTasks}
           disabled={p.tasksLoading}
@@ -28,16 +29,16 @@ export function SpecTasksTab({ p }: { p: SpecPanelApi }) {
             <ListTree className="h-3 w-3" />
           )}
           <span>{p.tasksLoading ? '拆分中' : '拆分任务'}</span>
-        </button>
+        </TapTarget>
         {p.tasksResult?.tasks.length ? (
-          <button
+          <Button variant="outline"
             type="button"
             onClick={p.handleExportTasks}
-            className="flex shrink-0 whitespace-nowrap h-7 items-center gap-1 rounded-md border border-border bg-background px-3 text-label text-foreground hover:bg-muted/60"
+            className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background px-3 text-label text-foreground hover:bg-muted/60" size="xs"
           >
             <Download className="h-3 w-3" />
             <span>导出到 PROJECT_PLAN</span>
-          </button>
+          </Button>
         ) : null}
         {p.tasksResult?.fallback && (
           <span className="text-label text-amber-600 dark:text-amber-400">降级模式</span>

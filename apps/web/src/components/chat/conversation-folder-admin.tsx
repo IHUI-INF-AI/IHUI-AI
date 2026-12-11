@@ -22,7 +22,7 @@ import { Check, FolderOpen, Loader2, Pencil, Pin, Trash2, X } from 'lucide-react
 import { ORG_FOLDER_MAX_LENGTH } from '@ihui/shared'
 
 import { cn } from '@/lib/utils'
-import { Button, Input } from '@ihui/ui-react'
+import { Button, Input, TapTarget } from '@ihui/ui-react'
 import { useOrgSyncState } from '@/stores/conversation-org'
 import { useAuthStore } from '@/stores/auth'
 import {
@@ -142,7 +142,7 @@ export function ConversationFolderAdmin() {
                     data-testid={`org-admin-rename-input-${f.id}`}
                     className="h-7 min-w-0 flex-1 text-label"
                   />
-                  <button
+                  <TapTarget
                     type="button"
                     aria-label={t('confirmRenameAria')}
                     data-testid={`org-admin-rename-save-${f.id}`}
@@ -150,8 +150,8 @@ export function ConversationFolderAdmin() {
                     className="inline-flex shrink-0 items-center rounded-md p-1 hover:bg-accent"
                   >
                     <Check className="h-3.5 w-3.5" />
-                  </button>
-                  <button
+                  </TapTarget>
+                  <TapTarget
                     type="button"
                     aria-label={t('cancelRenameAria')}
                     data-testid={`org-admin-rename-cancel-${f.id}`}
@@ -159,7 +159,7 @@ export function ConversationFolderAdmin() {
                     className="inline-flex shrink-0 items-center rounded-md p-1 hover:bg-accent"
                   >
                     <X className="h-3.5 w-3.5" />
-                  </button>
+                  </TapTarget>
                 </>
               ) : (
                 <>
@@ -167,7 +167,7 @@ export function ConversationFolderAdmin() {
                   <span className="shrink-0 tabular-nums text-size-caption text-muted-foreground">
                     {t('folderCount', { count: f.conversationCount })}
                   </span>
-                  <button
+                  <TapTarget
                     type="button"
                     aria-label={f.pinned ? t('unpinAria') : t('pinAria')}
                     data-testid={`org-admin-pin-${f.id}`}
@@ -179,8 +179,8 @@ export function ConversationFolderAdmin() {
                     )}
                   >
                     <Pin className="h-3.5 w-3.5" />
-                  </button>
-                  <button
+                  </TapTarget>
+                  <TapTarget
                     type="button"
                     aria-label={t('renameAria')}
                     data-testid={`org-admin-rename-${f.id}`}
@@ -193,8 +193,8 @@ export function ConversationFolderAdmin() {
                     className="inline-flex shrink-0 items-center rounded-md p-1 text-muted-foreground hover:bg-accent"
                   >
                     <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                  <button
+                  </TapTarget>
+                  <TapTarget
                     type="button"
                     aria-label={t('deleteAria')}
                     data-testid={`org-admin-delete-${f.id}`}
@@ -203,7 +203,7 @@ export function ConversationFolderAdmin() {
                     className="inline-flex shrink-0 items-center rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-destructive"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  </TapTarget>
                 </>
               )}
             </li>

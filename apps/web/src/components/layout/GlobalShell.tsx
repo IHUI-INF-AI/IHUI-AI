@@ -258,10 +258,13 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
   // 2026-11-28:总管工作区路由(工作台/智能体/待你确认)进入时,AI 面板自动切到总管形态。
   // 放在 GlobalShell 而不是工作区组件里:GlobalShell 的 effect 一定晚于 store 水合,
   // 不会被 persist 的 merge 覆盖回 false。
+  // 2026-12-11 补:只在 docked 档(≥1280)自动开 —— 手机档(<640)面板是全屏抽屉,
+  // 一开就把 /master 整页盖死(实测 390px 进页只看到面板的「空工作区」,智能体库进不去)。
+  // 窄屏用户点页头「总管对话」自己叫出来,要收起也点得到。
   React.useEffect(() => {
-    if (pathname === '/master' || pathname.startsWith('/master/')) {
-      useAiPanelStore.getState().openMaster()
-    }
+    if (pathname !== '/master' && !pathname.startsWith('/master/')) return
+    if (getPanelBucket(readViewportWidth()) !== 'docked') return
+    useAiPanelStore.getState().openMaster()
   }, [pathname])
   // 2026-11-25:TRAE 同款「AI 一开浏览器小窗自动出现」;基线之外的 Browser Hub
   // 新会话会开原生监看窗。只在 Tauri + 已登录时工作(见 hook 内注释)。

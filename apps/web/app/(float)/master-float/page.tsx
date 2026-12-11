@@ -46,6 +46,19 @@ export default function MasterFloatPage() {
     return subscribeMasterPage((view) => setPageView(view))
   }, [])
 
+  // 悬浮窗就是总管对话本体（2026-12-11）：<640 窗口下全局 AI 面板是全屏抽屉，
+  // 不收起就会把这个 420×640 的悬浮窗整块盖死。水合后主动关，悬浮窗自己说话。
+  useEffect(() => {
+    const closeGlobalPanel = () => {
+      if (useAiPanelStore.getState().open) useAiPanelStore.setState({ open: false })
+    }
+    if (useAiPanelStore.persist.hasHydrated()) {
+      closeGlobalPanel()
+      return
+    }
+    return useAiPanelStore.persist.onFinishHydration(closeGlobalPanel)
+  }, [])
+
   // 把路径翻成人话。记录号单独摆出来 —— 用户要确认的是"总管看的是这一条",
   // 不是"这一类里随便一条"。悬浮窗自己的路由不往上传（那是广播噪音，不是用户的现场）。
   // 主窗口采到快照时优先用快照里的页名/标题/提示 —— 那是它在自己的 DOM 上读的，

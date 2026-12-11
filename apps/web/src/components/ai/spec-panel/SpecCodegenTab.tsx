@@ -7,12 +7,13 @@ import { Loader2, Code2, CheckCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { SpecPanelApi } from './useSpecPanel'
 import { DiffView } from './components'
+import { TapTarget } from '@ihui/ui-react'
 
 export function SpecCodegenTab({ p }: { p: SpecPanelApi }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <button
+        <TapTarget
           type="button"
           onClick={p.handleApply}
           disabled={p.applyLoading}
@@ -28,7 +29,7 @@ export function SpecCodegenTab({ p }: { p: SpecPanelApi }) {
             <Code2 className="h-3 w-3" />
           )}
           <span>{p.applyLoading ? '生成中' : '生成 patch'}</span>
-        </button>
+        </TapTarget>
         {p.applyResult?.patch && (
           <button
             type="button"

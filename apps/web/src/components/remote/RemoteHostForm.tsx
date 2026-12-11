@@ -17,6 +17,7 @@ import * as React from 'react'
 import { Loader2, Server, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { RemoteAuthMethod, RemoteHost } from './remote-hosts'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 export const INPUT_CLS =
   'h-9 w-full rounded-md border border-stroke-field bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none'
@@ -24,7 +25,7 @@ export const INPUT_CLS =
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="font-[weight:inherit] text-label text-muted-foreground">{label}</span>
       {children}
     </label>
   )
@@ -58,18 +59,18 @@ export function RemoteHostForm({
   return (
     <form onSubmit={onSubmit} className="flex w-full max-w-[580px] flex-col gap-3 p-4">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+        <div className="flex items-center gap-2 text-body font-medium text-foreground">
           <Server className="h-4 w-4 text-muted-foreground" />
           新建 SSH 连接
         </div>
-        <button
+        <TapTarget
           type="button"
           className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
           onClick={onClose}
           aria-label="关闭"
         >
           <X className="h-4 w-4" />
-        </button>
+        </TapTarget>
       </div>
 
       <Field label="名称(可留空)">
@@ -124,19 +125,19 @@ export function RemoteHostForm({
             ['linux', 'Linux'],
           ] as const
         ).map(([v, label]) => (
-          <button
+          <TapTarget
             key={v}
             type="button"
             onClick={() => onPatch({ os: v })}
             className={cn(
-              'flex-1 rounded-md px-3 py-1.5 text-xs transition-colors',
+              'font-[weight:inherit] flex-1 rounded-md px-3 py-1.5 text-label transition-colors',
               (draft.os ?? 'windows') === v
                 ? 'bg-background text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {label}
-          </button>
+          </TapTarget>
         ))}
       </div>
 
@@ -148,19 +149,19 @@ export function RemoteHostForm({
             ['privateKey', '私钥正文'],
           ] as const
         ).map(([m, label]) => (
-          <button
+          <TapTarget
             key={m}
             type="button"
             onClick={() => onPatch({ authMethod: m as RemoteAuthMethod })}
             className={cn(
-              'flex-1 rounded-md px-3 py-1.5 text-xs transition-colors',
+              'font-[weight:inherit] flex-1 rounded-md px-3 py-1.5 text-label transition-colors',
               draft.authMethod === m
                 ? 'bg-background text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {label}
-          </button>
+          </TapTarget>
         ))}
       </div>
 
@@ -187,7 +188,7 @@ export function RemoteHostForm({
         <>
           <Field label="私钥(OpenSSH / PEM 原文,只存本机浏览器)">
             <textarea
-              className="min-h-[96px] w-full resize-y rounded-md border border-stroke-field bg-background p-2 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none"
+              className="font-[weight:inherit] min-h-[96px] w-full resize-y rounded-md border border-stroke-field bg-background p-2 font-mono text-label text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none"
               value={draft.privateKey ?? ''}
               onChange={(e) => onPatch({ privateKey: e.target.value })}
               placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
@@ -214,28 +215,29 @@ export function RemoteHostForm({
       </Field>
 
       {errorText && (
-        <div className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
+        <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
           {errorText}
         </div>
       )}
 
       <div className="flex items-center gap-2 pt-1">
-        <button
+        <Button
           type="submit"
           disabled={busy || loading}
-          className="flex items-center gap-1.5 rounded-md bg-cta px-3.5 py-2 text-xs font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="flex items-center gap-1.5 rounded-md bg-cta px-3.5 py-2 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           {busy || loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
           保存并连接
-        </button>
-        <button
+        </Button>
+        <TapTarget
           type="button"
           onClick={onClose}
-          className="rounded-md px-3 py-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="font-[weight:inherit] rounded-md px-3 py-2 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           取消
-        </button>
+        </TapTarget>
       </div>
     </form>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

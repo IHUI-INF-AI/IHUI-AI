@@ -500,6 +500,19 @@ T1 判的是**工作树**(不是 HEAD 面),所以「本轮哪些包真的需要�
 - **面与档位**:默认 HEAD、`--staged` 索引、`--worktree` 人工排查;三者一律按「**逐文件对锚点棘轮**」判——锚点 = 被审面的父面(HEAD 面锚 `HEAD^`,`--staged`/`--worktree` 锚 `HEAD`),只有「该文件现读数 > 锚点读数」才算新增并判红,存量只报数(AGENTS §5/§12e)。`--full` 全量档任意自搓按钮/裸 outline 即红(人工清账用,不进提交链);`--list` 打逐条明细。门体自带 `--self-test`(21 个正反样本,含 5 条棘轮样本与 4 条裸 outline 样本)。现读 `WEB_BUTTON_SINGLE_SOURCE=PASS (新增 0 处;存量 1325 处)` + `FOCUS_BARE_OUTLINE=PASS (新增 0 处;存量 272 处)`。
 - **出口**:`node scripts/check-web-button-single-source.mjs [--staged|--worktree|--full|--list|--self-test]`。提交面编号 `343`,push 面编号 `343p`;应急 `HUSKY_SKIP_WEB_BUTTON_SINGLE_SOURCE=1`。
 - **棘轮判据单源**:`countByFile` / `compareWithAnchor` 唯一实现 = `scripts/lib/ratchet-by-file.mjs`,门 332 与门 343 共用(AGENTS §6,禁止各写一遍)。
+- **存量分档与迁移台账(2026-12-11 现读)**:全部裸 `<button>` 按「可迁移性」归档,可无损迁移的四档已于本日清完,其余由差值棘轮兜住(存量只报数,新增 0 才算绿):
+
+  | 档 | 判据 | 现读 | 处置 |
+  |---|---|---|---|
+  | 无外观可点层 | 命中形状 ≥3 但无常驻底色/描边(仅 `hover:`/`transparent`) | 310 文件 309 覆盖 | ✅ 迁 `<TapTarget>`,只注入焦点环与禁用态 |
+  | 实底 CTA 档 | 常驻 `bg-cta` + `text-cta-foreground` | 59 处 / 47 文件 | ✅ 迁 `<Button>`(default),className 原样保留 |
+  | 描边档 | 静态 className + 整框描边 + 常驻内边距 + 无实底 + `hover:bg-*` | 65 处 / 40 文件 | ✅ 迁 `<Button variant="outline">` |
+  | 墨档主按钮 | 常驻 `bg-primary` + `text-primary-foreground` | 3 处 | ✅ 迁 `<Button>`(default),取值与 cta 全等、语义归位 |
+
+  不迁的四档(登记理由,不属遗漏):① **动态 className**(`cn()`/字符串拼接/模板插值,26 处)——外观在运行时才确定,静态判据不可靠;② **语义色**(`amber/red/sky/rose` 等,19 处)——语义状态按钮(警告/成功/危险态),非通用档,强行归一反而丢信息;③ **形状命中但语义非按钮**(tab 下划线、master 主题色小 chip,3 处);④ **有意不引组件库**(如 `registry-approval-confirm.tsx` 头注写明"避免总管页拖着整套组件图编译",1 处)。
+- **图标按钮两档制(2026-12-11 修订,同日入库)**:`packages/design-tokens/src/icon-button.ts` 的 `ICON_BUTTON_SIZES` = `default` 32×32 / `compact` 24×24(行内紧凑,只用于表格行、嵌套项、密集列表);20px/16px 须收编进这两档、不得新起第三档。判据:现实有 24px 56 处 / 20px 20 处 / 16px 12 处,一刀切 32px 会把紧凑容器整体撑宽(坏影响)。`ui-react` 的 `IconButton` 相应接受 `size?: 'default' | 'compact'`,图标尺寸随档。
+- **同批副作用修复:Button 高度类收口(2026-12-11,门 361 归零)**:上表四档迁移采用「只换标签名、className 原样」策略,`<button>` 上原有的 `h-7/h-8/h-9` 搬到 `<Button>` 上后触发门 361(`check-button-height.mjs`,Button 禁止 className 覆盖高度)。当日 20 处全部收口到 size 档(`h-7→xs` / `h-8→sm` / `h-9→default` 后删除裸类),并在 `realtime-voice-dialog.tsx` 把 72px 圆形语音主钮还原为原生 `<button>`(非标准档,门对原生自绘豁免,行内 `button-exempt` 已登记)。现读门 361 **0 违规**(扫描 3526 个 tsx/jsx)——该门为全量拦截制,归零后任何人新增 `h-*`/`w-*` 覆盖立即红。
+- **沉浸工具条豁免(2026-12-11 登记,复核期限 2027-06-30)**:`apps/web/app/(main)/remote/page.tsx`(58 处)与 `apps/web/src/components/remote/RemoteConsole.tsx`(11 处)属远程控制台专用视觉域——`font-[weight:inherit]` 继承字重、`border-white/30` 半透明白描边、`max-md:` 响应式变体、画布浮层绝对定位,迁入 `Button` 会改变深色沉浸态观感。两文件头已写 `button-exempt` 结构性理由,存量按棘轮只报数。同批复核确认其余存量均属上表「不迁四档」或其邻近形态(如 `model-pricing-console` 15 处的 `hover:bg-muted` 与 `outline` 档默认 `hover:bg-accent` 语义不同,`skill-library`/`gen-app/settings`/`ai-revision-panel` 同类),无批量可无损迁移项。
 
 
 ### 第 302/302p 项 check-cross-end-parity-drift.mjs(漂移回归棘轮,G-04 已闭环)

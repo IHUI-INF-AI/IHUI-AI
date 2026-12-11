@@ -727,7 +727,13 @@ export async function selectChannelCandidates(
   // 现改为两级匹配:①整名大小写不敏感 ②裸名(剥 vendor 前缀)大小写不敏感。
   // 客户端无论传哪种写法,都归到号池里真实存在的那几条配置,再由下面的
   // 候选排序做渠道切换。
-  const wanted = model.trim().toLowerCase()
+  // 客户端可能带 vendor 前缀(zhipu/glm-4-flash),库里的裸名不带 —— 先剥成裸名再比。
+  // 与 relay-upstream-forwarder 的 stripLiteLLMModelPrefix 同口径:凡是「前缀/裸名」
+  // 两种写法都合法的模型,这里必须能同时命中,否则候选直接落 0、静默回落 ai-service。
+  const rawWanted = model.trim().toLowerCase()
+  const wanted = rawWanted.includes('/')
+    ? rawWanted.slice(rawWanted.lastIndexOf('/') + 1)
+    : rawWanted
   const modelRows = await dbRead
     .select({
       configId: aiModelConfigModels.configId,
@@ -878,8 +884,12 @@ export async function selectChannelCandidates(
     const override = meta['baseUrl']
     const baseUrl =
       typeof override === 'string' && override.trim() !== '' ? override.trim() : cfg.baseUrl
-    return { baseUrl, configId: cfg.id, providerCode: keyData.providerCode,
-      upstreamModel: modelIdByConfig.get(cfg.id) ?? model }
+    return {
+      baseUrl,
+      configId: cfg.id,
+      providerCode: keyData.providerCode,
+      upstreamModel: modelIdByConfig.get(cfg.id) ?? model,
+    }
   }
 
   let decryptFailures = 0

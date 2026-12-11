@@ -7,6 +7,7 @@ import { Loader2, Workflow, History, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { SpecPanelApi } from './useSpecPanel'
 import { STAGE_STATUS_BADGE } from './constants'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
   const { t } = p
@@ -17,7 +18,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <TapTarget
           type="button"
           onClick={p.handleRunPipeline}
           disabled={p.pipelineLoading || !p.result?.spec}
@@ -33,7 +34,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
             <Workflow className="h-3 w-3" />
           )}
           <span>{p.pipelineLoading ? '执行中' : '启动全流程'}</span>
-        </button>
+        </TapTarget>
         <label className="flex items-center gap-1 text-label text-muted-foreground">
           <input
             type="checkbox"
@@ -50,24 +51,24 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
           placeholder="pipeline ID(查询用)"
           className="h-7 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-foreground/20 focus:outline-none"
         />
-        <button
+        <Button variant="outline"
           type="button"
           onClick={p.handleRefreshPipelineStatus}
-          className="flex shrink-0 whitespace-nowrap h-7 items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-foreground hover:bg-muted/60"
+          className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-foreground hover:bg-muted/60" size="xs"
         >
           <History className="h-3 w-3" />
           <span>刷新状态</span>
-        </button>
+        </Button>
         {(p.pipelineResult?.backupDir || p.pipelineStatus?.backupDir) && (
-          <button
+          <Button variant="outline"
             type="button"
             onClick={p.handleRollback}
             disabled={p.pipelineLoading}
-            className="flex shrink-0 whitespace-nowrap h-7 items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-red-600 hover:bg-red-500/10 disabled:opacity-60"
+            className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-red-600 hover:bg-red-500/10 disabled:opacity-60" size="xs"
           >
             <RotateCcw className="h-3 w-3" />
             <span>回滚</span>
-          </button>
+          </Button>
         )}
       </div>
       {/* 5 阶段进度条 */}

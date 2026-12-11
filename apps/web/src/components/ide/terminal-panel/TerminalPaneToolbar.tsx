@@ -7,6 +7,7 @@ import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import type { TerminalSplitDirection } from '@/stores/terminal'
 import { Sparkles, Columns2, Rows2, X, Moon, Sun } from 'lucide-react'
+import { TapTarget } from '@ihui/ui-react'
 
 interface TerminalPaneToolbarProps {
   isActive: boolean
@@ -42,7 +43,7 @@ export function TerminalPaneToolbar({
           <Tooltip
             content={t(terminalDark ? 'terminalPanel.switchToLight' : 'terminalPanel.switchToDark')}
           >
-            <button
+            <TapTarget
               type="button"
               data-testid="terminal-toggle-theme"
               className="flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
@@ -52,13 +53,13 @@ export function TerminalPaneToolbar({
               )}
             >
               {terminalDark ? <Sun className="h-3 w-3" /> : <Moon className="h-3 w-3" />}
-            </button>
+            </TapTarget>
           </Tooltip>
         )}
         {/* AI 建议按钮(2026-07-23 立,仅活跃 pane 显示) */}
         {isActive && (
           <Tooltip content={t('terminalPanel.aiSuggestTitle')}>
-            <button
+            <TapTarget
               type="button"
               className={cn(
                 'flex h-5 w-5 items-center justify-center rounded-md transition-colors',
@@ -70,39 +71,39 @@ export function TerminalPaneToolbar({
               aria-label={t('terminalPanel.aiSuggestTitle')}
             >
               <Sparkles className="h-3 w-3" />
-            </button>
+            </TapTarget>
           </Tooltip>
         )}
         <Tooltip content={t('terminalPanel.splitVerticalTitle')}>
-          <button
+          <TapTarget
             type="button"
             className="flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={() => onSplitRequest('vertical')}
             aria-label={t('terminalPanel.splitVerticalAria')}
           >
             <Columns2 className="h-3 w-3" />
-          </button>
+          </TapTarget>
         </Tooltip>
         <Tooltip content={t('terminalPanel.splitHorizontalTitle')}>
-          <button
+          <TapTarget
             type="button"
             className="flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={() => onSplitRequest('horizontal')}
             aria-label={t('terminalPanel.splitHorizontalAria')}
           >
             <Rows2 className="h-3 w-3" />
-          </button>
+          </TapTarget>
         </Tooltip>
         {canClosePane && (
           <Tooltip content={t('terminalPanel.closePane')}>
-            <button
+            <TapTarget
               type="button"
               className="flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/15 hover:text-destructive"
               onClick={onClosePane}
               aria-label={t('terminalPanel.closePane')}
             >
               <X className="h-3 w-3" />
-            </button>
+            </TapTarget>
           </Tooltip>
         )}
       </div>

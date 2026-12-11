@@ -45,6 +45,7 @@ import {
   type InlineSegments,
 } from '@/lib/document-revision'
 import type { DiffHunk, HunkDiff } from '@/lib/hunk-diff'
+import { Button, TapTarget } from '@ihui/ui-react'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024
@@ -492,14 +493,14 @@ export function AiRevisionPanel({
           </div>
         </div>
         {onClose ? (
-          <button
+          <TapTarget
             type="button"
             className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label={t('reviseClose')}
             onClick={onClose}
           >
             <X className="h-3.5 w-3.5" />
-          </button>
+          </TapTarget>
         ) : null}
       </header>
 
@@ -563,13 +564,13 @@ export function AiRevisionPanel({
             {running ? t('reviseRunning') : result ? t('reviseRegenerate') : t('reviseRun')}
           </button>
           {running ? (
-            <button
+            <Button variant="outline"
               type="button"
               onClick={stop}
               className="rounded-md border border-stroke-default px-2.5 py-1.5 text-size-caption text-muted-foreground hover:bg-muted"
             >
               {t('reviseStop')}
-            </button>
+            </Button>
           ) : null}
           <span className="text-size-caption text-muted-foreground">{t('reviseLimit')}</span>
         </div>
@@ -578,13 +579,13 @@ export function AiRevisionPanel({
       {error ? (
         <div className="font-[weight:inherit] m-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-label text-destructive">
           <p>{error}</p>
-          <button
+          <Button variant="outline"
             type="button"
             className="mt-2 rounded-md border border-destructive/30 px-2 py-1 text-size-caption hover:bg-destructive/10"
             onClick={() => void run()}
           >
             {t('retry')}
-          </button>
+          </Button>
         </div>
       ) : null}
 
@@ -625,7 +626,7 @@ export function AiRevisionPanel({
             ) : null}
             {totalHunks > 0 ? (
               <span className="ml-auto flex items-center gap-0.5 text-muted-foreground">
-                <button
+                <TapTarget
                   type="button"
                   aria-label={t('revisePrevHunk')}
                   disabled={activeHunkIndex <= 0}
@@ -633,14 +634,14 @@ export function AiRevisionPanel({
                   className="rounded p-0.5 hover:bg-muted disabled:opacity-30"
                 >
                   <ChevronUp className="h-3 w-3" />
-                </button>
+                </TapTarget>
                 <span data-testid="revision-hunk-position" className="tabular-nums">
                   {t('reviseHunkPosition', {
                     current: Math.min(activeHunkIndex, totalHunks - 1) + 1,
                     total: totalHunks,
                   })}
                 </span>
-                <button
+                <TapTarget
                   type="button"
                   aria-label={t('reviseNextHunk')}
                   disabled={activeHunkIndex >= totalHunks - 1}
@@ -648,11 +649,11 @@ export function AiRevisionPanel({
                   className="rounded p-0.5 hover:bg-muted disabled:opacity-30"
                 >
                   <ChevronDown className="h-3 w-3" />
-                </button>
+                </TapTarget>
               </span>
             ) : null}
             <div className="flex items-center gap-1 rounded-full border p-0.5">
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => setViewMode('split')}
                 aria-pressed={viewMode === 'split'}
@@ -663,8 +664,8 @@ export function AiRevisionPanel({
               >
                 <Columns2 className="h-3 w-3" />
                 {t('reviseViewSplit')}
-              </button>
-              <button
+              </TapTarget>
+              <TapTarget
                 type="button"
                 onClick={() => setViewMode('unified')}
                 aria-pressed={viewMode === 'unified'}
@@ -675,7 +676,7 @@ export function AiRevisionPanel({
               >
                 <Rows2 className="h-3 w-3" />
                 {t('reviseViewUnified')}
-              </button>
+              </TapTarget>
             </div>
           </div>
 
@@ -848,13 +849,13 @@ export function AiRevisionPanel({
               {copied ? t('reviseCopied') : t('reviseCopy')}
             </button>
             {result && mergedText ? (
-              <button
+              <Button variant="outline"
                 type="button"
                 onClick={continueRevision}
                 className="rounded-md border border-violet-300/70 px-2.5 py-1 text-size-caption text-violet-700 hover:bg-violet-50 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
               >
                 {t('reviseContinue')}
-              </button>
+              </Button>
             ) : null}
             {totalHunks > 0 ? (
               <button

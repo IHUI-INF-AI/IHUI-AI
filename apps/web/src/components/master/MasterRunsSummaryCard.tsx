@@ -14,6 +14,7 @@
 
 import { useEffect, useState } from 'react'
 import { masterApi } from './master-api'
+import { TapTarget } from '@ihui/ui-react'
 
 interface RunsSummaryMode {
   mode: string
@@ -127,7 +128,7 @@ export function MasterRunsSummaryCard({
         <div className="flex items-center gap-2">
           <div className="flex rounded-md border border-master-line bg-master-surface p-0.5">
             {WINDOW_CHOICES.map((choice) => (
-              <button
+              <TapTarget
                 key={choice}
                 type="button"
                 onClick={() => setDays(choice)}
@@ -139,7 +140,7 @@ export function MasterRunsSummaryCard({
                 }`}
               >
                 {choice} 天
-              </button>
+              </TapTarget>
             ))}
           </div>
           <p className="text-size-badge text-master-ink-subtle">

@@ -7,7 +7,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { Plus, FileText } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { usePlanStore } from '@/lib/plan-store'
 import { PlanCard } from '@/components/plan/PlanCard'
@@ -64,7 +64,7 @@ export default function PlanListPage() {
           const count =
             f.value === 'all' ? plans.length : plans.filter((p) => p.status === f.value).length
           return (
-            <button
+            <TapTarget
               key={f.value}
               type="button"
               onClick={() => setFilter(f.value)}
@@ -77,7 +77,7 @@ export default function PlanListPage() {
             >
               {f.label}
               <span className="ml-1.5 text-label opacity-70 tabular-nums">{count}</span>
-            </button>
+            </TapTarget>
           )
         })}
       </div>

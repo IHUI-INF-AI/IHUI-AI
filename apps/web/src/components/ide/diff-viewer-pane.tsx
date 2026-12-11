@@ -48,6 +48,7 @@ import {
   RotateCcw,
   GitMerge,
 } from 'lucide-react'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * 缓存的 diff 内容条目。G-814423:除了内容本身,必须带上**每侧是否真的读到**的标志 ——
@@ -495,7 +496,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
           <span>{t('diffReview.hideGenerated')}</span>
         </label>
         {/* V3 #66:三方合并入口(与 unified/split 档位正交:它换的是"内容来源",不是排版) */}
-        <button
+        <TapTarget
           type="button"
           onClick={() => {
             setThreeWayOpen(!threeWayOpen)
@@ -513,7 +514,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
         >
           <GitMerge className="h-3 w-3" aria-hidden />
           <span>{t('diffViewer.threeWayView')}</span>
-        </button>
+        </TapTarget>
         {threeWayOpen && threeWayContents && (
           <span
             className="shrink-0 text-size-badge text-muted-foreground"
@@ -550,7 +551,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
             </span>
           </a>
         )}
-        <button
+        <TapTarget
           type="button"
           onClick={() => void handleCopyGitApply()}
           disabled={exporting || diffFiles.length === 0}
@@ -563,7 +564,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
             <Copy className="h-3 w-3" aria-hidden />
           )}
           <span>{t('diffReview.copyGitApply')}</span>
-        </button>
+        </TapTarget>
       </div>
       <div className="flex min-h-0 flex-1">
         {showList && (
@@ -585,7 +586,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
         )}
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <div className="flex items-center gap-1 px-2 py-1 text-label">
-            <button
+            <TapTarget
               onClick={() => setShowFileList(!showFileList)}
               className="flex items-center rounded-md p-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             >
@@ -594,37 +595,37 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
               ) : (
                 <ChevronRight className="h-3 w-3" />
               )}
-            </button>
+            </TapTarget>
             <span className="truncate text-muted-foreground">
               {activeDiff?.filename ?? t('diffViewer.selectFile')}
             </span>
             {activeDiff && (
               <div className="flex items-center gap-0.5">
-                <button
+                <TapTarget
                   onClick={goPrev}
                   disabled={activeIdx <= 0}
                   className="rounded-md p-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground disabled:opacity-30"
                 >
                   <ChevronUp className="h-3 w-3" />
-                </button>
-                <button
+                </TapTarget>
+                <TapTarget
                   onClick={goNext}
                   disabled={activeIdx >= diffFiles.length - 1}
                   className="rounded-md p-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground disabled:opacity-30"
                 >
                   <ChevronDown className="h-3 w-3" />
-                </button>
+                </TapTarget>
                 <span className="text-muted-foreground">
                   {activeIdx + 1}/{diffFiles.length}
                 </span>
               </div>
             )}
-            <button
+            <TapTarget
               onClick={() => setIsFullscreen(!isFullscreen)}
               className="ml-auto rounded-md p-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             >
               {isFullscreen ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
-            </button>
+            </TapTarget>
           </div>
           {effectiveDiff && <ChangeSummary file={effectiveDiff} />}
           {/* D98③:内容加载失败可读横幅(首次失败给原因 + 重试;超限给终态)。
@@ -641,7 +642,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
                   ? t('diffReview.loadFailedAfterRetrying')
                   : t('diffReview.fullContentLoadFailed')}
               </span>
-              <button
+              <TapTarget
                 type="button"
                 onClick={handleRetryLoad}
                 className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-red-500/15"
@@ -649,7 +650,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
               >
                 <RotateCcw className="h-3 w-3" aria-hidden />
                 <span>{t('diffReview.retry')}</span>
-              </button>
+              </TapTarget>
             </div>
           )}
           <div className="flex-1 overflow-auto">

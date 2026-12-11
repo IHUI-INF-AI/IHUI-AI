@@ -8,7 +8,7 @@ import * as React from 'react'
 import { CornerDownLeft, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 interface DiffCommentPanelProps {
   /** 被评论文件路径(与 diffInfo.file_path 一致) */
@@ -90,7 +90,7 @@ export function DiffCommentPanel({
         data-testid="diff-comment-input"
       />
       <div className="flex items-center gap-1.5">
-        <button
+        <Button
           type="button"
           onClick={handleSubmit}
           disabled={!canSubmit}
@@ -99,7 +99,7 @@ export function DiffCommentPanel({
         >
           <CornerDownLeft className="h-2.5 w-2.5" />
           <span>{t('diffComment.submit')}</span>
-        </button>
+        </Button>
         <span className="text-size-badge text-muted-foreground/60">{t('diffComment.hint')}</span>
       </div>
 

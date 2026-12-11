@@ -24,6 +24,7 @@
 import { tokens } from '../theme/active-tokens'
 import { formatDate } from '@ihui/shared/utils/date-utils'
 import { CategoryMenu } from '@ihui/rn-app'
+import Empty from './common/Empty'
 import { useI18n, t as tStatic } from '../i18n'
 import { FileText, Image as ImageIcon, Library, Music, Video, X } from 'lucide-react-native'
 import {
@@ -310,10 +311,14 @@ export default function MaterialList({
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           !loading ? (
-            <View style={styles.empty}>
-              <Library size={32} color={tokens.text.secondary} strokeWidth={1.5} />
-              <Text style={styles.emptyText}>{emptyText}</Text>
-            </View>
+            <Empty
+              bare
+              bareSize="body"
+              bareTone="medium"
+              barePadding="3xl"
+              icon={<Library size={32} color={tokens.text.secondary} strokeWidth={1.5} />}
+              text={emptyText}
+            />
           ) : null
         }
         ListFooterComponent={footer}
@@ -410,16 +415,6 @@ const styles = StyleSheet.create({
   thumbPlaceholder: {
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  empty: {
-    paddingVertical: rnSpacing['3xl'],
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: rnSpacing.sm,
-  },
-  emptyText: {
-    fontSize: rnType.body.size,
-    color: tokens.text.medium,
   },
   footer: {
     paddingVertical: rnSpacing['sm-loose'],

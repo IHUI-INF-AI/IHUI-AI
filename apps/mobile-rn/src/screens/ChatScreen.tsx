@@ -38,7 +38,6 @@ import { useAudioPlayer } from '@/platform/audio'
 import * as DocumentPicker from '@/platform/document-picker'
 import { File, Paths } from '@/platform/fs'
 import {
-  ActivityIndicator,
   Image,
   Keyboard,
   KeyboardAvoidingView,
@@ -320,7 +319,7 @@ import {
   RN_FONT_FAMILIES,
 } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { useHostPorts } from '../host/use-host-ports'
 
 // ── 类型定义(强类型,禁用 any) ──
@@ -4262,7 +4261,7 @@ export function ChatScreen() {
             </View>
             <View style={styles.detailDialogBody}>
               {materialDetailLoading ? (
-                <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                <Loading size={20} color={tokens.brand.DEFAULT} />
               ) : materialDetailError ? (
                 <View style={styles.detailDialogErrorWrap}>
                   <Text style={styles.detailDialogErrorText}>{materialDetailError}</Text>
@@ -4405,6 +4404,7 @@ export function ChatScreen() {
               </Tappable>
             </View>
             <View style={styles.urlInputBody}>
+              {/* input-exempt: 聊天屏输入行(外层容器含清除钮,描边归属随输入行族一并收编) */}
               <TextInput
                 style={styles.urlInputField}
                 value={urlInputValue}
@@ -4712,6 +4712,7 @@ export function ChatScreen() {
               <X size={rnGeometry.glyphMd} color={tokens.text.primary} />
             </Tappable>
           </View>
+          {/* input-exempt: 聊天主输入框(multiline + 附件/提及按钮),TextField 是单行件 */}
           <TextInput
             style={styles.fangdaInput}
             value={prompt}

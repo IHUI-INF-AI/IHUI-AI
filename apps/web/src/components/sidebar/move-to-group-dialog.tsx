@@ -17,15 +17,7 @@ import { normalizeOrgName, ORG_FOLDER_MAX_LENGTH } from '@ihui/shared'
 
 import { cn } from '@/lib/utils'
 import { PinToggleIcon } from '@/components/common/pin-toggle-icon'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Input,
-} from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, TapTarget } from '@ihui/ui-react'
 
 export interface MoveToGroupDialogProps {
   open: boolean
@@ -114,7 +106,7 @@ export function MoveToGroupDialog({
                   )}
                   <span className="min-w-0 truncate">{folder}</span>
                 </button>
-                <button
+                <TapTarget
                   type="button"
                   aria-label={pinned ? t('groupUnpin') : t('groupPin')}
                   aria-pressed={pinned}
@@ -128,7 +120,7 @@ export function MoveToGroupDialog({
                 >
                   {/** 状态式图标:已置顶=实心图钉,未置顶=划掉图钉(2026-11-21) */}
                   <PinToggleIcon pressed={pinned} className="h-3 w-3" />
-                </button>
+                </TapTarget>
               </div>
             )
           })}

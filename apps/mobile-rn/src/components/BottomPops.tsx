@@ -102,18 +102,22 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
     if (visible) {
       setRendered(true)
       // 下一帧触发滑入(.vue 用 $nextTick + setTimeout 20ms)
+      // 2026-12-11 真机缺陷修复:translateY 曾用 useNativeDriver:true —— 原生层驱动
+      // transform 时不会把新的布局位置回写给 hit-test,sheet 滑到 0 之后触摸命中盒
+      // 仍停在屏外,面板里的「拍照/相册/X」点下去全部穿透到下层 window(实测:点相册
+      // 落到 TabBar 的「社区」、点 X 落到「我的」)。改为 JS 驱动,命中盒随动画同步。
       Animated.parallel([
         Animated.timing(translateY, {
           toValue: 0,
           duration: ANIM_DURATION_MS,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          useNativeDriver: false,
         }),
         Animated.timing(maskOpacity, {
           toValue: 1,
           duration: ANIM_DURATION_MS,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          useNativeDriver: false,
         }),
       ]).start()
     } else if (rendered) {
@@ -123,13 +127,13 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
           toValue: hiddenOffsetRef.current,
           duration: ANIM_DURATION_MS,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          useNativeDriver: false,
         }),
         Animated.timing(maskOpacity, {
           toValue: 0,
           duration: ANIM_DURATION_MS,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          useNativeDriver: false,
         }),
       ]).start(() => setRendered(false))
     }
@@ -149,13 +153,13 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
               toValue: hiddenOffsetRef.current,
               duration: ANIM_DURATION_MS,
               easing: Easing.inOut(Easing.ease),
-              useNativeDriver: true,
+              useNativeDriver: false,
             }),
             Animated.timing(maskOpacity, {
               toValue: 0,
               duration: ANIM_DURATION_MS,
               easing: Easing.inOut(Easing.ease),
-              useNativeDriver: true,
+              useNativeDriver: false,
             }),
           ]).start(() => {
             setRendered(false)
@@ -164,7 +168,7 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
         } else {
           Animated.spring(translateY, {
             toValue: 0,
-            useNativeDriver: true,
+            useNativeDriver: false,
             tension: 80,
             friction: 10,
           }).start()
@@ -173,7 +177,7 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
       onPanResponderTerminate: () => {
         Animated.spring(translateY, {
           toValue: 0,
-          useNativeDriver: true,
+          useNativeDriver: false,
         }).start()
       },
     }),
@@ -302,8 +306,18 @@ export function appAlert(title: string, message?: string, buttons?: AppConfirmBu
 
 export function AppConfirmHost() {
   const [spec, setSpec] = useState<AppConfirmSpec | null>(confirmSpec)
+  // 2026-12-11 真机缺陷(「弹层里再弹提示 → 按钮点不动」的通用根因):
+  // Android 上每个 RN Modal 各占一个独立 Window,层级按创建顺序排 ——
+  // 业务 Modal(隐私政策/抽屉/底部弹层)先打开时,本确认层后开也拿不到最上层
+  // Window(实测:隐私政策页点「不同意」弹出的提示可从卡片下缘看到,但触摸被
+  // 上层 Modal 的遮罩吃掉,只有系统返回键有效)。每次唤醒换一次 key 强制重建
+  // Modal,使本层永远成为「最新创建」的 Window,从而压在任何已打开弹层之上。
+  const [seq, setSeq] = useState(0)
   useEffect(() => {
-    const listener = (): void => setSpec(confirmSpec)
+    const listener = (): void => {
+      setSpec(confirmSpec)
+      setSeq((s) => s + 1)
+    }
     confirmListeners.push(listener)
     return () => {
       confirmListeners = confirmListeners.filter((l) => l !== listener)
@@ -324,7 +338,7 @@ export function AppConfirmHost() {
   }
 
   return (
-    <BottomPops visible={spec !== null} onClose={close} title={spec?.title ?? ''}>
+    <BottomPops key={seq} visible={spec !== null} onClose={close} title={spec?.title ?? ''}>
       {spec?.message ? <Text style={styles.confirmMessage}>{spec.message}</Text> : null}
       <View style={styles.confirmActions}>
         {btns.map((btn, i) => {

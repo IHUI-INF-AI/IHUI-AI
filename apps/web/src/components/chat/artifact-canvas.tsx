@@ -22,6 +22,7 @@ import {
   assistantTurnOf,
 } from '@/components/media/artifact-turn-badge'
 import { CanvasVersionMenu } from './canvas-overlay'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /**
  * Artifact 产物对象(工具执行产物,如 html / css / js 代码或图表产物)。
@@ -198,24 +199,24 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
         <div className="flex items-center gap-0.5">
           {canPreviewEff && <CanvasVersionMenu versions={versions} onRevert={handleRevert} />}
           <Tooltip content={copyLabel}>
-            <button
+            <TapTarget
               type="button"
               onClick={handleCopy}
               aria-label={copyLabel}
               className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground"
             >
               <Copy className="h-3.5 w-3.5" />
-            </button>
+            </TapTarget>
           </Tooltip>
           <Tooltip content={t('canvasFullscreen')}>
-            <button
+            <TapTarget
               type="button"
               onClick={openInCanvas}
               aria-label={t('canvasFullscreen')}
               className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground"
             >
               <Maximize2 className="h-3.5 w-3.5" />
-            </button>
+            </TapTarget>
           </Tooltip>
         </div>
       </div>
@@ -241,14 +242,14 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
       ) : (
         <div>
           <div className="flex items-center justify-end gap-2 bg-muted/30 px-2 py-1">
-            <button
+            <Button
               type="button"
               onClick={applyEdit}
               disabled={!dirty}
               className="rounded-md bg-cta px-2 py-0.5 text-size-badge text-cta-foreground disabled:opacity-40"
             >
               {t('canvasApplyRefresh')}
-            </button>
+            </Button>
           </div>
           <textarea
             value={draft}
@@ -274,7 +275,7 @@ interface ArtifactTabButtonProps {
 
 function ArtifactTabButton({ active, onClick, icon, label }: ArtifactTabButtonProps) {
   return (
-    <button
+    <TapTarget
       type="button"
       onClick={onClick}
       aria-pressed={active}
@@ -285,7 +286,7 @@ function ArtifactTabButton({ active, onClick, icon, label }: ArtifactTabButtonPr
     >
       {icon}
       <CenteredText>{label}</CenteredText>
-    </button>
+    </TapTarget>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

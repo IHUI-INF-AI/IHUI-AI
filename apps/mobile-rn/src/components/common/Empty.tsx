@@ -28,8 +28,11 @@ import { useI18n } from '../../i18n'
 
 export interface EmptyProps {
   text?: string
-  /** emoji 字符、图片 URL(http/https 开头)或 lucide 图标组件 */
-  icon?: string | LucideIcon
+  /**
+   * emoji 字符、图片 URL(http/https 开头)、lucide 图标组件,或**已渲染好的图标节点**。
+   * 最后一档是给极简档(bare + 图标)用的:调用方要保住原尺寸/色/线宽时直接给节点。
+   */
+  icon?: string | LucideIcon | React.ReactNode
   actionText?: string
   onAction?: () => void
   /** 紧凑档:列表格 / 面板内用(不占满屏、密度低一档)。整屏空态不要传。 */
@@ -39,10 +42,12 @@ export interface EmptyProps {
   /** 极简档三轴受控档(见共享层 EmptyStateProps:字号/色调/上下留白);不传即默认档。 */
   bareSize?: 'caption' | 'bodySm' | 'body' | 'label'
   bareTone?: 'medium' | 'secondary'
-  barePadding?: 'none' | 'lg' | 'xl' | '2xl' | '3xl' | '5xl'
+  barePadding?: 'none' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl'
 }
 
 const DEFAULT_ICON = PackageOpen
+/** 极简档裸图标档的图标边长:端内这一形态的三处原本都是 32 */
+const EMPTY_BARE_ICON_SIZE = 32
 
 function isUrl(value: string): boolean {
   return value.startsWith('http://') || value.startsWith('https://')
@@ -50,7 +55,7 @@ function isUrl(value: string): boolean {
 
 export default function Empty({
   text: textProp,
-  icon = DEFAULT_ICON,
+  icon,
   actionText,
   onAction,
   dense = false,
@@ -62,11 +67,22 @@ export default function Empty({
   const { t } = useI18n()
   const text = textProp ?? t('common.empty')
 
-  // 极简档不画图标:跳过 icon 解析,直接交给共享层一行文字分支
+  // 极简档:默认不画图标。显式给了图标节点才走「裸图标 + 一行文字」那一支
+  // (字符串形态的 emoji/URL 在极简档下不收 —— 尺寸没有统一档,给了会各屏各样)。
   if (bare) {
+    let bareIcon: React.ReactNode
+    if (icon !== undefined && typeof icon !== 'string') {
+      if (typeof icon === 'function') {
+        const IconNode = icon as LucideIcon
+        bareIcon = <IconNode size={EMPTY_BARE_ICON_SIZE} color={tokens.text.secondary} />
+      } else {
+        bareIcon = icon as React.ReactNode
+      }
+    }
     return (
       <EmptyState
         title={text}
+        icon={bareIcon}
         bare
         bareSize={bareSize}
         bareTone={bareTone}
@@ -75,16 +91,17 @@ export default function Empty({
     )
   }
 
+  const resolvedIcon = icon ?? DEFAULT_ICON
   let glyph: string | undefined
   let iconNode: React.ReactNode
-  if (typeof icon === 'string') {
-    if (isUrl(icon)) {
-      iconNode = <Image source={{ uri: icon }} style={styles.image} resizeMode="contain" />
+  if (typeof resolvedIcon === 'string') {
+    if (isUrl(resolvedIcon)) {
+      iconNode = <Image source={{ uri: resolvedIcon }} style={styles.image} resizeMode="contain" />
     } else {
-      glyph = icon
+      glyph = resolvedIcon
     }
   } else {
-    const IconNode = icon
+    const IconNode = resolvedIcon as LucideIcon
     iconNode = <IconNode size={40} color={tokens.text.secondary} />
   }
 

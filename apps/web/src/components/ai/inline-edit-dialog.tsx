@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, X, Loader2, Sparkles, AlertCircle } from 'lucide-react'
-import { CloseButton } from '@ihui/ui-react'
+import { Button, CloseButton, TapTarget } from '@ihui/ui-react'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { useInlineEditStore } from '@/stores/inline-edit'
 import { useInlineEdit } from '@/hooks/use-inline-edit'
@@ -107,7 +107,7 @@ export function InlineEditDialog() {
           className="min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-muted-foreground/60 disabled:opacity-60"
         />
         {isStreaming ? (
-          <button
+          <TapTarget
             onClick={() => {
               closeInlineEdit()
             }}
@@ -115,7 +115,7 @@ export function InlineEditDialog() {
             aria-label={t('stopAriaLabel')}
           >
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          </button>
+          </TapTarget>
         ) : (
           <CloseButton onClick={() => closeInlineEdit()} aria-label={t('closeAriaLabel')} />
         )}
@@ -153,20 +153,20 @@ export function InlineEditDialog() {
         <div className="flex items-center justify-between gap-2">
           <span className="text-size-badge text-muted-foreground/70">{t('followUpHint')}</span>
           <div className="flex items-center gap-1">
-            <button
+            <Button variant="outline"
               onClick={rejectPatch}
               className="flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <X className="h-3 w-3" />
               <span>{t('reject')}</span>
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={acceptPatch}
               className="flex items-center gap-1 rounded-md bg-cta px-2 py-1 text-label text-cta-foreground hover:bg-cta/90"
             >
               <Check className="h-3 w-3" />
               <span>{t('accept')}</span>
-            </button>
+            </Button>
           </div>
         </div>
       )}

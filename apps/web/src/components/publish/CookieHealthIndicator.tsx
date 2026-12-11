@@ -28,6 +28,7 @@ import {
 } from '@ihui/api-client'
 import { Tooltip } from '@/components/feedback'
 import { useToast } from '@/hooks/use-toast'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * 展示形态:
@@ -175,7 +176,7 @@ export function CookieHealthIndicator({
       )}
       {showButton && (
         <Tooltip content={t('cookieHealth.refresh')}>
-          <button
+          <TapTarget
             type="button"
             onClick={handleRefresh}
             disabled={refreshing}
@@ -190,7 +191,7 @@ export function CookieHealthIndicator({
             ) : (
               <RefreshCw className="h-2.5 w-2.5" />
             )}
-          </button>
+          </TapTarget>
         </Tooltip>
       )}
 

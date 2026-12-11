@@ -21,6 +21,7 @@
  * 所有动画都跟随同一个 level 变量,不会各演各的。
  */
 import * as React from 'react'
+
 import { createPortal } from 'react-dom'
 import { AudioLines, Mic, Square, X } from 'lucide-react'
 import { useRealtimeVoice, type RealtimeVoiceState } from '@/hooks/use-realtime-voice'
@@ -327,6 +328,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
             aria-hidden
             className="pointer-events-none absolute -inset-2 rounded-full bg-cta/5"
           />
+          {/* button-exempt: 72px 圆形语音主钮，非标准按钮档，走原生 button（门 361 对原生自绘豁免） */}
           <button
             type="button"
             aria-label={active ? '结束对话' : '开始对话'}

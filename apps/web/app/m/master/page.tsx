@@ -34,6 +34,14 @@ export default function MobileMasterPage() {
     return useAiPanelStore.persist.onFinishHydration(() => setHydrated(true))
   }, [])
 
+  // 这一页本身就是总管对话：水合完把全局面板收起来。手机档（<640）面板是全屏抽屉，
+  // 不收起会把整页盖住 —— 实测 390px 打开 /m/master 只看到面板的「空工作区」，
+  // 页面自己的标题和对话区完全进不去。放在水合之后，免得被 persist 的 open:true 盖回来。
+  useEffect(() => {
+    if (!hydrated) return
+    if (useAiPanelStore.getState().open) useAiPanelStore.setState({ open: false })
+  }, [hydrated])
+
   return (
     <div className="flex h-[100dvh] flex-col bg-[#f7f4ee]">
       <header className="flex shrink-0 items-center gap-2 bg-[#fbf9f4] px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">

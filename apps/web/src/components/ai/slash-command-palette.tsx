@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, Sparkles, Loader2, Target, Zap, Lock, FileText, Wrench } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { IconButton, SearchInput } from '@ihui/ui-react'
+import { IconButton, SearchInput, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 // 2026-09-15 治理:定位/portal/Escape/外点关闭统一收敛到 PortalPanel(全项目浮层一套逻辑)
@@ -335,7 +335,7 @@ export function SlashCommandPalette({
             argSuggestions.map((suggestion, idx) => {
               const isActive = idx === activeIndex
               return (
-                <button
+                <TapTarget
                   key={suggestion.insertText}
                   type="button"
                   data-cmd-idx={idx}
@@ -370,7 +370,7 @@ export function SlashCommandPalette({
                       </span>
                     )}
                   </div>
-                </button>
+                </TapTarget>
               )
             })
           )
@@ -401,7 +401,7 @@ export function SlashCommandPalette({
                 const isActive = idx === activeIndex
                 const iconColor = CATEGORY_ICON_COLOR[cmd.category ?? 'template']
                 return (
-                  <button
+                  <TapTarget
                     key={cmd.id}
                     type="button"
                     data-cmd-idx={idx}
@@ -464,7 +464,7 @@ export function SlashCommandPalette({
                         </span>
                       )}
                     </div>
-                  </button>
+                  </TapTarget>
                 )
               })}
             </div>

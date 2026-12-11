@@ -13,6 +13,7 @@
 import { Check, Pencil, Trash2, X } from 'lucide-react'
 
 import { formatSessionTime, type MasterSessionSummary } from './master-chat-panel-types'
+import { TapTarget } from '@ihui/ui-react'
 
 export interface MasterSessionListProps {
   sessions: MasterSessionSummary[]
@@ -71,7 +72,7 @@ export function MasterSessionList({
                 aria-label="会话新名称"
                 className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-master-surface px-1.5 py-0.5 text-label text-master-ink outline-none focus:border-stroke-focus"
               />
-              <button
+              <TapTarget
                 type="button"
                 disabled={renameBusy}
                 onClick={() => onRename(item.session_id, renamingText)}
@@ -79,19 +80,19 @@ export function MasterSessionList({
                 className="shrink-0 rounded p-1 text-master-green transition-colors hover:bg-master-green-soft disabled:opacity-50"
               >
                 <Check className="h-3.5 w-3.5" aria-hidden />
-              </button>
-              <button
+              </TapTarget>
+              <TapTarget
                 type="button"
                 onClick={onCancelRename}
                 aria-label="取消改名"
                 className="shrink-0 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
               >
                 <X className="h-3.5 w-3.5" aria-hidden />
-              </button>
+              </TapTarget>
             </div>
           ) : (
             <>
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => onSwitch(item.session_id)}
                 className={`w-full rounded-md px-2 py-1.5 pr-12 text-left transition-colors hover:bg-master-soft ${
@@ -105,16 +106,16 @@ export function MasterSessionList({
                   <span className="truncate">{item.last_message}</span>
                   <span className="shrink-0">{formatSessionTime(item.updated_at)}</span>
                 </span>
-              </button>
-              <button
+              </TapTarget>
+              <TapTarget
                 type="button"
                 onClick={() => onStartRename(item)}
                 aria-label={`重命名「${item.title}」`}
                 className="absolute right-7 top-1 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
               >
                 <Pencil className="h-3 w-3" aria-hidden />
-              </button>
-              <button
+              </TapTarget>
+              <TapTarget
                 type="button"
                 onClick={() =>
                   pendingDeleteId === item.session_id
@@ -133,7 +134,7 @@ export function MasterSessionList({
                 ) : (
                   <Trash2 className="h-3 w-3" aria-hidden />
                 )}
-              </button>
+              </TapTarget>
             </>
           )}
         </li>

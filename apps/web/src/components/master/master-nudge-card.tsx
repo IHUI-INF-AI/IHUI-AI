@@ -8,6 +8,7 @@
 import { Bot, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 interface NudgeProps {
   tone: 'gold' | 'red' | 'green'
@@ -55,14 +56,14 @@ export function Nudge({ tone, icon: Icon, title, body, className, onClose }: Nud
         </p>
       </div>
       {onClose && (
-        <button
+        <TapTarget
           type="button"
           onClick={onClose}
           aria-label="关掉这条留言"
           className="mt-0.5 h-4 w-4 shrink-0 rounded text-master-ink-faint transition-colors hover:bg-master-soft-2 hover:text-master-ink"
         >
           <X className="mx-auto h-3 w-3" aria-hidden />
-        </button>
+        </TapTarget>
       )}
     </div>
   )

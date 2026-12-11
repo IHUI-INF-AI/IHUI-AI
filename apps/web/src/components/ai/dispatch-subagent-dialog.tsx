@@ -574,13 +574,13 @@ function DispatchForm({
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <span className="text-size-caption text-muted-foreground">{t('dagNodes')}</span>
-                <button
+                <Button variant="outline"
                   type="button"
                   onClick={addDagNode}
                   className="rounded-md border border-border bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
                 >
                   {t('dagAddNode')}
-                </button>
+                </Button>
               </div>
               {dagNodes.map((node) => (
                 <div key={node.id} className="flex items-center gap-1.5">
@@ -623,14 +623,14 @@ function DispatchForm({
                 <span className="text-size-caption text-muted-foreground">
                   {t('dagEdgesOptional')}
                 </span>
-                <button
+                <Button variant="outline"
                   type="button"
                   onClick={addDagEdge}
                   disabled={dagNodes.length < 2}
                   className="rounded-md border border-border bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted disabled:opacity-40"
                 >
                   {t('dagAddEdge')}
-                </button>
+                </Button>
               </div>
               {dagEdges.map((edge, idx) => (
                 <div key={edge.uid} className="flex items-center gap-1">

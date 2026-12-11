@@ -18,6 +18,7 @@ import {
   micErrorTitleKey,
   type MicErrorKind,
 } from '@ihui/shared/chat/voice-subtitles'
+import { TapTarget } from '@ihui/ui-react'
 
 interface VoiceInputProps {
   onTranscript: (text: string) => void
@@ -426,7 +427,7 @@ function VoiceInputBase(
           </span>
         )}
         <Tooltip content={error ?? (recording ? t('voiceInputStop') : t('voiceInputStart'))}>
-          <button
+          <TapTarget
             type="button"
             onClick={toggle}
             disabled={disabled}
@@ -460,7 +461,7 @@ function VoiceInputBase(
             ) : (
               <Mic className="h-4 w-4" />
             )}
-          </button>
+          </TapTarget>
         </Tooltip>
       </div>
     </>

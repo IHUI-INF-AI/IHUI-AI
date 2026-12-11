@@ -33,6 +33,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
+import Empty from '../components/common/Empty'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -270,10 +271,14 @@ export default function ChatTemplatesScreen() {
                 </Tappable>
               </View>
             ) : isEmpty ? (
-              <View style={styles.emptyBox}>
-                <LayoutTemplate size={32} color={tokens.text.secondary} />
-                <Text style={styles.emptyText}>{emptyText}</Text>
-              </View>
+              <Empty
+                bare
+                bareSize="bodySm"
+                bareTone="secondary"
+                barePadding="4xl"
+                icon={<LayoutTemplate size={32} color={tokens.text.secondary} />}
+                text={emptyText}
+              />
             ) : null}
           </View>
         }
@@ -365,8 +370,6 @@ const styles = StyleSheet.create({
     borderColor: tokens.border.medium,
   },
   retryText: { fontSize: rnType.bodySm.size, color: tokens.text.primary },
-  emptyBox: { alignItems: 'center', paddingVertical: rnSpacing['4xl'], gap: rnSpacing.sm },
-  emptyText: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
   card: {
     padding: rnSpacing.lg,
     borderRadius: rnRadius.lg,

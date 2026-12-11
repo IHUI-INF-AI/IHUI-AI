@@ -13,6 +13,7 @@
  */
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -181,13 +182,13 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
             placeholder={t('punchReasonPlaceholder')}
           />
         </label>
-        <button
+        <Button
           className="font-[weight:inherit] rounded-md bg-cta px-3 py-1.5 text-body text-cta-foreground disabled:opacity-50"
           disabled={submit.isPending}
           onClick={() => submit.mutate()}
         >
           {t('punchSubmit')}
-        </button>
+        </Button>
       </div>
 
       <div className="flex items-center gap-2">

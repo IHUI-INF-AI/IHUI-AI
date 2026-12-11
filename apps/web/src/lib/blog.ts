@@ -32,7 +32,10 @@ function parseFrontmatter(raw: string): {
   data: Record<string, string | string[]>
   content: string
 } {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(raw)
+  // 2026-12-11:文件头带版权注释块(<!-- ... -->)与水印行,frontmatter 块不在字节 0。
+  // 旧正则 `^---` 因此从不命中,整份文件(含 frontmatter/版权注释)被当正文渲染到文章页顶部。
+  // 现改为「任意位置起首个 --- 行配对」,正文从收尾 --- 之后开始,头部注释自然被剥离。
+  const match = /(?:^|\r?\n)---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(raw)
   if (!match || !match[1] || !match[2]) return { data: {}, content: raw }
 
   const data: Record<string, string | string[]> = {}

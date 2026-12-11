@@ -27,6 +27,7 @@ import { useTranslations } from 'next-intl'
 import { sag2Search, type Sag2SearchItem } from '@/api/sag2-lexical'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Highlighted } from './highlighted'
+import { TapTarget } from '@ihui/ui-react'
 
 /** 层栈 id(见 @/lib/overlay-stack):本弹层的 Esc 只在栈顶时消费 */
 const GLOBAL_SEARCH_OVERLAY_ID = 'global-search-palette'
@@ -208,7 +209,7 @@ export function GlobalSearchPalette() {
 
         <div className="flex items-center gap-1.5 px-4 py-2">
           {(['all', 'text', 'office'] as ExtFilter[]).map((key) => (
-            <button
+            <TapTarget
               key={key}
               type="button"
               onClick={() => setExt(key)}
@@ -219,7 +220,7 @@ export function GlobalSearchPalette() {
               }`}
             >
               {t(`filter_${key}` as 'filter_all')}
-            </button>
+            </TapTarget>
           ))}
           <span className="font-[weight:inherit] ml-auto text-label text-muted-foreground">
             {busy ? t('loading') : `${total}`}

@@ -7,7 +7,7 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Pin } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { fmtDate } from './helpers'
 import type { NewsArticle, NewsCategory } from './types'
@@ -29,7 +29,7 @@ export function NewsSidebar({ categories, categoryId, onCategoryChange, pinned }
           <CardTitle className="text-body">{t('categories')}</CardTitle>
         </CardHeader>
         <CardContent className="min-[640px]:p-3 space-y-1 p-3 pt-0">
-          <button
+          <TapTarget
             type="button"
             onClick={() => onCategoryChange('all')}
             className={cn(
@@ -40,9 +40,9 @@ export function NewsSidebar({ categories, categoryId, onCategoryChange, pinned }
             )}
           >
             {t('allCategories')}
-          </button>
+          </TapTarget>
           {categories.map((c) => (
-            <button
+            <TapTarget
               key={c.id}
               type="button"
               onClick={() => onCategoryChange(c.id)}
@@ -54,7 +54,7 @@ export function NewsSidebar({ categories, categoryId, onCategoryChange, pinned }
               )}
             >
               {c.name}
-            </button>
+            </TapTarget>
           ))}
         </CardContent>
       </Card>

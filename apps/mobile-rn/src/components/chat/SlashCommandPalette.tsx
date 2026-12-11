@@ -132,11 +132,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     color: tokens.text.medium,
   },
-  emptyWrap: {
-    paddingVertical: rpx(64),
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 })
 
 interface SlashCommandPaletteProps {
@@ -187,15 +182,13 @@ export function SlashCommandPalette({
           ) : null}
           <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
             {commands.length === 0 ? (
-              <View style={styles.emptyWrap}>
-                <EmptyState
-                  title={t('slashCmd.paletteEmpty')}
-                  bare
-                  bareSize="body"
-                  bareTone="secondary"
-                  barePadding="none"
-                />
-              </View>
+              <EmptyState
+                title={t('slashCmd.paletteEmpty')}
+                bare
+                bareSize="body"
+                bareTone="secondary"
+                barePadding="6xl"
+              />
             ) : (
               commands.map((cmd, index) => {
                 const Icon = cmd.icon === undefined ? undefined : SLASH_ICONS[cmd.icon]

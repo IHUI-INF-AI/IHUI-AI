@@ -27,7 +27,7 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import {
   listMCPTools,
   callMCPTool,
@@ -217,7 +217,7 @@ export function McpPane() {
           const isActive = activeTab === tab.key
           return (
             <Tooltip key={tab.key} content={t(tab.labelKey)}>
-              <button
+              <TapTarget
                 type="button"
                 className={cn(
                   'flex h-12 flex-col items-center justify-center gap-0.5 rounded-md text-size-badge transition-colors',
@@ -231,7 +231,7 @@ export function McpPane() {
               >
                 <Icon className="h-4 w-4" />
                 <span>{t(tab.labelKey)}</span>
-              </button>
+              </TapTarget>
             </Tooltip>
           )
         })}
@@ -242,7 +242,7 @@ export function McpPane() {
         {/* 顶部工具条:刷新 + 搜索 */}
         <div className="flex items-center gap-1.5 px-2 py-1.5">
           <Tooltip content={t('mcpPane.refresh')}>
-            <button
+            <TapTarget
               type="button"
               className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               onClick={() => void load(activeTab)}
@@ -250,7 +250,7 @@ export function McpPane() {
               aria-label={t('mcpPane.refresh')}
             >
               <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-            </button>
+            </TapTarget>
           </Tooltip>
           <SearchInput
             size="sm"
@@ -284,7 +284,7 @@ export function McpPane() {
               </div>
             ) : (
               filtered.map((it) => (
-                <button
+                <TapTarget
                   key={it.key}
                   type="button"
                   className={cn(
@@ -301,7 +301,7 @@ export function McpPane() {
                       {it.description}
                     </span>
                   )}
-                </button>
+                </TapTarget>
               ))
             )}
           </div>
@@ -340,14 +340,14 @@ export function McpPane() {
                     {t('mcpPane.result')}
                   </span>
                   <Tooltip content={t('mcpPane.copy')}>
-                    <button
+                    <TapTarget
                       type="button"
                       className="flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                       onClick={() => handleCopy(result)}
                       aria-label={t('mcpPane.copy')}
                     >
                       <Copy className="h-3 w-3" />
-                    </button>
+                    </TapTarget>
                   </Tooltip>
                 </div>
                 <pre className="min-h-0 flex-1 overflow-auto px-2 pb-2 text-size-caption leading-relaxed">

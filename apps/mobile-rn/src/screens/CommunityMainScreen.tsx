@@ -133,6 +133,9 @@ export default function CommunityMainScreen(): React.JSX.Element {
       recentEmpty: t('community.recentEmpty'),
       myAgents: t('community.myAgents'),
       recommended: t('community.recommended'),
+      // 推荐区空态(2026-12-11):原实现空数组直接渲染空网格,真机读成"页面挂了"。
+      // 共享屏的兜底是中文,宿主必须显式传译文才是五语言齐的。
+      recommendedEmpty: t('community.recommendedEmpty'),
       more: t('common.more'),
       unknownAgent: t('community.unknownAgent'),
       voiceHint: t('community.voiceHint'),
@@ -304,12 +307,12 @@ export default function CommunityMainScreen(): React.JSX.Element {
     })()
   }, [drawerVisible, drawerLoaded, user])
 
-        const handleTabChange = useCallback(
-      (key: TabBarKey) => {
-        navigateTabBar(rootNav, key, 'home')
-      },
-      [rootNav],
-    )
+  const handleTabChange = useCallback(
+    (key: TabBarKey) => {
+      navigateTabBar(rootNav, key, 'home')
+    },
+    [rootNav],
+  )
 
   const handleDrawerNavigate = useCallback(
     (tab: DrawerTab) => {

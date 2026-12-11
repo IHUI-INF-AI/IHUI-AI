@@ -28,6 +28,7 @@ import {
 import type { SubAgentActivity, AgentStatus } from './types'
 import { MarkdownStream } from './markdown-stream'
 import { streamKindForTool } from './progress-sections/tool-category'
+import { TapTarget } from '@ihui/ui-react'
 
 interface SubAgentActivityFeedProps {
   swarmId: string
@@ -270,7 +271,7 @@ export function SubAgentActivityFeed({
       aria-label={t('viewToggle')}
       className="flex shrink-0 items-center gap-0.5 rounded-md bg-muted/50 p-0.5"
     >
-      <button
+      <TapTarget
         type="button"
         role="radio"
         aria-checked={view === 'canvas'}
@@ -285,8 +286,8 @@ export function SubAgentActivityFeed({
         )}
       >
         <LayoutGrid className="h-3.5 w-3.5" />
-      </button>
-      <button
+      </TapTarget>
+      <TapTarget
         type="button"
         role="radio"
         aria-checked={view === 'feed'}
@@ -301,7 +302,7 @@ export function SubAgentActivityFeed({
         )}
       >
         <List className="h-3.5 w-3.5" />
-      </button>
+      </TapTarget>
     </span>
   )
 

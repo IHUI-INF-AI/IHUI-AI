@@ -39,6 +39,7 @@ import {
 } from '@ihui/shared/chat/multi-pane'
 
 import { usePaneSplitStore } from '@/stores/pane-split'
+import { TapTarget } from '@ihui/ui-react'
 
 /** D22 通道键名(从判定层 re-export,组件测试与宿主统一从这里取,不再散落字面量) */
 export const PANE_DROP_CONVERSATION_TYPE = PANE_CONVERSATION_DRAG_TYPE
@@ -254,7 +255,7 @@ function PaneLeafView(props: ViewProps & { node: PaneLeaf }) {
       <div className="flex items-center gap-0.5 bg-muted/40 px-1 py-0.5" data-pane-header="">
         {!maximized && (
           <>
-            <button
+            <TapTarget
               type="button"
               className="rounded-md px-1.5 py-0.5 text-label hover:bg-muted"
               data-action="splitRight"
@@ -262,8 +263,8 @@ function PaneLeafView(props: ViewProps & { node: PaneLeaf }) {
               onClick={() => splitPane(node.id, 'right', null)}
             >
               {t('splitRight')}
-            </button>
-            <button
+            </TapTarget>
+            <TapTarget
               type="button"
               className="rounded-md px-1.5 py-0.5 text-label hover:bg-muted"
               data-action="splitDown"
@@ -271,12 +272,12 @@ function PaneLeafView(props: ViewProps & { node: PaneLeaf }) {
               onClick={() => splitPane(node.id, 'down', null)}
             >
               {t('splitDown')}
-            </button>
+            </TapTarget>
           </>
         )}
         <span className="flex-1" />
         {!maximized ? (
-          <button
+          <TapTarget
             type="button"
             className="rounded-md px-1.5 py-0.5 text-label hover:bg-muted"
             data-action="maximize"
@@ -284,9 +285,9 @@ function PaneLeafView(props: ViewProps & { node: PaneLeaf }) {
             onClick={() => maximizePane(node.id)}
           >
             {t('maximize')}
-          </button>
+          </TapTarget>
         ) : (
-          <button
+          <TapTarget
             type="button"
             className="rounded-md px-1.5 py-0.5 text-label hover:bg-muted"
             data-action="restore"
@@ -294,11 +295,11 @@ function PaneLeafView(props: ViewProps & { node: PaneLeaf }) {
             onClick={restorePanes}
           >
             {t('restore')}
-          </button>
+          </TapTarget>
         )}
         {/* closable=false 即"只剩这一格",关闭钮直接不渲染(留死控件等于骗人) */}
         {!maximized && closable && (
-          <button
+          <TapTarget
             type="button"
             className="rounded-md px-1.5 py-0.5 text-label hover:bg-muted"
             data-action="close"
@@ -306,7 +307,7 @@ function PaneLeafView(props: ViewProps & { node: PaneLeaf }) {
             onClick={() => closePane(node.id)}
           >
             {t('closePane')}
-          </button>
+          </TapTarget>
         )}
       </div>
 
@@ -321,14 +322,14 @@ function PaneLeafView(props: ViewProps & { node: PaneLeaf }) {
         >
           <span>{t(forkView.titleKey)}</span>
           {forkView.retryable && (
-            <button
+            <TapTarget
               type="button"
               className="rounded-md px-1.5 py-0.5 text-label underline hover:bg-black/5"
               data-action="retryFork"
               onClick={() => clearForkFailure(node.id)}
             >
               {t('retryFork')}
-            </button>
+            </TapTarget>
           )}
         </div>
       )}

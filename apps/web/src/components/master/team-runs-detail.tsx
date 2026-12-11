@@ -16,6 +16,7 @@ import {
   STATUS_LABEL,
   formatTime,
 } from './team-runs-meta'
+import { TapTarget } from '@ihui/ui-react'
 
 export function TeamRunDetail({
   selected,
@@ -41,14 +42,14 @@ export function TeamRunDetail({
   return (
       <div className="flex h-full min-h-0 flex-col overflow-auto">
         <div className="flex shrink-0 items-center gap-2 px-4 py-3">
-          <button
+          <TapTarget
             type="button"
             onClick={onBack}
             className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-size-label text-master-ink-muted transition hover:bg-master-soft-4 hover:text-master-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             返回团队运行
-          </button>
+          </TapTarget>
         </div>
         <div className="flex flex-col gap-3 px-4 pb-5">
           <div className="rounded-lg border border-master-soft-4 bg-master-canvas p-4">

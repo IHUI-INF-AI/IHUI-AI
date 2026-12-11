@@ -342,6 +342,7 @@
     "webPreviewHint": "Webプレビューは微信・サードパーティアカウントに未対応。SMSコードまたはアカウントパスワードでログインしてください。",
     "webSsoNotSupported": "Webプレビューはワンクリック権限ログイン未対応。スマホアプリか下のアカウントパスワードをご利用ください",
     "ssoCancelled": "ユーザーが権限付与をキャンセルしました",
+    "ssoOpenFailed": "ログインページを開けません。端末のブラウザ(Chrome カスタムタブ対応)を確認するか、アカウント/パスワードでログインしてください。",
     "ssoNoCode": "SSOリダイレクトにcodeが含まれません",
     "ssoTokenFail": "SSOのtoken交換に失敗しました",
     "carrierNotConfigured": "通信キャリアワンクリックログインは未設定のためSMSコードログインに切り替えました",
@@ -1879,6 +1880,7 @@
     "recent": "最近使用",
     "recentHint": "最近使用しました",
     "recentEmpty": "まだ利用履歴がありません。エージェントを選んで始めましょう",
+    "recommendedEmpty": "該当するエージェントがありません。キーワードやカテゴリを変えてお試しください",
     "myAgents": "マイエージェント",
     "recommended": "おすすめエージェント",
     "unknownAgent": "不明なエージェント",
@@ -6365,6 +6367,17 @@
     "close": "コメント閉じる"
   },
   "businesscard": {
+    "screenTitle": "電子名刺",
+    "phone": "電話",
+    "wechat": "WeChat",
+    "email": "メール",
+    "location": "地域",
+    "scanTip": "スキャンして名刺を追加",
+    "sendFriend": "友達に送信",
+    "saved": "保存済み",
+    "saveAlbum": "アルバムに保存",
+    "editCard": "名刺を編集",
+    "customize": "名刺をカスタマイズ",
     "delete": "削除",
     "unnamed": "名無し",
     "loadFailBody": "読込失敗",
@@ -8116,6 +8129,8 @@
     }
   },
   "businessCardManage": {
+    "aiAskCreate": "まだ名刺がありません。名刺の作成と共有の方法を教えてください",
+    "aiAskFavorite": "まだお気に入りの名刺がありません。お気に入りの使い方と、保存する価値のある名刺の見つけ方を教えてください",
     "title": "マイ名刺",
     "myCards": "マイカード",
     "favorites": "お気に入りカード",

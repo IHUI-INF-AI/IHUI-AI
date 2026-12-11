@@ -16,6 +16,7 @@ import * as React from 'react'
 import { Check, Copy, Layers, Sparkles, Users } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 export interface DispatchPlanParticipant {
   id: string
@@ -158,7 +159,7 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
       ) : null}
 
       <div className="mt-3 flex items-center gap-2">
-        <button
+        <TapTarget
           type="button"
           onClick={confirm}
           className={cn(
@@ -170,8 +171,8 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
         >
           {copied ? <Check className="h-4 w-4" aria-hidden /> : null}
           {copied ? '已交回总管' : '按这个方案执行'}
-        </button>
-        <button
+        </TapTarget>
+        <TapTarget
           type="button"
           onClick={() => {
             if (typeof navigator === 'undefined' || !navigator.clipboard) return
@@ -184,7 +185,7 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
         >
           <Copy className="h-3.5 w-3.5" aria-hidden />
           复制确认语
-        </button>
+        </TapTarget>
       </div>
     </div>
   )

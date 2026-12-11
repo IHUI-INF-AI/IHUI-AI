@@ -8,17 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertCircle, BarChart3, Clock, DollarSign, RefreshCw, Zap } from 'lucide-react'
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-  TooltipProvider,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Tooltip, TooltipContent, TooltipTrigger, TooltipProvider, TapTarget } from '@ihui/ui-react'
 import { AuthGatePrompt, BackButton } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -384,7 +374,7 @@ export default function UsagePage() {
           {RANGE_KEYS.map((key) => {
             const isActive = activeRangeKey === key
             return (
-              <button
+              <TapTarget
                 key={key}
                 type="button"
                 className={cn(
@@ -396,7 +386,7 @@ export default function UsagePage() {
                 onClick={() => setDays(RANGE_DAYS[key])}
               >
                 {t(`usage.ranges.${key}`)}
-              </button>
+              </TapTarget>
             )
           })}
         </div>

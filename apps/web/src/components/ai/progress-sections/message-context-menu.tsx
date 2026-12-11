@@ -19,7 +19,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { CloseButton, IconButton, SearchInput } from '@ihui/ui-react'
+import { CloseButton, IconButton, SearchInput, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Tooltip } from '@/components/feedback'
@@ -111,7 +111,7 @@ const MenuItem = React.memo(function MenuItem({
   }
 
   return (
-    <button
+    <TapTarget
       type="button"
       onClick={() => item.action && onAction(item.action, item)}
       disabled={item.disabled}
@@ -134,7 +134,7 @@ const MenuItem = React.memo(function MenuItem({
           {item.shortcut}
         </span>
       )}
-    </button>
+    </TapTarget>
   )
 })
 

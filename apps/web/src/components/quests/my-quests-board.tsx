@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { ListChecks } from 'lucide-react'
 
@@ -121,14 +122,14 @@ function QuestRow({
           placeholder={t('assessmentPlaceholder')}
           className="font-[weight:inherit] min-w-0 flex-1 rounded-md border bg-transparent px-2 py-1 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
         />
-        <button
+        <Button variant="outline"
           type="button"
           data-testid={`my-quests-assess-add-${quest.goalId}`}
           onClick={submit}
           className="font-[weight:inherit] flex shrink-0 items-center gap-0.5 rounded-md border border-input px-2 py-1 text-label transition-colors hover:bg-accent"
         >
           {t('addAssessment')}
-        </button>
+        </Button>
       </div>
     </div>
   )

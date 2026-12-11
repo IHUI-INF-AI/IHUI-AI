@@ -130,21 +130,10 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuSubContent,
 } from '@/components/ui/dropdown-menu'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  Input,
-  Button,
-  // D191:重命名对话框 helper 描述行(对齐 Dialog a11y 语义,关联 title)
-  DialogDescription,
-  // V3 #62:侧栏搜索框复用全项目统一搜索井(/chat/history 页同款)
-  SearchInput,
-  // V3 #62:批量选择复选框(与 /chat/history 同一控件)
-  Checkbox,
-} from '@ihui/ui-react'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Input, Button, // D191:重命名对话框 helper 描述行(对齐 Dialog a11y 语义, 关联 title)
+  DialogDescription, // V3 #62:侧栏搜索框复用全项目统一搜索井(/chat/history 页同款)
+  SearchInput, // V3 #62:批量选择复选框(与 /chat/history 同一控件)
+  Checkbox, TapTarget } from '@ihui/ui-react'
 // V3 #62:侧栏批量选择的选中集唯一持有者 + 动作条(动作条不持有选中集,只读 props)
 import { useConversationSelection } from '@/components/sidebar/use-conversation-selection'
 import { ConversationBatchBar } from '@/components/sidebar/conversation-batch-bar'
@@ -918,7 +907,7 @@ export function SidebarChatHistory({
             className="absolute left-0.5 top-2 z-10 h-3.5 w-3.5"
           />
         )}
-        <button
+        <TapTarget
           type="button"
           // 多选态下点击整行 = 勾选/取消,不再跳转对话(否则"批量勾选"会一路换页)
           onClick={() =>
@@ -1051,10 +1040,10 @@ export function SidebarChatHistory({
             )}
             <ConversationAttentionBadges state={attentionState} unreadCount={unread} />
           </span>
-        </button>
+        </TapTarget>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button
+            <TapTarget
               type="button"
               onClick={(e) => e.stopPropagation()}
               disabled={busyId === item.id}
@@ -1073,7 +1062,7 @@ export function SidebarChatHistory({
               ) : (
                 <MoreVertical className="h-3 w-3" />
               )}
-            </button>
+            </TapTarget>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
             <DropdownMenuItem
@@ -1342,7 +1331,7 @@ export function SidebarChatHistory({
               </span>
             )}
             {/* V3 #62:搜索开关(收起态放大镜,激活态 X + 高亮;展开的输入框渲染在标题行下方) */}
-            <button
+            <TapTarget
               type="button"
               aria-label={t2('searchAriaLabel')}
               aria-expanded={searchOpen}
@@ -1354,10 +1343,10 @@ export function SidebarChatHistory({
               )}
             >
               {searchOpen ? <X className="h-3 w-3" /> : <Search className="h-3 w-3" />}
-            </button>
+            </TapTarget>
             {/* V3 #62:多选态开关(与搜索开关同档 20x20)。aria-pressed 而非 aria-expanded ——
                 它开的是一条动作条而不是输入框,且再点一次是"退出并清空选中"。 */}
-            <button
+            <TapTarget
               type="button"
               aria-label={t('selectModeAriaLabel')}
               aria-pressed={selection.selectionMode}
@@ -1369,12 +1358,12 @@ export function SidebarChatHistory({
               )}
             >
               <ListChecks className="h-3 w-3" />
-            </button>
+            </TapTarget>
             {/* D20(G-11):文件夹筛选器(仅在已建文件夹时出现,undefined=不过滤) */}
             {orgFolders.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button
+                  <TapTarget
                     type="button"
                     aria-label={tc('org.filterLabel')}
                     data-testid="conversation-folder-filter"
@@ -1384,7 +1373,7 @@ export function SidebarChatHistory({
                     )}
                   >
                     <ListFilter className="h-3 w-3" />
-                  </button>
+                  </TapTarget>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem
@@ -1412,7 +1401,7 @@ export function SidebarChatHistory({
                           )}
                           <span className="min-w-0 truncate">{f}</span>
                         </DropdownMenuItem>
-                        <button
+                        <TapTarget
                           type="button"
                           onClick={() => handleGroupPinToggle(f)}
                           aria-label={pinned ? t('groupUnpin') : t('groupPin')}
@@ -1426,7 +1415,7 @@ export function SidebarChatHistory({
                         >
                           {/** 状态式图标:已置顶=实心图钉,未置顶=划掉图钉(2026-11-21) */}
                           <PinToggleIcon pressed={pinned} className="h-3.5 w-3.5" />
-                        </button>
+                        </TapTarget>
                       </div>
                     )
                   })}
@@ -1436,7 +1425,7 @@ export function SidebarChatHistory({
             {/* D189:排序方式切换器(置顶优先=既有默认;按时间=后端返回序) */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button
+                <TapTarget
                   type="button"
                   aria-label={t('sorting.label')}
                   data-testid="conversation-sort-toggle"
@@ -1446,7 +1435,7 @@ export function SidebarChatHistory({
                   )}
                 >
                   <ArrowUpDown className="h-3 w-3" />
-                </button>
+                </TapTarget>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem

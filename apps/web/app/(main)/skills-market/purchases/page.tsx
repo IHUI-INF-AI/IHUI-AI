@@ -7,6 +7,7 @@
 // 买家“我的购买”页（2026-11-28 立）：查看已购 Skill、提交退款申请、跟踪审核结果。
 // 申请只创建待审记录；真正退款由运营在后台审核通过后执行。
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -285,7 +286,7 @@ export default function MySkillPurchasesPage() {
               >
                 取消
               </button>
-              <button
+              <Button
                 type="button"
                 className="inline-flex items-center gap-1 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground disabled:opacity-60"
                 disabled={requestMutation.isPending || reason.trim().length < 5}
@@ -295,7 +296,7 @@ export default function MySkillPurchasesPage() {
               >
                 {requestMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 提交申请
-              </button>
+              </Button>
             </div>
           </div>
         </div>

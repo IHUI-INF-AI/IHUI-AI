@@ -249,7 +249,7 @@ export function ProfileScreen() {
   const largeText = fontScale >= 1.5
 
   /** 底部 Tab 切换(对齐原 customTabBar 5 主 Tab;广场/动态为 RootStack 独立路由) */
-    const handleTabChange = (key: TabBarKey): void => {
+  const handleTabChange = (key: TabBarKey): void => {
     navigateTabBar(rootNav, key, 'mine')
   }
   const rootNav = navigation.getParent<RootNav>()
@@ -274,7 +274,9 @@ export function ProfileScreen() {
     profileScrollRef.current?.scrollTo({ y: 0, animated: true })
   }, [])
   const [stats, setStats] = useState<UserStatistics | null>(null)
-  const [orderCount, setOrderCount] = useState(0)
+  // 订单数初值 null 而非 0(2026-12-11 真机):原来未加载/失败时统计格显示 0,
+  // 把「没取到」读成「真的 0 单」。共享屏的 cellText 对 null 显示 `--`,语义正确。
+  const [orderCount, setOrderCount] = useState<number | null>(null)
   // 实名徽标状态(取不到/未登录 ⇒ undefined ⇒ 共享屏不渲染徽标)
   const [realnameBadge, setRealnameBadge] = useState<RealnameBadgeStatus | undefined>(undefined)
   const [loading, setLoading] = useState(true)
@@ -365,7 +367,9 @@ export function ProfileScreen() {
     setRealnameBadge(
       realnameRes.success ? REALNAME_BADGE_STATUS[realnameRes.data?.authStatus ?? ''] : undefined,
     )
-    if (!statsRes.success && !orderRes.success) {
+    if (!statsRes.success) {
+      // 统计是首屏六格的主数据:它失败而订单成功时,原判据(`两者都失败才报`)会让
+      // 屏上出现「5 个 -- + 1 个 0」却一句提示都没有(真机实拍)。失败必须响。
       // 原始 error 可能是英文/fetch failed 等,经 toUserFriendlyMessage 本地化后再弹红条,
       // 避免真机「我的」页暴露英文错误(G-925 走查发现)。
       setError(toUserFriendlyMessage(statsRes.error || orderRes.error || t('error.network')))
@@ -647,10 +651,7 @@ export function ProfileScreen() {
             loadTimedOut ? (
               <View style={styles.tabErrorWrap}>
                 <Text style={styles.tabErrorText}>{t('profile.loadTimeoutRetry')}</Text>
-                <Tappable
-                  onPress={() => void loadProfileStats()}
-                  style={styles.tabRetryBtn}
-                >
+                <Tappable onPress={() => void loadProfileStats()} style={styles.tabRetryBtn}>
                   <Text style={styles.tabRetryText}>{t('profile.clickRetry')}</Text>
                 </Tappable>
               </View>
@@ -1217,11 +1218,7 @@ function EditProfileModal({
           {/* 按钮 */}
           {saveError ? <Text style={styles.editProfileError}>{saveError}</Text> : null}
           <View style={styles.editProfileBtnRow}>
-            <Tappable
-              style={styles.editProfileCancelBtn}
-              onPress={onClose}
-              disabled={saving}
-            >
+            <Tappable style={styles.editProfileCancelBtn} onPress={onClose} disabled={saving}>
               <Text style={styles.editProfileCancelBtnText}>{t('common.cancel')}</Text>
             </Tappable>
             <Tappable
@@ -1351,16 +1348,10 @@ function UnsubscribeModal({
           <Text style={styles.unsubscribeTitle}>{t('profile.unsubTitle')}</Text>
           <Text style={styles.unsubscribeDesc}>{t('profile.unsubDesc')}</Text>
           <View style={styles.unsubscribeBtnRow}>
-            <Tappable
-              style={styles.unsubscribeCancelBtn}
-              onPress={onClose}
-            >
+            <Tappable style={styles.unsubscribeCancelBtn} onPress={onClose}>
               <Text style={styles.unsubscribeCancelBtnText}>{t('common.cancel')}</Text>
             </Tappable>
-            <Tappable
-              style={styles.unsubscribeConfirmBtn}
-              onPress={onConfirm}
-            >
+            <Tappable style={styles.unsubscribeConfirmBtn} onPress={onConfirm}>
               <Text style={styles.unsubscribeConfirmBtnText}>{t('profile.unsubTitle')}</Text>
             </Tappable>
           </View>
@@ -2175,10 +2166,7 @@ function VideoPlayerModal({ url, visible, onClose }: VideoPlayerModalProps): Rea
                   </View>
                 )}
               </View>
-              <Tappable
-                onPress={onClose}
-                style={styles.videoModalClose}
-              >
+              <Tappable onPress={onClose} style={styles.videoModalClose}>
                 <Text style={styles.videoModalCloseText}>×</Text>
               </Tappable>
             </View>

@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import type { TerminalSplitDirection } from '@/stores/terminal'
 import { Copy, ClipboardPaste, Search as SearchIcon, Columns2, Rows2, Eraser } from 'lucide-react'
 import type { ContextMenuState } from './types'
+import { TapTarget } from '@ihui/ui-react'
 
 interface TerminalContextMenuProps {
   state: ContextMenuState
@@ -37,7 +38,7 @@ export function TerminalContextMenu({
       }}
       onClick={(e) => e.stopPropagation()}
     >
-      <button
+      <TapTarget
         type="button"
         className="flex w-full items-center gap-2 px-2.5 py-1 text-left text-label transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-40"
         onClick={onCopy}
@@ -46,8 +47,8 @@ export function TerminalContextMenu({
         <Copy className="h-3 w-3" />
         <span>{t('terminalPanel.copySelection')}</span>
         <span className="ml-auto text-size-badge opacity-50">Ctrl+Shift+C</span>
-      </button>
-      <button
+      </TapTarget>
+      <TapTarget
         type="button"
         className="flex w-full items-center gap-2 px-2.5 py-1 text-left text-label transition-colors hover:bg-accent hover:text-accent-foreground"
         onClick={onPaste}
@@ -55,8 +56,8 @@ export function TerminalContextMenu({
         <ClipboardPaste className="h-3 w-3" />
         <span>{t('terminalPanel.paste')}</span>
         <span className="ml-auto text-size-badge opacity-50">Ctrl+Shift+V</span>
-      </button>
-      <button
+      </TapTarget>
+      <TapTarget
         type="button"
         className="flex w-full items-center gap-2 px-2.5 py-1 text-left text-label transition-colors hover:bg-accent hover:text-accent-foreground"
         onClick={onSearch}
@@ -64,8 +65,8 @@ export function TerminalContextMenu({
         <SearchIcon className="h-3 w-3" />
         <span>{t('terminalPanel.search')}</span>
         <span className="ml-auto text-size-badge opacity-50">Ctrl+F</span>
-      </button>
-      <button
+      </TapTarget>
+      <TapTarget
         type="button"
         className="flex w-full items-center gap-2 px-2.5 py-1 text-left text-label transition-colors hover:bg-accent hover:text-accent-foreground"
         onClick={() => onSplit('vertical')}
@@ -73,8 +74,8 @@ export function TerminalContextMenu({
         <Columns2 className="h-3 w-3" />
         <span>{t('terminalPanel.splitVertical')}</span>
         <span className="ml-auto text-size-badge opacity-50">Ctrl+Shift+D</span>
-      </button>
-      <button
+      </TapTarget>
+      <TapTarget
         type="button"
         className="flex w-full items-center gap-2 px-2.5 py-1 text-left text-label transition-colors hover:bg-accent hover:text-accent-foreground"
         onClick={() => onSplit('horizontal')}
@@ -82,15 +83,15 @@ export function TerminalContextMenu({
         <Rows2 className="h-3 w-3" />
         <span>{t('terminalPanel.splitHorizontal')}</span>
         <span className="ml-auto text-size-badge opacity-50">Ctrl+Shift+H</span>
-      </button>
-      <button
+      </TapTarget>
+      <TapTarget
         type="button"
         className="flex w-full items-center gap-2 px-2.5 py-1 text-left text-label transition-colors hover:bg-accent hover:text-accent-foreground"
         onClick={onClear}
       >
         <Eraser className="h-3 w-3" />
         <span>{t('terminalPanel.clear')}</span>
-      </button>
+      </TapTarget>
     </div>
   )
 }

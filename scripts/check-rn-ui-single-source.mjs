@@ -89,7 +89,9 @@ const RULES = [
     // 2026-12-10 定档:本机关"空态文案"这一维实测判不了 —— 端内空态文案多数已进 i18n 词表
     // (`'favorite.empty': '暂无收藏'`),`>暂无` 形态全仓 0 命中,留着就是一条永不触发的死规则。
     // 换成同族里能真判的一条:输入框已有共享 TextField(49 处使用),裸 TextInput 就是第二条出口。
-    re: /<TextInput\b/g,
+    // 2026-12-11:裸 TextInput 里有一批**不能**换(换了会坏),给它们一条正式的留痕通道,
+    // 而不是让注释成为空转说明 —— 标签上方 8 行内写 `{/* input-exempt: 原因 */}` 即放行。
+    count: countBareTextInput,
     fix: '输入框用共享 TextField(带清除/密码/聚焦态);行内极简输入用 @ihui/ui-native 的 Input',
   },
   {
@@ -99,7 +101,10 @@ const RULES = [
     // StyleSheet 里定义 empty/emptyText 再手拼 <View><Text>,与 shared EmptyState
     // (及端内薄壳 components/common/Empty)并存 ⇒ 同一句"没数据"在多个屏长多个样。
     // 只认「样式表里定义 empty 族键」这一形态:调用方传外部 style 不算,文案来源不限。
-    re: /^\s{2}empty[A-Za-z]*:\s*\{/gm,
+    // 2026-12-11:经逐处核验,有一批**不能**并进共享档(字号/留白唯一源在跨端 spec、
+    // 卡片内嵌表单、56 圆底图标形态),给它们一条正式留痕通道而不是逼人改坏形态 ——
+    // 键上方 8 行内写 `/* empty-exempt: 原因 *\/` 即放行(样式表里只能用块注释)。
+    count: countOwnEmptyStyles,
     fix: '空态用共享 EmptyState(整屏)或 components/common/Empty(列表内 dense);不要在屏内自建 empty 样式块',
   },
   {
@@ -159,6 +164,86 @@ function countBarePressable(text) {
     if (tag === 'Pressable' && /^\s*\{\s*\(\s*\{/.test(tail)) continue
     n += 1
     re.lastIndex = i + 1
+  }
+  return n
+}
+
+/**
+ * R4 专用计数:裸 <TextInput> 里有一批**不能**换共享 TextField 的形态 ——
+ * nativewind className 型(样式走 Tailwind 类,会被 TextField 的内联 style 压掉)、
+ * 数值面板日期格、多行聊天输入、容器级描边由 useWrapFocus 承担的输入。
+ * 这些在标签上方 8 行内写 `{/* input-exempt: 原因 *\/}` 留痕后放行;没留痕的照拦。
+ * 留痕必须是 JSX 注释:stripComments 会剥掉 // 行,普通行注释活不到这里。
+ */
+function countBareTextInput(text) {
+  const lines = text.split('\n')
+  const used = new Set()
+  let inBlock = false
+  let n = 0
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const wasInBlock = inBlock
+    // 块注释区间(/* … */ 跨行):JSDoc 示例里写的 <TextInput 不是真实用法。
+    const open = line.indexOf('/*')
+    const close = line.indexOf('*/')
+    if (open >= 0 && (close < 0 || close < open)) inBlock = true
+    else if (close >= 0 && wasInBlock) inBlock = false
+    if (!/<TextInput\b/.test(line)) continue
+    if (wasInBlock || /^\s*\*/.test(line) || /^\s*\/\*/.test(line)) continue
+    // 泛型/类型位:viz `useRef<TextInput | null>(null)`、`useRef<TextInput>(null)`
+    // 这类是类型实参,不是渲染出一个输入框 —— 数进来会让这条门永远归不到零。
+    const at = line.indexOf('<TextInput') + '<TextInput'.length
+    if (/^(\s*[|>,;)])/.test(line.slice(at, at + 2))) continue
+    // 一条留痕只认领紧跟它的第一个标签:否则相邻两处会被同一行豁免一起放掉。
+    let mark = -1
+    for (let j = i; j >= Math.max(0, i - 8); j--) {
+      if (/input-exempt:/.test(lines[j]) && !used.has(j)) {
+        mark = j
+        break
+      }
+    }
+    if (mark >= 0) {
+      used.add(mark)
+      continue
+    }
+    n += 1
+  }
+  return n
+}
+
+/**
+ * R5 专用计数:屏内自建 empty 族样式键。经逐处核验,有一批不能并进共享档
+ * (字号/留白唯一源在跨端 spec、卡片内嵌表单、56 圆底图标形态),
+ * 键上方 8 行内写 `/* empty-exempt: 原因 *\/` 块注释即放行;没留痕的照拦。
+ * 同时排除块注释区间里的示例键(JSDoc 里举例不算违规)。
+ */
+function countOwnEmptyStyles(text) {
+  const lines = text.split('\n')
+  const used = new Set()
+  const KEY = /^\s{2}empty[A-Za-z]*:\s*\{/
+  let inBlock = false
+  let n = 0
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const wasInBlock = inBlock
+    const open = line.indexOf('/*')
+    const close = line.indexOf('*/')
+    if (open >= 0 && (close < 0 || close < open)) inBlock = true
+    else if (close >= 0 && wasInBlock) inBlock = false
+    if (!KEY.test(line)) continue
+    if (wasInBlock || /^\s*\*/.test(line) || /^\s*\/\*/.test(line)) continue
+    let mark = -1
+    for (let j = i; j >= Math.max(0, i - 8); j--) {
+      if (/empty-exempt:/.test(lines[j]) && !used.has(j)) {
+        mark = j
+        break
+      }
+    }
+    if (mark >= 0) {
+      used.add(mark)
+      continue
+    }
+    n += 1
   }
   return n
 }
@@ -298,11 +383,40 @@ function selfTest() {
     { text: '<Pressable activeOpacity={0.7} />', id: 'R3', want: 1 },
     { text: '<TextInput value={v} />', id: 'R4', want: 1 },
     { text: "<TextField value={v} label={t('x')} />", id: 'R4', want: 0 },
+    // R4 留痕通道三例:带豁免放行 / 超 8 行的旧豁免不管用 / 一处豁免不牵连同文件另一处
+    { text: '{/* input-exempt: 多行聊天输入 */}\n<TextInput multiline />', id: 'R4', want: 0 },
+    {
+      text: '{/* input-exempt: 太远 */}\n' + '\n'.repeat(9) + '<TextInput multiline />',
+      id: 'R4',
+      want: 1,
+    },
+    {
+      text: '{/* input-exempt: 只这一处 */}\n<TextInput a />\n\n<TextInput b />',
+      id: 'R4',
+      want: 1,
+    },
+    // R4 不许把类型位与注释算成违规:这四例曾让 R4 永远停在 5(纯误报)
+    { text: 'const ref = useRef<TextInput | null>(null)', id: 'R4', want: 0 },
+    { text: 'const ref = useRef<TextInput>(null)', id: 'R4', want: 0 },
+    { text: '/**\n *   <TextInput onChangeText={f} />\n */\n<View />', id: 'R4', want: 0 },
     { text: 'style={{ opacity: 0.7 }} // activeOpacity 只是注释', id: 'R3', want: 0 },
     // R6 三例:纯点击该拦 / 函数 children 豁免 / 手势类豁免
     { text: '<Pressable onPress={go} style={styles.btn}>\n  <Text>去</Text>\n</Pressable>', id: 'R6', want: 1 },
     { text: '<Pressable onPress={go}>\n  {({ pressed }) => <View style={pressed ? a : b} />}\n</Pressable>', id: 'R6', want: 0 },
     { text: '<Pressable onLongPress={del} onPress={go}><Text>x</Text></Pressable>', id: 'R6', want: 0 },
+    // R5 四例:自建 empty 键该拦 / 块注释留痕放行 / 注释里的示例不算 / 一处留痕不牵连同文件第二处
+    { text: "StyleSheet.create({\n  empty: {\n    alignItems: 'center',\n  },\n})", id: 'R5', want: 1 },
+    {
+      text: "StyleSheet.create({\n  /* empty-exempt: 字号唯一源在跨端 spec */\n  empty: {\n    alignItems: 'center',\n  },\n})",
+      id: 'R5',
+      want: 0,
+    },
+    { text: 'StyleSheet.create({\n  /*\n   * empty: { 示例 }\n   */\n  foo: {},\n})', id: 'R5', want: 0 },
+    {
+      text: "StyleSheet.create({\n  /* empty-exempt: 只这一处 */\n  empty: { a: 1 },\n  emptyText: { b: 2 },\n})",
+      id: 'R5',
+      want: 1,
+    },
   ]
   let bad = 0
   for (const c of cases) {

@@ -82,7 +82,7 @@ export const GLASS_FLOAT_SHADOW: ViewStyle = {
  * 用 getter 而不是常量:九个弹层组件都以 `{...GLASS_MODAL_SURFACE}` 展开,
  * 展开时求值 ⇒ 切主题后新挂载的弹层立刻拿到当前档,不必改任何调用点。
  */
-const modalSurfaceColor = (): string =>
+export const modalSurfaceColor = (): string =>
   currentRnTheme() === 'dark' ? withAlpha('#0e1726', 0.92) : withAlpha('#eaf2fd', 0.9)
 
 /** 弹层静态键(除介质色以外的全部几何/投影/模糊) */

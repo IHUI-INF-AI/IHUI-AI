@@ -12,7 +12,7 @@ import { Loader2, Mic, CheckCircle2, XCircle, History, Copy, Check } from 'lucid
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
-import { Card, CardHeader, CardTitle, CardContent, Button, Input, Label } from '@ihui/ui-react'
+import { Card, CardHeader, CardTitle, CardContent, Button, Input, Label, TapTarget } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
 const MagicIcon = semanticIconComponent('aiMagic')
 
@@ -413,7 +413,7 @@ export default function KouboPage() {
             <div role="list" className="space-y-1">
               {history.map((h) => (
                 <Tooltip key={h.id} content={t('historyItemHint')}>
-                  <button
+                  <TapTarget
                     type="button"
                     onClick={() => applyHistory(h)}
                     className="block w-full cursor-pointer rounded-md px-2 py-1.5 text-left text-label transition-colors hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
@@ -433,7 +433,7 @@ export default function KouboPage() {
                       </span>
                       {h.createdAt && <span>· {formatDateOnly(h.createdAt)}</span>}
                     </div>
-                  </button>
+                  </TapTarget>
                 </Tooltip>
               ))}
             </div>

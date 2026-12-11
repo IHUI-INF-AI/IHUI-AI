@@ -5,28 +5,43 @@
 /**
  * 图标按钮统一样式 token — 全项目图标按钮尺寸/交互单一真相源
  *
- * 2026-09-17 定稿(用户指令):全项目图标按钮只允许 **一种尺寸 32×32**,
- * 禁止 sm/md 多档并存(28/32 两档曾导致关闭按钮与图标按钮不一致)。
+ * 2026-09-17 定稿(用户指令):全项目图标按钮以 **32×32 为默认档**,
+ * 收敛掉历史上 sm/md 多档并存(28/32 两档曾导致关闭按钮与图标按钮不一致)。
+ *
+ * 2026-12-11 修订(用户授权「按最优建议执行」):承认 **两档制**——
+ * 现实里表格行/侧栏嵌套项/密集工具条有 24px 图标按钮 56 处、20px 20 处、16px 12 处,
+ * 一刀切改成 32px 会把紧凑容器整体撑宽(坏影响)。故:
+ *   - default 32×32:默认档,用于工具栏/对话框关闭/主界面
+ *   - compact 24×24:行内紧凑档,只用于表格行、嵌套项、密集列表
+ * 20px/16px 不在档内,须收编到 compact 或 default,不得新起第三档。
  *
  * 规范:
- * - 容器:h-8 w-8(32×32),图标 h-4 w-4(16×16)
+ * - default 容器 h-8 w-8,图标 h-4 w-4;compact 容器 h-6 w-6,图标 h-3.5 w-3.5
  * - 默认态无背景(纯图标 + muted-foreground),hover/active 用 bg-accent 高亮
- * - CloseButton 与 Button 组件 icon 档全部同源本文件,全项目不存在第二种图标按钮尺寸
+ * - CloseButton 与 Button 组件 icon 档全部同源本文件
  *
  * 消费方式:
- * - React:import { IconButton } from '@ihui/ui-react'
- * - 仅要类名:import { ICON_BUTTON_SIZE, ICON_BUTTON_ICON_SIZE } from '@ihui/design-tokens'
+ * - React:import { IconButton } from '@ihui/ui-react',<IconButton size="compact" />
+ * - 仅要类名:import { ICON_BUTTON_SIZES, ICON_BUTTON_SIZE, ICON_BUTTON_ICON_SIZE } from '@ihui/design-tokens'
  *
  * 主行动档(2026-10-08 用户指令):发送/停止/Steer 等 CTA 图标按钮收编本文件,
- * 尺寸同源 ICON_BUTTON_SIZE(32×32 唯一尺寸,无第二种);差异仅保留
- * rounded-md 方形(2026-09-30 用户规则:禁止圆形发送按钮)与状态配色块(消费点给)。
+ * 尺寸同源 default 档;差异仅保留 rounded-md 方形(2026-09-30 用户规则:禁止圆形发送按钮)与状态配色块(消费点给)。
  */
 
-/** 图标按钮容器类名(唯一尺寸,32×32) */
-export const ICON_BUTTON_SIZE = 'h-8 w-8'
+/** 图标按钮尺寸档表:default 32×32(默认)、compact 24×24(行内紧凑) */
+export const ICON_BUTTON_SIZES = {
+  default: { box: 'h-8 w-8', icon: 'h-4 w-4' },
+  compact: { box: 'h-6 w-6', icon: 'h-3.5 w-3.5' },
+} as const
 
-/** 图标按钮内图标类名(16×16) */
-export const ICON_BUTTON_ICON_SIZE = 'h-4 w-4'
+/** 图标按钮尺寸档名 */
+export type IconButtonSize = keyof typeof ICON_BUTTON_SIZES
+
+/** 图标按钮容器类名(default 档,32×32) — 向后兼容别名 */
+export const ICON_BUTTON_SIZE = ICON_BUTTON_SIZES.default.box
+
+/** 图标按钮内图标类名(default 档,16×16) — 向后兼容别名 */
+export const ICON_BUTTON_ICON_SIZE = ICON_BUTTON_SIZES.default.icon
 
 /** 图标按钮基础类名(尺寸之外共享的视觉) */
 export const ICON_BUTTON_BASE_CLASS =
@@ -39,13 +54,13 @@ export const ICON_BUTTON_ACTION_BASE_CLASS = `inline-flex ${ICON_BUTTON_SIZE} it
 export const ICON_BUTTON_ACTION_DISABLED_CLASS =
   'cursor-not-allowed bg-muted text-muted-foreground/50'
 
-/** 完整容器类名(基础 + 唯一尺寸) */
-export function iconButtonClasses(): string {
-  return `${ICON_BUTTON_BASE_CLASS} ${ICON_BUTTON_SIZE}`
+/** 完整容器类名(基础 + 尺寸档,默认 default 32×32) */
+export function iconButtonClasses(size: IconButtonSize = 'default'): string {
+  return `${ICON_BUTTON_BASE_CLASS} ${ICON_BUTTON_SIZES[size].box}`
 }
 
-/** 图标类名(唯一尺寸) */
-export function iconButtonIconClasses(): string {
-  return ICON_BUTTON_ICON_SIZE
+/** 图标类名(随尺寸档,默认 default) */
+export function iconButtonIconClasses(size: IconButtonSize = 'default'): string {
+  return ICON_BUTTON_SIZES[size].icon
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

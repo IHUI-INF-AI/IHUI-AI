@@ -9,6 +9,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   Radar,
   Flame,
@@ -30,29 +31,29 @@ import { AiAssistButton } from '@/components/ai/ai-assist'
 
 type ScopeKey = 'selected' | 'latest' | 'all'
 
-const SCOPES: Array<{ key: ScopeKey; label: string; hint: string }> = [
-  { key: 'selected', label: 'AIHOT 精选', hint: '一手策展 · 近 7 天' },
-  { key: 'latest', label: '24 小时', hint: '实时情报 · 全网新鲜事' },
-  { key: 'all', label: '全网聚合', hint: '历史全量 · 可搜索' },
+const SCOPES: Array<{ key: ScopeKey; labelKey: string; hintKey: string }> = [
+  { key: 'selected', labelKey: 'scopeSelected', hintKey: 'scopeSelectedHint' },
+  { key: 'latest', labelKey: 'scopeLatest', hintKey: 'scopeLatestHint' },
+  { key: 'all', labelKey: 'scopeAll', hintKey: 'scopeAllHint' },
 ]
 
-const CATEGORY_OPTIONS: Array<{ key: string; label: string; dot: string }> = [
-  { key: '', label: '全部', dot: 'bg-slate-400' },
-  { key: 'model', label: '模型', dot: 'bg-violet-500' },
-  { key: 'product', label: '产品', dot: 'bg-sky-500' },
-  { key: 'industry', label: '行业', dot: 'bg-amber-500' },
-  { key: 'paper', label: '论文', dot: 'bg-emerald-500' },
-  { key: 'tip', label: '技巧', dot: 'bg-rose-500' },
-  { key: 'opinion', label: '观点', dot: 'bg-indigo-500' },
+const CATEGORY_OPTIONS: Array<{ key: string; labelKey: string; dot: string }> = [
+  { key: '', labelKey: 'catAll', dot: 'bg-slate-400' },
+  { key: 'model', labelKey: 'catModel', dot: 'bg-violet-500' },
+  { key: 'product', labelKey: 'catProduct', dot: 'bg-sky-500' },
+  { key: 'industry', labelKey: 'catIndustry', dot: 'bg-amber-500' },
+  { key: 'paper', labelKey: 'catPaper', dot: 'bg-emerald-500' },
+  { key: 'tip', labelKey: 'catTip', dot: 'bg-rose-500' },
+  { key: 'opinion', labelKey: 'catOpinion', dot: 'bg-indigo-500' },
 ]
 
-const CATEGORY_LABEL: Record<string, string> = {
-  model: '模型',
-  product: '产品',
-  industry: '行业',
-  paper: '论文',
-  tip: '技巧',
-  opinion: '观点',
+const CATEGORY_KEY: Record<string, string> = {
+  model: 'catModel',
+  product: 'catProduct',
+  industry: 'catIndustry',
+  paper: 'catPaper',
+  tip: 'catTip',
+  opinion: 'catOpinion',
 }
 
 const CATEGORY_TONE: Record<string, string> = {
@@ -68,25 +69,31 @@ function asText(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-function timeAgo(value: string | null): string {
+type TFn = (key: string, values?: Record<string, unknown>) => string
+
+function timeAgo(value: string | null, t: TFn, locale: string): string {
   if (!value) return ''
   const time = new Date(value).getTime()
   if (!Number.isFinite(time)) return ''
   const diff = Math.max(0, Date.now() - time)
   const minute = 60_000
-  if (diff < minute) return '刚刚'
-  if (diff < 60 * minute) return `${Math.floor(diff / minute)} 分钟前`
-  if (diff < 24 * 60 * minute) return `${Math.floor(diff / (60 * minute))} 小时前`
-  if (diff < 7 * 24 * 60 * minute) return `${Math.floor(diff / (24 * 60 * minute))} 天前`
-  return new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' }).format(
+  if (diff < minute) return t('timeJustNow')
+  if (diff < 60 * minute) return t('timeMinutesAgo', { n: Math.floor(diff / minute) })
+  if (diff < 24 * 60 * minute) return t('timeHoursAgo', { n: Math.floor(diff / (60 * minute)) })
+  if (diff < 7 * 24 * 60 * minute)
+    return t('timeDaysAgo', { n: Math.floor(diff / (24 * 60 * minute)) })
+  return new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' }).format(
     new Date(time),
   )
 }
 
 function NewsCard({ item }: { item: AiWorldItem }) {
+  const t = useTranslations('aiNewsFeed')
+  const locale = useLocale()
   const metadata = item.metadata ?? {}
   const category = asText(metadata.newsCategory)
-  const categoryLabel = asText(metadata.newsCategoryLabel) || CATEGORY_LABEL[category] || '资讯'
+  const categoryLabel =
+    asText(metadata.newsCategoryLabel) || t(CATEGORY_KEY[category] ?? 'catNews')
   const sourceName = asText(metadata.sourceName) || item.source || 'AIHOT'
   const selected = metadata.selected === true || metadata.selected === 'true'
   const provider = asText(metadata.provider)
@@ -112,7 +119,7 @@ function NewsCard({ item }: { item: AiWorldItem }) {
               </span>
             ) : (
               <span className="rounded-md bg-muted px-1.5 py-0.5 text-badge font-medium text-muted-foreground">
-                全网
+                {t('badgeAllSources')}
               </span>
             )}
             {category && (
@@ -124,7 +131,7 @@ function NewsCard({ item }: { item: AiWorldItem }) {
             )}
             {selected && (
               <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-badge font-medium text-amber-700 dark:text-amber-300">
-                精选
+                {t('badgeSelected')}
               </span>
             )}
           </div>
@@ -145,7 +152,7 @@ function NewsCard({ item }: { item: AiWorldItem }) {
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <Clock3 className="h-3 w-3" />
-              {timeAgo(item.publishedAt ?? item.fetchedAt)}
+              {timeAgo(item.publishedAt ?? item.fetchedAt, t, locale)}
             </span>
             <span className="max-w-[260px] truncate">@{sourceName}</span>
             {originalUrl && (
@@ -155,7 +162,7 @@ function NewsCard({ item }: { item: AiWorldItem }) {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-foreground/70 hover:text-cta"
               >
-                原文
+                {t('original')}
                 <ExternalLink className="h-3 w-3" />
               </a>
             )}
@@ -166,7 +173,7 @@ function NewsCard({ item }: { item: AiWorldItem }) {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-foreground/70 hover:text-cta"
               >
-                AIHOT 情报页
+                {t('aihotPage')}
                 <ChevronRight className="h-3 w-3" />
               </a>
             )}
@@ -184,6 +191,7 @@ function DailyBrief({
   brief: AiWorldNewsBrief | undefined
   facets: AiWorldNewsFacets | undefined
 }) {
+  const t = useTranslations('aiNewsFeed')
   const daily = brief?.daily
   const hotTopics = brief?.hotTopics ?? []
 
@@ -192,7 +200,7 @@ function DailyBrief({
       <Card className="border-dashed">
         <CardContent className="flex items-center gap-3 p-4 text-body text-muted-foreground">
           <CircleAlert className="h-4 w-4 text-amber-500" />
-          AIHOT 日报/热点暂时不可用,下方实时流仍可正常浏览。
+          {t('briefUnavailable')}
         </CardContent>
       </Card>
     )
@@ -206,11 +214,11 @@ function DailyBrief({
             <div className="flex flex-wrap items-center gap-2 text-caption text-slate-400">
               <span className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 font-medium text-slate-200">
                 <Radar className="h-3 w-3" />
-                AIHOT 日报
+                {t('briefTitle')}
               </span>
               <span>{daily.date}</span>
               <span>·</span>
-              <span>一手情报 · 每日更新</span>
+              <span>{t('briefSubtitle')}</span>
             </div>
 
             <div>
@@ -226,8 +234,7 @@ function DailyBrief({
 
             {daily.highlights.length === 0 && (
               <div className="rounded-lg border border-white/10 bg-white/[0.04] p-3 text-label leading-relaxed text-slate-300">
-                今日暂无新的 AI 大事。情报台仍按 10 分钟频率捕捉 24
-                小时增量,可在下方实时流继续查看最新原文。
+                {t('briefEmpty')}
               </div>
             )}
 
@@ -261,7 +268,7 @@ function DailyBrief({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-label font-medium text-sky-300 hover:text-sky-200"
             >
-              查看完整 AIHOT 日报
+              {t('briefViewFull')}
               <ChevronRight className="h-3 w-3" />
             </a>
           </CardContent>
@@ -269,7 +276,7 @@ function DailyBrief({
       ) : (
         <Card className="border-dashed">
           <CardContent className="flex h-full items-center justify-center p-5 text-body text-muted-foreground min-[640px]:p-5">
-            今日日报尚未生成
+            {t('briefNotReady')}
           </CardContent>
         </Card>
       )}
@@ -279,14 +286,16 @@ function DailyBrief({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-label font-semibold">
               <Flame className="h-4 w-4 text-orange-500" />
-              今日热点
+              {t('hotTitle')}
             </div>
-            <span className="text-badge text-muted-foreground">来源 {facets?.sources ?? 0} 个</span>
+            <span className="text-badge text-muted-foreground">
+              {t('hotSources', { n: facets?.sources ?? 0 })}
+            </span>
           </div>
 
           {hotTopics.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-6 text-center text-label text-muted-foreground">
-              <span>暂无热点</span>
+              <span>{t('hotEmpty')}</span>
               <AiAssistButton ctx={{ channel: 'list', errorCode: 'ai_world.hotspots_empty' }} />
             </div>
           ) : (
@@ -313,7 +322,9 @@ function DailyBrief({
                       {topic.title}
                     </div>
                     <div className="mt-0.5 text-badge text-muted-foreground">
-                      {topic.sourceCount > 0 ? `${topic.sourceCount} 个信源` : topic.sourceName}
+                      {topic.sourceCount > 0
+                        ? t('hotSourceCount', { n: topic.sourceCount })
+                        : topic.sourceName}
                     </div>
                   </div>
                 </a>
@@ -327,10 +338,12 @@ function DailyBrief({
 }
 
 function Stats({ facets }: { facets: AiWorldNewsFacets | undefined }) {
+  const t = useTranslations('aiNewsFeed')
+  const locale = useLocale()
   const items = [
-    { label: 'AIHOT 精选', value: facets?.selected ?? 0, icon: Sparkles },
-    { label: '24h 新增', value: facets?.aihot24h ?? 0, icon: TrendingUp },
-    { label: '全网资讯', value: facets?.total ?? 0, icon: Newspaper },
+    { label: t('statSelected'), value: facets?.selected ?? 0, icon: Sparkles },
+    { label: t('stat24h'), value: facets?.aihot24h ?? 0, icon: TrendingUp },
+    { label: t('statTotal'), value: facets?.total ?? 0, icon: Newspaper },
   ]
   return (
     <div className="grid grid-cols-3 gap-2">
@@ -343,7 +356,7 @@ function Stats({ facets }: { facets: AiWorldNewsFacets | undefined }) {
               {item.label}
             </div>
             <div className="mt-1 text-heading font-semibold leading-none tabular-nums">
-              {item.value.toLocaleString('zh-CN')}
+              {item.value.toLocaleString(locale)}
             </div>
           </div>
         )
@@ -353,6 +366,8 @@ function Stats({ facets }: { facets: AiWorldNewsFacets | undefined }) {
 }
 
 export function NewsFeed() {
+  const t = useTranslations('aiNewsFeed')
+  const locale = useLocale()
   const [scope, setScope] = React.useState<ScopeKey>('selected')
   const [category, setCategory] = React.useState('')
   const [search, setSearch] = React.useState('')
@@ -423,9 +438,9 @@ export function NewsFeed() {
   }, [facets])
 
   const latestSync = facets?.lastSyncedAt
-    ? timeAgo(facets.lastSyncedAt)
+    ? timeAgo(facets.lastSyncedAt, t, locale)
     : brief?.updatedAt
-      ? timeAgo(brief.updatedAt)
+      ? timeAgo(brief.updatedAt, t, locale)
       : ''
 
   return (
@@ -434,21 +449,21 @@ export function NewsFeed() {
         <div>
           <div className="flex items-center gap-1.5 text-label font-medium text-muted-foreground">
             <Radar className="h-4 w-4 text-cta" />
-            AI 情报台
+            {t('feedTitle')}
           </div>
           <h2 className="mt-1 text-title font-semibold tracking-tight">
-            一手 · 最新 · 最全的 AI 情报
+            {t('feedHeading')}
           </h2>
           <p className="mt-1 text-label text-muted-foreground">
-            AIHOT 策展 + 全网聚合,日报、热点、原文一键直达。
-            {latestSync && ` 最近同步 ${latestSync}。`}
+            {t('feedDesc')}
+            {latestSync && t('feedSyncedAt', { time: latestSync })}
           </p>
         </div>
         <div className="flex items-center gap-2">
           {isFetching && <RefreshCw className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
           <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-1.5">
             <RefreshCw className="h-3.5 w-3.5" />
-            刷新
+            {t('refresh')}
           </Button>
         </div>
       </div>
@@ -480,11 +495,11 @@ export function NewsFeed() {
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground'
               }`}
             >
-              <span className="block text-label font-semibold">{item.label}</span>
+              <span className="block text-label font-semibold">{t(item.labelKey)}</span>
               <span
                 className={`block text-badge ${scope === item.key ? 'text-background/70' : 'text-muted-foreground/70'}`}
               >
-                {item.hint}
+                {t(item.hintKey)}
               </span>
             </TapTarget>
           ))}
@@ -496,7 +511,7 @@ export function NewsFeed() {
             wrapperClassName="min-w-[180px] min-[640px]:min-w-[260px] flex-1"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="搜索标题、摘要或正文..."
+            placeholder={t('searchPlaceholder')}
           />
           {scope !== 'all' && (
             <div className="flex flex-wrap items-center gap-1">
@@ -512,7 +527,7 @@ export function NewsFeed() {
                     onClick={() => setCategory(option.key)}
                   >
                     <span className={`h-1.5 w-1.5 rounded-full ${option.dot}`} />
-                    {option.label}
+                    {t(option.labelKey)}
                     {count > 0 && <span className="text-muted-foreground">{count}</span>}
                   </Button>
                 )
@@ -526,10 +541,10 @@ export function NewsFeed() {
         <Card className="border-destructive/30">
           <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
             <CircleAlert className="h-5 w-5 text-destructive" />
-            <div className="text-body font-medium">资讯加载失败</div>
-            <div className="text-label text-muted-foreground">后端服务可能正在同步,稍后重试。</div>
+            <div className="text-body font-medium">{t('loadFailed')}</div>
+            <div className="text-label text-muted-foreground">{t('loadFailedHint')}</div>
             <Button variant="outline" size="sm" onClick={() => refetch()}>
-              重试
+              {t('retry')}
             </Button>
           </CardContent>
         </Card>
@@ -543,10 +558,10 @@ export function NewsFeed() {
         <Card className="border-dashed">
           <CardContent className="py-12 text-center text-body text-muted-foreground">
             {search
-              ? '没有匹配的资讯,换个关键词试试。'
+              ? t('emptySearch')
               : scope === 'selected'
-                ? 'AIHOT 精选正在同步,稍后自动出现。'
-                : '暂无资讯,等待下一轮同步。'}
+                ? t('emptySelected')
+                : t('emptyAll')}
           </CardContent>
         </Card>
       ) : (
@@ -559,7 +574,7 @@ export function NewsFeed() {
 
           <div className="flex items-center justify-between gap-3 pt-1">
             <div className="text-label text-muted-foreground">
-              已展示 {items.length} / {total.toLocaleString('zh-CN')} 条
+              {t('shownCount', { n: items.length, total: total.toLocaleString(locale) })}
             </div>
             {hasMore && (
               <Button
@@ -568,7 +583,7 @@ export function NewsFeed() {
                 disabled={isFetchingNextPage}
                 onClick={() => void fetchNextPage()}
               >
-                {isFetchingNextPage ? '加载中...' : '加载更多'}
+                {isFetchingNextPage ? t('loadingMore') : t('loadMore')}
               </Button>
             )}
           </div>

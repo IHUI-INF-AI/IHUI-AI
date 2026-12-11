@@ -35,6 +35,7 @@ import { PromptTemplates } from '@/components/ai/prompt-templates'
 import { SkillLibrary } from '@/components/chat/skill-library'
 import { VoiceRecord } from '@/components/chat/voice-record'
 import type { PromptTemplate } from '@/hooks/use-slash-action'
+import { TapTarget } from '@ihui/ui-react'
 
 /** 层栈 id(见 @/lib/overlay-stack):menu / prompt / skill 三个子层共用同一入口身份 */
 const ADD_MENU_OVERLAY_ID = 'add-menu-popover'
@@ -264,7 +265,7 @@ export function AddMenuPopover(props: {
   return (
     <div className="flex min-w-0">
       <Tooltip content={t('addMenuLabel')}>
-        <button
+        <TapTarget
           ref={triggerRef}
           type="button"
           aria-label={t('addMenuLabel')}
@@ -289,7 +290,7 @@ export function AddMenuPopover(props: {
           )}
         >
           <Plus className="h-4 w-4 shrink-0" />
-        </button>
+        </TapTarget>
       </Tooltip>
       {open &&
         createPortal(

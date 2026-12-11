@@ -173,6 +173,7 @@ import {
 
 // A 节单状态槽(2026-09-30 深度对齐二轮):六源通知按优先级单槽展开 + +N 弹层
 import { InputStatusSlot } from './input-status-slot'
+import { TapTarget } from '@ihui/ui-react'
 
 /** D82:从失败对象里取「需重启生效」原因码。后端未给则 null —— **不臆造**重启提示。 */
 function polishRestartReasonOf(error: unknown): string | null {
@@ -239,7 +240,7 @@ export function PromptPolishEntry({
     )
   }
   return (
-    <button
+    <TapTarget
       type="button"
       data-testid="prompt-polish-entry"
       data-polish-phase={state.phase}
@@ -253,7 +254,7 @@ export function PromptPolishEntry({
     >
       <PromptPolishIcon className="h-3.5 w-3.5" aria-hidden="true" />
       <span>{t('entryLabel')}</span>
-    </button>
+    </TapTarget>
   )
 }
 

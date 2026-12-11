@@ -16,6 +16,7 @@
 import * as React from 'react'
 import { Clock, Flame, Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { TapTarget } from '@ihui/ui-react'
 
 interface SectionProps {
   label: string
@@ -59,7 +60,7 @@ export function HistorySection({ items, onItemClick, onClear }: HistorySectionPr
   return (
     <Section label={t('searchHistory')} {...(action ? { action } : {})}>
       {items.map((item) => (
-        <button
+        <TapTarget
           key={item}
           type="button"
           onClick={() => onItemClick(item)}
@@ -67,7 +68,7 @@ export function HistorySection({ items, onItemClick, onClear }: HistorySectionPr
         >
           <Clock className="h-3 w-3 text-muted-foreground" />
           <span className="truncate">{item}</span>
-        </button>
+        </TapTarget>
       ))}
     </Section>
   )
@@ -89,7 +90,7 @@ export function PopularSection({ items, onItemClick }: PopularSectionProps) {
   return (
     <Section label={POPULAR_LABEL}>
       {items.map((item) => (
-        <button
+        <TapTarget
           key={item}
           type="button"
           onClick={() => onItemClick(item)}
@@ -97,7 +98,7 @@ export function PopularSection({ items, onItemClick }: PopularSectionProps) {
         >
           <Flame className="h-3 w-3 text-orange-500" />
           <span className="truncate">{item}</span>
-        </button>
+        </TapTarget>
       ))}
     </Section>
   )
@@ -114,7 +115,7 @@ export function SuggestionsSection({ items, onItemClick }: SuggestionsSectionPro
   return (
     <div>
       {items.map((item) => (
-        <button
+        <TapTarget
           key={item}
           type="button"
           onClick={() => onItemClick(item)}
@@ -122,7 +123,7 @@ export function SuggestionsSection({ items, onItemClick }: SuggestionsSectionPro
         >
           <Search className="h-3 w-3 text-muted-foreground" />
           <span className="truncate">{item}</span>
-        </button>
+        </TapTarget>
       ))}
     </div>
   )

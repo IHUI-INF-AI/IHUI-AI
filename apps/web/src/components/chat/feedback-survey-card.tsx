@@ -33,6 +33,7 @@ import {
   type FeedbackSurveyPayload,
   type SurveyAnswer,
 } from '@ihui/shared/chat/element-pack'
+import { TapTarget } from '@ihui/ui-react'
 
 export interface FeedbackSurveyCardProps {
   /** 被评价的那条回复的 id(空/空白 ⇒ 判定层拒建载荷,本卡不渲染) */
@@ -103,7 +104,7 @@ export function FeedbackSurveyCard({
 
       <div className="flex flex-wrap gap-1" role="radiogroup" data-feedback-survey-options="true">
         {SURVEY_ANSWERS.map((option) => (
-          <button
+          <TapTarget
             key={option}
             type="button"
             role="radio"
@@ -118,7 +119,7 @@ export function FeedbackSurveyCard({
             )}
           >
             {t(surveyAnswerKey(option))}
-          </button>
+          </TapTarget>
         ))}
       </div>
 
@@ -148,14 +149,14 @@ export function FeedbackSurveyCard({
           {t(FEEDBACK_SURVEY_STATE.submitKey)}
         </button>
         {/* 可跳过:明确记「未答」而不是假装答过 */}
-        <button
+        <TapTarget
           type="button"
           onClick={() => submit(true)}
           data-feedback-action="dismiss"
           className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
         >
           {t(FEEDBACK_SURVEY_STATE.dismissKey)}
-        </button>
+        </TapTarget>
       </div>
     </div>
   )

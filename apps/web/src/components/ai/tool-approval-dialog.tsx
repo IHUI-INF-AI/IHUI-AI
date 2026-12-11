@@ -18,6 +18,7 @@
  * 唤醒阻塞中的工具协程;拒绝/超时的工具不执行,结果以 error 回填 LLM。
  */
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, Check, Globe, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react'
 import {
@@ -663,7 +664,7 @@ export function ToolApprovalDialog() {
             <AlertTriangle className="h-4 w-4" />
             {t('reject')}
           </button>
-          <button
+          <Button
             type="button"
             onClick={handleApproveClick}
             disabled={state.sending}
@@ -671,7 +672,8 @@ export function ToolApprovalDialog() {
             className={
               // 同上:主按钮实底 + 前景已成对(bg-cta / text-cta-foreground,守门 83 R5 认这套),
               // 半径取控件档,门的 panel 类别来自"模态文件"的容器推断而非元素本身。
-              'inline-flex h-9 items-center gap-1.5 rounded-md bg-cta px-4 text-body font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-50'
+              // 高度走 Button 默认 size 档(h-9),不再用 className 覆盖。
+              'inline-flex items-center gap-1.5 rounded-md bg-cta px-4 text-body font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-50'
             }
           >
             {state.sending ? (
@@ -680,7 +682,7 @@ export function ToolApprovalDialog() {
               <Check className="h-4 w-4" />
             )}
             {t('approve')}
-          </button>
+          </Button>
         </>
       }
     >

@@ -30,6 +30,7 @@ import {
 import { PptxPreview } from './pptx-visual'
 import type { WorkBook } from 'xlsx'
 import type * as XlsxTypes from 'xlsx'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * OfficePreview — Office 消息内富预览(D41,2026-09-24 立)。
@@ -793,7 +794,7 @@ function XlsxGrid({
     <div ref={gridRef} className="max-h-[420px] overflow-auto" data-testid="xlsx-grid">
       <div className="flex flex-wrap items-center gap-1 bg-muted/30 px-2 py-1">
         {state.book.SheetNames.map((name) => (
-          <button
+          <TapTarget
             key={name}
             type="button"
             data-testid="xlsx-sheet-tab"
@@ -810,7 +811,7 @@ function XlsxGrid({
             )}
           >
             {name}
-          </button>
+          </TapTarget>
         ))}
         <span className="ml-auto flex items-center gap-2 text-size-badge text-muted-foreground">
           {selectedRef && (

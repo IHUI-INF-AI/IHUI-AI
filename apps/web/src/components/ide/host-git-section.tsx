@@ -36,6 +36,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { useHostGitWorkspace } from '@/hooks/use-host-git-workspace'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /** 一行结论的语义档:只影响配色,文字与 data-state 才是可分辨信息 */
 const STATE_CLASS = {
@@ -177,7 +178,7 @@ export function HostGitSection() {
           className="h-6 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground/60 disabled:cursor-not-allowed disabled:opacity-40"
           data-testid="host-git-fulltext-input"
         />
-        <button
+        <Button variant="outline"
           type="submit"
           disabled={!root || busy !== null || query.trim() === ''}
           className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
@@ -185,7 +186,7 @@ export function HostGitSection() {
         >
           <Search className="h-3 w-3" aria-hidden />
           <span>{t('hostGit.fulltextSearch')}</span>
-        </button>
+        </Button>
       </form>
 
       {fulltextBuild && (
@@ -217,7 +218,7 @@ export function HostGitSection() {
             <span className="flex-1 truncate text-size-badge font-medium text-muted-foreground">
               {t('hostGit.fulltextSearch')} · {fulltext.query}
             </span>
-            <button
+            <TapTarget
               type="button"
               onClick={clearFulltext}
               aria-label={t('hostGit.fulltextClear')}
@@ -225,7 +226,7 @@ export function HostGitSection() {
               data-testid="host-git-fulltext-close"
             >
               <X className="h-3 w-3" aria-hidden />
-            </button>
+            </TapTarget>
           </div>
           {fulltext.state === 'facts' && fulltext.hits.length === 0 && (
             <div className="text-label text-muted-foreground">
@@ -335,7 +336,7 @@ export function HostGitSection() {
             <span className="flex-1 truncate text-size-badge font-medium text-muted-foreground">
               {t('hostGit.diffTitle', { path: diff.scope || '-' })}
             </span>
-            <button
+            <TapTarget
               type="button"
               onClick={clearDiff}
               aria-label={t('hostGit.diffClose')}
@@ -343,7 +344,7 @@ export function HostGitSection() {
               data-testid="host-git-diff-close"
             >
               <X className="h-3 w-3" aria-hidden />
-            </button>
+            </TapTarget>
           </div>
           {diff.state === 'facts' && diff.verdict === 'dirty' && (
             <pre

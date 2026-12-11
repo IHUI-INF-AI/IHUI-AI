@@ -13,6 +13,7 @@ import { useTranslations } from 'next-intl'
 // 2026-09-15 治理:浮层定位/portal/关闭逻辑统一收敛到 PortalPanel
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { formatRecordingDuration, formatRecordingStartedAt } from './model'
+import { TapTarget } from '@ihui/ui-react'
 
 interface RecordingDrawerProps {
   recordings: TerminalRecordingListItem[]
@@ -41,7 +42,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
   return (
     <div className="relative flex items-center" ref={drawerRef}>
       <Tooltip content={t('terminalTabBar.recordingList')}>
-        <button
+        <TapTarget
           type="button"
           className={cn(
             'flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors',
@@ -52,7 +53,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
           aria-label={t('terminalTabBar.recordingList')}
         >
           <Clock className="h-3 w-3" />
-        </button>
+        </TapTarget>
       </Tooltip>
       {recordings.length > 0 && (
         <span className="absolute -right-0.5 -top-0.5 flex h-3 min-w-3 items-center justify-center rounded-md bg-accent px-0.5 text-size-badge font-medium text-accent-foreground">
@@ -72,14 +73,14 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
           <span className="text-size-badge uppercase tracking-wide text-muted-foreground">
             {t('terminalTabBar.recordingListWithCount', { count: recordings.length })}
           </span>
-          <button
+          <TapTarget
             type="button"
             className="flex h-4 w-4 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={() => setOpen(false)}
             aria-label={t('terminalPanel.close')}
           >
             <X className="h-3 w-3" />
-          </button>
+          </TapTarget>
         </div>
         <div className="max-h-80 overflow-y-auto">
           {recordings.length === 0 ? (
@@ -107,7 +108,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
                   </div>
                 </div>
                 <Tooltip content={t('terminalTabBar.play')}>
-                  <button
+                  <TapTarget
                     type="button"
                     className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100"
                     onClick={(e) => {
@@ -118,10 +119,10 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
                     aria-label={t('terminalTabBar.play')}
                   >
                     <Play className="h-3 w-3" />
-                  </button>
+                  </TapTarget>
                 </Tooltip>
                 <Tooltip content={t('terminalTabBar.delete')}>
-                  <button
+                  <TapTarget
                     type="button"
                     className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-destructive/15 hover:text-destructive group-hover:opacity-100 group-focus-within:opacity-100"
                     onClick={(e) => {
@@ -131,7 +132,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
                     aria-label={t('terminalTabBar.delete')}
                   >
                     <Trash2 className="h-3 w-3" />
-                  </button>
+                  </TapTarget>
                 </Tooltip>
               </div>
             ))

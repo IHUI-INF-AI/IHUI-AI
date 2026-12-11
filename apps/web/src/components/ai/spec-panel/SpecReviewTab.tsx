@@ -4,6 +4,7 @@
 
 // Spec 模式面板:评审标签页
 import { Loader2, CheckCircle, Square } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { SpecPanelApi } from './useSpecPanel'
 import { STATUS_BADGE, STATUS_LABEL } from './constants'
@@ -25,11 +26,11 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {(p.currentStatus === 'draft' || p.currentStatus === 'rejected') && (
-          <button
+          <Button
             type="button"
             onClick={p.handleSubmitReview}
             disabled={p.reviewLoading}
-            className="flex shrink-0 whitespace-nowrap h-7 items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
+            className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground hover:bg-cta/90 disabled:opacity-60" size="xs"
           >
             {p.reviewLoading ? (
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -37,7 +38,7 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
               <CheckCircle className="h-3 w-3" />
             )}
             <span>提交评审</span>
-          </button>
+          </Button>
         )}
         {p.currentStatus === 'pending_review' && (
           <>

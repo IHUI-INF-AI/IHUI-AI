@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pencil, RotateCcw } from 'lucide-react'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
+import { TapTarget } from '@ihui/ui-react'
 
 interface MasterIdentityHeaderProps {
   name: string
@@ -109,16 +110,16 @@ export function MasterIdentityHeader({
                 </h1>
               </Tooltip>
             </TooltipProvider>
-            <button
+            <TapTarget
               type="button"
               aria-label="重命名"
               onClick={beginEdit}
               className="flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint opacity-0 transition hover:bg-master-soft-3 hover:text-master-ink-muted group-hover:opacity-100 focus-visible:opacity-100"
             >
               <Pencil className="h-3 w-3" />
-            </button>
+            </TapTarget>
             {name !== defaultName && (
-              <button
+              <TapTarget
                 type="button"
                 aria-label="恢复默认名"
                 disabled={saving}
@@ -126,7 +127,7 @@ export function MasterIdentityHeader({
                 className="flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint transition hover:bg-master-soft-3 hover:text-master-ink-muted disabled:opacity-40"
               >
                 <RotateCcw className="h-3 w-3" />
-              </button>
+              </TapTarget>
             )}
           </div>
           <p className="text-size-body-sm leading-5 text-master-ink-subtle">跟进你的所有任务</p>

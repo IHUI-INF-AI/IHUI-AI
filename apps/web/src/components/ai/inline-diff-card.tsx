@@ -18,7 +18,7 @@ import {
   Rows2,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { Card, CardContent, CardHeader, CardTitle, CardFooter, TapTarget } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -534,7 +534,7 @@ export function InlineDiffCard({
               )}
               <span>{isApplying ? t('diffHunk.applyingSelected') : 'Accept'}</span>
             </button>
-            <button
+            <Button variant="outline"
               type="button"
               onClick={onReject}
               disabled={isApplying}
@@ -542,7 +542,7 @@ export function InlineDiffCard({
             >
               <X className="h-3.5 w-3.5" />
               <span>Reject</span>
-            </button>
+            </Button>
           </>
         )}
         {/* P3 #30:文件级评论入口(整体性意见,不绑定具体行)。已终止态下仍可评论(返工需求常在拒绝后提出) */}
@@ -561,7 +561,7 @@ export function InlineDiffCard({
         )}
         {/* D98⑤(G-135):单文件迁移命令导出(patch 为空即无改动,按钮禁用) */}
         {!isApplying && (
-          <button
+          <Button variant="outline"
             type="button"
             onClick={handleCopyGitApply}
             disabled={!filePatch}
@@ -570,7 +570,7 @@ export function InlineDiffCard({
           >
             <Copy className="h-3.5 w-3.5" />
             <span>{tIde('diffReview.copyGitApply')}</span>
-          </button>
+          </Button>
         )}
         {applyStatus === 'error' && applyError && (
           <Tooltip content={applyError}>

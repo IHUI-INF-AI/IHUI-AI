@@ -26,6 +26,7 @@ import {
   type HeatmapThresholds,
   type HeatmapViewMode,
 } from '@ihui/shared/chat/element-pack'
+import { TapTarget } from '@ihui/ui-react'
 
 /** 语义色档 → 样式(判定层只给语义,端内只做这一处样式映射) */
 const TONE_CLASS: Record<string, string> = {
@@ -91,7 +92,7 @@ export function CreditsHeatmapCard({
         <span className="text-label font-medium text-muted-foreground">{t('title')}</span>
         <div className="ml-auto flex gap-1" role="tablist" aria-label={t('title')}>
           {HEATMAP_VIEW_MODES.map((m) => (
-            <button
+            <TapTarget
               key={m}
               type="button"
               role="tab"
@@ -104,7 +105,7 @@ export function CreditsHeatmapCard({
               )}
             >
               {t(m === 'heatmap' ? 'tab.heatmap' : 'tab.sessions')}
-            </button>
+            </TapTarget>
           ))}
         </div>
       </div>
@@ -115,7 +116,7 @@ export function CreditsHeatmapCard({
             {dayEntries.map(([key, count]) => {
               const bucket = heatmapBucket(count, thresholds)
               return (
-                <button
+                <TapTarget
                   key={key}
                   type="button"
                   data-heatmap-day={key}
@@ -129,7 +130,7 @@ export function CreditsHeatmapCard({
                   )}
                 >
                   {count}
-                </button>
+                </TapTarget>
               )
             })}
           </div>

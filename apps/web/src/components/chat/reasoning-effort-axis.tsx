@@ -39,6 +39,7 @@ import {
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { cn } from '@/lib/utils'
+import { TapTarget } from '@ihui/ui-react'
 
 /** done 帧携带的回落通知(与 @ihui/api-client 的 ReasoningEffortNotice 同形;
  *  这里只声明本组件实际读的三格,避免 web 反向依赖传输层)。 */
@@ -268,7 +269,7 @@ export function ReasoningEffortAxis({
                 const active = value === effort
                 const blocked = railDisabled || disabled === true
                 return (
-                  <button
+                  <TapTarget
                     key={effort}
                     type="button"
                     role="radio"

@@ -8,6 +8,7 @@ import { useIDEWorkspace } from '@/stores/ide-workspace'
 import type { DiffFileStatus } from '@ihui/types'
 import { cn } from '@/lib/utils'
 import { Columns2, Rows2, Plus, Minus, GitCommit } from 'lucide-react'
+import { TapTarget } from '@ihui/ui-react'
 
 export type DiffFilterType = DiffFileStatus | 'all'
 
@@ -35,7 +36,7 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
   return (
     <div className="flex items-center gap-3 px-3 py-1.5 text-label">
       <div className="flex items-center gap-1">
-        <button
+        <TapTarget
           onClick={() => setDiffViewMode('split')}
           className={cn(
             'flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors',
@@ -46,8 +47,8 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
         >
           <Columns2 className="h-3.5 w-3.5" />
           <span>{t('diffStats.split')}</span>
-        </button>
-        <button
+        </TapTarget>
+        <TapTarget
           onClick={() => setDiffViewMode('unified')}
           className={cn(
             'flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors',
@@ -58,7 +59,7 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
         >
           <Rows2 className="h-3.5 w-3.5" />
           <span>{t('diffStats.unified')}</span>
-        </button>
+        </TapTarget>
       </div>
       <div className="flex h-1.5 w-20 overflow-hidden rounded-md bg-muted">
         <div className="h-full bg-green-500/70" style={{ width: `${addPct}%` }} />
@@ -80,7 +81,7 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
       {onFilterChange && (
         <div className="flex items-center gap-0.5">
           {FILTER_OPTIONS.map((opt) => (
-            <button
+            <TapTarget
               key={opt.value}
               onClick={() => onFilterChange(opt.value)}
               className={cn(
@@ -91,7 +92,7 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
               )}
             >
               <span>{t(opt.labelKey)}</span>
-            </button>
+            </TapTarget>
           ))}
         </div>
       )}

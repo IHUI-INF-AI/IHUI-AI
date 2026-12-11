@@ -200,15 +200,15 @@ interface AiPanelState {
 
 /**
  * 全局 AI docked 面板状态。
- * - open 不持久化:每次刷新默认展开(2026-07-19 改,符合"AI 对话框默认弹出"的全局设定)
- *   merge 函数强制覆盖 rehydrate 后的 open=true,防止旧版本 localStorage 残留的 open=false 干扰
+ * - open 不持久化:每次刷新按档位定默认 —— 停靠档(≥1280)展开,窄档收起,
+ *   避免手机上全屏抽屉把整页盖死(2026-12-11 改);merge 里同步按档位覆盖
  * - width 持久化:保留用户拖拽偏好
  */
 export const useAiPanelStore = create<AiPanelState>()(
   persist(
     (set, get) => ({
-      // open=true:AI 对话框默认弹出展开(用户规则 2026-07-20 确认)
-      open: true,
+      // 2026-12-11:默认开只在停靠档(≥1280)成立;手机/平板档刷新即全屏抽屉会盖住整页。
+      open: getPanelBucket(readViewportWidth()) === 'docked',
       width: AI_PANEL_DEFAULT_WIDTH,
       isResizing: false,
       activeWorkspace: null,
@@ -365,7 +365,10 @@ export const useAiPanelStore = create<AiPanelState>()(
         return {
           ...currentState,
           ...persisted,
-          open: true,
+          // 2026-12-11:open 只应在停靠档(≥1280)默认开。手机上(<640)面板是全屏抽屉,
+          // 默认开等于把整页盖死(实测 /master、/m/master、/master-float 三处均被盖)。
+          // 用户要说话自己点页头/浮球叫出来,不该刷新就先把内容挡上。
+          open: getPanelBucket(viewport.width) === 'docked',
           floatMode: false,
           // D182 工作面全屏同为会话级:rehydrate 后强制回默认,防旧残留把工作面锁在全屏
           workAreaFullscreen: false,
@@ -407,4 +410,30 @@ export const useAiPanelStore = create<AiPanelState>()(
     },
   ),
 )
+
+/**
+ * 跨窗口会话同源（2026-12-11）。
+ *
+ * 桌面端有两个同时活着的面：主窗口里的全局面板、托盘悬浮窗 `/master-float`。它们是两个
+ * 独立的内存 store 实例，只靠 localStorage 落盘共享——于是 A 窗口新建/切换对话，B 窗口
+ * 要等刷新才看得见，用户会以为"悬浮窗记不住刚聊的那场"。
+ *
+ * 这里只同步 `masterSessionId` 这一个字段，不做整份 rehydrate：整份回灌会把本窗口的
+ * `open`/`masterMode`/浮窗位置一起改掉（那些是会话级、不该被另一窗口的点击带跑）。
+ * `storage` 事件只在**其他**窗口写入时触发，本窗口不会自我回环。
+ */
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== 'ihui-ai-panel' || !event.newValue) return
+    try {
+      const parsed = JSON.parse(event.newValue) as { state?: { masterSessionId?: unknown } }
+      const nextSessionId = parsed?.state?.masterSessionId
+      if (typeof nextSessionId !== 'string' && nextSessionId !== null) return
+      if (nextSessionId === useAiPanelStore.getState().masterSessionId) return
+      useAiPanelStore.setState({ masterSessionId: nextSessionId })
+    } catch {
+      // 坏 JSON（手改 localStorage 残留）不阻断：留着本窗口的原会话，下次正常写入会覆盖。
+    }
+  })
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

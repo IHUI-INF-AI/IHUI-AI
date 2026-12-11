@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, Plus, Search } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { Modal } from '@/components/feedback/Modal'
 import { cn } from '@/lib/utils'
 import type { NavItem } from './types'
@@ -171,7 +171,7 @@ export function CustomNavDialog({
     const label = c.dynamicLabel ?? t(c.labelKey)
     const added = customHrefs.includes(c.href)
     return (
-      <button
+      <TapTarget
         key={c.href}
         type="button"
         onClick={() => (added ? onRemove(c.href) : onAdd(c.href))}
@@ -194,7 +194,7 @@ export function CustomNavDialog({
           {added ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
         </span>
         <span className="sr-only">{added ? t('customRemove') : t('customAdd')}</span>
-      </button>
+      </TapTarget>
     )
   }
 

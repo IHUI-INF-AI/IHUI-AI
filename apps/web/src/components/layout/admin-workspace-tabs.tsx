@@ -36,17 +36,37 @@ export const USER_CENTER_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/auth-user-vip', label: 'VIP 记录' },
 ]
 
+/** 健康检查:系统后端与 AI 供应商状态统一入口,排障时不用在两页之间猜。 */
+export const HEALTH_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/backend-health', label: '系统健康' },
+  { href: '/admin/providers-health', label: '供应商健康' },
+]
+
+/** 行为分析:事件统计与观看记录统一入口。 */
+export const BEHAVIOR_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/behavior-analytics', label: '行为分析' },
+  { href: '/admin/behavior', label: '观看记录' },
+]
+
+/** 教育中心:教育总览、教育设置、AI 经验学习统一入口。 */
+export const EDU_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/edu', label: '教育总览' },
+  { href: '/admin/edu-settings', label: '教育设置' },
+  { href: '/admin/meta-learner', label: '经验学习' },
+]
+
+const WORKSPACES: AdminWorkspaceTab[][] = [
+  PRICING_TABS,
+  ANALYTICS_TABS,
+  USER_CENTER_TABS,
+  HEALTH_TABS,
+  BEHAVIOR_TABS,
+  EDU_TABS,
+]
+
 export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
   const pathname = usePathname()
-  const tabs =
-    items ??
-    (PRICING_TABS.some((item) => item.href === pathname)
-      ? PRICING_TABS
-      : ANALYTICS_TABS.some((item) => item.href === pathname)
-        ? ANALYTICS_TABS
-        : USER_CENTER_TABS.some((item) => item.href === pathname)
-          ? USER_CENTER_TABS
-          : null)
+  const tabs = items ?? WORKSPACES.find((group) => group.some((item) => item.href === pathname))
   if (!tabs) return null
   return (
     <nav

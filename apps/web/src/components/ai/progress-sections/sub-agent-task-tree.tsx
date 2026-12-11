@@ -32,6 +32,7 @@ import {
 import { formatDuration } from './foldable-section'
 import { formatTokenCount } from '@ihui/shared/utils'
 import { useLiveElapsed } from '@/components/chat/stream/stream-ui'
+import { TapTarget } from '@ihui/ui-react'
 
 // 通用状态语义(running/done/failed)从真相源取,与全端一致;
 // spawned/dead 是子代理域专属态(真相源无 1:1 key),保留原字形。
@@ -324,7 +325,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
       data-subagent-status={subagent.status}
       onContextMenu={onContextMenu}
     >
-      <button
+      <TapTarget
         type="button"
         onClick={() => setCollapsed((v) => !v)}
         aria-expanded={!collapsed}
@@ -408,7 +409,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             工具 {toolStats.error}/{toolStats.total} 失败
           </span>
         )}
-      </button>
+      </TapTarget>
 
       {subagent.failureReason && (
         <div className="ml-4 space-y-0.5 text-size-badge text-destructive/80">

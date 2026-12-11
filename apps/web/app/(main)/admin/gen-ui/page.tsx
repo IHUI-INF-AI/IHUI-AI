@@ -1375,7 +1375,7 @@ export default function GenUiConsolePage() {
                         placeholder="筛选操作者/动作/指令"
                         className="w-40 rounded-md border border-stroke-field bg-background px-2 py-1 text-size-caption outline-none focus:border-primary"
                       />
-                      <button
+                      <Button variant="outline"
                         type="button"
                         data-testid="gen-ui-audit-export"
                         className="rounded-md border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted disabled:opacity-50"
@@ -1383,15 +1383,15 @@ export default function GenUiConsolePage() {
                         onClick={exportSpecEvents}
                       >
                         导出 JSON
-                      </button>
-                      <button
+                      </Button>
+                      <Button variant="outline"
                         type="button"
                         data-testid="gen-ui-audit-export-all"
                         className="rounded-md border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
                         onClick={() => void exportAllAuditEvents()}
                       >
                         导出全部
-                      </button>
+                      </Button>
                       <label className="cursor-pointer rounded border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted">
                         <input
                           data-testid="gen-ui-audit-verify-import"

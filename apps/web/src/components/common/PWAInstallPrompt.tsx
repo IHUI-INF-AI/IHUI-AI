@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Download } from 'lucide-react'
-import { CloseButton } from '@ihui/ui-react'
+import { Button, CloseButton } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 interface PWAInstallPromptProps {
@@ -55,12 +55,12 @@ export function PWAInstallPrompt({ className, promptEvent }: PWAInstallPromptPro
         <p className="font-medium">{t('title')}</p>
         <p className="text-label text-muted-foreground">{t('body')}</p>
       </div>
-      <button
+      <Button
         onClick={handleInstall}
         className="rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground hover:bg-cta/90"
       >
         {t('action')}
-      </button>
+      </Button>
       <CloseButton aria-label={t('close')} onClick={() => setVisible(false)} />
     </div>
   )

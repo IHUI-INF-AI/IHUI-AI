@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -403,7 +404,7 @@ export default function AiSkillDetailPage() {
           )}
 
           <div className="flex items-center justify-end gap-2 pt-1">
-            <button
+            <Button
               type="button"
               onClick={handleSubmit}
               disabled={running}
@@ -425,7 +426,7 @@ export default function AiSkillDetailPage() {
                   <span>{t('invokeButton')}</span>
                 </>
               )}
-            </button>
+            </Button>
           </div>
         </section>
       ) : (
@@ -618,7 +619,7 @@ function FeedbackSection({
           </div>
           {/* 提交按钮 */}
           <div className="flex items-center justify-end">
-            <button
+            <Button
               type="button"
               onClick={handleSubmit}
               disabled={submitting}
@@ -637,7 +638,7 @@ function FeedbackSection({
               ) : (
                 <span>{t('feedbackSubmit')}</span>
               )}
-            </button>
+            </Button>
           </div>
         </div>
       )}

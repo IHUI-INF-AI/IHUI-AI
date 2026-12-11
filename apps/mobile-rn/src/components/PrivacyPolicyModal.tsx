@@ -9,7 +9,7 @@
  * - 顶部居中 shield 图标(48px 圆角方块,主题色浅背景 + 描边)+ 标题 + 副标题
  * - 安全提示条(Lock 图标 + 加密说明)
  * - 隐私政策全文 ScrollView(移动端合规必需,保留 1:1 复刻 Uniapp 全文)
- * - 底部双按钮:不同意(灰)/ 同意并继续(黑底白字 + CornerDownLeft 图标)
+ * - 底部双按钮:不同意(灰)/ 同意并继续(黑底白字 + Check 图标)
  *
  * 布局关键:card 用「固定高度」(非 maxHeight),内部 flexbox 明确分配:
  *   header/safeBar/buttonRow 设 flexShrink:0 固定,ScrollView flex:1 独占中间剩余空间。
@@ -18,7 +18,9 @@
  * 小米平台要求:隐私政策弹窗必须显示在最顶层,不可绕过,必须用户同意后才能继续使用。
  * 故 onRequestClose 返回空函数,阻止 Android 返回键关闭弹窗。
  */
+import { useEffect, useState } from 'react'
 import {
+  BackHandler,
   Modal,
   ScrollView,
   StyleSheet,
@@ -26,8 +28,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native'
-import { appAlert } from './BottomPops'
-import { Shield, Lock, CornerDownLeft } from 'lucide-react-native'
+import { Shield, Lock, Check } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { PRIVACY_POLICY_PARAGRAPHS, PRIVACY_POLICY_TITLE } from '../constants/privacyPolicy'
 
@@ -78,18 +79,39 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
   // 卡片高度取六档真相源的 tall 档({height,maxHeight} 恒等),不再手抄第七份 0.8。
   const cardHeightStyle = useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.tall)
 
+  /**
+   * 本地收起兜底(2026-12-11 真机「同意并继续」连点两次无反应)。
+   *
+   * 本组件是受控的(visible 来自父组件),若 onAgree 内部任何一环抛错/挂起,
+   * 父组件的 setPrivacyVisible(false) 就轮不到执行,弹窗纹丝不动、用户以为卡死。
+   * 这里加一层本地 dismissed:点击瞬间先把自己从渲染里摘掉(用户立刻看到进入登录页),
+   * 再由父组件持久化;父组件若恢复 visible,本层自动复位。
+   */
+  const [selfDismissed, setSelfDismissed] = useState(false)
+  useEffect(() => {
+    if (!visible) setSelfDismissed(false)
+  }, [visible])
+
   const handleDisagree = () => {
-    // 复刻 Uniapp preventClose:不允许关闭,RN 用 Alert 提示
-    appAlert(t('home.pubTip'), t('privacy.mustAgree'), [{ text: t('common.gotIt') }])
+    // 2026-12-11 真机缺陷修复(原实现 = appAlert 二层弹窗,按钮点不动):
+    // 本组件自身就是一个 RN Modal(独立 Window),原实现在它之上再弹 appAlert 的
+    // BottomPops Modal。Android 上两个平级 Modal 抢 Window 层级:提示层虽然可见
+    // (从本层卡片下方的空白区露出来),但触摸事件被本层遮罩吃掉 —— 点「知道了」
+    // 等于点遮罩(又触发一次 handleDisagree),视觉毫无变化,用户只能按系统返回键,
+    // 且提示层关掉后仍停在隐私页,误以为卡死。
+    // 语义正解 = 不同意即退出应用(微信/支付宝同款合规做法),不再叠第二层弹窗。
+    BackHandler.exitApp()
   }
 
   const handleAgree = () => {
+    // 先本地收起,再交给父组件持久化 —— 顺序不可倒:父组件回调若抛错也不能让用户卡住。
+    setSelfDismissed(true)
     onAgree()
   }
 
   return (
     <Modal
-      visible={visible}
+      visible={visible && !selfDismissed}
       transparent
       animationType="fade"
       // 空函数阻止 Android 返回键关闭(复刻 Uniapp preventClose 不可绕过语义)
@@ -97,7 +119,6 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
       statusBarTranslucent
     >
       <View style={styles.overlay}>
-        <Tappable style={styles.overlayPressable} onPress={handleDisagree} />
         <View style={[styles.card, cardHeightStyle]}>
           {/* 顶部:shield 图标 + 标题 + 副标题(对齐 web 端) */}
           <View style={styles.header}>
@@ -128,6 +149,9 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
             <Tappable
               style={styles.disagreeButton}
               onPress={handleDisagree}
+              // 触控热区外扩 10:真机「同意并继续」连点无反应的排查中,先排除"手指落在
+              // 按钮描边外 1-2px"这一类坐标问题;两个按钮同档,不改变视觉。
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               accessibilityRole="button"
               accessibilityLabel={t('privacy.disagreeA11y')}
             >
@@ -136,10 +160,11 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
             <Tappable
               style={styles.agreeButton}
               onPress={handleAgree}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               accessibilityRole="button"
               accessibilityLabel={t('privacy.agreeA11y')}
             >
-              <CornerDownLeft size={14} color={tokens.surface.light} strokeWidth={2.25} />
+              <Check size={14} color={tokens.surface.light} strokeWidth={2.25} />
               <Text style={styles.agreeText}>{tStatic('auth.agreementNoticeAgree')}</Text>
             </Tappable>
           </View>
@@ -157,9 +182,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['2xl'],
     paddingVertical: rnSpacing.xl,
     backgroundColor: OVERLAY_BG,
-  } as ViewStyle,
-  overlayPressable: {
-    ...StyleSheet.absoluteFill,
   } as ViewStyle,
   card: {
     width: CARD_WIDTH_RATIO,

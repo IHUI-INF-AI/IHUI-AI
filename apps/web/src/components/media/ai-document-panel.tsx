@@ -12,6 +12,7 @@ import { fetchApi } from '@/lib/api'
 import { streamOfficeAnalyze } from '@ihui/api-client'
 import { previewExtOf } from '@/lib/file-preview-kind'
 import { MarkdownBody } from '@/components/docs/markdown-body'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /** 与 apps/api/src/routes/office-ai.ts 的 ANALYZE_EXTS 同集(新增格式两处同步)。 */
 const AI_ANALYZE_EXTS = new Set([
@@ -370,14 +371,14 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
           </div>
         </div>
         {onClose ? (
-          <button
+          <TapTarget
             type="button"
             className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label={t('aiClose')}
             onClick={onClose}
           >
             <X className="h-3.5 w-3.5" />
-          </button>
+          </TapTarget>
         ) : null}
       </header>
 
@@ -414,13 +415,13 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
         {error ? (
           <div className="font-[weight:inherit] rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-label text-destructive">
             <p>{error}</p>
-            <button
+            <Button variant="outline"
               type="button"
               className="mt-2 rounded-md border border-destructive/30 px-2 py-1 text-size-caption hover:bg-destructive/10"
               onClick={() => void run(mode, question)}
             >
               {t('retry')}
-            </button>
+            </Button>
           </div>
         ) : null}
 
@@ -436,14 +437,14 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
               <span>{t('aiSource', { chars: answer.extractedChars })}</span>
               {answer.truncated ? <span>{t('aiTruncated')}</span> : null}
               {answer.model ? <span className="truncate">{answer.model}</span> : null}
-              <button
+              <Button variant="outline"
                 type="button"
                 className="ml-auto inline-flex items-center gap-1 rounded border border-stroke-subtle px-2 py-1 hover:bg-muted"
                 onClick={() => void copy()}
               >
                 {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                 {copied ? t('aiCopied') : t('aiCopy')}
-              </button>
+              </Button>
             </div>
           </>
         ) : null}

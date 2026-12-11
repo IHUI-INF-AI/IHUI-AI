@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { WorkPanel, WebViewFrame } from '@ihui/ui-react'
+import { WorkPanel, WebViewFrame, TapTarget } from '@ihui/ui-react'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Maximize2, Minimize2, PictureInPicture2, Plus, X, Search, ChevronUp, ChevronDown, Download, Printer, ShieldCheck, FolderOpen, FileText } from 'lucide-react'
@@ -1100,24 +1100,24 @@ export function WebWorkPanel() {
               {dockTabLabel(t)}
             </button>
           </Tooltip>
-          <button
+          <TapTarget
             type="button"
             aria-label={workPanelLabels.closeTab}
             onClick={() => handleDockTabClose(t.id)}
             className="shrink-0 rounded p-0.5 hover:bg-muted"
           >
             <X className="h-3 w-3" />
-          </button>
+          </TapTarget>
         </div>
       ))}
-      <button
+      <TapTarget
         type="button"
         aria-label={workPanelLabels.newTab}
         onClick={handleDockTabNew}
         className="shrink-0 rounded p-1 text-muted-foreground hover:bg-background/60"
       >
         <Plus className="h-3.5 w-3.5" />
-      </button>
+      </TapTarget>
       <div className="ml-auto flex shrink-0 items-center gap-0.5 pl-1">
         <Tooltip content="站点权限">
           <button
@@ -1137,7 +1137,7 @@ export function WebWorkPanel() {
           </button>
         </Tooltip>
         <Tooltip content={downloadingCount ? `${downloadingCount} 个下载进行中` : '下载'}>
-          <button
+          <TapTarget
             type="button"
             aria-label="下载"
             onClick={openDownloads}
@@ -1149,47 +1149,47 @@ export function WebWorkPanel() {
                 {downloadingCount > 9 ? '9+' : downloadingCount}
               </span>
             ) : null}
-          </button>
+          </TapTarget>
         </Tooltip>
         <Tooltip content="打印 / 另存为 PDF">
-          <button
+          <TapTarget
             type="button"
             aria-label="打印或另存为 PDF"
             onClick={() => void dockedBrowserPrint().then((err) => err && toast.error(err))}
             className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60"
           >
             <Printer className="h-3.5 w-3.5" />
-          </button>
+          </TapTarget>
         </Tooltip>
         <Tooltip content="缩小页面（Ctrl+-）">
-          <button
+          <TapTarget
             type="button"
             aria-label="缩小页面"
             onClick={() => void applyZoom('out')}
             className="inline-flex h-6 w-5 items-center justify-center rounded-md text-label text-muted-foreground hover:bg-background/60"
           >
             −
-          </button>
+          </TapTarget>
         </Tooltip>
         <Tooltip content="重置为 100%（Ctrl+0）">
-          <button
+          <TapTarget
             type="button"
             aria-label={`当前页面缩放 ${zoomPct}%，点击重置`}
             onClick={() => void applyZoom('reset')}
             className="inline-flex h-6 min-w-9 items-center justify-center rounded-md px-1 text-[10px] tabular-nums text-muted-foreground hover:bg-background/60"
           >
             {zoomPct}%
-          </button>
+          </TapTarget>
         </Tooltip>
         <Tooltip content="放大页面（Ctrl++）">
-          <button
+          <TapTarget
             type="button"
             aria-label="放大页面"
             onClick={() => void applyZoom('in')}
             className="inline-flex h-6 w-5 items-center justify-center rounded-md text-label text-muted-foreground hover:bg-background/60"
           >
             +
-          </button>
+          </TapTarget>
         </Tooltip>
         <Tooltip content={panelLayout === 'float' ? '退出悬浮' : '悬浮'}>
           <button
@@ -1522,30 +1522,30 @@ export function WebWorkPanel() {
           <span className="min-w-10 shrink-0 text-center text-[10px] tabular-nums text-muted-foreground">
             {findText.trim() ? `${findResult.index}/${findResult.count}` : ''}
           </span>
-          <button
+          <TapTarget
             type="button"
             aria-label="上一个"
             onClick={() => runFind(true)}
             className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <ChevronUp className="h-3.5 w-3.5" />
-          </button>
-          <button
+          </TapTarget>
+          <TapTarget
             type="button"
             aria-label="下一个"
             onClick={() => runFind(false)}
             className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <ChevronDown className="h-3.5 w-3.5" />
-          </button>
-          <button
+          </TapTarget>
+          <TapTarget
             type="button"
             aria-label="关闭查找"
             onClick={closeFind}
             className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-3.5 w-3.5" />
-          </button>
+          </TapTarget>
         </div>
       ) : null}
       {downloadsOpen ? (
@@ -1566,14 +1566,14 @@ export function WebWorkPanel() {
                   </span>
                 ) : null}
               </div>
-              <button
+              <TapTarget
                 type="button"
                 aria-label="关闭下载面板"
                 onClick={() => setDownloadsOpen(false)}
                 className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X className="h-4 w-4" />
-              </button>
+              </TapTarget>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
               {downloads.length === 0 ? (
@@ -1621,24 +1621,24 @@ export function WebWorkPanel() {
                         {d.state === 'completed' ? (
                           <>
                             <Tooltip content="打开文件">
-                              <button
+                              <TapTarget
                                 type="button"
                                 aria-label="打开下载文件"
                                 onClick={() => void openDockedBrowserDownload(d.path).then((err) => err && toast.error(err))}
                                 className="rounded p-1 text-muted-foreground hover:bg-background hover:text-foreground"
                               >
                                 <FileText className="h-3.5 w-3.5" />
-                              </button>
+                              </TapTarget>
                             </Tooltip>
                             <Tooltip content="打开所在文件夹">
-                              <button
+                              <TapTarget
                                 type="button"
                                 aria-label="打开下载所在文件夹"
                                 onClick={() => void revealDockedBrowserDownload(d.path).then((err) => err && toast.error(err))}
                                 className="rounded p-1 text-muted-foreground hover:bg-background hover:text-foreground"
                               >
                                 <FolderOpen className="h-3.5 w-3.5" />
-                              </button>
+                              </TapTarget>
                             </Tooltip>
                           </>
                         ) : null}
@@ -1664,14 +1664,14 @@ export function WebWorkPanel() {
                 <ShieldCheck className="h-4 w-4" />
                 站点权限
               </div>
-              <button
+              <TapTarget
                 type="button"
                 aria-label="关闭权限面板"
                 onClick={() => setPermissionsOpen(false)}
                 className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X className="h-4 w-4" />
-              </button>
+              </TapTarget>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               <div className="mb-3 truncate text-label text-muted-foreground" title={permissionData?.origin}>

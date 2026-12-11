@@ -16,6 +16,7 @@
 
 import { useEffect, useState } from 'react'
 import { Check, ChevronDown, SlidersHorizontal } from 'lucide-react'
+import { TapTarget } from '@ihui/ui-react'
 
 export type MasterStyle = 'brief' | 'detailed'
 export type MasterProactivity = 'proactive' | 'passive'
@@ -118,7 +119,7 @@ export function MasterPersonaSettings({
 
   return (
     <div className="mx-4 mb-2 rounded-md border border-master-line-3 bg-master-canvas">
-      <button
+      <TapTarget
         type="button"
         onClick={() => setOpen((current) => !current)}
         data-testid="master-persona-toggle"
@@ -132,7 +133,7 @@ export function MasterPersonaSettings({
           className={`h-3.5 w-3.5 shrink-0 text-master-ink-faint transition ${open ? 'rotate-180' : ''}`}
           aria-hidden
         />
-      </button>
+      </TapTarget>
 
       {open ? (
         <div className="space-y-3 px-3 pb-3">

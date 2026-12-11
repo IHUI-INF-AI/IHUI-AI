@@ -37,6 +37,7 @@ import type {
 import { invokeCapabilityApp } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { toast } from '@/components/common'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /**
  * 能力应用渲染器(2026-11-13 立)
@@ -579,7 +580,7 @@ function ButtonBlock({ block, runAction }: BlockProps) {
   if (block.kind !== 'button') return null
   const variant = block.variant ?? 'primary'
   return (
-    <button
+    <TapTarget
       type="button"
       disabled={pending}
       onClick={() => {
@@ -598,7 +599,7 @@ function ButtonBlock({ block, runAction }: BlockProps) {
       )}
     >
       {block.label}
-    </button>
+    </TapTarget>
   )
 }
 
@@ -842,13 +843,13 @@ function FormBlock({ block, runAction }: BlockProps) {
           />
         </div>
       ))}
-      <button
+      <Button
         type="submit"
         disabled={pending}
         className="inline-flex items-center rounded-md bg-cta px-3 py-1.5 text-body font-medium text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
       >
         {block.submitLabel}
-      </button>
+      </Button>
     </form>
   )
 }

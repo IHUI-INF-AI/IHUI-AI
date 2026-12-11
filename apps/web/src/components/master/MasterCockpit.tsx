@@ -25,6 +25,7 @@ import { MasterMemoryDialog, MasterPersonaDialog } from './master-cockpit-dialog
 import { MasterPaneHandle } from './master-pane-handle'
 import { usePaneResize } from './use-pane-resize'
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { getPanelBucket, readViewportWidth } from '@/lib/ai-panel-bucket'
 import { useMasterPersona } from '@/hooks/use-master-persona'
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
@@ -44,7 +45,11 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
 
   // 对话只有一个入口:全局 AI 面板。进页先把它切成总管形态,
   // 否则这一页只剩库和动态,用户找不到地方说话。
+  // 2026-12-11 补:只在 docked 档(≥1280)自动打开。手机档(<640)面板是全屏抽屉,
+  // 一开就把整页盖死(实测 390px 进 /master 只看到对话,智能体库完全进不去);
+  // 窄屏用户点页头「总管对话」自己叫出来,要收起也点得到。
   React.useEffect(() => {
+    if (getPanelBucket(readViewportWidth()) !== 'docked') return
     const store = useAiPanelStore.getState()
     if (!store.masterMode) store.openMaster()
   }, [])
@@ -127,7 +132,7 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
           />
           <div className="flex h-full w-[min(760px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
             <div className="flex h-10 shrink-0 items-center justify-between px-3">
-              <span className="text-sm font-medium">总管工作区</span>
+              <span className="text-body font-medium">总管工作区</span>
               <div className="flex items-center gap-2">
                 <Link
                   href="/workspace"

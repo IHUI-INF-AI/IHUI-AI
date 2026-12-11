@@ -14,6 +14,7 @@
 import { Cloud, RefreshCw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { ChannelState } from './remote-types'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 export function describeAgo(ts: number): string {
   const diff = Math.max(0, Date.now() - ts)
@@ -59,39 +60,39 @@ export function RemoteChannelBar({
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-stroke-subtle bg-card px-3 py-2">
       <div className="flex items-center gap-2">
         <StatusDot tone={busy ? 'busy' : online ? 'online' : 'offline'} />
-        <span className="text-sm text-foreground">
+        <span className="font-[weight:inherit] text-body text-foreground">
           {busy ? '正在检测通道…' : online ? '通道在线' : '通道离线'}
         </span>
         {online && typeof channel?.latencyMs === 'number' && (
-          <span className="text-xs text-muted-foreground">
+          <span className="font-[weight:inherit] text-label text-muted-foreground">
             {channel.latencyMs}ms · 端口 {channel.port}
           </span>
         )}
         {!online && channel?.error && (
-          <span className="text-xs text-destructive">{channel.error}</span>
+          <span className="font-[weight:inherit] text-label text-destructive">{channel.error}</span>
         )}
       </div>
       <div className="flex items-center gap-1.5">
-        <button
+        <TapTarget
           type="button"
           onClick={onRefresh}
-          className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <RefreshCw className={cn('h-3.5 w-3.5', busy && 'animate-spin')} />
           刷新
-        </button>
+        </TapTarget>
         {!online && (
-          <button
+          <Button
             type="button"
             onClick={onRepair}
             disabled={busy}
-            className="flex items-center gap-1 rounded-md bg-cta px-2.5 py-1 text-xs font-medium text-cta-foreground hover:opacity-90 disabled:opacity-60"
+            className="flex items-center gap-1 rounded-md bg-cta px-2.5 py-1 text-label font-medium text-cta-foreground hover:opacity-90 disabled:opacity-60"
           >
             一键修复隧道
-          </button>
+          </Button>
         )}
       </div>
-      <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
+      <div className="font-[weight:inherit] ml-auto flex items-center gap-2 text-label text-muted-foreground">
         <Cloud className="h-3.5 w-3.5" />
         {serverBacked
           ? '主机库已上云,换设备也能一键连'
@@ -102,3 +103,4 @@ export function RemoteChannelBar({
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

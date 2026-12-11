@@ -17,6 +17,7 @@ import {
 import { useTranslations } from 'next-intl'
 import { useChatStore } from '@/stores/chat'
 import type { PlanStep } from '@/hooks/use-agent-progress'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * NextStepsCard — 对话终点「下一步推荐」卡片(2026-09-18 立,AI 对话下一步引导)
@@ -177,7 +178,7 @@ function NextStepsCardBase({
           <Sparkles className="h-3 w-3 shrink-0 text-primary" aria-hidden />
           {title}
         </span>
-        <button
+        <TapTarget
           type="button"
           onClick={handleDismiss}
           aria-label={dismissLabel}
@@ -185,7 +186,7 @@ function NextStepsCardBase({
           data-testid={`${testId}-dismiss`}
         >
           <X className="h-3 w-3" />
-        </button>
+        </TapTarget>
       </div>
       <div className="flex flex-col gap-1">
         {suggestions.map((s) => (

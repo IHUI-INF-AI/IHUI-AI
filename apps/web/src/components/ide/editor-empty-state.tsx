@@ -20,6 +20,7 @@ import { AgentsMdGenerator } from './agents-md-generator'
 import { cn } from '@/lib/utils'
 import { usePrompt } from '@/hooks/use-confirm'
 import type { FileNode } from '@ihui/types'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 const SHORTCUTS = [
   { keys: ['Ctrl', 'P'], labelKey: 'editorEmpty.scOpenFile' },
@@ -160,13 +161,13 @@ export function EditorEmptyState() {
             </div>
             <div className="flex gap-2">
               {!workspacePath && (
-                <button
+                <Button variant="outline"
                   onClick={handleOpenFolder}
                   className="flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-label text-foreground transition-colors hover:bg-muted/40"
                 >
                   <FolderOpen className="h-3.5 w-3.5" />
                   <span>{t('editorEmpty.browseFiles')}</span>
-                </button>
+                </Button>
               )}
               {QUICK_ACTIONS.map((item) => (
                 <button
@@ -197,7 +198,7 @@ export function EditorEmptyState() {
                   {recentFiles.map((file) => {
                     const Icon = getFileIcon(file.name)
                     return (
-                      <button
+                      <TapTarget
                         key={file.id}
                         onClick={() => handleOpen(file.id)}
                         className="group flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-label text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
@@ -205,7 +206,7 @@ export function EditorEmptyState() {
                         <Icon className={cn('h-3.5 w-3.5 shrink-0', getFileColor(file.name))} />
                         <span className="min-w-0 flex-1 truncate">{file.name}</span>
                         <ChevronRight className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
-                      </button>
+                      </TapTarget>
                     )
                   })}
                 </div>

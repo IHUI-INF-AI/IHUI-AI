@@ -19,6 +19,7 @@ import { ArrowRight, Bot, Loader2, ScrollText, X } from 'lucide-react'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { masterStatusLabel, masterStatusStyle, stripInternalIds } from './master-utils'
 import type { MasterRunView } from './master-types'
+import { TapTarget } from '@ihui/ui-react'
 
 const OVERLAY_ID = 'master-agent-runs-drawer'
 const RECENT_RUN_LIMIT = 5
@@ -139,14 +140,14 @@ export function MasterAgentRunsDrawer({
               最近 {RECENT_RUN_LIMIT} 次运行
             </p>
           </div>
-          <button
+          <TapTarget
             type="button"
             onClick={onClose}
             aria-label="关闭"
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-2"
           >
             <X className="h-4 w-4" />
-          </button>
+          </TapTarget>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">

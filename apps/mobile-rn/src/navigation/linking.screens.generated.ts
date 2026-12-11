@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=c1e8dd6e9494f8a10ce59b1bf43a27037441f7ffbeedb9f44968dfd7eb7be5b4 navigator=89c67b3d06cb744d47dd2f82a1ff72c91164e883c667f2afa5951b247030e2d8 overrides=e67f826fa4c814af9882e66fa2d03cbcf4248ea729e3965551b28c8dae058ae0
+// inputSha256: contract=be63c8dc1ec8bc85a646739106a9e3c1069c73d2ec297d15caef2668e1cca498 navigator=cddc22318f61cbebbbd639d65cca8915f2726859430d1fd2f1e21d5bd3f85f67 overrides=e67f826fa4c814af9882e66fa2d03cbcf4248ea729e3965551b28c8dae058ae0
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -95,6 +95,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
     path: 'edu-ai/policy',
     alias: ['edu-ai/aigc-tools', 'edu-ai/certification', 'edu-ai/courses'],
   },
+  EduAiMarking: 'edu-ai/marking',
   EduAiVideoCompose: 'edu-ai/video-compose',
   EduAttendanceQr: 'edu/edu-management/attendance',
   EduChildAttendance: 'edu/parent/children/:childId/attendance',
@@ -115,18 +116,18 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   EduScheduling: 'edu/edu-management/scheduling',
   EduShop: 'edu/shop',
   EduTeacherStudyPlan: 'edu/edu-management/study-plan',
-  Exam: { path: 'exam', alias: ['edu/exam', 'user/exam'] },
+  Exam: { path: 'exam', alias: ['edu/exam'] },
   ExamHistory: 'member/exam/record',
   ExamIntro: 'exam/:id',
   ExamQuestion: 'edu/exam/:id',
   ExamResult: { path: 'exam/:id/result', alias: ['edu/exam/:id/result'] },
-  Favorite: { path: 'favorites', alias: ['member/favorites'] },
-  Feedback: { path: 'feedback', alias: ['member/feedback'] },
+  Favorite: 'favorites',
+  Feedback: 'feedback',
   FeedbackDetail: 'feedback/:id',
   FinanceAi: 'finance-ai',
   Follow: { path: 'following', alias: ['user/follow'] },
   Groups: 'groups',
-  Help: { path: 'help', alias: ['help/:slug', 'member/help'] },
+  Help: { path: 'help', alias: ['help/:slug'] },
   History: 'member/history',
   Home: { path: 'home', alias: ['dashboard'] },
   IcpRecord: 'settings/icp-record',
@@ -163,7 +164,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   Login: 'login',
   McpStore: { path: 'registry', alias: ['mcp-store'] },
   MemberDashboard: 'member/dashboard',
-  MemberSettings: 'member/settings',
   Memory: { path: 'memory', alias: ['memory/scope/:scope'] },
   MemoryNew: 'memory/new',
   MessageCenter: 'messages/:type',
@@ -224,7 +224,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   Status: 'status',
   Student: 'student',
   StudyProgress: 'edu/progress',
-  StudyRecord: 'user/learn-record',
   Subagents: { path: 'subagents', alias: ['agent-teams', 'subagents/topology'] },
   Subscriptions: { path: 'subscriptions', alias: ['member/subscription', 'user/subscription'] },
   Support: 'support',

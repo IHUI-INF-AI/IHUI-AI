@@ -9,7 +9,7 @@ import { toast } from '@/components/common'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { grepFiles } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import {
   Search,
   CaseSensitive,
@@ -187,7 +187,7 @@ export function SearchPanel() {
   return (
     <div className="flex w-72 shrink-0 flex-col bg-muted/20">
       <div className="flex items-center gap-1 px-2 py-1.5">
-        <button
+        <TapTarget
           onClick={() => setShowReplace(!showReplace)}
           className="rounded-md p-1 text-muted-foreground hover:bg-muted/50"
           aria-label={t('searchPanel.toggleReplace')}
@@ -195,7 +195,7 @@ export function SearchPanel() {
           <ChevronRight
             className={cn('h-3 w-3 transition-transform', showReplace && 'rotate-90')}
           />
-        </button>
+        </TapTarget>
         <div className="flex-1">
           {/* 全项目统一搜索框(共享 SearchInput 圆角输入井) */}
           <SearchInput
@@ -240,18 +240,18 @@ export function SearchPanel() {
               className="w-full rounded-md border border-border bg-background py-1 pl-7 pr-2 text-label focus:outline-none"
             />
           </div>
-          <button
+          <TapTarget
             className="rounded-md p-1 text-muted-foreground hover:bg-muted/50"
             aria-label={t('searchPanel.replace')}
           >
             <Replace className="h-3.5 w-3.5" />
-          </button>
-          <button
+          </TapTarget>
+          <TapTarget
             className="rounded-md p-1 text-muted-foreground hover:bg-muted/50"
             aria-label={t('searchPanel.replaceAll')}
           >
             <ReplaceAll className="h-3.5 w-3.5" />
-          </button>
+          </TapTarget>
         </div>
       )}
 
@@ -259,7 +259,7 @@ export function SearchPanel() {
         {FILE_TYPE_FILTERS.map((f) => {
           const Icon = f.icon
           return (
-            <button
+            <TapTarget
               key={f.id}
               onClick={() => setFileType(f.id)}
               className={cn(
@@ -273,7 +273,7 @@ export function SearchPanel() {
               <span>
                 {f.commonKey ? tcommon(f.commonKey) : f.labelKey ? t(f.labelKey) : f.label}
               </span>
-            </button>
+            </TapTarget>
           )
         })}
       </div>
@@ -302,7 +302,7 @@ export function SearchPanel() {
                     : FileCode
               return (
                 <div key={filename} className="mb-0.5">
-                  <button
+                  <TapTarget
                     onClick={() => toggleFile(filename)}
                     className="flex w-full items-center gap-1 rounded-md px-1.5 py-1 text-label hover:bg-muted/40"
                   >
@@ -316,7 +316,7 @@ export function SearchPanel() {
                     <span className="ml-auto rounded bg-muted px-1 text-muted-foreground">
                       {items.length}
                     </span>
-                  </button>
+                  </TapTarget>
                   {!collapsed && (
                     <div className="ml-4">
                       {items.map((r, i) => (

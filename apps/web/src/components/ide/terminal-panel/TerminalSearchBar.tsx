@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { ChevronUp, ChevronDown, X } from 'lucide-react'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 import type { SearchOptions } from './types'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
@@ -84,7 +84,7 @@ export function TerminalSearchBar({
           {matchTotal > 0 ? `${matchIndex}/${matchTotal}` : '0/0'}
         </span>
         <Tooltip content={t('terminalPanel.prevMatchTitle')}>
-          <button
+          <TapTarget
             type="button"
             className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
             onClick={() => doSearch(false)}
@@ -92,10 +92,10 @@ export function TerminalSearchBar({
             aria-label={t('terminalPanel.prevMatchAria')}
           >
             <ChevronUp className="h-3.5 w-3.5" />
-          </button>
+          </TapTarget>
         </Tooltip>
         <Tooltip content={t('terminalPanel.nextMatchTitle')}>
-          <button
+          <TapTarget
             type="button"
             className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
             onClick={() => doSearch(true)}
@@ -103,23 +103,23 @@ export function TerminalSearchBar({
             aria-label={t('terminalPanel.nextMatchAria')}
           >
             <ChevronDown className="h-3.5 w-3.5" />
-          </button>
+          </TapTarget>
         </Tooltip>
         <Tooltip content={t('terminalPanel.closeSearchTitle')}>
-          <button
+          <TapTarget
             type="button"
             className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={handleClose}
             aria-label={t('terminalPanel.closeSearchAria')}
           >
             <X className="h-3.5 w-3.5" />
-          </button>
+          </TapTarget>
         </Tooltip>
       </div>
       {/* 搜索选项开关(正则 / 全字 / 大小写) */}
       <div className="flex items-center gap-1 pl-5">
         <Tooltip content={t('terminalPanel.regexModeTitle')}>
-          <button
+          <TapTarget
             type="button"
             className={cn(
               'flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-size-badge transition-colors',
@@ -131,10 +131,10 @@ export function TerminalSearchBar({
           >
             <span>.*</span>
             <span>{t('terminalPanel.regexMode')}</span>
-          </button>
+          </TapTarget>
         </Tooltip>
         <Tooltip content={t('terminalPanel.wholeWordTitle')}>
-          <button
+          <TapTarget
             type="button"
             className={cn(
               'flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-size-badge transition-colors',
@@ -146,10 +146,10 @@ export function TerminalSearchBar({
           >
             <span>W</span>
             <span>{t('terminalPanel.wholeWord')}</span>
-          </button>
+          </TapTarget>
         </Tooltip>
         <Tooltip content={t('terminalPanel.caseSensitiveTitle')}>
-          <button
+          <TapTarget
             type="button"
             className={cn(
               'flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-size-badge transition-colors',
@@ -161,7 +161,7 @@ export function TerminalSearchBar({
           >
             <span>Aa</span>
             <span>{t('terminalPanel.caseSensitive')}</span>
-          </button>
+          </TapTarget>
         </Tooltip>
         {searchOpts.regex && (
           <span className="text-size-badge text-amber-600 dark:text-amber-400">

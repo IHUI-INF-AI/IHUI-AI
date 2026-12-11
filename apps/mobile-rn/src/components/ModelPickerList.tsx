@@ -234,15 +234,13 @@ export default function ModelPickerList({
                   onSelectChange={onSelectChange}
                 />
               ) : (
-                <View style={styles.empty}>
-                  <EmptyState
-                    title={t('chat.modelHistoryEmpty')}
-                    bare
-                    bareSize="label"
-                    bareTone="medium"
-                    barePadding="2xl"
-                  />
-                </View>
+                <EmptyState
+                  title={t('chat.modelHistoryEmpty')}
+                  bare
+                  bareSize="label"
+                  bareTone="medium"
+                  barePadding="2xl"
+                />
               )}
             </View>
           ) : null}
@@ -324,10 +322,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     color: tokens.text.primary,
     paddingVertical: rnSpacing.none,
-  },
-  empty: {
-    paddingVertical: rnSpacing['2xl'],
-    alignItems: 'center',
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

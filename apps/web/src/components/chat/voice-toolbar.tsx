@@ -42,6 +42,7 @@ import {
   toggleVoiceRecording,
   useVoiceState,
 } from './voice-companion'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * VoiceToolbar — 语音入口行(2026-11-04 第三轮起收进「+ → 更多工具」抽屉)。
@@ -137,7 +138,7 @@ export function VoiceToolbar(props: VoiceToolbarProps) {
             side="top"
             className={NESTED_FLOATING_Z_CLASS}
           >
-            <button
+            <TapTarget
               type="button"
               onClick={handleMainClick}
               disabled={disabled}
@@ -222,7 +223,7 @@ export function VoiceToolbar(props: VoiceToolbarProps) {
                   )}
                 </>
               )}
-            </button>
+            </TapTarget>
           </Tooltip>
         </DropdownMenu.Trigger>
         <style>{`

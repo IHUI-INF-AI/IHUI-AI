@@ -26,6 +26,7 @@ import { AgreementDialog } from './AgreementDialog'
 import { ContactDialog } from './ContactDialog'
 import { Tooltip } from '@/components/feedback'
 import { toMediaImageUrl } from '@/lib/media-proxy'
+import { TapTarget } from '@ihui/ui-react'
 
 /**
  * SiteFooter — 公司信息 + 生态平台 + 推广平台 + 二维码 + 协议/联系弹窗
@@ -410,14 +411,14 @@ export function SiteFooter({ className }: { className?: string }) {
                   )}
                   <code className="min-w-0 truncate font-mono">{repo.display}</code>
                   <Tooltip content={t('copyRepoUrl')}>
-                    <button
+                    <TapTarget
                       type="button"
                       onClick={() => handleCopyUrl(repo.url)}
                       className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground"
                       aria-label={t('copyRepoUrl')}
                     >
                       <Copy className="h-2.5 w-2.5" />
-                    </button>
+                    </TapTarget>
                   </Tooltip>
                   <Tooltip content={t(repo.openKey)}>
                     <a

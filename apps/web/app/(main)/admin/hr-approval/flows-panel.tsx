@@ -13,6 +13,7 @@
  */
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -191,20 +192,20 @@ export function FlowsPanel() {
               placeholder={t('optionalUuid')}
             />
           </label>
-          <button
+          <Button
             className="font-[weight:inherit] rounded-md bg-cta px-3 py-1.5 text-body text-cta-foreground disabled:opacity-50"
             disabled={saveMut.isPending}
             onClick={() => saveMut.mutate()}
           >
             {form.id ? t('saveFlow') : t('createFlow')}
-          </button>
+          </Button>
           {form.id && (
-            <button
+            <Button variant="outline"
               className="font-[weight:inherit] rounded-md border border-stroke-default px-3 py-1.5 text-body hover:bg-muted"
               onClick={() => setForm(EMPTY)}
             >
               {t('cancel')}
-            </button>
+            </Button>
           )}
         </div>
       </div>

@@ -23,7 +23,7 @@ import {
   X,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { CloseButton, SearchInput } from '@ihui/ui-react'
+import { Button, CloseButton, SearchInput } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import {
@@ -1026,7 +1026,7 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
         >
           {t('cancel')}
         </button>
-        <button
+        <Button
           type="button"
           onClick={handleSave}
           disabled={saving || !name.trim() || !prompt.trim()}
@@ -1038,7 +1038,7 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
           )}
         >
           {saving ? t('saving') : t('save')}
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -1310,7 +1310,7 @@ export function AiSkillInvokeDialog({
         >
           {t('invokeBackToList')}
         </button>
-        <button
+        <Button
           type="button"
           onClick={handleSubmit}
           disabled={running}
@@ -1322,7 +1322,7 @@ export function AiSkillInvokeDialog({
           )}
         >
           {running ? t('invokeRunning') : t('invokeButton')}
-        </button>
+        </Button>
       </div>
     </div>
   )
