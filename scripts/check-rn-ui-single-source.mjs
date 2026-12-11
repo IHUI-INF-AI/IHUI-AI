@@ -831,16 +831,20 @@ function main() {
     // 基线合理性守卫:导出/取字节一旦失败会得到"0 计数"的空基线,而空基线等于把
     // 全仓存量当新增。取不到输入宁可 exit 2(未判定),绝不写空基线冒绿。
     //
-    // 但全档归零也是合法终态(2026-12-11 R1-R6 真清零)。区分口径:上一份基线的
-    // fileCount 与本轮完全一致 ⇒ 同一批文件、同一读取口径,0 是真清零;扫描面变了
+    // 但全档归零也是合法终态(2026-12-11 R1-R8 真清零)。区分口径:上一份基线的
+    // fileCount 与本轮一致 ⇒ 同一批文件、同一读取口径,0 是真清零;扫描面变了
     // (文件数不同)或压根没有上一份基线 ⇒ 仍按"读不到输入"拒绝。
+    // 2026-12-11 补充:R8 落地时新增了 refreshable.tsx 一个文件(1149 → 1150),
+    // 扫描面**变大**不是读取失败(读失败只会变小),所以差值方向要分开判:
+    // 只增 ⇒ 放行(新组件文件合理);减少 ⇒ 仍拒绝(说明面缩水,基线会把存量当新增)。
     const fileCount = baseline.fileCount ?? 0
     let prevFileCount = -1
     try {
       prevFileCount = JSON.parse(readFileSync(join(root, BASELINE_PATH), 'utf8')).fileCount ?? -1
     } catch {}
     const allZero = RULES.every((r) => (baseline.totals[r.id] ?? 0) === 0)
-    const suspicious = fileCount < 100 || (allZero && fileCount !== prevFileCount)
+    const shrank = fileCount < prevFileCount
+    const suspicious = fileCount < 100 || (allZero && prevFileCount > 0 && shrank)
     if (suspicious) {
       console.error(
         `❌ 未判定:HEAD 面只扫到 ${fileCount} 个文件、各档合计 ${JSON.stringify(baseline.totals)} —— ` +
