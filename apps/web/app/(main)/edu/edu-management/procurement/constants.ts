@@ -7,6 +7,9 @@ export const PROC_KEY = 'edu-canteen-procurement'
 export const SUP_KEY = 'edu-canteen-supplier'
 export const OPT_KEY = 'edu-canteen-supplier-options'
 
+/** 台账与供应商列表统一分页大小。 */
+export const PAGE_SIZE = 20
+
 export const SUPPLIER_CATEGORIES: Array<{ value: string; labelKey: string }> = [
   { value: '蔬菜', labelKey: 'supplierCategory.vegetable' },
   { value: '肉禽', labelKey: 'supplierCategory.meatPoultry' },

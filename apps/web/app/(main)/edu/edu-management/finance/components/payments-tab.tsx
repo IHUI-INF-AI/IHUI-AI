@@ -66,8 +66,10 @@ const PAYMENT_STATUSES = [
   { value: 'cancelled', label: '已取消', color: 'bg-red-500' },
 ] as const
 
-const PAYMENT_STATUS_MAP = new Map(PAYMENT_STATUSES.map((s) => [s.value, s.label]))
-const PAYMENT_STATUS_COLOR_MAP = new Map(PAYMENT_STATUSES.map((s) => [s.value, s.color]))
+const PAYMENT_STATUS_MAP = new Map<string, string>(PAYMENT_STATUSES.map((s) => [s.value, s.label]))
+const PAYMENT_STATUS_COLOR_MAP = new Map<string, string>(
+  PAYMENT_STATUSES.map((s) => [s.value, s.color]),
+)
 
 /**
  * 缴费记录页签（2026-12-11 从财务页拆出）。

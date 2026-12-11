@@ -41,11 +41,11 @@ import {
 } from '@ihui/api-client'
 import { toast } from 'sonner'
 import { FeaturePageShell } from '@/components/layout'
-import { ApproveRefundDialog } from './components/approve-refund-dialog'
+import { ApproveRefundDialog, type ApproveRefundTarget } from './components/approve-refund-dialog'
 import { RefundDialog } from './components/refund-dialog'
 import { PaymentDialog } from './components/payment-dialog'
 import { TuitionDialog } from './components/tuition-dialog'
-import { PaymentsTab } from './components/payments-tab'
+import { PaymentsTab, type PaymentRow } from './components/payments-tab'
 import { RemindersTab } from './components/reminders-tab'
 import { RefundsTab } from './components/refunds-tab'
 import { BILLING_CYCLES } from './constants'
@@ -259,7 +259,7 @@ export default function FinancePage() {
   const [paymentDialogOpen, setPaymentDialogOpen] = React.useState(false)
   const [refundDialogOpen, setRefundDialogOpen] = React.useState(false)
   const [approveRefundOpen, setApproveRefundOpen] = React.useState(false)
-  const [approvingRefund, setApprovingRefund] = React.useState<RefundRecord | null>(null)
+  const [approvingRefund, setApprovingRefund] = React.useState<ApproveRefundTarget | null>(null)
   const [reminderBusinessLine, setReminderBusinessLine] = React.useState('')
   const [reminderClassFilter, setReminderClassFilter] = React.useState('')
   const [reminderRecordChannel, setReminderRecordChannel] = React.useState('')
@@ -558,7 +558,7 @@ export default function FinancePage() {
       )
   }
 
-  const handleVoidPayment = async (p: PaymentRecord) => {
+  const handleVoidPayment = async (p: PaymentRow) => {
     const ok = await confirmDialog({
       title: '撤销缴费',
       content: `撤销 ${p.studentName} 的缴费 ${p.amount.toLocaleString()} 元?撤销后该笔流水作废,对应期次的已缴额与欠费会立即重算。`,

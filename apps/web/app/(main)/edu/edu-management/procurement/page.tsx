@@ -44,10 +44,9 @@ import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { toast } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
-import { OPT_KEY, PROC_KEY, SUP_KEY } from './constants'
-import type { SupplierRow } from './types'
-import { SupplierEditDialog } from './components/supplier-edit-dialog'
+import { OPT_KEY, PAGE_SIZE, PROC_KEY } from './constants'
 import { StatsTab } from './components/stats-tab'
+import { SupplierTab } from './components/supplier-tab'
 import { buildQuery, fmtAmount, fmtTime, selAll, todayStr } from './helpers'
 import {
   Card,
@@ -140,8 +139,6 @@ const CONFIRM_DESC_KEYS: Record<'void' | 'delete', string> = {
   void: 'confirm.descVoid',
   delete: 'confirm.descDelete',
 }
-
-const PAGE_SIZE = 20
 
 /* ─── Helpers ─── */
 
@@ -1513,183 +1510,6 @@ function ProcurementEditDialog({
         )}
       </DialogContent>
     </Dialog>
-  )
-}
-
-/* ═══════════════════════ Tab 3 · 供应商 ═══════════════════════ */
-
-function SupplierTab() {
-  const t = useTranslations('eduProcurement')
-  const [keyword, setKeyword] = React.useState('')
-  const [applied, setApplied] = React.useState('')
-  const [page, setPage] = React.useState(1)
-  const [editing, setEditing] = React.useState<SupplierRow | 'new' | null>(null)
-  const [deleting, setDeleting] = React.useState<SupplierRow | null>(null)
-  // 登录态门:未就绪/未登录不发注定 401 的查询
-  const { allow } = useAuthGate()
-
-  const listQuery = useQuery({
-    queryKey: [SUP_KEY, 'list', applied, page],
-    enabled: allow,
-    queryFn: () =>
-      apiOrThrow<Paged<SupplierRow>>(
-        `/api/edu-canteen/supplier${buildQuery({
-          keyword: applied || undefined,
-          page,
-          pageSize: PAGE_SIZE,
-        })}`,
-      ),
-    placeholderData: (prev) => prev,
-  })
-
-  const qc = useQueryClient()
-
-  const deleteMut = useMutation({
-    mutationFn: (id: string) =>
-      apiOrThrow<{ deleted: boolean }>(`/api/edu-canteen/supplier/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      toast.success(t('toast.supplierDeleted'))
-      setDeleting(null)
-      qc.invalidateQueries({ queryKey: [SUP_KEY] })
-      qc.invalidateQueries({ queryKey: [OPT_KEY] })
-    },
-    onError: (e: Error) => toast.error(e.message),
-  })
-
-  const data = listQuery.data
-  const rows = data?.list ?? []
-
-  const columns: Column<SupplierRow>[] = [
-    { key: 'name', title: t('supplier.colName') },
-    { key: 'category', title: t('supplier.colCategory'), render: (r) => r.category ?? '—' },
-    {
-      key: 'contactPerson',
-      title: t('supplier.colContact'),
-      render: (r) => r.contactPerson ?? '—',
-    },
-    { key: 'phone', title: t('supplier.colPhone'), render: (r) => r.phone ?? '—' },
-    {
-      key: 'status',
-      title: t('col.status'),
-      render: (r) =>
-        r.status === 'active' ? (
-          <Badge className="bg-emerald-600">{t('supplier.active')}</Badge>
-        ) : (
-          <Badge variant="secondary">{t('supplier.inactive')}</Badge>
-        ),
-    },
-    {
-      key: 'actions',
-      title: t('col.actions'),
-      align: 'center',
-      render: (r) => (
-        <div className="flex items-center justify-center gap-1">
-          <Tooltip content={t('action.edit')}>
-            <Button variant="ghost" size="icon-xs" onClick={() => setEditing(r)}>
-              <Pencil className="h-3.5 w-3.5" />
-            </Button>
-          </Tooltip>
-          <Tooltip content={t('action.delete')}>
-            <Button variant="ghost" size="icon-xs" onClick={() => setDeleting(r)}>
-              <Trash2 className="h-3.5 w-3.5 text-destructive" />
-            </Button>
-          </Tooltip>
-        </div>
-      ),
-    },
-  ]
-
-  return (
-    <div className="space-y-4">
-      <Card>
-        <CardContent className="flex flex-wrap items-end gap-3 py-4">
-          <div className="grid w-64 gap-1.5">
-            <Label>{t('supplier.searchLabel')}</Label>
-            <Input
-              value={keyword}
-              placeholder={t('supplier.searchPlaceholder')}
-              onChange={(e) => setKeyword(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  setPage(1)
-                  setApplied(keyword.trim())
-                }
-              }}
-            />
-          </div>
-          <Button
-            onClick={() => {
-              setPage(1)
-              setApplied(keyword.trim())
-            }}
-          >
-            <Search className="h-4 w-4" />
-            {t('common.query')}
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setKeyword('')
-              setApplied('')
-              setPage(1)
-            }}
-          >
-            <RotateCcw className="h-4 w-4" />
-            {t('common.reset')}
-          </Button>
-          <Button className="ml-auto" onClick={() => setEditing('new')}>
-            <Plus className="h-4 w-4" />
-            {t('supplier.create')}
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Truck className="h-4 w-4" />
-            {t('supplier.profile')}
-            {data && (
-              <span className="text-label font-normal text-muted-foreground">
-                {t('supplier.totalCount', { total: String(data.total) })}
-              </span>
-            )}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            columns={columns}
-            data={rows}
-            rowKey={(r) => r.id}
-            loading={listQuery.isLoading}
-            pagination={data && { page: data.page, pageSize: data.pageSize, total: data.total }}
-            onPageChange={setPage}
-          />
-        </CardContent>
-      </Card>
-
-      {editing && (
-        <SupplierEditDialog
-          initial={editing === 'new' ? null : editing}
-          open
-          onOpenChange={(v) => {
-            if (!v) setEditing(null)
-          }}
-        />
-      )}
-
-      <ConfirmDialog
-        open={!!deleting}
-        title={t('supplier.deleteTitle')}
-        variant="danger"
-        content={deleting ? t('supplier.deleteConfirm', { name: deleting.name }) : null}
-        loading={deleteMut.isPending}
-        onConfirm={() => {
-          if (deleting) deleteMut.mutate(deleting.id)
-        }}
-        onCancel={() => setDeleting(null)}
-      />
-    </div>
   )
 }
 
