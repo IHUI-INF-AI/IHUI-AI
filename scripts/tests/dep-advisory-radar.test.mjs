@@ -185,7 +185,11 @@ test('T-ENV1 采集 spawn 注入净化 env:新对象、删 8 个代理键、保�
     for (const k of ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'all_proxy', 'no_proxy']) {
       assert.equal(opts.env[k], undefined, `${k} 应被删除`)
     }
-    assert.equal(opts.env.PATH, process.env.PATH, 'PATH 等其余变量须保留')
+    // Windows 的 process.env 是大小写不敏感视图(键名实际是 `Path`),而 auditSpawnEnv 返回的是
+    // 普通对象(大小写敏感)。用 process.env.PATH 去查 opts.env 必然 undefined —— 实测踩过。
+    // 这里按"原键名"查:先找出 process.env 里真实的键名,再用它查两侧。
+    const pathKey = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH'
+    assert.equal(opts.env[pathKey], process.env[pathKey], 'PATH 等其余变量须保留')
   } finally {
     if (oldHttp === undefined) delete process.env.HTTP_PROXY
     else process.env.HTTP_PROXY = oldHttp

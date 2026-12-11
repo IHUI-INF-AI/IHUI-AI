@@ -55,6 +55,60 @@ export function isFixable(patchedVersions) {
   return !/^<\s*0\.0\.0$/.test(p)
 }
 
+/** 通告补丁范围里的最低版本:`>=4.2.2 <5` → `4.2.2`;`^2.5.4` → `2.5.4`;取不到返回 ''。 */
+export function lowestPatchedVersion(patchedVersions) {
+  const s = asText(patchedVersions)
+  if (!s) return ''
+  const m = s.match(/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)/)
+  return m ? m[1] : ''
+}
+
+/**
+ * 可达性过滤:通告写的补丁下限未必真的存在于 registry。
+ *
+ * 2026-12-12 立(实证):decompress 通告写 `>=4.2.2` 而源上 latest 是 4.2.1;
+ * storybook 写 `>=10.6.2` 而 10.6.x 只有四个 alpha(稳定线 10.5.8 已是 10.x 最新)。
+ * 这类票自动层再派多少次都做不成,连败还会把整个「安全通告」类冻 12 小时(当班实测 8 枚)。
+ * 票源幻觉必须在这里拦掉 —— 派单面硬扛只会把"做不成"记成"不努力"。
+ *
+ * 读不到(网络/registry 不可用)⇒ 放行,不因采集面故障丢票;
+ * 解析不出版本 ⇒ 放行,交票面自己说。失效方向始终朝"少拦一枚"。
+ */
+export function filterReachable(
+  candidates,
+  { spawn = (...a) => spawnSync(...a), cache = new Map(), timeoutMs = 60_000 } = {},
+) {
+  return (Array.isArray(candidates) ? candidates : []).filter((t) => {
+    const target = lowestPatchedVersion(t?.patched)
+    if (!target) return true
+    let versions = cache.get(t.module)
+    if (versions === undefined) {
+      const r = spawn('pnpm', ['view', t.module, 'versions', '--json'], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        cwd: ROOT,
+        env: auditSpawnEnv(),
+        windowsHide: true,
+        timeout: timeoutMs,
+        encoding: 'utf8',
+        shell: process.platform === 'win32',
+      })
+      let list = null
+      if (r && !r.error && r.status === 0) {
+        try {
+          const j = JSON.parse(String(r.stdout ?? '').trim() || '[]')
+          list = Array.isArray(j) ? j.map((x) => asText(x)) : [asText(j)]
+        } catch {
+          list = null
+        }
+      }
+      versions = list
+      cache.set(t.module, versions)
+    }
+    if (!versions) return true
+    return versions.includes(target)
+  })
+}
+
 /** pnpm audit 输出 → 归一。形状坏 throw(调用方判未判定)。 */
 export function parseAudit(text) {
   let doc
@@ -337,6 +391,23 @@ function selfTest() {
     if (isFixable('') || isFixable('<0.0.0')) throw new Error('不可修被放行')
     if (!isFixable('>=4.8.1')) throw new Error('可修被判死票')
   })
+  t('最低版本提取:>=4.2.2 <5 → 4.2.2', () => {
+    if (lowestPatchedVersion('>=4.2.2 <5') !== '4.2.2') throw new Error('范围解析错')
+    if (lowestPatchedVersion('^2.5.4') !== '2.5.4') throw new Error('脱字符解析错')
+    if (lowestPatchedVersion('') !== '') throw new Error('空串应返回空')
+  })
+  t('可达性:补丁下限源上不存在 ⇒ 不派死票(读不到则放行)', () => {
+    const cands = buildCandidates(
+      rowsOf([adv({ module_name: 'decompress', patched_versions: '>=4.2.2' })]),
+    )
+    const miss = () => ({ status: 0, stdout: JSON.stringify(['4.2.0', '4.2.1']), error: null })
+    if (filterReachable(cands, { spawn: miss }).length !== 0)
+      throw new Error('不存在的补丁下限被放行')
+    const hit = () => ({ status: 0, stdout: JSON.stringify(['4.2.1', '4.2.2']), error: null })
+    if (filterReachable(cands, { spawn: hit }).length !== 1) throw new Error('存在的补丁下限被误拦')
+    const down = () => ({ status: 1, stdout: '', error: null })
+    if (filterReachable(cands, { spawn: down }).length !== 1) throw new Error('采集故障时不该丢票')
+  })
   t('解析 + 计数 + 形状坏 throw', () => {
     const r = parseAudit(doc)
     if (r.rows.length !== 2 || r.counts.critical !== 4) throw new Error(JSON.stringify(r.counts))
@@ -413,7 +484,10 @@ function main(argv) {
     else console.log(`❓ 依赖通告:未判定 —— ${e.message}`)
     return 2
   }
-  const candidates = buildCandidates(parsed.rows)
+  const allCandidates = buildCandidates(parsed.rows)
+  // 2026-12-12:票源幻觉拦截 —— 补丁下限在源上不存在的候选不进派单面(见 filterReachable 头注)。
+  const candidates = filterReachable(allCandidates)
+  const unreachable = allCandidates.length - candidates.length
   const { picked, suppressed } = selectTickets(candidates, readLedger(undefined, ledgerPath), { maxTickets })
 
   const registered = []
@@ -457,6 +531,8 @@ if (isDirectRun) {
 
 export const __test__ = {
   isFixable,
+  lowestPatchedVersion,
+  filterReachable,
   parseAudit,
   buildCandidates,
   fingerprintOf,
