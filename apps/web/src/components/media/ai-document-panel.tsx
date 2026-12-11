@@ -452,14 +452,14 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
         {!loading && !answer && !error ? (
           <div className="font-[weight:inherit] space-y-2 rounded-lg border border-dashed p-3 text-label text-muted-foreground">
             <p>{t('aiHint')}</p>
-            <button
+            <Button variant="brand-ai"
               type="button"
-              className="inline-flex items-center gap-1 rounded bg-violet-600 px-2.5 py-1.5 text-size-caption font-medium text-white hover:bg-violet-700"
+              className="inline-flex items-center gap-1 rounded px-2.5 py-1.5 text-size-caption font-medium"
               onClick={() => void run('summary')}
             >
               <Sparkles className="h-3 w-3" />
               {t('aiStart')}
-            </button>
+            </Button>
           </div>
         ) : null}
       </div>
@@ -480,14 +480,14 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             className="font-[weight:inherit] min-w-0 flex-1 bg-transparent px-1 text-label outline-none placeholder:text-muted-foreground"
             maxLength={800}
           />
-          <button
+          <Button variant="brand-ai"
             type="submit"
             disabled={!question.trim() || loading}
-            className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-violet-600 text-white transition-opacity disabled:opacity-40"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-md transition-opacity disabled:opacity-40"
             aria-label={t('aiSend')}
           >
             {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
-          </button>
+          </Button>
         </div>
       </form>
     </section>

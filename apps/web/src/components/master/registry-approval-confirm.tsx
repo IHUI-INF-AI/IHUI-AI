@@ -128,6 +128,7 @@ export function ApprovalConfirmDialog({
           >
             {deciding === 'reject' ? '正在拒绝…' : '拒绝删除'}
           </button>
+          {/* button-exempt: 总管页刻意不引组件库，避免把整套组件图拖进首屏编译（文件头注已登记该决定） */}
           <button
             type="button"
             onClick={onConfirm}

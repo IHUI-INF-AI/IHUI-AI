@@ -548,11 +548,11 @@ export function AiRevisionPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <Button variant="brand-ai"
             type="button"
             onClick={() => void run()}
             disabled={running}
-            className="inline-flex items-center gap-1.5 rounded-md bg-violet-600 px-3 py-1.5 text-size-caption font-medium text-white transition-colors hover:bg-violet-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-size-caption font-medium transition-colors disabled:opacity-50"
           >
             {running ? (
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -562,7 +562,7 @@ export function AiRevisionPanel({
               <MagicIcon className="h-3 w-3" />
             )}
             {running ? t('reviseRunning') : result ? t('reviseRegenerate') : t('reviseRun')}
-          </button>
+          </Button>
           {running ? (
             <Button variant="outline"
               type="button"
@@ -914,14 +914,14 @@ export function AiRevisionPanel({
                       </option>
                     ))}
                   </select>
-                  <button
+                  <Button variant="brand-ai"
                     type="button"
                     onClick={() => void saveToDocs(pickerProjectId)}
                     disabled={!pickerProjectId || saving}
-                    className="rounded-md bg-violet-600 px-2.5 py-1 font-medium text-white hover:bg-violet-700 disabled:opacity-50"
+                    className="px-2.5 py-1 font-medium disabled:opacity-50"
                   >
                     {t('reviseSaveConfirm')}
-                  </button>
+                  </Button>
                 </>
               ) : (
                 <span className="text-muted-foreground">{t('reviseNoProjects')}</span>
