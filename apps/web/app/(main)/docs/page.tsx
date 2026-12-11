@@ -2,8 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { localizedMeta } from '@/lib/localized-meta'
+import { PUBLIC_PAGE_META } from '@/lib/public-page-meta'
 import type { Metadata } from 'next'
-import { getTranslations } from 'next-intl/server'
 import Link from 'next/link'
 import { BackButton } from '@/components/common'
 import { PublishedDocsSection } from '@/components/docs/published-docs-section'
@@ -11,8 +12,6 @@ import { RepositoryFilesSection } from '@/components/docs/repository-files-secti
 import { ProjectFilesSection } from '@/components/docs/project-files-section'
 import { BookOpen, Rocket, Container, Wrench, Brain, Files, ArrowRight } from 'lucide-react'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
-
-const SITE_URL = 'https://aizhs.top'
 
 const docsJsonLd = {
   '@context': 'https://schema.org',
@@ -117,36 +116,9 @@ const docsJsonLd = {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('docs')
-  return {
-    title: t('meta.overview.title'),
-    description: t('meta.overview.description'),
-    alternates: {
-      canonical: '/docs',
-      // hreflang 只声明真实存在的路由(2026-11-03 现读 curl):简体中文以外,
-      // 繁中/韩/日三种语言前缀的 docs 路由全部 404(app 根无语言前缀目录),已摘掉死声明。
-      // en 只声明到 /en/docs 这一层 —— en 下无 docs 子页,给子页声明 en 等于指 404。
-      languages: {
-        en: '/en/docs',
-        'x-default': '/docs',
-      },
-    },
-    openGraph: {
-      title: t('meta.overview.title'),
-      description: t('meta.overview.description'),
-      url: `${SITE_URL}/docs`,
-      type: 'website',
-      images: [
-        {
-          url: '/images/logo.png?v=20261021',
-          width: 1200,
-          height: 630,
-          alt: '智汇 AI 文档中心',
-        },
-      ],
-    },
-  }
+  return localizedMeta(PUBLIC_PAGE_META.docs)
 }
+
 
 const PREVIEW_FORMAT_LABELS = [
   'Markdown',

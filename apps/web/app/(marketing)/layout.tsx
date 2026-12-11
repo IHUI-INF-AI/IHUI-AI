@@ -4,6 +4,7 @@
 
 import * as React from 'react'
 import type { Metadata } from 'next'
+import { readPreferredLocale, type LocaleKey } from '@/lib/localized-meta'
 
 // 营销首页窄子集字体(2026-11-03 FEO 落地):@font-face('HarmonyOS Sans SC Home')+
 // .font-scope-marketing 作用域类。只在本路由组生效,后台/用户路由仍用 globals.css 的全量子集。
@@ -45,54 +46,86 @@ import './marketing-fonts.css'
  *   底部 8px + 左侧 8px + 右侧 8px 用 wrapper padding),确保 WebWorkPanel 的 mt-[50px] 在所有路由组都对齐
  *   工作区卡片顶部
  */
-export const metadata: Metadata = {
-  title: {
-    default: '智汇 AI 社区 — 8 端全覆盖 · 100+ LLM · 自研 CLI · 省 ¥18 万/年',
-    template: '%s | 智汇 AI',
-  },
-  description:
-    '8 端全覆盖(Web/桌面/移动/小程序/CLI/扩展/API/AI-Service)企业级 AI 平台,覆盖范围较广。100+ LLM 大模型一个 API Key 全访问(国际 30+/国产 15+/云 40+),LangGraph+MCP+A2A 三栈合一,11 MCP 工具+5 A2A 端点+6 ACP 扩展,17 项 pre-commit 守门+122+ migrations 工业级严谨。5 大决策者场景(降本/提效/学习/创新/决策)· 8 项可量化 ROI(省 ¥18-30 万/年 · 10× 加速 · 60% 降本 · 99.9% SLA)· 8 行竞品对比多维度可对齐统一规范。限 18 席决策者 · 早鸟价 ¥6000/年(3.3 折)· 不满意全额退款 · 1v1 AI 顾问 + AI 文化落地陪跑。',
-  keywords: [
-    'AI 平台',
-    '8 端全覆盖',
-    '100+ LLM',
-    'LangGraph',
-    'MCP',
-    'A2A',
-    'ACP Server',
-    '自研 CLI',
-    'Claude Code 替代',
-    'Cursor 替代',
-    'ChatGPT 替代',
-    '企业 AI',
-    '决策者社群',
-    'AI 文化落地',
-    '人机协同',
-    'Qwen',
-    'DeepSeek',
-    'GLM',
-    'Llama',
-    'AI 降本',
-    'AI 提效',
-    'ROI',
-    'AI 教育',
-    'AI 培训',
-    'AI 课程',
-    'AI 直播',
-    '企业 AI 平台',
-    '决策者 AI 顾问',
-    '18 席决策者',
-    'AI 工作流',
-    '智能体',
-  ],
-  openGraph: {
-    type: 'website',
-    locale: 'zh_CN',
-    siteName: '智汇 AI 社区',
-    title: '智汇 AI 社区 — 8 端全覆盖 · 100+ LLM · 自研 CLI · 省 ¥18 万/年',
-    description:
-      '8 端全覆盖企业级 AI 平台 · 5 大决策者场景 · 8 项可量化 ROI · 8 行竞品对比多维度可对齐 · 限 18 席 · 早鸟价 ¥6000/年 · 不满意全额退款',
-  },
+const MARKETING_TITLES: Record<LocaleKey, string> = {
+  zh: '智汇 AI 社区 — 8 端全覆盖 · 100+ LLM · 自研 CLI · 省 ¥18 万/年',
+  'zh-TW': '智匯 AI 社群 — 8 端全覆蓋 · 100+ LLM · 自研 CLI · 省 ¥18 萬/年',
+  en: 'IHUI AI Community — 8 Platforms · 100+ LLMs · In-House CLI · Save ¥180K/Year',
+  ja: 'IHUI AI コミュニティ — 8 プラットフォーム · 100+ LLM · 自社 CLI · 年間 ¥18 万節約',
+  ko: 'IHUI AI 커뮤니티 — 8개 플랫폼 · 100+ LLM · 자체 CLI · 연 ¥18만 절감',
+}
+
+const MARKETING_DESCRIPTIONS: Record<LocaleKey, string> = {
+  zh: '8 端全覆盖(Web/桌面/移动/小程序/CLI/扩展/API/AI-Service)企业级 AI 平台,覆盖范围较广。100+ LLM 大模型一个 API Key 全访问(国际 30+/国产 15+/云 40+),LangGraph+MCP+A2A 三栈合一,11 MCP 工具+5 A2A 端点+6 ACP 扩展,17 项 pre-commit 守门+122+ migrations 工业级严谨。5 大决策者场景(降本/提效/学习/创新/决策)· 8 项可量化 ROI(省 ¥18-30 万/年 · 10× 加速 · 60% 降本 · 99.9% SLA)· 8 行竞品对比多维度可对齐统一规范。限 18 席决策者 · 早鸟价 ¥6000/年(3.3 折)· 不满意全额退款 · 1v1 AI 顾问 + AI 文化落地陪跑。',
+  'zh-TW':
+    '8 端全覆蓋(Web/桌面/行動/小程式/CLI/擴充/API/AI-Service)企業級 AI 平台。100+ LLM 大模型一個 API Key 全存取(國際 30+/國產 15+/雲 40+),LangGraph+MCP+A2A 三棧合一,11 MCP 工具+5 A2A 端點+6 ACP 擴充。5 大決策者場景(降本/提效/學習/創新/決策)· 8 項可量化 ROI(省 ¥18-30 萬/年 · 10× 加速 · 60% 降本 · 99.9% SLA)。限 18 席決策者 · 早鳥價 ¥6000/年 · 不滿意全額退款 · 1v1 AI 顧問。',
+  en: 'Enterprise AI platform across 8 platforms (Web, Desktop, Mobile, Mini Program, CLI, Extension, API, AI-Service). 100+ LLMs through one API key, LangGraph + MCP + A2A in one stack, 11 MCP tools, 5 A2A endpoints and 6 ACP extensions. Five decision-maker scenarios and eight quantifiable ROI levers — save ¥180K-300K per year, 10x speed-up, 60% cost reduction, 99.9% SLA.',
+  ja: '8 プラットフォーム(Web/デスクトップ/モバイル/ミニプログラム/CLI/拡張/API/AI-Service)対応のエンタープライズ AI プラットフォーム。100+ LLM を 1 つの API キーで利用、LangGraph + MCP + A2A の三段構成、11 の MCP ツールと 5 の A2A エンドポイント。5 つの意思決定シーンと 8 つの定量 ROI(年間 ¥18-30 万の削減、10 倍高速化、60% コスト削減、99.9% SLA)。',
+  ko: '8개 플랫폼(Web/데스크톱/모바일/미니프로그램/CLI/확장/API/AI-Service)을 지원하는 엔터프라이즈 AI 플랫폼. 하나의 API 키로 100+ LLM 사용, LangGraph + MCP + A2A 통합, 11개 MCP 도구와 5개 A2A 엔드포인트. 5대 의사결정 시나리오와 8가지 정량 ROI(연 ¥18-30만 절감, 10배 가속, 60% 비용 절감, 99.9% SLA).',
+}
+
+const OG_LOCALES: Record<LocaleKey, string> = {
+  zh: 'zh_CN',
+  'zh-TW': 'zh_TW',
+  en: 'en_US',
+  ja: 'ja_JP',
+  ko: 'ko_KR',
+}
+
+/**
+ * 2026-12-11 第二批:首页(/ 由本路由组承载)原静态中文 title 在切到英文/日文/韩文后
+ * 仍是中文,改为按 locale cookie 输出;品牌模板后缀随语言切换。
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await readPreferredLocale()
+  const title = MARKETING_TITLES[locale] ?? MARKETING_TITLES.zh
+  const description = MARKETING_DESCRIPTIONS[locale] ?? MARKETING_DESCRIPTIONS.zh
+  const brand = locale === 'zh' || locale === 'zh-TW' ? '智汇 AI' : 'IHUI AI'
+  return {
+    // 2026-12-11：用 absolute 锁死最终标题。此前的 default+template 会被根 layout
+    // 的 template 再套一层，实测输出成 "…| IHUI AI | IHUI AI" 双后缀。
+    title: { absolute: title },
+    description,
+    keywords: [
+      'AI 平台',
+      '8 端全覆盖',
+      '100+ LLM',
+      'LangGraph',
+      'MCP',
+      'A2A',
+      'ACP Server',
+      '自研 CLI',
+      'Claude Code 替代',
+      'Cursor 替代',
+      'ChatGPT 替代',
+      '企业 AI',
+      '决策者社群',
+      'AI 文化落地',
+      '人机协同',
+      'Qwen',
+      'DeepSeek',
+      'GLM',
+      'Llama',
+      'AI 降本',
+      'AI 提效',
+      'ROI',
+      'AI 教育',
+      'AI 培训',
+      'AI 课程',
+      'AI 直播',
+      '企业 AI 平台',
+      '决策者 AI 顾问',
+      '18 席决策者',
+      'AI 工作流',
+      '智能体',
+    ],
+    openGraph: {
+      type: 'website',
+      locale: OG_LOCALES[locale] ?? 'zh_CN',
+      siteName: brand,
+      title,
+      description,
+    },
+  }
 }
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
