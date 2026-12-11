@@ -15212,6 +15212,76 @@
       ],
       "reason": "2026-12-03 web 语言包清理 21 个未使用键（qr 降级提示 / 模型范围与号池 / domainHub 空态 / nav.master）。审计口径：全仓 6102 个源文件（web/rn/miniapp/packages 的 .ts/.tsx）静态引用逐个核查，auth.backToHome 的 4 处命中全部属于 oAuthCallbackPage 与 legal 命名空间，domainHub.goLogin 的命中是 wallet.goLogin，nav.master 的命中是 /master 路由与 master_key 存储键，均非本键；其余 17 键命中为 0。回潮判据：仅当某端重新接回对应能力并产生真实引用时才补回键值。",
       "until": "2027-12-03"
+    },
+    {
+      "file": "packages/i18n/messages/mobile-rn/zh-CN.json",
+      "keys": [
+        "webSsoNotSupported",
+        "ssoCancelled",
+        "ssoOpenFailed",
+        "ssoExternalWaiting",
+        "ssoNoCode",
+        "ssoTokenFail",
+        "goWeb"
+      ],
+      "reason": "2026-12-11 产品定案(李总):App 不提供「网页授权登录 / 打开网页登录」入口,RN 登录屏摘除 SSO 按钮与「前往网页端」引导后,原 7 键在本端零静态引用;小程序端同名入口不在本次射程,仍读其自有词包。回潮判据:若 App 重新引入浏览器授权登录入口,须连同按钮、错误文案与 deep-link 回跳链路一起恢复并按当次措辞重写。",
+      "until": "2027-12-11"
+    },
+    {
+      "file": "packages/i18n/messages/mobile-rn/zh-TW.json",
+      "keys": [
+        "webSsoNotSupported",
+        "ssoCancelled",
+        "ssoOpenFailed",
+        "ssoExternalWaiting",
+        "ssoNoCode",
+        "ssoTokenFail",
+        "goWeb"
+      ],
+      "reason": "2026-12-11 产品定案(李总):App 不提供「网页授权登录 / 打开网页登录」入口,RN 登录屏摘除 SSO 按钮与「前往网页端」引导后,原 7 键在本端零静态引用;小程序端同名入口不在本次射程,仍读其自有词包。回潮判据:若 App 重新引入浏览器授权登录入口,须连同按钮、错误文案与 deep-link 回跳链路一起恢复并按当次措辞重写。",
+      "until": "2027-12-11"
+    },
+    {
+      "file": "packages/i18n/messages/mobile-rn/en.json",
+      "keys": [
+        "webSsoNotSupported",
+        "ssoCancelled",
+        "ssoOpenFailed",
+        "ssoExternalWaiting",
+        "ssoNoCode",
+        "ssoTokenFail",
+        "goWeb"
+      ],
+      "reason": "2026-12-11 产品定案(李总):App 不提供「网页授权登录 / 打开网页登录」入口,RN 登录屏摘除 SSO 按钮与「前往网页端」引导后,原 7 键在本端零静态引用;小程序端同名入口不在本次射程,仍读其自有词包。回潮判据:若 App 重新引入浏览器授权登录入口,须连同按钮、错误文案与 deep-link 回跳链路一起恢复并按当次措辞重写。",
+      "until": "2027-12-11"
+    },
+    {
+      "file": "packages/i18n/messages/mobile-rn/ja.json",
+      "keys": [
+        "webSsoNotSupported",
+        "ssoCancelled",
+        "ssoOpenFailed",
+        "ssoExternalWaiting",
+        "ssoNoCode",
+        "ssoTokenFail",
+        "goWeb"
+      ],
+      "reason": "2026-12-11 产品定案(李总):App 不提供「网页授权登录 / 打开网页登录」入口,RN 登录屏摘除 SSO 按钮与「前往网页端」引导后,原 7 键在本端零静态引用;小程序端同名入口不在本次射程,仍读其自有词包。回潮判据:若 App 重新引入浏览器授权登录入口,须连同按钮、错误文案与 deep-link 回跳链路一起恢复并按当次措辞重写。",
+      "until": "2027-12-11"
+    },
+    {
+      "file": "packages/i18n/messages/mobile-rn/ko.json",
+      "keys": [
+        "webSsoNotSupported",
+        "ssoCancelled",
+        "ssoOpenFailed",
+        "ssoExternalWaiting",
+        "ssoNoCode",
+        "ssoTokenFail",
+        "goWeb"
+      ],
+      "reason": "2026-12-11 产品定案(李总):App 不提供「网页授权登录 / 打开网页登录」入口,RN 登录屏摘除 SSO 按钮与「前往网页端」引导后,原 7 键在本端零静态引用;小程序端同名入口不在本次射程,仍读其自有词包。回潮判据:若 App 重新引入浏览器授权登录入口,须连同按钮、错误文案与 deep-link 回跳链路一起恢复并按当次措辞重写。",
+      "until": "2027-12-11"
     }
   ]
 }
