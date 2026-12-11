@@ -31,6 +31,7 @@ import { Button, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
+import { useConfirm } from '@/hooks/use-confirm'
 import { generateFromGenTable } from '@/gen-ui/generator/from-gen-table'
 import { diffSpecs, summarizeDiff } from '@/gen-ui/spec/diff'
 import {
@@ -147,6 +148,7 @@ interface GenAuditRow {
 export default function GenUiConsolePage() {
   const queryClient = useQueryClient()
   const { user } = useAuth()
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
   const actor = user?.nickname || user?.username || user?.email || '管理员'
   const listQuery = useQuery({
     queryKey: ['gen-ui', 'specs'],
@@ -242,9 +244,11 @@ export default function GenUiConsolePage() {
 
   const reconcileAudit = async () => {
     if (!selected) return
-    const confirmed = window.confirm(
-      '补记会把“当前生产内容”写进审计并标记为人工补记，不会修复更早的缺失。确认继续？',
-    )
+    const confirmed = await confirm({
+      title: '补记审计事件',
+      description: '补记会把“当前生产内容”写进审计并标记为人工补记，不会修复更早的缺失。确认继续？',
+      confirmText: '确认补记',
+    })
     if (!confirmed) return
     setAuditReconciling(true)
     setError(null)
@@ -308,10 +312,7 @@ export default function GenUiConsolePage() {
       ),
     enabled: importOpen,
   })
-  const tableTotalPages = Math.max(
-    1,
-    Math.ceil((tablesQuery.data?.total ?? 0) / TABLE_PAGE_SIZE),
-  )
+  const tableTotalPages = Math.max(1, Math.ceil((tablesQuery.data?.total ?? 0) / TABLE_PAGE_SIZE))
 
   const detailQuery = useQuery({
     queryKey: ['gen-ui', 'gen-table', importTableId],
@@ -648,6 +649,7 @@ export default function GenUiConsolePage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6">
+      <ConfirmDialogRenderer />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-title font-semibold">生成式 UI 管理台（POC）</h1>
@@ -943,7 +945,8 @@ export default function GenUiConsolePage() {
             <div className="space-y-2 rounded-md border border-stroke-field bg-background p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-label font-medium">最近写入（审计）</span>
-                <Button variant="outline"
+                <Button
+                  variant="outline"
                   type="button"
                   onClick={() => void auditQuery.refetch()}
                   disabled={auditQuery.isFetching}
@@ -1375,7 +1378,8 @@ export default function GenUiConsolePage() {
                         placeholder="筛选操作者/动作/指令"
                         className="w-40 rounded-md border border-stroke-field bg-background px-2 py-1 text-size-caption outline-none focus:border-primary"
                       />
-                      <Button variant="outline"
+                      <Button
+                        variant="outline"
                         type="button"
                         data-testid="gen-ui-audit-export"
                         className="rounded-md border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted disabled:opacity-50"
@@ -1384,7 +1388,8 @@ export default function GenUiConsolePage() {
                       >
                         导出 JSON
                       </Button>
-                      <Button variant="outline"
+                      <Button
+                        variant="outline"
                         type="button"
                         data-testid="gen-ui-audit-export-all"
                         className="rounded-md border border-stroke-field px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted"
@@ -1638,7 +1643,8 @@ export default function GenUiConsolePage() {
                             <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                               {entry.action === 'rollback' ? '被回滚覆盖' : '被发布覆盖'}
                             </span>
-                            <Button variant="outline"
+                            <Button
+                              variant="outline"
                               type="button"
                               data-testid={`gen-ui-history-rollback-${entry.version}`}
                               onClick={() => {

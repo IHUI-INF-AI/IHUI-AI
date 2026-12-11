@@ -12,6 +12,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { toast } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { useConfirm } from '@/hooks/use-confirm'
 import { deleteGenApp, listMyApps, listTrashApps, restoreGenApp } from '@/gen-app/client'
 import type { GenAppDetail } from '@/gen-app/types'
 import { Button, TapTarget } from '@ihui/ui-react'
@@ -37,6 +38,7 @@ function fmtDate(value: string | null | undefined, locale: string): string {
 export function GenAppsPanel() {
   const t = useTranslations('apps')
   const locale = useLocale()
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [items, setItems] = React.useState<GenAppDetail[]>([])
   const [loading, setLoading] = React.useState(true)
   const [busyId, setBusyId] = React.useState<string | null>(null)
@@ -77,7 +79,12 @@ export function GenAppsPanel() {
   }
 
   const onDelete = async (app: GenAppDetail) => {
-    if (!window.confirm(t('moveToTrashConfirm', { name: app.name }))) return
+    const confirmed = await confirm({
+      title: t('trash'),
+      description: t('moveToTrashConfirm', { name: app.name }),
+      variant: 'destructive',
+    })
+    if (!confirmed) return
     setBusyId(app.id)
     try {
       await deleteGenApp(app.id)
@@ -105,13 +112,15 @@ export function GenAppsPanel() {
 
   return (
     <section className="space-y-4">
+      <ConfirmDialogRenderer />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-title font-semibold">{t('genTitle')}</h2>
           <p className="mt-1 text-caption text-muted-foreground">{t('genSubtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             onClick={() => {
               setTrashOpen((v) => !v)
@@ -176,7 +185,9 @@ export function GenAppsPanel() {
                         : t('purgeAt', { date: fmtDate(item.purgeAt, locale) })}
                     </p>
                   </div>
-                  <Button size="sm" variant="outline"
+                  <Button
+                    size="sm"
+                    variant="outline"
                     type="button"
                     disabled={busyId === item.id}
                     onClick={() => void onRestore(item.id)}

@@ -9,30 +9,32 @@ import { useTranslations } from 'next-intl'
 
 import { useTheme } from '@/hooks/use-theme'
 import { SettingsHubScreen, type SettingsHubEntry } from '@ihui/rn-app/pilot'
-
-/** 与旧页 LINKS 逐条同序同目的地(6 条),文案走 settings.* 词包 */
-const LINKS: Array<{ href: string; icon: SettingsHubEntry['icon']; titleKey: string; descKey: string }> = [
-  { href: '/user/profile', icon: 'user', titleKey: 'profileTitle', descKey: 'profileDesc' },
-  { href: '/settings/billing', icon: 'receipt', titleKey: 'billingTitle', descKey: 'billingDesc' },
-  {
-    href: '/settings/connected-accounts',
-    icon: 'link',
-    titleKey: 'connectedAccountsTitle',
-    descKey: 'connectedAccountsDesc',
-  },
-  {
-    href: '/settings/preferences',
-    icon: 'settings',
-    titleKey: 'preferencesTitle',
-    descKey: 'preferencesDesc',
-  },
-  { href: '/settings/activity', icon: 'activity', titleKey: 'activityTitle', descKey: 'activityDesc' },
-  { href: '/settings/security', icon: 'shield', titleKey: 'securityTitle', descKey: 'securityDesc' },
-]
+import { SUB_PAGES } from '../helpers'
 
 /**
- * 设置中心承载器:6 条入口(标题/描述/图标/目的地)注入,渲染体走共享屏 SettingsHubScreen。
- * 旧页的 BackButton 由屏自带 BackChevron 取代(同一返回语义)。
+ * 共享屏只认 6 个图标名,这里按目的地做一次映射;
+ * 未列出的设置页统一落到 settings 图标,不影响可达性。
+ */
+const HUB_ICON: Record<string, SettingsHubEntry['icon']> = {
+  '/user/profile': 'user',
+  '/settings/account-deletion': 'user',
+  '/settings/billing': 'receipt',
+  '/settings/data-export': 'receipt',
+  '/settings/connected-accounts': 'link',
+  '/settings/gateway': 'link',
+  '/settings/activity': 'activity',
+  '/settings/security-log': 'activity',
+  '/settings/notifications': 'activity',
+  '/settings/privacy': 'shield',
+  '/settings/agent-security': 'shield',
+  '/settings/authorizations': 'shield',
+  '/settings/login-security': 'shield',
+}
+
+/**
+ * 设置中心总览:直接消费 settings/helpers 的 SUB_PAGES(唯一事实源),
+ * 覆盖全部设置页;自身“概览”不重复列出。
+ * 渲染体走共享屏 SettingsHubScreen,返回语义由屏自带 BackChevron 承担。
  */
 export default function SettingsDashboardPage() {
   const router = useRouter()
@@ -40,11 +42,13 @@ export default function SettingsDashboardPage() {
   const ts = useTranslations('settings')
   const { resolvedTheme } = useTheme()
 
-  const entries: SettingsHubEntry[] = LINKS.map((l) => ({
-    key: l.href,
-    icon: l.icon,
-    title: ts(l.titleKey),
-    description: ts(l.descKey),
+  const entries: SettingsHubEntry[] = SUB_PAGES.filter(
+    (item) => item.href !== '/settings/dashboard',
+  ).map((item) => ({
+    key: item.href,
+    icon: HUB_ICON[item.href] ?? 'settings',
+    title: ts(item.titleKey),
+    description: ts(item.descKey),
   }))
 
   return (

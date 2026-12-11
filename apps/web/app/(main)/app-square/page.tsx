@@ -26,7 +26,9 @@ import { cn } from '@/lib/utils'
 import { getSquare, reportSquareApp, toggleFavorite } from '@/gen-app/client'
 import type { GenAppSquareItem, GenAppSquareList } from '@/gen-app/types'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { usePrompt } from '@/hooks/use-confirm'
 import { TapTarget } from '@ihui/ui-react'
+import { toast } from 'sonner'
 
 const SORTS = [
   { key: 'recommend', label: '推荐', icon: Sparkles },
@@ -141,6 +143,7 @@ export default function AppSquarePage() {
   const [query, setQuery] = React.useState('')
   const [category, setCategory] = React.useState('')
   const [sort, setSort] = React.useState<'recommend' | 'rank' | 'new'>('recommend')
+  const { prompt, PromptDialogRenderer } = usePrompt()
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -182,18 +185,23 @@ export default function AppSquarePage() {
           : current,
       )
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : '收藏失败')
+      toast.error(err instanceof Error ? err.message : '收藏失败')
     }
   }
 
   const report = async (item: GenAppSquareItem) => {
-    const reason = window.prompt(`举报「${item.name}」的原因（至少 2 个字）`)
+    const reason = await prompt({
+      title: `举报「${item.name}」`,
+      description: '请填写举报原因（至少 2 个字），平台会尽快复核，应用创建者也会收到通知。',
+      placeholder: '例如：内容违规、涉嫌欺诈',
+      confirmText: '提交举报',
+    })
     if (!reason?.trim()) return
     try {
       await reportSquareApp(item.id, reason.trim())
-      window.alert('已提交举报，平台会尽快复核；应用创建者也会收到通知。')
+      toast.success('已提交举报，平台会尽快复核；应用创建者也会收到通知。')
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : '举报失败')
+      toast.error(err instanceof Error ? err.message : '举报失败')
     }
   }
 
@@ -201,6 +209,7 @@ export default function AppSquarePage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <PromptDialogRenderer />
       <header className="overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 p-6 text-white shadow-elevation-sm sm:p-9">
         <div className="flex items-center gap-2 text-label font-medium text-emerald-200">
           <Compass className="h-4 w-4" />
