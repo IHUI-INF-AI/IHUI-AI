@@ -277,7 +277,7 @@ async function loadLocaleMessages(locale: LocaleCode): Promise<AbstractIntlMessa
 export async function generateMetadata(): Promise<Metadata> {
   const h = await headers()
   const raw = h.get('x-pathname') ?? '/'
-  const pathOnly = raw.split('?')[0].split('#')[0] || '/'
+  const pathOnly = (raw.split('?')[0] ?? '').split('#')[0] || '/'
   const canonical =
     pathOnly.length > 1 ? pathOnly.replace(/\/+$/, '') || '/' : pathOnly
   return {
