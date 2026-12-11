@@ -12,13 +12,12 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
+import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 /** 课程附件共享屏 — props 注入式跨端组件 */
 export type { CourseAnnexItem, CourseAnnexScreenProps }
 
 function fmtSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes}B`
-  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)}KB`
-  return `${(bytes / 1048576).toFixed(1)}MB`
+  return formatFileSizeShared(bytes)
 }
 
 export function CourseAnnexScreen({

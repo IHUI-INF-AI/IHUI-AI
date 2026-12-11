@@ -21688,7 +21688,11 @@ def _install_master_tools() -> None:
     # 归属按 owner_user_id 收口（list/cancel 只认自己的），不放大旧 schedule_task 的 admin 面。
     from .master_tools.schedule import (
         DESCRIPTION as _master_schedule_desc,
+    )
+    from .master_tools.schedule import (
         INPUT_SCHEMA as _master_schedule_schema,
+    )
+    from .master_tools.schedule import (
         master_schedule_tool,
     )
 
@@ -21810,70 +21814,6 @@ def _install_master_tools() -> None:
             return {"ok": False, "tool": "master_schedule",
                     "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
 
-    async def _tool_master_scheduled_dispatch(arguments: dict[str, Any]) -> dict[str, Any]:
-        """调度器到点回调的内部工具：以任务归属人身份真派一单，并把结果汇报回总管会话。
-
-        刻意**不进 _TOOLS**（LLM 看不到、用户调不到），只挂 _TOOL_HANDLERS
-        供 scheduler_service 的 mcp_tool 回调按 tool_name 查找。args 由
-        master_schedule 服务端构造，用户无法注入额外参数。
-        """
-        import contextlib as _contextlib
-
-        user_id = _identity(arguments)
-        definition = str(arguments.get("definition") or "").strip()
-        task = str(arguments.get("task") or "").strip()
-        title = str(arguments.get("title") or "").strip() or "定时任务回报"
-        note = str(arguments.get("note") or "").strip()
-        if not user_id or not definition or not task:
-            return {"ok": False, "tool": "master_scheduled_dispatch",
-                    "error": {"code": "INVALID_ARGS", "message": "definition/task/身份缺一不可"}}
-        try:
-            result = await asyncio.wait_for(
-                agent_ops_tool.handle(
-                    {"action": "dispatch", "mode": "single", "name": definition, "goal": task},
-                    user_id=user_id,
-                ),
-                timeout=900,
-            )
-        except TimeoutError:
-            result = {"ok": False, "error": {"code": "SCHEDULED_DISPATCH_TIMEOUT",
-                                             "message": "派活超过 15 分钟还没收口"}}
-        except Exception as exc:  # noqa: BLE001 -- 派单异常也要回报，不能吞掉
-            result = {"ok": False, "error": {"code": "SCHEDULED_DISPATCH_FAILED",
-                                             "message": f"{type(exc).__name__}: {str(exc)[:300]}"}}
-        ok = bool(result.get("ok")) if isinstance(result, dict) else False
-        data = result.get("data") if isinstance(result, dict) and isinstance(result.get("data"), dict) else {}
-        lines: list[str] = []
-        if note:
-            lines.append(note)
-        if ok:
-            status = str(data.get("status") or data.get("runStatus") or "")
-            lines.append(f"到点替你派的「{definition}」收口了（{status or '未知状态'}）。")
-            output = data.get("output")
-            if output:
-                lines.append(str(output)[:1500])
-            if data.get("error"):
-                lines.append(f"失败原因：{data['error']}（{data.get('errorCode') or '无代码'}）")
-            if data.get("runId"):
-                lines.append(f"runId：{data['runId']}")
-        else:
-            message = ""
-            if isinstance(result, dict):
-                error_obj = result.get("error")
-                if isinstance(error_obj, dict):
-                    message = str(error_obj.get("message") or "")
-            lines.append(f"到点想替你派「{definition}」，没派成：{message or '未知原因'}")
-        with _contextlib.suppress(Exception):
-            from .master_notify import notify_master
-
-            await notify_master(
-                user_id=user_id,
-                text="\n\n".join(lines),
-                title=title,
-                source="scheduler",
-            )
-        return result if isinstance(result, dict) else {"ok": ok}
-
     entries = (
         ("agent_registry", _registry_desc, _registry_schema, _tool_agent_registry),
         (
@@ -21914,11 +21854,6 @@ def _install_master_tools() -> None:
         _TOOLS.append(tool)
         _TOOL_HANDLERS[name] = handler
         _register_deferred_schema(tool)
-
-    # 隐藏 handler（2026-12-11）：调度器到点回调专用，**不进 _TOOLS** ——
-    # list_tools 从 _TOOLS 出口，所以 LLM 和用户都看不到它；scheduler_service 的
-    # mcp_tool 回调走 `_TOOL_HANDLERS.get(tool_name)`，挂在这里就够。
-    _TOOL_HANDLERS.setdefault("master_scheduled_dispatch", _tool_master_scheduled_dispatch)
 
 
 _install_master_tools()

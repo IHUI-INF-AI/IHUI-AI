@@ -23,12 +23,13 @@ import {
   importModelFromUri,
 } from '../lib/on-device/model-store'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 
 type Nav = NativeStackNavigationProp<RootStackParamList>
 
 function mb(bytes: number | null): string {
   if (!bytes || bytes <= 0) return '0 MB'
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+  return formatFileSizeShared(bytes)
 }
 
 function stateText(state: string): string {

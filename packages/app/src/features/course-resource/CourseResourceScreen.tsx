@@ -12,13 +12,12 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Refreshable } from '@ihui/ui-native'
+import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 /** 课程资源共享屏 — props 注入式跨端组件 */
 export type { CourseResourceItem, CourseResourceScreenProps }
 
 function fmtSize(b: number): string {
-  if (b < 1024) return `${b}B`
-  if (b < 1048576) return `${(b / 1024).toFixed(1)}KB`
-  return `${(b / 1048576).toFixed(1)}MB`
+  return formatFileSizeShared(b)
 }
 
 export function CourseResourceScreen({

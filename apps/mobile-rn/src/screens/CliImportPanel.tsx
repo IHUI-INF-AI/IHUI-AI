@@ -29,6 +29,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { useHostPorts } from '../host/use-host-ports'
 import { rnDarkTokens, rnLightTokens, rnSpacing } from '@ihui/design-tokens'
+import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 
 interface SourceOption {
   source: CliConfigSource
@@ -48,9 +49,7 @@ const PARSE_TIMEOUT_MS = 60_000
 
 function formatSize(bytes?: number): string {
   if (!bytes) return '-'
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / 1024 / 1024).toFixed(2)} MB`
+  return formatFileSizeShared(bytes)
 }
 
 export function CliImportPanel() {

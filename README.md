@@ -88,6 +88,19 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-11**
+- ♻️ 重构:文件体积换算收敛到共享出口 R14(8 处手写 1024 进制) (60d039d29)
+- 🔧 工程/其他:收编外部快照与救援产物（AGENTS §14 生产外来改动落仓） (0685b3d84)
+- 🚀 新功能/改进:定时任务支持到点自动派活——dispatchTo+task 走隐藏 handler master_scheduled_dispatch（不进 LLM 可见清单），跑完把结果/失败原因/runId 汇报回总管会话 (7bb186ac0)
+- 🐞 修复:把 rescue/ 救援快照整树声明为范围外（AGENTS §14 非运行代码），判据 C 未归类 15→0 (894ff39be)
+- 🔧 工程/其他:R13 基线归零 + README 十三档登记 (230add854)
+- 📚 文档:沉浸工具条升级为文件级豁免登记，补记行内豁免对文件头标记不生效的口径缺陷 (6898fb9fc)
+- ♻️ 重构:时间字符串收敛到共享出口 R13(23 处 pad 手拼 + 5 处 toLocaleString) (18cf1346f)
+- 🚀 新功能/改进:加文件级豁免 button-exempt-file（强制带原因+@期限，过期自动失效）；remote 两文件改文件级登记 (b7e596971)
+- 🐞 修复:/en 独立英文路由组标题双后缀与 <html lang> 修复 + 第 41 轮验收 (820f25e37)
+- 🚀 新功能/改进:系统运维独立分组并收口调试入口 (be28fc44e)
+- 🔧 工程/其他:R12 基线转零容忍(R1..R12 全 0) (c90a3b97a)
+- 🚀 新功能/改进:R12 档弹层高度收成唯一出口(静态 Dimensions.get → useDialogMaxHeightStyle) (97beb1d4b)
+- 📚 文档:补 RN 侧按钮现状对账——149 个可点标签仅 8 个写固定高、109 个用 py 撑且全在 2px 栅格，故不立同型门 (de86360b4)
 - 🐞 修复:定时提醒 list 在 stub 模式也不许报「0 条」——调度器没持久化时查不了就是查不了，补测试 (68f10384f)
 - 🔧 工程/其他:收编基准报告/评测脚本/文档新增（纯新增批次） (69677a66a)
 - 🔧 工程/其他:派生产物按 HEAD 面重生成并落地(检出档)—— 补 G5 在工作树滞后那一格的重跑出路 (a8a12c0d5)
@@ -7043,7 +7056,7 @@ scan-web-dead-i18n-keys
 - `check-a11y-suite.mjs`:共享屏可访问性套件聚合判定;自查 `node scripts/check-a11y-suite.mjs`。
 - `check-control-height-tokens.mjs`:控件高度 token 档位对账;自查 `node scripts/check-control-height-tokens.mjs`。
 - `check-rn-interaction-hygiene.mjs`:RN 交互卫生(命中尺寸 / 按压反馈 / 键盘点击穿透 / 按压档位漂移 / 内容字号缩放);自查 `node scripts/check-rn-interaction-hygiene.mjs`。
-- `check-rn-ui-single-source.mjs`:RN 基础控件单一出口(ActivityIndicator / Modal / activeOpacity / TextInput / 屏内自建空态样式 / 可替代的裸 Pressable / 语义色字面量 / 裸 RefreshControl / 远程图无失败兜底 / 裸 KeyboardAvoidingView / 直接调 console / 静态取屏高 / 时间字符串本地手拼 十三档,十三档均已归零并转零容忍,差值棘轮只拦新增;R6 豁免函数 children、手势类与遮罩关闭层,R7 豁免中性叠加、token 本体与玻璃材质文件,R8 豁免组件本体 refreshable.tsx 与行内留痕 refresh-exempt,R9 豁免本地资源、自带 onError 与行内留痕 image-exempt,R10 豁免测试文件里的字符串断言与行内留痕 keyboard-exempt,R11 豁免测试文件、`.bind(console)`、日志本体(log.ts 与 DevErrorToast)与块注释留痕 log-exempt,R12 豁免设备指纹与锁横屏矮屏判定(device-fingerprint / TabBar.styles)及块注释留痕 dimension-exempt,R13 豁免格式化本体(date-utils / lib/format-date)、时长族(mm:ss)、时钟族(HH:mm)、`getFullYear() !== y` 校验分支及块注释留痕 datetime-exempt;品牌色转圈走 Refreshable 的 tone="brand",远程图统一走 AppImage,键盘避让统一走 KeyboardAware,日志统一走 log(开发全开/生产只留 warn·error),弹层高度统一走 useDialogMaxHeightStyle + DIALOG_HEIGHT_RATIOS(该表与 hook 已上移到 @ihui/ui-native 共享底座,端内 lib 只做 re-export),时间字符串统一走 @ihui/shared 的 formatDateByTemplate(固定 Asia/Shanghai,全端同形));自查 `node scripts/check-rn-ui-single-source.mjs`;自测 `--self-test`;应急 `HUSKY_SKIP_RN_UI_SINGLE_SOURCE=1`。
+- `check-rn-ui-single-source.mjs`:RN 基础控件单一出口(ActivityIndicator / Modal / activeOpacity / TextInput / 屏内自建空态样式 / 可替代的裸 Pressable / 语义色字面量 / 裸 RefreshControl / 远程图无失败兜底 / 裸 KeyboardAvoidingView / 直接调 console / 静态取屏高 / 时间字符串本地手拼 / 文件体积本地手算 十四档,十四档均已归零并转零容忍,差值棘轮只拦新增;R6 豁免函数 children、手势类与遮罩关闭层,R7 豁免中性叠加、token 本体与玻璃材质文件,R8 豁免组件本体 refreshable.tsx 与行内留痕 refresh-exempt,R9 豁免本地资源、自带 onError 与行内留痕 image-exempt,R10 豁免测试文件里的字符串断言与行内留痕 keyboard-exempt,R11 豁免测试文件、`.bind(console)`、日志本体(log.ts 与 DevErrorToast)与块注释留痕 log-exempt,R12 豁免设备指纹与锁横屏矮屏判定(device-fingerprint / TabBar.styles)及块注释留痕 dimension-exempt,R13 豁免格式化本体(date-utils / lib/format-date)、时长族(mm:ss)、时钟族(HH:mm)、`getFullYear() !== y` 校验分支及块注释留痕 datetime-exempt,R14 豁免字节阈值常量、测试文件与块注释留痕 filesize-exempt;品牌色转圈走 Refreshable 的 tone="brand",远程图统一走 AppImage,键盘避让统一走 KeyboardAware,日志统一走 log(开发全开/生产只留 warn·error),弹层高度统一走 useDialogMaxHeightStyle + DIALOG_HEIGHT_RATIOS(该表与 hook 已上移到 @ihui/ui-native 共享底座,端内 lib 只做 re-export),时间字符串统一走 @ihui/shared 的 formatDateByTemplate(固定 Asia/Shanghai,全端同形),文件体积统一走 @ihui/shared 的 formatFileSize(空值口径仍留在调用点));自查 `node scripts/check-rn-ui-single-source.mjs`;自测 `--self-test`;应急 `HUSKY_SKIP_RN_UI_SINGLE_SOURCE=1`。
 - `check-sanitizer-bypass.mjs`:消毒器旁路调用拦截;自查 `node scripts/check-sanitizer-bypass.mjs`。
 - `check-selftest-registrant-evaluates.mjs`:自检注册器可求值判定;自查 `node scripts/check-selftest-registrant-evaluates.mjs`。
 - `check-sequence-lag.mjs`:序列滞后与断档判定;自查 `node scripts/check-sequence-lag.mjs`。

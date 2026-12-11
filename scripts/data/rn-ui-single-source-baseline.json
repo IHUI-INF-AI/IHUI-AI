@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T07:52:08.444Z",
+  "generatedAt": "2026-12-11T07:57:28.881Z",
   "fileCount": 1155,
   "rules": [
     {
@@ -68,6 +68,11 @@
       "id": "R13",
       "label": "时间字符串本地手拼(各写一份 pad/模板,locale 与时区各端不一致)",
       "fix": "时间字符串走 @ihui/shared/utils/date-utils 的 formatDateByTemplate(值, 'YYYY-MM-DD HH:mm')"
+    },
+    {
+      "id": "R14",
+      "label": "文件体积本地手算(各写一份 1024 进制,单位与小数位各自决定)",
+      "fix": "体积显示走 @ihui/shared/utils/format 的 formatFileSize(bytes),空值口径留在调用点自己判"
     }
   ],
   "totals": {
@@ -83,7 +88,8 @@
     "R10": 0,
     "R11": 0,
     "R12": 0,
-    "R13": 0
+    "R13": 0,
+    "R14": 0
   },
   "files": {
     "R1": {},
@@ -98,6 +104,7 @@
     "R10": {},
     "R11": {},
     "R12": {},
-    "R13": {}
+    "R13": {},
+    "R14": {}
   }
 }

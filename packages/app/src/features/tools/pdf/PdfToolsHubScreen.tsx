@@ -159,6 +159,7 @@ function parseNum(raw: string, fallback: number): number {
   return Number.isFinite(n) ? n : fallback
 }
 
+/* filesize-exempt: 单位串走 i18n(t('pdfToolsUnitKb')),共享出口只有 B/KB/MB/GB 硬编码英文单位 */
 function formatSize(bytes: number, unitKb: string): string {
   return `${(bytes / 1024).toFixed(1)} ${unitKb}`
 }
