@@ -278,6 +278,8 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
     '/admin/learn/topic/category': '/admin/learn/chapters',
     '/admin/edu/student/levels': '/admin/edu/student',
     '/admin/edu/exam/arrangements': '/admin/edu/exam',
+    '/admin/edu/finance/invoices': '/admin/edu/finance',
+    '/admin/edu/finance/statistics': '/admin/edu/finance',
   }
   const activePath = WORKSPACE_ACTIVE_HREF[pathname] ?? pathname
   const isActive = (href: string) =>
