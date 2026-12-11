@@ -11,7 +11,8 @@
 //  - 顶栏目标条 `GoalBanner` 是会话内常驻入口,不占顶栏图标位(顶栏已有 5 个图标)。
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AppModal } from '../common/AppModal'
 import {
   Check,
   CheckCircle2,
@@ -224,7 +225,7 @@ export function GoalCard(props: GoalCardProps) {
   }
 
   return (
-    <Modal visible={props.visible} transparent animationType="slide" onRequestClose={props.onClose}>
+    <AppModal visible={props.visible} variant="slide" statusBarTranslucent={false} onRequestClose={props.onClose}>
       <Tappable style={s.backdrop} onPress={props.onClose}>
         <Tappable style={[s.sheet, dialogMaxHeightStyle]} onPress={() => {}}>
           <View style={s.chrome}>
@@ -449,7 +450,7 @@ export function GoalCard(props: GoalCardProps) {
           )}
         </Tappable>
       </Tappable>
-    </Modal>
+    </AppModal>
   )
 }
 

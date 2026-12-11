@@ -71,11 +71,14 @@ const RULES = [
   {
     id: 'R2',
     label: '裸 <Modal>',
-    re: /<Modal\b/g,
     // 2026-12-10 修正:原文案写「一律用 BottomPops」是条跑不通的出路 —— 端内 48 个文件
     // 66 处 Modal 里,多数是居中确认、全屏覆盖(图片预览)、定制版式这三种语义,塞进
     // BottomPops 的 chrome(标题栏/关闭钮/内容 padding)会叠版式。按形态给三条真出口。
-    fix: '底部弹层用 components/BottomPops;确认/提示这类同签名场景用 appAlert(已走同一基座);居中或全屏覆盖档确需自绘时,在提交信息里写明形态与理由',
+    // 2026-12-11:立了唯一底座 components/common/AppModal(只收敛平台语义:transparent /
+    // animationType / statusBarTranslucent / onRequestClose 四属性,不接管内容与遮罩),
+    // 新弹层必须走它;底座自身用块注释留痕豁免。存量按棘轮逐批迁移。
+    count: countBareModal,
+    fix: '弹层用 components/common/AppModal(variant: fade 居中 / slide 底部面板 / full 全屏 / none 自绘动画);存量逐批迁移',
   },
   {
     id: 'R3',
@@ -236,6 +239,41 @@ function countBareTextInput(text) {
     let mark = -1
     for (let j = i; j >= Math.max(0, i - 8); j--) {
       if (/input-exempt:/.test(lines[j]) && !used.has(j)) {
+        mark = j
+        break
+      }
+    }
+    if (mark >= 0) {
+      used.add(mark)
+      continue
+    }
+    n += 1
+  }
+  return n
+}
+
+/**
+ * R2 专用计数:裸 <Modal>。唯一底座 components/common/AppModal 自身必须直接写 RN Modal
+ * (它就是那一层薄壳),用块注释 `/* modal-exempt: 原因 *\/` 留痕放行;其它文件没有留痕照拦。
+ * 行级扫:块注释区间里的示例不算,留痕只认领紧跟它的第一个标签。
+ */
+function countBareModal(text) {
+  const lines = text.split('\n')
+  const used = new Set()
+  let inBlock = false
+  let n = 0
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const wasInBlock = inBlock
+    const open = line.indexOf('/*')
+    const close = line.indexOf('*/')
+    if (open >= 0 && (close < 0 || close < open)) inBlock = true
+    else if (close >= 0 && wasInBlock) inBlock = false
+    if (!/<Modal\b/.test(line)) continue
+    if (wasInBlock || /^\s*\*/.test(line) || /^\s*\/\*/.test(line)) continue
+    let mark = -1
+    for (let j = i; j >= Math.max(0, i - 8); j--) {
+      if (/modal-exempt:/.test(lines[j]) && !used.has(j)) {
         mark = j
         break
       }
@@ -418,6 +456,9 @@ function selfTest() {
     { text: '// 用 ActivityIndicator 也行\n<View />', id: 'R1', want: 0 },
     { text: '<Modal visible>', id: 'R2', want: 1 },
     { text: '// <Modal 不该出现在注释里\n', id: 'R2', want: 0 },
+    // R2 留痕通道两例:底座自身块注释放行 / 块注释里的示例不算
+    { text: '/* modal-exempt: 统一底座自身 */\n<Modal visible />', id: 'R2', want: 0 },
+    { text: '/**\n * 示例:\n *   <Modal visible />\n */\n<View />', id: 'R2', want: 0 },
     { text: '<Pressable activeOpacity={0.7} />', id: 'R3', want: 1 },
     { text: '<TextInput value={v} />', id: 'R4', want: 1 },
     { text: "<TextField value={v} label={t('x')} />", id: 'R4', want: 0 },

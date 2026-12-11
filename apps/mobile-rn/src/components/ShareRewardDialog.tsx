@@ -30,8 +30,9 @@
  */
 import { useEffect, useRef } from 'react'
 import { scaleText } from '@ihui/rn-app'
-import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
+import { AppModal } from './common/AppModal'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { Gift, Sparkles, UserPlus, X } from 'lucide-react-native'
 import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -121,7 +122,7 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
   }
 
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+    <AppModal visible variant="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         {/* 遮罩点击关闭:与卡片兄弟共存(对齐 IntroducePopup absoluteFill 形态) */}
         <Pressable
@@ -288,7 +289,7 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
           ) : null}
         </Animated.View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 

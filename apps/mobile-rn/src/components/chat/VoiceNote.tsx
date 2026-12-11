@@ -37,7 +37,8 @@
  */
 import { useDialogHeightStyle } from '../../lib/use-dialog-height'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AppState, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AppModal } from '../common/AppModal'
 import {
   Archive,
   ArchiveRestore,
@@ -367,7 +368,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
         <AudioLines size={16} color={tokens.text.secondary} />
       </Tappable>
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={closePanel}>
+      <AppModal visible={open} variant="fade" statusBarTranslucent={false} onRequestClose={closePanel}>
         <View style={styles.backdrop}>
           <Tappable style={StyleSheet.absoluteFill} onPress={closePanel} />
           <View style={[styles.panel, dialogHeightStyle]} testID="voice-note-panel">
@@ -650,7 +651,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
             </ScrollView>
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </View>
   )
 }

@@ -20,7 +20,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Image,
-  Modal,
   Pressable,
   StyleSheet,
   Text,
@@ -28,6 +27,7 @@ import {
   type GestureResponderEvent,
   type ImageSourcePropType,
 } from 'react-native'
+import { AppModal } from './common/AppModal'
 import { ChevronLeft, ChevronRight, Copy, Download, Minus, Plus, X } from 'lucide-react-native'
 import {
   ELEMENT_PACK_NAMESPACE,
@@ -208,7 +208,7 @@ export default function ImagePreviewModal({
   }
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <AppModal visible={visible} variant="fade" statusBarTranslucent={false} onRequestClose={onClose}>
       {/* pressable-exempt: 全屏遮罩关闭层,点空白关预览,不应有按压缩放 */}
       <Pressable style={styles.overlay} onPress={onClose}>
         <View style={styles.closeBtn}>
@@ -334,7 +334,7 @@ export default function ImagePreviewModal({
           </View>
         </View>
       </Pressable>
-    </Modal>
+    </AppModal>
   )
 }
 

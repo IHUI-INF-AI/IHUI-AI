@@ -17,7 +17,8 @@
 // 判定层一行不重写:响应形状处置 + 旧链路文本构造取 `@ihui/shared/chat/question-response`
 // (web send-answer.ts 同一份出口)。上行走 api-client 唯一裸 fetch 出口 fetchAiServiceJson。
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AppModal } from '../common/AppModal'
 import { Check, HelpCircle, X } from 'lucide-react-native'
 import { fetchAiServiceJson } from '@ihui/api-client'
 import type { StreamChatOptions } from '@ihui/api-client'
@@ -289,7 +290,7 @@ function QuestionSheet({
   const disabled = busy || decided || timedOut
 
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onDismiss}>
+    <AppModal visible={open} variant="fade" statusBarTranslucent={false} onRequestClose={onDismiss}>
       <Tappable style={s.backdrop} onPress={onDismiss}>
         <Tappable style={s.sheet} onPress={() => {}}>
           <View style={s.chrome}>
@@ -383,7 +384,7 @@ function QuestionSheet({
           </View>
         </Tappable>
       </Tappable>
-    </Modal>
+    </AppModal>
   )
 }
 
