@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: '排行榜 — Agent / 作者 / 贡献者排名',
     description: '发现优质 AI Agent 与创作者',
-    url: 'https://aizhs.top/ranking',
+    url: 'https://www.aizhs.top/ranking',
     type: 'website',
   },
 }

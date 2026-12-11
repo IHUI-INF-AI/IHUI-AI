@@ -11,29 +11,29 @@ const compareJsonLd = {
   '@graph': [
     {
       '@type': 'WebPage',
-      '@id': 'https://aizhs.top/compare/ihui-vs-lovable#webpage',
-      url: 'https://aizhs.top/compare/ihui-vs-lovable',
+      '@id': 'https://www.aizhs.top/compare/ihui-vs-lovable#webpage',
+      url: 'https://www.aizhs.top/compare/ihui-vs-lovable',
       name: 'IHUI AI vs Lovable:全栈 AI 操作系统 vs 全栈应用生成',
       description:
         'Lovable 是全栈应用生成工具(prompt → 应用,2025 现象级产品,类似 Bolt.new);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
       inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://aizhs.top/#website' },
+      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
       about: [
-        { '@id': 'https://aizhs.top/#organization' },
+        { '@id': 'https://www.aizhs.top/#organization' },
         { '@type': 'Thing', name: 'Lovable AI' },
       ],
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/compare/ihui-vs-lovable#breadcrumb',
+      '@id': 'https://www.aizhs.top/compare/ihui-vs-lovable#breadcrumb',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://aizhs.top/compare' },
+        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
+        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
         {
           '@type': 'ListItem',
           position: 3,
           name: 'IHUI AI vs Lovable',
-          item: 'https://aizhs.top/compare/ihui-vs-lovable',
+          item: 'https://www.aizhs.top/compare/ihui-vs-lovable',
         },
       ],
     },
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'IHUI AI vs Lovable — 全栈 AI OS vs 全栈应用生成',
     description: '六端同源 AI 操作系统 vs Web only;开源可商用 vs 闭源 SaaS。',
-    url: 'https://aizhs.top/compare/ihui-vs-lovable',
+    url: 'https://www.aizhs.top/compare/ihui-vs-lovable',
     type: 'article',
   },
 }

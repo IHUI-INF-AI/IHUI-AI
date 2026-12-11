@@ -152,7 +152,7 @@ setTokenProvider({
 // A 套壳:rewrites 失效后(output: 'export'),前端直连 apps/api。
 // 寻址判定已收口到 lib/api-base-url.ts(2026-09-21 根治"桌面端连不上生产后端"),
 // 要点:**按窗口实际 origin 判定,而不是按"是不是 Tauri 运行时"** —— 桌面端是薄壳,
-// 主窗口加载线上 https://aizhs.top/agents,必须走同源 /api/*;只有本地 dev(8801)/
+// 主窗口加载线上 https://www.aizhs.top/agents,必须走同源 /api/*;只有本地 dev(8801)/
 // 本地壳(tauri.localhost / offline 兜底页)才回退本机 8802。
 // 历史教训:旧逻辑 `'__TAURI_INTERNALS__' in window ? env || 'http://127.0.0.1:8802'`
 // 把 Tauri 等同于"本地三端联调",线上构建的空 env(scripts/build-next-prod.ps1 刻意为空)

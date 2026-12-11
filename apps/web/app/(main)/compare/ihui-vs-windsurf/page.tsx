@@ -11,29 +11,29 @@ const compareJsonLd = {
   '@graph': [
     {
       '@type': 'WebPage',
-      '@id': 'https://aizhs.top/compare/ihui-vs-windsurf#webpage',
-      url: 'https://aizhs.top/compare/ihui-vs-windsurf',
+      '@id': 'https://www.aizhs.top/compare/ihui-vs-windsurf#webpage',
+      url: 'https://www.aizhs.top/compare/ihui-vs-windsurf',
       name: 'IHUI AI vs Windsurf:全栈 AI 操作系统 vs Codeium AI IDE',
       description:
         'Windsurf 是 Codeium 出品的 AI 优先 IDE(2025 现象级产品,专注代码补全 + Cascade Agent);IHUI AI 是 Apache 2.0 开源的全栈 AI 操作系统,含代码 Agent + Agent 市场 + 知识库 + 六端分发。本文深度对比。',
       inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://aizhs.top/#website' },
+      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
       about: [
-        { '@id': 'https://aizhs.top/#organization' },
+        { '@id': 'https://www.aizhs.top/#organization' },
         { '@type': 'Thing', name: 'Windsurf IDE' },
       ],
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/compare/ihui-vs-windsurf#breadcrumb',
+      '@id': 'https://www.aizhs.top/compare/ihui-vs-windsurf#breadcrumb',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://aizhs.top/compare' },
+        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
+        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
         {
           '@type': 'ListItem',
           position: 3,
           name: 'IHUI AI vs Windsurf',
-          item: 'https://aizhs.top/compare/ihui-vs-windsurf',
+          item: 'https://www.aizhs.top/compare/ihui-vs-windsurf',
         },
       ],
     },
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'IHUI AI vs Windsurf — 全栈 AI OS vs Codeium AI IDE',
     description: '六端同源 AI 操作系统 vs 桌面 IDE only;开源可商用 vs 闭源 SaaS。',
-    url: 'https://aizhs.top/compare/ihui-vs-windsurf',
+    url: 'https://www.aizhs.top/compare/ihui-vs-windsurf',
     type: 'article',
   },
 }

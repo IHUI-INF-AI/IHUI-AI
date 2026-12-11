@@ -20,7 +20,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-const SITE_URL = 'https://aizhs.top'
+const SITE_URL = 'https://www.aizhs.top'
 
 export const metadata: Metadata = {
   title: '第 7 章 常见问题 — 智汇 AI 使用说明手册',
@@ -259,7 +259,7 @@ export default function ManualFaqPage() {
             <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">工作时间:9:00-22:00,通常 2 小时内回复</p>
           </a>
           <a
-            href="https://aizhs.top/community"
+            href="https://www.aizhs.top/community"
             className="rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
           >
             <p className="flex items-center text-body font-semibold">

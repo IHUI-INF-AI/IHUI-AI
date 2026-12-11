@@ -56,7 +56,7 @@ export function LoginDialog() {
 
   const handleDesktopSso = React.useCallback(async () => {
     // Dev: desktop webview loads from http://localhost:8801 → 外部浏览器可访问同一 dev server
-    // Prod: desktop webview loads from tauri://localhost → 用 WEB_BASE (https://aizhs.top)
+    // Prod: desktop webview loads from tauri://localhost → 用 WEB_BASE (https://www.aizhs.top)
     const webBase =
       typeof window !== 'undefined' &&
       (window.location.origin.startsWith('http://') ||

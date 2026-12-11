@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 export const vueToNextRedirects = [
-  // 2026-11-23 商店合规:vivo 后台登记的隐私政策地址 `https://aizhs.top/privacy` 实测 404,
+  // 2026-11-23 商店合规:vivo 后台登记的隐私政策地址 `https://www.aizhs.top/privacy` 实测 404,
   // 小米/OPPO/荣耀侧也普遍接受 /privacy、/terms 这类惯例短链 ⇒ 统一 308 到真正带正文的协议页。
   // 目的地 = 协议页(内容由 /api/agreements/current 拉取,正文已入库 v2026.11.1)。
   { source: '/privacy', destination: '/agreement/privacy-policy', permanent: true },
@@ -234,9 +234,6 @@ export const vueToNextRedirects = [
   { source: '/member/feedback', destination: '/feedback', permanent: true },
   { source: '/member/help', destination: '/help', permanent: true },
   { source: '/member/settings', destination: '/settings', permanent: true },
-  // 2026-12-11 设置总览合并:/settings/dashboard 的索引已并入 /settings「全部设置」页签,
-  // 旧地址 301;静态导出下页面本体保留一次客户端兜底跳转。
-  { source: '/settings/dashboard', destination: '/settings', permanent: true },
   // 2026-12-11 教育报表收敛:学习进度与课程学习报表同接口同数据,排行榜无任何后端接口。
   // 前者归一到真实课程报表,后者归一到真实学员报表。
   {

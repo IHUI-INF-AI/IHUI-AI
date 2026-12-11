@@ -22,37 +22,37 @@ const jsonLd = {
   '@graph': [
     {
       '@type': 'WebPage',
-      '@id': 'https://aizhs.top/en/use-cases/ai-edu#webpage',
-      url: 'https://aizhs.top/en/use-cases/ai-edu',
+      '@id': 'https://www.aizhs.top/en/use-cases/ai-edu#webpage',
+      url: 'https://www.aizhs.top/en/use-cases/ai-edu',
       name: 'AI Smart Education Agent Use Case — IHUI AI',
       description:
         'AI smart education agent built on IHUI AI full-stack AI operating system: personalized learning path, smart Q&A, question generation and grading, learning data analytics, teaching collaboration, parent-school communication. 30-minute onboarding, 8-endpoint distribution.',
       inLanguage: ['en', 'zh-CN', 'zh-TW', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://aizhs.top/#website' },
-      about: { '@id': 'https://aizhs.top/#organization' },
+      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
+      about: { '@id': 'https://www.aizhs.top/#organization' },
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/en/use-cases/ai-edu#breadcrumb',
+      '@id': 'https://www.aizhs.top/en/use-cases/ai-edu#breadcrumb',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://aizhs.top' },
+        { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.aizhs.top' },
         {
           '@type': 'ListItem',
           position: 2,
           name: 'Use Cases',
-          item: 'https://aizhs.top/use-cases',
+          item: 'https://www.aizhs.top/use-cases',
         },
         {
           '@type': 'ListItem',
           position: 3,
           name: 'AI Education',
-          item: 'https://aizhs.top/en/use-cases/ai-edu',
+          item: 'https://www.aizhs.top/en/use-cases/ai-edu',
         },
       ],
     },
     {
       '@type': 'HowTo',
-      '@id': 'https://aizhs.top/en/use-cases/ai-edu#howto',
+      '@id': 'https://www.aizhs.top/en/use-cases/ai-edu#howto',
       name: '30-Minute Setup of an AI Smart Education Agent',
       description:
         'Six-step workflow to build an AI smart education agent on IHUI AI: configure student data, train learning path model, integrate question bank, set grading rules, enable analytics, connect parent-school communication. 100% personalized coverage.',
@@ -119,7 +119,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'AI Smart Education Agent — IHUI AI',
     description: 'Personalized learning path + smart Q&A + grading, 30-minute onboarding.',
-    url: 'https://aizhs.top/en/use-cases/ai-edu',
+    url: 'https://www.aizhs.top/en/use-cases/ai-edu',
     type: 'article',
   },
 }

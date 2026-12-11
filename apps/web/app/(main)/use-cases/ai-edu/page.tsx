@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title: t('metaTitle'),
       description: t('metaDescription'),
-      url: 'https://aizhs.top/use-cases/ai-edu',
+      url: 'https://www.aizhs.top/use-cases/ai-edu',
       type: 'website',
     },
   }
@@ -79,9 +79,9 @@ export default async function AiEduPage() {
     courseJsonLd = generateCourseSchema({
       name: t('name'),
       description: t('description'),
-      url: 'https://aizhs.top/use-cases/ai-edu',
+      url: 'https://www.aizhs.top/use-cases/ai-edu',
       providerName: t('provider'),
-      providerUrl: 'https://aizhs.top',
+      providerUrl: 'https://www.aizhs.top',
       hasCourseInstance: {
         startDate: t('startDate'),
         endDate: t('endDate'),

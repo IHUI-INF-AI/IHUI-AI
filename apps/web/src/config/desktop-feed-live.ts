@@ -15,7 +15,7 @@
  *     · main 又开了 required status check「CI / lint-typecheck-test (push)」;
  *     ⇒ 该 check 在 bot 提交上永远缺席 ⇒ push 恒被拒
  *       (GH006:Required status check ... is expected,sync-downloads.yml 自 10-11 起连日 failure)。
- *   后果由线上实测给出:`https://aizhs.top/desktop-feed.json` 长期输出 **0.1.54**,
+ *   后果由线上实测给出:`https://www.aizhs.top/desktop-feed.json` 长期输出 **0.1.54**,
  *   而仓库当时已发到 desktop-v0.1.58。这一格不是"忘了跑命令",是自动化被平台约束堵死。
  *
  *   所以正解不是"把 push 再修一遍",而是**根本不再依赖提交**:站点在运行期直接读发布源。

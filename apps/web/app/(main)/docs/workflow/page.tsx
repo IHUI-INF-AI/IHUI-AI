@@ -19,34 +19,34 @@ import {
 import { CodeBlock } from '@/components/docs/code-block'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 
-const SITE_URL = 'https://aizhs.top'
+const SITE_URL = 'https://www.aizhs.top'
 
 const workflowJsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
     {
       '@type': 'TechArticle',
-      '@id': 'https://aizhs.top/docs/workflow#article',
+      '@id': 'https://www.aizhs.top/docs/workflow#article',
       headline: '智汇 AI 工作流编排完整指南',
       description:
         '智汇 AI 工作流编排:可视化节点画布,触发器 + 条件分支 + 循环 + 并行 + 子流程,Agent 编排可视化。',
-      author: { '@id': 'https://aizhs.top/#organization' },
-      publisher: { '@id': 'https://aizhs.top/#organization' },
+      author: { '@id': 'https://www.aizhs.top/#organization' },
+      publisher: { '@id': 'https://www.aizhs.top/#organization' },
       datePublished: '2024-01-01',
       dateModified: '2026-08-01',
       proficiencyLevel: 'Intermediate',
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/docs/workflow#breadcrumb',
+      '@id': 'https://www.aizhs.top/docs/workflow#breadcrumb',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://aizhs.top/docs' },
+        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
+        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
         {
           '@type': 'ListItem',
           position: 3,
           name: '工作流编排',
-          item: 'https://aizhs.top/docs/workflow',
+          item: 'https://www.aizhs.top/docs/workflow',
         },
       ],
     },
@@ -257,7 +257,7 @@ export default function WorkflowDocsPage() {
           <ol className="font-[weight:inherit] ml-4 list-decimal space-y-2 text-body text-muted-foreground">
             <li>
               访问{' '}
-              <a href="https://aizhs.top/workflows" className="text-primary underline">
+              <a href="https://www.aizhs.top/workflows" className="text-primary underline">
                 工作流页面
               </a>
               ,点击"新建工作流"

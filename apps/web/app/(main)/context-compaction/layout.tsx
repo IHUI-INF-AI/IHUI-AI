@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     locale: 'zh_CN',
     title: '上下文压缩 Context Compaction | IHUI AI',
     description: 'IHUI AI 上下文压缩:回看 Agent 会话被 LLM 语义压缩的历史,Track Token 变化。',
-    url: 'https://aizhs.top/context-compaction',
+    url: 'https://www.aizhs.top/context-compaction',
     siteName: 'IHUI AI',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'IHUI AI 上下文压缩' }],
   },

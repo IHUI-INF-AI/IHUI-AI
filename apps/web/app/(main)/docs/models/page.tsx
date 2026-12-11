@@ -20,7 +20,7 @@ import {
 import { CodeBlock } from '@/components/docs/code-block'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 
-const SITE_URL = 'https://aizhs.top'
+const SITE_URL = 'https://www.aizhs.top'
 
 /**
  * Provider 健康档位 → 徽章配色(文档页只读展示,取本仓既有状态色档:
@@ -69,27 +69,27 @@ const modelsJsonLd = {
   '@graph': [
     {
       '@type': 'TechArticle',
-      '@id': 'https://aizhs.top/docs/models#article',
+      '@id': 'https://www.aizhs.top/docs/models#article',
       headline: '智汇 AI 多模型调度完整指南',
       description:
         '智汇 AI 多模型调度:100+ LLM 统一接入,Provider 健康检查,自动 fallback,Combo 链组合,Token 压缩,统一积分池。',
-      author: { '@id': 'https://aizhs.top/#organization' },
-      publisher: { '@id': 'https://aizhs.top/#organization' },
+      author: { '@id': 'https://www.aizhs.top/#organization' },
+      publisher: { '@id': 'https://www.aizhs.top/#organization' },
       datePublished: '2024-01-01',
       dateModified: '2026-08-01',
       proficiencyLevel: 'Beginner',
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/docs/models#breadcrumb',
+      '@id': 'https://www.aizhs.top/docs/models#breadcrumb',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://aizhs.top/docs' },
+        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
+        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
         {
           '@type': 'ListItem',
           position: 3,
           name: '多模型调度',
-          item: 'https://aizhs.top/docs/models',
+          item: 'https://www.aizhs.top/docs/models',
         },
       ],
     },

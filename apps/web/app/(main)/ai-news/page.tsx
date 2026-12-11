@@ -71,7 +71,7 @@ export default async function AiNewsPage() {
     articleJsonLd = generateArticleSchema({
       headline: articleT('headline'),
       description: articleT('description'),
-      url: 'https://aizhs.top/ai-news',
+      url: 'https://www.aizhs.top/ai-news',
       datePublished: articleT('datePublished'),
       authorName: articleT('author'),
       keywords,

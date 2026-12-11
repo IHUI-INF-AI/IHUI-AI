@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'MCP 项目管理 — Model Context Protocol 工具集成',
     description: '原生 MCP 协议 + 工具调用 + Prompt 模板 + 资源管理',
-    url: 'https://aizhs.top/mcp-projects',
+    url: 'https://www.aizhs.top/mcp-projects',
     type: 'website',
   },
 }

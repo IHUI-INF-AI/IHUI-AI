@@ -15,14 +15,14 @@ import { jsonLdHtml } from '@/lib/seo/json-ld'
 const faqJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
-  '@id': 'https://aizhs.top/faq#webpage',
-  url: 'https://aizhs.top/faq',
+  '@id': 'https://www.aizhs.top/faq#webpage',
+  url: 'https://www.aizhs.top/faq',
   name: '智汇 AI 常见问题 — 12 个高频问题解答',
   description:
     '智汇 AI 常见问题:平台介绍、与 Dify/FastGPT 对比、价格、部署、API、模型支持、数据安全等 12 个高频问题。',
   inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-  isPartOf: { '@id': 'https://aizhs.top/#website' },
-  about: { '@id': 'https://aizhs.top/#organization' },
+  isPartOf: { '@id': 'https://www.aizhs.top/#website' },
+  about: { '@id': 'https://www.aizhs.top/#organization' },
   mainEntity: [
     {
       '@type': 'Question',

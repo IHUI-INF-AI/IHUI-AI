@@ -259,7 +259,7 @@ export const REA_CAPABILITIES: ReaCapability[] = [
     view: {
       id: 'rea-plugin-view',
       title: 'REA 插件视图运行时',
-      src: 'https://aizhs.top/developer/capabilities',
+      src: 'https://www.aizhs.top/developer/capabilities',
       capabilities: ['plugin:view', 'plugin:postMessage'],
     },
   },

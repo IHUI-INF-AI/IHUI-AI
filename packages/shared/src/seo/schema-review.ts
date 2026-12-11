@@ -16,7 +16,7 @@
  *   ratingValue: 4.8,
  *   bestRating: 5,
  *   authorName: '张磊',
- *   url: 'https://aizhs.top/use-cases/customer-support',
+ *   url: 'https://www.aizhs.top/use-cases/customer-support',
  * })
  * ```
  */
@@ -72,7 +72,7 @@ export interface ReviewSchema {
   isPartOf: { '@id': string }
 }
 
-const SITE_WEBSITE_ID = 'https://aizhs.top/#website'
+const SITE_WEBSITE_ID = 'https://www.aizhs.top/#website'
 const DEFAULT_BEST = 5
 const DEFAULT_WORST = 1
 

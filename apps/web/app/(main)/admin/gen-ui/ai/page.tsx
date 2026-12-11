@@ -89,7 +89,7 @@ const SAMPLE_REQUIREMENT = [
 ].join('\n')
 
 const AREA_CLASS =
-  'w-full resize-y rounded-md border border-input bg-transparent p-3 font-mono text-xs leading-relaxed shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'w-full resize-y rounded-md border border-input bg-transparent p-3 font-mono text-xs leading-relaxed shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 /** 从 spec 的 list 能力反推来源表；只有 gen.<table>.list 才能回读 gen_table 详情 */
 function generatedTableFromSpec(spec: { list: { capability: string } }): string | null {

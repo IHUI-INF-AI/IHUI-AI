@@ -15,7 +15,7 @@ import {
 import { ManualFigure } from '@/components/docs/manual-figure'
 import { ManualNav, chapters } from '../_manual-nav'
 
-const SITE_URL = 'https://aizhs.top'
+const SITE_URL = 'https://www.aizhs.top'
 
 export const metadata: Metadata = {
   title: '第 3 章 使用 Agent — 智汇 AI 使用说明手册',
@@ -88,7 +88,7 @@ export default function ManualAgentPage() {
         <h2 className="text-heading font-bold">3.2 浏览 Agent 市场</h2>
         <div className="font-[weight:inherit] rounded-lg border bg-card p-3 space-y-3 text-body text-muted-foreground">
           <ol className="ml-4 list-decimal space-y-1">
-            <li>左侧栏点击"Agent 市场",或访问 <a href="https://aizhs.top/agents" className="text-primary underline">aizhs.top/agents</a></li>
+            <li>左侧栏点击"Agent 市场",或访问 <a href="https://www.aizhs.top/agents" className="text-primary underline">aizhs.top/agents</a></li>
             <li>顶部按分类筛选:客服 / 代码 / 写作 / 数据 / 教育 / 销售 / HR / 通用</li>
             <li>可按"免费 / 付费 / 热门 / 最新"排序</li>
             <li>点击任意 Agent 卡片,查看详情页:

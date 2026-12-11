@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     title: 'Computer Use 可视化驾驶舱 | IHUI AI',
     description:
       'IHUI AI Computer Use:真实浏览器快速打开页面、交互元素快照、点击/输入、截图、提取文本。',
-    url: 'https://aizhs.top/computer-use',
+    url: 'https://www.aizhs.top/computer-use',
     siteName: 'IHUI AI',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'IHUI AI Computer Use' }],
   },

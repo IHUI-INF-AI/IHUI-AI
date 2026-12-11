@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: '开发者中心 — API 统计 / Webhook / 密钥管理',
     description: 'OpenAI 兼容 API + 9 大厂商模型 + 用量监控',
-    url: 'https://aizhs.top/developer',
+    url: 'https://www.aizhs.top/developer',
     type: 'website',
   },
 }

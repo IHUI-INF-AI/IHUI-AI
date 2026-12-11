@@ -13,7 +13,7 @@
  * const article = generateArticleSchema({
  *   headline: 'GPT-5 正式发布',
  *   description: '...',
- *   url: 'https://aizhs.top/ai-news/gpt5-release',
+ *   url: 'https://www.aizhs.top/ai-news/gpt5-release',
  *   datePublished: '2026-07-26',
  *   authorName: '智汇 AI 编辑部',
  *   keywords: ['GPT-5', 'OpenAI', '大模型'],
@@ -79,9 +79,9 @@ export interface ArticleSchema {
 }
 
 const DEFAULT_PUBLISHER_NAME = '智汇 AI'
-const DEFAULT_PUBLISHER_LOGO = 'https://aizhs.top/images/logo.png?v=20261021'
-const DEFAULT_AUTHOR_URL = 'https://aizhs.top/about'
-const SITE_WEBSITE_ID = 'https://aizhs.top/#website'
+const DEFAULT_PUBLISHER_LOGO = 'https://www.aizhs.top/images/logo.png?v=20261021'
+const DEFAULT_AUTHOR_URL = 'https://www.aizhs.top/about'
+const SITE_WEBSITE_ID = 'https://www.aizhs.top/#website'
 
 /**
  * 生成 Article JSON-LD 对象。

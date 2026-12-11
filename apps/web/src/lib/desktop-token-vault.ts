@@ -6,7 +6,7 @@
  * Desktop(Tauri)refresh token 保险库 —— SaaS 模式下跨域认证的核心存储。
  *
  * 背景(2026-09-02 桌面端 SaaS 化):
- * 桌面端生产包 origin = http://tauri.localhost,访问 https://aizhs.top 属跨站请求,
+ * 桌面端生产包 origin = http://tauri.localhost,访问 https://www.aizhs.top 属跨站请求,
  * 后端 httpOnly refresh_token cookie(SameSite=Lax)不会随跨站 fetch 发送,
  * 因此 /auth/refresh 无法靠 cookie 静默续期(每 15 分钟强制登出)。
  * 方案:登录/刷新时把 refreshToken 显式落 Tauri store(auth.json),

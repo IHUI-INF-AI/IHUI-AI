@@ -19,34 +19,34 @@ const aboutJsonLd = {
   '@graph': [
     {
       '@type': 'AboutPage',
-      '@id': 'https://aizhs.top/about#webpage',
-      url: 'https://aizhs.top/about',
+      '@id': 'https://www.aizhs.top/about#webpage',
+      url: 'https://www.aizhs.top/about',
       name: '关于智汇 AI — 全栈 AI 操作系统',
       description:
         '智汇 AI(IHUI AI)是一站式全栈 AI 操作系统,集成 Agent 市场、知识库 RAG、多模型统一调度、MCP 工具协议,支持六端同源分发。',
       inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://aizhs.top/#website' },
-      about: { '@id': 'https://aizhs.top/#organization' },
+      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
+      about: { '@id': 'https://www.aizhs.top/#organization' },
       primaryImageOfPage: {
         '@type': 'ImageObject',
-        url: 'https://aizhs.top/images/logo.png?v=20261021',
+        url: 'https://www.aizhs.top/images/logo.png?v=20261021',
       },
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/about#breadcrumb',
+      '@id': 'https://www.aizhs.top/about#breadcrumb',
       itemListElement: [
         {
           '@type': 'ListItem',
           position: 1,
           name: '首页',
-          item: 'https://aizhs.top',
+          item: 'https://www.aizhs.top',
         },
         {
           '@type': 'ListItem',
           position: 2,
           name: '关于智汇 AI',
-          item: 'https://aizhs.top/about',
+          item: 'https://www.aizhs.top/about',
         },
       ],
     },

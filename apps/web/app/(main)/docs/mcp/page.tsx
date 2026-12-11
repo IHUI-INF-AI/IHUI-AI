@@ -9,34 +9,34 @@ import { Database, FolderOpen, MessageCircle, Monitor } from 'lucide-react'
 import { CodeBlock } from '@/components/docs/code-block'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 
-const SITE_URL = 'https://aizhs.top'
+const SITE_URL = 'https://www.aizhs.top'
 
 const mcpJsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
     {
       '@type': 'TechArticle',
-      '@id': 'https://aizhs.top/docs/mcp#article',
+      '@id': 'https://www.aizhs.top/docs/mcp#article',
       headline: '智汇 AI MCP 工具集成指南',
       description:
         'Model Context Protocol 原生支持,100+ 预置 MCP Server,自定义 Server 开发,企业内部系统集成。',
-      author: { '@id': 'https://aizhs.top/#organization' },
-      publisher: { '@id': 'https://aizhs.top/#organization' },
+      author: { '@id': 'https://www.aizhs.top/#organization' },
+      publisher: { '@id': 'https://www.aizhs.top/#organization' },
       datePublished: '2024-01-01',
       dateModified: '2026-08-01',
       proficiencyLevel: 'Expert',
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/docs/mcp#breadcrumb',
+      '@id': 'https://www.aizhs.top/docs/mcp#breadcrumb',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://aizhs.top/docs' },
+        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
+        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
         {
           '@type': 'ListItem',
           position: 3,
           name: 'MCP 工具集成',
-          item: 'https://aizhs.top/docs/mcp',
+          item: 'https://www.aizhs.top/docs/mcp',
         },
       ],
     },

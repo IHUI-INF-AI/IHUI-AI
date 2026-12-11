@@ -7,7 +7,7 @@ import { Lightbulb, MapPin } from 'lucide-react'
 import { ManualFigure } from '@/components/docs/manual-figure'
 import { ManualNav, chapters } from '../_manual-nav'
 
-const SITE_URL = 'https://aizhs.top'
+const SITE_URL = 'https://www.aizhs.top'
 
 export const metadata: Metadata = {
   title: '第 1 章 开始使用 — 智汇 AI 使用说明手册',
@@ -48,7 +48,7 @@ export default function ManualGettingStartedPage() {
             <li>
               打开浏览器,访问
               {' '}
-              <a href="https://aizhs.top/sso/register" className="text-primary underline">https://aizhs.top/sso/register</a>
+              <a href="https://www.aizhs.top/sso/register" className="text-primary underline">https://www.aizhs.top/sso/register</a>
             </li>
             <li>选择注册方式:
               <ul className="ml-4 list-disc space-y-1 mt-1">
@@ -77,7 +77,7 @@ export default function ManualGettingStartedPage() {
         <h2 className="text-heading font-bold">1.2 登录</h2>
         <div className="font-[weight:inherit] rounded-lg border bg-card p-3 space-y-3 text-body">
           <ol className="ml-4 list-decimal space-y-2 text-muted-foreground">
-            <li>访问 <a href="https://aizhs.top/login" className="text-primary underline">https://aizhs.top/login</a></li>
+            <li>访问 <a href="https://www.aizhs.top/login" className="text-primary underline">https://www.aizhs.top/login</a></li>
             <li>输入邮箱 + 密码,或选择 GitHub / Google / 微信 登录</li>
             <li>勾选"记住我"可免重复登录(7 天有效)</li>
             <li>点击"登录"按钮,跳转到主页</li>

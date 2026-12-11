@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     locale: 'zh_CN',
     title: 'Agent Plan 计划模式 | IHUI AI',
     description: 'IHUI AI Agent Plan:AI 先生成计划再逐步执行,复杂任务可规划可追踪。',
-    url: 'https://aizhs.top/agent-plan',
+    url: 'https://www.aizhs.top/agent-plan',
     siteName: 'IHUI AI',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'IHUI AI Agent Plan' }],
   },

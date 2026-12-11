@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: '社区圈子 — AI 兴趣小组与主题社区',
     description: '加入 AI 兴趣小组,与同行交流成长',
-    url: 'https://aizhs.top/circles',
+    url: 'https://www.aizhs.top/circles',
     type: 'website',
   },
 }

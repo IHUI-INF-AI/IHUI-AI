@@ -366,7 +366,7 @@ export function useThirdPartyAuth(): UseThirdPartyAuthReturn {
         // 否则跳到线上 bsm.aizhs.top(那里是另一个部署,本地代码改动不生效)
         // ⚠️ 2026-07-22 临时禁用:bsm.aizhs.top cloudflared 隧道 502(路由指向 localhost:8801
         // 但 web 实际跑 8801),需 Cloudflare 控制台修复路由后再恢复
-        // 禁用后 aizhs.top 主域直接处理 OAuth,redirect_uri = https://aizhs.top/callback?platform=xxx
+        // 禁用后 aizhs.top 主域直接处理 OAuth,redirect_uri = https://www.aizhs.top/callback?platform=xxx
         if (
           false &&
           typeof window !== 'undefined' &&

@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     title: 'IHUI AI — All-in-One AI Operating System',
     description:
       'Open-source AI platform: Agent marketplace, RAG, multi-model dispatch, 8-end sync. Apache 2.0.',
-    url: 'https://aizhs.top/en',
+    url: 'https://www.aizhs.top/en',
     type: 'website',
     locale: 'en_US',
     images: [

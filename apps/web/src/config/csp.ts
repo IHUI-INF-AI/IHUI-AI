@@ -79,7 +79,7 @@ export function buildCsp({ nonce, dev }: BuildCspOptions): string {
     // 保留的 7 个域名与 `images.remotePatterns` 完全一致:那是 next/image 已约束的
     // 头像/图标信任边界,同尺收窄,不引入新信任面。
     // ⚠️ 有人把这行改回 `https:` 就等于把上面那次收口推翻,且不会报错 —— 只会静默放开外泄面。
-    "img-src 'self' data: blob: https://aizhs.top https://*.aizhs.top https://api.dicebear.com https://lh3.googleusercontent.com https://avatars.githubusercontent.com https://platform-lookaside.fbsx.com https://api.qrserver.com https://test-for-dp.oss-cn-guangzhou.aliyuncs.com",
+    "img-src 'self' data: blob: https://www.aizhs.top https://*.aizhs.top https://api.dicebear.com https://lh3.googleusercontent.com https://avatars.githubusercontent.com https://platform-lookaside.fbsx.com https://api.qrserver.com https://test-for-dp.oss-cn-guangzhou.aliyuncs.com",
     "font-src 'self' data:",
     dev
       ? "connect-src 'self' blob: https: wss: ws: http://localhost:* http://127.0.0.1:* http://ipc.localhost https://ipc.localhost"

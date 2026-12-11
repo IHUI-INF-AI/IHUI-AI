@@ -9,34 +9,34 @@ import { Smartphone, Coins } from 'lucide-react'
 import { CodeBlock } from '@/components/docs/code-block'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 
-const SITE_URL = 'https://aizhs.top'
+const SITE_URL = 'https://www.aizhs.top'
 
 const agentJsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
     {
       '@type': 'TechArticle',
-      '@id': 'https://aizhs.top/docs/agent#article',
+      '@id': 'https://www.aizhs.top/docs/agent#article',
       headline: '智汇 AI Agent 开发指南',
       description:
         '可视化编排 + 模板开发 + 最佳实践。从 0 搭建企业级 AI Agent,含提示词工程、工具集成、知识库挂载、六端发布。',
-      author: { '@id': 'https://aizhs.top/#organization' },
-      publisher: { '@id': 'https://aizhs.top/#organization' },
+      author: { '@id': 'https://www.aizhs.top/#organization' },
+      publisher: { '@id': 'https://www.aizhs.top/#organization' },
       datePublished: '2024-01-01',
       dateModified: '2026-08-01',
       proficiencyLevel: 'Intermediate',
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/docs/agent#breadcrumb',
+      '@id': 'https://www.aizhs.top/docs/agent#breadcrumb',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://aizhs.top/docs' },
+        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
+        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
         {
           '@type': 'ListItem',
           position: 3,
           name: 'Agent 开发',
-          item: 'https://aizhs.top/docs/agent',
+          item: 'https://www.aizhs.top/docs/agent',
         },
       ],
     },
@@ -111,7 +111,7 @@ export default function AgentDocsPage() {
           <ol className="font-[weight:inherit] ml-4 list-decimal space-y-2 text-body text-muted-foreground">
             <li>
               进入{' '}
-              <a href="https://aizhs.top/agent-workbench" className="text-primary underline">
+              <a href="https://www.aizhs.top/agent-workbench" className="text-primary underline">
                 Agent 工作台
               </a>
               ,点击「新建 Agent」

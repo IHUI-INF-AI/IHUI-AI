@@ -7,7 +7,7 @@ import { Lightbulb, ShieldCheck, Terminal } from 'lucide-react'
 import { ManualNav, chapters } from '../_manual-nav'
 import { ClientConfigGenerator } from './client-config-generator'
 
-const SITE_URL = 'https://aizhs.top'
+const SITE_URL = 'https://www.aizhs.top'
 
 export const metadata: Metadata = {
   title: '第 8 章 开发者接入 — 智汇 AI 使用说明手册',
@@ -32,8 +32,8 @@ export const metadata: Metadata = {
 // 从未落地(public 下也没有)⇒ 命令必然 404。现改成真正可执行的凭证自检命令:
 // 只要接口回 200 + models 列表,说明地址与凭证都对,再配客户端就不会白折腾。
 const PS1_CMD =
-  'curl.exe https://aizhs.top/v1/models -H "Authorization: Bearer <你的完整接入凭证>"'
-const SH_CMD = 'curl https://aizhs.top/v1/models -H "Authorization: Bearer <你的完整接入凭证>"'
+  'curl.exe https://www.aizhs.top/v1/models -H "Authorization: Bearer <你的完整接入凭证>"'
+const SH_CMD = 'curl https://www.aizhs.top/v1/models -H "Authorization: Bearer <你的完整接入凭证>"'
 
 export default function ManualDeveloperAccessPage() {
   return (
@@ -84,7 +84,7 @@ export default function ManualDeveloperAccessPage() {
         <div className="font-[weight:inherit] rounded-lg border bg-card p-3 space-y-3 text-body">
           <p className="text-muted-foreground">
             Codex 支持自定义 OpenAI 兼容地址，所以不必另装工具，填两项就能用：<b>接口地址</b>
-            <code className="mx-1 rounded bg-muted px-1 text-label">https://aizhs.top/v1</code>
+            <code className="mx-1 rounded bg-muted px-1 text-label">https://www.aizhs.top/v1</code>
             <b>加</b>
             <b>完整接入凭证</b>（创建 Key 时一次性展示的{' '}
             <code className="rounded bg-muted px-1 text-label">ihui_xxx.sk_yyy</code>）。

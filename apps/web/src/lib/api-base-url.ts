@@ -6,7 +6,7 @@
  * 后端寻址统一判定(2026-09-21 根治"桌面端连不上生产后端")。
  *
  * 问题:桌面端是薄壳模式 —— tauri.conf.json 的 windows[0].url =
- * https://aizhs.top/ 首页(2026-10-13 起启动页,此前 /agents),主窗口直接加载**线上**前端;而线上 web 构建刻意把
+ * https://www.aizhs.top/ 首页(2026-10-13 起启动页,此前 /agents),主窗口直接加载**线上**前端;而线上 web 构建刻意把
  * NEXT_PUBLIC_API_BASE_URL 置空(scripts/build-next-prod.ps1:浏览器走同源 /api/* 反代)。
  * 旧逻辑把它写成:
  *   '__TAURI_INTERNALS__' in window ? NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8802' : ...
@@ -14,7 +14,7 @@
  * 结果桌面端全部 REST/SSE/WS 请求打到 http://127.0.0.1:8802:
  *   - 用户机器没跑本地后端 → ECONNREFUSED,登录页报无法连接后端;
  *   - 用户机器恰好跑着 dev 后端 → 打到本地库,生产账号不存在 → 登录失败。
- * 同时 Rust 侧健康探活是指向 https://aizhs.top/api/health 的(正确),两侧语义分裂。
+ * 同时 Rust 侧健康探活是指向 https://www.aizhs.top/api/health 的(正确),两侧语义分裂。
  *
  * 正确语义:**按窗口实际 origin 判定**,而不是按"是不是 Tauri":
  *   1. NEXT_PUBLIC_API_BASE_URL 显式非空 → 最高优先(桌面端 SaaS 烘焙场景);

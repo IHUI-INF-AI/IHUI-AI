@@ -44,7 +44,7 @@ const costRows: CostRow[] = [
   { model: 'Ollama(本地)', mult: '0x', cost: '0 积分', tag: '完全免费', Icon: Gift },
 ]
 
-const SITE_URL = 'https://aizhs.top'
+const SITE_URL = 'https://www.aizhs.top'
 
 export const metadata: Metadata = {
   title: '第 5 章 积分与订阅 — 智汇 AI 使用说明手册',
