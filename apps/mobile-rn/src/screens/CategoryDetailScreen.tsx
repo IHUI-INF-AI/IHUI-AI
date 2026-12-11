@@ -11,9 +11,21 @@ import { useI18n } from '../i18n'
 import { CategoryDetailScreen as SharedCategoryDetailScreen } from '@ihui/rn-app'
 import { getAgents, getCategoryDetail } from '@ihui/api-client'
 import { apiFailureToText, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+interface AgentItem {
+  id: string
+  name: string
+  description?: string
+  cover?: string
+  avatar?: string | null
+  useCount?: number
+}
+
+const AGENTS_PAGE_SIZE = 20
 
 function sortItems<T extends { useCount?: number }>(list: T[], tab: string): T[] {
   if (tab === '热门') return [...list].sort((a, b) => (b.useCount ?? 0) - (a.useCount ?? 0))
@@ -27,22 +39,7 @@ export default function CategoryDetailScreen() {
   const navigation = useNavigation<NavigationProp>()
   const route = useRoute<RouteProp<RootStackParamList, 'CategoryDetail'>>()
 
-  const [items, setItems] = useState<
-    {
-      id: string
-      name: string
-      description?: string
-      cover?: string
-      avatar?: string | null
-      useCount?: number
-    }[]
-  >([])
   const [activeTab, setActiveTab] = useState('推荐')
-  const [page, setPage] = useState(1)
-  const [hasMore, setHasMore] = useState(true)
-  const [loading, setLoading] = useState(true)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [error, setError] = useState('')
   const [meta, setMeta] = useState<{ name: string; description?: string | null; icon?: string | null } | null>(null)
 
   useEffect(() => {
@@ -56,51 +53,50 @@ export default function CategoryDetailScreen() {
     }
   }, [route.params.categoryId])
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const agentsRes = await getAgents({
-        page,
-        pageSize: 20,
-        categoryId: route.params.categoryId,
-        status: 'published',
-      })
-      // success:false 不会抛异常,旧代码把它当空列表 ⇒ 用户看到"暂无数据"以为分类下真没智能体
-      if (!agentsRes.success) {
-        setError(apiFailureToText(agentsRes, t('common.loadFailPullRetry')))
-        return
+  /**
+   * 切 tab 的旧实现:只改 tab + 清列表 + page=1,靠 `load` 依赖 page 重跑。
+   * 迁到 hook 后 `activeTab` 进 fetcher 依赖 ⇒ fetcher 换身份 ⇒ hook 重新取第 1 页
+   * (initial 分支,替换而非追加),切档时旧档数据不会留在列表里。
+   */
+  const fetchAgents = useCallback(
+    async ({ page, pageSize }: { page: number; pageSize: number }) => {
+      try {
+        const res = await getAgents({
+          page,
+          pageSize,
+          categoryId: route.params.categoryId,
+          status: 'published',
+        })
+        // success:false 不会抛异常,旧代码把它当空列表 ⇒ 用户看到"暂无数据"以为分类下真没智能体
+        if (!res.success) {
+          return {
+            success: false as const,
+            error: apiFailureToText(res, t('common.loadFailPullRetry')),
+          }
+        }
+        const mapped: AgentItem[] = (res.data?.list ?? []).map((a) => ({
+          id: a.agentId,
+          name: a.name,
+          description: a.description,
+          cover: a.cover ?? undefined,
+          avatar: a.avatar,
+          useCount: a.usageCount,
+        }))
+        return { success: true as const, data: sortItems(mapped, activeTab) }
+      } catch (e: unknown) {
+        const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+        return {
+          success: false as const,
+          error: detail.trim() ? toUserFriendlyMessage(e) : t('common.loadFailPullRetry'),
+        }
       }
-      const mapped = (agentsRes.data?.list ?? []).map((a) => ({
-        id: a.agentId,
-        name: a.name,
-        description: a.description,
-        cover: a.cover ?? undefined,
-        avatar: a.avatar,
-        useCount: a.usageCount,
-      }))
-      const list = sortItems(mapped, activeTab)
-      setItems((prev) => (page === 1 ? list : [...prev, ...list]))
-      setHasMore(list.length >= 20)
-    } catch (e: unknown) {
-      const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
-      setError(detail.trim() ? toUserFriendlyMessage(e) : t('common.loadFailPullRetry'))
-    } finally {
-      setLoading(false)
-      setLoadingMore(false)
-    }
-  }, [activeTab, page, route.params.categoryId, t])
+    },
+    [activeTab, route.params.categoryId, t],
+  )
 
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  const onLoadMore = useCallback(() => {
-    if (!loading && !loadingMore && hasMore) {
-      setLoadingMore(true)
-      setPage((p) => p + 1)
-    }
-  }, [loading, loadingMore, hasMore])
+  const list = usePaginatedList<AgentItem>(fetchAgents, AGENTS_PAGE_SIZE, {
+    dedupeBy: (item) => item.id,
+  })
 
   const onAgentPress = useCallback(
     (id: string) => {
@@ -112,25 +108,21 @@ export default function CategoryDetailScreen() {
   return (
     <SharedCategoryDetailScreen
       t={t}
-      items={items}
+      items={list.items}
       activeTab={activeTab}
-      loading={loading}
-      hasMore={hasMore}
-      error={error}
+      loading={list.loading}
+      hasMore={list.hasMore}
+      error={list.error}
       onTabChange={(tab) => {
         if (tab === activeTab) return
         // 切 tab 必须回到第 1 页并清空上一档数据:旧代码只改 tab 和本地排序、page 留在
         // 上档翻到的页码,新 tab 的第 1 页从不请求,追加分支还会把两档数据拼在一起(重复+串味)
         setActiveTab(tab)
-        setPage(1)
-        setItems([])
       }}
-      onLoadMore={onLoadMore}
+      onLoadMore={list.loadMore}
       onAgentPress={onAgentPress}
       onBack={() => navigation.goBack()}
-      onRetry={() => {
-        void load()
-      }}
+      onRetry={list.refresh}
       colorScheme={resolvedTheme}
       title="分类详情"
       // 分类头与 web 共用同一段(CategoryHeader);详情端点补齐后展示名称/描述/图标

@@ -11,7 +11,14 @@
     "userInterfaceStyle": "automatic",
     "scheme": "ihui",
     "splash": {
-      "backgroundColor": "#ffffff"
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F5F5F5",
+      "dark": {
+        "image": "./assets/splash-icon.png",
+        "resizeMode": "contain",
+        "backgroundColor": "#0A0A0C"
+      }
     },
     "ios": {
       "supportsTablet": true,

@@ -17,7 +17,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { ArrowRight, CheckCircle2, Loader2, PenLine, Sparkles, TriangleAlert } from 'lucide-react'
 
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, SelectableChip } from '@ihui/ui-react'
 import { Textarea } from '@/components/form'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useToast } from '@/hooks/use-toast'
@@ -242,16 +242,11 @@ export default function AiDraftPage() {
                     }
                     const active = selected.has(platform)
                     return (
-                      <button
+                      <SelectableChip
                         key={platform}
-                        type="button"
-                        aria-pressed={active}
+                        className="text-caption font-medium"
+                        selected={active}
                         onClick={() => togglePlatform(platform)}
-                        className={
-                          active
-                            ? 'rounded-md border border-stroke-selected bg-primary/10 px-3 py-1.5 text-caption font-medium text-primary'
-                            : 'rounded-md border px-3 py-1.5 text-caption text-muted-foreground hover:bg-muted/40'
-                        }
                       >
                         <span>{platformName(platform)}</span>
                         {tier && (
@@ -259,7 +254,7 @@ export default function AiDraftPage() {
                             {PLATFORM_TIER_LABELS[tier]}
                           </span>
                         )}
-                      </button>
+                      </SelectableChip>
                     )
                   })}
                 </div>
@@ -270,19 +265,15 @@ export default function AiDraftPage() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-label font-medium">语气</span>
             {['口语化、自然聊天', '专业、克制', '轻松、有梗'].map((value) => (
-              <button
+              <SelectableChip
                 key={value}
-                type="button"
-                aria-pressed={tone === value}
+                size="sm"
+                className="px-2.5 py-1 text-caption"
+                selected={tone === value}
                 onClick={() => setTone(value)}
-                className={
-                  tone === value
-                    ? 'rounded-md border border-stroke-selected bg-primary/10 px-2.5 py-1 text-caption text-primary'
-                    : 'rounded-md border px-2.5 py-1 text-caption text-muted-foreground hover:bg-muted/40'
-                }
               >
                 {value}
-              </button>
+              </SelectableChip>
             ))}
           </div>
 

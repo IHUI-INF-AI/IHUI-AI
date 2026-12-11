@@ -26,6 +26,9 @@ import {
   shouldRotateLog,
   healthProbeUrl,
   RESIDENCY_INTERVAL_MINUTES,
+  planStrayPrune,
+  summarizeInstanceFleet,
+  UVICORN_CMD_PATTERN,
 } from '../lib/ai-service-residency-runtime.mjs'
 import { __test__ as registrar } from '../register-signin-residency-task.mjs'
 import { __test__ as poolRuntime } from '../register-pool-sync-task.mjs'
@@ -144,5 +147,61 @@ test('COM/PowerShell 模板复用零复制:__test__ 面确实携带四个 COM �
   })
   assert.match(text, /IHUI AI Service Signin Residency/)
   assert.match(text, /PT30M/)
+})
+
+test('实例堆积判据:health DOWN / 无监听者 / 监听者不在清单 ⇒ 一律 refuse(不猜杀)', () => {
+  const inst = [
+    { pid: 1, parentPid: 0, createdAtMs: 1 },
+    { pid: 2, parentPid: 1, createdAtMs: 2 },
+  ]
+  assert.equal(planStrayPrune({ instances: inst, listenerPid: 1, healthUp: false }).mode, 'refuse')
+  assert.equal(
+    planStrayPrune({ instances: inst, listenerPid: null, healthUp: true }).mode,
+    'refuse',
+  )
+  assert.equal(planStrayPrune({ instances: inst, listenerPid: 99, healthUp: true }).mode, 'refuse')
+  const empty = planStrayPrune({ instances: [], listenerPid: 1, healthUp: true })
+  assert.equal(empty.mode, 'refuse', '空清单不得当「没有多余」放过')
+})
+
+test('实例堆积判据:一对 ⇒ clean 零杀;多对 ⇒ 只留监听者与其父进程', () => {
+  const pair = [
+    { pid: 10, parentPid: 0, createdAtMs: 1 },
+    { pid: 11, parentPid: 10, createdAtMs: 2 },
+  ]
+  const only = planStrayPrune({ instances: pair, listenerPid: 11, healthUp: true })
+  assert.equal(only.mode, 'clean')
+  assert.deepEqual(only.kill, [])
+  assert.deepEqual(only.keep.sort(), [10, 11], 'shim 父进程必须一起留,否则子进程被顶掉')
+
+  const piled = [
+    { pid: 10, parentPid: 0, createdAtMs: 1 },
+    { pid: 11, parentPid: 10, createdAtMs: 2 },
+    { pid: 20, parentPid: 0, createdAtMs: 300 },
+    { pid: 21, parentPid: 20, createdAtMs: 301 },
+    { pid: 30, parentPid: 0, createdAtMs: 600 },
+    { pid: 31, parentPid: 30, createdAtMs: 601 },
+  ]
+  const plan = planStrayPrune({ instances: piled, listenerPid: 31, healthUp: true })
+  assert.equal(plan.mode, 'prune')
+  assert.deepEqual(
+    plan.keep.sort((a, b) => a - b),
+    [30, 31],
+  )
+  assert.deepEqual(
+    plan.kill.sort((a, b) => a - b),
+    [10, 11, 20, 21],
+  )
+})
+
+test('实例数摘要:0 = none / ≤2 = ok(Windows shim 一对)/ >2 = piled;命令匹配单源', () => {
+  assert.equal(summarizeInstanceFleet({}).verdict, 'none')
+  assert.equal(summarizeInstanceFleet({ instances: [{ pid: 1 }] }).verdict, 'ok')
+  assert.equal(summarizeInstanceFleet({ instances: [{ pid: 1 }, { pid: 2 }] }).verdict, 'ok')
+  assert.equal(
+    summarizeInstanceFleet({ instances: [{ pid: 1 }, { pid: 2 }, { pid: 3 }] }).verdict,
+    'piled',
+  )
+  assert.equal(UVICORN_CMD_PATTERN, 'uvicorn app\\.main:app')
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

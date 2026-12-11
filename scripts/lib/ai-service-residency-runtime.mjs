@@ -134,4 +134,77 @@ export function shouldRotateLog({ sizeBytes, limitBytes = 5 * 1024 * 1024 }) {
 
 /** 触发器节拍(分钟):30min = 「断供最坏补位窗口」,不制造 2 分钟复活风暴(§5e 教训)。 */
 export const RESIDENCY_INTERVAL_MINUTES = 30
+
+/** uvicorn 实例的判定正则(与 ensure 执行体同一份;Windows 上 .venv\Scripts\python.exe 是 shim,
+ *  会再派生一个 base python 子进程 ⇒ 健康态本来就是「一对」而不是「一个」)。 */
+export const UVICORN_CMD_PATTERN = 'uvicorn app\\.main:app'
+
+/**
+ * 堆积清理判据(纯函数,2026-12-11 立)。
+ * 背景:12 对实例堆在一起时 --status 仍报「一切正常」,因为它只看账本那一枚 pid。
+ * 失效方向:证据不足一律 refuse(不猜杀),绝不因为「数不清」就放行。
+ *
+ * @param {{instances: Array<{pid:number,parentPid:number,createdAtMs:number}>,
+ *          listenerPid: number|null, healthUp: boolean}} input
+ * @returns {{mode:'refuse'|'clean'|'prune', why:string, keep:number[], kill:number[]}}
+ */
+export function planStrayPrune({ instances, listenerPid = null, healthUp = false } = {}) {
+  const list = Array.isArray(instances) ? instances.filter((i) => Number.isInteger(i?.pid)) : []
+  if (!healthUp) {
+    return {
+      mode: 'refuse',
+      why: '服务不在位(health DOWN):清堆积判不出谁在干活,先跑 --ensure',
+      keep: [],
+      kill: [],
+    }
+  }
+  if (!Number.isInteger(listenerPid) || listenerPid <= 0) {
+    return {
+      mode: 'refuse',
+      why: 'health UP 但查不到 8803 的监听进程,判不了该留谁',
+      keep: [],
+      kill: [],
+    }
+  }
+  const byPid = new Map(list.map((i) => [i.pid, i]))
+  if (!byPid.has(listenerPid)) {
+    return {
+      mode: 'refuse',
+      why: `监听进程 ${listenerPid} 不在实例清单里(可能不是 python 起的),不代杀`,
+      keep: [],
+      kill: [],
+    }
+  }
+  const keep = new Set([listenerPid])
+  const parent = byPid.get(listenerPid)?.parentPid
+  if (Number.isInteger(parent) && byPid.has(parent)) keep.add(parent)
+  const kill = list.map((i) => i.pid).filter((p) => !keep.has(p))
+  if (kill.length === 0) {
+    return {
+      mode: 'clean',
+      why:
+        list.length <= 2 ? `只有${list.length === 1 ? '一' : '一对'}实例,没有多余` : '都在保留集里',
+      keep: [...keep],
+      kill: [],
+    }
+  }
+  return {
+    mode: 'prune',
+    why: `保留在干活的 ${[...keep].join('/')},清掉 ${kill.length} 个多余实例`,
+    keep: [...keep],
+    kill,
+  }
+}
+
+/** 实例数的人读摘要(纯):健康态一对 = ok;>2 一对以上 = piled;0 个 = none。 */
+export function summarizeInstanceFleet({ instances } = {}) {
+  const count = Array.isArray(instances) ? instances.length : 0
+  if (count === 0) return { count, verdict: 'none', text: '一个都没在跑' }
+  if (count <= 2) return { count, verdict: 'ok', text: `一对(${count} 个进程,Windows shim 常态)` }
+  return {
+    count,
+    verdict: 'piled',
+    text: `${count} 个进程 = 约 ${Math.ceil(count / 2)} 对,疑似反复重启堆积`,
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -263,5 +263,189 @@ describe('usePaginatedList 分页 hook', () => {
     expect(result.current.total).toBe(1)
     expect(result.current.hasMore).toBe(false)
   })
+
+  // ---- 以下为 R23 收敛 23 屏手写分页时补的判据(2026-12-11) ----
+
+  it('totalPages:后端给 total 时可算总页数', async () => {
+    const fetcher = makeFetcher({ 1: { list: [{ id: '1', name: 'A' }], total: 45 } })
+    const { result } = renderHook(() => usePaginatedList<Item>(fetcher, 20))
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.totalPages).toBe(3)
+  })
+
+  it('totalPages:后端不给 total 时为 0(不知道总数就没有页数可显示)', async () => {
+    const fetcher = vi.fn(
+      async (): Promise<{ success: true; data: Item[] } | { success: false }> => ({
+        success: true,
+        data: [{ id: '1', name: 'A' }],
+      }),
+    )
+    const { result } = renderHook(() => usePaginatedList<Item>(fetcher, 20))
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.totalPages).toBe(0)
+  })
+
+  // 翻页型列表(产物中心那类"第 N 页/共 M 页")是替换语义,不是追加 ——
+  // 若按 loadMore 追加,用户从第 1 页跳到第 3 页会看到第 1 页的条目还赖在前面。
+  it('goToPage:跳页是替换而非追加', async () => {
+    const fetcher = makeFetcher({
+      1: { list: [{ id: '1', name: 'A' }], total: 3 },
+      2: { list: [{ id: '2', name: 'B' }], total: 3 },
+    })
+    const { result } = renderHook(() => usePaginatedList<Item>(fetcher, 1))
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.items.map((i) => i.id)).toEqual(['1'])
+
+    await act(async () => {
+      result.current.goToPage(2)
+    })
+    await waitFor(() => expect(result.current.page).toBe(2))
+
+    expect(fetcher).toHaveBeenLastCalledWith({ page: 2, pageSize: 1 })
+    expect(result.current.items.map((i) => i.id)).toEqual(['2'])
+  })
+
+  it('goToPage:同页/非法页不重复请求', async () => {
+    const fetcher = makeFetcher({ 1: { list: [{ id: '1', name: 'A' }], total: 3 } })
+    const { result } = renderHook(() => usePaginatedList<Item>(fetcher, 20))
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    await act(async () => {
+      result.current.goToPage(1)
+      result.current.goToPage(0)
+      result.current.goToPage(-3)
+    })
+
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  })
+
+  // 页边界回退:第 1 页取完后有人插了新数据,再取第 2 页时原第 20 条被挤到第 2 页首位。
+  // 不去重的话同一个产物/课程在列表里出现两张卡片。
+  it('dedupeBy:追加时按 id 去重', async () => {
+    const fetcher = makeFetcher({
+      1: {
+        list: [
+          { id: '1', name: 'A' },
+          { id: '2', name: 'B' },
+        ],
+        total: 3,
+      },
+      2: {
+        list: [
+          { id: '2', name: 'B' },
+          { id: '3', name: 'C' },
+        ],
+        total: 3,
+      },
+    })
+    const { result } = renderHook(() =>
+      usePaginatedList<Item>(fetcher, 2, { dedupeBy: (item) => item.id }),
+    )
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    await act(async () => {
+      result.current.loadMore()
+    })
+    await waitFor(() => expect(result.current.loadingMore).toBe(false))
+
+    expect(result.current.items.map((i) => i.id)).toEqual(['1', '2', '3'])
+  })
+
+  it('dedupeBy:不传时保持历史行为(直接拼接,不静默删条目)', async () => {
+    const fetcher = makeFetcher({
+      1: { list: [{ id: '1', name: 'A' }], total: 2 },
+      2: { list: [{ id: '1', name: 'A' }], total: 2 },
+    })
+    const { result } = renderHook(() => usePaginatedList<Item>(fetcher, 1))
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    await act(async () => {
+      result.current.loadMore()
+    })
+    await waitFor(() => expect(result.current.loadingMore).toBe(false))
+
+    expect(result.current.items).toHaveLength(2)
+  })
+
+  // 后端信封里 total 字段缺失(undefined)时,旧实现 setTotal(undefined) 会让
+  // `items.length < undefined` 恒为 false ⇒ 第二页永远取不到。
+  it('total 缺失不当作 0:退回"本页是否取满"判定,第二页仍可取', async () => {
+    const fetcher = vi.fn(
+      async ({
+        page,
+      }: {
+        page: number
+        pageSize: number
+      }): Promise<{ success: true; data: { list: Item[]; total: number } }> => {
+        const byPage: Record<number, Item[]> = {
+          1: [{ id: '1', name: 'A' }],
+          2: [{ id: '2', name: 'B' }],
+        }
+        return {
+          success: true,
+          data: { list: byPage[page] ?? [], total: undefined as unknown as number },
+        }
+      },
+    )
+    const { result } = renderHook(() => usePaginatedList<Item>(fetcher, 1))
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.hasMore).toBe(true)
+
+    await act(async () => {
+      result.current.loadMore()
+    })
+    await waitFor(() => expect(result.current.loadingMore).toBe(false))
+
+    expect(fetcher).toHaveBeenLastCalledWith({ page: 2, pageSize: 1 })
+    expect(result.current.items.map((i) => i.id)).toEqual(['1', '2'])
+  })
+
+  // 下拉刷新与上拉追页并发:先发的旧请求后到时,若不丢弃就会把旧页拼到新列表后面
+  // (23 屏手写版里绝大多数没有这道防护)。
+  it('过期响应:先发的慢请求后到,不得覆盖新一轮结果', async () => {
+    let releaseFirst: (value: Res) => void = () => {}
+    const fetcher = vi.fn()
+    fetcher.mockImplementationOnce(
+      () =>
+        new Promise<Res>((resolve) => {
+          releaseFirst = resolve
+        }),
+    )
+    fetcher.mockResolvedValueOnce({
+      success: true,
+      data: { list: [{ id: 'new', name: 'N' }], total: 1 },
+    })
+
+    const { result } = renderHook(() => usePaginatedList<Item>(fetcher))
+
+    await act(async () => {
+      result.current.refresh()
+    })
+    await waitFor(() => expect(result.current.items[0]?.id).toBe('new'))
+
+    await act(async () => {
+      releaseFirst({ success: true, data: { list: [{ id: 'old', name: 'O' }], total: 1 } })
+    })
+
+    expect(result.current.items.map((i) => i.id)).toEqual(['new'])
+  })
+
+  // 手写版最常见的一处漏:await 取数没有 try/catch,网络异常(不是 success:false 而是抛错)
+  // 时收尾那行执行不到 ⇒ loading 永远 true,屏幕停在骨架屏上出不来。
+  it('fetcher 抛错:error 落文案且 loading 必收尾', async () => {
+    const fetcher = vi.fn(async () => {
+      throw new Error('boom')
+    })
+    const { result } = renderHook(() => usePaginatedList<Item>(fetcher))
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.error).toBe('boom')
+    expect(result.current.items).toHaveLength(0)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

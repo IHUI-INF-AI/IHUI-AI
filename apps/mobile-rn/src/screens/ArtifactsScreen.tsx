@@ -2,15 +2,17 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ARTIFACT_SUPPORTED_FMTS, getArtifactDownload, getArtifacts } from '@ihui/api-client'
 import type { ArtifactListItem } from '@ihui/api-client'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { ArtifactsScreen as SharedArtifactsScreen, type ArtifactItem } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { appAlert } from '../components/BottomPops'
 
 import { shareContent } from '@ihui/ui-native/share'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -30,42 +32,31 @@ export function ArtifactsScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
-  const [loading, setLoading] = useState(true)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [items, setItems] = useState<ArtifactListItem[]>([])
-  const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
 
-  const load = useCallback(
-    async (targetPage: number, append: boolean) => {
-      if (append) setLoadingMore(true)
-      else setLoading(true)
-      setError(null)
-      try {
-        const res = await getArtifacts({ page: targetPage, pageSize: PAGE_SIZE })
-        if (!res.success || !res.data) {
-          setError(res.error || t('artifacts.loadFailed'))
-          return
-        }
-        const list = res.data.list ?? []
-        setItems((prev) => (append ? [...prev, ...list] : list))
-        setTotal(res.data.total ?? 0)
-        setPage(targetPage)
-      } catch {
-        setError(t('artifacts.loadFailed'))
-      } finally {
-        setLoading(false)
-        setLoadingMore(false)
+  /**
+   * 本屏是**页码翻页**型(共享屏给的是"第几页/共几页"分页条,不是上拉追页),
+   * 所以走 hook 的 `goToPage`(替换语义)而不是 `loadMore`(追加语义) ——
+   * 两种语义混用会让第 1 页的条目黏在第 3 页前面。
+   */
+  const fetchArtifacts = useCallback(
+    async ({ page, pageSize }: { page: number; pageSize: number }) => {
+      const res = await getArtifacts({ page, pageSize })
+      if (!res.success) {
+        return { success: false as const, error: res.error || t('artifacts.loadFailed') }
+      }
+      if (!res.data) {
+        return { success: false as const, error: t('artifacts.loadFailed') }
+      }
+      return {
+        success: true as const,
+        data: { list: res.data.list ?? [], total: res.data.total ?? 0 },
       }
     },
     [t],
   )
 
-  useEffect(() => {
-    void load(1, false)
-  }, [load])
+  const list = usePaginatedList<ArtifactListItem>(fetchArtifacts, PAGE_SIZE)
 
   const handleDownload = useCallback(
     async (item: ArtifactItem) => {
@@ -78,7 +69,8 @@ export function ArtifactsScreen() {
         const body = await getArtifactDownload(item.id, fmt)
         await shareContent({ title: `${item.name}.v${item.version}.${fmt}`, message: body })
       } catch {
-        setError(t('artifacts.loadFailed'))
+        // 下载失败不再借用列表 error(那会把整屏内容换成错误页),单独弹一次提示
+        appAlert(t('artifacts.loadFailed'))
       } finally {
         setDownloadingId(null)
       }
@@ -108,15 +100,19 @@ export function ArtifactsScreen() {
       t={t}
       colorScheme={resolvedTheme}
       onBack={() => navigation.goBack()}
-      loading={loading}
-      loadingMore={loadingMore}
-      error={error}
-      items={items}
-      page={page}
-      total={total}
-      totalPages={Math.max(1, Math.ceil(total / PAGE_SIZE))}
-      onPageChange={(target) => void load(target, target > page)}
-      onRefresh={() => void load(1, false)}
+      loading={list.loading}
+      loadingMore={list.loadingMore}
+      error={list.error}
+      items={list.items}
+      page={list.page}
+      total={list.total}
+      totalPages={list.totalPages}
+      onPageChange={(target) => {
+        // 共享屏的"下一页"是推进式(追加),上一页/跳页是替换 —— 与改造前逐字一致
+        if (target === list.page + 1) list.loadMore()
+        else list.goToPage(target)
+      }}
+      onRefresh={list.refresh}
       onDownload={(item) => void handleDownload(item)}
       downloadingId={downloadingId}
       onPreview={handlePreview}

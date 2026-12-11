@@ -13,11 +13,12 @@
  * 端口口径：共享屏全部 props 逐项真实接线；`onRetry` 单独绑定真实 reload，
  * 不用 `onRetry ?? onRefresh` 之类的别名，也不回落空函数。
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getCourses, type Course } from '@ihui/api-client'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { MoreCourseScreen as SharedMoreCourseScreen } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -25,7 +26,6 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import type { MoreCourseScreenProps } from '@ihui/types'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
-type LoadMode = 'initial' | 'refresh' | 'append'
 type MoreCourseItem = MoreCourseScreenProps['items'][number]
 
 const PAGE_SIZE = 10
@@ -48,75 +48,49 @@ export function MoreCourseScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
-  const [items, setItems] = useState<MoreCourseItem[]>([])
-  const [page, setPage] = useState(1)
-  const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [error, setError] = useState('')
 
-  const loadPage = useCallback(
-    async (targetPage: number, mode: LoadMode) => {
-      if (mode !== 'append') setError('')
-      if (mode === 'initial') setLoading(true)
-      if (mode === 'refresh') setRefreshing(true)
-      if (mode === 'append') setLoadingMore(true)
-      try {
-        const res = await getCourses({ page: targetPage, pageSize: PAGE_SIZE })
-        if (!res.success) throw apiFailureToError(res)
-        const list = (res.data.list ?? []).map(toSharedItem)
-        setItems((prev) =>
-          mode === 'append'
-            ? [...prev, ...list.filter((next) => !prev.some((item) => item.id === next.id))]
-            : list,
-        )
-        setTotal(res.data.total ?? 0)
-        setPage(targetPage)
-      } catch (e: unknown) {
-        const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
-        setError(detail.trim() ? toUserFriendlyMessage(e) : t('common.loadFailPullRetry'))
-      } finally {
-        setLoading(false)
-        setRefreshing(false)
-        setLoadingMore(false)
+  /**
+   * 原实现三件事(取数 / 替换或追加 / 收尾)混在一个 `loadPage` 里,由 `LoadMode`
+   * 三态区分;现在语义交给 `usePaginatedList` 的 mode,本函数只做信封翻译。
+   * append 去重是原实现就有的行为(后端页边界回退时同课程会重复),迁到 hook 的
+   * `dedupeBy` 保留 —— 不传的话同一条会在列表里出现两张卡。
+   */
+  const fetchCourses = useCallback(
+    async ({ page, pageSize }: { page: number; pageSize: number }) => {
+      const res = await getCourses({ page, pageSize })
+      if (!res.success) {
+        const err = apiFailureToError(res)
+        return {
+          success: false as const,
+          error: err.message.trim() ? toUserFriendlyMessage(err) : t('common.loadFailPullRetry'),
+        }
+      }
+      return {
+        success: true as const,
+        data: { list: (res.data.list ?? []).map(toSharedItem), total: res.data.total ?? 0 },
       }
     },
     [t],
   )
 
-  const reload = useCallback(() => {
-    void loadPage(1, 'initial')
-  }, [loadPage])
-
-  useEffect(() => {
-    void loadPage(1, 'initial')
-  }, [loadPage])
-
-  const onRefresh = useCallback(() => {
-    void loadPage(1, 'refresh')
-  }, [loadPage])
-
-  const onEndReached = useCallback(() => {
-    if (loadingMore || loading || refreshing) return
-    if (items.length >= total) return
-    void loadPage(page + 1, 'append')
-  }, [items.length, loading, loadingMore, loadPage, page, refreshing, total])
+  const list = usePaginatedList<MoreCourseItem>(fetchCourses, PAGE_SIZE, {
+    dedupeBy: (item) => item.id,
+  })
 
   return (
     <SharedMoreCourseScreen
       t={t}
-      items={items}
-      loading={loading}
-      refreshing={refreshing}
-      loadingMore={loadingMore}
-      error={error}
-      total={total}
-      onRefresh={onRefresh}
-      onEndReached={onEndReached}
+      items={list.items}
+      loading={list.loading}
+      refreshing={list.refreshing}
+      loadingMore={list.loadingMore}
+      error={list.error}
+      total={list.total}
+      onRefresh={list.refresh}
+      onEndReached={list.loadMore}
       onPressItem={(item) => navigation.navigate('CourseDetail', { id: String(item.id) })}
       onBack={() => navigation.goBack()}
-      onRetry={reload}
+      onRetry={list.refresh}
       colorScheme={resolvedTheme}
     />
   )

@@ -6,7 +6,6 @@ import './global.css'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   AppRegistry,
-  ActivityIndicator,
   AppState,
   InteractionManager,
   Linking,
@@ -33,6 +32,7 @@ import { ThemeProvider, useTheme } from './src/context/ThemeContext'
 import { I18nProvider } from './src/i18n'
 import { NetworkProvider, useNetwork } from './src/context/NetworkContext'
 import { OfflineBanner } from './src/components/OfflineBanner'
+import { LaunchScreen } from './src/components/LaunchScreen'
 import { DevErrorToast } from './src/components/DevErrorToast'
 import { UpdatePrompt } from './src/components/UpdatePrompt'
 import { UpdateReadyMiniGlobal } from './src/components/UpdateReadyMini'
@@ -319,6 +319,13 @@ function applyDeepLinkUrl(url: string | null | undefined): boolean {
 function ThemedNavigation() {
   const { resolvedTheme } = useTheme()
   const { ready } = useAuth()
+  /**
+   * 导航容器是否交出第一帧(2026-12-11 真机实测补)。
+   * ready 一翻 true 就整棵换成 NavigationContainer,但容器内部首帧要等 RootNavigator
+   * 的屏树挂完 —— 真机录屏里这段约 0.6s 只有 surface.bg 的灰底。这里把启动屏压在
+   * 最上层,直到 onReady(导航 state 就绪的那一刻)才撤,撤的时候下面已经是真界面。
+   */
+  const [navReady, setNavReady] = useState(false)
   const initialDeepLinkHandled = useRef(false)
   // 共享屏「问 AI」出口(2026-12-08):提示词先落待发槽,再跳 Chat 屏;
   // ChatScreen 挂载时 takePendingAskPrompt() 消费一次并预填输入框(不自动发送)。
@@ -359,33 +366,38 @@ function ThemedNavigation() {
   }, [])
   // 抽屉右侧模糊层已摘除(2026-12-08),全局抽屉取样源一并撤掉:少一层原生取样视图,
   // 导航树不再为它让路。
-  return ready ? (
-    <NavigationContainer
-      ref={navigationRef}
-      linking={linking}
-      theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
-      onReady={() => {
-        reportScreenView(navigationRef.getCurrentRoute()?.name)
-        flushPendingPushNavigation()
-        if (pendingInitialDeepLinkState) {
-          const pending = pendingInitialDeepLinkState
-          pendingInitialDeepLinkState = null
-          // 与 applyDeepLinkUrl 同一条时序:等首屏导航落地再 reset,否则被覆盖
-          InteractionManager.runAfterInteractions(() => {
-            navigationRef.reset(pending)
-          })
-        }
-      }}
-      onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
-    >
-      <RootNavigator />
-    </NavigationContainer>
-  ) : (
-    <View
-      className="flex-1 items-center justify-center"
-      style={{ backgroundColor: tokens.surface.bg }}
-    >
-      <ActivityIndicator color={tokens.brandAccent.deep} />
+  return (
+    <View style={APP_ROOT_STYLE}>
+      {ready ? (
+        <NavigationContainer
+          ref={navigationRef}
+          linking={linking}
+          theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
+          onReady={() => {
+            setNavReady(true)
+            reportScreenView(navigationRef.getCurrentRoute()?.name)
+            flushPendingPushNavigation()
+            if (pendingInitialDeepLinkState) {
+              const pending = pendingInitialDeepLinkState
+              pendingInitialDeepLinkState = null
+              // 与 applyDeepLinkUrl 同一条时序:等首屏导航落地再 reset,否则被覆盖
+              InteractionManager.runAfterInteractions(() => {
+                navigationRef.reset(pending)
+              })
+            }
+          }}
+          onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
+        >
+          <RootNavigator />
+        </NavigationContainer>
+      ) : null}
+      {/* 启动屏压在最上层:认证未就绪、或导航首帧未交出时,用户看到的始终是品牌屏,
+          不会在换树的一瞬间露出 surface.bg 的灰底。 */}
+      {!ready || !navReady ? (
+        <View style={LAUNCH_OVERLAY_STYLE}>
+          <LaunchScreen />
+        </View>
+      ) : null}
     </View>
   )
 }
@@ -715,27 +727,33 @@ function AppContent() {
  */
 const FONT_GATE_TIMEOUT_MS = 6000
 
-/**
- * 启动兜底屏(2026-10-28 机主「点了更新依旧灰屏 卡死」):
- * 字体还没就绪时**不再 return null**。null 期间 RN 根视图是空的 —— 原生启动图撤下后
- * 只剩 AppTheme 的 DayNight 窗口底(深色机型就是一块暗灰),真机上读作"灰屏卡死"。
- * 这里给一帧与应用同色的底 + 一枚转圈:任何等待都有可见反馈,绝不再出现无内容灰屏。
- */
-function BootScreen(): React.JSX.Element {
-  return (
-    <View
-      style={{
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: tokens.surface.bg,
-      }}
-    >
-      <ActivityIndicator color={tokens.brandAccent.deep} />
-    </View>
-  )
-}
+/** 导航容器与启动屏覆盖层的容器样式(只在 ThemedNavigation 用) */
+const APP_ROOT_STYLE = { flex: 1 } as const
+const LAUNCH_OVERLAY_STYLE = {
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+} as const
 
+/**
+ * 启动屏最短展示时长(ms,2026-12-11 真机实测补)。
+ *
+ * 为什么需要:release 包里字体是内嵌资产,加载常在首帧前后就完成,认证门也在
+ * ~100ms 内 ready —— 三道门全过得太快,LaunchScreen 只画出一帧背景就被导航树顶掉,
+ * 真机上等于看不见(录屏 10fps 只捕到一帧无 logo 的极光底)。品牌开屏要有存在感,
+ * 也得让入场动画(0.8s)播得完:这里设一个 800ms 的地板,到点才允许进 App。
+ * Web 预览不受影响(那段本来就走不到本分支)。
+ */
+const MIN_LAUNCH_HOLD_MS = 800
+
+/**
+ * 字体门(2026-10-28 定,2026-12-11 启动屏重构):
+ * 字体没就绪时**不能 return null** —— 原生启动图撤下后 RN 根视图是空的,只剩 AppTheme 的
+ * DayNight 窗口底(深色机型一块暗灰),真机读作"灰屏卡死"。现在这道门渲染与其余两道启动门
+ * 同一个 <LaunchScreen />(品牌飘带 + 极光 + 扫光条),任何等待都有可见反馈,且三处形状一致。
+ */
 export default function App() {
   // 加载阿里妈妈方圆体(对齐 uniapp);未加载完返回 null 避免字体闪烁
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -744,6 +762,13 @@ export default function App() {
   const [fontsLoaded, fontError] = useFonts({
     'AlimamaFangYuanTiVF-Thin': fontAsset,
   })
+  // 启动屏地板:原生端首帧起至少展示 MIN_LAUNCH_HOLD_MS,避免"一闪而过等于没有"
+  const [launchHold, setLaunchHold] = useState(Platform.OS !== 'web')
+  useEffect(() => {
+    if (!launchHold) return
+    const timer = setTimeout(() => setLaunchHold(false), MIN_LAUNCH_HOLD_MS)
+    return () => clearTimeout(timer)
+  }, [launchHold])
   const [fontGateExpired, setFontGateExpired] = useState(false)
   useEffect(() => {
     if (Platform.OS === 'web' || fontsLoaded || fontError) return
@@ -757,10 +782,10 @@ export default function App() {
   // 原生:未加载完返回 null,避免字体闪烁。Web 预览必须跳过这道门:
   // react-native-web 下 require(ttf) 返回的是资产 id 而非可加载 URL,expo-font 的 web
   // loader 永远不 resolve ⇒ fontsLoaded 恒 false ⇒ 整棵树 return null(:8806 白屏根因)。
-  if (Platform.OS !== 'web' && !fontsLoaded && !fontError && !fontGateExpired) {
+  if (launchHold || (Platform.OS !== 'web' && !fontsLoaded && !fontError && !fontGateExpired)) {
     return (
       <ThemeProvider>
-        <BootScreen />
+        <LaunchScreen />
       </ThemeProvider>
     )
   }

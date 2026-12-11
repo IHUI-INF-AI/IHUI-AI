@@ -3,10 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
-import { rnSpacing } from '@ihui/design-tokens'
-import { Loading, log } from '@ihui/ui-native'
+import { log } from '@ihui/ui-native'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { View, Text } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
@@ -33,6 +31,7 @@ import {
   playRingtone,
 } from '../lib/notification-ringtone'
 import NotificationPanel, { PushBanner } from '../components/NotificationPanel'
+import { LaunchScreen } from '../components/LaunchScreen'
 import { useI18n } from '../i18n'
 import { LoginScreen } from '../screens/LoginScreen'
 import { HomeScreen } from '../screens/HomeScreen'
@@ -1127,20 +1126,9 @@ function RootNavigatorInner() {
   }, [bannerHeadId, setVisible])
 
   if (!ready) {
-    // 启动态必须像个"在动"的界面(2026-10-27 机主反馈「更新后一直停在灰屏页」):
-    // 旧稿只有一行 tertiary 小字压在纯色底上,更像卡死页而不是加载页;底色也换成 surface.bg
-    // (与全站 shell 同档),不再用 bg-white/neutral-900 另立两档。
-    return (
-      <View
-        className="flex-1 items-center justify-center"
-        style={{ backgroundColor: tokens.surface.bg }}
-      >
-        <Loading size={20} color={tokens.brandAccent.deep} />
-        <Text style={{ color: tokens.text.secondary, marginTop: rnSpacing.md }}>
-          {t('about.loading')}
-        </Text>
-      </View>
-    )
+    // 导航器自就绪前的启动态(2026-12-11 启动屏重构):与字体门、认证门共用同一个
+    // <LaunchScreen />,三处形状一致;历史那套「转圈 + 加载中」已整体删除。
+    return <LaunchScreen />
   }
 
   return (

@@ -19,6 +19,7 @@ import { View } from 'react-native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useNavigation } from '@react-navigation/native'
 import { fetchApi } from '@ihui/api-client'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { UserFansScreen as SharedUserFansScreen, type UserFansRowView } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
@@ -44,12 +45,6 @@ export function UserFansScreen() {
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
 
-  const [rows, setRows] = useState<FanRow[]>([])
-  const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
-  const [loading, setLoading] = useState(true)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [failed, setFailed] = useState(false)
   const [followedIds, setFollowedIds] = useState<Set<string>>(new Set())
   const [pendingId, setPendingId] = useState<string | null>(null)
 
@@ -78,39 +73,36 @@ export function UserFansScreen() {
     }
   }, [])
 
-  const loadFans = useCallback(async (targetPage: number, append: boolean): Promise<boolean> => {
-    if (append) setLoadingMore(true)
-    else setLoading(true)
-    setFailed(false)
-    try {
-      const res = await fetchApi<{ list: FanRow[]; total: number }>(
-        `/api/follows/followers?page=${targetPage}&pageSize=${PAGE_SIZE}`,
-      )
-      if (!res.success) throw new Error(res.error)
-      const list = res.data?.list ?? []
-      setRows((prev) => (append ? [...prev, ...list] : list))
-      setTotal(res.data?.total ?? 0)
-      return true
-    } catch {
-      if (!append) {
-        setRows([])
-        setTotal(0)
-      }
-      setFailed(true)
-      return false
-    } finally {
-      setLoading(false)
-      setLoadingMore(false)
-    }
-  }, [])
-
   useEffect(() => {
     void loadFollowing()
   }, [loadFollowing])
 
-  useEffect(() => {
-    void loadFans(1, false)
-  }, [loadFans])
+  /**
+   * 原实现特意让 `loadFans` 返回 boolean 并只在成功时推进页码(失败也 setPage 会让
+   * 下次直接跳到 next+1,整页粉丝被跳过)。hook 的 loadMore 同样是"取到才 setPage",
+   * 这条守则保留。
+   */
+  const fetchFans = useCallback(
+    async ({ page, pageSize }: { page: number; pageSize: number }) => {
+      try {
+        const res = await fetchApi<{ list: FanRow[]; total: number }>(
+          `/api/follows/followers?page=${page}&pageSize=${pageSize}`,
+        )
+        if (!res.success) {
+          return { success: false as const, error: res.error || t('common.loadFailed') }
+        }
+        return {
+          success: true as const,
+          data: { list: res.data?.list ?? [], total: res.data?.total ?? 0 },
+        }
+      } catch {
+        return { success: false as const, error: t('common.loadFailed') }
+      }
+    },
+    [t],
+  )
+
+  const list = usePaginatedList<FanRow>(fetchFans, PAGE_SIZE, { dedupeBy: (item) => item.id })
 
   const onFollowBack = async (userId: string) => {
     setPendingId(userId)
@@ -129,15 +121,7 @@ export function UserFansScreen() {
     }
   }
 
-  const loadMore = async () => {
-    if (loadingMore || rows.length >= total) return
-    const next = page + 1
-    // 只有真的取到这一页才推进页码:失败也 setPage 会让下次直接跳到 next+1,整页粉丝被跳过
-    const ok = await loadFans(next, true)
-    if (ok) setPage(next)
-  }
-
-  const viewRows: UserFansRowView[] = rows.map((fan) => ({
+  const viewRows: UserFansRowView[] = list.items.map((fan) => ({
     id: fan.id,
     userId: fan.userId,
     nickname: fan.nickname ?? t('userFans.anonymous'),
@@ -152,14 +136,14 @@ export function UserFansScreen() {
         t={t}
         colorScheme={resolvedTheme}
         rows={viewRows}
-        total={total}
-        loading={loading}
-        loadingMore={loadingMore}
-        failed={failed}
+        total={list.total}
+        loading={list.loading}
+        loadingMore={list.loadingMore}
+        failed={Boolean(list.error)}
         pendingUserId={pendingId}
         onBack={() => navigation.goBack()}
-        onRetry={() => void loadFans(1, false)}
-        onLoadMore={() => void loadMore()}
+        onRetry={list.refresh}
+        onLoadMore={list.loadMore}
         onFollowBack={(userId: string) => void onFollowBack(userId)}
       />
     </View>

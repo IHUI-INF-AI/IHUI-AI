@@ -11,10 +11,13 @@
 产出:
   assets/icon.png                    1024  实心黑方(iOS 不允许透明;Android legacy 兜底)
   assets/adaptive-icon.png           1024  透明前景(Android 自适应图标,图形落在 66% 安全区内)
-  assets/splash-icon.png             1024  透明前景(开屏 logo,iOS / EAS 通用)
+  assets/splash-icon.png             1024  透明前景(开屏 logo,iOS / EAS 通用,也是 JS 启动屏主视觉)
   assets/splash/drawable-{density}/splashscreen_logo.png
-                                           Android 开屏图(288dp 画布 + 居中 logo),
-                                           由 plugins/withSplash.cjs 在 prebuild 时写入原生 res;
+                                           亮档 Android 开屏图(288dp 纸白画布 + 居中 logo),
+                                           由 plugins/withSplash.cjs 在 prebuild 时写入原生 res
+  assets/splash/drawable-night-{density}/splashscreen_logo.png
+                                           暗档 Android 开屏图(288dp 墨黑画布 + 居中 logo),
+                                           由同一个插件写进 drawable-night-*,供系统深色模式取用;
                                            logo 尺寸由 192dp 遮罩圆反推,非拍脑袋定值
 
 为什么需要 withSplash 插件(实测结论):
@@ -48,6 +51,12 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "assets/images/logo.png"
 AST = ROOT / "assets"
 BLACK = (0, 0, 0, 255)
+# 开屏画布两档(2026-12-11 启动屏重构):
+#   亮档 = 品牌纸白 #F5F5F5(与 App 默认页底同值),暗档 = 品牌墨黑 #0A0A0C。
+# 三个消费方必须逐值一致 —— 本脚本、plugins/withSplash.cjs(SPLASH_COLOR/SPLASH_COLOR_DARK)、
+# app.json(splash.backgroundColor / splash.dark.backgroundColor)与 JS 启动屏
+# src/components/LaunchScreen.tsx 的 paletteFor()。
+SPLASH_BG = {"light": (245, 245, 245), "dark": (10, 10, 12)}
 # logo.png 画布 2534 见方,方板本体 alpha 外接框为 79..2455,先裁掉自带留边再缩放
 BBOX = (79, 79, 2455, 2455)
 # Android 开屏画布固定 288dp;logo 宽度上限 200dp(Expo legacy 的 imageWidth 语义),
@@ -111,9 +120,13 @@ def splash_mark(size: int) -> Image.Image:
     return canvas
 
 
-def splash_drawable(canvas_px: int, logo_px: int) -> Image.Image:
-    """复现 Expo legacy 行为:288dp 底色画布 + 居中 logo(宽 imageWidth dp)。"""
-    canvas = Image.new("RGBA", (canvas_px, canvas_px), BLACK)
+def splash_drawable(canvas_px: int, logo_px: int, bg: tuple[int, int, int]) -> Image.Image:
+    """复现 Expo legacy 行为:288dp 底色画布 + 居中 logo(宽 imageWidth dp)。
+
+    底色必须与开屏窗口底色逐值相同,否则 layer-list 居中合成时会露出一块方形色差;
+    亮/暗两档各出一张,由 drawable-night-* 限定符自动切换。
+    """
+    canvas = Image.new("RGBA", (canvas_px, canvas_px), (*bg, 255))
     mark = splash_mark(logo_px)
     canvas.alpha_composite(mark, ((canvas_px - logo_px) // 2, (canvas_px - logo_px) // 2))
     return canvas.convert("RGB")
@@ -153,15 +166,22 @@ def main() -> None:
     splash_mark(1024).save(AST / "splash-icon.png", optimize=True)
 
     for density, mult in SPLASH_MULT.items():
-        out_dir = AST / "splash" / f"drawable-{density}"
-        out_dir.mkdir(parents=True, exist_ok=True)
-        splash_drawable(round(SPLASH_CANVAS_DP * mult), round(SPLASH_LOGO_DP * mult)).save(
-            out_dir / "splashscreen_logo.png", optimize=True
+        light_dir = AST / "splash" / f"drawable-{density}"
+        dark_dir = AST / "splash" / f"drawable-night-{density}"
+        light_dir.mkdir(parents=True, exist_ok=True)
+        dark_dir.mkdir(parents=True, exist_ok=True)
+        canvas_px = round(SPLASH_CANVAS_DP * mult)
+        logo_px = round(SPLASH_LOGO_DP * mult)
+        splash_drawable(canvas_px, logo_px, SPLASH_BG["light"]).save(
+            light_dir / "splashscreen_logo.png", optimize=True
+        )
+        splash_drawable(canvas_px, logo_px, SPLASH_BG["dark"]).save(
+            dark_dir / "splashscreen_logo.png", optimize=True
         )
 
     print(
         "已生成 App 图标/开屏源资源:"
-        "assets/{icon,adaptive-icon,splash-icon}.png + assets/splash/drawable-*"
+        "assets/{icon,adaptive-icon,splash-icon}.png + assets/splash/drawable-{,-night-}*"
     )
     print(
         f"  开屏 logo {SPLASH_LOGO_DP}dp 宽 → 最大半径 "

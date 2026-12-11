@@ -13,7 +13,7 @@ import { Crown, Check, Loader2, Sparkles, Clock } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { useAnalytics } from '@/hooks/use-analytics'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { isPermanentVipDuration, MONETIZATION_PRODUCTS } from '@ihui/shared'
+import { isPermanentVipDuration, MONETIZATION_PRODUCTS, isRetiredCatalogOffer } from '@ihui/shared'
 import { Badge } from '@/components/data'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -155,8 +155,18 @@ export default function VipPage() {
       renewalDiscountBps: p.renewalDiscountBps,
     }))
   }, [])
-  const displayLevels = levels.length > 0 ? levels : fallbackLevels
-  const showingFallback = levels.length === 0 && displayLevels.length > 0
+  // 2026-12-11：后端已按 catalog 拦截下架档，前端再过滤一次 —— 生产 API 尚未部署新代码时，
+  // 售卖页也不会把三个已下架的残留档（创始 3 年 / 操盘手年 / 专业月付）摆出来。
+  // 判据与后端同源（@ihui/shared 的 isRetiredCatalogOffer），不在页面里另写一份规则。
+  const sellableLevels = React.useMemo(
+    () =>
+      levels.filter(
+        (l) => !isRetiredCatalogOffer({ price: l.price, durationDays: l.durationDays }),
+      ),
+    [levels],
+  )
+  const displayLevels = sellableLevels.length > 0 ? sellableLevels : fallbackLevels
+  const showingFallback = sellableLevels.length === 0 && displayLevels.length > 0
   // 只有真异常（接口报错 / 15 秒未返回）才提示降级，正常首屏不闪「加载失败」
   const fallbackDegraded = levelsError !== null || levelsSlow
   // 价格卡只摆三个主档（创作者月付 / 创作者年付 / 专业年付）。
@@ -164,7 +174,7 @@ export default function VipPage() {
   const cardLevels = displayLevels.filter(
     (l) => !l.levelName.includes('体验') && !l.levelName.includes('测试'),
   )
-  const triallevel = levels.find((l) => l.levelName.includes('体验'))
+  const triallevel = sellableLevels.find((l) => l.levelName.includes('体验'))
   const popularIdx = cardLevels.length > 1 ? Math.floor(cardLevels.length / 2) : 0
   const renewalDue = (renewalData?.reminders ?? []).find((row) => row.state === 'due_soon')
   const renewalOff = renewalDue
@@ -179,7 +189,7 @@ export default function VipPage() {
     (MONETIZATION_PRODUCTS.find((p) => p.id === 'free')?.limits?.dailyPoints as
       number | undefined) ?? 60,
   )
-  const cheapestPaidLevel = levels
+  const cheapestPaidLevel = sellableLevels
     .filter(
       (l) => l.levelValue >= 1 && !l.levelName.includes('体验') && !l.levelName.includes('测试'),
     )

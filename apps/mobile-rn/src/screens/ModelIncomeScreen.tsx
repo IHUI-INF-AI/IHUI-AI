@@ -14,6 +14,7 @@ import {
   type CommissionRecord,
   type DayMonthSummary,
 } from '@ihui/api-client'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import {
   ModelIncomeScreen as SharedModelIncomeScreen,
   type ModelIncomeItem,
@@ -50,63 +51,52 @@ export default function ModelIncomeScreen() {
   const [showWithdraw, setShowWithdraw] = useState(false)
   const [overview, setOverview] = useState<CommissionOverview | null>(null)
   const [dayMonth, setDayMonth] = useState<DayMonthSummary | null>(null)
-  const [records, setRecords] = useState<ModelIncomeItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [error, setError] = useState('')
-  const [page, setPage] = useState(1)
-  const [hasMore, setHasMore] = useState(false)
-  const [loadingMore, setLoadingMore] = useState(false)
+  const [summaryError, setSummaryError] = useState('')
 
-  const load = useCallback(async () => {
-    setError('')
-    try {
-      const [overviewRes, listRes, dayMonthRes] = await Promise.all([
-        getOverview(),
-        getCommissionList({ page: 1, pageSize: PAGE_SIZE }),
-        getDayMonthSummary(),
-      ])
-      let errMsg = ''
-      if (overviewRes.success) setOverview(overviewRes.data)
-      else errMsg = overviewRes.error || t('modelIncome.loadOverviewFailed')
-      if (listRes.success) {
-        setRecords(toItems(listRes.data.list))
-        setPage(1)
-        setHasMore(PAGE_SIZE < listRes.data.total)
-      } else {
-        errMsg = errMsg || listRes.error || t('modelIncome.loadListFailed')
+  /** 列表分页走统一 hook;总览与日月汇总不是分页数据,单独取 */
+  const fetchRecords = useCallback(
+    async ({ page, pageSize }: { page: number; pageSize: number }) => {
+      try {
+        const res = await getCommissionList({ page, pageSize })
+        if (!res.success) {
+          return { success: false as const, error: res.error || t('modelIncome.loadListFailed') }
+        }
+        return {
+          success: true as const,
+          data: { list: toItems(res.data.list), total: res.data.total },
+        }
+      } catch {
+        return { success: false as const, error: t('modelIncome.networkError') }
       }
+    },
+    [t],
+  )
+
+  const list = usePaginatedList<ModelIncomeItem>(fetchRecords, PAGE_SIZE, {
+    dedupeBy: (item) => item.id,
+  })
+
+  const loadSummary = useCallback(async () => {
+    try {
+      const [overviewRes, dayMonthRes] = await Promise.all([getOverview(), getDayMonthSummary()])
+      if (overviewRes.success) setOverview(overviewRes.data)
+      else setSummaryError(overviewRes.error || t('modelIncome.loadOverviewFailed'))
       if (dayMonthRes.success) setDayMonth(dayMonthRes.data)
-      if (errMsg) setError(errMsg)
     } catch {
-      setError(t('modelIncome.networkError'))
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
+      setSummaryError(t('modelIncome.networkError'))
     }
   }, [t])
 
   useEffect(() => {
-    void load()
-  }, [load])
+    void loadSummary()
+  }, [loadSummary])
 
-  const loadMore = useCallback(async () => {
-    if (loadingMore || !hasMore) return
-    setLoadingMore(true)
-    try {
-      const next = page + 1
-      const res = await getCommissionList({ page: next, pageSize: PAGE_SIZE })
-      if (res.success) {
-        setRecords((prev) => [...prev, ...toItems(res.data.list)])
-        setPage(next)
-        setHasMore(next * PAGE_SIZE < res.data.total)
-      }
-    } catch {
-      setError(t('modelIncome.networkError'))
-    } finally {
-      setLoadingMore(false)
-    }
-  }, [loadingMore, hasMore, page, t])
+  /** 下拉刷新要三样一起刷:只刷列表会让总览与日月额度停在旧值 */
+  const handleRefresh = useCallback(() => {
+    setSummaryError('')
+    list.refresh()
+    void loadSummary()
+  }, [list, loadSummary])
 
   const summary: ModelIncomeSummary | null =
     overview || dayMonth
@@ -122,29 +112,24 @@ export default function ModelIncomeScreen() {
   return (
     <SharedModelIncomeScreen
       t={t}
-      items={records}
+      items={list.items}
       summary={summary}
-      loading={loading}
-      refreshing={refreshing}
-      error={error}
+      loading={list.loading}
+      refreshing={list.refreshing}
+      error={list.error || summaryError}
       activeTab={tab}
       onSelectTab={setTab}
-      onRefresh={() => {
-        setRefreshing(true)
-        void load()
-      }}
+      onRefresh={handleRefresh}
       showWithdrawModal={showWithdraw}
       onOpenWithdraw={() => setShowWithdraw(true)}
       onCloseWithdraw={() => setShowWithdraw(false)}
       onConfirmWithdraw={() => setShowWithdraw(false)}
       withdrawDisabled={(overview?.availableCommission ?? 0) <= 0}
-      loadingMore={loadingMore}
-      hasMore={hasMore}
-      onLoadMore={loadMore}
+      loadingMore={list.loadingMore}
+      hasMore={list.hasMore}
+      onLoadMore={list.loadMore}
       onBack={() => navigation.goBack()}
-      onRetry={() => {
-        void load()
-      }}
+      onRetry={handleRefresh}
       colorScheme={resolvedTheme}
     />
   )

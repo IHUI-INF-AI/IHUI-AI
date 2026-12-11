@@ -15,7 +15,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, ExternalLink, Loader2 } from 'lucide-react'
-import { Button, Card, CardContent, Input } from '@ihui/ui-react'
+import { Button, Card, CardContent, Input, SelectableChip } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
@@ -599,36 +599,28 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
               <div className="space-y-2 rounded-md border border-input bg-background p-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-muted-foreground">{t('history.confirmWhen')}</span>
-                  <button
-                    type="button"
-                    aria-pressed={confirmMode === 'now'}
+                  <SelectableChip
+                    size="sm"
+                    className="px-2 py-1"
+                    selected={confirmMode === 'now'}
                     onClick={() => {
                       setConfirmMode('now')
                       setConfirmError(null)
                     }}
-                    className={
-                      confirmMode === 'now'
-                        ? 'rounded-md border border-stroke-selected bg-primary/10 px-2 py-1 text-primary'
-                        : 'rounded-md border px-2 py-1 text-muted-foreground hover:bg-muted/40'
-                    }
                   >
                     {t('history.confirmNow')}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={confirmMode === 'later'}
+                  </SelectableChip>
+                  <SelectableChip
+                    size="sm"
+                    className="px-2 py-1"
+                    selected={confirmMode === 'later'}
                     onClick={() => {
                       setConfirmMode('later')
                       setConfirmError(null)
                     }}
-                    className={
-                      confirmMode === 'later'
-                        ? 'rounded-md border border-stroke-selected bg-primary/10 px-2 py-1 text-primary'
-                        : 'rounded-md border px-2 py-1 text-muted-foreground hover:bg-muted/40'
-                    }
                   >
                     {t('history.confirmLater')}
-                  </button>
+                  </SelectableChip>
                   {confirmMode === 'later' && (
                     <label className="flex flex-wrap items-center gap-2">
                       <span className="text-muted-foreground">{t('history.confirmAt')}</span>
