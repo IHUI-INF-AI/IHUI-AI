@@ -16,8 +16,8 @@ import { useI18n } from '../i18n'
  * (2026-08-16 定案:移动端配色 = web 端统一 token,禁 purple/indigo)。
  * 类型零 any;圆角守门;无分割线;复用 design-tokens。
  */
-import { Image, StyleSheet, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { StyleSheet, Text, View } from 'react-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 
 import { rnRadius, rnSpacing } from '@ihui/design-tokens'
@@ -73,7 +73,7 @@ export default function IntelligentAssistant({
   return (
     <View style={styles.container}>
       {robotImage ? (
-        <Image
+        <AppImage
           source={{ uri: robotImage }}
           style={styles.floatingDecoration}
           resizeMode="contain"

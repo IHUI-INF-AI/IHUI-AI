@@ -38,7 +38,6 @@ import { useAudioPlayer } from '@/platform/audio'
 import * as DocumentPicker from '@/platform/document-picker'
 import { File, Paths } from '@/platform/fs'
 import {
-  Image,
   Keyboard,
   KeyboardAvoidingView,
   Linking,
@@ -319,7 +318,7 @@ import {
   RN_FONT_FAMILIES,
 } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { AppImage, Loading, Tappable } from '@ihui/ui-native'
 import { useHostPorts } from '../host/use-host-ports'
 
 // ── 类型定义(强类型,禁用 any) ──
@@ -4741,7 +4740,7 @@ export function ChatScreen() {
         <View style={styles.imagePreviewOverlay}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setPreviewImageUrl(null)} />
           {previewImageUrl ? (
-            <Image
+            <AppImage
               source={{ uri: previewImageUrl }}
               style={styles.imagePreviewFull}
               resizeMode="contain"

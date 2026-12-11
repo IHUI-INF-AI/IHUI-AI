@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Package, Wallet } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type {
@@ -33,7 +33,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
-import { AppModal, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, AppModal, Tappable, Refreshable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 export type {
@@ -128,7 +128,7 @@ export function DistributionScreen({
               <View style={styles.functionBlockIcon}>
                 {block.iconNode ??
                   (block.iconUrl ? (
-                    <Image
+                    <AppImage
                       source={{ uri: block.iconUrl }}
                       style={styles.functionBlockIconImg}
                       resizeMode="contain"
@@ -174,7 +174,7 @@ export function DistributionScreen({
             <View style={styles.overviewCard}>
               <View style={styles.overviewAvatar}>
                 {overviewCard.avatar ? (
-                  <Image source={{ uri: overviewCard.avatar }} style={styles.overviewAvatarImg} />
+                  <AppImage source={{ uri: overviewCard.avatar }} style={styles.overviewAvatarImg} />
                 ) : (
                   <Text style={styles.overviewAvatarText}>{overviewInitial}</Text>
                 )}
@@ -374,7 +374,7 @@ export function DistributionScreen({
                 {qrSheet.qrNode ? (
                   qrSheet.qrNode
                 ) : qrSheet.imageUrl ? (
-                  <Image
+                  <AppImage
                     source={{ uri: qrSheet.imageUrl }}
                     style={styles.qrImage}
                     resizeMode="contain"

@@ -141,7 +141,7 @@ import {
 } from './profileContentTypes'
 import { rpx } from '../utils/rpx'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 
 type ProfileStackNav = NativeStackNavigationProp<MainStackParamList, 'ProfileMain'>
 type RootNav = NativeStackNavigationProp<RootStackParamList>
@@ -1149,7 +1149,7 @@ function EditProfileModal({
               accessibilityLabel={t('profileEdit.avatarModalTitle')}
             >
               {user.avatar ? (
-                <Image source={{ uri: user.avatar }} style={styles.editProfileAvatar} />
+                <AppImage source={{ uri: user.avatar }} style={styles.editProfileAvatar} />
               ) : (
                 // 无头像时 initials 兜底(与 UserInfoCard/PersonalInformationCard 同型;
                 // 原 DEFAULT_AVATAR_URL 指向已失效的 file.aizhs.top,2026-10-21 摘除)
@@ -1688,7 +1688,7 @@ function ImageTabContent({ list, onPreview }: ImageTabProps): React.JSX.Element 
                   accessibilityRole="imagebutton"
                   accessibilityLabel={t('chat.imagePreviewA11y')}
                 >
-                  <Image source={{ uri: url }} style={styles.imageColumnImg} resizeMode="cover" />
+                  <AppImage source={{ uri: url }} style={styles.imageColumnImg} resizeMode="cover" />
                 </Tappable>
               ))}
             </View>
@@ -1751,7 +1751,7 @@ function VideoTabContent({ list, onPlay }: VideoTabProps): React.JSX.Element {
                 accessibilityLabel={t('player.play')}
               >
                 {posterUrl ? (
-                  <Image
+                  <AppImage
                     source={{ uri: posterUrl }}
                     style={{ width: w, height: h, borderRadius: rnRadius.lg }}
                     resizeMode="cover"
@@ -1987,7 +1987,7 @@ function ImagePreviewModal({
             contentContainerStyle={styles.previewListContent}
             renderItem={({ item }) => (
               <View style={[styles.previewItem, { width: screenWidth, height: screenHeight }]}>
-                <Image source={{ uri: item }} style={styles.previewImage} resizeMode="contain" />
+                <AppImage source={{ uri: item }} style={styles.previewImage} resizeMode="contain" />
               </View>
             )}
           />

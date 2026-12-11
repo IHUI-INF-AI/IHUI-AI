@@ -69,7 +69,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 export type CommunityHomeLabelKey =
   | 'title'
   | 'subtitle'
@@ -178,7 +178,7 @@ function AvatarDot({
 }) {
   const tk = getTokens(colorScheme)
   if (agent.avatar) {
-    return <Image source={{ uri: agent.avatar }} style={styles.avatar} />
+    return <AppImage source={{ uri: agent.avatar }} style={styles.avatar} />
   }
   return (
     <View
@@ -625,7 +625,7 @@ export function CommunityHomeScreen({
                     />
                   ) : null}
                   {hasImage ? (
-                    <Image
+                    <AppImage
                       source={{ uri: BANNER_MASK_URI }}
                       style={styles.bannerMask}
                       resizeMode="stretch"
@@ -827,7 +827,7 @@ export function CommunityHomeScreen({
               >
                 <View style={[styles.cardCover, { backgroundColor: surface.muted }]}>
                   {a.cover ? (
-                    <Image
+                    <AppImage
                       source={{ uri: a.cover }}
                       style={styles.cardCoverImg}
                       resizeMode="cover"
@@ -835,7 +835,7 @@ export function CommunityHomeScreen({
                   ) : (
                     <View style={[styles.cardCoverImg, styles.cardCoverFallback]}>
                       {a.avatar ? (
-                        <Image source={{ uri: a.avatar }} style={styles.cardAvatarLarge} />
+                        <AppImage source={{ uri: a.avatar }} style={styles.cardAvatarLarge} />
                       ) : (
                         <View style={[styles.cardInitial, { backgroundColor: surface.card }]}>
                           <Text

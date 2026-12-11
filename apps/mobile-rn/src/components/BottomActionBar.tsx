@@ -23,7 +23,6 @@ import { useEffect, useRef } from 'react'
 import { tokens, currentRnTheme } from '../theme/active-tokens'
 import {
   Animated,
-  Image,
   StyleSheet,
   Text,
   View,
@@ -81,7 +80,7 @@ import {
 // O02 票④(2026-10-31 接线):发送方块控件走共享核心 BottomActionBarControl —— 方块边长唯一源
 // 在核心(boxPx),本壳只供视觉(底色/圆角/禁用态)与 RN 原语注入;与小程序壳同一份核心。
 import { BottomActionBarControl, type BottomActionBarPlatform } from '@ihui/shared/ui'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { AppImage, Loading, Tappable } from '@ihui/ui-native'
 
 // ── 兼容旧 API:简单按钮列表 ──
 
@@ -607,7 +606,7 @@ function ChatInputBar(props: BottomActionBarProps) {
         <View style={styles.imageRow}>
           {images.map((uri, index) => (
             <View key={`img-${index}-${uri}`} style={styles.imagePreview}>
-              <Image source={{ uri }} style={styles.imagePreviewImg} resizeMode="cover" />
+              <AppImage source={{ uri }} style={styles.imagePreviewImg} resizeMode="cover" />
               {onRemoveImage !== undefined ? (
                 <Tappable
                   style={styles.imageRemoveBtn}

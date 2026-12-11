@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
-import { FlatList, Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -34,7 +34,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { Loading, AppModal, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Loading, AppModal, Tappable, Refreshable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 export type {
@@ -288,11 +288,7 @@ export function TeamScreen({
 
       {/* 日期弹层(RN 风格底部面板;选项由宿主注入,不 import 平台 Picker) */}
       {sortBar && dateSheetOpen ? (
-        <AppModal
-          visible
-          variant="fade"
-          onRequestClose={() => setDateSheetOpen(false)}
-        >
+        <AppModal visible variant="fade" onRequestClose={() => setDateSheetOpen(false)}>
           <View
             style={styles.modalRoot}
             accessibilityViewIsModal
@@ -414,7 +410,7 @@ export function TeamScreen({
                   </View>
                 ) : null}
                 {item.avatar ? (
-                  <Image source={{ uri: item.avatar }} style={styles.avatarImg} />
+                  <AppImage source={{ uri: item.avatar }} style={styles.avatarImg} />
                 ) : (
                   <Text style={styles.avatarInitial}>{initials(item.nickname)}</Text>
                 )}
@@ -644,7 +640,7 @@ function TreeNodeRow({
         >
           <View style={styles.treeAvatar}>
             {node.avatar ? (
-              <Image source={{ uri: node.avatar }} style={styles.treeAvatarImg} />
+              <AppImage source={{ uri: node.avatar }} style={styles.treeAvatarImg} />
             ) : (
               <Text style={styles.treeAvatarInitial}>{initials(displayName)}</Text>
             )}

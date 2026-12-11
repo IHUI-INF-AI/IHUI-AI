@@ -5,13 +5,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  Image,
-} from 'react-native'
+import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { History, Trash2 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { HistoryItem, HistoryScreenProps, HistoryTargetType } from '../../types'
@@ -19,7 +13,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 /**
  * 浏览历史共享屏 — props 注入式跨端组件
  *
@@ -131,7 +125,7 @@ export function HistoryScreen({
                   colorScheme={colorScheme}
                 >
                   {item.thumbnail ? (
-                    <Image
+                    <AppImage
                       source={{ uri: item.thumbnail }}
                       style={styles.cardThumb}
                       resizeMode="cover"

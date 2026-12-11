@@ -16,7 +16,6 @@
  */
 import { type ComponentType, type ReactNode } from 'react'
 import {
-  Image,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -25,7 +24,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { FONT_WEIGHTS, rnCssColor } from '@ihui/design-tokens'
 import { Menu, MessageCircle, Search, X } from 'lucide-react-native'
@@ -423,7 +422,7 @@ function NavBarActionButton({ action, showLabel = true }: NavBarActionButtonProp
     if (typeof action.icon === 'string') {
       if (isImageUrl(action.icon)) {
         return (
-          <Image source={{ uri: action.icon }} style={styles.actionImage} resizeMode="contain" />
+          <AppImage source={{ uri: action.icon }} style={styles.actionImage} resizeMode="contain" />
         )
       }
       return (

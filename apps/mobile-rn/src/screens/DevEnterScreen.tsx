@@ -21,7 +21,15 @@
  * AgentStatus 枚举 draft/pending/published/rejected/offline 与 Uniapp headTypes/tabbarList 一一对应)
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { FlatList, Image, StyleSheet, Text, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
+import {
+  FlatList,
+  StyleSheet,
+  Text,
+  View,
+  type ImageStyle,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { appAlert } from '../components/BottomPops'
 import { getAgents, fetchApi, type Agent, type AgentStatus } from '@ihui/api-client'
@@ -47,7 +55,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -201,7 +209,7 @@ export default function DevEnterScreen() {
           <View style={styles.cardTop}>
             <View style={styles.avatarWrap}>
               {item.avatar ? (
-                <Image source={{ uri: item.avatar }} style={styles.avatar} resizeMode="cover" />
+                <AppImage source={{ uri: item.avatar }} style={styles.avatar} resizeMode="cover" />
               ) : (
                 <View style={[styles.avatar, styles.avatarFallback]}>
                   <Text style={styles.avatarFallbackText}>{item.name.slice(0, 1)}</Text>
@@ -334,7 +342,12 @@ export default function DevEnterScreen() {
       />
 
       {/* 下架确认弹窗(对齐 Uniapp prompt_dialog:是否确定下架此智能体) */}
-      <AppModal visible={offlineTarget !== null} variant="fade" statusBarTranslucent={false} onRequestClose={() => setOfflineTarget(null)}>
+      <AppModal
+        visible={offlineTarget !== null}
+        variant="fade"
+        statusBarTranslucent={false}
+        onRequestClose={() => setOfflineTarget(null)}
+      >
         <View style={styles.mask}>
           <View style={styles.promptDialog}>
             <Text style={styles.promptContent}>{t('devEnter.offlineConfirmBody')}</Text>

@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import {
   View,
   Text,
-  Image,
   FlatList,
   Pressable,
   StyleSheet,
@@ -23,7 +22,7 @@ import { BannerCarousel } from '../_shared/BannerCarousel'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 /** MoreCourseScreen props re-export(单一来源 @ihui/types) */
@@ -120,7 +119,7 @@ export function MoreCourseScreen({
     const body = (
       <View style={styles.planetRow}>
         {item.cover ? (
-          <Image source={{ uri: item.cover }} style={styles.planetCover} resizeMode="cover" />
+          <AppImage source={{ uri: item.cover }} style={styles.planetCover} resizeMode="cover" />
         ) : (
           <View style={[styles.planetCover, styles.planetCoverFallback]}>
             <BookOpen size={20} color={tk.text.medium} />
@@ -172,12 +171,7 @@ export function MoreCourseScreen({
           keyExtractor={(item) => String(item.id)}
           renderItem={renderCard}
           contentContainerStyle={styles.listContent}
-          refreshControl={
-            <Refreshable
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-            />
-          }
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           onEndReached={onEndReached}
           onEndReachedThreshold={0.3}
           ListHeaderComponent={

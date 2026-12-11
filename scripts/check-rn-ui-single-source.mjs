@@ -160,6 +160,18 @@ const RULES = [
     count: countBareRefresh,
     fix: '下拉刷新用 @ihui/ui-native 的 Refreshable(refreshing / onRefresh 即可,颜色随主题);品牌色特例写行内留痕 refresh-exempt',
   },
+  {
+    id: 'R9',
+    label: '远程图无失败兜底(<Image source={{uri}})',
+    // 2026-12-11 立:三根面 <Image> 186 处,其中 129 处是远程图且**一处 onError 都没写** ——
+    // 弱网/图床 404 时这些位置全是白洞(头像空白、封面空白、聊天图空白),用户分不清
+    // "没图"和"网断了";已有兜底的 3 处各写各的,同一个"图挂了"三种表现。
+    // 唯一出口 @ihui/ui-native 的 AppImage:失败换同尺寸 surface.muted 占位块,不跳布局。
+    // 不算的三种:本地 require(不会失败)、已经写 onError 的调用方(自己要画失败态)、
+    // 行内留痕 `image-exempt: 原因`(组件本体 app-image.tsx 自带 onError,不在射程内)。
+    count: countBareRemoteImage,
+    fix: '远程图用 @ihui/ui-native 的 AppImage(与 <Image> 用法一致,失败自动换同尺寸占位块);本地资源与自带 onError 的保持原样',
+  },
 ]
 
 /**
@@ -341,6 +353,63 @@ function countBareModal(text) {
     let mark = -1
     for (let j = i; j >= Math.max(0, i - 8); j--) {
       if (/modal-exempt:/.test(lines[j]) && !used.has(j)) {
+        mark = j
+        break
+      }
+    }
+    if (mark >= 0) {
+      used.add(mark)
+      continue
+    }
+    n += 1
+  }
+  return n
+}
+
+/** 从 idx(指向 '<')起找标签结束的 '>',按引号与花括号配平(与迁移脚本同构) */
+function tagEndOfIn(src, idx) {
+  let i = idx + 1
+  let depth = 0
+  let quote = null
+  while (i < src.length) {
+    const c = src[i]
+    if (quote) {
+      if (c === quote && src[i - 1] !== '\\') quote = null
+    } else if (c === '"' || c === "'" || c === '`') quote = c
+    else if (c === '{') depth++
+    else if (c === '}') depth--
+    else if (c === '>' && depth === 0) break
+    i++
+  }
+  return i
+}
+
+/**
+ * R9 专用计数:远程图(<Image source={{ uri }}>)没有失败兜底。
+ * 本地 require 不会失败、自带 onError 的调用方要自己画失败态 —— 这两类不算;
+ * 标签上方 8 行内写 `image-exempt: 原因` 留痕放行;注释里的示例标签不算(等长剥注释后定位)。
+ */
+function countBareRemoteImage(text) {
+  const mask = stripAllCommentsKeepLen(text)
+  const rawLines = text.split('\n')
+  const used = new Set()
+  let n = 0
+  let i = 0
+  while ((i = mask.indexOf('<Image', i)) >= 0) {
+    const after = mask[i + 6]
+    if (after && /[A-Za-z0-9_]/.test(after)) {
+      i += 6
+      continue
+    }
+    const end = tagEndOfIn(mask, i)
+    const tag = mask.slice(i, end + 1)
+    const lineIdx = mask.slice(0, i).split('\n').length - 1
+    i = end + 1
+    if (!/\buri\s*:|source=\{\{\s*uri\s*[,}]/.test(tag)) continue
+    if (/onError/.test(tag)) continue
+    let mark = -1
+    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
+      if (/image-exempt:/.test(rawLines[j]) && !used.has(j)) {
         mark = j
         break
       }
@@ -768,6 +837,13 @@ function selfTest() {
       want: 1,
     },
     { text: '/**\n * 示例:<RefreshControl refreshing={r} />\n */\n<View />', id: 'R8', want: 0 },
+    // R9 远程图兜底:裸远程图该拦 / 自带 onError 放行 / 本地 require 不算 / 注释不算 / 留痕放行
+    { text: '<Image source={{ uri: u }} style={s} />', id: 'R9', want: 1 },
+    { text: '<Image source={{ uri: u }} onError={f} style={s} />', id: 'R9', want: 0 },
+    { text: "<Image source={require('./a.png')} style={s} />", id: 'R9', want: 0 },
+    { text: '/**\n * 旧实现塞 <Image source={{ uri }}>\n */\n<View />', id: 'R9', want: 0 },
+    { text: '<Image\n  source={{ uri: u }}\n  style={s}\n/>', id: 'R9', want: 1 },
+    { text: '{/* image-exempt: 首屏品牌大图自带静态兜底 */}\n<Image source={{ uri: u }} />', id: 'R9', want: 0 },
   ]
   let bad = 0
   for (const c of cases) {

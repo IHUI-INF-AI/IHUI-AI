@@ -4,7 +4,6 @@
 
 import { useMemo } from 'react'
 import {
-  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -27,6 +26,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
+import { AppImage } from '@ihui/ui-native'
 export type { LecturerProfileScreenProps, LiveLecturerChannelItem }
 
 /** 详情页头像边长(web `h-20 w-20`) */
@@ -110,7 +110,7 @@ export function LecturerProfileScreen({
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.profileCard}>
           {lecturer.avatar ? (
-            <Image source={{ uri: lecturer.avatar }} style={styles.profileAvatar} />
+            <AppImage source={{ uri: lecturer.avatar }} style={styles.profileAvatar} />
           ) : (
             <View style={[styles.profileAvatar, styles.avatarFallback]}>
               <Text style={styles.avatarFallbackText}>{lecturer.name.slice(0, 1)}</Text>
@@ -175,7 +175,7 @@ function ChannelCard({
     <PressableCard style={styles.channelCard} onPress={onPress} colorScheme={colorScheme}>
       <View style={styles.coverWrap}>
         {channel.coverImage ? (
-          <Image source={{ uri: channel.coverImage }} style={styles.cover} resizeMode="cover" />
+          <AppImage source={{ uri: channel.coverImage }} style={styles.cover} resizeMode="cover" />
         ) : (
           <View style={[styles.cover, styles.coverPlaceholder]}>
             <PlayCircle size={32} color={tk.text.secondary} strokeWidth={1.5} />

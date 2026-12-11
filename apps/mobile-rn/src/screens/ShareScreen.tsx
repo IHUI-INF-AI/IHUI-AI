@@ -27,7 +27,6 @@ import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnControlHeight } from '@i
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  Image,
  
   ScrollView,
   Share,
@@ -66,7 +65,7 @@ import { rpx } from '../utils/rpx'
 import { FREE_RESOURCE_URL } from '../constants/links'
 import { NavChrome } from '../components/NavChrome'
 import { buildSharePayload } from './share-payload'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { AppImage, Loading, Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -351,7 +350,7 @@ export function ShareScreen() {
               <Text style={styles.sectionTitle}>{tStatic('uiText.shareMaterial')}</Text>
               {imageUri ? (
                 <View style={styles.previewWrap}>
-                  <Image source={{ uri: imageUri }} style={styles.preview} resizeMode="cover" />
+                  <AppImage source={{ uri: imageUri }} style={styles.preview} resizeMode="cover" />
                   {/* 守门 131 改型:absolute 定位盒(position/top/right/24×24)是外层槽位,
                       底色圆角等可视档进满尺寸内层 face,pressed 淡出仍覆盖整颗圆钮。 */}
                   <Tappable

@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import { Clock, Star } from 'lucide-react-native'
 import {
   FlatList,
-  Image,
   StyleSheet,
   Text,
   View,
@@ -21,7 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 /** 收藏/历史列表行 — 由 wrapper 从 GET /api/ai-world/{favorites|history} 的 list 行映射 */
 export interface AiWorldCollectionRow {
   id: string
@@ -144,12 +143,7 @@ export function AiWorldCollectionScreen({
         data={items}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
-        refreshControl={
-          <Refreshable
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-          />
-        }
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         ListHeaderComponent={
           <View style={styles.hero}>
             <View style={styles.heroTitleRow}>
@@ -167,7 +161,7 @@ export function AiWorldCollectionScreen({
             onPress={() => onPressItem(item.id)}
           >
             {item.coverImage ? (
-              <Image source={{ uri: item.coverImage }} style={styles.rowCover} />
+              <AppImage source={{ uri: item.coverImage }} style={styles.rowCover} />
             ) : (
               <View style={styles.rowCoverFallback}>
                 <Icon size={18} color={tk.text.secondary} strokeWidth={2} />

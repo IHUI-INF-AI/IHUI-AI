@@ -23,10 +23,10 @@
  * 系统字体,无 any,精确类型。
  */
 import { tokens } from '../theme/active-tokens'
-import { FlatList, Image, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import type { ListRenderItem } from 'react-native'
 
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 
@@ -123,7 +123,7 @@ function RankChange({
   return (
     <View style={styles.rankChange}>
       {icon ? (
-        <Image source={{ uri: icon }} style={styles.rankChangeIcon} />
+        <AppImage source={{ uri: icon }} style={styles.rankChangeIcon} />
       ) : (
         <Text style={[styles.rankChangeArrow, { color }]}>{flat ? '—' : up ? '↑' : '↓'}</Text>
       )}
@@ -164,7 +164,7 @@ function Row({
 
       {/* 图标(原版 field1)或首字符头像 */}
       {item.field1 ? (
-        <Image source={{ uri: item.field1 }} style={styles.avatar} resizeMode="cover" />
+        <AppImage source={{ uri: item.field1 }} style={styles.avatar} resizeMode="cover" />
       ) : (
         <View style={[styles.avatar, styles.avatarPlaceholder]}>
           <Text style={styles.avatarText}>{initial}</Text>

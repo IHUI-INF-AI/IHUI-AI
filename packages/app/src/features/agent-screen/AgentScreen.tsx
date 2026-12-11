@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
-import { FlatList, Image, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentScreenProps, AgentScreenItem } from '../../types'
 
@@ -23,7 +23,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { detectAgentCategory } from '@ihui/shared/social/agent-filter'
 import { Bot } from 'lucide-react-native'
 
-import { Refreshable } from '@ihui/ui-native'
+import { AppImage, Refreshable } from '@ihui/ui-native'
 /** Agent 列表共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentScreenProps, AgentScreenItem }
 
@@ -191,7 +191,7 @@ export function AgentScreen({
       style={styles.card}
     >
       {item.avatar ? (
-        <Image source={{ uri: item.avatar }} style={styles.avatar} resizeMode="cover" />
+        <AppImage source={{ uri: item.avatar }} style={styles.avatar} resizeMode="cover" />
       ) : (
         <View style={styles.avatarFallback}>
           <Text style={styles.avatarText}>{getInitial(item.name)}</Text>
@@ -266,11 +266,13 @@ export function AgentScreen({
         contentContainerStyle={{ padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-        ListEmptyComponent={<EmptyState
-              icon={<Bot size={22} color={getTokens(colorScheme).text.medium} />}
-              title={t('common.empty')}
-              colorScheme={colorScheme}
-            />}
+        ListEmptyComponent={
+          <EmptyState
+            icon={<Bot size={22} color={getTokens(colorScheme).text.medium} />}
+            title={t('common.empty')}
+            colorScheme={colorScheme}
+          />
+        }
         renderItem={({ item }) => renderCard(item)}
       />
     </GlassPage>

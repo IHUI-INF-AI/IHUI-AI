@@ -14,7 +14,6 @@ import { usePublishShareIntent } from '@ihui/shared/share'
 
 import { useMemo } from 'react'
 import {
-  Image,
   Pressable,
   ScrollView,
   Text,
@@ -37,7 +36,7 @@ import type {
   ProgressOverview,
 } from '@ihui/types'
 import { ChevronLeft, BarChart3, BookOpen, PenLine, Smartphone, Users } from 'lucide-react-native'
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 /** 课程分类(对齐 Uniapp learn.vue) */
 export interface CourseCategory {
   id: string
@@ -160,7 +159,7 @@ export function CourseTabScreen({
                   >
                     <View style={styles.pathCover}>
                       {path.coverImage ? (
-                        <Image
+                        <AppImage
                           source={{ uri: path.coverImage }}
                           style={styles.pathCoverImage}
                           resizeMode="cover"
@@ -271,7 +270,7 @@ export function CourseTabScreen({
                   {({ pressed }) => (
                     <View style={[styles.courseCard, pressed ? styles.courseCardPressed : null]}>
                       {c.cover ? (
-                        <Image
+                        <AppImage
                           source={{ uri: c.cover }}
                           style={styles.courseImage}
                           resizeMode="cover"

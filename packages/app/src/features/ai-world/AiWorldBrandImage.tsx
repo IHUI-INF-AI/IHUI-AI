@@ -5,8 +5,9 @@
 // 品牌图标统一渲染:SVG 走 react-native-svg 的 SvgUri(Android 原生 Image 不解码 SVG),
 // PNG/JPG/WEBP 仍走 Image;调用方负责把相对路径解析成绝对 URL。
 
-import { Image, type ImageStyle, type StyleProp } from 'react-native'
+import { type ImageStyle, type StyleProp } from 'react-native'
 
+import { AppImage } from '@ihui/ui-native'
 // 平台分叉(Metro 优先 .native.tsx):
 // - 原生端 = AiWorldBrandImage.native.tsx,用 react-native-svg 的 SvgUri 绘制;
 // - web 端 = 本文件,浏览器原生解码 SVG,只走 Image。
@@ -21,6 +22,6 @@ interface AiWorldBrandImageProps {
 
 export function AiWorldBrandImage({ uri, style, resizeMode = 'contain' }: AiWorldBrandImageProps) {
   if (!uri) return null
-  return <Image source={{ uri }} style={style} resizeMode={resizeMode} />
+  return <AppImage source={{ uri }} style={style} resizeMode={resizeMode} />
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

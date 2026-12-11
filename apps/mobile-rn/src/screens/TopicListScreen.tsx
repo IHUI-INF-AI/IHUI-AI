@@ -16,15 +16,13 @@
 import { useCallback, useMemo, useState } from 'react'
 import {
   FlatList,
-  Image,
- 
   StyleSheet,
   Text,
   View,
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Hash, Search } from 'lucide-react-native'
@@ -153,7 +151,7 @@ export function TopicListScreen() {
       {({ pressed }) => (
         <View style={[styles.card, pressed ? styles.cardPressed : null]}>
           {topicCover(item) ? (
-            <Image source={{ uri: topicCover(item) as string }} style={styles.cover} />
+            <AppImage source={{ uri: topicCover(item) as string }} style={styles.cover} />
           ) : (
             <View style={[styles.cover, styles.coverFallback]}>
               <Text style={styles.coverHash}>{'#'}</Text>
@@ -197,12 +195,7 @@ export function TopicListScreen() {
         contentContainerStyle={styles.listContent}
         onEndReached={loadMore}
         onEndReachedThreshold={0.2}
-        refreshControl={
-          <Refreshable
-            refreshing={refreshing}
-            onRefresh={refresh}
-          />
-        }
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={refresh} />}
         ListHeaderComponent={
           <View>
             <View style={styles.searchWrap}>
@@ -223,7 +216,6 @@ export function TopicListScreen() {
               selectedId={activeTab}
               onSelect={(id) => setActiveTab(id as TabKey)}
               colorScheme={resolvedTheme}
-
 
               style={styles.tabRow}
             />

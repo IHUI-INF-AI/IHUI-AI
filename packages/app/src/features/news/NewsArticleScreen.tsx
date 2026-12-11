@@ -4,7 +4,6 @@
 
 import { useMemo } from 'react'
 import {
-  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -21,6 +20,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { htmlToParagraphs } from '../agreement/agreement-type'
 import { GlassPage } from '../../components/GlassPage'
 
+import { AppImage } from '@ihui/ui-native'
 export type { NewsArticleItem, NewsArticleScreenProps }
 
 /**
@@ -182,7 +182,7 @@ export function NewsArticleScreen({
         ) : null}
 
         {article.coverImage ? (
-          <Image source={{ uri: article.coverImage }} style={styles.cover} resizeMode="cover" />
+          <AppImage source={{ uri: article.coverImage }} style={styles.cover} resizeMode="cover" />
         ) : null}
 
         <View style={styles.contentCard}>

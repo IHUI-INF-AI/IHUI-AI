@@ -3,13 +3,13 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState, type ReactNode } from 'react'
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { Bot, ChevronDown, ChevronRight, Play } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 export type ShareLandingState = 'loading' | 'error' | 'ready'
@@ -138,7 +138,7 @@ export function ShareLandingScreen({
           <View style={styles.card}>
             <View style={styles.modelRow}>
               {content.modelIcon ? (
-                <Image source={{ uri: content.modelIcon }} style={styles.modelIcon} />
+                <AppImage source={{ uri: content.modelIcon }} style={styles.modelIcon} />
               ) : (
                 <View style={[styles.modelIcon, styles.modelIconFallback]}>
                   <Bot size={18} color={tk.text.secondary} />
@@ -164,7 +164,7 @@ export function ShareLandingScreen({
             {content.userName ? (
               <View style={styles.authorRow}>
                 {content.userAvatar ? (
-                  <Image source={{ uri: content.userAvatar }} style={styles.avatar} />
+                  <AppImage source={{ uri: content.userAvatar }} style={styles.avatar} />
                 ) : null}
                 <Text style={styles.meta} numberOfLines={1}>
                   {content.userName}
@@ -216,7 +216,7 @@ export function ShareLandingScreen({
                     accessibilityRole="imagebutton"
                     accessibilityLabel={t('chat.imagePreviewA11y')}
                   >
-                    <Image source={{ uri: url }} style={styles.gridImage} />
+                    <AppImage source={{ uri: url }} style={styles.gridImage} />
                   </Tappable>
                 ))}
               </View>
@@ -250,7 +250,7 @@ export function ShareLandingScreen({
             {lists.map((item, index) => (
               <View key={`${item.type}-${index}`} style={styles.listItem}>
                 {item.type === 'image' ? (
-                  <Image source={{ uri: item.content }} style={styles.listImage} />
+                  <AppImage source={{ uri: item.content }} style={styles.listImage} />
                 ) : item.type === 'video' ? (
                   renderVideo ? (
                     renderVideo({ url: item.content })
@@ -305,7 +305,7 @@ function FallbackVideo({
   return (
     <View style={[fallbackMediaStyles.video, { backgroundColor: tk.surface.muted }]}>
       {video.cover ? (
-        <Image source={{ uri: video.cover }} style={fallbackMediaStyles.cover} resizeMode="cover" />
+        <AppImage source={{ uri: video.cover }} style={fallbackMediaStyles.cover} resizeMode="cover" />
       ) : null}
       <Play size={24} color={tk.text.primary} />
     </View>

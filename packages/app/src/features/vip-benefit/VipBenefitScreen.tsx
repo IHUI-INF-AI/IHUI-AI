@@ -12,7 +12,7 @@ import {
 } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Check, ChevronUp, Gem, Radio, Star } from 'lucide-react-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppIcon } from '@ihui/types'
@@ -22,7 +22,7 @@ import { VipMatrix } from '../vip-compare/VipMatrix'
 import { TIERS } from './vip-benefit-tier-catalog'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 /** VIP 金色主题(与 VipScreen 同值) */
 const VIP_GOLD = baseTokens.vip.gold
 
@@ -127,7 +127,7 @@ export function VipBenefitScreen({
             items.map((item) => (
               <View key={item.id} style={styles.card}>
                 {item.iconUri ? (
-                  <Image
+                  <AppImage
                     source={{ uri: item.iconUri }}
                     style={styles.cardIconImage}
                     resizeMode="contain"

@@ -4,7 +4,7 @@
 
 import type { ReactNode } from 'react'
 import { useMemo, useState } from 'react'
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Package, ShoppingCart } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import {
@@ -16,7 +16,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { Loading, AppModal, Tappable } from '@ihui/ui-native'
+import { AppImage, Loading, AppModal, Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -164,7 +164,7 @@ export function EduShopScreen({
                 {courses.map((c) => (
                   <View key={c.id} style={[styles.card, cols > 1 && styles.gridCard]}>
                     {c.coverImage ? (
-                      <Image source={{ uri: c.coverImage }} style={styles.cover} />
+                      <AppImage source={{ uri: c.coverImage }} style={styles.cover} />
                     ) : null}
                     <View style={styles.cardBody}>
                       <Text style={styles.courseTitle}>{c.title}</Text>

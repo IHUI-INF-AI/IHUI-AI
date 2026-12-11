@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { View, Text, ScrollView, StyleSheet, Image } from 'react-native'
+import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Check } from 'lucide-react-native'
 import type { AppTopupScreenProps } from '../../types'
@@ -20,7 +20,7 @@ import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
 import { GlassPage } from '../../components/GlassPage'
 
-import { AppModal, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, AppModal, Tappable, Refreshable } from '@ihui/ui-native'
 /** AppTopupScreen props re-export(单一来源 @ihui/types) */
 export type { AppTopupScreenProps }
 export { TOPUP_TIERS } from './view-model'
@@ -81,18 +81,13 @@ export function AppTopupScreen({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         style={styles.scroll}
-        refreshControl={
-          <Refreshable
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-          />
-        }
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         showsVerticalScrollIndicator={false}
       >
         {seg.showUser && user ? (
           <View style={styles.userCard}>
             {user.avatar ? (
-              <Image source={{ uri: user.avatar }} style={styles.userAvatar} />
+              <AppImage source={{ uri: user.avatar }} style={styles.userAvatar} />
             ) : (
               <View style={[styles.userAvatar, styles.userAvatarPlaceholder]}>
                 <Text style={styles.userAvatarText}>{(user.nickname ?? 'U').slice(0, 1)}</Text>
@@ -195,11 +190,7 @@ export function AppTopupScreen({
             <Text style={styles.modalBody}>
               {tx.introBody ?? '充值金额将立即到账，可用于购买课程、服务等。如有问题请联系客服。'}
             </Text>
-            <Tappable
-              accessibilityRole="button"
-              style={styles.modalClose}
-              onPress={onCloseIntro}
-            >
+            <Tappable accessibilityRole="button" style={styles.modalClose} onPress={onCloseIntro}>
               <Text style={styles.modalCloseText}>{tx.gotIt ?? t('common.gotIt')}</Text>
             </Tappable>
           </View>

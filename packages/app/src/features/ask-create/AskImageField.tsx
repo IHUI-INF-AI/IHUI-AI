@@ -14,13 +14,13 @@
  * 缺端口不静默降级:`pickAskImages` 走 `assertRequiredPort`,dev 直接抛 `[host-port] missing media`。
  */
 
-import { Image, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { assertRequiredPort, isPortErrorState } from '../../host/ports'
 import type { MediaPort, OnToast } from '../../host/ports'
 
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 /** 配图上限(与改动前的端内常量 IMAGE_MAX 同值)。 */
 export const ASK_IMAGE_MAX = 3
 
@@ -120,7 +120,7 @@ export function AskImageField({
     <View style={styles.grid}>
       {images.map((uri, index) => (
         <View key={`${index}-${uri}`} style={styles.tileWrap}>
-          <Image source={{ uri }} style={styles.tile} resizeMode="cover" />
+          <AppImage source={{ uri }} style={styles.tile} resizeMode="cover" />
           <Tappable
             style={styles.del}
             onPress={() => onRemove(index)}
