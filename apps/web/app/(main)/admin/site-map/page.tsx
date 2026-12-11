@@ -20,12 +20,6 @@ const BUCKETS: { id: SiteMapBucket; label: string }[] = [
   { id: 'user', label: '其他用户页' },
 ]
 
-/** 课程分类/章节旧页已 308 归并到 /admin/learn 唯一实现,索引页不再列重复路由。 */
-const DUPLICATE_ADMIN_ROUTES = new Set([
-  '/admin/edu/course/categories',
-  '/admin/edu/course/chapters',
-])
-
 /** 内部 POC 工具在生产环境直接 404,索引页不再列出,避免用户点开即报错。 */
 const POC_ADMIN_PREFIXES = ['/admin/configs-spec', '/admin/gen-ui']
 
@@ -33,9 +27,8 @@ const POC_ADMIN_PREFIXES = ['/admin/configs-spec', '/admin/gen-ui']
 const REDIRECT_SOURCES = new Set(vueToNextRedirects.map((route) => route.source))
 
 function isHiddenAdminRoute(pathname: string): boolean {
-  return (
-    DUPLICATE_ADMIN_ROUTES.has(pathname) ||
-    POC_ADMIN_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+  return POC_ADMIN_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   )
 }
 
