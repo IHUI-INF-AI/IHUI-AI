@@ -20,6 +20,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
 
 from ...core.jwt_auth import DEV_ANONYMOUS_PRINCIPAL, require_request_user_id
 from ...services.master_tools.schedule import master_schedule_tool
@@ -36,7 +37,35 @@ def _status_for_error(code: str) -> int:
         return 403
     if code == "SCHEDULER_UNAVAILABLE":
         return 503
+    # 参数类错误统一 400：缺必填、值非法、两种形态互斥、配额满。
+    # 判据沿用工具层错误码命名（单一真相源），这里只做状态码映射。
+    if code.startswith("SCHEDULE_") and (
+        code.endswith("_REQUIRED") or code.endswith("_INVALID") or code.endswith("_CONFLICT")
+    ):
+        return 400
+    if code == "SCHEDULE_QUOTA_REACHED":
+        return 400
     return 409
+
+
+class ScheduleCreateBody(BaseModel):
+    """建一条定时任务的入参（与 master_schedule 工具 create 同形）。
+
+    字段级校验只防明显脏数据（空文本、超长、分钟数越界），
+    「触发条件必须三选一」「dispatchTo 与工作流互斥」等语义校验
+    全部留在工具层单点实现，避免两处判据漂移。
+    """
+
+    text: str = Field(min_length=1, max_length=500)
+    title: str | None = Field(default=None, max_length=80)
+    dailyAt: str | None = Field(default=None, max_length=8)
+    everyMinutes: int | None = Field(default=None, ge=5, le=1440)
+    at: str | None = Field(default=None, max_length=40)
+    dispatchTo: str | None = Field(default=None, max_length=120)
+    task: str | None = Field(default=None, max_length=500)
+    mode: str | None = Field(default=None, max_length=32)
+    agents: list[dict[str, Any]] | None = None
+    steps: list[dict[str, Any]] | None = None
 
 
 async def _principal_user_id(request: Request) -> str:
@@ -71,6 +100,33 @@ async def cancel_master_schedule(task_id: str, request: Request) -> dict[str, An
         {"action": "cancel", "taskId": task_id},
         user_id=user_id,
     )
+    if not result.get("ok"):
+        _fail(result)
+    return {"code": 0, "message": "ok", "data": result.get("data")}
+
+
+@router.post("/schedule")
+async def create_master_schedule(body: ScheduleCreateBody, request: Request) -> dict[str, Any]:
+    """建一条定时任务（提醒 / 到点自动派活 / 定时工作流）。
+
+    与总管对话里说一句「每天九点提醒我……」等价：同一份 MasterScheduleTool、
+    同一套配额与归属规则。表单只是把确定性字段显式化，不新增执行语义。
+    """
+    user_id = await _principal_user_id(request)
+    if not user_id:
+        # 未登录（DEV_ANONYMOUS_PRINCIPAL）不写库：定时任务按人归属，匿名建的单无法再被撤销。
+        raise HTTPException(
+            status_code=401,
+            detail={"code": "SCHEDULE_LOGIN_REQUIRED", "message": "建定时任务需要先登录"},
+        )
+    payload: dict[str, Any] = {"action": "create"}
+    for key, value in body.model_dump(exclude_none=True).items():
+        if isinstance(value, str):
+            value = value.strip()
+            if not value:
+                continue
+        payload[key] = value
+    result = await master_schedule_tool.handle(payload, user_id=user_id)
     if not result.get("ok"):
         _fail(result)
     return {"code": 0, "message": "ok", "data": result.get("data")}
