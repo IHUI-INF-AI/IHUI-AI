@@ -82,6 +82,12 @@ export const EDU_FINANCE_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/finance/statistics', label: '财务统计' },
 ]
 
+/** 课程管理:课程列表与回收站统一入口。 */
+export const COURSE_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/edu/course', label: '课程列表' },
+  { href: '/admin/edu/course/trash', label: '回收站' },
+]
+
 const WORKSPACES: AdminWorkspaceTab[][] = [
   PRICING_TABS,
   ANALYTICS_TABS,
@@ -93,6 +99,7 @@ const WORKSPACES: AdminWorkspaceTab[][] = [
   STUDENT_TABS,
   EXAM_TABS,
   EDU_FINANCE_TABS,
+  COURSE_TABS,
 ]
 
 export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
