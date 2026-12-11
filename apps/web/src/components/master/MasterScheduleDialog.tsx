@@ -40,6 +40,8 @@ interface ScheduleItem {
   lastRunAt?: string | null
   lastStatus?: 'ok' | 'error' | null
   lastError?: string | null
+  /** 上次干了什么(人读摘要,2026-12-11):只有成/没成不够,要能点开看输出 */
+  lastResult?: string | null
 }
 
 function timeText(value: string | null | undefined): string {
@@ -97,6 +99,8 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
   const confirmTimer = React.useRef<number | undefined>(undefined)
   /** 只看提醒 / 只看派活（条数多了才不至于上下翻）。 */
   const [kindFilter, setKindFilter] = React.useState<'all' | 'remind' | 'dispatch'>('all')
+  // 哪一条的结果被展开(同一时刻只开一条,列表不会一下子撑很高)
+  const [expandedId, setExpandedId] = React.useState<string | null>(null)
 
   const load = React.useCallback(async () => {
     try {
@@ -462,6 +466,31 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
                     <p className="mt-0.5 line-clamp-2 text-size-badge leading-4 text-master-red/90">
                       {item.lastError}
                     </p>
+                  ) : null}
+                  {item.lastResult ? (
+                    <div className="mt-0.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedId(expandedId === item.taskId ? null : item.taskId)
+                        }
+                        aria-expanded={expandedId === item.taskId}
+                        className="text-size-badge text-master-ink-subtle underline-offset-2 hover:text-master-ink hover:underline"
+                      >
+                        {expandedId === item.taskId ? '收起结果' : '看结果'}
+                      </button>
+                      {expandedId === item.taskId ? (
+                        <p className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-master-soft px-2 py-1.5 text-size-badge leading-4 text-master-ink-muted">
+                          {item.lastResult}
+                        </p>
+                      ) : (
+                        <span className="ml-1.5 text-size-badge text-master-ink-subtle">
+                          {item.lastResult.length > 36
+                            ? `${item.lastResult.slice(0, 36)}…`
+                            : item.lastResult}
+                        </span>
+                      )}
+                    </div>
                   ) : null}
                   {confirmId === item.taskId ? (
                     <p className="mt-1 text-size-badge leading-4 text-master-red">

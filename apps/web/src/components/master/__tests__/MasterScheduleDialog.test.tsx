@@ -107,9 +107,33 @@ describe('MasterScheduleDialog', () => {
     expect(calls.filter((call) => call.init?.method === 'DELETE')).toHaveLength(0)
 
     fireEvent.click(screen.getByLabelText('再点一次确认撤销 待撤的那条'))
-    await waitFor(() =>
-      expect(calls.some((call) => call.init?.method === 'DELETE')).toBe(true),
-    )
+    await waitFor(() => expect(calls.some((call) => call.init?.method === 'DELETE')).toBe(true))
+  })
+
+  it('上次结果能点开看全文，再点收起', async () => {
+    const longResult =
+      '流水线 3 步全部跑完：第 1 步取材 12 条、第 2 步整理成 4 段、第 3 步发出并写入会话，耗时 42 秒。'
+    stubSchedule([
+      {
+        ...base,
+        taskId: 'r1',
+        text: '有结果的那条',
+        lastRunAt: '2026-12-11T20:06:00+08:00',
+        lastStatus: 'ok',
+        lastResult: longResult,
+      },
+    ])
+    render(<MasterScheduleDialog open onClose={() => {}} />)
+
+    await waitFor(() => expect(screen.getByText('有结果的那条')).toBeTruthy())
+    // 收起态只露截断摘要，全文还没出现
+    expect(screen.queryByText(longResult)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '看结果' }))
+    await waitFor(() => expect(screen.getByText(longResult)).toBeTruthy())
+
+    fireEvent.click(screen.getByRole('button', { name: '收起结果' }))
+    await waitFor(() => expect(screen.queryByText(longResult)).toBeNull())
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

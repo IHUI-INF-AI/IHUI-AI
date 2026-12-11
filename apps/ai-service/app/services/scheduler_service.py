@@ -98,6 +98,31 @@ def _now_iso() -> str:
     return _now().isoformat()
 
 
+_BRIEF_LIMIT = 400
+
+
+def _brief(value: Any, limit: int = _BRIEF_LIMIT) -> str:
+    """把任意回调结果压成一句人读摘要(2026-12-11)。
+
+    只留最后一次、不做历史;目的是让列表能回答「上次那次到底干了什么」,
+    而不只是「成没成」。dict/list 走 JSON 并保留中文;超长截断加省略号;
+    取不到(None/空串)一律返回空串,调用侧不得据此编造内容。
+    """
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        text = value
+    else:
+        try:
+            text = json.dumps(value, ensure_ascii=False)
+        except Exception:  # noqa: BLE001 -- 不可序列化对象退到 str()
+            text = str(value)
+    text = text.strip()
+    if not text:
+        return ""
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
 def _trigger_timezone(trigger_config: dict[str, Any]) -> ZoneInfo:
     """未带时区 → Asia/Shanghai;显式 IANA 名则照用。非法名抛 ValueError。"""
     raw = trigger_config.get("timezone")
@@ -377,6 +402,7 @@ class TaskScheduler:
             "last_run_at": "",
             "last_status": "",
             "last_error": "",
+            "last_result": "",
         }
         if self._scheduler is not None and task["enabled"]:
             try:
@@ -501,8 +527,9 @@ class TaskScheduler:
         callback = task.get("callback")
         if not isinstance(callback, dict) or not callback.get("type"):
             return {"ok": False, "errorCode": "INVALID_CALLBACK", "message": "这条任务的回调坏了"}
+        result = ""
         try:
-            await self._execute_callback(callback)
+            result = await self._execute_callback(callback)
         except Exception as e:
             message = f"{type(e).__name__}: {e}"
             logger.warning("[scheduler_service] 手动试跑 %s 失败: %s", task_id, message)
@@ -510,8 +537,8 @@ class TaskScheduler:
             await self._log_failure(task_id, message)
             return {"ok": False, "errorCode": "RUN_FAILED", "message": message}
         ran_at = _now_iso()
-        await self._record_run(task_id, "ok")
-        return {"ok": True, "taskId": task_id, "ranAt": ran_at}
+        await self._record_run(task_id, "ok", result=result)
+        return {"ok": True, "taskId": task_id, "ranAt": ran_at, "result": result}
 
     async def update_task(
         self,
@@ -663,17 +690,23 @@ class TaskScheduler:
                 slot,
             )
             return
+        result = ""
         try:
-            await self._execute_callback(callback)
+            result = await self._execute_callback(callback)
         except Exception as e:
             message = f"{type(e).__name__}: {e}"
             logger.warning("[scheduler_service] 任务 %s 执行失败: %s", task_id, message)
             await self._record_run(task_id, "error", message)
             await self._log_failure(task_id, message)
             return
-        await self._record_run(task_id, "ok")
+        await self._record_run(task_id, "ok", result=result)
 
-    async def _execute_callback(self, callback: dict[str, Any]) -> None:
+    async def _execute_callback(self, callback: dict[str, Any]) -> str:
+        """执行一次回调,返回一句人读摘要(写进 last_result,2026-12-11)。
+
+        摘要只描述「这次做了什么」(HTTP 状态码 / 工具输出片段 / 已写会话 / 命令输出),
+        失败仍然走异常:异常里带原因,和摘要不是同一件事。
+        """
         cb_type = callback.get("type")
         if cb_type == "http_webhook":
             url = callback.get("url")
@@ -700,6 +733,7 @@ class TaskScheduler:
                     extensions={"sni_hostname": orig_host},
                 )
                 resp.raise_for_status()
+                return f"HTTP {resp.status_code}"
         elif cb_type == "mcp_tool":
             tool_name = callback.get("tool_name")
             args = callback.get("args", {})
@@ -712,7 +746,8 @@ class TaskScheduler:
                 raise ValueError(f"mcp_tool 未注册: {tool_name}")
             result = handler(args)
             if asyncio.iscoroutine(result):
-                await result
+                result = await result
+            return _brief(result) or "工具已执行(无输出)"
         elif cb_type == "master_notify":
             from app.services.master_notify import notify_master
 
@@ -746,6 +781,7 @@ class TaskScheduler:
                 raise RuntimeError(
                     f"master_notify 写会话失败: {result.get('errorCode') or result.get('message') or 'unknown'}"
                 )
+            return "已写进总管会话"
         elif cb_type == "shell":
             command = callback.get("command")
             if not command:
@@ -781,6 +817,7 @@ class TaskScheduler:
                     f"shell 退出码 {proc.returncode}: "
                     f"{stderr.decode(errors='replace').strip()}"
                 )
+            return _brief(_stdout.decode(errors="replace")) or f"退出码 {proc.returncode}"
         else:
             raise ValueError(f"未知 callback type: {cb_type}")
 
@@ -808,6 +845,7 @@ class TaskScheduler:
                 "last_run_at": task.get("last_run_at", ""),
                 "last_status": task.get("last_status", ""),
                 "last_error": task.get("last_error", ""),
+                "last_result": task.get("last_result", ""),
             }
             await self._redis.hset(key, mapping=mapping)
             await self._redis.expire(key, _REDIS_TTL_SECONDS)
@@ -829,16 +867,29 @@ class TaskScheduler:
             "last_run_at": raw.get("last_run_at") or "",
             "last_status": raw.get("last_status") or "",
             "last_error": raw.get("last_error") or "",
+            "last_result": raw.get("last_result") or "",
         }
 
-    async def _record_run(self, task_id: str, status: str, error: str | None = None) -> None:
+    async def _record_run(
+        self,
+        task_id: str,
+        status: str,
+        error: str | None = None,
+        result: str | None = None,
+    ) -> None:
         """把最近一次执行结果写回任务本体（只留最后一次）。
 
         记录是附加值：写失败（Redis 掉线、测试桩缺方法）不能反过来打断执行本身，
         否则「任务跑完了但记账没写成」会变成一次假失败。
+        `result` = 这次干了什么的人读摘要（2026-12-11），与 `error` 互不代替。
         """
         at = _now_iso()
-        patch = {"last_run_at": at, "last_status": status, "last_error": error or ""}
+        patch = {
+            "last_run_at": at,
+            "last_status": status,
+            "last_error": error or "",
+            "last_result": _brief(result),
+        }
         try:
             if self._redis is not None:
                 await self._redis.hset(_REDIS_KEY_PREFIX + task_id, mapping=patch)
