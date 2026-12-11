@@ -27,6 +27,24 @@ const LAYER_ORDER = ['T0', 'T1', 'T2', 'T3', 'build']
 
 const norm = (p) => String(p || '').replace(/\\/g, '/').replace(/^\.\//, '')
 
+/**
+ * 尺子子进程的堆上限(2026-12-11 实测):`apps/web` 的 tsc 在默认 ~4G 堆上跑 181s 直接
+ * `JavaScript heap out of memory` 崩掉 ⇒ T1 层恒红,任何候选都被误判回归。默认抬到 8G,
+ * 可用 IHUI_RULER_HEAP_MB 覆写(机器更小时调低,不要低于 4096)。
+ */
+const RULER_HEAP_MB = Number(process.env.IHUI_RULER_HEAP_MB || 8192)
+function rulerEnv() {
+  const opts = String(process.env.NODE_OPTIONS || '').trim()
+  const heap = `--max-old-space-size=${RULER_HEAP_MB}`
+  return { ...process.env, NODE_OPTIONS: opts.includes('--max-old-space-size') ? opts : `${opts} ${heap}`.trim() }
+}
+/** 重型层的时间预算:tsc 实测 187s、单测/构建更久,默认 180s 根本不够(超时同样被记成回归)。 */
+function layerTimeout(layer, base) {
+  if (layer === 'build') return Math.max(base, 2_400_000)
+  if (layer === 'T1' || layer === 'T2') return Math.max(base, 900_000)
+  return base
+}
+
 /** 路径 → 层集合。规则写在数据里，CLI/测试共用同一张表。 */
 export const PATH_RULES = [
   { prefix: 'scripts/', layers: ['T0', 'T1'], why: '脚本面：语法/自检 + 类型' },
@@ -145,7 +163,7 @@ function runCommand(spec, { cwd, timeoutMs }) {
   }
   const isWin = process.platform === 'win32'
   const cmd = isWin && ['npx', 'pnpm'].includes(spec.cmd) ? `${spec.cmd}.cmd` : spec.cmd
-  const r = spawnSync(cmd, spec.args, { cwd, encoding: 'utf8', timeout: timeoutMs, shell: false })
+  const r = spawnSync(cmd, spec.args, { cwd, encoding: 'utf8', timeout: timeoutMs, shell: false, env: rulerEnv() })
   const output = `${r.stdout || ''}${r.stderr || ''}`.trim()
   const timedOut = r.error && r.error.code === 'ETIMEDOUT'
   return {
@@ -161,13 +179,14 @@ export async function runLayeredRuler({ paths, cwd = ROOT, timeoutMs = 180_000, 
   const results = []
   for (const plan of plans) {
     const started = Date.now()
+    const tmo = layerTimeout(plan.layer, timeoutMs)
     try {
       let ok = true
       let output = ''
       let exitCode = 0
       for (const cmd of plan.cmds) {
-        const runner = runners[plan.layer] || ((c) => runCommand(c, { cwd, timeoutMs }))
-        const r = await runner(cmd, { cwd, timeoutMs })
+        const runner = runners[plan.layer] || ((c) => runCommand(c, { cwd, timeoutMs: tmo }))
+        const r = await runner(cmd, { cwd, timeoutMs: tmo })
         output += `${output ? '\n' : ''}[${cmd.label}] ${r.output || ''}`.trim()
         if (!r.ok) {
           ok = false
@@ -198,6 +217,7 @@ export function runLayeredRulerSync({ paths, cwd = ROOT, timeoutMs = 180_000, ru
     "fetch(process.argv[1],{signal:AbortSignal.timeout(7000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
   for (const plan of plans) {
     const started = Date.now()
+    const tmo = layerTimeout(plan.layer, timeoutMs)
     try {
       let ok = true
       let output = ''
@@ -206,14 +226,14 @@ export function runLayeredRulerSync({ paths, cwd = ROOT, timeoutMs = 180_000, ru
         const runner = runners[plan.layer]
         let r
         if (runner) {
-          r = runner(cmd, { cwd, timeoutMs })
+          r = runner(cmd, { cwd, timeoutMs: tmo })
         } else if (cmd.kind === 'health') {
-          const x = spawnSync(process.execPath, ['-e', healthScript, cmd.url], { cwd, encoding: 'utf8', timeout: timeoutMs, windowsHide: true })
+          const x = spawnSync(process.execPath, ['-e', healthScript, cmd.url], { cwd, encoding: 'utf8', timeout: tmo, windowsHide: true })
           r = { ok: x.status === 0, exitCode: x.status ?? 1, output: `${x.stdout || ''}${x.stderr || ''}`.trim() }
         } else {
           const isWin = process.platform === 'win32'
           const exe = isWin && ['npx', 'pnpm'].includes(cmd.cmd) ? `${cmd.cmd}.cmd` : cmd.cmd
-          const x = spawnSync(exe, cmd.args, { cwd, encoding: 'utf8', timeout: timeoutMs, shell: false })
+          const x = spawnSync(exe, cmd.args, { cwd, encoding: 'utf8', timeout: tmo, shell: false, env: rulerEnv() })
           const timedOut = x.error && x.error.code === 'ETIMEDOUT'
           r = {
             ok: x.status === 0 && !timedOut,
@@ -395,7 +415,12 @@ async function selfTestAsync() {
   const hours = (Date.parse(dw.until) - Date.parse(dw.at)) / 3600_000
   check('降权 48h 且可查询', Math.round(hours) === 48 && isRulerDownweighted('ea5555d962e59709', { root: tmpRoot }))
   check('过期票不再降权', isRulerDownweighted('ea5555d962e59709', { root: tmpRoot, now: Date.now() + 49 * 3600_000 }) === false)
-  rmSync(tmpRoot, { recursive: true, force: true })
+  try {
+    rmSync(tmpRoot, { recursive: true, force: true })
+  } catch (e) {
+    // Windows 上偶发 ENOTEMPTY(句柄未释放/杀软占用):清理失败不得把自检判红(2026-12-11 实测)。
+    console.warn(`[self-test] 临时目录清理失败(忽略): ${e?.code ?? e?.message} ${tmpRoot}`)
+  }
   return { pass, total }
 }
 
