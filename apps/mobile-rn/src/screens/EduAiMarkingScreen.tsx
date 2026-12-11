@@ -21,7 +21,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Camera, Check, Images, Sparkles } from 'lucide-react-native'
 import { fetchApi, resolveFileUrl, uploadFileBase64, uploadFileMultipart } from '@ihui/api-client'
-import { rnRadiusFor, rnType, rnSpacing } from '@ihui/design-tokens'
+import { rnControlHeight, rnRadiusFor, rnType, rnSpacing } from '@ihui/design-tokens'
 import {
   EduAiMarkingScreen as SharedEduAiMarkingScreen,
   type EduAiMarkingResult,
@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
   },
   quickPickBtn: {
     flex: 1,
-    height: 40,
+    height: rnControlHeight.medium,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

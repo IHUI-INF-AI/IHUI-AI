@@ -20,6 +20,7 @@
  * 响应式:用 `useWindowDimensions` 决定卡片列数(≥1024 两列),不写平台分支。
  */
 import { useMemo, useState, type ReactNode } from 'react'
+import type { ProviderHealthStatus } from '@ihui/types'
 import { toProviderHealthStatus } from '@ihui/api-client/endpoints/llm-settings-types-v2'
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import {
@@ -56,8 +57,8 @@ import { formatPrice } from '@ihui/shared/utils/format'
 /** BYOK 向导入口:与 web 基准端 settings/llm 同为 aiMagic 语义 */
 const MagicIcon = semanticIconComponent('aiMagic')
 
-/** 健康档封闭联合,与 `@ihui/types` PROVIDER_HEALTH_STATUSES 同值域 */
-export type LlmHealthStatus = 'healthy' | 'degraded' | 'down' | 'unknown'
+/** 健康档封闭联合,直接派生自 `@ihui/types` PROVIDER_HEALTH_STATUSES(唯一真相源,不重述档位) */
+export type LlmHealthStatus = ProviderHealthStatus
 
 export interface LlmModelView {
   id: number | string

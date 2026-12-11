@@ -1,9 +1,9 @@
 {
   "note": "rn-only 逐屏复核清单；这些 Web 路由在 RN 有屏，但既无共享屏登记，也无小程序直接 shell 承载。现读全部屏已裁决：有同对象小程序页的走 mini-native-own 承载，其余按平台差收口；0 屏待审。",
   "totalRoutes": 62,
-  "totalScreens": 51,
-  "decidedNotApplicable": 51,
-  "decidedPlatformDifference": 41,
+  "totalScreens": 52,
+  "decidedNotApplicable": 52,
+  "decidedPlatformDifference": 42,
   "needsReview": 0,
   "screens": [
     {
@@ -95,7 +95,6 @@
     {
       "rn": "apps/mobile-rn/src/screens/ApiKeysScreen.tsx",
       "routes": [
-        "models/keys",
         "settings/api-keys"
       ],
       "priorVerdicts": [
@@ -261,6 +260,20 @@
         "evidence": "2026-11-27 逐屏裁决: 小程序 pages/distribution/company 渲染 TeamScreen（团队页），不是 DistributionCompanyScreen 的佣金汇总/下属列表 ⇒ 平台差，不冒充企业中心。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
         "at": "2026-11-27",
         "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
+    },
+    {
+      "rn": "apps/mobile-rn/src/screens/EduAiMarkingScreen.tsx",
+      "routes": [
+        "edu-ai/marking"
+      ],
+      "priorVerdicts": [],
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-12-11 逐屏裁决: RN 原生 EduAiMarkingScreen(教育 AI 批改屏,承载 web edu-ai/marking);小程序侧现读无同对象批改页(仅 IntelligentAssistant 组件内嵌),无共享屏登记、无直接 shell 承载 ⇒ 平台差,保留 Web/RN 承载。用户 2026-12-11 明确小程序端不再维护,不为此造新页。",
+        "at": "2026-12-11",
+        "source": "cross-end-2026-12-11-closure"
       },
       "disposition": "decided-not-applicable"
     },
