@@ -22978,7 +22978,7 @@
     },
     "workspace": {
       "title": "Douyin 作品ライブラリ",
-      "subtitle": "公式授权で自分の作品・公式テキスト・お気に入りを読み取り専用で取得",
+      "subtitle": "公式授權で自分の作品・公式テキスト・お気に入りを読み取り専用で取得",
       "readOnly": "読み取り専用",
       "statusLoggedIn": "認可済み",
       "statusLoggedOut": "未認可",
@@ -25553,7 +25553,7 @@
     "contentPackCta": "枠を申し込む",
     "enterpriseName": "企業向けカスタム",
     "enterpriseDesc": "企業ナレッジ、プライベート導入、チーム研修。範囲ごとに見積。",
-    "enterpriseCta": "顾问に相談",
+    "enterpriseCta": "顧問に相談",
     "permanentOnce": "一度の購入で永久に有効",
     "purchaseOnce": "今すぐ購入",
     "empty": "コンテンツはまだありません。おしみに",
@@ -28935,7 +28935,7 @@
     "negotiationFallback": "推定消費が予算しきい値を超えています",
     "confirmSend": "それでも送信",
     "confirmCancel": "キャンセル",
-    "estimateRangeLine": "本次预计 ≈{tokensLow}–{tokensHigh} tokens（约 {costLow}–{costHigh}）"
+    "estimateRangeLine": "今回の見込み ≈{tokensLow}–{tokensHigh} tokens（約 {costLow}–{costHigh}）"
   },
   "memoryGraph": {
     "searchPlaceholder": "記憶キーワードを検索…",
