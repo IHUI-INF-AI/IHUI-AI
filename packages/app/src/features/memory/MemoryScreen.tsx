@@ -3,17 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState, type ReactNode } from 'react'
-import {
-  FlatList,
-  Modal,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View, type TextStyle, type ViewStyle } from 'react-native'
 import type { MemoryEntry, MemoryEntryType, MemoryScope } from '@ihui/types'
 import { LONGTERM_MEMORY_TYPE_LABELS, type LongTermMemoryEntry } from '@ihui/api-client'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -35,6 +25,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
+import { AppModal } from '@ihui/ui-native'
 /** MemoryScreen props(注入式:wrapper 保留 fetchApi/Alert/导航/登录态) */
 export interface MemoryScreenProps {
   t: TFunction
@@ -470,10 +461,9 @@ export function MemoryScreen({
       )}
 
       {/* 新建记忆 Modal(安卓返回键/onCancel 与右上角"取消"同语义关闭,不得让返回键穿透整屏) */}
-      <Modal
+      <AppModal
         visible={createVisible}
-        animationType="slide"
-        transparent
+        variant="slide"
         onRequestClose={onCloseCreate}
       >
         <View style={styles.overlay} accessibilityViewIsModal onAccessibilityEscape={onCloseCreate}>
@@ -543,7 +533,7 @@ export function MemoryScreen({
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </GlassPage>
   )
 }

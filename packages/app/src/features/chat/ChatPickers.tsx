@@ -13,23 +13,14 @@
  * - materials 仅在给了 activeCategory 时按 category 等值过滤，过滤不改组内顺序。
  */
 import { useMemo } from 'react'
-import {
-  Image,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Dimensions,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { Image, Pressable, ScrollView, StyleSheet, Dimensions, Text, TouchableOpacity, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
+import { AppModal } from '@ihui/ui-native'
 export type ChatPickerMode = 'none' | 'model' | 'agent' | 'material'
 
 export interface ChatPickerModel {
@@ -130,7 +121,7 @@ export function ChatPickers({
   const visibleMaterials = filterMaterials(materials, activeCategory)
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+    <AppModal visible variant="fade" onRequestClose={onClose}>
       <Pressable
         accessibilityRole="button"
         style={styles.overlay}
@@ -305,7 +296,7 @@ export function ChatPickers({
           ) : null}
         </Pressable>
       </Pressable>
-    </Modal>
+    </AppModal>
   )
 }
 

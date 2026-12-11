@@ -8,12 +8,13 @@
  */
 
 import { useMemo } from 'react'
-import { Modal, Text, TouchableOpacity, View } from 'react-native'
+import { Text, TouchableOpacity, View } from 'react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { createQuickNoteEditorStyles } from './quick-notes-styles'
 import type { QuickNoteDraft } from './QuickNotesScreen'
 
+import { AppModal } from '@ihui/ui-native'
 export interface QuickNoteEditorProps {
   t: (key: string) => string
   colorScheme: AppThemeMode
@@ -39,7 +40,7 @@ export function QuickNoteEditor({
   const isEditing = editingId !== null && editingId !== ''
 
   return (
-    <Modal visible={editingId !== null} animationType="slide" transparent onRequestClose={onClose}>
+    <AppModal visible={editingId !== null} variant="slide" onRequestClose={onClose}>
       <View style={styles.modalOverlay} accessibilityViewIsModal onAccessibilityEscape={onClose}>
         <View style={styles.modalContent}>
           <Text style={styles.modalTitle}>
@@ -91,7 +92,7 @@ export function QuickNoteEditor({
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

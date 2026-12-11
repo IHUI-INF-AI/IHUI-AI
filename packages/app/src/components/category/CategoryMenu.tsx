@@ -3,24 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  Animated,
-  BackHandler,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native'
+import { Animated, BackHandler, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native'
 import { ChevronDown } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnControlHeight, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { CategoryItem, ColorSchemeName } from './types'
-import { Tappable } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 import { CategoryItemContent, categoryItemA11yLabel } from './category-bar-core'
 import { renderRnCategoryIcon, rnCategoryPrimitives } from './rn-primitives'
 
@@ -280,7 +268,7 @@ export function CategoryMenu({
           )}
         </Pressable>
       )}
-      <Modal visible={rendered} transparent animationType="none" onRequestClose={closePanel}>
+      <AppModal visible={rendered} variant="none" onRequestClose={closePanel}>
         <Animated.View style={[styles.backdrop, { opacity: fade }]}>
           <Tappable
             style={styles.backdropPress}
@@ -354,7 +342,7 @@ export function CategoryMenu({
             )}
           </ScrollView>
         </Animated.View>
-      </Modal>
+      </AppModal>
     </View>
   )
 }

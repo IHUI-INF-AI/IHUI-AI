@@ -13,15 +13,7 @@
  * 契约明确禁止滑动手势，删除与收藏用行内显式按钮。
  */
 import { useMemo } from 'react'
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import {
   rnGeometry,
   rnRadius,
@@ -40,6 +32,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
 
+import { AppModal } from '@ihui/ui-native'
 export interface ChatDrawerConversation {
   id: string
   title: string
@@ -105,7 +98,7 @@ export function ChatDrawer({
   if (!open) return null
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+    <AppModal visible variant="fade" onRequestClose={onClose}>
       <Pressable
         accessibilityRole="button"
         style={styles.overlay}
@@ -278,7 +271,7 @@ export function ChatDrawer({
           </View>
         </Pressable>
       </Pressable>
-    </Modal>
+    </AppModal>
   )
 }
 

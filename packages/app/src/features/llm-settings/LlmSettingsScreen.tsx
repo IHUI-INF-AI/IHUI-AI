@@ -21,16 +21,7 @@
  */
 import { useMemo, useState, type ReactNode } from 'react'
 import { toProviderHealthStatus } from '@ihui/api-client/endpoints/llm-settings-types-v2'
-import {
-  ActivityIndicator,
-  Modal,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native'
+import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native'
 import {
   ArrowLeftRight,
   Check,
@@ -58,7 +49,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { Tappable } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 /** BYOK 向导入口:与 web 基准端 settings/llm 同为 aiMagic 语义 */
@@ -724,7 +715,7 @@ export function LlmSettingsScreen({
 
       {renderExtraDialogs ? renderExtraDialogs() : null}
 
-      <Modal visible={wizardOpen} animationType="slide" onRequestClose={onWizardClose}>
+      <AppModal visible={wizardOpen} variant="full" onRequestClose={onWizardClose}>
         <View
           style={styles.wizardContainer}
           accessibilityViewIsModal
@@ -870,7 +861,7 @@ export function LlmSettingsScreen({
             </Tappable>
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </GlassPage>
   )
 }

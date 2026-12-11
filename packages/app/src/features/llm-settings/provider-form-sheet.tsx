@@ -17,8 +17,8 @@
  * 的五种语言里都已就位,共享层不另立词表。
  */
 import { useMemo, useState } from 'react'
-import { Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Pressable, ScrollView, Switch, Text, View } from 'react-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 import { Check, ChevronDown, ClipboardPaste, FileText, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
@@ -128,7 +128,7 @@ function PickerSheet({
   closeLabel: string
 }) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <AppModal visible={visible} variant="fade" onRequestClose={onClose}>
       <Pressable
         accessibilityViewIsModal
         onAccessibilityEscape={onClose}
@@ -194,7 +194,7 @@ function PickerSheet({
           </ScrollView>
         </Pressable>
       </Pressable>
-    </Modal>
+    </AppModal>
   )
 }
 
@@ -304,10 +304,9 @@ export function LlmProviderFormSheet({
   }
 
   return (
-    <Modal
+    <AppModal
       visible={visible}
-      animationType={isDialog ? 'fade' : 'slide'}
-      transparent={isDialog}
+      variant="none"
       onRequestClose={onClose}
     >
       <View
@@ -631,7 +630,7 @@ export function LlmProviderFormSheet({
           />
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

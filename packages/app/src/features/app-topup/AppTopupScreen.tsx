@@ -3,16 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  RefreshControl,
-  Modal,
-  StyleSheet,
-  Image,
-} from 'react-native'
+import { View, Text, TouchableOpacity, ScrollView, RefreshControl, StyleSheet, Image } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Check } from 'lucide-react-native'
 import type { AppTopupScreenProps } from '../../types'
@@ -29,6 +20,7 @@ import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
 import { GlassPage } from '../../components/GlassPage'
 
+import { AppModal } from '@ihui/ui-native'
 /** AppTopupScreen props re-export(单一来源 @ihui/types) */
 export type { AppTopupScreenProps }
 export { TOPUP_TIERS } from './view-model'
@@ -193,7 +185,7 @@ export function AppTopupScreen({
       </ScrollView>
 
       {/* 安卓返回键关"充值说明"(与 modalClose/我知道了 同语义),不再穿透到退出确认 */}
-      <Modal visible={introVisible} transparent animationType="fade" onRequestClose={onCloseIntro}>
+      <AppModal visible={introVisible} variant="fade" onRequestClose={onCloseIntro}>
         <View
           style={styles.modalOverlay}
           accessibilityViewIsModal
@@ -217,7 +209,7 @@ export function AppTopupScreen({
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </GlassPage>
   )
 }

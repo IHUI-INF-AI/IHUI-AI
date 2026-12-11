@@ -17,8 +17,8 @@
  * 文案统一走 `t('llmSettings.v2.bulk.*')`,共享层不另立词表。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Modal, Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 import { Download, FileJson, Upload, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
@@ -483,10 +483,9 @@ export function LlmBulkDialog({
   )
 
   return (
-    <Modal
+    <AppModal
       visible={visible}
-      animationType={isDialog ? 'fade' : 'slide'}
-      transparent={isDialog}
+      variant="none"
       onRequestClose={onClose}
     >
       <View
@@ -521,7 +520,7 @@ export function LlmBulkDialog({
           {body}
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

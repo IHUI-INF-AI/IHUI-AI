@@ -17,12 +17,13 @@
  * - idle：波浪 / 计时 / 转写区都不出现。
  */
 import { useMemo, useState } from 'react'
-import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
+import { AppModal } from '@ihui/ui-native'
 export type ChatVoicePhase = 'idle' | 'listening' | 'processing' | 'speaking' | 'error'
 
 export interface ChatVoiceTurnProps {
@@ -209,7 +210,7 @@ export function ChatVoicePanel({
   if (!open) return null
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+    <AppModal visible variant="fade" onRequestClose={onClose}>
       <Pressable
         accessibilityRole="button"
         style={styles.overlay}
@@ -275,7 +276,7 @@ export function ChatVoicePanel({
           </TouchableOpacity>
         </Pressable>
       </Pressable>
-    </Modal>
+    </AppModal>
   )
 }
 

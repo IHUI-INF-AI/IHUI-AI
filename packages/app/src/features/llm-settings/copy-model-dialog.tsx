@@ -12,8 +12,8 @@
  * 文案统一走 `t('llmSettings.v2.copyDialog.*')`,共享层不另立词表。
  */
 import { useEffect, useState } from 'react'
-import { Modal, Pressable, ScrollView, Switch, Text, View, type ViewStyle } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Pressable, ScrollView, Switch, Text, View, type ViewStyle } from 'react-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 import { Copy, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
@@ -262,10 +262,9 @@ export function LlmCopyModelDialog({
   )
 
   return (
-    <Modal
+    <AppModal
       visible={visible}
-      animationType={isDialog ? 'fade' : 'slide'}
-      transparent={isDialog}
+      variant="none"
       onRequestClose={onClose}
     >
       <View
@@ -300,7 +299,7 @@ export function LlmCopyModelDialog({
           {body}
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

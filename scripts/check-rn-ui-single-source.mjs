@@ -56,8 +56,10 @@ import {
 } from './lib/face-reader.mjs'
 
 const BASELINE_PATH = 'scripts/data/rn-ui-single-source-baseline.json'
-const SCAN_ROOT = 'apps/mobile-rn/src'
-const SCAN_PREFIX = SCAN_ROOT + '/'
+// 扫描面 2026-12-11 从单根扩为三根:共享屏 @ihui/rn-app 与 @ihui/ui-native 被
+// web / RN 三方同时渲染,它们里的裸控件与端内是同一病灶;只盯端内会让"在共享包里
+// 再写一处"完全无人拦。三根合起来才是完整的 RN 侧单源面。
+const SCAN_ROOTS = ['apps/mobile-rn/src', 'packages/app/src', 'packages/ui-native/src']
 const CODE_RE = /\.(ts|tsx)$/
 
 /** 四档判据:同一件事的"唯一出口"写死在 fix 里,不让后来人再猜 */
@@ -367,13 +369,13 @@ function repoRoot() {
   return String(gitRaw(['rev-parse', '--show-toplevel'], process.cwd(), { timeout: 30_000 })).trim()
 }
 
-/** 该面待扫的相对路径(相对 SCAN_ROOT),排除测试与 node_modules */
+/** 该面待扫的相对路径(相对仓根,跨 SCAN_ROOTS),排除测试与 node_modules */
 function faceRelPaths(root, face) {
-  const all = listFaceFiles(root, face, { paths: [SCAN_ROOT] })
+  const all = listFaceFiles(root, face, { paths: SCAN_ROOTS })
+  const inScope = (p) => SCAN_ROOTS.some((r) => p.startsWith(r + '/'))
   return all
-    .filter((p) => p.startsWith(SCAN_PREFIX) && CODE_RE.test(p))
+    .filter((p) => inScope(p) && CODE_RE.test(p))
     .filter((p) => !p.includes('/__tests__/') && !p.includes('/tests/') && !p.includes('/node_modules/'))
-    .map((p) => p.slice(SCAN_PREFIX.length))
 }
 
 /**
@@ -384,18 +386,18 @@ function faceRelPaths(root, face) {
 function loadFaceTexts(root, face) {
   const rels = faceRelPaths(root, face)
   if (rels.length === 0) {
-    throw new Undetermined(`面 ${face} 在 ${SCAN_ROOT} 下枚举到 0 个源文件`)
+    throw new Undetermined(`面 ${face} 在 ${SCAN_ROOTS.join(' / ')} 下枚举到 0 个源文件`)
   }
   const texts = {}
   let missing = 0
   if (face === 'worktree') {
     for (const rel of rels) {
-      const t = readWorktreeFile(root, SCAN_PREFIX + rel)
+      const t = readWorktreeFile(root, rel)
       if (t === null || t === undefined) missing += 1
       else texts[rel] = t
     }
   } else {
-    const specs = rels.map((rel) => (face === 'head' ? `HEAD:${SCAN_PREFIX}${rel}` : `:${SCAN_PREFIX}${rel}`))
+    const specs = rels.map((rel) => (face === 'head' ? `HEAD:${rel}` : `:${rel}`))
     const got = catBatch(root, specs)
     rels.forEach((rel, i) => {
       const v = got.get(specs[i])

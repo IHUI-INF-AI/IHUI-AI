@@ -7,19 +7,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import type { ModelRecordItem, ModelRecordScreenProps } from '@ihui/types'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ActivityIndicator,
-  Image,
-  Linking,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type ImageLoadEventData,
-  type NativeSyntheticEvent,
-} from 'react-native'
+import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View, type ImageLoadEventData, type NativeSyntheticEvent } from 'react-native'
 import {
   Check,
   ChevronDown,
@@ -38,6 +26,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
+import { AppModal } from '@ihui/ui-native'
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ModelRecordScreenProps }
 
@@ -518,7 +507,7 @@ function SelectField({ t, label, value, options, onChange, styles, tk }: SelectF
         )}
       </Pressable>
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
+      <AppModal visible={open} variant="fade" onRequestClose={close}>
         <View style={styles.modalRoot} accessibilityViewIsModal onAccessibilityEscape={close}>
           <Pressable
             style={styles.modalBackdrop}
@@ -570,7 +559,7 @@ function SelectField({ t, label, value, options, onChange, styles, tk }: SelectF
             </ScrollView>
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </View>
   )
 }
