@@ -15,6 +15,7 @@ import type { DeveloperScreenProps, DeveloperSpaceInfo } from '../../types'
 import { PressableCard } from '../../components/ScreenStates'
 import { createDeveloperStyles } from './developer-styles'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * DeveloperScreen 开发者空间页 —— 平台无关共享屏(RN 端与小程序端的唯一真相源)
  *
@@ -137,16 +138,15 @@ export function DeveloperScreen({
           {displayName}
         </Text>
         {statusText ? <Text style={styles.statusText}>{statusText}</Text> : null}
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
           style={styles.ctaBtn}
           onPress={onBecomeDeveloper}
-          activeOpacity={0.6}
         >
           <Text style={styles.ctaBtnText}>
             {t(subscribed ? 'devSpace.renew' : 'developer.becomeDeveloper')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
 
       {/* ② 开发者信息卡(行表驱动) */}
@@ -162,12 +162,11 @@ export function DeveloperScreen({
       {/* ③ 功能入口(顺序即跨端表顺序;可见集合由端侧数据源决定) */}
       <View style={styles.entryRow}>
         {visibleEntries.map((entry) => (
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             key={entry.id}
             style={styles.entryItem}
             onPress={() => onEntryPress(entry.id)}
-            activeOpacity={0.6}
           >
             <View style={styles.iconWell}>
               <Image
@@ -177,7 +176,7 @@ export function DeveloperScreen({
               />
             </View>
             <Text style={styles.entryText}>{t(entry.labelKey)}</Text>
-          </TouchableOpacity>
+          </Tappable>
         ))}
       </View>
 
@@ -210,14 +209,13 @@ export function DeveloperScreen({
 
       {/* ⑤ 屏底主操作(进入广场/继续接单,由端侧数据源决定文案与落点) */}
       {footerAction ? (
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
           style={styles.footerBtn}
           onPress={footerAction.onPress}
-          activeOpacity={0.6}
         >
           <Text style={styles.footerBtnText}>{footerAction.label}</Text>
-        </TouchableOpacity>
+        </Tappable>
       ) : null}
     </ScrollView>
   )
@@ -237,14 +235,13 @@ function InfoRow({ styles, label, value, lines = 1, danger = false, action = nul
         {value}
       </Text>
       {action ? (
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           onPress={action.onPress}
           hitSlop={8}
         >
           <Text style={[styles.infoAction, danger && styles.dangerText]}>{action.label}</Text>
-        </TouchableOpacity>
+        </Tappable>
       ) : null}
     </View>
   )

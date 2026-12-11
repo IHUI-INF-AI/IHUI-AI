@@ -14,6 +14,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
+import { Tappable } from '@ihui/ui-native'
 /** 课程评论共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { CourseCommentScreenProps }
 
@@ -36,15 +37,14 @@ export function CourseCommentScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={styles.btn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={16} color={tk.brand.ctaForeground} />
-        </TouchableOpacity>
+        </Tappable>
       </View>
     )
   }

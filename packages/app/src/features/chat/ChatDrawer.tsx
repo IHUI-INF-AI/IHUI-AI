@@ -32,7 +32,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
 
-import { AppModal } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 export interface ChatDrawerConversation {
   id: string
   title: string
@@ -113,8 +113,7 @@ export function ChatDrawer({
         >
           <View style={styles.header}>
             <Text style={styles.headerTitle}>{t('drawer.history')}</Text>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={styles.closeButton}
               hitSlop={8}
               onPress={onClose}
@@ -122,18 +121,17 @@ export function ChatDrawer({
               accessibilityLabel={t('common.close')}
             >
               <Text style={styles.closeGlyph}>{'✕'}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
 
           {showClaimFree && onClaimFree ? (
-            <TouchableOpacity
+            <Tappable
               style={styles.claimFree}
-              activeOpacity={0.6}
               onPress={onClaimFree}
               accessibilityRole="button"
             >
               <Text style={styles.claimFreeText}>{t('drawer.claimFree')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
 
           {tabs.length > 0 ? (
@@ -148,16 +146,15 @@ export function ChatDrawer({
             />
           ) : null}
 
-          <TouchableOpacity
+          <Tappable
             style={styles.newChat}
-            activeOpacity={0.6}
             accessibilityLabel={t('drawer.newChat')}
             onPress={onCreateNewChat}
             accessibilityRole="button"
           >
             <Text style={styles.newChatGlyph}>{'+'}</Text>
             <Text style={styles.newChatText}>{t('drawer.newChat')}</Text>
-          </TouchableOpacity>
+          </Tappable>
 
           <Text style={styles.sectionLabel}>{t('drawer.history')}</Text>
 
@@ -171,9 +168,8 @@ export function ChatDrawer({
             <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
               {conversations.map((conversation) => (
                 <View key={conversation.id} style={styles.conversationRow}>
-                  <TouchableOpacity
+                  <Tappable
                     style={styles.conversationMain}
-                    activeOpacity={0.6}
                     onPress={
                       onSelectConversation ? () => onSelectConversation(conversation.id) : undefined
                     }
@@ -197,30 +193,28 @@ export function ChatDrawer({
                         </Text>
                       ) : null}
                     </View>
-                  </TouchableOpacity>
+                  </Tappable>
 
                   {onToggleFavorite ? (
-                    <TouchableOpacity
+                    <Tappable
                       style={styles.actionButton}
-                      activeOpacity={0.6}
                       onPress={() => onToggleFavorite(conversation.id, !conversation.favorited)}
                       accessibilityRole="button"
                     >
                       <Text style={styles.actionText}>
                         {conversation.favorited ? t('drawer.collected') : t('drawer.collect')}
                       </Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   ) : null}
 
                   {onDeleteConversation ? (
-                    <TouchableOpacity
+                    <Tappable
                       style={styles.actionButton}
-                      activeOpacity={0.6}
                       onPress={() => onDeleteConversation(conversation.id)}
                       accessibilityRole="button"
                     >
                       <Text style={styles.deleteText}>{t('drawer.delete')}</Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   ) : null}
                 </View>
               ))}
@@ -229,44 +223,40 @@ export function ChatDrawer({
 
           <View style={styles.footer}>
             {onHandoffToDevice ? (
-              <TouchableOpacity
+              <Tappable
                 style={styles.footerButton}
-                activeOpacity={0.6}
                 onPress={onHandoffToDevice}
                 accessibilityRole="button"
               >
                 <Text style={styles.footerText}>{t('drawer.handoffToDevice')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
             {onOpenSettings ? (
-              <TouchableOpacity
+              <Tappable
                 style={styles.footerButton}
-                activeOpacity={0.6}
                 onPress={onOpenSettings}
                 accessibilityRole="button"
               >
                 <Text style={styles.footerText}>{t('menu.settings')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
             {onOpenMessages ? (
-              <TouchableOpacity
+              <Tappable
                 style={styles.footerButton}
-                activeOpacity={0.6}
                 onPress={onOpenMessages}
                 accessibilityRole="button"
               >
                 <Text style={styles.footerText}>{t('menu.messageCenter')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
             {onGoHome ? (
-              <TouchableOpacity
+              <Tappable
                 style={styles.footerButton}
-                activeOpacity={0.6}
                 onPress={onGoHome}
                 accessibilityRole="button"
               >
                 <Text style={styles.footerText}>{t('profile.backHome')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
           </View>
         </Pressable>

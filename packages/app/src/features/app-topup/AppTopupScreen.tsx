@@ -20,7 +20,7 @@ import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
 import { GlassPage } from '../../components/GlassPage'
 
-import { AppModal } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 /** AppTopupScreen props re-export(单一来源 @ihui/types) */
 export type { AppTopupScreenProps }
 export { TOPUP_TIERS } from './view-model'
@@ -129,8 +129,7 @@ export function AppTopupScreen({
           </View>
           <View style={styles.amountGrid}>
             {amountOptions.map((opt) => (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 key={opt.id}
                 style={[styles.amountCard, selectedId === opt.id && styles.amountCardActive]}
@@ -139,7 +138,7 @@ export function AppTopupScreen({
                 <Text style={[styles.amountText, selectedId === opt.id && styles.amountTextActive]}>
                   {opt.label}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             ))}
           </View>
           <TextField
@@ -157,8 +156,7 @@ export function AppTopupScreen({
           <Text style={styles.sectionTitle}>{tx.methodTitle ?? '支付方式'}</Text>
           <View style={styles.payList}>
             {payMethods.map((method) => (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 key={method.id}
                 style={[styles.payItem, payMethod === method.id && styles.payItemActive]}
@@ -168,20 +166,19 @@ export function AppTopupScreen({
                   {method.label}
                 </Text>
                 {payMethod === method.id ? <Check size={18} color={tk.brand.DEFAULT} /> : null}
-              </TouchableOpacity>
+              </Tappable>
             ))}
           </View>
         </View>
 
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[styles.submitBtn, (!seg.canSubmit || submitting) && styles.submitBtnDisabled]}
           onPress={onSubmit}
           disabled={!seg.canSubmit || submitting}
         >
           <Text style={styles.submitBtnText}>{submitLabel}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </ScrollView>
 
       {/* 安卓返回键关"充值说明"(与 modalClose/我知道了 同语义),不再穿透到退出确认 */}
@@ -199,14 +196,13 @@ export function AppTopupScreen({
             <Text style={styles.modalBody}>
               {tx.introBody ?? '充值金额将立即到账，可用于购买课程、服务等。如有问题请联系客服。'}
             </Text>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.modalClose}
               onPress={onCloseIntro}
             >
               <Text style={styles.modalCloseText}>{tx.gotIt ?? t('common.gotIt')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       </AppModal>

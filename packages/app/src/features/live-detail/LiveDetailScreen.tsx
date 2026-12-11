@@ -27,6 +27,7 @@ import { FONT_WEIGHTS, rnCssLight, rnRadius, rnSpacing, rnType } from '@ihui/des
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * 直播详情共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API)。
  *
@@ -192,8 +193,7 @@ export function LiveDetailScreen({
               </View>
             </View>
           ) : (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={[styles.btnPrimary, subscribing && styles.btnDisabled]}
               onPress={onSubscribe}
@@ -202,7 +202,7 @@ export function LiveDetailScreen({
               <Text style={styles.btnPrimaryText}>
                 {subscribing ? t('liveDetail.subscribing') : t('liveDetail.subscribe')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           )}
         </View>
       )}
@@ -257,8 +257,7 @@ export function LiveDetailScreen({
           returnKeyType="send"
           onSubmitEditing={onSend}
         />
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[
             styles.btnPrimary,
@@ -269,7 +268,7 @@ export function LiveDetailScreen({
           disabled={!input.trim() || !chatEnabled}
         >
           <Text style={styles.btnPrimaryText}>{t('liveDetail.chatSend')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
     </KeyboardAvoidingView>
   )

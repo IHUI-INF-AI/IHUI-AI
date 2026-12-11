@@ -11,6 +11,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 设置中心入口图标名(屏内映射到 lucide-react-native,端侧只传名字) */
 export type SettingsHubIcon = 'user' | 'receipt' | 'link' | 'settings' | 'activity' | 'shield'
 
@@ -109,8 +110,7 @@ export function SettingsHubScreen({
           {entries.map((e) => {
             const Icon = ICONS[e.icon] ?? Settings
             return (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 key={e.key}
                 onPress={() => onPressEntry(e)}
                 accessibilityRole="button"
@@ -124,7 +124,7 @@ export function SettingsHubScreen({
                   <Text style={styles.entryTitle}>{e.title}</Text>
                   <Text style={styles.desc}>{e.description}</Text>
                 </View>
-              </TouchableOpacity>
+              </Tappable>
             )
           })}
         </View>

@@ -12,7 +12,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { AppModal } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 /** ModelIncome 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab }
 
@@ -100,15 +100,14 @@ export function ModelIncomeScreen({
             {t('modelIncome.accumulated')}{' '}
             <Text style={styles.sumAmount}>{accumulated.toFixed(2)}</Text> {t('modelIncome.yuan')}
           </Text>
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             style={[styles.withdrawBtn, withdrawDisabled && styles.withdrawBtnDisabled]}
             onPress={onOpenWithdraw}
             disabled={withdrawDisabled}
-            activeOpacity={0.6}
           >
             <Text style={styles.withdrawBtnText}>{t('modelIncome.withdrawBtn')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
         <View style={styles.sumRow}>
           <View style={styles.sumCol}>
@@ -234,20 +233,19 @@ export function ModelIncomeScreen({
           <View style={styles.modalBody}>
             <View style={styles.modalHead}>
               <Text style={styles.modalTitle}>{t('modelIncome.withdrawModal.title')}</Text>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 onPress={onCloseWithdraw}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
                 <Text style={styles.modalClose}>{t('common.cancel')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
             <Text style={styles.modalSub}>
               {t('modelIncome.withdrawModal.subtitle')} ¥{withdrawable.toFixed(2)}
             </Text>
             {/*
-              唯一渠道、不可切换 —— 这里原本是带 activeOpacity={0.6} 的 TouchableOpacity,
+              唯一渠道、不可切换 —— 这里原本是带按压淡出属性的 TouchableOpacity,
               却没有 onPress:按下去有按压反馈、松手什么也不发生,用户只会以为卡了。
               右侧单选圈本来就是实心(brand 底 + brandAccent 描边)= 已选中态,
               所以静态展示才和事实一致:不是"选项",是"本次只能走微信"。
@@ -262,14 +260,13 @@ export function ModelIncomeScreen({
               <View style={styles.payRadio} />
             </View>
             <Text style={styles.modalNote}>{t('modelIncome.withdrawModal.moreMethods')}</Text>
-            <TouchableOpacity
+            <Tappable
               accessibilityRole="button"
               style={styles.modalBtn}
               onPress={onConfirmWithdraw}
-              activeOpacity={0.6}
             >
               <Text style={styles.modalBtnText}>{t('modelIncome.withdrawModal.confirm')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       </AppModal>

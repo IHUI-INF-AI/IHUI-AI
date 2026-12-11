@@ -24,6 +24,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
+import { Tappable } from '@ihui/ui-native'
 /** 生图任务状态(对齐 @ihui/api-client AigcTask['status']) */
 export type ImageGenTaskStatus = 'pending' | 'running' | 'succeeded' | 'failed'
 
@@ -156,14 +157,13 @@ export function ImageGenHistoryScreen({
         <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('imageGen.title')}</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             onPress={onCreate}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <Text style={styles.createText}>{t('imageGen.create')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </GlassPage.Header>
       }
     >

@@ -14,6 +14,7 @@ import type { AboutFeatureEntry } from '@ihui/shared/constants'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * 「关于我们」跨端共享屏 —— RN 端与小程序端的唯一渲染真相源。
  *
@@ -187,26 +188,24 @@ export function AboutScreen({
             <Text style={styles.sectionTitle}>{t('about.ctaTitle')}</Text>
             <Text style={styles.bodyText}>{t('about.ctaDesc')}</Text>
             {onRegister ? (
-              <TouchableOpacity
+              <Tappable
                 style={styles.ctaPrimary}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('about.ctaPrimary')}
                 onPress={onRegister}
               >
                 <Text style={styles.ctaPrimaryText}>{t('about.ctaPrimary')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
             {onOpenPortal ? (
-              <TouchableOpacity
+              <Tappable
                 style={styles.ctaSecondary}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('about.ctaSecondary')}
                 onPress={onOpenPortal}
               >
                 <Text style={styles.ctaSecondaryText}>{t('about.ctaSecondary')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
           </View>
         ) : null}
@@ -219,17 +218,16 @@ export function AboutScreen({
             <Text style={styles.sectionTitle}>{t('about.complianceTitle')}</Text>
             <View style={styles.card}>
               {entries.map((entry) => (
-                <TouchableOpacity
+                <Tappable
                   key={entry.id}
                   style={styles.entryRow}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={entry.label}
                   onPress={entry.onPress}
                 >
                   <Text style={styles.itemLabel}>{entry.label}</Text>
                   <ChevronRight size={15} color={tk.text.secondary} strokeWidth={2} />
-                </TouchableOpacity>
+                </Tappable>
               ))}
             </View>
           </>

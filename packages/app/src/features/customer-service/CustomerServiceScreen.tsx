@@ -11,6 +11,7 @@ import type { CustomerServiceInfo, CustomerServiceScreenProps } from '../../type
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 客服共享屏 — props 注入式跨端组件 */
 export type { CustomerServiceInfo, CustomerServiceScreenProps }
 
@@ -71,8 +72,7 @@ export function CustomerServiceScreen({
         </View>
 
         <View style={styles.card}>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.contactRow}
             onPress={onCall}
@@ -80,9 +80,8 @@ export function CustomerServiceScreen({
           >
             <Text style={styles.label}>{t('customerService.phone')}</Text>
             <Text style={styles.value}>{info.phone || '—'}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          </Tappable>
+          <Tappable
             accessibilityRole="button"
             style={[styles.contactRow, styles.contactRowLast]}
             onPress={onEmail}
@@ -90,7 +89,7 @@ export function CustomerServiceScreen({
           >
             <Text style={styles.label}>{t('customerService.email')}</Text>
             <Text style={styles.value}>{info.email || '—'}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </View>
     </GlassPage>

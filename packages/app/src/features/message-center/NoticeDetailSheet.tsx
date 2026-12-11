@@ -18,7 +18,7 @@ import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { AppModal } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 /** 详情/Props 类型 re-export(单一来源 @ihui/types) */
 export type { NoticeDetailSheetProps }
 
@@ -53,10 +53,9 @@ export function NoticeDetailSheet({
       onRequestClose={onClose}
     >
       <View style={styles.root} accessibilityViewIsModal onAccessibilityEscape={onClose}>
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
-          style={styles.backdrop}
-          activeOpacity={1}
+          style={styles.backdrop}feedback={false}
           onPress={onClose}
           accessibilityLabel={t('common.close')}
         />
@@ -64,15 +63,14 @@ export function NoticeDetailSheet({
           <View style={styles.sheet}>
             <View style={styles.header}>
               <Text style={styles.headerTitle}>{t('messageDetail.title')}</Text>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 onPress={onClose}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityLabel={t('common.close')}
               >
                 <Text style={styles.closeText}>{t('common.close')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
 
             <View style={styles.metaRow}>
@@ -97,18 +95,16 @@ export function NoticeDetailSheet({
 
             <View style={styles.footer}>
               {onDelete && (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   style={styles.dangerBtn}
                   onPress={() => onDelete(detail)}
                 >
                   <Text style={styles.dangerBtnText}>{t('common.delete')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               )}
               {onCopy && (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   style={styles.secondaryBtn}
                   onPress={handleCopy}
@@ -117,17 +113,16 @@ export function NoticeDetailSheet({
                   <Text style={styles.secondaryBtnText}>
                     {copied ? t('messageDetail.copied') : t('messageDetail.copy')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               )}
               {detail.sessionId && onOpenSession && (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   style={styles.primaryBtn}
                   onPress={() => onOpenSession(detail.sessionId as string)}
                 >
                   <Text style={styles.primaryBtnText}>{t('messageDetail.viewSession')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               )}
             </View>
           </View>

@@ -22,7 +22,7 @@ import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 export type RepoWikiKind = 'overview' | 'module'
 
 export interface RepoWikiDocView {
@@ -206,14 +206,13 @@ export function RepoWikiScreen({
               </Text>
               <View style={styles.detailActions}>
                 {renderDetailActions ? renderDetailActions() : null}
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   style={styles.outlineBtn}
                   onPress={handleBack}
-                  activeOpacity={0.6}
                 >
                   <Text style={styles.outlineBtnText}>{t('repoWiki.backToList')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             </View>
             {loadingDetail ? (
@@ -243,14 +242,13 @@ export function RepoWikiScreen({
                 autoCapitalize="none"
                 autoCorrect={false}
               />
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 style={[styles.primaryBtn, loading && styles.disabled]}
                 disabled={loading}
                 onPress={() => {
                   void handleLoad()
                 }}
-                activeOpacity={0.6}
               >
                 {loading ? (
                   <Loading size={20} color={tk.brand.ctaForeground} />
@@ -258,7 +256,7 @@ export function RepoWikiScreen({
                   <RefreshCw size={14} color={tk.brand.ctaForeground} />
                 )}
                 <Text style={styles.primaryBtnText}>{t('repoWiki.searchBtn')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
 
             {nameError ? <Text style={styles.error}>{nameError}</Text> : null}
@@ -305,7 +303,7 @@ export function RepoWikiScreen({
                     </Text>
 
                     <View style={styles.actions}>
-                      <TouchableOpacity
+                      <Tappable
                         style={[
                           styles.primaryBtn,
                           styles.iconSquare,
@@ -315,13 +313,12 @@ export function RepoWikiScreen({
                         onPress={() => {
                           void handleView(doc)
                         }}
-                        activeOpacity={0.6}
                         accessibilityRole="button"
                         accessibilityLabel={t('repoWiki.view')}
                       >
                         <Eye size={18} color={tk.brand.ctaForeground} />
-                      </TouchableOpacity>
-                      <TouchableOpacity
+                      </Tappable>
+                      <Tappable
                         style={[
                           styles.outlineBtn,
                           styles.iconSquare,
@@ -331,7 +328,6 @@ export function RepoWikiScreen({
                         onPress={() => {
                           void handleDelete(doc)
                         }}
-                        activeOpacity={0.6}
                         accessibilityRole="button"
                         accessibilityLabel={t('repoWiki.delete')}
                       >
@@ -340,7 +336,7 @@ export function RepoWikiScreen({
                         ) : (
                           <Trash2 size={18} color={tk.danger.deepText} />
                         )}
-                      </TouchableOpacity>
+                      </Tappable>
                     </View>
                   </View>
                 ))}

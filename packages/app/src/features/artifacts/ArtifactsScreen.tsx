@@ -32,6 +32,7 @@ import { ListPager } from '../student/ListPager'
 import type { ListPagerStyles } from '../student/ListPager'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * 产物条目投影(唯一源 @ihui/api-client 的 ArtifactListItem;本包不依赖 api-client,
  * 按 MyResourceItem 同款惯例落逐字段同构类型,薄壳直接传 api-client 返回值)。
@@ -267,24 +268,22 @@ export function ArtifactsScreen({
             <Text style={styles.metaText}>{formatArtifactCreated(item.created_at, t)}</Text>
           </View>
           {onViewSession ? (
-            <TouchableOpacity
+            <Tappable
               testID={`session-link-${item.id}`}
               style={styles.sessionBtn}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('artifacts.viewSession')}
               onPress={() => onViewSession(item)}
             >
               <MessageSquare size={12} color={tk.brand.DEFAULT} />
               <Text style={styles.sessionText}>{t('artifacts.viewSession')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
         <View style={styles.actionRow}>
-          <TouchableOpacity
+          <Tappable
             testID={`download-artifact-${item.id}`}
             style={[styles.actionBtn, (!canDownload || downloading) && styles.actionBtnDisabled]}
-            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={t('artifacts.download')}
             disabled={!canDownload || downloading}
@@ -292,19 +291,18 @@ export function ArtifactsScreen({
           >
             <Download size={12} color={tk.text.primary} />
             <Text style={styles.actionText}>{t('artifacts.download')}</Text>
-          </TouchableOpacity>
+          </Tappable>
           {item.kind === 'html_report' && onPreview ? (
-            <TouchableOpacity
+            <Tappable
               testID={`preview-artifact-${item.id}`}
               style={styles.actionBtn}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('artifacts.preview')}
               onPress={() => onPreview(item)}
             >
               <Eye size={12} color={tk.text.primary} />
               <Text style={styles.actionText}>{t('artifacts.preview')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
       </View>
@@ -348,9 +346,8 @@ export function ArtifactsScreen({
             <Text style={styles.countText}>
               {t('artifacts.countSummary', { loaded: items.length, total })}
             </Text>
-            <TouchableOpacity
+            <Tappable
               style={styles.refreshBtn}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('artifacts.refresh')}
               disabled={loadingMore}
@@ -358,7 +355,7 @@ export function ArtifactsScreen({
             >
               <RefreshCw size={12} color={tk.text.primary} />
               <Text style={styles.refreshText}>{t('artifacts.refresh')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : null}
       </ScrollView>

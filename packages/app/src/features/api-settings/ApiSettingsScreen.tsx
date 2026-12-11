@@ -14,6 +14,7 @@ import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** API 设置共享屏 — props 注入式跨端组件 */
 export type { ApiSettingsConfig, ApiSettingsScreenProps, ApiSettingsTestState }
 
@@ -117,8 +118,7 @@ export function ApiSettingsScreen({
         </View>
 
         <View style={styles.btnRow}>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={[styles.btn, styles.btnPrimary, saving && styles.btnDisabled]}
             onPress={onSave}
@@ -128,24 +128,22 @@ export function ApiSettingsScreen({
             <Text style={styles.btnTextPrimary}>
               {saving ? t('common.loading') : t('apiSettings.save')}
             </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          </Tappable>
+          <Tappable
             accessibilityRole="button"
             style={[styles.btn, styles.btnGhost]}
             onPress={onReset}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           >
             <Text style={styles.btnTextGhost}>{t('apiSettings.reset')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>{t('apiSettings.diagnoseTitle')}</Text>
           <View style={styles.testRow}>
             <Text style={styles.testLabel}>{t('apiSettings.diagnose')}</Text>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={[styles.testBtn, testing === 'testing' && styles.testBtnRunning]}
               onPress={onTest}
@@ -155,7 +153,7 @@ export function ApiSettingsScreen({
               <Text style={styles.testBtnText}>
                 {testing === 'testing' ? t('common.loading') : t('apiSettings.test')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
           {testing === 'success' ? (
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>

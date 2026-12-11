@@ -18,6 +18,7 @@ import type { TFunction } from '../../types'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * 积分消耗热力图共享卡(对齐 web `apps/web/src/components/billing/credits-heatmap-card.tsx`)。
  *
@@ -110,8 +111,7 @@ export function CreditsHeatmapCard({
               const tone = toneStyle(bucket)
               const active = selectedDay === key
               return (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   key={key}
                   accessibilityRole="button"
                   accessibilityLabel={t('usage.creditsHeatmapDay', { date: key, count })}
@@ -120,7 +120,7 @@ export function CreditsHeatmapCard({
                   style={[styles.tile, tone, active && styles.tileActive]}
                 >
                   <Text style={[styles.tileText, { color: tone.color }]}>{count}</Text>
-                </TouchableOpacity>
+                </Tappable>
               )
             })}
           </View>

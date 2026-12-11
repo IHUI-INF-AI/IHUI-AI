@@ -21,6 +21,7 @@ import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 退款订单项(平台注入,字段对齐 mobile-rn OrderRefundScreen Order 子集) */
 export interface OrderRefundItem {
   id: string
@@ -113,14 +114,13 @@ export function OrderRefundScreen({
       {error ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.outlineBtn}
             onPress={onRefresh}
           >
             <Text style={styles.outlineBtnText}>{t('orderRefund.retry')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
 
@@ -171,8 +171,7 @@ export function OrderRefundScreen({
                     {reasonOptions.map((option) => {
                       const active = reason === option.label
                       return (
-                        <TouchableOpacity
-                          activeOpacity={0.6}
+                        <Tappable
                           key={option.id}
                           style={[styles.reasonChip, active && styles.reasonChipActive]}
                           onPress={() => onReasonChange(option.label)}
@@ -182,7 +181,7 @@ export function OrderRefundScreen({
                           <Text style={[styles.reasonText, active && styles.reasonTextActive]}>
                             {option.label}
                           </Text>
-                        </TouchableOpacity>
+                        </Tappable>
                       )
                     })}
                   </View>
@@ -197,8 +196,7 @@ export function OrderRefundScreen({
                   />
                   {submitError ? <Text style={styles.errorText}>{submitError}</Text> : null}
                   <View style={styles.formActions}>
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <Tappable
                       accessibilityRole="button"
                       style={[
                         styles.formBtn,
@@ -211,28 +209,26 @@ export function OrderRefundScreen({
                       <Text style={styles.formPrimaryBtnText}>
                         {submitting ? t('common.loading') : t('orderRefund.submit')}
                       </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    </Tappable>
+                    <Tappable
                       accessibilityRole="button"
                       style={[styles.formBtn, styles.formOutlineBtn]}
                       onPress={onCancel}
                       disabled={submitting}
                     >
                       <Text style={styles.outlineBtnText}>{t('common.cancel')}</Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   </View>
                 </View>
               ) : (
                 <View style={styles.applyRow}>
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     accessibilityRole="button"
                     style={[styles.formBtn, styles.formOutlineBtn, styles.applyBtn]}
                     onPress={() => onSelectOrder(item.id)}
                   >
                     <Text style={styles.outlineBtnText}>{t('orderRefund.applyRefund')}</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
               )}
             </View>

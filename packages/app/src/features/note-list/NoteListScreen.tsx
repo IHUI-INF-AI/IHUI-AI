@@ -13,6 +13,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 笔记列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { NoteListItem, NoteListScreenProps }
 
@@ -47,15 +48,14 @@ export function NoteListScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('noteList.title')}</Text>
           {onCreate ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               onPress={onCreate}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityLabel={t('common.add')}
             >
               <Text style={styles.createText}>+</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </GlassPage.Header>
       }

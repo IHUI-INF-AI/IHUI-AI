@@ -25,7 +25,7 @@ import { createMasterStyles } from './master-styles'
 import type { MasterAgentDraft, MasterAgentDraftSnapshot } from './use-master-agents'
 import { MasterAgentEditorFields } from './master-agent-editor-fields'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 export interface MasterAgentEditorSheetProps {
   visible: boolean
   definitionId: string
@@ -115,15 +115,14 @@ export function MasterAgentEditorSheet({
       <View style={styles.editorCard}>
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>提示词与模型</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.headerAction}
             onPress={onClose}
             accessibilityRole="button"
             accessibilityLabel="关闭编辑"
           >
             <X size={16} color={tk.text.secondary} />
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
         {loading ? (
@@ -143,17 +142,15 @@ export function MasterAgentEditorSheet({
           />
         )}
         <View style={styles.editorFooter}>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.confirmButton}
             onPress={onClose}
             accessibilityRole="button"
             accessibilityLabel="取消"
           >
             <Text style={styles.confirmButtonText}>取消</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          </Tappable>
+          <Tappable
             style={[styles.confirmButton, styles.editorSaveButton]}
             onPress={() => void submit()}
             disabled={loading || saving}
@@ -165,7 +162,7 @@ export function MasterAgentEditorSheet({
             ) : (
               <Text style={styles.confirmButtonDangerText}>保存</Text>
             )}
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </View>
     </View>

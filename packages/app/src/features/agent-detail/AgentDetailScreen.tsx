@@ -15,6 +15,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
+import { Tappable } from '@ihui/ui-native'
 /** Agent 详情共享屏 — props 注入式跨端组件 */
 export type { AgentDetailScreenProps }
 
@@ -60,14 +61,13 @@ export function AgentDetailScreen({
           <Text style={styles.category}>{item.category}</Text>
           {/* 编辑入口 — 对齐 web 详情页头右侧的编辑键(PageClient.tsx:193-198)，宿主未接线时不渲染 */}
           {onEdit ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={styles.editBtn}
               onPress={onEdit}
               accessibilityRole="button"
             >
               <Text style={styles.editBtnText}>{t('common.edit')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </GlassPage.Header>
       }
@@ -181,14 +181,13 @@ export function AgentDetailScreen({
           </View>
         ) : null}
         {onStartChat ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.cta}
             onPress={() => onStartChat(item.id, item.name)}
           >
             <Text style={styles.ctaText}>{t('agentDetail.startChat')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
       </ScrollView>
     </GlassPage>

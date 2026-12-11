@@ -71,12 +71,11 @@ export function CoursePlanetScreen({
     price: number
     isFree: boolean
   }) => (
-    <TouchableOpacity
+    <Tappable
       accessibilityRole="button"
       key={course.id}
       style={styles.courseCard}
       onPress={() => onCoursePress(course.id)}
-      activeOpacity={0.6}
     >
       <View style={styles.courseCover}>
         {course.coverImage ? (
@@ -93,7 +92,7 @@ export function CoursePlanetScreen({
           {course.isFree || course.price <= 0 ? '免费' : `¥${course.price.toFixed(2)}`}
         </Text>
       </View>
-    </TouchableOpacity>
+    </Tappable>
   )
 
   return (

@@ -25,6 +25,7 @@ import type { AgentRecentUsedProps } from '@ihui/types'
 
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 
+import { Tappable } from '@ihui/ui-native'
 export type { AgentHomeItem, AgentRecentUsedProps } from '@ihui/types'
 
 export function AgentRecentUsed({
@@ -60,8 +61,7 @@ export function AgentRecentUsed({
           const avatar = item.agentAvatar || item.avatar || defaultAvatar || undefined
           const key = item.agentId ?? item.id ?? `${index}-${name}`
           return (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               key={key}
               style={[
                 styles.item,
@@ -91,7 +91,7 @@ export function AgentRecentUsed({
               >
                 {name}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           )
         })}
       </ScrollView>

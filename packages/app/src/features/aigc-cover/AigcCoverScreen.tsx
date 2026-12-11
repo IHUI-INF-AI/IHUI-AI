@@ -13,6 +13,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** AIGC 封面选择共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AigcCoverFilter, AigcCoverOption, AigcCoverScreenProps }
 
@@ -94,12 +95,11 @@ export function AigcCoverScreen({
         ) : (
           <View style={styles.grid}>
             {filtered.map((c) => (
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 key={c.id}
                 style={[styles.coverItem, selectedId === c.id && styles.coverItemActive]}
                 onPress={() => onSelectCover(c.id)}
-                activeOpacity={0.6}
               >
                 <Image source={{ uri: c.url }} style={styles.coverImage} resizeMode="cover" />
                 <Text style={styles.coverLabel} numberOfLines={1}>
@@ -110,31 +110,29 @@ export function AigcCoverScreen({
                     <Check size={14} color={tk.surface.light} strokeWidth={3} />
                   </View>
                 ) : null}
-              </TouchableOpacity>
+              </Tappable>
             ))}
           </View>
         )}
 
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
           style={styles.aiGenBtn}
           onPress={onGenerateAi}
-          activeOpacity={0.6}
         >
           <Text style={styles.aiGenText}>{t('aigcCover.aiGenBtn')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </ScrollView>
 
       <View style={styles.footer}>
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
           style={[styles.confirmBtn, !selected && styles.confirmBtnDisabled]}
           onPress={() => selected && onConfirm(selected)}
-          activeOpacity={0.6}
           disabled={!selected}
         >
           <Text style={styles.confirmText}>{t('aigcCover.confirmBtn')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
     </GlassPage>
   )

@@ -13,6 +13,7 @@ import { AiWorldBrandImage } from './AiWorldBrandImage'
 import { createAiWorldDetailStyles } from './ai-world-detail-styles'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 条目详情展示数据 — 由 wrapper 从 GET /api/ai-world/:id 的 world DTO 映射 */
 export interface AiWorldDetailData {
   id: string
@@ -144,9 +145,8 @@ export function AiWorldDetailScreen({
           <View style={styles.titleRow}>
             <Text style={styles.title}>{world.title}</Text>
             {showFavorite ? (
-              <TouchableOpacity
+              <Tappable
                 style={[styles.favBtn, favorited && styles.favBtnActive]}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityState={{ selected: favorited }}
                 disabled={favoritePending}
@@ -166,7 +166,7 @@ export function AiWorldDetailScreen({
                 >
                   {favorited ? t('aiWorldDetailPage.favorited') : t('aiWorld.favorites')}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
           </View>
 
@@ -204,9 +204,8 @@ export function AiWorldDetailScreen({
             (world.stars ?? 0) > 0) && (
             <View style={styles.infoGrid}>
               {world.officialUrl ? (
-                <TouchableOpacity
+                <Tappable
                   style={styles.infoCell}
-                  activeOpacity={0.6}
                   accessibilityRole="link"
                   onPress={() => void Linking.openURL(world.officialUrl!)}
                 >
@@ -214,7 +213,7 @@ export function AiWorldDetailScreen({
                   <Text style={styles.infoValue} numberOfLines={1}>
                     {world.officialUrl}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
               {world.source ? (
                 <View style={styles.infoCell}>

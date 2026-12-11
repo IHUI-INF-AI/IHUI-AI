@@ -13,6 +13,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { createPlanStyles, PLAN_PALETTE } from './plan-styles'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 状态筛选值(与 web 端 plan/page.tsx FILTERS 同集合:全部 + 四状态)。 */
 export type PlanFilterValue = 'all' | PlanDocument['status']
 
@@ -148,12 +149,11 @@ export function PlanListScreen({
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('planPage.title')}</Text>
       <View style={styles.headerSpacer} />
-      <TouchableOpacity
+      <Tappable
         style={[
           styles.primaryBtn,
           { paddingVertical: rnSpacing['xs-loose'], paddingHorizontal: rnSpacing.md },
         ]}
-        activeOpacity={0.6}
         accessibilityRole="button"
         accessibilityLabel={t('planPage.create')}
         onPress={onCreate}
@@ -162,7 +162,7 @@ export function PlanListScreen({
         <Text style={[styles.primaryBtnText, { fontSize: rnType.bodySm.size }]}>
           {t('planPage.create')}
         </Text>
-      </TouchableOpacity>
+      </Tappable>
     </GlassPage.Header>
   )
 
@@ -196,10 +196,9 @@ export function PlanListScreen({
               f.value === 'all' ? rows.length : rows.filter((r) => r.plan.status === f.value).length
             const active = filter === f.value
             return (
-              <TouchableOpacity
+              <Tappable
                 key={f.value}
                 style={[styles.filterChip, active && styles.filterChipActive]}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => onFilterChange(f.value)}
               >
@@ -215,17 +214,16 @@ export function PlanListScreen({
                 >
                   {count}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             )
           })}
         </View>
 
         {filtered.length > 0 ? (
           filtered.map(({ plan, stats }) => (
-            <TouchableOpacity
+            <Tappable
               key={plan.id}
               style={styles.card}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={plan.title}
               onPress={() => onOpenPlan(plan.id)}
@@ -253,7 +251,7 @@ export function PlanListScreen({
                 <Text style={styles.footDate}>{formatDate(plan.createdAt)}</Text>
                 <Text style={styles.linkBtnText}>{t('planPage.viewDetail')}</Text>
               </View>
-            </TouchableOpacity>
+            </Tappable>
           ))
         ) : (
           <View style={styles.card}>
@@ -266,16 +264,15 @@ export function PlanListScreen({
                 {rows.length === 0 ? t('planPage.emptyDesc') : t('planPage.filterEmptyDesc')}
               </Text>
               {rows.length === 0 ? (
-                <TouchableOpacity
+                <Tappable
                   style={styles.primaryBtn}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('planPage.create')}
                   onPress={onCreate}
                 >
                   <Plus size={14} color={tk.brand.ctaForeground} strokeWidth={2.4} />
                   <Text style={styles.primaryBtnText}>{t('planPage.create')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
           </View>

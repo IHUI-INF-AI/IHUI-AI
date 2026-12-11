@@ -23,7 +23,7 @@ import {
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 
-import { AppModal } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 // ── 类型定义(强类型,禁用 any;内联定义对齐 MessageChatScreen 模式) ──
 
 /** 媒体消息类型(对齐历史 mediaType 推断) */
@@ -175,44 +175,40 @@ export function ChatRoomScreen({
             ]}
           >
             {media === 'image' && mediaUrl ? (
-              <TouchableOpacity
+              <Tappable
                 onPress={() => setPreviewUrl(mediaUrl)}
-                activeOpacity={0.6}
                 accessibilityRole="imagebutton"
                 accessibilityLabel="图片消息，点击预览"
               >
                 <Image source={{ uri: mediaUrl }} style={styles.messageImage} />
-              </TouchableOpacity>
+              </Tappable>
             ) : media === 'video' && mediaUrl ? (
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 style={styles.mediaRow}
                 onPress={() => onOpenUrl(mediaUrl)}
-                activeOpacity={0.6}
               >
                 <Video size={16} color={tk.text.secondary} />
                 <Text style={styles.mediaLink}>视频消息,点击播放</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : media === 'audio' && mediaUrl ? (
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 style={styles.mediaRow}
                 onPress={() => onOpenUrl(mediaUrl)}
-                activeOpacity={0.6}
               >
                 <Music size={16} color={tk.text.secondary} />
                 <Text style={styles.mediaLink}>音频消息,点击播放</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : media === 'file' && mediaUrl ? (
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 style={styles.mediaRow}
                 onPress={() => onOpenUrl(mediaUrl)}
-                activeOpacity={0.6}
               >
                 <FileText size={16} color={tk.text.secondary} />
                 <Text style={styles.mediaLink}>文件消息,点击查看</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : (
               <Text style={styles.bubbleText}>{item.content}</Text>
             )}
@@ -257,15 +253,14 @@ export function ChatRoomScreen({
             accessibilityViewIsModal
             onAccessibilityEscape={() => setPreviewUrl(null)}
           >
-            <TouchableOpacity
+            <Tappable
               accessibilityRole="button"
               style={styles.previewClose}
               accessibilityLabel="关闭图片预览"
               onPress={() => setPreviewUrl(null)}
-              activeOpacity={0.6}
             >
               <X size={20} color={rnCssLight.white95} />
-            </TouchableOpacity>
+            </Tappable>
             {previewUrl ? (
               <Image
                 source={{ uri: previewUrl }}
@@ -307,11 +302,10 @@ export function ChatRoomScreen({
         data={filteredRooms}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             style={styles.roomItem}
             onPress={() => onOpenRoom(item)}
-            activeOpacity={0.6}
           >
             <Avatar uri={item.avatar} name={item.name} size={44} styles={styles} />
             <View style={styles.roomContent}>
@@ -332,7 +326,7 @@ export function ChatRoomScreen({
                 {item.lastMessage || '暂无消息'}
               </Text>
             </View>
-          </TouchableOpacity>
+          </Tappable>
         )}
         ListEmptyComponent={<EmptyState title="未找到相关结果" colorScheme={colorScheme} />}
       />

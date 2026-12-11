@@ -19,7 +19,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /**
  * 资讯分类页共享屏 —— 承载 web /news/category/[id](PageClient 同口径:分类头图缺失
  * 回落 Newspaper 占位、置顶徽章、发布时间/浏览量元信息、上一页/下一页分页 ≤20/页)。
@@ -179,8 +179,7 @@ export function NewsCategoryScreen({
           <View style={styles.pagination}>
             <Text style={styles.muted}>{t('newsCategoryPage.total', { total })}</Text>
             <View style={styles.pagerBtns}>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 style={page <= 1 ? styles.pagerBtnDisabled : styles.pagerBtn}
                 onPress={onPrevPage}
@@ -188,12 +187,11 @@ export function NewsCategoryScreen({
               >
                 <ChevronLeft size={15} color={page <= 1 ? tk.text.secondary : tk.text.primary} />
                 <Text style={styles.pagerText}>{t('newsCategoryPage.prev')}</Text>
-              </TouchableOpacity>
+              </Tappable>
               <Text style={styles.muted}>
                 {page} / {totalPages}
               </Text>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 style={page >= totalPages ? styles.pagerBtnDisabled : styles.pagerBtn}
                 onPress={onNextPage}
@@ -204,7 +202,7 @@ export function NewsCategoryScreen({
                   size={15}
                   color={page >= totalPages ? tk.text.secondary : tk.text.primary}
                 />
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
         ) : null}

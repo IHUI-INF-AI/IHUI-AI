@@ -173,18 +173,17 @@ export function WrongQuestionsScreen({
 
         <View style={styles.filterRow}>
           {WRONG_QUESTION_FILTERS.map((f) => (
-            <TouchableOpacity
+            <Tappable
               key={f}
               style={[styles.chip, filter === f && styles.chipOn]}
               onPress={() => onFilterChange(f)}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={wrongQuestionFilterLabel(t, f)}
             >
               <Text style={[styles.chipText, filter === f && styles.chipOnText]}>
                 {wrongQuestionFilterLabel(t, f)}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ))}
         </View>
         {showExamIdSlot ? (
@@ -242,11 +241,10 @@ export function WrongQuestionsScreen({
               {t('exam.wrongQuestions.colTime')}: {item.createdAtText}
             </Text>
             <View style={styles.actions}>
-              <TouchableOpacity
+              <Tappable
                 style={styles.actionBtn}
                 onPress={() => onExplain(item)}
                 disabled={explainingId !== null}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('wrongQuestions.aiExplain')}
               >
@@ -256,13 +254,12 @@ export function WrongQuestionsScreen({
                   <Sparkles size={14} color={tk.text.secondary} />
                 )}
                 <Text style={styles.actionText}>{t('wrongQuestions.aiExplain')}</Text>
-              </TouchableOpacity>
+              </Tappable>
               {!item.isMastered ? (
-                <TouchableOpacity
+                <Tappable
                   style={styles.actionBtn}
                   onPress={() => onResolve(item)}
                   disabled={resolvingId !== null}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('wrongQuestions.markAsResolved')}
                 >
@@ -272,24 +269,23 @@ export function WrongQuestionsScreen({
                     <CheckCircle2 size={14} color={tk.text.secondary} />
                   )}
                   <Text style={styles.actionText}>{t('wrongQuestions.markAsResolved')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
           </View>
         )}
         ListFooterComponent={
           !loading && items.length < total ? (
-            <TouchableOpacity
+            <Tappable
               style={styles.moreBtn}
               onPress={onLoadMore}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('wrongQuestions.loadMore')}
             >
               <Text style={styles.moreText}>
                 {t('wrongQuestions.loadMore')} ({items.length}/{total})
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null
         }
       />

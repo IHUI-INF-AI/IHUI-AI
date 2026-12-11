@@ -25,6 +25,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 export type {
   KnowledgeEntryArticle,
   KnowledgeEntryNavItem,
@@ -210,11 +211,10 @@ export function KnowledgeEntryReadingScreen({
         {(prev && onPrev) || (next && onNext) ? (
           <View style={styles.navRow}>
             {prev && onPrev ? (
-              <TouchableOpacity
+              <Tappable
                 style={styles.navBtn}
                 onPress={() => onPrev(prev)}
                 accessibilityRole="button"
-                activeOpacity={0.6}
               >
                 <ChevronLeft size={14} color={tk.text.secondary} strokeWidth={2} />
                 <View style={styles.navTextWrap}>
@@ -223,16 +223,15 @@ export function KnowledgeEntryReadingScreen({
                     {prev.title}
                   </Text>
                 </View>
-              </TouchableOpacity>
+              </Tappable>
             ) : (
               <View style={styles.navBtn} />
             )}
             {next && onNext ? (
-              <TouchableOpacity
+              <Tappable
                 style={[styles.navBtn, styles.navBtnRight]}
                 onPress={() => onNext(next)}
                 accessibilityRole="button"
-                activeOpacity={0.6}
               >
                 <View style={[styles.navTextWrap, styles.navTextRight]}>
                   <Text style={styles.navLabel}>{t('knowledgeBase.nextEntry')}</Text>
@@ -241,7 +240,7 @@ export function KnowledgeEntryReadingScreen({
                   </Text>
                 </View>
                 <ChevronRight size={14} color={tk.text.secondary} strokeWidth={2} />
-              </TouchableOpacity>
+              </Tappable>
             ) : (
               <View style={styles.navBtn} />
             )}

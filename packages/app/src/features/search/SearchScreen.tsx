@@ -22,6 +22,7 @@ import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 搜索输入收起时高度为 0；展开后 = 输入井 48 + 与结果列表的 16 间距。 */
 const SEARCH_FIELD_HEIGHT = 48
 const SEARCH_REVEAL_HEIGHT = SEARCH_FIELD_HEIGHT + rnSpacing.lg
@@ -93,12 +94,11 @@ export function SearchScreen({
         <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('common.search')}</Text>
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel={searchOpened ? t('common.close') : t('common.search')}
             accessibilityState={{ expanded: searchOpened }}
             onPress={toggleSearch}
-            activeOpacity={0.6}
             style={styles.searchToggle}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
@@ -107,7 +107,7 @@ export function SearchScreen({
             ) : (
               <Search size={22} color={tk.text.primary} />
             )}
-          </TouchableOpacity>
+          </Tappable>
         </GlassPage.Header>
       }
     >
@@ -193,8 +193,7 @@ export function SearchScreen({
             keyExtractor={(item) => `${item.type}_${item.id}`}
             ItemSeparatorComponent={() => <View style={styles.separator} />}
             renderItem={({ item }) => (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 style={styles.card}
                 onPress={() => onPressItem(item)}
@@ -209,7 +208,7 @@ export function SearchScreen({
                 <Text style={styles.cardSummary} numberOfLines={2}>
                   {item.summary}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             )}
           />
         )}

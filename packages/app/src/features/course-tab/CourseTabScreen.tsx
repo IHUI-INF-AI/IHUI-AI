@@ -39,7 +39,6 @@ import type {
 } from '@ihui/types'
 import { ChevronLeft, BarChart3, BookOpen, PenLine, Smartphone, Users } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native'
-
 /** 课程分类(对齐 Uniapp learn.vue) */
 export interface CourseCategory {
   id: string
@@ -154,12 +153,11 @@ export function CourseTabScreen({
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={styles.horizontalList}>
                 {paths.map((path) => (
-                  <TouchableOpacity
+                  <Tappable
                     accessibilityRole="button"
                     key={path.id}
                     style={styles.pathCard}
                     onPress={() => onPressPath(path.id)}
-                    activeOpacity={0.6}
                   >
                     <View style={styles.pathCover}>
                       {path.coverImage ? (
@@ -175,7 +173,7 @@ export function CourseTabScreen({
                     <Text style={styles.pathTitle} numberOfLines={1}>
                       {path.title}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ))}
               </View>
             </ScrollView>
@@ -187,12 +185,11 @@ export function CourseTabScreen({
           {renderSectionHeader('课程分类', onPressMoreCourses)}
           <View style={styles.categoryGrid}>
             {COURSE_CATEGORIES.map((cat) => (
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 key={cat.id}
                 style={styles.categoryItem}
                 onPress={() => onPressCategory(cat)}
-                activeOpacity={0.6}
               >
                 {typeof cat.icon === 'string' ? (
                   <Text style={styles.categoryIcon}>{cat.icon}</Text>
@@ -200,7 +197,7 @@ export function CourseTabScreen({
                   <cat.icon size={32} color={tk.text.primary} />
                 )}
                 <Text style={styles.categoryName}>{cat.name}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ))}
           </View>
         </View>
@@ -210,12 +207,11 @@ export function CourseTabScreen({
           {renderSectionHeader('热门课程', undefined)}
           <View style={styles.popularGrid}>
             {popularItems.map((item) => (
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 key={item.id}
                 style={styles.popularCard}
                 onPress={() => onPressCourse(item.id)}
-                activeOpacity={0.6}
               >
                 <View style={styles.popularCover}>
                   <BookOpen size={32} color={tk.text.medium} />
@@ -239,7 +235,7 @@ export function CourseTabScreen({
                     </Text>
                   </View>
                 </View>
-              </TouchableOpacity>
+              </Tappable>
             ))}
           </View>
         </View>

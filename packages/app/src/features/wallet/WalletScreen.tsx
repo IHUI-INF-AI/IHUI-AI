@@ -13,7 +13,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** 钱包/Props 类型 re-export(单一来源 @ihui/types) */
 export type { WalletBalance, WalletOverview, WalletScreenProps }
 
@@ -132,30 +132,27 @@ export function WalletScreen({
 
         {onAction && balance ? (
           <View style={styles.actions}>
-            <TouchableOpacity
+            <Tappable
               accessibilityRole="button"
               style={styles.rechargeBtn}
               onPress={() => onAction('recharge')}
-              activeOpacity={0.6}
             >
               <Text style={styles.rechargeBtnText}>{t('wallet.recharge')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </Tappable>
+            <Tappable
               accessibilityRole="button"
               style={styles.withdrawBtn}
               onPress={() => onAction('withdraw')}
-              activeOpacity={0.6}
             >
               <Text style={styles.withdrawBtnText}>{t('wallet.withdraw')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </Tappable>
+            <Tappable
               accessibilityRole="button"
               style={styles.withdrawBtn}
               onPress={() => onAction('income')}
-              activeOpacity={0.6}
             >
               <Text style={styles.withdrawBtnText}>{t('wallet.incomeDetail')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : null}
 
@@ -167,15 +164,14 @@ export function WalletScreen({
               <View style={styles.flowState}>
                 <Text style={styles.muted}>{flowsLoginText}</Text>
                 {onLogin ? (
-                  <TouchableOpacity
+                  <Tappable
                     style={styles.loginBtn}
                     onPress={onLogin}
-                    activeOpacity={0.6}
                     accessibilityRole="button"
                     accessibilityLabel={t('wallet.goLogin')}
                   >
                     <Text style={styles.loginBtnText}>{t('wallet.goLogin')}</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ) : null}
               </View>
             ) : flows.loading ? (
@@ -187,15 +183,14 @@ export function WalletScreen({
               <View style={styles.flowState}>
                 <Text style={styles.flowErrorText}>{flows.error}</Text>
                 {retryFlows ? (
-                  <TouchableOpacity
+                  <Tappable
                     style={styles.retryBtn}
                     onPress={retryFlows}
-                    activeOpacity={0.6}
                     accessibilityRole="button"
                     accessibilityLabel={t('wallet.flowsRetry')}
                   >
                     <Text style={styles.retryText}>{t('wallet.flowsRetry')}</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ) : null}
               </View>
             ) : flows.items.length === 0 ? (
@@ -212,11 +207,10 @@ export function WalletScreen({
             flows.items.length > 0 &&
             flows.items.length < flows.total &&
             moreFlows ? (
-              <TouchableOpacity
+              <Tappable
                 style={[styles.moreBtn, flows.loadingMore && styles.moreBtnDisabled]}
                 onPress={moreFlows}
                 disabled={!!flows.loadingMore}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('wallet.flowsLoadMore')}
               >
@@ -224,7 +218,7 @@ export function WalletScreen({
                   {flows.loadingMore ? t('wallet.loading') : t('wallet.flowsLoadMore')} (
                   {flows.items.length}/{flows.total})
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
           </View>
         ) : null}

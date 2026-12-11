@@ -18,6 +18,7 @@ import {
 } from '@ihui/design-tokens'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { TopupFailScreenProps }
 
@@ -53,22 +54,20 @@ export function TopupFailScreen({
           <Text style={styles.reason}>{reason}</Text>
         </View>
         <View style={styles.actions}>
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             style={styles.primaryBtn}
-            activeOpacity={0.6}
             onPress={onRetry}
           >
             <Text style={styles.primaryText}>{t('wallet.retryRecharge')}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+          </Tappable>
+          <Tappable
             accessibilityRole="button"
             style={styles.secondaryBtn}
-            activeOpacity={0.6}
             onPress={onContactService}
           >
             <Text style={styles.secondaryText}>{t('wallet.contactSupport')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </View>
     </GlassPage>

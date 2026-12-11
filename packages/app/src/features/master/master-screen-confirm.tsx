@@ -11,6 +11,7 @@
 import { Text, TouchableOpacity, View } from 'react-native'
 import type { createMasterStyles } from './master-styles'
 
+import { Tappable } from '@ihui/ui-native'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
 const COPY = {
@@ -49,24 +50,22 @@ export function MasterAgentDeleteConfirm({
         <Text style={styles.confirmName}>{name}</Text>
         <Text style={styles.confirmText}>{copy.body}</Text>
         <View style={styles.confirmRow}>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.confirmButton}
             onPress={onCancel}
             accessibilityRole="button"
             accessibilityLabel={copy.cancelLabel}
           >
             <Text style={styles.confirmButtonText}>取消</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          </Tappable>
+          <Tappable
             style={[styles.confirmButton, styles.confirmButtonDanger]}
             onPress={onConfirm}
             accessibilityRole="button"
             accessibilityLabel={copy.confirmLabel}
           >
             <Text style={styles.confirmButtonDangerText}>删除</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </View>
     </View>

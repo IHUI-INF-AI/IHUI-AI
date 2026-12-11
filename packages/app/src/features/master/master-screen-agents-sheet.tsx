@@ -14,6 +14,7 @@ import { MasterAgentRow } from './master-screen-items'
 import type { MasterAgentSummary } from './master-screen-types'
 import type { createMasterStyles } from './master-styles'
 
+import { Tappable } from '@ihui/ui-native'
 export function MasterAgentsSheet({
   open,
   onClose,
@@ -60,8 +61,7 @@ export function MasterAgentsSheet({
   if (!open) return null
   return (
     <>
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         style={styles.sheetBackdrop}
         onPress={onClose}
         accessibilityRole="button"
@@ -72,8 +72,7 @@ export function MasterAgentsSheet({
           <Text style={styles.sheetTitle}>我的智能体</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm }}>
             {onCreate ? (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 style={styles.headerAction}
                 onPress={onCreate}
                 accessibilityRole="button"
@@ -81,17 +80,16 @@ export function MasterAgentsSheet({
               >
                 <Plus size={14} color={tk.text.secondary} />
                 <Text style={styles.headerActionText}>{createAgentLabel}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={styles.headerAction}
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel="关闭"
             >
               <X size={16} color={tk.text.secondary} />
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
         {agentDeleteError || definitionDeleteError ? (

@@ -13,7 +13,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { TextField } from '../../components/TextField'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** 证书申请共享屏 — props 注入式跨端组件(wrapper 负责 POST /certificates) */
 export type { CertApplyScreenProps }
 
@@ -63,8 +63,7 @@ export function CertApplyScreen({
         />
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {success ? <Text style={styles.success}>{t('certApply.success')}</Text> : null}
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[styles.submitBtn, submitting && styles.btnDisabled]}
           onPress={onSubmit}
@@ -75,7 +74,7 @@ export function CertApplyScreen({
           ) : (
             <Text style={styles.submitText}>{t('certApply.submit')}</Text>
           )}
-        </TouchableOpacity>
+        </Tappable>
       </ScrollView>
     </GlassPage>
   )

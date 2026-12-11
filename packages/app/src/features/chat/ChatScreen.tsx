@@ -138,8 +138,7 @@ export function ChatScreen({
       {topSlot ?? null}
 
       {showModelBar ? (
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           onPress={() => onPickerOpenChange(true)}
           style={styles.modelBar}
@@ -149,7 +148,7 @@ export function ChatScreen({
             {t('chatSettingsPage.model')}: {currentModelName}{' '}
             <ChevronDown size={14} color={tk.text.secondary} />
           </Text>
-        </TouchableOpacity>
+        </Tappable>
       ) : null}
 
       {/* 上下文占用归因(消费共享引擎,tailPreview 语义与 web 端一致) */}
@@ -167,10 +166,9 @@ export function ChatScreen({
         variant="fade"
         onRequestClose={() => onPickerOpenChange(false)}
       >
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
-          style={styles.pickerOverlay}
-          activeOpacity={1}
+          style={styles.pickerOverlay}feedback={false}
           onPress={() => onPickerOpenChange(false)}
           accessibilityViewIsModal
           onAccessibilityEscape={() => onPickerOpenChange(false)}
@@ -201,7 +199,7 @@ export function ChatScreen({
               }}
             />
           </View>
-        </TouchableOpacity>
+        </Tappable>
       </AppModal>
 
       <ChatMessageList

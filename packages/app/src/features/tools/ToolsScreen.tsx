@@ -11,6 +11,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { createToolsStyles } from './tools-styles'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 工具分类(与 web /api/tools 的 category 字段同枚举)。 */
 export type ToolCategory = 'ai' | 'dev' | 'efficiency'
 
@@ -100,15 +101,14 @@ export function ToolsScreen({
           <AlertTriangle size={28} color={tk.danger.DEFAULT} strokeWidth={2} />
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
-            <TouchableOpacity
+            <Tappable
               style={styles.refreshBtn}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('toolsPage.refresh')}
               onPress={onRefresh}
             >
               <Text style={styles.refreshText}>{t('toolsPage.refresh')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
       </GlassPage>
@@ -168,10 +168,9 @@ export function ToolsScreen({
                   {chunkRows(items, numColumns).map((row, rowIndex) => (
                     <View key={`${key}-row-${rowIndex}`} style={styles.cardRow}>
                       {row.map((tool) => (
-                        <TouchableOpacity
+                        <Tappable
                           key={tool.id}
                           style={[styles.card, numColumns > 1 ? styles.cardInRow : null]}
-                          activeOpacity={0.6}
                           accessibilityRole="button"
                           accessibilityLabel={tool.name}
                           onPress={() => onOpenTool(tool)}
@@ -186,7 +185,7 @@ export function ToolsScreen({
                             </Text>
                           </View>
                           <ArrowRight size={16} color={tk.text.secondary} strokeWidth={2} />
-                        </TouchableOpacity>
+                        </Tappable>
                       ))}
                       {row.length < numColumns
                         ? Array.from({ length: numColumns - row.length }).map((_, i) => (

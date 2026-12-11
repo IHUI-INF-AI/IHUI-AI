@@ -31,6 +31,7 @@ import { MasterScreenOverlays } from './master-screen-overlays'
 import { useMasterScreenUi } from './use-master-screen-ui'
 import type { SharedMasterScreenProps } from './master-screen-types'
 
+import { Tappable } from '@ihui/ui-native'
 export type {
   MasterAgentSummary,
   MasterChatMessage,
@@ -87,8 +88,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           {pulse ? <MasterPulseInline pulse={pulse} tk={tk} /> : null}
           {/* 页头收敛(2026-12-10):只留「新对话」一个主操作 + 「⋯」溢出菜单。
               低频入口(智能体/任务/待确认/历史)收进底部菜单,标题行不再挤 5 个按钮。 */}
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.headerAction}
             onPress={onNewSession}
             accessibilityRole="button"
@@ -96,16 +96,15 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           >
             <Plus size={18} color={tk.text.primary} />
             <Text style={styles.headerActionText}>{newSessionLabel}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          </Tappable>
+          <Tappable
             style={styles.headerAction}
             onPress={() => ui.setMoreOpen(true)}
             accessibilityRole="button"
             accessibilityLabel="更多"
           >
             <MoreHorizontal size={20} color={tk.text.secondary} />
-          </TouchableOpacity>
+          </Tappable>
         </GlassPage.Header>
       }
     >

@@ -19,6 +19,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BusinessLicenseScreenProps } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 营业执照/Props 类型 re-export(单一来源 @ihui/types) */
 export type { BusinessLicenseScreenProps }
 
@@ -73,8 +74,7 @@ export function BusinessLicenseScreen({
     >
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.card}>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             onPress={() => onPreviewVisibleChange(true)}
             accessibilityRole="imagebutton"
             accessibilityLabel={t('chat.imagePreviewA11y')}
@@ -85,7 +85,7 @@ export function BusinessLicenseScreen({
               resizeMode="contain"
               onLoad={handleImageLoad}
             />
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
         <View style={[styles.card, styles.tableCard]}>

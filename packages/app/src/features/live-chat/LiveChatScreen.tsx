@@ -14,6 +14,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
+import { Tappable } from '@ihui/ui-native'
 /** 直播聊天消息(平台注入,字段对齐 mobile-rn LiveChatScreen ChatMsg) */
 export interface LiveChatMessage {
   id: string
@@ -118,15 +119,14 @@ export function LiveChatScreen({
           placeholder={t('liveChat.placeholder')}
           placeholderTextColor={tk.text.secondary}
         />
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[styles.sendBtn, (!input.trim() || sending) && styles.sendDisabled]}
           onPress={onSend}
           disabled={!input.trim() || sending}
         >
           <Text style={styles.sendText}>{t('liveChat.send')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
     </GlassPage>
   )

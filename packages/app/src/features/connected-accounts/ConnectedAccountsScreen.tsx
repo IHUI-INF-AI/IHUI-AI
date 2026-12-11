@@ -11,7 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /**
  * ConnectedAccountsScreen — 跨端共享「已连接账户屏」(门 39 六屏共享化第一批)。
  *
@@ -143,16 +143,15 @@ export function ConnectedAccountsScreen({
             <Link2 size={16} color={tk.text.secondary} />
             <Text style={styles.cardTitle}>{L.title}</Text>
             {L.refresh ? (
-              <TouchableOpacity
+              <Tappable
                 style={styles.refresh}
                 onPress={onRefresh}
                 disabled={loading}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={L.refresh}
               >
                 <Text style={styles.link}>{L.refresh}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
           </View>
           {L.subtitle ? <Text style={styles.muted}>{L.subtitle}</Text> : null}
@@ -163,15 +162,14 @@ export function ConnectedAccountsScreen({
             <View style={styles.centerBox}>
               <Text style={styles.error}>{error}</Text>
               {L.retry ? (
-                <TouchableOpacity
+                <Tappable
                   style={styles.outlineButton}
                   onPress={onRefresh}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={L.retry}
                 >
                   <Text style={styles.outlineText}>{L.retry}</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
           ) : (
@@ -187,28 +185,26 @@ export function ConnectedAccountsScreen({
                       </Text>
                     </View>
                     {binding ? (
-                      <TouchableOpacity
+                      <Tappable
                         style={styles.outlineButtonSmall}
                         onPress={() => onUnbind(binding)}
                         disabled={unbindingId === binding.id}
-                        activeOpacity={0.6}
                         accessibilityRole="button"
                         accessibilityLabel={L.unbind}
                       >
                         <Link2Off size={13} color={tk.danger.deepText} />
                         <Text style={styles.dangerLink}>{L.unbind}</Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     ) : (
-                      <TouchableOpacity
+                      <Tappable
                         style={styles.button}
                         onPress={() => onBindOnWeb(platform)}
-                        activeOpacity={0.6}
                         accessibilityRole="button"
                         accessibilityLabel={L.bind}
                       >
                         <Link2 size={13} color={tk.brand.ctaForeground} />
                         <Text style={styles.buttonText}>{L.bind}</Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     )}
                   </View>
                 )
@@ -221,17 +217,16 @@ export function ConnectedAccountsScreen({
                       {L.boundAt}: {binding.createdAtText}
                     </Text>
                   </View>
-                  <TouchableOpacity
+                  <Tappable
                     style={styles.outlineButtonSmall}
                     onPress={() => onUnbind(binding)}
                     disabled={unbindingId === binding.id}
-                    activeOpacity={0.6}
                     accessibilityRole="button"
                     accessibilityLabel={L.unbind}
                   >
                     <Link2Off size={13} color={tk.danger.deepText} />
                     <Text style={styles.dangerLink}>{L.unbind}</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
               ))}
               {L.webBindHint ? <Text style={styles.hint}>{L.webBindHint}</Text> : null}

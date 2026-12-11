@@ -19,6 +19,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 通知设置共享屏 — props 注入式跨端组件 */
 export type {
   NotificationRingtoneConfig,
@@ -129,8 +130,7 @@ export function NotificationSettingsScreen({
             {extraLinksTitle ? <Text style={styles.sectionTitle}>{extraLinksTitle}</Text> : null}
             <View style={styles.card}>
               {extraLinks.map((link) => (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   key={link.key}
                   style={styles.linkRow}
                   onPress={link.onPress}
@@ -141,13 +141,12 @@ export function NotificationSettingsScreen({
                     {link.desc ? <Text style={styles.linkDesc}>{link.desc}</Text> : null}
                   </View>
                   <Text style={styles.linkChevron}>{'>'}</Text>
-                </TouchableOpacity>
+                </Tappable>
               ))}
             </View>
           </View>
         ) : null}
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
           onPress={onSave}
@@ -156,7 +155,7 @@ export function NotificationSettingsScreen({
           <Text style={styles.saveBtnText}>
             {saving ? t('notificationSettings.saving') : t('notificationSettings.save')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
     </GlassPage>
   )
@@ -244,8 +243,7 @@ function RingtoneRow({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   return (
-    <TouchableOpacity
-      activeOpacity={0.6}
+    <Tappable
       style={styles.ringtoneRow}
       onPress={onSelect}
       accessibilityRole="radio"
@@ -253,17 +251,16 @@ function RingtoneRow({
       accessibilityLabel={name}
     >
       <Text style={[styles.label, styles.ringtoneName]}>{name}</Text>
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         onPress={onPreview}
         accessibilityRole="button"
         accessibilityLabel={previewLabel}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       >
         <Play size={18} color={tk.text.medium} />
-      </TouchableOpacity>
+      </Tappable>
       {selected ? <Check size={18} color={tk.brand.DEFAULT} strokeWidth={3} /> : null}
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -13,6 +13,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { TextField } from '../../components/TextField'
 
+import { Tappable } from '@ihui/ui-native'
 /** 分享共享屏 — props 注入式跨端组件(平台侧 onShare 注入原生 Share API) */
 export type { ShareScreenProps }
 
@@ -68,8 +69,7 @@ export function ShareScreen({
             placeholder={t('share.remarkPlaceholder')}
             placeholderTextColor={tk.text.secondary}
           />
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={[styles.createBtn, loading && styles.btnDisabled]}
             onPress={onCreate}
@@ -78,7 +78,7 @@ export function ShareScreen({
             <Text style={styles.createText}>
               {loading ? t('common.loading') : t('share.create')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
           {loading ? <Text style={styles.muted}>{t('common.loading')}</Text> : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {result ? (
@@ -101,14 +101,13 @@ export function ShareScreen({
         renderFooter()
       ) : result ? (
         <View style={styles.shareBtnWrap}>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.shareBtn}
             onPress={onShare}
           >
             <Text style={styles.shareText}>{t('share.shareNow')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
     </GlassPage>

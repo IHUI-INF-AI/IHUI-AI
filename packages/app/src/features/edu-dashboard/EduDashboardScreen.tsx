@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * 教育看板共享屏(2026-10-29 立)。
  * 契约照 web 现读(`apps/web/app/(main)/edu/dashboard/page.tsx`):单端点 `GET /api/edu/dashboard`,
@@ -134,14 +135,13 @@ export function EduDashboardScreen({
             <View style={styles.sectionRow}>
               <Text style={styles.sectionTitle}>{t('eduDashboard.recentCourses')}</Text>
               {onPressViewAll ? (
-                <TouchableOpacity
+                <Tappable
                   onPress={onPressViewAll}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={viewAllLabel ?? t('eduDashboard.recentCourses')}
                 >
                   <Text style={styles.sectionLink}>{viewAllLabel ?? t('common.more')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
           </View>
@@ -163,15 +163,14 @@ export function EduDashboardScreen({
           )
           // 有下钻槽才把行做成可点;没传就仍是纯展示行(移动端旧用法一字不变)。
           return onPressCourse ? (
-            <TouchableOpacity
+            <Tappable
               style={styles.row}
               onPress={() => onPressCourse(item.id)}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={item.title}
             >
               {body}
-            </TouchableOpacity>
+            </Tappable>
           ) : (
             <View style={styles.row}>{body}</View>
           )

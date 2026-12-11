@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 export type { PromotionCouponStatus, PromotionCoupon, PromotionScreenProps }
 
 const STATUS_KEYS: Record<PromotionCouponStatus, string> = {
@@ -92,14 +93,13 @@ export function PromotionScreen({
                 </View>
               </View>
               {item.status === 'available' ? (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   style={styles.useBtn}
                   onPress={() => onUse(item)}
                 >
                   <Text style={styles.useText}>{t('promotion.useNow')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
           </View>

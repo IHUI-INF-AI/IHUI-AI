@@ -27,6 +27,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
+import { Tappable } from '@ihui/ui-native'
 export type { SkillMarketEntryView, SkillMarketListScreenProps }
 
 /** 技能市场标题/卡片图标:语义单一真相源 packages/shared/src/icons/semantic-icons.ts */
@@ -88,15 +89,14 @@ export function SkillMarketListScreen({
             </View>
           ) : null}
           {onOpenPurchases ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={styles.purchasesLink}
               onPress={onOpenPurchases}
               accessibilityRole="button"
             >
               <ShoppingBag size={13} color={tk.brandAccent.deep} strokeWidth={2} />
               <Text style={styles.purchasesLinkText}>{t('skillsMarket.myPurchases')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
         <Text style={styles.subtitle}>{t('skillsMarket.subtitle')}</Text>
@@ -119,14 +119,13 @@ export function SkillMarketListScreen({
           autoCapitalize="none"
           autoCorrect={false}
         />
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           style={styles.searchBtn}
           onPress={onSearch}
           accessibilityRole="button"
         >
           <Text style={styles.searchBtnText}>{t('common.search')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
       {tags.length > 0 ? (
         <ScrollView
@@ -134,8 +133,7 @@ export function SkillMarketListScreen({
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.tagRow}
         >
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={[styles.tagChip, tag === '' ? styles.tagChipActive : null]}
             onPress={() => onTagChange('')}
             accessibilityRole="button"
@@ -143,10 +141,9 @@ export function SkillMarketListScreen({
             <Text style={[styles.tagText, tag === '' ? styles.tagTextActive : null]}>
               {t('skillsMarket.allTags')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
           {tags.map((item) => (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               key={item}
               style={[styles.tagChip, tag === item ? styles.tagChipActive : null]}
               onPress={() => onTagChange(item)}
@@ -155,7 +152,7 @@ export function SkillMarketListScreen({
               <Text style={[styles.tagText, tag === item ? styles.tagTextActive : null]}>
                 {item}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ))}
         </ScrollView>
       ) : null}
@@ -263,27 +260,25 @@ export function SkillMarketListScreen({
         ListFooterComponent={
           totalPages > 1 ? (
             <View style={styles.pager}>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 style={[styles.pagerBtn, page <= 1 ? styles.pagerBtnDisabled : null]}
                 onPress={() => onPageChange(page - 1)}
                 disabled={page <= 1}
                 accessibilityRole="button"
               >
                 <Text style={styles.pagerText}>{t('skillsMarket.prevPage')}</Text>
-              </TouchableOpacity>
+              </Tappable>
               <Text style={styles.pagerInfo}>
                 {t('skillsMarket.pageIndicator', { page, total: totalPages })}
               </Text>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 style={[styles.pagerBtn, page >= totalPages ? styles.pagerBtnDisabled : null]}
                 onPress={() => onPageChange(page + 1)}
                 disabled={page >= totalPages}
                 accessibilityRole="button"
               >
                 <Text style={styles.pagerText}>{t('skillsMarket.nextPage')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           ) : null
         }

@@ -37,6 +37,7 @@ import { PROVIDER_BRAND_COLORS } from './provider-colors'
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
+import { Tappable } from '@ihui/ui-native'
 /** 模型广场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelPlazaItem, ModelPlazaProvider, ModelPlazaScreenProps }
 
@@ -148,14 +149,13 @@ export function ModelPlazaScreen({
         <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text>{t('modelPlaza.title')}</Text>
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             style={styles.compareBtn}
             onPress={onPressCompare}
-            activeOpacity={0.6}
           >
             <Text style={styles.compareText}>{t('modelPlaza.compareBtn')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </GlassPage.Header>
       }
     >
@@ -171,12 +171,11 @@ export function ModelPlazaScreen({
             const active = providerId === p.id
             const ic = providerIcon(p.id)
             return (
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 key={p.id}
                 style={[styles.providerTab, active && styles.providerTabActive]}
                 onPress={() => onSelectProvider(p.id)}
-                activeOpacity={0.6}
               >
                 <View style={[styles.providerTabIcon, { backgroundColor: ic.bg }]}>
                   <Text style={styles.providerTabIconText}>{ic.letter}</Text>
@@ -184,7 +183,7 @@ export function ModelPlazaScreen({
                 <Text style={[styles.providerText, active && styles.providerTextActive]}>
                   {providerDisplayName(p.id)}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             )
           })}
         </ScrollView>

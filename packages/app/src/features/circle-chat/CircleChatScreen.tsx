@@ -14,6 +14,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 圈子聊天共享屏 — props 注入式跨端组件(wrapper 保留 API 调用,共享层负责渲染+自动滚动) */
 export type { CircleChatMessage, CircleChatScreenProps }
 
@@ -50,15 +51,14 @@ export function CircleChatScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={styles.backBtn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={16} color={tk.brand.ctaForeground} />
-        </TouchableOpacity>
+        </Tappable>
       </View>
     )
   }
@@ -114,15 +114,14 @@ export function CircleChatScreen({
           placeholder={t('circleChat.placeholder')}
           placeholderTextColor={tk.text.secondary}
         />
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[styles.sendBtn, !input.trim() || sending ? styles.sendBtnDisabled : null]}
           onPress={onSend}
           disabled={!input.trim() || sending}
         >
           <Text style={styles.sendBtnText}>{t('circleChat.send')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
     </GlassPage>
   )

@@ -24,6 +24,7 @@ import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 export type { SkillMarketPurchasesScreenProps, SkillMyPurchaseView }
 
 function formatMoney(cents: number, currency: string): string {
@@ -257,8 +258,7 @@ export function SkillMarketPurchasesScreen({
                       <Text style={styles.reasonCount}>{reason.trim().length}/500</Text>
                     </View>
                     <View style={styles.formActions}>
-                      <TouchableOpacity
-                        activeOpacity={0.6}
+                      <Tappable
                         style={styles.secondaryBtn}
                         onPress={() => {
                           setOpenId(null)
@@ -268,9 +268,8 @@ export function SkillMarketPurchasesScreen({
                         accessibilityRole="button"
                       >
                         <Text style={styles.secondaryBtnText}>{t('skillsMarket.cancel')}</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        activeOpacity={0.6}
+                      </Tappable>
+                      <Tappable
                         style={[styles.primaryBtn, !canSubmit ? styles.btnDisabled : null]}
                         onPress={() => {
                           onRequestRefund(item.id, reason.trim())
@@ -285,12 +284,11 @@ export function SkillMarketPurchasesScreen({
                             ? t('skillsMarket.submitting')
                             : t('skillsMarket.submitRefund')}
                         </Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     </View>
                   </View>
                 ) : (
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     style={styles.requestBtn}
                     onPress={() => {
                       setOpenId(item.id)
@@ -304,7 +302,7 @@ export function SkillMarketPurchasesScreen({
                         ? t('skillsMarket.requestAgain')
                         : t('skillsMarket.requestRefund')}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 )
               ) : null}
             </View>

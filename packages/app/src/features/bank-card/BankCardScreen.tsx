@@ -14,6 +14,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 银行卡列表共享屏 — props 注入式跨端组件 */
 export type { BankCardInput, BankCardItem, BankCardScreenProps }
 
@@ -130,8 +131,7 @@ export function BankCardScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('bankCard.title')}</Text>
           {onAddCard ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={styles.addBtn}
               onPress={() => (adding ? resetForm() : setAdding(true))}
               disabled={formBusy}
@@ -141,7 +141,7 @@ export function BankCardScreen({
               <Text style={styles.addBtnText}>
                 {adding ? t('common.cancel') : t('bankCard.add')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </GlassPage.Header>
       }
@@ -198,8 +198,7 @@ export function BankCardScreen({
             />
           </View>
 
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.toggleRow}
             onPress={() => setFormDefault((value) => !value)}
             accessibilityRole="checkbox"
@@ -216,22 +215,20 @@ export function BankCardScreen({
               ) : null}
             </View>
             <Text style={styles.toggleLabel}>{t('bankCard.formDefault')}</Text>
-          </TouchableOpacity>
+          </Tappable>
 
           {formError ? <Text style={styles.formError}>{formError}</Text> : null}
 
           <View style={styles.formActions}>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={[styles.ghostBtn, formBusy ? styles.disabled : null]}
               onPress={resetForm}
               disabled={formBusy}
               accessibilityRole="button"
             >
               <Text style={styles.ghostBtnText}>{t('common.cancel')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            </Tappable>
+            <Tappable
               style={[styles.primaryBtn, formBusy ? styles.disabled : null]}
               onPress={() => void submitAdd()}
               disabled={formBusy}
@@ -241,7 +238,7 @@ export function BankCardScreen({
               <Text style={styles.primaryBtnText}>
                 {formBusy ? t('bankCard.saving') : t('common.save')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       ) : null}
@@ -292,17 +289,15 @@ export function BankCardScreen({
                   <View style={styles.confirmBox}>
                     <Text style={styles.confirmText}>{t('bankCard.deleteConfirm')}</Text>
                     <View style={styles.confirmActions}>
-                      <TouchableOpacity
-                        activeOpacity={0.6}
+                      <Tappable
                         style={styles.confirmCancel}
                         onPress={() => setConfirmId(null)}
                         disabled={busy}
                         accessibilityRole="button"
                       >
                         <Text style={styles.actionText}>{t('common.cancel')}</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        activeOpacity={0.6}
+                      </Tappable>
+                      <Tappable
                         style={styles.confirmDelete}
                         onPress={() => void submitDelete(item.id)}
                         disabled={busy}
@@ -312,14 +307,13 @@ export function BankCardScreen({
                         <Text style={styles.confirmDeleteText}>
                           {busy ? t('bankCard.deleting') : t('common.delete')}
                         </Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     </View>
                   </View>
                 ) : (
                   <View style={styles.cardActions}>
                     {!item.isDefault && onSetDefaultCard ? (
-                      <TouchableOpacity
-                        activeOpacity={0.6}
+                      <Tappable
                         style={styles.actionBtn}
                         onPress={() => void submitDefault(item.id)}
                         disabled={busy}
@@ -329,11 +323,10 @@ export function BankCardScreen({
                         <Text style={styles.actionText}>
                           {busy ? t('bankCard.saving') : t('bankCard.setDefault')}
                         </Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     ) : null}
                     {onDeleteCard ? (
-                      <TouchableOpacity
-                        activeOpacity={0.6}
+                      <Tappable
                         style={styles.actionBtn}
                         onPress={() => {
                           setActionError('')
@@ -344,7 +337,7 @@ export function BankCardScreen({
                         testID={`bank-card-delete-${item.id}`}
                       >
                         <Text style={styles.actionDeleteText}>{t('common.delete')}</Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     ) : null}
                   </View>
                 )

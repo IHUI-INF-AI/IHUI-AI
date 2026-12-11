@@ -39,6 +39,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** VIP 操盘手统计项(由 wrapper 从 CommissionOverview 构建) */
 export interface VipTraderStat {
   label: string
@@ -214,9 +215,8 @@ export function VipTraderScreen({
 
         {/* 三个入口:宿主没给回调时 disabled —— 不留"看起来能点但点不动"的假按钮 */}
         <View style={styles.entryRow}>
-          <TouchableOpacity
+          <Tappable
             style={styles.entryBtn}
-            activeOpacity={0.6}
             onPress={onPressTeam}
             disabled={!onPressTeam}
             accessibilityRole="button"
@@ -225,10 +225,9 @@ export function VipTraderScreen({
           >
             <Users size={20} color={tk.text.medium} />
             <Text style={styles.entryText}>{t('vipTrader.entryTeam')}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+          </Tappable>
+          <Tappable
             style={styles.entryBtn}
-            activeOpacity={0.6}
             onPress={onPressStats}
             disabled={!onPressStats}
             accessibilityRole="button"
@@ -237,10 +236,9 @@ export function VipTraderScreen({
           >
             <BarChart3 size={20} color={tk.text.medium} />
             <Text style={styles.entryText}>{t('vipTrader.entryStats')}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+          </Tappable>
+          <Tappable
             style={styles.entryBtn}
-            activeOpacity={0.6}
             onPress={onPressWithdraw}
             disabled={!onPressWithdraw}
             accessibilityRole="button"
@@ -249,7 +247,7 @@ export function VipTraderScreen({
           >
             <CreditCard size={20} color={tk.text.medium} />
             <Text style={styles.entryText}>{t('vipTrader.entryWithdraw')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
         <View style={styles.sectionHead}>
@@ -281,17 +279,16 @@ export function VipTraderScreen({
               {t('vipTrader.termHint', { days: String(termDays) })}
             </Text>
           </View>
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             style={[styles.buyBtn, opened && styles.buyBtnDone]}
-            activeOpacity={0.6}
             onPress={onOpen}
             disabled={opened}
           >
             <Text style={styles.buyBtnText}>
               {opened ? t('vipTrader.opened') : t('vipTrader.openNow')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </ScrollView>
     </GlassPage>

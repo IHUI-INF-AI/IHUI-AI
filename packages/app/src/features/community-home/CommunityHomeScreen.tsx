@@ -71,6 +71,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
+import { Tappable } from '@ihui/ui-native'
 export type CommunityHomeLabelKey =
   | 'title'
   | 'subtitle'
@@ -499,8 +500,7 @@ export function CommunityHomeScreen({
             <Text style={[styles.subtitle, { color: txt.secondary }]}>{labels.subtitle}</Text>
           </View>
           {onPressPosts ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={[
                 styles.postsBtn,
                 { borderColor: tk.border.light, backgroundColor: surface.card },
@@ -518,7 +518,7 @@ export function CommunityHomeScreen({
               >
                 {labels.posts}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
 
@@ -541,38 +541,35 @@ export function CommunityHomeScreen({
               onSubmitEditing={onSearch}
               returnKeyType="search"
             />
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={styles.searchLeading}
               onPress={onSearch}
               accessibilityRole="button"
               accessibilityLabel={labels.searchPlaceholder}
             >
               <Search size={16} color={txt.secondary} />
-            </TouchableOpacity>
+            </Tappable>
             {onVoiceHint || onImageHint ? (
               <View style={styles.searchTrailing}>
                 {onVoiceHint ? (
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     style={styles.glyphBtn}
                     onPress={onVoiceHint}
                     accessibilityRole="button"
                     accessibilityLabel={labels.voiceHint}
                   >
                     <Mic size={16} color={txt.secondary} />
-                  </TouchableOpacity>
+                  </Tappable>
                 ) : null}
                 {onImageHint ? (
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     style={styles.glyphBtn}
                     onPress={onImageHint}
                     accessibilityRole="button"
                     accessibilityLabel={labels.imageHint}
                   >
                     <ImageIcon size={16} color={txt.secondary} />
-                  </TouchableOpacity>
+                  </Tappable>
                 ) : null}
               </View>
             ) : null}
@@ -592,8 +589,7 @@ export function CommunityHomeScreen({
               const fallbackTone =
                 COMMUNITY_BANNER_FALLBACK_TONES[index % COMMUNITY_BANNER_FALLBACK_TONES.length]
               return (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   key={b.id}
                   style={[
                     styles.banner,
@@ -647,7 +643,7 @@ export function CommunityHomeScreen({
                       </Text>
                     ) : null}
                   </View>
-                </TouchableOpacity>
+                </Tappable>
               )
             })}
           </ScrollView>
@@ -678,15 +674,14 @@ export function CommunityHomeScreen({
         <View style={styles.sectionHead}>
           <Text style={[styles.sectionTitle, { color: txt.primary }]}>{labels.recent}</Text>
           {onPressMore ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               onPress={onPressMore}
               accessibilityRole="button"
               style={styles.moreRow}
             >
               <Text style={[styles.more, { color: txt.secondary }]}>{labels.more}</Text>
               <ChevronRight size={16} color={txt.secondary} />
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
         {recent.length > 0 ? (
@@ -696,8 +691,7 @@ export function CommunityHomeScreen({
             contentContainerStyle={styles.recentRow}
           >
             {recent.slice(0, 8).map((a) => (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 key={a.id}
                 style={[
                   styles.recentCard,
@@ -719,7 +713,7 @@ export function CommunityHomeScreen({
                     </Text>
                   </View>
                 </View>
-              </TouchableOpacity>
+              </Tappable>
             ))}
           </ScrollView>
         ) : (
@@ -732,21 +726,19 @@ export function CommunityHomeScreen({
           <View style={styles.sectionHead}>
             <Text style={[styles.sectionTitle, { color: txt.primary }]}>{labels.myAgents}</Text>
             {onPressMoreMyAgents ? (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 onPress={onPressMoreMyAgents}
                 accessibilityRole="button"
                 style={styles.moreRow}
               >
                 <Text style={[styles.more, { color: txt.secondary }]}>{labels.more}</Text>
                 <ChevronRight size={16} color={txt.secondary} />
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
           </View>
           <View style={styles.chipRow}>
             {myAgents.slice(0, 8).map((a) => (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 key={a.id}
                 style={[
                   styles.chip,
@@ -759,7 +751,7 @@ export function CommunityHomeScreen({
                 <Text style={[styles.chipText, { color: txt.primary }]} numberOfLines={1}>
                   {a.name}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             ))}
           </View>
         </View>
@@ -769,15 +761,14 @@ export function CommunityHomeScreen({
         <View style={styles.sectionHead}>
           <Text style={[styles.sectionTitle, { color: txt.primary }]}>{labels.recommended}</Text>
           {onPressMore ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               onPress={onPressMore}
               accessibilityRole="button"
               style={styles.moreRow}
             >
               <Text style={[styles.more, { color: txt.secondary }]}>{labels.more}</Text>
               <ChevronRight size={16} color={txt.secondary} />
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
         {recommendedLoading && recommended.length === 0 ? (

@@ -18,6 +18,7 @@ import {
 } from './tags-styles'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 export interface TagCloudItem {
   id: string
   slug: string
@@ -99,15 +100,14 @@ export function TagsScreen({
           <AlertTriangle size={28} color={tk.error.onBg} strokeWidth={2} />
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
-            <TouchableOpacity
+            <Tappable
               style={styles.refreshBtn}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={L.refresh}
               onPress={onRefresh}
             >
               <Text style={styles.refreshText}>{L.refresh}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
       </GlassPage>
@@ -163,11 +163,10 @@ export function TagsScreen({
                   const tier = tagFontTierAt(ratio)
                   const color = tagCloudColorAt(i)
                   return (
-                    <TouchableOpacity
+                    <Tappable
                       key={tag.id}
                       accessibilityRole="button"
                       accessibilityLabel={`${tag.name} · ${L.usageCount(tag.usageCount)}`}
-                      activeOpacity={0.6}
                       onPress={() => onTagPress(tag.slug)}
                     >
                       <View style={styles.tagLink}>
@@ -183,7 +182,7 @@ export function TagsScreen({
                           {tag.name}
                         </Text>
                       </View>
-                    </TouchableOpacity>
+                    </Tappable>
                   )
                 })}
               </View>
@@ -203,17 +202,16 @@ export function TagsScreen({
                 {list.slice(0, POPULAR_LIMIT).map((tag, i) => {
                   const color = tagChipColorAt(i)
                   return (
-                    <TouchableOpacity
+                    <Tappable
                       key={tag.id}
                       accessibilityRole="button"
                       accessibilityLabel={`${tag.name} · ${L.usageCount(tag.usageCount)}`}
-                      activeOpacity={0.6}
                       onPress={() => onTagPress(tag.slug)}
                       style={[styles.popularChip, { backgroundColor: withAlpha(color, 0.12) }]}
                     >
                       <Text style={[styles.popularChipText, { color }]}>{tag.name}</Text>
                       <Text style={[styles.popularChipCount, { color }]}>{tag.usageCount}</Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   )
                 })}
               </View>

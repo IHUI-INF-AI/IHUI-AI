@@ -23,6 +23,7 @@ import { createPdfToolsStyles } from './pdf-tools-styles'
 import { GlassPage } from '../../../components/GlassPage'
 import { SegmentedTabs } from '../../../components/common/SegmentedTabs'
 
+import { Tappable } from '@ihui/ui-native'
 /** 三入口(对齐 web /tools/pdf/{merge,split,watermark} 三路由)。 */
 export type PdfToolTab = 'merge' | 'split' | 'watermark'
 
@@ -306,16 +307,15 @@ export function PdfToolsHubScreen({
   }
 
   const uploadBox = (label: string, onPress: () => void) => (
-    <TouchableOpacity
+    <Tappable
       style={styles.uploadBox}
-      activeOpacity={0.6}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
     >
       <Upload size={28} color={tk.text.secondary} strokeWidth={2} />
       <Text style={styles.uploadText}>{label}</Text>
-    </TouchableOpacity>
+    </Tappable>
   )
 
   const singleFileRow = (file: PdfPickedFile, onRemove: () => void) => (
@@ -327,8 +327,7 @@ export function PdfToolsHubScreen({
         </Text>
         <Text style={styles.fileMeta}>{formatSize(file.size, t('pdfToolsPage.unitKb'))}</Text>
       </View>
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         style={styles.iconBtn}
         hitSlop={{ top: 6, bottom: 6 }}
         accessibilityRole="button"
@@ -336,7 +335,7 @@ export function PdfToolsHubScreen({
         onPress={onRemove}
       >
         <Trash2 size={16} color={tk.text.secondary} strokeWidth={2} />
-      </TouchableOpacity>
+      </Tappable>
     </View>
   )
 
@@ -363,16 +362,15 @@ export function PdfToolsHubScreen({
       return (
         <View style={styles.resultBox}>
           <Text style={styles.resultHint}>{t('pdfToolsPage.resultHint')}</Text>
-          <TouchableOpacity
+          <Tappable
             style={styles.downloadRow}
-            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={t('pdfToolsPage.download')}
             onPress={() => onDownload(state.taskId as string)}
           >
             <Download size={16} color={tk.brand.DEFAULT} strokeWidth={2} />
             <Text style={styles.downloadText}>{t('pdfToolsPage.download')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       )
     }
@@ -393,8 +391,7 @@ export function PdfToolsHubScreen({
             <Text style={styles.fileMeta}>{formatSize(it.size, t('pdfToolsPage.unitKb'))}</Text>
           </View>
           <View style={styles.orderBtns}>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={styles.iconBtn}
               hitSlop={{ top: 6, bottom: 6 }}
               accessibilityRole="button"
@@ -402,9 +399,8 @@ export function PdfToolsHubScreen({
               onPress={() => moveMergeItem(index, -1)}
             >
               <ChevronUp size={16} color={tk.text.secondary} strokeWidth={2} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            </Tappable>
+            <Tappable
               style={styles.iconBtn}
               hitSlop={{ top: 6, bottom: 6 }}
               accessibilityRole="button"
@@ -412,10 +408,9 @@ export function PdfToolsHubScreen({
               onPress={() => moveMergeItem(index, 1)}
             >
               <ChevronDown size={16} color={tk.text.secondary} strokeWidth={2} />
-            </TouchableOpacity>
+            </Tappable>
           </View>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.iconBtn}
             hitSlop={{ top: 6, bottom: 6 }}
             accessibilityRole="button"
@@ -423,23 +418,22 @@ export function PdfToolsHubScreen({
             onPress={() => setMergeItems((prev) => prev.filter((x) => x.id !== it.id))}
           >
             <Trash2 size={16} color={tk.text.secondary} strokeWidth={2} />
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ))}
       <View style={styles.submitRow}>
-        <TouchableOpacity
+        <Tappable
           style={[
             styles.submitBtn,
             mergeItems.length < 2 || proc.merge.loading ? styles.submitBtnDisabled : null,
           ]}
-          activeOpacity={0.6}
           accessibilityRole="button"
           onPress={submitMerge}
         >
           <Text style={styles.submitText}>
             {proc.merge.loading ? t('pdfToolsPage.merging') : t('pdfToolsPage.mergeSubmit')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
         {mergeItems.length > 0 && mergeItems.length < 2 ? (
           <Text style={styles.rowHint}>{t('pdfToolsPage.needTwo')}</Text>
         ) : null}
@@ -458,17 +452,16 @@ export function PdfToolsHubScreen({
         <Text style={styles.fieldLabel}>{t('pdfToolsPage.modeLabel')}</Text>
         <View style={styles.chipRow}>
           {SPLIT_MODES.map((m) => (
-            <TouchableOpacity
+            <Tappable
               key={m.key}
               style={[styles.chip, mode === m.key ? styles.chipActive : null]}
-              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={() => setMode(m.key)}
             >
               <Text style={[styles.chipText, mode === m.key ? styles.chipTextActive : null]}>
                 {t(m.labelKey)}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ))}
         </View>
       </View>
@@ -504,19 +497,18 @@ export function PdfToolsHubScreen({
         </View>
       ) : null}
       <View style={styles.submitRow}>
-        <TouchableOpacity
+        <Tappable
           style={[
             styles.submitBtn,
             !splitFile || proc.split.loading ? styles.submitBtnDisabled : null,
           ]}
-          activeOpacity={0.6}
           accessibilityRole="button"
           onPress={submitSplit}
         >
           <Text style={styles.submitText}>
             {proc.split.loading ? t('pdfToolsPage.splitting') : t('pdfToolsPage.splitSubmit')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
       {processArea(proc.split)}
     </>
@@ -597,17 +589,16 @@ export function PdfToolsHubScreen({
         <Text style={styles.fieldLabel}>{t('pdfToolsPage.wmPosition')}</Text>
         <View style={styles.posGrid}>
           {POSITIONS.map((p) => (
-            <TouchableOpacity
+            <Tappable
               key={p.key}
               style={[styles.posCell, wmPosition === p.key ? styles.posCellActive : null]}
-              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={() => setWmPosition(p.key)}
             >
               <Text style={[styles.posText, wmPosition === p.key ? styles.posTextActive : null]}>
                 {t(p.labelKey)}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ))}
         </View>
       </View>
@@ -634,19 +625,18 @@ export function PdfToolsHubScreen({
         </View>
       </View>
       <View style={styles.submitRow}>
-        <TouchableOpacity
+        <Tappable
           style={[
             styles.submitBtn,
             !wmFile || proc.watermark.loading ? styles.submitBtnDisabled : null,
           ]}
-          activeOpacity={0.6}
           accessibilityRole="button"
           onPress={submitWm}
         >
           <Text style={styles.submitText}>
             {proc.watermark.loading ? t('pdfToolsPage.wmSubmitting') : t('pdfToolsPage.wmSubmit')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
       {processArea(proc.watermark)}
     </>

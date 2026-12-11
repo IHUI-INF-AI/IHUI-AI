@@ -21,7 +21,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { filterHelpItems } from './filter-help-items'
 import { assertRequiredPort } from '../../host/ports'
 
-import { Input } from '@ihui/ui-native'
+import { Input, Tappable } from '@ihui/ui-native'
 /** 帮助列表共享屏 — props 注入式跨端组件 */
 export type { HelpListItem, HelpScreenProps }
 export { filterHelpItems } from './filter-help-items'
@@ -103,8 +103,7 @@ export function HelpScreen({
           {articleDetail.prev || articleDetail.next ? (
             <View style={styles.neighborRow}>
               {articleDetail.prev && onOpenNeighbor ? (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   accessibilityLabel={articleDetail.prev.title}
                   style={styles.neighborBtn}
@@ -114,13 +113,12 @@ export function HelpScreen({
                   <Text style={styles.neighborTitle} numberOfLines={2}>
                     {articleDetail.prev.title}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : (
                 <View style={styles.neighborBtn} />
               )}
               {articleDetail.next && onOpenNeighbor ? (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   accessibilityLabel={articleDetail.next.title}
                   style={[styles.neighborBtn, styles.neighborBtnRight]}
@@ -130,7 +128,7 @@ export function HelpScreen({
                     {articleDetail.next.title}
                   </Text>
                   <Text style={styles.neighborHint}>›</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : (
                 <View style={styles.neighborBtn} />
               )}
@@ -221,8 +219,7 @@ export function HelpScreen({
                   multiline
                 />
                 <Text style={styles.feedbackTip}>{t('feedback.tip')}</Text>
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   style={[
                     styles.feedbackBtn,
@@ -236,7 +233,7 @@ export function HelpScreen({
                       ? t('feedback.submitting')
                       : t('feedback.submit')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
                 {feedbackError ? <Text style={styles.errorText}>{feedbackError}</Text> : null}
                 {feedbackStatus === 'success' ? (
                   <Text style={styles.feedbackOk}>{t('feedback.success')}</Text>
@@ -244,15 +241,14 @@ export function HelpScreen({
               </View>
             ) : null}
             {footerText && onPressFooter ? (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 accessibilityLabel={footerText}
                 style={styles.footerBtn}
                 onPress={onPressFooter}
               >
                 <Text style={styles.footerBtnText}>{footerText}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
           </>
         }
@@ -273,8 +269,7 @@ export function HelpScreen({
         }
         renderItem={({ item }) => (
           <View style={styles.card}>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.question}
               onPress={() => {
@@ -291,7 +286,7 @@ export function HelpScreen({
               <Text style={styles.toggle}>
                 {onOpenArticle && item.slug ? '›' : expandedId === item.id ? '−' : '+'}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
             {showSummary && item.summary ? (
               <Text style={styles.itemSummary} numberOfLines={2}>
                 {item.summary}

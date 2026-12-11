@@ -12,6 +12,7 @@ import { ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 export type { ReferrerInfo, ReferrerScreenProps }
 
 /**
@@ -60,14 +61,13 @@ export function ReferrerScreen({
             <View style={styles.card}>
               <Text style={styles.muted}>{error}</Text>
               {onRetry && retryLabel ? (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   style={styles.retryBtn}
                   onPress={onRetry}
                 >
                   <Text style={styles.retryText}>{retryLabel}</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
           ) : (
@@ -100,8 +100,7 @@ export function ReferrerScreen({
                   />
                   {error ? <Text style={styles.errorText}>{error}</Text> : null}
                   {success ? <Text style={styles.successText}>{success}</Text> : null}
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     accessibilityRole="button"
                     style={[styles.submitBtn, submitting && styles.submitDisabled]}
                     onPress={onSubmit}
@@ -110,7 +109,7 @@ export function ReferrerScreen({
                     <Text style={styles.submitText}>
                       {submitting ? t('referrer.submitting') : t('referrer.bindBtn')}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
               )}
             </>

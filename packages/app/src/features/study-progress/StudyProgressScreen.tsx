@@ -14,6 +14,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { ScreenSkeleton } from '../../components/ScreenStates'
 
+import { Tappable } from '@ihui/ui-native'
 /** 学习进度共享屏 — props 注入式跨端组件 */
 export type { StudyProgressData, StudyProgressScreenProps }
 
@@ -36,15 +37,14 @@ export function StudyProgressScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error || t('studyProgress.loadFailed')}</Text>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={styles.btn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={16} color={tk.brand.ctaForeground} />
-        </TouchableOpacity>
+        </Tappable>
       </View>
     )
   }

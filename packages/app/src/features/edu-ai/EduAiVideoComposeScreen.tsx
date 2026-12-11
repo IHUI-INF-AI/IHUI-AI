@@ -25,6 +25,7 @@ import { TextField } from '../../components/TextField'
 import { createEduAiStyles, EDU_AI_PALETTE, type EduAiTone } from './edu-ai-styles'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 步骤名/状态与 packages/api-client/src/endpoints/edu-ai.ts VideoComposeStep* 逐字段同形(结构兼容,薄壳直传)。 */
 export type EduAiVideoStepName = 'script' | 'material' | 'compose' | 'subtitle'
 export type EduAiVideoStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -205,9 +206,8 @@ function UrlRow({
   tk: ReturnType<typeof getTokens>
 }) {
   return (
-    <TouchableOpacity
+    <Tappable
       style={styles.linkRow}
-      activeOpacity={0.6}
       accessibilityRole="link"
       onPress={() => {
         void Linking.openURL(url)
@@ -217,7 +217,7 @@ function UrlRow({
       <Text style={styles.linkText} numberOfLines={2}>
         {url}
       </Text>
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 
@@ -343,9 +343,8 @@ export function EduAiVideoComposeScreen({
               placeholderTextColor={tk.text.secondary}
               accessibilityLabel={t('eduAiPage.videoModelPlaceholder')}
             />
-            <TouchableOpacity
+            <Tappable
               style={[styles.ctaBtn, !prompt.trim() || creating ? styles.ctaBtnDisabled : null]}
-              activeOpacity={0.6}
               accessibilityRole="button"
               disabled={!prompt.trim() || creating}
               onPress={onCreate}
@@ -358,7 +357,7 @@ export function EduAiVideoComposeScreen({
               <Text style={styles.ctaText}>
                 {creating ? t('eduAiPage.videoCreating') : t('eduAiPage.videoCreateBtn')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
           {createError ? (
             <View style={styles.errorBox}>
@@ -424,9 +423,8 @@ export function EduAiVideoComposeScreen({
                       ) : null}
                     </View>
                     {step.status === 'succeeded' ? (
-                      <TouchableOpacity
+                      <Tappable
                         style={styles.row}
-                        activeOpacity={0.6}
                         accessibilityRole="button"
                         onPress={() => onToggleStep(viewTask.id, stepKey)}
                       >
@@ -438,15 +436,14 @@ export function EduAiVideoComposeScreen({
                         <Text style={[styles.rowSub, { color: tk.brandAccent.deep }]}>
                           {t('eduAiPage.videoDetail')}
                         </Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     ) : null}
                     {step.status === 'failed' && step.error ? (
                       <Text style={styles.stepError}>{step.error}</Text>
                     ) : null}
                     {step.status === 'failed' ? (
-                      <TouchableOpacity
+                      <Tappable
                         style={[styles.outlineBtn, regenerating ? styles.ctaBtnDisabled : null]}
-                        activeOpacity={0.6}
                         accessibilityRole="button"
                         disabled={Boolean(regenerating)}
                         onPress={() => onRegenerate(viewTask.id, stepKey)}
@@ -457,7 +454,7 @@ export function EduAiVideoComposeScreen({
                           <RefreshCw size={13} color={tk.text.secondary} strokeWidth={2} />
                         )}
                         <Text style={styles.outlineBtnText}>{t('eduAiPage.videoRegenerate')}</Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     ) : null}
                     {isExpanded && step.status === 'succeeded' ? (
                       <StepResultView step={step} t={t} styles={styles} tk={tk} />
@@ -498,10 +495,9 @@ export function EduAiVideoComposeScreen({
               const tone = EDU_AI_PALETTE[STATUS_TONE[task.status]]
               const isViewing = viewTask?.id === task.id
               return (
-                <TouchableOpacity
+                <Tappable
                   key={task.id}
                   style={[styles.historyRow, isViewing ? styles.historyRowActive : null]}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   onPress={() => onViewTask(task.id)}
                 >
@@ -522,7 +518,7 @@ export function EduAiVideoComposeScreen({
                     </Text>
                   </View>
                   <StatusBadge status={task.status} t={t} styles={styles} />
-                </TouchableOpacity>
+                </Tappable>
               )
             })
           )}

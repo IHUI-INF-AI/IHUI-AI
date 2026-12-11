@@ -12,6 +12,7 @@ import { PasswordField } from '../../components/PasswordField'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 修改密码/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ChangePwdScreenProps }
 
@@ -108,18 +109,16 @@ export function ChangePwdScreen({
           error={showErrors ? confirmPwdError : undefined}
         />
         {onForgotOld ? (
-          <TouchableOpacity
+          <Tappable
             style={styles.forgotRow}
-            activeOpacity={0.6}
             onPress={onForgotOld}
             accessibilityRole="button"
           >
             <Text style={styles.forgotText}>{forgotLabel}</Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
-        <TouchableOpacity
+        <Tappable
           style={[styles.submitBtn, submitting && styles.submitDisabled]}
-          activeOpacity={0.6}
           disabled={submitting}
           onPress={() => {
             setSubmitAttempted(true)
@@ -132,7 +131,7 @@ export function ChangePwdScreen({
               ? t('common.submitting') || '提交中...'
               : submitLabel || t('common.confirm') || '确定'}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
     </GlassPage>
   )

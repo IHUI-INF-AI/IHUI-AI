@@ -13,7 +13,7 @@ import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnControlHeight } from '@ihu
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** 流式回复的临时气泡 id:不参与服务端 id 空间,仅供 FlatList keyExtractor 稳定 */
 const PENDING_MESSAGE_ID = '__streaming_assistant__'
 
@@ -67,15 +67,14 @@ export function AgentChatScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={styles.backBtn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={16} color={tk.brand.ctaForeground} />
-        </TouchableOpacity>
+        </Tappable>
       </View>
     )
   }
@@ -133,25 +132,23 @@ export function AgentChatScreen({
             placeholderTextColor={tk.text.secondary}
           />
           {streaming === true && onStopStreaming ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.stopBtn}
               onPress={onStopStreaming}
               accessibilityLabel={t('agentChat.stop')}
             >
               <Text style={styles.stopBtnText}>{t('agentChat.stop')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={[styles.sendBtn, !input.trim() || sending ? styles.sendBtnDisabled : null]}
               onPress={onSend}
               disabled={!input.trim() || sending}
             >
               <Text style={styles.sendBtnText}>{t('agentChat.send')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           )}
         </View>
       )}

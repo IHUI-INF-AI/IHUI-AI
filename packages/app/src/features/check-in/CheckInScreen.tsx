@@ -12,6 +12,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 签到/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CheckInDay, CheckInInfo, CheckInScreenProps }
 
@@ -83,12 +84,11 @@ export function CheckInScreen({
                   <Text style={styles.statsLabel}>{t('checkIn.totalDays')}</Text>
                 </View>
               </View>
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 style={[styles.signBtn, info.todaySigned && styles.signBtnDisabled]}
                 onPress={onSign}
                 disabled={info.todaySigned || signing}
-                activeOpacity={0.6}
               >
                 <Text style={[styles.signBtnText, info.todaySigned && styles.signBtnTextDisabled]}>
                   {signing
@@ -97,7 +97,7 @@ export function CheckInScreen({
                       ? t('checkIn.checkedIn')
                       : `${t('checkIn.checkInBtn')} +${info.todayReward}`}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
 
             <Text style={styles.calendarTitle}>{t('checkIn.calendar')}</Text>

@@ -13,6 +13,7 @@ import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * DomainHubScreen — 跨端共享「域入口二级屏」(G-921,2026-10-21)。
  *
@@ -72,10 +73,9 @@ export function DomainHubScreen({
     >
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
         {items.map((item) => (
-          <TouchableOpacity
+          <Tappable
             key={item.key}
             style={styles.row}
-            activeOpacity={0.6}
             onPress={() => onSelect(item.key)}
             accessibilityRole="button"
             accessibilityLabel={item.label}
@@ -85,7 +85,7 @@ export function DomainHubScreen({
               {item.label}
             </Text>
             <ChevronRight size={rnGeometry.glyphSm} color={tk.text.secondary} />
-          </TouchableOpacity>
+          </Tappable>
         ))}
       </ScrollView>
     </GlassPage>

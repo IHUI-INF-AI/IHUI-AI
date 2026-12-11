@@ -36,7 +36,6 @@ import type {
   ThirdPartyPlatform,
 } from '@ihui/types'
 import { Loading, Tappable } from '@ihui/ui-native'
-
 /**
  * 登录共享屏 — RN 端 4-tab 完整版(2026-07-30 重做)。
  *
@@ -307,8 +306,7 @@ function AgreementRow({
   return (
     <View style={styles.agreementRow}>
       <View style={styles.agreementRowMain}>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           hitSlop={14}
           style={[
             styles.checkbox,
@@ -321,7 +319,7 @@ function AgreementRow({
           accessibilityLabel={t('auth.agreeTermsCheckbox')}
         >
           {agreed ? <Check size={rnGeometry.controlGlyph} color={styles.checkmark.color} /> : null}
-        </TouchableOpacity>
+        </Tappable>
         <Text style={styles.agreementText}>
           {t('auth.agreePrefix')}
           <Text
@@ -354,17 +352,16 @@ function AgreementRow({
 /** 主登录按钮(对齐 web h-10 Button bg-primary) */
 function PrimaryLoginButton({ t, styles, loading, onPress }: PrimaryLoginButtonProps) {
   return (
-    <TouchableOpacity
+    <Tappable
       style={[styles.loginBtn, loading && styles.btnDisabled]}
       onPress={onPress}
       disabled={loading}
-      activeOpacity={0.6}
       accessibilityRole="button"
     >
       <Text style={styles.loginBtnText}>
         {loading ? t('auth.loginBtnLoading') : t('auth.loginBtn')}
       </Text>
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 
@@ -447,17 +444,16 @@ function ThirdPartyLoginArea({
               const disabled = !opt.enabled || opt.forceDisabled === true
               const isLoading = loadingPlatform === opt.platform
               return (
-                <TouchableOpacity
+                <Tappable
                   key={opt.platform}
                   style={[styles.thirdPartyBtn, disabled ? styles.thirdPartyBtnDisabled : null]}
                   onPress={() => !disabled && onLogin?.(opt.platform)}
                   disabled={disabled}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={opt.label}
                 >
                   {renderThirdPartyIcon(opt, isLoading)}
-                </TouchableOpacity>
+                </Tappable>
               )
             })}
           </View>
@@ -486,11 +482,10 @@ function WeChatLoginButton({
 }) {
   const disabled = !opt.enabled || opt.forceDisabled === true
   return (
-    <TouchableOpacity
+    <Tappable
       style={[styles.wechatLoginBtn, disabled ? styles.btnDisabled : null]}
       onPress={() => !disabled && onPress?.('wechat')}
       disabled={disabled}
-      activeOpacity={0.6}
       accessibilityRole="button"
       accessibilityLabel={t('auth.wechatLoginBtn')}
     >
@@ -510,7 +505,7 @@ function WeChatLoginButton({
           <Text style={styles.wechatLoginBtnText}>{t('auth.wechatLoginBtn')}</Text>
         </>
       )}
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 
@@ -540,50 +535,47 @@ function HistoryDropdown({
     <View style={styles.historyDropdown}>
       {items.map((acc) => (
         <View key={acc} style={styles.historyItem}>
-          <TouchableOpacity
+          <Tappable
             style={styles.historyItemMain}
             onPress={() => {
               onSelect(acc)
               onClose()
             }}
-            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={t('auth.selectHistoryAccount', { account: acc })}
           >
             <Text style={styles.historyItemText} numberOfLines={1}>
               {acc}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
           {onRemove ? (
-            <TouchableOpacity
+            <Tappable
               style={styles.historyItemDel}
               onPress={() => {
                 onRemove(acc)
                 if (items.length <= 1) onClose()
               }}
-              activeOpacity={0.6}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityRole="button"
               accessibilityLabel={t('auth.removeAccount')}
             >
               <X size={14} color={tk.text.secondary} />
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
       ))}
       {onClear ? (
-        <TouchableOpacity
+        <Tappable
           style={styles.historyClear}
           onPress={() => {
             onClear()
             onClose()
           }}
-          activeOpacity={0.6}
           accessibilityRole="button"
           accessibilityLabel={t('auth.clearHistory')}
         >
           <Text style={styles.historyClearText}>{t('auth.clearHistory')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       ) : null}
     </View>
   )
@@ -667,11 +659,10 @@ function EmailTabContent({
             maxLength={6}
             textContentType="oneTimeCode"
           />
-          <TouchableOpacity
+          <Tappable
             style={[styles.sendCodeBtn, sendDisabled && styles.btnDisabled]}
             onPress={onSendCode}
             disabled={sendDisabled}
-            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={t('auth.getVerificationCode')}
           >
@@ -684,7 +675,7 @@ function EmailTabContent({
                   : t('auth.getVerificationCode')}
               </Text>
             )}
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </View>
       <AgreementRow
@@ -869,11 +860,10 @@ function PhoneTabContent({
             maxLength={6}
             textContentType="oneTimeCode"
           />
-          <TouchableOpacity
+          <Tappable
             style={[styles.sendCodeBtn, sendDisabled && styles.btnDisabled]}
             onPress={onSendCode}
             disabled={sendDisabled}
-            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={t('auth.getVerificationCode')}
           >
@@ -886,7 +876,7 @@ function PhoneTabContent({
                   : t('auth.getVerificationCode')}
               </Text>
             )}
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </View>
       <AgreementRow
@@ -973,14 +963,13 @@ function PasswordTabContent({
         <View style={styles.labelRow}>
           <Text style={styles.label}>{t('auth.password')}</Text>
           {onForgotPassword ? (
-            <TouchableOpacity
+            <Tappable
               onPress={onForgotPassword}
-              activeOpacity={0.6}
               accessibilityRole="link"
               accessibilityLabel={t('auth.forgotPassword')}
             >
               <Text style={styles.forgotLink}>{t('auth.forgotPassword')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
         <PasswordField
@@ -1013,10 +1002,9 @@ function PasswordTabContent({
         showAgreeErr={showAgreeErr}
         rightNode={
           // 自动登录复选框(对齐 web 密码登录;勾选后登录成功记住凭据 + 下次启动静默登录)
-          <TouchableOpacity
+          <Tappable
             style={styles.autoLoginRow}
             onPress={() => onAutoLoginChange(!autoLogin)}
-            activeOpacity={0.6}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: autoLogin }}
             accessibilityLabel={t('auth.autoLogin')}
@@ -1032,7 +1020,7 @@ function PasswordTabContent({
               ) : null}
             </View>
             <Text style={styles.autoLoginText}>{t('auth.autoLogin')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         }
       />
       <PrimaryLoginButton t={t} styles={styles} loading={loading} onPress={onLogin} />
@@ -1086,11 +1074,10 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
           {qrPlatforms.map((p) => {
             const active = p.key === activePlatform
             return (
-              <TouchableOpacity
+              <Tappable
                 key={p.key}
                 style={[styles.qrPlatformTab, active && styles.qrPlatformTabActive]}
                 onPress={() => setActivePlatform(p.key)}
-                activeOpacity={0.6}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 accessibilityLabel={p.label}
@@ -1135,7 +1122,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
                 >
                   {p.label}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             )
           })}
         </View>
@@ -1162,29 +1149,27 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
         {/* 操作行:刷新 + 打开网页 */}
         <View style={styles.qrActionRow}>
           {showRefresh ? (
-            <TouchableOpacity
+            <Tappable
               style={styles.qrRefreshBtn}
               onPress={() => {
                 setRefreshKey((k) => k + 1)
                 qrConfig?.onRefresh?.()
               }}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('auth.qrRefresh')}
             >
               <Text style={styles.qrRefreshText}>{t('auth.qrRefresh')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           {currentPlatform?.webUrl ? (
-            <TouchableOpacity
+            <Tappable
               style={styles.qrOpenWebBtn}
               onPress={handleOpenWeb}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('auth.qrOpenWeb')}
             >
               <Text style={styles.qrOpenWebText}>{t('auth.qrOpenWeb')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
       </View>
@@ -1205,15 +1190,14 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
       </View>
       <Text style={styles.qrStatusText}>{qrStatusText(status, t, qrConfig)}</Text>
       {showRefresh && qrConfig?.onRefresh ? (
-        <TouchableOpacity
+        <Tappable
           style={styles.qrRefreshBtn}
           onPress={qrConfig.onRefresh}
-          activeOpacity={0.6}
           accessibilityRole="button"
           accessibilityLabel={t('auth.qrRefresh')}
         >
           <Text style={styles.qrRefreshText}>{t('auth.qrRefresh')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       ) : null}
     </View>
   )
@@ -1517,31 +1501,29 @@ export function LoginScreen(props: LoginScreenProps) {
 
         {/* SSO 按钮(对齐 web outline 按钮);无回跳通道的平台不传 onSsoLogin,不渲染 */}
         {onSsoLogin ? (
-          <TouchableOpacity
+          <Tappable
             style={[styles.ssoBtn, disabled && styles.btnDisabled]}
             onPress={onSsoLogin}
             disabled={disabled}
-            activeOpacity={0.6}
             accessibilityRole="button"
           >
             <Text style={styles.ssoBtnText}>
               {ssoLoading ? t('auth.ssoLoginLoading') : t('auth.ssoLogin')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
 
         {/* 注册链接(卡片底部水平排列) */}
         {onRegister ? (
           <View style={styles.registerRow}>
             <Text style={styles.registerText}>{t('auth.noAccount')}</Text>
-            <TouchableOpacity
+            <Tappable
               onPress={onRegister}
-              activeOpacity={0.6}
               accessibilityRole="link"
               accessibilityLabel={t('auth.registerNow')}
             >
               <Text style={styles.registerLink}>{t('auth.registerNow')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : null}
       </View>

@@ -12,6 +12,7 @@ import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** Agent 设置共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
 export type { AgentSettingScreenProps }
 
@@ -85,8 +86,7 @@ export function AgentSettingScreen({
           </View>
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {toast ? <Text style={styles.toast}>{toast}</Text> : null}
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={[styles.saveBtn, saving ? styles.saveBtnDisabled : null]}
             onPress={onSave}
@@ -95,7 +95,7 @@ export function AgentSettingScreen({
             <Text style={styles.saveBtnText}>
               {saving ? t('common.loading') : t('agentSetting.save')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </ScrollView>
     </GlassPage>

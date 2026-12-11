@@ -13,7 +13,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /**
  * Agent 编辑共享屏 — 跨端唯一功能源(props 注入式，业务状态与取数全在宿主 wrapper)。
  *
@@ -166,8 +166,7 @@ export function AgentEditScreen({
           </View>
         </View>
 
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           style={styles.toggleRow}
           onPress={() => onChange('isFree', !form.isFree)}
           accessibilityRole="switch"
@@ -177,7 +176,7 @@ export function AgentEditScreen({
           <Text style={styles.toggleValue}>
             {form.isFree ? t('agentEdit.freeOn') : t('agentEdit.freeOff')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
 
         <Text style={styles.label}>{t('agentEdit.fieldRemark')}</Text>
         <TextField
@@ -191,8 +190,7 @@ export function AgentEditScreen({
           textAlignVertical="top"
         />
 
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           style={[styles.submitBtn, saving ? styles.submitBtnDisabled : null]}
           onPress={onSubmit}
           disabled={saving}
@@ -201,7 +199,7 @@ export function AgentEditScreen({
           <Text style={styles.submitBtnText}>
             {saving ? t('agentEdit.saving') : t('common.save')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
       </ScrollView>
     </GlassPage>
   )

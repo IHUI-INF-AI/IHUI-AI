@@ -20,7 +20,7 @@ import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterPersonaValue } from './master-screen-types'
 
-import { Input } from '@ihui/ui-native'
+import { Input, Tappable } from '@ihui/ui-native'
 const EMPTY_PERSONA: MasterPersonaValue = { style: null, proactivity: null, preferredName: null }
 
 const STYLE_OPTIONS: Array<{ value: 'brief' | 'detailed'; label: string; hint: string }> = [
@@ -87,9 +87,8 @@ export function MasterPersonaSheet({
   }
 
   const chip = (active: boolean, label: string, onPress: () => void) => (
-    <TouchableOpacity
+    <Tappable
       key={label}
-      activeOpacity={0.6}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
@@ -108,13 +107,12 @@ export function MasterPersonaSheet({
       <Text style={{ fontSize: rnType.bodySm.size, color: active ? tk.brand.ctaForeground : tk.text.secondary }}>
         {label}
       </Text>
-    </TouchableOpacity>
+    </Tappable>
   )
 
   return (
     <>
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         style={styles.sheetBackdrop}
         onPress={onClose}
         accessibilityRole="button"
@@ -127,15 +125,14 @@ export function MasterPersonaSheet({
       >
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>{titleLabel}</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.headerAction}
             onPress={onClose}
             accessibilityRole="button"
             accessibilityLabel="关闭"
           >
             <X size={16} color={tk.text.secondary} />
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
         <Text style={styles.sheetHint}>{`当前：${summaryOf(value)}`}</Text>
@@ -219,8 +216,7 @@ export function MasterPersonaSheet({
               gap: 8,
             }}
           >
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               onPress={() => {
                 setDraft(EMPTY_PERSONA)
                 void submit(EMPTY_PERSONA)
@@ -236,9 +232,8 @@ export function MasterPersonaSheet({
               }}
             >
               <Text style={{ fontSize: rnType.bodySm.size, color: tk.text.secondary }}>恢复默认</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            </Tappable>
+            <Tappable
               onPress={() => void submit(draft)}
               disabled={saving}
               style={{
@@ -256,7 +251,7 @@ export function MasterPersonaSheet({
               <Text style={{ fontSize: rnType.bodySm.size, color: tk.brand.ctaForeground }}>
                 {saving ? '保存中…' : '保存'}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

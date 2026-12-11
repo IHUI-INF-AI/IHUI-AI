@@ -264,8 +264,7 @@ export function DistributionScreen({
                 <Text style={styles.earningsLabel}>{t('distribution.pending')}</Text>
               </View>
             </View>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={[styles.withdrawBtn, !canWithdrawNow && styles.withdrawBtnDisabled]}
               onPress={onWithdraw}
@@ -274,7 +273,7 @@ export function DistributionScreen({
               <Text style={styles.withdrawBtnText}>
                 {withdrawing ? t('common.loading') : t('distribution.withdrawBtn')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
             <Text style={styles.withdrawHint}>
               {t('distribution.withdrawMin', { amount: formatPrice(info.withdrawMin ?? 0) })}
             </Text>

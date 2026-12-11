@@ -23,6 +23,7 @@ import type { LearnCategory, LearnScreenProps } from '../../types'
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** LearnScreen props re-export(单一来源 @ihui/types) */
 export type { LearnCategory, LearnScreenProps }
 
@@ -125,12 +126,11 @@ export function LearnScreen({
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View style={styles.horizontalList}>
                   {paths.map((path) => (
-                    <TouchableOpacity
+                    <Tappable
                       accessibilityRole="button"
                       key={path.id}
                       style={styles.pathCard}
                       onPress={() => onOpenCourse(path.id)}
-                      activeOpacity={0.6}
                     >
                       <View style={styles.pathCover}>
                         {path.coverImage ? (
@@ -146,7 +146,7 @@ export function LearnScreen({
                       <Text style={styles.pathTitle} numberOfLines={1}>
                         {path.title}
                       </Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   ))}
                 </View>
               </ScrollView>
@@ -157,12 +157,11 @@ export function LearnScreen({
             {renderSectionHeader('课程分类', onOpenBrowse)}
             <View style={styles.categoryGrid}>
               {(categories && categories.length > 0 ? categories : CATEGORIES).map((cat) => (
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   key={cat.id}
                   style={styles.categoryItem}
                   onPress={() => onOpenCategory(cat)}
-                  activeOpacity={0.6}
                 >
                   {typeof cat.icon === 'string' ? (
                     <Text style={styles.categoryIcon}>{cat.icon}</Text>
@@ -170,7 +169,7 @@ export function LearnScreen({
                     <cat.icon size={32} color={tk.text.primary} />
                   ) : null}
                   <Text style={styles.categoryName}>{cat.name}</Text>
-                </TouchableOpacity>
+                </Tappable>
               ))}
             </View>
           </View>
@@ -189,12 +188,11 @@ export function LearnScreen({
                   const level = difficultyLabel(item.difficulty)
                   const duration = formatCourseDuration(item.duration)
                   return (
-                    <TouchableOpacity
+                    <Tappable
                       accessibilityRole="button"
                       key={item.id}
                       style={styles.courseCard}
                       onPress={() => onOpenCourse(item.id)}
-                      activeOpacity={0.6}
                     >
                       <View style={styles.courseImageWrap}>
                         {item.coverImage ? (
@@ -225,7 +223,7 @@ export function LearnScreen({
                           {duration ? <Text style={styles.durationText}>{duration}</Text> : null}
                         </View>
                       </View>
-                    </TouchableOpacity>
+                    </Tappable>
                   )
                 })}
               </View>

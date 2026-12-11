@@ -17,6 +17,7 @@ import {
 } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 问答列表共享屏 — props 注入式跨端组件 */
 export type { AskListScreenProps }
 
@@ -68,14 +69,13 @@ export function AskListScreen({
         <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('askList.title')}</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             onPress={onCreate}
             accessibilityLabel={t('common.add')}
           >
             <Text style={styles.action}>+</Text>
-          </TouchableOpacity>
+          </Tappable>
         </GlassPage.Header>
       }
     >

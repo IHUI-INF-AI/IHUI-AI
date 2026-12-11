@@ -29,6 +29,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * 列表项(结构对齐 @ihui/api-client KnowledgeDocSummary,wrapper 直接传其值)。
  */
@@ -126,10 +127,9 @@ export function KnowledgeBaseScreen({
       <View style={styles.card}>
         <View style={styles.cardRow}>
           {selectionMode ? (
-            <TouchableOpacity
+            <Tappable
               onPress={() => onToggleSelect?.(item.id)}
               hitSlop={11}
-              activeOpacity={0.6}
               style={[styles.checkBox, selected && styles.checkBoxOn]}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: selected }}
@@ -138,10 +138,9 @@ export function KnowledgeBaseScreen({
               {selected ? (
                 <Check size={14} color={styles.checkBoxOnText.color} strokeWidth={3} />
               ) : null}
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.cardBody}
             onPress={onPress}
@@ -153,11 +152,10 @@ export function KnowledgeBaseScreen({
               {item.chunkCount} {t('knowledgeBase.chunks')}
               {item.createdAt ? ` · ${String(item.createdAt).slice(0, 10)}` : ''}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
         {!selectionMode ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             onPress={() => onDeleteDoc(item)}
             disabled={deleting}
             style={styles.deleteBtn}
@@ -165,7 +163,7 @@ export function KnowledgeBaseScreen({
             accessibilityLabel={t('knowledgeBase.delete')}
           >
             <Text style={styles.deleteText}>{t('knowledgeBase.delete')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
       </View>
     )
@@ -182,14 +180,13 @@ export function KnowledgeBaseScreen({
         <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.titleText}>{t('knowledgeBase.title')}</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             onPress={onCreate}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <Text style={styles.addText}>{t('knowledgeBase.add')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </GlassPage.Header>
       }
     >
@@ -197,8 +194,7 @@ export function KnowledgeBaseScreen({
 
       {onToggleSelectionMode ? (
         <View style={styles.toolbar}>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             onPress={onToggleSelectionMode}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityRole="button"
@@ -209,11 +205,10 @@ export function KnowledgeBaseScreen({
             <Text style={styles.toolbarLink}>
               {selectionMode ? t('knowledgeBase.selectionDone') : t('knowledgeBase.selectionStart')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
           {selectionMode ? (
             <View style={styles.toolbarActions}>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 onPress={onToggleSelectAll}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityRole="button"
@@ -228,15 +223,14 @@ export function KnowledgeBaseScreen({
                     ? t('knowledgeBase.selectionClearAll')
                     : t('knowledgeBase.selectionAll')}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
               <Text style={styles.toolbarCount}>
                 {t('knowledgeBase.selectionCount', { count: selectedIds.length })}
               </Text>
               {onBatchDelete ? (
-                <TouchableOpacity
+                <Tappable
                   onPress={onBatchDelete}
                   disabled={selectedIds.length === 0 || batchDeleting}
-                  activeOpacity={0.6}
                   style={[
                     styles.batchBtn,
                     (selectedIds.length === 0 || batchDeleting) && styles.batchBtnDisabled,
@@ -249,7 +243,7 @@ export function KnowledgeBaseScreen({
                       ? t('knowledgeBase.batchDeleting')
                       : t('knowledgeBase.batchDelete')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
           ) : null}

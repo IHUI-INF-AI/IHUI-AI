@@ -12,7 +12,7 @@ import type { TFunction } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /**
  * PointsScreen — 跨端共享「积分中心屏」(门 39 六屏共享化第二批)。
  *
@@ -244,11 +244,10 @@ export function PointsScreen({
                 {t('points.signIn.consecutiveDays', { days: today?.consecutiveDays ?? 0 })} ·{' '}
                 {t('points.signIn.todayReward')}: {today?.todayReward ?? 0}
               </Text>
-              <TouchableOpacity
+              <Tappable
                 style={[styles.button, (signing || today?.signedIn) && styles.buttonDisabled]}
                 onPress={onSignIn}
                 disabled={signing || !!today?.signedIn}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('points.signIn.signInBtn')}
               >
@@ -259,7 +258,7 @@ export function PointsScreen({
                       ? t('points.signIn.signing')
                       : t('points.signIn.signInBtn')}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
 
             {history ? (
@@ -270,15 +269,14 @@ export function PointsScreen({
                 ) : history.failed ? (
                   <View style={styles.txState}>
                     <Text style={styles.errorText}>{t('points.signIn.historyLoadFailed')}</Text>
-                    <TouchableOpacity
+                    <Tappable
                       style={styles.textButton}
                       onPress={onRetryHistory}
-                      activeOpacity={0.6}
                       accessibilityRole="button"
                       accessibilityLabel={t('common.retry')}
                     >
                       <Text style={styles.retry}>{t('common.retry')}</Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   </View>
                 ) : history.items.length === 0 ? (
                   <Text style={styles.cardMuted}>{t('points.signIn.empty')}</Text>
@@ -301,52 +299,48 @@ export function PointsScreen({
                 !history.failed &&
                 history.items.length < history.total &&
                 onLoadMoreHistory ? (
-                  <TouchableOpacity
+                  <Tappable
                     style={styles.moreBtn}
                     onPress={onLoadMoreHistory}
-                    activeOpacity={0.6}
                     accessibilityRole="button"
                     accessibilityLabel={t('points.loadMore')}
                   >
                     <Text style={styles.moreText}>
                       {t('points.loadMore')} ({history.items.length}/{history.total})
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ) : null}
               </View>
             ) : null}
 
             <View style={styles.entryRow}>
-              <TouchableOpacity
+              <Tappable
                 style={styles.entryBtn}
                 onPress={onOpenMall}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('points.mallTitle')}
               >
                 <ShoppingBag size={16} color={tk.text.primary} />
                 <Text style={styles.entryText}>{t('points.mallTitle')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </Tappable>
+              <Tappable
                 style={styles.entryBtn}
                 onPress={onOpenTasks}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('points.tasks.title')}
               >
                 <ListChecks size={16} color={tk.text.primary} />
                 <Text style={styles.entryText}>{t('points.tasks.title')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </Tappable>
+              <Tappable
                 style={styles.entryBtn}
                 onPress={onOpenRules}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('points.ruleLink')}
               >
                 <Gift size={16} color={tk.text.primary} />
                 <Text style={styles.entryText}>{t('points.ruleLink')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
 
             <View style={styles.card}>
@@ -356,15 +350,14 @@ export function PointsScreen({
               ) : txFailed ? (
                 <View style={styles.txState}>
                   <Text style={styles.errorText}>{t('points.loadFailed')}</Text>
-                  <TouchableOpacity
+                  <Tappable
                     style={styles.textButton}
                     onPress={onRetryTxs}
-                    activeOpacity={0.6}
                     accessibilityRole="button"
                     accessibilityLabel={t('common.retry')}
                   >
                     <Text style={styles.retry}>{t('common.retry')}</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
               ) : txs.length === 0 ? (
                 <Text style={styles.cardMuted}>{t('points.empty')}</Text>
@@ -390,17 +383,16 @@ export function PointsScreen({
                 ))
               )}
               {!txLoading && txs.length < txTotal ? (
-                <TouchableOpacity
+                <Tappable
                   style={styles.moreBtn}
                   onPress={onLoadMoreTxs}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('points.loadMore')}
                 >
                   <Text style={styles.moreText}>
                     {t('points.loadMore')} ({txs.length}/{txTotal})
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
           </>

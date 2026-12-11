@@ -13,6 +13,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { TextField } from '../../components/TextField'
 
+import { Tappable } from '@ihui/ui-native'
 /** 导出格式选项(PDF/Word/PPT 为通用专名,无需 i18n) */
 const REPORT_FORMATS: ReadonlyArray<{ value: AiCareerReportFormat; label: string }> = [
   { value: 'pdf', label: 'PDF' },
@@ -78,31 +79,29 @@ export function AiCareerScreen({
                   const active = formData[q.key] === opt.value
                   if (q.type === 'score') {
                     return (
-                      <TouchableOpacity
+                      <Tappable
                         accessibilityRole="button"
                         key={opt.value}
                         style={[styles.scoreItem, active && styles.optionItemActive]}
                         onPress={() => onSelectOption(q.key, opt.value)}
-                        activeOpacity={0.6}
                       >
                         <Text style={[styles.scoreText, active && styles.optionTextActive]}>
                           {opt.label}
                         </Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     )
                   }
                   return (
-                    <TouchableOpacity
+                    <Tappable
                       accessibilityRole="button"
                       key={opt.value}
                       style={[styles.optionItem, active && styles.optionItemActive]}
                       onPress={() => onSelectOption(q.key, opt.value)}
-                      activeOpacity={0.6}
                     >
                       <Text style={[styles.optionText, active && styles.optionTextActive]}>
                         {opt.label}
                       </Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   )
                 })}
               </View>
@@ -127,17 +126,16 @@ export function AiCareerScreen({
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
         <View style={styles.submitContainer}>
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             style={[styles.submitBtn, (submitting || submitDisabled) && styles.submitBtnDisabled]}
             onPress={onSubmit}
             disabled={submitting || submitDisabled}
-            activeOpacity={0.6}
           >
             <Text style={styles.submitBtnText}>
               {submitting ? t('common.submitting') : (submitLabel ?? '提交问卷')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
         {result !== undefined || onExport ? (
@@ -145,12 +143,11 @@ export function AiCareerScreen({
             <View style={styles.reportHeader}>
               <Text style={styles.reportTitle}>{resultTitle ?? 'AI 学业建议'}</Text>
               {onExport ? (
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   style={[styles.exportBtn, (!result || exporting) && styles.exportBtnDisabled]}
                   onPress={onExport}
                   disabled={!result || exporting}
-                  activeOpacity={0.6}
                 >
                   <Text
                     style={[
@@ -162,7 +159,7 @@ export function AiCareerScreen({
                       ? t('career.exportingReport')
                       : (exportLabel ?? t('studentPage.exportReport'))}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
 
@@ -171,18 +168,17 @@ export function AiCareerScreen({
                 {REPORT_FORMATS.map((item) => {
                   const active = format === item.value
                   return (
-                    <TouchableOpacity
+                    <Tappable
                       accessibilityRole="button"
                       key={item.value}
                       style={[styles.formatChip, active && styles.formatChipActive]}
                       onPress={() => onFormatChange(item.value)}
                       disabled={exporting}
-                      activeOpacity={0.6}
                     >
                       <Text style={[styles.formatText, active && styles.formatTextActive]}>
                         {item.label}
                       </Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   )
                 })}
               </View>

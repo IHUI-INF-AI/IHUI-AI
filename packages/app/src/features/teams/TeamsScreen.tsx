@@ -13,7 +13,7 @@ import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** 新建团队表单(对齐 web page.tsx 的 name/slug/description 三字段)。 */
 export interface TeamCreateForm {
   name: string
@@ -105,14 +105,13 @@ export function TeamsScreen({
     >
       {hideActionRow ? null : (
         <View style={styles.actionRow}>
-          <TouchableOpacity
+          <Tappable
             style={styles.newBtn}
-            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={() => onCreateOpenChange(!createOpen)}
           >
             <Text style={styles.newBtnText}>{t('teamsPage.newTeam')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       )}
 
@@ -153,17 +152,15 @@ export function TeamsScreen({
             style={styles.inputMultiline}
           />
           <View style={styles.formActions}>
-            <TouchableOpacity
+            <Tappable
               style={styles.cancelBtn}
-              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={() => onCreateOpenChange(false)}
             >
               <Text style={styles.cancelBtnText}>{t('teamsPage.cancel')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </Tappable>
+            <Tappable
               style={[styles.submitBtn, creating ? styles.btnDisabled : null]}
-              activeOpacity={0.6}
               accessibilityRole="button"
               disabled={creating}
               onPress={onCreate}
@@ -171,7 +168,7 @@ export function TeamsScreen({
               <Text style={styles.submitBtnText}>
                 {creating ? t('teamsPage.creating') : t('teamsPage.create')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       ) : null}
@@ -222,14 +219,13 @@ export function TeamsScreen({
                 <Text style={styles.cardMeta}>
                   {t('teamsPage.createdAt')}: {item.createdAt}
                 </Text>
-                <TouchableOpacity
+                <Tappable
                   style={styles.enterBtn}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   onPress={() => onEnterTeam(item.id)}
                 >
                   <Text style={styles.enterBtnText}>{t('teamsPage.enter')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             </View>
           )}

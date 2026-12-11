@@ -16,7 +16,7 @@ import type { AiAssistContext, AiAssistDiagnosis, AiAssistPlan } from '@ihui/typ
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { AiPlanCard, type AiPlanCardLabels } from './AiPlanCard'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 export type AiAssistButtonState = 'idle' | 'pending' | 'sent' | 'drafted'
 
 export interface AiAssistButtonProps {
@@ -53,11 +53,10 @@ export function AiAssistButton({
     )
   }
   return (
-    <TouchableOpacity
+    <Tappable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: state === 'pending' }}
-      activeOpacity={0.6}
       disabled={state === 'pending'}
       onPress={onPress}
       style={[styles.button, style]}
@@ -70,7 +69,7 @@ export function AiAssistButton({
       )}
       <Text style={styles.buttonText}>{label}</Text>
       <Text style={styles.buttonArrow}>→</Text>
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 
@@ -159,14 +158,13 @@ export function AiDiagnosisCard({
         <Text style={styles.hintText}>{labels.anonymousHint}</Text>
         <View style={styles.actionRow}>
           {onLogin ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.ghostBtn}
               onPress={onLogin}
             >
               <Text style={styles.ghostBtnText}>{labels.loginAction}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           <AiAssistButton
             label={labels.assistAction}
@@ -187,14 +185,13 @@ export function AiDiagnosisCard({
         <Text style={styles.mutedText}>{labels.failedLabel}</Text>
         <View style={styles.actionRow}>
           {onRetry ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.ghostBtn}
               onPress={onRetry}
             >
               <Text style={styles.ghostBtnText}>↻ {labels.retry}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           <AiAssistButton
             label={labels.assistAction}
@@ -258,14 +255,13 @@ export function AiDiagnosisCard({
           colorScheme={colorScheme}
         />
         {diagnosis.retryable && onRetry ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.ghostBtn}
             onPress={onRetry}
           >
             <Text style={styles.ghostBtnText}>↻ {labels.retry}</Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
       </View>
 

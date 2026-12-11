@@ -12,6 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * ConnectorsScreen — 跨端共享「连接器管理屏」(G-921 第二枚,2026-10-21)。
  *
@@ -172,8 +173,7 @@ export function ConnectorsScreen({
                         </Text>
                       ) : null}
                     </View>
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <Tappable
                       disabled={!candidate.available || candidate.connected || connecting}
                       onPress={() => onConnectManaged?.(candidate)}
                       style={[
@@ -191,7 +191,7 @@ export function ConnectorsScreen({
                             ? t('connectors.connecting')
                             : t('connectors.connectNow')}
                       </Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   </View>
                 )
               })}
@@ -236,8 +236,7 @@ export function ConnectorsScreen({
                   {item.lastError ? <Text style={styles.itemError}>{item.lastError}</Text> : null}
 
                   <View style={styles.actions}>
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <Tappable
                       disabled={busy}
                       onPress={() => onToggle(item)}
                       style={[styles.actionBtn, styles.actionSolid]}
@@ -249,9 +248,8 @@ export function ConnectorsScreen({
                       <Text style={styles.actionSolidText}>
                         {item.enabled ? t('connectors.disable') : t('connectors.enable')}
                       </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    </Tappable>
+                    <Tappable
                       disabled={busy}
                       onPress={() => onSync(item)}
                       style={[styles.actionBtn, styles.actionOutline]}
@@ -259,9 +257,8 @@ export function ConnectorsScreen({
                       accessibilityLabel={t('connectors.sync')}
                     >
                       <Text style={styles.actionOutlineText}>{t('connectors.sync')}</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    </Tappable>
+                    <Tappable
                       disabled={busy}
                       onPress={() => onDelete(item)}
                       style={[styles.actionBtn, styles.actionOutline]}
@@ -269,7 +266,7 @@ export function ConnectorsScreen({
                       accessibilityLabel={t('connectors.delete')}
                     >
                       <Text style={styles.actionOutlineText}>{t('connectors.delete')}</Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   </View>
                 </View>
               )

@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 直播预告共享屏 — props 注入式跨端组件(纯 UI,API 调用由 wrapper 注入) */
 export type { LivePreviewItem, LivePreviewScreenProps }
 
@@ -76,8 +77,7 @@ export function LivePreviewScreen({
             {t('livePreview.startAt')}: {item.startAt}
           </Text>
           <Text style={styles.intro}>{item.intro}</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={[styles.btn, btnDisabled && styles.btnDisabled]}
             onPress={onSubscribe}
@@ -90,7 +90,7 @@ export function LivePreviewScreen({
                   ? t('livePreview.subscribing')
                   : t('livePreview.subscribe')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </ScrollView>
     </GlassPage>

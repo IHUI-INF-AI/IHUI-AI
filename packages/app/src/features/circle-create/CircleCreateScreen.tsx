@@ -13,7 +13,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { TextField } from '../../components/TextField'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** 圈子创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理) */
 export type { CircleCreateScreenProps }
 
@@ -72,8 +72,7 @@ export function CircleCreateScreen({
           multiline
           textAlignVertical="top"
         />
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[styles.submitBtn, saving && styles.submitDisabled]}
           onPress={onSubmit}
@@ -82,7 +81,7 @@ export function CircleCreateScreen({
           <Text style={styles.submitText}>
             {saving ? t('common.loading') : t('circleCreate.submit')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
       </ScrollView>
     </GlassPage>
   )

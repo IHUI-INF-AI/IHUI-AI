@@ -26,6 +26,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** TokenValue 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type {
   TokenRecordType,
@@ -119,12 +120,11 @@ export function TokenValueScreen({
               contentContainerStyle={styles.pkgScroll}
             >
               {PACKAGES.map((p) => (
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   key={p.id}
                   style={[styles.pkgCard, p.popular && styles.pkgCardPopular]}
                   onPress={() => onRecharge(p)}
-                  activeOpacity={0.6}
                 >
                   {p.popular ? (
                     <View style={styles.popularBadge}>
@@ -141,7 +141,7 @@ export function TokenValueScreen({
                   <View style={styles.pkgPriceBox}>
                     <Text style={styles.pkgPrice}>¥{p.price}</Text>
                   </View>
-                </TouchableOpacity>
+                </Tappable>
               ))}
             </ScrollView>
 

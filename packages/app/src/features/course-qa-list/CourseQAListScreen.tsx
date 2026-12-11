@@ -12,6 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 课程问答列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CourseQAListItem, CourseQAListScreenProps }
 
@@ -45,14 +46,13 @@ export function CourseQAListScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('courseQAList.title')}</Text>
           {onAsk ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               onPress={onAsk}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               <Text style={styles.askText}>{t('edu.qa.askBtn')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </GlassPage.Header>
       }

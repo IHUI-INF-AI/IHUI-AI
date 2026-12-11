@@ -13,6 +13,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 积分商城/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PointsMallItem, PointsMallScreenProps }
 
@@ -63,9 +64,9 @@ export function PointsMallScreen({
       {error ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity activeOpacity={0.6} accessibilityRole="button" onPress={onRefresh}>
+          <Tappable accessibilityRole="button" onPress={onRefresh}>
             <Text style={styles.retryText}>{t('pointsMall.retry')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
 
@@ -100,17 +101,16 @@ export function PointsMallScreen({
                   {item.pointsCost} {t('pointsMall.pointsUnit')}
                 </Text>
                 <Text style={styles.stockText}>{t('pointsMall.stock', { count: item.stock })}</Text>
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   style={[styles.redeemBtn, !canRedeem && styles.redeemBtnDisabled]}
                   onPress={() => onRedeem(item)}
                   disabled={!canRedeem || isRedeeming}
-                  activeOpacity={0.6}
                 >
                   <Text style={styles.redeemBtnText}>
                     {isRedeeming ? t('common.loading') : t('pointsMall.redeem')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             )
           }}

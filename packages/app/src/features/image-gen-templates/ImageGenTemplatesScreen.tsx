@@ -21,7 +21,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { AppModal } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 /**
  * ImageGenTemplatesScreen — 跨端共享「提示词模板屏」(门 39 六屏共享化第二批)。
  *
@@ -111,10 +111,9 @@ export function ImageGenTemplatesScreen({
   )
 
   const renderCard = ({ item }: { item: ImageTemplateItem }) => (
-    <TouchableOpacity
+    <Tappable
       style={styles.card}
       onPress={() => onOpenPreview(item)}
-      activeOpacity={0.6}
       accessibilityRole="button"
       accessibilityLabel={item.name}
     >
@@ -143,7 +142,7 @@ export function ImageGenTemplatesScreen({
         </View>
         <Text style={styles.metaText}>{item.createdAtText}</Text>
       </View>
-    </TouchableOpacity>
+    </Tappable>
   )
 
   return (
@@ -176,15 +175,14 @@ export function ImageGenTemplatesScreen({
             ) : errorText ? (
               <View style={styles.errorBox}>
                 <Text style={styles.errorText}>{errorText}</Text>
-                <TouchableOpacity
+                <Tappable
                   style={styles.retryBtn}
                   onPress={onRetry}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('imageGenTemplates.retry')}
                 >
                   <Text style={styles.retryText}>{t('imageGenTemplates.retry')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ) : (
               renderChips()
@@ -213,15 +211,14 @@ export function ImageGenTemplatesScreen({
               <Text style={styles.sheetTitle} numberOfLines={2}>
                 {preview?.name ?? t('imageGenTemplates.previewTitle')}
               </Text>
-              <TouchableOpacity
+              <Tappable
                 onPress={onClosePreview}
                 hitSlop={8}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('common.close')}
               >
                 <X size={20} color={tk.text.secondary} />
-              </TouchableOpacity>
+              </Tappable>
             </View>
             {preview?.description ? (
               <Text style={styles.sheetDesc}>{preview.description}</Text>
@@ -233,19 +230,18 @@ export function ImageGenTemplatesScreen({
               </Text>
             </ScrollView>
             {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-            <TouchableOpacity
+            <Tappable
               style={[styles.button, !preview?.prompt && styles.buttonDisabled]}
               disabled={!preview?.prompt}
               onPress={() => {
                 if (preview?.prompt) onCopy(preview.prompt)
               }}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('imageGenTemplates.copy')}
             >
               <Text style={styles.buttonText}>{t('imageGenTemplates.copy')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </Tappable>
+            <Tappable
               style={[
                 styles.button,
                 styles.secondaryButton,
@@ -255,12 +251,11 @@ export function ImageGenTemplatesScreen({
               onPress={() => {
                 if (preview) onCopyAndCreate(preview)
               }}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('imageGenTemplates.goCreate')}
             >
               <Text style={styles.secondaryButtonText}>{t('imageGenTemplates.goCreate')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </Pressable>
         </Pressable>
       </AppModal>

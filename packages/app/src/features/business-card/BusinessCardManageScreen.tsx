@@ -12,6 +12,7 @@ import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 名片管理列表行(与 web business-card 页同一数据面:mine/favorites 都是 DB 行) */
 export interface BusinessCardManageItem {
   id: string
@@ -79,14 +80,13 @@ export function BusinessCardManageScreen({
         <ScrollView contentContainerStyle={styles.body}>
           <View style={styles.sectionHead}>
             <Text style={styles.sectionTitle}>{t('businessCardManage.myCards')}</Text>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.createBtn}
               onPress={onCreate}
             >
               <Text style={styles.createBtnText}>{t('businessCardManage.create')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
           {cards.length === 0 ? (
             <>
@@ -115,29 +115,26 @@ export function BusinessCardManageScreen({
                   ) : null}
                 </View>
                 <View style={styles.cardActions}>
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     onPress={() => onShare(card.id)}
                     accessibilityRole="button"
                   >
                     <Text style={styles.actionText}>{t('businessCardManage.share')}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  </Tappable>
+                  <Tappable
                     onPress={() => onEdit(card.id)}
                     accessibilityRole="button"
                   >
                     <Text style={styles.actionText}>{t('businessCardManage.edit')}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  </Tappable>
+                  <Tappable
                     onPress={() => onDelete(card.id)}
                     accessibilityRole="button"
                   >
                     <Text style={[styles.actionText, styles.dangerText]}>
                       {t('businessCardManage.delete')}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
               </View>
             ))
@@ -167,13 +164,12 @@ export function BusinessCardManageScreen({
                     </Text>
                   ) : null}
                 </View>
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   onPress={() => onUnfavorite(card.id)}
                   accessibilityRole="button"
                 >
                   <Text style={styles.actionText}>{t('businessCardManage.unfavorite')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ))
           )}

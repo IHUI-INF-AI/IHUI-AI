@@ -19,6 +19,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { TopupSuccessScreenProps }
 
@@ -92,38 +93,34 @@ export function TopupSuccessScreen({
           ))}
         </View>
         <View style={styles.actions}>
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             style={styles.secondaryBtn}
-            activeOpacity={0.6}
             onPress={onViewOrder}
           >
             <Text style={styles.secondaryText}>{secondaryLabel ?? '查看订单'}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+          </Tappable>
+          <Tappable
             accessibilityRole="button"
             style={styles.primaryBtn}
-            activeOpacity={0.6}
             onPress={onGoHome}
           >
             <Text style={styles.primaryText}>{primaryLabel ?? '返回首页'}</Text>
-          </TouchableOpacity>
+          </Tappable>
           {faqItems && faqItems.length > 0 && onFaqVisibleChange && (
-            <TouchableOpacity
+            <Tappable
               accessibilityRole="button"
               style={styles.faqLink}
-              activeOpacity={0.6}
               onPress={() => onFaqVisibleChange(true)}
             >
               <Text style={styles.faqText}>常见问题 ?</Text>
-            </TouchableOpacity>
+            </Tappable>
           )}
         </View>
         {footerLink ? (
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             style={styles.footer}
-            activeOpacity={0.6}
             onPress={footerLink.onPress}
           >
             <View style={styles.footerMain}>
@@ -131,7 +128,7 @@ export function TopupSuccessScreen({
               <Text style={styles.footerDesc}>{footerLink.desc}</Text>
             </View>
             <ChevronRight size={24} color={tk.text.secondary} />
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
       </View>
     </GlassPage>
@@ -160,15 +157,14 @@ function Row({
     </>
   )
   return onPress ? (
-    <TouchableOpacity
+    <Tappable
       accessibilityRole="button"
       style={styles.row}
-      activeOpacity={0.6}
       onPress={onPress}
       accessibilityLabel={`${label} ${value}`}
     >
       {inner}
-    </TouchableOpacity>
+    </Tappable>
   ) : (
     <View style={styles.row}>{inner}</View>
   )

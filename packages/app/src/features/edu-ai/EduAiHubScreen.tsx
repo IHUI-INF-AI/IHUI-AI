@@ -31,7 +31,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { Input } from '@ihui/ui-native'
+import { Input, Tappable } from '@ihui/ui-native'
 /** 与 web /edu-ai 四目录页同构的四个入口(aigc-tools / certification / courses / policy)。 */
 export type EduAiTab = 'aigc' | 'cert' | 'courses' | 'policy'
 
@@ -381,9 +381,8 @@ function LinkText({
   tk: AppThemeTokens
 }) {
   return (
-    <TouchableOpacity
+    <Tappable
       style={styles.linkRow}
-      activeOpacity={0.6}
       accessibilityRole="link"
       onPress={() => {
         void Linking.openURL(url)
@@ -393,7 +392,7 @@ function LinkText({
       <Text style={styles.linkText} numberOfLines={2}>
         {label ?? url}
       </Text>
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 
@@ -427,26 +426,24 @@ function Pager({
     <View style={styles.pager}>
       <Text style={styles.pagerText}>{t('eduAiPage.page', { page, total: totalPages })}</Text>
       <View style={styles.row}>
-        <TouchableOpacity
+        <Tappable
           style={[styles.pagerBtn, page <= 1 ? styles.pagerBtnDisabled : null]}
-          activeOpacity={0.6}
           accessibilityRole="button"
           disabled={page <= 1}
           onPress={() => onPage(page - 1)}
         >
           <ChevronLeft size={14} strokeWidth={2} color={EDU_AI_PALETTE.slate.fg} />
           <Text style={styles.pagerBtnText}>{t('eduAiPage.prev')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
+        </Tappable>
+        <Tappable
           style={[styles.pagerBtn, page >= totalPages ? styles.pagerBtnDisabled : null]}
-          activeOpacity={0.6}
           accessibilityRole="button"
           disabled={page >= totalPages}
           onPress={() => onPage(page + 1)}
         >
           <Text style={styles.pagerBtnText}>{t('eduAiPage.next')}</Text>
           <ChevronRight size={14} strokeWidth={2} color={EDU_AI_PALETTE.slate.fg} />
-        </TouchableOpacity>
+        </Tappable>
       </View>
     </View>
   )
@@ -714,10 +711,9 @@ export function EduAiHubScreen({
       (rows) => (
         <>
           {rows.map((tool) => (
-            <TouchableOpacity
+            <Tappable
               key={tool.id}
               style={styles.card}
-              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={() => onOpenDetail('aigc', tool.id)}
             >
@@ -757,7 +753,7 @@ export function EduAiHubScreen({
                   <Badge tone="sky" label={t('eduAiPage.aigcApi')} styles={styles} />
                 ) : null}
               </View>
-            </TouchableOpacity>
+            </Tappable>
           ))}
           <Text style={styles.pagerText}>{t('eduAiPage.aigcTotal', { n: s.total })}</Text>
         </>
@@ -849,10 +845,9 @@ export function EduAiHubScreen({
       (rows) => (
         <>
           {rows.map((item) => (
-            <TouchableOpacity
+            <Tappable
               key={item.id}
               style={styles.card}
-              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={() => onOpenDetail('cert', item.id)}
             >
@@ -893,7 +888,7 @@ export function EduAiHubScreen({
                 icon={<CalendarDays size={13} color={tk.text.secondary} strokeWidth={2} />}
                 styles={styles}
               />
-            </TouchableOpacity>
+            </Tappable>
           ))}
           <Pager
             t={t}
@@ -1084,10 +1079,9 @@ export function EduAiHubScreen({
         <>
           {rows.map((item) =>
             isK12 ? (
-              <TouchableOpacity
+              <Tappable
                 key={item.id}
                 style={styles.card}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => onOpenDetail('courses', item.id)}
               >
@@ -1115,12 +1109,11 @@ export function EduAiHubScreen({
                     {t('eduAiPage.viewDetail')}
                   </Text>
                 </View>
-              </TouchableOpacity>
+              </Tappable>
             ) : (
-              <TouchableOpacity
+              <Tappable
                 key={item.id}
                 style={styles.card}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => onOpenDetail('courses', item.id)}
               >
@@ -1159,7 +1152,7 @@ export function EduAiHubScreen({
                     {t('eduAiPage.viewDetail')}
                   </Text>
                 </View>
-              </TouchableOpacity>
+              </Tappable>
             ),
           )}
           <Pager
@@ -1266,10 +1259,9 @@ export function EduAiHubScreen({
       (rows) => (
         <>
           {rows.map((item) => (
-            <TouchableOpacity
+            <Tappable
               key={item.id}
               style={styles.card}
-              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={() => onOpenDetail('policy', item.id)}
             >
@@ -1296,7 +1288,7 @@ export function EduAiHubScreen({
                   {item.summary}
                 </Text>
               ) : null}
-            </TouchableOpacity>
+            </Tappable>
           ))}
           <Pager
             t={t}

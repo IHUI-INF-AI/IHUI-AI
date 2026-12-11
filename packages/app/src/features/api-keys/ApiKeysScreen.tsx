@@ -31,7 +31,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** ApiKeys 共享屏:RN / 小程序 / web 三端同源渲染;平台件全部由宿主注入 */
 export type { ApiKeyUsage }
 
@@ -217,23 +217,21 @@ export function ApiKeysScreen({
             {secret.value}
           </Text>
           <View style={styles.secretRow}>
-            <TouchableOpacity
+            <Tappable
               accessibilityRole="button"
               style={[styles.button, styles.secretBtn]}
               onPress={() => onCopy?.(secret.value, 'secret')}
-              activeOpacity={0.6}
             >
               <Text style={styles.buttonText}>{t('apiKeys.copySecret')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </Tappable>
+            <Tappable
               accessibilityRole="button"
               style={[styles.button, styles.secretBtn, !canCloseSecret && styles.disabled]}
               onPress={() => canCloseSecret && onCloseSecret()}
               disabled={!canCloseSecret}
-              activeOpacity={0.6}
             >
               <Text style={styles.buttonText}>{t('apiKeys.secretDone')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       ) : null}
@@ -253,11 +251,10 @@ export function ApiKeysScreen({
           editable={!creating}
           maxLength={100}
         />
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
           style={styles.permsHead}
           onPress={() => setPermsOpen((v) => !v)}
-          activeOpacity={0.6}
         >
           <Text style={styles.label}>{t('apiKeys.permissionsLabel')}</Text>
           <View style={styles.permsMeta}>
@@ -268,22 +265,21 @@ export function ApiKeysScreen({
               <ChevronDown size={14} color={tk.text.secondary} />
             )}
           </View>
-        </TouchableOpacity>
+        </Tappable>
         {permsOpen ? (
           <>
             <View style={styles.permGrid}>
               {permissionOptions.map((opt) => {
                 const checked = permissions.includes(opt.value)
                 return (
-                  <TouchableOpacity
+                  <Tappable
                     accessibilityRole="button"
                     key={opt.value}
                     onPress={() => togglePerm(opt.value)}
-                    activeOpacity={0.6}
                     style={[styles.permChip, checked && styles.permChipOn]}
                   >
                     <Text style={[styles.permText, checked && styles.permTextOn]}>{opt.label}</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 )
               })}
             </View>
@@ -300,19 +296,18 @@ export function ApiKeysScreen({
           keyboardType="numeric"
         />
         {shownError ? <Text style={styles.error}>{shownError}</Text> : null}
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
           style={[styles.button, creating && styles.disabled]}
           onPress={() => void submitCreate()}
           disabled={creating}
-          activeOpacity={0.6}
         >
           {creating ? (
             <Loading size={20} color={tk.brand.ctaForeground} />
           ) : (
             <Text style={styles.buttonText}>{t('apiKeys.createButton')}</Text>
           )}
-        </TouchableOpacity>
+        </Tappable>
       </View>
 
       <View style={styles.card}>
@@ -325,14 +320,13 @@ export function ApiKeysScreen({
         ) : error ? (
           <View style={styles.centerBox}>
             <Text style={styles.error}>{error}</Text>
-            <TouchableOpacity
+            <Tappable
               accessibilityRole="button"
               style={styles.outlineButton}
               onPress={onReload}
-              activeOpacity={0.6}
             >
               <Text style={styles.outlineText}>{t('apiKeys.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : list.length === 0 ? (
           <View style={styles.centerBox}>
@@ -363,11 +357,10 @@ export function ApiKeysScreen({
                   <Text selectable style={styles.mono}>
                     {visible[key.id] ? key.key : maskKey(key.key)}
                   </Text>
-                  <TouchableOpacity
+                  <Tappable
                     accessibilityRole="button"
                     accessibilityLabel={visible[key.id] ? t('common.hide') : t('common.show')}
                     onPress={() => setVisible((v) => ({ ...v, [key.id]: !v[key.id] }))}
-                    activeOpacity={0.6}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
                     {visible[key.id] ? (
@@ -375,16 +368,15 @@ export function ApiKeysScreen({
                     ) : (
                       <Eye size={13} color={tk.text.secondary} />
                     )}
-                  </TouchableOpacity>
-                  <TouchableOpacity
+                  </Tappable>
+                  <Tappable
                     accessibilityRole="button"
                     accessibilityLabel={t('apiKeys.copySecret')}
                     onPress={() => onCopy?.(key.key, 'key')}
-                    activeOpacity={0.6}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
                     <Copy size={13} color={tk.text.secondary} />
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
                 <View style={styles.chips}>
                   {permissionOptions
@@ -403,32 +395,29 @@ export function ApiKeysScreen({
                     : ''}
                 </Text>
                 <View style={styles.actions}>
-                  <TouchableOpacity
+                  <Tappable
                     accessibilityRole="button"
                     onPress={() => void toggleUsage(key.id)}
-                    activeOpacity={0.6}
                   >
                     <Text style={styles.link}>{t('apiKeys.usage')}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
+                  </Tappable>
+                  <Tappable
                     accessibilityRole="button"
                     onPress={() => void askRotate(key)}
                     disabled={rotatingId === key.id}
-                    activeOpacity={0.6}
                   >
                     <Text style={styles.link}>{t('apiKeys.rotate')}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
+                  </Tappable>
+                  <Tappable
                     accessibilityRole="button"
                     onPress={() => void askDelete(key)}
                     disabled={deletingId === key.id}
-                    activeOpacity={0.6}
                   >
                     <View style={styles.trashRow}>
                       <Trash2 size={13} color={tk.danger.deepText} />
                       <Text style={styles.dangerLink}>{t('apiKeys.delete')}</Text>
                     </View>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
                 {usageOf === key.id ? (
                   <View style={styles.usageBox}>

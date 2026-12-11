@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 问题截图最多张数(对齐 Uniapp fankui「最多9张」) */
 const MAX_IMAGES = 9
 
@@ -130,8 +131,7 @@ export function FeedbackScreen({
           <Text style={styles.label}>{t('feedback.type')}</Text>
           <View style={styles.typeRow}>
             {FEEDBACK_TYPES.map((tp) => (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 key={tp}
                 onPress={() => setType(tp)}
@@ -140,7 +140,7 @@ export function FeedbackScreen({
                 <Text style={[styles.typeText, type === tp && styles.typeTextActive]}>
                   {t(FEEDBACK_TYPE_KEYS[tp])}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             ))}
           </View>
 
@@ -187,8 +187,7 @@ export function FeedbackScreen({
                 {images.map((img, index) => (
                   <View key={`${img}-${index}`} style={styles.imageItem}>
                     <Image source={{ uri: img }} style={styles.imageThumb} resizeMode="cover" />
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <Tappable
                       accessibilityRole="button"
                       onPress={() => handleRemoveImage(index)}
                       style={styles.imageRemove}
@@ -196,19 +195,18 @@ export function FeedbackScreen({
                       accessibilityLabel={t('common.remove')}
                     >
                       <Text style={styles.imageRemoveText}>×</Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   </View>
                 ))}
                 {images.length < MAX_IMAGES ? (
-                  <TouchableOpacity
+                  <Tappable
                     accessibilityRole="button"
                     onPress={handlePickImages}
                     style={styles.imageAdd}
-                    activeOpacity={0.6}
                     accessibilityLabel={t('feedback.pickImages')}
                   >
                     <Text style={styles.imageAddText}>＋</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ) : null}
               </View>
             </View>
@@ -217,8 +215,7 @@ export function FeedbackScreen({
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
           {success ? <Text style={styles.successText}>{success}</Text> : null}
 
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             onPress={handleSubmit}
             disabled={submitting}
@@ -227,7 +224,7 @@ export function FeedbackScreen({
             <Text style={styles.submitText}>
               {submitting ? t('feedback.submitting') : t('feedback.submit')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </View>
     </GlassPage>

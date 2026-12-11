@@ -12,6 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 消息详情/Props 类型 re-export(单一来源 @ihui/types) */
 export type { MessageDetailData, MessageDetailScreenProps }
 
@@ -43,15 +44,14 @@ export function MessageDetailScreen({
         <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('messageDetail.title')}</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             onPress={onReply}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             disabled={loading || !!error || !message}
           >
             <Text style={styles.replyText}>{t('messageDetail.reply')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </GlassPage.Header>
       }
     >

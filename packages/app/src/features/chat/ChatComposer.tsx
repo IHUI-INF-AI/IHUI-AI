@@ -29,7 +29,7 @@ import type {
   TFunction,
 } from '@ihui/types'
 
-import { AppModal, Input } from '@ihui/ui-native'
+import { AppModal, Input, Tappable } from '@ihui/ui-native'
 export type ChatComposerToggleKey =
   'webSearch' | 'deepThink' | 'imageGen' | 'fileContext' | 'agentMode'
 
@@ -171,15 +171,14 @@ export function ChatComposer({
       {isFullscreen ? (
         <View style={styles.fullscreenHeader}>
           {onFullscreenToggle ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               onPress={onFullscreenToggle}
               style={styles.fullscreenBackBtn}
               accessibilityLabel={t('messageInput.fullscreenBack')}
             >
               <Text style={styles.fullscreenBackGlyph}>‹</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           <Text style={styles.fullscreenHint}>{t('messageInput.fullscreenHint')}</Text>
         </View>
@@ -206,11 +205,10 @@ export function ChatComposer({
                   placeholderTextColor={tk.text.secondary}
                 />
               ) : (
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   style={styles.agentVarImageBtn}
                   onPress={() => onAgentVariableImageChange?.(index)}
-                  activeOpacity={0.6}
                 >
                   {v.value ? (
                     <Image
@@ -221,7 +219,7 @@ export function ChatComposer({
                   ) : (
                     <Text style={styles.agentVarImageText}>+ {v.description}</Text>
                   )}
-                </TouchableOpacity>
+                </Tappable>
               )}
             </View>
           ))}
@@ -254,8 +252,7 @@ export function ChatComposer({
                   </View>
                 )}
                 {onRemoveFile ? (
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     accessibilityRole="button"
                     hitSlop={8}
                     style={styles.fileRemove}
@@ -263,7 +260,7 @@ export function ChatComposer({
                     accessibilityLabel={t('chat.imageDelete')}
                   >
                     <Text style={styles.fileRemoveText}>×</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ) : null}
               </View>
             ))}
@@ -275,8 +272,7 @@ export function ChatComposer({
       {toggles.length > 0 ? (
         <View style={styles.toggleRow}>
           {toggles.map((tg) => (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="tab"
               key={tg.key}
               style={[
@@ -292,7 +288,7 @@ export function ChatComposer({
               <Text style={[styles.toggleText, tg.active && styles.toggleTextActive]}>
                 {tg.label}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ))}
         </View>
       ) : null}
@@ -301,8 +297,7 @@ export function ChatComposer({
       {models.length > 0 || currentModelName ? (
         <View style={styles.modelRow}>
           {onModelSelectOpen ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.modelBtn}
               onPress={onModelSelectOpen}
@@ -312,15 +307,14 @@ export function ChatComposer({
                 {currentModelName}
               </Text>
               <ChevronDown size={12} color={tk.text.secondary} />
-            </TouchableOpacity>
+            </Tappable>
           ) : (
             <Text style={styles.modelName} numberOfLines={1}>
               {currentModelName}
             </Text>
           )}
           {onModelConfigOpen ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onModelConfigOpen}
@@ -328,7 +322,7 @@ export function ChatComposer({
               accessibilityLabel={t('bab.modelConfig')}
             >
               <Settings size={16} color={tk.text.secondary} />
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
       ) : null}
@@ -339,8 +333,7 @@ export function ChatComposer({
       {/* 主输入行 */}
       <View style={[styles.inputRow, isFocused && styles.inputRowFocused]}>
         {onVoiceToggle ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.iconBtn}
             onPress={onVoiceToggle}
@@ -353,7 +346,7 @@ export function ChatComposer({
             ) : (
               <Mic size={16} color={tk.text.secondary} />
             )}
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
 
         {voiceMode ? (
@@ -389,8 +382,7 @@ export function ChatComposer({
 
         <View style={styles.rightActions}>
           {isFocused && onFullscreenToggle ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onFullscreenToggle}
@@ -398,11 +390,10 @@ export function ChatComposer({
               accessibilityLabel={t('messageInput.fullscreenHint')}
             >
               <Text style={styles.iconGlyph}>{isFullscreen ? '⤡' : '⤢'}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           {!isFocused && onAddImage ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onAddImage}
@@ -411,11 +402,10 @@ export function ChatComposer({
               accessibilityLabel={t('bab.camera')}
             >
               <Text style={styles.iconGlyph}>＋</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           {isFocused && onAddFile ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onAddFile}
@@ -424,11 +414,10 @@ export function ChatComposer({
               accessibilityLabel={t('messageInput.addFile')}
             >
               <Paperclip size={16} color={tk.text.secondary} />
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           {onClear && value.length > 0 && !loading ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onClear}
@@ -436,11 +425,10 @@ export function ChatComposer({
               accessibilityLabel={t('common.close')}
             >
               <Text style={styles.iconGlyph}>×</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           {onPlusToggle ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onPlusToggle}
@@ -448,23 +436,21 @@ export function ChatComposer({
               accessibilityLabel={t('common.more')}
             >
               <Text style={styles.iconGlyph}>＋</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
 
           {/* 发送/停止二态互斥:loading 时只显示停止 */}
           {loading ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={[styles.sendBtn, styles.stopBtn]}
               onPress={onStop}
               accessibilityLabel={stopLabel || t('chat.stop')}
             >
               <Text style={styles.stopBtnText}>{stopLabel || t('chat.stop')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
               onPress={handleSubmit}
@@ -472,7 +458,7 @@ export function ChatComposer({
               accessibilityLabel={t('messageInput.send')}
             >
               <Text style={styles.sendBtnText}>{t('messageInput.send')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           )}
         </View>
       </View>
@@ -498,8 +484,7 @@ export function ChatComposer({
             <View style={styles.pickerCard}>
               <ScrollView style={styles.pickerList}>
                 {models.map((m: ChatScreenModel) => (
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     accessibilityRole="button"
                     key={m.id}
                     style={[styles.pickerItem, m.id === modelId && styles.pickerItemActive]}
@@ -514,7 +499,7 @@ export function ChatComposer({
                     >
                       {m.name}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ))}
               </ScrollView>
             </View>

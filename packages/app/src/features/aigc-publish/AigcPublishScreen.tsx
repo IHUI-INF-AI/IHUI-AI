@@ -13,7 +13,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** AIGC 发布作品共享屏 — 表单型 props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType }
 
@@ -93,8 +93,7 @@ export function AigcPublishScreen({
         <Text style={styles.label}>{t('aigcPublish.labelType')}</Text>
         <View style={styles.typeRow}>
           {typeOptions.map((opt) => (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               key={opt.key}
               style={[styles.typeChip, workType === opt.key && styles.typeChipActive]}
@@ -110,7 +109,7 @@ export function AigcPublishScreen({
               >
                 {t(opt.descKey)}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ))}
         </View>
 
@@ -145,21 +144,19 @@ export function AigcPublishScreen({
                 autoCapitalize="none"
                 autoCorrect={false}
               />
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 style={styles.urlAddBtn}
                 onPress={onAddFileByUrl}
-                activeOpacity={0.6}
               >
                 <Text style={styles.urlAddText}>{t('aigcPublish.urlAddBtn')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
-            <TouchableOpacity
+            <Tappable
               accessibilityRole="button"
               style={[styles.pickerBtn, uploading && styles.pickerBtnDisabled]}
               onPress={onPickImage}
               disabled={uploading}
-              activeOpacity={0.6}
             >
               {uploading ? (
                 <View style={styles.pickerBtnInner}>
@@ -175,7 +172,7 @@ export function AigcPublishScreen({
               ) : (
                 <Text style={styles.pickerBtnText}>{t('aigcPublish.pickFromAlbum')}</Text>
               )}
-            </TouchableOpacity>
+            </Tappable>
             {uploading && typeof uploadProgress === 'number' ? (
               <View style={styles.progressTrack} testID="aigc-upload-progress">
                 <View
@@ -188,8 +185,7 @@ export function AigcPublishScreen({
               {files.map((f) => (
                 <View key={f.id} style={styles.fileItem}>
                   <Image source={{ uri: f.url }} style={styles.fileImage} resizeMode="cover" />
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     accessibilityRole="button"
                     hitSlop={11}
                     style={styles.fileRemove}
@@ -197,22 +193,21 @@ export function AigcPublishScreen({
                     onPress={() => onRemoveFile(f.id)}
                   >
                     <Text style={styles.fileRemoveText}>×</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
               ))}
               {files.length < 5 ? (
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   style={styles.fileAdd}
                   onPress={onPickImage}
                   disabled={uploading}
-                  activeOpacity={0.6}
                 >
                   <Text style={styles.fileAddIcon}>+</Text>
                   <Text style={styles.fileAddText}>
                     {uploading ? t('aigcPublish.uploadingShort') : t('aigcPublish.fileAddText')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
           </>
@@ -257,19 +252,18 @@ export function AigcPublishScreen({
           </>
         ) : null}
 
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
           style={[styles.submitBtn, saving && styles.submitDisabled]}
           onPress={onSubmit}
           disabled={saving}
-          activeOpacity={0.6}
         >
           {saving ? (
             <Loading size={20} color={tk.surface.light} />
           ) : (
             <Text style={styles.submitText}>{t('aigcPublish.submitBtn')}</Text>
           )}
-        </TouchableOpacity>
+        </Tappable>
         <View style={{ height: 32 }} />
       </ScrollView>
     </GlassPage>

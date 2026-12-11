@@ -13,7 +13,7 @@ import {
   type AutomationTerminalTone,
 } from '@ihui/shared/utils/automation-terminal-reason'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** 自动化调度类型(字段对齐 @ihui/api-client AutomationScheduleType) */
 export type AutomationScheduleType = 'once' | 'recurring'
 
@@ -126,14 +126,13 @@ export function AutomationsScreen({
     ) : (
       <View style={styles.stateWrap}>
         <Text style={styles.errorText}>{text}</Text>
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
-          activeOpacity={0.6}
           style={styles.outlineBtn}
           onPress={onRefresh}
         >
           <Text style={styles.outlineBtnText}>{t('common.retry')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
     )
 
@@ -194,8 +193,7 @@ export function AutomationsScreen({
       refreshControl={refreshControl}
     >
       {items.map((item) => (
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           key={item.id}
           style={styles.card}
           onPress={() => onOpen(item.id)}
@@ -211,7 +209,7 @@ export function AutomationsScreen({
               : t('automations.noResult')}
           </Text>
           {cardExtra?.(item)}
-        </TouchableOpacity>
+        </Tappable>
       ))}
     </ScrollView>
   )

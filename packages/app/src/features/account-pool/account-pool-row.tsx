@@ -9,6 +9,7 @@ import type { TFunction } from '../../types'
 import { type createAccountPoolStyles } from './account-pool-styles'
 import type { AccountPoolRow } from './AccountPoolScreen'
 
+import { Tappable } from '@ihui/ui-native'
 type Styles = ReturnType<typeof createAccountPoolStyles>
 
 export interface AccountPoolRowProps {
@@ -57,8 +58,7 @@ export function AccountPoolRowCard({
         {t('accountPool.calls')}: {row.totalCalls}
       </Text>
       <View style={styles.actions}>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           style={styles.action}
           disabled={busy}
           onPress={() => onCheckin(row)}
@@ -66,9 +66,8 @@ export function AccountPoolRowCard({
           accessibilityLabel={t('accountPool.checkin')}
         >
           <CalendarCheck size={18} color={tk.text.primary} />
-        </TouchableOpacity>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        </Tappable>
+        <Tappable
           style={styles.action}
           disabled={busy}
           onPress={() => onToggle(row)}
@@ -80,16 +79,15 @@ export function AccountPoolRowCard({
           ) : (
             <Check size={18} color={tk.text.primary} />
           )}
-        </TouchableOpacity>
-        <TouchableOpacity
+        </Tappable>
+        <Tappable
           style={styles.action}
-          activeOpacity={0.6}
           onPress={() => onDelete(row)}
           accessibilityRole="button"
           accessibilityLabel={t('accountPool.delete')}
         >
           <Trash2 size={18} color={tk.text.secondary} />
-        </TouchableOpacity>
+        </Tappable>
       </View>
     </View>
   )

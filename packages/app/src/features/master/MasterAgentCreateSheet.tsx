@@ -26,7 +26,7 @@ import type { MasterAgentCreateInput } from './use-master-agents'
 import { useMasterAgentCreateForm } from './master-agent-create-form-model'
 import { MasterAgentCreateFields } from './master-agent-create-fields'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 export interface MasterAgentCreateSheetProps {
   visible: boolean
   colorScheme?: 'light' | 'dark'
@@ -60,15 +60,14 @@ export function MasterAgentCreateSheet({
       <View style={styles.editorCard}>
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>新建智能体</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.headerAction}
             onPress={onClose}
             accessibilityRole="button"
             accessibilityLabel="关闭新建"
           >
             <X size={16} color={tk.text.secondary} />
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
         <MasterAgentCreateFields
@@ -81,8 +80,7 @@ export function MasterAgentCreateSheet({
           error={localError || error}
         />
         <View style={styles.editorFooter}>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.confirmButton}
             onPress={onClose}
             disabled={busy}
@@ -90,9 +88,8 @@ export function MasterAgentCreateSheet({
             accessibilityLabel="取消新建"
           >
             <Text style={styles.confirmButtonText}>取消</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          </Tappable>
+          <Tappable
             style={[styles.confirmButton, styles.editorSaveButton]}
             onPress={() => void submit()}
             disabled={busy}
@@ -104,7 +101,7 @@ export function MasterAgentCreateSheet({
             ) : (
               <Text style={styles.confirmButtonDangerText}>创建</Text>
             )}
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </View>
     </View>

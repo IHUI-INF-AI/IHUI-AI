@@ -23,7 +23,7 @@ import {
 import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { wrapFocusInk } from '../../hooks/use-wrap-focus'
 
-import { Input, Loading } from '@ihui/ui-native'
+import { Input, Loading, Tappable } from '@ihui/ui-native'
 export type { MessageInputAgentVariable, MessageInputFile, MessageInputProps }
 
 const VOICE_BAR_COUNT = 30
@@ -83,16 +83,15 @@ export function MessageInput({
       {/* 全屏模式 header(返回按钮 + 提示) */}
       {isFullscreen ? (
         <View style={styles.fullscreenHeader}>
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
-            activeOpacity={0.6}
             onPress={onFullscreenToggle}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={styles.fullscreenBackBtn}
             accessibilityLabel={t('messageInput.fullscreenBack')}
           >
             <ChevronLeft size={16} color={tk.text.secondary} />
-          </TouchableOpacity>
+          </Tappable>
           <Text style={styles.fullscreenHint}>{t('messageInput.fullscreenHint')}</Text>
         </View>
       ) : null}
@@ -115,11 +114,10 @@ export function MessageInput({
                   placeholderTextColor={tk.text.secondary}
                 />
               ) : (
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   style={styles.agentVarImageBtn}
                   onPress={() => onAgentVariableImageChange?.(i)}
-                  activeOpacity={0.6}
                 >
                   {v.value ? (
                     <Image
@@ -130,7 +128,7 @@ export function MessageInput({
                   ) : (
                     <Text style={styles.agentVarImageText}>+ {v.description}</Text>
                   )}
-                </TouchableOpacity>
+                </Tappable>
               )}
             </View>
           ))}
@@ -164,16 +162,15 @@ export function MessageInput({
                     </Text>
                   </View>
                 )}
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
-                  activeOpacity={0.6}
                   hitSlop={15}
                   style={styles.fileRemove}
                   accessibilityLabel={t('common.remove')}
                   onPress={() => onRemoveFile(f.id)}
                 >
                   <Text style={styles.fileRemoveText}>×</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ))}
           </ScrollView>
@@ -183,8 +180,7 @@ export function MessageInput({
       {/* 主输入行 */}
       <View style={[styles.inputRow, isFocused && styles.inputRowFocused]}>
         {/* 语音/键盘切换按钮 */}
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={styles.iconBtn}
           accessibilityLabel={isVoiceMode ? '切换到键盘' : '切换到语音'}
@@ -196,7 +192,7 @@ export function MessageInput({
           ) : (
             <Mic size={20} color={tk.text.secondary} />
           )}
-        </TouchableOpacity>
+        </Tappable>
 
         {/* 文本输入区(语音模式下隐藏) */}
         {isVoiceMode ? (
@@ -247,8 +243,7 @@ export function MessageInput({
         {/* 右侧操作区(全屏切换 + 附件 + 发送/停止) */}
         <View style={styles.rightActions}>
           {isFocused ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.iconBtn}
               accessibilityLabel={isFullscreen ? '退出全屏' : '全屏'}
@@ -260,11 +255,10 @@ export function MessageInput({
               ) : (
                 <Maximize size={20} color={tk.text.secondary} />
               )}
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           {showAddFileBtn && !isFocused ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.iconBtn}
               accessibilityLabel="添加图片"
@@ -272,11 +266,10 @@ export function MessageInput({
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
               <Plus size={20} color={tk.text.secondary} />
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           {showAddFileBtn && isFocused ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.iconBtn}
               accessibilityLabel={t('messageInput.addFile')}
@@ -284,11 +277,10 @@ export function MessageInput({
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
               <Paperclip size={20} color={tk.text.secondary} />
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           {text.length > 0 && !isStreaming ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.iconBtn}
               accessibilityLabel={t('common.clear')}
@@ -296,31 +288,29 @@ export function MessageInput({
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
               <X size={20} color={tk.text.secondary} />
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           {isStreaming ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={[styles.sendBtn, styles.sendBtnStop]}
               onPress={onStop}
             >
               <Text style={styles.sendBtnText}>{t('messageInput.stop')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : isSending ? (
             <View style={[styles.sendBtn, styles.sendBtnDisabled]}>
               <Loading size={20} color={tk.surface.light} />
             </View>
           ) : (
-            <TouchableOpacity
+            <Tappable
               accessibilityRole="button"
-              activeOpacity={0.6}
               style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
               onPress={onSend}
               disabled={!canSend}
             >
               <Text style={styles.sendBtnText}>{t('messageInput.send')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           )}
         </View>
       </View>

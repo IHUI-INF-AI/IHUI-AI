@@ -20,6 +20,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { assertRequiredPort, isPortErrorState } from '../../host/ports'
 import type { MediaPort, OnToast } from '../../host/ports'
 
+import { Tappable } from '@ihui/ui-native'
 /** 配图上限(与改动前的端内常量 IMAGE_MAX 同值)。 */
 export const ASK_IMAGE_MAX = 3
 
@@ -120,8 +121,7 @@ export function AskImageField({
       {images.map((uri, index) => (
         <View key={`${index}-${uri}`} style={styles.tileWrap}>
           <Image source={{ uri }} style={styles.tile} resizeMode="cover" />
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.del}
             onPress={() => onRemove(index)}
             accessibilityRole="button"
@@ -132,19 +132,18 @@ export function AskImageField({
             hitSlop={13}
           >
             <Text style={styles.delText}>×</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ))}
       {images.length < maxCount ? (
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           style={styles.add}
           onPress={handleAdd}
           accessibilityRole="button"
           accessibilityLabel="添加图片"
         >
           <Text style={styles.addIcon}>+</Text>
-        </TouchableOpacity>
+        </Tappable>
       ) : null}
     </View>
   )

@@ -11,7 +11,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /**
  * 邀请奖励共享屏 —— 承载 web /invitations(同口径:邀请码卡列表 + 被邀请人列表 + 生成码)。
  * 平台无关:取数(GET /api/invitations、/api/invitations/invitees)、生成(POST)与
@@ -100,8 +100,7 @@ export function InvitationsScreen({
         <Text style={styles.loginHint}>{loginRequiredText}</Text>
       ) : (
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.generateBtn}
             onPress={onGenerate}
@@ -113,7 +112,7 @@ export function InvitationsScreen({
               <Gift size={16} color={tk.brand.ctaForeground} />
             )}
             <Text style={styles.generateText}>{t('invitationsPage.generate')}</Text>
-          </TouchableOpacity>
+          </Tappable>
           {generateError ? <Text style={styles.error}>{generateError}</Text> : null}
 
           <Text style={styles.sectionTitle}>{t('invitationsPage.myCodes')}</Text>
@@ -153,8 +152,7 @@ export function InvitationsScreen({
                     <Clock size={13} color={tk.text.secondary} />
                     <Text style={styles.metaRow}>{c.expiresText}</Text>
                   </View>
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     accessibilityRole="button"
                     style={c.status === 'unused' ? styles.copyBtn : styles.copyBtnDisabled}
                     onPress={() => onCopy(c.id, c.code)}
@@ -167,7 +165,7 @@ export function InvitationsScreen({
                     >
                       {copiedId === c.id ? t('invitationsPage.copied') : t('invitationsPage.copy')}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
               ))}
             </View>

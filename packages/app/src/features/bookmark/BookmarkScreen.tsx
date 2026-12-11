@@ -11,6 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * 收藏列表共享屏 — props 注入式跨端组件
  *
@@ -79,8 +80,7 @@ export function BookmarkScreen({
             loadingMore ? (
               <Text style={styles.loadMoreText}>{t('bookmark.loadingMore')}</Text>
             ) : hasMore ? (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 style={styles.loadMoreBtn}
                 onPress={() => {
@@ -89,13 +89,12 @@ export function BookmarkScreen({
                 hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
               >
                 <Text style={styles.loadMoreText}>{t('bookmark.loadMore')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null
           }
           renderItem={({ item }) => (
             <View style={styles.card}>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 style={styles.cardBody}
                 onPress={() => onPressItem(item)}
@@ -108,16 +107,15 @@ export function BookmarkScreen({
                 <Text style={styles.cardTitle} numberOfLines={2}>
                   {item.title}
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              </Tappable>
+              <Tappable
                 accessibilityRole="button"
                 style={styles.removeBtn}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 onPress={() => onRemove(item)}
               >
                 <Text style={styles.removeText}>{t('bookmark.remove')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           )}
         />

@@ -12,6 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * McpStoreScreen — 跨端共享「MCP 商店 / 已注册 Server 管理屏」(G-921 第三枚,2026-10-21)。
  *
@@ -138,8 +139,7 @@ export function McpStoreScreen({
         {(['all', 'installed'] as const).map((k) => {
           const active = filter === k
           return (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               key={k}
               onPress={() => onFilterChange(k)}
               style={[styles.filterChip, active ? styles.filterChipOn : styles.filterChipOff]}
@@ -151,7 +151,7 @@ export function McpStoreScreen({
               <Text style={active ? styles.filterChipOnText : styles.filterChipOffText}>
                 {k === 'all' ? t('mcpStore.filterAll') : t('mcpStore.filterInstalled')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           )
         })}
       </View>
@@ -209,8 +209,7 @@ export function McpStoreScreen({
                   <View style={styles.actions}>
                     {item.installed ? (
                       <>
-                        <TouchableOpacity
-                          activeOpacity={0.6}
+                        <Tappable
                           disabled={busy}
                           onPress={() => onToggle(item)}
                           style={[styles.actionBtn, styles.actionSolid]}
@@ -222,9 +221,8 @@ export function McpStoreScreen({
                           <Text style={styles.actionSolidText}>
                             {item.enabled ? t('mcpStore.disable') : t('mcpStore.enable')}
                           </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          activeOpacity={0.6}
+                        </Tappable>
+                        <Tappable
                           disabled={busy}
                           onPress={() => onUninstall(item)}
                           style={[styles.actionBtn, styles.actionOutline]}
@@ -232,11 +230,10 @@ export function McpStoreScreen({
                           accessibilityLabel={t('mcpStore.uninstall')}
                         >
                           <Text style={styles.actionOutlineText}>{t('mcpStore.uninstall')}</Text>
-                        </TouchableOpacity>
+                        </Tappable>
                       </>
                     ) : (
-                      <TouchableOpacity
-                        activeOpacity={0.6}
+                      <Tappable
                         disabled={busy || Boolean(blockedKey)}
                         onPress={() => onInstall(item)}
                         style={[
@@ -251,7 +248,7 @@ export function McpStoreScreen({
                         >
                           {t('mcpStore.install')}
                         </Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     )}
                   </View>
                 </View>

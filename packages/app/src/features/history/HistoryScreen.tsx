@@ -21,6 +21,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * 浏览历史共享屏 — props 注入式跨端组件
  *
@@ -83,8 +84,7 @@ export function HistoryScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('history.title')}</Text>
           {onClear ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               accessibilityState={{ disabled: clearing }}
               disabled={clearing}
@@ -94,16 +94,15 @@ export function HistoryScreen({
               <Text style={[styles.clearText, clearing && styles.clearTextDisabled]}>
                 {t('history.clear')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             onPress={onRefresh}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <Text style={styles.refreshText}>{t('history.refresh')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </GlassPage.Header>
       }
     >
@@ -152,8 +151,7 @@ export function HistoryScreen({
                   </View>
                 </PressableCard>
                 {onDeleteItem ? (
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     accessibilityRole="button"
                     accessibilityLabel={t('history.delete')}
                     accessibilityState={{ disabled: deletingId === item.id }}
@@ -166,7 +164,7 @@ export function HistoryScreen({
                       size={16}
                       color={deletingId === item.id ? tk.text.medium : tk.danger.deepText}
                     />
-                  </TouchableOpacity>
+                  </Tappable>
                 ) : null}
               </View>
             ))

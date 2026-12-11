@@ -26,7 +26,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Input } from '@ihui/ui-native'
+import { Input, Tappable } from '@ihui/ui-native'
 export type {
   ConversationHistoryFilter,
   ConversationHistoryGroup,
@@ -77,8 +77,7 @@ export function ConversationHistoryScreen({
     (row: ConversationHistoryRow) => {
       const displayTitle = plainTitleText(row.title) ?? DEFAULT_CONVERSATION_TITLE
       return (
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           style={styles.row}
           onPress={() => onOpen(row)}
           onLongPress={onLongPress ? () => onLongPress(row) : undefined}
@@ -113,8 +112,7 @@ export function ConversationHistoryScreen({
             ) : null}
           </View>
           {canPin ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={styles.pinButton}
               onPress={() => onTogglePin(row)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -129,9 +127,9 @@ export function ConversationHistoryScreen({
               <View
                 style={[styles.pinDot, styles.pinDotButton, row.pinned ? styles.pinDotOn : null]}
               />
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
-        </TouchableOpacity>
+        </Tappable>
       )
     },
     [canPin, onLongPress, onOpen, onTogglePin, styles, t, tk, tt],
@@ -155,40 +153,37 @@ export function ConversationHistoryScreen({
           />
         </View>
         {showClearAll ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             onPress={onClearAll}
             accessibilityRole="button"
             testID="history-clear-all"
           >
             <Text style={styles.clearAll}>{tt('ai.historyPage.clearAll', '清空全部')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
       </View>
 
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         style={styles.importRow}
         onPress={onImport}
         accessibilityRole="button"
       >
         <Text style={styles.importText}>{tt('conversationImport.pageTitle', '外部会话导入')}</Text>
         <ChevronRight size={18} color={tk.text.medium} />
-      </TouchableOpacity>
+      </Tappable>
 
       {degraded && !loading ? (
         <View style={styles.noticeRow}>
           <Text style={styles.noticeText}>
             {tt('ai.historyPage.fallbackNotice', '服务端会话加载失败，当前显示本机历史记录')}
           </Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.retry}
             onPress={onRetry}
             accessibilityRole="button"
           >
             <Text style={styles.retryText}>{tt('common.retry', '重试')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
 

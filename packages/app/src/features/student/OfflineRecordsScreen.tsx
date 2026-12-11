@@ -20,6 +20,7 @@ import { TextField } from '../../components/TextField'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 export interface OfflineRecordAttachmentItem {
   url: string
   name: string
@@ -102,16 +103,15 @@ export function OfflineRecordsScreen({
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('offlineRecordsPage.title')}</Text>
       <View style={styles.headerActions}>
-        <TouchableOpacity
+        <Tappable
           style={styles.pagerBtn}
-          activeOpacity={0.6}
           accessibilityRole="button"
           accessibilityLabel={t('offlineRecordsPage.create')}
           onPress={() => onCreate?.()}
         >
           <Plus size={14} color={tk.text.primary} strokeWidth={2} />
           <Text style={styles.pagerBtnText}>{t('offlineRecordsPage.create')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
     </GlassPage.Header>
   )
@@ -122,15 +122,14 @@ export function OfflineRecordsScreen({
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
-            <TouchableOpacity
+            <Tappable
               style={styles.refreshBtn}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('studentPage.retry')}
               onPress={onRefresh}
             >
               <Text style={styles.refreshText}>{t('studentPage.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
       </GlassPage>
@@ -207,26 +206,24 @@ export function OfflineRecordsScreen({
             </View>
             {formError ? <Text style={styles.formErr}>{formError}</Text> : null}
             <View style={styles.formActions}>
-              <TouchableOpacity
+              <Tappable
                 style={[styles.ctaBtn, { flex: 1 }]}
-                activeOpacity={0.6}
                 disabled={saving}
                 accessibilityRole="button"
                 accessibilityLabel={t('studentPage.save')}
                 onPress={() => onSave?.()}
               >
                 <Text style={styles.ctaBtnText}>{t('studentPage.save')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </Tappable>
+              <Tappable
                 style={styles.ghostBtn}
-                activeOpacity={0.6}
                 disabled={saving}
                 accessibilityRole="button"
                 accessibilityLabel={t('studentPage.cancel')}
                 onPress={() => onCancelForm?.()}
               >
                 <Text style={styles.ghostBtnText}>{t('studentPage.cancel')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
         ) : null}
@@ -281,24 +278,22 @@ export function OfflineRecordsScreen({
                     ) : null}
                   </View>
                 </View>
-                <TouchableOpacity
+                <Tappable
                   style={styles.iconBtn}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('offlineRecordsPage.edit')}
                   onPress={() => onEdit?.(record)}
                 >
                   <Pencil size={16} color={tk.text.secondary} strokeWidth={2} />
-                </TouchableOpacity>
-                <TouchableOpacity
+                </Tappable>
+                <Tappable
                   style={styles.iconBtn}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('studentPage.delete')}
                   onPress={() => onDelete?.(record)}
                 >
                   <Trash2 size={16} color={STUDENT_PALETTE.rejected.fg} strokeWidth={2} />
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ))}
           </View>

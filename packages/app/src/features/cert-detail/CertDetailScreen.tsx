@@ -12,6 +12,7 @@ import type { CertDetailScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * 证书详情共享屏 — 平台无关 UI 渲染。
  *
@@ -84,15 +85,14 @@ export function CertDetailScreen({
               </>
             ) : null}
           </View>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.verifyBtn}
             onPress={() => onVerify?.(item.certNo)}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <Text style={styles.verifyText}>{t('certDetail.verify')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </ScrollView>
     </GlassPage>

@@ -51,6 +51,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 
+import { Tappable } from '@ihui/ui-native'
 export type { TraderPlanImageSlot, TraderPlanSegment }
 
 export interface TraderPlanPromoProps {
@@ -115,25 +116,23 @@ export function RecruitmentScreen({
         {cardSegments.map((seg) => {
           if (seg.id === 'purchase') {
             return (
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 key={seg.id}
                 style={styles.buyBtn}
-                activeOpacity={0.6}
                 onPress={onPurchase}
               >
                 <Text style={styles.buyText}>{t(TRADER_PLAN_PROMO_KEYS.purchase)}</Text>
-              </TouchableOpacity>
+              </Tappable>
             )
           }
           if (seg.id === 'qrcode') {
             return (
               <View key={seg.id} style={styles.qrBlock}>
                 {seg.imageSlot ? (
-                  <TouchableOpacity
+                  <Tappable
                     style={styles.qrWrap}
                     testID="trader-plan-qrcode"
-                    activeOpacity={0.6}
                     delayLongPress={300}
                     onLongPress={onQrcodeLongPress}
                     accessibilityRole="image"
@@ -144,7 +143,7 @@ export function RecruitmentScreen({
                       style={styles.qrcode}
                       resizeMode="contain"
                     />
-                  </TouchableOpacity>
+                  </Tappable>
                 ) : null}
                 {renderTexts(seg)}
               </View>

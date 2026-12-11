@@ -13,6 +13,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 课程报名共享屏 — props 注入式跨端组件 */
 export type { CourseEnrollItem, CourseEnrollScreenProps }
 
@@ -64,14 +65,13 @@ export function CourseEnrollScreen({
           returnKeyType="search"
           onSubmitEditing={onSearch}
         />
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={styles.searchBtn}
           onPress={onSearch}
         >
           <Text style={styles.searchBtnText}>{t('common.search')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
 
       {toast ? <Text style={styles.toastText}>{toast}</Text> : null}
@@ -122,8 +122,7 @@ export function CourseEnrollScreen({
                 <Text style={styles.priceText}>
                   {item.isFree ? t('courseEnroll.free') : formatPrice(item)}
                 </Text>
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   style={[styles.enrollBtn, isDisabled && styles.enrollBtnDisabled]}
                   onPress={() => onEnroll(item)}
@@ -136,7 +135,7 @@ export function CourseEnrollScreen({
                         ? t('courseEnroll.enrolled')
                         : t('courseEnroll.enroll')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             </View>
           )

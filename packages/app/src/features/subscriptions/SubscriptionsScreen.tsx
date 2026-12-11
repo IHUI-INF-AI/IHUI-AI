@@ -4,7 +4,6 @@
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
-
 import { useMemo } from 'react'
 import {
   View,
@@ -91,8 +90,7 @@ export function SubscriptionsScreen({
               </View>
             ) : null}
           </View>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.cancelBtn}
             onPress={() => onCancel(item)}
@@ -101,7 +99,7 @@ export function SubscriptionsScreen({
             <Text style={styles.cancelBtnText}>
               {t('memberSubscriptionPage.cancelSubscription')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       )
       // 仅壳注入 onPressItem 时直播行可点(通用形态不被污染)
@@ -130,15 +128,14 @@ export function SubscriptionsScreen({
           </Text>
           <Text style={styles.createdAt}>{item.createdAt}</Text>
         </View>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={styles.cancelBtn}
           onPress={() => onCancel(item)}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
         >
           <Text style={styles.cancelBtnText}>{t('memberSubscriptionPage.cancelSubscription')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
     )
   }

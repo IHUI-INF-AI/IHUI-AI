@@ -12,6 +12,7 @@ import { TextField } from '../../components/TextField'
 import { resolveWithdrawSegments } from './view-model'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 提现共享屏 — props 注入式跨端组件(表单状态由 wrapper 管理) */
 export type { WithdrawScreenProps }
 
@@ -93,9 +94,9 @@ export function WithdrawScreen({
           <View style={styles.labelRow}>
             <Text style={styles.label}>{tx.amountLabel ?? t('wallet.withdrawAmount')}</Text>
             {seg.showFillAll ? (
-              <TouchableOpacity activeOpacity={0.6} accessibilityRole="button" onPress={onFillAll}>
+              <Tappable accessibilityRole="button" onPress={onFillAll}>
                 <Text style={styles.fillAll}>{tx.fillAll ?? '全部提现'}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
           </View>
           <TextField
@@ -113,8 +114,7 @@ export function WithdrawScreen({
               <Text style={styles.label}>{tx.methodLabel ?? '提现方式'}</Text>
               <View style={styles.methodRow}>
                 {methods.map((m) => (
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     accessibilityRole="button"
                     key={m.id}
                     style={[styles.methodItem, method === m.id && styles.methodItemActive]}
@@ -123,7 +123,7 @@ export function WithdrawScreen({
                     <Text style={[styles.methodText, method === m.id && styles.methodTextActive]}>
                       {m.label}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ))}
               </View>
             </>
@@ -136,8 +136,7 @@ export function WithdrawScreen({
                 {bankCards.map((card) => {
                   const active = card.id === selectedBankCardId
                   return (
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <Tappable
                       accessibilityRole="button"
                       key={card.id}
                       style={[styles.bankCardItem, active && styles.bankCardItemActive]}
@@ -146,18 +145,17 @@ export function WithdrawScreen({
                       <Text style={[styles.bankCardText, active && styles.bankCardTextActive]}>
                         {card.isDefault ? `${card.label} · 默认` : card.label}
                       </Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   )
                 })}
                 {selectedBankCardId ? (
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     accessibilityRole="button"
                     style={styles.bankCardItem}
                     onPress={() => onSelectBankCard('')}
                   >
                     <Text style={styles.bankCardText}>手动输入</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ) : null}
               </View>
             </>
@@ -193,8 +191,7 @@ export function WithdrawScreen({
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
           {success ? <Text style={styles.successText}>{success}</Text> : null}
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={[styles.submitBtn, busy && styles.btnDisabled]}
             onPress={onSubmit}
@@ -205,19 +202,18 @@ export function WithdrawScreen({
                 ? (tx.submitting ?? t('withdraw.submitting'))
                 : (tx.submit ?? t('withdraw.submit'))}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
           {tx.feeHint === '' ? null : (
             <Text style={styles.hint}>{tx.feeHint ?? t('withdraw.feeHint', { fee: '0' })}</Text>
           )}
           {seg.showRecords ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               onPress={onRecords}
               style={styles.recordsRow}
             >
               <Text style={styles.recordsText}>{recordsLabel}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
 

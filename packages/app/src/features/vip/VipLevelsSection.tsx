@@ -10,6 +10,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { VipLevelItem2, VipMembershipInfo, VipScreenProps } from '../../types'
 
+import { Tappable } from '@ihui/ui-native'
 /** 与 VipScreen 同口径的 VIP 金色(模块级常量取静态 token,明暗同值) */
 const VIP_GOLD = baseTokens.vip.gold
 const VIP_GOLD_TEXT = baseTokens.gray['800']
@@ -95,30 +96,28 @@ export function VipLevelsSection({
                   </Text>
                 ) : null}
                 {canPurchase ? (
-                  <TouchableOpacity
+                  <Tappable
                     accessibilityRole="button"
                     style={[styles.purchaseBtn, isPurchasing && styles.purchaseBtnDisabled]}
                     onPress={() => onPurchase?.(level)}
                     disabled={isPurchasing || isBalancePurchasing}
-                    activeOpacity={0.6}
                   >
                     <Text style={styles.purchaseBtnText}>
                       {isPurchasing ? t('common.loading') : t('vip.purchase')}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ) : null}
                 {canBalancePurchase ? (
-                  <TouchableOpacity
+                  <Tappable
                     accessibilityRole="button"
                     style={[styles.balanceBtn, isBalancePurchasing && styles.purchaseBtnDisabled]}
                     onPress={() => onBalancePurchase?.(level)}
                     disabled={isPurchasing || isBalancePurchasing}
-                    activeOpacity={0.6}
                   >
                     <Text style={styles.balanceBtnText}>
                       {isBalancePurchasing ? t('common.loading') : t('vip.balancePay')}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ) : null}
               </View>
             </View>
