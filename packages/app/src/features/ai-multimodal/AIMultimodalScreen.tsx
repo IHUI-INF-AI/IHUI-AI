@@ -12,15 +12,7 @@ import {
 } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import {
-  ActivityIndicator,
-  FlatList,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AIMultimodalScreenProps, AiMultimodalMode } from '../../types'
@@ -28,6 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Loading } from '@ihui/ui-native'
 /** AI 多模态对话共享屏 — props 注入式跨端组件(纯 UI,wrapper 保留 API 调用) */
 export type { AIMultimodalScreenProps }
 
@@ -171,7 +164,7 @@ export function AIMultimodalScreen({
           disabled={!canSend}
         >
           {loading ? (
-            <ActivityIndicator color={tk.surface.light} size="small" />
+            <Loading size={20} color={tk.surface.light} />
           ) : (
             <Text style={styles.sendText}>{t('aiMultimodal.send')}</Text>
           )}

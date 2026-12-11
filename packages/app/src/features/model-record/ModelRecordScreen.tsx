@@ -7,7 +7,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import type { ModelRecordItem, ModelRecordScreenProps } from '@ihui/types'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View, type ImageLoadEventData, type NativeSyntheticEvent } from 'react-native'
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View, type ImageLoadEventData, type NativeSyntheticEvent } from 'react-native'
 import {
   Check,
   ChevronDown,
@@ -26,7 +26,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
-import { AppModal } from '@ihui/ui-native'
+import { Loading, AppModal } from '@ihui/ui-native'
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ModelRecordScreenProps }
 
@@ -276,7 +276,7 @@ export function ModelRecordScreen({
 
         {loading ? (
           <View style={styles.stateBox}>
-            <ActivityIndicator color={tk.brand.DEFAULT} />
+            <Loading size={20} color={tk.brand.DEFAULT} />
             <Text style={styles.stateText}>{t('modelRecord.loading')}</Text>
           </View>
         ) : error ? (

@@ -8,7 +8,7 @@
  * 组件自身不依赖任何平台 API(不 fetch、不读存储、不 import store)。
  * 契约与执行器单一真相源 = @ihui/types/ai-assist。
  */
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Check, Sparkles } from 'lucide-react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'
@@ -16,6 +16,7 @@ import type { AiAssistContext, AiAssistDiagnosis, AiAssistPlan } from '@ihui/typ
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { AiPlanCard, type AiPlanCardLabels } from './AiPlanCard'
 
+import { Loading } from '@ihui/ui-native'
 export type AiAssistButtonState = 'idle' | 'pending' | 'sent' | 'drafted'
 
 export interface AiAssistButtonProps {
@@ -63,7 +64,7 @@ export function AiAssistButton({
       testID={testID}
     >
       {state === 'pending' ? (
-        <ActivityIndicator size="small" color={tk.text.primary} />
+        <Loading size={20} color={tk.text.primary} />
       ) : (
         <Sparkles size={rnType.bodySm.size} color={tk.text.primary} />
       )}
@@ -145,7 +146,7 @@ export function AiDiagnosisCard({
   if (state === 'loading') {
     return (
       <View style={[styles.card, styles.loadingRow]} testID={testID}>
-        <ActivityIndicator size="small" color={tk.text.secondary} />
+        <Loading size={20} color={tk.text.secondary} />
         <Text style={styles.mutedText}>{labels.loading}</Text>
       </View>
     )

@@ -5,12 +5,13 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LiveScreenItem, LiveScreenProps } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Loading } from '@ihui/ui-native'
 /** 直播屏/Props 类型 re-export(单一来源 @ihui/types) */
 export type { LiveScreenItem, LiveScreenProps }
 
@@ -80,7 +81,7 @@ export function LiveScreen({
           ListFooterComponent={
             loadingMore ? (
               <View style={styles.footerLoading}>
-                <ActivityIndicator size="small" color={tk.text.secondary} />
+                <Loading size={20} color={tk.text.secondary} />
               </View>
             ) : null
           }

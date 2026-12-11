@@ -3,12 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { MessageCircle, User, UserCheck, UserPlus } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 /**
@@ -90,7 +90,7 @@ export function UserPublicScreen({
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (
           <View style={styles.center}>
-            <ActivityIndicator color={tk.brand.cta} />
+            <Loading size={20} color={tk.brand.cta} />
           </View>
         ) : error ? (
           <ErrorState
@@ -157,7 +157,7 @@ export function UserPublicScreen({
                   accessibilityRole="button"
                 >
                   {followPending ? (
-                    <ActivityIndicator size="small" color={tk.brand.ctaForeground} />
+                    <Loading size={20} color={tk.brand.ctaForeground} />
                   ) : following ? (
                     <UserCheck size={16} color={tk.text.secondary} />
                   ) : (

@@ -4,7 +4,7 @@
 
 // 跨端共享 UI:不含平台 API。发起分析的**唯一出口**是 onSubmit 回调,由调用端(RN)接到既有 streamChat。
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native'
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { AlertTriangle, Sparkles } from 'lucide-react-native'
@@ -24,7 +24,7 @@ import type {
   ImportAnalysisScenario,
 } from '@ihui/shared/import-analysis/scenarios'
 
-import { AppModal } from '@ihui/ui-native'
+import { Loading, AppModal } from '@ihui/ui-native'
 /**
  * 导入会话「用场景分析」弹层(RN 端,2026-10-03)
  *
@@ -162,7 +162,7 @@ export function ImportAnalysisSheet({
 
           {catalog.phase === 'loading' && (
             <View style={styles.stateRow}>
-              <ActivityIndicator size="small" color={tk.brand.cta} />
+              <Loading size={20} color={tk.brand.cta} />
               <Text style={styles.hint}>{t('conversationImport.analysisLoading')}</Text>
             </View>
           )}

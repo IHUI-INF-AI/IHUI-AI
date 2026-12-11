@@ -15,22 +15,14 @@
  */
 
 import { useMemo, useState } from 'react'
-import {
-  ActivityIndicator,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import type { HubInboxView, HubWorkItem } from '@ihui/api-client'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Loading } from '@ihui/ui-native'
 type Translator = (key: string, values?: Record<string, string | number>) => string
 
 export interface PersonalHubScreenProps {
@@ -121,7 +113,7 @@ export function PersonalHubScreen({
             hitSlop={styles.hitSlop}
           >
             {syncing ? (
-              <ActivityIndicator color={tk.brand.ctaForeground} />
+              <Loading size={20} color={tk.brand.ctaForeground} />
             ) : (
               <Text style={styles.syncText}>{t('hub.sync')}</Text>
             )}
@@ -155,7 +147,7 @@ export function PersonalHubScreen({
               hitSlop={styles.hitSlop}
             >
               {submitting ? (
-                <ActivityIndicator color={tk.brand.ctaForeground} />
+                <Loading size={20} color={tk.brand.ctaForeground} />
               ) : (
                 <Text style={styles.submitText}>{t('hub.submit')}</Text>
               )}
@@ -192,7 +184,7 @@ export function PersonalHubScreen({
 
         {loading ? (
           <View style={styles.loadingBlock}>
-            <ActivityIndicator color={tk.brand.DEFAULT} />
+            <Loading size={20} color={tk.brand.DEFAULT} />
             <Text style={styles.mutedText}>{t('hub.loading')}</Text>
           </View>
         ) : null}

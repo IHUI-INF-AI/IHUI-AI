@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, Dimensions, type TextStyle, type ViewStyle } from 'react-native'
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, Dimensions, type TextStyle, type ViewStyle } from 'react-native'
 import { Check } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
@@ -27,7 +27,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
-import { AppModal } from '@ihui/ui-native'
+import { Loading, AppModal } from '@ihui/ui-native'
 export type {
   EduTeacherClass,
   EduTeacherPlanForm,
@@ -490,7 +490,7 @@ export function EduTeacherStudyPlanScreen({
                 : ''}
             </Text>
             {itemsLoading ? (
-              <ActivityIndicator color={tk.brand.DEFAULT} style={styles.itemsLoading} />
+              <Loading size={20} color={tk.brand.DEFAULT} style={styles.itemsLoading} />
             ) : parentItems.length === 0 ? (
               <Text style={styles.emptyText}>{t('eduTeacherStudyPlan.noItems')}</Text>
             ) : (
@@ -659,7 +659,7 @@ export function EduTeacherStudyPlanScreen({
             <Text style={styles.modalTitle}>{t('eduTeacherStudyPlan.selectClass')}</Text>
             <ScrollView style={styles.modalList}>
               {classesLoading ? (
-                <ActivityIndicator color={tk.brand.DEFAULT} style={styles.itemsLoading} />
+                <Loading size={20} color={tk.brand.DEFAULT} style={styles.itemsLoading} />
               ) : classes.length === 0 ? (
                 <Text style={styles.emptyText}>{t('eduTeacherStudyPlan.noClasses')}</Text>
               ) : (

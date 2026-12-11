@@ -18,13 +18,14 @@
  */
 
 import { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native'
+import { Text, TouchableOpacity, View } from 'react-native'
 import { X } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
 import type { MasterAgentDraft, MasterAgentDraftSnapshot } from './use-master-agents'
 import { MasterAgentEditorFields } from './master-agent-editor-fields'
 
+import { Loading } from '@ihui/ui-native'
 export interface MasterAgentEditorSheetProps {
   visible: boolean
   definitionId: string
@@ -127,7 +128,7 @@ export function MasterAgentEditorSheet({
 
         {loading ? (
           <View style={styles.editorLoading}>
-            <ActivityIndicator color={tk.text.secondary} />
+            <Loading size={20} color={tk.text.secondary} />
             <Text style={styles.sheetHint}>正在读这条定义…</Text>
           </View>
         ) : (
@@ -160,7 +161,7 @@ export function MasterAgentEditorSheet({
             accessibilityLabel="保存"
           >
             {saving ? (
-              <ActivityIndicator color={tk.brand.ctaForeground} size="small" />
+              <Loading size={20} color={tk.brand.ctaForeground} />
             ) : (
               <Text style={styles.confirmButtonDangerText}>保存</Text>
             )}

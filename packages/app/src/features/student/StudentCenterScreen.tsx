@@ -24,13 +24,14 @@ import {
   XCircle,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
-import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Loading } from '@ihui/ui-native'
 export type StudentReportFormat = 'pdf' | 'excel' | 'json'
 
 export type StudentQuickLinkKey =
@@ -172,7 +173,7 @@ export function StudentCenterScreen({
         <View style={styles.card}>
           <View style={styles.cardHead}>
             <Text style={styles.sectionTitle}>{t('studentPage.exportReport')}</Text>
-            {exporting ? <ActivityIndicator size="small" color={tk.text.secondary} /> : null}
+            {exporting ? <Loading size={20} color={tk.text.secondary} /> : null}
           </View>
           <View style={styles.exportRow}>
             {EXPORT_FORMATS.map(({ format, icon: Icon, labelKey }) => (
@@ -296,7 +297,7 @@ export function StudentCenterScreen({
 
         {loading ? (
           <View style={{ paddingVertical: rnSpacing.sm }}>
-            <ActivityIndicator color={tk.text.secondary} />
+            <Loading size={20} color={tk.text.secondary} />
           </View>
         ) : null}
       </ScrollView>

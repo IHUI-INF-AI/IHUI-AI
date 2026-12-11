@@ -16,21 +16,14 @@
  * 内部零平台判断(无 Platform.OS / window / navigator / Clipboard / 原生弹窗)。
  */
 import { useState, type ReactNode } from 'react'
-import {
-  ActivityIndicator,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Archive, Plus, Search, Send } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
+import { Loading } from '@ihui/ui-native'
 export type TeamKnowledgeRole = 'viewer' | 'editor' | 'owner'
 export type TeamKnowledgeKind = 'memory' | 'wiki' | 'card'
 export type TeamKnowledgeStatus = 'draft' | 'published' | 'archived'
@@ -310,7 +303,7 @@ export function TeamKnowledgeScreen({
             activeOpacity={0.6}
           >
             {loading ? (
-              <ActivityIndicator size="small" color={tk.brand.ctaForeground} />
+              <Loading size={20} color={tk.brand.ctaForeground} />
             ) : (
               <Search size={14} color={tk.brand.ctaForeground} />
             )}
@@ -376,7 +369,7 @@ export function TeamKnowledgeScreen({
                 activeOpacity={0.6}
               >
                 {savingSpace ? (
-                  <ActivityIndicator size="small" color={tk.brand.ctaForeground} />
+                  <Loading size={20} color={tk.brand.ctaForeground} />
                 ) : null}
                 <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
               </TouchableOpacity>
@@ -400,7 +393,7 @@ export function TeamKnowledgeScreen({
           <>
             <View style={styles.sectionHead}>
               <Text style={styles.sectionTitle}>{t('teamKnowledge.spaceListTitle')}</Text>
-              {loading ? <ActivityIndicator size="small" color={tk.text.secondary} /> : null}
+              {loading ? <Loading size={20} color={tk.text.secondary} /> : null}
             </View>
 
             {loading && spaces.length === 0 ? (
@@ -510,7 +503,7 @@ export function TeamKnowledgeScreen({
                         activeOpacity={0.6}
                       >
                         {savingItem ? (
-                          <ActivityIndicator size="small" color={tk.brand.ctaForeground} />
+                          <Loading size={20} color={tk.brand.ctaForeground} />
                         ) : null}
                         <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
                       </TouchableOpacity>
@@ -595,7 +588,7 @@ export function TeamKnowledgeScreen({
                             activeOpacity={0.6}
                           >
                             {busyId === item.id ? (
-                              <ActivityIndicator size="small" color={tk.brand.ctaForeground} />
+                              <Loading size={20} color={tk.brand.ctaForeground} />
                             ) : (
                               <Send size={14} color={tk.brand.ctaForeground} />
                             )}

@@ -12,7 +12,7 @@
  * web 侧 /cloud-run 与 /cloud-agent 复用同一实现（CloudRunsView:4 自述），本屏同为一屏两路由。
  */
 import { useMemo } from 'react'
-import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import { Cloud, RefreshCw } from 'lucide-react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -22,6 +22,7 @@ import { STUDENT_PALETTE } from '../student/student-styles'
 import { createCloudRunsStyles } from './cloud-runs-styles'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Loading } from '@ihui/ui-native'
 export interface CloudRunItem {
   run_id: string
   task: string
@@ -183,7 +184,7 @@ export function CloudRunsScreen({
 
       {loading && runs.length === 0 ? (
         <View style={styles.emptyBox}>
-          <ActivityIndicator color={tk.brand.DEFAULT} />
+          <Loading size={20} color={tk.brand.DEFAULT} />
           <Text style={styles.emptyText}>{t('cloudRuns.loading')}</Text>
         </View>
       ) : runs.length === 0 ? (

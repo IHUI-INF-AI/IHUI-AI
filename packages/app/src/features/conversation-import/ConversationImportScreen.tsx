@@ -4,14 +4,7 @@
 
 // 跨端共享 UI:不含平台 API。文件选择 / multipart 上传由调用端(RN)以 props 注入。
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-  StyleSheet,
-} from 'react-native'
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
 import {
   AlertTriangle,
   CheckCircle2,
@@ -26,6 +19,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { ImportAnalysisSheet } from './ImportAnalysisSheet'
 import type { ImportSource } from '@ihui/shared/import-analysis'
 
+import { Loading } from '@ihui/ui-native'
 /**
  * 外部会话导入共享屏(D28 多端同步,2026-09-21 立)
  *
@@ -334,7 +328,7 @@ export function ConversationImportScreen({
           disabled={picking || committing}
         >
           {picking ? (
-            <ActivityIndicator size="small" color={tk.brand.ctaForeground} />
+            <Loading size={20} color={tk.brand.ctaForeground} />
           ) : (
             <FileUp size={16} color={tk.brand.ctaForeground} />
           )}

@@ -3,16 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import {
-  ActivityIndicator,
-  Image,
-  Linking,
-  PixelRatio,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { Image, Linking, PixelRatio, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { AlertTriangle, Check, ChevronDown, QrCode, X } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { PasswordField } from '../../components/PasswordField'
@@ -44,7 +35,7 @@ import type {
   ThirdPartyLoginOption,
   ThirdPartyPlatform,
 } from '@ihui/types'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 /**
  * 登录共享屏 — RN 端 4-tab 完整版(2026-07-30 重做)。
@@ -394,7 +385,7 @@ function ThirdPartyLoginArea({
   const restOptions = options.filter((o) => o.platform !== 'wechat')
   const renderThirdPartyIcon = (opt: ThirdPartyLoginOption, isLoading: boolean) => {
     if (isLoading) {
-      return <ActivityIndicator size="small" color={tk.brand.DEFAULT} />
+      return <Loading size={20} color={tk.brand.DEFAULT} />
     }
     if (opt.iconNode) {
       /* svg-transformer 组件节点(36×36 大号容器,对齐图标网格) */
@@ -504,7 +495,7 @@ function WeChatLoginButton({
       accessibilityLabel={t('auth.wechatLoginBtn')}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={tk.surface.light} />
+        <Loading size={20} color={tk.surface.light} />
       ) : (
         <>
           {opt.iconNode ? (
@@ -685,7 +676,7 @@ function EmailTabContent({
             accessibilityLabel={t('auth.getVerificationCode')}
           >
             {sending ? (
-              <ActivityIndicator size="small" color={tk.text.primary} />
+              <Loading size={20} color={tk.text.primary} />
             ) : (
               <Text style={styles.sendCodeBtnText}>
                 {countdown > 0
@@ -887,7 +878,7 @@ function PhoneTabContent({
             accessibilityLabel={t('auth.getVerificationCode')}
           >
             {sending ? (
-              <ActivityIndicator size="small" color={tk.text.primary} />
+              <Loading size={20} color={tk.text.primary} />
             ) : (
               <Text style={styles.sendCodeBtnText}>
                 {countdown > 0
@@ -1154,7 +1145,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
           {renderQrPanel && activePlatform ? (
             renderQrPanel(activePlatform, refreshKey)
           ) : isLoading ? (
-            <ActivityIndicator size="large" color={tk.brand.DEFAULT} />
+            <Loading size={36} color={tk.brand.DEFAULT} />
           ) : qrSource ? (
             <Image source={qrSource} style={imageStyles.qrImage} resizeMode="contain" />
           ) : (
@@ -1205,7 +1196,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
     <View style={styles.qrContainer}>
       <View style={styles.qrBox}>
         {isLoading ? (
-          <ActivityIndicator size="large" color={tk.brand.DEFAULT} />
+          <Loading size={36} color={tk.brand.DEFAULT} />
         ) : qrSource ? (
           <Image source={qrSource} style={imageStyles.qrImage} resizeMode="contain" />
         ) : (

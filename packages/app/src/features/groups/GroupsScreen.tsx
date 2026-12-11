@@ -14,15 +14,7 @@
  * 类型徽章 + 成员数 + 创建时间同时保留 —— 不允许为了复用让任何一端丢能力。
  */
 import { useMemo, useState } from 'react'
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  useWindowDimensions,
-  View,
-} from 'react-native'
+import { ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native'
 import {
   ChevronDown,
   ChevronUp,
@@ -39,6 +31,7 @@ import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
+import { Loading } from '@ihui/ui-native'
 export type GroupFilter = 'all' | 'mine'
 
 export interface GroupView {
@@ -312,7 +305,7 @@ export function GroupsScreen({
       ) : null}
 
       {loading ? (
-        <ActivityIndicator style={styles.stateBox} color={tk.text.secondary} />
+        <Loading size={20} style={styles.stateBox} color={tk.text.secondary} />
       ) : error ? (
         <View style={styles.stateBox}>
           <Text style={styles.errorText}>{error}</Text>

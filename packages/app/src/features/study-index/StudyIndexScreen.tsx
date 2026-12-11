@@ -13,22 +13,7 @@
  * - 浅色优雅风,圆角守门(无 rounded-full);无分割线(gap 间距)
  */
 import { useMemo, useEffect, useRef } from 'react'
-import {
-  ActivityIndicator,
-  Animated,
-  Easing,
-  FlatList,
-  Image,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type ImageStyle,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { Animated, Easing, FlatList, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -46,7 +31,7 @@ import {
   rnControlHeight,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 export type { StudyTrackCategory, StudyVideoItem }
 
 /** 赛道分类 */
@@ -355,7 +340,7 @@ export function StudyIndexScreen({
             />
             {initialLoading ? (
               <View style={styles.centerWrap}>
-                <ActivityIndicator color={tk.brand.DEFAULT} />
+                <Loading size={20} color={tk.brand.DEFAULT} />
                 <Text style={styles.loadingText}>{loadingText}</Text>
               </View>
             ) : previewItems.length > 0 ? (
@@ -413,7 +398,7 @@ export function StudyIndexScreen({
           ListFooterComponent={
             loadingMore ? (
               <View style={styles.footerWrap}>
-                <ActivityIndicator color={tk.brand.DEFAULT} size="small" />
+                <Loading size={20} color={tk.brand.DEFAULT} />
                 <Text style={styles.footerText}>{loadingMoreText}</Text>
               </View>
             ) : items.length > 0 && items.length >= total ? (
