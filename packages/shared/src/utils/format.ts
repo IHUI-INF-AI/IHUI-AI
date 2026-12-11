@@ -31,6 +31,23 @@ export function formatMoney(amount: number): string {
 }
 
 /**
+ * 格式化价格（分 → 元，千分位 + 2 位小数）。
+ *
+ * 立因（2026-12-11，守门 R15 补漏）：`(priceCents / 100).toLocaleString()` 是分转元的
+ * 第二种写法，R15 的正则只抓 `.toFixed(2)` 那一支，这条后门能整块绕过"分转元只有一个出口"。
+ * 它与 `.toFixed(2)` 的差别只在千分位（1,234.56 vs 1234.56），所以单列一个出口而不是
+ * 强行并进 formatPrice（并进去会丢千分位，用户可读性反而变差）。
+ *
+ * 为什么不直接用 `toLocaleString()`：它随设备/系统 locale 变 —— 德语环境输出 `1.234,56`、
+ * 法语环境输出 `1 234,56`，同一个 `¥` 金额在不同手机上长得不一样，三端对账永远对不齐。
+ * 这里固定逗号千分位 + 点小数，全端同形。
+ */
+export function formatPriceGrouped(cents: number): string {
+  if (!isFinite(cents)) return '0.00'
+  return formatMoney(Number(cents) / 100)
+}
+
+/**
  * 手机号脱敏:13812345678 → 138****4567。
  * XUI-036:先归一化(+86 / 空格 / 短横线都剥掉)再脱敏;非 11 位本地号保持原串,
  * 不把 `+86 138...` 这种常见写法整串透出。

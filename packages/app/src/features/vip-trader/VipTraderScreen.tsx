@@ -40,6 +40,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
+import { formatPriceGrouped } from '@ihui/shared/utils/format'
 /** VIP 操盘手统计项(由 wrapper 从 CommissionOverview 构建) */
 export interface VipTraderStat {
   label: string
@@ -145,7 +146,7 @@ export function VipTraderScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
-  const price = (priceCents / 100).toLocaleString()
+  const price = formatPriceGrouped(priceCents)
   const points = pointsIncluded.toLocaleString()
 
   /** 权益列表 = 注入条目 + 赠点条(赠点紧随权益,不在宿主里重复拼) */
