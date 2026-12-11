@@ -487,8 +487,17 @@ export function classCoolingOf(
   // 现口径:只有 session-no-progress,或 failureKind=session 的 session-failed 才计连败。
   const counts = (r) => {
     const a = String(r.action ?? '')
-    if (a === 'session-no-progress') return true
+    // 2026-12-11 补:`session-no-write`(整班零写盘)与 no-progress 同属"这类票真没产出",
+    // 原先漏计 ⇒ 三条 no-write 也冻不住一类,与 Ⓡ 用例"连续三轮没产出必须冷却"相悖。
+    if (a === 'session-no-progress' || a === 'session-no-write') return true
     if (a !== 'session-failed') return false
+    // 2026-12-11 立(实证 G-74):max_iterations 截断不是"这一类票干不动"。
+    // 当日实证:模型 16 轮里把 pnpm-lock.yaml 三处 vm2 全部改到 3.11.7、3.11.6 零残留,
+    // 收尾却误报"没有变化。现在改成剩下两处"⇒ exit=1 + stopReason=max_iterations
+    // ⇒ 记成 session-failed,三张票就足以把整类冻 12 小时(当日实测 8 枚冷却)。
+    // 失效方向安全:少冻一次,不等于放过真退化 —— 真退化仍以 no-progress 或
+    // 非 max_iterations 的 session-failed 计入;而"截断但改完了"本来就该由调度器回读结清。
+    if (String(r.stopReason ?? '') === 'max_iterations') return false
     return String(r.failureKind ?? 'session') === 'session'
   }
   for (let i = mine.length - 1; i >= 0; i--) {
@@ -2268,7 +2277,13 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken
     `   **读上限 6 次**:同一票连续读第 7 次前必须先写一版,写不下去就按"超预算"正常退出。`,
     `   **只用原生 function calling**:禁止在正文里输出 \`<tool_call>\` / \`<parameter name=.\` 这类 XML。`,
     `   如果你发现自己正在写 XML 工具标记,立即停下,改为发真正的工具调用;否则写类计数为 0,整班作废。`,
-    `3. 收尾前最后一步写落账清单(见下)。整票做不完就保持未改并如实说明(账面会如实记为没动手,`,
+    `3. **收尾回读(2026-12-11 立,有实测依据)**:报进度、写清单之前,对你"改过的每一处"各发一次`,
+    `   \`read_file\`(带行区间)回读落盘内容,确认已经是目标值。实测到过一种班次:三处改动全部落盘,`,
+    `   模型却在收尾说"没有变化。现在改成剩下两处" ⇒ 被 max_iterations 切断、判 session-failed,`,
+    `   而工作树零残留(2026-12-11 G-74 实证:lock 三处 vm2 全 3.11.7、无 3.11.6)。`,
+    `   所以:**"还剩 N 处"这句话只能由回读结果支撑,不许凭记忆**;回读确认全部到位就直接收尾,`,
+    `   不要再多跑一轮"再确认一下";回读发现真缺口,只补那一处再收尾。`,
+    `4. 收尾前最后一步写落账清单(见下)。整票做不完就保持未改并如实说明(账面会如实记为没动手,`,
     `   下一轮还会再来),禁止"写完了你看下"式半成品。`,
     ``,
     `## 落账清单(硬性,调度器只认这一份)`,
