@@ -73,7 +73,7 @@ export function MasterPersonaDialog({ open, onClose, persona, onSave }: MasterPe
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
-        <p className="mb-2 px-1 text-[11px] text-master-ink-subtle">
+        <p className="mb-2 px-1 text-size-caption text-master-ink-subtle">
           只改表达方式：回答长短、主动程度、怎么称呼你；固定人格与审批纪律不变。
         </p>
         <MasterPersonaSettings value={persona} onSave={onSave} defaultOpen />

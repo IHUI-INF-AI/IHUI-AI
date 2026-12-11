@@ -21,6 +21,7 @@ MASTER_DISPLAY_NAME_MAX: Final = 24
 MASTER_TOOL_NAMES: Final = (
     "agent_registry",
     "agent_ops",
+    "agent_teams",
     "workspace_agents",
     "subagent_roles",
     "master_memory",
