@@ -368,7 +368,9 @@ export function classifyFile(entry) {
   if (!rel) return out('undetermined', '空路径', true)
   if (isTestFile(rel)) return out('test', '测试文件')
   if (isInNonSourceDir(rel)) return out('skipped', '测试/夹具目录')
-  if (rel.endsWith('.d.ts')) return out('skipped', '类型声明(.d.ts)')
+  // 2026-12-11:声明文件族不止 .d.ts —— `.d.mts` / `.d.cts` 同属纯类型声明,同样不该进缺口射程。
+  // 此前只认 `.d.ts`,`free-token-claim-page.d.mts`(1 枚)落未知扩展名 blocks:true,把 warn 门逼成 rc=2 未判定。
+  if (/\.d\.(ts|mts|cts)$/.test(rel)) return out('skipped', '类型声明(.d.ts/.d.mts/.d.cts)')
   const base = basename(rel)
   const nameMarker = GENERATED_MARKERS.find((m) => m.re.test(base) || /\.generated\./i.test(base))
   const ext = extOf(rel)
