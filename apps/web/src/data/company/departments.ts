@@ -1023,7 +1023,7 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
           {
             name: '监控大屏',
             summary: '监控大屏、告警、漏斗、面板与系统监控。',
-            href: '/admin/monitor/dashboard',
+            href: '/admin/monitor/wallboard',
             adminOnly: true,
             pages: [
               p('告警', '/admin/monitor/alerts'),
@@ -1062,9 +1062,13 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
           {
             name: '社区与反馈',
             summary: '社区、广场与用户反馈。',
-            href: '/admin/feedbacks',
+            href: '/community',
             adminOnly: true,
-            pages: [p('社区', '/community'), p('广场', '/plaza')],
+            pages: [
+              p('社区', '/community'),
+              p('广场', '/plaza'),
+              p('用户反馈', '/admin/feedbacks'),
+            ],
           },
         ],
       },
