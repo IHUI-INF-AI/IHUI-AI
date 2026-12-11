@@ -3,16 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import {
-  ActivityIndicator,
-  FlatList,
-  Image,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { FlatList, Image, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { ImageOff, Images } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
@@ -20,6 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Loading } from '@ihui/ui-native'
 /**
  * ImageGenGalleryScreen — 跨端共享「公开图库屏」(门 39 六屏共享化第一批)。
  *
@@ -111,7 +103,7 @@ export function ImageGenGalleryScreen({
     <View style={styles.header}>
       <Text style={styles.subtitle}>{t('imageGenGallery.subtitle')}</Text>
       {loading ? (
-        <ActivityIndicator style={styles.loading} color={tk.text.secondary} />
+        <Loading size={20} style={styles.loading} color={tk.text.secondary} />
       ) : error ? (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{error}</Text>
@@ -188,7 +180,7 @@ export function ImageGenGalleryScreen({
         onEndReachedThreshold={0.3}
         ListFooterComponent={
           error ? null : loadingMore ? (
-            <ActivityIndicator style={styles.footerLoading} color={tk.text.secondary} />
+            <Loading size={20} style={styles.footerLoading} color={tk.text.secondary} />
           ) : items.length > 0 && items.length >= total ? (
             <Text style={styles.footerText}>{t('imageGenGallery.noMore')}</Text>
           ) : null

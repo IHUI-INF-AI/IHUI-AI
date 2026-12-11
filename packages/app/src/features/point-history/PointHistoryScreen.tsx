@@ -5,12 +5,13 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { PointHistoryItem, PointHistoryScreenProps } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Loading } from '@ihui/ui-native'
 /** 积分历史/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PointHistoryItem, PointHistoryScreenProps }
 
@@ -61,7 +62,7 @@ export function PointHistoryScreen({
           ListFooterComponent={
             loadingMore ? (
               <View style={styles.footer}>
-                <ActivityIndicator color={tk.brand.DEFAULT} />
+                <Loading size={20} color={tk.brand.DEFAULT} />
                 <Text style={styles.footerText}>{t('common.loading')}</Text>
               </View>
             ) : null

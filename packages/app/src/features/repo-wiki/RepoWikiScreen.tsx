@@ -15,21 +15,14 @@
  * 详情正文渲染由宿主注入(web MarkdownStream / RN 纯文本),不让任何一端丢渲染能力。
  */
 import { useMemo, useState, type ReactNode } from 'react'
-import {
-  ActivityIndicator,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Eye, RefreshCw, Trash2 } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
+import { Loading } from '@ihui/ui-native'
 export type RepoWikiKind = 'overview' | 'module'
 
 export interface RepoWikiDocView {
@@ -225,7 +218,7 @@ export function RepoWikiScreen({
             </View>
             {loadingDetail ? (
               <View style={styles.stateBox}>
-                <ActivityIndicator size="small" color={tk.text.secondary} />
+                <Loading size={20} color={tk.text.secondary} />
                 <Text style={styles.muted}>{t('repoWiki.loadingDetail')}</Text>
               </View>
             ) : renderDetail ? (
@@ -260,7 +253,7 @@ export function RepoWikiScreen({
                 activeOpacity={0.6}
               >
                 {loading ? (
-                  <ActivityIndicator size="small" color={tk.brand.ctaForeground} />
+                  <Loading size={20} color={tk.brand.ctaForeground} />
                 ) : (
                   <RefreshCw size={14} color={tk.brand.ctaForeground} />
                 )}
@@ -273,7 +266,7 @@ export function RepoWikiScreen({
 
             {loading && docs.length === 0 ? (
               <View style={styles.stateBox}>
-                <ActivityIndicator size="small" color={tk.text.secondary} />
+                <Loading size={20} color={tk.text.secondary} />
                 <Text style={styles.muted}>{t('repoWiki.loadingDocs')}</Text>
               </View>
             ) : docs.length === 0 ? (
@@ -343,7 +336,7 @@ export function RepoWikiScreen({
                         accessibilityLabel={t('repoWiki.delete')}
                       >
                         {busyId === doc.id ? (
-                          <ActivityIndicator size="small" color={tk.danger.deepText} />
+                          <Loading size={20} color={tk.danger.deepText} />
                         ) : (
                           <Trash2 size={18} color={tk.danger.deepText} />
                         )}

@@ -3,15 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import {
-  ActivityIndicator,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Plus, X } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
@@ -21,6 +13,7 @@ import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
+import { Loading } from '@ihui/ui-native'
 /**
  * 圈子发帖共享屏 —— 承载 web /circles/post(同口径:选圈/标题/正文/图片≤9/校验文案)。
  * 平台无关:取数(圈子列表)、图片选择与上传、提交(POST /api/circles/:id/posts)全部由薄壳注入。
@@ -104,7 +97,7 @@ export function CirclePostScreen({
         <View style={styles.section}>
           <Text style={styles.label}>{t('circlePostPage.selectCircle')}</Text>
           {circlesLoading ? (
-            <ActivityIndicator size="small" color={tk.brand.DEFAULT} />
+            <Loading size={20} color={tk.brand.DEFAULT} />
           ) : (
             /* 选圈统一走共享 CategoryMenu(换行平铺) */
             <CategoryMenu
@@ -174,7 +167,7 @@ export function CirclePostScreen({
                 disabled={uploading || images.length >= MAX_IMAGES}
               >
                 {uploading ? (
-                  <ActivityIndicator size="small" color={tk.text.secondary} />
+                  <Loading size={20} color={tk.text.secondary} />
                 ) : (
                   <Plus size={22} color={tk.text.secondary} />
                 )}

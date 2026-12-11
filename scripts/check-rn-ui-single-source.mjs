@@ -67,8 +67,10 @@ const RULES = [
   {
     id: 'R1',
     label: '裸 ActivityIndicator',
-    re: /<ActivityIndicator\b/g,
-    fix: '区块级加载用 components/common/Loading;行内小转圈用 @ihui/ui-native 的 Loading',
+    // 2026-12-11:唯一出口是 @ihui/ui-native 的 Loading(支持像素档,收编时传 20/36 与
+    // RN 原 size 零变化);组件本体自身用块注释 `/* spinner-exempt: 原因 *\/` 留痕放行。
+    count: countBareSpinner,
+    fix: '区块级加载用 components/common/Loading;行内小转圈用 @ihui/ui-native 的 Loading(size 传像素档,20=原 small / 36=原 large)',
   },
   {
     id: 'R2',
@@ -259,6 +261,41 @@ function countBareTextInput(text) {
  * (它就是那一层薄壳),用块注释 `/* modal-exempt: 原因 *\/` 留痕放行;其它文件没有留痕照拦。
  * 行级扫:块注释区间里的示例不算,留痕只认领紧跟它的第一个标签。
  */
+/**
+ * R1 专用计数:裸 ActivityIndicator。唯一出口是本包 Loading(像素档零变化)。
+ * 组件本体自身(loading.tsx)用块注释 `/* spinner-exempt: 原因 *\/` 留痕放行;
+ * 行级扫,块注释区间里的示例不算,留痕只认领紧跟它的第一个标签。
+ */
+function countBareSpinner(text) {
+  const lines = text.split('\n')
+  const used = new Set()
+  let inBlock = false
+  let n = 0
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const wasInBlock = inBlock
+    const open = line.indexOf('/*')
+    const close = line.indexOf('*/')
+    if (open >= 0 && (close < 0 || close < open)) inBlock = true
+    else if (close >= 0 && wasInBlock) inBlock = false
+    if (!/<ActivityIndicator\b/.test(line)) continue
+    if (wasInBlock || /^\s*\*/.test(line) || /^\s*\/\*/.test(line)) continue
+    let mark = -1
+    for (let j = i; j >= Math.max(0, i - 8); j--) {
+      if (/spinner-exempt:/.test(lines[j]) && !used.has(j)) {
+        mark = j
+        break
+      }
+    }
+    if (mark >= 0) {
+      used.add(mark)
+      continue
+    }
+    n += 1
+  }
+  return n
+}
+
 function countBareModal(text) {
   const lines = text.split('\n')
   const used = new Set()
@@ -456,6 +493,10 @@ function selfTest() {
   const cases = [
     { text: '<ActivityIndicator size="small" />', id: 'R1', want: 1 },
     { text: '// 用 ActivityIndicator 也行\n<View />', id: 'R1', want: 0 },
+    // R1 留痕通道:组件本体自身放行 / 块注释里的示例不算 / 一处留痕不牵连同文件第二处
+    { text: '/* spinner-exempt: 组件本体 */\n<ActivityIndicator size={px} {...p} />', id: 'R1', want: 0 },
+    { text: '/**\n * 示例:\n *   <ActivityIndicator />\n */\n<View />', id: 'R1', want: 0 },
+    { text: '/* spinner-exempt: 本体 */\n<ActivityIndicator />\n<ActivityIndicator />', id: 'R1', want: 1 },
     { text: '<Modal visible>', id: 'R2', want: 1 },
     { text: '// <Modal 不该出现在注释里\n', id: 'R2', want: 0 },
     // R2 留痕通道两例:底座自身块注释放行 / 块注释里的示例不算

@@ -4,7 +4,8 @@
 
 import type { ComponentProps, ReactNode } from 'react'
 import { useCallback, useEffect, useRef } from 'react'
-import { ActivityIndicator, Pressable, Text } from './rn'
+import { Pressable, Text } from './rn'
+import { Loading } from './loading'
 import { cva, type VariantProps } from 'class-variance-authority'
 import {
   cn,
@@ -123,7 +124,7 @@ export function Button({
       {...props}
     >
       {loading ? (
-        <ActivityIndicator />
+        <Loading size={20} />
       ) : (
         <Text className="text-sm font-medium leading-none">{children}</Text>
       )}

@@ -18,7 +18,7 @@
  */
 
 import { useMemo } from 'react'
-import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native'
+import { Text, TouchableOpacity, View } from 'react-native'
 import { X } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
@@ -26,6 +26,7 @@ import type { MasterAgentCreateInput } from './use-master-agents'
 import { useMasterAgentCreateForm } from './master-agent-create-form-model'
 import { MasterAgentCreateFields } from './master-agent-create-fields'
 
+import { Loading } from '@ihui/ui-native'
 export interface MasterAgentCreateSheetProps {
   visible: boolean
   colorScheme?: 'light' | 'dark'
@@ -99,7 +100,7 @@ export function MasterAgentCreateSheet({
             accessibilityLabel="创建"
           >
             {busy ? (
-              <ActivityIndicator color={tk.brand.ctaForeground} size="small" />
+              <Loading size={20} color={tk.brand.ctaForeground} />
             ) : (
               <Text style={styles.confirmButtonDangerText}>创建</Text>
             )}

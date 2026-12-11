@@ -13,15 +13,7 @@
  * 同时保留 —— 不允许为了复用让任何一端丢能力。
  */
 import { useMemo, useState } from 'react'
-import {
-  ActivityIndicator,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import {
   ChevronDown,
   ChevronUp,
@@ -41,6 +33,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
+import { Loading } from '@ihui/ui-native'
 export type PatrolType = 'ci' | 'dependency' | 'log' | 'deadlink' | 'workspace' | 'custom'
 export type PatrolStatus = 'active' | 'paused'
 export type PatrolRunStatus = 'ok' | 'issue' | 'error'
@@ -629,7 +622,7 @@ export function PatrolScreen({
                   void handleSubmit()
                 }}
               >
-                {saving ? <ActivityIndicator size="small" color={tk.brand.ctaForeground} /> : null}
+                {saving ? <Loading size={20} color={tk.brand.ctaForeground} /> : null}
                 <Text style={styles.primaryBtnText}>{t('patrol.save')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -649,7 +642,7 @@ export function PatrolScreen({
 
         {loading && tasks.length === 0 ? (
           <View style={styles.centerBox}>
-            <ActivityIndicator size="small" color={tk.text.secondary} />
+            <Loading size={20} color={tk.text.secondary} />
             <Text style={styles.muted}>{t('patrol.loading')}</Text>
           </View>
         ) : error ? (
@@ -733,7 +726,7 @@ export function PatrolScreen({
                   }}
                 >
                   {busyId === task.id ? (
-                    <ActivityIndicator size="small" color={tk.text.primary} />
+                    <Loading size={20} color={tk.text.primary} />
                   ) : (
                     <Zap size={13} color={tk.text.primary} />
                   )}

@@ -1,7 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 
 /**
  * 「我的任务」的一张任务卡（2026-12-10 O76 第三十一刀），从屏内列表体原样抽出。
@@ -10,7 +10,7 @@ import { Tappable } from '@ihui/ui-native'
  * 取数、暂停继续、详情弹窗全部经回调交回宿主与屏本体。
  */
 import { Activity, ChevronDown, ChevronRight, GitBranchPlus } from 'lucide-react-native'
-import { ActivityIndicator, Text, View, type ViewStyle } from 'react-native'
+import { Text, View, type ViewStyle } from 'react-native'
 import {
   isMasterRunActive,
   masterStatusLabel,
@@ -116,7 +116,7 @@ export function MasterTaskCard({
           </View>
           {stepsLoading === run.id ? (
             <View style={styles.stepRow}>
-              <ActivityIndicator size="small" color={tk.text.secondary} />
+              <Loading size={20} color={tk.text.secondary} />
               <Text style={styles.stepText}>{t('masterTasks.loadingSteps')}</Text>
             </View>
           ) : mine.length === 0 ? (

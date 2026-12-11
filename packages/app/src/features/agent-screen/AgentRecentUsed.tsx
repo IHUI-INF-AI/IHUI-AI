@@ -63,7 +63,11 @@ export function AgentRecentUsed({
             <TouchableOpacity
               activeOpacity={0.6}
               key={key}
-              style={[styles.item, largeText && styles.itemLarge, horizontal && styles.itemHorizontal]}
+              style={[
+                styles.item,
+                largeText && styles.itemLarge,
+                horizontal && styles.itemHorizontal,
+              ]}
               onPress={() => onItemClick(item, index)}
               accessibilityRole="button"
               accessibilityLabel={name}
@@ -78,7 +82,11 @@ export function AgentRecentUsed({
                 </View>
               )}
               <Text
-                style={[styles.name, largeText && styles.nameLarge, horizontal && styles.nameHorizontal]}
+                style={[
+                  styles.name,
+                  largeText && styles.nameLarge,
+                  horizontal && styles.nameHorizontal,
+                ]}
                 numberOfLines={horizontal ? 1 : 2}
               >
                 {name}
@@ -120,8 +128,8 @@ function createStyles(colorScheme: AppThemeMode) {
       flexDirection: 'row',
       alignItems: 'center',
       minWidth: 150,
-      paddingVertical: 6,
-      paddingHorizontal: 10,
+      paddingVertical: rnSpacing['xs-loose'],
+      paddingHorizontal: rnSpacing['sm-loose'],
     },
     itemLarge: {
       width: 176,
@@ -151,7 +159,7 @@ function createStyles(colorScheme: AppThemeMode) {
     /** 横排卡的名字:左侧起排、与头像同一行 */
     nameHorizontal: {
       marginTop: 0,
-      marginLeft: 8,
+      marginLeft: rnSpacing.sm,
       maxWidth: 120,
       textAlign: 'left',
     },

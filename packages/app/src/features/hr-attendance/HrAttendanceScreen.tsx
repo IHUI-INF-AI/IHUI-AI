@@ -5,20 +5,12 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import {
-  ActivityIndicator,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Loading } from '@ihui/ui-native'
 /** 考勤记录行(与后端 GET /hr-attendance/attendance/records 的 list 项对齐) */
 export interface HrAttendanceRecord {
   id: string
@@ -145,7 +137,7 @@ export function HrAttendanceScreen({
 
         <Text style={styles.sectionTitle}>{t('hrAttendance.tabRecords')}</Text>
         {loading ? (
-          <ActivityIndicator color={tk.brand.DEFAULT ?? tk.text.secondary} />
+          <Loading size={20} color={tk.brand.DEFAULT ?? tk.text.secondary} />
         ) : records.length === 0 ? (
           <View style={styles.card}>
             <Text style={styles.muted}>{t('hrAttendance.noData')}</Text>

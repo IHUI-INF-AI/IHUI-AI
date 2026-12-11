@@ -21,7 +21,7 @@
  */
 import { useMemo, useState, type ReactNode } from 'react'
 import { toProviderHealthStatus } from '@ihui/api-client/endpoints/llm-settings-types-v2'
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native'
+import { ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native'
 import {
   ArrowLeftRight,
   Check,
@@ -49,7 +49,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { Loading, AppModal, Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 /** BYOK 向导入口:与 web 基准端 settings/llm 同为 aiMagic 语义 */
@@ -344,7 +344,7 @@ export function LlmSettingsScreen({
 
         {loading ? (
           <View style={styles.center}>
-            <ActivityIndicator color={tk.brand.cta} />
+            <Loading size={20} color={tk.brand.cta} />
           </View>
         ) : error ? (
           <ErrorState
@@ -536,7 +536,7 @@ export function LlmSettingsScreen({
                                       accessibilityLabel={t('llmSettings.v2.test')}
                                     >
                                       {isPend(`test-model:${p.id}:${m.id}`) ? (
-                                        <ActivityIndicator size="small" color={tk.text.secondary} />
+                                        <Loading size={20} color={tk.text.secondary} />
                                       ) : (
                                         <Zap size={13} color={tk.text.medium} />
                                       )}
@@ -589,7 +589,7 @@ export function LlmSettingsScreen({
                                       accessibilityLabel={t('llmSettings.v2.delete')}
                                     >
                                       {isPend(`del-model:${p.id}:${m.id}`) ? (
-                                        <ActivityIndicator size="small" color={tk.text.secondary} />
+                                        <Loading size={20} color={tk.text.secondary} />
                                       ) : (
                                         <Trash2 size={13} color={tk.text.secondary} />
                                       )}
@@ -647,7 +647,7 @@ export function LlmSettingsScreen({
                               accessibilityRole="button"
                             >
                               {isPend(`test:${p.id}`) ? (
-                                <ActivityIndicator size="small" color={tk.text.medium} />
+                                <Loading size={20} color={tk.text.medium} />
                               ) : (
                                 <ShieldCheck size={12} color={tk.text.medium} />
                               )}
@@ -663,7 +663,7 @@ export function LlmSettingsScreen({
                               accessibilityRole="button"
                             >
                               {isPend(`fetch:${p.id}`) ? (
-                                <ActivityIndicator size="small" color={tk.text.medium} />
+                                <Loading size={20} color={tk.text.medium} />
                               ) : (
                                 <Sparkles size={12} color={tk.text.medium} />
                               )}
@@ -695,7 +695,7 @@ export function LlmSettingsScreen({
                             accessibilityLabel={t('llmSettings.v2.delete')}
                           >
                             {isPend(`del-provider:${p.id}`) ? (
-                              <ActivityIndicator size="small" color={tk.text.secondary} />
+                              <Loading size={20} color={tk.text.secondary} />
                             ) : (
                               <Trash2 size={13} color={tk.text.secondary} />
                             )}
@@ -790,7 +790,7 @@ export function LlmSettingsScreen({
                 ) : null}
                 {verifyState === 'verifying' ? (
                   <View style={styles.centerRow}>
-                    <ActivityIndicator size="small" color={tk.brand.cta} />
+                    <Loading size={20} color={tk.brand.cta} />
                     <Text style={styles.label}>{t('byok.verifying')}</Text>
                   </View>
                 ) : null}
@@ -844,7 +844,7 @@ export function LlmSettingsScreen({
               accessibilityRole="button"
             >
               {actionPending ? (
-                <ActivityIndicator size="small" color={tk.brand.ctaForeground} />
+                <Loading size={20} color={tk.brand.ctaForeground} />
               ) : (
                 <Text style={styles.primaryBtnText}>
                   {t(

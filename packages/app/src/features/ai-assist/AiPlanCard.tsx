@@ -8,7 +8,7 @@
  * 含写步时用内嵌确认区(不弹系统窗),与 web 端「整单汇总确认一次」同语义。
  */
 import { useMemo, useState } from 'react'
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { Sparkles } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'
@@ -20,6 +20,7 @@ import {
 } from '@ihui/types/ai-assist'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
+import { Loading } from '@ihui/ui-native'
 export interface AiPlanCardLabels {
   run: string
   running: string
@@ -55,7 +56,7 @@ function StepMark({
   revert: string
   tk: AppThemeTokens
 }) {
-  if (state === 'running') return <ActivityIndicator size="small" color={tk.text.secondary} />
+  if (state === 'running') return <Loading size={20} color={tk.text.secondary} />
   if (state === 'done') return <Text style={{ fontSize: rnType.label.size }}>{tick}</Text>
   if (state === 'failed')
     return <Text style={{ fontSize: rnType.label.size, color: tk.danger.deepText }}>{cross}</Text>
@@ -160,7 +161,7 @@ export function AiPlanCard({
           testID="ai-plan-run"
         >
           {running ? (
-            <ActivityIndicator size="small" color={tk.text.primary} />
+            <Loading size={20} color={tk.text.primary} />
           ) : (
             <Sparkles size={rnType.bodySm.size} color={tk.text.primary} />
           )}

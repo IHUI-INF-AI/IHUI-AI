@@ -13,15 +13,7 @@
  * 平台无关:不 import 任何端内模块;取数 / 导航 / 二次确认全部由 props 回调注入。
  */
 import { useMemo, useState } from 'react'
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { RefreshCw, Send, Users, X } from 'lucide-react-native'
 
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -31,6 +23,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
+import { Loading } from '@ihui/ui-native'
 export type AgentTeamsDirection = 'out' | 'in' | 'system'
 
 export interface AgentTeamsTeamRow {
@@ -298,7 +291,7 @@ export function AgentTeamsScreen({
 
           {inboxLoading && entries.length === 0 ? (
             <View style={styles.center}>
-              <ActivityIndicator color={tk.brand.DEFAULT} />
+              <Loading size={20} color={tk.brand.DEFAULT} />
             </View>
           ) : entries.length === 0 ? (
             <View style={styles.emptyBox}>
@@ -419,7 +412,7 @@ export function AgentTeamsScreen({
 
           {loading && teams.length === 0 ? (
             <View style={styles.center}>
-              <ActivityIndicator color={tk.brand.DEFAULT} />
+              <Loading size={20} color={tk.brand.DEFAULT} />
             </View>
           ) : teams.length === 0 ? (
             <View style={styles.emptyBox}>
