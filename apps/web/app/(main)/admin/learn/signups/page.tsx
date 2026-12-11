@@ -5,13 +5,10 @@
 'use client'
 
 import * as React from 'react'
-import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { ChevronLeft } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
 import { SignupFilter } from './SignupFilter'
 import { SignupTable } from './SignupTable'
 import { PAGE_SIZE } from './helpers'
@@ -72,15 +69,6 @@ export default function AdminLearnSignupsPage() {
       <div>
         <h1 className="text-display font-bold tracking-tight">{t('signupsTitle')}</h1>
         <p className="mt-1 text-body text-muted-foreground">{t('signupsSubtitle')}</p>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/admin/learn">
-            <ChevronLeft className="h-4 w-4" />
-            {t('backToLearnSignups')}
-          </Link>
-        </Button>
       </div>
 
       <SignupFilter

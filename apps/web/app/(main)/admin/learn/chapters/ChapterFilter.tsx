@@ -4,9 +4,8 @@
 
 'use client'
 
-import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Plus, ChevronLeft } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import {
   Button,
   Select,
@@ -29,12 +28,6 @@ export function ChapterFilter({ lessonId, onLessonChange, lessons, onCreate }: P
   const t = useTranslations('admin.learn')
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button asChild variant="ghost" size="sm">
-        <Link href="/admin/learn">
-          <ChevronLeft className="h-4 w-4" />
-          {t('backToLearn')}
-        </Link>
-      </Button>
       <div className="w-full max-w-sm">
         <Select value={lessonId} onValueChange={onLessonChange}>
           <SelectTrigger className={selectClass} aria-label={t('selectLesson')}>

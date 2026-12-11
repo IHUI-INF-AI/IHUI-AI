@@ -995,7 +995,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/learn/chapters',
         labelKey: 'dashboard',
         icon: BookOpen,
-        dynamicLabel: '课程章节',
+        dynamicLabel: '课程管理',
       },
       { href: '/admin/edu/learn', labelKey: 'dashboard', icon: Network, dynamicLabel: '学习地图' },
       {
