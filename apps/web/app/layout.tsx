@@ -96,7 +96,7 @@ const SITE_KEYWORDS = [
   'Open WebUI 替代',
 ]
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: {
     default: 'IHUI AI — 全栈 AI 操作系统 | Agent 市场 / RAG / 多模型调度',
     template: '%s | IHUI AI',
@@ -269,6 +269,21 @@ async function loadLocaleMessages(locale: LocaleCode): Promise<AbstractIntlMessa
   if (!load) return null
   const [shared, web] = await load()
   return mergeMessages(shared, web) as unknown as AbstractIntlMessages
+}
+
+// 规范地址默认值（2026-12-11）：canonical 一律指向"当前页面自己的 URL"。
+// 反复踩过的坑：2026-12-06 曾把全局 canonical 写死成 '/'，导致 41 个页面全被指到首页副本；
+// 这次改成按请求路径动态推导，只补默认、不覆盖页面自身声明（页面级 alternates 会整体覆盖）。
+export async function generateMetadata(): Promise<Metadata> {
+  const h = await headers()
+  const raw = h.get('x-pathname') ?? '/'
+  const pathOnly = raw.split('?')[0].split('#')[0] || '/'
+  const canonical =
+    pathOnly.length > 1 ? pathOnly.replace(/\/+$/, '') || '/' : pathOnly
+  return {
+    ...baseMetadata,
+    alternates: { ...baseMetadata.alternates, canonical },
+  }
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
