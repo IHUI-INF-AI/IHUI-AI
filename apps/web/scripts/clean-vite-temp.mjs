@@ -33,8 +33,23 @@ const candidates = [
 
 let cleaned = 0
 for (const dir of candidates) {
-  if (existsSync(dir)) {
-    rmSync(dir, { recursive: true, force: true })
+  if (!existsSync(dir)) continue
+  let done = false
+  for (let i = 0; i < 4 && !done; i += 1) {
+    try {
+      rmSync(dir, { recursive: true, force: true })
+      done = true
+    } catch (e) {
+      if (i === 3) {
+        // Windows 句柄未释放/杀软扫描会抛 ENOTEMPTY/EBUSY(2026-12-11 实测:单测层因此恒红)。
+        // 残留缓存本属防御性清理,失败只告警,绝不让它把 T2 判成回归。
+        console.warn(`[clean-vite-temp] 清理失败(忽略, vitest 自带容错): ${e?.code ?? e?.message} ${dir}`)
+        break
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 120)
+    }
+  }
+  if (done) {
     console.log(`[clean-vite-temp] removed ${dir}`)
     cleaned++
   }
