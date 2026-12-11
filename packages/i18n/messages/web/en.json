@@ -9616,6 +9616,18 @@
         "TASK_FORBIDDEN": {
           "title": "You don't have permission to modify this task",
           "action": "Switch to a task you created and retry"
+        },
+        "INVALID_PLAN_GRAPH": {
+          "title": "Invalid task plan graph",
+          "action": "Check the plan dependencies and retry"
+        },
+        "RUN_FAILED": {
+          "title": "Task run failed",
+          "action": "Check the run log and retry"
+        },
+        "SKIPPED_DEPENDENCY_FAILED": {
+          "title": "Skipped because a dependency failed",
+          "action": "Fix the upstream task first"
         }
       },
       "worktree": {

@@ -9646,6 +9646,18 @@
         "TASK_FORBIDDEN": {
           "title": "해당 작업을 조작할 권한이 없습니다",
           "action": "본인이 만든 작업으로 전환한 후 다시 시도"
+        },
+        "INVALID_PLAN_GRAPH": {
+          "title": "작업 계획 그래프가 유효하지 않습니다",
+          "action": "계획 의존성을 확인한 후 다시 시도"
+        },
+        "RUN_FAILED": {
+          "title": "작업 실행 실패",
+          "action": "실행 로그를 확인한 후 다시 시도"
+        },
+        "SKIPPED_DEPENDENCY_FAILED": {
+          "title": "의존 작업 실패로 건너뜀",
+          "action": "먼저 실패한 선행 작업을 수정"
         }
       },
       "worktree": {

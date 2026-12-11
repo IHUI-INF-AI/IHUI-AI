@@ -9616,6 +9616,18 @@
         "TASK_FORBIDDEN": {
           "title": "没有权限操作该任务",
           "action": "切回自己创建的定时任务再试"
+        },
+        "INVALID_PLAN_GRAPH": {
+          "title": "任务计划图无效",
+          "action": "检查计划依赖后重试"
+        },
+        "RUN_FAILED": {
+          "title": "任务执行失败",
+          "action": "查看执行日志后重试"
+        },
+        "SKIPPED_DEPENDENCY_FAILED": {
+          "title": "依赖任务失败，本次已跳过",
+          "action": "先修复失败的前置任务"
         }
       },
       "worktree": {

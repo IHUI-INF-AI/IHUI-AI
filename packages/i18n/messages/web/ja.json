@@ -9646,6 +9646,18 @@
         "TASK_FORBIDDEN": {
           "title": "このタスクを操作する権限がありません",
           "action": "自分が作成したタスクに切り替えて再試行"
+        },
+        "INVALID_PLAN_GRAPH": {
+          "title": "タスク計画グラフが無効です",
+          "action": "計画の依存関係を確認して再試行"
+        },
+        "RUN_FAILED": {
+          "title": "タスク実行に失敗しました",
+          "action": "実行ログを確認して再試行"
+        },
+        "SKIPPED_DEPENDENCY_FAILED": {
+          "title": "依存タスクが失敗したためスキップしました",
+          "action": "先に失敗した前段タスクを修正"
         }
       },
       "worktree": {

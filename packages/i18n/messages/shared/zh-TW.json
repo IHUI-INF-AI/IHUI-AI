@@ -4697,6 +4697,18 @@
         "TASK_FORBIDDEN": {
           "title": "沒有權限操作該任務",
           "action": "切回自己建立的定時任務再試"
+        },
+        "INVALID_PLAN_GRAPH": {
+          "title": "任務計畫圖無效",
+          "action": "檢查計畫依賴後重試"
+        },
+        "RUN_FAILED": {
+          "title": "任務執行失敗",
+          "action": "查看執行日誌後重試"
+        },
+        "SKIPPED_DEPENDENCY_FAILED": {
+          "title": "依賴任務失敗，本次已跳過",
+          "action": "先修復失敗的前置任務"
         }
       },
       "traceStatusError": "追蹤錯誤",
