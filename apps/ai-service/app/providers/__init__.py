@@ -118,6 +118,10 @@ def get_provider(model: str, api_key: str | None, api_base: str | None) -> BaseP
     # OpenRouter 已迁移至专属 OpenrouterProvider,catchall 不再覆盖 openrouter/
     # 2026-07-22 接入:免费 / 试用 credits provider(参考 cheahjs/free-llm-api-resources)
     # Cloudflare Workers AI(@cf/ 前缀)不走 catchall,因 _strip_prefix 会破坏 @cf/meta/... 完整 model ID,由 LiteLLM 处理
+    # NVIDIA NIM 的 model id 本身含厂商前缀（nvidia/nemotron-...），
+    # 不能走通用 _strip_prefix，否则上游 404。
+    if m.startswith("nvidia/"):
+        return OpenAIProvider(api_key, api_base, preserve_model_prefix=True)
     if m.startswith(("gpt-", "o1-", "o3-", "o4-", "o5-",
                      "openai/", "groq/", "mistral/", "codestral/", "pixtral/",
                      "command-", "sonar-", "grok-",

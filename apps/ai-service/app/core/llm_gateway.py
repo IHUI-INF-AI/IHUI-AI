@@ -241,7 +241,13 @@ def get_http_client() -> httpx.AsyncClient:
         # proxy 优先用全局 llm_proxy_url(LiteLLM 也读这个 env var)
         # 2026-12-09:proxy 交给 HTTP_PROXY/HTTPS_PROXY + NO_PROXY 分流。
         # 显式 proxy= 会让 httpx 忽略 NO_PROXY ⇒ ollama(127.0.0.1)也被代理收走并 502。
-        _http_client = create_stealth_client(timeout=60.0)
+        # 2026-12-11:未显式配置 llm_proxy_url 时 trust_env=False。Windows 注册表
+        # 里残留的失效代理(127.0.0.1:7897)会被 httpx 默认读取，导致所有原生
+        # provider 请求 Connection error；配置了 llm_proxy_url 时仍走环境代理，
+        # 保持生产服务器出站代理不变。
+        _http_client = create_stealth_client(
+            timeout=60.0, trust_env=bool(_llm_proxy)
+        )
     return _http_client
 
 

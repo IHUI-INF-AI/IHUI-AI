@@ -26,7 +26,7 @@ from pydantic import BaseModel, Field
 # 本路由只搬运已取到的**类型化**信号(最后一个带 error_type 的工具结果),不从 error 散文反推。
 from ..core.agent_failure_vocabulary import failure_signal as _failure_signal
 from ..core.budget_reason import normalize_budget_reason, scope_for_budget_reason
-from ..core.default_model import default_chat_model_for
+from ..core.default_model import default_chat_model_for_task
 from ..core.goal_round_prompt import render_goal_round_prompt
 from ..core.jwt_auth import require_request_user_id, resolve_request_role_id
 from ..core.sse_buffer import REPLAY_HIT, sse_buffer
@@ -96,6 +96,7 @@ from ..services.tool_plan_policy import (
     is_read_only,
     plan_write_approved,
 )
+from ..services.task_reasoning import plan_batches
 from ..services.vector_memory import vector_memory
 from ..utils.tool_call_args import normalize_tool_call_args
 
@@ -1103,11 +1104,28 @@ def _build_run_tool_plan_tool(
                     "id": str(raw.get("id") or f"step-{index + 1}"),
                     "tool": name,
                     "arguments": coerced_args,
+                    "depends_on": (
+                        [
+                            str(dep).strip()
+                            for dep in (raw.get("depends_on") or [])
+                            if isinstance(dep, str) and dep.strip()
+                        ]
+                        if isinstance(raw.get("depends_on"), list)
+                        else []
+                    ),
                 }
             )
 
         loop = asyncio.get_running_loop()
         deadline = loop.time() + total_budget
+        has_dependencies = any(item.get("depends_on") for item in prepared)
+        batches, graph_errors = plan_batches(prepared)
+        if graph_errors:
+            return {
+                "ok": False,
+                "errorCode": "INVALID_PLAN_GRAPH",
+                "error": "；".join(graph_errors[:5]),
+            }
 
         async def _run_one(item: dict[str, Any]) -> dict[str, Any]:
             remaining = deadline - loop.time()
@@ -1160,7 +1178,75 @@ def _build_run_tool_plan_tool(
                     "duration_ms": round((loop.time() - started) * 1000, 2),
                 }
 
-        if parallel:
+        if has_dependencies:
+            # 依赖图执行：同一波次内互不依赖，可并行；依赖失败/被跳过时，
+            # 后继步骤不执行并明确回执，绝不把“没跑”记成“跑过”。
+            by_id = {item["id"]: item for item in prepared}
+            status: dict[str, bool] = {}
+            by_id_results: dict[str, dict[str, Any]] = {}
+            for batch in batches:
+                ready: list[dict[str, Any]] = []
+                for step_id in batch:
+                    item = by_id[step_id]
+                    blocked_deps = [
+                        dep
+                        for dep in item.get("depends_on") or []
+                        if status.get(dep) is not True
+                    ]
+                    if blocked_deps:
+                        by_id_results[step_id] = {
+                            "id": step_id,
+                            "tool": item["tool"],
+                            "ok": False,
+                            "errorCode": "SKIPPED_DEPENDENCY_FAILED",
+                            "error": "前置步骤未成功，已跳过: " + "、".join(blocked_deps),
+                            "duration_ms": 0.0,
+                        }
+                        status[step_id] = False
+                    else:
+                        ready.append(item)
+                if not ready:
+                    continue
+                if parallel:
+                    batch_results = await asyncio.gather(
+                        *(_run_one(item) for item in ready)
+                    )
+                else:
+                    batch_results = []
+                    for index, item in enumerate(ready):
+                        result = await _run_one(item)
+                        batch_results.append(result)
+                        if fail_fast and not result.get("ok"):
+                            for skipped in ready[index + 1 :]:
+                                batch_results.append(
+                                    {
+                                        "id": skipped["id"],
+                                        "tool": skipped["tool"],
+                                        "ok": False,
+                                        "errorCode": "SKIPPED_AFTER_FAILURE",
+                                        "error": "前序步骤失败，按 fail_fast 跳过",
+                                        "duration_ms": 0.0,
+                                    }
+                                )
+                            break
+                for result in batch_results:
+                    step_id = str(result.get("id") or "")
+                    if step_id:
+                        by_id_results[step_id] = result
+                        status[step_id] = bool(result.get("ok"))
+            results = [
+                by_id_results.get(item["id"])
+                or {
+                    "id": item["id"],
+                    "tool": item["tool"],
+                    "ok": False,
+                    "errorCode": "SKIPPED_DEPENDENCY_FAILED",
+                    "error": "依赖未满足，未执行",
+                    "duration_ms": 0.0,
+                }
+                for item in prepared
+            ]
+        elif parallel:
             results = await asyncio.gather(*(_run_one(item) for item in prepared))
         else:
             results = []
@@ -1209,6 +1295,7 @@ def _build_run_tool_plan_tool(
             "schema 校验；只读工具直接执行，含写步骤时宿主会先弹一次整计划审批，"
             "批准后才执行。高危工具/元工具不可经本工具调用。"
             "适合“列目录再读文件”“查 A 再查 B 再汇总”这类多步任务，减少模型往返。"
+            "有先后关系时用 depends_on 标出前置步骤；无依赖的步骤可并行。"
             "用户明确说“先搜索再读取”或点出多个动作时，每个动作必须单独成步；"
             "不能因为已经知道文件路径、或觉得某步“没必要”，就跳过用户要求的前置步骤。"
         ),
@@ -1228,6 +1315,15 @@ def _build_run_tool_plan_tool(
                                 "type": "object",
                                 "description": "该工具的参数对象",
                                 "additionalProperties": True,
+                            },
+                            "depends_on": {
+                                "type": "array",
+                                "items": {"type": "string"},
+                                "maxItems": 8,
+                                "description": (
+                                    "前置步骤 id；同一波次内互不依赖的步骤可并行。"
+                                    "前置失败时本步会明确标记跳过，不会把没跑记成跑过。"
+                                ),
                             },
                         },
                         "required": ["tool", "arguments"],
@@ -1695,6 +1791,7 @@ def _is_loop_v2_enabled() -> bool:
 async def _new_v2_loop(
     *,
     model: str | None,
+    task_text: str | None = None,
     tools: list[str] | None,
     max_iterations: int | None,
     session_id: str | None,
@@ -1756,7 +1853,10 @@ async def _new_v2_loop(
     )
 
     return AgentLoopV2(
-        _make_loop_v2_llm(model or default_chat_model_for(session_id or None)),
+        _make_loop_v2_llm(
+            model
+            or default_chat_model_for_task(session_id or None, task_text)
+        ),
         tools=_loop_tools,
         tool_factory=_tool_factory_sink.get("factory"),
         user_role=user_role,
@@ -2753,6 +2853,7 @@ async def execute_agent(
         try:
             loop = await _new_v2_loop(
                 model=req.model,
+                task_text=req.goal,
                 tools=req.tools,
                 max_iterations=req.max_iterations,
                 session_id=session_id,
@@ -2993,6 +3094,7 @@ async def execute_agent_stream(
                 # 与非流式 execute、断点续跑三处共用一份 —— 逐参数取值一字未改。
                 loop = await _new_v2_loop(
                     model=req.model,
+                    task_text=req.goal,
                     tools=req.tools,
                     max_iterations=req.max_iterations,
                     session_id=session_id,

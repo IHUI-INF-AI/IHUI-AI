@@ -206,6 +206,96 @@ def _reset_pool_assignments_for_test() -> None:
     _MODEL_ASSIGNED_COUNTS.clear()
 
 
+# 任务档位（只影响“默认模型怎么选”，不改任何调用参数）。
+# 判据刻意用中文业务词而不是模型自评：同一句话在不同模型上必须落同一档，
+# 否则任务路由本身会成为新的抖动源。档位顺序 = 优先级。
+_TASK_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        "fast",
+        ("你好", "在吗", "谢谢", "翻译", "简短", "一句话", "打个招呼"),
+    ),
+    (
+        "deep_reasoning",
+        ("分析", "推理", "方案", "设计", "架构", "评测", "为什么", "原因", "总结", "对比"),
+    ),
+    (
+        "tool_heavy",
+        (
+            "查", "搜", "读", "文件", "表格", "数据库", "浏览器", "执行", "操作",
+            "批量", "抓取", "下载", "整理", "统计", "报告", "导出", "发送", "日程",
+        ),
+    ),
+)
+
+
+def classify_task_kind(text: str | None) -> str:
+    """把用户目标归到 fast / deep_reasoning / tool_heavy / general。
+
+    命中顺序：先寒暄快答，再深度推理，最后工具重活。只看目标文本，不看模型
+    自报，保证同一输入在任何进程里都得到同一档位（可测试、可回放）。
+    """
+    value = (text or "").strip()
+    if not value:
+        return "general"
+    for kind, words in _TASK_KEYWORDS:
+        if any(word in value for word in words):
+            return kind
+    return "general"
+
+
+def _task_routes() -> dict[str, list[str]]:
+    """解析 AGENT_MODEL_ROUTES：`{"tool_heavy":["provider/model", ...]}`。
+
+    未配置/坏 JSON 一律返回空表，回落到原解析链；退役档在调用前由
+    ``is_retired_model`` 过滤，避免路由表把已退役厂商又带回来。
+    """
+    raw = (os.environ.get("AGENT_MODEL_ROUTES") or "").strip()
+    if not raw:
+        return {}
+    try:
+        data: Any = json.loads(raw)
+    except (TypeError, ValueError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    routes: dict[str, list[str]] = {}
+    for kind, models in data.items():
+        if not isinstance(kind, str) or not isinstance(models, list):
+            continue
+        cleaned = [
+            item.strip()
+            for item in models
+            if isinstance(item, str)
+            and item.strip()
+            and not is_retired_model(item)
+        ]
+        if cleaned:
+            routes[kind.strip()] = cleaned
+    return routes
+
+
+def default_chat_model_for_task(
+    key: str | None,
+    task_text: str | None,
+    explicit: str | None = None,
+) -> str:
+    """任务感知的默认模型：显式模型 > 路由表 > 原会话稳定池。
+
+    路由只在部署显式配置 ``AGENT_MODEL_ROUTES`` 时生效；未配置时与本函数
+    出现前逐零差异。这样仓库侧可以先交付能力，不把某家免费额度写死成默认。
+    """
+    if explicit and explicit.strip() and not is_retired_model(explicit):
+        return explicit.strip()
+    kind = classify_task_kind(task_text)
+    route = _task_routes().get(kind)
+    if route:
+        return route[0]
+    route = _task_routes().get("general")
+    if route:
+        return route[0]
+    return default_chat_model_for(key)
+
+
 def default_chat_model_for(key: str | None) -> str:
     """按稳定键（会话/智能体 id）选池内模型。
 

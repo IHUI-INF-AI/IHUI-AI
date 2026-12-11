@@ -108,6 +108,7 @@ def create_stealth_client(
     proxy: str | None = None,
     headers: dict[str, str] | None = None,
     verify: bool = True,
+    trust_env: bool = True,
 ) -> httpx.AsyncClient:
     """创建带 TLS stealth 能力的 httpx.AsyncClient。
 
@@ -122,6 +123,9 @@ def create_stealth_client(
         proxy: HTTP/HTTPS 代理 URL(如 http://user:pass@host:port),默认 None。
         headers: 自定义请求头(覆盖默认 stealth 头),默认 None(用 stealth 头)。
         verify: 是否校验 SSL 证书,默认 True(生产环境必须 True)。
+        trust_env: 是否读取系统/环境代理。默认 True 保持旧行为；LLM 原生适配器
+            在未显式配置 llm_proxy_url 时传 False，避免 Windows 注册表里的失效
+            代理(127.0.0.1:7897)把直连请求全部收走。
 
     Returns:
         httpx.AsyncClient 实例(已配置 stealth 头 + 代理 + SSL)。
@@ -136,6 +140,7 @@ def create_stealth_client(
         "timeout": timeout,
         "headers": final_headers,
         "verify": verify,
+        "trust_env": trust_env,
     }
     if proxy:
         client_kwargs["proxy"] = proxy
