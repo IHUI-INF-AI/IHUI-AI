@@ -11,7 +11,7 @@ import { useI18n, t as tStatic } from '../../i18n'
 // D42 批注的是可寻址 DOM 元素,本条批注的是一张位图,两者不可互替)。
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { KeyboardAvoidingView, PanResponder, Platform, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native'
+import { PanResponder, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native'
 import { AppModal } from '../common/AppModal'
 import Svg, { Path } from 'react-native-svg'
 import { captureRef } from 'react-native-view-shot'
@@ -20,7 +20,7 @@ import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { FONT_WEIGHTS, rnCssLight, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { KeyboardAware, AppImage, Tappable } from '@ihui/ui-native'
 
 /** 画布内相邻采样点的最小位移(px):小于此位移不记点,抑制手抖产生密集垃圾点 */
 const MIN_POINT_GAP = 2
@@ -464,9 +464,8 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
 
   return (
     <AppModal visible={visible} variant="fade" statusBarTranslucent={false} onRequestClose={onCancel}>
-      <KeyboardAvoidingView
+      <KeyboardAware
         style={styles.root}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={styles.header}>
           <Text style={styles.headerTitle}>{tStatic('uiText.annotateImage')}</Text>
@@ -713,7 +712,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
             </Text>
           </Tappable>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAware>
     </AppModal>
   )
 }

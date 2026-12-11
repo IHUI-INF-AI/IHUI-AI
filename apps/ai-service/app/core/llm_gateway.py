@@ -1372,12 +1372,17 @@ def _default_model_chain() -> list[str]:
     for m in (settings.litellm_model, settings.litellm_fallback_model):
         if m and m not in chain:
             chain.append(m)
-    # 2026-10-26:末位兜底原为 stepfun/step-3.7-flash。stepfun 订阅失效
-    # (余额 -0.09 CNY,chat 恒定 400)且机主明确不再续费 ⇒ 永久退役,换成 2026-10-26
-    # 实测直连 200 的两条腿(与 COMBO_CHAINS.maximize-free 同序)。
-    # 2026-12-07:末位兜底原为 agnes/pollinations 已耗尽免费渠道,改号池实测腿,
-    # 与 _default_fallbacks(5716)同一口径;只动常量,不改选链逻辑。
-    return chain or ["ihui_relay/raccoon/sn-qwen4-max", "workbuddy/deepseek-v4-flash"]
+    if chain:
+        return chain
+    # 单一真相源(2026-12-11):两个配置键**都为空**时的末位腿,直接取
+    # `default_model._LAST_RESORT_CHAIN`,不在本文件另抄一份字面量(AGENTS §0.6)。
+    # 改前这里抄的是 ["ihui_relay/raccoon/sn-qwen4-max", "workbuddy/deepseek-v4-flash"] ——
+    # 与 default_model 那份(raccoon qwen4-max + raccoon sensenova lite)、
+    # apps/api 的 TS 那份(agnes ×2)三处互不相同,任一上游变动都要人工改三处,必然漂移。
+    # 延迟 import:两侧同属 core,本模块不在 import 期耦合 default_model。
+    from .default_model import _LAST_RESORT_CHAIN
+
+    return list(_LAST_RESORT_CHAIN)
 
 
 def _infer_tier_from_model_id(model_id: str) -> int:

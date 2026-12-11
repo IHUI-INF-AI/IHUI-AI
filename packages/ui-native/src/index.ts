@@ -52,6 +52,8 @@ export { Loading, type LoadingProps } from './loading'
 export { Refreshable, type RefreshableProps } from './refreshable'
 // 远程图唯一口:加载失败换成同尺寸占位块,不再留白洞
 export { AppImage, type AppImageProps } from './app-image'
+// 键盘避让唯一口:behavior 一处决定(iOS padding / 安卓 adjustResize)
+export { KeyboardAware, type KeyboardAwareProps } from './keyboard-aware'
 export { VipBadge } from './vip-badge'
 export {
   Dialog,

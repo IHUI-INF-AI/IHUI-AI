@@ -23,7 +23,7 @@
  * 入口:mobile-rn 原生导航;小程序 pkg-user/assistant 经 @rn-shells 壳承载镜像(非独占)。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { KeyboardAvoidingView, Linking, Platform, StyleSheet, View } from 'react-native'
+import { Linking, StyleSheet, View } from 'react-native'
 import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
 import {
@@ -41,6 +41,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 
+import { KeyboardAware } from '@ihui/ui-native'
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Assistant'>
 type AssistantRoute = RouteProp<RootStackParamList, 'Assistant'>
 
@@ -296,12 +297,11 @@ export default function AssistantScreen() {
   // 键盘避让仅聊天态需要(对齐原实现 iOS padding)
   if (chat) {
     return (
-      <KeyboardAvoidingView
+      <KeyboardAware
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {content}
-      </KeyboardAvoidingView>
+      </KeyboardAware>
     )
   }
   return <View style={styles.flex}>{content}</View>

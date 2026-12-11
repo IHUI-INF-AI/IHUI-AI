@@ -172,6 +172,18 @@ const RULES = [
     count: countBareRemoteImage,
     fix: '远程图用 @ihui/ui-native 的 AppImage(与 <Image> 用法一致,失败自动换同尺寸占位块);本地资源与自带 onError 的保持原样',
   },
+  {
+    id: 'R10',
+    label: '裸 <KeyboardAvoidingView>(behavior 各写一套)',
+    // 2026-12-11 立:三根面 21 处里 19 处是逐字相同的
+    // `behavior={Platform.OS === 'ios' ? 'padding' : undefined}` —— 哪天要把安卓也接进来
+    // 得改 21 个文件,漏一个就是"这张屏键盘遮输入框、那张屏不遮"。唯一出口是
+    // @ihui/ui-native 的 KeyboardAware(iOS padding / 安卓交给 adjustResize),
+    // 特殊档位(如底部面板要 height)仍可显式传 behavior 覆盖。
+    // 不算的两种:组件本体(keyboard-aware.tsx)、行内留痕 `keyboard-exempt: 原因`。
+    count: countBareKeyboardAvoiding,
+    fix: '用 @ihui/ui-native 的 KeyboardAware(不写 behavior,默认值已按端定好);特殊档位显式传 behavior 覆盖',
+  },
 ]
 
 /**
@@ -382,6 +394,38 @@ function tagEndOfIn(src, idx) {
     i++
   }
   return i
+}
+
+/**
+ * R10 专用计数:裸 <KeyboardAvoidingView>。
+ * 测试文件里的字符串断言不算(测试要求"这个组件出现过",那是另一件事);
+ * 标签上方 8 行内写 `keyboard-exempt: 原因` 留痕放行。
+ */
+function countBareKeyboardAvoiding(text, rel) {
+  if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  const rawLines = text.split('\n')
+  const used = new Set()
+  let n = 0
+  let i = 0
+  while ((i = mask.indexOf('<KeyboardAvoidingView', i)) >= 0) {
+    const end = tagEndOfIn(mask, i)
+    const lineIdx = mask.slice(0, i).split('\n').length - 1
+    i = end + 1
+    let mark = -1
+    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
+      if (/keyboard-exempt:/.test(rawLines[j]) && !used.has(j)) {
+        mark = j
+        break
+      }
+    }
+    if (mark >= 0) {
+      used.add(mark)
+      continue
+    }
+    n += 1
+  }
+  return n
 }
 
 /**
@@ -844,6 +888,10 @@ function selfTest() {
     { text: '/**\n * 旧实现塞 <Image source={{ uri }}>\n */\n<View />', id: 'R9', want: 0 },
     { text: '<Image\n  source={{ uri: u }}\n  style={s}\n/>', id: 'R9', want: 1 },
     { text: '{/* image-exempt: 首屏品牌大图自带静态兜底 */}\n<Image source={{ uri: u }} />', id: 'R9', want: 0 },
+    // R10 键盘避让:裸该拦 / 留痕放行 / 注释不算 / 测试文件不算
+    { text: '<KeyboardAvoidingView behavior={b} style={s}>x</KeyboardAvoidingView>', id: 'R10', want: 1 },
+    { text: '{/* keyboard-exempt: 底部面板要 height 档 */}\n<KeyboardAvoidingView behavior="height" />', id: 'R10', want: 0 },
+    { text: '/**\n * 示例:<KeyboardAvoidingView behavior="padding" />\n */\n<View />', id: 'R10', want: 0 },
   ]
   let bad = 0
   for (const c of cases) {

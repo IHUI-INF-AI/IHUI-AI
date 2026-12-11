@@ -13,13 +13,13 @@
  * 不接管 Web 的 Ctrl+F、上一个/下一个、高亮 2 秒这些桌面机制;移动端以弹层+点选定位为准。
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { AppModal } from '../common/AppModal'
 import type { TextInput } from 'react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { escapeRegExp, searchMessages } from '@ihui/shared/utils/message-search'
 import { X } from 'lucide-react-native'
-import { Tappable } from '@ihui/ui-native'
+import { KeyboardAware, Tappable } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../../lib/use-dialog-height'
@@ -73,9 +73,8 @@ export function ChatSearchModal({
 
   return (
     <AppModal visible={visible} variant="slide" statusBarTranslucent={false} onRequestClose={onClose}>
-      <KeyboardAvoidingView
+      <KeyboardAware
         style={styles.overlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={[styles.sheet, dialogHeightStyle]}>
           <View style={styles.header}>
@@ -142,7 +141,7 @@ export function ChatSearchModal({
             }
           />
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAware>
     </AppModal>
   )
 }

@@ -1189,14 +1189,16 @@ const styles = StyleSheet.create({
     fontSize: TRADER_TITLE_FONT_SIZE,
     lineHeight: TRADER_TITLE_FONT_SIZE + 4,
     fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
+    // 2026-12-11 真机:底色是 brand.cta(暗档纯白 / 亮档纯黑),字必须取成对的 ctaForeground。
+    // 原来取 text.primary,暗档是 #FAFAFA —— 白底白字,「操盘手专属权益」整行看不见。
+    color: tokens.brand.ctaForeground,
   } as TextStyle,
   traderBannerSubtitle: {
     marginTop: rpx(6),
     fontSize: TRADER_SUBTITLE_FONT_SIZE,
     lineHeight: TRADER_SUBTITLE_FONT_SIZE + 4,
-    color: tokens.text.secondary,
-    opacity: 0.9,
+    color: tokens.brand.ctaForeground,
+    opacity: 0.72,
   } as TextStyle,
   // ── 私董会服务弹窗(BottomPops 子内容样式) ──
   serviceCard: {

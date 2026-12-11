@@ -5,11 +5,10 @@
 import { useEffect, useMemo, useRef } from 'react'
 import {
   FlatList,
-  KeyboardAvoidingView,
-  Platform,
   StyleSheet,
   Text,
   View,
+  Platform,
 } from 'react-native'
 import { TextField } from '../../components/TextField'
 import { Play, Check } from 'lucide-react-native'
@@ -26,7 +25,7 @@ import { FONT_WEIGHTS, rnCssLight, rnRadius, rnSpacing, rnType } from '@ihui/des
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
-import { Tappable } from '@ihui/ui-native'
+import { KeyboardAware, Tappable } from '@ihui/ui-native'
 /**
  * 直播详情共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API)。
  *
@@ -127,9 +126,8 @@ export function LiveDetailScreen({
   const chatEnabled = chatStatus === 'open'
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardAware
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
     >
       <View style={styles.header}>
@@ -269,7 +267,7 @@ export function LiveDetailScreen({
           <Text style={styles.btnPrimaryText}>{t('liveDetail.chatSend')}</Text>
         </Tappable>
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardAware>
   )
 }
 

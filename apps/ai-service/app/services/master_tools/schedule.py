@@ -246,6 +246,13 @@ class MasterScheduleTool:
                         str(result.get("message") or "定时提醒没建成"),
                         retryable=False,
                     )
+                if result.get("stub"):
+                    # stub 模式(无 Redis)下 add_task 会静默返 ok 但永不触发 ——
+                    # 不能把「建了不会响」说成「建好了」。
+                    raise MasterToolError(
+                        "SCHEDULER_UNAVAILABLE",
+                        "调度器没接持久化（Redis 未配置），提醒建了也不会响；先让运维把 Redis 配好再来",
+                    )
                 return envelope(
                     data={
                         "taskId": result.get("task_id"),

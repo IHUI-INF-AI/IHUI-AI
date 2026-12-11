@@ -12,7 +12,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react'
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Image, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { appAlert } from '../components/BottomPops'
 import { CommonActions, useNavigation } from '@react-navigation/native'
@@ -97,7 +97,7 @@ import { WEB_BASE_URL } from '../lib/webview-portal-config'
 // 顶层类型导入(用于 navigation 类型推断)
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { KeyboardAware, Loading, Tappable } from '@ihui/ui-native'
 
 /**
  * mobile-rn 登录页(2026-07-30 重构:3-tab + 协议同意 + 第三方登录区 + 忘记密码 + 注册链接)
@@ -1363,9 +1363,8 @@ export function LoginScreen() {
       {/* 2FA 登录面板(对齐 web LoginFormContent 的 TwoFactorPanel):密码登录命中 twoFactorRequired 时弹出,
           收集 TOTP(6 位)或备用码(AAAA-AAAA) → verifyTwoFactorLogin 完成登录 */}
       <AppModal visible={pending2faVisible} variant="fade" onRequestClose={cancel2fa}>
-        <KeyboardAvoidingView
+        <KeyboardAware
           style={styles.agreementModalOverlay}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           {/* 外层由遮罩 Pressable 换成避让层,点遮罩取消的手势下移到这枚满屏 Pressable
               (与 BottomPops / VerifyCodeModal 同形态);不补这层,"点空白取消 2FA"会静默失效。 */}
@@ -1414,7 +1413,7 @@ export function LoginScreen() {
               </Tappable>
             </View>
           </Tappable>
-        </KeyboardAvoidingView>
+        </KeyboardAware>
       </AppModal>
       {/* 非阻塞错误提示(对齐 uniapp uni.showToast,覆盖第三方登录配置缺失/微信未安装等场景) */}
       <FloatBox visible={toastVisible} type={toastType} message={toastMessage} onHide={hideToast} />

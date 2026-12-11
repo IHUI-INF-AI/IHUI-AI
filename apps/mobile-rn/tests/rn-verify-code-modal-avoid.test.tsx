@@ -21,9 +21,11 @@ import { render } from '@testing-library/react'
 
 import { VerifyCodeModal } from '../src/components/VerifyCodeModal'
 
-vi.mock('../src/theme/active-tokens', async () => {
+vi.mock('../src/theme/active-tokens', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/theme/active-tokens')>()
   const { rnLightTokens } = await import('@ihui/design-tokens')
-  return { tokens: rnLightTokens }
+  // 只覆盖 tokens,其余导出走真实实现(新增出口不会让整文件加载失败)
+  return { ...actual, tokens: rnLightTokens }
 })
 vi.mock('../src/i18n', () => ({
   t: (key: string) => key,
@@ -39,11 +41,11 @@ const SRC = readFileSync(resolve(__dirname, '../src/components/VerifyCodeModal.t
  * 写这条夹具时实测踩过:改名造出来的"坏形态"其实没坏,假阳来自尺子而不是代码。
  */
 function avoidInsideModal(text: string): boolean {
-  const open = text.indexOf('<Modal')
-  const close = text.indexOf('</Modal>')
-  const avoid = text.search(/<KeyboardAvoidingView[\s/>]/)
-  if (open < 0 || close < 0 || avoid < 0) return false
-  return avoid > open && avoid < close
+  const open = text.search(/<(?:AppModal|Modal)\b/)
+  const close = text.search(/<\/(?:AppModal|Modal)>/)
+  const m = /<Keyboard(?:Aware|AvoidingView)[\s/>]/.exec(text)
+  if (open < 0 || close < 0 || !m) return false
+  return m.index > open && m.index < close
 }
 
 function renderModal(visible: boolean) {
