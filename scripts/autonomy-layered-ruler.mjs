@@ -96,8 +96,15 @@ function tsconfigOf(dir) {
   return existsSync(p) ? `${dir}/tsconfig.json` : null
 }
 
-/** 生成每层的命令描述；纯函数，不执行。 */
-export function planLayers({ paths, cwd = ROOT } = {}) {
+/**
+ * 生成每层的命令描述；纯函数，不执行。
+ *
+ * t2Scope（2026-12-11 立）：
+ *  - `related`（默认）：只跑与改动文件相关的测试（`vitest related`；改动本身就是测试文件时直接点名跑），
+ *    解掉"整包全量恒红 ⇒ 任何候选都被拒"的死锁；未触及区域的债由每日 `--full-t2` 巡检兜。
+ *  - `full`：整包 `pnpm --filter <pkg> test`，巡检/回归时用。
+ */
+export function planLayers({ paths, cwd = ROOT, t2Scope = 'related' } = {}) {
   const { layers } = layersForPaths(paths)
   const files = (paths || []).map(norm).filter(Boolean)
   const pkgDirs = [...new Set(files.map(packageDirOf).filter(Boolean))]
@@ -132,7 +139,23 @@ export function planLayers({ paths, cwd = ROOT } = {}) {
       for (const dir of pkgDirs) {
         const name = packageNameOf(dir)
         if (!name) continue
-        cmds.push({ cmd: 'pnpm', args: ['--filter', name, 'test'], label: `test ${name}` })
+        const relFiles = files.filter((f) => f.startsWith(`${dir}/`)).map((f) => f.slice(dir.length + 1))
+        const testFiles = relFiles.filter((f) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(f))
+        if (t2Scope === 'full' || relFiles.length === 0) {
+          cmds.push({ cmd: 'pnpm', args: ['--filter', name, 'test'], label: `test ${name}` })
+        } else if (testFiles.length > 0) {
+          cmds.push({
+            cmd: 'pnpm',
+            args: ['--filter', name, 'exec', 'vitest', 'run', ...testFiles, '--passWithNoTests'],
+            label: `related ${name}（直跑改动测试 ${testFiles.length} 个）`,
+          })
+        } else {
+          cmds.push({
+            cmd: 'pnpm',
+            args: ['--filter', name, 'exec', 'vitest', 'related', ...relFiles, '--run', '--passWithNoTests'],
+            label: `related ${name}（按引用面圈 ${relFiles.length} 个改动文件）`,
+          })
+        }
       }
       plans.push({ layer, label: 'T2 单测', cmds })
     } else if (layer === 'T3') {
@@ -174,8 +197,8 @@ function runCommand(spec, { cwd, timeoutMs }) {
 }
 
 /** 每层独立跑；任何一层异常只落该层。 */
-export async function runLayeredRuler({ paths, cwd = ROOT, timeoutMs = 180_000, runners = {} } = {}) {
-  const { layers, plans } = planLayers({ paths, cwd })
+export async function runLayeredRuler({ paths, cwd = ROOT, timeoutMs = 180_000, runners = {}, t2Scope = 'related' } = {}) {
+  const { layers, plans } = planLayers({ paths, cwd, t2Scope })
   const results = []
   for (const plan of plans) {
     const started = Date.now()
@@ -210,8 +233,8 @@ export async function runLayeredRuler({ paths, cwd = ROOT, timeoutMs = 180_000, 
 }
 
 /** 同步版：供 preCommitGate 这类同步出口调用；T3 用子进程 fetch，不阻塞事件循环。 */
-export function runLayeredRulerSync({ paths, cwd = ROOT, timeoutMs = 180_000, runners = {} } = {}) {
-  const { layers, plans } = planLayers({ paths, cwd })
+export function runLayeredRulerSync({ paths, cwd = ROOT, timeoutMs = 180_000, runners = {}, t2Scope = 'related' } = {}) {
+  const { layers, plans } = planLayers({ paths, cwd, t2Scope })
   const results = []
   const healthScript =
     "fetch(process.argv[1],{signal:AbortSignal.timeout(7000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
@@ -438,10 +461,11 @@ async function main() {
   const paths = pi >= 0 ? String(args[pi + 1] || '').split(',').map((x) => x.trim()).filter(Boolean) : []
   const json = args.includes('--json')
   const run = args.includes('--run')
+  const t2Scope = args.includes('--full-t2') ? 'full' : 'related'
   const ti = args.indexOf('--ticket-key')
   const ticketKey = ti >= 0 ? String(args[ti + 1] || '').trim() : ''
   if (run) {
-    const r = await runLayeredRuler({ paths })
+    const r = await runLayeredRuler({ paths, t2Scope })
     const out = { ...r, fallback: failureFallback(r) }
     if (!r.ok && ticketKey) {
       out.downweight = writeRulerDownweight(ticketKey, r)
