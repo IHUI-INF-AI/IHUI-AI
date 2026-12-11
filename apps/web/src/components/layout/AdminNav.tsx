@@ -8,7 +8,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { LayoutDashboard, ShieldCheck, ChevronDown, LayoutGrid } from 'lucide-react'
+import { LayoutDashboard, ShieldCheck, ChevronDown, LayoutGrid, Search } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -240,6 +240,8 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
   // 2026-12-07 收敛:未归组的 130+ 条旧扁平入口默认收起,只留一个「更多功能」。
   // 此前它们全部铺在 12 个分组上方,后台侧栏首屏就是一条看不到头的链接墙。
   const [showAllFlat, setShowAllFlat] = React.useState(false)
+  // 「更多」里仍有一百多条未归组入口:给一个就地筛选框,避免逐条滚动找功能。
+  const [flatQuery, setFlatQuery] = React.useState('')
 
   React.useEffect(() => {
     setCollapsed(loadCollapsed())
@@ -315,6 +317,20 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
     [flatItems],
   )
 
+  const labelOfItem = React.useCallback(
+    (item: AdminNavItem) =>
+      item.dynamicLabel ?? t(NAV_LABEL_KEY[item.labelKey] ?? 'nav.unknown'),
+    [t],
+  )
+  const visibleMoreFlatItems = React.useMemo(() => {
+    const q = flatQuery.trim().toLowerCase()
+    if (!q) return moreFlatItems
+    return moreFlatItems.filter(
+      (item) =>
+        labelOfItem(item).toLowerCase().includes(q) || item.href.toLowerCase().includes(q),
+    )
+  }, [moreFlatItems, flatQuery, labelOfItem])
+
   // 当前页若在收起区里,自动展开一次,避免「打开了页面但侧栏没有高亮项」。
   React.useEffect(() => {
     if (moreFlatItems.some((i) => pathname.startsWith(i.href))) setShowAllFlat(true)
@@ -336,7 +352,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
       >
         <Icon className="h-4 w-4 shrink-0" />
         <TruncatedText
-          value={item.dynamicLabel ?? t(NAV_LABEL_KEY[item.labelKey] ?? 'nav.unknown')}
+          value={labelOfItem(item)}
           className="min-w-0 flex-1 whitespace-nowrap"
         />
       </Link>
@@ -431,7 +447,23 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
               </button>
               {showAllFlat && (
                 <div id="admin-nav-more" className="ml-2 space-y-1 rounded-md bg-muted/30 p-1.5">
-                  {moreFlatItems.map((item) => renderItem(item, isActive(item.href)))}
+                  <div className="relative px-0.5 pb-1">
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <input
+                      type="search"
+                      value={flatQuery}
+                      onChange={(event) => setFlatQuery(event.target.value)}
+                      placeholder={t('common.search')}
+                      aria-label={t('common.search')}
+                      className="h-8 w-full rounded-md border border-stroke-field bg-background pl-8 pr-2 text-label outline-none focus:border-primary"
+                    />
+                  </div>
+                  {visibleMoreFlatItems.map((item) => renderItem(item, isActive(item.href)))}
+                  {visibleMoreFlatItems.length === 0 && (
+                    <p className="px-2 py-1.5 text-label text-muted-foreground">
+                      {t('common.empty')}
+                    </p>
+                  )}
                 </div>
               )}
             </div>
