@@ -241,5 +241,42 @@ describe('ADMIN_NAV 标签键完整性(2026-10-19 根治)', () => {
     expect(studentTable).toContain('/admin/edu/student/detail?id=')
     expect(teacherTable).toContain('/admin/edu/teacher/detail?id=')
   })
+
+  it('⑧ 考试工作台:考试安排进入页内标签,不再无入口', () => {
+    const workspaceSrc = readFileSync(
+      join(REPO, 'apps/web/src/components/layout/admin-workspace-tabs.tsx'),
+      'utf8',
+    )
+    const start = workspaceSrc.indexOf('export const EXAM_TABS')
+    const block = workspaceSrc.slice(start, workspaceSrc.indexOf('const WORKSPACES', start))
+    expect(block).toContain("href: '/admin/edu/exam'")
+    expect(block).toContain("href: '/admin/edu/exam/arrangements'")
+
+    const grouped = ADMIN_NAV_GROUPS.flatMap((group) => group.items).map((item) => item.href)
+    expect(grouped.filter((href) => href === '/admin/edu/exam')).toHaveLength(1)
+    expect(grouped, '考试安排应走页内标签').not.toContain('/admin/edu/exam/arrangements')
+  })
+
+  it('⑨ 教育财务工作台:发票与统计进入页内标签,不再无入口', () => {
+    const workspaceSrc = readFileSync(
+      join(REPO, 'apps/web/src/components/layout/admin-workspace-tabs.tsx'),
+      'utf8',
+    )
+    const start = workspaceSrc.indexOf('export const EDU_FINANCE_TABS')
+    const block = workspaceSrc.slice(start, workspaceSrc.indexOf('const WORKSPACES', start))
+    for (const href of [
+      '/admin/edu/finance',
+      '/admin/edu/finance/invoices',
+      '/admin/edu/finance/statistics',
+    ]) {
+      expect(block, `${href} 应挂在教育财务标签里`).toContain(`href: '${href}'`)
+    }
+
+    const grouped = ADMIN_NAV_GROUPS.flatMap((group) => group.items).map((item) => item.href)
+    expect(grouped.filter((href) => href === '/admin/edu/finance')).toHaveLength(1)
+    for (const sibling of ['/admin/edu/finance/invoices', '/admin/edu/finance/statistics']) {
+      expect(grouped, `${sibling} 应走页内标签`).not.toContain(sibling)
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
