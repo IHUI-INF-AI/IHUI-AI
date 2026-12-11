@@ -6,11 +6,19 @@
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, RefreshCw, Scale, CheckCircle2, Ban, Pencil, Eye } from 'lucide-react'
+import { Loader2, RefreshCw, Scale, CheckCircle2, Ban, Pencil, Trash2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { toast } from '@/components/common'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, Button, Badge } from '@ihui/ui-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  Button,
+  Badge,
+} from '@ihui/ui-react'
 import type { ProcurementItem, ProcurementRow, VerificationFull } from '../types'
 import { PROC_KEY, VERIFY_TYPE_KEYS } from '../constants'
 import { fmtAmount, fmtTime } from '../helpers'
