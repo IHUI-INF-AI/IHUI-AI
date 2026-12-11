@@ -4448,6 +4448,38 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         process.exitCode = 0
         return
       }
+      // 2026-12-11:首选腿"非配额"失败也换一条腿再试 —— 今日实测 19:30 真派第 15 轮:
+      // person-qwen4-max(doubao 上游限流)2 分 27 秒就判死整票并记 session-failed,
+      // 而池里 deepseek-v4-flash 十几分钟前刚 probe 通过(167.7s)。腿坏 ≠ 票坏;
+      // 不换腿就等于"哪条腿评分高,哪条腿决定成功率"。只补 1 条,不拿票面时间做赌注。
+      if (!quota && !dryRun && res.action === 'session-failed' && res.exitCode === 1) {
+        const [altLeg] = poolFallbackModels({ ...gates, sessionModel: usedModel }, { limit: 1 })
+        if (altLeg && altLeg !== usedModel) {
+          console.error(`⏳ 首选腿 ${usedModel} 派发失败(${res.action})⇒ 换 ${altLeg} 再试一次`)
+          res = dispatchSession(gates, ticket, false, altLeg, sessionToken)
+          quota = isProviderQuotaFailure(res)
+          record({
+            mode: 'dispatch',
+            action: quota ? 'provider-limited' : res.action,
+            model: altLeg,
+            ticketKey: key,
+            ticketLine: ticket.text.slice(0, 200),
+            exitCode: res.exitCode ?? null,
+            stopReason: res.stopReason ?? null,
+            durationMs: res.durationMs ?? null,
+            tokens: res.tokens ?? null,
+            tokensMeasured: res.tokensMeasured === true,
+            costUsd: res.costUsd ?? null,
+            transcript: res.transcript ?? null,
+            writeOk: res.writeOk ?? null,
+            writeTried: res.writeTried ?? null,
+            runtimeNormalized: res.runtimeNormalized ?? null,
+            failureKind: res.failureKind ?? null,
+            providerError: res.providerError ?? null,
+            why: `首选腿 ${usedModel} 失败后换腿:${res.why ?? ''}`,
+          })
+        }
+      }
       // O6502 记账腿:只有真派(非 dry-run)且拿到墙钟才进账;记不进去就如实告警,不冒充"额度还够"。
       // 第 3 期④:量到 token 就一并记账(单会话闸 + 24 小时闸的取数口);量不到只记墙钟并留响声。
       // 分桶改判(2026-11-05 立,现读实测):近 24h 24 次记账里 21 次是 `session-failed` ——
