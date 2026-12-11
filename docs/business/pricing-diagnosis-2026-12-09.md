@@ -96,7 +96,15 @@
 
 > 本节记录拍板与落地现状，**取代第 1/4/6 节的旧口径**；原诊断段落保留作为决策依据。
 
-### 7.1 最终档位（生产 `vip_levels` 现值，可逆：只改 status / sort_order / benefits）
+### 7.1 目标档位（2026-12-10 拍板口径；2026-12-11 实测生产**尚未生效**）
+
+> **口径更正（2026-12-11 实测）**：生产 `GET https://api.aizhs.top/api/vip/levels` 仍返回 **7 档**，
+> 创始会员 3 年（¥1,980）、操盘手年付（¥3,980）、专业月付（¥199）三档 `status` 仍为 1、下单接口也放行 ——
+> 「已下架」只写在文档和 catalog 里，生产 DB 从未执行。三档互相踩踏的口径见下方「下架口径」，问题真实存在。
+>
+> 代码侧兜底已落地（提交 `9b063ef2a`）：`apps/api/src/routes/vip.ts` 新增 `isRetiredCatalogOffer()`，
+> `/vip/levels` 过滤、`/vip/purchase` 与 `/vip/order` 拒绝 catalog 标 retired 的档位；
+> 本地实测接口已从 7 档收敛为 **4 档**（月付 69 / 年付 699 / 专业年付 1699 / 体验月 19.9）。生产待部署生效。
 
 | 状态 | 档位 | 价格 | 周期 | 入口 |
 |---|---|---|---|---|
@@ -136,7 +144,16 @@
 - **对比条不渲染**：真因排查中，页面取值改为 catalog 单源（`creator_monthly.limits.dailyPoints`），并加临时诊断日志定位；数值不再依赖运行时接口字段。
 - **`/vip/trader` 死胡同**：操盘手档下架后该页空态改为「方案已并入企业版」并引导到 `/vip/enterprise`。
 
-### 7.5 仍未做（如实记录）
+### 7.5 售卖页故障与修复（2026-12-11）
+
+- **现象**：生产 `https://www.aizhs.top/vip` 价格区永久「加载中」，`a[href*="/vip/details"]` 数量为 0；页面内直接 fetch `/api/vip/levels` 却 200 且有 7 档 —— 接口正常，页面自己不渲染。
+- **真因**：`apps/web/app/(main)/vip/PageClient.tsx` 重写取数逻辑时用了 `React.useState / React.useEffect / React.useCallback / React.useMemo`，但文件只有 `import { useEffect } from 'react'`，没有 React 命名空间导入。SSR 直接抛 `ReferenceError: React is not defined`，整页水合失败，浏览器停在服务端骨架的「加载中」。
+- **修复**：补 `import * as React from 'react'`，并把裸 `useEffect` 统一成 `React.useEffect`（提交 `81eee4e9f`）。
+- **同时加固**：价格卡首屏不再等接口 —— SSR 与首次水合直接用 catalog（货架单源）出价，接口返回后用 DB 档位覆盖；接口失败或 15 秒未返回才显示降级提示条（提交 `2ccc26c25`）。
+- **本地实测**：`http://127.0.0.1:8801/vip` SSR HTML 已含「创作者版」「¥69」「¥699」「levelId=」「立即订阅」；本地 `/api/vip/levels` 返回 4 档。
+- **生产待办**：部署循环未拉取新代码（`/api/health` uptime 仍为约 9 小时未重启），生产 Web 仍在跑 Next.js 开发模式（chunk 为 `development`）。两项均需服务器访问权。
+
+### 7.6 仍未做（如实记录）
 
 - 真实付款端到端（扫码→扣款→回调→开通→点数到账）需李总本人扫码验证，agent 不代付；0.01 元测试档保留为验收通道。
 - 自动续费（免密代扣）需商户签约资质，当前只有「到期前 7 天提醒 + 85 折续费」。
