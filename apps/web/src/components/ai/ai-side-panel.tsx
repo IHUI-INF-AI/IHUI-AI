@@ -23,6 +23,18 @@ import { inferVendor } from '@/components/ai/vendor-infer'
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
 import type { ChatAttachmentInput } from '@ihui/types'
 import {
+  isTransientTemplateError,
+  BrandIconDeferred,
+  getDefaultFloatAnchor,
+  getFloatAnchor,
+  getDefaultFabPosition,
+  PanelRightRounded,
+  EnvInfoRounded,
+  isPublicDocsRoute,
+  findPanelScrollContainer,
+  GUEST_DOCS_FLOAT_STYLE,
+} from './ai-side-panel.helpers'
+import {
   Maximize2,
   Minimize2,
   Minus,
@@ -263,46 +275,6 @@ const AI_FLOAT_MAX_STORAGE_KEY = 'ihui-ai-panel-float-max'
 /** 吸附边记忆键(2026-12-10):只记"贴哪条边",换窗口宽度后仍贴着同一条边 */
 const AI_FLOAT_EDGE_STORAGE_KEY = 'ihui-ai-panel-float-edge'
 
-/**
- * 按模板开监看时的瞬时失败:浏览器内核刚崩/连接被掐/网关超时,重连一次通常能过。
- * 这里只判"可以原地重建再试"的几类,校验错(参数不合法)不重试。
- */
-function isTransientTemplateError(error?: string, status?: number): boolean {
-  if (status === 502 || status === 503 || status === 504) return true
-  const text = (error || '').toLowerCase()
-  return (
-    text.includes('target closed') ||
-    text.includes('browser closed') ||
-    text.includes('playwright') ||
-    text.includes('net::') ||
-    text.includes('err_') ||
-    text.includes('超时') ||
-    text.includes('连接中断') ||
-    text.includes('服务内部错误')
-  )
-}
-
-/** 品牌图标的延迟渲染包装:占位与真实图标同尺寸,加载完成时不跳动 */
-function BrandIconDeferred({ size = 16, className, vendor, fallbackIcon }: BrandIconProps) {
-  return (
-    <React.Suspense
-      fallback={
-        <span
-          aria-hidden
-          className={cn('inline-block shrink-0 rounded bg-muted', className)}
-          style={{ width: size, height: size }}
-        />
-      }
-    >
-      <BrandIconLazy
-        size={size}
-        className={className}
-        vendor={vendor}
-        fallbackIcon={fallbackIcon}
-      />
-    </React.Suspense>
-  )
-}
 
 /** 全局 AI docked 侧边面板(对齐旧架构 .ai-side-panel 设计)。
  * - 默认 display:none,由 useAiPanelStore.open 控制
