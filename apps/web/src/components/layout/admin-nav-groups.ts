@@ -632,7 +632,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/edu/course',
         labelKey: 'dashboard',
         icon: GraduationCap,
-        dynamicLabel: '课程审核',
+        dynamicLabel: '课程管理',
       },
       {
         href: '/admin/edu/exam',
