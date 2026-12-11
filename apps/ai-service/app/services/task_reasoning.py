@@ -57,6 +57,29 @@ def _args_key(args: Any) -> str:
         return repr(args)
 
 
+def _clip_arguments(value: Any, limit: int = 2000) -> dict[str, Any]:
+    """把步骤参数裁成可落 checkpoint 的小对象（只保 JSON 可表达的形态）。
+
+    断点续跑不能只有参数指纹：重启后模型需要知道失败步骤当时到底传了什么，
+    才能“改参数重试”而不是重新猜。这里不存业务大字段，超过 limit 的只留
+    截断标记；非 JSON 值一律丢弃，避免 checkpoint 反序列化失败。
+    """
+    if not isinstance(value, (dict, list)):
+        return {}
+    try:
+        encoded = json.dumps(value, ensure_ascii=False, default=str)
+    except Exception:  # noqa: BLE001 - 不可序列化的参数不落快照
+        return {}
+    if len(encoded) <= limit:
+        try:
+            decoded = json.loads(encoded)
+            return decoded if isinstance(decoded, dict) else {"value": decoded}
+        except (TypeError, ValueError):
+            return {}
+    return {"_truncated": encoded[:limit], "_reason": "arguments 超过 2000 字符"}
+
+
+
 #: 步骤回执引用：``{{steps.<id>.result.<path>}}``（也支持 error/errorCode/ok）。
 #: 只读回执字段，不执行任何表达式；路径按 dict key / list 下标逐段取。
 _PLAN_REF_RE = re.compile(
@@ -193,6 +216,7 @@ class PlanStepState:
     step_id: str
     tool: str
     args_key: str = ""
+    arguments: dict[str, Any] = field(default_factory=dict)
     depends_on: tuple[str, ...] = ()
     status: str = _PENDING
     attempts: int = 0
@@ -203,6 +227,8 @@ class PlanStepState:
             "index": self.index,
             "id": self.step_id,
             "tool": self.tool,
+            "args_key": self.args_key,
+            "arguments": self.arguments,
             "depends_on": list(self.depends_on),
             "status": self.status,
             "attempts": self.attempts,
@@ -217,6 +243,8 @@ class PlanIssue:
     tool: str
     detail: str
     attempts: int = 0
+    arguments: dict[str, Any] = field(default_factory=dict)
+
 
 
 @dataclass
@@ -269,6 +297,7 @@ class PlanLedger:
                     step_id=step_id,
                     tool=tool,
                     args_key=_args_key(raw.get("arguments") or {}),
+                    arguments=_clip_arguments(raw.get("arguments") or {}),
                     depends_on=deps,
                 )
             )
@@ -369,6 +398,7 @@ class PlanLedger:
                         step.tool,
                         step.error or "依赖失败被跳过",
                         step.attempts,
+                        step.arguments,
                     )
                 )
             elif step.status == _FAILED:
@@ -379,6 +409,7 @@ class PlanLedger:
                         step.tool,
                         step.error or "执行失败",
                         step.attempts,
+                        step.arguments,
                     )
                 )
             else:
@@ -389,6 +420,7 @@ class PlanLedger:
                         step.tool,
                         "尚未执行或未拿到成功回执",
                         step.attempts,
+                        step.arguments,
                     )
                 )
         return issues
@@ -421,6 +453,7 @@ class PlanLedger:
                     "id": step.step_id,
                     "tool": step.tool,
                     "args_key": step.args_key,
+                    "arguments": step.arguments,
                     "depends_on": list(step.depends_on),
                     "status": step.status,
                     "attempts": step.attempts,
@@ -461,6 +494,7 @@ class PlanLedger:
                     step_id=step_id,
                     tool=tool,
                     args_key=str(item.get("args_key") or ""),
+                    arguments=_clip_arguments(item.get("arguments") or {}),
                     depends_on=deps,
                     status=status,
                     attempts=_safe_non_negative_int(item.get("attempts")),
@@ -558,13 +592,18 @@ def build_plan_nudge(
     ]
     for issue in issues[:max_items]:
         detail = f"：{issue.detail}" if issue.detail else ""
+        try:
+            arg_text = json.dumps(issue.arguments, ensure_ascii=False, default=str)
+        except Exception:  # noqa: BLE001 - 提示层不能因参数坏掉整条
+            arg_text = ""
+        arg_note = f"；参数 {arg_text[:240]}" if arg_text and arg_text != "{}" else ""
         retry_note = (
             f"；已重试 {issue.attempts} 次，禁止原样重试"
             if issue.attempts >= retry_limit
             else ""
         )
         lines.append(
-            f"- {issue.step_id} · {issue.tool}（{issue.kind}）{detail}{retry_note}"
+            f"- {issue.step_id} · {issue.tool}（{issue.kind}）{detail}{arg_note}{retry_note}"
         )
     if len(issues) > max_items:
         lines.append(f"- 其余 {len(issues) - max_items} 步同类")
