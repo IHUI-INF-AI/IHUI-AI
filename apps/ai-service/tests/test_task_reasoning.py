@@ -118,6 +118,7 @@ def test_nudge_lists_gaps_and_exit() -> None:
     assert "计划未收口" in text
     assert "list · list_files" in text
     assert "权限不足" in text
+    assert "参数" in text and '"path"' in text
     assert "不要把未执行写成已完成" in text
 
 
@@ -137,6 +138,7 @@ def test_ledger_roundtrip_preserves_failure_state() -> None:
     assert restored.steps[0].status == "failed"
     assert restored.steps[0].attempts == 1
     assert restored.steps[0].error == "权限不足"
+    assert restored.steps[0].arguments == {"path": "."}
     assert restored.steps[1].status == "succeeded"
     assert restored.steps[2].depends_on == ("read",)
     assert [issue.step_id for issue in restored.audit()] == ["list", "sum"]
