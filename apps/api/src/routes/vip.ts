@@ -30,6 +30,7 @@ import {
 } from '../db/payment-queries.js'
 import {
   ACTIVE_MONETIZATION_PRODUCTS,
+  MONETIZATION_PRODUCTS,
   resolveRenewalReminder,
   resolveFunnelStage,
   applyDiscountCents,
@@ -43,11 +44,7 @@ import {
   listReferralCommissions,
   summarizeReferralCommissions,
 } from '../db/referral-queries.js'
-import {
-  getFunnelDaily,
-  getFunnelSummary,
-  recordFunnelEvent,
-} from '../db/funnel-queries.js'
+import { getFunnelDaily, getFunnelSummary, recordFunnelEvent } from '../db/funnel-queries.js'
 import {
   createEnterpriseLead,
   listEnterpriseLeads,
@@ -299,21 +296,40 @@ const listUsersQuery = z.object({
   userId: z.string().optional(),
 })
 
+/**
+ * catalog 中已明确下架的档位（按价格 + 周期识别）。
+ * 生产 vip_levels 可能存在未同步下架的残留行（status=1），若不拦住，售卖页会把它
+ * 当在售档展示、下单接口也能成交 —— 2026-12-11 实测创始会员 3 年 / 操盘手年付 /
+ * 专业版月付三档即为此种残留。判据只认 catalog（货架单源），价格与周期同时相等才判下架。
+ */
+function isRetiredCatalogOffer(level: { price: number; durationDays: number }): boolean {
+  return MONETIZATION_PRODUCTS.some(
+    (product) =>
+      product.status === 'retired' &&
+      product.priceCents === level.price &&
+      product.durationDays === level.durationDays,
+  )
+}
+
 export const vipRoutes: FastifyPluginAsync = async (server) => {
   // 公开：VIP 等级列表
   server.get('/vip/levels', async (_request, reply) => {
     const levels = await listVipLevels(true)
-    const items = levels.map((level) => {
-      const match = ACTIVE_MONETIZATION_PRODUCTS.find(
-        (product) =>
-          product.priceCents === level.price && product.durationDays === level.durationDays,
-      )
-      return {
-        ...level,
-        firstPurchaseDiscountBps: match?.firstPurchaseDiscountBps,
-        renewalDiscountBps: match?.renewalDiscountBps,
-      }
-    })
+    // 货架单源兜底：catalog 已标 retired 的档位即使 DB 残留 status=1 也不再对外露出，
+    // 否则售卖页会同时出现互相踩踏的价格锚点（月付 ¥199 vs 年付月均 ¥141.58 等）。
+    const items = levels
+      .filter((level) => !isRetiredCatalogOffer(level))
+      .map((level) => {
+        const match = ACTIVE_MONETIZATION_PRODUCTS.find(
+          (product) =>
+            product.priceCents === level.price && product.durationDays === level.durationDays,
+        )
+        return {
+          ...level,
+          firstPurchaseDiscountBps: match?.firstPurchaseDiscountBps,
+          renewalDiscountBps: match?.renewalDiscountBps,
+        }
+      })
     return reply.send(success({ items }))
   })
 
@@ -373,7 +389,8 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     await authenticate(request)
     const { vipLevelId, paymentMethod } = purchaseBody.parse(request.body)
     const level = await findVipLevel(vipLevelId)
-    if (!level || level.status !== 1) return reply.status(404).send(error(404, 'VIP 等级不存在'))
+    if (!level || level.status !== 1 || isRetiredCatalogOffer(level))
+      return reply.status(404).send(error(404, 'VIP 等级不存在'))
     // 创建订单
     let order: Awaited<ReturnType<typeof placeSeatGuardedVipOrder>>
     try {
@@ -464,7 +481,7 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     }
     const { vipLevelId, paymentMethod, quantity, openId, referralCode } = parsed.data
     const level = await findVipLevel(vipLevelId)
-    if (!level || level.status !== 1) {
+    if (!level || level.status !== 1 || isRetiredCatalogOffer(level)) {
       return reply.status(404).send(error(404, 'VIP 等级不存在'))
     }
     const history = await listUserVips(1, 100, request.userId!)
@@ -903,9 +920,12 @@ export const adminVipRoutes: FastifyPluginAsync = async (server) => {
 
   server.put('/vip/enterprise/leads/:id/status', async (request, reply) => {
     const { id } = idParam.parse(request.params)
-    const status = z.coerce.number().int().min(0).max(3).parse(
-      (request.body as { status?: unknown } | null)?.status,
-    )
+    const status = z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(3)
+      .parse((request.body as { status?: unknown } | null)?.status)
     const updated = await updateEnterpriseLeadStatus(id, status)
     return reply.send(success({ updated }))
   })
@@ -933,6 +953,5 @@ export const adminVipRoutes: FastifyPluginAsync = async (server) => {
     const points = await getFunnelDaily({ stage: resolved, from, to })
     return reply.send(success({ stage: resolved, points }))
   })
-
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
