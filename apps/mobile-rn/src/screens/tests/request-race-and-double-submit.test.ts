@@ -55,10 +55,21 @@ describe('XUI-070 重复提交与卸载后回调', () => {
     expect(PURCHASE).toContain('subscribingRef.current = false')
   })
 
-  it('AiWorldScreen 搜索结果按序号判新旧', () => {
-    expect(AIWORLD).toContain('const filterSeqRef = useRef(0)')
-    expect(AIWORLD).toContain('const seq = (filterSeqRef.current += 1)')
-    expect(AIWORLD).toContain('if (seq !== filterSeqRef.current) return')
+  it('AiWorldScreen 搜索结果按序号判新旧(守卫已下沉到 usePaginatedList)', () => {
+    // 2026-12-11 R23:本屏原来手写 filterSeqRef 做过期响应丢弃,现已收编到
+    // @ihui/shared/hooks/use-paginated-list。断言从"本文件出现那三行"改成
+    // "本屏确实用上那个带守卫的出口,且出口本体仍带守卫" —— 锁的是防护本身,不是实现细节。
+    const HOOK = readFileSync(
+      join(__dirname, '../../../../../packages/shared/src/hooks/use-paginated-list.ts'),
+      'utf8',
+    )
+    expect(AIWORLD).toContain("from '@ihui/shared/hooks/use-paginated-list'")
+    expect(AIWORLD).toContain('usePaginatedList<AiWorldEntryDto>')
+    // 搜索词必须先落到防抖后的 appliedSearch 再进 fetcher 身份,否则每敲一个字都打一次请求
+    expect(AIWORLD).toContain('setAppliedSearch(search.trim())')
+    expect(HOOK).toContain('const requestSeqRef = useRef(0)')
+    expect(HOOK).toContain('const seq = ++requestSeqRef.current')
+    expect(count(HOOK, /if \(seq !== requestSeqRef\.current\) return/g)).toBe(2)
   })
 
   it('AigcPublishScreen 选图用 ref 上锁,进度与收尾受 mountedRef 保护', () => {

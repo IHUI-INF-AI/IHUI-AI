@@ -3,7 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useTheme } from '../context/ThemeContext'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { usePaginatedList } from '../hooks'
 import Video from 'react-native-video'
 import { getAigcTasks, type AigcTask } from '@ihui/api-client'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
@@ -21,7 +22,6 @@ import {
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useHostPorts } from '../host/use-host-ports'
-import { log } from '@ihui/ui-native'
 
 type Nav = NativeStackNavigationProp<RootStackParamList>
 
@@ -120,87 +120,43 @@ export default function AigcListScreen() {
   const { t } = useI18n()
   const navigation = useNavigation<Nav>()
   const [category, setCategory] = useState<AigcCategoryOption['key']>('all')
-  const [items, setItems] = useState<AigcListItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [refreshing, setRefreshing] = useState(false)
-  const [page, setPage] = useState(1)
-  const [hasMore, setHasMore] = useState(true)
-  const [loadingMore, setLoadingMore] = useState(false)
 
-  /** 当前分类对应的 fileType(供 load / loadMore 查询 API);'all' 为 undefined */
-  const fileTypeRef = useRef<AigcFileType | undefined>(fileTypeForCategory('all'))
-
-  const load = useCallback(async () => {
-    setError('')
-    try {
-      const res = await getAigcTasks({
-        page: 1,
-        pageSize: PAGE_SIZE,
-        ...(fileTypeRef.current !== undefined ? { fileType: fileTypeRef.current } : {}),
-      })
-      if (res.success) {
-        setItems(res.data.list.map((task) => toAigcWork(task, t)))
-        setPage(1)
-        setHasMore(res.data.list.length >= PAGE_SIZE)
-      } else {
-        setError(res.error || t('chat.notes.loadFailShort'))
+  /**
+   * 取数器:分类与语言身份进依赖 —— 换分类/换语言时 hook 自己重取首屏(替换语义),
+   * 不再手工 `setItems([]) + setPage(1) + setHasMore(true) + setLoading(true)` 四连。
+   * 后端只回 list 不回 total ⇒ 回数组形态,由 hook 按"本页是否取满"判到底。
+   * 异常在 fetcher 内兜住(原实现会把 `toUserFriendlyMessage` 的友好文案丢掉)。
+   */
+  const fetcher = useCallback(
+    async (q: { page: number; pageSize: number }) => {
+      const fileType = fileTypeForCategory(category)
+      try {
+        const res = await getAigcTasks({
+          page: q.page,
+          pageSize: q.pageSize,
+          ...(fileType !== undefined ? { fileType } : {}),
+        })
+        if (!res.success) {
+          return { success: false as const, error: res.error || t('chat.notes.loadFailShort') }
+        }
+        return { success: true as const, data: res.data.list.map((task) => toAigcWork(task, t)) }
+      } catch (e: unknown) {
+        const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+        return {
+          success: false as const,
+          error: detail.trim() ? toUserFriendlyMessage(e) : t('chat.notes.loadFailShort'),
+        }
       }
-    } catch (e: unknown) {
-      const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
-      setError(detail.trim() ? toUserFriendlyMessage(e) : t('chat.notes.loadFailShort'))
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-    }
-  }, [t])
-
-  /** 上拉加载下一页(对齐 Uniapp scrolltolower + pushData) */
-  const loadMore = useCallback(async () => {
-    if (loadingMore || !hasMore) return
-    setLoadingMore(true)
-    try {
-      const nextPage = page + 1
-      const res = await getAigcTasks({
-        page: nextPage,
-        pageSize: PAGE_SIZE,
-        ...(fileTypeRef.current !== undefined ? { fileType: fileTypeRef.current } : {}),
-      })
-      if (res.success) {
-        const nextItems = res.data.list.map((task) => toAigcWork(task, t))
-        if (nextItems.length < PAGE_SIZE) setHasMore(false)
-        setItems((prev) => [...prev, ...nextItems])
-        setPage(nextPage)
-      }
-    } catch (e) {
-      log.error('loadMore error', e)
-    } finally {
-      setLoadingMore(false)
-    }
-  }, [loadingMore, hasMore, page, t])
-
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  const onRefresh = () => {
-    setRefreshing(true)
-    void load()
-  }
-
-  /** 分类切换:清空列表 + 重置分页 + 以新 fileType 重新请求 API(对齐 Uniapp onCategoryChange → resetData + fetchData) */
-  const handleSelectCategory = useCallback(
-    (key: AigcCategoryOption['key']) => {
-      setCategory(key)
-      fileTypeRef.current = fileTypeForCategory(key)
-      setItems([])
-      setPage(1)
-      setHasMore(true)
-      setLoading(true)
-      void load()
     },
-    [load],
+    [category, t],
   )
+
+  const list = usePaginatedList<AigcListItem>(fetcher, PAGE_SIZE, { dedupeBy: (item) => item.id })
+
+  /** 分类切换:只换 state,fetcher 换身份即自动重取(在飞的旧请求由 hook 的 requestSeq 丢弃) */
+  const handleSelectCategory = useCallback((key: AigcCategoryOption['key']) => {
+    setCategory(key)
+  }, [])
 
   const openWork = (work: AigcListItem) => {
     navigation.navigate('AigcCover', { id: work.id, title: work.title })
@@ -240,25 +196,25 @@ export default function AigcListScreen() {
   /** 共享屏 props:轮播能力以可选端口注入(共享屏缺省不渲染),端内不再自绘一份 */
   const sharedListProps: AigcListScreenProps = {
     t,
-    items,
+    items: list.items,
     categories: CATEGORIES.map((c) => ({ ...c, label: t(c.label) })),
     category,
-    loading,
-    refreshing,
-    error,
+    loading: list.loading,
+    refreshing: list.refreshing,
+    error: list.error,
     onSelectCategory: handleSelectCategory,
-    onRefresh,
+    onRefresh: list.refresh,
     onPressItem: openWork,
     onPublish: goPublish,
     onBack: () => navigation.goBack(),
-    onLoadMore: loadMore,
+    onLoadMore: list.loadMore,
     colorScheme: resolvedTheme,
     onToast,
     audio,
     playingAudioId,
     onToggleAudio: toggleAudio,
     video: { playingId: playingVideoId, onToggle: toggleVideo, Renderer: InlineVideo },
-    carousel: { items: items.slice(0, 5), onPress: openWork },
+    carousel: { items: list.items.slice(0, 5), onPress: openWork },
   }
 
   return <SharedAigcListScreen {...sharedListProps} />

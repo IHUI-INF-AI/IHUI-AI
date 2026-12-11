@@ -19,6 +19,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Search, X } from 'lucide-react-native'
 import { fetchApi, fetchChatModels, type LlmModel } from '@ihui/api-client'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { publicModelLabel } from '@ihui/shared/model-vendor'
 import { StudyIndexScreen as SharedStudyIndexScreen } from '@ihui/rn-app'
@@ -56,13 +57,6 @@ export function StudyIndexScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
-  const [items, setItems] = useState<StudyVideoItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [error, setError] = useState('')
-  const [page, setPage] = useState(1)
-  const [total, setTotal] = useState(0)
   const [search, setSearch] = useState('')
   const [searchInput, setSearchInput] = useState('')
   const [showSearch, setShowSearch] = useState(false)
@@ -70,39 +64,38 @@ export function StudyIndexScreen() {
   const [activeCategory, setActiveCategory] = useState('all')
   const [models, setModels] = useState<LlmModel[]>([])
 
-  const load = useCallback(
-    async (opts: { reset?: boolean; nextPage?: number } = {}) => {
-      const reset = opts.reset ?? false
-      const targetPage = opts.nextPage ?? 1
-      if (reset) {
-        setLoading(true)
-        setError('')
-      }
+  /**
+   * 取数器:搜索词与赛道分类进依赖 —— 换词/换分类时 hook 自动重取首屏(替换语义)。
+   * 后端回 `{list, total}` ⇒ 交 PageData 形态,到底判据走 total 分支。
+   */
+  const fetcher = useCallback(
+    async (q: { page: number; pageSize: number }) => {
       try {
         const res = await fetchApi<StudyVideoResponse>(API_PATH, {
           params: {
-            page: targetPage,
-            pageSize: PAGE_SIZE,
+            page: q.page,
+            pageSize: q.pageSize,
             search: search.trim() || undefined,
             category: activeCategory !== 'all' ? activeCategory : undefined,
           },
         })
         if (!res.success) throw apiFailureToError(res)
-        const list = res.data.list ?? []
-        setItems((prev) => (reset ? list : [...prev, ...list]))
-        setTotal(res.data.total ?? 0)
-        setPage(targetPage)
+        return {
+          success: true as const,
+          data: { list: res.data.list ?? [], total: res.data.total ?? 0 },
+        }
       } catch (e: unknown) {
         const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
-        setError(detail.trim() ? toUserFriendlyMessage(e) : '加载失败,请下拉刷新重试')
-      } finally {
-        setLoading(false)
-        setRefreshing(false)
-        setLoadingMore(false)
+        return {
+          success: false as const,
+          error: detail.trim() ? toUserFriendlyMessage(e) : '加载失败,请下拉刷新重试',
+        }
       }
     },
-    [search, activeCategory],
+    [activeCategory, search],
   )
+
+  const list = usePaginatedList<StudyVideoItem>(fetcher, PAGE_SIZE, { dedupeBy: (item) => item.id })
 
   // 模型列表加载(对齐 Uniapp getAgentApiList,复用 fetchModels)
   useEffect(() => {
@@ -118,22 +111,6 @@ export function StudyIndexScreen() {
       cancelled = true
     }
   }, [])
-
-  useEffect(() => {
-    void load({ reset: true })
-  }, [load])
-
-  const onRefresh = useCallback(() => {
-    setRefreshing(true)
-    void load({ reset: true })
-  }, [load])
-
-  const onEndReached = useCallback(() => {
-    if (loadingMore || loading || refreshing) return
-    if (items.length >= total) return
-    setLoadingMore(true)
-    void load({ reset: false, nextPage: page + 1 })
-  }, [items.length, loading, loadingMore, load, page, refreshing, total])
 
   const onSubmitSearch = useCallback(() => {
     setSearch(searchInput)
@@ -156,7 +133,7 @@ export function StudyIndexScreen() {
     description: '',
     isFree: !m.input_price,
   }))
-  const previewItems = items.slice(0, 3)
+  const previewItems = list.items.slice(0, 3)
 
   return (
     <View style={styles.container}>
@@ -188,21 +165,21 @@ export function StudyIndexScreen() {
             autoSendPrompt: '学习视频列表是空的，帮我推荐适合我的学习视频或者告诉我怎么上传视频。',
           })
         }
-        items={items}
-        refreshing={refreshing}
-        loadingMore={loadingMore}
-        error={error}
-        total={total}
+        items={list.items}
+        refreshing={list.refreshing}
+        loadingMore={list.loadingMore}
+        error={list.error}
+        total={list.total}
         searchInput={searchInput}
         showSearch={showSearch}
         pageType={pageType}
         activeCategory={activeCategory}
         previewModels={previewModels}
         previewItems={previewItems}
-        initialLoading={loading && items.length === 0 && !refreshing}
+        initialLoading={list.loading && list.items.length === 0 && !list.refreshing}
         trackCategories={TRACK_CATEGORIES}
-        onRefresh={onRefresh}
-        onEndReached={onEndReached}
+        onRefresh={list.refresh}
+        onEndReached={list.loadMore}
         onSubmitSearch={onSubmitSearch}
         onSearchInputChange={setSearchInput}
         onCategoryChange={setActiveCategory}

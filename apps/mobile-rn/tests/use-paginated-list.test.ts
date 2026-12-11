@@ -447,5 +447,38 @@ describe('usePaginatedList 分页 hook', () => {
     expect(result.current.error).toBe('boom')
     expect(result.current.items).toHaveLength(0)
   })
+
+  // 跨源合并分页(如「消耗流水 + 充值记录」并成一张时间线):任一源还有下一页就要继续取,
+  // 而合并后的 items 条数与任一源的 total 都对不上 ⇒ 默认两分支都判不出来,必须能覆盖。
+  it('options.hasMore 覆盖默认到底判定', async () => {
+    const fetcher = vi.fn(async () => ({ success: true as const, data: { list: [], total: 999 } }))
+    const { result } = renderHook(() =>
+      usePaginatedList<Item>(fetcher, 20, { hasMore: () => true }),
+    )
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    // 默认分支会因 items(0) < total(999) 也判 true,这里用反向值钉住"覆盖真的生效"
+    expect(result.current.hasMore).toBe(true)
+  })
+
+  it('options.hasMore 返回 false 时即使默认分支为真也不再取', async () => {
+    const fetcher = vi.fn(async () => ({
+      success: true as const,
+      data: {
+        list: Array.from({ length: 20 }, (_, i) => ({ id: String(i), name: `N${i}` })),
+        total: 999,
+      },
+    }))
+    const { result } = renderHook(() =>
+      usePaginatedList<Item>(fetcher, 20, { hasMore: () => false }),
+    )
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.hasMore).toBe(false)
+    act(() => {
+      result.current.loadMore()
+    })
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

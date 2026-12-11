@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -16,6 +16,7 @@ import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -52,41 +53,33 @@ export default function MyPapersScreen() {
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<Nav>()
 
-  const [rows, setRows] = useState<PaperRow[]>([])
-  const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
-  const [loading, setLoading] = useState(true)
-  const [failed, setFailed] = useState(false)
-
   const [creating, setCreating] = useState(false)
   const [title, setTitle] = useState('')
   const [url, setUrl] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const load = useCallback(async (target: number, append: boolean) => {
-    setLoading(true)
-    setFailed(false)
-    try {
-      const res = await fetchApi<{ list: PaperRow[]; total: number }>(
-        `/api/edu/my-papers?page=${target}&pageSize=${PAGE_SIZE}`,
-      )
-      if (!res.success || !res.data) {
-        setFailed(true)
-        return
+  /** 后端回 `{list, total}` ⇒ PageData 形态,到底判据走 total 分支;语言进依赖(错误文案要本地化) */
+  const fetcher = useCallback(
+    async (q: { page: number; pageSize: number }) => {
+      try {
+        const res = await fetchApi<{ list: PaperRow[]; total: number }>(
+          `/api/edu/my-papers?page=${q.page}&pageSize=${q.pageSize}`,
+        )
+        if (!res.success || !res.data) {
+          return { success: false as const, error: t('myPapers.loadFailed') }
+        }
+        return {
+          success: true as const,
+          data: { list: res.data.list, total: res.data.total ?? 0 },
+        }
+      } catch {
+        return { success: false as const, error: t('myPapers.loadFailed') }
       }
-      setRows((prev) => (append ? [...prev, ...res.data.list] : res.data.list))
-      setTotal(res.data.total ?? 0)
-      setPage(target)
-    } catch {
-      setFailed(true)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+    },
+    [t],
+  )
 
-  useEffect(() => {
-    void load(1, false)
-  }, [load])
+  const list = usePaginatedList<PaperRow>(fetcher, PAGE_SIZE, { dedupeBy: (item) => item.id })
 
   const fmt = (iso: string): string => {
     const d = new Date(iso)
@@ -115,7 +108,7 @@ export default function MyPapersScreen() {
       setTitle('')
       setUrl('')
       setCreating(false)
-      void load(1, false)
+      list.refresh()
     } catch {
       appAlert(t('common.error'), t('myPapers.createFailed'))
     } finally {
@@ -133,7 +126,7 @@ export default function MyPapersScreen() {
           void (async () => {
             const res = await fetchApi(`/api/edu/papers/${row.id}`, { method: 'DELETE' })
             if (!res.success) appAlert(t('common.error'), res.error || t('myPapers.deleteFailed'))
-            else void load(1, false)
+            else list.refresh()
           })()
         },
       },
@@ -141,7 +134,6 @@ export default function MyPapersScreen() {
   }
 
   const styles = makeStyles()
-  const hasMore = rows.length < total
 
   return (
     <View style={styles.container}>
@@ -195,28 +187,23 @@ export default function MyPapersScreen() {
         </ScrollView>
       ) : null}
 
-      {loading && rows.length === 0 ? (
+      {list.loading && list.items.length === 0 ? (
         <Text style={styles.centerText}>{t('common.loading')}</Text>
-      ) : failed && rows.length === 0 ? (
+      ) : list.error && list.items.length === 0 ? (
         <View style={styles.center}>
           <Text style={styles.errorText}>{t('myPapers.loadFailed')}</Text>
-          <Tappable
-            onPress={() => void load(1, false)}
-            style={styles.retry}
-          >
+          <Tappable onPress={list.refresh} style={styles.retry}>
             <Text style={styles.retryText}>{t('common.retry')}</Text>
           </Tappable>
         </View>
-      ) : rows.length === 0 ? (
+      ) : list.items.length === 0 ? (
         <Text style={styles.centerText}>{t('myPapers.empty')}</Text>
       ) : (
         <FlatList
-          data={rows}
+          data={list.items}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listBody}
-          onEndReached={() => {
-            if (hasMore && !loading) void load(page + 1, true)
-          }}
+          onEndReached={list.loadMore}
           onEndReachedThreshold={0.3}
           renderItem={({ item }) => (
             <View style={styles.card}>
@@ -252,9 +239,7 @@ export default function MyPapersScreen() {
             </View>
           )}
           ListFooterComponent={
-            loading && rows.length > 0 ? (
-              <Text style={styles.centerText}>{t('common.loading')}</Text>
-            ) : null
+            list.loadingMore ? <Text style={styles.centerText}>{t('common.loading')}</Text> : null
           }
         />
       )}

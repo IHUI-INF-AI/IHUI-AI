@@ -11,7 +11,7 @@
  * - 卡片接入原生 AiWorldDetail;全球模型榜因指标口径复杂,交给 WebView 直渲同一份 Web
  * - 数据:fetchApi(/api/ai-world、/api/ai-world/{tools|apps|news|papers|projects}、/api/ai-world/rankings*)
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -23,6 +23,7 @@ import {
   type AiWorldTab,
 } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { useTheme } from '../context/ThemeContext'
 import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -147,18 +148,11 @@ export function AiWorldScreen() {
   const [categories, setCategories] = useState<AiWorldCategory[]>([])
   const [tab, setTab] = useState<AiWorldTab>('tools')
   const [region, setRegion] = useState<RegionKey>('all')
-  const [items, setItems] = useState<AiWorldEntryDto[]>([])
-  const [total, setTotal] = useState(0)
-  const [listLoading, setListLoading] = useState(true)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [refreshing, setRefreshing] = useState(false)
-  const [error, setError] = useState('')
-
   // —— 条目筛选/搜索(tools/apps/news/papers/projects) ——
   const [search, setSearch] = useState('')
+  /** 防抖后才生效的搜索词:连续输入不逐字打请求(与原 350ms 口径一致) */
+  const [appliedSearch, setAppliedSearch] = useState('')
   const [activeCategorySlug, setActiveCategorySlug] = useState<string | null>(null)
-  const filterSeqRef = useRef(0)
-  const pageRef = useRef(0)
 
   // —— 榜单 ——
   const [leaderboards, setLeaderboards] = useState<LeaderboardInfo[]>([])
@@ -181,62 +175,56 @@ export function AiWorldScreen() {
     void loadCategories()
   }, [loadCategories])
 
-  const loadList = useCallback(
-    async (reset: boolean) => {
-      if (tab === 'rankings' || tab === 'benchmark') return
+  /**
+   * 取一页条目。后端是 **offset 型**(`limit`/`offset`,不是 page/pageSize),
+   * 这里按 `offset = (page - 1) * pageSize` 换算 —— 调用方仍然只认"第几页"。
+   * 榜单/benchmark 两个 tab 的列表不走这个接口 ⇒ 直接回空(hook 收到空数组即清空并判到底)。
+   */
+  const fetcher = useCallback(
+    async (q: { page: number; pageSize: number }) => {
+      if (tab === 'rankings' || tab === 'benchmark') {
+        return { success: true as const, data: [] as AiWorldEntryDto[] }
+      }
       const endpoint = KIND_ENDPOINT[tab]
-      if (!endpoint) return
-      const seq = (filterSeqRef.current += 1)
-      const nextPage = reset ? 1 : pageRef.current + 1
-      if (reset) setListLoading(true)
-      else setLoadingMore(true)
-      setError('')
+      if (!endpoint) return { success: true as const, data: [] as AiWorldEntryDto[] }
       try {
         const params = new URLSearchParams({
-          limit: String(LIST_PAGE_SIZE),
-          offset: String((nextPage - 1) * LIST_PAGE_SIZE),
+          limit: String(q.pageSize),
+          offset: String((q.page - 1) * q.pageSize),
         })
-        if (search.trim()) params.set('search', search.trim())
+        if (appliedSearch) params.set('search', appliedSearch)
         if (activeCategorySlug) params.set('category', activeCategorySlug)
         if ((tab === 'tools' || tab === 'apps') && region !== 'all') params.set('region', region)
         const res = await fetchApi<PaginatedItems>(`${endpoint}?${params.toString()}`)
-        if (seq !== filterSeqRef.current) return
         if (!res.success) throw new Error(res.error)
         const next = res.data.items ?? []
-        setItems((prev) => (reset ? next : [...prev, ...next]))
-        setTotal(res.data.total ?? next.length)
-        pageRef.current = nextPage
+        const rawTotal = res.data.total
+        // 后端不给 total 时回数组形态(按"本页是否取满"判到底),比用本页条数冒充总数更稳
+        return {
+          success: true as const,
+          data:
+            typeof rawTotal === 'number' && Number.isFinite(rawTotal)
+              ? { list: next, total: rawTotal }
+              : next,
+        }
       } catch {
-        if (seq !== filterSeqRef.current) return
-        setError(t('aiWorld.loadFailed'))
-        if (reset) {
-          setItems([])
-          setTotal(0)
-          pageRef.current = 0
-        }
-      } finally {
-        if (seq === filterSeqRef.current) {
-          setListLoading(false)
-          setLoadingMore(false)
-        }
+        return { success: false as const, error: t('aiWorld.loadFailed') }
       }
     },
-    [tab, search, activeCategorySlug, region, t],
+    [tab, appliedSearch, activeCategorySlug, region, t],
   )
 
-  // 切 Tab / 地域 / 分类 / 搜索:防抖后重置列表
+  const list = usePaginatedList<AiWorldEntryDto>(fetcher, LIST_PAGE_SIZE, {
+    dedupeBy: (item) => item.id,
+  })
+
+  // 切 Tab / 地域 / 分类 / 搜索:防抖后重置列表(搜索词先进 appliedSearch,hook 再按身份重取)
   useEffect(() => {
-    if (tab === 'rankings' || tab === 'benchmark') return
-    const timer = setTimeout(
-      () => {
-        void loadList(true)
-      },
-      tab === 'tools' && !search && !activeCategorySlug && region === 'all'
-        ? 0
-        : SEARCH_DEBOUNCE_MS,
-    )
+    const delay =
+      tab === 'tools' && !search && !activeCategorySlug && region === 'all' ? 0 : SEARCH_DEBOUNCE_MS
+    const timer = setTimeout(() => setAppliedSearch(search.trim()), delay)
     return () => clearTimeout(timer)
-  }, [tab, region, activeCategorySlug, search, loadList])
+  }, [tab, region, activeCategorySlug, search])
 
   const loadRankings = useCallback(
     async (lb: string, cat: string) => {
@@ -287,30 +275,20 @@ export function AiWorldScreen() {
     }
   }, [tab, leaderboards.length, activeLeaderboard, activeRankCategory])
 
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true)
-    try {
-      if (tab === 'rankings') await loadRankings(activeLeaderboard, activeRankCategory)
-      else if (tab !== 'benchmark') await loadList(true)
-    } finally {
-      setRefreshing(false)
+  const onRefresh = useCallback(() => {
+    if (tab === 'rankings') {
+      void loadRankings(activeLeaderboard, activeRankCategory)
+      return
     }
-  }, [tab, activeLeaderboard, activeRankCategory, loadList, loadRankings])
+    list.refresh()
+  }, [tab, activeLeaderboard, activeRankCategory, loadRankings, list.refresh])
 
   const switchTab = useCallback((next: AiWorldTab) => {
     setTab(next)
     setSearch('')
+    setAppliedSearch('')
     setActiveCategorySlug(null)
-    setItems([])
-    setTotal(0)
-    pageRef.current = 0
-    setError('')
   }, [])
-
-  const loadMore = useCallback(() => {
-    if (listLoading || loadingMore || items.length >= total) return
-    void loadList(false)
-  }, [items.length, total, listLoading, loadingMore, loadList])
 
   const filterActive = Boolean(search.trim() || activeCategorySlug || region !== 'all')
 
@@ -338,10 +316,10 @@ export function AiWorldScreen() {
     <SharedAiWorldScreen
       t={t}
       colorScheme={resolvedTheme}
-      loading={listLoading && items.length === 0 && tab !== 'rankings' && tab !== 'benchmark'}
-      refreshing={refreshing}
-      filterLoading={listLoading && items.length > 0}
-      error={error}
+      loading={list.loading && list.items.length === 0 && tab !== 'rankings' && tab !== 'benchmark'}
+      refreshing={list.refreshing}
+      filterLoading={list.loading && list.items.length > 0}
+      error={list.error}
       tab={tab}
       onSwitchTab={switchTab}
       onBack={() => navigation.goBack()}
@@ -363,15 +341,15 @@ export function AiWorldScreen() {
       categories={categoriesForTab}
       activeCategorySlug={activeCategorySlug}
       onSelectCategory={setActiveCategorySlug}
-      items={items.map(toEntry)}
-      onRefresh={() => void onRefresh()}
+      items={list.items.map(toEntry)}
+      onRefresh={onRefresh}
       onPressItem={(item) => navigation.navigate('AiWorldDetail', { id: item.id })}
       showRegion={tab === 'tools' || tab === 'apps'}
       region={region}
       onSelectRegion={setRegion}
-      hasMore={items.length < total}
-      loadingMore={loadingMore}
-      onEndReached={loadMore}
+      hasMore={list.hasMore}
+      loadingMore={list.loadingMore}
+      onEndReached={list.loadMore}
       onPressBenchmark={() =>
         navigation.navigate('WebView', {
           url: `${WEB_BASE_URL}/ai-world?tab=benchmark`,
@@ -396,10 +374,7 @@ export function AiWorldScreen() {
       onRetryRankings={() => void loadRankings(activeLeaderboard, activeRankCategory)}
       onRetry={() => {
         if (tab === 'rankings') void loadRankings(activeLeaderboard, activeRankCategory)
-        else if (tab !== 'benchmark') {
-          setListLoading(true)
-          void loadList(true)
-        }
+        else if (tab !== 'benchmark') list.refresh()
       }}
     />
   )

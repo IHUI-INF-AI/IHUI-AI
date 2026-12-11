@@ -46,12 +46,14 @@ export function TopicDetailScreen() {
 
   const { id } = route.params
   const [topic, setTopic] = useState<TopicApiData>({})
-  const [displayPosts, setDisplayPosts] = useState<TopicDetailPostView[]>([])
+  /**
+   * 本屏**没有取数分页**:`/topics/:id` 一次回全部帖子,上拉只是把本地切片放大一屏。
+   * 所以不用 usePaginatedList(它会发第二页请求),也不该拿 hasMore/loadingMore/page
+   * 三枚 state 去模拟 —— 一个"已展开条数"就够,其余全部派生。
+   */
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [hasMore, setHasMore] = useState(false)
-  const [page, setPage] = useState(1)
   const [following, setFollowing] = useState(false)
 
   const load = useCallback(async () => {
@@ -59,10 +61,7 @@ export function TopicDetailScreen() {
       const res = await fetchApi<TopicApiData>(`/topics/${encodeURIComponent(id)}`)
       if (res.success && res.data) {
         setTopic(res.data)
-        const allPosts = res.data.posts ?? []
-        setPage(1)
-        setDisplayPosts(allPosts.slice(0, PAGE_SIZE))
-        setHasMore(allPosts.length > PAGE_SIZE)
+        setVisibleCount(PAGE_SIZE)
       } else {
         appAlert(t('common.hint'), t('topic.detail.loadFailed'))
       }
@@ -86,16 +85,14 @@ export function TopicDetailScreen() {
     void load()
   }, [load])
 
+  /** 本地上拉 = 把切片再放大一屏,同步完成,没有"加载中"可显示 */
   const onLoadMore = useCallback(() => {
-    if (loadingMore || !hasMore) return
-    setLoadingMore(true)
-    const nextPage = page + 1
-    const allPosts = topic.posts ?? []
-    setDisplayPosts(allPosts.slice(0, nextPage * PAGE_SIZE))
-    setPage(nextPage)
-    setHasMore(nextPage * PAGE_SIZE < allPosts.length)
-    setLoadingMore(false)
-  }, [loadingMore, hasMore, page, topic.posts])
+    setVisibleCount((n) => n + PAGE_SIZE)
+  }, [])
+
+  const allPosts = topic.posts ?? []
+  const displayPosts = allPosts.slice(0, visibleCount)
+  const hasMore = visibleCount < allPosts.length
 
   const onFollow = useCallback(async () => {
     if (!id || following) return
@@ -143,7 +140,7 @@ export function TopicDetailScreen() {
       posts={displayPosts}
       loading={loading}
       refreshing={refreshing}
-      loadingMore={loadingMore}
+      loadingMore={false}
       hasMore={hasMore}
       followBusy={following}
       onBack={() => navigation.goBack()}

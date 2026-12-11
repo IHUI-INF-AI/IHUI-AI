@@ -17,7 +17,15 @@
  * - FloatBox 悬浮提示
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { View, Pressable, Text, StyleSheet, type ImageStyle, type ViewStyle, type TextStyle } from 'react-native'
+import {
+  View,
+  Pressable,
+  Text,
+  StyleSheet,
+  type ImageStyle,
+  type ViewStyle,
+  type TextStyle,
+} from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
@@ -52,6 +60,7 @@ import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../i18n'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
 import { rpx } from '../utils/rpx'
@@ -153,17 +162,10 @@ export function PlazaScreen() {
   )
 
   /** 底部 Tab 切换(对齐原 customTabBar 5 主 Tab;Plaza 为 RootStack 独立路由,经 Main 聚焦 Tab) */
-    const handleTabChange = (key: TabBarKey): void => {
+  const handleTabChange = (key: TabBarKey): void => {
     navigateTabBar(navigation, key)
   }
 
-  const [items, setItems] = useState<PlazaScreenProps['items']>([])
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [error, setError] = useState('')
-  const [page, setPage] = useState(1)
-  const [total, setTotal] = useState(0)
   const [status, setStatus] = useState<string>(PLAZA_TASK_STATUS.waiting)
   const [search, setSearch] = useState('')
   const [searchInput, setSearchInput] = useState('')
@@ -200,20 +202,19 @@ export function PlazaScreen() {
     setFloatBox((prev) => ({ ...prev, visible: false }))
   }, [])
 
-  const load = useCallback(
-    async (opts: { reset?: boolean; nextPage?: number } = {}) => {
-      const reset = opts.reset ?? false
-      const targetPage = opts.nextPage ?? 1
-      if (reset) {
-        setLoading(true)
-        setError('')
-      }
+  /**
+   * 取一页广场需求。状态组/搜索词/赛道进依赖 —— 换任一项时 hook 自动重取首屏(替换语义),
+   * 不再手工 setLoading(true) + setError('') + setItems([]) + setPage(1) 四连。
+   * 后端回 `{list, total}` ⇒ PageData 形态,到底判据走 total 分支。
+   * 失败仍走 showFloat 浮层喊出(本屏既有口径:错误同时进列表错误态与浮层)。
+   */
+  const fetcher = useCallback(
+    async (q: { page: number; pageSize: number }) => {
       try {
         const isMyTask = status === PLAZA_TASK_STATUS.mine
-        // 使用 PlazaScreenProps 的 items 类型。
         const res = await getPlazaList({
-          page: targetPage,
-          pageSize: PAGE_SIZE,
+          page: q.page,
+          pageSize: q.pageSize,
           taskStatus: isMyTask ? undefined : status || undefined,
           search: search.trim() || undefined,
           creator: isMyTask ? user?.id : undefined,
@@ -227,40 +228,27 @@ export function PlazaScreen() {
         // 出口用 apiFailureToError —— 全仓另有 212 处同型 `throw new Error(res.error)`,
         // 迁移时逐处换成本函数,不要各处手搓 Object.assign。
         if (!res.success) throw apiFailureToError(res)
-        const list = (res.data.list ?? []) as PlazaScreenProps['items']
-        setItems((prev) => (reset ? list : [...prev, ...list]))
-        setTotal(res.data.total ?? 0)
-        setPage(targetPage)
+        return {
+          success: true as const,
+          data: {
+            list: (res.data.list ?? []) as PlazaScreenProps['items'],
+            total: res.data.total ?? 0,
+          },
+        }
       } catch (e: unknown) {
         // 透出服务端的具体原因(如 429 需人机验证);错误体无可用信息时才回退本页通用文案
         const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
         const errMsg = detail.trim() ? toUserFriendlyMessage(e) : t('plaza.index.loadFailedRefresh')
-        setError(errMsg)
         showFloat(errMsg)
-      } finally {
-        setLoading(false)
-        setRefreshing(false)
-        setLoadingMore(false)
+        return { success: false as const, error: errMsg }
       }
     },
     [status, search, selectedCategory, user?.id, showFloat, t],
   )
 
-  useEffect(() => {
-    void load({ reset: true })
-  }, [load])
-
-  const onRefresh = () => {
-    setRefreshing(true)
-    void load({ reset: true })
-  }
-
-  const onEndReached = () => {
-    if (loadingMore || loading || refreshing) return
-    if (items.length >= total) return
-    setLoadingMore(true)
-    void load({ reset: false, nextPage: page + 1 })
-  }
+  const list = usePaginatedList<PlazaScreenProps['items'][number]>(fetcher, PAGE_SIZE, {
+    dedupeBy: (item) => item.id,
+  })
 
   const onSubmitSearch = () => {
     setSearch(searchInput)
@@ -376,7 +364,7 @@ export function PlazaScreen() {
         showFloat(t('profile.delFailedRetry'), 'warning')
         return
       }
-      void load({ reset: true })
+      list.refresh()
       showFloat(t('plaza.index.delOk'), 'success')
     })()
   }
@@ -450,16 +438,16 @@ export function PlazaScreen() {
       <BlurTargetView ref={tabBarBlurTargetRef} style={StyleSheet.absoluteFill}>
         <SharedPlazaScreen
           t={t}
-          items={items}
-          loading={loading}
-          refreshing={refreshing}
-          loadingMore={loadingMore}
-          error={error}
+          items={list.items}
+          loading={list.loading}
+          refreshing={list.refreshing}
+          loadingMore={list.loadingMore}
+          error={list.error}
           status={status}
           search={search}
           showSearch={showSearch}
-          onRefresh={onRefresh}
-          onEndReached={onEndReached}
+          onRefresh={list.refresh}
+          onEndReached={list.loadMore}
           onStatusChange={setStatus}
           onSearchChange={setSearchInput}
           onSubmitSearch={onSubmitSearch}
@@ -520,9 +508,7 @@ export function PlazaScreen() {
               navigation.navigate('PostDetail', { id: String(item.id) })
             },
           }}
-          onRetry={() => {
-            void load()
-          }}
+          onRetry={list.refresh}
           colorScheme={resolvedTheme}
         />
       </BlurTargetView>
@@ -588,7 +574,12 @@ export function PlazaScreen() {
         onNavigateExtra={handleNavigateExtra}
       />
       {/* 开发者须知弹窗(对齐原项目 plaza/index.vue L110-150,5 条规则文案逐字) */}
-      <AppModal visible={noticeVisible} variant="fade" statusBarTranslucent={false} onRequestClose={() => setNoticeVisible(false)}>
+      <AppModal
+        visible={noticeVisible}
+        variant="fade"
+        statusBarTranslucent={false}
+        onRequestClose={() => setNoticeVisible(false)}
+      >
         <Tappable
           style={styles.categoryMask}
           onPress={() => setNoticeVisible(false)}
@@ -630,12 +621,7 @@ export function PlazaScreen() {
         </Tappable>
       </AppModal>
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
-      <TabBar
-        activeTab="home"
-        onChange={handleTabChange}
-        blurTarget={tabBarBlurTargetRef}
-        docked
-      />
+      <TabBar activeTab="home" onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} docked />
     </View>
   )
 }
