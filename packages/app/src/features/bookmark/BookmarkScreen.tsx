@@ -5,13 +5,13 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import { View, Text, FlatList, RefreshControl, StyleSheet } from 'react-native'
+import { View, Text, FlatList, StyleSheet } from 'react-native'
 import type { BookmarkItem, BookmarkScreenProps, BookmarkTargetType } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 /**
  * 收藏列表共享屏 — props 注入式跨端组件
  *
@@ -70,7 +70,7 @@ export function BookmarkScreen({
           data={items}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listBody}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           onEndReached={() => {
             if (canLoadMore) onLoadMore!()
           }}

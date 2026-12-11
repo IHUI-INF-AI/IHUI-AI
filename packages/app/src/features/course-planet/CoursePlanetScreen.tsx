@@ -8,7 +8,6 @@ import {
   View,
   Text,
   ScrollView,
-  RefreshControl,
   StyleSheet,
   type ImageSourcePropType,
 } from 'react-native'
@@ -19,7 +18,7 @@ import { BannerCarousel } from '../_shared/BannerCarousel'
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { CoursePlanetScreenProps } from '@ihui/types'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -108,10 +107,9 @@ export function CoursePlanetScreen({
         <ScrollView
           style={styles.scroll}
           refreshControl={
-            <RefreshControl
+            <Refreshable
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={tk.text.secondary}
             />
           }
           showsVerticalScrollIndicator={false}

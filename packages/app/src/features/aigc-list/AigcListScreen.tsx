@@ -8,7 +8,6 @@ import { useMemo } from 'react'
 import {
   FlatList,
   Image,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -30,7 +29,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 /** AIGC 作品类型 → 轮播图占位图标(0 图片 / 1 视频 / 3 音频 / 4 文案) */
 const FILE_TYPE_ICON = {
   0: ImageIcon,
@@ -260,7 +259,7 @@ export function AigcListScreen({
         keyExtractor={(item) => item.id}
         numColumns={2}
         columnWrapperStyle={styles.row}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         onEndReached={onLoadMore}
         onEndReachedThreshold={0.3}
         ListEmptyComponent={

@@ -7,7 +7,6 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useMemo } from 'react'
 import {
   FlatList,
-  RefreshControl,
   StyleSheet,
   Text,
   View,
@@ -23,7 +22,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 /** AI 技能列表条目(平台无关,由 wrapper 从 AiSkillMeta 映射) */
@@ -138,10 +137,9 @@ export function AiSkillScreen({
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl
+            <Refreshable
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={tk.text.secondary}
             />
           }
           ListEmptyComponent={<EmptyState title={t('aiSkill.empty')} colorScheme={colorScheme} />}

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { FlatList, RefreshControl, Text, View, StyleSheet } from 'react-native'
+import { FlatList, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseFilterScreenProps } from '../../types'
 
@@ -14,7 +14,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
 /** 课程筛选共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 
 export type { CourseFilterScreenProps }
@@ -163,7 +163,7 @@ export function CourseFilterScreen({
             paddingBottom: rnSpacing['3xl'],
           }}
           ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           // 分页由服务端取下一页:触底即取,不再"只拿第一页然后在端内过滤"
           onEndReached={onLoadMore}
           onEndReachedThreshold={0.4}

@@ -5,12 +5,13 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import { View, Text, ScrollView, RefreshControl, StyleSheet } from 'react-native'
+import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import type { FeedbackHistoryScreenProps, FeedbackStatus } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Refreshable } from '@ihui/ui-native'
 export function FeedbackHistoryScreen({
   t,
   items,
@@ -55,7 +56,7 @@ export function FeedbackHistoryScreen({
       ) : (
         <ScrollView
           contentContainerStyle={styles.listBody}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
           {items.length === 0 ? (
             <EmptyState title={emptyText ?? t('feedbackHistory.empty')} colorScheme={colorScheme} />

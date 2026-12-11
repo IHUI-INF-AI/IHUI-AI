@@ -5,13 +5,13 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 /** 支付订单状态(字段对齐 mobile-rn PaymentScreen PaymentStatus) */
 export type PaymentOrderStatus = 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded'
 
@@ -145,7 +145,7 @@ export function PaymentScreen({
           padding: rnSpacing['sm-loose'],
           paddingBottom: rnSpacing['3xl'],
         }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         ListEmptyComponent={
           loading ? (
             <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />

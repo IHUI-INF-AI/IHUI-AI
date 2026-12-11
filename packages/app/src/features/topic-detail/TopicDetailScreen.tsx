@@ -11,7 +11,7 @@
  * 时间相对化两端共用 @ihui/shared/utils/date-utils(≤24h 相对,>24h 日期),禁止端内另写一份。
  */
 import { useMemo } from 'react'
-import { FlatList, Image, Pressable, RefreshControl, Text, View } from 'react-native'
+import { FlatList, Image, Pressable, Text, View } from 'react-native'
 import { Heart, MessageCircle, PenLine } from 'lucide-react-native'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { formatDateByTemplate, formatRelativeTime } from '@ihui/shared/utils/date-utils'
@@ -20,7 +20,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createTopicDetailStyles } from './topic-detail-styles'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 
 export interface TopicDetailPostView {
   id: string | number
@@ -204,10 +204,9 @@ export function TopicDetailScreen({
         onEndReached={onLoadMore}
         onEndReachedThreshold={0.2}
         refreshControl={
-          <RefreshControl
+          <Refreshable
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={tk.text.secondary}
           />
         }
         ListEmptyComponent={

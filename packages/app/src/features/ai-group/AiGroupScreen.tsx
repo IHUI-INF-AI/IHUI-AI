@@ -5,7 +5,6 @@
 import { useMemo } from 'react'
 import {
   FlatList,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -32,7 +31,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 /** AI 群组共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AiGroupItem, AiGroupScreenProps, AiGroupTab }
 
@@ -228,7 +227,7 @@ export function AiGroupScreen({
       <FlatList
         data={list}
         keyExtractor={(i) => i.id}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={{ padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] }}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
         ListEmptyComponent={<EmptyState title={t('aiGroup.empty')} colorScheme={colorScheme} />}

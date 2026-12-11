@@ -11,7 +11,7 @@
  * - 双 Tab:官方资讯 / 星球社区(popular-courses-tab,selectedTab 驱动列表切换)
  * - 卡片:封面图(左)+ 内容列(标题 / 作者徽章 / 相对时间 / 摘要)
  * - 卡片社交计数:分类标签 + 浏览 / 评论 / 点赞 / 转发(图标 + 数字,line-box)
- * - 下拉刷新(RefreshControl,refreshing/onRefresh 由父级驱动)
+ * - 下拉刷新(refreshing/onRefresh 由父级驱动)
  * - 空态提示
  * - 浅色优雅风,主题 token 入口;圆角守门(AGENTS.md §4,无 rounded-full);无分割线(列表 gap 间距)
  * - 配色仅走 brand 黑 / success 绿 / warning 橙 / danger 红(禁用 purple/indigo)
@@ -21,7 +21,6 @@ import {
   FlatList,
   Image,
  
-  RefreshControl,
   StyleSheet,
   Text,
   View,
@@ -38,7 +37,7 @@ import { Eye, MessageCircle, Share2, ThumbsUp, type LucideIcon } from 'lucide-re
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 import { useI18n } from '../i18n'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 
 export interface KnowledgePlanetItem {
   id: string
@@ -269,10 +268,9 @@ export function KnowledgePlanet({
         ItemSeparatorComponent={() => <View style={{ height: ITEM_GAP }} />}
         refreshControl={
           onRefresh ? (
-            <RefreshControl
+            <Refreshable
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={tokens.text.secondary}
             />
           ) : undefined
         }

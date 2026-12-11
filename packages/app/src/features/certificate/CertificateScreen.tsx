@@ -5,13 +5,14 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import { View, Text, ScrollView, RefreshControl, StyleSheet } from 'react-native'
+import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { Award } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CertificateItem, CertificateScreenProps, CertificateStatus } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Refreshable } from '@ihui/ui-native'
 /** 证书状态/列表项/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CertificateItem, CertificateScreenProps, CertificateStatus }
 
@@ -76,7 +77,7 @@ export function CertificateScreen({
       ) : (
         <ScrollView
           contentContainerStyle={styles.listBody}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
           {items.length === 0 ? (
             <EmptyState

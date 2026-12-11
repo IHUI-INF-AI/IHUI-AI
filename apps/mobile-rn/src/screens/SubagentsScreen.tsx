@@ -16,8 +16,8 @@
  */
 import { rnSpacing } from '@ihui/design-tokens'
 import { useCallback, useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { ScrollView, Text, View } from 'react-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -242,7 +242,7 @@ export function SubagentsScreen() {
       ) : (
         <ScrollView
           contentContainerStyle={{ padding: rnSpacing.lg }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
           {tab === 'overview' ? (
             <>

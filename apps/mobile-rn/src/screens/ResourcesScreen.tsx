@@ -19,8 +19,8 @@
  *   在 RN 上假接会造成"能点但存不进去"的假成功,故本屏只做浏览/搜索/详情/下载。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Linking, RefreshControl, ScrollView, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Linking, ScrollView, Text, View } from 'react-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -248,7 +248,7 @@ export function ResourcesScreen() {
     return (
       <ScrollView
         className="flex-1"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {items.length === 0 && !hasMore ? (
           <View className="items-center py-16">
@@ -313,7 +313,7 @@ export function ResourcesScreen() {
       <ScrollView
         className="flex-1"
         refreshControl={
-          <RefreshControl refreshing={detailLoading} onRefresh={() => void openDetail(resource)} />
+          <Refreshable refreshing={detailLoading} onRefresh={() => void openDetail(resource)} />
         }
       >
         <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">

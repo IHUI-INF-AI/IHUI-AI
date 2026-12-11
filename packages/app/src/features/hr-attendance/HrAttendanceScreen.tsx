@@ -5,12 +5,12 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Input, Loading, Tappable } from '@ihui/ui-native'
+import { Input, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 /** 考勤记录行(与后端 GET /hr-attendance/attendance/records 的 list 项对齐) */
 export interface HrAttendanceRecord {
   id: string
@@ -100,7 +100,7 @@ export function HrAttendanceScreen({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.body}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t('hrAttendance.checkIn')}</Text>

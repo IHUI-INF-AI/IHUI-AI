@@ -8,11 +8,10 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Platform,
-  RefreshControl,
   Text,
   View,
 } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -330,7 +329,7 @@ export function KnowledgeRagScreen() {
               data={items}
               keyExtractor={(item) => String(item.id)}
               refreshControl={
-                <RefreshControl
+                <Refreshable
                   refreshing={refreshing}
                   onRefresh={() => {
                     setRefreshing(true)

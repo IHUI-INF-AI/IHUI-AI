@@ -146,6 +146,20 @@ const RULES = [
     count: countSemanticColor,
     fix: '颜色取 @ihui/design-tokens(rnLightTokens/rnDarkTokens)或 tk.* 语义档;材质色收进 theme/glass-bar-surface.ts;第三方品牌色进 oauth-colors / provider-colors',
   },
+  {
+    id: 'R8',
+    label: '裸 <RefreshControl>(颜色各写一套)',
+    // 2026-12-11 立:下拉刷新的唯一出口是 @ihui/ui-native 的 Refreshable。
+    // 立档依据是逐处取证:三根面 143 处里 104 处一个颜色都没给 —— iOS 落系统灰、
+    // Android 落系统主题色,暗色主题下要么转圈淡到看不见,要么顶一块系统白圆盘;
+    // 给了颜色的 39 处众数是 tk.text.secondary(37),Android 圆盘底则 0 处写过
+    // progressBackgroundColor(白圆盘因此谁都没治)。
+    // 不算的两种:插值/组件本体(refreshable.tsx 自身)、行内留痕 `refresh-exempt: 原因`
+    // (品牌色转圈这种产品特例:与页面主色一致,换主题也该跟着主色走,不是第二色源)。
+    re: /<RefreshControl\b/g,
+    count: countBareRefresh,
+    fix: '下拉刷新用 @ihui/ui-native 的 Refreshable(refreshing / onRefresh 即可,颜色随主题);品牌色特例写行内留痕 refresh-exempt',
+  },
 ]
 
 /**
@@ -341,7 +355,41 @@ function countBareModal(text) {
 }
 
 /**
- * R5 专用计数:屏内自建 empty 族样式键。经逐处核验,有一批不能并进共享档
+ * R8 专用计数:裸 <RefreshControl> —— 同一件事的第二条出口。
+ * 组件本体(refreshable.tsx)与品牌色特例用留痕 `refresh-exempt: 原因` 放行;
+ * 块注释区间里的示例标签不算。
+ */
+function countBareRefresh(text) {
+  const lines = text.split('\n')
+  const used = new Set()
+  let inBlock = false
+  let n = 0
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const wasInBlock = inBlock
+    const open = line.indexOf('/*')
+    const close = line.indexOf('*/')
+    if (open >= 0 && (close < 0 || close < open)) inBlock = true
+    else if (close >= 0 && wasInBlock) inBlock = false
+    if (!/<RefreshControl\b/.test(line)) continue
+    if (wasInBlock || /^\s*\*/.test(line) || /^\s*\/\*/.test(line)) continue
+    let mark = -1
+    for (let j = i; j >= Math.max(0, i - 8); j--) {
+      if (/refresh-exempt:/.test(lines[j]) && !used.has(j)) {
+        mark = j
+        break
+      }
+    }
+    if (mark >= 0) {
+      used.add(mark)
+      continue
+    }
+    n += 1
+  }
+  return n
+}
+
+/**
  * (字号/留白唯一源在跨端 spec、卡片内嵌表单、56 圆底图标形态),
  * 键上方 8 行内写 `/* empty-exempt: 原因 *\/` 块注释即放行;没留痕的照拦。
  * 同时排除块注释区间里的示例键(JSDoc 里举例不算违规)。
@@ -711,6 +759,15 @@ function selfTest() {
     { text: "/**\n * 示例:backgroundColor '#262626'\n */\nconst s = {}", id: 'R7', want: 0 },
     { text: "// color-literal-exempt: 第三方榜单金\nconst GOLD = '#F5B301'", id: 'R7', want: 0 },
     { text: "// color-literal-exempt: 只认一处\nconst A = '#F5B301'\nconst B = '#9cdcfe'", id: 'R7', want: 1 },
+    // R8 裸下拉刷新:该拦 / 本体留痕放行 / 留痕太远不管用 / 注释里的示例不算
+    { text: '<RefreshControl refreshing={r} onRefresh={f} />', id: 'R8', want: 1 },
+    { text: '/* refresh-exempt: 组件本体 */\n<RefreshControl refreshing={r} onRefresh={f} />', id: 'R8', want: 0 },
+    {
+      text: '/* refresh-exempt: 太远 */\n' + '\n'.repeat(9) + '<RefreshControl refreshing={r} onRefresh={f} />',
+      id: 'R8',
+      want: 1,
+    },
+    { text: '/**\n * 示例:<RefreshControl refreshing={r} />\n */\n<View />', id: 'R8', want: 0 },
   ]
   let bad = 0
   for (const c of cases) {

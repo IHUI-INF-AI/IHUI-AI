@@ -12,8 +12,8 @@
 // 超时提醒:createdAt 距今超过 30 分钟 → 醒目「超时未处理」标记(纯前端计算,不新增后端)。
 // 落点说明:共享通知屏(packages/app)无头部插槽且本车道禁改,故收件箱落独立屏 + 设置入口。
 import { useCallback, useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ListTodo } from 'lucide-react-native'
@@ -112,7 +112,7 @@ export default function PendingDecisionsScreen() {
       <ScrollView
         contentContainerStyle={styles.body}
         refreshControl={
-          <RefreshControl
+          <Refreshable
             refreshing={refreshing}
             onRefresh={() => {
               setRefreshing(true)

@@ -4,7 +4,7 @@
 
 import { useMemo, useState } from 'react'
 import { Star, Ticket, Sparkles, ArrowRight } from 'lucide-react-native'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -19,7 +19,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 /** 工单状态/优先级(与后端 /api/customer-service 同域;共享层不依赖 api-client,独立声明)。 */
 export type SupportTicketStatus = 'pending' | 'open' | 'resolved' | 'closed' | 'rejected'
 export type SupportTicketPriority = 'low' | 'medium' | 'high' | 'urgent'
@@ -476,10 +476,9 @@ export function SupportScreen({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}
         refreshControl={
-          <RefreshControl
+          <Refreshable
             refreshing={loading && !error}
             onRefresh={onRefresh}
-            tintColor={tk.text.secondary}
           />
         }
       >

@@ -8,7 +8,6 @@ import {
   Text,
   Image,
   FlatList,
-  RefreshControl,
   Pressable,
   StyleSheet,
   type ImageSourcePropType,
@@ -24,7 +23,7 @@ import { BannerCarousel } from '../_shared/BannerCarousel'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 /** MoreCourseScreen props re-export(单一来源 @ihui/types) */
@@ -174,10 +173,9 @@ export function MoreCourseScreen({
           renderItem={renderCard}
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl
+            <Refreshable
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={colorScheme === 'dark' ? tk.text.secondary : tk.text.secondary}
             />
           }
           onEndReached={onEndReached}

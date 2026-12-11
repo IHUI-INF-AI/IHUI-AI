@@ -13,7 +13,7 @@
  * - 浅色优雅风,圆角守门(无 rounded-full);无分割线(gap 间距)
  */
 import { useMemo, useEffect, useRef } from 'react'
-import { Animated, Easing, FlatList, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
+import { Animated, Easing, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -31,7 +31,7 @@ import {
   rnControlHeight,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
 export type { StudyTrackCategory, StudyVideoItem }
 
 /** 赛道分类 */
@@ -369,10 +369,9 @@ export function StudyIndexScreen({
           columnWrapperStyle={styles.gridRow}
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl
+            <Refreshable
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={tk.text.secondary}
             />
           }
           onEndReached={onEndReached}

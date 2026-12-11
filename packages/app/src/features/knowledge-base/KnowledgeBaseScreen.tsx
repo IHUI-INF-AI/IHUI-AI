@@ -14,7 +14,6 @@ import {
 import { useMemo } from 'react'
 import {
   FlatList,
-  RefreshControl,
   StyleSheet,
   Text,
   View,
@@ -28,7 +27,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 /**
  * 列表项(结构对齐 @ihui/api-client KnowledgeDocSummary,wrapper 直接传其值)。
  */
@@ -260,7 +259,7 @@ export function KnowledgeBaseScreen({
         <FlatList<KnowledgeDocListItem>
           data={docs}
           keyExtractor={(item) => String(item.id)}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           ListEmptyComponent={
             <EmptyState
               title={t('knowledgeBase.empty')}

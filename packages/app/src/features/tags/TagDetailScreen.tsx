@@ -13,8 +13,8 @@ import {
   User,
   FileCode,
 } from 'lucide-react-native'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { ScrollView, Text, View } from 'react-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -148,10 +148,9 @@ export function TagDetailScreen({
         contentContainerStyle={styles.scroll}
         refreshControl={
           onRefresh ? (
-            <RefreshControl
+            <Refreshable
               refreshing={loading}
               onRefresh={onRefresh}
-              tintColor={tk.text.secondary}
             />
           ) : undefined
         }

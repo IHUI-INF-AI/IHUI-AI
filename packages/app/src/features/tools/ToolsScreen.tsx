@@ -4,14 +4,14 @@
 
 import { useMemo } from 'react'
 import { AlertTriangle, ArrowRight, Code, Wrench, Zap } from 'lucide-react-native'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createToolsStyles } from './tools-styles'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 /** 工具分类(与 web /api/tools 的 category 字段同枚举)。 */
 export type ToolCategory = 'ai' | 'dev' | 'efficiency'
 
@@ -136,10 +136,9 @@ export function ToolsScreen({
         contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}
         refreshControl={
           onRefresh ? (
-            <RefreshControl
+            <Refreshable
               refreshing={loading}
               onRefresh={onRefresh}
-              tintColor={tk.text.secondary}
             />
           ) : undefined
         }

@@ -18,14 +18,13 @@ import {
   FlatList,
   Image,
  
-  RefreshControl,
   StyleSheet,
   Text,
   View,
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Hash, Search } from 'lucide-react-native'
@@ -199,10 +198,9 @@ export function TopicListScreen() {
         onEndReached={loadMore}
         onEndReachedThreshold={0.2}
         refreshControl={
-          <RefreshControl
+          <Refreshable
             refreshing={refreshing}
             onRefresh={refresh}
-            tintColor={tk.text.secondary}
           />
         }
         ListHeaderComponent={
