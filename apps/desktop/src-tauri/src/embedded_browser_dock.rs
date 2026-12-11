@@ -107,6 +107,10 @@ static DOCK_EDGE_GAP: Mutex<(f64, f64)> = Mutex::new((8.0, 8.0));
 /// 工作区当前是否可见。前端量不到可见宿位（工作区被折叠/收起）时置 true，
 /// 原生页随即隐藏并且不再被窗口 reflow 重新摆出来；量到有效宿位后恢复。
 static DOCK_HIDDEN: AtomicBool = AtomicBool::new(false);
+/// 原生停靠页是否已经拿到过一份可信几何（主 WebView2 实测或前端有效上报）。
+/// 建窗瞬间先隐藏宿位，等第一份可信几何回来再揭幕：否则宿位会按默认矩形
+/// 先闪一下，再被真实容器矩形拉回去，用户看到的就是"刚打开就漂一下"。
+static DOCK_GEOMETRY_TRUSTED: AtomicBool = AtomicBool::new(false);
 /// 用户缩放倍率（千分之一，1000 = 100%）。真实浏览器必须让用户能放大/缩小；
 /// 这里只保存一个进程内倍率，所有标签共用，重启回到 100%。页面本身的
 /// 停靠适配（税局 1280 定宽）仍由 `apply_page_zoom` 算出的基准倍率承担，
@@ -149,6 +153,7 @@ const MEASURED_FRESH: std::time::Duration = std::time::Duration::from_millis(250
 static DOCK_CALIB: Mutex<Option<(f64, f64, f64, f64)>> = Mutex::new(None);
 /// 校准脚本：从主界面 DOM 量出工作区内容区的真实矩形（去掉内外边距与边框），
 /// 连同底部圆角一起回传给原生侧，一次性把「前端上报」和「真实边界」对齐。
+#[allow(dead_code)]
 const DOCK_CALIB_SCRIPT: &str = r#"
 (function(){
   try{
@@ -227,6 +232,10 @@ struct DockState {
     rect: Option<DockRect>,
     tabs: Vec<DockTab>,
     active: Option<u64>,
+    /// 当前进程创建过的全部宿位窗口 id。`tabs` 只记成功 add_child 的标签；
+    /// 建窗成功、add_child 失败的半成品不会进 tabs，如果只按 tabs 收尾，
+    /// 它就会永远留在最上层，把已有真页面整块盖黑（用户反复看到的"黑屏/重复停靠窗"）。
+    hosts: Vec<u64>,
 }
 
 /// 停靠浏览器会话。所有标签都是 main 窗口的子 webview；`open=false` 只表示
@@ -271,6 +280,62 @@ fn tab_label(id: u64) -> String {
 /// 纯 Window 宿位、再把 webview 作为它的子级，才能真嵌进主窗。
 fn host_label(id: u64) -> String {
     format!("ihui-dock-host-{id}")
+}
+
+fn track_host(app: &AppHandle, id: u64) {
+    let mut s = state(app);
+    if !s.hosts.contains(&id) {
+        s.hosts.push(id);
+    }
+}
+
+fn untrack_host(app: &AppHandle, id: u64) {
+    let mut s = state(app);
+    s.hosts.retain(|h| *h != id);
+}
+
+fn hide_host(app: &AppHandle, id: u64) {
+    if let Some(host) = app.get_window(&host_label(id)) {
+        let _ = host.hide();
+    }
+    if let Some(wv) = app.get_webview(&tab_label(id)) {
+        let _ = wv.hide();
+    }
+}
+
+/// 先隐藏再关闭：Tauri 的 close 是异步投递，关闭落地前空壳仍可能在最上层。
+/// 隐藏后立刻从总账摘除，后续 sweep 不会再把它当活宿主。
+fn close_host(app: &AppHandle, id: u64) {
+    hide_host(app, id);
+    if let Some(host) = app.get_window(&host_label(id)) {
+        let _ = host.close();
+    }
+    untrack_host(app, id);
+}
+
+/// 收掉所有"不在 tabs 里"的宿位。建窗成功但 add_child 失败的半成品、
+/// 已被 close_tab 摘掉的旧宿主，都必须在这里先隐藏再关闭，绝不能留在最上层。
+fn sweep_orphan_hosts(app: &AppHandle, keep: Option<u64>) {
+    let (hosts, tab_ids) = {
+        let s = state(app);
+        (s.hosts.clone(), s.tabs.iter().map(|t| t.id).collect::<Vec<_>>())
+    };
+    for id in hosts {
+        if Some(id) == keep || tab_ids.contains(&id) {
+            continue;
+        }
+        close_host(app, id);
+    }
+}
+
+fn hide_all_hosts(app: &AppHandle) {
+    let hosts = {
+        let s = state(app);
+        s.hosts.clone()
+    };
+    for id in hosts {
+        hide_host(app, id);
+    }
 }
 
 fn new_token() -> String {
@@ -474,10 +539,24 @@ fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: 
     if let Ok(mut last) = LAST_DOCK_RECT.lock() {
         *last = Some(rect);
     }
+    // 只有当前活动标签允许显示：apply_rect_to_all 会遍历全部标签，非活动标签
+    // 也摆到同一矩形并 SWP_SHOWWINDOW 的话，谁最后落位谁盖住别人（"样式又窜了"）。
+    let active = {
+        let s = state(app);
+        s.active == Some(id)
+    };
+    let show = active && !DOCK_HIDDEN.load(Ordering::SeqCst) && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst);
     if let Some(host) = app.get_window(&host_label(id)) {
-        place_host(app, &host, rect);
+        place_host(app, &host, rect, show);
     }
     if let Some(wv) = app.get_webview(&tab_label(id)) {
+        // 活动标签在可信几何到达后要显式 show：create/show_only 阶段为了防闪
+        // 先把 webview 藏过，若这里只摆宿位不显页面，宿主可见但内容仍是空白。
+        if show {
+            let _ = wv.show();
+        } else {
+            let _ = wv.hide();
+        }
         // 远程前端已自带地址栏/标签行，不再给原生标签栏留高度。
         // 子 WebView 必须用物理像素：rect 是 CSS/逻辑像素，150% 缩放下直接当
         // PhysicalSize 会让页面只剩面板 2/3 宽。
@@ -534,7 +613,7 @@ unsafe extern "system" fn dock_nc_proc(
 
 /// 把停靠宿主窗当主窗客户区的子控件摆位：去边框、改 style、再按 rect 落位。
 #[cfg(target_os = "windows")]
-fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
+fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool) {
     let Ok(main) = in_window(app) else { return };
     let (Ok(main_hwnd), Ok(host_hwnd), Ok(scale)) =
         (main.hwnd(), host.hwnd(), main.scale_factor())
@@ -622,7 +701,15 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
     let w = w.min((cw - x).max(1));
     let h = h.min((ch - y).max(1));
     // child 坐标就是主窗客户区坐标，不能再加 ClientToScreen 的屏幕原点。
+    if !show {
+        let _ = host.hide();
+    }
     unsafe {
+        let flags = if show {
+            SWP_NOACTIVATE | SWP_SHOWWINDOW
+        } else {
+            SWP_NOACTIVATE
+        };
         let _ = SetWindowPos(
             host_hwnd,
             Some(HWND_TOP),
@@ -630,7 +717,7 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
             y,
             w,
             h,
-            SWP_NOACTIVATE | SWP_SHOWWINDOW,
+            flags,
         );
         // 圆角必须和工作区卡片（rounded-xl，12px）同心，不能各自算一套：
         // 前端有实测值就用实测值，没有（旧前端）就按卡片默认 12px。
@@ -654,7 +741,7 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect) {
             let _ = SetWindowRgn(host_hwnd, None, true);
         }
     }
-    if !DOCK_HIDDEN.load(Ordering::SeqCst) {
+    if show {
         let _ = host.show();
     }
 }
@@ -1922,8 +2009,10 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
     if let Some(old) = app.get_window(&host_label) {
         let _ = old.close();
     }
-    // 新开页签一律先按“可见”处理；若工作区其实已折叠，下一轮测量会把它收起。
+    // 新开页签先隐藏宿位，等第一份可信几何回来再揭幕；否则会先按默认矩形
+    // 闪一下再被真实容器拉回去（"刚打开就漂一下"）。
     DOCK_HIDDEN.store(false, Ordering::SeqCst);
+    DOCK_GEOMETRY_TRUSTED.store(false, Ordering::SeqCst);
     let host = tauri::WindowBuilder::new(app, host_label.clone())
         .decorations(false)
         // 无边框窗默认带"阴影边框"(tao 的 UNDECORATED_SHADOW)：客户区会被内缩
@@ -1934,12 +2023,15 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
         .resizable(false)
         .skip_taskbar(true)
         .focused(false)
-        .visible(true)
+        .visible(false)
         .position(0.0, 0.0)
         .inner_size(rect.width, rect.height)
         .build()
         .map_err(|e| format!("创建右侧浏览器宿位失败: {e}"))?;
-    place_host(app, &host, rect);
+    // 建窗成功就先记账：即使下面 add_child 失败、这个 id 进不了 tabs，
+    // sweep/close/destroy 也能找到它，不会留下盖住真页面的空壳。
+    track_host(app, id);
+    place_host(app, &host, rect, false);
     let token = new_token();
     let app_nav = app.clone();
     let app_load = app.clone();
@@ -2136,9 +2228,34 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
             if s.active == Some(id) {
                 s.active = s.tabs.last().map(|t| t.id);
             }
-            let _ = host.close();
+            drop(s);
+            // 先隐藏再关闭，且从总账摘除；否则异步 close 落地前，空壳仍在
+            // 最上层把已有真页面盖黑，后续重试还会多出一个重复停靠窗。
+            close_host(app, id);
             return Err(format!("创建右侧浏览器标签失败: {e}"));
         }
+    }
+    // 成功建窗后，顺手把历史遗留的孤儿宿位清掉。
+    sweep_orphan_hosts(app, Some(id));
+    // 5 秒兜底：若主界面 DOM 测量一直没回来（旧前端/注入失败），不能让页面
+    // 永久隐藏；按当前矩形揭幕一次，后续 measured 到达仍会按权威值重落位。
+    {
+        let app_fallback = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(5000));
+            if DOCK_HIDDEN.load(Ordering::SeqCst) {
+                return;
+            }
+            let active = {
+                let s = state(&app_fallback);
+                s.active == Some(id)
+            };
+            if !active || DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst) {
+                return;
+            }
+            DOCK_GEOMETRY_TRUSTED.store(true, Ordering::SeqCst);
+            show_only(&app_fallback, id);
+        });
     }
 
     // add_child 不会自动加载 Builder 里的 URL，显式导航一次（与独立窗同一条实测结论）。
@@ -2151,20 +2268,39 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
 }
 
 fn show_only(app: &AppHandle, id: u64) {
+    // 先收孤儿：失败建窗的 id 不在 tabs 里，只遍历 tabs 永远隐藏不到它。
+    sweep_orphan_hosts(app, Some(id));
     let ids = {
         let s = state(app);
         s.tabs.iter().map(|t| t.id).collect::<Vec<_>>()
     };
+    let can_show = !DOCK_HIDDEN.load(Ordering::SeqCst)
+        && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst);
     for tab_id in ids {
+        let active = tab_id == id && can_show;
         if let Some(host) = app.get_window(&host_label(tab_id)) {
-            if tab_id == id {
+            if active {
                 let _ = host.show();
+                #[cfg(target_os = "windows")]
+                if let Ok(hwnd) = host.hwnd() {
+                    unsafe {
+                        let _ = SetWindowPos(
+                            hwnd,
+                            Some(HWND_TOP),
+                            0,
+                            0,
+                            0,
+                            0,
+                            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
+                        );
+                    }
+                }
             } else {
                 let _ = host.hide();
             }
         }
         if let Some(wv) = app.get_webview(&tab_label(tab_id)) {
-            if tab_id == id {
+            if active {
                 let _ = wv.show();
             } else {
                 let _ = wv.hide();
@@ -2448,12 +2584,8 @@ pub fn switch_tab(app: &AppHandle, id: u64) -> Result<(), String> {
 }
 
 pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
-    if let Some(wv) = app.get_webview(&tab_label(id)) {
-        let _ = wv.close();
-    }
-    if let Some(host) = app.get_window(&host_label(id)) {
-        let _ = host.close();
-    }
+    // 先隐藏再关闭，避免异步 close 落地前旧页面仍盖在新活动页上。
+    close_host(app, id);
     let next = {
         let mut s = state(app);
         s.tabs.retain(|t| t.id != id);
@@ -2465,6 +2597,8 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
         }
         s.active
     };
+    // 把失败建窗留下的其他孤儿也一并收掉。
+    sweep_orphan_hosts(app, next);
     if let Some(next) = next {
         show_only(app, next);
     }
@@ -2473,17 +2607,13 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
 }
 
 pub fn destroy(app: &AppHandle) {
-    let ids = {
+    let hosts = {
         let s = state(app);
-        s.tabs.iter().map(|t| t.id).collect::<Vec<_>>()
+        s.hosts.clone()
     };
-    for id in ids {
-        if let Some(wv) = app.get_webview(&tab_label(id)) {
-            let _ = wv.close();
-        }
-        if let Some(host) = app.get_window(&host_label(id)) {
-            let _ = host.close();
-        }
+    // 总账里既有成功标签，也有 add_child 失败的空壳；全部先隐藏再关闭。
+    for id in hosts {
+        close_host(app, id);
     }
     {
         let mut s = state(app);
@@ -2491,6 +2621,12 @@ pub fn destroy(app: &AppHandle) {
         s.active = None;
         s.open = false;
     }
+    // 关窗是异步的，500ms 后再补一次 sweep，收掉 close 尚未落地的残留。
+    let app_late = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(500));
+        sweep_orphan_hosts(&app_late, None);
+    });
     // 条子跟着停靠栏一起没了:让等着的确认立刻作废,别让模型白等到超时。
     crate::embedded_browser_agent::expire_pending_confirm();
     emit_tabs(app);
@@ -2568,20 +2704,15 @@ pub async fn embedded_browser_dock_open(
 /// 文档就绪后从主 WebView2 DOM 量一次工作区内容区真实矩形并回传校准。
 /// eval 只有主线程能做，这里统一投递；任何一步失败都静默，页面就按前端上报原值落位。
 fn schedule_dock_calibration(app: &AppHandle) {
-    if let Some(main) = app.get_webview("main") {
-        let _ = app.run_on_main_thread(move || {
-            let _ = main.eval(DOCK_CALIB_SCRIPT);
-        });
-    }
+    // 只有一套测量口径：页内 400ms 实测环 + 这里/看门狗补拍，全部走
+    // `measure_dock_from_frontend`。旧 `DOCK_CALIB_SCRIPT` 量的是另一个 DOM
+    // 节点，两套路径天然差 3~5px，谁后到谁落位，页面就会在两个矩形之间漂。
+    measure_dock_from_frontend(app);
     // 前端首帧布局可能比文档就绪晚一拍，再补一次覆盖慢加载。
     let handle = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(1200));
-        if let Some(main) = handle.get_webview("main") {
-            let _ = handle.run_on_main_thread(move || {
-                let _ = main.eval(DOCK_CALIB_SCRIPT);
-            });
-        }
+        measure_dock_from_frontend(&handle);
     });
 }
 
@@ -2620,17 +2751,15 @@ pub fn embedded_browser_dock_bounds(
     // 别让它停在旧位置盖住已经变大的 AI 面板。
     if width < 80.0 || height < 80.0 {
         DOCK_HIDDEN.store(true, Ordering::SeqCst);
+        DOCK_GEOMETRY_TRUSTED.store(false, Ordering::SeqCst);
         if let Ok(mut m) = MEASURED_DOCK_RECT.lock() {
             *m = None;
         }
-        for tab in views(&app) {
-            if let Some(host) = app.get_window(&host_label(tab.id)) {
-                let _ = host.hide();
-            }
-        }
+        hide_all_hosts(&app);
         return Ok(());
     }
     DOCK_HIDDEN.store(false, Ordering::SeqCst);
+    DOCK_GEOMETRY_TRUSTED.store(true, Ordering::SeqCst);
     if let Some(r) = radius.filter(|r| r.is_finite() && *r >= 0.0 && *r <= 40.0) {
         if let Ok(mut rr) = DOCK_CORNER_RADIUS.lock() {
             *rr = r;
@@ -2724,19 +2853,17 @@ pub fn embedded_browser_dock_measured(
     // 这样工作区重新展开后第一份有效测量一定会重新落位并显示。
     if width < 80.0 || height < 80.0 {
         DOCK_HIDDEN.store(true, Ordering::SeqCst);
+        DOCK_GEOMETRY_TRUSTED.store(false, Ordering::SeqCst);
         if let Ok(mut m) = MEASURED_DOCK_RECT.lock() {
             *m = None;
         }
-        for tab in views(&app) {
-            if let Some(host) = app.get_window(&host_label(tab.id)) {
-                let _ = host.hide();
-            }
-        }
+        hide_all_hosts(&app);
         return Ok(());
     }
     if let Ok(mut t) = LAST_MEASURED_AT.lock() {
         *t = Some(std::time::Instant::now());
     }
+    DOCK_GEOMETRY_TRUSTED.store(true, Ordering::SeqCst);
     let was_hidden = DOCK_HIDDEN.swap(false, Ordering::SeqCst);
     if let Some(r) = radius.filter(|r| r.is_finite() && *r >= 0.0 && *r <= 40.0) {
         if let Ok(mut rr) = DOCK_CORNER_RADIUS.lock() {
@@ -2842,19 +2969,12 @@ pub fn embedded_browser_dock_measured(
 
 #[tauri::command]
 pub fn embedded_browser_dock_close(app: AppHandle) -> Result<(), String> {
-    let ids = {
+    {
         let mut s = state(&app);
         s.open = false;
-        s.tabs.iter().map(|t| t.id).collect::<Vec<_>>()
-    };
-    for id in ids {
-        if let Some(wv) = app.get_webview(&tab_label(id)) {
-            let _ = wv.hide();
-        }
-        if let Some(host) = app.get_window(&host_label(id)) {
-            let _ = host.hide();
-        }
     }
+    // 隐藏总账里的全部宿主（含失败建窗留下的空壳），不能只遍历 tabs。
+    hide_all_hosts(&app);
     emit_tabs(&app);
     Ok(())
 }
