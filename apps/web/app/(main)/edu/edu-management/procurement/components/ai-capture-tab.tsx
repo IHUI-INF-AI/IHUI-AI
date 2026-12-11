@@ -13,7 +13,7 @@ import { toast } from '@/components/common'
 import { Card, CardContent, CardHeader, CardTitle, Button, Input, Label } from '@ihui/ui-react'
 import { Checkbox } from '@/components/form'
 import type { ProcurementItem, ProcurementRow } from '../types'
-import { PROC_KEY } from '../constants'
+import { PROC_KEY, STATUS_META } from '../constants'
 import { fmtAmount } from '../helpers'
 import { StatusBadge } from './status-badge'
 
