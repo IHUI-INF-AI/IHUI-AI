@@ -208,6 +208,12 @@ class MasterScheduleTool:
                         str(result.get("message") or "定时任务列表取不到"),
                         retryable=True,
                     )
+                if result.get("stub"):
+                    # stub 模式返回空表 —— 说「0 条」等于骗用户一件都没建过。
+                    raise MasterToolError(
+                        "SCHEDULER_UNAVAILABLE",
+                        "调度器没接持久化（Redis 未配置），定时提醒查不了也建不成",
+                    )
                 tasks = [self._summarize(t) for t in (result.get("tasks") or []) if isinstance(t, dict)]
                 limit = int(payload.get("limit") or 20)
                 return envelope(
