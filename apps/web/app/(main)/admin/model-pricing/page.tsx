@@ -12,7 +12,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, BadgeCheck, Boxes, Coins, Layers, Loader2 } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, Boxes, Coins, Layers, Loader2, RefreshCw } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -35,8 +35,9 @@ const fmtPrice = (v: number) => (v === 0 ? '$0' : `$${v.toFixed(v < 0.1 ? 3 : 2)
 
 export default function ModelPricingPage() {
   const t = useTranslations('adminModelPricing')
+  const tc = useTranslations('common')
   const [tab, setTab] = React.useState<'models' | 'providers' | 'overrides'>('models')
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['model-pricing'],
     queryFn: async () => {
       const res = await fetchApi<PricingSnapshot>('/api/model-pricing')
@@ -86,7 +87,21 @@ export default function ModelPricingPage() {
         </div>
       )}
 
-      {data && (
+      {isError && (
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border py-16 text-body text-muted-foreground">
+          <p>{tc('loadFailed')}，价目暂不可用，请稍后重试</p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-body transition hover:bg-muted"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            {tc('retry')}
+          </button>
+        </div>
+      )}
+
+      {!isError && data && (
         <>
           <div className="grid grid-cols-3 gap-3">
             <Card>
