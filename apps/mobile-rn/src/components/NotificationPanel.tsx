@@ -2,16 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import {
-  Modal,
-  View,
-  Text,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { View, Text, FlatList, Pressable, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
+import { AppModal } from './common/AppModal'
 import { useEffect, useRef } from 'react'
 import { tokens } from '../theme/active-tokens'
 import { useNotificationStore } from '../stores/notification'
@@ -37,12 +29,7 @@ export default function NotificationPanel() {
   const { notifications, visible, markAllRead, setVisible, clearAll } = useNotificationStore()
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={() => setVisible(false)}
-    >
+    <AppModal visible={visible} variant="slide" statusBarTranslucent={false} onRequestClose={() => setVisible(false)}>
       {/* pressable-exempt: 全屏半透明遮罩关闭层(bg-black/20),点空白关面板不应有按压缩放 */}
       <Pressable
         className="flex-1 bg-black/20 justify-end"
@@ -128,7 +115,7 @@ export default function NotificationPanel() {
           />
         </Pressable>
       </Pressable>
-    </Modal>
+    </AppModal>
   )
 }
 
@@ -198,7 +185,7 @@ export function PushBanner({
   if (!visible) return null
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <AppModal visible={visible} variant="fade" statusBarTranslucent={false} onRequestClose={() => onClose?.()}>
       <View style={[styles.bannerWrap, { paddingTop: topOffset }]} pointerEvents="box-none">
         {/* 守门 131 那一型:函数形态 style 落在 Pressable 上会被 cssInterop 展开成空对象,
             整份内联样式静默消失。卡片盒含底色/圆角/阴影(有绘制),整盒下移到子 View 数组形态;
@@ -249,7 +236,7 @@ export function PushBanner({
           )}
         </Tappable>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 

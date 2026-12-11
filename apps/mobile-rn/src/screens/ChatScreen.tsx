@@ -42,7 +42,6 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Linking,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -53,6 +52,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native'
+import { AppModal } from '../components/common/AppModal'
 import type { FlatList } from 'react-native'
 import Clipboard from '@react-native-clipboard/clipboard'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -4212,10 +4212,9 @@ export function ChatScreen() {
           主入口行;对齐 Uniapp showMaterialList + MaterialList 组件;头部与关闭钮
           (含 X)由 MaterialList onClose 渲染,外部不再重复造头部) */}
       {showMaterialList ? (
-        <Modal
+        <AppModal
           visible={showMaterialList}
-          transparent
-          animationType="slide"
+          variant="slide"
           onRequestClose={closeMaterialList}
         >
           <Tappable style={styles.modalMask} onPress={closeMaterialList}>
@@ -4236,14 +4235,13 @@ export function ChatScreen() {
               />
             </Pressable>
           </Tappable>
-        </Modal>
+        </AppModal>
       ) : null}
 
       {/* 素材详情弹窗(点击列表项「详情」→ getMyCreationDetail;居中对话框,复用 listDialog 样式) */}
-      <Modal
+      <AppModal
         visible={materialDetailItem !== null}
-        transparent
-        animationType="fade"
+        variant="fade"
         onRequestClose={closeMaterialDetail}
       >
         <Tappable style={styles.modalMask} onPress={closeMaterialDetail}>
@@ -4295,10 +4293,10 @@ export function ChatScreen() {
             </View>
           </Pressable>
         </Tappable>
-      </Modal>
+      </AppModal>
 
       {/* 二维码弹窗(对齐 Uniapp qr-code-modal) */}
-      <Modal visible={qrCodeVisible} transparent animationType="fade" onRequestClose={hideQrCode}>
+      <AppModal visible={qrCodeVisible} variant="fade" onRequestClose={hideQrCode}>
         <Tappable style={styles.modalMask} onPress={hideQrCode}>
           <Pressable style={styles.qrCodeContent} onPress={(e) => e.stopPropagation()}>
             <Tappable hitSlop={8} onPress={hideQrCode} style={styles.qrCodeClose}>
@@ -4318,7 +4316,7 @@ export function ChatScreen() {
             </Tappable>
           </Pressable>
         </Tappable>
-      </Modal>
+      </AppModal>
 
       {/* 分享领智汇值弹窗(对齐 Uniapp share-points-popup)
        *  2026-10-15 深度重构:抽共享组件 ShareRewardDialog(金渐变纪念币 Hero +
@@ -4376,10 +4374,9 @@ export function ChatScreen() {
       />
 
       {/* P1.4 网页链接输入 Modal */}
-      <Modal
+      <AppModal
         visible={urlInputVisible}
-        transparent
-        animationType="fade"
+        variant="fade"
         onRequestClose={() => setUrlInputVisible(false)}
       >
         <KeyboardAvoidingView
@@ -4429,13 +4426,12 @@ export function ChatScreen() {
             </View>
           </Pressable>
         </KeyboardAvoidingView>
-      </Modal>
+      </AppModal>
 
       {/* P1.5 文件上传 Modal(expo-document-picker 已装,DocumentPicker + uploadFileMultipart 真实上传) */}
-      <Modal
+      <AppModal
         visible={fileUploadVisible}
-        transparent
-        animationType="fade"
+        variant="fade"
         onRequestClose={() => setFileUploadVisible(false)}
       >
         <Tappable style={styles.modalMask} onPress={() => setFileUploadVisible(false)}>
@@ -4476,7 +4472,7 @@ export function ChatScreen() {
             </View>
           </Pressable>
         </Tappable>
-      </Modal>
+      </AppModal>
 
       {/* ModelConfigDialog 模型配置弹窗(对齐 Uniapp ai_index.vue 行 104 ModelConfigDialog) */}
       <ModelConfigDialog
@@ -4491,10 +4487,9 @@ export function ChatScreen() {
       />
 
       {/* ModelList 模型列表弹窗(对齐 Uniapp ai_index.vue 行 32 ModelList) */}
-      <Modal
+      <AppModal
         visible={modelListVisible}
-        transparent
-        animationType="fade"
+        variant="fade"
         onRequestClose={() => setModelListVisible(false)}
       >
         <Tappable style={styles.modalMask} onPress={() => setModelListVisible(false)}>
@@ -4564,7 +4559,7 @@ export function ChatScreen() {
             />
           </Pressable>
         </Tappable>
-      </Modal>
+      </AppModal>
 
       {/* AgentList 弹窗(对齐 Uniapp ai_index.vue 行 34 AgentList) —— 抽至 AgentSelector(D114) */}
       <AgentSelector
@@ -4692,9 +4687,9 @@ export function ChatScreen() {
       <FloatBox visible={toastVisible} type={toastType} message={toastMessage} onHide={hideToast} />
 
       {/* 放大输入区弹窗(对齐 Uniapp fangdaVisible 放大输入) */}
-      <Modal
+      <AppModal
         visible={fangdaVisible}
-        animationType="slide"
+        variant="full"
         onRequestClose={() => setFangdaVisible(false)}
       >
         {/* 放大输入是 multiline 输入框,没有避让层时键盘会把输入区与发送键一起盖住 */}
@@ -4735,13 +4730,12 @@ export function ChatScreen() {
             </Tappable>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+      </AppModal>
 
       {/* 消息图片全屏预览(对齐 Uniapp ai_index2 previewImage) */}
-      <Modal
+      <AppModal
         visible={previewImageUrl !== null}
-        transparent
-        animationType="fade"
+        variant="fade"
         onRequestClose={() => setPreviewImageUrl(null)}
       >
         <View style={styles.imagePreviewOverlay}>
@@ -4777,7 +4771,7 @@ export function ChatScreen() {
             <PenLine size={rnGeometry.glyphMd} color={tokens.text.primary} />
           </Tappable>
         </View>
-      </Modal>
+      </AppModal>
 
       {/* D124 图片标注编辑器:从图片全屏预览进入;保存 → 标注概要回填输入框
           (位图合成/随消息附图依赖 D42 图片附件管线,当前以文本概要为过渡口径) */}

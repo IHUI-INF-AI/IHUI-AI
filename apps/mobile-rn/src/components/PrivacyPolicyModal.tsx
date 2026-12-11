@@ -19,15 +19,8 @@
  * 故 onRequestClose 返回空函数,阻止 Android 返回键关闭弹窗。
  */
 import { useEffect, useState } from 'react'
-import {
-  BackHandler,
-  Modal,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type ViewStyle,
-} from 'react-native'
+import { BackHandler, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native'
+import { AppModal } from './common/AppModal'
 import { Shield, Lock, Check } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { PRIVACY_POLICY_PARAGRAPHS, PRIVACY_POLICY_TITLE } from '../constants/privacyPolicy'
@@ -109,14 +102,12 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
     onAgree()
   }
 
+  // 空函数阻止 Android 返回键关闭(复刻 Uniapp preventClose 不可绕过语义)
   return (
-    <Modal
+    <AppModal
       visible={visible && !selfDismissed}
-      transparent
-      animationType="fade"
-      // 空函数阻止 Android 返回键关闭(复刻 Uniapp preventClose 不可绕过语义)
+      variant="fade"
       onRequestClose={() => {}}
-      statusBarTranslucent
     >
       <View style={styles.overlay}>
         <View style={[styles.card, cardHeightStyle]}>
@@ -170,7 +161,7 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 

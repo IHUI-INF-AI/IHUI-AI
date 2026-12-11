@@ -16,7 +16,8 @@
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useState } from 'react'
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AppModal } from '../components/common/AppModal'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarDays, Clock, X } from 'lucide-react-native'
@@ -302,12 +303,7 @@ export default function PublishCalendarScreen() {
         )}
       </ScrollView>
 
-      <Modal
-        visible={panel !== null}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setPanel(null)}
-      >
+      <AppModal visible={panel !== null} variant="slide" statusBarTranslucent={false} onRequestClose={() => setPanel(null)}>
         <View style={styles.overlay}>
           <Tappable style={styles.mask} onPress={() => setPanel(null)} />
           <View style={[styles.sheet, dialogMaxHeightStyle]}>
@@ -374,7 +370,7 @@ export default function PublishCalendarScreen() {
             ) : null}
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </View>
   )
 }

@@ -12,16 +12,8 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react'
-import {
-  Image,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AppModal } from '../components/common/AppModal'
 import { appAlert } from '../components/BottomPops'
 import { CommonActions, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -1293,12 +1285,7 @@ export function LoginScreen() {
         </ScrollView>
       </View>
       {/* WebView/H5 运营商一键登录弹层(仅 web 通道配置时打开;onMessage 把结果喂回 carrierLogin) */}
-      <Modal
-        visible={carrierWebUrl !== null}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setCarrierWebUrl(null)}
-      >
+      <AppModal visible={carrierWebUrl !== null} variant="slide" statusBarTranslucent={false} onRequestClose={() => setCarrierWebUrl(null)}>
         <View style={styles.carrierWebOverlay}>
           <View style={styles.carrierWebTopBar}>
             <Tappable
@@ -1324,16 +1311,10 @@ export function LoginScreen() {
             />
           ) : null}
         </View>
-      </Modal>
+      </AppModal>
       {/* 协议二次确认弹窗(对齐历史 login-app/login.vue showAgreementModal):
           未勾选协议点登录时弹出,「同意」自动勾选协议并继续被拦截的登录 */}
-      <Modal
-        visible={agreementModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={closeAgreementModal}
-        statusBarTranslucent
-      >
+      <AppModal visible={agreementModalVisible} variant="fade" onRequestClose={closeAgreementModal}>
         <Tappable style={styles.agreementModalOverlay} onPress={closeAgreementModal}>
           {/* 内层 Pressable 拦截卡片区域点击,避免点卡片误关弹窗(对齐历史 @click.stop) */}
           <Tappable style={styles.agreementModalCard} onPress={() => {}}>
@@ -1372,16 +1353,10 @@ export function LoginScreen() {
             </View>
           </Tappable>
         </Tappable>
-      </Modal>
+      </AppModal>
       {/* 2FA 登录面板(对齐 web LoginFormContent 的 TwoFactorPanel):密码登录命中 twoFactorRequired 时弹出,
           收集 TOTP(6 位)或备用码(AAAA-AAAA) → verifyTwoFactorLogin 完成登录 */}
-      <Modal
-        visible={pending2faVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={cancel2fa}
-        statusBarTranslucent
-      >
+      <AppModal visible={pending2faVisible} variant="fade" onRequestClose={cancel2fa}>
         <KeyboardAvoidingView
           style={styles.agreementModalOverlay}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -1434,7 +1409,7 @@ export function LoginScreen() {
             </View>
           </Tappable>
         </KeyboardAvoidingView>
-      </Modal>
+      </AppModal>
       {/* 非阻塞错误提示(对齐 uniapp uni.showToast,覆盖第三方登录配置缺失/微信未安装等场景) */}
       <FloatBox visible={toastVisible} type={toastType} message={toastMessage} onHide={hideToast} />
     </View>

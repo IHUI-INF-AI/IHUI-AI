@@ -21,7 +21,8 @@
 
 import { t as tStatic } from '../i18n'
 import * as React from 'react'
-import { AppState, Modal, StyleSheet, Text, View } from 'react-native'
+import { AppState, StyleSheet, Text, View } from 'react-native'
+import { AppModal } from './common/AppModal'
 import { ShieldCheck, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
@@ -243,12 +244,7 @@ export function AutoInstallGuide(): React.JSX.Element | null {
           </Text>
         </Tappable>
       </View>
-      <Modal
-        visible={consentOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={handleConsentCancel}
-      >
+      <AppModal visible={consentOpen} variant="fade" statusBarTranslucent={false} onRequestClose={handleConsentCancel}>
         <View style={styles.modalRoot}>
           <Tappable style={StyleSheet.absoluteFill} onPress={handleConsentCancel} />
           <View style={[styles.modalCard, { backgroundColor: modalSurfaceColor() }]}>
@@ -305,7 +301,7 @@ export function AutoInstallGuide(): React.JSX.Element | null {
             </View>
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </View>
   )
 }

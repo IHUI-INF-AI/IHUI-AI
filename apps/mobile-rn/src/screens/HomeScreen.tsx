@@ -10,23 +10,8 @@ import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import QrCodeImage from '../../assets/images/common/qewm.png'
 import ShareZhuanmiImage from '../../assets/images/common/share-zhuanmi.png'
-import {
-  Animated,
-  Easing,
-  Image,
-  Keyboard,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native'
+import { Animated, Easing, Image, Keyboard, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
+import { AppModal } from '../components/common/AppModal'
 import { appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Clipboard from '@react-native-clipboard/clipboard'
@@ -1955,13 +1940,7 @@ export function HomeScreen() {
       <FloatBox visible={toastVisible} type={toastType} message={toastMessage} onHide={hideToast} />
       {/* ModelList Modal(对齐 web ModelSelector:底部 sheet + 弹窗内 8 分类 tab 切换模型列表)
        *  入口:输入区模型钮/九宫格技能入口 → openModelModal(tab);选模型后填充输入区小标签 */}
-      <Modal
-        visible={showModelSelect}
-        transparent
-        animationType="slide"
-        onRequestClose={closeModelModal}
-        statusBarTranslucent
-      >
+      <AppModal visible={showModelSelect} variant="slide" onRequestClose={closeModelModal}>
         {/* 模型选择弹层里有搜索框(下面第 3 个 TextInput),没有避让层时键盘盖住搜索框与结果列表 */}
         <KeyboardAvoidingView
           style={shellStyles.modelModalBackdrop}
@@ -2135,16 +2114,10 @@ export function HomeScreen() {
             )}
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+      </AppModal>
       {/* MaterialList 素材弹窗(对齐 Uniapp showMaterialList → MaterialList「我的创作」,底部 sheet)
        *  共享组件:MaterialList 自身不带 Modal,包裹 RN Modal 实现底部 sheet(对齐 BottomPopup 同款) */}
-      <Modal
-        visible={showMaterialList}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowMaterialList(false)}
-        statusBarTranslucent
-      >
+      <AppModal visible={showMaterialList} variant="slide" onRequestClose={() => setShowMaterialList(false)}>
         <View style={shellStyles.materialBackdrop}>
           <Tappable
             style={StyleSheet.absoluteFill}
@@ -2175,15 +2148,9 @@ export function HomeScreen() {
             />
           </View>
         </View>
-      </Modal>
+      </AppModal>
       {/* 素材详情弹窗(点击列表项「详情」→ getMyCreationDetail;居中对话框,参照 ChatScreen listDialog 模式) */}
-      <Modal
-        visible={materialDetailItem !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={closeMaterialDetail}
-        statusBarTranslucent
-      >
+      <AppModal visible={materialDetailItem !== null} variant="fade" onRequestClose={closeMaterialDetail}>
         <View style={shellStyles.detailDialogMask}>
           <Tappable
             style={StyleSheet.absoluteFill}
@@ -2239,7 +2206,7 @@ export function HomeScreen() {
             </View>
           </View>
         </View>
-      </Modal>
+      </AppModal>
       {/* ModelConfigDialog 模型参数配置弹窗(对齐 Uniapp showModelaConfig → ModelConfigDialog)
        *  共享组件:内部自带 Modal;visible 控制显隐,modelType 映射自本屏 ModelType */}
       <ModelConfigDialog
@@ -2250,12 +2217,7 @@ export function HomeScreen() {
         onClose={closeModelConfig}
       />
       {/* 二维码弹窗(对齐 Uniapp ai_index qr-code-modal:qewm.png 600rpx + 长按保存 + 关闭) */}
-      <Modal
-        visible={qrCodeVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setQrCodeVisible(false)}
-      >
+      <AppModal visible={qrCodeVisible} variant="fade" statusBarTranslucent={false} onRequestClose={() => setQrCodeVisible(false)}>
         <Tappable
           style={shellStyles.modalMask}
           onPress={() => setQrCodeVisible(false)}
@@ -2283,7 +2245,7 @@ export function HomeScreen() {
             </Tappable>
           </Tappable>
         </Tappable>
-      </Modal>
+      </AppModal>
       {/* 分享领智汇值弹窗(对齐 Uniapp ai_index share-points-popup)
        *  2026-10-15 深度重构:抽共享组件 ShareRewardDialog(金渐变纪念币 Hero +
        *  brandAccent 渐变 CTA),Home/Chat 两屏统一;渲染容器病理说明见组件头注释 */}

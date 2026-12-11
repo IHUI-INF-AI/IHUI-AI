@@ -16,16 +16,8 @@ import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import {
-  FlatList,
-  Modal,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { FlatList, Share, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { AppModal } from '../components/common/AppModal'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { createComment, getComments, getPublicArticle, type CommentItem } from '@ihui/api-client'
@@ -229,12 +221,7 @@ export function ArticleDetailScreen() {
       ) : null}
 
       {/* 评论弹窗(对齐原 /pagesA/news/comment?id= 评论列表 + 发表) */}
-      <Modal
-        visible={commentVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setCommentVisible(false)}
-      >
+      <AppModal visible={commentVisible} variant="slide" statusBarTranslucent={false} onRequestClose={() => setCommentVisible(false)}>
         <View style={styles.commentOverlay}>
           <Tappable style={styles.commentMask} onPress={() => setCommentVisible(false)} />
           <View style={[styles.commentSheet, dialogHeightStyle]}>
@@ -308,7 +295,7 @@ export function ArticleDetailScreen() {
             </View>
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </View>
   )
 }

@@ -46,13 +46,13 @@ import {
   Image,
   Keyboard as RNKeyboard,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native'
+import { AppModal } from './common/AppModal'
 import type { TextInput } from 'react-native'
 import { useI18n, t as tStatic } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
@@ -816,9 +816,10 @@ export function InputArea({
       {/* 全屏编辑态:输入卡贴屏幕顶,文本区撑满剩余高度,展示全部输入内容。
           头部与底部工具条沿用同一套控件档位;四箭头点击进入,Minimize 退出。 */}
       {variant === 'ai-home' || showVoiceMic ? (
-        <Modal
+        <AppModal
           visible={isExpanded}
-          animationType="fade"
+          variant="fade"
+          opaque
           presentationStyle="overFullScreen"
           statusBarTranslucent
           onRequestClose={() => setIsExpanded(false)}
@@ -903,7 +904,7 @@ export function InputArea({
               {sendInShellNode}
             </View>
           </KeyboardAvoidingView>
-        </Modal>
+        </AppModal>
       ) : null}
     </View>
   )

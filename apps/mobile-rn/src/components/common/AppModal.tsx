@@ -23,7 +23,7 @@
  * 需要与原文件逐字一致时显式传布尔,迁移时以原值为准。
  */
 import type { ReactNode } from 'react'
-import { Modal } from 'react-native'
+import { Modal, type ModalProps } from 'react-native'
 
 export type AppModalVariant = 'fade' | 'slide' | 'full' | 'none'
 
@@ -33,40 +33,45 @@ export interface AppModalProps {
   onRequestClose: () => void
   /** 呈现档位,默认 fade(居中弹窗) */
   variant?: AppModalVariant
-  /** 状态栏穿透;不传按档位默认(透明=true,full=false) */
+  /** 强制不透明(全屏页);不传时按档位:full=不透明,其余=透明 */
+  opaque?: boolean
+  /** 状态栏穿透;不传按档位默认(透明=true,不透明=false) */
   statusBarTranslucent?: boolean
+  /** 呈现方式(仅 iOS 生效);全屏编辑态等需要 overFullScreen 时显式传 */
+  presentationStyle?: ModalProps['presentationStyle']
   children?: ReactNode
   testID?: string
 }
 
-const PRESET: Record<
-  AppModalVariant,
-  { transparent: boolean; animationType: 'fade' | 'slide' | 'none' }
-> = {
-  fade: { transparent: true, animationType: 'fade' },
-  slide: { transparent: true, animationType: 'slide' },
-  full: { transparent: false, animationType: 'slide' },
-  none: { transparent: true, animationType: 'none' },
+const PRESET: Record<AppModalVariant, { animationType: 'fade' | 'slide' | 'none'; opaque?: boolean }> = {
+  fade: { animationType: 'fade' },
+  slide: { animationType: 'slide' },
+  full: { animationType: 'slide', opaque: true },
+  none: { animationType: 'none' },
 }
 
 export function AppModal({
   visible,
   onRequestClose,
   variant = 'fade',
+  opaque,
   statusBarTranslucent,
+  presentationStyle,
   children,
   testID,
 }: AppModalProps) {
   const preset = PRESET[variant]
-  // full 档不穿透状态栏(整屏页要尊重安全区);显式传值时以调用方为准
-  const translucent = statusBarTranslucent ?? preset.transparent
+  const isOpaque = opaque ?? preset.opaque ?? false
+  // 全屏不透明页要尊重安全区(不穿透);显式传值时以调用方为准
+  const translucent = statusBarTranslucent ?? !isOpaque
   /* modal-exempt: 统一底座自身,全端唯一允许直接写 <Modal> 的地方 */
   return (
     <Modal
       visible={visible}
-      transparent={preset.transparent}
+      transparent={!isOpaque}
       animationType={preset.animationType}
       statusBarTranslucent={translucent || undefined}
+      presentationStyle={presentationStyle}
       onRequestClose={onRequestClose}
       testID={testID}
     >

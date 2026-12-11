@@ -21,18 +21,8 @@
  * AgentStatus 枚举 draft/pending/published/rejected/offline 与 Uniapp headTypes/tabbarList 一一对应)
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  FlatList,
-  Image,
-  Modal,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  View,
-  type ImageStyle,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { FlatList, Image, RefreshControl, StyleSheet, Text, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
+import { AppModal } from '../components/common/AppModal'
 import { appAlert } from '../components/BottomPops'
 import { getAgents, fetchApi, type Agent, type AgentStatus } from '@ihui/api-client'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
@@ -344,12 +334,7 @@ export default function DevEnterScreen() {
       />
 
       {/* 下架确认弹窗(对齐 Uniapp prompt_dialog:是否确定下架此智能体) */}
-      <Modal
-        visible={offlineTarget !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setOfflineTarget(null)}
-      >
+      <AppModal visible={offlineTarget !== null} variant="fade" statusBarTranslucent={false} onRequestClose={() => setOfflineTarget(null)}>
         <View style={styles.mask}>
           <View style={styles.promptDialog}>
             <Text style={styles.promptContent}>{t('devEnter.offlineConfirmBody')}</Text>
@@ -373,7 +358,7 @@ export default function DevEnterScreen() {
             </View>
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </View>
   )
 }

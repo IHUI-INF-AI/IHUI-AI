@@ -21,7 +21,8 @@
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Image, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AppModal } from '../components/common/AppModal'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { AlertCircle, QrCode, Trash2, X } from 'lucide-react-native'
@@ -375,7 +376,7 @@ export default function PublishAccountsScreen() {
         )}
       </ScrollView>
 
-      <Modal visible={panel !== null} transparent animationType="slide" onRequestClose={closePanel}>
+      <AppModal visible={panel !== null} variant="slide" statusBarTranslucent={false} onRequestClose={closePanel}>
         <View style={styles.overlay}>
           <Tappable style={styles.mask} onPress={closePanel} />
           <View style={[styles.sheet, dialogMaxHeightStyle]}>
@@ -450,7 +451,7 @@ export default function PublishAccountsScreen() {
             ) : null}
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </View>
   )
 }
