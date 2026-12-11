@@ -772,13 +772,6 @@ export const HR_HUB_ITEMS: NavItem[] = [
 const ADMIN_ITEMS: NavItem[] = [
   { href: '/admin', labelKey: 'admin', icon: Shield, adminOnly: true, quick: true },
   {
-    href: '/admin/site-map',
-    labelKey: 'admin',
-    dynamicLabel: '全站页面索引',
-    icon: MapIcon,
-    adminOnly: true,
-  },
-  {
     href: '/admin/statistics',
     labelKey: 'adminStatistics',
     icon: BarChart3,

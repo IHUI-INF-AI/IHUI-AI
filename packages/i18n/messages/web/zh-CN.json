@@ -21130,6 +21130,7 @@
       "operation": "运营管理",
       "resource": "资源中心",
       "saas": "SaaS 平台",
+      "ops": "系统运维",
       "support": "客服工单"
     },
     "adminGroupLabel": "管理",

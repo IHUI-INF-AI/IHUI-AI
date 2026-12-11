@@ -21120,6 +21120,7 @@
       "operation": "運營管理",
       "resource": "資源中心",
       "saas": "SaaS 平臺",
+      "ops": "系統維運",
       "support": "客服工單"
     },
     "adminGroupLabel": "管理",

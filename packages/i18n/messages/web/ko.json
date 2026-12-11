@@ -20787,6 +20787,7 @@
       "operation": "운영 관리",
       "resource": "리소스 센터",
       "saas": "SaaS 플랫폼",
+      "ops": "시스템 운영",
       "support": "지원 티켓"
     },
     "adminGroupLabel": "관리",

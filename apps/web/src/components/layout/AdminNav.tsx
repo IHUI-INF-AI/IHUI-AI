@@ -202,6 +202,7 @@ const NAV_GROUP_KEY: Record<AdminGroupKey, string> = {
   resource: 'nav.adminGroup.resource',
   developer: 'nav.adminGroup.developer',
   saas: 'nav.adminGroup.saas',
+  ops: 'nav.adminGroup.ops',
 }
 
 const STORAGE_KEY = 'adminNav.collapsed'

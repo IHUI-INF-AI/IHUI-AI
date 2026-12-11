@@ -488,6 +488,7 @@ export type AdminGroupKey =
   | 'resource'
   | 'developer'
   | 'saas'
+  | 'ops'
 
 export interface AdminNavGroup {
   groupKey: AdminGroupKey
@@ -1070,24 +1071,6 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         dynamicLabel: '营收统计',
       },
       {
-        href: '/admin/database-optimization',
-        labelKey: 'dashboard',
-        icon: Database,
-        dynamicLabel: '数据库监控',
-      },
-      {
-        href: '/admin/redis-monitor',
-        labelKey: 'dashboard',
-        icon: Server,
-        dynamicLabel: 'Redis 监控',
-      },
-      {
-        href: '/admin/backend-health',
-        labelKey: 'dashboard',
-        icon: Activity,
-        dynamicLabel: '健康检查',
-      },
-      {
         href: '/admin/downloads',
         labelKey: 'dashboard',
         icon: Download,
@@ -1206,6 +1189,51 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       { href: '/admin/saas', labelKey: 'saasTenants', icon: Layers },
       { href: '/admin/saas/certificates', labelKey: 'saasCertificates', icon: Lock },
+    ],
+  },
+  // 系统运维(2026-12-11):此前数据库/Redis/健康检查混在「数据看板」,
+  // API 调试/事件总线/部署诊断只写在扁平清单、掉进「更多」——业务后台里翻不到。
+  // 现统一收口成独立运维域,与经营数据分开。
+  {
+    groupKey: 'ops',
+    icon: Terminal,
+    items: [
+      {
+        href: '/admin/backend-health',
+        labelKey: 'dashboard',
+        icon: Activity,
+        dynamicLabel: '健康检查',
+      },
+      {
+        href: '/admin/database-optimization',
+        labelKey: 'dashboard',
+        icon: Database,
+        dynamicLabel: '数据库监控',
+      },
+      {
+        href: '/admin/redis-monitor',
+        labelKey: 'dashboard',
+        icon: Server,
+        dynamicLabel: 'Redis 监控',
+      },
+      {
+        href: '/admin/api-debug',
+        labelKey: 'dashboard',
+        icon: Code2,
+        dynamicLabel: 'API 调试',
+      },
+      {
+        href: '/admin/event-bus-monitor',
+        labelKey: 'dashboard',
+        icon: Radio,
+        dynamicLabel: '事件总线',
+      },
+      {
+        href: '/admin/deploy-diagnosis',
+        labelKey: 'dashboard',
+        icon: GitBranch,
+        dynamicLabel: '部署诊断',
+      },
     ],
   },
 ]
