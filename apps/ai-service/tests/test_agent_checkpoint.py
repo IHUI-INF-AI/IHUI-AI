@@ -31,8 +31,11 @@ from app.services.agent_checkpoint import (
 )
 from app.services.agent_loop_v2 import (
     AgentLoopV2,
+    ToolCall,
     ToolDefinition,
+    ToolResult,
 )
+from app.services.task_reasoning import PlanLedger
 
 # =============================================================================
 # 辅助
@@ -771,6 +774,117 @@ async def test_resume_from_checkpoint():
     assert result2.success is True
     assert result2.stop_reason == "completed"
     assert result2.final_response == "完成"
+
+
+async def test_restored_plan_is_consumed_once():
+    """装配层传入的跨轮计划只在首次 run 接管，第二次 run 不重复灌回。"""
+    async def mock_llm_finish(messages, tools, tool_choice=None):
+        return {"content": "完成", "tool_calls": None}
+
+    ledger = PlanLedger(goal="查天气")
+    ledger.register([{"id": "w1", "tool": "get_weather", "arguments": {"city": "北京"}}])
+    ledger.mark_result_items([{"id": "w1", "tool": "get_weather", "ok": True}])
+    loop = AgentLoopV2(
+        mock_llm_finish, [_weather_tool()], max_iterations=5,
+        enable_checkpoint=False, restored_plan=ledger.to_dict(),
+    )
+    first = await loop.run([{"role": "user", "content": "继续查天气"}])
+    assert first.success is True
+    assert [step.step_id for step in loop._plan_ledger.steps] == ["w1"]
+
+    second = await loop.run([{"role": "user", "content": "再查一次天气"}])
+    assert second.success is True
+    assert loop._plan_ledger.steps == []
+
+
+async def test_resume_restores_plan_ledger():
+    """计划台账随 checkpoint 恢复：失败次数/依赖/参数指纹不能靠 messages 反推。"""
+    mgr = _make_manager()
+
+    async def mock_llm_finish(messages, tools, tool_choice=None):
+        return {"content": "完成", "tool_calls": None}
+
+    loop = AgentLoopV2(
+        mock_llm_finish, [_weather_tool()], max_iterations=10,
+        enable_checkpoint=True, session_id="plan-resume-session",
+        checkpoint_manager=mgr,
+    )
+    loop._plan_ledger.register(
+        [
+            {"id": "w1", "tool": "get_weather", "arguments": {"city": "北京"}},
+            {"id": "w2", "tool": "get_weather", "arguments": {"city": "上海"}, "depends_on": ["w1"]},
+        ]
+    )
+    loop._plan_ledger.mark_result_items(
+        [{"id": "w1", "tool": "get_weather", "ok": True}]
+    )
+    cid = await loop._save_checkpoint_safe(
+        1,
+        [{"role": "system", "content": "sys"}, {"role": "user", "content": "天气"}],
+        "paused",
+    )
+    assert cid is not None
+    cp = await mgr.load_checkpoint(cid)
+    assert cp is not None
+    assert cp.metadata["plan_ledger"]["steps"][0]["tool"] == "get_weather"
+    assert cp.metadata["plan_ledger"]["steps"][1]["depends_on"] == ["w1"]
+
+    loop2 = AgentLoopV2(
+        mock_llm_finish, [_weather_tool()], max_iterations=10,
+        enable_checkpoint=True, checkpoint_manager=mgr,
+    )
+    result = await loop2.resume_from_checkpoint(cid)
+    assert result.success is True
+    assert [step.step_id for step in loop2._plan_ledger.steps] == ["w1", "w2"]
+    assert loop2._plan_ledger.steps[0].status == "succeeded"
+    assert loop2._plan_ledger.steps[1].status == "pending"
+    assert loop2._plan_ledger.steps[1].depends_on == ("w1",)
+
+
+async def test_resume_restores_idempotency_keys():
+    """已成功的写调用键随 checkpoint 恢复；续跑同键只回执核验，不重复执行。"""
+    mgr = _make_manager()
+
+    async def mock_llm_finish(messages, tools, tool_choice=None):
+        return {"content": "完成", "tool_calls": None}
+
+    loop = AgentLoopV2(
+        mock_llm_finish, [_weather_tool()], max_iterations=10,
+        enable_checkpoint=True, session_id="idem-resume-session",
+        checkpoint_manager=mgr,
+    )
+    tc = ToolCall(id="c1", name="create_ticket", args={"title": "停水工单"})
+    tr = ToolResult(
+        tool_call_id="c1",
+        name="create_ticket",
+        result={"ok": True, "ticket_id": "TKT-9"},
+    )
+    loop._remember_idempotent_result(tc, tr)
+    key = loop._idempotency_key(tc)
+    assert key
+    cid = await loop._save_checkpoint_safe(
+        1,
+        [{"role": "system", "content": "sys"}, {"role": "user", "content": "建单"}],
+        "paused",
+    )
+    assert cid is not None
+    cp = await mgr.load_checkpoint(cid)
+    assert cp is not None
+    assert cp.metadata["idempotency_keys"] == [key]
+
+    loop2 = AgentLoopV2(
+        mock_llm_finish, [_weather_tool()], max_iterations=10,
+        enable_checkpoint=True, checkpoint_manager=mgr,
+    )
+    result = await loop2.resume_from_checkpoint(cid)
+    assert result.success is True
+    assert key in loop2._resumed_idempotency_keys
+    replay = loop2._replay_duplicate_write(
+        ToolCall(id="c2", name="create_ticket", args={"title": "停水工单"})
+    )
+    assert replay is not None
+    assert replay.result["resumed_previously_executed"] is True
+    assert "ticket_id" not in replay.result
 
 
 # =============================================================================

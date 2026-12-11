@@ -18,6 +18,7 @@ def _loop() -> AgentLoopV2:
     loop = object.__new__(AgentLoopV2)
     loop._session_id = "s1"
     loop._tool_idempotency = {}
+    loop._resumed_idempotency_keys = set()
     return loop
 
 
@@ -91,4 +92,19 @@ def test_different_args_do_not_replay() -> None:
     )
     loop._remember_idempotent_result(_tc(args={"title": "A"}, call_id="c1"), first)
     assert loop._replay_duplicate_write(_tc(args={"title": "B"}, call_id="c2")) is None
+
+
+def test_resumed_key_blocks_replay_without_fake_business_result() -> None:
+    loop = _loop()
+    key = loop._idempotency_key(_tc(args={"title": "A"}))
+    assert key
+    loop._resumed_idempotency_keys = {key}
+
+    replay = loop._replay_duplicate_write(_tc(call_id="c2", args={"title": "A"}))
+    assert replay is not None
+    assert replay.tool_call_id == "c2"
+    assert replay.result["duplicate_skipped"] is True
+    assert replay.result["resumed_previously_executed"] is True
+    assert "核验" in replay.result["idempotency_note"]
+    assert "ticket_id" not in replay.result
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

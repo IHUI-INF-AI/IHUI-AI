@@ -2327,6 +2327,10 @@ def _compaction_context_limit_from_env() -> int:
 #: 单次 run 内最多救几次。溢出后压缩必见收益(头部整段折成摘要),两次仍救不回
 #: 说明载荷本身就装不下(如单条巨型工具结果),再压只会继续丢历史 ⇒ 收手报原始错误。
 MAX_OVERFLOW_RECOVERY_ATTEMPTS = 2
+# checkpoint metadata 键：计划台账快照（断点续跑用，不改表结构）。
+PLAN_LEDGER_METADATA_KEY = "plan_ledger"
+# checkpoint metadata 键：已成功的写调用幂等键（断点续跑防重复写）。
+IDEMPOTENCY_METADATA_KEY = "idempotency_keys"
 
 #: 应急腿的触发/目标占用率,都比主动腿的 0.85/0.6 更狠。
 #: 为什么不能填 0:``compress_messages_if_needed`` 的 trigger_ratio 同时充当
@@ -3203,6 +3207,12 @@ class AgentLoopV2:
         # 直接调用(审批门照走,不经 invoke_tool 绕行)。工厂由装配层注入,返回值
         # 必须已过权限/白名单过滤;None = 关闭,与接线前逐零差异。
         tool_factory: Callable[[str], Any] | None = None,
+        # 跨用户轮计划继承(2026-12-11):装配层从同会话最新 checkpoint 取出的
+        # plan_ledger 快照。None = 不继承(与接线前逐零差异)。
+        restored_plan: dict[str, Any] | None = None,
+        # 跨断点幂等继承(2026-12-11):checkpoint 里已成功的写调用键。续跑时
+        # 这些键再次出现就只回执"可能已执行、先核验",不再重复落库/发消息。
+        restored_idempotency_keys: Sequence[str] | None = None,
     ):
         """
         Args:
@@ -3375,6 +3385,15 @@ class AgentLoopV2:
         # 计划收口守卫(2026-12-11):多步计划的步骤终态台账。与“工具回执终态”
         # 分界:后者管单次动作成没成,本层管整份计划有没有按依赖跑完。
         self._plan_ledger: PlanLedger = PlanLedger()
+        # run() 入口第一次 _reset_run_state 时消费；消费后置 None，避免
+        # 同一实例第二次 run 把上一轮计划又灌回来。
+        self._restored_plan: PlanLedger | None = (
+            PlanLedger.from_dict(restored_plan) if restored_plan else None
+        )
+        self._restored_idempotency_keys: set[str] = {
+            str(key) for key in (restored_idempotency_keys or ()) if str(key).strip()
+        }
+        self._resumed_idempotency_keys: set[str] = set()
         self._plan_adherence_nudges: int = 0
         # 最终回答硬事实取证守卫(2026-12-11):只查数字/日期/链接,不查业务判断。
         self._answer_evidence_nudges: int = 0
@@ -3838,6 +3857,15 @@ class AgentLoopV2:
         self._evidence_gap_nudges = 0
         self._continuation_nudges = 0
         self._plan_ledger = PlanLedger()
+        # 跨用户轮继承只消费一次：装配层传入的旧计划在本轮 run 开始时接管，
+        # 之后同一实例再 run 不重复灌回。
+        if self._restored_plan is not None and self._restored_plan.steps:
+            self._plan_ledger = self._restored_plan
+        self._restored_plan = None
+        # 跨断点幂等键同样只消费一次:构造时带入的键在本轮生效,之后同一实例
+        # 再 run 视为用户新意图,允许重新执行同一写动作。
+        self._resumed_idempotency_keys = set(self._restored_idempotency_keys)
+        self._restored_idempotency_keys = set()
         self._plan_adherence_nudges = 0
         self._answer_evidence_nudges = 0
         self._run_goal = ""
@@ -3943,6 +3971,24 @@ class AgentLoopV2:
             return None
         cached = self._tool_idempotency.get(key)
         if cached is None:
+            # 跨断点续跑:checkpoint 里记过这个写调用成功,但本轮台账没有结果体
+            # (刻意不落大对象)。只回执"可能已执行、先核验",不重复执行,也不
+            # 伪造业务结果。
+            if key in self._resumed_idempotency_keys:
+                return ToolResult(
+                    tool_call_id=tc.id,
+                    name=tc.name,
+                    result={
+                        "ok": True,
+                        "duplicate_skipped": True,
+                        "resumed_previously_executed": True,
+                        "idempotency_note": (
+                            "断点续跑前这条完全相同的写调用已成功执行过，本次未重复执行；"
+                            "请先核验目标对象/回执再决定是否继续。"
+                        ),
+                    },
+                    duration_ms=0.0,
+                )
             return None
         logger.info(
             "写操作幂等回放: tool=%s, 原调用=%s, 本次调用=%s, session=%s",
@@ -4090,6 +4136,8 @@ class AgentLoopV2:
                 if errors:
                     logger.warning("计划台账登记失败(忽略): %s", "; ".join(errors[:3]))
                     continue
+                # goal 只用于跨用户轮继承时的相关性判据；取运行目标，取不到留空。
+                self._plan_ledger.goal = self._run_goal.strip()
                 self._plan_ledger.mark_result_items(items)
                 continue
             if self._tool_result_succeeded(tr):
@@ -5141,6 +5189,19 @@ class AgentLoopV2:
                 merged = dict(metadata) if metadata else {}
                 merged[DURABLE_HORIZON_METADATA_KEY] = self._durable_horizon_seconds
                 merged[DURABLE_LAUNCHED_AT_METADATA_KEY] = self._durable_launched_at
+                metadata = merged
+            # 计划跨断点续跑：计划台账不是消息历史的一部分，单靠 messages 重建
+            # 只能看到 run_tool_plan 的调用/回执，看不到“哪步失败过几次、依赖谁”。
+            # 落进 metadata（不改 checkpoint 表结构），resume 时原样恢复。
+            if self._plan_ledger.steps:
+                merged = dict(metadata) if metadata else {}
+                merged[PLAN_LEDGER_METADATA_KEY] = self._plan_ledger.to_dict()
+                metadata = merged
+            # 幂等键跨断点：只存键，不存结果体（结果可能很大且含业务数据）。
+            # 续跑时同键写调用被识别为“已执行过”并只回执核验提示。
+            if self._tool_idempotency:
+                merged = dict(metadata) if metadata else {}
+                merged[IDEMPOTENCY_METADATA_KEY] = sorted(self._tool_idempotency)
                 metadata = merged
             ckpt_id = await self._checkpoint_manager.save_checkpoint(
                 session_id=session_id,
@@ -8618,6 +8679,19 @@ class AgentLoopV2:
         self._messages = messages
         self._tool_state = json.loads(json.dumps(checkpoint.tool_state, ensure_ascii=False))
         self._reset_run_state()
+        # 计划台账跨断点恢复：metadata 里带的是失败次数/原因/依赖，不是可从
+        # messages 反推的派生值；坏快照由 from_dict 退回空账，不半信半疑。
+        if isinstance(checkpoint.metadata, dict):
+            self._plan_ledger = PlanLedger.from_dict(
+                checkpoint.metadata.get(PLAN_LEDGER_METADATA_KEY)
+            )
+            if self._plan_ledger.goal:
+                self._run_goal = self._plan_ledger.goal
+            _resumed_keys = checkpoint.metadata.get(IDEMPOTENCY_METADATA_KEY)
+            if isinstance(_resumed_keys, list):
+                self._resumed_idempotency_keys.update(
+                    str(key) for key in _resumed_keys if str(key).strip()
+                )
         # 2026-10-21:续跑同样按该 principal 的档位决定是否落步骤录制
         # (与 run() 入口同一个出口,不在此重复判据)。
         await self._ensure_step_recorder()

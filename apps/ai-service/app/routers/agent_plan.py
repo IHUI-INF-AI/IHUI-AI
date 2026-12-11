@@ -28,6 +28,10 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from ..core.default_model import (
+    default_chat_model_for_task,
+    task_routing_enabled,
+)
 from ..core.hook_runtime import build_registered_hook_runtime
 from ..core.jwt_auth import actor_user_id
 from ..core.llm_gateway import llm_gateway
@@ -191,8 +195,14 @@ async def _execute_plan(rec: Any, tool_names: frozenset[str]) -> dict[str, Any]:
         # `screenshot_url`,实测 READONLY ∩ _ADMIN_ONLY_TOOLS)在计划执行里不可用。
         # 要放开必须先把"批准人角色"落到计划记录(涉及 plan_store 数据面),
         # 而不是在这里伪造一个 role=1 —— 那等于让后台任务自己给自己提权。
+        # 任务感知路由(2026-12-11):计划执行只读但仍分档；未配置路由表 = 原行为。
+        _plan_model = (
+            default_chat_model_for_task(None, rec.goal)
+            if task_routing_enabled()
+            else None
+        )
         loop = AgentLoopV2(
-            llm_complete_fn=_make_loop_v2_llm(None),
+            llm_complete_fn=_make_loop_v2_llm(_plan_model),
             tools=_build_readonly_tools(tool_names),
             max_iterations=8,
             enable_checkpoint=False,
