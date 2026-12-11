@@ -41,6 +41,13 @@ const buttonVariants = cva(
         secondary:
           'bg-secondary text-secondary-foreground shadow-elevation-sm hover:bg-secondary/80',
         link: 'text-primary underline-offset-4 hover:underline',
+        // 语义档三件套(2026-12-12 立,收编此前 36 处裸语义色实底按钮):
+        // 令牌已存在(--color-success / --color-warning / --color-brand-ai),此处只做档位归位,
+        // 底色与前景逐字取自对应令牌,故迁移零观感变化。详见 docs/GATEKEEPERS.md 第 343 项。
+        success: 'bg-success text-success-foreground shadow-elevation-sm hover:bg-success/90',
+        warning: 'bg-warning text-warning-foreground shadow-elevation-sm hover:bg-warning/90',
+        'brand-ai':
+          'bg-brand-ai text-brand-ai-foreground shadow-elevation-sm hover:bg-brand-ai/90',
 
         primary: 'bg-cta text-cta-foreground shadow-elevation-sm hover:bg-cta/90',
         'hero-cta':
