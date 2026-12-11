@@ -5,7 +5,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect } from 'react'
+import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { Crown, Check, Loader2, Sparkles, Clock } from 'lucide-react'
@@ -77,18 +77,37 @@ export default function VipPage() {
   const { allow } = useAuthGate()
 
   // 转化漏斗第一层：进入会员页即记一次曝光（匿名也记，失败静默）
-  useEffect(() => {
+  React.useEffect(() => {
     trackFunnelStage('exposure')
   }, [])
-
-  const {
-    data: levelsData,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ['vip-levels'],
-    queryFn: () => apiOrThrow<{ items: VipLevel[] }>('/api/vip/levels'),
-  })
+  // 2026-12-11:列表页此前用 useQuery 取档位，生产实测该请求在页面里一次都没发出，
+  // 价格区永久「加载中」。详情页已在 2026-12-10 用「自己 fetch + setState」绕过同型问题，
+  // 这里统一成同一模式，并加 15 秒慢加载出口与 catalog 兜底（货架单源，保证永远有价可看）。
+  const [levels, setLevels] = React.useState<VipLevel[]>([])
+  const [levelsLoading, setLevelsLoading] = React.useState(true)
+  const [levelsError, setLevelsError] = React.useState<string | null>(null)
+  const [levelsSlow, setLevelsSlow] = React.useState(false)
+  const loadLevels = React.useCallback(async () => {
+    setLevelsLoading(true)
+    setLevelsError(null)
+    setLevelsSlow(false)
+    try {
+      const res = await apiOrThrow<{ items: VipLevel[] }>('/api/vip/levels')
+      setLevels(res.items ?? [])
+    } catch (e) {
+      setLevelsError((e as Error).message)
+    } finally {
+      setLevelsLoading(false)
+    }
+  }, [])
+  React.useEffect(() => {
+    void loadLevels()
+  }, [loadLevels])
+  React.useEffect(() => {
+    if (!levelsLoading) return
+    const timer = setTimeout(() => setLevelsSlow(true), 15000)
+    return () => clearTimeout(timer)
+  }, [levelsLoading])
   const { data: myData } = useQuery({
     queryKey: ['vip-my'],
     queryFn: () => apiOrThrow<{ vip: MyVip | null }>('/api/vip/my'),
@@ -105,7 +124,6 @@ export default function VipPage() {
     enabled: allow,
   })
 
-  const levels = levelsData?.items ?? []
   const myVip = myData?.vip ?? null
   const billingPlans = plansData?.plans ?? []
   const hasRecurring = billingPlans.some((p) => p.isRecurring === true)
@@ -117,9 +135,33 @@ export default function VipPage() {
     month: '2-digit',
     day: '2-digit',
   })
+  // 2026-12-11：价格卡不再等接口。SSR 与首次水合直接用 catalog（货架单源）渲染，
+  // 接口一到就用 DB 档位覆盖（DB 档位带真实 id，可下单）。这样即使接口慢、水合晚、
+  // 甚至接口挂了，用户第一眼也能看到价格，而不是一个永久「加载中」的空店面。
+  // 兜底卡没有 DB id，点击只会触发重新加载，不会把用户带到一条注定失败的下单路径。
+  const fallbackLevels = React.useMemo<VipLevel[]>(() => {
+    return MONETIZATION_PRODUCTS.filter(
+      (p) => (p.status === 'active' || p.status === 'founding') && p.kind === 'subscription',
+    ).map((p, i) => ({
+      id: p.id,
+      levelName: p.name,
+      levelValue: 1,
+      price: p.priceCents,
+      durationDays: p.durationDays ?? 30,
+      benefits: [...p.deliverables],
+      status: 1,
+      sortOrder: i,
+      firstPurchaseDiscountBps: p.firstPurchaseDiscountBps,
+      renewalDiscountBps: p.renewalDiscountBps,
+    }))
+  }, [])
+  const displayLevels = levels.length > 0 ? levels : fallbackLevels
+  const showingFallback = levels.length === 0 && displayLevels.length > 0
+  // 只有真异常（接口报错 / 15 秒未返回）才提示降级，正常首屏不闪「加载失败」
+  const fallbackDegraded = levelsError !== null || levelsSlow
   // 价格卡只摆三个主档（创作者月付 / 创作者年付 / 专业年付）。
   // 体验月是首单引流入口，走上面的"新客首月 ¥19.9"横幅；0.01 测试档仅供内部扫码验收。
-  const cardLevels = levels.filter(
+  const cardLevels = displayLevels.filter(
     (l) => !l.levelName.includes('体验') && !l.levelName.includes('测试'),
   )
   const triallevel = levels.find((l) => l.levelName.includes('体验'))
@@ -299,14 +341,26 @@ export default function VipPage() {
         </Card>
       ) : null}
 
-      {isLoading ? (
+      {showingFallback && fallbackDegraded && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-50/40 p-3 text-body">
+          <span className="text-muted-foreground">{tc('loadFailed')}</span>
+          <Button variant="outline" size="sm" onClick={() => void loadLevels()}>
+            {t('retry')}
+          </Button>
+        </div>
+      )}
+
+      {levelsLoading && !showingFallback ? (
         <div className="flex items-center justify-center py-8 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
-      ) : error ? (
+      ) : levelsError && !showingFallback ? (
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-          {(error as Error).message}
+          <p>{levelsError}</p>
+          <Button variant="outline" size="sm" className="mt-2" onClick={() => void loadLevels()}>
+            {t('retry')}
+          </Button>
         </div>
       ) : cardLevels.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
@@ -415,7 +469,18 @@ export default function VipPage() {
 
                   <div className="mt-auto pt-4">
                     <Button asChild className="w-full" variant={isPopular ? 'default' : 'outline'}>
-                      <Link href={`/vip/details?levelId=${level.id}`}>{t('subscribe')}</Link>
+                      <Link
+                        href={`/vip/details?levelId=${level.id}`}
+                        onClick={(e) => {
+                          // 兜底卡没有 DB id：点了先拉真实档位，别把用户送进一条注定失败的下单页
+                          if (showingFallback) {
+                            e.preventDefault()
+                            void loadLevels()
+                          }
+                        }}
+                      >
+                        {t('subscribe')}
+                      </Link>
                     </Button>
                   </div>
                 </CardContent>
