@@ -34,6 +34,7 @@ import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { usePrompt } from '@/hooks/use-confirm'
 import type { GenAppApiCollection, GenAppDetail, GenAppPublicPayload } from './types'
 import { getGenApp, getPublicGenApp, listCollections } from './client'
 import { AppRenderer, AppNotFound } from './app-renderer'
@@ -123,6 +124,7 @@ export function GenAppWorkspaceHost() {
   const [error, setError] = React.useState<string | null>(null)
   const [copied, setCopied] = React.useState(false)
   const [refreshKey, setRefreshKey] = React.useState(0)
+  const { prompt, PromptDialogRenderer } = usePrompt()
 
   const tabs = useGenAppWorkspace((state) => state.tabs)
   const activeKey = useGenAppWorkspace((state) => state.activeKey)
@@ -225,11 +227,16 @@ export function GenAppWorkspaceHost() {
     try {
       await navigator.clipboard.writeText(url)
     } catch {
-      window.prompt(t('copyPublicLink'), url)
+      await prompt({
+        title: '复制公开链接',
+        description: '浏览器未能自动复制，请选中下面这段链接手动复制。',
+        defaultValue: url,
+        confirmText: '知道了',
+      })
     }
     setCopied(true)
     window.setTimeout(() => setCopied(false), 1800)
-  }, [app, t])
+  }, [app, prompt])
 
   if (!mounted) {
     return null
@@ -312,6 +319,7 @@ export function GenAppWorkspaceHost() {
 
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-slate-100">
+      <PromptDialogRenderer />
       {isFullscreen && (
         <button
           type="button"

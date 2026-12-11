@@ -27,6 +27,8 @@ import {
 } from 'lucide-react'
 
 import type { GenAppBlock, GenAppField } from '@ihui/shared/gen-app'
+import { toast } from 'sonner'
+import { usePrompt } from '@/hooks/use-confirm'
 import { cn } from '@/lib/utils'
 import { useGenAppRender } from './render-context'
 import type { GenAppApiRecord } from './types'
@@ -526,11 +528,19 @@ export function RecordListBlock({ block }: { block: GenAppBlock }) {
     limit,
   )
   const ctx = useGenAppRender()
+  const { prompt, PromptDialogRenderer } = usePrompt()
 
   const review = async (record: GenAppApiRecord, status: 'approved' | 'rejected') => {
     let reason: string | undefined
     if (status === 'rejected') {
-      reason = window.prompt('请输入驳回原因（访客会看到）') ?? ''
+      const input = await prompt({
+        title: '驳回记录',
+        description: '请输入驳回原因，访客可见。',
+        placeholder: '例如：信息不完整，请补充联系方式',
+        confirmText: '确认驳回',
+      })
+      if (input === null) return
+      reason = input
       if (!reason.trim()) return
     }
     try {
@@ -538,7 +548,8 @@ export function RecordListBlock({ block }: { block: GenAppBlock }) {
       await reload()
       ctx.refresh()
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : '操作失败')
+      const message = err instanceof Error ? err.message : '操作失败'
+      toast.error(message)
     }
   }
 
@@ -553,6 +564,7 @@ export function RecordListBlock({ block }: { block: GenAppBlock }) {
         </GhostButton>
       }
     >
+      <PromptDialogRenderer />
       {loading ? (
         <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-12 text-body text-slate-500">
           <Loader2 className="h-4 w-4 animate-spin" />

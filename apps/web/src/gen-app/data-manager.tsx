@@ -22,6 +22,7 @@ import {
 
 import type { GenAppApiRecord, GenAppDetail } from './types'
 import { importRecords, listRecords, reviewRecord } from './client'
+import { usePrompt } from '@/hooks/use-confirm'
 import { cn } from '@/lib/utils'
 import { fieldLabel, statusLabel, statusTone } from './spec'
 
@@ -80,6 +81,7 @@ export function AppDataManager({
   const [busy, setBusy] = React.useState<string | null>(null)
   const [notice, setNotice] = React.useState<string | null>(null)
   const [importing, setImporting] = React.useState(false)
+  const { prompt, PromptDialogRenderer } = usePrompt()
 
   const load = React.useCallback(async () => {
     if (!collection) return
@@ -122,7 +124,14 @@ export function AppDataManager({
   const review = async (record: GenAppApiRecord, next: 'approved' | 'rejected') => {
     let reason: string | undefined
     if (next === 'rejected') {
-      reason = window.prompt('请输入驳回原因（访客可见）') ?? ''
+      const input = await prompt({
+        title: '驳回记录',
+        description: '请输入驳回原因，访客可见。',
+        placeholder: '例如：信息不完整，请补充联系方式',
+        confirmText: '确认驳回',
+      })
+      if (input === null) return
+      reason = input
       if (!reason.trim()) return
     }
     setBusy(record.id)
@@ -173,6 +182,7 @@ export function AppDataManager({
 
   return (
     <div className="mx-auto max-w-[1500px] space-y-5 p-4 sm:p-6 lg:p-8">
+      <PromptDialogRenderer />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <button
