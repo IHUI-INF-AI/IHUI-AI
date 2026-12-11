@@ -70,7 +70,7 @@ import { TagsView, TagsViewSearchButton, TagsViewChevronButton } from './TagsVie
 import { TopBarNotificationBell } from './topbar-notification-bell'
 import { TopBarPinButton } from './topbar-pin-button'
 import { Tooltip } from '@/components/feedback'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, TapTarget } from '@ihui/ui-react'
 // 2026-09-15 治理:Plus 菜单定位/portal/关闭逻辑统一收敛到 PortalPanel
 // (此前打开时快照 plusRect + 手写 fixed 定位,滚动时不跟随;PortalPanel 自带同步)。
 import { PortalPanel } from '@/components/feedback/portal-panel'
@@ -848,7 +848,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
               )}
               {/* 2026-12-04 修(P1-26):命令面板的可见入口。此前只有 Ctrl+Shift+P 知道,
                   鼠标用户找不到「搜索全部功能」这条路。点击关闭本弹层并打开命令面板。 */}
-              <button
+              <TapTarget
                 type="button"
                 onClick={openCommandPalette}
                 data-testid="global-topbar-command-palette-entry"
@@ -859,7 +859,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
                 <span className="ml-auto shrink-0 whitespace-nowrap text-size-badge text-muted-foreground/60">
                   {plusShortcut}
                 </span>
-              </button>
+              </TapTarget>
               {/* 底部快捷键提示(2026-07-30 用户规则:"做好快捷键写上也行啊")
                   无 border-t(§4 禁止分割线),用 mt-1 间距 + 低对比度文字视觉分隔
                   2026-07-30 升级:加入 Ctrl+Shift+P 全局打开提示,让用户知道命令面板入口
