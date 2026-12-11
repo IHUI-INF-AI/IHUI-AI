@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T07:26:39.848Z",
-  "fileCount": 1152,
+  "generatedAt": "2026-12-11T07:33:42.970Z",
+  "fileCount": 1153,
   "rules": [
     {
       "id": "R1",
@@ -53,6 +53,11 @@
       "id": "R10",
       "label": "裸 <KeyboardAvoidingView>(behavior 各写一套)",
       "fix": "用 @ihui/ui-native 的 KeyboardAware(不写 behavior,默认值已按端定好);特殊档位显式传 behavior 覆盖"
+    },
+    {
+      "id": "R11",
+      "label": "直接调 console.*(日志无唯一出口、按环境调不了档)",
+      "fix": "日志走 @ihui/ui-native 的 log.warn / log.error / log.info(签名与 console 一致,生产只留 warn/error)"
     }
   ],
   "totals": {
@@ -65,7 +70,8 @@
     "R7": 0,
     "R8": 0,
     "R9": 0,
-    "R10": 0
+    "R10": 0,
+    "R11": 0
   },
   "files": {
     "R1": {},
@@ -77,6 +83,7 @@
     "R7": {},
     "R8": {},
     "R9": {},
-    "R10": {}
+    "R10": {},
+    "R11": {}
   }
 }
