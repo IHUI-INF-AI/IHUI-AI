@@ -7,6 +7,8 @@
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
 
+import { rnRadius } from '@ihui/design-tokens'
+
 /**
  * 页面索引切换：全站功能索引 / 公司能力库。
  *
@@ -24,7 +26,7 @@ const ITEMS = [
  * `text-body-sm`（tokens.css --text-body-sm），字重交回 Tailwind 的 font-semibold / font-medium。
  */
 const PILL_BASE: CSSProperties = {
-  borderRadius: 16, // 2026-12-10 定档收口:999 超 2xl 上限(B9);胶囊改圆角矩形,仍够软
+  borderRadius: rnRadius['2xl'], // 2026-12-10 定档收口:999 超 2xl 上限(B9);胶囊改圆角矩形,仍够软
   padding: '6px 16px',
   textDecoration: 'none',
 }

@@ -204,7 +204,8 @@ export default async function SkillsPage() {
                       <span className="text-size-badge text-muted-foreground">
                         {t('skills.installs', { count: s.installs })}
                       </span>
-                      <Button variant="outline"
+                      <Button
+                        variant="outline"
                         type="button"
                         className="rounded-md border border-border bg-background px-2 py-0.5 text-size-badge font-medium transition-colors hover:bg-cta hover:text-cta-foreground"
                       >
@@ -233,7 +234,8 @@ export default async function SkillsPage() {
                 <p className="line-clamp-2 text-size-caption text-muted-foreground">{t(s.desc)}</p>
                 <div className="mt-auto flex w-full items-center justify-between pt-1">
                   <span className="text-size-badge text-muted-foreground">{s.installs}</span>
-                  <Button variant="outline"
+                  <Button
+                    variant="outline"
                     type="button"
                     className="rounded-md border border-border bg-background px-2 py-0.5 text-size-badge font-medium transition-colors hover:bg-cta hover:text-cta-foreground"
                   >

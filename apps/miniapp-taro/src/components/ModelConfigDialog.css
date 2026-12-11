@@ -176,6 +176,10 @@
 
 .mcd-switch-thumb {
   display: block;
+  /* 等值宽高是 50% 为几何真圆而不是胶囊的静态证据（门 77 B3）；
+     与 MODEL_CONFIG_SWITCH_THUMB_PX(18) 同值，运行时另由内联 style 同值覆盖，改常量须同步改这里。 */
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--color-card);
   box-shadow: var(--shadow-elevation-sm);

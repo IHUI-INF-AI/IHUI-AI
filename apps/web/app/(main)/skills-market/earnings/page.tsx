@@ -133,7 +133,8 @@ export default function SkillEarningsPage() {
             onChange={(event) => setSettlementMonth(event.target.value)}
           />
           {settlementMonth && (
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               className="inline-flex items-center rounded-md border border-stroke-default px-3 text-label font-medium hover:bg-muted/40"
               onClick={() => setSettlementMonth('')}
@@ -344,7 +345,9 @@ export default function SkillEarningsPage() {
                       {dateFmt.format(new Date(item.createdAt))}
                     </td>
                     <td className="px-4 py-2.5 font-medium">{item.skillName}</td>
-                    <td className="whitespace-nowrap px-4 py-2.5">{formatPrice(item.priceCents)}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5">
+                      {formatPrice(item.priceCents)}
+                    </td>
                     <td className="whitespace-nowrap px-4 py-2.5">
                       <div className="font-medium">{formatPrice(item.netAuthorShareCents)}</div>
                       <div className="text-label text-muted-foreground">

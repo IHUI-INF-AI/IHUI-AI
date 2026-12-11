@@ -52,7 +52,10 @@ function readFamilyHrefs(): string[] {
     'utf8',
   )
   const familyBlock = source.slice(source.indexOf('const FAMILIES'), source.indexOf('/** 语言前缀'))
-  return [...familyBlock.matchAll(/href:\s*'([^']+)'/g)].map((match) => match[1])
+  // matchAll 的捕获组在 noUncheckedIndexedAccess 下是 string | undefined，空值直接丢弃
+  return [...familyBlock.matchAll(/href:\s*'([^']+)'/g)].flatMap((match) =>
+    match[1] ? [match[1]] : [],
+  )
 }
 
 describe('FamilyNavBar', () => {
@@ -69,7 +72,7 @@ describe('FamilyNavBar', () => {
     const matchers = routeMatchers()
     // 带查询串的胶囊（如 /following?tab=followers）按 path 部分判路由，查询串不参与路由匹配。
     const missing = hrefs.filter((href) => {
-      const path = href.split('?')[0]
+      const path = href.split('?')[0] ?? href
       return !matchers.some((matcher) => matcher.test(path))
     })
     expect(missing).toEqual([])

@@ -2621,10 +2621,12 @@ export default function RemotePage() {
                 spellCheck={false}
                 className="h-8 flex-1 rounded-md border border-white/25 bg-white/5 px-2 font-mono text-label text-white outline-none placeholder:text-white/40 focus:border-white/60"
               />
-              <Button variant="outline"
+              <Button
+                variant="outline"
                 type="submit"
                 disabled={!termInput.trim()}
-                className="inline-flex items-center rounded-md border border-white/30 px-2.5 text-label text-white hover:bg-white/10 disabled:opacity-40" size="sm"
+                className="inline-flex items-center rounded-md border border-white/30 px-2.5 text-label text-white hover:bg-white/10 disabled:opacity-40"
+                size="sm"
               >
                 执行
               </Button>
@@ -2694,7 +2696,8 @@ export default function RemotePage() {
                       placeholder="C:/Users/Administrator/Desktop/a.zip"
                       className="h-9 min-w-0 flex-1 rounded-md border border-white/25 bg-white/10 px-2.5 text-body text-white placeholder:text-white/40 focus:border-white focus:outline-none"
                     />
-                    <Button variant="outline"
+                    <Button
+                      variant="outline"
                       type="button"
                       onClick={downloadFile}
                       className="inline-flex shrink-0 items-center rounded-md border border-white/30 px-2.5 text-body hover:bg-white/10"
@@ -2935,10 +2938,12 @@ export default function RemotePage() {
           )}
           {hostState === 'online' && (
             <>
-              <Button variant="outline"
+              <Button
+                variant="outline"
                 type="button"
                 onClick={hostOffline}
-                className="inline-flex items-center gap-1.5 rounded-md border border-stroke-strong px-3 hover:bg-black/5 dark:hover:bg-white/5" size="sm"
+                className="inline-flex items-center gap-1.5 rounded-md border border-stroke-strong px-3 hover:bg-black/5 dark:hover:bg-white/5"
+                size="sm"
               >
                 下线
               </Button>
@@ -3476,7 +3481,8 @@ export default function RemotePage() {
                 </button>
               </div>
               <div className="grid grid-cols-4 gap-1">
-                <Button variant="outline"
+                <Button
+                  variant="outline"
                   type="button"
                   onClick={toggleFullscreen}
                   className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
@@ -3636,7 +3642,8 @@ export default function RemotePage() {
                   placeholder="电脑文件路径"
                   className="h-8 min-w-0 flex-1 rounded-md border border-white/20 bg-white/10 px-2 text-label text-white placeholder:text-white/40 focus:border-white focus:outline-none"
                 />
-                <Button variant="outline"
+                <Button
+                  variant="outline"
                   type="button"
                   onClick={downloadFile}
                   className="rounded-md border border-white/20 px-2 text-label hover:bg-white/10"

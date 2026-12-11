@@ -34,8 +34,9 @@ function readConstSource(name: string): string {
   const match = NAV_STYLES_SRC.match(
     new RegExp(`export const ${name} =\\s*([\\s\\S]*?)\\r?\\n\\r?\\n`),
   )
-  if (!match) throw new Error(`nav-styles.ts 里找不到常量 ${name}`)
-  return match[1]
+  const body = match?.[1]
+  if (body === undefined) throw new Error(`nav-styles.ts 里找不到常量 ${name}`)
+  return body
 }
 
 /** 去掉模板字面量/字符串字面量的引号后再切词,否则首尾 token 会粘着 ` 或 ' */

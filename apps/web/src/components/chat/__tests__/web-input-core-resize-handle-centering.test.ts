@@ -30,7 +30,9 @@ function handleClassName(source: string): string {
   expect(at, 'web-input-core 必须保留 composer-resize-handle 这个定位锚点').toBeGreaterThan(-1)
   const m = source.slice(at).match(/className="([^"]+)"/)
   expect(m, '手柄必须带 className').not.toBeNull()
-  return m![1]
+  const cls = m?.[1]
+  if (cls === undefined) throw new Error('手柄必须带 className')
+  return cls
 }
 
 function tokenize(className: string): string[] {

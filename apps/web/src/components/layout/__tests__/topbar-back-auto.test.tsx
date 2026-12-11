@@ -113,15 +113,19 @@ describe('TopBarBackAutoRegister', () => {
 
     for (const route of UI_ROUTES) {
       const raw = route.path.split('/').filter(Boolean)
-      if (locales.has(raw[0])) raw.shift()
+      const first = raw[0]
+      if (first && locales.has(first)) raw.shift()
       if (raw.length < 2) continue
       if (EXEMPT_PREFIXES.some((p) => route.path === p || route.path.startsWith(`${p}/`))) {
         continue
       }
 
-      const parent = `/${raw[0]}`
-      const fallback = known.has(parent) ? parent : FALLBACK_BY_PREFIX[raw[0]]
+      const parentSeg = raw[0]
+      if (!parentSeg) continue
+      const parent = `/${parentSeg}`
+      const fallback = known.has(parent) ? parent : FALLBACK_BY_PREFIX[parentSeg]
       expect(fallback, `${route.path} 的父页面 ${parent} 不存在且未登记兜底`).toBeTruthy()
+      if (!fallback) continue
       expect(known.has(fallback), `${route.path} 的兜底 ${fallback} 不是真实页面`).toBe(true)
     }
   })

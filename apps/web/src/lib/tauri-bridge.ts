@@ -553,9 +553,16 @@ export async function startResize(
  *
  * 旧壳(尚未打包该命令)在首帧失败后自动回落到 start_resize,行为不劣于改造前。
  */
+/** 缩放热区只要这三样：原生 MouseEvent 与 React 合成事件都满足，调用点不必转型。 */
+export type WindowResizeEventLike = {
+  preventDefault: () => void
+  screenX: number
+  screenY: number
+}
+
 export function beginWindowResize(
   direction: 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw',
-  ev: MouseEvent,
+  ev: WindowResizeEventLike,
 ): void {
   if (!isTauri()) return
   // mousedown 默认会起文本选择/焦点,这里同步拦掉。
@@ -1466,9 +1473,8 @@ export async function onDockedBrowserDownloads(
   if (!isTauri()) return () => {}
   try {
     const { listen } = await import('@tauri-apps/api/event')
-    return await listen<{ downloads: DockDownload[] }>(
-      'embedded-browser://dock-downloads',
-      (e) => handler(e.payload?.downloads ?? []),
+    return await listen<{ downloads: DockDownload[] }>('embedded-browser://dock-downloads', (e) =>
+      handler(e.payload?.downloads ?? []),
     )
   } catch {
     return () => {}

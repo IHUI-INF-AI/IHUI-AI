@@ -160,7 +160,6 @@ export interface AdminNavItem {
     | 'apiPlatformBilling'
     | 'apiPlatformUsage'
     | 'shopProducts'
-    | 'shopPayments'
     | 'shopFunds'
     | 'oauthApps'
     | 'oauthTokens'
@@ -283,7 +282,12 @@ export const ADMIN_NAV: AdminNavItem[] = [
   // R6: 运维监控
   { href: '/admin/ai-cost', labelKey: 'aiCost', icon: Coins },
   // 2026-12-11:定价三页收敛为「定价工作台」,侧栏只留总览入口,治理与价目维护走页内标签。
-  { href: '/admin/model-pricing', labelKey: 'pricing', icon: BadgeDollarSign, dynamicLabel: '定价工作台' },
+  {
+    href: '/admin/model-pricing',
+    labelKey: 'pricing',
+    icon: BadgeDollarSign,
+    dynamicLabel: '定价工作台',
+  },
   // 2026-12-06 去重复入口：原「Agent Token 治理」(agentGovernance) 指向 /admin/agents，
   // 与上方「智能体市场」同址，且该页无 Token 治理功能 ⇒ 删除重复入口，避免同名不同用的两个菜单项。
   // G6 企业治理控制台(2026-10-30 立):组织统账 + 策略编辑/留痕(/api/org/*)

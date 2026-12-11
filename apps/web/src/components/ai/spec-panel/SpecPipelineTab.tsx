@@ -51,20 +51,24 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
           placeholder="pipeline ID(查询用)"
           className="h-7 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-foreground/20 focus:outline-none"
         />
-        <Button variant="outline"
+        <Button
+          variant="outline"
           type="button"
           onClick={p.handleRefreshPipelineStatus}
-          className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-foreground hover:bg-muted/60" size="xs"
+          className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-foreground hover:bg-muted/60"
+          size="xs"
         >
           <History className="h-3 w-3" />
           <span>刷新状态</span>
         </Button>
         {(p.pipelineResult?.backupDir || p.pipelineStatus?.backupDir) && (
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             onClick={p.handleRollback}
             disabled={p.pipelineLoading}
-            className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-red-600 hover:bg-red-500/10 disabled:opacity-60" size="xs"
+            className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-red-600 hover:bg-red-500/10 disabled:opacity-60"
+            size="xs"
           >
             <RotateCcw className="h-3 w-3" />
             <span>回滚</span>
