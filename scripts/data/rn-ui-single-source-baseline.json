@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T14:03:05.568Z",
-  "fileCount": 1170,
+  "generatedAt": "2026-12-11T14:11:21.608Z",
+  "fileCount": 1171,
   "rules": [
     {
       "id": "R1",
@@ -108,6 +108,11 @@
       "id": "R21",
       "label": "Clipboard.setString 直取(写剪贴板无统一失败出口)",
       "fix": "写剪贴板一律走 apps/mobile-rn/src/lib/clipboard-copy 的 copyText(text)(空串判失败、抛错 log.warn 并返 false、从不抛)"
+    },
+    {
+      "id": "R22",
+      "label": "MediaLibrary.requestPermissionsAsync 直取(相册权限两种返回形态)",
+      "fix": "相册权限一律走 apps/mobile-rn/src/lib/album-permission 的 ensureAlbumPermission()(返回 boolean;提示文案按语境留在调用点)"
     }
   ],
   "totals": {
@@ -131,7 +136,8 @@
     "R18": 0,
     "R19": 0,
     "R20": 0,
-    "R21": 0
+    "R21": 0,
+    "R22": 0
   },
   "files": {
     "R1": {},
@@ -154,6 +160,7 @@
     "R18": {},
     "R19": {},
     "R20": {},
-    "R21": {}
+    "R21": {},
+    "R22": {}
   }
 }
