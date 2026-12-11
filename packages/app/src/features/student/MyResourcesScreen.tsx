@@ -21,6 +21,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 export interface MyResourceItem {
   id: string
   title: string
@@ -66,10 +67,7 @@ function resourceToneLabelKey(status: number): string {
 
 function formatSize(bytes?: number | null): string {
   if (!bytes) return '-'
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`
-  return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`
+  return formatFileSizeShared(bytes)
 }
 
 function formatDate(iso: string): string {

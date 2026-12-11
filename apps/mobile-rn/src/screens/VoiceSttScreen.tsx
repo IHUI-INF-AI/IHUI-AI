@@ -20,6 +20,7 @@ import { useI18n } from '../i18n'
 import { runWithFreshToken } from '../lib/token'
 import { WEB_BASE_URL } from '../lib/config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -55,9 +56,7 @@ type LanguageValue = (typeof LANGUAGES)[number]['value']
 
 function formatFileSize(bytes?: number): string {
   if (bytes === undefined || Number.isNaN(bytes)) return ''
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  return formatFileSizeShared(bytes)
 }
 
 export default function VoiceSttScreen() {

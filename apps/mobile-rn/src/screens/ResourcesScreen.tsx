@@ -36,6 +36,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 
 const PAGE_SIZE = 20
 
@@ -45,13 +46,10 @@ interface ResourceCategory {
   name: string
 }
 
-/** 按字节数取人类可读体积;空值统一给 '-',不猜单位 */
+/** 按字节数取人类可读体积;空值统一给 '-',不猜单位(换算走 @ihui/shared 的 formatFileSize) */
 function formatFileSize(bytes?: number | null): string {
   if (!bytes) return '-'
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`
-  return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`
+  return formatFileSizeShared(bytes)
 }
 
 /** 日期只取到日,时区差异不在本屏处理 */
@@ -236,10 +234,7 @@ export function ResourcesScreen() {
       return (
         <View className="flex-1 items-center justify-center px-6">
           <Text className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">{error}</Text>
-          <Tappable
-            onPress={() => void load()}
-            className="rounded-md bg-neutral-900 px-4 py-2"
-          >
+          <Tappable onPress={() => void load()} className="rounded-md bg-neutral-900 px-4 py-2">
             <Text className="text-sm text-neutral-50">{t('common.retry')}</Text>
           </Tappable>
         </View>

@@ -229,7 +229,53 @@ const RULES = [
     count: countLocalDateBuild,
     fix: '时间字符串走 @ihui/shared/utils/date-utils 的 formatDateByTemplate(值, \'YYYY-MM-DD HH:mm\')',
   },
+  {
+    id: 'R14',
+    label: '文件体积本地手算(各写一份 1024 进制,单位与小数位各自决定)',
+    // 2026-12-11 立:三根面 8 处各写一份 `bytes / 1024` + 'KB'/'MB' 字面量 ——
+    // 同一份 1.5MB 文件,有的显示 "1.5 MB"、有的 "1.5MB"、有的 "1536.0 MB"、
+    // 有的直接溢出到 GB 档还在打 MB。共享层早有唯一出口
+    // packages/shared/src/utils/format.ts 的 formatFileSize(bytes)(B/KB/MB/GB/TB,一位小数)。
+    // 不算的三类:字节常量(50 * 1024 * 1024 这种阈值,不是展示)、测试文件、
+    // 行内留痕 `filesize-exempt: 原因`(单位串走 i18n 的形态)。
+    count: countLocalFileSize,
+    fix: '体积显示走 @ihui/shared/utils/format 的 formatFileSize(bytes),空值口径留在调用点自己判',
+  },
 ]
+
+/**
+ * R14 专用计数:`/ 1024` 与 'KB' / 'MB' 字面量同时出现的展示换算。
+ * 阈值常量(50 * 1024 * 1024)不带单位字面量,不会被误判。留痕 `filesize-exempt: 原因`。
+ */
+function countLocalFileSize(text, rel) {
+  if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  const rawLines = text.split('\n')
+  const maskedLines = mask.split('\n')
+  const claimed = new Set()
+  let n = 0
+  const re = /\bKB\b|\bMB\b/g
+  let m
+  while ((m = re.exec(mask))) {
+    const lineIdx = mask.slice(0, m.index).split('\n').length - 1
+    if ([...claimed].some((i) => Math.abs(i - lineIdx) <= 10)) continue
+    const lo = Math.max(0, lineIdx - 6)
+    const hi = Math.min(rawLines.length - 1, lineIdx + 6)
+    const win = maskedLines.slice(lo, hi + 1).join('\n')
+    if (!/\/\s*1024|1048576/.test(win)) continue
+    let marked = false
+    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
+      if (/filesize-exempt:/.test(rawLines[j])) {
+        marked = true
+        break
+      }
+    }
+    if (marked) continue
+    claimed.add(lineIdx)
+    n += 1
+  }
+  return n
+}
 
 /**
  * R12 文件级白名单:这两处取静态尺寸是对的,换掉反而错。
@@ -1126,6 +1172,25 @@ function selfTest() {
       id: 'R13',
       want: 0,
       rel: 'packages/shared/src/utils/date-utils.ts',
+    },
+    // R14 体积换算:手写 1024 进制 + 单位字面量该拦 / 阈值常量不算 / 走共享出口放行 / 留痕放行
+    {
+      text: "if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`\nreturn `${(bytes / 1024 / 1024).toFixed(1)} MB`",
+      id: 'R14',
+      want: 1,
+    },
+    { text: 'export const MAX_FILE_SIZE = 5 * 1024 * 1024', id: 'R14', want: 0 },
+    { text: 'return formatFileSizeShared(bytes)', id: 'R14', want: 0 },
+    {
+      text: "/* filesize-exempt: 单位串走 i18n */\nreturn `${(bytes / 1024).toFixed(1)} ${unitKb}`",
+      id: 'R14',
+      want: 0,
+    },
+    {
+      text: "if (b < 1048576) return `${(b / 1024).toFixed(1)}KB`",
+      id: 'R14',
+      want: 0,
+      rel: 'packages/app/src/features/x/__tests__/size.test.ts',
     },
   ]
   let bad = 0

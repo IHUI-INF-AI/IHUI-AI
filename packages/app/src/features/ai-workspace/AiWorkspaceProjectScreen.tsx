@@ -44,6 +44,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 export type {
   AiWorkspaceConvertResult,
   AiWorkspaceFile,
@@ -64,9 +65,7 @@ function formatDate(value?: string | null): string {
 /** 字节 → 人类可读（web FileList 显示格式化后的大小，这里同口径，>1MB 保留一位小数） */
 function formatSize(bytes?: number | null): string {
   if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes < 0) return '-'
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  return formatFileSizeShared(bytes)
 }
 
 /**
