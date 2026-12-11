@@ -29,6 +29,35 @@ export const STATUS_META: Record<string, { labelKey: string; className: string }
   voided: { labelKey: 'status.voided', className: 'bg-zinc-200 text-zinc-500 line-through' },
 }
 
+/** 台账状态筛选：'all' 为不过滤哨兵，其余与 STATUS_META 同键。 */
+export const STATUS_OPTIONS: Array<{ value: string; labelKey: string }> = [
+  { value: 'all', labelKey: 'statusFilter.all' },
+  { value: 'ai_extracted', labelKey: 'status.aiExtracted' },
+  { value: 'ai_verified', labelKey: 'status.aiVerified' },
+  { value: 'ai_conflict', labelKey: 'status.aiConflict' },
+  { value: 'confirmed', labelKey: 'status.confirmed' },
+  { value: 'voided', labelKey: 'status.voided' },
+]
+
+/** AI 核对轮次类型 → 文案 key。 */
+export const VERIFY_TYPE_KEYS: Record<string, string> = {
+  extract: 'verifyType.extract',
+  verify: 'verifyType.verify',
+  arbitrate: 'verifyType.arbitrate',
+}
+
+/** 台账操作确认框标题 / 说明，按操作类型取词。 */
+export const CONFIRM_TITLE_KEYS: Record<'confirm' | 'void' | 'delete', string> = {
+  confirm: 'confirm.titleConfirm',
+  void: 'confirm.titleVoid',
+  delete: 'confirm.titleDelete',
+}
+
+export const CONFIRM_DESC_KEYS: Record<'void' | 'delete', string> = {
+  void: 'confirm.descVoid',
+  delete: 'confirm.descDelete',
+}
+
 export const SUPPLIER_CATEGORIES: Array<{ value: string; labelKey: string }> = [
   { value: '蔬菜', labelKey: 'supplierCategory.vegetable' },
   { value: '肉禽', labelKey: 'supplierCategory.meatPoultry' },
