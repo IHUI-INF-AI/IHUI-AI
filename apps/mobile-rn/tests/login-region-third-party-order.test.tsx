@@ -93,6 +93,8 @@ vi.mock('@ihui/rn-app', async () => {
   const wrapFocus = await import('../../../packages/app/src/hooks/use-wrap-focus')
   const moreLink = await import('../../../packages/app/src/components/MoreLink')
   const scaled = await import('../../../packages/app/src/hooks/scaled-text')
+  // LoginScreen 的输入框走共享 TextField(描边唯一实现),替身少这条就挂载即崩
+  const fields = await import('../../../packages/app/src/components/TextField')
   const Fake = (props: Record<string, unknown>) => {
     sharedPropsCaptured.push(props)
     return createElement('div', { 'data-testid': 'shared-login-screen' })
@@ -104,6 +106,7 @@ vi.mock('@ihui/rn-app', async () => {
     useWrapFocus: wrapFocus.useWrapFocus,
     useFontMultiplier: moreLink.useFontMultiplier,
     scaleText: scaled.scaleText,
+    TextField: fields.TextField,
   }
 })
 

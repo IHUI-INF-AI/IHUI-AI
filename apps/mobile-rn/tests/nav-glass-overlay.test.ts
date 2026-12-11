@@ -37,12 +37,18 @@ describe('主 Tab 悬浮顶栏取样', () => {
       const src = read(`src/screens/${screen}.tsx`)
       const bodyOpen = src.indexOf('<BlurTargetView')
       const bodyClose = src.indexOf('</BlurTargetView>', bodyOpen)
-      const nav = src.indexOf('<NavChrome overlay')
+      // 2026-12-11:`<NavChrome` 与 `overlay` 常被 prettier 折到两行,
+      // 位置判据回到"NavChrome 开标签整体在取样层之后",overlay 用跨行窗口认。
+      const nav = src.indexOf('<NavChrome')
       expect(bodyOpen, `${screen} 没有 BlurTargetView`).toBeGreaterThan(-1)
       expect(bodyClose, `${screen} 没有闭合 BlurTargetView`).toBeGreaterThan(bodyOpen)
       expect(nav, `${screen} 没有悬浮顶栏`).toBeGreaterThan(bodyClose)
+      expect(
+        src.slice(nav, nav + 240),
+        `${screen} 的 NavChrome 没开 overlay(悬浮顶栏会退回占位流)`,
+      ).toMatch(/\boverlay\b/)
       expect(src, `${screen} 顶栏没有接本屏取样名`).toMatch(
-        /<NavChrome overlay backdropSource=\{backdropSourceFor\([^)]*\)\}>/,
+        /<NavChrome[\s\S]{0,240}?backdropSource=\{backdropSourceFor\([^)]*\)\}/,
       )
     }
   })
@@ -84,16 +90,29 @@ describe('主 Tab 悬浮顶栏取样', () => {
   it('二级页无页面取样源时,共用共享页头的本地环境取样层', () => {
     const nav = read('src/components/NavChrome.tsx')
     expect(nav).toMatch(/<GlassHeaderSurface/)
-    expect(nav).toMatch(/const nativeGlass = target === 'ios' \|\| target === 'android'/)
+    // 2026-12-11:原生玻璃分档已收进共享壳(GlassHeaderBackdrop 的 target 分支,
+    // 由 shared-header-glass 那组用例锁),NavChrome 不得再自己写一份 nativeGlass 分档。
+    expect(nav, 'NavChrome 又自己分档原生玻璃,顶栏会与共享壳分叉').not.toMatch(
+      /const nativeGlass = target ===/,
+    )
 
     const header = readRepo('packages/app/src/components/GlassHeader.tsx')
     const backdrop = read('src/components/GlassHeaderBackdrop.tsx')
     expect(header).toMatch(/GlassHeaderSurface/)
-    expect(backdrop).toMatch(/ihui-header-ambient-/)
-    expect(backdrop).toMatch(/GlassBackdropSource/)
-    expect(backdrop).toMatch(/<NavGlassAmbient borderRadius=\{borderRadius\} \/>/)
-    expect(backdrop).toMatch(
-      /backdropSource=\{target === 'android' \? backdropSource : undefined\}/,
+    // 2026-12-11 定案:假取样层整族退场 —— NavGlassAmbient 的"环境光渐变"在白底页上
+    // 会晕出一圈脏黄,ihui-header-ambient-* 与之同批删除。这里锁"不许回潮"。
+    expect(backdrop, '假取样层 NavGlassAmbient 回潮了').not.toMatch(/<NavGlassAmbient/)
+    expect(backdrop, '假取样 id(ihui-header-ambient-)回潮了').not.toMatch(/ihui-header-ambient-/)
+    // 代码面不得再 import/使用假取样源(文件头注释允许保留历史说明)。
+    expect(backdrop, '安卓又去 import GlassBackdropSource 假取样源').not.toMatch(
+      /^import[^\n]*GlassBackdropSource/m,
+    )
+    // 取样源唯一来源 = 本屏 ref 派生的 androidBackdrop(或调用方显式传入)。
+    expect(backdrop, '安卓取样源不是由本屏 ref 派生').toMatch(
+      /const androidBackdrop = backdropSource \?\? \(blurTarget \? backdropSourceFor\(blurTarget\) : undefined\)/,
+    )
+    expect(backdrop, '原生玻璃没把 androidBackdrop 传给取样').toMatch(
+      /backdropSource=\{androidBackdrop\}/,
     )
     // 本地环境层只铺顶栏自身,不能退化成全屏取样源。
     expect(backdrop).toMatch(/fill: \{[\s\S]*?position: 'absolute'[\s\S]*?bottom: 0/)

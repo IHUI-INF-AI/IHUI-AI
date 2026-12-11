@@ -5,16 +5,18 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ELEVATION_STEPS } from '@ihui/design-tokens'
-import { TAB_BAR_GAP_TOP_PX, TAB_BAR_MARGIN_H_PX } from '@ihui/shared/ui/tab-bar-spec'
 
 /**
- * 2026-11-27 顶栏投影回归锁:
- * 阴影被裁/被正文盖住是结构问题,不是再补一层 filter 能修的。本组用例把四条结构判据钉住:
- * 1) 玻璃面自身不裁内容(overflow 不能回到 GLASS_BAR_SURFACE);
- * 2) 圆角裁剪在独立 GLASS_BAR_CLIP 子层;
- * 3) 顶栏投影面抬 zIndex,才能越过后续不透明正文画下投影;
- * 4) 阴影半径锚定停靠留边,且上翼不超过顶部呼吸位,保证上下左右都在屏内淡出。
+ * 停靠玻璃条(顶栏 / 底栏)结构回归锁。
+ *
+ * 历史:2026-11-27 这里锁的是"四向投影像素几何"(阴影半径锚定停靠留边)。
+ * 2026-12-09 真机实拍推翻了那一版 —— 安卓 elevation 8 在 3x 屏上会沿圆角画出一整圈
+ * 均匀灰线,和 1px hairline 一样把玻璃读成"描边纸卡"。定案改为:
+ *   ① 停靠条**不再带任何投影**,边界只由受光层(顶部 rim / 底部暗边)提供;
+ *   ② 投影只留给真正悬浮的提示条(GLASS_FLOAT_SHADOW);
+ *   ③ 圆角裁剪仍在独立 GLASS_BAR_CLIP 子层,面层永不 overflow:hidden。
+ * 本组用例锁的是这三条现行不变量 —— 谁把投影/elevation 加回停靠条、谁把裁剪切回面层,
+ * 都在这里红,而不是等真机再报"像白卡片"。
  */
 const ROOT = join(import.meta.dirname, '..')
 const read = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8')
@@ -26,44 +28,44 @@ function exportedBlock(source: string, name: string): string {
   return end < 0 ? source.slice(start) : source.slice(start, end)
 }
 
-describe('glass bar 四向投影结构', () => {
-  it('玻璃面不裁内容,圆角裁剪单独成层', () => {
+describe('停靠玻璃条结构(投影剥离 / 裁剪分层)', () => {
+  it('玻璃面不裁内容,也不带任何投影键(投影只属于悬浮件)', () => {
     const src = read('src/theme/glass-bar-surface.ts')
     const surface = exportedBlock(src, 'GLASS_BAR_SURFACE')
     const clip = exportedBlock(src, 'GLASS_BAR_CLIP')
 
-    expect(surface, 'GLASS_BAR_SURFACE 又写回 overflow:hidden,投影会被裁回盒内').not.toMatch(
+    expect(surface, 'GLASS_BAR_SURFACE 又写回 overflow:hidden,圆角裁内容会牵着面层一起裁').not.toMatch(
       /overflow:\s*'hidden'/,
     )
-    expect(surface, '玻璃面没有四向投影').toMatch(/ELEVATION_STEPS\.lg/)
-    expect(surface, '玻璃面没有接阴影半径收口').toMatch(
-      /shadowRadius:\s*GLASS_BAR_ELEVATION_RADIUS_PX/,
+    // 2026-12-09 定案:停靠条不带 elevation/shadow*,否则安卓会沿圆角画灰线。
+    expect(surface, '停靠条又被加回投影键(elevation/shadow*),安卓会在 3x 屏画出圆角灰线').not.toMatch(
+      /\b(elevation|shadowOpacity|shadowRadius|shadowOffset):/,
+    )
+    expect(surface, 'GLASS_BAR_SURFACE 不该引用悬浮投影(GLASS_FLOAT_SHADOW)').not.toMatch(
+      /GLASS_FLOAT_SHADOW/,
     )
     expect(clip, 'GLASS_BAR_CLIP 丢失圆角裁剪').toMatch(/overflow:\s*'hidden'/)
     expect(clip, 'GLASS_BAR_CLIP 丢失圆角').toMatch(/borderRadius:\s*rnRadius\.xl/)
   })
 
-  it('阴影半径锚定停靠留边,四边都在屏内淡出', () => {
+  it('投影只保留给悬浮提示,且仍锚定设计档', () => {
     const src = read('src/theme/glass-bar-surface.ts')
-    expect(src, '阴影半径必须取横向停靠留边,否则左右两翼会被屏幕裁掉').toMatch(
-      /const GLASS_BAR_ELEVATION_RADIUS_PX = TAB_BAR_MARGIN_H_PX/,
-    )
+    const floatShadow = exportedBlock(src, 'GLASS_FLOAT_SHADOW')
 
-    // 顶翼 = 半径 - offsetY = 10 - 4 = 6,恰好等于顶部呼吸位;左右 = 10 = 左右留边。
-    const radius = TAB_BAR_MARGIN_H_PX
-    const topBleed = radius - ELEVATION_STEPS.lg.shadowOffset.height
-    expect(radius, '阴影半径超过左右留边 ⇒ 左右投影必被屏边裁').toBeLessThanOrEqual(
-      TAB_BAR_MARGIN_H_PX,
+    expect(floatShadow, 'GLASS_FLOAT_SHADOW 丢了设计档锚点(ELEVATION_STEPS.lg)').toMatch(
+      /ELEVATION_STEPS\.lg/,
     )
-    expect(topBleed, '阴影上翼超过顶部呼吸位 ⇒ 顶部投影必被屏边裁').toBeLessThanOrEqual(
-      TAB_BAR_GAP_TOP_PX,
+    expect(floatShadow, 'GLASS_FLOAT_SHADOW 丢了 elevation,安卓上悬浮件不浮').toMatch(/elevation:\s*\d+/)
+    // 悬浮件与停靠条必须分家:注释里写"不再给停靠条用",代码上也不许出现引用。
+    expect(src, 'GLASS_FLOAT_SHADOW 被停靠条引用回去了').not.toMatch(
+      /GLASS_BAR_SURFACE[\s\S]{0,400}GLASS_FLOAT_SHADOW/,
     )
   })
 
-  it('NavChrome 与共享页头共用 GlassHeaderSurface,并抬起下投影层级', () => {
+  it('NavChrome 与共享页头共用 GlassHeaderSurface,并抬起层级', () => {
     const src = read('src/components/NavChrome.tsx')
     expect(src, 'NavChrome 没接共享玻璃壳').toMatch(/<GlassHeaderSurface/)
-    expect(src, 'NavChrome 没接共享玻璃面兜底').toMatch(/\.\.\.GLASS_BAR_SURFACE/)
+    expect(src, 'NavChrome 又自绘玻璃面(应当只走共享壳)').not.toMatch(/\.\.\.GLASS_BAR_SURFACE/)
     expect(src, 'NavChrome 没把 children 收进共享玻璃壳').toMatch(
       /<GlassHeaderSurface[\s\S]*\{children\}[\s\S]*<\/GlassHeaderSurface>/,
     )
@@ -86,9 +88,9 @@ describe('glass bar 四向投影结构', () => {
     expect(styles, 'TabBar.container 又把 overflow 写回外框').not.toMatch(
       /container:\s*\{[\s\S]*?overflow:\s*'hidden'[\s\S]*?\}/,
     )
-    expect(view, 'TabBar 没把 BlurView/图标行收进 clip 子层').toMatch(
-      /style=\{tabBarStyleSheet\.clip\}/,
-    )
+    // 内联形态是 `style={[tabBarStyleSheet.clip, {...}]}`(要叠 floatGap 与底边直角),
+    // 锁"clip 被挂到渲染树"这件事本身,不锁外层是字符串还是数组。
+    expect(view, 'TabBar 没把 BlurView/图标行收进 clip 子层').toMatch(/tabBarStyleSheet\.clip/)
     expect(view, 'TabBar 没接玻璃受光层(rim/sheen)').toMatch(/<GlassBarLighting(?:\s+[^>]*)?\/>/)
     expect(view, 'TabBar 没把按压径向受光传给玻璃层').toMatch(/pressGlow=\{pressGlow\}/)
   })

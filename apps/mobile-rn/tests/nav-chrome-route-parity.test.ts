@@ -142,8 +142,10 @@ describe('顶栏/底栏共用玻璃面 + 页面底结构锁(AGENTS §4「判据�
     const tabSrc = read(join(ROOT, 'src/components/TabBar.styles.ts'))
     const surfaceSrc = read(join(ROOT, 'src/theme/glass-bar-surface.ts'))
 
-    // 两侧都只 spread 单一源,不再各自铺色
-    expect(chromeSrc, 'NavChrome 没接 GLASS_BAR_SURFACE ⇒ 顶栏与底栏分叉').toMatch(
+    // 2026-12-06 起顶栏的玻璃面由共享 GlassHeaderSurface 承载(它与底栏同源同一枚面),
+    // NavChrome 自己**不得**再 spread 一份 —— 端内自绘才是分叉的开始。
+    expect(chromeSrc, 'NavChrome 没接共享玻璃壳(GraphHeaderSurface)').toMatch(/<GlassHeaderSurface/)
+    expect(chromeSrc, 'NavChrome 又在端内自绘玻璃面,顶栏与底栏会分叉').not.toMatch(
       /\.\.\.GLASS_BAR_SURFACE/,
     )
     expect(tabSrc, 'TabBar.container 没接 GLASS_BAR_SURFACE ⇒ 底栏与顶栏分叉').toMatch(
@@ -156,11 +158,14 @@ describe('顶栏/底栏共用玻璃面 + 页面底结构锁(AGENTS §4「判据�
       /backgroundColor:\s*'transparent'/,
     )
 
-    // 单一源自身必须取这两条共同 token(缺一条就等于某一侧被悄悄改档)
-    expect(surfaceSrc, '玻璃面没取 glass.bg').toMatch(/backgroundColor:\s*tk\.glass\.bg/)
-    expect(surfaceSrc, '玻璃面没取 border.light').toMatch(/borderColor:\s*tk\.border\.light/)
+    // 单一源自身必须取这几条共同 token(缺一条就等于某一侧被悄悄改档)。
+    // 2026-12-09 真机定案后不再有 borderColor(1px 灰线会把玻璃读成描边纸卡)与
+    // ELEVATION_STEPS.lg(安卓 elevation 沿圆角画灰线),对应断言随之撤销,不得当成"放宽"。
+    expect(surfaceSrc, '玻璃面没取 glass.bg').toMatch(/tk\.glass\.bg/)
     expect(surfaceSrc, '玻璃面没取 rnRadius.xl').toMatch(/borderRadius:\s*rnRadius\.xl/)
-    expect(surfaceSrc, '玻璃面没取 ELEVATION_STEPS.lg').toMatch(/ELEVATION_STEPS\.lg/)
+    expect(surfaceSrc, '玻璃面丢了暗色档(亮 12% 白,才从 #242424 页底浮起)').toMatch(
+      /currentRnTheme\(\) === 'dark' \? withAlpha\('#FFFFFF', 0\.12\)/,
+    )
     expect(surfaceSrc, '玻璃面没取底部同一条模糊半径').toMatch(/TAB_BAR_GLASS_BLUR_PX/)
 
     expect(Object.values(tiers).filter((v) => v === PAGE_TIER).length).toBeGreaterThan(0)

@@ -64,9 +64,15 @@ describe('共享屏页头玻璃插槽', () => {
     expect(src).toMatch(/variant="clear"/)
     expect(src).toMatch(/blurRadius=\{8\}/)
     expect(src).toMatch(/refraction=\{false\}/)
-    // 安卓不再依赖 GlassBackdropSource:和底栏同一枚 #e2edf8 冷蓝玻璃底 + 受光层。
+    // 安卓不再依赖 GlassBackdropSource:和底栏同一套玻璃底 + 受光层。
+    // 2026-12-11 口径:底色不再写死字面量,改由 `glassTint = currentRnTheme() === 'dark'
+    // ? tokens.surface.dark : tokens.surface.light` 按 App 内生效主题取(明暗同源),
+    // 再以 0.985 收成近实底;锁"分档取色 + 0.985 收口"这条不变量。
     expect(src).not.toMatch(/loadAndroidGlassModule\(\)\?\.|const GlassBackdropSource/)
-    expect(src).toMatch(/withAlpha\('#e8f1fa', 0\.985\)/)
+    expect(src, '未按 App 内生效主题分档取玻璃底色').toMatch(
+      /glassTint\s*=\s*scheme === 'dark' \? tokens\.surface\.dark : tokens\.surface\.light/,
+    )
+    expect(src, '近实底玻璃丢了 0.985 收口').toMatch(/withAlpha\(glassTint, 0\.985\)/)
     expect(src).toMatch(/<GlassBarLighting radius=\{borderRadius\} \/>/)
   })
 

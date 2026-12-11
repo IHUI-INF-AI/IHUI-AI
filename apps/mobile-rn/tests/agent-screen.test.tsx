@@ -157,6 +157,9 @@ vi.mock('react-native', async () => {
     Animated: {
       View: mk('div'),
       Text: mk('span'),
+      // TabBar 的非矢量图标槽走 Animated.Image(真 RN 有这条 getter 出口);本文件为了
+      // 断言 Modal 形态自建了 react-native 替身,漏一件就在 TabBarIcon 渲染期崩。
+      Image: mk('img'),
       createAnimatedComponent: (c: unknown) => c,
       timing: () => ({ start: () => {} }),
       spring: () => ({ start: () => {} }),

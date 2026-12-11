@@ -6285,5 +6285,30 @@
     "cancel": "取消",
     "delete": "删除",
     "deleting": "删除中…"
+  },
+  "businesscard": {
+    "screenTitle": "电子名片",
+    "phone": "电话",
+    "wechat": "微信",
+    "email": "邮箱",
+    "location": "地区",
+    "scanTip": "扫码添加名片",
+    "sendFriend": "发送好友",
+    "saved": "已保存",
+    "saveAlbum": "保存相册",
+    "editCard": "编辑名片",
+    "customize": "定制名片",
+    "delete": "删除",
+    "unnamed": "未命名",
+    "loadFailBody": "加载失败",
+    "shareWechat": "微信好友",
+    "shareMoments": "朋友圈",
+    "uploadFail": "名片图片上传失败",
+    "updated": "名片已更新",
+    "submitFail": "名片提交失败",
+    "customFail": "名片定制失败，请重试",
+    "deleteConfirm": "确定删除这张名片吗？",
+    "deleteFail": "删除失败",
+    "title": "我的名片"
   }
 }

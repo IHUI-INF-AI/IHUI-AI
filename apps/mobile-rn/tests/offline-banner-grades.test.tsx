@@ -88,7 +88,10 @@ describe('G-1113920 横幅四档的可见形态', () => {
         bg: bar.style.backgroundColor,
         color: leaf.style.color,
         position: bar.style.position,
-        stroke: bar.querySelector('svg')?.getAttribute('stroke') ?? null,
+        // 只认**图标**那条 svg:横幅自 2026-12 起内嵌玻璃材质层(GLASS_BAR_SURFACE 的
+        // linearGradient 也是 <svg>),裸 querySelector('svg') 会先命中那块无 stroke 的底色,
+        // 取色口径就悄悄退化成 null。图标 svg 必带 stroke(lucide 由 color 落成 stroke)。
+        stroke: bar.querySelector('svg[stroke]')?.getAttribute('stroke') ?? null,
       }
     }
     const offline = readBanner(

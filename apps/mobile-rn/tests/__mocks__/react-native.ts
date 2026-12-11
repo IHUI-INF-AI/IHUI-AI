@@ -406,6 +406,12 @@ const mkAnimSentence = (children: readonly { start?: (cb?: unknown) => void }[])
 export const Animated = {
   View: mk('div'),
   Text: mk('span'),
+  // Animated.Image 是 RN 真实出口(AnimatedExports 用 getter 提供 Image/Text/ScrollView/View),
+  // 但替身 2026-12-11 前只有 View/Text ⇒ TabBar 的图标槽(非矢量分支)渲染期拿到 undefined,
+  // React 抛 "Element type is invalid ... Check the render method of TabBarIcon",
+  // agent-screen / plaza-screen 每个用例都红。缺件补在替身层,不逐套件局部 vi.mock。
+  Image: mk('img'),
+  ScrollView: mk('div'),
   createAnimatedComponent: (comp: unknown) => comp,
   timing: () => ({ start: () => {} }),
   spring: () => ({ start: () => {} }),
