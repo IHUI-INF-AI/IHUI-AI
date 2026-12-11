@@ -15,7 +15,6 @@
 - [x] G-71 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-05/dep-advisory-radar;证据:pnpm audit critical=27/high=54/moderate=45/low=10)
 - [ ] O76 总管面巨组件拆分（2026-12-11 复核：原记 1386/1417/1174/803 与移动 1006/820 已不存在；现读最大 ai-side-panel 4137 行、agent-task-progress-pane 2384、MessageItem 2337、message-input 2007；第一刀拆出 O4，其余按件另取子票；登记 2026-12-09，等：下一班认领）
 - [x] ✅(2026-12-10/自治) O99 测试: 为自动落账补私有索引路径回归,新建 scripts/tests/auto-evolve-private-index-path.test.mjs;验收:node --test scripts/tests/auto-evolve-private-index-path.test.mjs 全绿且不联网。
-- [x] O98 测试: 为自动落账的 judgeLandingByTicket 补回归用例(正常/票键缺失/起点不是祖先),新建 scripts/tests/auto-evolve-ticket-landing.test.mjs;验收:node --test scripts/tests/auto-evolve-ticket-landing.test.mjs 全绿且不联网。
 - [ ] O4 [质量] ai-side-panel 第一刀：9 枚纯辅助件抽到同目录 ai-side-panel.helpers.ts（isTransientTemplateError/BrandIconDeferred/getDefaultFloatAnchor/getFloatAnchor/getDefaultFabPosition/PanelRightRounded/EnvInfoRounded/isPublicDocsRoute/findPanelScrollContainer，约 260 行）；验收：pnpm -C apps/web exec tsc --noEmit 通过 + 相关测试全绿 + 渲染零变化；登记 2026-12-11，等：下一班认领
 - [ ] G-57 [auto-triage] 告警簇聚类 ApiSlowResponse(warning)(登记@2026-12-11/auto-triage;来源:grafana-alerts 哨兵;证据:现象=24h 同签名 2 个活跃实例;归属面=monitoring/prometheus/alerts.yml 与被监控对象;最小修法=按 summary 复核阈值/规则或修复被监控对象;最近样本:ApiSlowResponse severity=warning instance=localhost:8802 summary=API 响应时间过长)
 
