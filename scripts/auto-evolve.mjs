@@ -3656,10 +3656,6 @@ export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http:/
   // 2026-12-09:上游 429/限流过的腿冷却;否则零写入重试会反复撞同一张 429。
   // 2026-12-11 补:probe-fail 也带 `provider-limited:` 前缀(见 --probe 的 why),原先只认
   // 字面 "429/rate limit" ⇒ 探针判出的限流腿抓不进集合,下一轮照旧顶在第一位。
-  // 2026-12-11 再补:`probe-leg-fail` 一律降权 —— probe 是确定性只读自检(读 30 行、回显一行),
-  // 它失败 = 这条腿真的不能用,与票面无关;今日实测 person-qwen4-max 每条 why 都不含
-  // "rate limit" 字样(只有 stopReason:error),正则抓不到 ⇒ 每轮白烧 60~200 秒再判死一张票,
-  // 连败累积把「安全通告」「质量」两类全冻到次日。6h 后自动回归,不误伤恢复的腿。
   const limited = new Set(
     rows
       .filter(
@@ -3667,7 +3663,6 @@ export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http:/
           r &&
           r.model &&
           (r.action === 'provider-limited' ||
-            r.action === 'probe-leg-fail' ||
             /429|rate limit|上游.*繁忙|provider-limited:/i.test(String(r.why ?? ''))) &&
           now - Date.parse(r.ts) < 6 * 3600_000,
       )
@@ -3695,7 +3690,10 @@ export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http:/
     return (
       (x.quota === 1 ? 10000 : 0) +
       (tired.has(x.model) ? -8000 : 0) +
-      (limited.has(x.model) ? -9000 : 0) +
+      // 2026-12-11:限流/探针判死的腿必须垫底,-9000 压不过 quota=1 的 +10000 ——
+      // 今日实测 person-qwen4-max(quota=1,ratio=1,刚 probe 判死)算 2000 分,仍高过
+      // deepseek-v4-flash 的 1000 分 ⇒ 坏腿继续顶首选。零成本优先只在"腿能用"的前提下成立。
+      (limited.has(x.model) ? -25000 : 0) +
       (wrote.has(x.model) ? 3000 : 0) +
       Math.round(Number(x.ratio) * 1000) +
       cap * 10
