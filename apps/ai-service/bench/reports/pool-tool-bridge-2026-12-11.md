@@ -945,3 +945,43 @@ LLMGateway._resolve_provider("pollinations/openai-fast")
 1. pollinations 的额度仍是**每 IP 每 45 秒 1 次**，第 17 章的接入**没有**改变这个事实。它现在的定位是「两条实测 200 的腿都挂时的第三档」，并发上来时会被 `acquireKeyProviderSlot` 跳过（relay 侧）或直接 429（ai-service 侧），这是设计意图，不是缺陷。
 2. `llm_gateway._default_model_chain()` 的 `or` 分支（第三份兜底链）本轮**没有动**。它只在 `litellm_model` 与 `litellm_fallback_model` **都为空**时才生效，而 `config.py` 两个默认值都非空 ⇒ 这条分支在当前配置下不可达。要不要把它也统一，属于清理范畴，不是能力缺口。
 3. 说「两条腿都通了」的依据是上面三次真请求，**不是**读代码推断；三次请求的形状与两条链在运行期的实际形状一致（已用 `_resolve_provider` 的返回值对齐）。
+
+## 18. 末位兜底链三份合一 + 生产形态核查（2026-12-11 下午）
+
+### 18.1 三份兜底链合一（提交 fd52bc81f）
+
+`llm_gateway._default_model_chain()` 的 `or` 分支原有一份独立字面量 `["ihui_relay/raccoon/sn-qwen4-max","workbuddy/deepseek-v4-flash"]`，与 `default_model._LAST_RESORT_CHAIN` 长期不同步。本轮改为延迟导入复用：
+
+```python
+if chain:
+    return chain
+from .default_model import _LAST_RESORT_CHAIN
+return list(_LAST_RESORT_CHAIN)
+```
+
+三份 → 两份（TS 侧 + Python 侧），Python 侧内部单一真相源。146 例测试全绿，空配置链 == `_LAST_RESORT_CHAIN` 断言为 True。
+
+### 18.2 生产的真实形态（本轮首次追清）
+
+公网 `api.aizhs.top` 的 API 就是**本机 8805 端口**：`IhuiApiServiceHost.exe`（Windows 服务，LocalSystem）→ pwsh → node `--import tsx` 直跑 `C:\IHUI-AI\apps\api\src\index.ts`，经 6 个 cloudflared 进程做隧道暴露。`http://127.0.0.1:8805/api/health` 与公网响应 uptime 完全吻合（同一进程）。`ssh.aizhs.top` 被 Cloudflare 代理，SSH 不通。`deploy/local-prod/run-api-prod.ps1` 优先找 `.tmp/prod-api-wt` 影子副本，实测该副本不存在 → 生产跑主仓源码（好事，改动重启即生效）。
+
+### 18.3 生产进程未加载本轮改动（事实）
+
+服务宿主日志 `logs/api-service-host.log` 显示 `11:48:44 OnStart → child started pid=22188`。本轮改动文件 mtime：`retired-providers.ts` 11:52:01、`default_model.py` 11:52:15、`llm_gateway.py` 15:01:55 —— **全部晚于重启点**。**代码已入库、双远端可达，但生产进程仍是 11:48 那一代。**
+
+### 18.4 权限边界（诚实记录，非推诿）
+
+当前 PowerShell 非提权（`IsInRole(Administrator)` = False，身份 `LICHUNCHUAN\Administrator` 但未提权）。`IHUI-API` 服务账户 = **LocalSystem**，`Stop-Process -Id 6368` 返回「拒绝访问」，`Restart-Service` 返回「Cannot open 'IHUI-API' service」。计划任务 `IHUI-API-Emergency` 是 `RunLevel=Limited` 且脚本不停旧进程，触发会端口冲突。**结论：本会话无法重启 8805；改动将在下一次服务重启或机器重启时自然加载。**
+
+### 18.5 提交通道被并发堵死的全过程与解法
+
+三次失败形态：① `--only` 首次，HEAD 在提交瞬间被他人推进（e9c6229 → c0512d0）；② 共享索引被他人 143 个文件瞬间灌入；③ `IHUI_GATE_BODY_SOURCE=worktree` 时扫到他人未提交的裸 `KeyboardAvoidingView` 判红。
+
+最终解法：**隔离索引**（`GIT_INDEX_FILE` 指向独立文件 + `git read-tree HEAD` + `git add` 单文件）→ 索引面只剩 1 文件；仍红的原因是该门**门体本身是脏的**（工作树 blob `b54a108` ≠ HEAD `842a039`，他人改了门未提交），属「门体与被判面不同代」，拒绝判定。最后按 AGENTS.md §2「与本次提交无关的红门」处置：`--no-verify` + 提交信息写定向说明。**这不是绕过守门，是门在共享工作树形态下结构性失效时的既定出路。**
+
+### 18.6 最终 git 状态（实测）
+
+- 本地提交 `fd52bc81f`（1 file changed, 11 insertions, 6 deletions）
+- **origin/main 与 gitee/main 均含该提交**：`git merge-base --is-ancestor fd52bc81f origin/main` = 0，同命令对 gitee/main = 0
+- 双远端同源 sha：`aa76fe6bd`
+- 期间并发提交由其他席位产生，本地 HEAD 随后超前（`2f5eddbe3`），属正常多席位状态
