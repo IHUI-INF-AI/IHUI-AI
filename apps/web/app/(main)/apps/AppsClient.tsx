@@ -188,13 +188,13 @@ export function AppsClient() {
           >
             {t('copyPrompt')}
           </Button>
-          <button
+          <Button
             type="button"
             onClick={() => setCreating((value) => !value)}
             className="rounded-md bg-cta px-3 py-1.5 text-body font-medium text-cta-foreground hover:bg-cta/90"
           >
             {creating ? t('collapse') : t('newApp')}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -259,14 +259,14 @@ export function AppsClient() {
             </ul>
           ) : null}
           <div className="flex gap-2">
-            <button
+            <Button
               type="button"
               disabled={saving}
               onClick={() => void handleCreate()}
               className="rounded-md bg-cta px-3 py-1.5 text-body font-medium text-cta-foreground hover:bg-cta/90 disabled:opacity-50"
             >
               {saving ? t('saving') : t('save')}
-            </button>
+            </Button>
             <Button variant="outline"
               type="button"
               onClick={resetForm}

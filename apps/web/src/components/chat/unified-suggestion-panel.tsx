@@ -17,7 +17,7 @@ import { useTranslations } from 'next-intl'
 import { Bot, Cable, FileText, ListTodo, Loader2, Puzzle, X } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
-import { SearchInput, TapTarget } from '@ihui/ui-react'
+import { Button, SearchInput, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { isTopOverlay } from '@/lib/overlay-stack'
@@ -482,7 +482,7 @@ export function UnifiedPasteReferencePreview({
           >
             {tc('referencePreview.clear')}
           </button>
-          <button
+          <Button
             type="button"
             data-testid="unified-paste-editor-send"
             disabled={!canSend}
@@ -494,7 +494,7 @@ export function UnifiedPasteReferencePreview({
             className="ml-auto rounded-md bg-cta px-2 py-0.5 text-size-badge text-cta-foreground disabled:cursor-not-allowed disabled:opacity-50"
           >
             {tc('referencePreview.send')}
-          </button>
+          </Button>
         </div>
         {/* D185 例外行(authorization 判 FALSE):预览不请求模型/不新增执行授权的
             声明复用 D68 既有 authorizationNotice 键,可见文本渲染,不另立第二套键。 */}

@@ -5,6 +5,7 @@
 'use client'
 
 import { useState } from 'react'
+import { Button } from '@ihui/ui-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
@@ -149,14 +150,14 @@ export default function TaskReceiverPageClient() {
                 <span>{timeFmt.format(new Date(task.createdAt))}</span>
               </div>
               <div className="flex gap-2">
-                <button
+                <Button
                   type="button"
                   onClick={() => void onAnswer(task.id, true)}
                   disabled={busyId === task.id}
                   className="rounded-md bg-cta px-3 py-1 text-label text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-50"
                 >
                   {busyId === task.id ? t('loading') : t('approval.approve')}
-                </button>
+                </Button>
                 <button
                   type="button"
                   onClick={() => void onAnswer(task.id, false)}
@@ -216,14 +217,14 @@ export default function TaskReceiverPageClient() {
                 {(canRun || task.filePayload) && (
                   <div className="flex gap-2">
                     {canRun && (
-                      <button
+                      <Button
                         type="button"
                         onClick={() => onExecute(task)}
                         disabled={busyId === task.id}
                         className="rounded-md bg-cta px-3 py-1 text-label text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-50"
                       >
                         {busyId === task.id ? t('loading') : t('execute')}
-                      </button>
+                      </Button>
                     )}
                     {task.filePayload && (
                       <button

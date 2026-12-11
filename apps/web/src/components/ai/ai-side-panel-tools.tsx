@@ -667,14 +667,14 @@ export function AiSidePanelTools() {
             ) : (
               emptyHint
             )}
-            <button
+            <Button
               type="button"
               data-testid="ai-tools-dispatch-subagent"
               onClick={() => setDispatchOpen(true)}
               className="w-full rounded-md bg-cta px-3 py-2 text-body font-medium text-cta-foreground transition-colors hover:bg-cta/90"
             >
               {t('dispatchSubagent')}
-            </button>
+            </Button>
           </div>
         )
       case 'agentPlatform':
