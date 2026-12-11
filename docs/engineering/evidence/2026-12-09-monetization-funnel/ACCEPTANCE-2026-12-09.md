@@ -1384,4 +1384,24 @@ ko `/news` → `AI 업계 뉴스`、zh-TW `/about` → `關於我們`、zh `/new
 - `/en` 页面的**共享导航**仍跟随访客语言偏好（干净访客看到中文导航），因为全站只有一个 `I18nProvider` + 语言 store。本次只修标题与语言标记，不改 i18n 架构；若要让英文路由组连导航一起锁英文，需要给 provider 增加 per-route override，属独立改造。
 - `/help/[slug]`、`/announcements/[id]` 等详情页继续继承父级标题，维持第 40 轮的边界判断。
 
+### 7. 深度核查：sitemap 逐条实抓修掉的两处（第 41 轮追加）
+
+对 sitemap 全量 133 条 URL 逐条发请求（不跟随重定向）后，修掉两处此前没人看过的问题：
+
+1. **收录了唯一一个需要登录的页面**：8 个「深度能力页」里只有 `/agent-step-recorder` 未登录即 307 → `/sso/login`（本地 8801 与公网双面实测；同批 deep-research / cost-dashboard / memory-manager / context-compaction / computer-use / agent-plan / cloud-run 七条未登录均 200）。已从 sitemap 移除，爬虫不会再被送进登录页。
+2. **同一条 URL 重复登记**：`/developers` 在 PAGES 的「资源/工具」组（priority 0.6）与「帮助/支持」组（priority 0.8）各写了一次，sitemap.xml 里同 URL 出现两条。已删掉 0.6 那一条（保留 0.8 的开发者门户优先级），并在生成处按 url 兜底去重。
+
+修后：sitemap `133 → 132` 条，零重复，公网与本地逐条一致（diff 为空）；`/en`、`/news`、`/faq`、`/pricing` 回归正常。
+
+### 8. 待拍板：规范域名 aizhs.top vs www.aizhs.top
+
+- 现读：sitemap 与 canonical 都用 `https://aizhs.top`，而整站请求一律 308 → `https://www.aizhs.top`（133 条 URL 全部命中），即 sitemap 里每条 URL 与 canonical 都指向一个重定向地址。
+- 为什么不擅自改：域名口径牵动 `src/lib/auth-domains.ts` 的 `ENV_MAIN_DOMAIN`（SSO cookie 域）、`app/layout.tsx` 的 `metadataBase`、`robots.ts` / `sitemap.ts` 的 `SITE_URL`，以及 RSS / Atom / websub / license 等多个 route 里的运行时常量。改错会波及登录态与订阅发现，属产品级决策，交李总拍板。
+- 当前影响可控：搜索引擎会跟随 308 并把权重归并到 www 版本，代价只是每条 URL 多一跳抓取预算。
+
+### 9. 第 41 轮最终上线口径
+
+- 最终产物 `BUILD_ID=25NCjOK3j4mkkE2GYI0mD`（16:12:46 上线，8801 端口，`/login` 200）。
+- 构建共 8 次：第 1–2 次为第 40 轮；第 3 次（`3a6zqm8myTKwu8ehgRw6c`）只修双后缀；第 4 次失败（并发会话 RN 半成品）；第 5 次卡死（候选目录残留）；第 6 次（`YksYGrtHLsTPgxs8aVGoK`）修完 `<html lang>`；第 7 次（`kZbZerg95KEO4Z3pArjbE`）移除 sitemap 登录页；第 8 次（`25NCjOK3j4mkkE2GYI0mD`）加去重，为线上最终版本。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
