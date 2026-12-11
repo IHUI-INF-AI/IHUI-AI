@@ -4,7 +4,6 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { Share } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -13,6 +12,7 @@ import type { InviteInfo, InviteRecordItem } from '@ihui/types'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
+import { shareContent } from '@ihui/ui-native/share'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /** 与 DistributionScreen 同源的邀请落地页(对齐 Uniapp 分销页分享链接的拼法) */
@@ -103,7 +103,7 @@ export function InviteScreen() {
     // 无真实链接就不发 Share(避免 '…: undefined')
     if (!info?.inviteUrl) return
     try {
-      await Share.share({ message: `${t('invite.shareText')}: ${info.inviteUrl}` })
+      await shareContent({ message: `${t('invite.shareText')}: ${info.inviteUrl}` })
     } catch {
       // ignore
     }

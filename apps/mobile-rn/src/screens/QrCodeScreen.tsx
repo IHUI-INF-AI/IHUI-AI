@@ -4,7 +4,6 @@
 
 import { useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { Share } from 'react-native'
 import { SvgXml } from 'react-native-svg'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -13,6 +12,7 @@ import { QrCodeScreen as SharedQrCodeScreen, type QrCodeItem } from '@ihui/rn-ap
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
+import { shareContent } from '@ihui/ui-native/share'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 export function QrCodeScreen() {
@@ -51,7 +51,7 @@ export function QrCodeScreen() {
   const onShare = async () => {
     if (!info) return
     try {
-      await Share.share({ message: info.url })
+      await shareContent({ message: info.url })
     } catch {
       // ignore
     }

@@ -1332,7 +1332,8 @@
     "user": "User",
     "retryShort": "Retry",
     "known": "OK",
-    "cannotOpenLink": "Cannot open this link. Check whether the matching app is installed."
+    "cannotOpenLink": "Cannot open this link. Check whether the matching app is installed.",
+    "shareFailed": "Sharing failed. Please try again."
   },
   "network": {
     "offline": "You're offline. Some features are unavailable.",

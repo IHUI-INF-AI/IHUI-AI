@@ -4,7 +4,7 @@
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Platform, Share } from 'react-native'
+import { Platform } from 'react-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { File, Paths } from '@/platform/fs'
@@ -28,6 +28,7 @@ import { useAuth } from '../context/AuthContext'
 import { appAlert } from '../components/BottomPops'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
+import { shareContent } from '@ihui/ui-native/share'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type RouteProps = RouteProp<RootStackParamList, 'AiSkillDetail'>
 
@@ -56,7 +57,7 @@ function toData(skill: AiSkillMeta): AiSkillDetailData {
  * - 数据:getAiSkill / 评分列表 getAiSkillRatings + 重试
  * - P1-3a invoke:invokeAiSkill(仅 text/json;html 按原文 + 提示,不引 WebView)
  * - P1-3b export:exportAiSkill → expo-file-system 写 JSON → 分享(无 expo-sharing 时 iOS 用
- *   RN 内置 Share.share({url}),Android 明确降级提示)
+ *   RN 内置 shareContent({url}),Android 明确降级提示)
  * - P1-3c rate:rateAiSkill({rating,comment});未登录不渲染评分表单
  * - 导航:goBack;顶部标题沿用路由参数 name;主题色 / i18n 注入
  */
@@ -175,7 +176,7 @@ export function AiSkillDetailScreen() {
       const file = new File(Paths.cache, `${safeId}.json`)
       file.write(JSON.stringify(res.data, null, 2))
       if (Platform.OS === 'ios') {
-        await Share.share({ url: file.uri, title: `${safeId}.json` })
+        await shareContent({ url: file.uri, title: `${safeId}.json` })
       } else {
         // Android 内置 Share 不支持 file url(无 expo-sharing),明确降级并给出落盘路径
         appAlert(t('aiSkillDetail.exportBlocked'), file.uri)

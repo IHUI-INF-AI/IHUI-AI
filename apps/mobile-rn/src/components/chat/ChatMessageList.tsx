@@ -6,7 +6,7 @@
 // 零行为/视觉变更:renderMessage 主干逐字节搬运,仅把闭包变量改为 props(同名解构)。
 
 import { type MutableRefObject, type ReactNode } from 'react'
-import { Platform, StyleSheet, Text, View, Share } from 'react-native'
+import { Platform, StyleSheet, Text, View } from 'react-native'
 import Clipboard from '@react-native-clipboard/clipboard'
 import {
   AlertTriangle,
@@ -64,7 +64,7 @@ import { SelectionAnnotationBar } from './SelectionAnnotationBar'
 import { ActionAnchorChip, extractActionAnchors, type ActionAnchor } from './action-anchor'
 import { type FloatBoxType } from '../../components/FloatBox'
 import type { MessageRating } from '@ihui/api-client'
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable, shareContent } from '@ihui/ui-native'
 
 /**
  * 带推理过程(thinking)的 AI 消息(对齐 Uniapp ai_index2.vue thinking-process)。
@@ -698,15 +698,12 @@ export function ChatMessageItem({
                 style={styles.msgActionBtn}
                 hitSlop={8}
                 onPress={() => {
-                  void Share.share({
+                  void shareContent({
                     message: prepareOutbound(item.content, { maskPhone: true }).text,
+                  }).then((outcome) => {
+                    // 只有真的分享出去才计首次分享奖励;用户取消不算
+                    if (outcome === 'shared') void maybeTriggerFirstShareReward()
                   })
-                    .then(() => {
-                      void maybeTriggerFirstShareReward()
-                    })
-                    .catch(() => {
-                      /* share cancelled or system share sheet unavailable */
-                    })
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={t('chat.msg.share2')}

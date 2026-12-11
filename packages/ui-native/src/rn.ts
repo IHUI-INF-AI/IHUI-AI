@@ -112,6 +112,12 @@ const Linking = (optionalExport('Linking') ?? {
   removeEventListener: () => {},
   getInitialURL: async () => null,
 }) as typeof RN.Linking
+/** R19 档:系统分享面板。web/小程序替身下当作"用户取消",不抛也不弹 */
+const Share = (optionalExport('Share') ?? {
+  share: async () => ({ action: 'dismissedAction' }),
+  sharedAction: 'sharedAction',
+  dismissedAction: 'dismissedAction',
+}) as typeof RN.Share
 const _View = (optionalExport('View') ?? FallbackView) as typeof RN.View
 
 type WithClass<T> = T & { className?: string }
@@ -161,6 +167,7 @@ export {
   PanResponder,
   Platform,
   RefreshControl,
+  Share,
   useColorScheme,
   useWindowDimensions,
 }

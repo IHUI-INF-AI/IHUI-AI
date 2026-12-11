@@ -5,8 +5,8 @@
 
 import { rnSpacing } from '@ihui/design-tokens'
 import { useState } from 'react'
-import { ScrollView, Share, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { ScrollView, Text, View } from 'react-native'
+import { Tappable, shareContent } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -104,7 +104,7 @@ export function PdfToolsScreen() {
   }
 
   const onShare = () => {
-    if (markdown) void Share.share({ message: markdown })
+    if (markdown) void shareContent({ message: markdown })
   }
 
   return (

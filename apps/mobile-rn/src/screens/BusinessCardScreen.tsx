@@ -4,7 +4,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { Share } from 'react-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { appAlert } from '../components/BottomPops'
@@ -27,6 +26,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
+import { shareContent } from '@ihui/ui-native/share'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type BusinessCardRoute = RouteProp<RootStackParamList, 'BusinessCard'>
 
@@ -150,7 +150,7 @@ function BusinessCardManage() {
 
   const onShare = useCallback(async (id: string) => {
     try {
-      await Share.share({ message: `${CARD_BASE_URL}/business-card/share/${id}` })
+      await shareContent({ message: `${CARD_BASE_URL}/business-card/share/${id}` })
     } catch {
       // 用户取消分享不提示
     }
@@ -241,7 +241,7 @@ function BusinessCardDetail({ userId }: { userId: string }) {
   const onShare = async () => {
     if (!card) return
     try {
-      await Share.share({ message: buildShareMessage(card, t) })
+      await shareContent({ message: buildShareMessage(card, t) })
     } catch {
       // ignore
     }
@@ -250,7 +250,7 @@ function BusinessCardDetail({ userId }: { userId: string }) {
   const onShareWechat = async () => {
     if (!card) return
     try {
-      await Share.share({ title: t('businesscard.shareWechat'), message: buildShareMessage(card, t) })
+      await shareContent({ title: t('businesscard.shareWechat'), message: buildShareMessage(card, t) })
     } catch {
       // ignore
     }
@@ -259,7 +259,7 @@ function BusinessCardDetail({ userId }: { userId: string }) {
   const onShareMoments = async () => {
     if (!card) return
     try {
-      await Share.share({ title: t('businesscard.shareMoments'), message: buildShareMessage(card, t) })
+      await shareContent({ title: t('businesscard.shareMoments'), message: buildShareMessage(card, t) })
     } catch {
       // ignore
     }

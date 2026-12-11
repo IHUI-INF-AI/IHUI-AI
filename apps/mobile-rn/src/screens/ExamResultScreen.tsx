@@ -11,7 +11,6 @@
 // 统计/解析/rank/底部操作的真实渲染在共享屏与其 sections,本端零重复 UI。
 
 import { useEffect, useState } from 'react'
-import { Share } from 'react-native'
 import { useTheme } from '../context/ThemeContext'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -22,6 +21,7 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useHostPorts } from '../host/use-host-ports'
 
+import { shareContent } from '@ihui/ui-native/share'
 type Route = RouteProp<RootStackParamList, 'ExamResult'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -103,7 +103,7 @@ export function ExamResultScreen() {
       }}
       onViewList={() => navigation.navigate('Exam')}
       onShare={() => {
-        void Share.share({ message: t('examResult.shareTitle', { n: result?.score ?? 0 }) })
+        void shareContent({ message: t('examResult.shareTitle', { n: result?.score ?? 0 }) })
       }}
     />
   )

@@ -4,7 +4,7 @@
 
 import { useCallback, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { Keyboard, Platform, Share } from 'react-native'
+import { Keyboard, Platform } from 'react-native'
 import { File, Paths } from '@/platform/fs'
 import { appAlert } from '../components/BottomPops'
 import { exportCareerReport, getCareerAdvice, type CareerReportFormat } from '@ihui/api-client'
@@ -22,6 +22,7 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
+import { shareContent } from '@ihui/ui-native/share'
 type Nav = NativeStackNavigationProp<RootStackParamList>
 
 /** 空表单初始值(只读常量,state 更新均为不可变替换) */
@@ -119,7 +120,7 @@ export default function AiCareerScreen() {
    * - 未登录/401 → 提示登录并给「登录」入口，不静默失败；
    * - 其余失败（含网络错误）→ 失败提示 + 重试按钮；
    * - 端点返回 Response 二进制（PDF/Word/PPT，见 apps/api 路由）→ 写缓存目录后分享。
-   * 未安装 expo-sharing：iOS 走 RN 内置 Share.share({ url })；Android 明确降级提示文件路径。
+   * 未安装 expo-sharing：iOS 走 RN 内置 shareContent({ url })；Android 明确降级提示文件路径。
    */
   const handleExport = useCallback(async (): Promise<void> => {
     if (!result) {
@@ -167,8 +168,9 @@ export default function AiCareerScreen() {
       const file = new File(Paths.cache, `ai-career-report-${Date.now()}.${ext}`)
       file.write(bytes)
       if (Platform.OS === 'ios') {
-        const shared = await Share.share({ url: file.uri })
-        if (shared.action !== Share.dismissedAction) {
+        const outcome = await shareContent({ url: file.uri })
+        // 只有用户真的选了目标才算导出成功;取消不是错误,不提示
+        if (outcome === 'shared') {
           appAlert(t('studentPage.exportSuccess'))
         }
       } else {

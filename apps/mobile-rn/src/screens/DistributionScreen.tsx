@@ -7,7 +7,7 @@ import { useTheme } from '../context/ThemeContext'
 import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnControlHeight } from '@ihui/design-tokens'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ScrollView, Share, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 import { captureRef } from 'react-native-view-shot'
 import { Asset, requestPermissionsAsync } from '@/platform/media-library'
@@ -36,7 +36,7 @@ import { useI18n, t as tStatic } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, shareContent } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -112,12 +112,14 @@ export function DistributionScreen() {
       return
     }
     try {
-      const result = await Share.share({
+      const outcome = await shareContent({
         title: t('dist.inviteTitle'),
         message: inviteLink,
       })
-      if (result.action === Share.sharedAction) {
+      if (outcome === 'shared') {
         showFloat(t('dist.shared'), 'success')
+      } else if (outcome === 'failed') {
+        showFloat(t('dist.shareFail'), 'warning')
       }
     } catch {
       showFloat(t('dist.shareFail'), 'warning')

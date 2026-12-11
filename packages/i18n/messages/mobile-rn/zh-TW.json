@@ -1332,7 +1332,8 @@
     "user": "用戶",
     "retryShort": "重試",
     "known": "知道了",
-    "cannotOpenLink": "無法開啟該連結，請確認是否已安裝對應應用程式"
+    "cannotOpenLink": "無法開啟該連結，請確認是否已安裝對應應用程式",
+    "shareFailed": "分享失敗，請稍後再試"
   },
   "network": {
     "offline": "網路已中斷,部分功能不可用",
