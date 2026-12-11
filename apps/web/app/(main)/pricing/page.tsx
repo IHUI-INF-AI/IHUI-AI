@@ -4,18 +4,23 @@
 
 import type { Metadata } from 'next'
 import { PricingContent } from './PricingContent'
+import { isNonZhPreferred } from '@/lib/localized-meta'
 
-export const metadata: Metadata = {
-  title: 'VIP 会员定价',
-  description:
-    '智汇 AI 平台 VIP 会员 4 档定价方案:免费 / 个人 / 团队 / 企业,月付/年付灵活选择,年付享 2 个月免费。',
-  alternates: {
-    canonical: '/pricing',
-    languages: {
-      'x-default': '/pricing',
-      en: '/en/pricing',
+export async function generateMetadata(): Promise<Metadata> {
+  const en = await isNonZhPreferred()
+  return {
+    title: en ? 'VIP Pricing' : 'VIP 会员定价',
+    description: en
+      ? 'IHUI AI VIP pricing: Free / Pro / Team / Enterprise, monthly or yearly billing, 2 months free on yearly.'
+      : '智汇 AI 平台 VIP 会员 4 档定价方案:免费 / 个人 / 团队 / 企业,月付/年付灵活选择,年付享 2 个月免费。',
+    alternates: {
+      canonical: '/pricing',
+      languages: {
+        'x-default': '/pricing',
+        en: '/en/pricing',
+      },
     },
-  },
+  }
 }
 
 export default function PricingPage() {

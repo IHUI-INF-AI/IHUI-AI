@@ -14,9 +14,18 @@ import { fetchAiLiveChannels, fetchAllLeaderboardEntries, getFundingItems } from
 import { BackButton } from '@/components/common'
 import { generateArticleSchema, type ArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { isNonZhPreferred } from '@/lib/localized-meta'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('aiNews')
+  // 2026-12-11: 非中文偏好给英文 title(ja/ko/zh-TW 暂回落英文,登记)
+  if (await isNonZhPreferred()) {
+    return {
+      title: 'AI News — AIHOT Daily · 24h Live · Aggregated',
+      description:
+        'Real-time AI industry news, model leaderboards, funding rounds and live channels — aggregated by IHUI AI.',
+    }
+  }
   return {
     title: t('metaTitle'),
     description: t('metaDescription'),

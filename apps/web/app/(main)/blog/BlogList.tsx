@@ -83,7 +83,7 @@ export function BlogList({
                   <CardContent className="min-[640px]:p-3 flex h-full flex-col gap-3 p-3">
                     <div className="flex items-center gap-2 text-label text-muted-foreground">
                       <Badge variant="outline" className="whitespace-nowrap font-normal">
-                        {post.category}
+                        {post.category || t('uncategorized')}
                       </Badge>
                       <span aria-hidden>·</span>
                       <time dateTime={post.date}>{dateFmt.format(new Date(post.date))}</time>

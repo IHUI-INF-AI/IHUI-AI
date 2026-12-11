@@ -82,7 +82,9 @@ export function listBlogPosts(): BlogPostMeta[] {
       title: (data.title as string) ?? fileToSlug(file),
       date: (data.date as string) ?? '1970-01-01',
       tags: (data.tags as string[]) ?? [],
-      category: (data.category as string) ?? '未分类',
+      // 2026-12-11:i18n —— 默认分类不再在数据层写死中文「未分类」,
+      // 置空交给 UI 层用 t('uncategorized') 按当前语言渲染。
+      category: (data.category as string) ?? '',
       description: (data.description as string) ?? '',
       readMinutes: estimateReadMinutes(content),
       charCount: content.length,

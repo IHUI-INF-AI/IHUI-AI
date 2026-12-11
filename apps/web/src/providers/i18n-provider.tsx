@@ -29,6 +29,7 @@ import type { AbstractIntlMessages } from 'next-intl'
  */
 
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { mergeMessages } from '@ihui/i18n/loader'
 import type { Messages } from '@ihui/i18n/types'
 import { useLanguageStore } from '@/stores/language'
@@ -74,7 +75,30 @@ const LOADERS: Record<string, () => Promise<AbstractIntlMessages>> = {
     ) as unknown as AbstractIntlMessages,
 }
 
-export function I18nProvider({ children }: { children: React.ReactNode }) {
+// 2026-12-11 重点页 title 客户端覆写：全站 metadata 仍是构建期中文(NEXT metadata 与
+// next-intl 解耦)，非中文偏好下 <title> 停在中文。此处按 pathname 精确匹配覆盖 7 个
+// 重点页的英文标题；中文偏好与 Tauri 桌面端(标题固定品牌名)不动；其余页面登记为已知项。
+const TITLE_EN: Record<string, string> = {
+  '/blog': 'Tech Blog',
+  '/pricing': 'VIP Pricing',
+  '/apps': 'My Apps',
+  '/context': 'Context',
+  '/agent-runtime': 'Runtime Center',
+  '/ai-news': 'AI News',
+  '/distribution/commission': 'Distribution',
+}
+
+export function I18nProvider({
+  children,
+  initialLocale,
+  initialMessages,
+}: {
+  children: React.ReactNode
+  /** 服务端按 cookie 解析出的语言(2026-12-11);与 <html lang> 同源 */
+  initialLocale?: string
+  /** 服务端直出的词库(RSC payload);非中文 locale 才有,中文仍用静态 ZH_CN */
+  initialMessages?: AbstractIntlMessages
+}) {
   const locale = useLanguageStore((s) => s.locale)
   const setInitialized = useLanguageStore((s) => s.setInitialized)
 
@@ -107,39 +131,63 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   // 非默认语言:按需取那一份(取回前先用 zh-CN,与服务端首屏一致,不产生 hydration 分歧;
   // 取失败就停在 zh-CN,不白屏 —— 词典缺失不该把页面打死)
-  const [messages, setMessages] = useState<AbstractIntlMessages>(ZH_CN)
+  // 非默认语言:2026-12-11 起服务端已把当前 locale 的词库随 RSC payload 直出,
+  // 首帧即正确语言,不再等 1MB chunk(公网实测 5s 仍未到);客户端切换语言时才走 LOADERS。
+  const [messages, setMessages] = useState<AbstractIntlMessages>(initialMessages ?? ZH_CN)
+  // 已就位的消息对应的语言:与 store.locale 一致时说明无需重新加载
+  const [loadedLocale, setLoadedLocale] = useState<string>(
+    initialMessages ? (initialLocale ?? 'zh-CN') : 'zh-CN',
+  )
   useEffect(() => {
+    if (locale === loadedLocale) return
     if (locale === 'zh-CN') {
       setMessages(ZH_CN)
+      setLoadedLocale('zh-CN')
       return
     }
     const load = LOADERS[locale]
     if (!load) {
       setMessages(ZH_CN)
+      setLoadedLocale('zh-CN')
       return
     }
     let cancelled = false
     load()
       .then((m) => {
-        if (!cancelled) setMessages(m)
+        if (!cancelled) {
+          setMessages(m)
+          setLoadedLocale(locale)
+        }
       })
-      .catch(() => {
-        // 保持 zh-CN
+      .catch((err: unknown) => {
+        // 保持当前语言;同时上报一次(只点名不重试 —— 词典缺失不该把页面打死)
+        reportI18nError(err instanceof Error ? err : new Error(String(err)))
       })
     return () => {
       cancelled = true
     }
-  }, [locale])
+  }, [locale, loadedLocale])
 
   // 2026-12-11 首帧语言守卫收尾：layout 的 bootstrap 脚本对非中文偏好挂了
-  // data-i18n-pending（避免先看到中文）。这里在「当前语言包已就位」时摘除：
-  // 中文直接用静态包，其余等 LOADERS 取回后 messages 换新对象；取失败保持中文，
-  // 由脚本的 8 秒兜底摘除，不会永久隐藏页面。
+  // data-i18n-pending（避免先看到中文）。服务端已直出词库时 messages 首帧就是目标语言
+  // （非 ZH_CN 对象）⇒ 挂载即摘；客户端切换语言时等 LOADERS 取回后摘；取失败保持原有
+  // 语言，由脚本的 4 秒兜底摘除(2026-12-11 由 8 秒收紧)；守卫现在只兜
+  // 「cookie 与 localStorage 被手工改乱」的边缘态，不会永久隐藏页面。
   useEffect(() => {
     if (locale.startsWith('zh') || messages !== ZH_CN) {
       document.documentElement.removeAttribute('data-i18n-pending')
     }
   }, [locale, messages])
+
+  // 重点页 <title> 按语言覆写(非 Tauri、非中文偏好、精确匹配才动)
+  const pathname = usePathname()
+  useEffect(() => {
+    if (isTauri() || locale.startsWith('zh') || !pathname) return
+    // 容错尾斜杠;messages 变化后重跑 —— 服务端直出前首帧 messages 可能是 ZH_CN
+    const key = pathname.replace(/\/+$/, '') || '/'
+    const en = TITLE_EN[key]
+    if (en) document.title = en
+  }, [pathname, locale, messages])
 
   return (
     <NextIntlClientProvider
