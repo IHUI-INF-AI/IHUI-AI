@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T13:34:40.056Z",
-  "fileCount": 1168,
+  "generatedAt": "2026-12-11T13:46:03.373Z",
+  "fileCount": 1169,
   "rules": [
     {
       "id": "R1",
@@ -93,6 +93,11 @@
       "id": "R18",
       "label": "Linking.openURL 直取(外链打开无统一失败出口)",
       "fix": "外链一律走 @ihui/ui-native 的 openExternal(url, onFail)(返回 boolean、从不抛,失败提示文案由调用方按语境选 i18n key)"
+    },
+    {
+      "id": "R19",
+      "label": "Share.share 直取(系统分享无统一结果语义)",
+      "fix": "分享一律走 @ihui/ui-native 的 shareContent({title?,message?,url?}, onFail?)(返回 'shared'|'dismissed'|'failed'、从不抛;Android 只认 message)"
     }
   ],
   "totals": {
@@ -113,7 +118,8 @@
     "R15": 0,
     "R16": 0,
     "R17": 0,
-    "R18": 0
+    "R18": 0,
+    "R19": 0
   },
   "files": {
     "R1": {},
@@ -133,6 +139,7 @@
     "R15": {},
     "R16": {},
     "R17": {},
-    "R18": {}
+    "R18": {},
+    "R19": {}
   }
 }
