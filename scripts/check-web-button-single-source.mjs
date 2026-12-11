@@ -77,15 +77,35 @@ const EXEMPT_RE = /button-exempt:\s*(\S[^\n]*)?/
  *   ③ 期限按本地日期比,过了当天即 `expired`,文件回到普通判定。
  * 返回三态:`none`(不豁免) / `active`(未到期,整文件放行) / `expired`(已到期,按普通文件判)。
  */
-const FILE_EXEMPT_RE = /button-exempt-file:\s*([^\n]*)/
+const FILE_EXEMPT_RE = /button-exempt-file:/
 
 function fileExemptState(text) {
   const head = text.slice(0, 4000) // 只认文件头,免得把正文里的说明当成豁免
   const m = FILE_EXEMPT_RE.exec(head)
   if (!m) return 'none'
-  const body = m[1]
+  // 正文取标记之后的一段(注释块常常是多行:第 1 行写原因,最后一行写 @期限),
+  // 只截 `[^\n]*` 会把期限漏在块尾、误判成"没写期限"⇒ 永远不豁免 —— 首版就是栽在这。
+  // 但也不能把标记后面的**代码**算进原因里:否则「只写了 @期限、没写原因」会被代码撑够字数、
+  // 逃过"必须写原因"这条(自测里就抓到过)。所以只取紧邻的连续注释行。
+  const tail = text.slice(m.index, m.index + 1200)
+  const blockLines = []
+  let first = true
+  for (const line of tail.split('\n')) {
+    const s = line.trim()
+    // 第一行从标记本体开始(不含行首的 `// `),必须无条件收下
+    if (first || s === '' || s.startsWith('//') || s.startsWith('*') || s.startsWith('/*')) {
+      blockLines.push(line)
+      first = false
+    } else break
+  }
+  const body = blockLines.join('\n')
   const due = /@(\d{4})-(\d{2})-(\d{2})/.exec(body)
-  const reason = body.replace(/@\d{4}-\d{2}-\d{2}/, '').replace(/[\s/·—-]+/g, '')
+  // 算原因长度前先把标记名本身摘掉 —— 否则「只写了 @期限」会被 `button-exempt-file:` 这 18 个
+  // 字符撑够字数、蒙混成"写了原因"(自测里正是这么抓到的)。
+  const reason = body
+    .replace(/button-exempt-file:/, '')
+    .replace(/@\d{4}-\d{2}-\d{2}/, '')
+    .replace(/[\s/·—-]+/g, '')
   if (!due || reason.length < 8) return 'none'
   const dueDay = `${due[1]}-${due[2]}-${due[3]}`
   const d = new Date()
@@ -458,6 +478,37 @@ function selfTest() {
       )
     }
   }
+  // 文件级豁免的三态(2026-12-12 立):期限写在注释块最后一行也必须认出来 —— 首版只截
+  // 标记所在的单行,`@期限` 落在块尾就漏读、整文件永远不豁免,remote 那 69 处因此白挂了两轮。
+  const fileExemptCases = [
+    {
+      name: '文件级豁免:原因+块尾期限 ⇒ active',
+      text: '// button-exempt-file: 沉浸黑底视觉域,迁入 Button 会丢字重继承与浮层定位。\n//   复核期限 @2999-12-31\nconst a = 1',
+      want: 'active',
+    },
+    {
+      name: '文件级豁免:没有 @期限 ⇒ none(不给永久逃生舱)',
+      text: '// button-exempt-file: 沉浸黑底视觉域,迁入 Button 会丢字重继承与浮层定位。\nconst a = 1',
+      want: 'none',
+    },
+    {
+      name: '文件级豁免:期限已过 ⇒ expired',
+      text: '// button-exempt-file: 沉浸黑底视觉域,迁入 Button 会丢字重继承与浮层定位。@2020-01-01\nconst a = 1',
+      want: 'expired',
+    },
+    {
+      name: '文件级豁免:没写原因 ⇒ none',
+      text: '// button-exempt-file: @2999-12-31\nconst a = 1',
+      want: 'none',
+    },
+  ]
+  for (const c of fileExemptCases) {
+    const got = fileExemptState(c.text)
+    if (got !== c.want) {
+      bad += 1
+      console.error(`SELF_TEST=FAIL case=${c.name} want=${c.want} got=${got}`)
+    }
+  }
   for (const c of cases) {
     const sink = []
     scanTsx('self-test.tsx', c.text, sink)
@@ -506,7 +557,7 @@ function selfTest() {
     }
   }
   if (bad) process.exit(1)
-  console.log(`SELF_TEST=PASS (${cases.length + outlineCases.length + ratchet.length} cases)`)
+  console.log(`SELF_TEST=PASS (${cases.length + outlineCases.length + fileExemptCases.length + ratchet.length} cases)`)
   process.exit(0)
 }
 
