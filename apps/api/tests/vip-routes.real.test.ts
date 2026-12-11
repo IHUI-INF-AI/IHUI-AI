@@ -70,6 +70,24 @@ describe('vip-routes — 路由层真实 DB 集成测试', () => {
     expect(body.data.items[1].levelName).toBe('黄金')
   })
 
+  it('GET /api/vip/levels — catalog 已下架档位即使 DB 残留 status=1 也不对外露出', async () => {
+    // 2026-12-11 生产实测：创始会员 3 年 / 操盘手年付 / 专业版月付三档在 catalog 已标
+    // retired，但 vip_levels.status 仍为 1，售卖页会把它们当在售档展示并与年付互相踩踏。
+    await createLevel({
+      levelName: '创始会员 · 3 年',
+      price: 198000,
+      durationDays: 1095,
+      status: 1,
+    })
+    await createLevel({ levelName: '操盘手 · 年付', price: 398000, durationDays: 365, status: 1 })
+    await createLevel({ levelName: '专业版 · 月付', price: 19900, durationDays: 30, status: 1 })
+    await createLevel({ levelName: '创作者版 · 月付', price: 6900, durationDays: 30, status: 1 })
+    const res = await server.inject({ method: 'GET', url: '/api/vip/levels' })
+    const body = res.json()
+    expect(body.data.items).toHaveLength(1)
+    expect(body.data.items[0].levelName).toBe('创作者版 · 月付')
+  })
+
   it('GET /api/vip/levels — benefits jsonb 结构保留', async () => {
     await createLevel({
       levelName: '钻石',
