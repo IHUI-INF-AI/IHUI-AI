@@ -46,15 +46,14 @@ import { ApproveRefundDialog } from './components/approve-refund-dialog'
 import { RefundDialog } from './components/refund-dialog'
 import { PaymentDialog } from './components/payment-dialog'
 import { TuitionDialog } from './components/tuition-dialog'
+import { PaymentsTab } from './components/payments-tab'
 import { RefundsTab } from './components/refunds-tab'
-import { BILLING_CYCLES, PAYMENT_METHODS } from './constants'
+import { BILLING_CYCLES } from './constants'
 import type { PaymentFormData, RefundFormData, TuitionFormData } from './types'
 import { SchedulePanel } from './components/schedule-panel'
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   Button,
   Select,
   SelectContent,
@@ -73,7 +72,7 @@ import {
   TabsTrigger,
   TabsContent,
 } from '@ihui/ui-react'
-import { Alert, confirmDialog } from '@/components/feedback'
+import { confirmDialog } from '@/components/feedback'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 /* ─── Types ─── */
@@ -266,22 +265,8 @@ const BILLING_CYCLE_MAP: Map<string, string> = new Map(
 )
 
 
-const PAYMENT_METHOD_MAP: Map<string, string> = new Map(
-  PAYMENT_METHODS.map((m) => [m.value, m.label]),
-)
 
-const PAYMENT_STATUSES = [
-  { value: 'paid', label: '已支付', color: 'bg-green-500' },
-  { value: 'refunded', label: '已退款', color: 'bg-gray-500' },
-  { value: 'cancelled', label: '已取消', color: 'bg-red-500' },
-] as const
 
-const PAYMENT_STATUS_MAP: Map<string, string> = new Map(
-  PAYMENT_STATUSES.map((s) => [s.value, s.label]),
-)
-const PAYMENT_STATUS_COLOR_MAP: Map<string, string> = new Map(
-  PAYMENT_STATUSES.map((s) => [s.value, s.color]),
-)
 
 const TUITION_STATUSES = [
   { value: 'active', label: '生效', color: 'bg-green-500' },
@@ -864,297 +849,24 @@ export default function FinancePage() {
 
         {/* ════════════════ Tab 2: Payments ════════════════ */}
         <TabsContent value="payments" className="space-y-4">
-          {/* Summary Cards */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-body font-medium text-muted-foreground">
-                  总收入
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-display font-bold text-green-600">
-                  {summary?.totalIncome?.toLocaleString() ?? '-'}
-                </p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-body font-medium text-muted-foreground">
-                  已缴费人数
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-display font-bold">{summary?.paidStudentCount ?? '-'}</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-body font-medium text-muted-foreground">
-                  欠费人数
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-display font-bold text-orange-500">
-                  {summary?.arrearsCount ?? '-'}
-                </p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-body font-medium text-muted-foreground">
-                  欠费总额
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-display font-bold text-red-500">
-                  {summary?.arrearsTotal?.toLocaleString() ?? '-'}
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card>
-            <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-3 p-3">
-              <Select
-                value={paymentClassFilter}
-                onValueChange={(v) => setPaymentClassFilter(v === 'all' ? '' : v)}
-              >
-                <SelectTrigger className="w-36">
-                  <SelectValue placeholder="全部班级" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">全部班级</SelectItem>
-                  {classes.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select
-                value={paymentStatusFilter}
-                onValueChange={(v) => setPaymentStatusFilter(v === 'all' ? '' : v)}
-              >
-                <SelectTrigger className="w-32">
-                  <SelectValue placeholder="全部状态" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">全部状态</SelectItem>
-                  {PAYMENT_STATUSES.map((s) => (
-                    <SelectItem key={s.value} value={s.value}>
-                      {s.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button size="sm" onClick={() => setPaymentDialogOpen(true)}>
-                <Plus className="mr-1 h-3.5 w-3.5" />
-                添加缴费
-              </Button>
-              {paymentQuery.isLoading && (
-                <div className="ml-auto flex items-center text-label text-muted-foreground">
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
-                  加载中...
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* 无归属流水点名:N=0 不渲染;有则亮警示条给处置路径(重录或撤销)。
-              这些钱不计入任何期次的已缴额,机构看不到就会以为已经收进账里。 */}
-          {unattributedQuery.data && unattributedQuery.data.total > 0 && (
-            <Alert
-              variant="warning"
-              title={`有 ${unattributedQuery.data.total} 笔缴费流水没有挂到期次（合计 ${unattributedPayments
-                .reduce((s, r) => s + r.amount, 0)
-                .toLocaleString()} 元）`}
-              description="这些流水不计入任何期次的已缴额，也不会被催缴覆盖。请撤销错录的流水，或按正确期次重新登记缴费。"
-            />
-          )}
-
-          {paymentQuery.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
-              variant="danger"
-              description="加载缴费记录失败，请稍后重试"
-            />
-          ) : paymentQuery.isLoading ? (
-            <Card>
-              <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                加载缴费记录...
-              </CardContent>
-            </Card>
-          ) : payments.length === 0 ? (
-            <Card>
-              <CardContent className="py-12 text-center text-body text-muted-foreground">
-                暂无缴费记录
-              </CardContent>
-            </Card>
-          ) : (
-            <Card>
-              <CardContent className="p-0">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-body">
-                    <thead>
-                      <tr className="bg-muted/40">
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          学员
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          班级
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          费用名称
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          金额
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          缴费日期
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          缴费方式
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          状态
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          收据号
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          操作
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {payments.map((p) => (
-                        <tr key={p.id} className="hover:bg-muted/30">
-                          <td className="px-4 py-3 text-label font-medium">{p.studentName}</td>
-                          <td className="px-4 py-3 text-label">{p.className}</td>
-                          <td className="px-4 py-3 text-label">{p.feeName}</td>
-                          <td className="px-4 py-3 text-label font-medium">
-                            {p.amount.toLocaleString()}
-                          </td>
-                          <td className="px-4 py-3 text-label">{p.paymentDate}</td>
-                          <td className="px-4 py-3 text-label text-muted-foreground">
-                            {PAYMENT_METHOD_MAP.get(p.paymentMethod) ?? p.paymentMethod}
-                          </td>
-                          <td className="px-4 py-3">
-                            <Badge
-                              variant="secondary"
-                              className={cn(
-                                'text-size-badge text-white',
-                                PAYMENT_STATUS_COLOR_MAP.get(p.status) ?? 'bg-gray-500',
-                              )}
-                            >
-                              {PAYMENT_STATUS_MAP.get(p.status) ?? p.status}
-                            </Badge>
-                          </td>
-                          <td className="px-4 py-3 text-label text-muted-foreground">
-                            {p.receiptNo || '-'}
-                          </td>
-                          <td className="px-4 py-3">
-                            <button
-                              type="button"
-                              className="text-label text-red-600 hover:underline disabled:opacity-50 disabled:hover:no-underline"
-                              disabled={voidPayment.isPending}
-                              onClick={() => handleVoidPayment(p)}
-                            >
-                              撤销
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* 遗留表历史账段(G-816106 ⑤):zhs_course_pay/_log 历史支付只读展示,
-              复用上方同款表格样式;user_uuid 为旧平台标识,不参与欠费/汇总口径 */}
-          {legacyPayments.length > 0 && (
-            <Card>
-              <CardContent className="p-0">
-                <div className="bg-muted/40 px-4 py-3 text-label text-muted-foreground">
-                  历史账 · 遗留课程平台（只读，共 {legacyTotal} 条；不参与欠费与汇总口径）
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-body">
-                    <thead>
-                      <tr className="bg-muted/40">
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          来源
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          旧平台用户
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          课程ID
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          单号
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          金额
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          支付时间
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          状态
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          操作日志
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {legacyPayments.map((p) => (
-                        <tr key={p.payId} className="hover:bg-muted/30">
-                          <td className="px-4 py-3">
-                            <Badge
-                              variant="secondary"
-                              className="text-size-badge bg-gray-500 text-white"
-                            >
-                              遗留
-                            </Badge>
-                          </td>
-                          <td className="px-4 py-3 font-mono text-label">{p.userUuid}</td>
-                          <td className="px-4 py-3 text-label">{p.courseId}</td>
-                          <td className="px-4 py-3 text-label text-muted-foreground">
-                            {p.orderNo || '-'}
-                          </td>
-                          <td className="px-4 py-3 text-label font-medium">
-                            {p.amount.toLocaleString()}
-                          </td>
-                          <td className="px-4 py-3 text-label text-muted-foreground">
-                            {p.createTime ? p.createTime.slice(0, 19).replace('T', ' ') : '-'}
-                          </td>
-                          <td className="px-4 py-3 text-label">{p.status}</td>
-                          <td className="px-4 py-3 text-label text-muted-foreground">
-                            {p.logs.length === 0
-                              ? '-'
-                              : p.logs
-                                  .map(
-                                    (l) =>
-                                      `${l.action}${l.detail ? `:${l.detail}` : ''}${
-                                        l.createTime ? `@${l.createTime.slice(0, 10)}` : ''
-                                      }`,
-                                  )
-                                  .join('；')}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+          <PaymentsTab
+            summary={summary ?? null}
+            classes={classes}
+            classFilter={paymentClassFilter}
+            onClassFilterChange={setPaymentClassFilter}
+            statusFilter={paymentStatusFilter}
+            onStatusFilterChange={setPaymentStatusFilter}
+            isLoading={paymentQuery.isLoading}
+            isError={!!paymentQuery.error}
+            payments={payments}
+            unattributedCount={unattributedQuery.data?.total ?? 0}
+            unattributedAmount={unattributedPayments.reduce((s, r) => s + r.amount, 0)}
+            legacyPayments={legacyPayments}
+            legacyTotal={legacyTotal}
+            voidPending={voidPayment.isPending}
+            onAdd={() => setPaymentDialogOpen(true)}
+            onVoid={handleVoidPayment}
+          />
         </TabsContent>
 
         {/* ════════════════ Tab 3: Refunds ════════════════ */}
