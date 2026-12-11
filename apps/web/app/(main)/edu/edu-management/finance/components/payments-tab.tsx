@@ -45,14 +45,14 @@ export interface PaymentRow {
 }
 
 export interface LegacyPaymentRow {
-  payId: string
+  payId: number
   userUuid: string
-  courseId: string
-  orderNo: string
+  courseId: number
+  orderNo: string | null
   amount: number
-  createTime: string
-  status: string
-  logs: { action: string; detail?: string; createTime?: string }[]
+  createTime: string | null
+  status: number
+  logs: { action: string; detail: string | null; createTime: string | null }[]
 }
 
 interface ClassOption {
@@ -61,10 +61,9 @@ interface ClassOption {
 }
 
 const PAYMENT_STATUSES = [
-  { value: 'paid', label: '已缴', color: 'bg-green-500' },
-  { value: 'partial', label: '部分', color: 'bg-yellow-500' },
-  { value: 'unpaid', label: '未缴', color: 'bg-red-500' },
-  { value: 'refunded', label: '已退', color: 'bg-blue-500' },
+  { value: 'paid', label: '已支付', color: 'bg-green-500' },
+  { value: 'refunded', label: '已退款', color: 'bg-gray-500' },
+  { value: 'cancelled', label: '已取消', color: 'bg-red-500' },
 ] as const
 
 const PAYMENT_STATUS_MAP = new Map(PAYMENT_STATUSES.map((s) => [s.value, s.label]))
