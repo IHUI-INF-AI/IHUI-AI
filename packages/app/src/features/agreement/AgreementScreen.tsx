@@ -12,6 +12,7 @@ import type { AgreementScreenProps, LegalDocSection } from '../../types'
 import { createAgreementStyles } from './agreement-styles'
 import { htmlToBlocks } from './agreement-type'
 import { GlassPage } from '../../components/GlassPage'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 /** 按类型取当前协议时注入的视图模型(字段对齐 web agreement/[type] 渲染的 Agreement)。 */
 export interface AgreementContentView {
@@ -45,8 +46,7 @@ function formatEffectiveDate(value: string | null | undefined): string {
   if (!value) return '-'
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return '-'
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  return formatDateByTemplate(d, 'YYYY-MM-DD')
 }
 
 /**

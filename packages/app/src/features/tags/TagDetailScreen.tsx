@@ -21,6 +21,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { createTagsStyles } from './tags-styles'
 import type { TagCloudItem } from './TagsScreen'
 import { GlassPage } from '../../components/GlassPage'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 export interface TagDetailResourceItem {
   id: string
@@ -66,8 +67,7 @@ const RESOURCE_ICON: Record<string, typeof FileText> = {
 function formatDate(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  return formatDateByTemplate(d, 'MM-DD')
 }
 
 export function TagDetailScreen({
@@ -147,12 +147,7 @@ export function TagDetailScreen({
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
-          onRefresh ? (
-            <Refreshable
-              refreshing={loading}
-              onRefresh={onRefresh}
-            />
-          ) : undefined
+          onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
         }
       >
         <View style={styles.hero}>

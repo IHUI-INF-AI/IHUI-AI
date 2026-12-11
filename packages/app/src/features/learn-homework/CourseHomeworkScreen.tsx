@@ -21,6 +21,7 @@ import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Loading, Tappable } from '@ihui/ui-native'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { CourseHomeworkItem, CourseHomeworkScreenProps }
 
 /**
@@ -34,10 +35,7 @@ function formatDueDate(value?: string | null): string {
   if (!value) return ''
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(
-    d.getMinutes(),
-  )}`
+  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
 }
 
 /** 截止时间是否已过(无 dueDate / 非法串一律不算过期,不替用户猜) */

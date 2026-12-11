@@ -21,6 +21,7 @@ import type { KnowledgePlanetScreenProps } from '@ihui/types'
 import { GlassPage } from '../../components/GlassPage'
 
 import { AppImage, Tappable } from '@ihui/ui-native'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { KnowledgePlanetScreenProps }
 
 export function KnowledgePlanetScreen({
@@ -37,10 +38,7 @@ export function KnowledgePlanetScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
-  const formatDate = (ts: number) => {
-    const d = new Date(ts)
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  }
+  const formatDate = (ts: number) => formatDateByTemplate(ts, 'YYYY-MM-DD')
 
   return (
     <GlassPage

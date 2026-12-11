@@ -12,6 +12,7 @@ import { createStatusStyles, STATUS_PALETTE } from './status-styles'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type StatusServiceStatus = 'operational' | 'degraded' | 'outage'
 export type StatusSeverity = 'minor' | 'major' | 'critical'
 
@@ -103,8 +104,7 @@ function formatUptime(seconds: number): string {
 function formatDateTime(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
 }
 
 function serviceLabelKey(
@@ -232,12 +232,7 @@ export function StatusScreen({
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
-          onRefresh ? (
-            <Refreshable
-              refreshing={loading}
-              onRefresh={onRefresh}
-            />
-          ) : undefined
+          onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
         }
       >
         <View style={styles.hero}>

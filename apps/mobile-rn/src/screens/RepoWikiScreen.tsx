@@ -33,6 +33,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 const REPO_NAME_KEY = 'ihui:repo-wiki:repoName'
 
@@ -40,8 +41,7 @@ const REPO_NAME_KEY = 'ihui:repo-wiki:repoName'
 function formatStamp(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  const p = (n: number): string => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
 }
 
 export function RepoWikiScreen() {

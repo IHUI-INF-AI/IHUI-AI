@@ -115,6 +115,7 @@ function notificationsUrl(tab: string, page: number): string | null {
  *   此处不再重复渲染局部 NotificationPanel)
  */
 /** 时间格式化(当天 HH:mm,跨天月-日;展示用,不参与排序) */
+/* datetime-exempt: 同日只出 HH:mm、跨日才出 MM-DD 的条件形态,模板串表达不了这条分支 */
 function formatConversationTime(input: string | undefined): string {
   if (!input) return ''
   const d = new Date(input)

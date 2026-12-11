@@ -72,6 +72,7 @@ function pad(n: number): string {
   return String(n).padStart(2, '0')
 }
 
+/* datetime-exempt: 表单值必须按设备本地时区格式化 —— 出口统一走 Asia/Shanghai,拿去做 <input> 初值会偏时间 */
 /** 本地时间 → `YYYY-MM-DD HH:mm`(与输入框同形) */
 function toLocalInput(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(

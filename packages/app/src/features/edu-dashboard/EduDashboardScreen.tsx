@@ -11,6 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable } from '@ihui/ui-native'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 /**
  * 教育看板共享屏(2026-10-29 立)。
  * 契约照 web 现读(`apps/web/app/(main)/edu/dashboard/page.tsx`):单端点 `GET /api/edu/dashboard`,
@@ -28,8 +29,7 @@ export interface EduRecentCourse {
 export function formatLearnAt(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  const pad = (n: number): string => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
 }
 
 export interface EduDashboardData {

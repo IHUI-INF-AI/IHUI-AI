@@ -10,6 +10,7 @@ import { fetchApi } from '@ihui/api-client'
 import { RefundDetailScreen as SharedRefundDetailScreen, type RefundDetailItem } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 type Nav = NativeStackNavigationProp<RootStackParamList>
 type Route = RouteProp<RootStackParamList, 'RefundDetail'>
@@ -27,7 +28,7 @@ interface RefundRow {
 function formatRefundDate(iso: string): string {
   if (!iso) return ''
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString()
+  return Number.isNaN(d.getTime()) ? iso : formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
 }
 
 /** 后端真名 → 共享屏 RefundDetailItem(amount 取数、reason 兜空串,与 RefundHistoryScreen 同口径) */

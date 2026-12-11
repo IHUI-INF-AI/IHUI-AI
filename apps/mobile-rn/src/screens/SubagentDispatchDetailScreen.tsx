@@ -41,6 +41,7 @@ import { rnSpacing } from '@ihui/design-tokens'
 /** 轮询间隔(毫秒):只给未终态派单,终态不再打后端 */
 const POLL_MS = 3000
 
+/* datetime-exempt: `M/D HH:mm` 是窄列时间戳,全年省略年份;出口模板只有 YYYY/MM/DD,硬套会把列撑破 */
 function formatTime(iso: string | undefined): string {
   if (!iso) return ''
   const d = new Date(iso)

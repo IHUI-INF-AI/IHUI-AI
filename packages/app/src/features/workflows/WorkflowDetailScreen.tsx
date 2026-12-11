@@ -25,6 +25,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export interface WorkflowInfoInput {
   name: string
   description: string
@@ -96,8 +97,7 @@ function formatDateTime(iso?: string): string {
   if (!iso) return '-'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
 }
 
 /** 步骤行防御性取字段(后端 steps 为 unknown[])。 */
@@ -175,11 +175,7 @@ export function WorkflowDetailScreen({
       <GlassPage style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
-          <Tappable
-            style={styles.secondaryBtn}
-            accessibilityRole="button"
-            onPress={onRefresh}
-          >
+          <Tappable style={styles.secondaryBtn} accessibilityRole="button" onPress={onRefresh}>
             <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
           </Tappable>
         </View>
@@ -255,12 +251,7 @@ export function WorkflowDetailScreen({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}
-        refreshControl={
-          <Refreshable
-            refreshing={loading}
-            onRefresh={onRefresh}
-          />
-        }
+        refreshControl={<Refreshable refreshing={loading} onRefresh={onRefresh} />}
       >
         <View style={styles.card}>
           <View style={styles.cardHead}>

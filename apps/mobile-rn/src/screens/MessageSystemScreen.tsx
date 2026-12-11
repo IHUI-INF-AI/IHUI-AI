@@ -17,6 +17,7 @@ import {
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 type Nav = NativeStackNavigationProp<RootStackParamList>
 
@@ -51,7 +52,7 @@ export function MessageSystemScreen() {
             id: String(row.id),
             title: (row.content ?? '').slice(0, 24),
             content: row.content ?? '',
-            time: d && !Number.isNaN(d.getTime()) ? d.toLocaleString() : '',
+            time: d && !Number.isNaN(d.getTime()) ? formatDateByTemplate(d, 'YYYY-MM-DD HH:mm') : '',
             read: true,
           }
         }),

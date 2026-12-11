@@ -64,6 +64,7 @@ const CHANNEL_KEYS: Record<HubWorkItem['channel'], string> = {
   api: 'hub.channelApi',
 }
 
+/* datetime-exempt: `M/D HH:mm` 与历史记录列表列宽绑定,同 SubagentDispatchDetail */
 function formatWhen(iso: string): string {
   const at = new Date(iso)
   if (Number.isNaN(at.getTime())) return ''
@@ -170,11 +171,7 @@ export function PersonalHubScreen({
         {error !== null && view === null && !loading ? (
           <View style={styles.errorBlock}>
             <Text style={styles.errorText}>{t('hub.readFailed', { message: error })}</Text>
-            <Tappable
-              accessibilityRole="button"
-              onPress={onRefresh}
-              hitSlop={styles.hitSlop}
-            >
+            <Tappable accessibilityRole="button" onPress={onRefresh} hitSlop={styles.hitSlop}>
               <Text style={styles.retryText}>{t('common.retry')}</Text>
             </Tappable>
           </View>

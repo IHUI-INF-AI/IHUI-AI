@@ -35,6 +35,7 @@ import { TextField } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 type Translate = (key: string, params?: Record<string, string | number>) => string
 
@@ -69,7 +70,7 @@ const DEFAULT_RRULE = 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0'
 function formatDateTime(value: string | null): string {
   if (!value) return '-'
   const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? '-' : d.toLocaleString()
+  return Number.isNaN(d.getTime()) ? '-' : formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
 }
 
 /**
@@ -369,10 +370,7 @@ export function PatrolScreen() {
       ) : error ? (
         <View className="flex-1 items-center justify-center px-6">
           <Text className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">{error}</Text>
-          <Tappable
-            onPress={() => void load()}
-            className="rounded-md bg-neutral-900 px-4 py-2"
-          >
+          <Tappable onPress={() => void load()} className="rounded-md bg-neutral-900 px-4 py-2">
             <Text className="text-sm text-neutral-50">{t('common.retry')}</Text>
           </Tappable>
         </View>

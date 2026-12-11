@@ -16,13 +16,13 @@ import {
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /** web finance-ai/page.tsx currentMonth 同口径:发起台的默认会计/申报期间。 */
 function currentMonth(): string {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  return formatDateByTemplate(new Date(), 'YYYY-MM')
 }
 
 /** web parseJsonOr 同口径:仅接受 JSON 数组(业务流水/工资表载荷)。 */
