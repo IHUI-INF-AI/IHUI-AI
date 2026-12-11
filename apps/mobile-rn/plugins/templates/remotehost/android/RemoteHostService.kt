@@ -45,6 +45,9 @@ class RemoteHostService : Service() {
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     when (intent?.action) {
       ACTION_STOP -> {
+        // 先置位再收摊：JS 侧 3 秒轮询读的是 running，晚置位会让按钮状态回跳
+        running = false
+        statusText = "已停止共享"
         stopSelf()
         return START_NOT_STICKY
       }
@@ -98,6 +101,7 @@ class RemoteHostService : Service() {
 
   private fun startCapture(wsUrl: String, resultCode: Int, data: Intent?) {
     if (data == null) {
+      running = false
       statusText = "没有拿到屏幕授权，请重新点一次「允许被控制」"
       stopSelf()
       return
@@ -110,6 +114,7 @@ class RemoteHostService : Service() {
       null
     }
     if (mp == null) {
+      running = false
       statusText = "屏幕授权已失效，请重新发起"
       stopSelf()
       return
@@ -173,6 +178,13 @@ class RemoteHostService : Service() {
         }
       },
       onState = { text -> statusText = text },
+      // 控制端走掉/网络断掉后没人看了：继续采集屏幕是白耗电 + 状态栏常亮「屏幕共享中」，
+      // 只有 force-stop 才清得掉。断连即收摊（2026-12-11）。
+      onDisconnect = {
+        statusText = "连接已断开，已停止共享"
+        running = false
+        stopSelf()
+      },
     )
     client = c
     c.connect()
@@ -223,9 +235,12 @@ class RemoteHostService : Service() {
     var bitrate = 8_000_000
 
     fun stop(context: Context) {
+      // 直接 stopService：onDestroy 一定会跑到，projection.stop() 才有保障。
+      // 不用 startService(ACTION_STOP)——Android 8+ 后台起服务会抛异常被吞掉，
+      // 停止请求静默失败、屏幕共享一直挂着只能 force-stop 才清（2026-12-11 实测）。
       val intent = Intent(context, RemoteHostService::class.java).setAction(ACTION_STOP)
       try {
-        context.startService(intent)
+        context.stopService(intent)
       } catch (_: Throwable) {
       }
     }

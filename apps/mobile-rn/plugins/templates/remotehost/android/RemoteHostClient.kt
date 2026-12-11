@@ -28,8 +28,18 @@ class RemoteHostClient(
   private val onStop: () -> Unit,
   private val onInput: (JSONObject) -> Unit,
   private val onState: (String) -> Unit,
+  /** 非主动断开时回调一次：没人看了就不该继续采集屏幕（2026-12-11 补）。 */
+  private val onDisconnect: (() -> Unit)? = null,
 ) {
   private var ws: WebSocket? = null
+  private val closedByUs = java.util.concurrent.atomic.AtomicBoolean(false)
+  private val disconnectNotified = java.util.concurrent.atomic.AtomicBoolean(false)
+
+  private fun notifyDisconnect() {
+    if (closedByUs.get()) return
+    if (!disconnectNotified.compareAndSet(false, true)) return
+    onDisconnect?.invoke()
+  }
   private val http = OkHttpClient.Builder()
     .connectTimeout(12, TimeUnit.SECONDS)
     .readTimeout(0, TimeUnit.MILLISECONDS)
@@ -73,11 +83,13 @@ class RemoteHostClient(
         open = false
         Log.w(TAG, "连接断开: ${t.message}")
         onState("连接断开：${t.message ?: "网络异常"}")
+        notifyDisconnect()
       }
 
       override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
         open = false
         onState("连接已关闭")
+        notifyDisconnect()
       }
     })
   }
@@ -104,6 +116,7 @@ class RemoteHostClient(
   }
 
   fun close() {
+    closedByUs.set(true)
     open = false
     try {
       ws?.close(1000, "bye")
