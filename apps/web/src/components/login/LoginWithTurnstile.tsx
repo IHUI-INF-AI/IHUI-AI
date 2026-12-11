@@ -114,7 +114,7 @@ export function TurnstileSlot({ className }: { className?: string }): React.Reac
         />
       </div>
       {slot.gateHint ? (
-        <p role="alert" className="text-center text-xs text-destructive">
+        <p role="alert" className="font-[weight:inherit] text-center text-label text-destructive">
           {slot.gateHint}
         </p>
       ) : null}
@@ -289,7 +289,10 @@ function TurnstileEnabledShell({
                 />
               </div>
               {gateHint ? (
-                <p role="alert" className="text-center text-xs text-destructive">
+                <p
+                  role="alert"
+                  className="font-[weight:inherit] text-center text-label text-destructive"
+                >
                   {gateHint}
                 </p>
               ) : null}

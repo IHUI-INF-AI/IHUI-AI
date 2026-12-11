@@ -54,9 +54,10 @@ export const CONFIRM_PLAN_EVENT = 'master:confirm-plan'
 export function extractDispatchPlan(result: unknown): DispatchPlan | null {
   if (!result || typeof result !== 'object') return null
   const root = result as { data?: unknown; plan?: unknown; planOnly?: unknown }
-  const data = (
-    root.data && typeof root.data === 'object' ? root.data : root
-  ) as { planOnly?: unknown; plan?: unknown }
+  const data = (root.data && typeof root.data === 'object' ? root.data : root) as {
+    planOnly?: unknown
+    plan?: unknown
+  }
   if (!data.planOnly || !data.plan || typeof data.plan !== 'object') return null
   const plan = data.plan as Partial<DispatchPlan>
   if (!plan.mode || !Array.isArray(plan.participants)) return null
@@ -103,25 +104,27 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
       data-testid="master-dispatch-plan"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1 text-sm font-semibold">
+        <span className="inline-flex items-center gap-1 text-body font-semibold">
           <Layers className="h-4 w-4 text-master-gold" aria-hidden />
           派单方案
         </span>
-        <span className="rounded-md bg-master-soft px-2 py-0.5 text-xs font-medium text-master-ink-muted">
+        <span className="rounded-md bg-master-soft px-2 py-0.5 text-label font-medium text-master-ink-muted">
           {plan.modeLabel}
         </span>
-        <span className="ml-auto inline-flex items-center gap-1 text-xs text-master-ink-subtle">
+        <span className="font-[weight:inherit] ml-auto inline-flex items-center gap-1 text-label text-master-ink-subtle">
           <Sparkles className="h-3.5 w-3.5" aria-hidden />
           预计 {plan.estimatedRuns} 次运行
         </span>
       </div>
 
       {plan.goal ? (
-        <p className="mt-2 text-sm leading-6 text-master-ink">{plan.goal}</p>
+        <p className="font-[weight:inherit] mt-2 text-body leading-6 text-master-ink">
+          {plan.goal}
+        </p>
       ) : null}
 
       {plan.lead ? (
-        <p className="mt-2 text-xs text-master-ink-muted">
+        <p className="font-[weight:inherit] mt-2 text-label text-master-ink-muted">
           主控：{plan.lead.displayName || plan.lead.name}（{plan.lead.role || '未标注角色'}）
         </p>
       ) : null}
@@ -130,13 +133,11 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
         {plan.participants.map((item) => (
           <span
             key={`${item.id}-${item.name}`}
-            className="inline-flex items-center gap-1 rounded-md bg-master-soft px-2 py-1 text-xs text-master-ink"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md bg-master-soft px-2 py-1 text-label text-master-ink"
           >
             <Users className="h-3 w-3 text-master-ink-subtle" aria-hidden />
             {item.displayName || item.name}
-            {item.role ? (
-              <span className="text-master-ink-subtle">· {item.role}</span>
-            ) : null}
+            {item.role ? <span className="text-master-ink-subtle">· {item.role}</span> : null}
           </span>
         ))}
       </div>
@@ -144,7 +145,10 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
       {plan.steps && plan.steps.length > 0 ? (
         <ol className="mt-2 space-y-1">
           {plan.steps.map((step) => (
-            <li key={`${step.index}-${step.name}`} className="text-xs leading-5 text-master-ink-muted">
+            <li
+              key={`${step.index}-${step.name}`}
+              className="font-[weight:inherit] text-label leading-5 text-master-ink-muted"
+            >
               <span className="font-medium text-master-ink">
                 {step.index}. {step.displayName || step.name}
               </span>
@@ -155,7 +159,9 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
       ) : null}
 
       {plan.notes.length > 0 ? (
-        <p className="mt-2 text-xs leading-5 text-master-ink-subtle">{plan.notes[0]}</p>
+        <p className="font-[weight:inherit] mt-2 text-label leading-5 text-master-ink-subtle">
+          {plan.notes[0]}
+        </p>
       ) : null}
 
       <div className="mt-3 flex items-center gap-2">
@@ -163,7 +169,7 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
           type="button"
           onClick={confirm}
           className={cn(
-            'inline-flex h-8 items-center gap-1 rounded-md px-3 text-sm font-medium',
+            'inline-flex h-8 items-center gap-1 rounded-md px-3 text-body font-medium',
             copied
               ? 'bg-master-green-soft text-master-green'
               : 'bg-master-gold-soft text-master-gold hover:bg-master-gold-soft/80',
@@ -181,7 +187,7 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
               window.setTimeout(() => setCopied(false), 1600)
             })
           }}
-          className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs text-master-ink-muted hover:text-master-ink"
+          className="font-[weight:inherit] inline-flex h-8 items-center gap-1 rounded-md px-2 text-label text-master-ink-muted hover:text-master-ink"
         >
           <Copy className="h-3.5 w-3.5" aria-hidden />
           复制确认语

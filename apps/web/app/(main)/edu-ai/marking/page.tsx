@@ -198,7 +198,7 @@ export default function EduAiMarkingPage() {
     <div className="mx-auto w-full max-w-3xl space-y-4 py-2">
       <BackButton fallbackHref="/edu" />
       <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
           <PenLine className="h-6 w-6 text-primary" />
           {t('photoTitle')}
         </h1>
