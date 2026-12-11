@@ -17,7 +17,7 @@
  * 文案统一走 `t('llmSettings.v2.bulk.*')`,共享层不另立词表。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
+import { ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { AppModal, Tappable } from '@ihui/ui-native'
 import { Download, FileJson, Upload, X } from 'lucide-react-native'
 import {
@@ -354,7 +354,7 @@ export function LlmBulkDialog({
             <Text style={labelStyle}>{t('llmSettings.v2.bulk.formatLabel')}</Text>
             <View style={{ flexDirection: 'row', gap: rnSpacing.xs }}>
               {(['json', 'env'] as const).map((f) => (
-                <Pressable
+                <Tappable
                   accessibilityRole="button"
                   key={f}
                   onPress={() => setFormat(f)}
@@ -380,7 +380,7 @@ export function LlmBulkDialog({
                   >
                     {f === 'json' ? 'JSON' : 'ENV'}
                   </Text>
-                </Pressable>
+                </Tappable>
               ))}
             </View>
             <Tappable accessibilityRole="button" style={btnStyle} onPress={doExport}>
@@ -407,7 +407,7 @@ export function LlmBulkDialog({
               {t('llmSettings.v2.bulk.importDesc')}
             </Text>
             {onPickFile ? (
-              <Pressable
+              <Tappable
                 accessibilityRole="button"
                 onPress={async () => {
                   const text = await onPickFile()
@@ -429,7 +429,7 @@ export function LlmBulkDialog({
                 <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.secondary }}>
                   {t('llmSettings.v2.bulk.pickFile')}
                 </Text>
-              </Pressable>
+              </Tappable>
             ) : null}
             <TextField
               value={importText}

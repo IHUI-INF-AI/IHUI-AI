@@ -8,7 +8,7 @@
  * 组件自身不依赖任何平台 API(不 fetch、不读存储、不 import store)。
  * 契约与执行器单一真相源 = @ihui/types/ai-assist。
  */
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { Check, Sparkles } from 'lucide-react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'

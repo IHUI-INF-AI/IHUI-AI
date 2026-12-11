@@ -8,7 +8,6 @@ import { useMemo } from 'react'
 import {
   View,
   Text,
-  TouchableOpacity,
   ScrollView,
   RefreshControl,
   StyleSheet,

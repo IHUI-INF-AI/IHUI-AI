@@ -5,7 +5,7 @@
 import { rnSpacing } from '@ihui/design-tokens'
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react-native'
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import type {
   PlanDocument,
   PlanPriority,

@@ -14,7 +14,7 @@ import {
 
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { View, Text, Switch, TouchableOpacity, StyleSheet, ScrollView, Image } from 'react-native'
+import { View, Text, Switch, StyleSheet, ScrollView, Image } from 'react-native'
 import { Check, ChevronRight, Moon, RefreshCw, Sun } from 'lucide-react-native'
 import type { SettingsScreenProps, SharedNotificationToggles } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'

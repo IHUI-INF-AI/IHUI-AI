@@ -13,7 +13,7 @@
  * 选中判据不在此复算:走 `@ihui/shared/ui/chat-workbench-shell-spec` 的 isRailRowSelected。
  */
 import { MessageSquare, Pin } from 'lucide-react-native'
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { isRailRowSelected } from '@ihui/shared/ui/chat-workbench-shell-spec'
 
 import { getTokens } from '../../theme/tokens'

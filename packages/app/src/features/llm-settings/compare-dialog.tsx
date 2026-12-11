@@ -13,7 +13,7 @@
  * 三端同一形态,窄屏也不用猜哪一格属于谁。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
+import { ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { AppModal, Tappable } from '@ihui/ui-native'
 import { ArrowLeftRight, Check, CheckCircle2, Circle, Crown, Sparkles, Star, X } from 'lucide-react-native'
 import {
@@ -349,7 +349,7 @@ export function LlmCompareDialog({
               {options.map((o) => {
                 const checked = selected.has(String(o.model.id))
                 return (
-                  <Pressable
+                  <Tappable
                     accessibilityRole="button"
                     key={String(o.model.id)}
                     onPress={() => toggle(o.model.id)}
@@ -378,7 +378,7 @@ export function LlmCompareDialog({
                     {o.model.isDefault ? (
                       <Crown size={11} color={rnTokens.warning.amberText} />
                     ) : null}
-                  </Pressable>
+                  </Tappable>
                 )
               })}
             </View>
@@ -509,7 +509,7 @@ export function LlmCompareDialog({
           borderTopColor: tone.border.light,
         }}
       >
-        <Pressable
+        <Tappable
           accessibilityRole="button"
           onPress={onClose}
           style={{
@@ -524,7 +524,7 @@ export function LlmCompareDialog({
           <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.primary }}>
             {t('llmSettings.v2.compareDialog.close')}
           </Text>
-        </Pressable>
+        </Tappable>
       </View>
     </>
   )

@@ -19,7 +19,7 @@
  */
 import { useMemo } from 'react'
 import { History, Monitor, Plus } from 'lucide-react-native'
-import { Text, TouchableOpacity, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { sortPinnedFirst } from '@ihui/shared/utils'
 
 import type { TFunction } from '../../types'

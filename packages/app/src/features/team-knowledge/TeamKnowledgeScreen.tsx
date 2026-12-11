@@ -16,7 +16,7 @@
  * 内部零平台判断(无 Platform.OS / window / navigator / Clipboard / 原生弹窗)。
  */
 import { useState, type ReactNode } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Archive, Plus, Search, Send } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'

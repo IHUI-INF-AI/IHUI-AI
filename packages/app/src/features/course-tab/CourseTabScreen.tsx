@@ -18,7 +18,6 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TouchableOpacity,
   View,
   StyleSheet,
   type ImageStyle,

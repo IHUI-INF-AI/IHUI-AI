@@ -7,7 +7,7 @@
  * prev / "第 x / y 页" / next 三件套;仅 totalPages>1 时渲染。
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react-native'
-import { Text, TouchableOpacity, View } from 'react-native'
+import { Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import type { TFunction } from '../../types'
 

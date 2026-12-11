@@ -4,7 +4,7 @@
 
 import type { ReactNode } from 'react'
 import { useMemo } from 'react'
-import { ScrollView, StyleSheet, Text, TouchableOpacity } from 'react-native'
+import { ScrollView, StyleSheet, Text } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 

@@ -8,7 +8,7 @@
  * 气泡、会话行、智能体行：只管画与回传动作，选中态/忙碌态/确认弹层都由屏本体持有。
  */
 import { LoaderCircle, Pencil, Square, Trash2, Volume2 } from 'lucide-react-native'
-import { Text, TouchableOpacity, View } from 'react-native'
+import { Text, View } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { MasterAgentSummary, MasterChatMessage, MasterSessionSummary } from './master-screen-types'
 import { AGENT_DELETE_COLOR, formatSessionTime } from './master-screen-chrome'

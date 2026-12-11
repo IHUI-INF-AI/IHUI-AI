@@ -4,7 +4,7 @@
 
 import { useMemo, type ReactNode } from 'react'
 import { Calendar, Eye, Sparkles, Star, Tag } from 'lucide-react-native'
-import { Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { Linking, ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'

@@ -10,7 +10,7 @@
  */
 import { useMemo } from 'react'
 import { BookOpen } from 'lucide-react-native'
-import { Image, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { Image, ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'

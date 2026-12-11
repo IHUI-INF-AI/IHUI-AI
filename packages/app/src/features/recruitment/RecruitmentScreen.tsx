@@ -37,7 +37,6 @@ import {
   Image,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   type ImageSourcePropType,
 } from 'react-native'

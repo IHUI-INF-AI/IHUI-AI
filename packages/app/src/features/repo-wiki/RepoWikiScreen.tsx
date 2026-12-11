@@ -15,7 +15,7 @@
  * 详情正文渲染由宿主注入(web MarkdownStream / RN 纯文本),不让任何一端丢渲染能力。
  */
 import { useMemo, useState, type ReactNode } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Eye, RefreshCw, Trash2 } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'

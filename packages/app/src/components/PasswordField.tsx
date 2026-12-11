@@ -20,7 +20,7 @@
  */
 
 import { useState, type ReactNode } from 'react'
-import { StyleSheet, TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native'
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Eye, EyeOff } from 'lucide-react-native'
 import { rnSpacing } from '@ihui/design-tokens'
 

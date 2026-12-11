@@ -18,7 +18,7 @@
  */
 
 import { useMemo } from 'react'
-import { FlatList, KeyboardAvoidingView, Platform, Text, TouchableOpacity } from 'react-native'
+import { FlatList, KeyboardAvoidingView, Platform, Text } from 'react-native'
 import { MoreHorizontal, Plus } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'

@@ -13,7 +13,7 @@
  */
 import { useState } from 'react'
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
-import { Input } from '@ihui/ui-native'
+import { Input, Tappable } from '@ihui/ui-native'
 import { Brain, RefreshCw, Search, X } from 'lucide-react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
@@ -73,7 +73,7 @@ export function MasterMemorySheet({
             ) : null}
           </View>
           {onRefresh ? (
-            <TouchableOpacity
+            <Tappable
               style={styles.headerAction}
               onPress={onRefresh}
               disabled={loading}
@@ -81,16 +81,16 @@ export function MasterMemorySheet({
               accessibilityLabel="刷新记忆"
             >
               <RefreshCw size={16} color={loading ? tk.text.tertiary : tk.text.secondary} />
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
-          <TouchableOpacity
+          <Tappable
             style={styles.headerAction}
             onPress={onClose}
             accessibilityRole="button"
             accessibilityLabel="关闭"
           >
             <X size={16} color={tk.text.secondary} />
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
         {allTotal > 0 ? (
@@ -100,13 +100,13 @@ export function MasterMemorySheet({
               <Input value={keyword} onChangeText={setKeyword} placeholder="搜记忆内容" />
             </View>
             {keyword ? (
-              <TouchableOpacity
+              <Tappable
                 onPress={() => setKeyword('')}
                 accessibilityRole="button"
                 accessibilityLabel="清空搜索"
               >
                 <X size={14} color={tk.text.tertiary} />
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
           </View>
         ) : null}

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T04:56:22.139Z",
+  "generatedAt": "2026-12-11T05:03:33.740Z",
   "fileCount": 1149,
   "rules": [
     {
@@ -41,7 +41,7 @@
     "R3": 0,
     "R4": 0,
     "R5": 0,
-    "R6": 24
+    "R6": 0
   },
   "files": {
     "R1": {},
@@ -49,24 +49,6 @@
     "R3": {},
     "R4": {},
     "R5": {},
-    "R6": {
-      "packages/app/src/components/ScreenStates.tsx": 1,
-      "packages/app/src/features/activity/ActivityScreen.tsx": 1,
-      "packages/app/src/features/chat/ChatComposer.tsx": 1,
-      "packages/app/src/features/chat/ChatDrawer.tsx": 1,
-      "packages/app/src/features/chat/ChatPanels.tsx": 1,
-      "packages/app/src/features/chat/ChatPickers.tsx": 1,
-      "packages/app/src/features/chat/ChatVoiceTurn.tsx": 2,
-      "packages/app/src/features/chat/MessageInput.tsx": 1,
-      "packages/app/src/features/community-home/CommunityHomeScreen.tsx": 1,
-      "packages/app/src/features/image-gen-templates/ImageGenTemplatesScreen.tsx": 2,
-      "packages/app/src/features/llm-settings/bulk-dialog.tsx": 2,
-      "packages/app/src/features/llm-settings/compare-dialog.tsx": 2,
-      "packages/app/src/features/llm-settings/copy-model-dialog.tsx": 1,
-      "packages/app/src/features/llm-settings/model-form-sheet.tsx": 1,
-      "packages/app/src/features/llm-settings/provider-form-sheet.tsx": 1,
-      "packages/app/src/features/master/master-screen-memory-sheet.tsx": 4,
-      "packages/app/src/features/model-record/ModelRecordScreen.tsx": 1
-    }
+    "R6": {}
   }
 }

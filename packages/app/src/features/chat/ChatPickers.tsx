@@ -13,7 +13,7 @@
  * - materials 仅在给了 activeCategory 时按 category 等值过滤，过滤不改组内顺序。
  */
 import { useMemo } from 'react'
-import { Image, Pressable, ScrollView, StyleSheet, Dimensions, Text, TouchableOpacity, View } from 'react-native'
+import { Image, Pressable, ScrollView, StyleSheet, Dimensions, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 

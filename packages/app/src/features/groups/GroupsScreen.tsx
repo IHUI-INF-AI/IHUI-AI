@@ -14,7 +14,7 @@
  * 类型徽章 + 成员数 + 创建时间同时保留 —— 不允许为了复用让任何一端丢能力。
  */
 import { useMemo, useState } from 'react'
-import { ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import {
   ChevronDown,
   ChevronUp,

@@ -8,7 +8,7 @@
  */
 
 import { useMemo } from 'react'
-import { Text, TouchableOpacity, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { createQuickNoteEditorStyles } from './quick-notes-styles'

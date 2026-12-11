@@ -13,7 +13,7 @@
  * 平台无关:不 import 任何端内模块;取数 / 导航 / 二次确认全部由 props 回调注入。
  */
 import { useMemo, useState } from 'react'
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { RefreshCw, Send, Users, X } from 'lucide-react-native'
 
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'

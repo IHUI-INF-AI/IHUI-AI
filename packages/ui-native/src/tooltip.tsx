@@ -122,6 +122,7 @@ export function Tooltip({ children, content, side = 'top' }: TooltipProps) {
       </Tappable>
       <AppModal visible={visible} variant="none" onRequestClose={hide}>
         {/* pressable-exempt: 遮罩层,按压即隐藏,不应带按压态反馈 */}
+        {/* pressable-exempt: 点外部关闭的透明捕获层,与遮罩同类 */}
         <Pressable className="flex-1" onPress={hide}>
           <Animated.View
             pointerEvents="none"

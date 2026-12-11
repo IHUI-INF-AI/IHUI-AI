@@ -5,7 +5,7 @@
 // i18n-content-exempt-file: 推广中心为新投放屏,文案随佣金规则一同定稿(中文单语),i18n 键待与 referrer 体系合并时统一抽取 until 2027-05-31
 
 import { useMemo } from 'react'
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'

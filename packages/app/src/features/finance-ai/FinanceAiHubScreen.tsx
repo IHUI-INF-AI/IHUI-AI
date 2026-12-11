@@ -12,7 +12,7 @@ import {
   Scale,
   Wallet,
 } from 'lucide-react-native'
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'

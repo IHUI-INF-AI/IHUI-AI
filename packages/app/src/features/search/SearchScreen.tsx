@@ -9,7 +9,6 @@ import {
   Keyboard,
   View,
   Text,
-  TouchableOpacity,
   FlatList,
   StyleSheet,
 } from 'react-native'

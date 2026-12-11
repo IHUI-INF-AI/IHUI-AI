@@ -4,7 +4,7 @@
 
 import { useMemo, useState } from 'react'
 import { Star, Ticket, Sparkles, ArrowRight } from 'lucide-react-native'
-import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'

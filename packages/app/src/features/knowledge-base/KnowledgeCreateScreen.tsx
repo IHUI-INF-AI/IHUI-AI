@@ -9,7 +9,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   type TextStyle,
   type ViewStyle,
 } from 'react-native'

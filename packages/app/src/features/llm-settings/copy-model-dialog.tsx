@@ -12,7 +12,7 @@
  * 文案统一走 `t('llmSettings.v2.copyDialog.*')`,共享层不另立词表。
  */
 import { useEffect, useState } from 'react'
-import { Pressable, ScrollView, Switch, Text, View, type ViewStyle } from 'react-native'
+import { ScrollView, Switch, Text, View, type ViewStyle } from 'react-native'
 import { AppModal, Tappable } from '@ihui/ui-native'
 import { Copy, X } from 'lucide-react-native'
 import {
@@ -185,7 +185,7 @@ export function LlmCopyModelDialog({
           </Text>
         ) : (
           targets.map((p) => (
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               key={String(p.id)}
               onPress={() => setTargetId(p.id)}
@@ -206,7 +206,7 @@ export function LlmCopyModelDialog({
               <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.primary }}>
                 {p.name}
               </Text>
-            </Pressable>
+            </Tappable>
           ))
         )}
 

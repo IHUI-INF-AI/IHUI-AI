@@ -11,7 +11,7 @@
  */
 
 import { useMemo } from 'react'
-import { FlatList, Text, TouchableOpacity, View } from 'react-native'
+import { FlatList, Text, View } from 'react-native'
 import {
   Archive,
   ArchiveRestore,

@@ -8,7 +8,7 @@
  * 五个输入行、接调度开关与错误行从抽屉原样抽出，抽屉只留加载态与底部按钮。
  */
 import { Check } from 'lucide-react-native'
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import type { createMasterStyles } from './master-styles'
 import type { getTokens } from '../../theme/tokens'
 import type { MasterAgentDraft } from './use-master-agents'

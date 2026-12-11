@@ -8,7 +8,7 @@
  * 自绘弹层，不依赖平台 Alert：Taro 侧没有 Alert，用同一份屏才能两端行为一致
  * （项目禁原生 confirm）。两种删除链文案不同，这里按 kind 出词，动作由屏本体决定。
  */
-import { Text, TouchableOpacity, View } from 'react-native'
+import { Text, View } from 'react-native'
 import type { createMasterStyles } from './master-styles'
 
 import { Tappable } from '@ihui/ui-native'
