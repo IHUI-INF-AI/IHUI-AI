@@ -14,7 +14,7 @@ import { toast } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { deleteGenApp, listMyApps, listTrashApps, restoreGenApp } from '@/gen-app/client'
 import type { GenAppDetail } from '@/gen-app/types'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 const STATUS_STYLE: Record<string, string> = {
   draft: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
@@ -111,17 +111,17 @@ export function GenAppsPanel() {
           <p className="mt-1 text-caption text-muted-foreground">{t('genSubtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
-          <button
+          <Button variant="outline"
             type="button"
             onClick={() => {
               setTrashOpen((v) => !v)
               if (!trashOpen) void loadTrash()
             }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-stroke-default px-3 text-caption hover:bg-accent"
+            className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-3 text-caption hover:bg-accent"
           >
             <ArchiveRestore className="h-4 w-4" />
             {t('trash')}
-          </button>
+          </Button>
           <Link
             href="/chat"
             className="inline-flex h-9 items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground hover:opacity-90"
@@ -176,11 +176,11 @@ export function GenAppsPanel() {
                         : t('purgeAt', { date: fmtDate(item.purgeAt, locale) })}
                     </p>
                   </div>
-                  <button
+                  <Button size="sm" variant="outline"
                     type="button"
                     disabled={busyId === item.id}
                     onClick={() => void onRestore(item.id)}
-                    className="inline-flex h-8 items-center gap-1 rounded-md border border-stroke-default px-2 text-caption hover:bg-accent disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 text-caption hover:bg-accent disabled:opacity-50"
                   >
                     {busyId === item.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -188,7 +188,7 @@ export function GenAppsPanel() {
                       <ArchiveRestore className="h-3.5 w-3.5" />
                     )}
                     {t('restore')}
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>

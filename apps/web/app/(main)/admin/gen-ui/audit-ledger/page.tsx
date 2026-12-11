@@ -5,6 +5,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { Button } from '@ihui/ui-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   AlertTriangle,
@@ -153,7 +154,7 @@ export default function GenUiAuditLedgerPage() {
             跨页面汇总数据库事件与 API 主机本地 JSONL 账本；只读，不会清账本或修改事件。
           </p>
         </div>
-        <button
+        <Button variant="outline"
           type="button"
           onClick={() => void query.refetch()}
           disabled={query.isFetching}
@@ -165,7 +166,7 @@ export default function GenUiAuditLedgerPage() {
             <RefreshCw className="h-4 w-4" />
           )}
           刷新
-        </button>
+        </Button>
       </div>
 
       <section
@@ -194,7 +195,7 @@ export default function GenUiAuditLedgerPage() {
               服务端定时重跑跨页账本校验，结果写入 configs；本页只读展示，不清理账本。
             </p>
           </div>
-          <button
+          <Button variant="outline"
             type="button"
             data-testid="gen-ui-ledger-patrol-run"
             onClick={() => runPatrol.mutate()}
@@ -207,7 +208,7 @@ export default function GenUiAuditLedgerPage() {
               <Play className="h-4 w-4" />
             )}
             {runPatrol.isPending ? '巡检中…' : '立即巡检'}
-          </button>
+          </Button>
         </div>
 
         {lastPatrol ? (

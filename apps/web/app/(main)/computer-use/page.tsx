@@ -253,13 +253,13 @@ export default function ComputerUsePage() {
             >
               <FileText className="h-3.5 w-3.5" /> {t('extractText')}
             </Button>
-            <button
+            <Button variant="outline"
               onClick={() => refreshSnapshot()}
               disabled={busy || !openInfo}
               className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
             >
               <ScanSearch className="h-3.5 w-3.5" /> {t('refreshSnapshot')}
-            </button>
+            </Button>
             <Button variant="outline"
               onClick={closeBrowser}
               disabled={busy || !openInfo}

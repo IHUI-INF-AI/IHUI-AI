@@ -11,6 +11,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { Button } from '@ihui/ui-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   AlertTriangle,
@@ -156,7 +157,7 @@ export default function GenUiDriftPage() {
             spec 或表结构。
           </p>
         </div>
-        <button
+        <Button variant="outline"
           type="button"
           onClick={() => void patrolQuery.refetch()}
           disabled={patrolQuery.isFetching}
@@ -168,7 +169,7 @@ export default function GenUiDriftPage() {
             <RefreshCw className="h-4 w-4" />
           )}
           刷新
-        </button>
+        </Button>
       </div>
 
       <section
@@ -201,7 +202,7 @@ export default function GenUiDriftPage() {
               服务端定时读取已发布 spec 与来源表真实结构，结果写入 configs；本页只读展示。
             </p>
           </div>
-          <button
+          <Button variant="outline"
             type="button"
             data-testid="gen-ui-drift-patrol-run"
             onClick={() => runPatrol.mutate()}
@@ -214,7 +215,7 @@ export default function GenUiDriftPage() {
               <Play className="h-4 w-4" />
             )}
             {runPatrol.isPending ? '巡检中…' : '立即巡检'}
-          </button>
+          </Button>
         </div>
 
         {last ? (

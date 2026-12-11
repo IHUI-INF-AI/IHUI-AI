@@ -18,7 +18,7 @@ import {
   useIntegrationsStore,
   type IntegrationChannel,
 } from '@/stores/integrations'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /**
  * IntegrationsPanel — 多入口集成面板(W30,2026-09-14 立,遵循统一工程规范)。
@@ -213,7 +213,7 @@ export function IntegrationsPanel() {
               className="w-full rounded-md border bg-transparent px-2 py-1 outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
             />
             <div className="grid grid-cols-2 gap-1">
-              <button
+              <Button variant="outline"
                 type="button"
                 data-testid="integrations-github-copy-url"
                 onClick={() => void handleGithubCopy()}
@@ -221,8 +221,8 @@ export function IntegrationsPanel() {
               >
                 <Copy className="h-3 w-3" />
                 {t('githubCopyUrl')}
-              </button>
-              <button
+              </Button>
+              <Button variant="outline"
                 type="button"
                 data-testid="integrations-github-test"
                 onClick={() => void handleGithubTest()}
@@ -230,7 +230,7 @@ export function IntegrationsPanel() {
                 className="rounded-md border border-input px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t('githubTest')}
-              </button>
+              </Button>
             </div>
             <p className="text-size-badge text-muted-foreground">{t('githubHint')}</p>
           </div>
@@ -245,7 +245,7 @@ export function IntegrationsPanel() {
               placeholder={t('slackUrlPlaceholder')}
               className="w-full rounded-md border bg-transparent px-2 py-1 outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
             />
-            <button
+            <Button variant="outline"
               type="button"
               data-testid="integrations-slack-test"
               onClick={() => void handleSlackTest()}
@@ -253,7 +253,7 @@ export function IntegrationsPanel() {
               className="w-full rounded-md border border-input px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t('slackTest')}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -262,14 +262,14 @@ export function IntegrationsPanel() {
             <p className="text-size-badge text-muted-foreground">
               {t('pushPermission')}: {t(`pushPerm.${permission}`)}
             </p>
-            <button
+            <Button variant="outline"
               type="button"
               data-testid="integrations-push-test"
               onClick={() => void handlePushTest()}
               className="w-full rounded-md border border-input px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               {permission === 'granted' ? t('pushTest') : t('pushRequest')}
-            </button>
+            </Button>
           </div>
         )}
       </div>

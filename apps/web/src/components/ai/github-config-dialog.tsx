@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Copy, Loader2 } from 'lucide-react'
 import { toast } from '@/components/common'
@@ -252,15 +253,15 @@ export function GithubConfigDialog() {
       title={t('connectGithub')}
       size="md"
       footer={
-        <button
+        <Button size="sm" variant="outline"
           type="button"
           onClick={() => closeGithubConfig()}
           disabled={busy !== null}
-          className="inline-flex h-8 items-center justify-center rounded-md border border-border px-3 text-label text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+          className="inline-flex items-center justify-center rounded-md border border-border px-3 text-label text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
           data-testid="github-token-cancel"
         >
           {tcommon('cancel')}
-        </button>
+        </Button>
       }
     >
       <div className="flex flex-col gap-3">
@@ -292,16 +293,16 @@ export function GithubConfigDialog() {
             )}
           </div>
           {hasToken && (
-            <button
+            <Button size="sm" variant="outline"
               type="button"
               onClick={() => void handleClear()}
               disabled={busy !== null}
-              className="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-md border border-border px-3 text-label font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+              className="inline-flex shrink-0 items-center justify-center gap-1 rounded-md border border-border px-3 text-label font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
               data-testid="github-token-clear"
             >
               {busy === 'clear' && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
               {t('tokenClear')}
-            </button>
+            </Button>
           )}
         </div>
 
@@ -367,15 +368,15 @@ export function GithubConfigDialog() {
             <div className="flex flex-col gap-2 rounded-md border border-border p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-label text-muted-foreground">{t('userCode')}</span>
-                <button
+                <Button size="xs" variant="outline"
                   type="button"
                   onClick={() => void handleCopyCode()}
-                  className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-size-caption text-muted-foreground transition-colors hover:bg-accent"
+                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 text-size-caption text-muted-foreground transition-colors hover:bg-accent"
                   data-testid="github-copy-code"
                 >
                   <Copy className="h-3 w-3" aria-hidden />
                   {t('copyCode')}
-                </button>
+                </Button>
               </div>
               <code
                 className="rounded-md bg-muted px-3 py-2 text-center font-mono text-heading font-semibold tracking-[0.2em]"

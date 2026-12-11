@@ -10,7 +10,7 @@ import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { FileText, Loader2, RefreshCw } from 'lucide-react'
-import { Card } from '@ihui/ui-react'
+import { Button, Card } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { ViewMoreLink } from '@/components/common/view-more-link'
@@ -360,7 +360,7 @@ export function HomePage3Magazine() {
       ) : isError && items.length === 0 ? (
         <Card className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-body text-muted-foreground">
           <p>{t('error')}</p>
-          <button
+          <Button variant="outline"
             type="button"
             onClick={() => refetch()}
             disabled={isRefetching}
@@ -373,7 +373,7 @@ export function HomePage3Magazine() {
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             )}
             {t('retry')}
-          </button>
+          </Button>
         </Card>
       ) : items.length === 0 ? (
         <Card className="flex min-h-0 flex-1 items-center justify-center text-body text-muted-foreground">

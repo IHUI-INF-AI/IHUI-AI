@@ -943,7 +943,7 @@ export default function GenUiConsolePage() {
             <div className="space-y-2 rounded-md border border-stroke-field bg-background p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-label font-medium">最近写入（审计）</span>
-                <button
+                <Button variant="outline"
                   type="button"
                   onClick={() => void auditQuery.refetch()}
                   disabled={auditQuery.isFetching}
@@ -951,7 +951,7 @@ export default function GenUiConsolePage() {
                 >
                   <RefreshCw className={cn('h-3 w-3', auditQuery.isFetching && 'animate-spin')} />
                   刷新
-                </button>
+                </Button>
               </div>
               <p className="text-size-caption text-muted-foreground">
                 来自全局 audit_logs：记录{' '}
@@ -1638,7 +1638,7 @@ export default function GenUiConsolePage() {
                             <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                               {entry.action === 'rollback' ? '被回滚覆盖' : '被发布覆盖'}
                             </span>
-                            <button
+                            <Button variant="outline"
                               type="button"
                               data-testid={`gen-ui-history-rollback-${entry.version}`}
                               onClick={() => {
@@ -1650,7 +1650,7 @@ export default function GenUiConsolePage() {
                               className="ml-auto rounded-md border border-stroke-field px-2 py-1 text-size-caption text-primary hover:bg-primary/5 disabled:opacity-50"
                             >
                               回滚
-                            </button>
+                            </Button>
                           </div>
                           <div className="font-[weight:inherit] break-all text-label" title={title}>
                             {title}

@@ -823,23 +823,23 @@ export function AiRevisionPanel({
           </div>
 
           <footer className="flex flex-wrap items-center gap-2 px-3 py-2">
-            <button
+            <Button variant="outline"
               type="button"
               onClick={() => setAccepted(allHunkIds(diff))}
               disabled={accepted.size === totalHunks}
               className="rounded-md border border-stroke-default px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {t('reviseAcceptAll')}
-            </button>
-            <button
+            </Button>
+            <Button variant="outline"
               type="button"
               onClick={() => setAccepted(new Set())}
               disabled={accepted.size === 0}
               className="rounded-md border border-stroke-default px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {t('reviseRejectAll')}
-            </button>
-            <button
+            </Button>
+            <Button variant="outline"
               type="button"
               onClick={() => void copyMerged()}
               disabled={accepted.size === 0}
@@ -847,7 +847,7 @@ export function AiRevisionPanel({
             >
               {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
               {copied ? t('reviseCopied') : t('reviseCopy')}
-            </button>
+            </Button>
             {result && mergedText ? (
               <Button variant="outline"
                 type="button"
@@ -926,13 +926,13 @@ export function AiRevisionPanel({
               ) : (
                 <span className="text-muted-foreground">{t('reviseNoProjects')}</span>
               )}
-              <button
+              <Button variant="outline"
                 type="button"
                 onClick={() => setPickerOpen(false)}
                 className="ml-auto rounded-md border border-stroke-default px-2.5 py-1 text-muted-foreground hover:bg-muted"
               >
                 {t('reviseClose')}
-              </button>
+              </Button>
             </div>
           ) : null}
           {totalHunks === 0 ? (

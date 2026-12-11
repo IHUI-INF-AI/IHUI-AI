@@ -244,22 +244,22 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
 
               <div className="flex items-center gap-2">
                 <span className="text-size-badge text-muted-foreground">{t('feedbackLabel')}</span>
-                <button
+                <Button variant="outline"
                   type="button"
                   onClick={() => handleFeedback('thumbs_up')}
                   className="flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-size-badge transition-colors hover:bg-accent"
                 >
                   <ThumbsUp className="h-3 w-3" />
                   {t('useful')}
-                </button>
-                <button
+                </Button>
+                <Button variant="outline"
                   type="button"
                   onClick={() => handleFeedback('thumbs_down')}
                   className="flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-size-badge transition-colors hover:bg-accent"
                 >
                   <ThumbsDown className="h-3 w-3" />
                   {t('useless')}
-                </button>
+                </Button>
                 {feedbackMsg && (
                   <span className="text-size-badge text-muted-foreground">{feedbackMsg}</span>
                 )}
@@ -289,22 +289,22 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                     </div>
                     <div className="flex items-center gap-1">
                       {idx > 0 && history[idx - 1] && (
-                        <button
+                        <Button variant="outline"
                           type="button"
                           onClick={() => handleDiff(history[idx - 1]!.timestamp, entry.timestamp)}
                           className="rounded-md border border-border px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-accent"
                         >
                           {t('compareToPrev')}
-                        </button>
+                        </Button>
                       )}
-                      <button
+                      <Button variant="outline"
                         type="button"
                         onClick={() => handleRollback(entry.timestamp)}
                         disabled={rollingBack !== null}
                         className="rounded-md border border-border px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-accent"
                       >
                         {rollingBack === entry.timestamp ? t('rollingBack') : t('rollback')}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                   {diffPair && diffPair[1] === entry.timestamp && diff !== null && (
@@ -403,22 +403,22 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                   <span className="text-size-badge text-muted-foreground">
                     {t('learnFeedbackLabel')}
                   </span>
-                  <button
+                  <Button variant="outline"
                     type="button"
                     onClick={() => handleLearnFeedback('helpful')}
                     className="flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-size-badge transition-colors hover:bg-accent"
                   >
                     <ThumbsUp className="h-3 w-3" />
                     {t('helpful')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="outline"
                     type="button"
                     onClick={() => handleLearnFeedback('unhelpful')}
                     className="flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-size-badge transition-colors hover:bg-accent"
                   >
                     <ThumbsDown className="h-3 w-3" />
                     {t('unhelpful')}
-                  </button>
+                  </Button>
                   <button
                     type="button"
                     onClick={() => handleLearnFeedback('harmful')}

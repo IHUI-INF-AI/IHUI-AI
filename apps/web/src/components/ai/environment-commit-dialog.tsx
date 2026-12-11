@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Loader2, GitCommit, ArrowDownToLine } from 'lucide-react'
 import { toast } from '@/components/common'
@@ -104,20 +105,20 @@ export function EnvironmentCommitDialog() {
       size="md"
       footer={
         <>
-          <button
+          <Button size="sm" variant="outline"
             type="button"
             onClick={() => closeCommitDialog()}
             disabled={busy !== null}
-            className="inline-flex h-8 items-center justify-center rounded-md border border-border px-3 text-label text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+            className="inline-flex items-center justify-center rounded-md border border-border px-3 text-label text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
             data-testid="env-commit-cancel"
           >
             {tcommon('cancel')}
-          </button>
-          <button
+          </Button>
+          <Button size="sm" variant="outline"
             type="button"
             onClick={() => void runCommitPush(false)}
             disabled={!commitMsg.trim() || busy !== null || !workspacePath}
-            className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border px-3 text-label font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1 rounded-md border border-border px-3 text-label font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
             data-testid="env-commit-only"
           >
             {busy === 'commit' ? (
@@ -126,7 +127,7 @@ export function EnvironmentCommitDialog() {
               <GitCommit className="h-3 w-3" aria-hidden />
             )}
             {t('commitOnly')}
-          </button>
+          </Button>
           <button
             type="button"
             onClick={() => void runCommitPush(true)}

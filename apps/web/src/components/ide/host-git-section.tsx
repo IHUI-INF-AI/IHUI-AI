@@ -119,7 +119,7 @@ export function HostGitSection() {
         <span className="text-size-badge font-medium text-muted-foreground">
           {t('hostGit.title')}
         </span>
-        <button
+        <Button variant="outline"
           type="button"
           onClick={() => void authorize(root)}
           disabled={!root || busy !== null}
@@ -129,8 +129,8 @@ export function HostGitSection() {
         >
           <ShieldCheck className="h-3 w-3" aria-hidden />
           <span>{t('hostGit.authorize')}</span>
-        </button>
-        <button
+        </Button>
+        <Button variant="outline"
           type="button"
           onClick={() => void refresh()}
           disabled={busy !== null}
@@ -139,8 +139,8 @@ export function HostGitSection() {
         >
           <RefreshCw className="h-3 w-3" aria-hidden />
           <span>{t('hostGit.refresh')}</span>
-        </button>
-        <button
+        </Button>
+        <Button variant="outline"
           type="button"
           onClick={() => void scanIndex()}
           disabled={busy !== null}
@@ -149,8 +149,8 @@ export function HostGitSection() {
         >
           <FolderTree className="h-3 w-3" aria-hidden />
           <span>{t('hostGit.indexScan')}</span>
-        </button>
-        <button
+        </Button>
+        <Button variant="outline"
           type="button"
           onClick={() => void buildFulltext()}
           disabled={!root || busy !== null}
@@ -159,7 +159,7 @@ export function HostGitSection() {
         >
           <Database className="h-3 w-3" aria-hidden />
           <span>{t('hostGit.fulltextBuild')}</span>
-        </button>
+        </Button>
       </div>
 
       <form

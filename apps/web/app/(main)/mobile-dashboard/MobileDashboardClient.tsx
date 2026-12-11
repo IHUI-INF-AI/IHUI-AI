@@ -10,7 +10,7 @@ import { Activity, AlertTriangle, RefreshCw, Smartphone, UserPlus, Users } from 
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { BackButton, Skeleton, AuthGatePrompt } from '@/components/common'
 import { Container } from '@/components/layout'
 import { LineChart } from '@/components/charts/LineChart'
@@ -101,14 +101,14 @@ export function MobileDashboardClient() {
             加载失败：无法获取移动端统计数据
           </div>
           <div>
-            <button
+            <Button variant="outline"
               type="button"
               onClick={() => void refetch()}
               className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-body hover:bg-muted"
             >
               <RefreshCw className="h-4 w-4" />
               重试
-            </button>
+            </Button>
           </div>
         </div>
       ) : (

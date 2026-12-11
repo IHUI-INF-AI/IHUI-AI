@@ -26,7 +26,7 @@ import {
 
 import { fetchApi } from '@/lib/api'
 import { useConfirm } from '@/hooks/use-confirm'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { formatPrice } from '@ihui/shared/utils'
 
 const BASE = '/api/admin/ai-pricing'
@@ -566,7 +566,7 @@ export default function PricingConsolePage() {
             <Coins className="size-3" />
             全量价目维护
           </Link>
-          <button
+          <Button variant="outline"
             type="button"
             onClick={() => backfillCosts.mutate()}
             disabled={backfillCosts.isPending}
@@ -578,8 +578,8 @@ export default function PricingConsolePage() {
               <Coins className="size-3" />
             )}
             回填缺成本
-          </button>
-          <button
+          </Button>
+          <Button variant="outline"
             type="button"
             onClick={() => quarantineMissingCosts.mutate()}
             disabled={quarantineMissingCosts.isPending}
@@ -591,8 +591,8 @@ export default function PricingConsolePage() {
               <AlertTriangle className="size-3" />
             )}
             隔离缺价
-          </button>
-          <button
+          </Button>
+          <Button variant="outline"
             type="button"
             onClick={() => sweep.mutate()}
             disabled={sweep.isPending}
@@ -604,8 +604,8 @@ export default function PricingConsolePage() {
               <RefreshCw className="size-3" />
             )}
             巡检零价
-          </button>
-          <button
+          </Button>
+          <Button variant="outline"
             type="button"
             onClick={() => cleanupHolds.mutate()}
             disabled={cleanupHolds.isPending}
@@ -617,8 +617,8 @@ export default function PricingConsolePage() {
               <Wallet className="size-3" />
             )}
             回收冻结
-          </button>
-          <button
+          </Button>
+          <Button variant="outline"
             type="button"
             onClick={() => syncCatalog.mutate()}
             disabled={syncCatalog.isPending}
@@ -630,7 +630,7 @@ export default function PricingConsolePage() {
               <CheckCircle2 className="size-3" />
             )}
             同步公示表
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -953,7 +953,7 @@ export default function PricingConsolePage() {
                 {g === 'provider' ? '按上游渠道' : '按上游 Key 池'}
               </button>
             ))}
-            <button
+            <Button variant="outline"
               type="button"
               onClick={() => backfillCalls.mutate()}
               disabled={backfillCalls.isPending}
@@ -965,8 +965,8 @@ export default function PricingConsolePage() {
                 <RefreshCw className="size-3" />
               )}
               回填历史调用成本
-            </button>
-            <button
+            </Button>
+            <Button variant="outline"
               type="button"
               onClick={() => syncConfigPrices.mutate()}
               disabled={syncConfigPrices.isPending}
@@ -978,7 +978,7 @@ export default function PricingConsolePage() {
                 <RefreshCw className="size-3" />
               )}
               同步配置价
-            </button>
+            </Button>
           </div>
 
           {channelCost.isLoading ? (
@@ -1229,25 +1229,25 @@ export default function PricingConsolePage() {
                         <td className="py-2 pr-2 text-right">
                           {editing ? (
                             <span className="flex justify-end gap-1">
-                              <button
+                              <Button variant="outline"
                                 type="button"
                                 onClick={() => save.mutate(m)}
                                 disabled={save.isPending}
                                 className="rounded-md border border-border px-2 py-0.5 hover:bg-muted"
                               >
                                 保存
-                              </button>
-                              <button
+                              </Button>
+                              <Button variant="outline"
                                 type="button"
                                 onClick={() => setEditingId(null)}
                                 className="rounded-md border border-border px-2 py-0.5 hover:bg-muted"
                               >
                                 取消
-                              </button>
+                              </Button>
                             </span>
                           ) : (
                             <span className="flex justify-end gap-1">
-                              <button
+                              <Button variant="outline"
                                 type="button"
                                 onClick={() => {
                                   setEditingId(m.id)
@@ -1257,14 +1257,14 @@ export default function PricingConsolePage() {
                                 className="rounded-md border border-border px-2 py-0.5 hover:bg-muted"
                               >
                                 改价
-                              </button>
-                              <button
+                              </Button>
+                              <Button variant="outline"
                                 type="button"
                                 onClick={() => setAuditModel(m.modelId)}
                                 className="rounded-md border border-border px-2 py-0.5 hover:bg-muted"
                               >
                                 历史
-                              </button>
+                              </Button>
                             </span>
                           )}
                         </td>
@@ -1291,13 +1291,13 @@ export default function PricingConsolePage() {
             <CardTitle className="font-[weight:inherit] text-body">
               调价历史 · {auditModel}
             </CardTitle>
-            <button
+            <Button variant="outline"
               type="button"
               onClick={() => setAuditModel(null)}
               className="font-[weight:inherit] rounded-md border border-border px-2 py-0.5 text-label hover:bg-muted"
             >
               关闭
-            </button>
+            </Button>
           </CardHeader>
           <CardContent>
             {audits.isLoading ? (
