@@ -1,0 +1,85 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 总管定时任务转发（2026-12-11 立）。
+ *
+ * 背景：`master_schedule` 建出来的提醒/自动派活只活在 ai-service 的调度器里，
+ * Web 控制台要看「我建了哪些、下次什么时候响、撤掉一条」时没有同源入口。
+ * 本文件沿 `master-runs.ts` 同一模式补一条**转发腿**：归属过滤、stub 防御、
+ * 配额全部留在 ai-service 的 `MasterScheduleTool`（单一真相源），这里只做三件事：
+ * 1. 校验任务编号形态，避免把任意路径拼到上游；
+ * 2. 透传身份（Bearer 由 aiServiceFetch 透传；Web 只有 cookie，需显式转发 Cookie 头）；
+ * 3. 上游状态码与响应体原样回传，不翻译、不吞掉 detail.code。
+ */
+
+import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
+
+import { aiServiceFetch } from '../utils/ai-service-fetch.js'
+
+const UPSTREAM_SCHEDULE_PATH = '/api/v1/ai/master/schedule'
+/** 调度器 taskId 是 uuid4().hex 或调用方给的短名；只做防拼接的最小校验。 */
+const TASK_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
+
+/** 与 master-runs.ts 同源：cookie 必须显式转给 ai-service 才是有效身份。 */
+function buildForwardHeaders(request: FastifyRequest): Record<string, string> {
+  const headers: Record<string, string> = { 'content-type': 'application/json' }
+  const cookie = request.headers.cookie
+  if (cookie) headers.cookie = cookie
+  return headers
+}
+
+export const masterScheduleRoutes: FastifyPluginAsync = async (server) => {
+  server.get('/schedule', async (request, reply) => {
+    try {
+      const upstream = await aiServiceFetch(request, UPSTREAM_SCHEDULE_PATH, {
+        method: 'GET',
+        headers: buildForwardHeaders(request),
+        timeoutMs: 15_000,
+      })
+      const text = await upstream.text()
+      reply.status(upstream.status)
+      if (!text) return reply.send({ code: 0, message: 'ok', data: { total: 0, count: 0, items: [] } })
+      try {
+        return reply.send(JSON.parse(text))
+      } catch {
+        return reply.type('text/plain').send(text)
+      }
+    } catch (err) {
+      request.log.warn({ err }, 'master schedule list forward failed')
+      return reply.status(502).send({ code: 502, message: '定时任务面暂时不可达', data: null })
+    }
+  })
+
+  server.delete('/schedule/:taskId', async (request, reply) => {
+    const params = request.params as { taskId?: string }
+    const taskId = String(params.taskId ?? '')
+    if (!TASK_ID_PATTERN.test(taskId)) {
+      return reply.status(400).send({ code: 400, message: '任务编号不合法', data: null })
+    }
+    try {
+      const upstream = await aiServiceFetch(
+        request,
+        `${UPSTREAM_SCHEDULE_PATH}/${encodeURIComponent(taskId)}`,
+        {
+          method: 'DELETE',
+          headers: buildForwardHeaders(request),
+          timeoutMs: 15_000,
+        },
+      )
+      const text = await upstream.text()
+      reply.status(upstream.status)
+      if (!text) return reply.send({ code: 0, message: 'ok', data: {} })
+      try {
+        return reply.send(JSON.parse(text))
+      } catch {
+        return reply.type('text/plain').send(text)
+      }
+    } catch (err) {
+      request.log.warn({ err, taskId }, 'master schedule cancel forward failed')
+      return reply.status(502).send({ code: 502, message: '定时任务面暂时不可达', data: null })
+    }
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

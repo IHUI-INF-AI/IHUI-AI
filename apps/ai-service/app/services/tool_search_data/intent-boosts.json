@@ -1,0 +1,116 @@
+{
+  "version": 2,
+  "note": "动作词+对象词窄规则;单一真相源由 ai-service 读取,CLI 侧物理副本由 tests/tool-search-intent-parity.test.ts 对账",
+  "rules": [
+    {
+      "actions": ["打开", "查看", "看一下", "看下", "看看", "读", "读一下", "读取"],
+      "objects": ["readme", "代码", "文件", "文档"],
+      "names": ["read_file", "list_files"]
+    },
+    {
+      "actions": [],
+      "objects": ["文件列表", "文件夹", "有哪些文件", "目录里", "目录下"],
+      "names": ["list_files"]
+    },
+    {
+      "actions": ["修改", "改", "替换", "编辑", "重命名", "重构"],
+      "objects": ["代码", "函数", "变量", "文件"],
+      "names": ["file_edit", "read_file"]
+    },
+    {
+      "actions": ["保存到", "写入", "写到", "写文件", "创建", "新建"],
+      "objects": ["文件"],
+      "names": ["write_file"]
+    },
+    {
+      "actions": ["定位", "搜", "搜索", "查找"],
+      "objects": ["代码", "函数", "定义", "引用", "符号"],
+      "names": ["search_codebase"]
+    },
+    {
+      "actions": ["执行", "跑", "运行"],
+      "objects": ["命令", "测试", "终端", "脚本"],
+      "names": ["run_command", "terminal"]
+    },
+    {
+      "actions": ["启动", "开一个", "开个", "打开", "新建"],
+      "objects": ["shell", "terminal", "会话", "终端"],
+      "names": ["terminal_open", "terminal"]
+    },
+    {
+      "actions": ["后台"],
+      "objects": ["dev server", "命令", "服务器", "脚本"],
+      "names": ["run_command_background"]
+    },
+    {
+      "actions": ["查看", "看", "看一下", "看看", "读"],
+      "objects": ["任务输出", "后台任务的输出", "后台输出", "命令输出", "输出日志"],
+      "names": ["bg_command_output"]
+    },
+    {
+      "actions": ["抽取", "提取", "解析", "转"],
+      "objects": ["docx", "pdf", "ppt", "word", "幻灯片"],
+      "names": ["parse_document", "extract_document_assets"]
+    },
+    {
+      "actions": ["核算", "测算", "算", "计算"],
+      "objects": ["工资", "薪资", "薪酬"],
+      "names": ["hr_payroll_calc", "social_insurance_calc"]
+    },
+    {
+      "actions": ["核算", "测算", "算", "计算"],
+      "objects": ["五险", "公积金", "社保"],
+      "names": ["social_insurance_calc", "hr_insurance_readiness"]
+    },
+    {
+      "actions": ["台账", "总账", "明细账", "账簿"],
+      "objects": [],
+      "names": ["finance_ledger_ops"]
+    },
+    {
+      "actions": ["同意", "审批", "审核", "批准"],
+      "objects": ["退款", "退费"],
+      "names": ["edu_approve_refund"]
+    },
+    {
+      "actions": ["全部学生", "列出", "名单", "所有学生"],
+      "objects": ["学员", "学生"],
+      "names": ["edu_list_students"]
+    },
+    {
+      "actions": ["拖欠", "未交", "欠", "欠费", "还欠"],
+      "objects": ["学费", "费用"],
+      "names": ["edu_list_arrears"]
+    },
+    {
+      "actions": ["合成", "播报", "朗读", "转成", "配音"],
+      "objects": ["tts", "语音", "音频"],
+      "names": ["voice_tts"]
+    },
+    {
+      "actions": ["沙箱"],
+      "objects": ["代码", "执行", "脚本", "跑"],
+      "names": ["sandbox_session"]
+    },
+    {
+      "actions": ["写入", "填", "查看", "看一下", "读", "读取"],
+      "objects": ["a1", "excel", "sheet", "单元格", "工作簿"],
+      "names": ["workbook_read_range", "workbook_write_cells"]
+    },
+    {
+      "actions": ["交付", "发到", "发回", "发送", "回传"],
+      "objects": ["会话里", "当前会话", "本会话", "这个会话"],
+      "names": ["send_to_session"]
+    },
+    {
+      "actions": ["查看", "看", "看一下", "看看", "读", "读一下"],
+      "objects": ["stderr", "stdout", "日志", "输出"],
+      "names": ["bg_command_output", "read_tool_output"]
+    },
+    {
+      "actions": ["渲染", "画出", "展示", "生成", "打印", "列出"],
+      "objects": ["目录树", "文件树", "仓库结构", "tree"],
+      "names": ["render_repo_tree"]
+    }
+  ]
+}
