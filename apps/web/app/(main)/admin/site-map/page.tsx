@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { ArrowLeft, ExternalLink, Search } from 'lucide-react'
 
 import { knownPageNameFromPath } from '@ihui/shared/chat/page-names'
-import { UI_ROUTES } from '@/lib/ui-routes.generated'
+import { UI_ROUTES as ALL_UI_ROUTES } from '@/lib/ui-routes.generated'
 import { siteMapBucket, siteMapDepth, siteMapDepthLabel, type SiteMapBucket } from '@/lib/site-map'
 
 const BUCKETS: { id: SiteMapBucket; label: string }[] = [
@@ -18,6 +18,13 @@ const BUCKETS: { id: SiteMapBucket; label: string }[] = [
   { id: 'company', label: '我的公司' },
   { id: 'user', label: '其他用户页' },
 ]
+
+/** 课程分类/章节旧页已 308 归并到 /admin/learn 唯一实现,索引页不再列重复路由。 */
+const DUPLICATE_ADMIN_ROUTES = new Set([
+  '/admin/edu/course/categories',
+  '/admin/edu/course/chapters',
+])
+const UI_ROUTES = ALL_UI_ROUTES.filter((route) => !DUPLICATE_ADMIN_ROUTES.has(route.path))
 
 function siteMapPageName(pathname: string): string | null {
   return knownPageNameFromPath(pathname)

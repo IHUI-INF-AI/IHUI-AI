@@ -60,6 +60,14 @@ export const vueToNextRedirects = [
   { source: '/admin/org/department', destination: '/admin/auth-dept', permanent: true },
   { source: '/admin/learn/lesson', destination: '/admin/edu/learn', permanent: true },
   { source: '/admin/learn/signup', destination: '/admin/learn/signups', permanent: true },
+  // 2026-12-11:课程分类/章节两套页面同调 /api/admin/learn/*,旧 /edu/course 一套只做兼容归并,
+  // 统一落到 /admin/learn 下唯一实现;课程回收站是独立能力,保留并在课程管理页内提供入口。
+  {
+    source: '/admin/edu/course/categories',
+    destination: '/admin/learn/categories',
+    permanent: true,
+  },
+  { source: '/admin/edu/course/chapters', destination: '/admin/learn/chapters', permanent: true },
   // 2026-12-11 旧课程/证书入口直接落到真页,不再经过 /edu/courses、/certificate 两道跳转壳。
   { source: '/edu/learn', destination: '/learn', permanent: true },
   { source: '/edu/courses', destination: '/learn', permanent: true },
