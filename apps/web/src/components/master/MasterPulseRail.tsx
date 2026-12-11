@@ -12,15 +12,34 @@
  * 「没判不能写成判过」同一条纪律。
  */
 
-import { Activity, AlertTriangle, ChevronRight, Clock, History, ShieldCheck } from 'lucide-react'
+import * as React from 'react'
+import {
+  Activity,
+  AlertTriangle,
+  Bell,
+  BellOff,
+  ChevronRight,
+  Clock,
+  History,
+  ShieldCheck,
+} from 'lucide-react'
 
 import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
+import { toast } from '@/components/common/Toaster'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
+import { MasterScheduleDialog } from './MasterScheduleDialog'
+import {
+  desktopNotifyActive,
+  desktopNotifySupported,
+  readDesktopNotifyPreference,
+  requestDesktopNotifyPermission,
+  setDesktopNotifyPreference,
+} from './master-desktop-notify'
 
 const ACTIVE: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
 
@@ -58,6 +77,35 @@ export interface MasterPulseRailProps {
 export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
   const pending = useMasterPendingCount()
   const pulse = useMasterRunPulse()
+  const [scheduleOpen, setScheduleOpen] = React.useState(false)
+  // 桌面通知开关：初值按「已授权 + 偏好开」判断，首帧不读浏览器对象以免 SSR 不一致。
+  const [notifyOn, setNotifyOn] = React.useState(false)
+  React.useEffect(() => {
+    setNotifyOn(desktopNotifyActive())
+  }, [])
+
+  const toggleNotify = React.useCallback(async () => {
+    if (!desktopNotifySupported()) {
+      toast('这个浏览器不支持桌面通知', { description: '换成 Chrome / Edge 再来' })
+      return
+    }
+    if (notifyOn) {
+      setDesktopNotifyPreference(false)
+      setNotifyOn(false)
+      toast.success('已关闭桌面通知')
+      return
+    }
+    if (readDesktopNotifyPreference() === 'off') setDesktopNotifyPreference(true)
+    const permission = await requestDesktopNotifyPermission()
+    if (permission !== 'granted') {
+      toast.error('浏览器没给通知权限', {
+        description: '点地址栏左侧的站点图标，把「通知」改为允许，再回来点一次',
+      })
+      return
+    }
+    setNotifyOn(true)
+    toast.success('已开启桌面通知', { description: '页面切到后台时，任务完成或待确认会弹系统通知' })
+  }, [notifyOn])
 
   const unavailable = pulse.unavailable
   const activeCount = pulse.active
@@ -95,115 +143,140 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
   ] as const
 
   return (
-    <section
-      className={cn(
-        'flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-master-soft-4 bg-master-surface',
-        className,
-      )}
-      aria-label="总管动态"
-    >
-      <header className="flex shrink-0 items-center justify-between px-3 pt-3">
-        <h2 className="text-body font-semibold text-master-ink">总管动态</h2>
-        <div className="flex items-center gap-2">
-          {unavailable ? (
-            <span className="text-size-caption text-master-ink-subtle">未同步</span>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => {
-              useAiPanelStore.getState().openMaster()
-              useMasterFollowupStore.getState().enqueue(DIGEST_PROMPT)
-            }}
-            aria-label="让总管复盘最近七天的运行"
-            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-caption text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
-          >
-            <History className="h-3 w-3" aria-hidden />
-            复盘
-          </button>
-        </div>
-      </header>
-
-      <div className="mt-2 grid shrink-0 grid-cols-3 gap-1.5 px-3">
-        {tiles.map((tile) => {
-          const Icon = tile.icon
-          return (
-            <TapTarget
-              key={tile.key}
-              type="button"
-              onClick={tile.onClick}
-              className={cn(
-                'flex flex-col items-start gap-0.5 rounded-lg px-2 py-1.5 text-left transition hover:opacity-90',
-                tile.bg,
-              )}
-            >
-              <span className={cn('inline-flex items-center gap-1 text-size-caption', tile.tone)}>
-                <Icon className="h-3 w-3" aria-hidden />
-                {tile.label}
-              </span>
-              <span className={cn('text-base font-semibold tabular-nums', tile.tone)}>
-                {tile.value === null ? '—' : tile.value}
-              </span>
-            </TapTarget>
-          )
-        })}
-      </div>
-
-      <div className="mt-3 flex min-h-0 flex-1 flex-col px-3 pb-3">
-        <div className="flex items-center justify-between">
-          <span className="text-label font-medium text-master-ink-muted">最近运行</span>
-          <button
-            type="button"
-            onClick={() => onOpen?.('tasks')}
-            className="inline-flex items-center gap-0.5 text-size-caption text-master-ink-subtle hover:text-master-ink"
-          >
-            全部
-            <ChevronRight className="h-3 w-3" aria-hidden />
-          </button>
-        </div>
-
-        {recent.length === 0 ? (
-          <p className="mt-3 text-size-label leading-5 text-master-ink-subtle">
-            {unavailable ? '运行账本暂时读不到，稍后再看。' : '还没有运行记录。'}
-          </p>
-        ) : (
-          <ul className="mt-2 min-h-0 space-y-1 overflow-y-auto">
-            {recent.map((run) => (
-              <li key={run.id}>
-                <TapTarget
-                  type="button"
-                  onClick={() => onOpen?.('tasks')}
-                  className="w-full rounded-md px-2 py-1.5 text-left transition hover:bg-master-soft"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={cn(
-                        'h-1.5 w-1.5 shrink-0 rounded-full',
-                        ACTIVE.has(run.status)
-                          ? 'bg-master-green'
-                          : run.status === 'failed'
-                            ? 'bg-master-red'
-                            : 'bg-master-ink-faint',
-                      )}
-                      aria-hidden
-                    />
-                    <span className="min-w-0 flex-1 truncate text-size-label text-master-ink">
-                      {run.definitionName}
-                    </span>
-                    <span className="shrink-0 text-size-badge text-master-ink-subtle">
-                      {statusText(run.status)}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 flex items-center gap-1 pl-3 text-size-badge text-master-ink-subtle">
-                    <Clock className="h-2.5 w-2.5" aria-hidden />
-                    {timeText(run.createdAt)}
-                  </div>
-                </TapTarget>
-              </li>
-            ))}
-          </ul>
+    <>
+      <section
+        className={cn(
+          'flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-master-soft-4 bg-master-surface',
+          className,
         )}
-      </div>
-    </section>
+        aria-label="总管动态"
+      >
+        <header className="flex shrink-0 items-center justify-between px-3 pt-3">
+          <h2 className="text-body font-semibold text-master-ink">总管动态</h2>
+          <div className="flex items-center gap-2">
+            {unavailable ? (
+              <span className="text-size-caption text-master-ink-subtle">未同步</span>
+            ) : null}
+            <TapTarget
+              type="button"
+              onClick={() => void toggleNotify()}
+              aria-pressed={notifyOn}
+              aria-label={notifyOn ? '关闭桌面通知' : '开启桌面通知'}
+              className="flex h-6 w-6 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+            >
+              {notifyOn ? (
+                <Bell className="h-3.5 w-3.5" aria-hidden />
+              ) : (
+                <BellOff className="h-3.5 w-3.5" aria-hidden />
+              )}
+            </TapTarget>
+            <button
+              type="button"
+              onClick={() => setScheduleOpen(true)}
+              aria-label="查看和撤销定时任务"
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-caption text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+            >
+              <Clock className="h-3 w-3" aria-hidden />
+              定时
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                useAiPanelStore.getState().openMaster()
+                useMasterFollowupStore.getState().enqueue(DIGEST_PROMPT)
+              }}
+              aria-label="让总管复盘最近七天的运行"
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-caption text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+            >
+              <History className="h-3 w-3" aria-hidden />
+              复盘
+            </button>
+          </div>
+        </header>
+
+        <div className="mt-2 grid shrink-0 grid-cols-3 gap-1.5 px-3">
+          {tiles.map((tile) => {
+            const Icon = tile.icon
+            return (
+              <TapTarget
+                key={tile.key}
+                type="button"
+                onClick={tile.onClick}
+                className={cn(
+                  'flex flex-col items-start gap-0.5 rounded-lg px-2 py-1.5 text-left transition hover:opacity-90',
+                  tile.bg,
+                )}
+              >
+                <span className={cn('inline-flex items-center gap-1 text-size-caption', tile.tone)}>
+                  <Icon className="h-3 w-3" aria-hidden />
+                  {tile.label}
+                </span>
+                <span className={cn('text-base font-semibold tabular-nums', tile.tone)}>
+                  {tile.value === null ? '—' : tile.value}
+                </span>
+              </TapTarget>
+            )
+          })}
+        </div>
+
+        <div className="mt-3 flex min-h-0 flex-1 flex-col px-3 pb-3">
+          <div className="flex items-center justify-between">
+            <span className="text-label font-medium text-master-ink-muted">最近运行</span>
+            <button
+              type="button"
+              onClick={() => onOpen?.('tasks')}
+              className="inline-flex items-center gap-0.5 text-size-caption text-master-ink-subtle hover:text-master-ink"
+            >
+              全部
+              <ChevronRight className="h-3 w-3" aria-hidden />
+            </button>
+          </div>
+
+          {recent.length === 0 ? (
+            <p className="mt-3 text-size-label leading-5 text-master-ink-subtle">
+              {unavailable ? '运行账本暂时读不到，稍后再看。' : '还没有运行记录。'}
+            </p>
+          ) : (
+            <ul className="mt-2 min-h-0 space-y-1 overflow-y-auto">
+              {recent.map((run) => (
+                <li key={run.id}>
+                  <TapTarget
+                    type="button"
+                    onClick={() => onOpen?.('tasks')}
+                    className="w-full rounded-md px-2 py-1.5 text-left transition hover:bg-master-soft"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={cn(
+                          'h-1.5 w-1.5 shrink-0 rounded-full',
+                          ACTIVE.has(run.status)
+                            ? 'bg-master-green'
+                            : run.status === 'failed'
+                              ? 'bg-master-red'
+                              : 'bg-master-ink-faint',
+                        )}
+                        aria-hidden
+                      />
+                      <span className="min-w-0 flex-1 truncate text-size-label text-master-ink">
+                        {run.definitionName}
+                      </span>
+                      <span className="shrink-0 text-size-badge text-master-ink-subtle">
+                        {statusText(run.status)}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-1 pl-3 text-size-badge text-master-ink-subtle">
+                      <Clock className="h-2.5 w-2.5" aria-hidden />
+                      {timeText(run.createdAt)}
+                    </div>
+                  </TapTarget>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+      <MasterScheduleDialog open={scheduleOpen} onClose={() => setScheduleOpen(false)} />
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

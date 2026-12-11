@@ -344,4 +344,216 @@ async def test_stub_scheduler_list_is_not_reported_as_empty(fake_scheduler: Fake
 
     assert envelope["ok"] is False
     assert envelope["error"]["code"] == "SCHEDULER_UNAVAILABLE"
+
+
+@pytest.mark.asyncio
+async def test_create_dispatch_mode_targets_hidden_tool(fake_scheduler: FakeScheduler) -> None:
+    # 自动派活：回调固定走隐藏 handler，args 全由服务端构造（用户注入不了 tool_name）。
+    tool = MasterScheduleTool()
+    envelope = await tool.handle(
+        {
+            "action": "create",
+            "dispatchTo": "内容策划助手",
+            "task": "整理本周三篇选题",
+            "dailyAt": "08:30",
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["kind"] == "dispatch"
+    assert envelope["data"]["target"] == "内容策划助手"
+    call = fake_scheduler.add_calls[0]
+    assert call["callback"] == {
+        "type": "mcp_tool",
+        "tool_name": "master_scheduled_dispatch",
+        "args": {
+            "__user_id": "user-1",
+            "definition": "内容策划助手",
+            "task": "整理本周三篇选题",
+        },
+    }
+
+
+@pytest.mark.asyncio
+async def test_create_dispatch_requires_task(fake_scheduler: FakeScheduler) -> None:
+    tool = MasterScheduleTool()
+    envelope = await tool.handle(
+        {"action": "create", "dispatchTo": "内容策划助手", "dailyAt": "08:30"},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "SCHEDULE_TASK_REQUIRED"
+    assert fake_scheduler.add_calls == []
+
+
+@pytest.mark.asyncio
+async def test_list_marks_dispatch_kind_and_target(fake_scheduler: FakeScheduler) -> None:
+    fake_scheduler.tasks["auto"] = {
+        "task_id": "auto",
+        "trigger_type": "cron",
+        "trigger_config": {"hour": "8", "minute": "30"},
+        "callback": {
+            "type": "mcp_tool",
+            "tool_name": "master_scheduled_dispatch",
+            "args": {"__user_id": "user-1", "definition": "内容策划助手", "task": "整理选题"},
+        },
+        "owner_user_id": "user-1",
+        "enabled": True,
+        "created_at": "2026-12-11T04:00:00+00:00",
+        "next_run_at": "",
+    }
+
+    tool = MasterScheduleTool()
+    envelope = await tool.handle({"action": "list"}, user_id="user-1")
+
+    assert envelope["ok"] is True
+    item = envelope["data"]["items"][0]
+    assert item["kind"] == "dispatch"
+    assert item["target"] == "内容策划助手"
+
+
+@pytest.mark.asyncio
+async def test_create_pipeline_workflow_wires_steps(fake_scheduler: FakeScheduler) -> None:
+    """工作流：pipeline + steps 透传到隐藏 handler，缺省 inputTemplate 补 {input}（2026-12-11）。"""
+    tool = MasterScheduleTool()
+    envelope = await tool.handle(
+        {
+            "action": "create",
+            "mode": "pipeline",
+            "task": "整理本周选题并出三篇初稿",
+            "steps": [
+                {"name": "选题策划助手", "inputTemplate": "按 {input} 出一版选题清单"},
+                {"name": "内容写手"},
+            ],
+            "dailyAt": "08:30",
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["kind"] == "dispatch"
+    assert envelope["data"]["mode"] == "pipeline"
+    assert envelope["data"]["steps"] == 2
+    call = fake_scheduler.add_calls[0]
+    callback = call["callback"]
+    assert callback["tool_name"] == "master_scheduled_dispatch"
+    assert callback["args"]["mode"] == "pipeline"
+    assert callback["args"]["task"] == "整理本周选题并出三篇初稿"
+    assert callback["args"]["steps"] == [
+        {"name": "选题策划助手", "inputTemplate": "按 {input} 出一版选题清单"},
+        {"name": "内容写手", "inputTemplate": "{input}"},
+    ]
+    assert "definition" not in callback["args"]
+
+
+@pytest.mark.asyncio
+async def test_create_pipeline_requires_steps(fake_scheduler: FakeScheduler) -> None:
+    tool = MasterScheduleTool()
+    envelope = await tool.handle(
+        {"action": "create", "mode": "pipeline", "task": "出稿", "dailyAt": "08:30"},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "SCHEDULE_STEPS_REQUIRED"
+    assert fake_scheduler.add_calls == []
+
+
+@pytest.mark.asyncio
+async def test_create_debate_needs_two_agents(fake_scheduler: FakeScheduler) -> None:
+    tool = MasterScheduleTool()
+    envelope = await tool.handle(
+        {
+            "action": "create",
+            "mode": "debate",
+            "task": "评估本周选题价值",
+            "agents": [{"name": "内容策划助手"}],
+            "dailyAt": "08:30",
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "SCHEDULE_AGENTS_INVALID"
+    assert fake_scheduler.add_calls == []
+
+
+@pytest.mark.asyncio
+async def test_create_parallel_accepts_agents_with_goals(fake_scheduler: FakeScheduler) -> None:
+    tool = MasterScheduleTool()
+    envelope = await tool.handle(
+        {
+            "action": "create",
+            "mode": "parallel",
+            "task": "本周选题调研",
+            "agents": [
+                {"name": "选题策划助手", "goal": "出 10 个候选选题"},
+                {"name": "竞品分析助手"},
+            ],
+            "everyMinutes": 720,
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["mode"] == "parallel"
+    assert envelope["data"]["agents"] == 2
+    args = fake_scheduler.add_calls[0]["callback"]["args"]
+    assert args["mode"] == "parallel"
+    assert args["agents"][0] == {"name": "选题策划助手", "goal": "出 10 个候选选题"}
+    assert args["agents"][1] == {"name": "竞品分析助手"}
+
+
+@pytest.mark.asyncio
+async def test_create_rejects_dispatch_to_with_workflow_mode(fake_scheduler: FakeScheduler) -> None:
+    tool = MasterScheduleTool()
+    envelope = await tool.handle(
+        {
+            "action": "create",
+            "mode": "pipeline",
+            "dispatchTo": "内容策划助手",
+            "task": "出稿",
+            "steps": [{"name": "内容写手"}],
+            "dailyAt": "08:30",
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "SCHEDULE_MODE_CONFLICT"
+    assert fake_scheduler.add_calls == []
+
+
+@pytest.mark.asyncio
+async def test_list_marks_pipeline_target(fake_scheduler: FakeScheduler) -> None:
+    fake_scheduler.tasks["flow"] = {
+        "task_id": "flow",
+        "trigger_type": "cron",
+        "trigger_config": {"hour": "8", "minute": "30"},
+        "callback": {
+            "type": "mcp_tool",
+            "tool_name": "master_scheduled_dispatch",
+            "args": {
+                "__user_id": "user-1",
+                "mode": "pipeline",
+                "task": "出三篇初稿",
+                "steps": [{"name": "选题策划助手"}, {"name": "内容写手"}],
+            },
+        },
+        "owner_user_id": "user-1",
+        "enabled": True,
+        "created_at": "2026-12-11T04:00:00+00:00",
+        "next_run_at": "",
+    }
+
+    tool = MasterScheduleTool()
+    envelope = await tool.handle({"action": "list"}, user_id="user-1")
+
+    assert envelope["ok"] is True
+    item = envelope["data"]["items"][0]
+    assert item["kind"] == "dispatch"
+    assert item["mode"] == "pipeline"
+    assert item["target"] == "流水线 2 步"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

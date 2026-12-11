@@ -23,6 +23,7 @@ from . import (
     master_chat,
     master_remote,
     master_runs,
+    master_schedule,
     rag,
     sag2_lexical,
 )
@@ -37,6 +38,9 @@ api_v1_router.include_router(master_chat.router, prefix="/ai/master", tags=["v1-
 api_v1_router.include_router(agent_chat.router, prefix="/ai/master/agents", tags=["v1-agent-chat"])
 # 总管运行控制显式 HTTP 面：pause/resume/talk/stop 直接操作已知 runId
 api_v1_router.include_router(master_runs.router, prefix="/ai/master", tags=["v1-master-runs"])
+# 总管定时任务 HTTP 面（2026-12-11）：/ai/master/schedule 的列表与撤销，
+# 供 Web 控制台展示/撤销；归属过滤与 stub 防御全在 MasterScheduleTool 内。
+api_v1_router.include_router(master_schedule.router, prefix="/ai/master", tags=["v1-master-schedule"])
 # 云端执行器入口（2026-12-03）：只有 CLOUD_EXECUTOR_ENABLED=true 才执行，内部票主体鉴权
 api_v1_router.include_router(master_remote.router, prefix="/ai/master", tags=["v1-master-remote"])
 api_v1_router.include_router(agent.router, prefix="/ai", tags=["v1-agent"])

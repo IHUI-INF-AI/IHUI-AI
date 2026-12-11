@@ -198,6 +198,7 @@ import { organizationRoutes } from './organization.js'
 import { userAgentFreeTimesRoutes, adminUserAgentFreeTimesRoutes } from './user-agent-free-times.js'
 import { masterProfileRoutes } from './master-profile.js'
 import { masterRunsRoutes } from './master-runs.js'
+import { masterScheduleRoutes } from './master-schedule.js'
 import { serviceCatalogRoutes, adminServiceCatalogRoutes } from './service-catalog.js'
 import { serviceInquiryRoutes } from './service-inquiry.js'
 import { shareContentRoutes } from './share-content.js'
@@ -1047,6 +1048,9 @@ export function registerRoutes(server: FastifyInstance) {
   // 2026-12-09 补：三端控制按钮此前打到这条不存在的路由（实测 404），
   // 上游执行语义留在 ai-service master_runs.py，本层只透传身份与响应。
   server.register(masterRunsRoutes, { prefix: '/api/master' })
+  // 总管定时任务转发：/api/master/schedule（列表）与 /api/master/schedule/:taskId（撤销）
+  // 2026-12-11 补：调度器在 ai-service，本层只透传身份与响应，归属过滤在 MasterScheduleTool。
+  server.register(masterScheduleRoutes, { prefix: '/api/master' })
   // 服务注册发现：/api/service-catalog/* + /api/admin/service-catalog/*
   server.register(serviceCatalogRoutes, { prefix: '/api/service-catalog' })
   server.register(adminServiceCatalogRoutes, { prefix: '/api/admin/service-catalog' })
