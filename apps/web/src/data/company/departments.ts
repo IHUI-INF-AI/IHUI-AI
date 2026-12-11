@@ -1029,7 +1029,6 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
               p('告警', '/admin/monitor/alerts'),
               p('漏斗', '/admin/monitor/funnel'),
               p('面板', '/admin/monitor/panels'),
-              p('大屏', '/admin/monitor/wallboard'),
               p('系统监控', '/admin/system/monitor'),
             ],
           },
@@ -1065,7 +1064,6 @@ const COMPANY_DEPARTMENT_ROWS: Omit<CompanyDepartment, 'name' | 'summary'>[] = [
             href: '/community',
             adminOnly: true,
             pages: [
-              p('社区', '/community'),
               p('广场', '/plaza'),
               p('用户反馈', '/admin/feedbacks'),
             ],
@@ -1291,5 +1289,5 @@ export const COMPANY_REGISTERED_PAGES = (() => {
  * 早期 935 条体检清单还含 sso/auth、旧路由等非公司页，已按当前路由表收口。
  * 只作展示锚点，不参与归口计算。
  */
-export const COMPANY_ROUTE_TOTAL = 906
+export const COMPANY_ROUTE_TOTAL = 987
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
