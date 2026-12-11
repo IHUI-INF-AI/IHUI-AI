@@ -118,7 +118,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 5 }: Master
       <header className="mb-2 flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <Brain className="h-4 w-4 text-master-ink-muted" aria-hidden />
-          <span className="text-sm font-medium text-master-ink">记忆</span>
+          <span className="text-body font-medium text-master-ink">记忆</span>
           {total > 0 ? (
             <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-soft px-1 text-[10px] font-semibold leading-none tabular-nums text-master-ink-muted">
               {total}
@@ -139,10 +139,12 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 5 }: Master
         </TapTarget>
       </header>
 
-      {error ? <p className="px-1 text-[11px] text-master-ink-subtle">读取失败：{error}</p> : null}
+      {error ? (
+        <p className="px-1 text-size-caption text-master-ink-subtle">读取失败：{error}</p>
+      ) : null}
 
       {!error && groups.length === 0 && !loading ? (
-        <p className="px-1 py-2 text-[11px] text-master-ink-subtle">
+        <p className="px-1 py-2 text-size-caption text-master-ink-subtle">
           总管还没有记住任何内容。对话中产生的偏好与事实会自动沉淀到这里。
         </p>
       ) : null}
@@ -151,10 +153,10 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 5 }: Master
         {groups.map((group) => (
           <div key={group.scope} className="rounded-lg bg-master-soft/60 p-2">
             <div className="mb-1 flex items-center justify-between">
-              <span className="text-[12px] font-medium text-master-ink">
+              <span className="text-size-label font-medium text-master-ink">
                 {labelOf(group.scope)}
               </span>
-              <span className="text-[10px] tabular-nums text-master-ink-subtle">
+              <span className="text-size-badge tabular-nums text-master-ink-subtle">
                 {group.items.length} 条
               </span>
             </div>
@@ -162,7 +164,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 5 }: Master
               {group.items.slice(0, perGroupLimit).map((entry) => (
                 <li
                   key={entry.id}
-                  className="group flex items-start gap-1.5 text-[11px] leading-relaxed text-master-ink-muted"
+                  className="group flex items-start gap-1.5 text-size-caption leading-relaxed text-master-ink-muted"
                 >
                   <span className="min-w-0 flex-1 break-words">{entry.text}</span>
                   <button
@@ -180,7 +182,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 5 }: Master
               ))}
             </ul>
             {group.items.length > perGroupLimit ? (
-              <p className="mt-1 text-[10px] text-master-ink-subtle">
+              <p className="mt-1 text-size-badge text-master-ink-subtle">
                 还有 {group.items.length - perGroupLimit} 条未展开
               </p>
             ) : null}

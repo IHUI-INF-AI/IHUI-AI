@@ -97,9 +97,9 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
       aria-label="总管动态"
     >
       <header className="flex shrink-0 items-center justify-between px-3 pt-3">
-        <h2 className="text-sm font-semibold text-master-ink">总管动态</h2>
+        <h2 className="text-body font-semibold text-master-ink">总管动态</h2>
         {unavailable ? (
-          <span className="text-[11px] text-master-ink-subtle">未同步</span>
+          <span className="text-size-caption text-master-ink-subtle">未同步</span>
         ) : null}
       </header>
 
@@ -116,7 +116,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
                 tile.bg,
               )}
             >
-              <span className={cn('inline-flex items-center gap-1 text-[11px]', tile.tone)}>
+              <span className={cn('inline-flex items-center gap-1 text-size-caption', tile.tone)}>
                 <Icon className="h-3 w-3" aria-hidden />
                 {tile.label}
               </span>
@@ -130,11 +130,11 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
 
       <div className="mt-3 flex min-h-0 flex-1 flex-col px-3 pb-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-master-ink-muted">最近运行</span>
+          <span className="text-label font-medium text-master-ink-muted">最近运行</span>
           <button
             type="button"
             onClick={() => onOpen?.('tasks')}
-            className="inline-flex items-center gap-0.5 text-[11px] text-master-ink-subtle hover:text-master-ink"
+            className="inline-flex items-center gap-0.5 text-size-caption text-master-ink-subtle hover:text-master-ink"
           >
             全部
             <ChevronRight className="h-3 w-3" aria-hidden />
@@ -142,7 +142,7 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
         </div>
 
         {recent.length === 0 ? (
-          <p className="mt-3 text-xs leading-5 text-master-ink-subtle">
+          <p className="mt-3 text-size-label leading-5 text-master-ink-subtle">
             {unavailable ? '运行账本暂时读不到，稍后再看。' : '还没有运行记录。'}
           </p>
         ) : (
@@ -166,14 +166,14 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
                       )}
                       aria-hidden
                     />
-                    <span className="min-w-0 flex-1 truncate text-xs text-master-ink">
+                    <span className="min-w-0 flex-1 truncate text-size-label text-master-ink">
                       {run.definitionName}
                     </span>
-                    <span className="shrink-0 text-[10px] text-master-ink-subtle">
+                    <span className="shrink-0 text-size-badge text-master-ink-subtle">
                       {statusText(run.status)}
                     </span>
                   </div>
-                  <div className="mt-0.5 flex items-center gap-1 pl-3 text-[10px] text-master-ink-subtle">
+                  <div className="mt-0.5 flex items-center gap-1 pl-3 text-size-badge text-master-ink-subtle">
                     <Clock className="h-2.5 w-2.5" aria-hidden />
                     {timeText(run.createdAt)}
                   </div>
