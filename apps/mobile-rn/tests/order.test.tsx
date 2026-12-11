@@ -37,6 +37,17 @@ vi.mock('@react-navigation/native', () => ({
 }))
 
 vi.mock('@ihui/ui-native', () => ({
+    // AppModal:端内 components/common/AppModal.tsx 是 ui-native 的纯 re-export,
+    // 整包 mock 后必须在这里补一个能挂载 children 的替身,否则弹层一开就崩
+    AppModal: (props: { visible?: boolean; children?: unknown }) =>
+      props.visible === false ? null : props.children,
+    // 新出口替身(R8 Refreshable / R9 AppImage / R10 KeyboardAware / R11 log):
+    // 真实组件依赖原生模块,测试里只需符号存在且 children 能透传
+    Refreshable: () => null,
+    AppImage: () => null,
+    KeyboardAware: (p: { children?: unknown }) => p.children,
+    log: { debug() {}, info() {}, warn() {}, error() {} },
+    setLogLevel() {},
   Card: (props: { children?: ReactNode }) => createElement('div', null, typeof props.children === 'function' ? (props.children as unknown as (s: { pressed: boolean }) => ReactNode)({ pressed: false }) : props.children),
   // Tappable 由 packages/ui-native/src/index.ts:36 导出,OrderScreen 的依赖链用到它。
   // mock 只给 Card 会让该引用在运行时抛 'No Tappable export is defined'。

@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE).
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -114,7 +115,9 @@ export default function SmsTemplatesPage() {
     {
       key: 'code',
       title: '模板编码',
-      render: (row) => <span className="font-mono text-xs">{row.code || '-'}</span>,
+      render: (row) => (
+        <span className="font-[weight:inherit] font-mono text-label">{row.code || '-'}</span>
+      ),
     },
     {
       key: 'title',
@@ -122,7 +125,7 @@ export default function SmsTemplatesPage() {
       render: (row) => (
         <div className="min-w-0">
           <div className="font-medium">{row.title || '-'}</div>
-          <div className="max-w-[420px] truncate text-xs text-muted-foreground">
+          <div className="font-[weight:inherit] max-w-[420px] truncate text-label text-muted-foreground">
             {row.content || '-'}
           </div>
         </div>
@@ -188,7 +191,7 @@ export default function SmsTemplatesPage() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="按模板编码或标题搜索"
-            className="h-8 w-full max-w-xs text-xs"
+            className="font-[weight:inherit] h-8 w-full max-w-xs text-label"
             aria-label="按模板编码或标题搜索"
           />
           <Button type="submit" size="sm" variant="outline">
@@ -226,7 +229,7 @@ export default function SmsTemplatesPage() {
       </div>
 
       {error && (
-        <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+        <div className="font-[weight:inherit] rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-body text-destructive">
           {error.message}
         </div>
       )}
@@ -239,7 +242,7 @@ export default function SmsTemplatesPage() {
         pagination={{ page, pageSize: PAGE_SIZE, total }}
         onPageChange={setPage}
         emptyState={
-          <div className="py-6 text-center text-sm text-muted-foreground">
+          <div className="font-[weight:inherit] py-6 text-center text-body text-muted-foreground">
             <MessageSquare className="mx-auto mb-2 h-8 w-8 opacity-40" />
             {search ? '没有匹配的短信模板' : '还没有短信模板，点右上角新增'}
           </div>
@@ -264,7 +267,7 @@ export default function SmsTemplatesPage() {
       >
         <div className="space-y-3">
           <div className="space-y-1">
-            <label htmlFor="sms-code" className="text-sm font-medium">
+            <label htmlFor="sms-code" className="text-body font-medium">
               模板编码
             </label>
             <Input
@@ -274,10 +277,14 @@ export default function SmsTemplatesPage() {
               placeholder="例如 sms_verify_code"
               disabled={!!editing}
             />
-            {editing && <p className="text-xs text-muted-foreground">编码创建后不可修改。</p>}
+            {editing && (
+              <p className="font-[weight:inherit] text-label text-muted-foreground">
+                编码创建后不可修改。
+              </p>
+            )}
           </div>
           <div className="space-y-1">
-            <label htmlFor="sms-title" className="text-sm font-medium">
+            <label htmlFor="sms-title" className="text-body font-medium">
               标题
             </label>
             <Input
@@ -288,7 +295,7 @@ export default function SmsTemplatesPage() {
             />
           </div>
           <div className="space-y-1">
-            <label htmlFor="sms-content" className="text-sm font-medium">
+            <label htmlFor="sms-content" className="text-body font-medium">
               模板内容
             </label>
             <Textarea
@@ -300,14 +307,14 @@ export default function SmsTemplatesPage() {
             />
           </div>
           <div className="space-y-1">
-            <label htmlFor="sms-status" className="text-sm font-medium">
+            <label htmlFor="sms-status" className="text-body font-medium">
               状态
             </label>
             <Select
               value={form.status}
               onValueChange={(value) => setForm((prev) => ({ ...prev, status: value }))}
             >
-              <SelectTrigger id="sms-status" className="h-8 w-40 text-xs">
+              <SelectTrigger id="sms-status" className="font-[weight:inherit] h-8 w-40 text-label">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -332,3 +339,4 @@ export default function SmsTemplatesPage() {
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

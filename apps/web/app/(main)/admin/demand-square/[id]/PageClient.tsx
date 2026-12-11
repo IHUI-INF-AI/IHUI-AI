@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -23,8 +24,12 @@ import type { DemandRow } from '../types'
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b py-2 last:border-b-0">
-      <span className="shrink-0 text-sm text-muted-foreground">{label}</span>
-      <span className="min-w-0 break-words text-right text-sm">{value}</span>
+      <span className="font-[weight:inherit] shrink-0 text-body text-muted-foreground">
+        {label}
+      </span>
+      <span className="font-[weight:inherit] min-w-0 break-words text-right text-body">
+        {value}
+      </span>
     </div>
   )
 }
@@ -100,12 +105,12 @@ export default function DemandSquareDetailPage() {
       <div className="space-y-4 px-4 py-4">
         <Link
           href="/admin/demand-square"
-          className="inline-flex items-center gap-1 text-sm text-primary"
+          className="font-[weight:inherit] inline-flex items-center gap-1 text-body text-primary"
         >
           <ArrowLeft className="h-4 w-4" />
           {tc('back')}
         </Link>
-        <p className="rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+        <p className="font-[weight:inherit] rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-body text-destructive">
           {error?.message ?? t('empty')}
         </p>
       </div>
@@ -118,7 +123,7 @@ export default function DemandSquareDetailPage() {
     <div className="space-y-4 px-4 py-4">
       <Link
         href="/admin/demand-square"
-        className="inline-flex items-center gap-1 text-sm text-primary"
+        className="font-[weight:inherit] inline-flex items-center gap-1 text-body text-primary"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}
@@ -140,13 +145,15 @@ export default function DemandSquareDetailPage() {
             <CardTitle className="text-base">{t('description')}</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="whitespace-pre-wrap text-sm leading-6">
+            <p className="font-[weight:inherit] whitespace-pre-wrap text-body leading-6">
               {demand.description?.trim() || t('noDescription')}
             </p>
             {demand.rejectReason && (
               <div className="mt-4 rounded-lg border border-destructive/25 bg-destructive/5 p-3">
-                <p className="text-xs font-medium text-destructive">{t('rejectTitle')}</p>
-                <p className="mt-1 whitespace-pre-wrap text-sm">{demand.rejectReason}</p>
+                <p className="text-label font-medium text-destructive">{t('rejectTitle')}</p>
+                <p className="font-[weight:inherit] mt-1 whitespace-pre-wrap text-body">
+                  {demand.rejectReason}
+                </p>
               </div>
             )}
           </CardContent>
@@ -160,7 +167,11 @@ export default function DemandSquareDetailPage() {
             <Field label={t('colType')} value={demand.type || '-'} />
             <Field
               label={t('colSubmitter')}
-              value={<span className="font-mono text-xs">{demand.userId || '-'}</span>}
+              value={
+                <span className="font-[weight:inherit] font-mono text-label">
+                  {demand.userId || '-'}
+                </span>
+              }
             />
             <Field label={t('colPrice')} value={fmtPrice(demand.lowestPrice, demand.peakPrice)} />
             <Field label={t('contact')} value={demand.contact || '-'} />
@@ -247,7 +258,7 @@ export default function DemandSquareDetailPage() {
           </Button>
         ) : (
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/25 bg-destructive/5 p-3">
-            <span className="text-sm">{t('deleteConfirm')}</span>
+            <span className="font-[weight:inherit] text-body">{t('deleteConfirm')}</span>
             <Button
               size="sm"
               variant="destructive"
@@ -265,3 +276,4 @@ export default function DemandSquareDetailPage() {
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

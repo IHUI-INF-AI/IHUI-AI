@@ -51,6 +51,7 @@ import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { Loading, AppModal, Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
+import { formatPrice } from '@ihui/shared/utils/format'
 
 /** BYOK 向导入口:与 web 基准端 settings/llm 同为 aiMagic 语义 */
 const MagicIcon = semanticIconComponent('aiMagic')
@@ -453,7 +454,7 @@ export function LlmSettingsScreen({
                           ? `  ·  ${(p.usage30dTokens / 1000).toFixed(1)}K tokens`
                           : ''}
                         {typeof p.usage30dCostCents === 'number' && p.usage30dCostCents > 0
-                          ? `  ·  $${(p.usage30dCostCents / 100).toFixed(2)}`
+                          ? `  ·  $${formatPrice(p.usage30dCostCents)}`
                           : ''}
                       </Text>
                     ) : null}

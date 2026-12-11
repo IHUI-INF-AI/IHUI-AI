@@ -17,13 +17,7 @@ import { BlogPostContent } from './BlogPostContent'
  * 与 BlogList 同理：服务端 getTranslations 恒中文，UI 文案交给客户端 locale；
  * 文章标题/描述/tags/正文/相关文章标题摘要属内容数据，不翻译。
  */
-export function BlogPostDetail({
-  post,
-  related,
-}: {
-  post: BlogPost
-  related: BlogPostMeta[]
-}) {
+export function BlogPostDetail({ post, related }: { post: BlogPost; related: BlogPostMeta[] }) {
   const t = useTranslations('blog')
   const locale = useLocale()
   const dateFmt = new Intl.DateTimeFormat(locale, {
@@ -36,14 +30,14 @@ export function BlogPostDetail({
     <>
       <Link
         href="/blog"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        className="font-[weight:inherit] inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}
       </Link>
 
       <header className="space-y-4 pb-8">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-body text-muted-foreground">
           <Badge variant="outline" className="whitespace-nowrap font-normal">
             {post.category || t('uncategorized')}
           </Badge>
@@ -57,7 +51,7 @@ export function BlogPostDetail({
           </span>
         </div>
 
-        <h1 className="text-2xl min-[768px]:text-3xl min-[1024px]:text-4xl font-bold leading-tight tracking-tight">
+        <h1 className="text-display min-[768px]:text-3xl min-[1024px]:text-4xl font-bold leading-tight tracking-tight">
           {post.title}
         </h1>
 
@@ -79,7 +73,7 @@ export function BlogPostDetail({
 
       {related.length > 0 && (
         <section className="space-y-3 pt-8">
-          <h2 className="flex items-center gap-2 text-xl font-semibold">
+          <h2 className="flex items-center gap-2 text-heading font-semibold">
             <BookOpen className="h-5 w-5 text-primary" />
             {t('relatedTitle')}
           </h2>
@@ -92,14 +86,14 @@ export function BlogPostDetail({
                 >
                   <Card className="h-full transition-colors hover:bg-accent/40 hover:border-stroke-strong">
                     <CardContent className="min-[640px]:p-3 space-y-2 p-3">
-                      <div className="text-xs text-muted-foreground">
+                      <div className="font-[weight:inherit] text-label text-muted-foreground">
                         <time dateTime={p.date}>{dateFmt.format(new Date(p.date))}</time>
                         {' · '}
                         {t('readMinutes', { count: p.readMinutes })}
                       </div>
                       <h3 className="line-clamp-2 font-semibold text-foreground">{p.title}</h3>
                       {p.description && (
-                        <p className="line-clamp-2 text-xs text-muted-foreground">
+                        <p className="font-[weight:inherit] line-clamp-2 text-label text-muted-foreground">
                           {p.description}
                         </p>
                       )}

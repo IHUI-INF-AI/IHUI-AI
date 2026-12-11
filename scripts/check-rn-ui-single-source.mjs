@@ -241,7 +241,48 @@ const RULES = [
     count: countLocalFileSize,
     fix: '体积显示走 @ihui/shared/utils/format 的 formatFileSize(bytes),空值口径留在调用点自己判',
   },
+  {
+    id: 'R15',
+    label: '分转元本地手算((x / 100).toFixed(2) 各写一份)',
+    // 2026-12-11 立:三根面 22 处各写一份 `(x / 100).toFixed(2)` ——
+    // 后端金额统一是「分」,前端要「元」,于是同一件事写了 22 遍:
+    // 哪天要改成"分→元+千分位"或"负数带括号",得逐处找。金额是用户最敏感的数字,
+    // 更要单一真相源。共享层早有 packages/shared/src/utils/format.ts 的 formatPrice(cents)。
+    // 不算的三类:测试文件、单位本来就是元的换算(如 x / 10 折扣)、
+    // 行内留痕 `money-exempt: 原因`。
+    count: countLocalCents,
+    fix: '分转元走 @ihui/shared/utils/format 的 formatPrice(cents);货币符号与文案留在调用点',
+  },
 ]
+
+/**
+ * R15 专用计数:手写分转元。留痕 `money-exempt: 原因`(块注释)。
+ */
+function countLocalCents(text, rel) {
+  if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  const rawLines = text.split('\n')
+  const used = new Set()
+  let n = 0
+  const re = /\/\s*100\s*\)\s*\.toFixed\(\s*2\s*\)/g
+  let m
+  while ((m = re.exec(mask))) {
+    const lineIdx = mask.slice(0, m.index).split('\n').length - 1
+    let mark = -1
+    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
+      if (/money-exempt:/.test(rawLines[j]) && !used.has(j)) {
+        mark = j
+        break
+      }
+    }
+    if (mark >= 0) {
+      used.add(mark)
+      continue
+    }
+    n += 1
+  }
+  return n
+}
 
 /**
  * R14 专用计数:`/ 1024` 与 'KB' / 'MB' 字面量同时出现的展示换算。
@@ -1191,6 +1232,21 @@ function selfTest() {
       id: 'R14',
       want: 0,
       rel: 'packages/app/src/features/x/__tests__/size.test.ts',
+    },
+    // R15 分转元:手写该拦 / 走 formatPrice 放行 / 留痕放行 / 测试文件不算
+    { text: "return `¥${(cents / 100).toFixed(2)}`", id: 'R15', want: 1 },
+    { text: "return `¥${formatPrice(cents)}`", id: 'R15', want: 0 },
+    { text: "const v = '¥' + formatPrice((balance ?? 0))", id: 'R15', want: 0 },
+    {
+      text: '/* money-exempt: 美元成本列,不是人民币 */\nreturn `$${(v / 100).toFixed(2)}`',
+      id: 'R15',
+      want: 0,
+    },
+    {
+      text: "return `¥${(cents / 100).toFixed(2)}`",
+      id: 'R15',
+      want: 0,
+      rel: 'packages/app/src/features/x/__tests__/price.test.ts',
     },
   ]
   let bad = 0

@@ -1285,3 +1285,6 @@ npm-dist.old-*
 # 2026-12-09:PowerShell 误重定向会在签出里留一个名为 $null 的空文件
 $null
 
+
+# apps/web 测试截图(与 .screenshots/ 同族:运行时产物,不属于源码;2026-12-11 登记忽略层
+/apps/web/.shots/

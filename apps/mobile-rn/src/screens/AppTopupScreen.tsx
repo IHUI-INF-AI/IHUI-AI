@@ -15,6 +15,7 @@ import { fetchApi } from '@ihui/api-client'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useWechatPayment } from '../hooks/useWechatPayment'
 import { useAuth } from '../context/AuthContext'
+import { formatPrice } from '@ihui/shared/utils/format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -103,7 +104,7 @@ export default function AppTopupScreen() {
       return
     }
     lastAmountRef.current = amount
-    void pay(amount, `充值 ${(amount / 100).toFixed(2)} 元`)
+    void pay(amount, `充值 ${formatPrice(amount)} 元`)
   }, [selectedId, customAmount, payMethod, paying, pay, t])
 
   const onCloseIntro = useCallback(() => {
