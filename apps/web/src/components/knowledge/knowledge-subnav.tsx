@@ -21,7 +21,7 @@ const ITEMS = [
 ] as const
 
 const PILL_BASE: CSSProperties = {
-  borderRadius: 999,
+  borderRadius: 'var(--radius-lg)',
   padding: '6px 16px',
   fontSize: 13,
   lineHeight: 1.5,
