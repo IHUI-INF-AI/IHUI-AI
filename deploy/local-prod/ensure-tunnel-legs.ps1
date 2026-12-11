@@ -20,15 +20,15 @@ function Write-GuardLog([string]$msg) {
 
 try {
   $procs = @(Get-CimInstance Win32_Process -Filter "Name='cloudflared.exe'" | Where-Object { $_.CommandLine })
-  $hasMain = @($procs | Where-Object { $_.CommandLine -match '516969d7|token-ihui-local' }).Count -gt 0
+  $hasMain = @($procs | Where-Object { $_.CommandLine -match 'ihui-local2\.yml' }).Count -gt 0
   $hasLegs = @($procs | Where-Object { $_.CommandLine -match 'ihui-legs\.yml' }).Count -gt 0
 
   if (-not $hasMain) {
-    Start-Process -FilePath $exe -ArgumentList '--no-autoupdate','--protocol','http2','--logfile',(Join-Path $logDir 'cloudflared-service.log'),'run','--token-file','C:\ProgramData\cloudflared\token-ihui-local' -WindowStyle Hidden
-    Write-GuardLog '主隧道 516969d7 进程缺失 -> 已按 token-file 形态拉起'
+    Start-Process -FilePath $exe -ArgumentList 'tunnel','--no-autoupdate','--config','C:\Users\Administrator\.cloudflared\ihui-local2.yml','--logfile',(Join-Path $logDir 'cloudflared-local2.log'),'run' -WindowStyle Hidden
+    Write-GuardLog '主隧道 ihui-local2 进程缺失 -> 已按 credentials 形态拉起'
   }
   if (-not $hasLegs) {
-    Start-Process -FilePath $exe -ArgumentList '--no-autoupdate','--config','C:\Users\Administrator\.cloudflared\ihui-legs.yml','--logfile',(Join-Path $logDir 'cloudflared-legs.log'),'run' -WindowStyle Hidden
+    Start-Process -FilePath $exe -ArgumentList 'tunnel','--no-autoupdate','--config','C:\Users\Administrator\.cloudflared\ihui-legs.yml','--logfile',(Join-Path $logDir 'cloudflared-legs.log'),'run' -WindowStyle Hidden
     Write-GuardLog '入口腿隧道 7c192d60 进程缺失 -> 已按 ihui-legs.yml 拉起'
   }
   exit 0
