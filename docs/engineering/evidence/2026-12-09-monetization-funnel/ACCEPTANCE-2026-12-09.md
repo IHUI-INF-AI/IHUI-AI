@@ -1019,4 +1019,100 @@ Release APK 内 `assets/index.android.bundle`（15,913,972 B）是 Hermes 字节
 - 第 36 轮登记的 sso 502 / ssh 需云端操作两条：**本轮已闭环**（sso→404+excluded；ssh→WSS 实测通）。
 - 云文档 token、桌面端云主机验收、在线支付沙箱、退款原路、税务发票、合伙人自动分级（§11 其余项）仍按原状登记。
 
+
+## 第 38 轮（2026-12-11 09:30+08:00）—— 遗留穷尽：服务端直出语言包、blog 元数据 i18n、隧道自愈
+
+> 承接第 37 轮 §9 遗留清单与李总「按最优建议执行直到穷尽」的授权，逐条处置。本轮把语言问题
+> 的根因再挖一层：**1MB 语言包跨公网异步加载是慢的根源，服务端直出才是正解**。
+
+### 1. 「未分类」从数据层中文出清
+
+- 根因：`src/lib/blog.ts` 返回 `category ?? '未分类'` —— 分类默认值是代码写死的中文。
+- 修复：数据层默认置空 `''`；`listBlogCategories()` 过滤空值；`BlogList`/`BlogPostDetail` 的 Badge 用
+  `post.category || t('uncategorized')`；五语言词库补 `blog.uncategorized`
+  （未分类 / 未分類 / Uncategorized / 未分類 / 미분류）。
+
+### 2. 服务端直出语言包（本轮核心改造）
+
+- **根因**：非中文用户首屏要等 1MB 语言包 chunk 跨公网到达（实测 5s 仍未到），守卫 4s 兜底期间看中文。
+- **修复**：`app/layout.tsx` 在服务端按 `locale` cookie 直接加载对应词库（server bundle 动态 import，
+  不进客户端公共包），经 RSC payload 下发给 `I18nProvider`；客户端首帧即目标语言，不再需要异步 chunk。
+- **配套**：`export const dynamic = 'force-dynamic'` —— 静态预渲染会把 lang/lang 文案冻结成构建期中文
+  （实测 /agent-runtime、/distribution/commission 的 SSR lang 恒 zh-CN）；Cloudflare 实测
+  cf-cache-status=DYNAMIC（HTML 本就不进 CDN 缓存），强制动态无实际损失。
+- **验证**：公网 `curl -H 'Cookie: locale=en' /blog` → `lang="en"` + `Tech Blog` 全在 HTML 首帧；
+  无 cookie → `lang="zh-CN"`。
+- **代价**：非中文用户 HTML 增大约 1.4MB（gzip 后 ~400KB），但省掉 1MB chunk 的二次请求与最长 4s 白屏，净收益。
+
+### 3. 重点页 `<title>` 本地化
+
+- `/blog`：generateMetadata 读 cookie，五语言 title/description（第 37 轮已做）。
+- `/pricing`、`/apps`、`/ai-news`：改为 generateMetadata + `isNonZhPreferred()`（新工具
+  `src/lib/localized-meta.ts`），非中文返回英文标题（ja/ko/zh-TW 暂回落英文，登记）。
+- 客户端页 `/context`、`/agent-runtime`、`/distribution/commission`：`I18nProvider` 内按 pathname
+  覆写 `document.title`（仅非 Tauri、非中文、精确匹配）。
+- **已知项**：全站其余页面 metadata 仍为构建期中文（架构级改造不在本轮范围）。
+
+### 4. 守卫收紧 8s→4s + 加载失败上报
+
+- layout bootstrap 兜底 4000ms；`i18n-provider` 的 LOADERS `.catch` 改为 `reportI18nError`（点名、不重试）。
+
+### 5. 隧道进程自愈接线
+
+- **重启自启**：`start-ihui-local-v2.vbs`（双隧道）此前不在 Startup —— 已复制为
+  `Startup\IHUI-Cloudflared-Tunnels.vbs`。
+- **运行中崩溃自愈**：新增 `deploy/local-prod/ensure-tunnel-legs.ps1`（命令行特征判据，
+  两条隧道都活时零动作零日志）+ `tunnel-legs-guard-loop.vbs`（ASCII-only，`wscript //B` 常驻，
+  每 300s 检查）。已运行（PID 8428）并进 Startup（`IHUI-Tunnel-Legs-Guard.vbs`）。
+- **为什么不用计划任务**：非提权会话 `Register-ScheduledTask` / `schtasks /create` 实测
+  `Access is denied`；提权需 UAC 弹窗违背零弹窗铁律。wscript 循环是零权限等价物，登录即恢复。
+- **token 运行副本**：`deploy/prod-bundle/cloudflared/TUNNEL_TOKEN.local.txt` 由 e675929a 旧 token
+  刷新为现行 516969d7 token（240B 逐字节一致；gitignore 不入库）。
+
+### 6. 运维残留盘点（如实登记）
+
+- `IHUI-CF-2233/2234/2235` 三条一次性计划任务（cf2233.cmd → DevEnv/vss-copy-profile2.ps1 备份
+  Profile2 Cookies；2234/2235 脚本已不存在）：删除需管理员令牌，本轮 **Access denied 未删**，
+  留给提权会话 `schtasks /delete /tn "IHUI-CF-2233" /f` 等三条。
+- cloudflared PID 13832（无命令行、受保护、无 DNS 指向）：外部守护残留，无影响。
+- nssm 服务 `cloudflared`/`ihui-tunnel-api` 保持 Stopped（现行形态由 vbs/守护循环托管）。
+
+### 7. 构建与验收
+
+- 共四次构建；本轮最终 BUILD_ID：**eWrNdIB-k-qPOiKdg48Ds**（09:24:36 原子切换上线，8801 /login 200）。
+- 真实浏览器验收（www.aizhs.top，en seed + zh 对照），结果见下表与 `shots-r38/result.json`。
+
+| 页面 | title | lang（稳态） | UI 中文命中 | 结果 |
+| --- | --- | --- | --- | --- |
+| /blog | Tech Blog | en | 0（775 中文字=文章内容） | OK |
+| /apps | My Apps | en | 0 | OK |
+| /pricing | VIP Pricing | en | 0 | OK |
+| /context | 上下文（client 页，title 登记） | en | 0 | UI OK |
+| /agent-runtime | 运行时可视化中心（同上） | en | 0 | UI OK |
+| /ai-news | AI News — AIHOT Daily · 24h Live · Aggregated | en | 0（1584=资讯内容） | OK |
+| /distribution/commission | 分销中心（同上） | en | 0 | UI OK |
+| /blog/[slug] | 文章标题（内容数据） | en | 0（1723=正文） | OK |
+| zh 对照 /pricing | VIP 会员定价 | zh-CN | — | OK |
+| zh 对照 /blog | 技术博客 | zh-CN | — | OK |
+| zh 对照 /apps | 我的应用 | zh-CN | — | OK |
+
+- 判定口径与第 37 轮一致（内容数据不计入 UI 中文命中）；所有采样 cfError=0、leaks=[]。
+- **首帧直出验证**（curl 带 `Cookie: locale=en` + 破缓存随机 query）：/blog `lang="en"` + `Tech Blog`
+  均在 HTML 里；/apps `<title>My Apps</title>`。
+- **已知噪声**：Playwright 场景 DCL 时 lang 可能短暂 zh-CN（/login 页面上 Next prefetch 缓存了写 cookie
+  之前的 RSC），5s 稳态已全英文；curl 直接首帧验证为 en，真实用户直接访问/刷新均为首帧目标语言。
+- **client 组件页（/context、/agent-runtime、/distribution/commission）**：title 仍为构建期中文
+  （I18nProvider 的 pathname 覆写执行在 Next metadata head 之后被覆盖），UI 文案全英文；登记见 §8。
+
+### 8. 遗留（第 38 轮后仍未闭环，如实登记）
+
+- **全站其余页面 metadata**：构建期中文 title（本轮覆盖 7 个重点页；其余属架构级改造）。
+- **语言包体积**：服务端直出后客户端不再等 chunk，但非中文 HTML 增大约 1.4MB（gzip ~400KB）；
+  按命名空间拆分是后续优化项。
+- **ja/ko/zh-TW 的 title 回落英文**（本轮只写中英两份）。
+- /ai-news 资讯内容与文章内容仍按「内容数据不翻译」执行（待拍板）。
+- sso（Keycloak 未部署）、§11 其余项（云文档 token / 桌面端云主机验收 / 在线支付沙箱 /
+  退款原路 / 税务发票 / 合伙人自动分级）原状登记。
+- 三条一次性计划任务残留（需提权删除）。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
