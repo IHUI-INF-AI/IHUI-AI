@@ -5,7 +5,17 @@
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { FlatList, Image, ScrollView, StyleSheet, Text, TouchableWithoutFeedback, View, useWindowDimensions, type ImageSourcePropType } from 'react-native'
+import {
+  FlatList,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableWithoutFeedback,
+  View,
+  useWindowDimensions,
+  type ImageSourcePropType,
+} from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -143,6 +153,7 @@ import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { AppImage, Tappable, shareContent } from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
+import { ensureAlbumPermission } from '../lib/album-permission'
 type ProfileStackNav = NativeStackNavigationProp<MainStackParamList, 'ProfileMain'>
 type RootNav = NativeStackNavigationProp<RootStackParamList>
 
@@ -1135,7 +1146,12 @@ function EditProfileModal({
   }
 
   return (
-    <AppModal visible={visible} variant="slide" statusBarTranslucent={false} onRequestClose={onClose}>
+    <AppModal
+      visible={visible}
+      variant="slide"
+      statusBarTranslucent={false}
+      onRequestClose={onClose}
+    >
       <View style={styles.editProfileOverlay}>
         <View style={styles.editProfileCard}>
           <Text style={styles.editProfileTitle}>{t('profile.editProfile')}</Text>
@@ -1279,7 +1295,12 @@ function LevelIntroModal({ visible, onClose }: LevelIntroModalProps): React.JSX.
   const dialogHeightStyle = useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.tall)
   const { t } = useI18n()
   return (
-    <AppModal visible={visible} variant="slide" statusBarTranslucent={false} onRequestClose={onClose}>
+    <AppModal
+      visible={visible}
+      variant="slide"
+      statusBarTranslucent={false}
+      onRequestClose={onClose}
+    >
       <View style={styles.levelIntroOverlay}>
         <View style={[styles.levelIntroCard, dialogHeightStyle]}>
           <Text style={styles.levelIntroTitle}>{t('profile.levelIntro')}</Text>
@@ -1328,7 +1349,12 @@ function UnsubscribeModal({
 }: UnsubscribeModalProps): React.JSX.Element {
   const { t } = useI18n()
   return (
-    <AppModal visible={visible} variant="fade" statusBarTranslucent={false} onRequestClose={onClose}>
+    <AppModal
+      visible={visible}
+      variant="fade"
+      statusBarTranslucent={false}
+      onRequestClose={onClose}
+    >
       <View style={styles.unsubscribeOverlay}>
         <View style={styles.unsubscribeCard}>
           <View style={styles.unsubscribeIconWrap}>
@@ -1688,7 +1714,11 @@ function ImageTabContent({ list, onPreview }: ImageTabProps): React.JSX.Element 
                   accessibilityRole="imagebutton"
                   accessibilityLabel={t('chat.imagePreviewA11y')}
                 >
-                  <AppImage source={{ uri: url }} style={styles.imageColumnImg} resizeMode="cover" />
+                  <AppImage
+                    source={{ uri: url }}
+                    style={styles.imageColumnImg}
+                    resizeMode="cover"
+                  />
                 </Tappable>
               ))}
             </View>
@@ -1841,8 +1871,7 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
     if (downloading) return
     setDownloading(true)
     try {
-      const perm = await MediaLibrary.requestPermissionsAsync()
-      if (!perm.granted) {
+      if (!(await ensureAlbumPermission())) {
         showToast('warning', t('profile.audioNeedPerm'))
         return
       }
@@ -1963,7 +1992,12 @@ function ImagePreviewModal({
   }, [])
 
   return (
-    <AppModal visible={visible} variant="fade" statusBarTranslucent={false} onRequestClose={onClose}>
+    <AppModal
+      visible={visible}
+      variant="fade"
+      statusBarTranslucent={false}
+      onRequestClose={onClose}
+    >
       <View style={styles.previewOverlay}>
         <Tappable
           onPress={onShare}
@@ -2052,8 +2086,7 @@ function ImageSharePopup({ visible, imageUrl, onClose }: ImageSharePopupProps): 
     if (saving) return
     setSaving(true)
     try {
-      const perm = await MediaLibrary.requestPermissionsAsync()
-      if (!perm.granted) {
+      if (!(await ensureAlbumPermission())) {
         showToast('warning', t('home.albumPermRequired'))
         return
       }
@@ -2072,7 +2105,12 @@ function ImageSharePopup({ visible, imageUrl, onClose }: ImageSharePopupProps): 
   }, [saving, showToast, t])
 
   return (
-    <AppModal visible={visible} variant="fade" statusBarTranslucent={false} onRequestClose={onClose}>
+    <AppModal
+      visible={visible}
+      variant="fade"
+      statusBarTranslucent={false}
+      onRequestClose={onClose}
+    >
       <View style={styles.sharePopupOverlay}>
         <View style={styles.sharePopupCard}>
           <Tappable
@@ -2135,7 +2173,12 @@ function VideoPlayerModal({ url, visible, onClose }: VideoPlayerModalProps): Rea
   const videoHeight = videoHeightFor(videoWidth)
 
   return (
-    <AppModal visible={visible} variant="fade" statusBarTranslucent={false} onRequestClose={onClose}>
+    <AppModal
+      visible={visible}
+      variant="fade"
+      statusBarTranslucent={false}
+      onRequestClose={onClose}
+    >
       <TouchableWithoutFeedback onPress={onClose}>
         <View style={styles.videoModalOverlay}>
           {/* 内容区阻止冒泡:onPress 空实现有意吞掉内容区点击,让遮罩 onClose 仅在点击遮罩区域时触发

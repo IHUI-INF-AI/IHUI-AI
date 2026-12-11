@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 import { captureRef } from 'react-native-view-shot'
-import { Asset, requestPermissionsAsync } from '@/platform/media-library'
+import { Asset } from '@/platform/media-library'
 import { tokens } from '../theme/active-tokens'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -38,6 +38,7 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import { Tappable, shareContent } from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
+import { ensureAlbumPermission } from '../lib/album-permission'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /** 收益卡 Tab(注入共享屏 earningsCard;切换只回传 key) */
@@ -143,8 +144,7 @@ export function DistributionScreen() {
         quality: 1,
         result: 'tmpfile',
       })
-      const { status } = await requestPermissionsAsync()
-      if (status !== 'granted') {
+      if (!(await ensureAlbumPermission())) {
         appAlert(t('home.pubTip'), t('dist.needAlbum'))
         return
       }

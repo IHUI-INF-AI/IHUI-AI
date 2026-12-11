@@ -5,11 +5,7 @@
 import { rnRadius, rnSpacing } from '@ihui/design-tokens'
 
 import { useState } from 'react'
-import {
-  ScrollView,
-  Text,
-  View,
-} from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { KeyboardAware, AppImage, Tappable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
@@ -26,6 +22,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { GlassPage, TextField } from '@ihui/rn-app'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
+import { ensureAlbumPermission } from '../lib/album-permission'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 const SIZES: ReadonlyArray<{ value: string; labelKey: string }> = [
@@ -82,8 +79,7 @@ export function ImageGenCreateScreen() {
     if (!result?.imageUrl) return
     setSaving(true)
     try {
-      const perm = await MediaLibrary.requestPermissionsAsync()
-      if (!perm.granted) {
+      if (!(await ensureAlbumPermission())) {
         appAlert(t('imageGen.needPermission'))
         return
       }
@@ -113,9 +109,7 @@ export function ImageGenCreateScreen() {
       backLabel={t('common.back')}
       colorScheme={resolvedTheme}
     >
-      <KeyboardAware
-        style={{ flex: 1 }}
-      >
+      <KeyboardAware style={{ flex: 1 }}>
         <ScrollView
           contentContainerStyle={{ padding: rnSpacing.lg }}
           keyboardShouldPersistTaps="handled"

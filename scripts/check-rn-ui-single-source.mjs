@@ -35,6 +35,7 @@
  *   R19 Share.share 直取       → 走 @ihui/ui-native 的 shareContent()(返 shared/dismissed/failed,安卓只认 message)
  *   R20 TouchableOpacity 直取  → 按压一律走 @ihui/ui-native 的 Tappable(Pressable 自绘)
  *   R21 Clipboard.setString    → 写剪贴板走 mobile-rn/lib/clipboard-copy 的 copyText(空串判失败)
+ *   R22 相册权限直取            → 走 mobile-rn/lib/album-permission 的 ensureAlbumPermission(返回 boolean)
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -333,6 +334,16 @@ const RULES = [
     count: countDirectClipboard,
     fix: '写剪贴板一律走 apps/mobile-rn/src/lib/clipboard-copy 的 copyText(text)(空串判失败、抛错 log.warn 并返 false、从不抛)',
   },
+  // R22:相册写权限(2026-12-11 立)。`MediaLibrary.requestPermissionsAsync()` 被直接调了 7 处,
+  // 判断分成两支:6 处判 `perm.granted`,1 处(经 @/platform/media-library)判 `status !== 'granted'`。
+  // 两个字段在当前版本同时存在所以两支都能跑,但下一个人抄哪一支全看 import 来源 ——
+  // 某天丢一个字段,抄错的那一支就静默失效:点了"保存到相册",没权限也没提示。
+  {
+    id: 'R22',
+    label: 'MediaLibrary.requestPermissionsAsync 直取(相册权限两种返回形态)',
+    count: countDirectAlbumPermission,
+    fix: '相册权限一律走 apps/mobile-rn/src/lib/album-permission 的 ensureAlbumPermission()(返回 boolean;提示文案按语境留在调用点)',
+  },
 ]
 
 /**
@@ -518,6 +529,57 @@ function countDirectClipboard(text, rel) {
   }
   let n = 0
   const re = /\bClipboard\s*\.\s*setString\w*\s*\(/g
+  let m
+  while ((m = re.exec(mask))) {
+    if (exempted(m.index)) continue
+    n += 1
+  }
+  return n
+}
+
+/**
+ * R22 专用计数:`MediaLibrary.requestPermissionsAsync()` 直取 —— 相册权限的第二条出口。
+ *
+ * 唯一出口 = apps/mobile-rn/src/lib/album-permission.ts 的 ensureAlbumPermission()。
+ * 只判"请求相册权限":`Notifications.requestPermissionsAsync` 是通知权限、
+ * `ImagePicker.requestCameraPermissionsAsync` 是相机权限,语义不同不在射程;
+ * `saveToLibraryAsync` / `createAssetAsync` 是保存动作本身,也不是本档。
+ */
+function countDirectAlbumPermission(text, rel) {
+  if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
+  const ALLOW_FILES = [
+    /\/mobile-rn\/src\/lib\/album-permission\.ts$/,
+    /\/mobile-rn\/src\/platform\/media-library\.ts$/, // platform 层转出,不是判断
+  ]
+  if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  const rawLines = text.split('\n')
+  const lineStarts = [0]
+  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
+  const lineOf = (idx) => {
+    let lo = 0
+    let hi = lineStarts.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1
+      if (lineStarts[mid] <= idx) lo = mid
+      else hi = mid - 1
+    }
+    return lo
+  }
+  const used = new Set()
+  /** 该行往上 8 行内写 `album-perm-exempt: 原因` 即放行;一条只认领一处 */
+  const exempted = (idx) => {
+    const ln = lineOf(idx)
+    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
+      if (/album-perm-exempt:/.test(rawLines[j]) && !used.has(j)) {
+        used.add(j)
+        return true
+      }
+    }
+    return false
+  }
+  let n = 0
+  const re = /\bMediaLibrary\s*\.\s*requestPermissionsAsync\s*\(/g
   let m
   while ((m = re.exec(mask))) {
     if (exempted(m.index)) continue
@@ -1843,6 +1905,23 @@ function selfTest() {
     {
       text: '/* clipboard-exempt: 需要在原生层直接写多段 */\nClipboard.setStrings(list)',
       id: 'R21',
+      want: 0,
+    },
+    // R22 相册权限:直取该拦 / 走 ensureAlbumPermission 放行 / 通知与相机权限不在射程 / 出口与测试放行
+    { text: 'const perm = await MediaLibrary.requestPermissionsAsync()', id: 'R22', want: 1 },
+    { text: 'if (!(await ensureAlbumPermission())) return', id: 'R22', want: 0 },
+    { text: 'await Notifications.requestPermissionsAsync()', id: 'R22', want: 0 },
+    { text: 'await ImagePicker.requestCameraPermissionsAsync()', id: 'R22', want: 0 },
+    { text: 'await MediaLibrary.saveToLibraryAsync(uri)', id: 'R22', want: 0 },
+    {
+      text: 'MediaLibrary.requestPermissionsAsync()',
+      id: 'R22',
+      want: 0,
+      rel: 'apps/mobile-rn/src/lib/album-permission.ts',
+    },
+    {
+      text: '/* album-perm-exempt: 需要拿 canAskAgain 决定是否跳设置页 */\nconst p = await MediaLibrary.requestPermissionsAsync()',
+      id: 'R22',
       want: 0,
     },
   ]
