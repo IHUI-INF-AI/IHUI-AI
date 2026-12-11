@@ -507,9 +507,7 @@ describe('MasterCreatedAgentsPanel', () => {
 
     // 复制也要像新建一样：成功条带「立即派活」直达，点开就是对准副本的派活对话。
     const dispatch = await screen.findByRole('button', { name: /立即派活/ })
-    expect(
-      screen.getByText(/「内容策划助手 副本」建好了，现在就能给它派第一件活/),
-    ).toBeTruthy()
+    expect(screen.getByText(/「内容策划助手 副本」建好了，现在就能给它派第一件活/)).toBeTruthy()
 
     fireEvent.click(dispatch)
     await waitFor(() => expect(screen.queryByRole('button', { name: /立即派活/ })).toBeNull())
@@ -531,6 +529,26 @@ describe('MasterCreatedAgentsPanel', () => {
       expect(calls.some((call) => call.url.endsWith('/definitions/d-active/clone'))).toBe(true)
     })
     expect(await screen.findByText(/已复制「内容策划助手」/)).toBeTruthy()
+  })
+
+  it('搜索框按名字/描述过滤，清空后恢复全量', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    const input = screen.getByLabelText('搜索智能体')
+
+    // 描述里带「复盘」的只剩数据复盘助手；名字不匹配的被滤掉。
+    fireEvent.change(input, { target: { value: '复盘' } })
+    await waitFor(() => expect(screen.queryByText('内容策划助手')).toBeNull())
+    expect(screen.queryAllByText('数据复盘助手').length).toBeGreaterThan(0)
+
+    // 搜不到时给一句人话，不把「没匹配」渲染成「一个都没有」。
+    fireEvent.change(input, { target: { value: '不存在的关键词' } })
+    expect(await screen.findByText(/没有匹配「不存在的关键词」的智能体/)).toBeTruthy()
+
+    // 清空恢复全量。
+    fireEvent.change(input, { target: { value: '' } })
+    await waitFor(() => expect(screen.getByText('内容策划助手')).toBeTruthy())
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
