@@ -29,11 +29,17 @@ vi.mock('react-native', async (importOriginal) => {
 })
 vi.mock('expo-font', () => ({ useFonts: () => [true] }))
 vi.mock('expo-status-bar', () => ({ StatusBar: () => null }))
-vi.mock('react-native-safe-area-context', () => ({
-  SafeAreaProvider: ({ children }: { children: unknown }) => children,
-  SafeAreaView: ({ children }: { children: unknown }) => children,
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
-}))
+vi.mock('react-native-safe-area-context', async () => {
+  // App 的启动屏(LaunchScreen)读 SafeAreaInsetsContext 做"整屏居中"补偿;
+  // 本地替身必须与真实包同 API 面,否则整个 App 树会因缺导出直接渲染失败。
+  const { createContext } = await import('react')
+  return {
+    SafeAreaProvider: ({ children }: { children: unknown }) => children,
+    SafeAreaView: ({ children }: { children: unknown }) => children,
+    useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+    SafeAreaInsetsContext: createContext({ top: 0, bottom: 0, left: 0, right: 0 }),
+  }
+})
 vi.mock('@react-navigation/native', () => ({
   createNavigationContainerRef: () => ({
     isReady: () => false,

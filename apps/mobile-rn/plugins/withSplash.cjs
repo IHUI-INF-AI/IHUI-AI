@@ -14,22 +14,30 @@
  *     <item name="android:windowBackground">@drawable/splashscreen_logo</item>
  *   直接指向那张 png,BitmapDrawable 默认 FILL 会把它拉伸填满整屏,图形会变形。
  *
- * 本插件做四件事:
- *   1. 把 assets/splash/drawable-{density}/splashscreen_logo.png 复制进原生 res;
- *   2. 写 res/drawable/ic_launcher_background.xml(layer-list:背景色 + gravity=center 的
+ * 本插件做五件事:
+ *   1. 把 assets/splash/drawable-{density}/splashscreen_logo.png 复制进原生 res(亮档);
+ *   2. 把 assets/splash/drawable-night-{density}/splashscreen_logo.png 复制进
+ *      res/drawable-night-*(暗档,系统深色模式自动取用);
+ *   3. 写 res/drawable/ic_launcher_background.xml(layer-list:背景色 + gravity=center 的
  *      bitmap,居中显示不缩放;沿用 Expo 既有文件名,样式只需指向它);
- *   3. 把 Theme.App.SplashScreen 的 windowBackground 指向该 layer-list,
- *      并把 splashscreen_background 定为**浅底**(#FFFFFF)—— 这条只对 API ≤ 30 生效;
- *   4. 写 res/values-v31/styles.xml 补齐 Android 12+(API 31+)的**系统 SplashScreen**:
+ *   4. 把 Theme.App.SplashScreen 的 windowBackground 指向该 layer-list,
+ *      并把 splashscreen_background 定为亮档纸白 / 暗档墨黑 —— 亮色写 values/colors.xml,
+ *      暗色写 values-night/colors.xml(night 限定符优先级高于 version,API ≤ 30 与 31+ 同时生效);
+ *   5. 写 res/values-v31/styles.xml 补齐 Android 12+(API 31+)的**系统 SplashScreen**:
  *      targetSdk ≥ 31 时平台强制接管启动窗口,只认 windowSplashScreenBackground /
  *      windowSplashScreenAnimatedIcon,**完全忽略** legacy 的 android:windowBackground。
  *      不写这段,现代机型冷启动看到的是系统默认底色 + 圆形裁切的 Launcher 图标,
  *      而不是品牌开屏图(实测:prebuild 产物里只有 values/,没有 values-v31/)。
  *      注意:系统会把该图标裁进**直径 192dp 的圆**,源图已按此收紧 —— logo 最大半径
  *      91.8dp,见 scripts/regen-app-icons.py 的 SAFE_RADIUS_DP 反推逻辑。
- *      另:本目录 values-night/ 只有 colors.xml、无 styles.xml,而 night 限定符优先级
- *      **高于** version 限定符,故无需再写 values-night-v31(若将来加了
- *      values-night/styles.xml,必须同步补一份,否则深色模式会退回无品牌开屏)。
+ *      另:本目录 values-night/ 若已有 styles.xml,night 限定符会盖掉 values-v31 的样式,
+ *      必须同步补一份 values-night-v31;本插件刻意**不写** values-night/styles.xml,
+ *      只写 values-night/colors.xml,所以 v31 样式在两种模式下都生效,颜色按 night 资源解析。
+ *
+ * 画布配色单一来源(2026-12-11 启动屏重构):亮档 #F5F5F5(= tokens.surface.bg)、
+ * 暗档 #0A0A0C,与 app.json splash.dark 及 JS 启动屏
+ * src/components/LaunchScreen.tsx 的 paletteFor() 逐值一致 —— 改一处必须四处同改,
+ * 否则原生图与 JS 首帧之间会闪一条色差。
  *
  * 源图由 scripts/regen-app-icons.py 生成,换 logo 后重跑脚本 + 重新出包即可。
  */
@@ -40,18 +48,20 @@ const {
   withDangerousMod,
   withAndroidStyles,
   withAndroidColors,
+  withAndroidColorsNight,
   AndroidConfig,
 } = require('expo/config-plugins')
 
 const SPLASH_SOURCE_DIR = path.join('assets', 'splash')
 const DENSITIES = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']
 const STYLE_NAME = 'Theme.App.SplashScreen'
-// 2026-10-27 机主否决整屏黑开屏("你是用户你会愿意看?")后改为浅底:
-// 品牌标本身是浅粉→浅蓝的 pastel 渐变,压黑底才显色,所以浅底上改成居中放**品牌方标**
-// (应用图标同款黑方底 + pastel 标,见 assets/icon.png),画布透明、底色由资源给白。
-// 白底同时覆盖两处:legacy 的 windowBackground 与 API31 的系统 SplashScreen 背景,
-// 顺带让 OTA 重启窗口那一下也是白色而非黑/灰。
-const SPLASH_COLOR = '#FFFFFF'
+// 2026-10-27 机主否决**整屏黑**开屏("你是用户你会愿意看?"):亮色设备上不压黑底,
+// 品牌飘带直接落在与页面同色的纸白上,由浅紫→浅蓝的柔光衬出层次。
+// 2026-12-11 启动屏重构:亮档取 App 页面底 #F5F5F5(不再用纯白 —— 纯白与页面浅灰之间
+// 会闪一条边);暗档跟随系统深色模式用墨黑 #0A0A0C,由 values-night/colors.xml 切换,
+// 与 JS 启动屏 paletteFor() 的暗档同值。三处同值见头注。
+const SPLASH_COLOR = '#F5F5F5'
+const SPLASH_COLOR_DARK = '#0A0A0C'
 
 const LAYER_LIST = `<?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
@@ -91,6 +101,12 @@ const withSplashDrawables = (config) =>
         const toDir = path.join(resDir, `drawable-${density}`)
         await fs.promises.mkdir(toDir, { recursive: true })
         await fs.promises.copyFile(from, path.join(toDir, 'splashscreen_logo.png'))
+
+        // 暗档:系统深色模式按 night 限定符自动取 drawable-night-*,不用运行时判断
+        const nightFrom = path.join(srcDir, `drawable-night-${density}`, 'splashscreen_logo.png')
+        const nightToDir = path.join(resDir, `drawable-night-${density}`)
+        await fs.promises.mkdir(nightToDir, { recursive: true })
+        await fs.promises.copyFile(nightFrom, path.join(nightToDir, 'splashscreen_logo.png'))
       }
 
       const drawableDir = path.join(resDir, 'drawable')
@@ -124,6 +140,22 @@ const withSplashWindowBackground = (config) =>
       name: 'android:windowBackground',
       value: '@drawable/ic_launcher_background',
     })
+    // AppTheme 的窗口底同样换成开屏 layer-list(2026-12-11 实测):
+    // 系统开屏撤下后、JS 首帧画出来之前,Hermes 冷启动还有约 1s 只看得见窗口底;
+    // 原来这里是纯色 app_window_background(暗档 #242424),表现为一块灰屏。
+    // 换成品牌图后,系统开屏 → 窗口底 → JS 启动屏三段同图同色,全程不露灰。
+    const appTheme = styles.find((style) => style.$?.name === 'AppTheme')
+    if (appTheme) {
+      appTheme.item = (appTheme.item || []).filter(
+        (item) => item.$?.name !== 'android:windowBackground',
+      )
+    }
+    cfg.modResults = AndroidConfig.Styles.assignStylesValue(cfg.modResults, {
+      add: true,
+      parent: { name: 'AppTheme' },
+      name: 'android:windowBackground',
+      value: '@drawable/ic_launcher_background',
+    })
     return cfg
   })
 
@@ -133,8 +165,36 @@ const withSplashBackgroundColor = (config) =>
       name: 'splashscreen_background',
       value: SPLASH_COLOR,
     })
+    // ReactRootView 的默认底色取 app_window_background(模板原值亮档 #F5F5F5 / 暗档 #242424):
+    // 暗档那块灰正是它 —— 系统开屏撤下后、JS 首帧上屏前,以及 Nav 换树的一瞬都会露出来。
+    // 拉成开屏同色后,这些缝隙与启动画布连成一片,只剩"暗一下"而不是"灰一下"。
+    cfg.modResults = AndroidConfig.Colors.assignColorValue(cfg.modResults, {
+      name: 'app_window_background',
+      value: SPLASH_COLOR,
+    })
+    return cfg
+  })
+
+/**
+ * 暗档开屏底色(2026-12-11):写 values-night/colors.xml,与亮档同名同键。
+ * 供 legacy layer-list 与 API31 的 windowSplashScreenBackground 共用 —— 两处都引用
+ * @color/splashscreen_background,系统按 night 限定符自动换值,不需要第二份 styles.xml
+ * (多写 values-night/styles.xml 会盖掉 values-v31,深色 Android 12+ 反而退回无品牌开屏)。
+ */
+const withSplashBackgroundColorNight = (config) =>
+  withAndroidColorsNight(config, (cfg) => {
+    cfg.modResults = AndroidConfig.Colors.assignColorValue(cfg.modResults, {
+      name: 'splashscreen_background',
+      value: SPLASH_COLOR_DARK,
+    })
+    cfg.modResults = AndroidConfig.Colors.assignColorValue(cfg.modResults, {
+      name: 'app_window_background',
+      value: SPLASH_COLOR_DARK,
+    })
     return cfg
   })
 
 module.exports = (config) =>
-  withSplashBackgroundColor(withSplashWindowBackground(withSplashDrawables(config)))
+  withSplashBackgroundColorNight(
+    withSplashBackgroundColor(withSplashWindowBackground(withSplashDrawables(config))),
+  )
