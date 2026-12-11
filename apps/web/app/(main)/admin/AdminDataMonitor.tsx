@@ -38,7 +38,7 @@ interface BehaviorSummary {
 }
 
 const QUICK_LINKS = [
-  { href: '/admin/visit-tracking', label: '访问明细', desc: 'PV / UV / IP / 明细', icon: Eye },
+  { href: '/admin/visit-tracking', label: '访问统计', desc: 'PV / UV / IP / 明细', icon: Eye },
   { href: '/admin/visit-trend', label: '访问趋势', desc: '趋势 / 来源 / 热门页', icon: TrendingUp },
   {
     href: '/admin/behavior-analytics',
