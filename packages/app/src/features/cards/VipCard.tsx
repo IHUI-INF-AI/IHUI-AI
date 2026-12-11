@@ -9,6 +9,7 @@ import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatPrice as formatPriceShared } from '@ihui/shared/utils/format'
 
 export interface VipCardProps {
   /** VIP 等级 1-9 */
@@ -39,7 +40,7 @@ function formatDate(iso: string): string {
 
 function formatPrice(cents: number): string {
   if (!Number.isFinite(cents) || cents < 0) return '¥0.00'
-  return `¥${(cents / 100).toFixed(2)}`
+  return `¥${formatPriceShared(cents)}`
 }
 
 /**

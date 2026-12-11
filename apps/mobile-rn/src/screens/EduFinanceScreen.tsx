@@ -17,6 +17,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { formatPrice } from '@ihui/shared/utils/format'
 
 interface PaymentRecord {
   id: string
@@ -72,7 +73,7 @@ function EduFinanceScreen() {
             student: r.studentName,
             className: r.className,
             fee: r.feeName,
-            amount: (r.amount / 100).toFixed(2),
+            amount: formatPrice(r.amount),
             date: fmtDate(r.paymentDate),
             method: r.paymentMethod,
             status: statusLabel(r.status),

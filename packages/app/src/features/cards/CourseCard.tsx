@@ -18,6 +18,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { AppImage } from '@ihui/ui-native'
+import { formatPrice as formatPriceShared } from '@ihui/shared/utils/format'
 export interface CourseCardProps {
   /** 封面 URL */
   cover: string
@@ -49,7 +50,7 @@ const LEVEL_TINT = rnHue.blue.tintStrong
 
 function formatPrice(cents: number): string {
   if (!Number.isFinite(cents) || cents < 0) return '¥0.00'
-  return `¥${(cents / 100).toFixed(2)}`
+  return `¥${formatPriceShared(cents)}`
 }
 
 function formatCount(n: number): string {

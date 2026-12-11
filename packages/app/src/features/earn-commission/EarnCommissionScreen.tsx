@@ -12,6 +12,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { GlassPage } from '../../components/GlassPage'
+import { formatPrice } from '@ihui/shared/utils/format'
 
 /** 分佣计划/Props 类型 re-export(单一来源 @ihui/types) */
 export type { EarnCommissionScreenProps }
@@ -88,7 +89,7 @@ export function EarnCommissionScreen({
             </Text>
             <View style={styles.statsArea}>
               <View style={styles.statsItem}>
-                <Text style={styles.statsValue}>{'¥' + (totalEarnings / 100).toFixed(2)}</Text>
+                <Text style={styles.statsValue}>{'¥' + formatPrice(totalEarnings)}</Text>
                 <Text style={styles.statsLabel}>
                   {t('earnCommission.totalEarnings') || '累计收益'}
                 </Text>
@@ -100,7 +101,7 @@ export function EarnCommissionScreen({
                 </Text>
               </View>
               <View style={styles.statsItem}>
-                <Text style={styles.statsValue}>{'¥' + (pendingSettlement / 100).toFixed(2)}</Text>
+                <Text style={styles.statsValue}>{'¥' + formatPrice(pendingSettlement)}</Text>
                 <Text style={styles.statsLabel}>
                   {t('earnCommission.pendingSettlement') || '待结算'}
                 </Text>

@@ -13,6 +13,7 @@ import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable } from '@ihui/ui-native'
+import { formatPrice } from '@ihui/shared/utils/format'
 /** 佣金明细行：金额一律按分，展示时换算。 */
 export interface ReferralCommissionItem {
   id: string
@@ -57,7 +58,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 /** 分转元，保留两位；只做展示，不参与任何金额判定。 */
 function yuan(cents: number): string {
-  return `¥${(cents / 100).toFixed(2)}`
+  return `¥${formatPrice(cents)}`
 }
 
 /**

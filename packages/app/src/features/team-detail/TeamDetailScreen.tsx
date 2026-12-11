@@ -10,6 +10,7 @@ import type { TeamDetailScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
+import { formatPrice } from '@ihui/shared/utils/format'
 
 /** TeamDetailScreen props re-export(单一来源 @ihui/types) */
 export type { TeamDetailScreenProps }
@@ -43,11 +44,11 @@ export function TeamDetailScreen({
         ? [
             {
               label: t('teamDetail.transactionVolume') || '成交额',
-              value: '¥' + (member.transactionVolume / 100).toFixed(2),
+              value: '¥' + formatPrice(member.transactionVolume),
             },
             {
               label: t('teamDetail.commission') || '获取佣金',
-              value: '¥' + (member.commission / 100).toFixed(2),
+              value: '¥' + formatPrice(member.commission),
             },
             { label: t('teamDetail.orderNum') || '成交订单数', value: String(member.orderNum) },
           ]

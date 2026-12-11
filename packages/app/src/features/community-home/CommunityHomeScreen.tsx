@@ -70,6 +70,7 @@ import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { AppImage, Tappable } from '@ihui/ui-native'
+import { formatPrice } from '@ihui/shared/utils/format'
 export type CommunityHomeLabelKey =
   | 'title'
   | 'subtitle'
@@ -894,7 +895,7 @@ export function CommunityHomeScreen({
                       {a.isFree
                         ? (labels.free ?? '免费')
                         : typeof a.price === 'number'
-                          ? `¥${(a.price / 100).toFixed(2)}`
+                          ? `¥${formatPrice(a.price)}`
                           : ''}
                     </Text>
                   </View>

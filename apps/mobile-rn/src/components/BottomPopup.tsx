@@ -26,6 +26,7 @@ import { tokens } from '../theme/active-tokens'
 import type { VipLevelItem2 } from '@ihui/rn-app'
 import { useI18n, t as tStatic } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
+import { formatPrice } from '@ihui/shared/utils/format'
 
 export interface BottomPopupProps {
   visible: boolean
@@ -156,7 +157,7 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
                           style={[styles.levelPrice, scaleText(styles.levelPrice)]}
                           allowFontScaling={false}
                         >
-                          ¥{(level.price / 100).toFixed(2)}
+                          ¥{formatPrice(level.price)}
                         </Text>
                       </View>
                     )}
