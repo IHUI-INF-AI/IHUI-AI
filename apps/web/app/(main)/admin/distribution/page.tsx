@@ -53,30 +53,33 @@ export default function AdminDistributionPage() {
   })
 
   const ov = ovQ.data ?? {}
+  // 统计失败时不能再把 0 当成真实佣金展示;统一显示占位符,和下方警告保持同一口径。
+  const unavailable = ovQ.isError
   const loading = ovQ.isLoading && !ovQ.data
+  const showValue = (value: string) => (loading || unavailable ? '—' : value)
 
   const stats = [
     {
       label: '总佣金',
-      value: loading ? '—' : fmtYuan(ov.totalCommission ?? ov.availableCommission ?? 0),
+      value: showValue(fmtYuan(ov.totalCommission ?? ov.availableCommission ?? 0)),
       icon: Wallet,
       tone: 'text-primary',
     },
     {
       label: '已结算',
-      value: loading ? '—' : fmtYuan(ov.settledCommission ?? ov.withdrawnCommission ?? 0),
+      value: showValue(fmtYuan(ov.settledCommission ?? ov.withdrawnCommission ?? 0)),
       icon: TrendingUp,
       tone: 'text-emerald-600 dark:text-emerald-500',
     },
     {
       label: '待结算',
-      value: loading ? '—' : fmtYuan(ov.pendingCommission ?? ov.frozenCommission ?? 0),
+      value: showValue(fmtYuan(ov.pendingCommission ?? ov.frozenCommission ?? 0)),
       icon: Clock,
       tone: 'text-amber-600 dark:text-amber-500',
     },
     {
       label: '本月新增',
-      value: loading ? '—' : fmtYuan(ov.monthNew ?? 0),
+      value: showValue(fmtYuan(ov.monthNew ?? 0)),
       icon: CalendarPlus,
       tone: 'text-purple-600 dark:text-purple-500',
     },
@@ -119,7 +122,7 @@ export default function AdminDistributionPage() {
         </p>
       </div>
 
-      {ovQ.isError && <Alert variant="warning" description="统计接口暂不可用,展示为默认值" />}
+      {ovQ.isError && <Alert variant="warning" description="统计接口暂不可用，数值暂不展示，请稍后刷新" />}
 
       <div className="grid grid-cols-2 gap-3 min-[768px]:grid-cols-4">
         {stats.map((s) => {
