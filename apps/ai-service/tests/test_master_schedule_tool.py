@@ -33,6 +33,7 @@ class FakeScheduler:
         self.list_calls: list[dict[str, Any]] = []
         self.remove_calls: list[dict[str, Any]] = []
         self.fail_add = False
+        self.stub = False
 
     async def list_tasks(
         self,
@@ -70,6 +71,8 @@ class FakeScheduler:
         )
         if self.fail_add:
             return {"ok": False, "errorCode": "ADD_JOB_FAILED", "message": "调度任务注册失败"}
+        if self.stub:
+            return {"ok": True, "task_id": "stub-" + "x" * 8, "stub": True}
         tid = task_id or f"task-{len(self.tasks) + 1}"
         self.tasks[tid] = {
             "task_id": tid,
@@ -313,4 +316,19 @@ async def test_scheduler_failure_is_wrapped_not_raised(fake_scheduler: FakeSched
 
     assert envelope["ok"] is False
     assert envelope["error"]["code"] == "ADD_JOB_FAILED"
+
+
+@pytest.mark.asyncio
+async def test_stub_scheduler_is_not_reported_as_created(fake_scheduler: FakeScheduler) -> None:
+    # stub 模式下 add_task 静默返 ok 但永不触发 —— 必须报不能响，不许说建成。
+    fake_scheduler.stub = True
+    tool = MasterScheduleTool()
+    envelope = await tool.handle(
+        {"action": "create", "text": "提醒", "dailyAt": "09:00"},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "SCHEDULER_UNAVAILABLE"
+    assert "不会响" in envelope["error"]["message"]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
