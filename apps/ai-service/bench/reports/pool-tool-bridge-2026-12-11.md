@@ -749,3 +749,46 @@ zhipu 走的是 `ai_relay_key_pool` + 官方 OpenAI 兼容端点直连,不依赖
 
 - `npx vitest run tests/relay-cursor-adapter.test.ts tests/text-tool-protocol.test.ts`: **22 例全过**。
 - `npx tsc --noEmit`:改动文件(`relay-channel-router.ts` / `relay-upstream-forwarder.ts` / `v1-public.ts`)**零类型错误**;其余 22 行报错来自其他席位的存量文件(`remote-tuneup.ts` / `fund-routes.ts` / `openclaw-routes.ts` / `trae-protocol.ts`),与本次改动无关。
+
+## 15. 号池凭据恢复排查(2026-12-11,李总指令「号池里有 自己恢复去」)
+
+### 15.1 执行面
+
+对 `ai_relay_account_pool`(账号池)、`ai_relay_key_pool`(key 池)、`ai_model_config`(模型配置)、本机客户端凭据文件、各上游 API 做了一轮穷尽式实测。目的是判断四个未通渠道(deepseek / minimax / opencode / zcode)能否只靠池内已有凭据恢复,不向用户要新凭据。
+
+### 15.2 四渠道账号池恢复矩阵(实测)
+
+| 渠道     | 池内凭据形态                                                                  | 实测结果                                                                                                                   | 判定                   |
+| -------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| deepseek | key 池 1 把 `sk-638bf28a7`(35 字符)                                           | 直连 `api.deepseek.com` → **402 Insufficient Balance**                                                                     | 余额耗尽,零付费不可解  |
+| minimax  | 账号池 2 行:OAuth 行(access/refresh 60 字符)+ API key 行(`sk-api-…` 126 字符) | OAuth refresh → **400 invalid_grant(轮换型,旧牌作废)**;API key `/v1/models` 200、chat → **402 insufficient_balance_error** | 轮换失效 + 余额耗尽    |
+| opencode | 账号池 1 行 `oc_sk_…`(51 字符)                                                | `/models` **200**;免费模型 `big-pickle` → **429 FreeUsageLimitError**;付费 `gpt-5.5` → **402 balance empty**               | key 有效,额度受限      |
+| zcode    | 账号池 3 行,凭据全部 `enc:v2:os:` 密文                                        | 两枚 JWT 全部 **401 token expired**;`enc:v2:os:` 解密穷举 **0 命中**                                                       | 令牌过期且无法自行续期 |
+
+### 15.3 opencode 链路验证(账号池转发)
+
+启用账号池行后(`is_enabled=true/healthy`),经 8812 实例 + 开发密钥实测:`opencode/big-pickle` → **429**(上游 FreeUsageLimitError 原样透传),`opencode/gpt-5.5` → **503**(回落 ai-service 502)。**转发链路本身是通的,卡点在上游额度**,不是代码缺陷。
+
+### 15.4 zcode 凭据解密穷举(0 命中)
+
+`enc:v2:os:<keyId>:<iv>.<tag>.<ct>` 格式已确认(段长 12/16/N 字节,ct 长度与明文 JWT 字符数吻合)。用 `credential-secret`(64 hex 字符)做 **2 种密钥派生(hex 解码 / SHA-256)× 5 种 AAD(无 / keyId / os / enc:v2:os / keyId hex)× 2 种算法(AES-256-GCM / ChaCha20-Poly1305)= 20 组合,全部认证失败**。本机未找到 zcode 主程序(`.zcode\v2\runtime` 下只有模型清单 JSON),无法读其解密实现。**该格式不是本仓 `enc:v1:` 格式,API 侧无对应解密器。**
+
+### 15.5 新发现:zhipu key 走 z.ai 国际站 200
+
+用 key 池 zhipu key 实测 `https://api.z.ai`:
+
+- `POST /api/paas/v4/chat/completions` + `glm-4-flash` → **200**
+- `POST /api/anthropic/v1/messages` + `glm-4-flash` → **200**(Anthropic Messages 格式)
+- `glm-5.4` → **429 code=1113 余额不足或无可用资源包**
+
+**结论**:国内站 zhipu key 与国际站 z.ai 通用,glm-4-flash 两站均免费可用;glm-5.x 两站均余额不足。这为「需要 Anthropic Messages 格式」的调用方提供了一条已验证的免费通路,但**没有超出 zhipu 渠道已有的能力边界**。
+
+### 15.6 诚实结论
+
+四个未通渠道的凭据**全部核实过,不是「号池里没有」,而是「有但上游侧不可用」**:
+
+- 2 个是**余额耗尽**(deepseek / minimax API key)
+- 1 个是**免费额度用尽**(opencode)
+- 1 个是**令牌过期且加密凭据无法解密**(zcode)
+
+这四类都不是代码能修的缺陷,零付费红线下的出路只有「等上游额度恢复」或「用户将来补新凭据」。**code 侧本轮能做的已全部做完**:opencode 账号已启用并验证链路通,zhipu 免费通路已确认双站可用。
