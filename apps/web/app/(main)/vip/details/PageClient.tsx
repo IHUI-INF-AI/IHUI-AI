@@ -459,7 +459,9 @@ function DetailsContent() {
                     {benefits.map((b, i) => (
                       <li key={`benefit-${i}`} className="flex items-start gap-2">
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                        <span>{t(`benefitList.${b}`)}</span>
+                        {/* 同列表页：权益是中文成品文案，原样显示；只有历史遗留的英文 key 才走翻译，
+                            不再渲染成「文案暂不可用」占位符。 */}
+                        <span>{/[\u4e00-\u9fa5]/.test(b) ? b : t(`benefitList.${b}`)}</span>
                       </li>
                     ))}
                   </ul>
