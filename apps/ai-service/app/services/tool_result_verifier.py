@@ -375,4 +375,28 @@ def verify_tool_results(calls: list[Any], results: list[Any]) -> list[Any]:
         )
         apply_verdict(item, verdict)
     return results
+
+
+def unresolved_verdicts(
+    events: list[tuple[int, str, str, str, str]],
+) -> tuple[tuple[str, str, str, str], ...]:
+    """从按时间排序的 (seq, tool, verdict, reason, hint) 事件里找未解决项。
+
+    同一工具后来拿到 pass，之前的 fail/suspect 就算已修复；只留最后一次之后
+    仍没有 pass 的。同一工具多次失败只留最后一条，避免一条失败刷屏。
+    """
+    latest: dict[str, tuple[int, str, str, str]] = {}
+    passed_after: dict[str, int] = {}
+    for seq, tool, verdict, reason, hint in events:
+        if verdict == "pass":
+            passed_after[tool] = max(passed_after.get(tool, -1), seq)
+            continue
+        latest[tool] = (seq, verdict, reason, hint)
+    unresolved: list[tuple[str, str, str, str]] = []
+    for tool, (seq, verdict, reason, hint) in latest.items():
+        if passed_after.get(tool, -1) > seq:
+            continue
+        unresolved.append((tool, verdict, reason, hint))
+    return tuple(unresolved)
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
