@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { bizDaysAgoKey } from '@/lib/biz-day'
 import { useQuery } from '@tanstack/react-query'
-import { Eye, Loader2, MapPin, RefreshCw, Search, Users } from 'lucide-react'
+import { AlertCircle, Eye, Loader2, MapPin, RefreshCw, Search, Users } from 'lucide-react'
 import { eduApi, buildQs } from '@/lib/edu'
 import { CHART_ORANGE } from '@ihui/design-tokens'
 import { StatCard } from '@/components/data'
@@ -135,23 +135,23 @@ export default function VisitTrackingPage() {
     pageSize,
   })
 
-  const { data: statsResp, isLoading: ls } = useQuery({
+  const { data: statsResp, isLoading: ls, isError: statsError } = useQuery({
     queryKey: ['visit-tracking', 'stats', start, end],
     queryFn: () => eduApi<{ summary: VisitStats }>(`/api/admin/visit-tracking/summary${qs}`),
   })
-  const { data: pvTrend, isLoading: lt } = useQuery({
+  const { data: pvTrend, isLoading: lt, isError: pvError } = useQuery({
     queryKey: ['visit-tracking', 'pv', start, end],
     queryFn: () => eduApi<{ list: TrendItem[] }>(`/api/admin/visit-tracking/day/pv/list${qs}`),
   })
-  const { data: uvTrend } = useQuery({
+  const { data: uvTrend, isError: uvError } = useQuery({
     queryKey: ['visit-tracking', 'uv', start, end],
     queryFn: () => eduApi<{ list: TrendItem[] }>(`/api/admin/visit-tracking/day/uv/list${qs}`),
   })
-  const { data: listData, isLoading: ll } = useQuery({
+  const { data: listData, isLoading: ll, isError: listError } = useQuery({
     queryKey: ['visit-tracking', 'list', start, end, scope, keyword, page],
     queryFn: () => eduApi<PageList<VisitRow>>(`/api/admin/visit-tracking/log/list${listQs}`),
   })
-  const { data: pageUsage, isLoading: lp } = useQuery({
+  const { data: pageUsage, isLoading: lp, isError: pageError } = useQuery({
     queryKey: ['visit-tracking', 'pages', start, end, scope, platform, sort],
     queryFn: () =>
       eduApi<{ list: PageUsageRow[]; total: number; totalPv: number }>(
@@ -192,6 +192,8 @@ export default function VisitTrackingPage() {
     { title: 'IP 数', value: stats?.ipCount ?? 0, icon: MapPin, loading: ls },
     { title: '会员数', value: stats?.memberCount ?? 0, icon: RefreshCw, loading: ls },
   ]
+  const trendError = pvError || uvError
+  const hasError = statsError || trendError || listError || pageError
 
   function setRecent(days: number) {
     setStart(daysAgo(days))
@@ -212,6 +214,13 @@ export default function VisitTrackingPage() {
           · 页面使用排行 · 访问明细
         </p>
       </header>
+
+      {hasError && (
+        <p className="flex items-center gap-1.5 text-label text-amber-600 dark:text-amber-500">
+          <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          部分访问数据暂不可用，已用「—」占位或单独标注，请稍后刷新
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-body text-muted-foreground">日期范围：</span>
@@ -258,7 +267,7 @@ export default function VisitTrackingPage() {
           <StatCard
             key={c.title}
             title={c.title}
-            value={c.loading ? '—' : Number(c.value)}
+            value={c.loading || statsError ? '—' : c.value}
             icon={c.icon}
             loading={c.loading}
           />
@@ -282,6 +291,10 @@ export default function VisitTrackingPage() {
                   <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                   加载中...
                 </div>
+              ) : trendError ? (
+                <p className="py-10 text-center text-body text-muted-foreground">
+                  趋势数据暂不可用，请稍后刷新
+                </p>
               ) : c.series.length ? (
                 <BarChart data={c.series} xAxis={trendLabels} height={240} color={c.color} />
               ) : (
@@ -337,6 +350,10 @@ export default function VisitTrackingPage() {
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
               加载中...
             </div>
+          ) : pageError ? (
+            <p className="py-10 text-center text-body text-muted-foreground">
+              页面排行暂不可用，请稍后刷新
+            </p>
           ) : (pageUsage?.list.length ?? 0) === 0 ? (
             <p className="py-10 text-center text-body text-muted-foreground">暂无数据</p>
           ) : (
@@ -441,6 +458,12 @@ export default function VisitTrackingPage() {
                     <TableCell colSpan={5} className="px-3 py-8 text-center text-muted-foreground">
                       <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                       加载中...
+                    </TableCell>
+                  </TableRow>
+                ) : listError ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="px-3 py-8 text-center text-muted-foreground">
+                      访问明细暂不可用，请稍后刷新
                     </TableCell>
                   </TableRow>
                 ) : list.length === 0 ? (
