@@ -64,8 +64,6 @@ const SHAPE_RULES = {
 }
 const BASE_EVIDENCE = /\bbuttonVariants\b/
 const EXEMPT_RE = /button-exempt:\s*(\S[^\n]*)?/
-// 文件级豁免(仅整份文件属独立视觉域的场面):必须带原因 + `@YYYY-MM-DD` 复核期限,过期自动失效。
-const FILE_EXEMPT_RE = /button-exempt-file:\s*(\S[^\n]*)?/
 // 裸 `focus-visible:outline`(后不跟 `-`):经 cn() 被 tailwind-merge 吞掉,环永远画不出来。
 // 现读全仓 382 行 / 291 文件是这个写法(多为 input/textarea 的纯字符串 className,不经 cn 侥幸能用)。
 // 新写法只许 `outline-solid` / `outline-none` 等带 style 词的形态,或直接用 FOCUS_RING_CLASS / TapTarget。
@@ -156,10 +154,6 @@ function lineAt(text, idx) {
 /** 判一个文件;sink 由调用方给,被审面与锚点面共用这一份(禁止两处各写一遍)。 */
 function scanTsx(rel, text, sink) {
   const rawLines = text.split('\n')
-  // 文件级豁免(2026-12-12 立,仅用于"整份文件属独立视觉域"的场面):
-  // `button-exempt-file: <原因> @<复核期限 YYYY-MM-DD>`,必须带原因与期限;
-  // 期限到达即失效(过期后按普通文件判),从而不会变成永久逃生舱(AGENTS §7「豁免必须会到期」)。
-  if (fileExemptExpired(rel, rawLines) === 'active') return
   const masked = maskComments(text)
   if (masked.split('\n').length !== rawLines.length) throw new Error(`mask line drift ${rel}`)
   const re = /<button\b/g
@@ -177,18 +171,6 @@ function scanTsx(rel, text, sink) {
       continue
     sink.push({ file: rel, line, kind: 'rawButton', value: cls.trim().slice(0, 120) })
   }
-}
-
-/** 文件级豁免状态:'none' | 'active' | 'expired'。头部 40 行内找首个标记。 */
-function fileExemptExpired(rel, rawLines) {
-  const head = rawLines.slice(0, 40).join('\n')
-  const m = head.match(FILE_EXEMPT_RE)
-  if (!m) return 'none'
-  const reason = (m[1] ?? '').trim()
-  const due = reason.match(/@(\d{4}-\d{2}-\d{2})/)
-  if (!due) return 'none' // 没写期限 ⇒ 不算豁免(必须带到期日)
-  const today = new Date().toISOString().slice(0, 10)
-  return due[1] >= today ? 'active' : 'expired'
 }
 
 /**

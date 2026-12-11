@@ -20,6 +20,7 @@ import { ListPager } from './ListPager'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable } from '@ihui/ui-native'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export interface MyResourceItem {
   id: string
   title: string
@@ -74,8 +75,7 @@ function formatSize(bytes?: number | null): string {
 function formatDate(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  return formatDateByTemplate(d, 'YYYY-MM-DD')
 }
 
 export function MyResourcesScreen({

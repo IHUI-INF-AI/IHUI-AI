@@ -34,6 +34,7 @@ import { TextField } from '../../components/TextField'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type PatrolType = 'ci' | 'dependency' | 'log' | 'deadlink' | 'workspace' | 'custom'
 export type PatrolStatus = 'active' | 'paused'
 export type PatrolRunStatus = 'ok' | 'issue' | 'error'
@@ -206,7 +207,7 @@ function describeRrule(rrule: string, t: TFunction): string {
 function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—'
   const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString()
+  return Number.isNaN(d.getTime()) ? '—' : formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
 }
 
 function normalizeTime(value: string): string | null {

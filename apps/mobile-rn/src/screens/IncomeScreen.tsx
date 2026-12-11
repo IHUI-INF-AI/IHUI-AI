@@ -38,6 +38,7 @@ const INITIAL_DATA: IncomeData = {
  * (now() 带 +08)⇒ 服务端按 +08 切日。原实现用**设备本地日**,设备不在 +08 时同一份
  * daySummary 里永远找不到"今天"这一行,"今日收益"恒显示 0。中国无夏令时,UTC+8 可直接加偏移。
  */
+/* datetime-exempt: 业务口径是"服务器 UTC+8 日期键",不是给用户看的文案;走用户时区会串天 */
 function todayKey(): string {
   const d = new Date(Date.now() + 8 * 3600_000)
   const m = String(d.getUTCMonth() + 1).padStart(2, '0')

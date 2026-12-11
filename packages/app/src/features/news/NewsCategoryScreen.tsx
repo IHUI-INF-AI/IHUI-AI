@@ -24,6 +24,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 /** 条目 / props 类型 re-export(单一来源 @ihui/types,同 KnowledgeEntryReadingScreen 口径) */
 export type { NewsCategoryArticle, NewsCategoryScreenProps }
@@ -36,8 +37,7 @@ function formatDate(value?: string | null): string {
   if (!value) return '-'
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return '-'
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  return formatDateByTemplate(d, 'YYYY-MM-DD')
 }
 
 /**

@@ -191,6 +191,13 @@ const CARRIERS = [
     required: ['styles.sheet', 'dialogHeightStyle', 'useDialogHeightStyle'],
     forbidden: ["'70%'", "'40%'", 'modelPickerHeight'],
   },
+  // 2026-12-11 R12:流检视器原写 0.88 字面量,收编到 nearFull 档
+  {
+    rel: 'components/chat/StreamInspectorSheet.tsx',
+    hook: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)',
+    required: ['styles.sheet', 'sheetMaxStyle', 'useDialogMaxHeightStyle'],
+    forbidden: ['0.88', "'70%'", "'40%'"],
+  },
 ] as const
 
 const readSrc = (rel: string) => readFileSync(join(SRC_DIR, rel), 'utf8')
@@ -253,9 +260,9 @@ describe('第四轮:承载件 / 旁路高度 / 视频比例收口', () => {
 })
 
 describe('dialogContentHeight(纯函数)', () => {
-  it('六档比例是唯一真相源且互不相同', () => {
+  it('七档比例是唯一真相源且互不相同', () => {
     const vals = Object.values(DIALOG_HEIGHT_RATIOS)
-    expect(vals).toEqual([0.45, 0.7, 0.72, 0.78, 0.8, 0.85])
+    expect(vals).toEqual([0.45, 0.7, 0.72, 0.78, 0.8, 0.85, 0.88])
     expect(new Set(vals).size).toBe(vals.length)
   })
   it('默认档向后兼容既有 6 个无参消费者', () => {

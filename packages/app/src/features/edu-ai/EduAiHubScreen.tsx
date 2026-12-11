@@ -32,6 +32,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { Input, Tappable, Refreshable } from '@ihui/ui-native'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 /** 与 web /edu-ai 四目录页同构的四个入口(aigc-tools / certification / courses / policy)。 */
 export type EduAiTab = 'aigc' | 'cert' | 'courses' | 'policy'
 
@@ -272,8 +273,7 @@ function formatDate(iso?: string | null): string {
   if (!iso) return '-'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  return formatDateByTemplate(d, 'YYYY-MM-DD')
 }
 
 type Styles = ReturnType<typeof createEduAiStyles>
@@ -536,12 +536,7 @@ export function EduAiHubScreen({
   ) => (
     <ScrollView
       contentContainerStyle={styles.scroll}
-      refreshControl={
-        <Refreshable
-          refreshing={s.loading}
-          onRefresh={() => onRefresh(tab)}
-        />
-      }
+      refreshControl={<Refreshable refreshing={s.loading} onRefresh={() => onRefresh(tab)} />}
     >
       <View style={styles.hero}>
         <Text style={styles.heroTitle}>{heroTitle}</Text>
@@ -1323,7 +1318,11 @@ export function EduAiHubScreen({
           renderIcon: ({ active }) => {
             const Icon = TAB_ICONS[kind]
             return (
-              <Icon size={13} strokeWidth={2} color={active ? tk.brand.ctaForeground : tk.text.secondary} />
+              <Icon
+                size={13}
+                strokeWidth={2}
+                color={active ? tk.brand.ctaForeground : tk.text.secondary}
+              />
             )
           },
         }))}

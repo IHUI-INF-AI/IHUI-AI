@@ -20,6 +20,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 /** 工单状态/优先级(与后端 /api/customer-service 同域;共享层不依赖 api-client,独立声明)。 */
 export type SupportTicketStatus = 'pending' | 'open' | 'resolved' | 'closed' | 'rejected'
 export type SupportTicketPriority = 'low' | 'medium' | 'high' | 'urgent'
@@ -140,8 +141,7 @@ const PRIORITY_OPTIONS: SupportTicketPriority[] = ['low', 'medium', 'high', 'urg
 function formatDateTime(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
 }
 
 /**
@@ -339,11 +339,7 @@ export function SupportScreen({
           contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}
           keyboardShouldPersistTaps="handled"
         >
-          <Tappable
-            style={styles.secondaryBtn}
-            accessibilityRole="button"
-            onPress={closeDetail}
-          >
+          <Tappable style={styles.secondaryBtn} accessibilityRole="button" onPress={closeDetail}>
             <Text style={styles.secondaryBtnText}>{t('supportPage.backToList')}</Text>
           </Tappable>
 
@@ -475,12 +471,7 @@ export function SupportScreen({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}
-        refreshControl={
-          <Refreshable
-            refreshing={loading && !error}
-            onRefresh={onRefresh}
-          />
-        }
+        refreshControl={<Refreshable refreshing={loading && !error} onRefresh={onRefresh} />}
       >
         {hideHeader ? null : (
           <View style={styles.hero}>
@@ -574,11 +565,7 @@ export function SupportScreen({
         ) : error && !loading ? (
           <View style={styles.card}>
             <Text style={styles.errorText}>{error}</Text>
-            <Tappable
-              style={styles.secondaryBtn}
-              accessibilityRole="button"
-              onPress={onRefresh}
-            >
+            <Tappable style={styles.secondaryBtn} accessibilityRole="button" onPress={onRefresh}>
               <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
             </Tappable>
           </View>

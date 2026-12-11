@@ -25,6 +25,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable } from '@ihui/ui-native'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { SkillMarketPurchasesScreenProps, SkillMyPurchaseView }
 
 function formatMoney(cents: number, currency: string): string {
@@ -36,8 +37,7 @@ function formatDate(value: string | null): string {
   if (!value) return '-'
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return '-'
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  return formatDateByTemplate(d, 'YYYY-MM-DD')
 }
 
 function requestLabel(

@@ -216,6 +216,19 @@ const RULES = [
     count: countBareDimensions,
     fix: '弹层/限高容器用 @ihui/ui-native 的 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.*),比例只在该表定义',
   },
+  {
+    id: 'R13',
+    label: '时间字符串本地手拼(各写一份 pad/模板,locale 与时区各端不一致)',
+    // 2026-12-11 立:三根面 23 处各写一份 `const pad = (n) => String(n).padStart(2,'0')` 再拼
+    // `${y}-${pad(m)}-${pad(d)}`,另有 5 处直接 `toLocaleString()` —— 后者跟设备语言走,
+    // 同一个时间在 iOS/Android/Web 上能出现三种写法(2026/12/11 vs 12/11/2026 vs 12月11日)。
+    // 唯一出口 @ihui/shared/utils/date-utils 的 formatDateByTemplate(input, 'YYYY-MM-DD HH:mm'),
+    // 内部 Intl + formatToParts + 固定时区(Asia/Shanghai),同一时刻全端同形。
+    // 不算的四类:测试文件、时长族(mm:ss,不含年份)、时钟族(只有 HH:mm,不含年份)、
+    // 行内留痕 `datetime-exempt: 原因`(表单本地时区 / UTC 业务日期键 / M-D 窄列形态)。
+    count: countLocalDateBuild,
+    fix: '时间字符串走 @ihui/shared/utils/date-utils 的 formatDateByTemplate(值, \'YYYY-MM-DD HH:mm\')',
+  },
 ]
 
 /**
@@ -254,6 +267,56 @@ function countBareDimensions(text, rel) {
       used.add(mark)
       continue
     }
+    n += 1
+  }
+  return n
+}
+
+/**
+ * R13 文件级白名单:这两份是"给用户看相对时间/日期键"的转换器本身,已各自处理时区口径,
+ * 再套一层模板只会把语义搅混(格式化字符串不是它们的产物)。
+ */
+const DATETIME_WHITELIST = new Set([
+  'packages/shared/src/utils/date-utils.ts',
+  'apps/mobile-rn/src/lib/format-date.ts',
+])
+
+/**
+ * R13 专用计数:带年份的本地日期拼装(手写 pad + 模板串),且没走共享出口。
+ * 判据只看"同一函数体窗口内同时出现 getFullYear() 与 padStart(",时长族(mm:ss)与时钟族(HH:mm)
+ * 天然不含年份,不会被误判。调用上方 8 行内写 `datetime-exempt: 原因` 留痕放行。
+ */
+function countLocalDateBuild(text, rel) {
+  if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
+  if (DATETIME_WHITELIST.has(rel)) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  const rawLines = text.split('\n')
+  const maskedLines = mask.split('\n')
+  const claimed = new Set()
+  let n = 0
+  const re = /\b(?:getFullYear|getUTCFullYear)\s*\(\s*\)/g
+  let m
+  while ((m = re.exec(mask))) {
+    const lineIdx = mask.slice(0, m.index).split('\n').length - 1
+    // 同一函数里可能重复出现(年月日各一次),按行距归并
+    if ([...claimed].some((i) => Math.abs(i - lineIdx) <= 12)) continue
+    // 本行必须真的在拼字符串:只有 getFullYear() !== y 这种比大小不带 ${} / padStart,
+    // 不算格式化(折行的续行由上一行的 ${ 认领)
+    if (!/\$\{|padStart\s*\(/.test(maskedLines[lineIdx] || '')) continue
+    const lo = Math.max(0, lineIdx - 8)
+    const hi = Math.min(rawLines.length - 1, lineIdx + 8)
+    const win = maskedLines.slice(lo, hi + 1).join('\n')
+    if (!/padStart\s*\(/.test(win)) continue
+    if (/formatDateByTemplate/.test(win)) continue
+    let marked = false
+    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
+      if (/datetime-exempt:/.test(rawLines[j])) {
+        marked = true
+        break
+      }
+    }
+    if (marked) continue
+    claimed.add(lineIdx)
     n += 1
   }
   return n
@@ -1025,6 +1088,45 @@ function selfTest() {
     { text: "const { width } = Dimensions.get('screen')", id: 'R12', want: 0, rel: 'apps/mobile-rn/src/lib/device-fingerprint.ts' },
     { text: "const h = Dimensions.get('window').height", id: 'R12', want: 0, rel: 'apps/mobile-rn/src/components/TabBar.styles.ts' },
     { text: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.tall)', id: 'R12', want: 0 },
+    // R13 时间字符串:手拼 pad + 模板串该拦 / 走 formatDateByTemplate 放行 /
+    // 时长(mm:ss)与校验分支不算 / 留痕放行 / 测试与格式化本体放行
+    {
+      text: 'function fmt(d: Date) {\n  const pad = (n: number) => String(n).padStart(2, \'0\')\n  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`\n}',
+      id: 'R13',
+      want: 1,
+    },
+    {
+      text: "function fmt(d: Date) {\n  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')\n}",
+      id: 'R13',
+      want: 0,
+    },
+    {
+      text: 'function dur(s: number) {\n  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, \'0\')}`\n}',
+      id: 'R13',
+      want: 0,
+    },
+    {
+      text: 'function valid(y: number, back: Date) {\n  if (back.getUTCFullYear() !== y) return false\n  const pad = (n: number) => String(n).padStart(2, \'0\')\n  return true\n}',
+      id: 'R13',
+      want: 0,
+    },
+    {
+      text: "/* datetime-exempt: UTC 业务日期键 */\nfunction fmt(d: Date) {\n  const pad = (n: number) => String(n).padStart(2, '0')\n  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`\n}",
+      id: 'R13',
+      want: 0,
+    },
+    {
+      text: "function fmt(d: Date) {\n  const pad = (n: number) => String(n).padStart(2, '0')\n  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`\n}",
+      id: 'R13',
+      want: 0,
+      rel: 'packages/app/src/features/x/__tests__/fmt.test.ts',
+    },
+    {
+      text: '`${d.getFullYear()}-${pad(d.getMonth() + 1)}`',
+      id: 'R13',
+      want: 0,
+      rel: 'packages/shared/src/utils/date-utils.ts',
+    },
   ]
   let bad = 0
   for (const c of cases) {

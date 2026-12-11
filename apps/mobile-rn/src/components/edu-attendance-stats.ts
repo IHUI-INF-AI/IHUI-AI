@@ -236,6 +236,7 @@ export function readAttendanceStats(
  *  - **日历上不存在**的合法形状(2026-02-31)⇒ null —— Date.UTC 会静默进位成 03-03,
  *    拿它去请求等于把「这个月没有这天」说成「3 月 3 日有考勤」。
  */
+/* datetime-exempt: 出勤统计的日期键按服务端 UTC+8 口径算,不是给用户看的文案;走用户时区会串天 */
 export function shiftAttendanceDayKey(date: string, deltaDays: number): string | null {
   if (!ATTENDANCE_DATE_RE.test(date)) return null
   if (!Number.isInteger(deltaDays)) return null
@@ -251,6 +252,7 @@ export function shiftAttendanceDayKey(date: string, deltaDays: number): string |
   }
   const shifted = new Date(base + deltaDays * 86_400_000)
   if (!Number.isFinite(shifted.getTime())) return null
+  /* datetime-exempt: 出勤统计的日期键按服务端 UTC+8 口径算,不是给用户看的文案;走用户时区会串天 */
   const pad = (n: number, len: number): string => String(n).padStart(len, '0')
   return `${pad(shifted.getUTCFullYear(), 4)}-${pad(shifted.getUTCMonth() + 1, 2)}-${pad(
     shifted.getUTCDate(),

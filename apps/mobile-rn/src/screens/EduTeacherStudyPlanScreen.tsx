@@ -49,6 +49,7 @@ import {
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -57,8 +58,7 @@ type PlanRow = EduTeacherStudyPlan & { deletedAt?: string | null }
 
 /** `YYYY-MM-DD`(本地时区;服务端只存字符串,不做时区换算) */
 function isoDay(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+  return formatDateByTemplate(date, 'YYYY-MM-DD')
 }
 
 /** 新建表单的日期默认值:今天起、默认 4 周(月计划拆成 4 个周计划的常见跨度) */

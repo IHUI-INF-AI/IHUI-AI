@@ -12,6 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 /** 实例/任务状态(与后端 instance status 同域)。 */
 export type WfInstanceStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
 
@@ -77,8 +78,7 @@ function formatDateTime(iso?: string): string {
   if (!iso) return '-'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm:ss')
 }
 
 function jsonText(value: unknown): string {
@@ -145,11 +145,7 @@ export function WorkflowInstanceDetailScreen({
       <GlassPage style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
-          <Tappable
-            style={styles.secondaryBtn}
-            accessibilityRole="button"
-            onPress={onRefresh}
-          >
+          <Tappable style={styles.secondaryBtn} accessibilityRole="button" onPress={onRefresh}>
             <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
           </Tappable>
         </View>
@@ -177,12 +173,7 @@ export function WorkflowInstanceDetailScreen({
     <GlassPage style={styles.container} header={header}>
       <ScrollView
         contentContainerStyle={styles.scroll}
-        refreshControl={
-          <Refreshable
-            refreshing={loading}
-            onRefresh={onRefresh}
-          />
-        }
+        refreshControl={<Refreshable refreshing={loading} onRefresh={onRefresh} />}
       >
         <View style={styles.card}>
           <View style={styles.cardHead}>

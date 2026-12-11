@@ -31,6 +31,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { Loading, Refreshable } from '@ihui/ui-native'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { KnowledgeBaseCategoryItem, KnowledgeBaseListItem, KnowledgeBaseListScreenProps }
 
 /** 首屏骨架卡数量(同 LecturerListScreen 的观感口径) */
@@ -145,12 +146,7 @@ export function KnowledgeBaseListScreen({
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listBody}
           keyboardShouldPersistTaps="handled"
-          refreshControl={
-            <Refreshable
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-            />
-          }
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           onEndReachedThreshold={0.3}
           onEndReached={() => {
             if (hasMore && !loadingMore && !loading) onLoadMore()
@@ -250,9 +246,7 @@ export function KnowledgeBaseListScreen({
 function fitDate(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  const mm = String(d.getMonth() + 1).padStart(2, '0')
-  const dd = String(d.getDate()).padStart(2, '0')
-  return `${String(d.getFullYear())}-${mm}-${dd}`
+  return formatDateByTemplate(d, 'YYYY-MM-DD')
 }
 
 function createStyles(tk: AppThemeTokens) {

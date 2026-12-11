@@ -19,6 +19,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import Empty from '../components/common/Empty'
 import Loading from '../components/common/Loading'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type AutomationRouteProp = RouteProp<RootStackParamList, 'Automations'>
@@ -28,7 +29,7 @@ function formatDateTime(value: string | null): string {
   if (!value) return '—'
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleString()
+  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
 }
 
 /** 端内映射:日期与状态文案在此算好后传入共享层(共享层不做 toLocaleString,防三端漂移) */

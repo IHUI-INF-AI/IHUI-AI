@@ -14,6 +14,7 @@ import { createPlanStyles, PLAN_PALETTE } from './plan-styles'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable } from '@ihui/ui-native'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 /** 状态筛选值(与 web 端 plan/page.tsx FILTERS 同集合:全部 + 四状态)。 */
 export type PlanFilterValue = 'all' | PlanDocument['status']
 
@@ -52,8 +53,7 @@ const PLAN_STATUS_LABEL_KEYS: Record<PlanDocument['status'], string> = {
 export function formatDate(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  return formatDateByTemplate(d, 'YYYY-MM-DD')
 }
 
 /** 进度条 + 数字明细(对齐 web ProgressStats;卡片与详情共用同一渲染)。 */

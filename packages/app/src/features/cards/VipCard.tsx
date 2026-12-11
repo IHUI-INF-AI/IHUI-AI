@@ -8,6 +8,7 @@ import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 export interface VipCardProps {
   /** VIP 等级 1-9 */
@@ -33,10 +34,7 @@ export interface VipCardProps {
 function formatDate(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
+  return formatDateByTemplate(d, 'YYYY-MM-DD')
 }
 
 function formatPrice(cents: number): string {

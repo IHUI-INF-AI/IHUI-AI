@@ -13,6 +13,7 @@ import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 /** 触发类型(与后端 /workflows triggerType 同域)。 */
 export type WfTriggerType = 'manual' | 'schedule' | 'event' | 'webhook'
 
@@ -63,8 +64,7 @@ const DEFAULT_STEPS_JSON = '[\n  { "name": "Step 1", "type": "echo", "input": "h
 function formatDateTime(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return formatDateByTemplate(d, 'YYYY-MM-DD HH:mm')
 }
 
 /**
@@ -158,12 +158,7 @@ export function WorkflowListScreen({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}
-        refreshControl={
-          <Refreshable
-            refreshing={loading && !error}
-            onRefresh={onRefresh}
-          />
-        }
+        refreshControl={<Refreshable refreshing={loading && !error} onRefresh={onRefresh} />}
       >
         <View style={styles.hero}>
           <Text style={styles.heroTitle}>{t('workflowsPage.title')}</Text>
@@ -252,11 +247,7 @@ export function WorkflowListScreen({
         {error && !loading ? (
           <View style={styles.card}>
             <Text style={styles.errorText}>{error}</Text>
-            <Tappable
-              style={styles.secondaryBtn}
-              accessibilityRole="button"
-              onPress={onRefresh}
-            >
+            <Tappable style={styles.secondaryBtn} accessibilityRole="button" onPress={onRefresh}>
               <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
             </Tappable>
           </View>

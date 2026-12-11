@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import type { TFunction } from '../../types'
 import { AppImage, Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 export type ShareLandingState = 'loading' | 'error' | 'ready'
 
@@ -81,8 +82,7 @@ export function formatShareTime(iso?: string): string {
   if (!iso) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return formatDateByTemplate(date, 'YYYY-MM-DD HH:mm')
 }
 
 export function ShareLandingScreen({
