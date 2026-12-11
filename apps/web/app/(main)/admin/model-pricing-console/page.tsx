@@ -26,7 +26,7 @@ import {
 
 import { fetchApi } from '@/lib/api'
 import { useConfirm } from '@/hooks/use-confirm'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, SelectableChip } from '@ihui/ui-react'
 import { formatPrice } from '@ihui/shared/utils'
 
 const BASE = '/api/admin/ai-pricing'
@@ -814,31 +814,27 @@ export default function PricingConsolePage() {
           <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label">
             <span className="text-muted-foreground">时间窗口</span>
             {[7, 30, 90].map((d) => (
-              <button
+              <SelectableChip
                 key={d}
+                size="sm"
+                className="text-label"
+                selected={profitDays === d}
                 onClick={() => setProfitDays(d)}
-                className={`rounded-md border px-2 py-0.5 ${
-                  profitDays === d
-                    ? 'border-stroke-selected text-primary'
-                    : 'border-border text-muted-foreground'
-                }`}
               >
                 近 {d} 天
-              </button>
+              </SelectableChip>
             ))}
             <span className="ml-3 text-muted-foreground">分组</span>
             {(['model', 'provider'] as const).map((g) => (
-              <button
+              <SelectableChip
                 key={g}
+                size="sm"
+                className="text-label"
+                selected={profitGroupBy === g}
                 onClick={() => setProfitGroupBy(g)}
-                className={`rounded-md border px-2 py-0.5 ${
-                  profitGroupBy === g
-                    ? 'border-stroke-selected text-primary'
-                    : 'border-border text-muted-foreground'
-                }`}
               >
                 {g === 'model' ? '按模型' : '按渠道'}
-              </button>
+              </SelectableChip>
             ))}
             <span className="ml-auto text-muted-foreground">
               成本覆盖率 {profit.data ? fmtPct(profit.data.totals.costCoverage) : '—'}
@@ -941,17 +937,15 @@ export default function PricingConsolePage() {
           <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label">
             <span className="text-muted-foreground">分组</span>
             {(['provider', 'keypool'] as const).map((g) => (
-              <button
+              <SelectableChip
                 key={g}
+                size="sm"
+                className="text-label"
+                selected={channelGroupBy === g}
                 onClick={() => setChannelGroupBy(g)}
-                className={`rounded-md border px-2 py-0.5 ${
-                  channelGroupBy === g
-                    ? 'border-stroke-selected text-primary'
-                    : 'border-border text-muted-foreground'
-                }`}
               >
                 {g === 'provider' ? '按上游渠道' : '按上游 Key 池'}
-              </button>
+              </SelectableChip>
             ))}
             <Button variant="outline"
               type="button"
