@@ -1,0 +1,115 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 定时任务弹窗的三条行为判据（2026-12-11 立）。
+ *
+ * 钉住三件事：先响的排在上、按提醒/派活分档能筛、撤销要点两下才不会误删。
+ * 只 stub 全局 fetch，不连真接口；归属过滤与配额在服务端，这里不管。
+ */
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { MasterScheduleDialog } from '@/components/master/MasterScheduleDialog'
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+interface Call {
+  url: string
+  init?: { method?: string }
+}
+
+const base = {
+  kind: 'remind' as const,
+  mode: null,
+  target: null,
+  title: null,
+  triggerType: 'cron',
+  triggerConfig: { hour: '9', minute: '0' },
+  nextRunAt: '2026-12-12T09:00:00+08:00',
+  createdAt: '2026-12-11T04:00:00+08:00',
+  enabled: true,
+  lastRunAt: null,
+  lastStatus: null,
+  lastError: null,
+}
+
+function stubSchedule(items: unknown[]): Call[] {
+  const calls: Call[] = []
+  vi.stubGlobal('fetch', async (url: string, init?: Call['init']) => {
+    calls.push({ url: String(url), init })
+    if (String(url).endsWith('/api/master/schedule') && (init?.method ?? 'GET') === 'GET') {
+      return new Response(
+        JSON.stringify({ code: 0, data: { total: items.length, count: items.length, items } }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      )
+    }
+    return new Response(JSON.stringify({ code: 0, data: {} }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    })
+  })
+  return calls
+}
+
+describe('MasterScheduleDialog', () => {
+  it('先响的排在上面', async () => {
+    stubSchedule([
+      { ...base, taskId: 'late', text: '晚的那条', nextRunAt: '2026-12-12T10:00:00+08:00' },
+      { ...base, taskId: 'early', text: '早的那条', nextRunAt: '2026-12-12T08:00:00+08:00' },
+    ])
+    render(<MasterScheduleDialog open onClose={() => {}} />)
+
+    await waitFor(() => expect(screen.getByText('早的那条')).toBeTruthy())
+    const rows = Array.from(document.querySelectorAll('li')).map((li) => li.textContent ?? '')
+    expect(rows[0]).toContain('早的那条')
+    expect(rows[1]).toContain('晚的那条')
+  })
+
+  it('点「提醒」只看提醒，点「派活」只看派活', async () => {
+    stubSchedule([
+      { ...base, taskId: 'r1', text: '提醒一', kind: 'remind' },
+      {
+        ...base,
+        taskId: 'd1',
+        text: '派活一',
+        kind: 'dispatch',
+        mode: 'single',
+        target: '内容策划助手',
+      },
+    ])
+    render(<MasterScheduleDialog open onClose={() => {}} />)
+
+    await waitFor(() => expect(screen.getByText('提醒一')).toBeTruthy())
+
+    fireEvent.click(screen.getByRole('button', { name: '提醒 1' }))
+    await waitFor(() => expect(screen.queryByText('派活一')).toBeNull())
+    expect(screen.getByText('提醒一')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '派活 1' }))
+    await waitFor(() => expect(screen.queryByText('提醒一')).toBeNull())
+    expect(screen.getByText('派活一')).toBeTruthy()
+  })
+
+  it('撤销要点两下：第一下只挂起确认，第二下才真删', async () => {
+    const calls = stubSchedule([{ ...base, taskId: 'x1', text: '待撤的那条' }])
+    render(<MasterScheduleDialog open onClose={() => {}} />)
+
+    const first = await screen.findByLabelText('撤销定时任务 待撤的那条')
+    fireEvent.click(first)
+    await waitFor(() => expect(screen.getByText(/再点一次垃圾桶/)).toBeTruthy())
+    expect(calls.filter((call) => call.init?.method === 'DELETE')).toHaveLength(0)
+
+    fireEvent.click(screen.getByLabelText('再点一次确认撤销 待撤的那条'))
+    await waitFor(() =>
+      expect(calls.some((call) => call.init?.method === 'DELETE')).toBe(true),
+    )
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

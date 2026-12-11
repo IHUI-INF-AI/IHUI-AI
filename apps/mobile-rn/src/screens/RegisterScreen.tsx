@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useRef, useState } from 'react'
+import { useColorScheme } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { register, sendSmsCode, verifyAuthCode } from '@ihui/api-client'
@@ -11,7 +12,6 @@ import { RegisterScreen as SharedRegisterScreen } from '@ihui/rn-app'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
 import { useI18n } from '../i18n'
 import { useAuth } from '../context/AuthContext'
-import { useTheme } from '../context/ThemeContext'
 import { VerifyCodeModal } from '../components/VerifyCodeModal'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useHostPorts } from '../host/use-host-ports'
@@ -40,9 +40,7 @@ export function RegisterScreen() {
   const { t } = useI18n()
   const { login } = useAuth()
   const navigation = useNavigation<NavigationProp>()
-  // 色档取端内解析结果(用户偏好优先),不再直问系统 —— 否则用户设「亮色」+ 系统暗色时,
-  // 共享注册屏按暗色画、页面正文按亮色画,同一屏两层不同色。
-  const { resolvedTheme } = useTheme()
+  const colorScheme = useColorScheme()
   const accountRef = useRef('')
   const passwordRef = useRef('')
   const [verifyVisible, setVerifyVisible] = useState(false)
@@ -150,7 +148,7 @@ export function RegisterScreen() {
         onSendCode={form.sendCode}
         onRegister={form.register}
         onBack={() => navigation.goBack()}
-        colorScheme={resolvedTheme}
+        colorScheme={colorScheme === 'dark' ? 'dark' : 'light'}
         enableAgreement
         agreed={form.agreed}
         onAgreedChange={form.setAgreed}

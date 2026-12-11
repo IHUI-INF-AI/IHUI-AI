@@ -3,11 +3,10 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { type ReactNode } from 'react'
-import { Text } from 'react-native'
+import { Text, useColorScheme } from 'react-native'
 import { BackChevron } from './BackChevron'
 import { GlassScreen, type GlassScreenProps } from './GlassScreen'
 import { GlassHeader, GlassHeaderSurface } from './GlassHeader'
-import { useAppColorScheme } from '../theme/color-scheme'
 import type { AppThemeMode } from '../theme/tokens'
 
 /**
@@ -64,7 +63,7 @@ function GlassPageRoot({
   children,
   ...screenProps
 }: GlassPageProps) {
-  const systemScheme = useAppColorScheme()
+  const systemScheme = useColorScheme()
   const scheme: AppThemeMode = colorScheme ?? (systemScheme === 'dark' ? 'dark' : 'light')
   const standardHeader = hasStandardHeader({ title, subtitle, onBack, actions })
   const effectiveHeader = hideHeader ? null : header !== undefined ? (

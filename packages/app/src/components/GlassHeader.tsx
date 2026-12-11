@@ -16,6 +16,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useColorScheme,
   type StyleProp,
   type TextStyle,
   type ViewProps,
@@ -23,7 +24,6 @@ import {
 } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens } from '../theme/tokens'
-import { useAppColorScheme } from '../theme/color-scheme'
 import { useGlassScreenSource } from './GlassScreen'
 
 /**
@@ -142,7 +142,7 @@ export function GlassHeaderSurface({
   ...rest
 }: GlassHeaderSurfaceProps) {
   const renderBackdrop = useContext(GlassHeaderContext)
-  const systemScheme = useAppColorScheme()
+  const systemScheme = useColorScheme()
   const scheme = colorScheme ?? (systemScheme === 'dark' ? 'dark' : 'light')
   const tk = getTokens(scheme)
   const glassRadius = borderRadius ?? rnRadius.xl
@@ -382,7 +382,7 @@ export function GlassHeader({
   inset = GLASS_HEADER_INSET_PX,
   ...rest
 }: GlassHeaderProps) {
-  const systemScheme = useAppColorScheme()
+  const systemScheme = useColorScheme()
   const scheme =
     colorScheme ?? schemeFromChildren(children) ?? (systemScheme === 'dark' ? 'dark' : 'light')
   const tk = getTokens(scheme)

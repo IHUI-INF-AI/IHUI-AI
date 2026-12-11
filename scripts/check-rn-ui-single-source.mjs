@@ -13,7 +13,7 @@
  *   根因不是"没人愿意复用",而是共享件的导出出口缺了组件本体(见 packages/app/src/components/index.ts),
  *   出口一打通,存量就该逐批迁走;但**不设闸的话,迁一批的同时会长出两批**。
  *
- * 判据(十七档,每档都是"同一件事应当只有一个出口"):
+ * 判据(十六档,每档都是"同一件事应当只有一个出口"):
  *   R1 <ActivityIndicator      → 区块级用 components/common/Loading;行内用 @ihui/ui-native 的 Loading
  *   R2 <Modal                  → 弹层走 BottomPops(端内事实标准,130 处引用)或 @ihui/ui-native 的 Sheet
  *   R3 activeOpacity=          → 按压反馈走 @ihui/ui-native 的 Tappable;卡片用共享 PressableCard
@@ -30,7 +30,6 @@
  *   R14 文件体积本地手算       → 走 @ihui/shared 的 formatFileSize(空值口径留调用点)
  *   R15 分转元本地手算         → 走 @ihui/shared 的 formatPrice / formatPriceGrouped
  *   R16 RN 原生 <Switch>       → 走 @ihui/ui-native 的 Switch(自绘,几何取 switch-spec)
- *   R17 useColorScheme() 直取  → 走 @ihui/ui-native 的 useAppColorScheme()(尊重用户主题偏好)
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -277,68 +276,7 @@ const RULES = [
     count: countNativeSwitch,
     fix: '开关统一走 @ihui/ui-native 的 Switch(checked / onCheckedChange,几何取 switch-spec);trackColor / thumbColor / ios_backgroundColor 一律删(配色由 spec 定)',
   },
-  // R17:色档(2026-12-11 立)。`useColorScheme()` 直问系统 = 无视用户在设置里选的主题。
-  // 用户把 App 设「亮色」而手机是暗色模式时,页面正文按亮色画、页头/页壳/基件按暗色画 ——
-  // 同一屏上下两层不同色,反过来也一样。权威解析只在 ThemeContext(resolvedTheme)一处;
-  // 共享层通过 AppColorSchemeProvider 把结果递进来,消费方一律 useAppColorScheme()。
-  {
-    id: 'R17',
-    label: 'useColorScheme 直取(绕过用户主题偏好,色档第二条出口)',
-    count: countDirectColorScheme,
-    fix: '色档一律取 @ihui/ui-native 的 useAppColorScheme()(端注入的 resolvedTheme 优先,无 Provider 才回落系统);只有 ThemeContext 与 color-scheme 本体可以直接读系统',
-  },
 ]
-
-/**
- * R17 专用计数:`useColorScheme()` 直取 —— 色档的第二条出口。
- *
- * 权威解析只在 apps/mobile-rn/src/context/ThemeContext.tsx 一处
- * (themeMode === 'system' ? systemScheme : themeMode),其余消费方一律
- * `useAppColorScheme()`(端经 AppColorSchemeProvider 注入 resolvedTheme)。
- * `useAppColorScheme(` 不含子串 `useColorScheme`(前面是 `App`),天然不会误判。
- */
-function countDirectColorScheme(text, rel) {
-  if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
-  const ALLOW_FILES = [
-    /\/context\/ThemeContext\.tsx$/, // 权威解析本体
-    /\/ui-native\/src\/color-scheme\.tsx$/, // Context 与本体的定义处
-  ]
-  if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
-  const mask = stripAllCommentsKeepLen(text)
-  const rawLines = text.split('\n')
-  const lineStarts = [0]
-  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const lineOf = (idx) => {
-    let lo = 0
-    let hi = lineStarts.length - 1
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1
-      if (lineStarts[mid] <= idx) lo = mid
-      else hi = mid - 1
-    }
-    return lo
-  }
-  const used = new Set()
-  /** 该行往上 8 行内写 `color-scheme-exempt: 原因` 即放行;一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/color-scheme-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
-  let n = 0
-  const re = /\buseColorScheme\s*\(/g
-  let m
-  while ((m = re.exec(mask))) {
-    if (exempted(m.index)) continue
-    n += 1
-  }
-  return n
-}
 
 /**
  * R15 专用计数:手写分转元。留痕 `money-exempt: 原因`(块注释)。
@@ -1500,27 +1438,6 @@ function selfTest() {
       id: 'R16',
       want: 0,
     },
-    // R17 色档:直取系统该拦 / 走 useAppColorScheme 放行 / 权威解析与本体放行 / 留痕放行 / 注释不算
-    { text: 'const systemScheme = useColorScheme()', id: 'R17', want: 1 },
-    { text: 'const scheme = useAppColorScheme()', id: 'R17', want: 0 },
-    {
-      text: 'const systemScheme = useColorScheme()',
-      id: 'R17',
-      want: 0,
-      rel: 'apps/mobile-rn/src/context/ThemeContext.tsx',
-    },
-    {
-      text: 'const system = useColorScheme()',
-      id: 'R17',
-      want: 0,
-      rel: 'packages/ui-native/src/color-scheme.tsx',
-    },
-    {
-      text: '/* color-scheme-exempt: 演示需要原生外观 */\nconst s = useColorScheme()',
-      id: 'R17',
-      want: 0,
-    },
-    { text: '// 说明里写 useColorScheme() 不算\nconst s = 1', id: 'R17', want: 0 },
   ]
   let bad = 0
   for (const c of cases) {

@@ -18,6 +18,7 @@ import * as React from 'react'
 import { BellRing, Clock, Loader2, Pencil, Play, Plus, Trash2, X, Zap } from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
+import { refreshMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
 
@@ -91,6 +92,11 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
   /** 正在改的那条；null = 新建。 */
   const [editing, setEditing] = React.useState<ScheduleItem | null>(null)
   const [runBusyId, setRunBusyId] = React.useState<string | null>(null)
+  /** 撤销要按两下：第一下只挂起确认，四秒内没再点就自动复位。 */
+  const [confirmId, setConfirmId] = React.useState<string | null>(null)
+  const confirmTimer = React.useRef<number | undefined>(undefined)
+  /** 只看提醒 / 只看派活（条数多了才不至于上下翻）。 */
+  const [kindFilter, setKindFilter] = React.useState<'all' | 'remind' | 'dispatch'>('all')
 
   const load = React.useCallback(async () => {
     try {
@@ -119,6 +125,8 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
     setUnavailable(false)
     setComposing(false)
     setEditing(null)
+    setConfirmId(null)
+    setKindFilter('all')
     void load()
   }, [open, load])
 
@@ -133,6 +141,8 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
 
   const cancel = React.useCallback(async (item: ScheduleItem) => {
     setBusyId(item.taskId)
+    setConfirmId(null)
+    window.clearTimeout(confirmTimer.current)
     try {
       const response = await fetch(`/api/master/schedule/${encodeURIComponent(item.taskId)}`, {
         method: 'DELETE',
@@ -152,6 +162,25 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
       setBusyId(null)
     }
   }, [])
+
+  /**
+   * 撤销要点两下（2026-12-11 补）。
+   *
+   * 原来垃圾桶点一下就真删，误触没有回退。这里第一下只把这条挂起成「待确认」，
+   * 四秒内再点才真撤；超时或点了别处都自动复位，不弹系统确认框。
+   */
+  const armCancel = React.useCallback((item: ScheduleItem) => {
+    setConfirmId(item.taskId)
+    window.clearTimeout(confirmTimer.current)
+    confirmTimer.current = window.setTimeout(() => setConfirmId(null), 4000)
+  }, [])
+
+  React.useEffect(
+    () => () => {
+      window.clearTimeout(confirmTimer.current)
+    },
+    [],
+  )
 
   /**
    * 立刻试跑一次（2026-12-11）：到点之前先验证这条到底能不能跑。
@@ -180,8 +209,14 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
           })
           return
         }
-        toast.success(item.kind === 'dispatch' ? '已让它在后台跑，结果会回到总管会话' : '已按这条提醒真发了一次')
+        toast.success(
+          item.kind === 'dispatch'
+            ? '已让它在后台跑，结果会回到总管会话'
+            : '已按这条提醒真发了一次',
+        )
         void load()
+        // 派活会写运行账本：让右栏「最近运行」立刻刷新，不等 30 秒轮询。
+        refreshMasterRunPulse()
       } catch {
         toast.error('试跑没成', { description: '网络断了，稍后再试' })
       } finally {
@@ -190,6 +225,27 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
     },
     [load],
   )
+
+  /**
+   * 排法：下次先响的在前；没有下次的（一次性已过 / 停用）按建得晚的在前。
+   * 条数上限 20，用户最想先看到的是「谁马上要响」。
+   */
+  const ordered = React.useMemo(() => {
+    const rows = [...(items ?? [])]
+    rows.sort((a, b) => {
+      const rawA = a.nextRunAt ? new Date(a.nextRunAt).getTime() : Number.POSITIVE_INFINITY
+      const rawB = b.nextRunAt ? new Date(b.nextRunAt).getTime() : Number.POSITIVE_INFINITY
+      const at = Number.isNaN(rawA) ? Number.POSITIVE_INFINITY : rawA
+      const bt = Number.isNaN(rawB) ? Number.POSITIVE_INFINITY : rawB
+      if (at !== bt) return at - bt
+      return String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))
+    })
+    return rows
+  }, [items])
+
+  const remindCount = ordered.filter((row) => row.kind === 'remind').length
+  const dispatchCount = ordered.length - remindCount
+  const visible = kindFilter === 'all' ? ordered : ordered.filter((row) => row.kind === kindFilter)
 
   if (!open) return null
 
@@ -254,6 +310,34 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
           </div>
         ) : null}
 
+        {ordered.length > 1 ? (
+          <div className="flex shrink-0 items-center gap-1 border-b border-master-line px-3 py-1.5">
+            {(
+              [
+                { key: 'all', label: `全部 ${ordered.length}` },
+                { key: 'remind', label: `提醒 ${remindCount}` },
+                { key: 'dispatch', label: `派活 ${dispatchCount}` },
+              ] as const
+            ).map((chip) => (
+              <TapTarget
+                key={chip.key}
+                type="button"
+                onClick={() => setKindFilter(chip.key)}
+                aria-pressed={kindFilter === chip.key}
+                className={cn(
+                  'rounded-md px-1.5 py-0.5 text-size-badge transition',
+                  kindFilter === chip.key
+                    ? 'bg-master-soft text-master-ink'
+                    : 'text-master-ink-subtle hover:bg-master-soft hover:text-master-ink',
+                )}
+              >
+                {chip.label}
+              </TapTarget>
+            ))}
+            <span className="ml-auto text-size-badge text-master-ink-subtle">先响的在上</span>
+          </div>
+        ) : null}
+
         <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
           {items === null && !unavailable ? (
             <p className="inline-flex items-center gap-2 text-size-label text-master-ink-subtle">
@@ -268,9 +352,13 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
             <p className="text-size-label leading-5 text-master-ink-subtle">
               还没有定时任务。点右上角「新建」一条条填，或在总管对话里说一句——比如「每天九点提醒我看看昨天的失败复盘」，或者「每天早上八点半让内容策划助手整理选题」。
             </p>
+          ) : visible.length === 0 ? (
+            <p className="text-size-label leading-5 text-master-ink-subtle">
+              这个档位下还没有任务，切回「全部」看看。
+            </p>
           ) : (
             <ul className="space-y-2">
-              {(items ?? []).map((item) => (
+              {visible.map((item) => (
                 <li
                   key={item.taskId}
                   className="rounded-lg border border-master-line bg-master-soft-4 px-2.5 py-2"
@@ -320,10 +408,26 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
                     </TapTarget>
                     <TapTarget
                       type="button"
-                      onClick={() => void cancel(item)}
+                      onClick={() => {
+                        if (confirmId === item.taskId) {
+                          void cancel(item)
+                          return
+                        }
+                        armCancel(item)
+                      }}
                       disabled={busyId === item.taskId}
-                      aria-label={`撤销定时任务 ${item.title || item.text || item.taskId}`}
-                      className="flex h-6 w-6 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-red disabled:opacity-40"
+                      aria-pressed={confirmId === item.taskId}
+                      aria-label={
+                        confirmId === item.taskId
+                          ? `再点一次确认撤销 ${item.title || item.text || item.taskId}`
+                          : `撤销定时任务 ${item.title || item.text || item.taskId}`
+                      }
+                      className={cn(
+                        'flex h-6 w-6 items-center justify-center rounded-md transition disabled:opacity-40',
+                        confirmId === item.taskId
+                          ? 'bg-master-red-soft text-master-red'
+                          : 'text-master-ink-subtle hover:bg-master-soft hover:text-master-red',
+                      )}
                     >
                       {busyId === item.taskId ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -344,7 +448,11 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
                     {item.lastRunAt ? (
                       <span className={item.lastStatus === 'error' ? 'text-master-red' : undefined}>
                         · 上次 {timeText(item.lastRunAt)}
-                        {item.lastStatus === 'error' ? ' 没跑成' : item.lastStatus === 'ok' ? ' 跑成了' : ''}
+                        {item.lastStatus === 'error'
+                          ? ' 没跑成'
+                          : item.lastStatus === 'ok'
+                            ? ' 跑成了'
+                            : ''}
                       </span>
                     ) : (
                       <span>· 还没跑过</span>
@@ -353,6 +461,11 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
                   {item.lastStatus === 'error' && item.lastError ? (
                     <p className="mt-0.5 line-clamp-2 text-size-badge leading-4 text-master-red/90">
                       {item.lastError}
+                    </p>
+                  ) : null}
+                  {confirmId === item.taskId ? (
+                    <p className="mt-1 text-size-badge leading-4 text-master-red">
+                      再点一次垃圾桶就撤销这条；四秒内不再点会自动取消。
                     </p>
                   ) : null}
                 </li>

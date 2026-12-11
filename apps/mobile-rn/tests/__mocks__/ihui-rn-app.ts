@@ -310,13 +310,3 @@ export function BookmarkScreen(props: BookmarkScreenProps) {
 // 2026-12-04:OrderScreen 改从 @ihui/rn-app 桶取 CreditsHeatmapCard;替身必须镜像真实导出面。
 export { CreditsHeatmapCard } from '../../../../packages/app/src/features/billing/CreditsHeatmapCard'
 export type { CreditsHeatmapCardProps } from '../../../../packages/app/src/features/billing/CreditsHeatmapCard'
-
-// 2026-12-11:R17 色档单源 —— ThemeContext 从 @ihui/rn-app 取 AppColorSchemeProvider 后,
-// 替身必须镜像真实导出面(本条由 rn-app-mock-export-fidelity 的 F1 自动抓出)。
-// 同上方纪律:re-export 真实实现,不写假实现 —— 假的 Context 会让"端注入的 resolvedTheme 被取到"判不到。
-export {
-  AppColorSchemeContext,
-  AppColorSchemeProvider,
-  useAppColorScheme,
-} from '../../../../packages/ui-native/src/color-scheme'
-export type { AppColorScheme } from '../../../../packages/ui-native/src/color-scheme'

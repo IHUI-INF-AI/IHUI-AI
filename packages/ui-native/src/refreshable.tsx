@@ -24,8 +24,7 @@
  * 需要品牌色的品牌强调页(新闻/发布这类主色页),传 `tone="brand"` —— 仍走同一个出口,
  * 只是把色档换成品牌主色(它天然随主题动,不是第二色源)。除此之外不要再手写裸 RefreshControl。
  */
-import { RefreshControl } from './rn'
-import { useAppColorScheme } from './color-scheme'
+import { RefreshControl, useColorScheme } from './rn'
 import { rnDarkTokens, rnLightTokens } from '@ihui/design-tokens'
 import type { ComponentProps } from 'react'
 
@@ -37,13 +36,8 @@ export type RefreshableProps = Omit<
   tone?: 'default' | 'brand'
 }
 
-export function Refreshable({
-  refreshing,
-  onRefresh,
-  tone = 'default',
-  ...rest
-}: RefreshableProps) {
-  const scheme = useAppColorScheme()
+export function Refreshable({ refreshing, onRefresh, tone = 'default', ...rest }: RefreshableProps) {
+  const scheme = useColorScheme()
   const tk = scheme === 'dark' ? rnDarkTokens : rnLightTokens
   const tint = tone === 'brand' ? tk.brand.DEFAULT : tk.text.secondary
   return (
