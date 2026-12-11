@@ -61,7 +61,11 @@ export function CreditsHeatmapCard({
     [sessionCounts],
   )
 
-  if (dayEntries.length === 0) return null
+  // 无真实消耗就不占位:后端会把「最近 90 天」每天都填成 0 返回,长度非 0 不等于有数据。
+  // 只判 length 会把满屏「0」方块画出来(2026-12-11 真机实测:订单页顶部 9×10 共 90 个 0)。
+  const hasAnyUsage =
+    dayEntries.some(([, count]) => count > 0) || sessionEntries.some(([, count]) => count > 0)
+  if (!hasAnyUsage) return null
 
   const detail = selectedDay ? dayDetailView(selectedDay, dayCounts?.[selectedDay] ?? 0) : null
   const toneStyle = (bucket: HeatmapBucket) => {
