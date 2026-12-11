@@ -1333,6 +1333,7 @@
     "retryShort": "Retry",
     "known": "OK",
     "cannotOpenLink": "Cannot open this link. Check whether the matching app is installed.",
+    "cannotOpenSettings": "Unable to open Settings. Please turn the permission on manually.",
     "shareFailed": "Sharing failed. Please try again."
   },
   "network": {

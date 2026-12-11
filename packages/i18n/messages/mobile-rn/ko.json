@@ -1333,6 +1333,7 @@
     "retryShort": "재시도",
     "known": "확인",
     "cannotOpenLink": "이 링크를 열 수 없습니다. 해당 앱이 설치되어 있는지 확인해 주세요.",
+    "cannotOpenSettings": "설정을 열 수 없습니다. 시스템 설정에서 직접 권한을 켜 주세요.",
     "shareFailed": "공유에 실패했습니다. 잠시 후 다시 시도해 주세요."
   },
   "network": {

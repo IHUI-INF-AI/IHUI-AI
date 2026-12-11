@@ -41,6 +41,7 @@ vi.mock('@ihui/ui-native', () => ({
   // 由 AppConfirmHost 挂载期调用 —— 整包 mock 后必须给符号,否则提示栈一挂就崩。
   openExternal: async () => true,
   setOpenExternalFailureHandler: () => {},
+  setOpenAppSettingsFailureHandler: () => {},
 
   // AppModal:端内 components/common/AppModal.tsx 是 ui-native 的纯 re-export,
   // 整包 mock 后必须在这里补一个能挂载 children 的替身,否则弹层一开就崩

@@ -4,7 +4,7 @@
 
 // 平台特有:依赖 expo-camera 相机与条码扫描 API,不进共享层。
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Linking, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { CameraView, useCameraPermissions } from '@/platform/camera'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -17,7 +17,7 @@ import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Loading, Tappable, openAppSettings } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -34,7 +34,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
  * 权限,用户连「允许」按钮都看不见。现改为:
  *  - 进入即自动申请相机权限(undetermined 态),无需在不可见按钮上点;
  *  - 未授权/被拒分支改用主题感知的 surface 文字色(text.primary/secondary)+ 正确 CTA 配对,
- *    保证任意主题下都清晰可读;被拒态给出"去设置"入口(Linking.openSettings);
+ *    保证任意主题下都清晰可读;被拒态给出"去设置"入口(走 @ihui/ui-native 的 openAppSettings);
  *  - 授权后的相机层文字恒为白色 + 阴影(相机画面是暗的,不能依赖主题色),并加居中扫码框,
  *    让"正在扫码"的语义一眼可辨,而不是一片黑。
  */
@@ -95,7 +95,7 @@ export function ScanLoginScreen() {
   )
 
   const openSettings = useCallback(() => {
-    void Linking.openSettings()
+    void openAppSettings()
   }, [])
 
   if (!permission) {

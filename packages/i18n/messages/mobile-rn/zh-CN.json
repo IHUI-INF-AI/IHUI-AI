@@ -1333,6 +1333,7 @@
     "known": "知道了",
     "free": "免费",
     "cannotOpenLink": "无法打开该链接，请检查是否已安装对应应用",
+    "cannotOpenSettings": "无法打开设置页，请手动到系统设置中开启对应权限",
     "shareFailed": "分享失败，请稍后重试"
   },
   "network": {

@@ -21,14 +21,14 @@
  *   成功以服务端回读为准 —— 列表刷新交给调用侧(EduMyAttendanceScreen 的 focus 腿)。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { CameraView, useCameraPermissions } from '@/platform/camera'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { QrCode, RefreshCw, ScanLine } from 'lucide-react-native'
 import QRCodeSvg from 'react-native-qrcode-svg'
 import { eduAttendanceQrcode, eduAttendanceQrcodeCheckIn, eduClassList } from '@ihui/api-client'
 import { getTokens, BackChevron, GlassPage } from '@ihui/rn-app'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Loading, Tappable, openAppSettings } from '@ihui/ui-native'
 import {
   FONT_WEIGHTS,
   rnRadius,
@@ -82,11 +82,6 @@ const parseAttendancePayload = (raw: string): string | null => {
 
 /** 二维码边长:与 DistributionScreen 的分享码同档(176),不另立尺寸。 */
 const QR_SIZE = 176
-
-/** 被拒后跳系统设置(与 ScanLoginScreen 同一出口,端内不另写一套)。 */
-const openAppSettings = async (): Promise<void> => {
-  await Linking.openSettings()
-}
 
 // =============================================================================
 // 屏一:教师出码
