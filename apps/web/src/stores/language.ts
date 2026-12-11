@@ -57,17 +57,34 @@ export const useLanguageStore = create<LanguageState>()(
   ),
 )
 
-// 冷启动播种:本地没有持久化偏好、但 cookie 里有语言(用户清过 localStorage / 换过 profile,
-// 而 cookie 是 SSR 唯一读得到的真值)时,以 cookie 为准。否则首帧服务端渲染 en、水合后 store
-// 默认 zh-CN 会把语言翻回去,并把 cookie 覆写回 zh-CN ⇒ 偏好静默丢失。
-// persist 用同步 localStorage,create 时已完成 rehydrate,此处 setState 不会被覆盖。
-if (typeof window !== 'undefined' && window.localStorage.getItem('ihui-language') === null) {
-  const seeded = readLocaleCookie()
-  // 播种走原生 setState 而非 setLocale:这不是用户改主意,是一次静默纠偏,
-  // 不该把 cookie 里捡回来的旧值当成新偏好推给服务端(会把用户在别处选的语言顶掉)。
-  if (isSupportedLocale(seeded)) {
-    useLanguageStore.setState({ locale: seeded })
-    writeLocaleCookie(seeded)
+// 冷启动恢复与播种（2026-12-11 修复刷新回退中文）:
+// zustand persist 的 rehydrate 是异步 Promise,首帧 store 恒为默认 zh-CN;而 I18nProvider
+// 挂载即 setInitialized(true) 触发 persist 写盘 —— 若 rehydrate 尚未完成,会把还没恢复的
+// zh-CN 覆写回 localStorage ⇒ 用户切英文后刷新页面语言回退中文(第 37 轮实测复现:
+// 同一 context 连续访问 7 页,lang 在 en/zh-CN 之间随机漂移)。
+// 修法:模块加载时就地**同步**读取 localStorage/cookie 恢复 locale,抢在任何写盘之前。
+if (typeof window !== 'undefined') {
+  let persistedLocale: unknown = null
+  try {
+    const raw = window.localStorage.getItem('ihui-language')
+    if (raw) persistedLocale = (JSON.parse(raw) as { state?: { locale?: unknown } }).state?.locale ?? null
+  } catch {
+    persistedLocale = null
+  }
+  if (isSupportedLocale(persistedLocale)) {
+    // 同步恢复持久化偏好（随后 rehydrate 完成会以同一值写回，无差异）
+    if (useLanguageStore.getState().locale !== persistedLocale) {
+      useLanguageStore.setState({ locale: persistedLocale })
+    }
+  } else {
+    // 本地无持久化偏好、但 cookie 里有语言(用户清过 localStorage / 换过 profile,
+    // 而 cookie 是 SSR 唯一读得到的真值)时,以 cookie 为准。播种走原生 setState 而非 setLocale:
+    // 这不是用户改主意,是一次静默纠偏,不该把 cookie 里捡回来的旧值当成新偏好推给服务端。
+    const seeded = readLocaleCookie()
+    if (isSupportedLocale(seeded)) {
+      useLanguageStore.setState({ locale: seeded })
+      writeLocaleCookie(seeded)
+    }
   }
 }
 

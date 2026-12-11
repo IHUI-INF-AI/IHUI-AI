@@ -7,6 +7,7 @@ import { create } from 'zustand'
 import { toUserFriendlyMessage } from '@ihui/shared'
 
 import { boundedAppend } from '@/lib/bounded-append'
+import { useLanguageStore } from '@/stores/language'
 
 /**
  * 全局错误通知 store(2026-08-01 立)。
@@ -55,7 +56,8 @@ export const useErrorBannerStore = create<ErrorBannerState>((set) => ({
 
   pushError: (error) => {
     const id = genId()
-    const message = toUserFriendlyMessage(error)
+    // 2026-12-11:按当前语言偏好走中/英文出口(非 React 场景用 getState 现读)
+    const message = toUserFriendlyMessage(error, useLanguageStore.getState().locale)
     set((s) => {
       // G-641:溢出丢最旧但丢弃条数必须入账,消费面(GlobalErrorBanner)据 dropped
       // 渲染 "…(dropped N)" 计数行,不许残缺被读成完整。

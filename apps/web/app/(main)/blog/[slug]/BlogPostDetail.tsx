@@ -44,7 +44,7 @@ export function BlogPostDetail({
 
       <header className="space-y-4 pb-8">
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <Badge variant="outline" className="font-normal">
+          <Badge variant="outline" className="whitespace-nowrap font-normal">
             {post.category}
           </Badge>
           <span className="inline-flex items-center gap-1">

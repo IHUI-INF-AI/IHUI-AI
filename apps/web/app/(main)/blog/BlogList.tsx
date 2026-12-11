@@ -55,7 +55,7 @@ export function BlogList({
             {t('categoryLabel')}:
           </span>
           {categories.map((cat) => (
-            <Badge key={cat} variant="secondary" className="font-normal">
+            <Badge key={cat} variant="secondary" className="whitespace-nowrap font-normal">
               {cat}
             </Badge>
           ))}
@@ -82,7 +82,7 @@ export function BlogList({
                 >
                   <CardContent className="min-[640px]:p-3 flex h-full flex-col gap-3 p-3">
                     <div className="flex items-center gap-2 text-label text-muted-foreground">
-                      <Badge variant="outline" className="font-normal">
+                      <Badge variant="outline" className="whitespace-nowrap font-normal">
                         {post.category}
                       </Badge>
                       <span aria-hidden>·</span>
