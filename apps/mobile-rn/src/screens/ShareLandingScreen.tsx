@@ -12,7 +12,6 @@
  */
 
 import { useEffect, useCallback, useState } from 'react'
-import { Share } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
@@ -26,6 +25,7 @@ import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
+import { shareContent } from '@ihui/ui-native/share'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type ShareLandingRoute = RouteProp<RootStackParamList, 'ShareLanding'>
 
@@ -79,7 +79,7 @@ export function ShareLandingScreen() {
   }, [load])
 
   const onShareFriend = useCallback(() => {
-    void Share.share({
+    void shareContent({
       title: content?.question || content?.modelName || t('share.creation.title'),
       message: `${content?.question || ''}\nhttps://aizhs.top/h5/share/${code}`.trim(),
     }).catch(() => undefined)

@@ -37,18 +37,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useAudioPlayer } from '@/platform/audio'
 import * as DocumentPicker from '@/platform/document-picker'
 import { File, Paths } from '@/platform/fs'
-import {
-  Keyboard,
-  Platform,
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  useWindowDimensions,
-} from 'react-native'
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import type { FlatList } from 'react-native'
 import Clipboard from '@react-native-clipboard/clipboard'
@@ -316,7 +305,7 @@ import {
   RN_FONT_FAMILIES,
 } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
-import { AppImage, KeyboardAware, Loading, log, Tappable, openExternal } from '@ihui/ui-native'
+import { AppImage, KeyboardAware, Loading, log, Tappable, openExternal, shareContent } from '@ihui/ui-native'
 import { useHostPorts } from '../host/use-host-ports'
 
 // ── 类型定义(强类型,禁用 any) ──
@@ -2608,27 +2597,29 @@ export function ChatScreen() {
     }
   }, [])
 
-  /** 导出对话(对齐 Uniapp handleExport,调 Share.share 分享对话文本) */
+  /** 导出对话(对齐 Uniapp handleExport,调 shareContent 分享对话文本) */
   const handleExportMessages = async (): Promise<void> => {
     setFunctionPanelVisible(false)
     try {
-      await Share.share({
+      const outcome = await shareContent({
         message: prepareOutbound(formatMessagesText(), { maskPhone: true }).text,
       })
-      void maybeTriggerFirstShareReward()
+      // 只有真的分享出去才计首次分享奖励;用户取消不算
+      if (outcome === 'shared') void maybeTriggerFirstShareReward()
     } catch {
       // 用户取消分享,静默处理
     }
   }
 
-  /** 分享对话(对齐 Uniapp handleShareChat,与导出共用 Share.share,语义独立) */
+  /** 分享对话(对齐 Uniapp handleShareChat,与导出共用 shareContent,语义独立) */
   const handleShareChat = async (): Promise<void> => {
     setFunctionPanelVisible(false)
     try {
-      await Share.share({
+      const outcome = await shareContent({
         message: prepareOutbound(formatMessagesText(), { maskPhone: true }).text,
       })
-      void maybeTriggerFirstShareReward()
+      // 只有真的分享出去才计首次分享奖励;用户取消不算
+      if (outcome === 'shared') void maybeTriggerFirstShareReward()
     } catch {
       // 用户取消分享,静默处理
     }
@@ -2638,8 +2629,8 @@ export function ChatScreen() {
    * function-handle 面板 6 项列表(对齐 Uniapp function-handle 子组件)。
    * 1. 切换模型 → 复用 ModelList 弹窗(setModelListVisible)
    * 2. 清空对话 → 确认弹层二次确认
-   * 3. 导出对话 → Share.share 分享对话文本
-   * 4. 分享对话 → Share.share(语义独立,UI 入口分离)
+   * 3. 导出对话 → shareContent 分享对话文本
+   * 4. 分享对话 → shareContent(语义独立,UI 入口分离)
    * 5. 转语音 → 真实 TTS(fetchTextToSpeechAudio + expo-audio 播放,openTtsPanel)
    * 6. 收藏 → batchOperateConversations('favorite'/'unfavorite', [conversationId])
    */
@@ -2860,7 +2851,7 @@ export function ChatScreen() {
         {
           text: t('chatAlert.longPress.shareBtn'),
           onPress: () => {
-            void Share.share(shareText).catch(() => undefined)
+            void shareContent(shareText).catch(() => undefined)
           },
         },
         {
@@ -3267,11 +3258,9 @@ export function ChatScreen() {
     rootNav?.navigate('Main', { screen: 'ProfileMain' })
   }
   const handleShareClick = async (): Promise<void> => {
-    try {
-      await Share.share({ message: t('chat.inviteShareBody') })
-    } catch {
-      // 用户取消分享,静默处理
-    }
+    await shareContent({ message: t('chat.inviteShareBody') }, () =>
+      showToast('error', t('common.shareFailed')),
+    )
   }
 
   // ── Material 卡片操作(对齐 Uniapp handleMaterialItemClick / removeMaterialCard) ──
@@ -3706,7 +3695,9 @@ export function ChatScreen() {
         const message = res.data.webLink
           ? `电脑打开：${res.data.webLink}\n手机打开：${res.data.deepLink}`
           : res.data.deepLink
-        await Share.share({ message, title: t('drawer.handoffToDevice') })
+        await shareContent({ message, title: t('drawer.handoffToDevice') }, () =>
+          showToast('error', t('drawer.handoffFailed')),
+        )
       } catch {
         showToast('error', t('drawer.handoffFailed'))
       }

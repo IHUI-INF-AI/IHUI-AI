@@ -5,7 +5,7 @@
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { FlatList, Image, ScrollView, Share, StyleSheet, Text, TouchableWithoutFeedback, View, useWindowDimensions, type ImageSourcePropType } from 'react-native'
+import { FlatList, Image, ScrollView, StyleSheet, Text, TouchableWithoutFeedback, View, useWindowDimensions, type ImageSourcePropType } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -141,7 +141,7 @@ import {
 } from './profileContentTypes'
 import { rpx } from '../utils/rpx'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable, shareContent } from '@ihui/ui-native'
 
 type ProfileStackNav = NativeStackNavigationProp<MainStackParamList, 'ProfileMain'>
 type RootNav = NativeStackNavigationProp<RootStackParamList>
@@ -2038,7 +2038,11 @@ function ImageSharePopup({ visible, imageUrl, onClose }: ImageSharePopupProps): 
       return
     }
     try {
-      await Share.share({ message: imageUrl, url: imageUrl, title: t('profile.shareImage') })
+      // 说明:android 的系统分享只认 message(会把 imageUrl 当文本发出去),
+      // 要"发图片本体"必须先把图落成本地文件再传 url —— 那是产品决定,此处不改语义。
+      await shareContent({ message: imageUrl, url: imageUrl, title: t('profile.shareImage') }, () =>
+        showToast('warning', t('profile.shareFailRetry')),
+      )
     } catch {
       showToast('warning', t('profile.shareFailRetry'))
     }

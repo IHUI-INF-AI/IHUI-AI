@@ -32,6 +32,7 @@
  *   R16 RN 原生 <Switch>       → 走 @ihui/ui-native 的 Switch(自绘,几何取 switch-spec)
  *   R17 useColorScheme() 直取  → 走 @ihui/ui-native 的 useAppColorScheme()(尊重用户主题偏好)
  *   R18 Linking.openURL 直取   → 走 @ihui/ui-native 的 openExternal()(返回 boolean,失败有兜底)
+ *   R19 Share.share 直取       → 走 @ihui/ui-native 的 shareContent()(返 shared/dismissed/failed,安卓只认 message)
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -299,6 +300,17 @@ const RULES = [
     count: countDirectOpenUrl,
     fix: '外链一律走 @ihui/ui-native 的 openExternal(url, onFail)(返回 boolean、从不抛,失败提示文案由调用方按语境选 i18n key)',
   },
+  // R19:系统分享(2026-12-11 立)。`Share.share` 被直接调了 23 处,结果处理三种写法:
+  // 3 处判 SharedAction(正确形态,但只有 3 处);12 处 `catch{/*ignore*/}` 把"真失败"和
+  // "用户取消"一起吞掉(面板没起来时屏上什么都不说);9 处连 Promise 都不接。
+  // 另一条硬事实:**Android 的系统分享忽略 url,只认 message** ——
+  // 本仓两处屏各自在自己注释里记过这句话,却没沉淀到公共出口。
+  {
+    id: 'R19',
+    label: 'Share.share 直取(系统分享无统一结果语义)',
+    count: countDirectShare,
+    fix: "分享一律走 @ihui/ui-native 的 shareContent({title?,message?,url?}, onFail?)(返回 'shared'|'dismissed'|'failed'、从不抛;Android 只认 message)",
+  },
 ]
 
 /**
@@ -344,6 +356,55 @@ function countDirectOpenUrl(text, rel) {
   }
   let n = 0
   const re = /\bLinking\s*\.\s*openURL\s*\(/g
+  let m
+  while ((m = re.exec(mask))) {
+    if (exempted(m.index)) continue
+    n += 1
+  }
+  return n
+}
+
+/**
+ * R19 专用计数:`Share.share()` 直取 —— 系统分享的重复出口。
+ *
+ * 唯一出口 = packages/ui-native/src/share.ts 的 shareContent(content, onFail)。
+ * 只认 `Share.share(`:`Share.sharedAction` / `dismissedAction` 是结果常量,
+ * 出口本体内部就该用,不在射程。
+ */
+function countDirectShare(text, rel) {
+  if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
+  const ALLOW_FILES = [
+    /\/ui-native\/src\/share\.ts$/, // 出口本体
+  ]
+  if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  const rawLines = text.split('\n')
+  const lineStarts = [0]
+  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
+  const lineOf = (idx) => {
+    let lo = 0
+    let hi = lineStarts.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1
+      if (lineStarts[mid] <= idx) lo = mid
+      else hi = mid - 1
+    }
+    return lo
+  }
+  const used = new Set()
+  /** 该行往上 8 行内写 `share-exempt: 原因` 即放行(如必须自己判 SharedAction 的场景);一条只认领一处 */
+  const exempted = (idx) => {
+    const ln = lineOf(idx)
+    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
+      if (/share-exempt:/.test(rawLines[j]) && !used.has(j)) {
+        used.add(j)
+        return true
+      }
+    }
+    return false
+  }
+  let n = 0
+  const re = /\bShare\s*\.\s*share\s*\(/g
   let m
   while ((m = re.exec(mask))) {
     if (exempted(m.index)) continue
@@ -1605,6 +1666,30 @@ function selfTest() {
       want: 0,
     },
     { text: '// 注释里写 Linking.openURL(u) 不算', id: 'R18', want: 0 },
+    // R19 分享:裸调该拦 / 走 shareContent 放行 / 结果常量不算 / 出口本体与测试放行 / 留痕放行
+    { text: "void Share.share({ message })", id: 'R19', want: 1 },
+    { text: 'await Share . share({ message })', id: 'R19', want: 1 },
+    { text: 'const o = await shareContent({ message })', id: 'R19', want: 0 },
+    { text: 'if (result.action === Share.sharedAction) {}', id: 'R19', want: 0 },
+    { text: 'return action === Share.dismissedAction', id: 'R19', want: 0 },
+    {
+      text: 'const r = await Share.share(payload)',
+      id: 'R19',
+      want: 0,
+      rel: 'packages/ui-native/src/share.ts',
+    },
+    {
+      text: 'await Share.share({ message })',
+      id: 'R19',
+      want: 0,
+      rel: 'apps/mobile-rn/tests/share.test.ts',
+    },
+    {
+      text: '/* share-exempt: 需自己判目标应用是否在列表里 */\nvoid Share.share({ message })',
+      id: 'R19',
+      want: 0,
+    },
+    { text: '// 注释里写 Share.share(x) 不算', id: 'R19', want: 0 },
   ]
   let bad = 0
   for (const c of cases) {

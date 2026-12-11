@@ -74,6 +74,7 @@ export {
   setOpenExternalFailureHandler,
   type OpenExternalFailureHandler,
 } from './open-external'
+export { shareContent, type ShareContent, type ShareOutcome } from './share'
 export { Tooltip, type TooltipProps } from './tooltip'
 export { Sheet, type SheetProps } from './sheet'
 export {

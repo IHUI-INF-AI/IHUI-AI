@@ -13,7 +13,6 @@
  * - 导航 goBack;主题色 / i18n 注入
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Share } from 'react-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -30,6 +29,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
+import { shareContent } from '@ihui/ui-native/share'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /**
@@ -94,7 +94,7 @@ export function SelfMediaScreen() {
   }
 
   const onShare = () => {
-    if (result?.output) void Share.share({ message: result.output })
+    if (result?.output) void shareContent({ message: result.output })
   }
 
   return (

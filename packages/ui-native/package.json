@@ -36,6 +36,11 @@
       "types": "./src/open-external.ts",
       "import": "./src/open-external.ts",
       "default": "./src/open-external.ts"
+    },
+    "./share": {
+      "types": "./src/share.ts",
+      "import": "./src/share.ts",
+      "default": "./src/share.ts"
     }
   },
   "scripts": {

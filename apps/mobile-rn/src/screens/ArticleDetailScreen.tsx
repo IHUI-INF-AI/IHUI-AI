@@ -16,7 +16,7 @@ import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { FlatList, Share, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -36,7 +36,7 @@ import { rpx } from '../utils/rpx'
 import { Heart, MessageCircle, Share2 } from 'lucide-react-native'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Loading, Tappable, shareContent } from '@ihui/ui-native'
 
 type Route = RouteProp<RootStackParamList, 'ArticleDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -163,7 +163,7 @@ export function ArticleDetailScreen() {
   /** 分享(对齐 handleShare:uni.share → RN Share API) */
   const handleShare = useCallback((): void => {
     if (!article) return
-    void Share.share({
+    void shareContent({
       title: article.title,
       message: `${article.title}\n${article.content.slice(0, 100)}${article.content.length > 100 ? '…' : ''}`,
     })

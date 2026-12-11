@@ -1332,7 +1332,8 @@
     "retryShort": "重试",
     "known": "知道了",
     "free": "免费",
-    "cannotOpenLink": "无法打开该链接，请检查是否已安装对应应用"
+    "cannotOpenLink": "无法打开该链接，请检查是否已安装对应应用",
+    "shareFailed": "分享失败，请稍后重试"
   },
   "network": {
     "offline": "网络已断开,部分功能不可用",

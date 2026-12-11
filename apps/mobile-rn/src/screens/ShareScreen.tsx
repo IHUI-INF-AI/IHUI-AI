@@ -27,9 +27,7 @@ import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnControlHeight } from '@i
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
- 
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   View,
@@ -65,7 +63,7 @@ import { rpx } from '../utils/rpx'
 import { FREE_RESOURCE_URL } from '../constants/links'
 import { NavChrome } from '../components/NavChrome'
 import { buildSharePayload } from './share-payload'
-import { AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { AppImage, Loading, Tappable, shareContent } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -229,11 +227,13 @@ export function ShareScreen() {
     })
     setSharing(true)
     try {
-      const result = await Share.share({ title: t('share.title'), ...payload })
-      if (result.action === Share.sharedAction) {
+      const outcome = await shareContent({ title: t('share.title'), ...payload })
+      if (outcome === 'shared') {
         setFloatBox({ visible: true, type: 'success', message: t('share.okSent') })
-      } else {
+      } else if (outcome === 'dismissed') {
         setFloatBox({ visible: true, type: 'info', message: t('share.cancelled') })
+      } else {
+        setFloatBox({ visible: true, type: 'error', message: t('share.fail') })
       }
     } catch (err) {
       setFloatBox({

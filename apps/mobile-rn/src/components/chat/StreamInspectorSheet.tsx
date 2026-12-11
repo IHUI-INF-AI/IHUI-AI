@@ -14,7 +14,7 @@
  * 关闭面板即停采集,避免后台静默累积对话原文。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { FlatList, Share, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { AppModal } from '../common/AppModal'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -28,7 +28,7 @@ import {
   type RawStreamFrame,
 } from '@ihui/api-client'
 import { Copy, Download, Play, Square, Trash2, X } from 'lucide-react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, shareContent } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { CategoryMenu, EmptyState } from '@ihui/rn-app'
@@ -128,9 +128,11 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
       onToast?.(t('chat.streamInspectorExportEmpty'), 'info')
       return
     }
-    void Share.share({ message: text, title: 'ihui-sse-frames.jsonl' })
-      .then(() => onToast?.(t('chat.streamInspectorExported'), 'success'))
-      .catch(() => onToast?.(t('chat.streamInspectorExportFailed'), 'error'))
+    void shareContent({ message: text, title: 'ihui-sse-frames.jsonl' }, () =>
+      onToast?.(t('chat.streamInspectorExportFailed'), 'error'),
+    ).then((outcome) => {
+      if (outcome === 'shared') onToast?.(t('chat.streamInspectorExported'), 'success')
+    })
   }
 
   return (
