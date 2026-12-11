@@ -6,6 +6,7 @@
 
 import { Loader2, Bell } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
 import { TruncatedText } from '@/components/common'
 import { th, maskUserId, STATUS_BADGE } from './helpers'
 import type { NotificationLog } from './types'
@@ -13,11 +14,20 @@ import type { NotificationLog } from './types'
 interface Props {
   list: NotificationLog[]
   isLoading: boolean
+  isError?: boolean
+  onRetry?: () => void
   onDetail: (item: NotificationLog) => void
 }
 
-export function NotificationLogTable({ list, isLoading, onDetail }: Props) {
+export function NotificationLogTable({
+  list,
+  isLoading,
+  isError = false,
+  onRetry,
+  onDetail,
+}: Props) {
   const t = useTranslations('admin.notificationLogs')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const dtf = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
@@ -62,6 +72,17 @@ export function NotificationLogTable({ list, isLoading, onDetail }: Props) {
               <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">
                 <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                 {t('loading')}
+              </td>
+            </tr>
+          ) : isError ? (
+            <tr>
+              <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">
+                <span>{tc('loadFailed')}</span>
+                {onRetry ? (
+                  <Button variant="outline" size="sm" className="ml-3" onClick={onRetry}>
+                    {tc('retry')}
+                  </Button>
+                ) : null}
               </td>
             </tr>
           ) : list.length === 0 ? (
