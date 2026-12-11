@@ -805,7 +805,7 @@ export function SidebarUserRow({
         // ② 外框固定 w-full+px-2.5,60px 条里是 44px 宽,图标靠左、右侧空一截,
         //    与已登录态 userTrigger(collapsed ? w-9 居中)不是一套几何。
         // 现在:span 打 data-sidebar-collapsed-hide 供 CSS 兜底;折叠态与头像行同档 36×36 居中。
-        'flex h-9 items-center rounded-md text-body font-medium transition-colors bg-foreground text-background hover:bg-foreground/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+        'flex h-9 items-center rounded-md text-body font-medium transition-colors bg-foreground text-background hover:bg-foreground/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
         collapsed ? 'mx-auto w-9 justify-center px-0' : 'w-full gap-2.5 px-2.5',
       )}
     >
@@ -827,7 +827,7 @@ export function SidebarUserRow({
         'font-[weight:inherit] group/row flex h-9 items-center rounded-md text-body transition-colors hover:bg-sidebar-item-hover-bg',
         collapsed ? 'mx-auto w-9 justify-center px-0' : 'w-full gap-2.5 px-2.5',
         // 按钮态样式:outline-none + focus-visible ring 保留键盘可访问性
-        'outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+        'outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
       )}
     >
       {/* 内层 28×28 命中区,内含 24×24 Avatar(xs),保留 2px 留白 */}

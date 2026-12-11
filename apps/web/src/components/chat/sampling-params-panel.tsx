@@ -311,7 +311,7 @@ export function SamplingParamsPanel({
               rows={4}
               className={cn(
                 'w-full resize-y rounded-md border border-input bg-transparent px-2.5 py-2 text-label leading-relaxed',
-                'placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                'placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
               )}
             />
             <p className="text-size-caption leading-snug text-muted-foreground">

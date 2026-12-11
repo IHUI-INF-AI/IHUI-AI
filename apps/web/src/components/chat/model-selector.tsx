@@ -1336,7 +1336,7 @@ export function ModelSelector({
           // 工具栏按钮同一视觉语言;hover 才出底色。
           className={cn(
             'inline-flex h-8 min-w-0 items-center gap-1 rounded-md px-2 text-body font-medium transition-colors',
-            'hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-60',
+            'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-60',
           )}
         >
           <BrandIconDeferred

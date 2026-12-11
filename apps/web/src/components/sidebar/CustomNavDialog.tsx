@@ -177,7 +177,7 @@ export function CustomNavDialog({
         onClick={() => (added ? onRemove(c.href) : onAdd(c.href))}
         className={cn(
           'flex h-9 w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 text-body font-medium leading-none transition-colors',
-          'hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+          'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
           indented && 'pl-7',
           added ? 'text-foreground' : 'text-foreground/70',
         )}

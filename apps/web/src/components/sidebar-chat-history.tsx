@@ -1053,7 +1053,7 @@ export function SidebarChatHistory({
                 'absolute right-0.5 top-1.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-all',
                 'text-muted-foreground opacity-0 group-hover:opacity-100 touch-reveal',
                 'hover:bg-accent hover:text-accent-foreground',
-                'focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+                'focus-visible:opacity-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
                 'data-[state=open]:opacity-100 data-[state=open]:bg-accent',
               )}
             >

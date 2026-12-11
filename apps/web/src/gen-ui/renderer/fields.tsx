@@ -40,7 +40,7 @@ function TextAreaControl({ field, value, disabled, onChange }: ControlProps) {
       id={`gen-ui-${field.key}`}
       className={cn(
         'font-[weight:inherit] min-h-24 w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm',
-        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+        'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
         'disabled:cursor-not-allowed disabled:opacity-50',
         field.mono && 'font-[weight:inherit] font-mono text-label',
       )}
