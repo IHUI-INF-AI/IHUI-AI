@@ -87,7 +87,6 @@ const PAGES: Array<{
   { path: '/subagents', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/hooks', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/registry', changeFrequency: 'weekly', priority: 0.5 },
-  { path: '/developers', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/spec', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/context', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/memory', changeFrequency: 'weekly', priority: 0.5 },
@@ -214,7 +213,10 @@ const PAGES: Array<{
   { path: '/context-compaction', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/computer-use', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/agent-plan', changeFrequency: 'weekly', priority: 0.6 },
-  { path: '/agent-step-recorder', changeFrequency: 'weekly', priority: 0.5 },
+  // 2026-12-11 第 41 轮移除 /agent-step-recorder：本批 8 个「深度能力页」里它是唯一需要登录的
+  // （未登录 307 → /sso/login，公网与本地 8801 双面实测），sitemap 收录它只会把爬虫送到登录页。
+  // 同批 7 条（deep-research / cost-dashboard / memory-manager / context-compaction / computer-use
+  // / agent-plan / cloud-run）未登录均 200，保留。
   // /cloud-agent 与 /cloud-run 是同一份 CloudRunsView;/cloud-agent 已永久跳转,只收录规范页。
   { path: '/cloud-run', changeFrequency: 'weekly', priority: 0.6 },
 ]
@@ -254,6 +256,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
   })
 
-  return zhRoutes
+  // 2026-12-11 第 41 轮兜底去重：/developers 原在「资源/工具」(0.6) 与「帮助/支持」(0.8)
+  // 两组各登记一次，线上 sitemap.xml 里同 URL 出现两条（重复条目对爬虫是噪音）。
+  // 源头那条已删，这里再按 url 兜一层，重复只保留首次出现的一条。
+  const seen = new Set<string>()
+  return zhRoutes.filter((route) => {
+    if (seen.has(route.url)) return false
+    seen.add(route.url)
+    return true
+  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
