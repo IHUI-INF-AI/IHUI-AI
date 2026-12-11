@@ -132,4 +132,79 @@ describe('POST /api/master/schedule', () => {
     await app.close()
   })
 })
+
+describe('PATCH /api/master/schedule/:taskId', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('只发改动的字段；dispatchTo 的空串是「改回纯提醒」，必须保留', async () => {
+    const calls: FetchCall[] = []
+    stubFetch(
+      calls,
+      new Response(JSON.stringify({ code: 0, data: { taskId: 'task 1' } }), { status: 200 }),
+    )
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'PATCH',
+      url: '/api/master/schedule/task-1',
+      headers: { cookie: 'auth_token=abc' },
+      payload: { text: '  ', dispatchTo: '   ', title: '', everyMinutes: 30, userId: 'nope' },
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(calls).toHaveLength(1)
+    expect(calls[0].url.endsWith('/api/v1/ai/master/schedule/task-1')).toBe(true)
+    expect(calls[0].init.method).toBe('PATCH')
+    const sent = JSON.parse(String(calls[0].init.body)) as Record<string, unknown>
+    expect(sent).toEqual({ dispatchTo: '', everyMinutes: 30 })
+    await app.close()
+  })
+
+  it('一个要改的字段都没有时就地 400，不打上游', async () => {
+    const calls: FetchCall[] = []
+    stubFetch(calls, new Response('{}', { status: 200 }))
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'PATCH',
+      url: '/api/master/schedule/task-1',
+      headers: { cookie: 'auth_token=abc' },
+      payload: { text: '   ', title: null },
+    })
+
+    expect(res.statusCode).toBe(400)
+    expect(JSON.parse(res.body).message).toContain('没有要改的字段')
+    expect(calls).toHaveLength(0)
+    await app.close()
+  })
+})
+
+describe('POST /api/master/schedule/:taskId/run', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('转发到 /run，并把执行结果原样回传', async () => {
+    const calls: FetchCall[] = []
+    stubFetch(
+      calls,
+      new Response(
+        JSON.stringify({ code: 0, data: { taskId: 'task-1', ranAt: '2026-12-11T05:00:00Z' } }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    )
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/master/schedule/task-1/run',
+      headers: { cookie: 'auth_token=abc' },
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(JSON.parse(res.body).data.ranAt).toBe('2026-12-11T05:00:00Z')
+    expect(calls[0].url.endsWith('/api/v1/ai/master/schedule/task-1/run')).toBe(true)
+    expect(calls[0].init.method).toBe('POST')
+    await app.close()
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

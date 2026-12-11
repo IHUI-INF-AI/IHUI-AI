@@ -37,6 +37,70 @@ const KINDS: Array<{ key: TriggerKind; label: string; icon: typeof Sunrise }> = 
 const FIELD_CLASS =
   'w-full rounded-md border border-master-line bg-master-surface px-2 py-1.5 text-size-label text-master-ink placeholder:text-master-ink-faint focus:border-master-gold focus:outline-none'
 
+/** 编辑入口传进来的那一条（结构对得上列表项即可，不反向 import 弹窗）。 */
+export interface ScheduleDraft {
+  taskId: string
+  kind: 'remind' | 'dispatch'
+  mode?: string | null
+  target: string | null
+  text: string
+  triggerType: string
+  triggerConfig: Record<string, unknown>
+}
+
+/** ISO 时刻 → `datetime-local` 认的本地 `YYYY-MM-DDTHH:mm`。 */
+function toLocalInput(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(
+    date.getMinutes(),
+  )}`
+}
+
+/** 把一条现有任务还原成表单初值（改一条时要看得见原来是什么）。 */
+function draftOf(initial: ScheduleDraft) {
+  const config = initial.triggerConfig ?? {}
+  const firstOf = (...keys: string[]) => {
+    for (const key of keys) {
+      const value = config[key]
+      if (value !== undefined && value !== null && String(value).trim() !== '') return String(value)
+    }
+    return ''
+  }
+  const triggerType = String(initial.triggerType ?? '')
+  let kind: TriggerKind = 'daily'
+  let dailyAt = '09:00'
+  let minutes = '60'
+  let at = ''
+  if (triggerType === 'interval') {
+    kind = 'interval'
+    minutes = firstOf('minutes', 'everyMinutes', 'interval', 'seconds') || '60'
+  } else if (triggerType === 'date') {
+    kind = 'once'
+    const iso = firstOf('at', 'runAt', 'run_at', 'when', 'iso', 'scheduledAt')
+    at = iso ? toLocalInput(iso) : ''
+  } else {
+    const hour = Number(firstOf('hour') || 9)
+    const minute = Number(firstOf('minute') || 0)
+    if (Number.isFinite(hour) && Number.isFinite(minute)) {
+      dailyAt = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+    }
+  }
+  // 工作流（pipeline/parallel/team…）的 target 是「流水线 N 步」这类描述，不是智能体名，
+  // 回填进智能体框会指错人；这种条目的编辑只放时间与文案，派活编排原样保留。
+  const isWorkflow = Boolean(initial.kind === 'dispatch' && initial.mode)
+  return {
+    text: initial.text ?? '',
+    kind,
+    dailyAt,
+    minutes,
+    at,
+    agent: !isWorkflow && initial.kind === 'dispatch' ? (initial.target ?? '') : '',
+    isWorkflow,
+  }
+}
+
 /** 把上游 detail.code 翻成能让用户动手的下一步。 */
 function errorHint(status: number, body: { code?: number; message?: string; detail?: unknown }): string {
   const detail = (body.detail ?? {}) as { code?: string; message?: string }
@@ -55,16 +119,21 @@ function errorHint(status: number, body: { code?: number; message?: string; deta
 export function MasterScheduleComposer({
   onCreated,
   onCancel,
+  initial,
 }: {
   onCreated: () => void
   onCancel: () => void
+  /** 传了就是「改这一条」，不传是「新建一条」。 */
+  initial?: ScheduleDraft | null
 }) {
-  const [text, setText] = React.useState('')
-  const [kind, setKind] = React.useState<TriggerKind>('daily')
-  const [dailyAt, setDailyAt] = React.useState('09:00')
-  const [minutes, setMinutes] = React.useState('60')
-  const [at, setAt] = React.useState('')
-  const [agent, setAgent] = React.useState('')
+  const seed = React.useMemo(() => (initial ? draftOf(initial) : null), [initial])
+  const isEdit = Boolean(initial)
+  const [text, setText] = React.useState(seed?.text ?? '')
+  const [kind, setKind] = React.useState<TriggerKind>(seed?.kind ?? 'daily')
+  const [dailyAt, setDailyAt] = React.useState(seed?.dailyAt ?? '09:00')
+  const [minutes, setMinutes] = React.useState(seed?.minutes ?? '60')
+  const [at, setAt] = React.useState(seed?.at ?? '')
+  const [agent, setAgent] = React.useState(seed?.agent ?? '')
   const [task, setTask] = React.useState('')
   const [busy, setBusy] = React.useState(false)
   /**
@@ -95,11 +164,13 @@ export function MasterScheduleComposer({
   }, [])
 
   const submit = React.useCallback(async () => {
-    if (!text.trim()) {
+    // 编辑时允许只改时间（文案留空就是「别动原来那句」）；新建必须有内容。
+    if (!text.trim() && !isEdit) {
       toast.error('先写一句要提醒什么')
       return
     }
-    const payload: Record<string, unknown> = { text: text.trim() }
+    const payload: Record<string, unknown> = {}
+    if (text.trim()) payload.text = text.trim()
     if (kind === 'daily') {
       if (!/^\d{1,2}:\d{2}$/.test(dailyAt)) {
         toast.error('时间填成 HH:mm，比如 09:00')
@@ -126,38 +197,57 @@ export function MasterScheduleComposer({
       payload.at = parsed.toISOString()
     }
     const targetAgent = agent.trim()
-    if (targetAgent) {
+    if (seed?.isWorkflow) {
+      // 工作流条目的编排留在原处：这一层不动 dispatchTo / task / mode。
+    } else if (targetAgent) {
       payload.dispatchTo = targetAgent
-      payload.task = task.trim() || text.trim()
+      payload.task = task.trim() || text.trim() || seed?.text || ''
+    } else if (isEdit && initial?.kind === 'dispatch') {
+      // 原本是派活，智能体名被清空 = 明确改回「只提醒我」。
+      payload.dispatchTo = ''
     }
     setBusy(true)
     try {
-      const response = await fetch('/api/master/schedule', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'content-type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-        body: JSON.stringify(payload),
-      })
+      const response = await fetch(
+        isEdit && initial
+          ? `/api/master/schedule/${encodeURIComponent(initial.taskId)}`
+          : '/api/master/schedule',
+        {
+          method: isEdit ? 'PATCH' : 'POST',
+          credentials: 'include',
+          headers: { 'content-type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: JSON.stringify(payload),
+        },
+      )
       const body = (await response.json().catch(() => ({}))) as {
         code?: number
         message?: string
         detail?: unknown
       }
       if (!response.ok || body.code !== 0) {
-        toast.error('没建成', { description: errorHint(response.status, body) })
+        toast.error(isEdit ? '没改成' : '没建成', { description: errorHint(response.status, body) })
         return
       }
-      toast.success(targetAgent ? `已排好：到点让「${targetAgent}」干活` : '已排好这条提醒')
+      if (isEdit) {
+        toast.success('已改好，下次按新规则走')
+      } else {
+        toast.success(targetAgent ? `已排好：到点让「${targetAgent}」干活` : '已排好这条提醒')
+      }
       onCreated()
     } catch {
-      toast.error('没建成', { description: '网络断了，稍后再试' })
+      toast.error(isEdit ? '没改成' : '没建成', { description: '网络断了，稍后再试' })
     } finally {
       setBusy(false)
     }
-  }, [text, kind, dailyAt, minutes, at, agent, task, onCreated])
+  }, [text, kind, dailyAt, minutes, at, agent, task, onCreated, isEdit, initial, seed])
 
   return (
     <div className="space-y-2.5 px-3 py-3">
+      {isEdit && initial ? (
+        <p className="truncate text-size-badge text-master-gold">
+          正在改：{initial.text || initial.target || initial.taskId}
+        </p>
+      ) : null}
       <div className="space-y-1">
         <label className="text-size-badge text-master-ink-subtle" htmlFor="schedule-text">
           提醒什么
@@ -241,35 +331,46 @@ export function MasterScheduleComposer({
         </div>
       </div>
 
-      <div className="space-y-1">
-        <label className="text-size-badge text-master-ink-subtle" htmlFor="schedule-agent">
-          想让某个智能体到点干活？（留空就是只提醒你）
-        </label>
-        <input
-          id="schedule-agent"
-          value={agent}
-          onChange={(event) => setAgent(event.target.value)}
-          maxLength={120}
-          list="master-schedule-agent-options"
-          placeholder="点开选一个，或直接输名字"
-          className={FIELD_CLASS}
-        />
-        <datalist id="master-schedule-agent-options">
-          {agentNames.map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
-        {agent.trim() ? (
-          <textarea
-            value={task}
-            onChange={(event) => setTask(event.target.value)}
-            rows={2}
-            maxLength={500}
-            placeholder="让它做什么？不填就用上面那句提醒当任务"
-            className={cn(FIELD_CLASS, 'resize-none leading-5')}
+      {seed?.isWorkflow ? (
+        <p className="text-size-badge leading-4 text-master-ink-subtle">
+          这条是多智能体工作流（{initial?.target || '已编排'}），编排原样保留。这里只改触发时间或文案；要改分工，就在总管对话里说。
+        </p>
+      ) : (
+        <div className="space-y-1">
+          <label className="text-size-badge text-master-ink-subtle" htmlFor="schedule-agent">
+            想让某个智能体到点干活？（留空就是只提醒你）
+          </label>
+          <input
+            id="schedule-agent"
+            value={agent}
+            onChange={(event) => setAgent(event.target.value)}
+            maxLength={120}
+            list="master-schedule-agent-options"
+            placeholder="点开选一个，或直接输名字"
+            className={FIELD_CLASS}
           />
-        ) : null}
-      </div>
+          <datalist id="master-schedule-agent-options">
+            {agentNames.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+          {agent.trim() ? (
+            <textarea
+              value={task}
+              onChange={(event) => setTask(event.target.value)}
+              rows={2}
+              maxLength={500}
+              placeholder="让它做什么？不填就用上面那句提醒当任务"
+              className={cn(FIELD_CLASS, 'resize-none leading-5')}
+            />
+          ) : null}
+          {isEdit && initial?.kind === 'dispatch' ? (
+            <p className="text-size-badge leading-4 text-master-ink-subtle">
+              原来到点派给「{initial.target || '某个智能体'}」；把这个框清空，就改回只提醒你。
+            </p>
+          ) : null}
+        </div>
+      )}
 
       <div className="flex items-center justify-end gap-2 pt-0.5">
         <TapTarget
@@ -287,7 +388,7 @@ export function MasterScheduleComposer({
           className="inline-flex items-center gap-1 rounded-md bg-master-gold px-2.5 py-1 text-size-label font-medium text-master-surface hover:opacity-90 disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
-          建好
+          {isEdit ? '存好' : '建好'}
         </TapTarget>
       </div>
     </div>
