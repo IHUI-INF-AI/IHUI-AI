@@ -163,6 +163,23 @@ const ADMIN_WEBVIEW_MOBILE_FIX = `(function () {
 })();`
 
 /**
+ * 固定 URL 一级入口(目前只有公司 Tab)在原生 TabBar 之上还会再露一条 H5 的手机底栏
+ * —— `MainShell` 的 `MobileMainTabBar`(data-testid="mobile-tab-bar",grid-cols-6 六项)
+ * 只在 ≥640 隐藏;WebView 里 viewport 按 device-width(=RN dp 360)解析,落在移动档,
+ * 于是 H5 底栏与原生 TabBar 上下摞成两排(真机截图 v14-01-company.png)。
+ *
+ * 只在 `fixedUrl` 屏注入:普通 push 进来的 WebView 没有原生 TabBar,底部就是 H5
+ * 自己的导航,压掉会把用户困在页里。
+ */
+const FIXED_URL_HIDE_WEB_TABBAR = `(function () {
+  try {
+    var style = document.createElement('style');
+    style.textContent = '[data-testid="mobile-tab-bar"]{display:none!important;}';
+    document.head.appendChild(style);
+  } catch (e) {}
+})();`
+
+/**
  * 通用 WebView 承载页(M4 方案,2026-08-26 立;App→Web 会话打通 2026-08-27 增补)
  *
  * 用途:移动端无法原生实现的复杂页面(管理后台、营销大屏、家长端、H5 活动页等)
@@ -377,7 +394,9 @@ export function WebViewScreen({
     setLoading(false)
     webViewRef.current?.injectJavaScript(buildWebviewBridgeRuntimeScript())
     webViewRef.current?.injectJavaScript(ADMIN_WEBVIEW_MOBILE_FIX)
-  }, [])
+    // 只有固定 URL 一级入口才有原生 TabBar 叠在下面,压掉 H5 自带手机底栏避免双排(见常量注释)
+    if (fixedUrl) webViewRef.current?.injectJavaScript(FIXED_URL_HIDE_WEB_TABBAR)
+  }, [fixedUrl])
 
   const onError = useCallback(() => {
     setLoading(false)
@@ -441,9 +460,14 @@ export function WebViewScreen({
           style={{ flex: 1, backgroundColor: dark ? tokens.gray[900] : tokens.surface.light }}
           // 2026-12-10 真机定谳：Android 的 WebView 默认走 SurfaceView(hardware)，
           // 层级在窗口最上层，会把叠在它下方的原生 TabBar 整块盖掉 —— 公司 Tab
-          // 因此看不到底栏、也切不了 Tab。固定 URL 的一级入口改用 software 图层，
-          // 让 RN 视图能正常叠在 WebView 之上；普通 push 进来的 WebView 保持 hardware。
-          androidLayerType={fixedUrl ? 'software' : 'hardware'}
+          // 因此看不到底栏、也切不了 Tab。当时把固定 URL 的一级入口改成 software。
+          //
+          // 2026-12-11 真机复核：TabBar 自 2026-12-09 起已改为 `position: relative`
+          // 占位（docked 档在文档流里，不再浮在 WebView 之上），software 降层失去理由；
+          // 而它在 HyperOS + Chrome WebView 151 上会让公司页整屏渲染空白（真机截图
+          // v13-17-company.png：WebView 节点在、内部无任何文本；同一 URL 用手机 Chrome
+          // 打开完全正常，服务端 200/162KB）。统一回 hardware。
+          androidLayerType="hardware"
           onNavigationStateChange={onNavigationStateChange}
           onLoadStart={onLoadStart}
           onLoadProgress={onLoadProgress}
