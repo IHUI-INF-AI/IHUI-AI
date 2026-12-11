@@ -22,7 +22,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import {
   ScanLine,
-  Camera,
   Plus,
   Trash2,
   Search,
@@ -39,7 +38,6 @@ import {
   Receipt,
 } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { toast } from '@/components/common'
@@ -76,7 +74,6 @@ import {
 } from '@ihui/ui-react'
 import { ConfirmDialog, Tooltip } from '@/components/feedback'
 import { DataTable, type Column } from '@/components/data'
-import { Checkbox } from '@/components/form'
 
 import type {
   ProcurementRow,
