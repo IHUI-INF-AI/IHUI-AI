@@ -37,7 +37,17 @@ import { useTheme } from '../context/ThemeContext'
 import { useAudioPlayer } from '@/platform/audio'
 import * as DocumentPicker from '@/platform/document-picker'
 import { File, Paths } from '@/platform/fs'
-import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native'
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import type { FlatList } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -304,10 +314,19 @@ import {
   RN_FONT_FAMILIES,
 } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
-import { AppImage, KeyboardAware, Loading, log, Tappable, openExternal, shareContent } from '@ihui/ui-native'
+import {
+  AppImage,
+  KeyboardAware,
+  Loading,
+  log,
+  Tappable,
+  openExternal,
+  shareContent,
+} from '@ihui/ui-native'
 import { useHostPorts } from '../host/use-host-ports'
 
 import { copyText } from '../lib/clipboard-copy'
+import { ensureAlbumPermission } from '../lib/album-permission'
 // ── 类型定义(强类型,禁用 any) ──
 
 type RootNav = NativeStackNavigationProp<RootStackParamList>
@@ -3236,8 +3255,7 @@ export function ChatScreen() {
   const hideQrCode = (): void => setQrCodeVisible(false)
   const handleLongPressQrCode = async (): Promise<void> => {
     try {
-      const perm = await MediaLibrary.requestPermissionsAsync()
-      if (!perm.granted) {
+      if (!(await ensureAlbumPermission())) {
         showToast('warning', t('chat.qrNeedPerm'))
         return
       }

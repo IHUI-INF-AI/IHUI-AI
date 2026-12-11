@@ -15,6 +15,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
+import { ensureAlbumPermission } from '../lib/album-permission'
 /**
  * RecruitmentScreen 操盘手计划页(mobile-rn 端薄壳)
  *
@@ -48,8 +49,7 @@ export default function RecruitmentScreen() {
   /** 长按二维码 → 保存到系统相册(对齐 HomeScreen 二维码弹窗的 handleLongPressQrCode) */
   const saveQrcodeToAlbum = useCallback(async (): Promise<void> => {
     try {
-      const perm = await MediaLibrary.requestPermissionsAsync()
-      if (!perm.granted) {
+      if (!(await ensureAlbumPermission())) {
         appAlert(t('imageGen.needPermission'))
         return
       }

@@ -160,6 +160,7 @@ import {
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { KeyboardAware, Loading, log, Refreshable, Tappable } from '@ihui/ui-native'
 import { copyText } from '../lib/clipboard-copy'
+import { ensureAlbumPermission } from '../lib/album-permission'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>
 type RootNav = NativeStackNavigationProp<RootStackParamList>
 
@@ -963,8 +964,7 @@ export function HomeScreen() {
   /** 长按二维码:保存到相册(对齐 Uniapp handleLongPressQrCode → saveQrCodeToAlbum) */
   const handleLongPressQrCode = async (): Promise<void> => {
     try {
-      const perm = await MediaLibrary.requestPermissionsAsync()
-      if (!perm.granted) {
+      if (!(await ensureAlbumPermission())) {
         showToast('warning', t('home.albumPermRequired'))
         return
       }
@@ -1953,9 +1953,7 @@ export function HomeScreen() {
        *  入口:输入区模型钮/九宫格技能入口 → openModelModal(tab);选模型后填充输入区小标签 */}
       <AppModal visible={showModelSelect} variant="slide" onRequestClose={closeModelModal}>
         {/* 模型选择弹层里有搜索框(下面第 3 个 TextInput),没有避让层时键盘盖住搜索框与结果列表 */}
-        <KeyboardAware
-          style={shellStyles.modelModalBackdrop}
-        >
+        <KeyboardAware style={shellStyles.modelModalBackdrop}>
           <Tappable
             style={StyleSheet.absoluteFill}
             onPress={closeModelModal}
