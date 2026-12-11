@@ -6,7 +6,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { AppState } from 'react-native'
 import { appAlert } from '../components/BottomPops'
-import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { createSrsStream, getResources, updateSrsStream, type Resource } from '@ihui/api-client'
@@ -21,6 +20,7 @@ import { apiFailureToText, formatDuration, formatFileSize } from '@ihui/shared/u
 import { useI18n } from '../i18n'
 import { useHostPorts } from '../host/use-host-ports'
 
+import { copyText } from '../lib/clipboard-copy'
 type Nav = NativeStackNavigationProp<RootStackParamList>
 
 interface StreamData {
@@ -175,10 +175,10 @@ export function LiveHostScreen() {
     }
   }
 
-  // 对齐端内 copyText:先把推流地址/流密钥写进剪贴板,再给用户回执
-  const copyText = (text: string, label: string) => {
+  // 先把推流地址/流密钥写进剪贴板,再给用户回执
+  const copyAndShow = (text: string, label: string) => {
     if (!text) return
-    Clipboard.setString(text)
+    copyText(text)
     appAlert(label, text, [{ text: t('common.close') }])
   }
 
@@ -208,7 +208,7 @@ export function LiveHostScreen() {
       onStartLive={startLive}
       onEndLive={endLive}
       onAddProduct={() => appAlert(t('common.hint'), t('liveHost.productAdd.message'))}
-      onCopyText={copyText}
+      onCopyText={copyAndShow}
       onBack={() => navigation.goBack()}
       colorScheme={resolvedTheme}
       onToast={onToast}

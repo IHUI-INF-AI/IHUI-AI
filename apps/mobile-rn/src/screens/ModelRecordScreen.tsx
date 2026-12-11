@@ -7,7 +7,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import Clipboard from '@react-native-clipboard/clipboard'
 import { searchAlgorithmRecords } from '@ihui/api-client'
 import { ModelRecordScreen as SharedModelRecordScreen } from '@ihui/rn-app'
 import type { ModelRecordQuery, ModelRecordQueryResult } from '@ihui/types'
@@ -15,6 +14,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import ImagePreviewModal from '../components/ImagePreviewModal'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { copyText } from '../lib/clipboard-copy'
 /* eslint-disable @typescript-eslint/no-require-imports */
 const RECORD_IMAGES: number[] = [
   require('../../assets/images/common/modelRecord1.png'),
@@ -145,7 +145,7 @@ export function ModelRecordScreen() {
   const onCopy = useCallback((text: string) => {
     // 剪贴板是平台能力:RN = @react-native-clipboard/clipboard,小程序经 rn-compat 落到
     // Taro.setClipboardData(同一 import 说明符,由构建别名换实现)
-    void Clipboard.setString(text)
+    void copyText(text)
   }, [])
 
   return (

@@ -6,7 +6,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import Clipboard from '@react-native-clipboard/clipboard'
 import {
   getCommissionList,
   getDayMonthSummary,
@@ -21,6 +20,7 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { FloatBox } from '../components/FloatBox'
 
+import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 const INITIAL_DATA: IncomeData = {
@@ -148,7 +148,7 @@ function IncomeScreen() {
   // 复制订单号(对齐 Uniapp copyOrderId → uni.setClipboardData + showToast「已复制订单号」)
   const handleCopyOrder = useCallback(
     (orderId: string) => {
-      Clipboard.setString(orderId)
+      copyText(orderId)
       showToast(t('income.copySuccess'))
     },
     [showToast, t],

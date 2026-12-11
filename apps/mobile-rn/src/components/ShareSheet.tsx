@@ -23,7 +23,6 @@ import { useI18n, t as tStatic } from '../i18n'
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { AppModal } from './common/AppModal'
-import Clipboard from '@react-native-clipboard/clipboard'
 import { Link2 } from 'lucide-react-native'
 import { FONT_WEIGHTS, OAUTH_BRAND_COLORS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { shareWebPageToSession, shareWebPageToTimeline } from '../lib/wechat'
@@ -31,6 +30,7 @@ import { tokens } from '../theme/active-tokens'
 import { WechatFriendIcon, WechatMomentsIcon } from './WechatBrandIcons'
 import { Tappable } from '@ihui/ui-native'
 
+import { copyText } from '../lib/clipboard-copy'
 /** 图标块边长 */
 const ICON_TILE = 56
 /** 取消按钮高度(对齐 house 按钮体系 40) */
@@ -68,11 +68,11 @@ export function ShareSheet(props: ShareSheetProps): React.JSX.Element | null {
     onClose()
   }
 
-  /** 写剪贴板:主路径 RN Clipboard(await 接住 web 端内部异步写的拒绝);
+  /** 写剪贴板:主路径走 lib/clipboard-copy 的唯一出口;
    *  被安全策略拦(NotAllowedError)时降级 execCommand(临时 textarea 兜底) */
-  const copyText = async (): Promise<boolean> => {
+  const writeClipboard = async (): Promise<boolean> => {
     try {
-      await Clipboard.setString(url)
+      copyText(url)
       return true
     } catch {
       // fallthrough 到 web 兜底
@@ -97,7 +97,7 @@ export function ShareSheet(props: ShareSheetProps): React.JSX.Element | null {
 
   /** 复制链接(可选携带降级原因,如"微信 SDK 不支持 web 平台") */
   const copyLink = async (reason?: string): Promise<void> => {
-    const ok = await copyText()
+    const ok = await writeClipboard()
     if (ok)
       finishWith(
         'success',

@@ -38,7 +38,6 @@ import {
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useNavigation } from '@react-navigation/native'
 import * as ImagePicker from '@/platform/image-picker'
-import Clipboard from '@react-native-clipboard/clipboard'
 import { deleteConversation, listConversations, type ConversationDetail } from '@ihui/api-client'
 import { getRnTokens, type RnThemeTokens } from '@ihui/design-tokens'
 import { ShareScreen as SharedShareScreen } from '@ihui/rn-app'
@@ -65,6 +64,7 @@ import { NavChrome } from '../components/NavChrome'
 import { buildSharePayload } from './share-payload'
 import { AppImage, Loading, Tappable, shareContent } from '@ihui/ui-native'
 
+import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 interface FloatBoxState {
@@ -144,7 +144,7 @@ export function ShareScreen() {
   const handleDrawerClaimFree = (): void => {
     setDrawerVisible(false)
     try {
-      Clipboard.setString(FREE_RESOURCE_URL)
+      copyText(FREE_RESOURCE_URL)
       setFloatBox({ visible: true, type: 'success', message: t('aiAssistant.copyOkToast') })
     } catch {
       setFloatBox({ visible: true, type: 'error', message: t('profile.copyFailRetry') })

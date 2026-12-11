@@ -7,7 +7,6 @@
 
 import { type MutableRefObject, type ReactNode } from 'react'
 import { Platform, StyleSheet, Text, View } from 'react-native'
-import Clipboard from '@react-native-clipboard/clipboard'
 import {
   AlertTriangle,
   Bookmark,
@@ -66,6 +65,7 @@ import { type FloatBoxType } from '../../components/FloatBox'
 import type { MessageRating } from '@ihui/api-client'
 import { AppImage, Tappable, shareContent } from '@ihui/ui-native'
 
+import { copyText } from '../../lib/clipboard-copy'
 /**
  * 带推理过程(thinking)的 AI 消息(对齐 Uniapp ai_index2.vue thinking-process)。
  * ChatScreenMessage(@ihui/types)仅有 id/role/content,本地扩展 reasoning 字段,
@@ -583,7 +583,7 @@ export function ChatMessageItem({
                           style={styles.codeBlockBtn}
                           hitSlop={10}
                           onPress={() => {
-                            Clipboard.setString(seg.code)
+                            copyText(seg.code)
                             showToast('success', t('chat.msg.copied'))
                           }}
                           accessibilityRole="button"
@@ -683,7 +683,7 @@ export function ChatMessageItem({
               style={styles.msgActionBtn}
               hitSlop={8}
               onPress={() => {
-                Clipboard.setString(item.content)
+                copyText(item.content)
                 showToast('success', t('chat.msg.copied'))
               }}
               accessibilityRole="button"

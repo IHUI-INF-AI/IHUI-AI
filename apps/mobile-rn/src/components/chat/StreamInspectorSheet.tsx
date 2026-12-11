@@ -16,7 +16,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { AppModal } from '../common/AppModal'
-import Clipboard from '@react-native-clipboard/clipboard'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   clearStreamFrames,
@@ -39,6 +38,7 @@ import { useTheme } from '../../context/ThemeContext'
 import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../../theme/glass-bar-surface'
 import { GlassSheen } from '../GlassSheen'
 
+import { copyText } from '../../lib/clipboard-copy'
 const RENDER_CAP = 300
 const RAW_PREVIEW_CAP = 2000
 
@@ -115,7 +115,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
 
   const handleCopy = (frame: RawStreamFrame) => {
     try {
-      Clipboard.setString(frame.raw)
+      copyText(frame.raw)
       onToast?.(t('chat.streamInspectorCopied'), 'success')
     } catch {
       onToast?.(t('chat.streamInspectorCopyFailed'), 'error')

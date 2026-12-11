@@ -12,7 +12,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View, type FlatList, type ViewStyle } from 'react-native'
 import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -47,6 +46,7 @@ import type { ArticleListItem, CategoryItem } from '@ihui/types'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 
+import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type RootNav = NativeStackNavigationProp<RootStackParamList>
 
@@ -212,7 +212,7 @@ export default function NewsScreenWrapper() {
   const handleDrawerClaimFree = useCallback(() => {
     setDrawerVisible(false)
     try {
-      Clipboard.setString(FREE_RESOURCE_URL)
+      copyText(FREE_RESOURCE_URL)
       showFloat(t('aiAssistant.copyOkToast'), 'success')
     } catch {
       showFloat(t('profile.copyFailRetry'), 'warning')

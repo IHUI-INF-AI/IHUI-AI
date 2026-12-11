@@ -40,7 +40,6 @@ import { File, Paths } from '@/platform/fs'
 import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import type { FlatList } from 'react-native'
-import Clipboard from '@react-native-clipboard/clipboard'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as MediaLibrary from '@/platform/media-library'
 import { captureRef } from 'react-native-view-shot'
@@ -308,6 +307,7 @@ import type { ChatModelType, OnToast } from '@ihui/types'
 import { AppImage, KeyboardAware, Loading, log, Tappable, openExternal, shareContent } from '@ihui/ui-native'
 import { useHostPorts } from '../host/use-host-ports'
 
+import { copyText } from '../lib/clipboard-copy'
 // ── 类型定义(强类型,禁用 any) ──
 
 type RootNav = NativeStackNavigationProp<RootStackParamList>
@@ -3365,7 +3365,7 @@ export function ChatScreen() {
     // 复制飞书免费资料链接到剪贴板 + FloatBox 提示
     const feishuUrl =
       'https://aizhihuishe.feishu.cn/wiki/GPs7wff9PiDekQkKvBncryrmnIh?from=from_copylink'
-    Clipboard.setString(feishuUrl)
+    copyText(feishuUrl)
     showToast('success', t('chat.linkCopied'))
   }
   const handleDrawerCreateNewChat = (): void => {

@@ -26,7 +26,6 @@ import {
 import { AppModal } from '../components/common/AppModal'
 import { appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Clipboard from '@react-native-clipboard/clipboard'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as MediaLibrary from '@/platform/media-library'
 import * as ImagePicker from '@/platform/image-picker'
@@ -160,6 +159,7 @@ import {
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { KeyboardAware, Loading, log, Refreshable, Tappable } from '@ihui/ui-native'
+import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>
 type RootNav = NativeStackNavigationProp<RootStackParamList>
 
@@ -901,7 +901,7 @@ export function HomeScreen() {
   }
   const handleDrawerClaimFree = (): void => {
     // 领取免费资料:复制飞书链接 + FloatBox 提示(对齐 Uniapp lingqu → setClipboardData)
-    Clipboard.setString('https://aizhihuishe.feishu.cn/wiki/GPs7wff9PiDekQkKvBncryrmnIh')
+    copyText('https://aizhihuishe.feishu.cn/wiki/GPs7wff9PiDekQkKvBncryrmnIh')
     showToast('success', t('home.linkCopiedBrowser'))
   }
   const handleDrawerCreateNewChat = (): void => {

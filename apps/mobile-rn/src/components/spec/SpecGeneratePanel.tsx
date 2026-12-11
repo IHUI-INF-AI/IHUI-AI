@@ -17,7 +17,6 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, Text, TextInput, View } from 'react-native'
-import Clipboard from '@react-native-clipboard/clipboard'
 import {
   diffSpec,
   enhanceSpec,
@@ -44,6 +43,7 @@ import { SpecAdvancedPanel } from './SpecAdvancedPanel'
 import { SpecOpsPanel } from './SpecOpsPanel'
 import { Loading, Tappable } from '@ihui/ui-native'
 
+import { copyText } from '../../lib/clipboard-copy'
 export interface SpecGeneratePanelProps {
   t: TFunction
 }
@@ -181,7 +181,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
     setTasksNotice('')
     setCopyError('')
     try {
-      await Clipboard.setString(text)
+      copyText(text)
       setCopyNotice(t('spec.copySpecDone'))
     } catch (e) {
       setCopyError(toFriendlyOr(e, t('spec.copyFailed')))
@@ -202,7 +202,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
     setCopyNotice('')
     setCopyError('')
     try {
-      await Clipboard.setString(text)
+      copyText(text)
       setTasksNotice(t('spec.tasksCopied'))
     } catch (e) {
       setCopyError(toFriendlyOr(e, t('spec.copyFailed')))

@@ -5,7 +5,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { View } from 'react-native'
-import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getCommissionRates, getOverview, type CommissionOverview } from '@ihui/api-client'
@@ -15,6 +14,7 @@ import { useI18n } from '../i18n'
 import { useHostPorts } from '../host/use-host-ports'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
+import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 // 后端 inviteUrl 恒 null;用真实 inviteCode 拼,与 InviteScreen/DistributionScreen 同一出处
@@ -73,7 +73,7 @@ function EarnCommissionScreen() {
             : ''
         }
         onCopyInvite={(url) => {
-          Clipboard.setString(url)
+          copyText(url)
           onToast(t('earnCommission.copied'))
         }}
         colorScheme={resolvedTheme}

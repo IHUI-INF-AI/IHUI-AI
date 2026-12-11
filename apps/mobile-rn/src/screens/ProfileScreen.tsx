@@ -23,7 +23,6 @@ import {
 // 分享图兜底资源(require 写法对齐项目惯例,如 BusinessLicenseScreen)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const SHARE_FALLBACK_IMAGE: ImageSourcePropType = require('../../assets/images/common/default/vip_message.jpg')
-import Clipboard from '@react-native-clipboard/clipboard'
 import { captureRef } from 'react-native-view-shot'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -143,6 +142,7 @@ import { rpx } from '../utils/rpx'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { AppImage, Tappable, shareContent } from '@ihui/ui-native'
 
+import { copyText } from '../lib/clipboard-copy'
 type ProfileStackNav = NativeStackNavigationProp<MainStackParamList, 'ProfileMain'>
 type RootNav = NativeStackNavigationProp<RootStackParamList>
 
@@ -440,7 +440,7 @@ export function ProfileScreen() {
   const handleDrawerClaimFree = () => {
     setDrawerVisible(false)
     try {
-      Clipboard.setString(FREE_RESOURCE_URL)
+      copyText(FREE_RESOURCE_URL)
       showFloat(t('plaza.index.linkCopied'), 'success')
     } catch {
       showFloat(t('profile.copyFailRetry'), 'warning')

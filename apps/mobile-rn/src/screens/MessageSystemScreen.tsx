@@ -14,11 +14,11 @@ import {
   NoticeDetailSheet,
   type MessageSystemItem,
 } from '@ihui/rn-app'
-import Clipboard from '@react-native-clipboard/clipboard'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
+import { copyText } from '../lib/clipboard-copy'
 type Nav = NativeStackNavigationProp<RootStackParamList>
 
 export function MessageSystemScreen() {
@@ -105,7 +105,7 @@ export function MessageSystemScreen() {
         detail={noticeDetail}
         onClose={() => setNoticeDetail(null)}
         onCopy={(detail) => {
-          Clipboard.setString(noticeDetailCopyText(detail))
+          copyText(noticeDetailCopyText(detail))
         }}
         colorScheme={resolvedTheme}
       />
