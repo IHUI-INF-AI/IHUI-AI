@@ -6279,5 +6279,30 @@
     "cancel": "キャンセル",
     "delete": "削除",
     "deleting": "削除中…"
+  },
+  "businesscard": {
+    "screenTitle": "電子名刺",
+    "phone": "電話",
+    "wechat": "WeChat",
+    "email": "メール",
+    "location": "地域",
+    "scanTip": "スキャンして名刺を追加",
+    "sendFriend": "友達に送信",
+    "saved": "保存済み",
+    "saveAlbum": "アルバムに保存",
+    "editCard": "名刺を編集",
+    "customize": "名刺をカスタマイズ",
+    "delete": "削除",
+    "unnamed": "名無し",
+    "loadFailBody": "読込失敗",
+    "shareWechat": "WeChat フレンド",
+    "shareMoments": "モーメント",
+    "uploadFail": "画像アップロード失敗",
+    "updated": "名刺更新済み",
+    "submitFail": "送信失敗",
+    "customFail": "名刺カスタマイズ失敗",
+    "deleteConfirm": "この名刺を削除しますか？",
+    "deleteFail": "削除に失敗しました",
+    "title": "マイ名刺"
   }
 }

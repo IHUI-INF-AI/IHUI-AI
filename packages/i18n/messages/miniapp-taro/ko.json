@@ -6279,5 +6279,30 @@
     "cancel": "취소",
     "delete": "삭제",
     "deleting": "삭제 중…"
+  },
+  "businesscard": {
+    "screenTitle": "전자 명함",
+    "phone": "전화",
+    "wechat": "위챗",
+    "email": "이메일",
+    "location": "지역",
+    "scanTip": "스캔하여 명함 추가",
+    "sendFriend": "친구에게 보내기",
+    "saved": "저장됨",
+    "saveAlbum": "앨범에 저장",
+    "editCard": "명함 편집",
+    "customize": "명함 맞춤 설정",
+    "delete": "삭제",
+    "unnamed": "미상",
+    "loadFailBody": "로드 실패",
+    "shareWechat": "위친 친구",
+    "shareMoments": "모멘트",
+    "uploadFail": "이미지 업로드 실패",
+    "updated": "명함 업데이트됨",
+    "submitFail": "제출 실패",
+    "customFail": "명함 제작 실패, 재시도",
+    "deleteConfirm": "이 명함을 삭제할까요?",
+    "deleteFail": "삭제 실패",
+    "title": "내 명함"
   }
 }
