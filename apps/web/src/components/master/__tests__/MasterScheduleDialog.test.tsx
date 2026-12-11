@@ -135,5 +135,32 @@ describe('MasterScheduleDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: '收起结果' }))
     await waitFor(() => expect(screen.queryByText(longResult)).toBeNull())
   })
+
+  it('待办合流：有待确认时顶部给入口，读不到时不给（不拿 0 冒充）', async () => {
+    stubSchedule([])
+    const onOpenApprovals = vi.fn()
+    render(
+      <MasterScheduleDialog
+        open
+        onClose={() => {}}
+        pendingCount={2}
+        onOpenApprovals={onOpenApprovals}
+      />,
+    )
+    await waitFor(() => expect(screen.getByText(/还有 2 件等你确认/)).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: '去处理' }))
+    expect(onOpenApprovals).toHaveBeenCalledTimes(1)
+  })
+
+  it('待办合流：条数读不到或为 0 时不出现入口', async () => {
+    stubSchedule([])
+    const { rerender } = render(
+      <MasterScheduleDialog open onClose={() => {}} pendingCount={null} />,
+    )
+    await waitFor(() => expect(screen.queryByText(/件等你确认/)).toBeNull())
+
+    rerender(<MasterScheduleDialog open onClose={() => {}} pendingCount={0} />)
+    await waitFor(() => expect(screen.queryByText(/件等你确认/)).toBeNull())
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

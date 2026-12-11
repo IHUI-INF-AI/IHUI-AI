@@ -15,7 +15,19 @@
  */
 
 import * as React from 'react'
-import { BellRing, Clock, Loader2, Pencil, Play, Plus, Trash2, X, Zap } from 'lucide-react'
+import {
+  BellRing,
+  ChevronRight,
+  Clock,
+  Loader2,
+  Pencil,
+  Play,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  X,
+  Zap,
+} from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
 import { refreshMasterRunPulse } from '@/hooks/use-master-run-pulse'
@@ -86,7 +98,21 @@ function triggerText(item: ScheduleItem): string {
   return item.triggerType || '未知'
 }
 
-export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export interface MasterScheduleDialogProps {
+  open: boolean
+  onClose: () => void
+  /** 待你确认的条数（右栏同一份读数）。null / 未给 = 读不到，不显示提示条，不拿 0 冒充。 */
+  pendingCount?: number | null
+  /** 点「去处理」时的去处（通常切到审批视图）。 */
+  onOpenApprovals?: () => void
+}
+
+export function MasterScheduleDialog({
+  open,
+  onClose,
+  pendingCount,
+  onOpenApprovals,
+}: MasterScheduleDialogProps) {
   const [items, setItems] = React.useState<ScheduleItem[] | null>(null)
   const [unavailable, setUnavailable] = React.useState(false)
   const [busyId, setBusyId] = React.useState<string | null>(null)
@@ -295,6 +321,25 @@ export function MasterScheduleDialog({ open, onClose }: { open: boolean; onClose
             </TapTarget>
           </div>
         </header>
+
+        {/* 待办合流(2026-12-12):定时任务和「待你确认」本来是两个入口,进来先看见今天压着的事。
+            条数来自右栏同一份读数;读不到(number 之外)就不显示,不拿 0 冒充「没有」。 */}
+        {typeof pendingCount === 'number' && pendingCount > 0 && onOpenApprovals ? (
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-master-line bg-master-gold-soft px-3 py-1.5">
+            <span className="inline-flex items-center gap-1 text-size-badge text-master-gold">
+              <ShieldCheck className="h-3 w-3" aria-hidden />
+              还有 {pendingCount} 件等你确认
+            </span>
+            <button
+              type="button"
+              onClick={onOpenApprovals}
+              className="inline-flex items-center gap-0.5 text-size-badge text-master-ink-muted transition hover:text-master-ink"
+            >
+              去处理
+              <ChevronRight className="h-3 w-3" aria-hidden />
+            </button>
+          </div>
+        ) : null}
 
         {composing ? (
           <div className="shrink-0 border-b border-master-line bg-master-soft-4">

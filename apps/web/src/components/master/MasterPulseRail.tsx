@@ -21,6 +21,7 @@ import {
   ChevronRight,
   Clock,
   History,
+  ListTodo,
   ShieldCheck,
 } from 'lucide-react'
 
@@ -173,11 +174,11 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
             <button
               type="button"
               onClick={() => setScheduleOpen(true)}
-              aria-label="查看和撤销定时任务"
+              aria-label="待办：定时任务与待你确认的事"
               className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-caption text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
             >
-              <Clock className="h-3 w-3" aria-hidden />
-              定时
+              <ListTodo className="h-3 w-3" aria-hidden />
+              待办
             </button>
             <button
               type="button"
@@ -275,7 +276,15 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
           )}
         </div>
       </section>
-      <MasterScheduleDialog open={scheduleOpen} onClose={() => setScheduleOpen(false)} />
+      <MasterScheduleDialog
+        open={scheduleOpen}
+        onClose={() => setScheduleOpen(false)}
+        pendingCount={pending}
+        onOpenApprovals={() => {
+          setScheduleOpen(false)
+          onOpen?.('approvals')
+        }}
+      />
     </>
   )
 }
