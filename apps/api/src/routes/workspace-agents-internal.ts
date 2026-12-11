@@ -24,15 +24,16 @@ import {
   disableLinkedDefinitions,
   findAgentById,
   findAgentsList,
+  updateAgent,
 } from '../db/agents-queries.js'
 import { db } from '../db/index.js'
-import { createAgentDefinition } from '../services/agent-registry-service.js'
+import { createAgentDefinition, updateAgentDefinition } from '../services/agent-registry-service.js'
 import { broadcastAgentRegistryChange } from '../services/agent-registry-invalidation.js'
 import { AppError } from '../errors/AppError.js'
 import { error, parseOrThrow, success } from '../utils/response.js'
 
 const opsSchema = z.object({
-  action: z.enum(['list', 'create', 'link', 'delete']),
+  action: z.enum(['list', 'create', 'update', 'link', 'delete']),
   limit: z.number().int().min(1).max(100).default(20),
   page: z.number().int().min(1).default(1),
   keyword: z.string().max(80).optional(),
@@ -222,6 +223,84 @@ export async function workspaceAgentsInternalRoutes(server: FastifyInstance): Pr
       }
     }
 
+    // 改本体（2026-12-11）：名称/描述/提示词/模型。若它已接进派单面，
+    // 同一笔把定义的 systemPrompt/model 同步过去 —— 否则对话里改完提示词，
+    // 派活仍然按旧快照执行，用户会以为没生效。定义同步失败不影响本体已改的事实，
+    // 回执里如实标 definition.ok=false，由总管转述。
+    if (body.action === 'update') {
+      if (!body.id) return reply.status(400).send(error(400, 'update 需要 id'))
+      const agent = await findAgentById(body.id)
+      if (!agent || agent.userId !== userId) {
+        return reply.status(404).send(error(404, '智能体不存在或不属于你'))
+      }
+      const patch: {
+        name?: string
+        description?: string | null
+        agentPrompt?: string | null
+        agentModel?: string | null
+      } = {}
+      if (body.name !== undefined) patch.name = body.name
+      if (body.description !== undefined) patch.description = body.description
+      if (body.agentPrompt !== undefined) patch.agentPrompt = body.agentPrompt
+      if (body.agentModel !== undefined) patch.agentModel = body.agentModel
+      if (Object.keys(patch).length === 0) {
+        return reply
+          .status(400)
+          .send(error(400, '没有要改的字段（name/description/agentPrompt/agentModel）'))
+      }
+      const updated = await updateAgent(body.id, patch, userId)
+      if (!updated) return reply.status(404).send(error(404, '智能体不存在或不属于你'))
+
+      let definition: { definitionName: string; ok: boolean; error?: string } | null = null
+      const linked = await findLinkedDefinition(userId, body.id)
+      if (linked) {
+        try {
+          const versionRows = await db
+            .select({ version: agentDefinitions.version })
+            .from(agentDefinitions)
+            .where(eq(agentDefinitions.id, linked.id))
+            .limit(1)
+          const currentVersion = versionRows[0]?.version
+          if (currentVersion === undefined) throw new Error('定义版本读不到')
+          await updateAgentDefinition(actor, linked.id, {
+            ifVersion: currentVersion,
+            ...(body.agentPrompt !== undefined ? { systemPrompt: body.agentPrompt ?? '' } : {}),
+            ...(body.agentModel !== undefined ? { model: body.agentModel } : {}),
+            ...(body.name !== undefined ? { displayName: body.name } : {}),
+            ...(body.description !== undefined ? { description: body.description ?? '' } : {}),
+            changeSummary: '总管对话里更新工作台智能体',
+          })
+          definition = { definitionName: linked.name, ok: true }
+        } catch (err) {
+          definition = {
+            definitionName: linked.name,
+            ok: false,
+            error: err instanceof AppError ? err.message : '派单定义同步失败',
+          }
+        }
+        // 无论同步成败都广播一次：让 ai-service 立即重拉快照，不等 60s TTL。
+        await broadcastAgentRegistryChange({
+          version: Date.now(),
+          ids: [linked.id],
+          action: 'agent-definitions-updated',
+        })
+      }
+
+      return reply.send(
+        success({
+          action: 'update',
+          result: {
+            id: updated.agentId,
+            name: updated.name,
+            description: updated.description,
+            status: updated.status,
+            updatedAt: updated.updatedAt,
+            definition,
+          },
+        }),
+      )
+    }
+
     // 删除：两段式。不带 confirm 只回预检摘要（名字/状态/是否已接调度/有无结算），
     // 一行都不动；带 confirm=true 才物理删。结算记录在的一律拒删——钱的事不能靠对话。
     if (body.action === 'delete') {
@@ -258,9 +337,7 @@ export async function workspaceAgentsInternalRoutes(server: FastifyInstance): Pr
       }
 
       if (hasSettlements) {
-        return reply
-          .status(409)
-          .send(error(409, '该智能体有结算记录，不能删除；请在工作台处理'))
+        return reply.status(409).send(error(409, '该智能体有结算记录，不能删除；请在工作台处理'))
       }
 
       // 先停用挂在它上面的定义（删完外键就解链找不到了），再删行。

@@ -2,11 +2,12 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-"""总管智能体 · `workspace_agents` 工具（2026-12-06）。
+"""总管智能体 · `workspace_agents` 工具（2026-12-06；2026-12-11 补 update）。
 
 工作台智能体（agents 表：带提示词/模型/市场的真实智能体）的对话面入口：
 list 列出当前账号创建的智能体（含是否已接进派单面），
 create 新建一个草稿（可带提示词与模型名，建完自动接进派单面），
+update 改本体的名称/描述/提示词/模型（已接派单面的会同步定义，回执里 definition 标同步结果），
 link 把已有的工作台智能体补接进派单面（建对应 agent_definitions，幂等），
 delete 删除自己的智能体（两段式：先预检拿摘要并请用户二次确认，带 confirm=true 才真删；
 结算记录在的一律拒删）。
@@ -30,7 +31,7 @@ from .registry import MasterToolError, _api_base_url, _legacy_secret
 
 TOOL_NAME = "workspace_agents"
 
-ACTION_VALUES = ["list", "create", "link", "delete"]
+ACTION_VALUES = ["list", "create", "update", "link", "delete"]
 
 INPUT_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -55,6 +56,8 @@ DESCRIPTION = (
     "管理自己的工作台智能体（带提示词与模型的真实智能体，市场里可见的那批）："
     "list 列出当前账号创建的（每条带 dispatchable 标记与对应定义名），"
     "create 新建一个草稿（可带 agentPrompt 提示词与 agentModel 模型名，建完自动接进派单面），"
+    "update 改本体字段（id 必填；可改 name/description/agentPrompt/agentModel 中任意几项；"
+    "已接派单面的会同步改对应定义，回执 definition.ok=false 表示本体已改、派单面没同步上，要如实转述），"
     "link 把已有智能体补接进派单面（建对应 agent_definitions，幂等，可重复调用），"
     "delete 删除自己的智能体（两段式：第一次不带 confirm 只回预检摘要，"
     "必须把摘要给用户看并得到明确同意后，才可带 confirm=true 再调一次；"
@@ -99,6 +102,12 @@ class WorkspaceAgentsTool:
                 "WORKSPACE_AGENTS_ID_REQUIRED",
                 "link 必须提供 id",
                 suggestion="先用 list 拿到工作台智能体的 id 再 link",
+            )
+        if action == "update" and not str(arguments.get("id") or "").strip():
+            raise MasterToolError(
+                "WORKSPACE_AGENTS_ID_REQUIRED",
+                "update 必须提供 id",
+                suggestion="先用 list 拿到工作台智能体的 id，再带要改的字段调用",
             )
         if action == "delete" and not str(arguments.get("id") or "").strip():
             raise MasterToolError(

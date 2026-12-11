@@ -12,15 +12,21 @@
  * 「没判不能写成判过」同一条纪律。
  */
 
-import { Activity, AlertTriangle, ChevronRight, Clock, ShieldCheck } from 'lucide-react'
+import { Activity, AlertTriangle, ChevronRight, Clock, History, ShieldCheck } from 'lucide-react'
 
 import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
+import { useAiPanelStore } from '@/stores/ai-panel'
+import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
 
 const ACTIVE: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
+
+/** 复盘入口递给总管的那句话：明确要数字、要归因、要可执行建议，不许编。 */
+const DIGEST_PROMPT =
+  '复盘一下最近七天的运行：用 run_summary 取真实数字，先说成功率与一共几件，再把失败的活逐件讲清楚错在哪、原因归成哪几类，最后给最多三条能当场执行的建议。数字取不到就直说取不到，不要编。'
 
 function timeText(value: string | null | undefined): string {
   if (!value) return ''
@@ -98,9 +104,23 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
     >
       <header className="flex shrink-0 items-center justify-between px-3 pt-3">
         <h2 className="text-body font-semibold text-master-ink">总管动态</h2>
-        {unavailable ? (
-          <span className="text-size-caption text-master-ink-subtle">未同步</span>
-        ) : null}
+        <div className="flex items-center gap-2">
+          {unavailable ? (
+            <span className="text-size-caption text-master-ink-subtle">未同步</span>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => {
+              useAiPanelStore.getState().openMaster()
+              useMasterFollowupStore.getState().enqueue(DIGEST_PROMPT)
+            }}
+            aria-label="让总管复盘最近七天的运行"
+            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-caption text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+          >
+            <History className="h-3 w-3" aria-hidden />
+            复盘
+          </button>
+        </div>
       </header>
 
       <div className="mt-2 grid shrink-0 grid-cols-3 gap-1.5 px-3">

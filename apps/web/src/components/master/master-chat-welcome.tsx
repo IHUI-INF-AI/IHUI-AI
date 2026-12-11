@@ -12,6 +12,7 @@ const PROMPTS = [
   '看看我现在有哪些智能体',
   '建一个专写小红书文案的智能体',
   '查一下今天跑了哪些任务',
+  '复盘一下最近七天的运行',
 ] as const
 
 export interface MasterChatWelcomeProps {

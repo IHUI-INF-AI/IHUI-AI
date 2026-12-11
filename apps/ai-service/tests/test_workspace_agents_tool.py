@@ -206,6 +206,70 @@ async def test_link_returns_definition_and_is_idempotent_shape() -> None:
 
 
 @pytest.mark.asyncio
+async def test_update_requires_id_before_http() -> None:
+    calls = 0
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(200, json={"code": 0, "data": {"result": None}})
+
+    envelope = await _tool(handler).handle(
+        {"action": "update", "agentPrompt": "改成审稿口吻"},
+        user_id="user-1",
+    )
+
+    assert calls == 0
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "WORKSPACE_AGENTS_ID_REQUIRED"
+
+
+@pytest.mark.asyncio
+async def test_update_passes_body_fields_and_reports_definition_sync() -> None:
+    captured: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.update(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "code": 0,
+                "message": "success",
+                "data": {
+                    "action": "update",
+                    "result": {
+                        "id": "1a2b3c4d-0000-4000-8000-000000000001",
+                        "name": "审稿助手",
+                        "description": "挑错别字",
+                        "status": "draft",
+                        "updatedAt": "2026-12-11T00:00:00.000Z",
+                        "definition": {"definitionName": "ws_1a2b3c4d", "ok": True},
+                    },
+                },
+            },
+        )
+
+    envelope = await _tool(handler).handle(
+        {
+            "action": "update",
+            "id": "1a2b3c4d-0000-4000-8000-000000000001",
+            "agentPrompt": "你只挑错别字，不改结构",
+            "agentModel": "doubao-seed-1.6",
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["definition"]["ok"] is True
+    assert captured == {
+        "action": "update",
+        "id": "1a2b3c4d-0000-4000-8000-000000000001",
+        "agentPrompt": "你只挑错别字，不改结构",
+        "agentModel": "doubao-seed-1.6",
+    }
+
+
+@pytest.mark.asyncio
 async def test_delete_requires_id_before_http() -> None:
     calls = 0
 
