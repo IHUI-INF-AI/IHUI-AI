@@ -297,8 +297,8 @@ describe('RN Carousel · 图源失败时的实际渲染', () => {
     expect(pressed).toEqual([{ img: 'https://aizhs.top/banner/b.png', title: 'B' }])
   })
 
-  it('全部图失败 ⇒ 落到文字占位,屏幕上不得出现任何 svg 告警图形', async () => {
-    const { container, getByText } = render(createElement(Carousel, { banner: BANNER }))
+  it('全部图失败 ⇒ 整块摘掉留白,屏幕上不得出现任何 svg 告警图形或失败文案', async () => {
+    const { container } = render(createElement(Carousel, { banner: BANNER }))
     // 逐项摘除会重排 DOM(下标即 key),所以只能"每次重新取第一个"而不是先快照再遍历;
     // guard 用来证明是"被摘完"而不是"循环上限救场" —— 上限命中即断言失败。
     let guard = 0
@@ -308,15 +308,17 @@ describe('RN Carousel · 图源失败时的实际渲染', () => {
     }
     expect(guard, '两张图应各自被摘掉一次').toBe(BANNER.length)
     expect(container.querySelectorAll('img')).toHaveLength(0)
-    // 占位是文字卡(内容级),不是图形故障态。
-    expect(getByText('暂无轮播图')).toBeTruthy()
-    expect(container.querySelector('svg')).toBeNull()
-    expect(container.textContent).not.toMatch(/加载失败/)
+    // 2026-12-10 真机实拍(P1-5)定案:空列表整体不渲染,与小程序端同名组件同形。
+    // 此前那块「暂无轮播图」灰底占位被实测为"一大块空壳压首屏,比没有更难看",已删除。
+    // 判据改为:不许留任何占位盒/告警图形/失败文案,屏幕上就是干净留白。
+    expect(container.firstElementChild, '空列表又渲染了占位盒').toBeNull()
+    expect(container.querySelector('svg'), '失败态又摆了 svg 告警图形').toBeNull()
+    expect(container.textContent).not.toMatch(/加载失败|暂无轮播图/)
   })
 
-  it('空 banner 时行为不变(仍走同一文字占位,不因本次改动而多一条分支)', async () => {
-    const { getByText } = render(createElement(Carousel, { banner: [] }))
-    expect(getByText('暂无轮播图')).toBeTruthy()
+  it('空 banner 时行为不变(整体不渲染,不因本次改动而多一条分支)', async () => {
+    const { container } = render(createElement(Carousel, { banner: [] }))
+    expect(container.firstElementChild, '空 banner 又渲染了占位(两端对齐方向是留白)').toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

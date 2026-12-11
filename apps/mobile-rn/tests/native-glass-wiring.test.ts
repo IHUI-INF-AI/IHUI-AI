@@ -60,13 +60,18 @@ describe('原生玻璃接线', () => {
     expect(tabBar, 'TabBar 没有把本屏取样名传给 AndroidGlassView').toMatch(
       /backdropSource=\{nativeBackdrop\}/,
     )
-    // 材质走 CLEAR(自身 0 alpha),底栏另补 52% 冷蓝 + 16px 模糊保证可读性。
+    // 材质走 CLEAR(自身 0 alpha),底栏另补不透明 tint + 24px 模糊保证可读性。
     // 2026-12-09 二修(真机实测):"页面底色 32% + 14px"在白页面与页面融成一片,
-    // 改冷蓝 #c7e0f5 52% + 16px;纯白 32% 已不再作为契约。
+    // 改冷蓝 #c7e0f5(常量 GLASS_TAB_TINT_LIGHT) 52% + 16px;
+    // 2026-12-10 二轮真机定谳(资讯页卡片/我的页整行文字透上来与标签叠字):暗 0.90 / 亮 0.84,
+    // 颜色评估改由 resolvedTheme 二选一(tokens.surface.dark 或 GLASS_TAB_TINT_LIGHT)。
+    // 锁的是"可读性 tint 仍在 + 亮档常量仍是那枚冷蓝 + 24px 模糊",不锁三元表达式的排版。
     expect(tabBar, '底栏原生玻璃没用 CLEAR 材质').toMatch(/variant="clear"/)
-    expect(tabBar, '底栏原生玻璃丢了可读性 tint').toMatch(
-      /tintColor=\{withAlpha\('#c7e0f5',\s*0\.52\)\}/,
+    expect(tabBar, '底栏原生玻璃丢了可读性 tint').toMatch(/tintColor=\{withAlpha\(/)
+    expect(tabBar, '底栏原生玻璃的亮档冷蓝常量丢了(GLASS_TAB_TINT_LIGHT)').toMatch(
+      /GLASS_TAB_TINT_LIGHT/,
     )
+    expect(tabBar, '亮档 tint 不得再退回 52% —— 会与页面内容叠字').not.toMatch(/,\s*0\.52,?\s*\)/)
     expect(tabBar, '底栏原生玻璃丢了 24px 模糊').toMatch(/blurRadius=\{24\}/)
     // 原生材质已自带 rim/sheen;底栏只叠一层轻量受光层(1px 高光 + 底暗边),
     // 2026-12-09 二修把"只补按压径向光(pressOnly)"改成"轻量受光层 + radius",

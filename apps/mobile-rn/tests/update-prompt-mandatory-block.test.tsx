@@ -78,7 +78,11 @@ function tokenProxy(): unknown {
     apply: () => leaf,
   })
 }
-vi.mock('../src/theme/active-tokens', () => ({ tokens: tokenProxy() }))
+vi.mock('../src/theme/active-tokens', () => ({
+  tokens: tokenProxy(),
+  // glass-bar-surface.ts 现在读当前主题档(玻璃材质分亮/暗两套),替身少这条就挂载即崩
+  currentRnTheme: () => 'light',
+}))
 // design-tokens 的 rnSpacing/rnRadius/rnType/ELEVATION_STEPS 同在 StyleSheet.create 顶层展开,
 // 同样用代理兜任意 `rnSpacing.md` / `ELEVATION_STEPS.lg` 读数。
 vi.mock('@ihui/design-tokens', () => ({
@@ -95,6 +99,9 @@ vi.mock('@ihui/design-tokens', () => ({
   FONT_WEIGHTS: tokenProxy(),
   UPDATE_PROMPT: tokenProxy(),
   GEOMETRY_PX: tokenProxy(),
+  // glass-bar-surface 的 modalSurfaceColor() 用 withAlpha('#0e1726', 0.92) 算弹层介质色;
+  // 代理本身可调用(apply 返回 rgba 叶子),补这一条即可,不必把真模块拖进来。
+  withAlpha: tokenProxy(),
   getRnTokens: () => tokenProxy(),
 }))
 // Tappable 薄壳 → 可点击元素(与 edu-attendance-screens 同型)。

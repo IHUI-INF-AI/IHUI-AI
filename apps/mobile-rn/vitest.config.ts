@@ -220,6 +220,10 @@ export default defineConfig({
       'expo-linking': resolve(__dirname, 'tests/__mocks__/expo-linking.ts'),
       // expo-web-browser 同一死法(登录 / OAuth 页必引),见替身文件头。
       'expo-web-browser': resolve(__dirname, 'tests/__mocks__/expo-web-browser.ts'),
+      // expo-haptics 同一死法(2026-12-11 补):真包 Haptics.ts 首行引 expo-modules-core,
+      // 其 EventEmitter.ts 求值期读 globalThis.Expo.EventEmitter ⇒ jsdom TypeError。
+      // 触发链 TabBar.tsx:27 → agent-screen / plaza-screen 收集期整文件失败。
+      'expo-haptics': resolve(__dirname, 'tests/__mocks__/expo-haptics.ts'),
       // expo 顶层包:真包入口加载 winter/runtime.ts(require './ImportMetaRegistry')与
       // async-require/setup.ts(HMR 三件套)⇒ 收集期 "Cannot find module"。
       // 更具体的 expo-* 别名必须排在本条之前(vite alias 按数组顺序做前缀匹配)。

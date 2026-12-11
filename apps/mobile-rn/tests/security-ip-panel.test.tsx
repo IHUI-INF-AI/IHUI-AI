@@ -38,6 +38,9 @@ vi.mock('react-native', () => {
     View: mk('div'),
     Text: mk('span'),
     TouchableOpacity: mk('button'),
+    // Tappable(@ihui/ui-native)在 RN 端落到 Pressable;替身缺这一件时它静默退化成不可点节点
+    // ⇒ 用例里"点添加"根本不发 POST,而界面看不出异常(最毒的一型假红:点了没反应)。
+    Pressable: mk('button'),
     ActivityIndicator: mk('i'),
     TextInput: mk('input'),
     StyleSheet: { create: <T extends object>(s: T) => s, flatten: (s: unknown) => s },
@@ -55,13 +58,18 @@ vi.mock('lucide-react-native', () => ({
   Sun: () => createElement('i', null),
 }))
 // 输入框是共享组件(单源),这里只替成受控 DOM input —— 判据在请求链,不在它身上
-vi.mock('@ihui/rn-app', () => ({
-  TextField: ({ value, onChangeText }: { value: string; onChangeText: (t: string) => void }) =>
-    createElement('input', {
-      value,
-      onChange: (e: { target: { value: string } }) => onChangeText(e.target.value),
-    }),
-}))
+vi.mock('@ihui/rn-app', async () => {
+  // EmptyState 取共享层真实现:面板的空态文案由它渲染,替成 null 就测不到"零条目时显示文案"
+  const screenStates = await import('../../../packages/app/src/components/ScreenStates')
+  return {
+    TextField: ({ value, onChangeText }: { value: string; onChangeText: (t: string) => void }) =>
+      createElement('input', {
+        value,
+        onChange: (e: { target: { value: string } }) => onChangeText(e.target.value),
+      }),
+    EmptyState: screenStates.EmptyState,
+  }
+})
 
 // 真词包取词,但 useI18n 必须返回**稳定引用**:面板里 load=useCallback([t]),
 // 每次渲染发新对象会让 useEffect 反复重取,把 mockResolvedValueOnce 全吃光(实测就是这样假失败的)。
