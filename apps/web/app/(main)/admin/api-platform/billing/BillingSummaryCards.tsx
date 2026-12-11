@@ -11,7 +11,7 @@ import { formatCurrency } from '@/lib/date-utils'
 
 interface SummaryCard {
   label: string
-  value: number
+  value: number | null
   icon: LucideIcon
   cls: string
 }
@@ -35,7 +35,7 @@ export function BillingSummaryCards({ cards }: Props) {
             </CardHeader>
             <CardContent>
               <div className={cn('text-display font-bold', c.cls)}>
-                ¥{formatCurrency(c.value / 100)}
+                {c.value === null ? '—' : `¥${formatCurrency(c.value / 100)}`}
               </div>
             </CardContent>
           </Card>

@@ -24,10 +24,11 @@ interface HotWord {
 
 export default function AdminSearchHotWordsPage() {
   const t = useTranslations('admin.searchHotWords')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   const [newWord, setNewWord] = React.useState('')
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin', 'search-hot-words'],
     queryFn: () => apiOrThrow<{ list: HotWord[] }>('/api/search/hot-words'),
   })
@@ -84,7 +85,7 @@ export default function AdminSearchHotWordsPage() {
     {
       key: 'searchCount',
       title: t('colSearchCount'),
-      render: (item) => item.searchCount ?? 0,
+      render: (item) => item.searchCount ?? '—',
     },
     {
       key: 'status',
@@ -142,10 +143,19 @@ export default function AdminSearchHotWordsPage() {
         rowKey={(item) => item.id}
         loading={isLoading}
         emptyState={
-          <div className="py-3">
-            <Search className="mx-auto mb-2 h-8 w-8 opacity-40" />
-            {t('noData')}
-          </div>
+          isError ? (
+            <div className="py-3">
+              <div className="mb-2 text-muted-foreground">{tc('loadFailed')}</div>
+              <Button variant="outline" size="sm" onClick={() => void refetch()}>
+                {tc('retry')}
+              </Button>
+            </div>
+          ) : (
+            <div className="py-3">
+              <Search className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              {t('noData')}
+            </div>
+          )
         }
       />
     </div>

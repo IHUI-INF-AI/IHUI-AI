@@ -6,17 +6,20 @@
 
 import { Loader2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@ihui/ui-react'
+import { Button, Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TYPE_LABEL_KEY, STATUS_LABEL_KEY, type BillingRecord } from './types'
 
 interface Props {
   list: BillingRecord[]
   isLoading: boolean
+  isError?: boolean
+  onRetry?: () => void
 }
 
-export function BillingRecordsTable({ list, isLoading }: Props) {
+export function BillingRecordsTable({ list, isLoading, isError = false, onRetry }: Props) {
   const t = useTranslations('adminApiBilling')
+  const tc = useTranslations('common')
   const locale = useLocale()
   return (
     <div className="overflow-x-auto rounded-lg border">
@@ -35,6 +38,17 @@ export function BillingRecordsTable({ list, isLoading }: Props) {
             <TableRow>
               <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
                 <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+              </TableCell>
+            </TableRow>
+          ) : isError ? (
+            <TableRow>
+              <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
+                <span>{tc('loadFailed')}</span>
+                {onRetry ? (
+                  <Button variant="outline" size="sm" className="ml-3" onClick={onRetry}>
+                    {tc('retry')}
+                  </Button>
+                ) : null}
               </TableCell>
             </TableRow>
           ) : list.length === 0 ? (
