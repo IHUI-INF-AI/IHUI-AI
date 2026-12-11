@@ -28935,7 +28935,7 @@
     "negotiationFallback": "예상 사용량이 예산 임계값을 초과했습니다",
     "confirmSend": "그래도 보내기",
     "confirmCancel": "취소",
-    "estimateRangeLine": "本次预计 ≈{tokensLow}–{tokensHigh} tokens（约 {costLow}–{costHigh}）"
+    "estimateRangeLine": "이번 예상 ≈{tokensLow}–{tokensHigh} tokens (약 {costLow}–{costHigh})"
   },
   "memoryGraph": {
     "searchPlaceholder": "메모리 키워드 검색…",

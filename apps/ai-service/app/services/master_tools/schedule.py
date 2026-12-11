@@ -437,6 +437,8 @@ class MasterScheduleTool:
             "lastRunAt": task.get("last_run_at") or None,
             "lastStatus": task.get("last_status") or None,
             "lastError": task.get("last_error") or None,
+            # 上次干了什么(2026-12-11):只有成/没成不够,列表要能点开看输出。
+            "lastResult": task.get("last_result") or None,
         }
 
     async def handle(self, arguments: dict[str, Any], *, user_id: str) -> dict[str, Any]:

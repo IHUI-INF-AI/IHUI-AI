@@ -18,9 +18,13 @@ const openURL = vi.hoisted(() =>
   }),
 )
 
+/** R24:系统设置页。默认成功,单例失败由 `openSettings.mockRejectedValueOnce` 指定 —— 与 openURL 同一套路。 */
+const openSettings = vi.hoisted(() => vi.fn(async () => true))
+
 vi.mock('react-native', () => ({
   Linking: {
     openURL,
+    openSettings,
     canOpenURL: async () => true,
     createURL: (path: string) => path,
     addEventListener: () => ({ remove() {} }),
@@ -30,7 +34,9 @@ vi.mock('react-native', () => ({
 }))
 
 import {
+  openAppSettings,
   openExternal,
+  setOpenAppSettingsFailureHandler,
   setOpenExternalFailureHandler,
 } from '../../../packages/ui-native/src/open-external'
 
@@ -94,6 +100,82 @@ describe('R18 openExternal:外链打开的唯一出口', () => {
   it('⑧ 两端空白被裁掉后再交给系统(用户数据里带换行的 url 也能开)', async () => {
     await openExternal('  https://aizhs.top/trailing \n')
     expect(openURL).toHaveBeenCalledWith('https://aizhs.top/trailing')
+  })
+})
+
+/**
+ * R24 跳系统设置页单源:`openAppSettings` 的行为锁。
+ *
+ * 与 R18 同构,但**兜底 handler 是独立的一个** —— 设置页失败没有 url 可传,
+ * 若与链接兜底混用,链接的 handler 会收到一个伪造的地址、文案也就跟着错。
+ * 这条锁就是钉住"两套兜底不串门"。
+ */
+describe('R24 openAppSettings:跳系统设置页的唯一出口', () => {
+  beforeEach(() => {
+    openSettings.mockClear()
+    setOpenAppSettingsFailureHandler(null)
+    setOpenExternalFailureHandler(null)
+  })
+  afterEach(() => {
+    setOpenAppSettingsFailureHandler(null)
+    setOpenExternalFailureHandler(null)
+  })
+
+  it('① 正常:交给系统 + 返回 true', async () => {
+    await expect(openAppSettings()).resolves.toBe(true)
+    expect(openSettings).toHaveBeenCalledTimes(1)
+  })
+
+  it('② 系统拒绝(ROM 无设置 Activity):返回 false 且**不抛**', async () => {
+    openSettings.mockRejectedValueOnce(new Error('No Activity found to handle Intent'))
+    await expect(openAppSettings()).resolves.toBe(false)
+  })
+
+  it('③ 系统拒绝 + onFail:回调被调一次', async () => {
+    openSettings.mockRejectedValueOnce(new Error('boom'))
+    const onFail = vi.fn()
+    await openAppSettings(onFail)
+    expect(onFail).toHaveBeenCalledTimes(1)
+  })
+
+  it('④ 系统拒绝 + 已注册全局兜底:不传文案也能被提示', async () => {
+    openSettings.mockRejectedValueOnce(new Error('boom'))
+    const handler = vi.fn()
+    setOpenAppSettingsFailureHandler(handler)
+    await openAppSettings()
+    expect(handler).toHaveBeenCalledTimes(1)
+  })
+
+  it('⑤ onFail 与全局兜底同时存在:只走 onFail(不重复弹两次)', async () => {
+    openSettings.mockRejectedValueOnce(new Error('boom'))
+    const handler = vi.fn()
+    const onFail = vi.fn()
+    setOpenAppSettingsFailureHandler(handler)
+    await openAppSettings(onFail)
+    expect(onFail).toHaveBeenCalledTimes(1)
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('⑥ 两套兜底不串门:设置页失败不惊动外链兜底,反之亦然', async () => {
+    const linkHandler = vi.fn()
+    const settingsHandler = vi.fn()
+    setOpenExternalFailureHandler(linkHandler)
+    setOpenAppSettingsFailureHandler(settingsHandler)
+    openSettings.mockRejectedValueOnce(new Error('boom'))
+    await openAppSettings()
+    expect(settingsHandler).toHaveBeenCalledTimes(1)
+    expect(linkHandler).not.toHaveBeenCalled()
+    openURL.mockRejectedValueOnce(new Error('boom'))
+    await openExternal('tel:1')
+    expect(linkHandler).toHaveBeenCalledTimes(1)
+    expect(settingsHandler).toHaveBeenCalledTimes(1)
+  })
+
+  it('⑦ 成功时不惊动任何兜底', async () => {
+    const handler = vi.fn()
+    setOpenAppSettingsFailureHandler(handler)
+    await openAppSettings()
+    expect(handler).not.toHaveBeenCalled()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -37,6 +37,7 @@ import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../i18n'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { FREE_RESOURCE_URL } from '../constants/links'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -108,17 +109,11 @@ export default function NewsScreenWrapper() {
   const tabBarBlurTargetRef = useRef<View>(null)
 
   /** 底部 Tab 切换(对齐原 customTabBar 5 主 Tab;News 为 RootStack 独立路由) */
-    const handleTabChange = (key: TabBarKey): void => {
+  const handleTabChange = (key: TabBarKey): void => {
     navigateTabBar(navigation, key, 'news')
   }
 
-  const [items, setItems] = useState<ArticleListItem[]>([])
-  const [loading, setLoading] = useState(false)
-  const [refreshing, setRefreshing] = useState(false)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [page, setPage] = useState(1)
-  const [hasMore, setHasMore] = useState(true)
-  const [error, setError] = useState('')
+  /** 列表状态(items/loading/refreshing/loadingMore/error/page/hasMore)统一由 usePaginatedList 持有 */
   /** 搜索框输入值(未提交;提交后才进 searchKeyword 触发请求) */
   const [keyword, setKeyword] = useState('')
   /** 已提交的搜索词(参与资讯请求,避免每敲一个字都重拉) */
@@ -339,13 +334,13 @@ export default function NewsScreenWrapper() {
     [navigation, t],
   )
 
-  const load = useCallback(
-    async (targetPage: number, append: boolean) => {
-      // 追加分页时不触发全屏 loading(避免上拉时列表闪加载态)
-      if (!append) {
-        setLoading(true)
-        setError('')
-      }
+  /**
+   * 取一页资讯。分类与已提交的搜索词进依赖 —— 换分类/换词时 hook 自动重取首屏(替换语义),
+   * 不再手工 setLoading(true) + setItems([]) + setPage(1) + setHasMore(true)。
+   * 接口只回 list 不回 total ⇒ 回数组形态,按"本页是否取满"判到底(与原 list.length >= PAGE_SIZE 一致)。
+   */
+  const fetcher = useCallback(
+    async (q: { page: number; pageSize: number }) => {
       try {
         // 资讯域:`GET /api/news/articles`(news_articles 表)。
         // 此前这一屏取的是 `/api/knowledge`(knowledge_base 表),而列表项点进去的详情按
@@ -353,54 +348,46 @@ export default function NewsScreenWrapper() {
         // id 查,两条腿跨了两个域,点击恒查不到。域统一到 news 后,详情才能真打开。
         const categoryId = selectedCategory === ALL_CATEGORY.id ? undefined : selectedCategory
         const query: { page: number; pageSize: number; categoryId?: string; keyword?: string } = {
-          page: targetPage,
-          pageSize: PAGE_SIZE,
+          page: q.page,
+          pageSize: q.pageSize,
         }
         if (categoryId) query.categoryId = categoryId
         if (searchKeyword) query.keyword = searchKeyword
         const res = await getNews(query)
-        if (res.success && res.data) {
-          const list: ArticleListItem[] = (res.data.list ?? []).map((n) => ({
-            id: String(n.id),
-            title: n.title,
-            author: n.authorName || t('news.anonAuthor'),
-            views: n.viewCount ?? 0,
-            publishedAt: n.publishedAt ?? '',
-            summary: n.summary,
-            category: n.categoryName ?? undefined,
-            pinned: Boolean(
-              (n as { isPinned?: boolean; isTop?: boolean }).isPinned ??
-              (n as { isTop?: boolean }).isTop,
-            ),
-          }))
-          setItems((prev) => (append ? [...prev, ...list] : list))
-          setPage(targetPage)
-          // 不足 pageSize 视为无更多(对齐原 scrolltolower 语义)
-          setHasMore(list.length >= PAGE_SIZE)
-        } else {
-          if (!append) {
-            setItems([])
-            setError(apiFailureToText(res, t('chat.notes.loadFailShort')))
+        if (!res.success || !res.data) {
+          return {
+            success: false as const,
+            error: apiFailureToText(res, t('chat.notes.loadFailShort')),
           }
         }
+        const rows: ArticleListItem[] = (res.data.list ?? []).map((n) => ({
+          id: String(n.id),
+          title: n.title,
+          author: n.authorName || t('news.anonAuthor'),
+          views: n.viewCount ?? 0,
+          publishedAt: n.publishedAt ?? '',
+          summary: n.summary,
+          category: n.categoryName ?? undefined,
+          pinned: Boolean(
+            (n as { isPinned?: boolean; isTop?: boolean }).isPinned ??
+            (n as { isTop?: boolean }).isTop,
+          ),
+        }))
+        return { success: true as const, data: rows }
       } catch (e: unknown) {
         const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
-        if (!append) {
-          setItems([])
-          setError(detail.trim() ? toUserFriendlyMessage(e) : t('news.netFail'))
+        return {
+          success: false as const,
+          error: detail.trim() ? toUserFriendlyMessage(e) : t('news.netFail'),
         }
-      } finally {
-        if (!append) setLoading(false)
-        setRefreshing(false)
-        setLoadingMore(false)
       }
     },
     [selectedCategory, t, searchKeyword],
   )
 
-  useEffect(() => {
-    void load(1, false)
-  }, [load])
+  const list = usePaginatedList<ArticleListItem>(fetcher, PAGE_SIZE, {
+    dedupeBy: (item) => item.id,
+  })
 
   /**
    * 分类 chips 取源头(`GET /api/news/categories` → news_categories 表,按 sort 升序)。
@@ -426,22 +413,9 @@ export default function NewsScreenWrapper() {
     }
   }, [])
 
-  const handleRefresh = useCallback(async () => {
-    setRefreshing(true)
-    await load(1, false)
-  }, [load])
-
-  const handleEndReached = useCallback(() => {
-    // 上拉分页(对齐原 scrolltolower):加载中防重入,无更多则停止
-    if (loading || loadingMore || refreshing || !hasMore) return
-    setLoadingMore(true)
-    void load(page + 1, true)
-  }, [loading, loadingMore, refreshing, hasMore, page, load])
-
   const handleSelectCategory = useCallback(
     (id: string) => {
       setSelectedCategory(id)
-      setLoading(true)
     },
     [setSelectedCategory],
   )
@@ -479,10 +453,10 @@ export default function NewsScreenWrapper() {
 
   /** 置顶条目:优先带 isPinned/isTop 的实回,否则「全部」分类下取首条(与小程序页同口径) */
   const pinnedItem = useMemo<ArticleListItem | null>(() => {
-    const hit = items.find((i) => i.pinned)
+    const hit = list.items.find((i) => i.pinned)
     if (hit) return hit
-    return selectedCategory === ALL_CATEGORY.id ? (items[0] ?? null) : null
-  }, [items, selectedCategory])
+    return selectedCategory === ALL_CATEGORY.id ? (list.items[0] ?? null) : null
+  }, [list.items, selectedCategory])
 
   /** 返回顶部(对齐 Uniapp backToTop → pageScrollTo,RN 端用列表 ref scrollToOffset) */
   const handleBackToTop = useCallback(() => {
@@ -495,15 +469,13 @@ export default function NewsScreenWrapper() {
       <BlurTargetView ref={tabBarBlurTargetRef} style={StyleSheet.absoluteFill}>
         <SharedArticleListScreen
           t={t}
-          onRetry={() => {
-            void load(1, false)
-          }}
+          onRetry={list.refresh}
           onToast={(msg) => showFloat(msg, 'error')}
           colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-          items={items}
-          loading={loading}
-          refreshing={refreshing}
-          error={error}
+          items={list.items}
+          loading={list.loading}
+          refreshing={list.refreshing}
+          error={list.error}
           keyword={keyword}
           onKeywordChange={setKeyword}
           onSearch={handleSearch}
@@ -513,8 +485,8 @@ export default function NewsScreenWrapper() {
           onSelectCategory={handleSelectCategory}
           pinnedItem={pinnedItem}
           readIds={readIds}
-          onRefresh={handleRefresh}
-          onEndReached={handleEndReached}
+          onRefresh={list.refresh}
+          onEndReached={list.loadMore}
           onPressItem={handleItemClick}
           onBack={() => navigation.goBack()}
           showBackTop={true}
@@ -525,7 +497,7 @@ export default function NewsScreenWrapper() {
           hideHeader
           contentTopPadding={NAV_CHROME_OVERLAY_HEIGHT}
           contentBottomPadding={tabBarScrollReserve(insets.bottom)}
-          noMore={!hasMore}
+          noMore={!list.hasMore}
         />
         <FloatBox
           visible={floatBox.visible}

@@ -20,7 +20,7 @@
  * 数据源:getAgents({ userId, status, keyword, page, pageSize })(api-client 已有封装,
  * AgentStatus 枚举 draft/pending/published/rejected/offline 与 Uniapp headTypes/tabbarList 一一对应)
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 import {
   FlatList,
   StyleSheet,
@@ -43,6 +43,7 @@ import { SearchInput, SegmentedTabs } from '@ihui/rn-app'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 
@@ -102,12 +103,6 @@ export default function DevEnterScreen() {
   const [subTab, setSubTab] = useState<AgentStatus>('draft')
   const [keyword, setKeyword] = useState('')
   const [searchInput, setSearchInput] = useState('')
-  const [list, setList] = useState<Agent[]>([])
-  const [page, setPage] = useState(1)
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [hasMore, setHasMore] = useState(true)
-  const [total, setTotal] = useState(0)
   // 下架确认弹窗(对齐 Uniapp prompt_dialog)
   const [offlineTarget, setOfflineTarget] = useState<Agent | null>(null)
   const [offlining, setOfflining] = useState(false)
@@ -116,57 +111,47 @@ export default function DevEnterScreen() {
   const activeStatus: AgentStatus =
     headTab === 'published' ? 'published' : headTab === 'pending' ? 'pending' : subTab
 
-  const load = useCallback(
-    async (pageNum: number, replace: boolean, showRefresh: boolean): Promise<void> => {
-      if (showRefresh) setLoading(true)
+  /**
+   * 取一页智能体。状态组(activeStatus)与搜索词进依赖 —— 切换/搜索时 hook 自动重取首屏,
+   * 不再手工 setList([]) + setPage(1) + setHasMore(true) + load(1,true,true) 四连。
+   * 失败仍走 appAlert 显式喊出(本屏没有错误页分支,静默会让用户以为"没有数据")。
+   */
+  const fetcher = useCallback(
+    async (q: { page: number; pageSize: number }) => {
       try {
         const res = await getAgents({
           userId: user?.id ?? undefined,
           status: activeStatus,
           keyword: keyword.trim() || undefined,
-          page: pageNum,
-          pageSize: PAGE_SIZE,
+          page: q.page,
+          pageSize: q.pageSize,
         })
-        if (res.success) {
-          const items = res.data?.list ?? []
-          setList((prev) => (replace ? items : [...prev, ...items]))
-          setTotal(res.data?.total ?? items.length)
-          setHasMore(items.length >= PAGE_SIZE)
-          setPage(pageNum)
-        } else {
-          appAlert(t('common.hint'), res.error || t('devEnter.loadFailRetry'))
+        if (!res.success) {
+          const msg = res.error || t('devEnter.loadFailRetry')
+          appAlert(t('common.hint'), msg)
+          return { success: false as const, error: msg }
+        }
+        const rows = res.data?.list ?? []
+        const rawTotal = res.data?.total
+        // 后端给 total 就按累计条数判到底,不给就回数组形态按"本页取满"判
+        return {
+          success: true as const,
+          data:
+            typeof rawTotal === 'number' && Number.isFinite(rawTotal)
+              ? { list: rows, total: rawTotal }
+              : rows,
         }
       } catch (e: unknown) {
         const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
-        appAlert(
-          t('common.hint'),
-          detail.trim() ? toUserFriendlyMessage(e) : t('devEnter.loadFailNet'),
-        )
-      } finally {
-        setLoading(false)
-        setRefreshing(false)
+        const msg = detail.trim() ? toUserFriendlyMessage(e) : t('devEnter.loadFailNet')
+        appAlert(t('common.hint'), msg)
+        return { success: false as const, error: msg }
       }
     },
     [activeStatus, keyword, t, user?.id],
   )
 
-  // 状态/搜索变化 → 重置并加载第一页
-  useEffect(() => {
-    setList([])
-    setPage(1)
-    setHasMore(true)
-    void load(1, true, true)
-  }, [activeStatus, load])
-
-  const onRefresh = useCallback((): void => {
-    setRefreshing(true)
-    void load(1, true, false)
-  }, [load])
-
-  const onLoadMore = useCallback((): void => {
-    if (loading || refreshing || !hasMore) return
-    void load(page + 1, false, false)
-  }, [loading, refreshing, hasMore, load, page])
+  const list = usePaginatedList<Agent>(fetcher, PAGE_SIZE, { dedupeBy: (a) => a.agentId })
 
   const handleSearch = useCallback((): void => {
     setKeyword(searchInput.trim())
@@ -183,8 +168,7 @@ export default function DevEnterScreen() {
         body: JSON.stringify({ status: 'offline' }),
       })
       if (res.success) {
-        setList((prev) => prev.filter((a) => a.agentId !== offlineTarget.agentId))
-        setTotal((n) => Math.max(0, n - 1))
+        list.removeItem((a) => a.agentId === offlineTarget.agentId)
         setOfflineTarget(null)
       } else {
         appAlert(t('common.hint'), res.error || t('devEnter.offlineFailRetry'))
@@ -198,7 +182,7 @@ export default function DevEnterScreen() {
     } finally {
       setOfflining(false)
     }
-  }, [offlineTarget, t])
+  }, [list, offlineTarget, t])
 
   const renderCard = useCallback(
     ({ item }: { item: Agent }) => {
@@ -265,7 +249,7 @@ export default function DevEnterScreen() {
     [navigation, t],
   )
 
-  const items = useMemo(() => list, [list])
+  const items = list.items
 
   return (
     <View style={styles.shell}>
@@ -324,18 +308,22 @@ export default function DevEnterScreen() {
         keyExtractor={(item) => item.agentId}
         renderItem={renderCard}
         contentContainerStyle={styles.listContent}
-        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={<Refreshable refreshing={list.refreshing} onRefresh={list.refresh} />}
         onEndReachedThreshold={0.3}
-        onEndReached={onLoadMore}
+        onEndReached={list.loadMore}
         ListEmptyComponent={
-          loading ? null : (
+          list.loading ? null : (
             <Empty text={keyword ? t('devEnter.emptyNoMatch') : t('devEnter.emptyAgents')} />
           )
         }
         ListFooterComponent={
-          list.length > 0 ? (
+          items.length > 0 ? (
             <Text style={styles.footerText}>
-              {loading ? t('devEnter.loading') : hasMore ? '' : t('devEnter.footerDone', { total })}
+              {list.loading
+                ? t('devEnter.loading')
+                : list.hasMore
+                  ? ''
+                  : t('devEnter.footerDone', { total: list.total })}
             </Text>
           ) : null
         }

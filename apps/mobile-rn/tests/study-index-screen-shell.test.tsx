@@ -76,6 +76,7 @@ vi.mock('@ihui/ui-native', () => ({
   // 由 AppConfirmHost 挂载期调用 —— 整包 mock 后必须给符号,否则提示栈一挂就崩。
   openExternal: async () => true,
   setOpenExternalFailureHandler: () => {},
+  setOpenAppSettingsFailureHandler: () => {},
   Tappable: () => null,
 }))
 

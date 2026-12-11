@@ -70,8 +70,11 @@ export { Badge, badgeVariants, type BadgeProps } from './badge'
 export { Switch, type SwitchProps } from './switch'
 export { AppColorSchemeContext, AppColorSchemeProvider, useAppColorScheme } from './color-scheme'
 export {
+  openAppSettings,
   openExternal,
+  setOpenAppSettingsFailureHandler,
   setOpenExternalFailureHandler,
+  type OpenAppSettingsFailureHandler,
   type OpenExternalFailureHandler,
 } from './open-external'
 export { shareContent, type ShareContent, type ShareOutcome } from './share'

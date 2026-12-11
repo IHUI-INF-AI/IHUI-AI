@@ -2,7 +2,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, Text, TextInput, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -26,6 +26,7 @@ import { rnRadius, rnType } from '@ihui/design-tokens'
 import { formatShortDateTime } from '../utils/date-utils'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 import { toFriendlyOr } from '@ihui/shared/utils'
@@ -81,12 +82,6 @@ export default function TokenValueScreen() {
   const navigation = useNavigation<NavigationProp>()
   const [tab, setTab] = useState<TokenRecordType>('all')
   const [balance, setBalance] = useState<TokenValueBalance | null>(null)
-  // 记录与原始 ISO 时间同行(分类条按时间范围过滤用;TokenValueRecord 类型不含原始时间)
-  const [tagged, setTagged] = useState<TaggedRecord[]>([])
-  // 已加载到第几页 + 是否还有下一页(触底分页状态)
-  const [page, setPage] = useState(1)
-  const [hasMore, setHasMore] = useState(false)
-  const [loadingMore, setLoadingMore] = useState(false)
   // 时间范围(对齐 web 默认 7d) + 自定义 from/to
   const [range, setRange] = useState<RangeKey>('7d')
   const [fromFocused, setFromFocused] = useState(false)
@@ -97,9 +92,6 @@ export default function TokenValueScreen() {
   // 若直接进查询会打出一串半截日期的请求;失焦/提交时才把完整值落到查询。
   const [appliedFrom, setAppliedFrom] = useState('')
   const [appliedTo, setAppliedTo] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [error, setError] = useState('')
 
   /** 把一页「消耗流水 + 充值记录」并成按时间倒序的记录行 */
   const tagPage = useCallback(
@@ -134,79 +126,65 @@ export default function TokenValueScreen() {
     [t],
   )
 
-  /** 取第 p 页记录;时间区间走服务端,充值记录按同区间在前端过滤 */
-  const fetchPage = useCallback(
-    async (p: number) => {
-      const flowQuery = {
-        range,
-        page: p,
-        pageSize: PAGE_SIZE,
-        ...(range === 'custom' && isDateInput(appliedFrom) ? { from: appliedFrom } : {}),
-        ...(range === 'custom' && isDateInput(appliedTo) ? { to: appliedTo } : {}),
-      }
-      const [flowRes, topUpRes] = await Promise.all([
-        getTokenFlows(flowQuery),
-        getTopUpRecords({ page: p, pageSize: PAGE_SIZE }),
-      ])
-      const flowItems = flowRes.success ? (flowRes.data.list ?? []) : []
-      const topUpItems = topUpRes.success ? (topUpRes.data.list ?? []) : []
-      const flowTotal = flowRes.success ? (flowRes.data.total ?? 0) : 0
-      const topUpTotal = topUpRes.success ? (topUpRes.data.total ?? 0) : 0
-      return {
-        rows: tagPage(flowItems, topUpItems),
-        hasMore: flowTotal > p * PAGE_SIZE || topUpTotal > p * PAGE_SIZE,
+  /** 余额卡单独取:记录翻页时不必重复拉余额,只有首屏与下拉刷新要(与原实现一致) */
+  const loadBalance = useCallback(async () => {
+    try {
+      const balRes = await getTokenBalance()
+      if (!balRes.success) return
+      const bal: TokenBalance = balRes.data
+      // TokenBalance API 不返回 frozen 字段,占位 0(保留 UI 结构)
+      setBalance({ balance: bal.balance, frozen: 0, totalUsed: bal.totalUsed })
+    } catch {
+      // 余额卡取不到不阻断记录列表
+    }
+  }, [])
+
+  /**
+   * 取一页记录:「消耗流水」与「充值记录」两套分页并成一条时间线。
+   * 到底判据跨两源(任一源还有下一页就得继续取),合并后的条数与任一源 total 都对不上
+   * ⇒ 交给 options.hasMore 读这个 ref,而不是拿 total 猜。
+   */
+  const pageHasMoreRef = useRef(false)
+  const fetcher = useCallback(
+    async (q: { page: number; pageSize: number }) => {
+      try {
+        const flowQuery = {
+          range,
+          page: q.page,
+          pageSize: q.pageSize,
+          ...(range === 'custom' && isDateInput(appliedFrom) ? { from: appliedFrom } : {}),
+          ...(range === 'custom' && isDateInput(appliedTo) ? { to: appliedTo } : {}),
+        }
+        const [flowRes, topUpRes] = await Promise.all([
+          getTokenFlows(flowQuery),
+          getTopUpRecords({ page: q.page, pageSize: q.pageSize }),
+        ])
+        const flowItems = flowRes.success ? (flowRes.data.list ?? []) : []
+        const topUpItems = topUpRes.success ? (topUpRes.data.list ?? []) : []
+        const flowTotal = flowRes.success ? (flowRes.data.total ?? 0) : 0
+        const topUpTotal = topUpRes.success ? (topUpRes.data.total ?? 0) : 0
+        pageHasMoreRef.current = flowTotal > q.page * q.pageSize || topUpTotal > q.page * q.pageSize
+        return { success: true as const, data: tagPage(flowItems, topUpItems) }
+      } catch (e) {
+        return { success: false as const, error: toFriendlyOr(e, t('tokenValue.loadFailed')) }
       }
     },
-    [appliedFrom, appliedTo, range, tagPage],
+    [appliedFrom, appliedTo, range, tagPage, t],
   )
 
-  const load = useCallback(async () => {
-    setError('')
-    try {
-      const [balRes, first] = await Promise.all([getTokenBalance(), fetchPage(1)])
-
-      if (balRes.success) {
-        const bal: TokenBalance = balRes.data
-        // TokenBalance API 不返回 frozen 字段,占位 0(保留 UI 结构)
-        setBalance({ balance: bal.balance, frozen: 0, totalUsed: bal.totalUsed })
-      }
-
-      setTagged(first.rows)
-      setPage(1)
-      setHasMore(first.hasMore)
-    } catch (e) {
-      setError(toFriendlyOr(e, t('tokenValue.loadFailed')))
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-      setLoadingMore(false)
-    }
-  }, [fetchPage, t])
-
-  // 触底加载下一页(共享屏 FlatList 的 onEndReached 由此接上)
-  const loadMore = useCallback(async () => {
-    if (loading || loadingMore || !hasMore) return
-    setLoadingMore(true)
-    try {
-      const next = page + 1
-      const res = await fetchPage(next)
-      setTagged((prev) => [...prev, ...res.rows].sort(byTimeDesc))
-      setPage(next)
-      setHasMore(res.hasMore)
-    } catch {
-      // 下一页取失败时保留已加载的分页,由下拉刷新重新对齐
-    } finally {
-      setLoadingMore(false)
-    }
-  }, [fetchPage, hasMore, loading, loadingMore, page])
+  const list = usePaginatedList<TaggedRecord>(fetcher, PAGE_SIZE, {
+    dedupeBy: (item) => `${item.rec.type}:${item.rec.id}`,
+    hasMore: () => pageHasMoreRef.current,
+  })
 
   useEffect(() => {
-    void load()
-  }, [load])
+    void loadBalance()
+  }, [loadBalance])
 
+  /** 下拉刷新:余额与记录一起对齐(与原 load() 一次拉两样一致) */
   const onRefresh = () => {
-    setRefreshing(true)
-    void load()
+    void loadBalance()
+    list.refresh()
   }
 
   // 套餐卡片只落到统一充值页(AppTopup 真实支付链;Recharge 别名已合并);
@@ -226,13 +204,14 @@ export default function TokenValueScreen() {
       range === 'custom' && isDateInput(appliedTo)
         ? new Date(`${appliedTo}T23:59:59.999`).getTime()
         : Number.POSITIVE_INFINITY
-    return tagged
+    return [...list.items]
       .filter((item) => {
         const ms = new Date(item.iso).getTime()
         return Number.isFinite(ms) && ms >= fromMs && ms <= toMs
       })
+      .sort(byTimeDesc)
       .map((item) => item.rec)
-  }, [appliedFrom, appliedTo, range, tagged])
+  }, [appliedFrom, appliedTo, list.items, range])
 
   return (
     <View style={styles.container}>
@@ -294,17 +273,17 @@ export default function TokenValueScreen() {
           t={t}
           balance={balance}
           records={records}
-          loading={loading}
-          refreshing={refreshing}
-          error={error}
+          loading={list.loading}
+          refreshing={list.refreshing}
+          error={list.error}
           activeTab={tab}
           onSelectTab={setTab}
           onRefresh={onRefresh}
           onRecharge={handleRecharge}
           onBack={() => navigation.goBack()}
-          onLoadMore={loadMore}
-          loadingMore={loadingMore}
-          hasMore={hasMore}
+          onLoadMore={list.loadMore}
+          loadingMore={list.loadingMore}
+          hasMore={list.hasMore}
           colorScheme={resolvedTheme}
         />
       </View>

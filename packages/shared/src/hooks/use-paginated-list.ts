@@ -36,6 +36,20 @@ export interface PaginatedListResult<T> {
   /** 跳到指定页(**替换**语义,不是追加):页码导航型列表用;与 loadMore 共用同一把并发锁 */
   goToPage: (page: number) => void
   removeItem: (predicate: (item: T) => boolean) => void
+  /** 原地改列表项(标记已读、切换收藏态这类"不重取、只改这一条"的动作) */
+  patchItem: (predicate: (item: T) => boolean, patch: Partial<T>) => void
+}
+
+/**
+ * 到底判定的入参(交给 options.hasMore 覆盖时用)
+ */
+export interface HasMoreContext<T> {
+  items: T[]
+  page: number
+  total: number
+  /** 最近一页取回的条数 */
+  lastCount: number
+  pageSize: number
 }
 
 export interface UsePaginatedListOptions<T> {
@@ -47,6 +61,16 @@ export interface UsePaginatedListOptions<T> {
    * 传 `(item) => item.id` 即可消除;不传则保持历史行为(直接拼接)。
    */
   dedupeBy?: (item: T) => string | number
+
+  /**
+   * 覆盖默认到底判定。
+   *
+   * 默认两分支(后端给 total 就按累计条数、不给就按"本页是否取满")在**一次取多源合并**
+   * 的列表上判不出来:比如记录页把「消耗流水」与「充值记录」两套分页并成一张时间线,
+   * 任一源还有下一页就得继续取,而合并后的 items 条数与任一源的 total 都对不上。
+   * 这类调用方传本函数返回真实值即可;必须是**纯函数**(每帧都会调,不得在里面 setState)。
+   */
+  hasMore?: (ctx: HasMoreContext<T>) => boolean
 }
 
 /**
@@ -65,7 +89,7 @@ export function usePaginatedList<T>(
   pageSize = 20,
   options: UsePaginatedListOptions<T> = {},
 ): PaginatedListResult<T> {
-  const { dedupeBy } = options
+  const { dedupeBy, hasMore: hasMoreOf } = options
   const [items, setItems] = useState<T[]>([])
   // 初值必须是 true:effect 在 paint 之后才跑,写 false 会让首帧"既不 loading 也没数据",
   // 列表屏的 `loading && items.length === 0` 骨架屏判据当场落空 ⇒ 先闪一帧空态再进骨架
@@ -86,6 +110,8 @@ export function usePaginatedList<T>(
   /** 合并策略与"何时重取"无关,走 ref 让调用方可以内联传,不逼它再包一层 useCallback */
   const dedupeByRef = useRef(dedupeBy)
   dedupeByRef.current = dedupeBy
+  const hasMoreOfRef = useRef(hasMoreOf)
+  hasMoreOfRef.current = hasMoreOf
 
   const fetch = useCallback(
     async (nextPage: number, mode: PageFetchMode) => {
@@ -147,7 +173,11 @@ export function usePaginatedList<T>(
     void fetch(1, 'initial')
   }, [fetch])
 
-  const hasMore = totalKnown ? items.length < total : lastCount === pageSize
+  const hasMore = hasMoreOfRef.current
+    ? hasMoreOfRef.current({ items, page, total, lastCount, pageSize })
+    : totalKnown
+      ? items.length < total
+      : lastCount === pageSize
   const totalPages = totalKnown && pageSize > 0 ? Math.max(1, Math.ceil(total / pageSize)) : 0
 
   const refresh = useCallback(() => {
@@ -173,6 +203,10 @@ export function usePaginatedList<T>(
     setTotal((prev) => Math.max(0, prev - 1))
   }, [])
 
+  const patchItem = useCallback((predicate: (item: T) => boolean, patch: Partial<T>) => {
+    setItems((prev) => prev.map((item) => (predicate(item) ? { ...item, ...patch } : item)))
+  }, [])
+
   return {
     items,
     loading,
@@ -187,6 +221,7 @@ export function usePaginatedList<T>(
     loadMore,
     goToPage,
     removeItem,
+    patchItem,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

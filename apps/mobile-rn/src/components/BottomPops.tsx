@@ -49,11 +49,15 @@ import {
   FONT_WEIGHTS,
   rnType,
 } from '@ihui/design-tokens'
-import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../theme/glass-bar-surface'
-import { GlassSheen } from './GlassSheen'
+import { SOLID_MODAL_SCRIM, SOLID_SHEET_SURFACE } from '../theme/modal-surface'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
-import { KeyboardAware, Tappable, setOpenExternalFailureHandler } from '@ihui/ui-native'
+import {
+  KeyboardAware,
+  Tappable,
+  setOpenAppSettingsFailureHandler,
+  setOpenExternalFailureHandler,
+} from '@ihui/ui-native'
 
 export interface BottomPopsProps {
   visible: boolean
@@ -210,8 +214,6 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
         <Animated.View
           style={[styles.sheet, { transform: [{ translateY }] }, { paddingBottom: insets.bottom }]}
         >
-          {/* 2026-12-09 液态玻璃统一:受光层(受光边/柔光/色散/底暗边)铺在玻璃底上 */}
-          <GlassSheen variant="sheet" />
           {/* 标题栏(item-center:space-between,标题 + 关闭按钮)。
               抓手条在标题行上方,给 headerPanResponder 的下拉关闭手势一个可见 affordance
               (此前手势存在但零视觉暗示);pointerEvents none 让触摸直落拖拽层。 */}
@@ -315,10 +317,14 @@ export function AppConfirmHost() {
   // 上层 Modal 的遮罩吃掉,只有系统返回键有效)。每次唤醒换一次 key 强制重建
   // Modal,使本层永远成为「最新创建」的 Window,从而压在任何已打开弹层之上。
   const [seq, setSeq] = useState(0)
-  // 提示栈就绪 ⇒ 接管外链失败的全局兜底;卸载时摘掉,回到"共享屏自己传文案"的语义。
+  // 提示栈就绪 ⇒ 接管外链 / 系统设置页失败的全局兜底;卸载时摘掉,回到"共享屏自己传文案"的语义。
   useEffect(() => {
     setOpenExternalFailureHandler(() => appAlert(tGlobal('common.cannotOpenLink')))
-    return () => setOpenExternalFailureHandler(null)
+    setOpenAppSettingsFailureHandler(() => appAlert(tGlobal('common.cannotOpenSettings')))
+    return () => {
+      setOpenExternalFailureHandler(null)
+      setOpenAppSettingsFailureHandler(null)
+    }
   }, [])
   useEffect(() => {
     const listener = (): void => {
@@ -400,15 +406,17 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   mask: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: GLASS_MODAL_SCRIM,
+    backgroundColor: SOLID_MODAL_SCRIM,
   } as ViewStyle,
   sheet: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    // 2026-12-09 统一玻璃弹层(底部 sheet)
-    ...GLASS_SHEET_SURFACE,
+    // 2026-12-12 玻璃回退:回改造前实底卡(上沿 xl + 原投影档)
+    ...SOLID_SHEET_SURFACE,
+    overflow: 'hidden',
+    ...ELEVATION_STEPS.lg,
   } as ViewStyle,
   header: {
     flexDirection: 'row',

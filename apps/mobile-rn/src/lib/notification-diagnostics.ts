@@ -10,7 +10,8 @@
  * 老包没有原生模块时降级到 expo-notifications 权限 + 系统设置页，页面不崩。
  */
 
-import { NativeModules, Platform, Linking } from 'react-native'
+import { NativeModules, Platform } from 'react-native'
+import { openAppSettings } from '@ihui/ui-native'
 import * as Notifications from 'expo-notifications'
 import * as IntentLauncher from 'expo-intent-launcher'
 import Constants from 'expo-constants'
@@ -90,7 +91,7 @@ export async function getNotificationDiagnostics(): Promise<NotificationDiagnost
 /** 打开系统通知设置；未授权时先走系统授权弹窗。 */
 export async function openNotificationSystemSettings(): Promise<void> {
   if (Platform.OS !== 'android') {
-    await Linking.openSettings()
+    await openAppSettings()
     return
   }
   if (nativeModule?.openNotificationSettings) {
@@ -110,12 +111,12 @@ export async function openNotificationSystemSettings(): Promise<void> {
   } catch {
     /* fallback */
   }
-  await Linking.openSettings()
+  await openAppSettings()
 }
 
 export async function openBatteryOptimizationSettings(): Promise<void> {
   if (Platform.OS !== 'android') {
-    await Linking.openSettings()
+    await openAppSettings()
     return
   }
   if (nativeModule?.openBatteryOptimizationSettings) {
@@ -129,13 +130,13 @@ export async function openBatteryOptimizationSettings(): Promise<void> {
   try {
     await IntentLauncher.startActivityAsync('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS')
   } catch {
-    await Linking.openSettings()
+    await openAppSettings()
   }
 }
 
 export async function openAutoStartSettings(): Promise<void> {
   if (Platform.OS !== 'android') {
-    await Linking.openSettings()
+    await openAppSettings()
     return
   }
   if (nativeModule?.openAutoStartSettings) {
@@ -151,7 +152,7 @@ export async function openAutoStartSettings(): Promise<void> {
       data: `package:${androidPackage}`,
     })
   } catch {
-    await Linking.openSettings()
+    await openAppSettings()
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

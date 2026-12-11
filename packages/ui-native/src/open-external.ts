@@ -69,4 +69,47 @@ export async function openExternal(url: string, onFail?: () => void): Promise<bo
     return false
   }
 }
+
+/**
+ * 跳本应用的系统设置页(用户拒绝权限后"去设置"的唯一出口)。
+ *
+ * 为什么需要它:`Linking.openSettings` 在三根面被直接调了 9 处,形态只有一种 ——
+ * 裸 `await` 或 `void` 丢弃。Android 上部分 ROM 没有能响应设置 Intent 的 Activity 时
+ * 它会 reject,用户点了"去设置"**什么都没发生**、屏上也不报错;而"去设置"恰恰是
+ * 权限被拒之后唯一的自救路径,静默失败等于把用户卡死在门外。
+ *
+ * 与 `openExternal` 的差别:目标不是 url,没有 `canOpenURL` 那层白名单坑,也不需要
+ * 区分具体链接;失败文案固定为"打不开设置",所以用独立的兜底 handler,
+ * 不与链接失败混用(混用会让链接兜底 handler 收到一个伪造的 url)。
+ */
+export type OpenAppSettingsFailureHandler = () => void
+
+let appSettingsFailureHandler: OpenAppSettingsFailureHandler | null = null
+
+/** 注册 / 注销默认失败兜底。端在提示栈就绪后注册一次,卸载时传 null 摘掉。 */
+export function setOpenAppSettingsFailureHandler(
+  handler: OpenAppSettingsFailureHandler | null,
+): void {
+  appSettingsFailureHandler = handler
+}
+
+/**
+ * 打开本应用的系统设置页。
+ *
+ * @param onFail 打不开时的回调(同步调用)。不传则走注册的默认兜底;都没注册时静默(= 改造前行为,不倒退)。
+ * @returns      真的交给了系统 = true;系统拒绝 = false。**本函数从不抛**。
+ */
+export async function openAppSettings(onFail?: () => void): Promise<boolean> {
+  const fail = () => {
+    if (onFail) onFail()
+    else appSettingsFailureHandler?.()
+  }
+  try {
+    await Linking.openSettings()
+    return true
+  } catch {
+    fail()
+    return false
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

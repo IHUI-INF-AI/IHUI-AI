@@ -5,9 +5,8 @@
 'use client'
 
 import { Loader2 } from 'lucide-react'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Button, Input, Label, SelectableChip } from '@ihui/ui-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
 import { ROLE_CONFIG, ROLE_OPTIONS } from './types'
 import type { TeamMember } from './types'
 
@@ -56,19 +55,15 @@ export function TeamDialog({
             <Label className="text-body">角色</Label>
             <div className="flex flex-wrap gap-2">
               {ROLE_OPTIONS.map((r) => (
-                <button
+                <SelectableChip
                   key={r}
-                  type="button"
+                  size="sm"
+                  className="px-2.5 py-1 text-label"
+                  selected={role === r}
                   onClick={() => onRoleChange(r)}
-                  className={cn(
-                    'rounded-md border px-2.5 py-1 text-label transition-colors',
-                    role === r
-                      ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                      : 'text-muted-foreground hover:bg-accent',
-                  )}
                 >
                   {ROLE_CONFIG[r].label}
-                </button>
+                </SelectableChip>
               ))}
             </div>
           </div>

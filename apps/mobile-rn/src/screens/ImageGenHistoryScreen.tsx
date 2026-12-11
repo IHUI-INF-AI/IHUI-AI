@@ -12,13 +12,14 @@
  * - 分页:PAGE_SIZE=20,onEndReached 上拉加载(静默失败,下次触底重试)+ RefreshControl 下拉刷新
  * - 导航:goBack / ImageGenCreate 跳转;主题色 / i18n 注入
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getFavoriteImages, getImageHistory } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
 import { ImageGenHistoryScreen as SharedImageGenHistoryScreen } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { useTheme } from '../context/ThemeContext'
 import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -99,14 +100,6 @@ export function ImageGenHistoryScreen() {
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
   const [tab, setTab] = useState<'history' | 'favorites'>('history')
-  const [historyItems, setHistoryItems] = useState<GridItem[]>([])
-  const [favItems, setFavItems] = useState<GridItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [error, setError] = useState('')
-  const [page, setPage] = useState(1)
-  const [hasMore, setHasMore] = useState(true)
 
   const timeFormatter = useMemo(
     () =>
@@ -120,110 +113,67 @@ export function ImageGenHistoryScreen() {
     [locale],
   )
 
-  const load = useCallback(async () => {
-    setError('')
-    try {
-      if (tab === 'history') {
-        const res = await getImageHistory<HistoryData['list'][number]>({
-          page: 1,
-          pageSize: PAGE_SIZE,
-        })
-        if (res.success) {
-          setHistoryItems(res.data.list.map((row) => toGridHistoryRow(row, timeFormatter)))
-          setHasMore(res.data.list.length >= PAGE_SIZE)
-        } else {
-          setError(apiFailureToText(res, t('imageGen.loadFailed')))
+  /**
+   * 取一页网格项:两个 tab 各自一个接口,但**同一时刻只显示一个列表** ⇒ 用同一个 hook,
+   * tab 进依赖换身份即自动清空重取(原实现靠手工 setHistoryItems([]) + setFavItems([]) + setPage(1))。
+   * 两个接口都只回 list 不回 total ⇒ 回数组形态,按"本页是否取满"判到底(与原判据逐字一致)。
+   */
+  const fetcher = useCallback(
+    async (q: { page: number; pageSize: number }) => {
+      try {
+        if (tab === 'history') {
+          const res = await getImageHistory<HistoryData['list'][number]>({
+            page: q.page,
+            pageSize: q.pageSize,
+          })
+          if (!res.success) {
+            return {
+              success: false as const,
+              error: apiFailureToText(res, t('imageGen.loadFailed')),
+            }
+          }
+          return {
+            success: true as const,
+            data: res.data.list.map((row) => toGridHistoryRow(row, timeFormatter)),
+          }
         }
-      } else {
         const res = await getFavoriteImages<FavoritesData['list'][number]>({
-          page: 1,
-          pageSize: PAGE_SIZE,
+          page: q.page,
+          pageSize: q.pageSize,
         })
-        if (res.success) {
-          setFavItems(res.data.list.map((item) => toGridFavoriteItem(item, timeFormatter)))
-          setHasMore(res.data.list.length >= PAGE_SIZE)
-        } else {
-          setError(apiFailureToText(res, t('imageGen.loadFailed')))
+        if (!res.success) {
+          return { success: false as const, error: apiFailureToText(res, t('imageGen.loadFailed')) }
         }
+        return {
+          success: true as const,
+          data: res.data.list.map((item) => toGridFavoriteItem(item, timeFormatter)),
+        }
+      } catch {
+        return { success: false as const, error: t('imageGen.loadFailed') }
       }
-      setPage(1)
-    } catch {
-      setError(t('imageGen.loadFailed'))
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-    }
-  }, [tab, t, timeFormatter])
+    },
+    [tab, t, timeFormatter],
+  )
 
-  const loadMore = useCallback(async () => {
-    if (loading || loadingMore || !hasMore) return
-    setLoadingMore(true)
-    try {
-      const nextPage = page + 1
-      if (tab === 'history') {
-        const res = await getImageHistory<HistoryData['list'][number]>({
-          page: nextPage,
-          pageSize: PAGE_SIZE,
-        })
-        if (res.success) {
-          const nextItems = res.data.list.map((row) => toGridHistoryRow(row, timeFormatter))
-          if (nextItems.length < PAGE_SIZE) setHasMore(false)
-          setHistoryItems((prev) => [...prev, ...nextItems])
-        }
-      } else {
-        const res = await getFavoriteImages<FavoritesData['list'][number]>({
-          page: nextPage,
-          pageSize: PAGE_SIZE,
-        })
-        if (res.success) {
-          const nextItems = res.data.list.map((item) => toGridFavoriteItem(item, timeFormatter))
-          if (nextItems.length < PAGE_SIZE) setHasMore(false)
-          setFavItems((prev) => [...prev, ...nextItems])
-        }
-      }
-      setPage(nextPage)
-    } catch {
-      // 上拉加载失败静默,下次 onEndReached 重试
-    } finally {
-      setLoadingMore(false)
-    }
-  }, [loading, loadingMore, hasMore, page, tab, timeFormatter])
-
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  const onRefresh = () => {
-    setRefreshing(true)
-    void load()
-  }
+  const list = usePaginatedList<GridItem>(fetcher, PAGE_SIZE, { dedupeBy: (item) => item.id })
 
   const onTabPress = (key: 'history' | 'favorites') => {
     if (key === tab) return
     setTab(key)
-    setHistoryItems([])
-    setFavItems([])
-    setLoading(true)
-    setError('')
   }
-
-  const items = tab === 'history' ? historyItems : favItems
 
   return (
     <SharedImageGenHistoryScreen
       t={t}
       tab={tab}
-      items={items}
-      loading={loading}
-      refreshing={refreshing}
-      error={error}
+      items={list.items}
+      loading={list.loading}
+      refreshing={list.refreshing}
+      error={list.error}
       onTabChange={onTabPress}
-      onRefresh={onRefresh}
-      onLoadMore={() => void loadMore()}
-      onRetry={() => {
-        setLoading(true)
-        void load()
-      }}
+      onRefresh={list.refresh}
+      onLoadMore={list.loadMore}
+      onRetry={list.refresh}
       onBack={() => navigation.goBack()}
       // ImageGenCreate 在小程序 route-map 无映射(app.config 无生图创建页)⇒ 静默不跳。
       // 与 ImageGenTemplates 同款(2026-11-01 收口):统一改走 WebView 承载 web /image-gen,

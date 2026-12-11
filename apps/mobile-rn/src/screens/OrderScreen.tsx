@@ -4,7 +4,7 @@
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
 // ai-entry-exempt: 空态由共享 OrderScreen 的 EmptyState 渲染,AI 出口在该组件 until 2027-03-08
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getDailyCreditsUsage, getOrders, type OrderStatus } from '@ihui/api-client'
@@ -15,6 +15,7 @@ import {
   type OrderTab,
 } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { useTheme } from '../context/ThemeContext'
 import { formatDateByTemplate } from '../utils/date-utils'
 import { useWechatPayment } from '../hooks/useWechatPayment'
@@ -71,15 +72,7 @@ export function OrderScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
-  const [items, setItems] = useState<OrderItem[]>([])
   const [activeTab, setActiveTab] = useState<OrderTab>('all')
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  // 上拉分页状态(对齐 Uniapp pageNum/hasMore/loading 守卫)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [hasMore, setHasMore] = useState(true)
-  const pageRef = useRef(1)
-  const [error, setError] = useState('')
   const [heatmapDayCounts, setHeatmapDayCounts] = useState<Record<string, number> | null>(null)
   const [heatmapSessionCounts, setHeatmapSessionCounts] = useState<Record<string, number>>({})
 
@@ -89,19 +82,16 @@ export function OrderScreen() {
     [t],
   )
 
-  const load = useCallback(
-    async (mode: 'refresh' | 'more' = 'refresh') => {
-      // 对齐 Uniapp getFlowOrderList:refresh 重置 pageNum=1,loadMore 追加下一页
-      const nextPage = mode === 'more' ? pageRef.current + 1 : 1
-      if (mode === 'refresh') {
-        setLoading(true)
-      } else {
-        setLoadingMore(true)
-      }
-      setError('')
+  /**
+   * 取数器:tab 进依赖 —— 换 tab 时 hook 自动重取首屏(替换语义),不再靠 pageRef 手工翻页。
+   * 后端给 total 就交 PageData 形态(到底判据走累计条数),不给就回数组形态
+   * (按"本页是否取满"自守)—— 与原实现的两分支逐条等价。
+   */
+  const fetcher = useCallback(
+    async (q: { page: number; pageSize: number }) => {
       try {
         const status = tabToStatus(activeTab)
-        const res = await getOrders({ status, page: nextPage, pageSize: PAGE_SIZE })
+        const res = await getOrders({ status, page: q.page, pageSize: q.pageSize })
         if (!res.success) throw new Error()
         const list = (res.data?.list ?? []).map((o) => ({
           id: o.id,
@@ -117,28 +107,20 @@ export function OrderScreen() {
           // Uniapp「下单时间:YYYY-MM-DD HH:mm」
           createdAt: formatOrderTime(o.createdAt),
         }))
-        // 追加/覆盖(函数式更新,避免闭包 items 依赖导致 load 反复重建)
-        setItems((prev) => (mode === 'more' ? [...prev, ...list] : list))
-        pageRef.current = nextPage
-        // hasMore:后端带 total 用「已加载页 * pageSize < total」,否则回退 Uniapp「len === pageSize」
-        const total = res.data?.total
-        setHasMore(
-          typeof total === 'number' ? nextPage * PAGE_SIZE < total : list.length === PAGE_SIZE,
-        )
+        const rawTotal = res.data?.total
+        const data =
+          typeof rawTotal === 'number' && Number.isFinite(rawTotal)
+            ? { list, total: rawTotal }
+            : list
+        return { success: true as const, data }
       } catch {
-        setError(uniappT('order.loadFailed'))
-      } finally {
-        setLoading(false)
-        setLoadingMore(false)
-        setRefreshing(false)
+        return { success: false as const, error: uniappT('order.loadFailed') }
       }
     },
     [activeTab, uniappT],
   )
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  const list = usePaginatedList<OrderItem>(fetcher, PAGE_SIZE, { dedupeBy: (item) => item.id })
 
   // 积分消耗热力图(对齐 web billing 页 90 天 daily-usage 卡);取不到就不渲染,不阻断订单主链路。
   useEffect(() => {
@@ -167,12 +149,6 @@ export function OrderScreen() {
     setActiveTab(tab)
   }
 
-  // 上拉加载下一页(对齐 Uniapp onReachBottom → loadMore,带 hasMore/loading 守卫)
-  const onLoadMore = useCallback(() => {
-    if (loading || loadingMore || refreshing || !hasMore) return
-    void load('more')
-  }, [loading, loadingMore, refreshing, hasMore, load])
-
   // Uniapp 订单卡片无点击跳转;RN 保留 → OrderDetail 详情(增强,路由已注册)
   const onPressItem = (item: OrderItem) => {
     navigation.navigate('OrderDetail', { id: item.id })
@@ -183,7 +159,7 @@ export function OrderScreen() {
   const { pay } = useWechatPayment({
     orderType: 1,
     onSuccess: () => {
-      void load()
+      list.refresh()
     },
   })
   const onPay = (item: OrderItem) => {
@@ -194,23 +170,20 @@ export function OrderScreen() {
   return (
     <SharedOrderScreen
       t={uniappT}
-      items={items}
+      items={list.items}
       activeTab={activeTab}
       onSelectTab={onSelectTab}
-      loading={loading}
-      refreshing={refreshing}
-      error={error}
-      onRefresh={() => {
-        setRefreshing(true)
-        void load()
-      }}
+      loading={list.loading}
+      refreshing={list.refreshing}
+      error={list.error}
+      onRefresh={list.refresh}
       onPressItem={onPressItem}
       onPay={onPay}
       onBack={() => navigation.goBack()}
       colorScheme={resolvedTheme}
-      onLoadMore={onLoadMore}
-      loadingMore={loadingMore}
-      hasMore={hasMore}
+      onLoadMore={list.loadMore}
+      loadingMore={list.loadingMore}
+      hasMore={list.hasMore}
       listHeader={
         heatmapDayCounts ? (
           <CreditsHeatmapCard

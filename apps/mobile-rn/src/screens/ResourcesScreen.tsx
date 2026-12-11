@@ -34,6 +34,7 @@ import NavBar from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { tokens } from '../theme/active-tokens'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
@@ -72,13 +73,6 @@ export function ResourcesScreen() {
   const [search, setSearch] = useState('')
   const [keyword, setKeyword] = useState('')
 
-  const [items, setItems] = useState<Resource[]>([])
-  const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [error, setError] = useState('')
-
   const [detail, setDetail] = useState<Resource | null>(null)
   const [detailRelated, setDetailRelated] = useState<Resource[]>([])
   const [detailLoading, setDetailLoading] = useState(false)
@@ -105,62 +99,32 @@ export function ResourcesScreen() {
     }
   }, [])
 
-  const fetchList = useCallback(
-    async (page: number): Promise<{ list: Resource[]; total: number }> => {
-      const res = await getResources({
-        page,
-        pageSize: PAGE_SIZE,
-        ...(categoryId !== 'all' ? { categoryId } : {}),
-        ...(keyword ? { title: keyword } : {}),
-      })
-      if (!res.success) throw new Error(res.error || t('resources.loadFailed'))
-      return { list: res.data?.list ?? [], total: res.data?.total ?? 0 }
+  /**
+   * 取一页资源:分类与关键词身份进依赖 —— 换筛选项时 hook 自动重取首屏(替换语义)。
+   * 后端回 `{list, total}` ⇒ PageData 形态,到底判据走 total 分支。
+   */
+  const fetcher = useCallback(
+    async (q: { page: number; pageSize: number }) => {
+      try {
+        const res = await getResources({
+          page: q.page,
+          pageSize: q.pageSize,
+          ...(categoryId !== 'all' ? { categoryId } : {}),
+          ...(keyword ? { title: keyword } : {}),
+        })
+        if (!res.success) throw new Error(res.error || t('resources.loadFailed'))
+        return {
+          success: true as const,
+          data: { list: res.data?.list ?? [], total: res.data?.total ?? 0 },
+        }
+      } catch (e) {
+        return { success: false as const, error: toFriendlyOr(e, t('resources.loadFailed')) }
+      }
     },
     [categoryId, keyword, t],
   )
 
-  const load = useCallback(async () => {
-    setError('')
-    try {
-      const page = await fetchList(1)
-      setItems(page.list)
-      setTotal(page.total)
-    } catch (e) {
-      setError(toFriendlyOr(e, t('resources.loadFailed')))
-      setItems([])
-      setTotal(0)
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-    }
-  }, [fetchList, t])
-
-  useEffect(() => {
-    setLoading(true)
-    void load()
-  }, [load])
-
-  const onRefresh = useCallback(() => {
-    setRefreshing(true)
-    void load()
-  }, [load])
-
-  const hasMore = items.length > 0 && items.length < total
-
-  const onLoadMore = useCallback(async () => {
-    if (loadingMore || !hasMore) return
-    setLoadingMore(true)
-    try {
-      const nextPage = Math.floor(items.length / PAGE_SIZE) + 1
-      const page = await fetchList(nextPage)
-      setItems((prev) => [...prev, ...page.list])
-      setTotal(page.total)
-    } catch (e) {
-      appAlert(t('common.loadFailed'), toFriendlyOr(e, t('resources.loadFailed')))
-    } finally {
-      setLoadingMore(false)
-    }
-  }, [fetchList, hasMore, items.length, loadingMore, t])
+  const list = usePaginatedList<Resource>(fetcher, PAGE_SIZE, { dedupeBy: (item) => item.id })
 
   const openDetail = useCallback(
     async (item: Resource) => {
@@ -223,18 +187,18 @@ export function ResourcesScreen() {
   )
 
   const listContent = () => {
-    if (loading) {
+    if (list.loading) {
       return (
         <View className="flex-1 items-center justify-center">
           <Text className="text-sm text-neutral-500">{t('common.loading')}</Text>
         </View>
       )
     }
-    if (error) {
+    if (list.error) {
       return (
         <View className="flex-1 items-center justify-center px-6">
-          <Text className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">{error}</Text>
-          <Tappable onPress={() => void load()} className="rounded-md bg-neutral-900 px-4 py-2">
+          <Text className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">{list.error}</Text>
+          <Tappable onPress={list.refresh} className="rounded-md bg-neutral-900 px-4 py-2">
             <Text className="text-sm text-neutral-50">{t('common.retry')}</Text>
           </Tappable>
         </View>
@@ -243,15 +207,15 @@ export function ResourcesScreen() {
     return (
       <ScrollView
         className="flex-1"
-        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={<Refreshable refreshing={list.refreshing} onRefresh={list.refresh} />}
       >
-        {items.length === 0 && !hasMore ? (
+        {list.items.length === 0 && !list.hasMore ? (
           <View className="items-center py-16">
             <Text className="text-sm text-neutral-500">{t('resources.empty')}</Text>
           </View>
         ) : null}
 
-        {items.map((item) => (
+        {list.items.map((item) => (
           <Tappable key={item.id} onPress={() => void openDetail(item)}>
             <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
               <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
@@ -283,14 +247,14 @@ export function ResourcesScreen() {
           </Tappable>
         ))}
 
-        {hasMore ? (
+        {list.hasMore ? (
           <Tappable
-            disabled={loadingMore}
-            onPress={() => void onLoadMore()}
+            disabled={list.loadingMore}
+            onPress={list.loadMore}
             className="mx-4 mb-6 items-center rounded-md border border-neutral-300 py-2 dark:border-neutral-700"
           >
             <Text className="text-xs text-neutral-700 dark:text-neutral-300">
-              {loadingMore ? t('common.loading') : t('resources.loadMore')}
+              {list.loadingMore ? t('common.loading') : t('resources.loadMore')}
             </Text>
           </Tappable>
         ) : null}

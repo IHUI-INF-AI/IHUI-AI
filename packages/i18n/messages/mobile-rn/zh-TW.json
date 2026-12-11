@@ -1333,6 +1333,7 @@
     "retryShort": "重試",
     "known": "知道了",
     "cannotOpenLink": "無法開啟該連結，請確認是否已安裝對應應用程式",
+    "cannotOpenSettings": "無法開啟設定頁，請手動到系統設定中開啟對應權限",
     "shareFailed": "分享失敗，請稍後再試"
   },
   "network": {
@@ -3718,7 +3719,7 @@
       "title": "企業版 · 團隊／席位方案",
       "desc": "免費企業診斷（30 分鐘線上）｜私有知識庫 + 專屬交付",
       "points": "年費方案與席位報價按團隊規模定，支持私有化部署",
-      "action": "了解企業方案"
+      "action": "瞭解企業方案"
     }
   },
   "vipBenefit": {
@@ -3731,7 +3732,7 @@
     "openTrader": "開通操盤手會員",
     "subtitle": "尊享操盤手專屬權益",
     "badge": "操盤手專屬",
-    "heroDesc": "¥{price} 開通年付,贈送 {points} 點算力,尊享大額分銷與專屬定制權益",
+    "heroDesc": "¥{price} 開通年付,贈送 {points} 點算力,尊享大額分銷與專屬定製權益",
     "entryTeam": "我的團隊",
     "entryStats": "收益統計",
     "entryWithdraw": "去提現",
@@ -7807,7 +7808,7 @@
     "empty": "開始新的任務",
     "searchNoResult": "無匹配結果",
     "retry": "重試",
-    "openWebWorkbench": "開啟桌面工作台"
+    "openWebWorkbench": "開啟桌面工作臺"
   },
   "learnMapPage": {
     "completed": "已完成",

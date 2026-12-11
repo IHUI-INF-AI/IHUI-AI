@@ -2324,7 +2324,7 @@
     "title": "VIP 操盤手",
     "subtitle": "尊享操盤手專屬權益",
     "badge": "操盤手專屬",
-    "heroDesc": "¥{price} 開通年付,贈送 {points} 點算力,尊享大額分銷與專屬定制權益",
+    "heroDesc": "¥{price} 開通年付,贈送 {points} 點算力,尊享大額分銷與專屬定製權益",
     "entryTeam": "我的團隊",
     "entryStats": "收益統計",
     "entryWithdraw": "去提現",
@@ -5514,7 +5514,7 @@
     "empty": "開始新的任務",
     "searchNoResult": "無匹配結果",
     "retry": "重試",
-    "openWebWorkbench": "開啟桌面工作台"
+    "openWebWorkbench": "開啟桌面工作臺"
   },
   "activityDetail": {
     "title": "活動詳情",

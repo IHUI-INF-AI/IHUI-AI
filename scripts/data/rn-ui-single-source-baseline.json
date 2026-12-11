@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T14:47:12.748Z",
+  "generatedAt": "2026-12-11T15:28:07.776Z",
   "fileCount": 1171,
   "rules": [
     {
@@ -118,6 +118,11 @@
       "id": "R23",
       "label": "自建分页状态机(分页列表多实现)",
       "fix": "分页列表一律走 @ihui/shared/hooks/use-paginated-list 的 usePaginatedList(fetcher, pageSize, { dedupeBy }):无限滚动用 loadMore,页码翻页型用 goToPage;后端不给 total 时 fetcher 必须回数组形态,回 total:0 会让 hasMore 恒 false"
+    },
+    {
+      "id": "R24",
+      "label": "Linking.openSettings 直取(跳设置页无失败兜底)",
+      "fix": "跳系统设置页一律走 @ihui/ui-native 的 openAppSettings(onFail)(返回 boolean、从不抛;失败文案按语境走 onFail,不传则由端注册的全局兜底接管)"
     }
   ],
   "totals": {
@@ -143,7 +148,8 @@
     "R20": 0,
     "R21": 0,
     "R22": 0,
-    "R23": 38
+    "R23": 0,
+    "R24": 0
   },
   "files": {
     "R1": {},
@@ -168,19 +174,7 @@
     "R20": {},
     "R21": {},
     "R22": {},
-    "R23": {
-      "apps/mobile-rn/src/screens/AiWorldScreen.tsx": 2,
-      "apps/mobile-rn/src/screens/AigcListScreen.tsx": 5,
-      "apps/mobile-rn/src/screens/DevEnterScreen.tsx": 2,
-      "apps/mobile-rn/src/screens/ImageGenHistoryScreen.tsx": 6,
-      "apps/mobile-rn/src/screens/MessageCenterScreen.tsx": 2,
-      "apps/mobile-rn/src/screens/NewsScreen.tsx": 3,
-      "apps/mobile-rn/src/screens/OrderScreen.tsx": 3,
-      "apps/mobile-rn/src/screens/PlazaScreen.tsx": 2,
-      "apps/mobile-rn/src/screens/ResourcesScreen.tsx": 2,
-      "apps/mobile-rn/src/screens/StudyIndexScreen.tsx": 2,
-      "apps/mobile-rn/src/screens/TokenValueScreen.tsx": 5,
-      "apps/mobile-rn/src/screens/TopicDetailScreen.tsx": 4
-    }
+    "R23": {},
+    "R24": {}
   }
 }

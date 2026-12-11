@@ -30,6 +30,7 @@ import type {
   NoticeDetailData,
 } from '@ihui/types'
 import { useI18n } from '../i18n'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { useTheme } from '../context/ThemeContext'
 import { useRefreshOnFocus } from '../hooks'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -135,21 +136,13 @@ export function MessageCenterScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
-  const [items, setItems] = useState<MessageCenterItem[]>([])
   const [activeTab, setActiveTab] = useState<MessageTab>('notice')
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [error, setError] = useState('')
   // 会话列表(对齐 Uniapp message 页聊天列表 chatList,数据源 listConversations)
   const [conversations, setConversations] = useState<MessageConversationItem[]>([])
   // 搜索关键词(对齐 Uniapp message/index.vue L23-41 搜索栏 searchKeyword)
   const [searchKeyword, setSearchKeyword] = useState('')
   /** 2026-11-27 三端统一:点消息卡片 = 打开全文抽屉(不再把通知 id 丢给站内信详情页) */
   const [noticeDetail, setNoticeDetail] = useState<NoticeDetailData | null>(null)
-  // 站内消息分页(GET /api/messages 返回 { list, total },page/pageSize 已由 schema 声明)
-  const [page, setPage] = useState(1)
-  const [total, setTotal] = useState(0)
-  const [loadingMore, setLoadingMore] = useState(false)
 
   const tabs = useMemo(
     () => [
@@ -161,57 +154,71 @@ export function MessageCenterScreen() {
     [t],
   )
 
-  const load = useCallback(async () => {
-    setError('')
-    const noteUrl = notificationsUrl(activeTab, 1)
+  /** 会话列表单独取:它不属于通知分页,只随首屏与回屏重取(原实现里挂在同一个 load 上) */
+  const loadConversations = useCallback(async () => {
     try {
-      const [msgRes, convRes] = await Promise.all([
-        noteUrl ? fetchApi<MessagePage>(noteUrl) : Promise.resolve(null),
-        // 会话列表走会话域接口 /api/chat/conversations:消息中心点条目要进 Chat,
-        // 与私信列表不是同一张表;分页/置顶标记都由会话接口原生返回。
-        listConversations({ page: 1, pageSize: PAGE_SIZE }),
-      ])
-      if (noteUrl) {
-        if (!msgRes || !msgRes.success) throw new Error()
-        setItems((msgRes.data.list ?? []).map((row) => toCenterItem(row, activeTab)))
-        setTotal(msgRes.data.total ?? 0)
-      } else {
-        setItems([])
-        setTotal(0)
-      }
-      setPage(1)
-      // 消息中心的会话属于 Chat 域;私信列表是另一张表,不能拿来做 Chat 入口。
-      if (convRes.success && convRes.data) {
-        const convList = (convRes.data.conversations ?? []) as unknown as ConversationListRow[]
-        setConversations(
-          convList.map((c) => ({
-            id: c.id,
-            name: c.peerName || c.title || t('messageCenter.conversationFallback'),
-            lastMessage: c.lastMessage || c.messages?.[0]?.content,
-            time:
-              c.lastTime || c.updatedAt
-                ? formatConversationTime(c.lastTime ?? c.updatedAt)
-                : undefined,
-            unread: typeof c.unread === 'number' ? c.unread : undefined,
-            pinned: c.pinned === true,
-          })),
-        )
-      }
+      // 会话列表走会话域接口 /api/chat/conversations:消息中心点条目要进 Chat,
+      // 与私信列表不是同一张表;分页/置顶标记都由会话接口原生返回。
+      const convRes = await listConversations({ page: 1, pageSize: PAGE_SIZE })
+      if (!convRes.success || !convRes.data) return
+      const convList = (convRes.data.conversations ?? []) as unknown as ConversationListRow[]
+      setConversations(
+        convList.map((c) => ({
+          id: c.id,
+          name: c.peerName || c.title || t('messageCenter.conversationFallback'),
+          lastMessage: c.lastMessage || c.messages?.[0]?.content,
+          time:
+            c.lastTime || c.updatedAt
+              ? formatConversationTime(c.lastTime ?? c.updatedAt)
+              : undefined,
+          unread: typeof c.unread === 'number' ? c.unread : undefined,
+          pinned: c.pinned === true,
+        })),
+      )
     } catch {
-      setError(t('common.loadFailed'))
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
+      // 会话列表取不到不阻断通知列表(原实现也是整体失败才落错误页)
     }
-  }, [activeTab, t])
+  }, [t])
+
+  /**
+   * 取一页通知。私信 tab(以及 like/favorite)没有通知接口 ⇒ 直接回空,
+   * 与"清空列表 + total=0"的老口径一致(hook 收到空数组即清空并判到底)。
+   */
+  const fetcher = useCallback(
+    async (q: { page: number; pageSize: number }) => {
+      const noteUrl = notificationsUrl(activeTab, q.page)
+      if (!noteUrl) return { success: true as const, data: [] as MessageCenterItem[] }
+      try {
+        const res = await fetchApi<MessagePage>(noteUrl)
+        if (!res.success) throw new Error()
+        return {
+          success: true as const,
+          data: {
+            list: (res.data.list ?? []).map((row) => toCenterItem(row, activeTab)),
+            total: res.data.total ?? 0,
+          },
+        }
+      } catch {
+        return { success: false as const, error: t('common.loadFailed') }
+      }
+    },
+    [activeTab, t],
+  )
+
+  const list = usePaginatedList<MessageCenterItem>(fetcher, PAGE_SIZE, {
+    dedupeBy: (item) => item.id,
+  })
 
   useEffect(() => {
-    setLoading(true)
-    void load()
-  }, [load])
+    void loadConversations()
+  }, [loadConversations])
 
-  // 回屏即重取(对齐小程序 useDidShow 的每次显示刷新;首次挂载由上面的 useEffect 负责)
-  useRefreshOnFocus(load)
+  /** 回屏即重取(对齐小程序 useDidShow 的每次显示刷新):通知与会话一起对齐 */
+  const reload = useCallback(() => {
+    list.refresh()
+    void loadConversations()
+  }, [list, loadConversations])
+  useRefreshOnFocus(reload)
 
   const onSelectTab = (tab: MessageTab) => {
     if (tab !== activeTab) setActiveTab(tab)
@@ -254,11 +261,11 @@ export function MessageCenterScreen() {
       )
     : conversations
   const filteredItems = keyword
-    ? items.filter(
+    ? list.items.filter(
         (it) =>
           it.title.toLowerCase().includes(keyword) || it.content.toLowerCase().includes(keyword),
       )
-    : items
+    : list.items
 
   /**
    * 标记单条通知已读:与 Web 消息页同一出口 PATCH /api/notifications/:id/read。
@@ -268,7 +275,7 @@ export function MessageCenterScreen() {
       try {
         const res = await markNotificationRead(item.id)
         if (!res.success) throw new Error()
-        setItems((prev) => prev.map((it) => (it.id === item.id ? { ...it, read: true } : it)))
+        list.patchItem((it) => it.id === item.id, { read: true })
       } catch {
         appAlert(t('messageCenter.title'), t('common.failed'))
       }
@@ -308,8 +315,7 @@ export function MessageCenterScreen() {
       try {
         const res = await deleteNotification(detail.id)
         if (!res.success) throw new Error()
-        setItems((prev) => prev.filter((it) => it.id !== detail.id))
-        setTotal((prev) => Math.max(0, prev - 1))
+        list.removeItem((it) => it.id === detail.id)
         setNoticeDetail(null)
       } catch {
         appAlert(t('messageCenter.title'), t('common.failed'))
@@ -347,35 +353,6 @@ export function MessageCenterScreen() {
     [t],
   )
 
-  /**
-   * 加载下一页通知:GET /api/notifications(与 Web 消息页同一查询)。
-   * 私信 tab 没有通知分页。
-   */
-  const handleLoadMore = useCallback(async () => {
-    if (loadingMore) return
-    const noteUrl = notificationsUrl(activeTab, page + 1)
-    if (!noteUrl) return
-    const nextPage = page + 1
-    setLoadingMore(true)
-    try {
-      const res = await fetchApi<MessagePage>(noteUrl)
-      if (!res.success) throw new Error()
-      const incoming = (res.data.list ?? []).map((row) => toCenterItem(row, activeTab))
-      setItems((prev) => {
-        const seen = new Set(prev.map((it) => it.id))
-        return [...prev, ...incoming.filter((it) => !seen.has(it.id))]
-      })
-      setTotal(res.data.total ?? 0)
-      setPage(nextPage)
-    } catch {
-      appAlert(t('messageCenter.title'), t('common.loadFailed'))
-    } finally {
-      setLoadingMore(false)
-    }
-  }, [loadingMore, page, activeTab, t])
-
-  const hasMore = total > 0 && items.length < total
-
   const { onToast } = useHostPorts()
 
   return (
@@ -385,13 +362,10 @@ export function MessageCenterScreen() {
         items={filteredItems}
         activeTab={activeTab}
         onSelectTab={onSelectTab}
-        loading={loading}
-        refreshing={refreshing}
-        error={error}
-        onRefresh={() => {
-          setRefreshing(true)
-          void load()
-        }}
+        loading={list.loading}
+        refreshing={list.refreshing}
+        error={list.error}
+        onRefresh={reload}
         onPressItem={onPressItem}
         conversations={filteredConversations}
         onPressConversation={(conv) =>
@@ -410,9 +384,9 @@ export function MessageCenterScreen() {
         onPressSettings={() => navigation.navigate('NotificationSettings')}
         onMarkRead={(item) => void handleMarkRead(item)}
         onDeleteConversation={handleDeleteConversation}
-        hasMore={hasMore}
-        loadingMore={loadingMore}
-        onLoadMore={() => void handleLoadMore()}
+        hasMore={list.hasMore}
+        loadingMore={list.loadingMore}
+        onLoadMore={list.loadMore}
         emptyText={
           keyword
             ? t('messageCenter.notFound')

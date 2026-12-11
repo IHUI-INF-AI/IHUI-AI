@@ -353,6 +353,16 @@ const RULES = [
     count: countHandRolledPaging,
     fix: '分页列表一律走 @ihui/shared/hooks/use-paginated-list 的 usePaginatedList(fetcher, pageSize, { dedupeBy }):无限滚动用 loadMore,页码翻页型用 goToPage;后端不给 total 时 fetcher 必须回数组形态,回 total:0 会让 hasMore 恒 false',
   },
+  // R24:跳系统设置页(2026-12-11 立)。`Linking.openSettings()` 被直接调了 9 处,形态只有一种 ——
+  // 裸 `await` 或 `void` 丢弃。Android 上部分 ROM 没有能响应设置 Intent 的 Activity 时它会 reject,
+  // 用户点了"去设置"什么都没发生、屏上也不报错;而"去设置"恰恰是权限被拒之后唯一的自救路径,
+  // 静默失败等于把用户卡死在门外。
+  {
+    id: 'R24',
+    label: 'Linking.openSettings 直取(跳设置页无失败兜底)',
+    count: countDirectOpenSettings,
+    fix: '跳系统设置页一律走 @ihui/ui-native 的 openAppSettings(onFail)(返回 boolean、从不抛;失败文案按语境走 onFail,不传则由端注册的全局兜底接管)',
+  },
 ]
 
 /**
@@ -373,7 +383,31 @@ function countHandRolledPaging(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
   if (/\busePaginatedList\b/.test(mask)) return 0
-  return (mask.match(/\bsetLoadingMore\s*\(/g) || []).length + (mask.match(/\bsetHasMore\s*\(/g) || []).length
+  return (
+    (mask.match(/\bsetLoadingMore\s*\(/g) || []).length +
+    (mask.match(/\bsetHasMore\s*\(/g) || []).length
+  )
+}
+
+/**
+ * R24 专用计数:`Linking.openSettings()` 直取 —— 跳系统设置页的第二条出口。
+ *
+ * 唯一出口 = packages/ui-native/src/open-external.ts 的 openAppSettings(onFail)。
+ * 为什么需要它:9 处全是裸 `await` / `void` 丢弃。Android 上部分 ROM 没有能响应设置
+ * Intent 的 Activity 时它会 reject,用户点了"去设置"**什么都没发生**、屏上也不报错;
+ * 而"去设置"恰恰是权限被拒之后唯一的自救路径,静默失败等于把用户卡死在门外。
+ *
+ * 只认 openSettings:同族的 `openURL` 归 R18,`addEventListener('url')` / `getInitialURL()`
+ * 是深链监听,三件事不在此档射程。
+ */
+function countDirectOpenSettings(text, rel) {
+  if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
+  const ALLOW_FILES = [
+    /\/ui-native\/src\/open-external\.ts$/, // 出口本体
+    /\/ui-native\/src\/rn\.ts$/, // RN 门面(兜底定义)
+  ]
+  if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
+  return (stripAllCommentsKeepLen(text).match(/\bLinking\s*\.\s*openSettings\s*\(/g) || []).length
 }
 
 /**
@@ -1872,7 +1906,7 @@ function selfTest() {
     },
     { text: '// 注释里写 Linking.openURL(u) 不算', id: 'R18', want: 0 },
     // R19 分享:裸调该拦 / 走 shareContent 放行 / 结果常量不算 / 出口本体与测试放行 / 留痕放行
-    { text: "void Share.share({ message })", id: 'R19', want: 1 },
+    { text: 'void Share.share({ message })', id: 'R19', want: 1 },
     { text: 'await Share . share({ message })', id: 'R19', want: 1 },
     { text: 'const o = await shareContent({ message })', id: 'R19', want: 0 },
     { text: 'if (result.action === Share.sharedAction) {}', id: 'R19', want: 0 },
@@ -1973,6 +2007,32 @@ function selfTest() {
     {
       text: '// 旧实现里 setLoadingMore(true) 是这样写的\nconst x = 1',
       id: 'R23',
+      want: 0,
+    },
+    // R24 跳设置页:裸调该拦 / 出口本体放行 / 同族 openURL 归 R18 不算 / 注释不算
+    {
+      text: 'void Linking.openSettings()',
+      id: 'R24',
+      want: 1,
+    },
+    {
+      text: 'await Linking . openSettings( )',
+      id: 'R24',
+      want: 1,
+    },
+    {
+      text: 'const ok = await openAppSettings(() => appAlert(t("common.cannotOpenSettings")))',
+      id: 'R24',
+      want: 0,
+    },
+    {
+      text: 'void Linking.openURL("https://a.example")',
+      id: 'R24',
+      want: 0,
+    },
+    {
+      text: '// 注释里写 Linking.openSettings() 不算\nconst x = 1',
+      id: 'R24',
       want: 0,
     },
   ]

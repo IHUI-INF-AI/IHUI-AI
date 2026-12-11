@@ -724,4 +724,25 @@ async def test_run_now_rejects_other_users_task(fake_scheduler: FakeScheduler) -
     assert envelope["ok"] is False
     assert envelope["error"]["code"] == "TASK_FORBIDDEN"
     assert "不属于当前账号" in envelope["error"]["message"]
+
+
+def test_brief_keeps_chinese_and_truncates() -> None:
+    """上次结果摘要(2026-12-11):中文不转义、空值不编造、超长截断带省略号。"""
+    from app.services.scheduler_service import _brief
+
+    assert _brief(None) == ""
+    assert _brief("   ") == ""
+    assert _brief({"message": "提醒已发出"}) == '{"message": "提醒已发出"}'
+    out = _brief("甲" * 500, limit=20)
+    assert len(out) == 20
+    assert out.endswith("…")
+
+
+def test_summarize_carries_last_result() -> None:
+    """列表要能回答「上次干了什么」:last_result 透传成 lastResult,没有就是 None。"""
+    task = _seed()
+    task["last_result"] = "HTTP 200"
+    assert MasterScheduleTool._summarize(task)["lastResult"] == "HTTP 200"
+    task.pop("last_result")
+    assert MasterScheduleTool._summarize(task)["lastResult"] is None
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
