@@ -22,6 +22,7 @@
  * 不新开请求、不新开组件、不新开 store。
  */
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Loader2, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import { listApprovalGrants, revokeApprovalGrant } from '@ihui/api-client'
@@ -124,12 +125,12 @@ export function ApprovedRulesPanel() {
           <ShieldCheck className="h-4 w-4 text-primary" />
           <h3 className="text-body font-medium">{t('title')}</h3>
         </div>
-        <button
+        <Button size="xs" variant="outline"
           type="button"
           onClick={() => void refresh()}
           disabled={loading}
           data-testid="approved-rules-refresh"
-          className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-background px-2 text-label font-medium text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 text-label font-medium text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
         >
           {loading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -137,7 +138,7 @@ export function ApprovedRulesPanel() {
             <RefreshCw className="h-3.5 w-3.5" />
           )}
           {t('refresh')}
-        </button>
+        </Button>
       </div>
       <p className="text-label leading-relaxed text-muted-foreground">{t('description')}</p>
 

@@ -55,7 +55,7 @@ export function CostEstimateBar() {
         >
           {t('confirmSend')}
         </Button>
-        <button
+        <Button variant="outline"
           type="button"
           onClick={() => {
             pendingConfirm(false)
@@ -65,7 +65,7 @@ export function CostEstimateBar() {
           className="shrink-0 rounded-md border border-border bg-card px-2.5 py-1 text-size-caption text-muted-foreground transition-colors hover:text-foreground"
         >
           {t('confirmCancel')}
-        </button>
+        </Button>
       </div>
     )
   }

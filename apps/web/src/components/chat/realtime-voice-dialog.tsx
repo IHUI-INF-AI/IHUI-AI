@@ -21,6 +21,7 @@
  * 所有动画都跟随同一个 level 变量,不会各演各的。
  */
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 
 import { createPortal } from 'react-dom'
 import { AudioLines, Mic, Square, X } from 'lucide-react'
@@ -348,13 +349,13 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
         </div>
 
         {active ? (
-          <button
+          <Button variant="outline"
             type="button"
             className="rounded-full border border-stroke-default bg-card px-5 py-1.5 text-size-body-sm font-medium text-foreground shadow-elevation-sm transition-transform active:scale-95"
             onClick={voice.interrupt}
           >
             打断
-          </button>
+          </Button>
         ) : null}
 
         {voice.metrics ? (
