@@ -4,7 +4,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
-import { TextInput, useColorScheme } from './rn'
+import { TextInput } from './rn'
+import { useAppColorScheme } from './color-scheme'
 import { cn } from '@ihui/design-tokens'
 import {
   INPUT_BORDER_WIDTH_PX,
@@ -88,7 +89,7 @@ export function Input({
   ...props
 }: InputProps) {
   const [focused, setFocused] = useState(false)
-  const colorScheme = useColorScheme()
+  const colorScheme = useAppColorScheme()
   const primaryColor = colorScheme === 'dark' ? 'hsl(0 0% 100%)' : 'hsl(0 0% 0%)'
 
   const controlled = value !== undefined && value !== null

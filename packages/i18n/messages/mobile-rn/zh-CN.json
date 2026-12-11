@@ -1331,7 +1331,8 @@
     "user": "用户",
     "retryShort": "重试",
     "known": "知道了",
-    "free": "免费"
+    "free": "免费",
+    "cannotOpenLink": "无法打开该链接，请检查是否已安装对应应用"
   },
   "network": {
     "offline": "网络已断开,部分功能不可用",
@@ -8242,11 +8243,9 @@
     "cancel": "取消",
     "delete": "删除",
     "deleting": "删除中…"
-  }
-,
+  },
   "eduMarking": {
-    "title": "AI 作业批改"
-  ,
+    "title": "AI 作业批改",
     "subtitle": "拍一张作业照片,AI 逐题批改并给分",
     "subject": "学科",
     "subjectPlaceholder": "如:数学",
@@ -8281,4 +8280,6 @@
     "maxPhotos": "最多 6 张",
     "uploadFailed": "图片上传失败",
     "needInput": "先拍一张作业照片,或写下题目要求",
-    "modelPick": "选择批改模型"}}
+    "modelPick": "选择批改模型"
+  }
+}

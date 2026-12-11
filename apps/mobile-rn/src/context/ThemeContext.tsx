@@ -17,6 +17,7 @@ import { Appearance, AppState, useColorScheme } from 'react-native'
 import { useCallback, useEffect, type ReactNode } from 'react'
 import { getPreferences, updatePreferences } from '@ihui/api-client'
 import { createThemeStore, type ThemeMode } from '@ihui/shared/stores'
+import { AppColorSchemeProvider } from '@ihui/rn-app'
 import { createAsyncStorageTransport } from '../stores/storage-adapter'
 import { commitRnSkin, commitRnTheme, currentRnSkin, reloadForTheme } from '../theme/active-tokens'
 import { syncNativeWindColorScheme, syncWindowColorScheme } from '../theme/color-scheme-sync'
@@ -200,6 +201,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
-  return <>{children}</>
+  /**
+   * 把解析结果递进共享层(2026-12-11):GlassPage / GlassHeader 这类共享组件此前各自
+   * `useColorScheme()` 直问系统,绕过用户的主题选择 —— 用户设「亮色」而系统是暗色时,
+   * 页头与页身会画成两层不同色。注在根节点,400+ 屏零改动自动取到正确档位。
+   */
+  return <AppColorSchemeProvider scheme={resolved}>{children}</AppColorSchemeProvider>
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

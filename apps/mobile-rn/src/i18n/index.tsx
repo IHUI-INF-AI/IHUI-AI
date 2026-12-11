@@ -85,6 +85,23 @@ export function getCurrentLocale(): Locale {
   return currentLocale
 }
 
+/**
+ * 组件树外的翻译入口(2026-12-11 立,供非 React 位置的兜底文案用)。
+ *
+ * 典型场景:`open-external` 的全局失败兜底由端注册在 `appAlert` 旁,那里不是组件,
+ * 拿不到 `useI18n()`;而文案又必须随语言变。与 Provider 里的 `t` 同口径:
+ * 同一份 messages、同一条 `course.pay` 兼容别名、zh-CN 兜底。
+ * 只读 `currentLocale` 的镜像(Provider 每次渲染同步),不触发重渲染 —— 提示语是
+ * 一次性动作,不需要响应式。
+ */
+export function tGlobal(key: string, params?: Record<string, string | number>): string {
+  const resolvedKey = key === 'course.pay' ? 'courseDetail.pay' : key
+  return translate(messages[currentLocale], resolvedKey, {
+    fallback: messages[DEFAULT_LOCALE],
+    params,
+  })
+}
+
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE)
 

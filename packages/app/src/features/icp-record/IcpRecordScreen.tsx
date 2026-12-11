@@ -5,10 +5,10 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import { Linking, View, Text, ScrollView, StyleSheet } from 'react-native'
+import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { IcpRecordScreenProps } from '../../types'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, openExternal } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 export type { IcpRecordScreenProps }
@@ -73,7 +73,7 @@ export function IcpRecordScreen({
                 <Tappable
                   accessibilityRole="link"
                   onPress={() => {
-                    void Linking.openURL(href)
+                    void openExternal(href)
                   }}
                   style={styles.rowLinkWrap}
                 >

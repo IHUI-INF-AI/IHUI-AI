@@ -26,6 +26,16 @@
       "types": "./src/use-dialog-height.ts",
       "import": "./src/use-dialog-height.ts",
       "default": "./src/use-dialog-height.ts"
+    },
+    "./color-scheme": {
+      "types": "./src/color-scheme.tsx",
+      "import": "./src/color-scheme.tsx",
+      "default": "./src/color-scheme.tsx"
+    },
+    "./open-external": {
+      "types": "./src/open-external.ts",
+      "import": "./src/open-external.ts",
+      "default": "./src/open-external.ts"
     }
   },
   "scripts": {

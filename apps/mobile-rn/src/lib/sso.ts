@@ -18,6 +18,7 @@ import {
   type SsoTokenData,
 } from '@ihui/shared/auth/sso-core'
 
+import { openExternal } from '@ihui/ui-native/open-external'
 // 重新导出类型(保持 RN 调用方 SsoTokenData 类型名不变)
 export type { SsoTokenData } from '@ihui/shared/auth/sso-core'
 
@@ -151,7 +152,13 @@ export async function openSsoLogin(): Promise<SsoOpenOutcome> {
     return null
   } catch {
     // Custom Tabs 通道不可用 → 退回系统浏览器;state 保留给 deep-link 校验
-    await Linking.openURL(url)
+    // 浏览器也打不开时必须如实失败:此前裸调会让 reject 冒到调用方,
+    // 或(若被吞)返回 {type:'external'} 让上层以为登录流程已在浏览器里开始。
+    const ok = await openExternal(url)
+    if (!ok) {
+      await clearPendingState()
+      return null
+    }
     return { type: 'external' }
   }
 }

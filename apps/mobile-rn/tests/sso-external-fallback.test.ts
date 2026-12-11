@@ -9,21 +9,28 @@
 //   ① Custom Tabs 抛异常 → 返回 external,且系统浏览器确实被唤起一次;
 //   ② 用户取消 → 返回 null,不得误开浏览器;
 //   ③ 正常成功 → 返回 success + url。
+//   ④ 浏览器也打不开(openExternal 返回 false)→ 返回 null,state 必须清掉。
+//      2026-12-11 R18 补:此前裸调 Linking.openURL,浏览器打不开时要么把 reject 冒给调用方,
+//      要么被当成"已在浏览器里开始登录",用户看到的是一次没有任何后续的登录。
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const { linkingMock } = vi.hoisted(() => ({
+const { linkingMock, openExternalMock } = vi.hoisted(() => ({
   linkingMock: {
     openURL: vi.fn(async (_url: string) => true),
     openAuthSessionAsync: vi.fn(),
     addEventListener: vi.fn(() => ({ remove: vi.fn() })),
     getInitialURL: vi.fn(async () => null),
   },
+  openExternalMock: vi.fn(async (_url: string) => true),
 }))
 
 vi.mock('../src/platform/linking', () => ({
   WebBrowser: { openAuthSessionAsync: linkingMock.openAuthSessionAsync },
   ...linkingMock,
 }))
+
+// R18:sso.ts 的外链打开已统一走 share 层出口,判据不再落在平台门面的 openURL 上。
+vi.mock('@ihui/ui-native/open-external', () => ({ openExternal: openExternalMock }))
 
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: {
@@ -50,16 +57,24 @@ describe('openSsoLogin 的 Custom Tabs 兜底', () => {
     linkingMock.openAuthSessionAsync.mockRejectedValueOnce(new Error('no custom tabs'))
     const outcome = await openSsoLogin()
     expect(outcome).toEqual({ type: 'external' })
-    expect(linkingMock.openURL).toHaveBeenCalledTimes(1)
-    const opened = linkingMock.openURL.mock.calls[0]?.[0] as string
+    expect(openExternalMock).toHaveBeenCalledTimes(1)
+    const opened = openExternalMock.mock.calls[0]?.[0] as string
     expect(opened).toContain('/sso/login')
+  })
+
+  it('浏览器也打不开时返回 null（不得假装登录已在浏览器里开始）', async () => {
+    linkingMock.openAuthSessionAsync.mockRejectedValueOnce(new Error('no custom tabs'))
+    openExternalMock.mockResolvedValueOnce(false)
+    const outcome = await openSsoLogin()
+    expect(outcome).toBeNull()
+    expect(openExternalMock).toHaveBeenCalledTimes(1)
   })
 
   it('用户取消时返回 null，不得误开浏览器', async () => {
     linkingMock.openAuthSessionAsync.mockResolvedValueOnce({ type: 'cancel' })
     const outcome = await openSsoLogin()
     expect(outcome).toBeNull()
-    expect(linkingMock.openURL).not.toHaveBeenCalled()
+    expect(openExternalMock).not.toHaveBeenCalled()
   })
 
   it('正常成功时返回 success + url', async () => {
@@ -69,7 +84,7 @@ describe('openSsoLogin 的 Custom Tabs 兜底', () => {
     })
     const outcome = await openSsoLogin()
     expect(outcome).toEqual({ type: 'success', url: 'ihui://sso/callback?sso_code=abc' })
-    expect(linkingMock.openURL).not.toHaveBeenCalled()
+    expect(openExternalMock).not.toHaveBeenCalled()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

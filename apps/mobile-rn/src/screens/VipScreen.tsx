@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { Linking, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { QrCode } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import {
@@ -43,7 +43,7 @@ import { rpx } from '../utils/rpx'
 
 import { rnType, FONT_WEIGHTS, rnRadius, taroSpacing, rnSpacing } from '@ihui/design-tokens'
 import { useHostPorts } from '../host/use-host-ports'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, openExternal } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -822,7 +822,9 @@ export function VipScreen() {
           onPress: () => onNavigate('VipBenefit'),
         }}
         onOpenEnterprise={() => {
-          void Linking.openURL('https://www.aizhs.top/vip/enterprise')
+          void openExternal('https://www.aizhs.top/vip/enterprise', () =>
+            appAlert(t('common.cannotOpenLink')),
+          )
         }}
       >
         {extraSections}

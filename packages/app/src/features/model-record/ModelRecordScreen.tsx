@@ -7,7 +7,16 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import type { ModelRecordItem, ModelRecordScreenProps } from '@ihui/types'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View, type ImageLoadEventData, type NativeSyntheticEvent } from 'react-native'
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ImageLoadEventData,
+  type NativeSyntheticEvent,
+} from 'react-native'
 import {
   Check,
   ChevronDown,
@@ -26,7 +35,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading, AppModal } from '@ihui/ui-native'
+import { Loading, AppModal, openExternal } from '@ihui/ui-native'
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ModelRecordScreenProps }
 
@@ -350,7 +359,7 @@ export function ModelRecordScreen({
                           onPress={() => {
                             const url = item.sourceUrl
                             if (!url) return
-                            void Linking.openURL(url).catch(() => {})
+                            void openExternal(url)
                           }}
                           accessibilityRole="link"
                           accessibilityLabel={t('modelRecord.source')}

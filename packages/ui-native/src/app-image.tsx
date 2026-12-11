@@ -21,7 +21,8 @@
  */
 import { useEffect, useState } from 'react'
 import type { ComponentProps } from 'react'
-import { Image, View, useColorScheme } from './rn'
+import { Image, View } from './rn'
+import { useAppColorScheme } from './color-scheme'
 import { rnDarkTokens, rnLightTokens } from '@ihui/design-tokens'
 
 export type AppImageProps = ComponentProps<typeof Image>
@@ -37,7 +38,7 @@ function remoteKeyOf(source: AppImageProps['source']): string | null {
 
 export function AppImage({ onError, source, style, ...rest }: AppImageProps) {
   const [failed, setFailed] = useState(false)
-  const scheme = useColorScheme()
+  const scheme = useAppColorScheme()
   const tk = scheme === 'dark' ? rnDarkTokens : rnLightTokens
   const uri = remoteKeyOf(source)
 
@@ -54,9 +55,11 @@ export function AppImage({ onError, source, style, ...rest }: AppImageProps) {
     <Image
       source={source}
       style={style}
-      onError={(e) => {
+      onError={(e: unknown) => {
         setFailed(true)
-        onError?.(e)
+        // 兼容层 Image 的 onError 类型面缺参数注解(Taro RNCompatProps),在本层收敛:
+        // 只转交真实是函数的调用方,事件对象按 never 下传(不放大 any)。
+        if (typeof onError === 'function') onError(e as never)
       }}
       {...rest}
     />

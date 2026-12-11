@@ -71,7 +71,13 @@ vi.mock('lucide-react-native', () => {
     },
   })
 })
-vi.mock('@ihui/ui-native', () => ({ Tappable: () => null }))
+vi.mock('@ihui/ui-native', () => ({
+  // R18 外链单源:openExternal 是纯函数(真实现可留),setOpenExternalFailureHandler
+  // 由 AppConfirmHost 挂载期调用 —— 整包 mock 后必须给符号,否则提示栈一挂就崩。
+  openExternal: async () => true,
+  setOpenExternalFailureHandler: () => {},
+  Tappable: () => null,
+}))
 
 import { StudyIndexScreen } from '../src/screens/StudyIndexScreen'
 

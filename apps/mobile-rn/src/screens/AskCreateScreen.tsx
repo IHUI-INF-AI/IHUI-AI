@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
-import { Linking } from 'react-native'
 import * as ImagePicker from '@/platform/image-picker'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useTheme } from '../context/ThemeContext'
@@ -17,6 +16,8 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useHostPorts } from '../host/use-host-ports'
 
+import { openExternal } from '@ihui/ui-native/open-external'
+import { appAlert } from '../components/BottomPops'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /**
@@ -65,6 +66,8 @@ function useDraftPort(): AsyncKvPort {
 }
 
 function useMediaPort(): MediaPort {
+  // 打开失败要提示,而文案随语言变 ⇒ 取 t 并纳入依赖(端口重建只发生在切语言时)
+  const { t } = useI18n()
   return useMemo<MediaPort>(
     () => ({
       pickImage: async () => {
@@ -79,10 +82,10 @@ function useMediaPort(): MediaPort {
       previewImage: async (urls, index = 0) => {
         const uri = urls[index]
         if (!uri) return
-        await Linking.openURL(uri)
+        await openExternal(uri, () => appAlert(t('common.cannotOpenLink')))
       },
     }),
-    [],
+    [t],
   )
 }
 

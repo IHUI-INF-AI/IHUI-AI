@@ -30,7 +30,7 @@
  * unsupported),差别只在于"就绪"叫 available —— APK 没有静默预下载,"就绪"本身没有内容。
  */
 
-import { Linking, Platform } from 'react-native'
+import { Platform } from 'react-native'
 import { useSyncExternalStore } from 'react'
 import { LegacyFs as FileSystem } from '@/platform/fs'
 import { checkAppVersion } from '@ihui/api-client'
@@ -43,6 +43,7 @@ import {
 import { APP_BUILD_NUMBER, APP_USER_AGENT, APP_VERSION } from './config'
 import { resolveApkDownloadUrl, type ApkLegId } from './apk-download-legs'
 
+import { openExternal } from '@ihui/ui-native/open-external'
 export type ApkUpdateState =
   | 'idle'
   /** 正在问服务端 latest 版本 */
@@ -542,7 +543,9 @@ async function launchInstaller(fileUri: string): Promise<void> {
 
 /** 浏览器降级:把直链交给系统浏览器,由它下载并弹安装。 */
 async function openInBrowser(url: string): Promise<void> {
-  await Linking.openURL(url)
+  // 打不开时抛出(交给上层的 try/catch 报"下载失败"),不能静默当成功。
+  const ok = await openExternal(url)
+  if (!ok) throw new Error('open-external: browser unreachable')
 }
 
 /**

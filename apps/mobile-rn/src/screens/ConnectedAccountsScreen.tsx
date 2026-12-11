@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Linking } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -18,6 +17,7 @@ import { useI18n } from '../i18n'
 import { WEB_BASE_URL } from '../lib/config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
+import { openExternal } from '@ihui/ui-native/open-external'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /**
@@ -147,12 +147,10 @@ export default function ConnectedAccountsScreen() {
   const openWebBinding = useCallback(async () => {
     const url = `${WEB_BASE_URL}/settings/connected-accounts`
     try {
-      const ok = await Linking.canOpenURL(url)
-      if (!ok) {
-        appAlert(t('common.error'), t('connectedAccounts.openBrowserFailed'))
-        return
-      }
-      await Linking.openURL(url)
+      // canOpenURL 对 tel:/mailto: 需要 iOS Info.plist 白名单登记,本仓只登记了微信系
+      // ⇒ 前置探测会把能打开的目标判成打不开。判据只认 openURL 自己被拒(见 open-external 头注)。
+      const ok = await openExternal(url)
+      if (!ok) appAlert(t('common.error'), t('connectedAccounts.openBrowserFailed'))
     } catch {
       appAlert(t('common.error'), t('connectedAccounts.openBrowserFailed'))
     }
