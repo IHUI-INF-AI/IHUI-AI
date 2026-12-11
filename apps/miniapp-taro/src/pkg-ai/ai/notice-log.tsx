@@ -32,7 +32,7 @@ import { Text, View } from '@tarojs/components'
 import type { ChatNotice, NoticeKind } from '@ihui/shared/chat/notice-log'
 import { groupNoticesForDisplay } from '@ihui/shared/chat/notice-log'
 import { rpx } from '@/utils/rpx'
-import { taroSpacing, taroType } from '@ihui/design-tokens'
+import { rnRadius, taroSpacing, taroType } from '@ihui/design-tokens'
 
 /**
  * 语义色取端内 CSS 变量(即设计 token 的运行时形态,与 RN 的 `tokens.*` 同源,
@@ -78,7 +78,7 @@ export function NoticeLog({ notices }: { notices: readonly ChatNotice[] }): Reac
             paddingTop: rpx(taroSpacing.xs),
             paddingBottom: rpx(taroSpacing.xs),
             marginBottom: rpx(8),
-            borderRadius: rpx(12),
+            borderRadius: rnRadius.md,
             backgroundColor: 'var(--color-muted)',
           }}
         >

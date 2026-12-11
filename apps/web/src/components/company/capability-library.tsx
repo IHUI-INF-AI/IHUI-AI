@@ -215,7 +215,7 @@ export function CapabilityLibrary() {
           aria-pressed={deptId === 'all'}
           className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-label transition-colors ${
             deptId === 'all'
-              ? 'border-primary bg-primary text-primary-foreground'
+              ? 'border-transparent bg-primary text-primary-foreground'
               : 'border-stroke-default bg-card text-muted-foreground hover:text-foreground'
           }`}
         >
@@ -238,7 +238,7 @@ export function CapabilityLibrary() {
               aria-pressed={active}
               className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-label transition-colors ${
                 active
-                  ? 'border-primary bg-primary text-primary-foreground'
+                  ? 'border-transparent bg-primary text-primary-foreground'
                   : 'border-stroke-default bg-card text-muted-foreground hover:text-foreground'
               }`}
             >

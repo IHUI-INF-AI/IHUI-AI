@@ -9,13 +9,8 @@ import Link from 'next/link'
 import { ArrowLeft, ExternalLink, Search } from 'lucide-react'
 
 import { knownPageNameFromPath } from '@ihui/shared/chat/page-names'
-import { UI_ROUTES as ALL_UI_ROUTES } from '@/lib/ui-routes.generated'
-import {
-  siteMapBucket,
-  siteMapDepth,
-  siteMapDepthLabel,
-  type SiteMapBucket,
-} from '@/lib/site-map'
+import { UI_ROUTES } from '@/lib/ui-routes.generated'
+import { siteMapBucket, siteMapDepth, siteMapDepthLabel, type SiteMapBucket } from '@/lib/site-map'
 
 const BUCKETS: { id: SiteMapBucket; label: string }[] = [
   { id: 'all', label: '全部页面' },
@@ -23,17 +18,6 @@ const BUCKETS: { id: SiteMapBucket; label: string }[] = [
   { id: 'company', label: '我的公司' },
   { id: 'user', label: '其他用户页' },
 ]
-
-/**
- * 配置演示页与低代码 spec 管理台是开发期 POC,生产环境已 404。
- * 索引页必须同步剔除,否则管理员点进去只会看到错误页。
- */
-const UI_ROUTES =
-  process.env.NODE_ENV === 'production'
-    ? ALL_UI_ROUTES.filter(
-        (route) => route.path !== '/admin/configs-spec' && route.path !== '/admin/gen-ui',
-      )
-    : ALL_UI_ROUTES
 
 function siteMapPageName(pathname: string): string | null {
   return knownPageNameFromPath(pathname)
@@ -93,8 +77,9 @@ export default function AdminSiteMapPage() {
       <header className="mt-4">
         <h1 className="text-display font-semibold tracking-tight">全站页面索引</h1>
         <p className="text-muted-foreground mt-1 max-w-3xl text-body">
-          只登记已有页面，不复制、不移动、不改 URL。按路径深度分组，搜中文页名或路径都能直接跳到原页面；
-          动态页需要实际业务 ID，所以只展示、不挂链接。
+          只登记已有页面，不复制、不移动、不改
+          URL。按路径深度分组，搜中文页名或路径都能直接跳到原页面； 动态页需要实际业务
+          ID，所以只展示、不挂链接。
         </p>
       </header>
 
@@ -135,7 +120,7 @@ export default function AdminSiteMapPage() {
                 aria-pressed={active}
                 className={`rounded-full border px-3 py-1.5 text-label transition-colors ${
                   active
-                    ? 'border-primary bg-primary text-primary-foreground'
+                    ? 'border-transparent bg-primary text-primary-foreground'
                     : 'border-stroke-default bg-card text-muted-foreground hover:text-foreground'
                 }`}
               >
