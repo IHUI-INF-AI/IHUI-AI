@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T01:25:46.744Z",
-  "fileCount": 654,
+  "generatedAt": "2026-12-11T02:56:47.968Z",
+  "fileCount": 655,
   "rules": [
     {
       "id": "R1",
@@ -12,7 +12,7 @@
     {
       "id": "R2",
       "label": "裸 <Modal>",
-      "fix": "底部弹层用 components/BottomPops;确认/提示这类同签名场景用 appAlert(已走同一基座);居中或全屏覆盖档确需自绘时,在提交信息里写明形态与理由"
+      "fix": "弹层用 components/common/AppModal(variant: fade 居中 / slide 底部面板 / full 全屏 / none 自绘动画);存量逐批迁移"
     },
     {
       "id": "R3",
@@ -37,7 +37,7 @@
   ],
   "totals": {
     "R1": 0,
-    "R2": 65,
+    "R2": 49,
     "R3": 0,
     "R4": 0,
     "R5": 0,
@@ -53,32 +53,16 @@
       "components/Drawer.tsx": 1,
       "components/FenLeiOverlay.tsx": 1,
       "components/HandPlatePops.tsx": 1,
-      "components/ImagePreviewModal.tsx": 1,
       "components/InputArea.tsx": 1,
       "components/IntroducePopup.tsx": 1,
       "components/LoginPopUp.tsx": 1,
-      "components/ModelConfigDialog.tsx": 1,
       "components/NotificationPanel.tsx": 2,
       "components/PrivacyPolicyModal.tsx": 1,
       "components/PurchaseNoticePopUp.tsx": 1,
       "components/SearchOverlay.tsx": 1,
-      "components/ShareRewardDialog.tsx": 1,
-      "components/ShareSheet.tsx": 1,
-      "components/SideMenu.tsx": 1,
       "components/UserInfoCard.tsx": 1,
       "components/VerifyCodeModal.tsx": 1,
-      "components/ai/BusinessFormSheet.tsx": 1,
-      "components/ai/QuestionSheet.tsx": 1,
       "components/ai/ToolApprovalSheet.tsx": 1,
-      "components/chat/AgentSelector.tsx": 1,
-      "components/chat/ChatSearchModal.tsx": 1,
-      "components/chat/GoalCard.tsx": 1,
-      "components/chat/ImageAnnotator.tsx": 1,
-      "components/chat/NotesPanel.tsx": 1,
-      "components/chat/SlashCommandPalette.tsx": 1,
-      "components/chat/StreamInspectorSheet.tsx": 1,
-      "components/chat/TurnTraceSheet.tsx": 1,
-      "components/chat/VoiceNote.tsx": 1,
       "components/chat/VoicePanel.tsx": 1,
       "screens/AgentCategoriesScreen.tsx": 1,
       "screens/AgentScreen.tsx": 1,
