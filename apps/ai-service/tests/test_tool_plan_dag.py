@@ -208,7 +208,7 @@ async def test_plan_runs_compensation_after_failed_dependency(
                     "tool": "list_r",
                     "arguments": {"reason": "{{steps.list_a.error}}"},
                     "depends_on": ["list_a"],
-                    "allow_failed_dependency": True,
+                    "allow_failed_dependency": "true",
                 },
             ],
         }
@@ -286,6 +286,49 @@ async def test_plan_dedupes_same_write_plan_across_calls(
     assert calls == ["update_document"]
     assert first["ok"] is True and second["ok"] is True
     assert second["results"][0]["duplicate_skipped"] is True
+
+
+@pytest.mark.asyncio
+async def test_plan_retry_replays_success_and_reruns_failed_write(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """整单失败后重提同一计划：成功写回放，失败写才重试，不重复副作用。"""
+    calls: list[str] = []
+    attempts = {"bad": 0}
+
+    async def fake_call(name: str, args: dict, **kwargs: object) -> dict:
+        content = str(args.get("content") or "")
+        calls.append(content)
+        if content == "bad":
+            attempts["bad"] += 1
+            if attempts["bad"] == 1:
+                return {"ok": False, "errorCode": "E_TEMP", "error": "临时失败"}
+        return {"ok": True, "id": f"DOC-{content}"}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    tool = _tool()
+    plan = {
+        "steps": [
+            {
+                "id": "w1",
+                "tool": "update_document",
+                "arguments": {"path": "a.txt", "content": "good"},
+            },
+            {
+                "id": "w2",
+                "tool": "update_document",
+                "arguments": {"path": "b.txt", "content": "bad"},
+            },
+        ]
+    }
+    with plan_write_approval():
+        first = await tool.executor(plan)
+        second = await tool.executor(plan)
+    assert first["ok"] is False
+    assert second["ok"] is True
+    assert calls == ["good", "bad", "bad"]
+    assert second["results"][0]["duplicate_skipped"] is True
+    assert "duplicate_skipped" not in second["results"][1]
 
 
 @pytest.mark.asyncio

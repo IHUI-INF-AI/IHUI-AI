@@ -1501,6 +1501,8 @@ def _build_run_tool_plan_tool(
             "{{steps.s1.result.data.id}}），计划器会自动把该步设为后继依赖。"
             "用户明确说“先搜索再读取”或点出多个动作时，每个动作必须单独成步；"
             "不能因为已经知道文件路径、或觉得某步“没必要”，就跳过用户要求的前置步骤。"
+            "返回 {ok, parallel, count, success_count, failed_count, total_budget_s, "
+            "results:[{id, tool, ok, result?, error?, errorCode?}]}。"
         ),
         parameters={
             "type": "object",
