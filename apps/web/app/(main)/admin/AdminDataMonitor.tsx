@@ -64,7 +64,7 @@ function daysAgo(n: number): string {
 
 /** 热门页优先显示业务中文名,没有登记时退回路径;原始 URL 放在 title 里备查。 */
 function hotPageLabel(url: string): string {
-  const pathname = url.split(/[?#]/)[0].replace(/^https?:\/\/[^/]+/, '') || '/'
+  const pathname = (url.split(/[?#]/)[0] ?? '').replace(/^https?:\/\/[^/]+/, '') || '/'
   return knownPageNameFromPath(pathname) ?? pathname
 }
 
