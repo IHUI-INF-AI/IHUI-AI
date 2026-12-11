@@ -278,5 +278,23 @@ describe('ADMIN_NAV 标签键完整性(2026-10-19 根治)', () => {
       expect(grouped, `${sibling} 应走页内标签`).not.toContain(sibling)
     }
   })
+
+  it('⑩ 课程管理工作台:回收站进入页内标签,旧分类/章节不再回挂侧栏', () => {
+    const workspaceSrc = readFileSync(
+      join(REPO, 'apps/web/src/components/layout/admin-workspace-tabs.tsx'),
+      'utf8',
+    )
+    const start = workspaceSrc.indexOf('export const COURSE_TABS')
+    const block = workspaceSrc.slice(start, workspaceSrc.indexOf('const WORKSPACES', start))
+    expect(block).toContain("href: '/admin/edu/course'")
+    expect(block).toContain("href: '/admin/edu/course/trash'")
+
+    const grouped = ADMIN_NAV_GROUPS.flatMap((group) => group.items).map((item) => item.href)
+    expect(grouped.filter((href) => href === '/admin/edu/course')).toHaveLength(1)
+    expect(grouped, '回收站应走页内标签').not.toContain('/admin/edu/course/trash')
+    for (const legacy of ['/admin/edu/course/categories', '/admin/edu/course/chapters']) {
+      expect(grouped, `${legacy} 已归并,不应回挂侧栏`).not.toContain(legacy)
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
