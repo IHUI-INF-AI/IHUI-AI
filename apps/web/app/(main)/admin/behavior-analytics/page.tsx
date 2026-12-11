@@ -8,7 +8,7 @@ import * as React from 'react'
 import { bizDaysAgoKey } from '@/lib/biz-day'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
-import { BarChart3, MousePointerClick, RefreshCw, Loader2, Users2 } from 'lucide-react'
+import { AlertCircle, BarChart3, MousePointerClick, RefreshCw, Loader2, Users2 } from 'lucide-react'
 import { eduApi } from '@/lib/edu'
 import { StatCard } from '@/components/data'
 import { BackButton } from '@/components/common'
@@ -127,7 +127,10 @@ export default function BehaviorAnalyticsPage() {
     },
   })
 
-  const loading = summaryQ.isLoading || rankQ.isLoading || pagesQ.isLoading
+  const loading =
+    summaryQ.isLoading || rankQ.isLoading || pagesQ.isLoading || trendQ.isLoading || listQ.isLoading
+  const hasError =
+    summaryQ.isError || rankQ.isError || pagesQ.isError || trendQ.isError || listQ.isError
   const summary = summaryQ.data as Partial<AnalyticsSummary> | undefined
   const rank = (rankQ.data ?? []) as EventRankItem[]
   const pages = (pagesQ.data ?? []) as HotPageItem[]
@@ -178,26 +181,37 @@ export default function BehaviorAnalyticsPage() {
         </div>
       </div>
 
+      {hasError && (
+        <p className="flex items-center gap-1.5 text-label text-amber-600 dark:text-amber-500">
+          <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          部分行为数据暂不可用，已用「—」占位或单独标注，请稍后刷新
+        </p>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="事件总数"
-          value={numFmt.format(summary?.summary?.totalEvents ?? 0)}
+          value={summaryQ.isError ? '—' : numFmt.format(summary?.summary?.totalEvents ?? 0)}
           icon={BarChart3}
+          loading={summaryQ.isLoading}
         />
         <StatCard
           title="事件类型"
-          value={numFmt.format(summary?.summary?.eventTypes ?? 0)}
+          value={summaryQ.isError ? '—' : numFmt.format(summary?.summary?.eventTypes ?? 0)}
           icon={MousePointerClick}
+          loading={summaryQ.isLoading}
         />
         <StatCard
           title="今日事件"
-          value={numFmt.format(summary?.todayEvents ?? 0)}
+          value={summaryQ.isError ? '—' : numFmt.format(summary?.todayEvents ?? 0)}
           icon={RefreshCw}
+          loading={summaryQ.isLoading}
         />
         <StatCard
           title="活跃用户"
-          value={numFmt.format(summary?.summary?.uniqueUsers ?? 0)}
+          value={summaryQ.isError ? '—' : numFmt.format(summary?.summary?.uniqueUsers ?? 0)}
           icon={Users2}
+          loading={summaryQ.isLoading}
         />
       </div>
 
@@ -214,10 +228,16 @@ export default function BehaviorAnalyticsPage() {
                 <CardTitle className="text-body font-medium">事件类型排行</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                {rank.length === 0 && (
+                {rankQ.isError ? (
                   <p className="py-6 text-center text-body text-muted-foreground">
-                    暂无数据(埋点自 08-10 起采集)
+                    事件排行暂不可用，请稍后刷新
                   </p>
+                ) : (
+                  rank.length === 0 && (
+                    <p className="py-6 text-center text-body text-muted-foreground">
+                      暂无数据(埋点自 08-10 起采集)
+                    </p>
+                  )
                 )}
                 {rank.slice(0, 12).map((r) => (
                   <div key={r.event} className="space-y-1">
@@ -243,8 +263,14 @@ export default function BehaviorAnalyticsPage() {
                 <CardTitle className="text-body font-medium">页面行为热度 Top 10</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                {pages.length === 0 && (
-                  <p className="py-6 text-center text-body text-muted-foreground">暂无数据</p>
+                {pagesQ.isError ? (
+                  <p className="py-6 text-center text-body text-muted-foreground">
+                    页面热度暂不可用，请稍后刷新
+                  </p>
+                ) : (
+                  pages.length === 0 && (
+                    <p className="py-6 text-center text-body text-muted-foreground">暂无数据</p>
+                  )
                 )}
                 {pages.slice(0, 10).map((p, i) => (
                   <div
@@ -274,6 +300,12 @@ export default function BehaviorAnalyticsPage() {
                 for (const t of trend) byDay.set(t.day, (byDay.get(t.day) ?? 0) + t.count)
                 const days = Array.from(byDay.entries()).sort((a, b) => a[0].localeCompare(b[0]))
                 const max = Math.max(1, ...days.map(([, c]) => c))
+                if (trendQ.isError)
+                  return (
+                    <p className="py-4 text-center text-body text-muted-foreground">
+                      趋势数据暂不可用，请稍后刷新
+                    </p>
+                  )
                 if (days.length === 0)
                   return (
                     <p className="py-4 text-center text-body text-muted-foreground">暂无趋势数据</p>
@@ -336,12 +368,20 @@ export default function BehaviorAnalyticsPage() {
                       </TableCell>
                     </TableRow>
                   ))}
-                  {evList.length === 0 && (
+                  {listQ.isError ? (
                     <TableRow>
                       <TableCell colSpan={4} className="py-6 text-center text-muted-foreground">
-                        暂无事件记录
+                        事件明细暂不可用，请稍后刷新
                       </TableCell>
                     </TableRow>
+                  ) : (
+                    evList.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={4} className="py-6 text-center text-muted-foreground">
+                          暂无事件记录
+                        </TableCell>
+                      </TableRow>
+                    )
                   )}
                 </TableBody>
               </Table>
