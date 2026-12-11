@@ -55,7 +55,7 @@ export const EDU_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/meta-learner', label: '经验学习' },
 ]
 
-/** 课程管理:课程章节、课程分类、报名记录、专题分类统一入口。 */
+/** 学习管理:课程章节、课程分类、报名记录、专题分类统一入口。 */
 export const LEARN_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/learn/chapters', label: '课程章节' },
   { href: '/admin/learn/categories', label: '课程分类' },
