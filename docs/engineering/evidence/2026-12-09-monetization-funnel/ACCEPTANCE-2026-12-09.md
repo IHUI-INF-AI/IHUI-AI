@@ -908,4 +908,115 @@ Release APK 内 `assets/index.android.bundle`（15,913,972 B）是 Hermes 字节
 - 云文档 token、桌面端云主机验收、在线支付沙箱、退款原路、税务发票、合伙人自动分级（§11 其余项）仍按原状登记。
 - /ai-news 资讯内容是否翻译属内容策略，待李总拍板；当前按「不翻译」执行。
 
+
+---
+
+## 第三十七轮（2026-12-11 07:00–08:40）：公网入口腿双隧道恢复 + /blog 客户端 i18n + 语言持久化竞态修复
+
+### 0. 起因与授权
+
+李总指令：「同意按你深度思考分析后的最优建议去执行，直到穷尽没有任何你能想到的后续建议」。承接第 36 轮遗留 6 条，本轮把公网入口腿、sso 处置、/blog i18n、守卫采样、验收证据全部闭环，并顺带挖出、修复了「语言刷新回退」与「错误 Toast 恒中文」两个共享层根因。
+
+### 1. 公网入口腿恢复（双隧道架构）
+
+**问题**：bsm.aizhs.top / file.aizhs.top / ai.aizhs.top / ssh.aizhs.top / rdp.aizhs.top 全部 530（Error 1033）；sso.aizhs.top 502。
+
+**根因（三层）**：
+1. 五条腿的 DNS CNAME 仍指向 2026-12-07 已删除的隧道 e675929a，云端无处可投 → 530。
+2. 主隧道 516969d7 在 Zero Trust 控制台有 remote configuration（仅 aizhs.top/www/api/sso + 404 共 5 条），cloudflared 本地 config 无论怎么写都被云端覆盖（实测本地补 bsm/file/ai 规则仍 530）；CLOUDFLARE_API_TOKEN 调 `/accounts/{acct}/cfd_tunnel/{tid}/configurations` 返回 401（code 1001，token 缺 cfd_tunnel 权限，无法用 API 改云端配置）。
+3. sso 后端 Keycloak 从未部署：8850 无监听、`apps/ai-service/.env` 无任何 `SSO_` 键、无 Keycloak 安装目录、无 Docker。
+
+**解法（零成本，把「云端管的」与「本地管的」分开）**：
+- 新建隧道 `ihui-legs-20261211` = `7c192d60-06f4-4c5a-baeb-c8466fca84b4`（无 remote config）。
+- 本地 ingress `C:\Users\Administrator\.cloudflared\ihui-legs.yml`：bsm→8801、file→8802、ai→8803、sso→http_status:404、ssh→ssh://127.0.0.1:22、rdp→tcp://127.0.0.1:3389、兜底 404。
+- `cloudflared tunnel route dns --overwrite-dns 7c192d60 <host>` 把 6 个 hostname 的 CNAME 改指新隧道；主隧道 516969d7 保持 token 模式，云端管 www/api/aizhs.top 不变。
+
+**验证（2026-12-11 实测）**：bsm=/sso/login 200、file=/api/health 200、ai=/health 200、sso=/ 404、ssh 用 Cloudflare Access Service Token 建立 WSS 成功；`node scripts/check-public-path-probe.mjs` 腿面三态 **ok=5 / breach=0 / unjudged=0**，公网常态 12 样本全合规。
+
+**sso 处置**：从 `scripts/data/public-path-legs.json` 的 legs 移入 excluded（写明「Keycloak 从未部署，将来部署后移回」），隧道内指 404 消除误导性 502。
+
+**启动器同步**：`deploy/local-prod/start-cloudflared.ps1` 重写为双隧道启动；`~/.cloudflared/start-ihui-local-v2.vbs` 双隧道；`~/.cloudflared/config.yml` 改名 `.bak-deleted-tunnel-e675929a`（防无参 run 误连已删隧道）；`scripts/start-cloudflared-tunnel.ps1` 顶部加历史入口说明。第 36 轮遗留的「ssh 需云端操作」一条就此闭环。
+
+### 2. 第 36 轮验收批次作废声明（诚实纠错）
+
+本轮开工复核发现：`shots-r35/` 的 9 张「英文态验收」截图**全部是 Cloudflare 错误页**（1033/502，Ray ID 前缀 a67fa7c…，时间 2026-12-10 22:23–22:26 UTC = 06:23–06:26 +8）—— 即第 36 轮验收采样时，页面访问恰好又撞上 530/502 窗口。Cloudflare 错误页本身是英文，所以「TOTAL_ZH=0」的读数取自错误页文本，是**假阳性**。
+
+结论：**第 36 轮的六页 i18n 代码改动真实在仓**（a5d7a3e64 / 9766e05d6），但**生产验收必须重做**。本轮以 `shots-r37/` 重新验收，所有判定新增 `cfError` 检测（页面文本含 Cloudflare 错误特征即判无效），杜绝再次假阳性。
+
+### 3. /blog 与 /blog/[slug] 客户端 i18n（更正第 36 轮「判定不翻译」）
+
+**实测**：英文偏好下 /blog 中文节点 371 段（标题「技术博客」、副标题、「共 15 篇文章」、分类、卡片「约 X 分钟阅读」等 UI 文案全中文）。
+
+**根因**：`output:'export'` + `i18n/request.ts` 硬编码 zh-CN ⇒ async server component 里的 `getTranslations/getLocale` 永远拿到中文。
+
+**修复**：
+- 新建 `blog/BlogList.tsx`（'use client'）：useTranslations('blog') + useLocale + Intl.DateTimeFormat(locale)，完整搬移原 header/分类/卡片/空态 UI。
+- 新建 `blog/[slug]/BlogPostDetail.tsx`（'use client'）：backToList/readMinutes/relatedTitle/tags/日期全部 t() 化；`BlogPostContent`（已有客户端 markdown 组件）保持。
+- 服务端 page.tsx 只保留：数据获取 + generateStaticParams + Article JSON-LD（SEO 结构化数据，inLanguage 固定 zh-CN 登记为已知项）。
+- 内容数据（文章标题/描述/tags/正文/相关文章标题摘要/分类名）不翻译 —— 内容策略。
+
+**附带修复（本轮验收暴露）**：`src/lib/blog.ts` 的 `parseFrontmatter` 旧正则 `^---` 在「文件头有版权注释」时从不命中 ⇒ frontmatter（YAML）与版权注释整块被当正文渲染到文章页顶部（截图铁证：标题行下先是 `<!-- ... -->`，再是 `title: ... date: ... tags: ...`）。改为任意位置配对后正文从收尾 `---` 之后开始，标题/日期/标签/分类全部正确解析（leaks=[] 实测）。
+
+### 4. 语言持久化竞态修复（本轮最深的根因）
+
+**现象**：同一浏览器 context 连续访问 7 个页面，`<html lang>` 在 en / zh-CN 之间随机漂移；个别页面整页中文、个别页面英文。上一轮「守卫采样 guardDCL=false」的假象也由此而来。
+
+**根因**：zustand `persist` 的 rehydrate 是异步 Promise，首帧 store 恒为默认 zh-CN；`I18nProvider` 挂载即 `setInitialized(true)` 触发 persist 写盘 —— 此时 rehydrate 尚未完成，**把还没恢复的 zh-CN 覆写回 localStorage** ⇒ 下一页面读到 zh-CN，语言回退。用户视角：「切成英文后刷新，又变回中文」。
+
+**修复**（`apps/web/src/stores/language.ts`）：模块加载时就地**同步**读取 localStorage（zustand persist 的真实 JSON 结构 `{state:{locale},version}`）或 cookie 恢复 locale，抢在任何写盘之前；localStorage 无值才走 cookie 播种（原有逻辑保留）。
+
+### 5. 错误 Toast / 错误横幅英文出口（共享层补全）
+
+**现象**：英文态 /apps 顶部 Toast「操作失败,请稍后重试」残留中文。
+
+**根因**：`packages/shared/src/utils/error-messages.ts` 的 `toUserFriendlyMessage` 无语言维度，errorCode/status/正则三档映射恒中文；Toaster 拦截器与 error-banner 全局调用它。
+
+**修复**：
+- 新增 `ERROR_CODE_TO_EN`（14 键）/ `STATUS_TO_EN`（12 键）/ `GENERIC_FAILURE_TEXT_EN`，与中文表键集一一对应。
+- `toUserFriendlyMessage(error, locale?)` / `toFriendlyOr(error, fallback, locale?)` 加可选 locale：缺省/zh* ⇒ 原中文行为（向后兼容，14 条既有测试全过）；非中文 ⇒ 仅 errorCode/status 精确映射 + 英文兜底，不再把中文 message 透给用户。
+- `Toaster.tsx`（按 store locale 调用，useEffect 依赖同步）与 `error-banner.ts`（getState 现读）接线。
+- 新增 `error-messages-en-locale.test.ts` 6 条测试全过。
+
+### 6. 构建与上线
+
+- 共四次构建：① 07:41（/blog 客户端化）→ `LZzE86VslNEyFftJEoAW-`；② 07:55 启动后发现构建期间又改了共享层，主动终止；③ 07:56 全量（含 §4 §5）→ `SojYSm6T2mGZ7JU4GTwf5`；④ 08:08（含 frontmatter 修复）→ **BUILD_ID `hIkaQs_FtyKMNzEmkQxEd`** 08:17:41 原子切换上线（8801 /login 200）。
+- **已知限制（登记）**：五语言 messages 合并后 en/ja/ko/zh-TW 单个语言包 chunk 约 1MB，守卫最长 8 秒兜底 —— 慢网用户首屏可能白屏至多 8 秒；后续可做语言包按命名空间拆分。
+
+### 7. 生产验收（真实浏览器 www.aizhs.top，BUILD_ID hIkaQs_FtyKMNzEmkQxEd）
+
+| 页面 | langStable | 中文 UI 命中 | 结果 |
+| --- | --- | --- | --- |
+| /blog | en | 0 | OK（775 中文字 = 15 篇文章的标题/描述/分类内容数据，不翻译） |
+| /apps | en | 0 | OK（0 中文字；Toast 英文出口生效） |
+| /pricing | en | 0 | OK |
+| /context | en | 0 | OK |
+| /agent-runtime | en | 0 | OK |
+| /ai-news | en | 0 | OK（1584 中文字 = 资讯标题/摘要内容数据） |
+| /distribution/commission | en | 0 | OK |
+| /blog/[slug] | en | 0 | OK（1723 中文字 = 正文内容；leaks=[] frontmatter 已剥离） |
+| 中文态对照 /pricing | zh-CN | — | 中文正常（703 中文字） |
+| 中文态对照 /blog | zh-CN | — | 中文正常（1143 中文字） |
+| 中文态对照 /apps | zh-CN | — | 中文正常（290 中文字） |
+
+- 判定口径：`uiZhHits` = 页面 innerText 是否含 UI 骨架中文词表（技术博客/价格方案/分钟阅读/共 15 篇/会员中心/任务列表/请先登录等 22 词；「加载应用」为「加载应用失败」子串误报已在结果中人工排除）；文章与资讯的**内容数据**（标题/摘要/分类名）不计入。所有采样附 `cfError` 检测（0 = 真实页面）。
+- 采样时机：守卫兜底 8s 之后（9.2s）读取——语言包约 1MB，3.5s 采样会截到「守卫挂住 + 中文兜底」中间态（本轮实测两次，第一次 zh=48 是运气、第二次 zh=1148 是中间态，最终版才是稳态）。
+- 截图目录 `shots-r37/`（en 8 张 + zh 3 张 + result.json）。
+
+### 8. 提交
+
+- 6f6c27189（隧道双轨恢复 + 配置同步 + legs 登记）
+- c313a11b0（/blog 列表与详情客户端 i18n 首批）
+- acc5f9e1e（语言持久化竞态 + 错误文案英文出口 + blog frontmatter 剥离，9 文件含 6 条新测试）
+- 本文档与 shots-r37/ 截图随本提交入库；双远端逐 sha 同源（本地 HEAD == origin/main == gitee/main）。
+
+### 9. 遗留（本轮后）
+
+- /ai-news 资讯内容（约 200 条标题/摘要）与 157 篇文章的标题/描述属**内容数据**，按「不翻译」执行，待李总拍板是否批量翻译。
+- `<title>` 静态中文（构建期 metadata）：/blog 的 `<title>` 为「技术博客」，SEO 口径暂接受；如需英文标题需改 metadata 生成逻辑，另立任务。
+- sso.aizhs.top：Keycloak 从未部署（8850 无监听、.env 无 SSO_ 键），已登记 excluded，将来部署后移回。
+- `deploy/prod-bundle/cloudflared/TUNNEL_TOKEN.local.txt` 仍为 e675929a 旧 token（本地运行副本，被 .gitignore 忽略，不影响运行；当前实例用 `C:\ProgramData\cloudflared\token-ihui-local`）。
+- 语言包 1MB 首屏加载（见 §6 已知限制）。
+- 第 36 轮登记的 sso 502 / ssh 需云端操作两条：**本轮已闭环**（sso→404+excluded；ssh→WSS 实测通）。
+- 云文档 token、桌面端云主机验收、在线支付沙箱、退款原路、税务发票、合伙人自动分级（§11 其余项）仍按原状登记。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
