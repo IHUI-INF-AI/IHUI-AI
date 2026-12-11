@@ -40,13 +40,13 @@ import {
   eduTuitionStandardUpdate,
 } from '@ihui/api-client'
 import { toast } from 'sonner'
-import { TruncatedText } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { ApproveRefundDialog } from './components/approve-refund-dialog'
 import { RefundDialog } from './components/refund-dialog'
 import { PaymentDialog } from './components/payment-dialog'
 import { TuitionDialog } from './components/tuition-dialog'
 import { PaymentsTab } from './components/payments-tab'
+import { RemindersTab } from './components/reminders-tab'
 import { RefundsTab } from './components/refunds-tab'
 import { BILLING_CYCLES } from './constants'
 import type { PaymentFormData, RefundFormData, TuitionFormData } from './types'
@@ -55,17 +55,6 @@ import {
   Card,
   CardContent,
   Button,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  Label,
   Badge,
   Tabs,
   TabsList,
@@ -216,44 +205,6 @@ interface ReminderStats {
 
 /* ─── Constants (催费) ─── */
 
-const BUSINESS_LINES = [
-  { value: 'after_school_care', label: '托管' },
-  { value: 'kindergarten', label: '幼儿园' },
-  { value: 'academic', label: '文化课' },
-  { value: 'ai_course', label: 'AI课' },
-  { value: 'other', label: '其他' },
-]
-const BUSINESS_LINE_MAP = new Map(BUSINESS_LINES.map((b) => [b.value, b.label]))
-
-const REMINDER_CHANNELS = [
-  { value: 'in_app', label: '站内信' },
-  { value: 'sms', label: '短信' },
-  { value: 'wechat', label: '微信' },
-]
-const REMINDER_CHANNEL_MAP = new Map(REMINDER_CHANNELS.map((c) => [c.value, c.label]))
-
-const REMINDER_STATUS_MAP = new Map([
-  ['sent', '已发送'],
-  ['failed', '发送失败'],
-])
-const REMINDER_STATUS_COLOR_MAP = new Map([
-  ['sent', 'bg-green-500'],
-  ['failed', 'bg-red-500'],
-])
-
-/* 回执分档 → 界面文案/配色。buckets 里可能出现此表之外的档位(后端扩档),原样展示 key。 */
-const DELIVERY_BUCKET_LABELS: Array<[string, string]> = [
-  ['sent', '送达'],
-  ['failed', '失败'],
-  ['not_configured', '通道未配置'],
-  ['no_phone', '无号码'],
-  ['user_refused', '用户未订阅'],
-]
-const DELIVERY_BUCKET_COLOR_MAP = new Map([
-  ['sent', 'bg-green-500'],
-  ['failed', 'bg-red-500'],
-  ['user_refused', 'bg-amber-500'],
-])
 
 /* ─── API helper ─── */
 
@@ -889,363 +840,40 @@ export default function FinancePage() {
 
         {/* ════════════════ Tab 4: Fee Reminders ════════════════ */}
         <TabsContent value="reminders" className="space-y-4">
-          {/* 欠费名单 */}
-          <Card>
-            <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-3 p-3">
-              <Select
-                value={reminderBusinessLine || 'all'}
-                onValueChange={(v) => {
-                  setReminderBusinessLine(v === 'all' ? '' : v)
-                  setReminderSelected(new Set())
-                }}
-              >
-                <SelectTrigger className="w-32">
-                  <SelectValue placeholder="全部业务线" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">全部业务线</SelectItem>
-                  {BUSINESS_LINES.map((b) => (
-                    <SelectItem key={b.value} value={b.value}>
-                      {b.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select
-                value={reminderClassFilter || 'all'}
-                onValueChange={(v) => {
-                  setReminderClassFilter(v === 'all' ? '' : v)
-                  setReminderSelected(new Set())
-                }}
-              >
-                <SelectTrigger className="w-36">
-                  <SelectValue placeholder="全部班级" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">全部班级</SelectItem>
-                  {classes.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button
-                size="sm"
-                disabled={reminderSelected.size === 0}
-                onClick={() => setReminderDialogOpen(true)}
-              >
-                <Bell className="mr-1 h-3.5 w-3.5" />
-                发送催费({reminderSelected.size})
-              </Button>
-              {arrearsQuery.isLoading && (
-                <div className="ml-auto flex items-center text-label text-muted-foreground">
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
-                  加载中...
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {arrearsQuery.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
-              variant="danger"
-              description="加载欠费名单失败，请稍后重试"
-            />
-          ) : arrearsQuery.isLoading ? (
-            <Card>
-              <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                加载欠费名单...
-              </CardContent>
-            </Card>
-          ) : arrearsList.length === 0 ? (
-            <Card>
-              <CardContent className="py-12 text-center text-body text-muted-foreground">
-                暂无欠费学生
-              </CardContent>
-            </Card>
-          ) : (
-            <Card>
-              <CardContent className="p-0">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-body">
-                    <thead>
-                      <tr className="bg-muted/40">
-                        <th className="w-10 px-4 py-3" />
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          学员
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          业务线
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          班级
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          电话
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          总费用
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          已支付
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          欠费
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {arrearsList.map((r) => (
-                        <tr key={r.enrollmentId} className="hover:bg-muted/30">
-                          <td className="px-4 py-3">
-                            <input
-                              type="checkbox"
-                              className="h-4 w-4 accent-primary"
-                              checked={reminderSelected.has(r.enrollmentId)}
-                              onChange={() => toggleReminderSelect(r.enrollmentId)}
-                            />
-                          </td>
-                          <td className="px-4 py-3 text-label font-medium">{r.studentName}</td>
-                          <td className="px-4 py-3 text-label">
-                            {BUSINESS_LINE_MAP.get(r.businessLine) ?? r.businessLine}
-                          </td>
-                          <td className="px-4 py-3 text-label">{r.className}</td>
-                          <td className="px-4 py-3 text-label text-muted-foreground">
-                            {r.studentPhone ?? '-'}
-                          </td>
-                          <td className="px-4 py-3 text-label">{r.totalFee.toLocaleString()}</td>
-                          <td className="px-4 py-3 text-label">{r.paidAmount.toLocaleString()}</td>
-                          <td className="px-4 py-3 text-label font-medium text-red-600">
-                            {r.dueAmount.toLocaleString()}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* 催缴触达统计:delivery.buckets 是逐收件人回执聚合,"送达"才计入真触达;
-              unknownReminders 是回执列上线前的历史行,两向都不计。caveat 文案来自后端,与数字同源。 */}
-          <div className="space-y-2">
-            <h2 className="text-body font-semibold">催缴触达统计（近 30 天）</h2>
-            {reminderStatsQuery.error ? (
-              <AiAlert
-                ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
-                variant="danger"
-                description="加载催缴统计失败，请稍后重试"
-              />
-            ) : reminderStatsQuery.isLoading ? (
-              <Card>
-                <CardContent className="flex items-center justify-center py-8 text-muted-foreground">
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  加载统计...
-                </CardContent>
-              </Card>
-            ) : reminderStats ? (
-              <Card>
-                <CardContent className="min-[640px]:p-3 space-y-2 p-3">
-                  <div className="flex flex-wrap items-center gap-2 text-label">
-                    <Badge variant="secondary" className="text-size-badge text-white bg-blue-500">
-                      登记催缴 {reminderStats.total} 条
-                    </Badge>
-                    {DELIVERY_BUCKET_LABELS.map(([key, label]) => {
-                      const n = reminderStats.delivery.buckets[key] ?? 0
-                      if (n === 0) return null
-                      return (
-                        <Badge
-                          key={key}
-                          variant="secondary"
-                          className={cn(
-                            'text-size-badge text-white',
-                            DELIVERY_BUCKET_COLOR_MAP.get(key) ?? 'bg-gray-500',
-                          )}
-                        >
-                          {label} {n}
-                        </Badge>
-                      )
-                    })}
-                    {Object.entries(reminderStats.delivery.buckets)
-                      .filter(([k]) => !DELIVERY_BUCKET_LABELS.some(([lk]) => lk === k))
-                      .map(([k, n]) => (
-                        <Badge
-                          key={k}
-                          variant="secondary"
-                          className="text-size-badge text-white bg-gray-500"
-                        >
-                          {k} {n}
-                        </Badge>
-                      ))}
-                    {reminderStats.delivery.unknownReminders > 0 && (
-                      <Badge variant="secondary" className="text-size-badge text-white bg-gray-400">
-                        无回执（历史行） {reminderStats.delivery.unknownReminders}
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-label leading-relaxed text-muted-foreground">
-                    {reminderStats.caveat}
-                  </p>
-                </CardContent>
-              </Card>
-            ) : null}
-          </div>
-
-          {/* 催费记录 */}
-          <div className="space-y-2">
-            <h2 className="text-body font-semibold">催费记录</h2>
-            <Card>
-              <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-3 p-3">
-                <Select
-                  value={reminderRecordChannel || 'all'}
-                  onValueChange={(v) => setReminderRecordChannel(v === 'all' ? '' : v)}
-                >
-                  <SelectTrigger className="w-32">
-                    <SelectValue placeholder="全部通道" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">全部通道</SelectItem>
-                    {REMINDER_CHANNELS.map((c) => (
-                      <SelectItem key={c.value} value={c.value}>
-                        {c.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {reminderRecordsQuery.isLoading && (
-                  <div className="ml-auto flex items-center text-label text-muted-foreground">
-                    <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
-                    加载中...
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {reminderRecordsQuery.error ? (
-              <AiAlert
-                ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
-                variant="danger"
-                description="加载催费记录失败，请稍后重试"
-              />
-            ) : reminderRecords.length === 0 ? (
-              <Card>
-                <CardContent className="py-12 text-center text-body text-muted-foreground">
-                  暂无催费记录
-                </CardContent>
-              </Card>
-            ) : (
-              <Card>
-                <CardContent className="p-0">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-body">
-                      <thead>
-                        <tr className="bg-muted/40">
-                          <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                            通道
-                          </th>
-                          <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                            催缴金额
-                          </th>
-                          <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                            内容
-                          </th>
-                          <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                            状态
-                          </th>
-                          <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                            时间
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {reminderRecords.map((m) => (
-                          <tr key={m.id} className="hover:bg-muted/30">
-                            <td className="px-4 py-3 text-label">
-                              {REMINDER_CHANNEL_MAP.get(m.channel) ?? m.channel}
-                            </td>
-                            <td className="px-4 py-3 text-label font-medium">
-                              {m.dueAmount.toLocaleString()}
-                            </td>
-                            <td className="px-4 py-3 text-label text-muted-foreground">
-                              <TruncatedText value={m.message ?? '-'} className="max-w-[320px]" />
-                            </td>
-                            <td className="px-4 py-3">
-                              <Badge
-                                variant="secondary"
-                                className={cn(
-                                  'text-size-badge text-white',
-                                  REMINDER_STATUS_COLOR_MAP.get(m.status) ?? 'bg-gray-500',
-                                )}
-                              >
-                                {REMINDER_STATUS_MAP.get(m.status) ?? m.status}
-                              </Badge>
-                            </td>
-                            <td className="px-4 py-3 text-label text-muted-foreground">
-                              {new Date(m.createdAt).toLocaleString('zh-CN')}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-
-          {/* 发送催费 Dialog */}
-          <Dialog open={reminderDialogOpen} onOpenChange={setReminderDialogOpen}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>发送催费</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
-                <p className="text-label text-muted-foreground">
-                  已选择 {reminderSelected.size}{' '}
-                  条欠费记录，发送后将通过所选通道通知学生（短信/微信通道当前同步发送一条站内信兜底）。
-                </p>
-                <div className="space-y-1.5">
-                  <Label>发送通道</Label>
-                  <Select value={reminderChannel} onValueChange={setReminderChannel}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {REMINDER_CHANNELS.map((c) => (
-                        <SelectItem key={c.value} value={c.value}>
-                          {c.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label>自定义文案（可选）</Label>
-                  <textarea
-                    rows={3}
-                    maxLength={500}
-                    placeholder="留空则使用系统默认催缴文案"
-                    value={reminderMessage}
-                    onChange={(e) => setReminderMessage(e.target.value)}
-                    className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setReminderDialogOpen(false)}>
-                  取消
-                </Button>
-                <Button onClick={handleSendReminder} disabled={sendingReminder}>
-                  {sendingReminder && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
-                  确认发送
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <RemindersTab
+            classes={classes}
+            arrears={arrearsList}
+            arrearsLoading={arrearsQuery.isLoading}
+            arrearsError={!!arrearsQuery.error}
+            businessLine={reminderBusinessLine}
+            classFilter={reminderClassFilter}
+            selected={reminderSelected}
+            onBusinessLineChange={(v) => {
+              setReminderBusinessLine(v)
+              setReminderSelected(new Set())
+            }}
+            onClassFilterChange={(v) => {
+              setReminderClassFilter(v)
+              setReminderSelected(new Set())
+            }}
+            onToggleSelect={toggleReminderSelect}
+            stats={reminderStats}
+            statsLoading={reminderStatsQuery.isLoading}
+            statsError={!!reminderStatsQuery.error}
+            records={reminderRecords}
+            recordChannel={reminderRecordChannel}
+            onRecordChannelChange={setReminderRecordChannel}
+            recordsLoading={reminderRecordsQuery.isLoading}
+            recordsError={!!reminderRecordsQuery.error}
+            dialogOpen={reminderDialogOpen}
+            onDialogOpenChange={setReminderDialogOpen}
+            sendChannel={reminderChannel}
+            onSendChannelChange={setReminderChannel}
+            message={reminderMessage}
+            onMessageChange={setReminderMessage}
+            sending={sendingReminder}
+            onSend={handleSendReminder}
+          />
         </TabsContent>
       </Tabs>
 
