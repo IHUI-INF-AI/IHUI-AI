@@ -1396,6 +1396,14 @@
     "scripts/check-typography-tokens.mjs": {
       "face": "head",
       "reason": "缺省面 = HEAD(逐文件对 HEAD^ 棘轮,只拦本次新增);显式 --staged 判索引(锚 HEAD)、--worktree 人工排查(锚 HEAD)、--full 全量档(存量即红,人工审计不进提交链)。三面均由本门 selectFace 自判,声明只填缺省面"
+    },
+    "scripts/check-rn-surface-layers.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面(其存量违规降 warn 只报数)、否则 HEAD 面;扫描面 packages/app/src + apps/mobile-rn/src + packages/ui-native/src。2026-12-11 补登记(此前未登记 ⇒ runner 派发时 exit 2 未判定)"
+    },
+    "scripts/check-category-menu-single.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面、否则 HEAD 面;S1 旧文件不回潮 / S2 旧标识符零残留 / S3 条目核心单消费方 / S4 禁横滑回潮四项同面判。2026-12-11 补登记(此前未登记 ⇒ runner 派发时 exit 2 未判定)"
     }
   }
 }
