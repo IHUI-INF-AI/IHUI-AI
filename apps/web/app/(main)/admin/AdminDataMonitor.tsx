@@ -17,6 +17,7 @@ import {
   TrendingUp,
   ArrowRight,
   Loader2,
+  AlertCircle,
 } from 'lucide-react'
 import { eduApi } from '@/lib/edu'
 import { StatCard } from '@/components/data'
@@ -108,28 +109,34 @@ export function AdminDataMonitor() {
 
   return (
     <div className="space-y-4">
+      {(visitQ.isError || behaviorQ.isError) && (
+        <p className="flex items-center gap-1.5 text-label text-amber-600 dark:text-amber-500">
+          <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          部分监测数据暂不可用，已用「—」占位，请稍后刷新
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="近 7 天 PV"
-          value={numFmt.format(visit.totalPv ?? 0)}
+          value={visitQ.isError ? '—' : numFmt.format(visit.totalPv ?? 0)}
           icon={Eye}
           loading={loading}
         />
         <StatCard
           title="近 7 天 UV"
-          value={numFmt.format(visit.totalUv ?? 0)}
+          value={visitQ.isError ? '—' : numFmt.format(visit.totalUv ?? 0)}
           icon={Users}
           loading={loading}
         />
         <StatCard
           title="行为事件总数"
-          value={numFmt.format(behavior.summary?.totalEvents ?? 0)}
+          value={behaviorQ.isError ? '—' : numFmt.format(behavior.summary?.totalEvents ?? 0)}
           icon={MousePointerClick}
           loading={loading}
         />
         <StatCard
           title="今日行为事件"
-          value={numFmt.format(behavior.todayEvents ?? 0)}
+          value={behaviorQ.isError ? '—' : numFmt.format(behavior.todayEvents ?? 0)}
           icon={Activity}
           loading={loading}
         />
@@ -152,7 +159,12 @@ export function AdminDataMonitor() {
                 <Loader2 className="h-4 w-4 animate-spin" />
               </div>
             )}
-            {!loading && hotPages.length === 0 && (
+            {!loading && hotPagesQ.isError && (
+              <p className="py-6 text-center text-body text-muted-foreground">
+                访问数据暂不可用，请稍后刷新
+              </p>
+            )}
+            {!loading && !hotPagesQ.isError && hotPages.length === 0 && (
               <p className="py-6 text-center text-body text-muted-foreground">
                 暂无访问数据(埋点自 08-10 起采集)
               </p>
