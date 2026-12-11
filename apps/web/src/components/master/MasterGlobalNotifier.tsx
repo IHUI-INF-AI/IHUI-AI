@@ -26,6 +26,7 @@ import {
   readReportWatermark,
   stripInternalIds,
 } from './master-utils'
+import { sendDesktopNotification } from './master-desktop-notify'
 import type { MasterRunView } from './master-types'
 
 const GLOBAL_REPORT_KEY = 'master:global-report-at'
@@ -96,11 +97,14 @@ export function MasterGlobalNotifier() {
     if (!latest) return
     advanceReportWatermark(storage, GLOBAL_REPORT_KEY, latest.endedAt ?? new Date().toISOString())
     const title = stripInternalIds(latest.goal || latest.definitionName || '') || t('untitled')
-    const action = { label: t('view'), onClick: () => router.push('/master/tasks') }
+    const goTasks = () => router.push('/master/tasks')
+    const action = { label: t('view'), onClick: goTasks }
     if (latest.status === 'succeeded') {
       toast.success(title, { description: t('runDone'), action })
+      sendDesktopNotification(title, t('runDone'), goTasks)
     } else {
       toast.error(title, { description: t('runFailed'), action })
+      sendDesktopNotification(title, t('runFailed'), goTasks)
     }
   }, [runs, inMasterArea, router, t])
 
@@ -118,6 +122,9 @@ export function MasterGlobalNotifier() {
         description: t('approvalBody', { count: pending }),
         action: { label: t('view'), onClick: () => router.push('/master/approvals') },
       })
+      sendDesktopNotification(t('approvalTitle'), t('approvalBody', { count: pending }), () =>
+        router.push('/master/approvals'),
+      )
     }
   }, [pending, inMasterArea, router, t])
 

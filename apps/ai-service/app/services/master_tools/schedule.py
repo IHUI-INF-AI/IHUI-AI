@@ -43,20 +43,69 @@ INPUT_SCHEMA: dict[str, Any] = {
         "dailyAt": {"type": "string", "maxLength": 5},
         "everyMinutes": {"type": "integer", "minimum": 5, "maximum": 1440},
         "at": {"type": "string", "maxLength": 40},
+        "dispatchTo": {"type": "string", "maxLength": 120},
+        "mode": {
+            "type": "string",
+            "enum": [
+                "single",
+                "parallel",
+                "pipeline",
+                "debate",
+                "vote",
+                "critique",
+                "team",
+                "decomposed",
+                "hierarchical",
+            ],
+            "description": (
+                "多智能体编排形态（2026-12-11）：single 单人派活（等价 dispatchTo）；"
+                "pipeline 流水线接力（给 steps）；parallel 并行分工、debate/vote/critique/team/"
+                "decomposed/hierarchical 多人协作（给 agents）。task 作为顶层目标/初始输入。"
+            ),
+        },
+        "agents": {
+            "type": "array",
+            "maxItems": 9,
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "name": {"type": "string", "maxLength": 120},
+                    "definitionId": {"type": "string", "maxLength": 64},
+                    "goal": {"type": "string", "maxLength": 4000},
+                },
+            },
+        },
+        "steps": {
+            "type": "array",
+            "maxItems": 9,
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "name": {"type": "string", "maxLength": 120},
+                    "definitionId": {"type": "string", "maxLength": 64},
+                    "inputTemplate": {"type": "string", "maxLength": 4000},
+                },
+            },
+        },
+        "task": {"type": "string", "maxLength": 4000},
         "taskId": {"type": "string", "maxLength": 64},
         "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20},
     },
 }
 
 DESCRIPTION = (
-    "定时提醒（总管自己的，按人归属）：用户要「每天/每周/到点提醒我」时用它。"
-    "list 列出自己建的提醒（含下一次触发时间），"
-    "create 建一条（text 必填=到点要说的那句话；时间三选一："
-    "dailyAt=\"09:00\" 每天几点、everyMinutes=120 每多少分钟、at=\"2026-12-12T15:00:00\" 一次性具体时间；"
-    "title 可选小标题）；到点会以通知写进总管会话，绑了 IM 会同步推一条。"
-    "cancel 撤销（taskId 必填，只能撤自己的）。"
-    "每人最多 20 条。本版只做到点提醒，不做到点自动跑智能体 —— "
-    "用户要的是「自动做事」时，先说清这版只提醒，用户在提醒后说一句再 dispatch。"
+    "定时任务（总管自己的，按人归属）：用户要「每天/每周/到点提醒我」或「每天自动帮我跑 XX」时用它。"
+    "list 列出自己建的（含下一次触发时间与类型），"
+    "create 建一条（时间三选一：dailyAt=\"09:00\" 每天几点、everyMinutes=120 每多少分钟、"
+    "at=\"2026-12-12T15:00:00\" 一次性具体时间）；两种形态："
+    "① 提醒 —— text 必填，到点把这句话写进总管会话（绑了 IM 会同步推）；"
+    "② 自动派活（工作流）—— 单智能体：dispatchTo 给名字或定义 id、task 写要它做的事；"
+    "多智能体流水线：mode=\"pipeline\" + steps=[{name, inputTemplate}（支持 {input}/{prev_output}）] "
+    "+ task 作初始输入；并行/评审等：mode=\"parallel|debate|vote|critique|team\" + agents=[{name, goal}]。"
+    "到点自动跑，跑完把结果和失败原因汇报回总管会话。"
+    "cancel 撤销（taskId 必填，只能撤自己的）。每人最多 20 条。"
 )
 
 _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())
@@ -64,6 +113,72 @@ _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())
 _MAX_TASKS_PER_USER = 20
 
 _DAILY_RE = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
+
+# 多参与者编排：pipeline 走 steps，其余走 agents（与 agent_ops.dispatch 的 mode 表同源）。
+_WORKFLOW_MODES = frozenset(
+    {"parallel", "pipeline", "debate", "vote", "critique", "team", "decomposed", "hierarchical"}
+)
+_TEAM_MODES = frozenset({"debate", "vote", "critique", "team"})
+
+
+def _pick_ref(item: dict[str, Any], index: int, label: str) -> dict[str, str]:
+    """取出 name / definitionId 二选一，缺了直接拒（不猜）。"""
+    name = str(item.get("name") or "").strip()
+    definition_id = str(item.get("definitionId") or "").strip()
+    if not name and not definition_id:
+        raise MasterToolError(
+            "SCHEDULE_STEPS_INVALID" if label == "步" else "SCHEDULE_AGENTS_INVALID",
+            f"第 {index} 个参与者必须给 name（智能体名）或 definitionId",
+        )
+    ref: dict[str, str] = {}
+    if name:
+        ref["name"] = name[:120]
+    if definition_id:
+        ref["definitionId"] = definition_id[:64]
+    return ref
+
+
+def _normalize_steps(raw: Any) -> list[dict[str, str]]:
+    """pipeline 的 steps：每步给 name/definitionId，inputTemplate 缺省 {input}。"""
+    if not isinstance(raw, list) or not raw:
+        raise MasterToolError(
+            "SCHEDULE_STEPS_REQUIRED",
+            "pipeline 流水线必须给 steps：每一步写清哪个智能体干什么（name + inputTemplate）",
+        )
+    if len(raw) > 9:
+        raise MasterToolError("SCHEDULE_STEPS_INVALID", "steps 最多 9 步")
+    steps: list[dict[str, str]] = []
+    for index, item in enumerate(raw, start=1):
+        if not isinstance(item, dict):
+            raise MasterToolError("SCHEDULE_STEPS_INVALID", f"第 {index} 步必须是对象")
+        step = _pick_ref(item, index, "步")
+        template = str(item.get("inputTemplate") or "").strip() or "{input}"
+        step["inputTemplate"] = template[:4000]
+        steps.append(step)
+    return steps
+
+
+def _normalize_agents(mode: str, raw: Any) -> list[dict[str, str]]:
+    """多参与者编排的 agents：每项 name/definitionId，goal 可选（缺省用顶层 task）。"""
+    if not isinstance(raw, list) or not raw:
+        raise MasterToolError(
+            "SCHEDULE_AGENTS_REQUIRED",
+            f"{mode} 必须给 agents：参与者列表（每项 name 或 definitionId）",
+        )
+    if len(raw) > 9:
+        raise MasterToolError("SCHEDULE_AGENTS_INVALID", "agents 最多 9 个参与者")
+    agents: list[dict[str, str]] = []
+    for index, item in enumerate(raw, start=1):
+        if not isinstance(item, dict):
+            raise MasterToolError("SCHEDULE_AGENTS_INVALID", f"第 {index} 个参与者必须是对象")
+        agent = _pick_ref(item, index, "人")
+        goal = str(item.get("goal") or "").strip()
+        if goal:
+            agent["goal"] = goal[:4000]
+        agents.append(agent)
+    if mode in _TEAM_MODES and len(agents) < 2:
+        raise MasterToolError("SCHEDULE_AGENTS_INVALID", f"{mode} 至少需要 2 个参与者")
+    return agents
 
 
 def _parse_time_of_day(value: str) -> tuple[str, str]:
@@ -137,10 +252,53 @@ class MasterScheduleTool:
             if key in _ALLOWED_ARGS and key != "action" and value is not None:
                 payload[key] = value
         if action == "create":
+            dispatch_to = str(payload.get("dispatchTo") or "").strip()
+            mode = str(payload.get("mode") or "").strip()
             text = str(payload.get("text") or "").strip()
-            if not text:
-                raise MasterToolError("SCHEDULE_TEXT_REQUIRED", "create 必须给 text（到点要说的那句话）")
-            payload["text"] = text
+            task = str(payload.get("task") or "").strip()
+            workflow = bool(mode) and mode != "single"
+            if workflow and mode not in _WORKFLOW_MODES:
+                raise MasterToolError(
+                    "SCHEDULE_MODE_INVALID",
+                    f"mode 只支持 single 或 {sorted(_WORKFLOW_MODES)}",
+                )
+            if dispatch_to and workflow:
+                raise MasterToolError(
+                    "SCHEDULE_MODE_CONFLICT",
+                    "dispatchTo 是单人派活；要做流水线/多人编排请改用 mode + steps/agents，两种写法只给一种",
+                )
+            if workflow:
+                # 多智能体工作流：到点把整条编排真跑一遍，跑完汇报。
+                if not task:
+                    raise MasterToolError(
+                        "SCHEDULE_TASK_REQUIRED",
+                        f"{mode} 编排必须给 task：到点的顶层目标（pipeline 会作为初始输入）",
+                    )
+                payload["mode"] = mode
+                payload["task"] = task
+                if mode == "pipeline":
+                    payload["steps"] = _normalize_steps(payload.get("steps"))
+                    payload.pop("agents", None)
+                else:
+                    payload["agents"] = _normalize_agents(mode, payload.get("agents"))
+                    payload.pop("steps", None)
+            elif dispatch_to:
+                # 自动派活形态：到点把 task 真的派给该智能体跑，跑完回报。
+                if not task:
+                    raise MasterToolError(
+                        "SCHEDULE_TASK_REQUIRED",
+                        "自动派活模式（dispatchTo）必须给 task：要这个智能体到点做什么",
+                    )
+                payload["dispatchTo"] = dispatch_to
+                payload["task"] = task
+            else:
+                if not text:
+                    raise MasterToolError(
+                        "SCHEDULE_TEXT_REQUIRED",
+                        "提醒模式必须给 text（到点要说的那句话）；要自动派活请给 dispatchTo + task",
+                    )
+            if text:
+                payload["text"] = text
             payload["triggerType"], payload["triggerConfig"] = self._build_create_trigger(payload)
         if action == "cancel":
             task_id = str(payload.get("taskId") or "").strip()
@@ -152,10 +310,38 @@ class MasterScheduleTool:
     @staticmethod
     def _summarize(task: dict[str, Any]) -> dict[str, Any]:
         callback = task.get("callback") if isinstance(task.get("callback"), dict) else {}
-        text = str(callback.get("text") or "")
+        callback_args = callback.get("args") if isinstance(callback.get("args"), dict) else {}
+        kind = "dispatch" if str(callback.get("type") or "") == "mcp_tool" else "remind"
+        mode = str(callback_args.get("mode") or "").strip()
+        target = str(callback_args.get("definition") or "").strip() or None
+        if not target and kind == "dispatch":
+            steps = callback_args.get("steps") if isinstance(callback_args.get("steps"), list) else []
+            agents = callback_args.get("agents") if isinstance(callback_args.get("agents"), list) else []
+            labels = {
+                "parallel": "并行分工",
+                "debate": "多轮辩论",
+                "vote": "投票决策",
+                "critique": "互相评审",
+                "team": "团队协作",
+                "decomposed": "任务分解",
+                "hierarchical": "两级编排",
+            }
+            if mode == "pipeline" and steps:
+                target = f"流水线 {len(steps)} 步"
+            elif agents:
+                target = f"{labels.get(mode, mode or '编排')} {len(agents)} 人"
+        text = str(
+            callback.get("text")
+            or callback_args.get("note")
+            or callback_args.get("task")
+            or ""
+        )
         return {
             "taskId": task.get("task_id"),
-            "title": callback.get("title") or None,
+            "kind": kind,
+            "mode": mode or ("single" if kind == "dispatch" else None),
+            "target": target,
+            "title": callback.get("title") or callback_args.get("title") or None,
             "text": text if len(text) <= 120 else text[:117] + "…",
             "triggerType": task.get("trigger_type"),
             "triggerConfig": {
@@ -231,14 +417,41 @@ class MasterScheduleTool:
                         "SCHEDULE_QUOTA_REACHED",
                         f"你已经有 {_MAX_TASKS_PER_USER} 条定时提醒了，先 list 看一遍、cancel 掉不要的再建",
                     )
-                callback: dict[str, Any] = {
-                    "type": "master_notify",
-                    "userId": user_id,
-                    "text": payload["text"],
-                }
                 title = str(payload.get("title") or "").strip()
-                if title:
-                    callback["title"] = title
+                dispatch_mode = str(payload.get("mode") or "").strip()
+                if payload.get("dispatchTo") or dispatch_mode:
+                    # 自动派活/工作流：回调走内部工具 `master_scheduled_dispatch`（不暴露给 LLM 的
+                    # 隐藏 handler）。args 全部由服务端构造，用户只能给 dispatchTo/task/mode/steps/agents
+                    # 的值，无法注入 tool_name 或任意回调参数 —— 不放大既有 mcp_tool 回调面。
+                    dispatch_args: dict[str, Any] = {
+                        "__user_id": user_id,
+                        "task": payload["task"],
+                    }
+                    if dispatch_mode and dispatch_mode != "single":
+                        dispatch_args["mode"] = dispatch_mode
+                        if payload.get("steps"):
+                            dispatch_args["steps"] = payload["steps"]
+                        if payload.get("agents"):
+                            dispatch_args["agents"] = payload["agents"]
+                    else:
+                        dispatch_args["definition"] = payload["dispatchTo"]
+                    if title:
+                        dispatch_args["title"] = title
+                    if payload.get("text"):
+                        dispatch_args["note"] = payload["text"]
+                    callback: dict[str, Any] = {
+                        "type": "mcp_tool",
+                        "tool_name": "master_scheduled_dispatch",
+                        "args": dispatch_args,
+                    }
+                else:
+                    callback = {
+                        "type": "master_notify",
+                        "userId": user_id,
+                        "text": payload["text"],
+                    }
+                    if title:
+                        callback["title"] = title
                 result = await task_scheduler.add_task(
                     None,
                     payload["triggerType"],
@@ -263,9 +476,14 @@ class MasterScheduleTool:
                     data={
                         "taskId": result.get("task_id"),
                         "nextRunAt": result.get("next_run_at") or None,
+                        "kind": "dispatch" if callback.get("type") == "mcp_tool" else "remind",
+                        "mode": dispatch_mode or None,
+                        "target": payload.get("dispatchTo") or None,
+                        "steps": len(payload.get("steps") or []) or None,
+                        "agents": len(payload.get("agents") or []) or None,
                         "triggerType": payload["triggerType"],
                         "triggerConfig": payload["triggerConfig"],
-                        "text": payload["text"],
+                        "text": payload.get("text") or payload.get("task"),
                     }
                 )
 
