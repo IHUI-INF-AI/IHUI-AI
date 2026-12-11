@@ -6,6 +6,7 @@
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
 ## 任务
 ## 号段租约登记区(取号器专用,千段租约制)
+- [x] G-86 〔千段租约〕 本机=WIN-20251101PXT-d4634eb6 段=G-77~G-86(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] D94 〔千段租约〕 本机=lichunchuan-a47da79b 段=D85~D94(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)〔同题原号 G-38〕〔同题原号 G-98〕〔同题原号 G-83〕
 - [x] O46 〔千段租约〕 本机=曹禹-669442d6 段=O37~O46(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] O97 〔千段租约〕 本机=WIN-20251101PXT-d4634eb6 段=O88~O97(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)〔同题原号 G-26〕〔同题原号 G-80〕〔同题原号 G-66〕
@@ -16,3 +17,5 @@
 - [x] O98 测试: 为自动落账的 judgeLandingByTicket 补回归用例(正常/票键缺失/起点不是祖先),新建 scripts/tests/auto-evolve-ticket-landing.test.mjs;验收:node --test scripts/tests/auto-evolve-ticket-landing.test.mjs 全绿且不联网。
 - [ ] O4 [质量] ai-side-panel 第一刀：9 枚纯辅助件抽到同目录 ai-side-panel.helpers.ts（isTransientTemplateError/BrandIconDeferred/getDefaultFloatAnchor/getFloatAnchor/getDefaultFabPosition/PanelRightRounded/EnvInfoRounded/isPublicDocsRoute/findPanelScrollContainer，约 260 行）；验收：pnpm -C apps/web exec tsc --noEmit 通过 + 相关测试全绿 + 渲染零变化；登记 2026-12-11，等：下一班认领
 - [ ] G-57 [auto-triage] 告警簇聚类 ApiSlowResponse(warning)(登记@2026-12-11/auto-triage;来源:grafana-alerts 哨兵;证据:现象=24h 同签名 2 个活跃实例;归属面=monitoring/prometheus/alerts.yml 与被监控对象;最小修法=按 summary 复核阈值/规则或修复被监控对象;最近样本:ApiSlowResponse severity=warning instance=localhost:8802 summary=API 响应时间过长)
+
+- [ ] G-77 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-11/dep-advisory-radar;证据:pnpm audit critical=26/high=57/moderate=49/low=11)
