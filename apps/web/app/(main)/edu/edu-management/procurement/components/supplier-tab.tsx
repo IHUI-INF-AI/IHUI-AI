@@ -28,7 +28,7 @@ import { OPT_KEY, PAGE_SIZE, SUP_KEY } from '../constants'
 import { buildQuery } from '../helpers'
 import { SupplierEditDialog } from './supplier-edit-dialog'
 
-/* Tab 3 · 供应商 ═══════════════════════ */
+/* ═══════════════════════ Tab 3 · 供应商 ═══════════════════════ */
 
 export function SupplierTab() {
   const t = useTranslations('eduProcurement')
@@ -204,3 +204,4 @@ export function SupplierTab() {
     </div>
   )
 }
+
