@@ -7,8 +7,7 @@
 import { Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Card, CardContent } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
+import { Card, CardContent, SelectableChip } from '@ihui/ui-react'
 import { GenerationTypeSelector } from '@/components/ai-generation/generation-type-selector'
 import type { GenerationType } from '@/components/ai/types'
 
@@ -41,19 +40,15 @@ export function AiGenerationHeader({ type, setType, currentMode, onSubTabClick }
           {subTabs && (
             <div className="flex flex-wrap gap-1.5">
               {subTabs.map((tab) => (
-                <button
+                <SelectableChip
                   key={tab.value}
-                  type="button"
+                  size="sm"
+                  className="px-2.5 py-1 text-label font-medium"
+                  selected={tab.value === currentMode}
                   onClick={() => onSubTabClick(tab.value)}
-                  className={cn(
-                    'rounded-md border px-2.5 py-1 text-label font-medium transition-colors',
-                    tab.value === currentMode
-                      ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                      : 'border-border bg-card text-muted-foreground hover:bg-accent',
-                  )}
                 >
                   {t(tab.labelKey)}
-                </button>
+                </SelectableChip>
               ))}
             </div>
           )}

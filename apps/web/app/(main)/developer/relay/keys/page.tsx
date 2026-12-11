@@ -32,6 +32,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  SelectableChip,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { cn } from '@/lib/utils'
@@ -707,19 +708,15 @@ export default function RelayKeysPage() {
               <div className="mt-2 space-y-2">
                 <div className="flex flex-wrap gap-2">
                   {SCOPES.map((s) => (
-                    <button
+                    <SelectableChip
                       key={s.value}
-                      type="button"
+                      size="sm"
+                      className="px-2.5 py-1 text-label"
+                      selected={scopes.includes(s.value)}
                       onClick={() => toggleScope(s.value)}
-                      className={cn(
-                        'rounded-md border px-2.5 py-1 text-label transition-colors',
-                        scopes.includes(s.value)
-                          ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                          : 'text-muted-foreground hover:bg-accent',
-                      )}
                     >
                       {t(s.labelKey)}
-                    </button>
+                    </SelectableChip>
                   ))}
                 </div>
                 <p className="text-label text-muted-foreground">

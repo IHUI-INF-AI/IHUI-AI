@@ -14,8 +14,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  SelectableChip,
 } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
 
 const ALL_EVENTS = [
   'api.called',
@@ -70,19 +70,15 @@ export function WebhookDialog({
             <Label className="text-body">订阅事件</Label>
             <div className="flex flex-wrap gap-2">
               {ALL_EVENTS.map((ev) => (
-                <button
+                <SelectableChip
                   key={ev}
-                  type="button"
+                  size="sm"
+                  className="px-2.5 py-1 text-label"
+                  selected={events.includes(ev)}
                   onClick={() => onToggleEvent(ev)}
-                  className={cn(
-                    'rounded-md border px-2.5 py-1 text-label transition-colors',
-                    events.includes(ev)
-                      ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                      : 'text-muted-foreground hover:bg-accent',
-                  )}
                 >
                   {ev}
-                </button>
+                </SelectableChip>
               ))}
             </div>
           </div>

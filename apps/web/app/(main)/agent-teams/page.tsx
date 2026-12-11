@@ -22,7 +22,7 @@ import {
 } from '@ihui/api-client'
 import { BackButton } from '@/components/common'
 import { RunDetail } from './run-detail'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget, SelectableChip } from '@ihui/ui-react'
 
 type StatusFilter = 'all' | 'running' | 'completed' | 'failed'
 
@@ -131,19 +131,14 @@ export default function AgentTeamsPage() {
             failed: t('filter.failed'),
           }
           return (
-            <button
+            <SelectableChip
               key={f}
-              type="button"
+              className="px-3 py-1 text-label"
+              selected={filter === f}
               onClick={() => setFilter(f)}
-              className={cn(
-                'rounded-md border px-3 py-1 text-label transition-colors',
-                filter === f
-                  ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                  : 'text-muted-foreground hover:bg-accent',
-              )}
             >
               {FILTER_LABEL[f]}
-            </button>
+            </SelectableChip>
           )
         })}
       </div>

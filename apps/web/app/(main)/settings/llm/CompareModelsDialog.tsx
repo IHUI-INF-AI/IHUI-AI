@@ -20,7 +20,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowLeftRight, Check, CheckCircle2, Circle, Crown, Sparkles, X } from 'lucide-react'
 
-import { Badge, Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Badge, Button, Dialog, DialogContent, DialogHeader, DialogTitle, SelectableChip } from '@ihui/ui-react'
 
 import type { UserLlmModel, UserLlmProvider } from './types-v2'
 
@@ -131,15 +131,12 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
               allOptions.map(({ model, provider }) => {
                 const checked = selected.has(model.id)
                 return (
-                  <button
+                  <SelectableChip
                     key={model.id}
-                    type="button"
+                    size="sm"
+                    className="justify-start px-2 py-1 text-label font-normal"
+                    selected={checked}
                     onClick={() => toggle(model.id)}
-                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-label transition-colors ${
-                      checked
-                        ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                        : 'border-input bg-background hover:bg-accent'
-                    }`}
                   >
                     {checked ? (
                       <Check className="h-3 w-3" />
@@ -151,7 +148,7 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
                     {model.isDefault ? (
                       <Crown className="h-3 w-3 fill-amber-500 text-amber-500" />
                     ) : null}
-                  </button>
+                  </SelectableChip>
                 )
               })
             )}
