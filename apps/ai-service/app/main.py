@@ -397,6 +397,22 @@ async def lifespan(app: FastAPI) -> Any:
     except Exception as e:  # noqa: BLE001 - 版本发布坏了不阻塞启动,但要出声
         logger.warning("[sandbox-policy] 策略版本发布异常(忽略): %s", e)
 
+    # 号池腿健康开机播种(2026-12-11 立):进程重启后 _health 全空、gauge 族零序列,
+    # 而派单侧选腿(scripts/auto-evolve.mjs 的 poolLegs)以 gauge 为唯一现读依据 ——
+    # 读到空就退回陈旧缓存、按零比值瞎选(实测 2026-12-11 08:30 选到无工具能力的腿,
+    # 18 秒 session-failed)。开机即按配置链全量发布一次:让"无证据(0)"成为一条
+    # 显式序列,而不是缺序列 —— 选腿至少知道"这条腿存在、只是还没有证据"。
+    try:
+        from app.services.combo_router import combo_router
+
+        combo_router.publish_health_metric()
+        logger.info(
+            "[pool-health] 开机播种腿健康 gauge:%s 条腿",
+            len(combo_router._known_leg_names()),
+        )
+    except Exception as e:  # noqa: BLE001 - 观测层坏了不阻塞启动
+        logger.warning("[pool-health] 开机播种异常(忽略): %s", e)
+
     # G-649(2026-10-01 立):供应商能力/entitlement 快照开机播种 —— 账号上游源的
     # 生产面唯一注册点 + 首发布一轮,让"snapshot 恒为 None"不再是合法稳态。
     # 刻意排在 DB 相关步骤之前:整条链只读 env,库没起来也必须能播种。
