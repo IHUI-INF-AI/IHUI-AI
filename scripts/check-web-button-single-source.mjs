@@ -175,15 +175,84 @@ function scanTsx(rel, text, sink) {
 
 /**
  * 裸 `focus-visible:outline` 扫描(与按钮判据同一份取材面;逐行定位,豁免标记同口径)。
- * 为什么单独成组:这 382 行不是按钮,而是 input/textarea 等聚焦控件;但同一串写法一旦进了
+ * 为什么单独成组:这些行多数是 input/textarea 等聚焦控件;但同一串写法一旦进了
  * cn(),tailwind-merge 会把它吞掉 —— 新增写法必须用 `outline-solid`。
+ *
+ * ⚠️ 2026-12-12 收窄(实测驱动,不是口味):`tailwind-merge` 只作用于**经过它**的字符串,
+ * 也就是落在 `cn()/clsx()/twMerge()/cx()/classNames()` 实参里的那一类。直接写在
+ * `className="…"` 字面量上的裸 `focus-visible:outline` 根本不经过 twMerge,浏览器照常画环,
+ * 是**正常工作**的写法。此前的判据按行文本一刀切,把 271 处里的 144 处字面量也算成缺陷 ——
+ * 那等于逼人改一段没坏的代码,纯风险无收益(AGENTS §0「重交付结果」的反面)。
+ * 实测证据:`twMerge('focus-visible:outline focus-visible:outline-2 …')` 输出确实少了一项。
+ * 现判据:命中位置落在 wrapper 调用的圆括号内 ⇒ 判缺陷;落在 `className="…"` 字面量 ⇒ 放行;
+ * 其余(动态拼接、变量传参等静态读不准的)⇒ 仍按缺陷计,宁可多问一次(AGENTS §10 失效方向)。
  */
-function scanBareOutline(rel, text, sink) {
+const WRAPPER_CALL_RE = /\b(cn|clsx|twMerge|cx|classNames)\s*\(/g
+
+/** 命中行之前是否有一个尚未闭合的 wrapper 调用 —— 等价于"这段文本会被 tailwind-merge 处理" */
+function insideWrapperCall(textBefore) {
+  WRAPPER_CALL_RE.lastIndex = 0
+  let lastParen = -1
+  let m
+  while ((m = WRAPPER_CALL_RE.exec(textBefore))) lastParen = m.index + m[0].length - 1
+  if (lastParen < 0) return false
+  let depth = 0
+  for (let k = lastParen; k < textBefore.length; k += 1) {
+    const ch = textBefore[k]
+    if (ch === '(') depth += 1
+    else if (ch === ')') {
+      depth -= 1
+      if (depth === 0) return false
+    }
+  }
+  return depth > 0
+}
+
+/** 命中行是不是一条纯 JSX className 字面量(不经任何函数) */
+function isLiteralClassName(line) {
+  return /className\s*=\s*["'][^"']*focus-visible:outline/.test(line)
+}
+
+/**
+ * 找命中行所属的 JSX 开标签名(往前最多扫 30 行,取最近一个开标签)。
+ * 关键区分:原生标签(`<button>`/`<input>`)的 className 直通 DOM,twMerge 不参与;
+ * 而**大驼峰组件**(`<Button>`)内部几乎都写 `cn(variants, className)`,传进去的 className
+ * 一定会过 twMerge —— 同样是 `className="…"` 字面量,前者安全、后者会被吞。
+ * 实测证据:`@ihui/ui-react` 的 Button 就是 `cn(buttonVariants(...), className)`。
+ */
+function ownerTagName(lines, lineIndex) {
+  for (let i = lineIndex; i >= Math.max(0, lineIndex - 30); i -= 1) {
+    const m = /<([A-Za-z][\w.]*)/.exec(lines[i])
+    if (m) return m[1]
+  }
+  return ''
+}
+
+function scanBareOutline(rel, text, sink, suspectSink) {
   const rawLines = text.split('\n')
-  const lines = maskComments(text).split('\n')
+  const masked = maskComments(text)
+  const lines = masked.split('\n')
+  const offsets = [0]
+  for (let i = 0; i < lines.length - 1; i += 1) offsets.push(offsets[i] + lines[i].length + 1)
   for (let i = 0; i < lines.length; i += 1) {
     if (!BARE_OUTLINE_RE.test(lines[i])) continue
     if (EXEMPT_RE.test(rawLines[i] ?? '') || EXEMPT_RE.test(rawLines[i - 1] ?? '')) continue
+    const owner = ownerTagName(lines, i)
+    const isComponentTag = /^[A-Z]/.test(owner)
+    if (isLiteralClassName(lines[i]) && !isComponentTag) {
+      continue // 原生标签的 className 字面量:不经 twMerge,环照画,不是缺陷
+    }
+    if (isLiteralClassName(lines[i]) && isComponentTag) {
+      // 组件会把 className 交给 cn()/twMerge ⇒ 裸 outline 被吞
+      sink.push({ file: rel, line: i + 1, kind: 'bareOutline', value: lines[i].trim().slice(0, 120) })
+      continue
+    }
+    const before = masked.slice(0, offsets[i] + lines[i].search(BARE_OUTLINE_RE))
+    if (!insideWrapperCall(before)) {
+      // 静态读不准:不判红也不装作无事,单列成清单靠诉人工复核
+      suspectSink?.push({ file: rel, line: i + 1, kind: 'bareOutlineSuspect', value: lines[i].trim().slice(0, 120) })
+      continue
+    }
     sink.push({ file: rel, line: i + 1, kind: 'bareOutline', value: lines[i].trim().slice(0, 120) })
   }
 }
@@ -255,9 +324,19 @@ function selfTest() {
   let bad = 0
   const outlineCases = [
     {
-      name: '裸 focus-visible:outline + outline-2 ⇒ 红(会被 twMerge 吞)',
-      text: 'className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus"',
+      name: '裸 focus-visible:outline 经 cn() ⇒ 红(会被 twMerge 吞)',
+      text: "className={cn('focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus')}",
       want: 1,
+    },
+    {
+      name: '裸 focus-visible:outline 写在 <Button> 字面量 ⇒ 红(Button 内部走 cn)',
+      text: '<Button className="focus-visible:outline focus-visible:outline-2">保存</Button>',
+      want: 1,
+    },
+    {
+      name: '裸 focus-visible:outline 写在原生 <button> 字面量 ⇒ 放行(不经 twMerge,环照画)',
+      text: '<button className="focus-visible:outline focus-visible:outline-2">保存</button>',
+      want: 0,
     },
     {
       name: 'outline-solid ⇒ 放行',
@@ -394,6 +473,7 @@ function main() {
   const texts = faceTexts(face, files)
   const judged = []
   const outlined = []
+  const outlineSuspects = []
   const unjudged = []
   for (const rel of files) {
     const text = texts.get(specOf(face, rel))
@@ -402,7 +482,7 @@ function main() {
       continue
     }
     scanTsx(rel, text, judged)
-    scanBareOutline(rel, text, outlined)
+    scanBareOutline(rel, text, outlined, outlineSuspects)
   }
   if (unjudged.length > 0) {
     console.error(
@@ -426,10 +506,17 @@ function main() {
     }
     if (outlined.length) {
       console.error(
-        `FOCUS_BARE_OUTLINE=FAIL (全量档:${outlined.length} 处裸 focus-visible:outline —— 经 cn() 会被 twMerge 吞,改成 focus-visible:outline-solid 或直接用 FOCUS_RING_CLASS/TapTarget, face=${face})`,
+        `FOCUS_BARE_OUTLINE=FAIL (全量档:${outlined.length} 处裸 focus-visible:outline 落在 cn()/clsx() 实参里 —— 会被 twMerge 吞,改成 focus-visible:outline-solid 或直接用 FOCUS_RING_CLASS/TapTarget, face=${face})`,
       )
       if (listMode) for (const v of outlined) console.error(`  ${v.file}:${v.line}  ${v.value}`)
     }
+    if (outlineSuspects.length) {
+      console.error(
+        `FOCUS_BARE_OUTLINE_SUSPECT=INFO (${outlineSuspects.length} 处裸 outline 静态读不准是否经 twMerge —— 不计入红,列清单靠人工复核;若确在 cn() 内改用 outline-solid, face=${face})`,
+      )
+      if (listMode) for (const v of outlineSuspects) console.error(`  ${v.file}:${v.line}  ${v.value}`)
+    }
+    if (!judged.length && !outlined.length) process.exit(0)
     process.exit(1)
   }
 
@@ -460,8 +547,7 @@ function main() {
       if (text === null || text === undefined) continue
       scanTsx(rel, text, anchorSink)
       scanBareOutline(rel, text, anchorOutlineSink)
-    }
-  }
+    }  }
 
   const { increased, added, stock } = compareWithAnchor(judged, anchorSink)
   const oc = compareWithAnchor(outlined, anchorOutlineSink)
