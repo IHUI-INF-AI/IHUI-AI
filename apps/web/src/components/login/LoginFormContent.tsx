@@ -329,9 +329,9 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
   const setUser = useAuthStore((s) => s.setUser)
   const setMode = useLoginDialogStore((s) => s.setMode)
   const thirdParty = useThirdPartyConfig()
-  // 2026-12-04 P1-20:默认只露「主推平台(国内微信/海外 Google)+ 手机号 + 邮箱」,
-  // 账号密码页签与其余第三方收进「更多登录方式」。登录弹窗此前同屏 4 页签 + 8 平台 = 13 种,
-  // 找常用方式要先在入口里做减法。展开后恢复完整能力,不删任何登录通道。
+  // 2026-12-04 P1-20:把非主推通道收进「更多登录方式」,减少首屏入口数量。
+  // 2026-12-11 机主定案:账号密码是管理员的常用入口,必须常驻首屏,不再收进「更多登录方式」;
+  // 「更多登录方式」此后只负责展开第三方平台与其余扫码渠道。
   const [showMore, setShowMore] = React.useState(false)
 
   // 登录方式优先级(2026-10-27 起按 IP 判):后端按**访客来源 IP** 判国内/海外,
@@ -350,12 +350,9 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
     [ipRegion, locale, tabs, isPlatformAvailable],
   )
   const isDomestic = plan.region === 'domestic'
-  // 默认档 = 地区方案去掉账号密码页签。手机分支显式传入 [email, phone, password] 也不破例:
-  // 账号密码只在「更多登录方式」展开后出现,常用三入口(扫码/手机/邮箱)保持一眼可见。
-  const visibleTabs = React.useMemo(() => {
-    if (showMore) return plan.tabs
-    return plan.tabs.filter((tab) => tab !== 'password')
-  }, [plan.tabs, showMore])
+  // 账号密码页签常驻首屏(2026-12-11 机主定案):管理员用账密登录,不能让他在弹窗里找入口。
+  // 四个常用入口(扫码/手机/邮箱/账号密码)一眼可见;更多平台仍由「更多登录方式」展开。
+  const visibleTabs = plan.tabs
   // 默认只保留主推平台(大按钮),其余第三方图标进「更多登录方式」;展开后原样返回。
   const visibleThirdParty = React.useMemo(() => {
     if (showMore) return thirdParty
