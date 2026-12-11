@@ -917,4 +917,25 @@ exceptions:
     file: 'config/architecture-policy.yaml'
     until: 2027-01-31
     reason: '测试面单向借用小程序构建脚本(patch-entry-chunks 的 __test__ 出口,端私有栈)形成的现实环;正解=纯函数下沉 scripts/lib 与端构建链同批,到期前处理'
+  # 2026-12-11(门 103 D1/D3 清偿,一次登记两条,file 缺省=整模块通配):
+  #   scripts/ 下 13 个豆包号池运维脚本(discover-doubao-globals / discover-doubao-web /
+  #   doubao-web-checkin-batch / inject-minimax-refresh / inspect-minimax-pool / probe-qoder-pool /
+  #   refresh-one / repair-checkin-links / run-checkin-all / run-checkin-one /
+  #   test-doubao-page-fetch / test-doubao-web-api / test-doubao-web-checkin)真实 import 了
+  #   apps/api/src/services/relay-account-pool-{scheduler,service}.ts 与
+  #   src/services/upstream-adapters/*.ts。这些是实现细节,apps/api 标 exported:false(端应用不对外),
+  #   因此既不能写进 requires(会撞 T1),也不能"改成 arch-exempt 糊过去"(政策明文禁止)。
+  #   正解=把号池读取/巡检面下沉到 packages/api-client 的公开方法,与 api 侧同批改造;
+  #   在那一批落地前,这 13 个运维脚本按例外挂账并写死到期日(到期未清 ⇒ 本表 unusedExceptions
+  #   与 until 判据同时点名,不会静默腐烂)。
+  - id: EX-D3-1
+    rule: 'deep-import'
+    module: repo-tooling
+    until: 2027-06-30
+    reason: '13 个豆包号池运维脚本直读 apps/api/src/services 的实现细节(relay-account-pool-*/upstream-adapters/*),apps/api 不对外无公开入口;正解=号池读取面下沉 packages/api-client 公开方法并与 api 同批,到期前处理'
+  - id: EX-D1-1
+    rule: 'undeclared-dependency'
+    module: repo-tooling
+    until: 2027-06-30
+    reason: '同一批 13 个运维脚本对 apps/api 的依赖不能写进 requires(该模块 exported:false,T1 会判违规),按例外挂账;正解同上条,与 EX-D3-1 同批清偿'
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
