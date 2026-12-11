@@ -2,20 +2,21 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// G-958:H5(web 平台)登录页禁止把用户指向一条被同文件自己拒绝的死路
+// G-958 起:H5(web 平台)登录页不得把用户指向一条死路;
+// 2026-12-11 产品定案(李总「哪有 App 有这种功能的」)后:整个 App 端(含 iOS/Android/H5)
+// 不再提供「网页授权登录 / 打开网页登录」入口,「前往网页端」引导同批摘除。
 //
-// 实测矛盾(HEAD 967c222c24077ce1959e054f2c85fb657e35f637,src/screens/LoginScreen.tsx):
+// 历史缺陷(HEAD 967c222c24077ce1959e054f2c85fb657e35f637,src/screens/LoginScreen.tsx):
 // - 同文件 ssoLogin 在 Platform.OS === 'web' 直接返回
 //   「网页预览暂不支持一键授权登录…」并经 useLoginForm.setError 落到错误态;
-// - 同文件 handleThirdPartyLogin 的 web 分支(微信分支与非微信分支)却弹窗引导
-//   「使用"智汇AI网页授权登录"按钮跳转网页端完成授权」,且「前往网页端」按钮的
-//   onPress 调 form.ssoLoginAction() —— 点下去必然撞上第一条的拒绝。
+// - 同文件 handleThirdPartyLogin 的 web 分支却弹窗引导「前往网页端」,
+//   其 onPress 调 form.ssoLoginAction() —— 点下去必然撞上第一条的拒绝。
 //
 // 本文件判据(能区分"引导存在但点下去被拒"与"引导不再出现/文案如实"):
-// ① web 平台点第三方登录后,appAlert 文案不得再指向网页授权出路;
-// ② 执行弹窗内所有非 cancel 按钮后,不得触发 SSO 链路(lib/sso 零调用),
-//    也不得让登录表单错误态出现"暂不支持一键授权登录"这句自我拒绝;
-// ③ 文案必须给出 H5 上真实可行的出路(验证码/账号密码)。
+// ① 任何平台点第三方登录后,appAlert 文案不得再指向网页授权出路;
+// ② 执行弹窗内所有非 cancel 按钮后,不得触发 SSO 链路(lib/sso 零调用);
+// ③ H5 文案必须给出真实可行的出路(验证码/账号密码);
+// ④ 共享登录屏在 web 与原生端都拿不到 onSsoLogin(网页授权按钮整体不渲染)。
 //
 // 取材纪律:@ihui/shared/hooks 的 useLoginForm 走真实源(vitest 别名面里该 barrel
 // 是手写替身且不含 useLoginForm,见 tests/__mocks__/ihui-shared-hooks.ts 自述),
@@ -64,6 +65,12 @@ vi.mock('@ihui/rn-app', async () => {
   }
   return {
     LoginScreen: Fake,
+    // 端内 LoginScreen 的 2FA 面板还从 @ihui/rn-app 取 TextField(共享输入框单源);
+    // 局部 mock 是"部分导出",缺这条会在弹层挂载时抛 No "TextField" export
+    // (替身 Modal 走 FallbackView ⇒ 不可见弹层也会进协调)。本套件不判输入框外观,
+    // 只需一个能收 props 的占位。
+    TextField: (props: Record<string, unknown>) =>
+      createElement('input', { placeholder: props.placeholder as string | undefined }),
     getTokens: tokens.getTokens,
     tokens: tokens.tokens,
     useWrapFocus: wrapFocus.useWrapFocus,
@@ -285,12 +292,11 @@ describe('G-958 web(H5)登录引导不得指向被自己拒绝的死路', () => 
   })
 })
 
-// ===== 正向对照 G-958 的修复只准收窄 web,不得把原生端的 SSO 入口一并删掉 =====
+// ===== 2026-12-11 产品定案:App 端(含 iOS/Android)不再提供网页授权登录入口 =====
 //
-// 为什么必须补这一组:上面五条跑的全部是 Platform.OS === 'web'(共享替身把 OS 钉成 'web')。
-// 倘若有人把 `onSsoLogin={Platform.OS === 'web' ? undefined : form.ssoLoginAction}` 整个回收成
-// `onSsoLogin={undefined}`,上面五条**一条都不会红** —— 它们断言的正是 undefined,
-// 而 iOS/Android 用户从此失去一键授权入口。over-fix 就是这样走掉的,所以这一组跟上面五条必须同批在。
+// 上面五条跑的全部是 Platform.OS === 'web'。本组用可写 OS 切到原生端,钉住同一决定:
+// iOS/Android 也不得再透出 onSsoLogin,微信不可用时的提示也不得再引导「前往网页端」。
+// 若日后有人把浏览器授权入口加回 App,这一组会当场变红,迫使同批改写(而不是只改上面五条)。
 //
 // 取材纪律:与 tests/device-fingerprint-shape.test.ts 同法 —— 共享替身的 Platform 只保留了够用的
 // API 面,OS 又被 `as const` 收成 'web' 字面量类型;原生支要的是可写 OS,故照同一套 cast 取句柄,
@@ -300,7 +306,7 @@ describe('G-958 web(H5)登录引导不得指向被自己拒绝的死路', () => 
 type MutablePlatform = { OS: string }
 const mutablePlatform = Platform as unknown as MutablePlatform
 
-describe('G-958 正向对照:原生平台(iOS/Android)的 SSO 入口必须在', () => {
+describe('App 端(iOS/Android)不提供网页授权登录入口', () => {
   beforeEach(() => {
     sharedPropsCaptured.length = 0
     appAlertCalls.length = 0
@@ -315,22 +321,30 @@ describe('G-958 正向对照:原生平台(iOS/Android)的 SSO 入口必须在', 
   })
 
   for (const os of ['ios', 'android'] as const) {
-    it(`${os}:必须透出可用的 onSsoLogin(web 收窄不得株连原生端)`, () => {
+    it(`${os}:不得透出 onSsoLogin(共享登录屏不渲染网页授权按钮)`, () => {
       mutablePlatform.OS = os
       render(<LoginScreen />)
-      expect(typeof latestSharedProps().onSsoLogin).toBe('function')
+      expect(latestSharedProps().onSsoLogin).toBeUndefined()
     })
   }
 
-  it('原生端点 SSO 按钮必须真走到 sso 链路,而不是一枚空壳回调', async () => {
-    mutablePlatform.OS = 'ios'
+  it('原生端微信不可用:提示不引导「前往网页端」,也没有可点的网页授权出口', () => {
+    mutablePlatform.OS = 'android'
     render(<LoginScreen />)
-    const onSsoLogin = latestSharedProps().onSsoLogin as () => Promise<unknown>
-    await act(async () => {
-      await onSsoLogin()
+    acceptAgreement()
+    act(() => {
+      ;(latestSharedProps().onThirdPartyLogin as (p: string) => void)('wechat')
     })
-    // 替身 openSsoLogin 返回 null ⇒ ssoLogin 走「用户取消授权」提前 return,故只判"链路被发起"
-    expect(ssoLib.openSsoLogin).toHaveBeenCalledTimes(1)
+    const call = appAlertCalls.at(-1)
+    expect(appAlertCalls).toHaveLength(1)
+    const message = String(call?.message ?? '')
+    expect(message).not.toMatch(/网页授权|网页端|打开网页登录/)
+    // 文案必须给出 App 内真实可行的出路(验证码/账号密码)
+    expect(message).toMatch(/验证码|账号密码|账密/)
+    // 只留「知道了」这类 cancel 按钮 —— 不存在任何跳去浏览器授权的非 cancel 按钮
+    expect(call?.buttons?.filter((b) => b.style !== 'cancel') ?? []).toHaveLength(0)
+    pressNonCancelButtons()
+    expect(ssoLib.openSsoLogin).not.toHaveBeenCalled()
   })
 
   it('原生端第三方登录不再被 web 那句如实提示挡住(收窄严格限于 web)', async () => {

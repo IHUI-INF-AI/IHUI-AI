@@ -67,7 +67,7 @@ export function BusinessCardManageScreen({
   return (
     <GlassPage
       style={styles.container}
-      title={t('businessCardManage.title')}
+      title={t('businessCardManage.screenTitle')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
@@ -80,11 +80,7 @@ export function BusinessCardManageScreen({
         <ScrollView contentContainerStyle={styles.body}>
           <View style={styles.sectionHead}>
             <Text style={styles.sectionTitle}>{t('businessCardManage.myCards')}</Text>
-            <Tappable
-              accessibilityRole="button"
-              style={styles.createBtn}
-              onPress={onCreate}
-            >
+            <Tappable accessibilityRole="button" style={styles.createBtn} onPress={onCreate}>
               <Text style={styles.createBtnText}>{t('businessCardManage.create')}</Text>
             </Tappable>
           </View>
@@ -115,22 +111,13 @@ export function BusinessCardManageScreen({
                   ) : null}
                 </View>
                 <View style={styles.cardActions}>
-                  <Tappable
-                    onPress={() => onShare(card.id)}
-                    accessibilityRole="button"
-                  >
+                  <Tappable onPress={() => onShare(card.id)} accessibilityRole="button">
                     <Text style={styles.actionText}>{t('businessCardManage.share')}</Text>
                   </Tappable>
-                  <Tappable
-                    onPress={() => onEdit(card.id)}
-                    accessibilityRole="button"
-                  >
+                  <Tappable onPress={() => onEdit(card.id)} accessibilityRole="button">
                     <Text style={styles.actionText}>{t('businessCardManage.edit')}</Text>
                   </Tappable>
-                  <Tappable
-                    onPress={() => onDelete(card.id)}
-                    accessibilityRole="button"
-                  >
+                  <Tappable onPress={() => onDelete(card.id)} accessibilityRole="button">
                     <Text style={[styles.actionText, styles.dangerText]}>
                       {t('businessCardManage.delete')}
                     </Text>
@@ -164,10 +151,7 @@ export function BusinessCardManageScreen({
                     </Text>
                   ) : null}
                 </View>
-                <Tappable
-                  onPress={() => onUnfavorite(card.id)}
-                  accessibilityRole="button"
-                >
+                <Tappable onPress={() => onUnfavorite(card.id)} accessibilityRole="button">
                   <Text style={styles.actionText}>{t('businessCardManage.unfavorite')}</Text>
                 </Tappable>
               </View>

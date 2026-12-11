@@ -68,17 +68,21 @@ export function CreditsHeatmapCard({
   const [mode, setMode] = React.useState<HeatmapViewMode>('heatmap')
   const [selectedDay, setSelectedDay] = React.useState<string | null>(null)
 
-  // 无数据不占位:连会话明细也没有时整卡不渲染(空态只在「有日数据、切到会话视图」时出现)
+  // 会话明细(与日数据同口径先过滤无效键);必须在下面「无数据不占位」判据之前得出
+  const sessionEntries = Object.entries(sessionCounts ?? {}).filter(
+    ([key, count]) => key.trim() !== '' && Number.isFinite(count),
+  )
+
+  // 无真实消耗就不占位:后端会把「最近 90 天」每天都填成 0 返回,长度非 0 不等于有数据。
+  // 只判 length 会把满屏「0」方块画出来(2026-12-11 实测:90 个 0 铺满整卡,读不出任何信息)。
   // 注意:必须在上面两个 useState **之后** —— 提前 return 会把 hook 次序打乱(条件 hook)
-  if (dayEntries.length === 0) return null
+  const hasAnyUsage =
+    dayEntries.some(([, count]) => count > 0) || sessionEntries.some(([, count]) => count > 0)
+  if (!hasAnyUsage) return null
 
   const detail = selectedDay
     ? dayDetailView(selectedDay, dayCounts?.[selectedDay] ?? 0, thresholds)
     : null
-
-  const sessionEntries = Object.entries(sessionCounts ?? {}).filter(
-    ([key, count]) => key.trim() !== '' && Number.isFinite(count),
-  )
 
   return (
     <div
