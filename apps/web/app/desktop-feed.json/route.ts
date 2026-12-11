@@ -12,7 +12,7 @@
  * 最终方案:**本站点作为 feed 真源**(与官网下载页共用 desktop-feed.generated.ts 快照,
  * 由 scripts/resolve-desktop-download.mjs 在发版时自动刷新)。
  *
- * 端点:https://aizhs.top/desktop-feed.json
+ * 端点:https://www.aizhs.top/desktop-feed.json
  * Tauri 更新器配置见 apps/desktop/src-tauri/tauri.conf.json plugins.updater.endpoints 第一项。
  *
  * 2026-10-17 起:本端点改为**运行期自动取最新**,不再经过「生成快照 → CI push 回 main」

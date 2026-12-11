@@ -10,7 +10,7 @@
  * 为什么换:此前走内置浏览器 CDP(`POST /api/browser/sessions` + `WS /api/browser/ws/*`),
  * 而生产 nginx 把 `/api/` 整段交给 Fastify(8802),那两层路由**都不存在**;Next.js rewrites
  * 只在 dev 生效。实测(同一枚合法 token,2026-09-29):`POST /api/browser/sessions` → 404
- * `Route ... not found`,`GET https://aizhs.top/api/browser/ws/zz` → 404 同信封。
+ * `Route ... not found`,`GET https://www.aizhs.top/api/browser/ws/zz` → 404 同信封。
  * 即"所有平台一起不好使"不是平台适配问题,是入口选了一条到端的 404 通道。
  * 同一台机上 `POST /api/publish/scan-login/start` → 200,约 9s 后 `/qr` 出 604KB PNG ——
  * HTTP 那条腿整条是通的(api 代理四条路由齐备),只是此前没有调用方。

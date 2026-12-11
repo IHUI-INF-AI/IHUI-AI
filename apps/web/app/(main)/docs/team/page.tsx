@@ -20,30 +20,30 @@ import {
 import { CodeBlock } from '@/components/docs/code-block'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 
-const SITE_URL = 'https://aizhs.top'
+const SITE_URL = 'https://www.aizhs.top'
 
 const teamJsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
     {
       '@type': 'TechArticle',
-      '@id': 'https://aizhs.top/docs/team#article',
+      '@id': 'https://www.aizhs.top/docs/team#article',
       headline: '智汇 AI 团队协作完整指南',
       description:
         '智汇 AI 团队协作:RBAC 权限管理、SSO 单点登录、操作审计、积分共享、团队 Agent 共建、API Key 管理。',
-      author: { '@id': 'https://aizhs.top/#organization' },
-      publisher: { '@id': 'https://aizhs.top/#organization' },
+      author: { '@id': 'https://www.aizhs.top/#organization' },
+      publisher: { '@id': 'https://www.aizhs.top/#organization' },
       datePublished: '2024-01-01',
       dateModified: '2026-08-01',
       proficiencyLevel: 'Beginner',
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/docs/team#breadcrumb',
+      '@id': 'https://www.aizhs.top/docs/team#breadcrumb',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://aizhs.top/docs' },
-        { '@type': 'ListItem', position: 3, name: '团队协作', item: 'https://aizhs.top/docs/team' },
+        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
+        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
+        { '@type': 'ListItem', position: 3, name: '团队协作', item: 'https://www.aizhs.top/docs/team' },
       ],
     },
   ],

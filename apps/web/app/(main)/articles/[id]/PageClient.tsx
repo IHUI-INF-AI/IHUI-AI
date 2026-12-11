@@ -105,7 +105,7 @@ export default function ArticleDetailPage() {
   const articleJsonLd = generateArticleSchema({
     headline: article.title,
     description: article.summary || article.title,
-    url: `https://aizhs.top/articles/${article.id}`,
+    url: `https://www.aizhs.top/articles/${article.id}`,
     datePublished: article.publishedAt || new Date().toISOString(),
     authorName: article.authorName || '智汇 AI',
     keywords: article.categoryName ? [article.categoryName] : ['IHUI AI'],

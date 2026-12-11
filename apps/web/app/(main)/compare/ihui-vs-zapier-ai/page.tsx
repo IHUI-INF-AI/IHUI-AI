@@ -11,29 +11,29 @@ const compareJsonLd = {
   '@graph': [
     {
       '@type': 'WebPage',
-      '@id': 'https://aizhs.top/compare/ihui-vs-zapier-ai#webpage',
-      url: 'https://aizhs.top/compare/ihui-vs-zapier-ai',
+      '@id': 'https://www.aizhs.top/compare/ihui-vs-zapier-ai#webpage',
+      url: 'https://www.aizhs.top/compare/ihui-vs-zapier-ai',
       name: 'IHUI AI vs Zapier AI:AI 优先全栈 OS vs 自动化集成平台',
       description:
         'Zapier 是自动化集成平台;IHUI AI 是 Apache 2.0 开源 AI 优先全栈操作系统,LLM/Agent 是一等公民+知识库+六端分发+团队协作。',
       inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://aizhs.top/#website' },
+      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
       about: [
-        { '@id': 'https://aizhs.top/#organization' },
+        { '@id': 'https://www.aizhs.top/#organization' },
         { '@type': 'Thing', name: 'Zapier AI Actions' },
       ],
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/compare/ihui-vs-zapier-ai#breadcrumb',
+      '@id': 'https://www.aizhs.top/compare/ihui-vs-zapier-ai#breadcrumb',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://aizhs.top/compare' },
+        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
+        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
         {
           '@type': 'ListItem',
           position: 3,
           name: 'IHUI AI vs Zapier AI',
-          item: 'https://aizhs.top/compare/ihui-vs-zapier-ai',
+          item: 'https://www.aizhs.top/compare/ihui-vs-zapier-ai',
         },
       ],
     },
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'IHUI AI vs Zapier AI — AI-native vs 集成平台',
     description: 'LLM/Agent 一等公民 vs SaaS 集成。',
-    url: 'https://aizhs.top/compare/ihui-vs-zapier-ai',
+    url: 'https://www.aizhs.top/compare/ihui-vs-zapier-ai',
     type: 'article',
   },
 }

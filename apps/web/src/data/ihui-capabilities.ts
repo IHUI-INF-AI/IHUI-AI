@@ -140,7 +140,7 @@ export const IHUI_CAPABILITIES: IhuiCapability[] = [
     view: {
       id: 'ihui-plugin-view',
       title: 'IHUI 插件视图运行时',
-      src: 'https://aizhs.top/developer/capabilities',
+      src: 'https://www.aizhs.top/developer/capabilities',
       capabilities: ['plugin:view', 'plugin:postMessage'],
     },
   },

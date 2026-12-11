@@ -142,7 +142,7 @@ export default function AskDetailPage() {
     ? generateArticleSchema({
         headline: ask.title,
         description: ask.content?.slice(0, 160) || ask.title,
-        url: `https://aizhs.top/asks/${ask.id}`,
+        url: `https://www.aizhs.top/asks/${ask.id}`,
         datePublished: ask.createdAt,
         authorName: ask.authorName || '智汇 AI 社区',
         keywords: ask.tags && ask.tags.length > 0 ? ask.tags : ['IHUI AI', '问答'],

@@ -18,7 +18,7 @@ import {
 import { CodeBlock } from '@/components/docs/code-block'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 
-const SITE_URL = 'https://aizhs.top'
+const SITE_URL = 'https://www.aizhs.top'
 
 /**
  * Quickstart 页面 JSON-LD(2026-07-26 立,SEO 强化):
@@ -32,7 +32,7 @@ const quickstartJsonLd = {
   '@graph': [
     {
       '@type': 'HowTo',
-      '@id': 'https://aizhs.top/docs/quickstart#howto',
+      '@id': 'https://www.aizhs.top/docs/quickstart#howto',
       name: 'How to Get Started with IHUI AI in 5 Minutes',
       description:
         'IHUI AI is an open-source full-stack AI operating system. Sign up, browse the Agent marketplace, configure a model, and publish to 6 clients — all in under 5 minutes.',
@@ -51,56 +51,56 @@ const quickstartJsonLd = {
           '@type': 'HowToStep',
           position: 1,
           name: '注册账号',
-          text: '访问 https://aizhs.top/sso/register,使用邮箱或 GitHub 登录,无需信用卡;注册后每天赠送 100 积分(当天有效)。',
-          url: 'https://aizhs.top/sso/register',
-          image: 'https://aizhs.top/images/logo.png',
+          text: '访问 https://www.aizhs.top/sso/register,使用邮箱或 GitHub 登录,无需信用卡;注册后每天赠送 100 积分(当天有效)。',
+          url: 'https://www.aizhs.top/sso/register',
+          image: 'https://www.aizhs.top/images/logo.png',
         },
         {
           '@type': 'HowToStep',
           position: 2,
           name: '浏览 Agent 市场',
-          text: '打开 Agent 市场(https://aizhs.top/agents),从 200+ 模板中选择一个适合你场景的 Agent(如智能客服、代码审查、内容创作)。',
-          url: 'https://aizhs.top/agents',
-          image: 'https://aizhs.top/images/logo.png',
+          text: '打开 Agent 市场(https://www.aizhs.top/agents),从 200+ 模板中选择一个适合你场景的 Agent(如智能客服、代码审查、内容创作)。',
+          url: 'https://www.aizhs.top/agents',
+          image: 'https://www.aizhs.top/images/logo.png',
         },
         {
           '@type': 'HowToStep',
           position: 3,
           name: '配置 AI 模型',
-          text: '在模型管理页面(https://aizhs.top/models)选择 AI 模型(支持 OpenAI GPT-4o、Claude 4、Gemini 2.5、通义千问、DeepSeek 等 100+ 主流模型),或使用智汇 AI 统一积分。',
-          url: 'https://aizhs.top/models',
+          text: '在模型管理页面(https://www.aizhs.top/models)选择 AI 模型(支持 OpenAI GPT-4o、Claude 4、Gemini 2.5、通义千问、DeepSeek 等 100+ 主流模型),或使用智汇 AI 统一积分。',
+          url: 'https://www.aizhs.top/models',
         },
         {
           '@type': 'HowToStep',
           position: 4,
           name: '上传知识库(可选)',
-          text: '在知识库页面(https://aizhs.top/knowledge-base)上传 PDF/Word/Markdown 文档,系统自动向量化+BM25 混合检索,支持中文友好分词和知识图谱。',
-          url: 'https://aizhs.top/knowledge-base',
+          text: '在知识库页面(https://www.aizhs.top/knowledge-base)上传 PDF/Word/Markdown 文档,系统自动向量化+BM25 混合检索,支持中文友好分词和知识图谱。',
+          url: 'https://www.aizhs.top/knowledge-base',
         },
         {
           '@type': 'HowToStep',
           position: 5,
           name: '一键发布到六端',
           text: '在 Agent 编排页面点击"发布",选择目标客户端(Web / 桌面 / 小程序 / 浏览器插件 / React Native / CLI),系统自动构建并部署,所有端共享同一套代码。',
-          url: 'https://aizhs.top/agent-workbench',
+          url: 'https://www.aizhs.top/agent-workbench',
         },
       ],
     },
     {
       '@type': 'SoftwareApplication',
-      '@id': 'https://aizhs.top/docs/quickstart#software',
+      '@id': 'https://www.aizhs.top/docs/quickstart#software',
       name: 'IHUI AI',
       alternateName: '智汇 AI',
       applicationCategory: 'DeveloperApplication',
       applicationSubCategory: 'AI Platform / Agent Builder',
       operatingSystem: 'Web, Windows, macOS, Linux, iOS, Android',
-      url: 'https://aizhs.top/docs/quickstart',
+      url: 'https://www.aizhs.top/docs/quickstart',
       downloadUrl: 'https://github.com/ihui-ai/ihui-ai',
       softwareVersion: '2026.07',
       datePublished: '2024-01-01',
       dateModified: '2026-07-26',
-      author: { '@id': 'https://aizhs.top/#organization' },
-      publisher: { '@id': 'https://aizhs.top/#organization' },
+      author: { '@id': 'https://www.aizhs.top/#organization' },
+      publisher: { '@id': 'https://www.aizhs.top/#organization' },
       offers: {
         '@type': 'Offer',
         price: '0',
@@ -120,31 +120,31 @@ const quickstartJsonLd = {
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/docs/quickstart#breadcrumb',
+      '@id': 'https://www.aizhs.top/docs/quickstart#breadcrumb',
       itemListElement: [
         {
           '@type': 'ListItem',
           position: 1,
           name: '首页',
-          item: 'https://aizhs.top',
+          item: 'https://www.aizhs.top',
         },
         {
           '@type': 'ListItem',
           position: 2,
           name: '文档',
-          item: 'https://aizhs.top/docs',
+          item: 'https://www.aizhs.top/docs',
         },
         {
           '@type': 'ListItem',
           position: 3,
           name: '快速开始',
-          item: 'https://aizhs.top/docs/quickstart',
+          item: 'https://www.aizhs.top/docs/quickstart',
         },
       ],
     },
     {
       '@type': 'FAQPage',
-      '@id': 'https://aizhs.top/docs/quickstart#faq',
+      '@id': 'https://www.aizhs.top/docs/quickstart#faq',
       mainEntity: [
         {
           '@type': 'Question',
@@ -303,8 +303,8 @@ export default function QuickstartPage() {
                 <h3 className="text-lg font-semibold">注册账号</h3>
                 <p className="font-[weight:inherit] text-body text-muted-foreground">
                   访问{' '}
-                  <a href="https://aizhs.top/sso/register" className="text-primary underline">
-                    https://aizhs.top/sso/register
+                  <a href="https://www.aizhs.top/sso/register" className="text-primary underline">
+                    https://www.aizhs.top/sso/register
                   </a>
                   ,使用邮箱或 GitHub/Google/微信 登录,无需信用卡;注册后每天赠送 100 积分(当天有效)。
                 </p>
@@ -328,7 +328,7 @@ export default function QuickstartPage() {
                 <h3 className="text-lg font-semibold">浏览 Agent 市场</h3>
                 <p className="font-[weight:inherit] text-body text-muted-foreground">
                   打开{' '}
-                  <a href="https://aizhs.top/agents" className="text-primary underline">
+                  <a href="https://www.aizhs.top/agents" className="text-primary underline">
                     Agent 市场
                   </a>
                   ,从 200+ 模板中选择一个适合你场景的 Agent:
@@ -357,7 +357,7 @@ export default function QuickstartPage() {
                 <h3 className="text-lg font-semibold">配置 AI 模型</h3>
                 <p className="font-[weight:inherit] text-body text-muted-foreground">
                   在{' '}
-                  <a href="https://aizhs.top/models" className="text-primary underline">
+                  <a href="https://www.aizhs.top/models" className="text-primary underline">
                     模型管理
                   </a>
                   页面选择 AI 模型,支持 100+ 主流模型:
@@ -396,7 +396,7 @@ export default function QuickstartPage() {
                 <h3 className="text-lg font-semibold">上传知识库(可选)</h3>
                 <p className="font-[weight:inherit] text-body text-muted-foreground">
                   在{' '}
-                  <a href="https://aizhs.top/knowledge-base" className="text-primary underline">
+                  <a href="https://www.aizhs.top/knowledge-base" className="text-primary underline">
                     知识库
                   </a>
                   页面上传文档,系统自动处理:
@@ -499,7 +499,7 @@ open http://localhost:8801`}
             <p className="font-[weight:inherit] mt-3 text-label text-muted-foreground">
               <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
               推荐配置 4 核 / 8GB / 50GB SSD。Kubernetes 高可用部署见{' '}
-              <a href="https://aizhs.top/docs/self-host" className="text-primary underline">
+              <a href="https://www.aizhs.top/docs/self-host" className="text-primary underline">
                 自托管部署指南
               </a>
               。
@@ -516,25 +516,25 @@ open http://localhost:8801`}
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <a
-            href="https://aizhs.top/agents"
+            href="https://www.aizhs.top/agents"
             className="rounded-lg bg-cta px-4 py-2 text-body font-medium text-cta-foreground hover:bg-cta/90"
           >
             浏览 Agent 市场
           </a>
           <a
-            href="https://aizhs.top/docs/api"
+            href="https://www.aizhs.top/docs/api"
             className="rounded-lg border bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             API 文档
           </a>
           <a
-            href="https://aizhs.top/docs/mcp"
+            href="https://www.aizhs.top/docs/mcp"
             className="rounded-lg border bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             MCP 工具集成
           </a>
           <a
-            href="https://aizhs.top/pricing"
+            href="https://www.aizhs.top/pricing"
             className="rounded-lg border bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             查看定价

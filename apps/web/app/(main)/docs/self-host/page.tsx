@@ -8,19 +8,19 @@ import { Container, BarChart3, Save } from 'lucide-react'
 import { CodeBlock } from '@/components/docs/code-block'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 
-const SITE_URL = 'https://aizhs.top'
+const SITE_URL = 'https://www.aizhs.top'
 
 const selfHostJsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
     {
       '@type': 'TechArticle',
-      '@id': 'https://aizhs.top/docs/self-host#article',
+      '@id': 'https://www.aizhs.top/docs/self-host#article',
       headline: '智汇 AI 自托管部署指南',
       description:
         'Docker Compose 单机版 + Kubernetes Helm Chart 多节点版完整部署指南,含环境要求、配置、监控、备份、升级。',
-      author: { '@id': 'https://aizhs.top/#organization' },
-      publisher: { '@id': 'https://aizhs.top/#organization' },
+      author: { '@id': 'https://www.aizhs.top/#organization' },
+      publisher: { '@id': 'https://www.aizhs.top/#organization' },
       datePublished: '2024-01-01',
       dateModified: '2026-08-01',
       proficiencyLevel: 'Expert',
@@ -28,15 +28,15 @@ const selfHostJsonLd = {
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/docs/self-host#breadcrumb',
+      '@id': 'https://www.aizhs.top/docs/self-host#breadcrumb',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://aizhs.top/docs' },
+        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
+        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
         {
           '@type': 'ListItem',
           position: 3,
           name: '自托管部署',
-          item: 'https://aizhs.top/docs/self-host',
+          item: 'https://www.aizhs.top/docs/self-host',
         },
       ],
     },

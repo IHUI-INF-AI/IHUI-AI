@@ -15,20 +15,20 @@ const jsonLd = {
   '@graph': [
     {
       '@type': 'WebPage',
-      '@id': 'https://aizhs.top/use-cases#webpage',
-      url: 'https://aizhs.top/use-cases',
+      '@id': 'https://www.aizhs.top/use-cases#webpage',
+      url: 'https://www.aizhs.top/use-cases',
       name: 'IHUI AI 用例中心 — 4 大核心场景',
       description:
         '基于 IHUI AI 全栈 AI 操作系统搭建的 4 大核心用例:智能客服、企业知识库、代码助手、内容创作。每个用例都附带完整方案、落地步骤、核心收益。',
       inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://aizhs.top/#website' },
-      about: { '@id': 'https://aizhs.top/#organization' },
+      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
+      about: { '@id': 'https://www.aizhs.top/#organization' },
     },
     {
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '用例', item: 'https://aizhs.top/use-cases' },
+        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
+        { '@type': 'ListItem', position: 2, name: '用例', item: 'https://www.aizhs.top/use-cases' },
       ],
     },
   ],

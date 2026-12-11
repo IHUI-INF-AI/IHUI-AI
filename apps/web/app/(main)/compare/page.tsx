@@ -16,21 +16,21 @@ const compareJsonLd = {
   '@graph': [
     {
       '@type': 'WebPage',
-      '@id': 'https://aizhs.top/compare#webpage',
-      url: 'https://aizhs.top/compare',
+      '@id': 'https://www.aizhs.top/compare#webpage',
+      url: 'https://www.aizhs.top/compare',
       name: 'IHUI AI 产品对比 — 主流 AI 平台深度对比',
       description:
         'IHUI AI 与主流 AI 平台的深度对比:Dify、FastGPT。从客户端、Agent、RAG、模型、MCP、私有化、定价等 11 个维度逐一分析。',
       inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://aizhs.top/#website' },
-      about: { '@id': 'https://aizhs.top/#organization' },
+      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
+      about: { '@id': 'https://www.aizhs.top/#organization' },
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/compare#breadcrumb',
+      '@id': 'https://www.aizhs.top/compare#breadcrumb',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://aizhs.top/compare' },
+        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
+        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
       ],
     },
   ],

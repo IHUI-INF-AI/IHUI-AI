@@ -27,7 +27,7 @@ import { refreshAccessTokenOnce } from '@ihui/api-client'
  * (Tauri 运行时 → `NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8802'`),未随
  * 2026-09-21 lib/api-base-url.ts 的寻址收口一起更新 —— 线上构建刻意把
  * NEXT_PUBLIC_API_BASE_URL 置空(浏览器同源 /api/* 反代),`||` 会把它吞掉回退到本机
- * 8802 → 桌面端薄壳窗口(加载 https://aizhs.top)在本页恒 ECONNREFUSED,直接跳到
+ * 8802 → 桌面端薄壳窗口(加载 https://www.aizhs.top)在本页恒 ECONNREFUSED,直接跳到
  * /?reauth=1&next=…。现统一改用 @/lib/api-base-url 的权威判定(远端窗口 → '' 同源,
  * 仅本地壳才回本机 API);sso_code 附加改用共享 buildSsoRedirectUrl(幂等去重)。
  *

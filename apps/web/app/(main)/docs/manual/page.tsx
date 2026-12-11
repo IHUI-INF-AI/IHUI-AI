@@ -18,14 +18,14 @@ import {
 } from 'lucide-react'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 
-const SITE_URL = 'https://aizhs.top'
+const SITE_URL = 'https://www.aizhs.top'
 
 const manualJsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
     {
       '@type': 'ItemList',
-      '@id': 'https://aizhs.top/docs/manual#list',
+      '@id': 'https://www.aizhs.top/docs/manual#list',
       name: '智汇 AI 使用说明手册目录',
       description:
         '面向终端用户的智汇 AI 使用说明手册,从注册登录到 AI 对话、Agent 使用、知识库、积分订阅、账户设置、常见问题全流程图文教程。',
@@ -34,57 +34,57 @@ const manualJsonLd = {
           '@type': 'ListItem',
           position: 1,
           name: '开始使用',
-          url: 'https://aizhs.top/docs/manual/getting-started',
+          url: 'https://www.aizhs.top/docs/manual/getting-started',
         },
         {
           '@type': 'ListItem',
           position: 2,
           name: 'AI 对话',
-          url: 'https://aizhs.top/docs/manual/ai-chat',
+          url: 'https://www.aizhs.top/docs/manual/ai-chat',
         },
         {
           '@type': 'ListItem',
           position: 3,
           name: '使用 Agent',
-          url: 'https://aizhs.top/docs/manual/agent',
+          url: 'https://www.aizhs.top/docs/manual/agent',
         },
         {
           '@type': 'ListItem',
           position: 4,
           name: '知识库',
-          url: 'https://aizhs.top/docs/manual/knowledge-base',
+          url: 'https://www.aizhs.top/docs/manual/knowledge-base',
         },
         {
           '@type': 'ListItem',
           position: 5,
           name: '积分与订阅',
-          url: 'https://aizhs.top/docs/manual/billing',
+          url: 'https://www.aizhs.top/docs/manual/billing',
         },
         {
           '@type': 'ListItem',
           position: 6,
           name: '账户设置',
-          url: 'https://aizhs.top/docs/manual/account',
+          url: 'https://www.aizhs.top/docs/manual/account',
         },
         {
           '@type': 'ListItem',
           position: 7,
           name: '常见问题',
-          url: 'https://aizhs.top/docs/manual/faq',
+          url: 'https://www.aizhs.top/docs/manual/faq',
         },
       ],
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/docs/manual#breadcrumb',
+      '@id': 'https://www.aizhs.top/docs/manual#breadcrumb',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://aizhs.top/docs' },
+        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
+        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
         {
           '@type': 'ListItem',
           position: 3,
           name: '使用说明手册',
-          item: 'https://aizhs.top/docs/manual',
+          item: 'https://www.aizhs.top/docs/manual',
         },
       ],
     },

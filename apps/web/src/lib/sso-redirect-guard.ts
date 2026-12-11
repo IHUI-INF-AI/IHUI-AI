@@ -12,7 +12,7 @@
  * "授权并跳转 / 关闭按钮都不好使"(桌面端 WebView2 历史记录实测该 URL 递归 4 层)。
  *
  * 根因:cookie 中的 auth_token 是 access JWT(15 分钟过期),cookie 自身 30 天;
- * 桌面端薄壳窗口(直接加载 https://aizhs.top)的登录态靠持久化 token + Bearer 维持,
+ * 桌面端薄壳窗口(直接加载 https://www.aizhs.top)的登录态靠持久化 token + Bearer 维持,
  * API 全通,但 cookie 内 JWT 早已过期 → 守卫不放行。
  *
  * 对策:跳转前探测守卫是否放行;被拦则静默续期一次(后端 /api/auth/refresh 会
@@ -42,7 +42,7 @@ const PROBE_TIMEOUT_MS = 5_000
  * WHATWG URL 解析器在 special-scheme 的 "special authority ignore slashes" 状态里把 `\` 与 `/`
  * **等值处理**,于是 `/\evil.com`、`/\/\evil.com`、`///evil.com` 与 `//evil.com` 落在同一个解析分支。
  * 实测(node 的 WHATWG 实现,与浏览器同一套算法,base = 本站):
- *   new URL('/\\evil.com', 'https://aizhs.top').href === 'https://evil.com'
+ *   new URL('/\\evil.com', 'https://www.aizhs.top').href === 'https://evil.com'
  * ⇒ 只挡 `//` 的旧判据会把反斜杠形态**放行成跨站跳转**,而这条链的落点带着刚签发的 sso_code /
  * 会话 Cookie —— 所以这不是"跳转偏好"而是 code 泄露。判据仍然只做形状归一,不引入第二份 origin 表。
  *

@@ -306,7 +306,7 @@ export function UpdatePrompt() {
             </div>
             <button
               type="button"
-              onClick={() => void openExternalUrl('https://aizhs.top/')}
+              onClick={() => void openExternalUrl('https://www.aizhs.top/')}
               className={actionClass}
               style={actionStyle}
             >

@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     locale: 'zh_CN',
     title: '云运行 Cloud Runs | IHUI AI',
     description: 'IHUI AI 云托管 Agent 运行记录:列表浏览云端运行状态与完整输出。',
-    url: 'https://aizhs.top/cloud-run',
+    url: 'https://www.aizhs.top/cloud-run',
     siteName: 'IHUI AI',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'IHUI AI 云运行' }],
   },

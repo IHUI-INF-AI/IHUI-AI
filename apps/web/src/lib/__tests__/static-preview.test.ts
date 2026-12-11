@@ -13,18 +13,18 @@ describe('静态导出 404 兜底地址', () => {
         { pathname: '/IHUI-AI/agents/123', search: '?tab=works', hash: '#top' },
         '/IHUI-AI',
       ),
-    ).toBe('https://aizhs.top/agents/123?tab=works#top')
+    ).toBe('https://www.aizhs.top/agents/123?tab=works#top')
   })
 
   it('仓库根路径回到线上首页', () => {
     expect(staticPreviewLiveUrl({ pathname: '/IHUI-AI', search: '', hash: '' }, '/IHUI-AI')).toBe(
-      'https://aizhs.top/',
+      'https://www.aizhs.top/',
     )
   })
 
   it('无 basePath 时原样映射；仅静态导出档返回 true', () => {
     expect(staticPreviewLiveUrl({ pathname: '/orders/42', search: '', hash: '' }, '')).toBe(
-      'https://aizhs.top/orders/42',
+      'https://www.aizhs.top/orders/42',
     )
     const old = process.env.NEXT_PUBLIC_STATIC_EXPORT
     process.env.NEXT_PUBLIC_STATIC_EXPORT = 'true'

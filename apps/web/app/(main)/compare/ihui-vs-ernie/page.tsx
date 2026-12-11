@@ -11,29 +11,29 @@ const compareJsonLd = {
   '@graph': [
     {
       '@type': 'WebPage',
-      '@id': 'https://aizhs.top/compare/ihui-vs-ernie#webpage',
-      url: 'https://aizhs.top/compare/ihui-vs-ernie',
+      '@id': 'https://www.aizhs.top/compare/ihui-vs-ernie#webpage',
+      url: 'https://www.aizhs.top/compare/ihui-vs-ernie',
       name: 'IHUI AI vs 文心一言:企业级 Agent OS vs 百度 C 端 AI 助手',
       description:
         '文心一言是百度 C 端 AI 助手;IHUI AI 是 Apache 2.0 开源全栈 AI 操作系统,含 Agent 市场+知识库 RAG+六端分发+团队协作。',
       inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
-      isPartOf: { '@id': 'https://aizhs.top/#website' },
+      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
       about: [
-        { '@id': 'https://aizhs.top/#organization' },
+        { '@id': 'https://www.aizhs.top/#organization' },
         { '@type': 'Thing', name: 'ERNIE Bot / 文心一言' },
       ],
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/compare/ihui-vs-ernie#breadcrumb',
+      '@id': 'https://www.aizhs.top/compare/ihui-vs-ernie#breadcrumb',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://aizhs.top/compare' },
+        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
+        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
         {
           '@type': 'ListItem',
           position: 3,
           name: 'IHUI AI vs 文心一言',
-          item: 'https://aizhs.top/compare/ihui-vs-ernie',
+          item: 'https://www.aizhs.top/compare/ihui-vs-ernie',
         },
       ],
     },
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'IHUI AI vs 文心一言 — 企业级 OS vs C 端助手',
     description: 'Agent 市场 + 私有化 + 六端 vs 百度生态问答。',
-    url: 'https://aizhs.top/compare/ihui-vs-ernie',
+    url: 'https://www.aizhs.top/compare/ihui-vs-ernie',
     type: 'article',
   },
 }

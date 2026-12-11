@@ -102,7 +102,7 @@ export default function CircleDetailPage() {
     headline: circle.name,
     description:
       circle.description || `智汇 AI 社区圈子 · ${circle.name} · ${circle.memberCount} 成员`,
-    url: `https://aizhs.top/circles/${circle.id}`,
+    url: `https://www.aizhs.top/circles/${circle.id}`,
     datePublished: circle.createdAt,
     authorName: '智汇 AI 社区',
     keywords: ['IHUI AI', '社区圈子', circle.name],

@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Pricing — Simple, Transparent Plans',
     description: 'Free, Individual, Team, Enterprise plans. Monthly/annual billing.',
-    url: 'https://aizhs.top/en/pricing',
+    url: 'https://www.aizhs.top/en/pricing',
     type: 'website',
     locale: 'en_US',
     images: [

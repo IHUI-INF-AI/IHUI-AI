@@ -30,21 +30,21 @@ const jsonLd = {
   '@graph': [
     {
       '@type': 'WebPage',
-      '@id': 'https://aizhs.top/en/docs#webpage',
-      url: 'https://aizhs.top/en/docs',
+      '@id': 'https://www.aizhs.top/en/docs#webpage',
+      url: 'https://www.aizhs.top/en/docs',
       name: 'Documentation — Guides & API Reference | IHUI AI',
       description:
         'Comprehensive documentation for IHUI AI. Quick start guide, API reference, RAG knowledge base setup, MCP tool protocol, agent development, workflow orchestration.',
       inLanguage: ['en', 'zh-CN'],
-      isPartOf: { '@id': 'https://aizhs.top/#website' },
-      about: { '@id': 'https://aizhs.top/#organization' },
+      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
+      about: { '@id': 'https://www.aizhs.top/#organization' },
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/en/docs#breadcrumb',
+      '@id': 'https://www.aizhs.top/en/docs#breadcrumb',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: 'Documentation', item: 'https://aizhs.top/en/docs' },
+        { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.aizhs.top' },
+        { '@type': 'ListItem', position: 2, name: 'Documentation', item: 'https://www.aizhs.top/en/docs' },
       ],
     },
   ],
@@ -65,7 +65,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Documentation — Guides & API Reference',
     description: 'Quick start, API reference, RAG, MCP, agent development guides.',
-    url: 'https://aizhs.top/en/docs',
+    url: 'https://www.aizhs.top/en/docs',
     type: 'website',
     locale: 'en_US',
     images: [

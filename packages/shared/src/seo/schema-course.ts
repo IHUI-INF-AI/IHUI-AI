@@ -13,7 +13,7 @@
  * const course = generateCourseSchema({
  *   name: 'AI Agent 开发实战',
  *   description: '...',
- *   url: 'https://aizhs.top/use-cases/ai-edu',
+ *   url: 'https://www.aizhs.top/use-cases/ai-edu',
  *   providerName: '智汇 AI',
  *   courseMode: 'online',
  *   hasCourseInstance: { startDate: '2026-08-01', endDate: '2026-12-31' },
@@ -101,8 +101,8 @@ export interface CourseSchema {
 }
 
 const DEFAULT_PROVIDER_NAME = '智汇 AI'
-const DEFAULT_PROVIDER_URL = 'https://aizhs.top'
-const SITE_WEBSITE_ID = 'https://aizhs.top/#website'
+const DEFAULT_PROVIDER_URL = 'https://www.aizhs.top'
+const SITE_WEBSITE_ID = 'https://www.aizhs.top/#website'
 
 /**
  * 生成 Course JSON-LD 对象。

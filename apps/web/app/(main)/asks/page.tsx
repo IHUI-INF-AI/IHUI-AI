@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'AI 问答社区 — 技术问答与经验分享',
     description: '1000+ 优质问答,社区专家在线解答',
-    url: 'https://aizhs.top/asks',
+    url: 'https://www.aizhs.top/asks',
     type: 'website',
   },
 }

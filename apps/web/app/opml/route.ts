@@ -23,7 +23,7 @@
 // 必须显式声明 force-static,否则构建报错。
 export const dynamic = 'force-static'
 
-const SITE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://aizhs.top'
+const SITE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.aizhs.top'
 const BUILD_DATE = new Date().toUTCString()
 
 function escapeAttr(s: string): string {

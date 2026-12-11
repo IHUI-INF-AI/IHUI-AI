@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title: t('metaOgTitle'),
       description: t('metaOgDescription'),
-      url: 'https://aizhs.top/knowledge-base',
+      url: 'https://www.aizhs.top/knowledge-base',
       type: 'website',
     },
   }

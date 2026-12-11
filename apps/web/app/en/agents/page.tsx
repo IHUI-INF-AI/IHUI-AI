@@ -39,7 +39,7 @@ export const metadata: Metadata = {
     title: 'AI Agent Marketplace — 200+ Agent Templates',
     description:
       'Visual orchestration + MCP tools + 8-end deploy. 200+ ready-to-use agent templates.',
-    url: 'https://aizhs.top/en/agents',
+    url: 'https://www.aizhs.top/en/agents',
     type: 'website',
     locale: 'en_US',
     images: [

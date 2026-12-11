@@ -94,7 +94,7 @@ export default function NewsDetailPage() {
   const articleJsonLd = generateArticleSchema({
     headline: article.title,
     description: article.summary || article.title,
-    url: `https://aizhs.top/news/${article.id}`,
+    url: `https://www.aizhs.top/news/${article.id}`,
     datePublished: article.publishedAt || new Date().toISOString(),
     authorName: article.authorName || '智汇 AI',
     keywords: tags.length > 0 ? tags : ['IHUI AI', 'AI 资讯'],

@@ -20,7 +20,7 @@ import { resolveStreamApiBaseUrl } from '@/lib/api-base-url'
  * 推导 API base URL(2026-09-21 收口):与 lib/api.ts 的 detectStreamBaseUrl 同源,
  * 统一走 lib/api-base-url.ts 的 resolveStreamApiBaseUrl()。
  *
- * 关键:桌面端是薄壳(窗口加载线上 https://aizhs.top/agents),必须同源 /api/*;
+ * 关键:桌面端是薄壳(窗口加载线上 https://www.aizhs.top/agents),必须同源 /api/*;
  * 旧实现 Tauri 分支在线上空 env 下回退 localhost:8802,导致桌面端 Playground
  * 打到用户本机 dev 后端。
  */

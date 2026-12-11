@@ -23,7 +23,7 @@ import {
 import { ManualNav, chapters } from '../_manual-nav'
 import { ManualFigure } from '@/components/docs/manual-figure'
 
-const SITE_URL = 'https://aizhs.top'
+const SITE_URL = 'https://www.aizhs.top'
 
 export const metadata: Metadata = {
   title: '第 2 章 AI 对话 — 智汇 AI 使用说明手册',

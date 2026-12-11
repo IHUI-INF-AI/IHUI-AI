@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'AI Skills — 智能 Agent 技能库',
     description: '25+ 预置技能模板,一键调用扩展 Agent 能力',
-    url: 'https://aizhs.top/ai-skills',
+    url: 'https://www.aizhs.top/ai-skills',
     type: 'website',
   },
 }

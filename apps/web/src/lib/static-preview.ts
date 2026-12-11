@@ -8,7 +8,7 @@
  * GitHub Pages / 桌面手动静态包只预生成了有限路由；任意 ID 详情页会落到 404。
  * 这里不猜路由、不改页面，只把用户当前所在地址原样映射到线上版，让详情页仍可打开。
  */
-const PRODUCTION_ORIGIN = 'https://aizhs.top'
+const PRODUCTION_ORIGIN = 'https://www.aizhs.top'
 
 export function isStaticExportPreview(): boolean {
   return process.env.NEXT_PUBLIC_STATIC_EXPORT === 'true'

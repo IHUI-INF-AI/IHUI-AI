@@ -72,7 +72,7 @@ import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
 /**
  * 通知 WS 基址(必须绝对地址:api-client 内部 new URL() 解析,空串会抛错)。
  * 收口于 lib/api-base-url.ts(2026-09-21):桌面端是薄壳 —— 主窗口加载线上
- * https://aizhs.top/agents,WS 必须同源线上;旧逻辑回退 127.0.0.1:8802 会让
+ * https://www.aizhs.top/agents,WS 必须同源线上;旧逻辑回退 127.0.0.1:8802 会让
  * 桌面端通知通道连用户本机 dev 后端(连不上或打到本地库)。
  */
 const API_BASE = resolveWsApiBaseUrl()

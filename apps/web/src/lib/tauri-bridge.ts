@@ -715,7 +715,7 @@ export function onMaximizeChange(callback: (maximized: boolean) => void): () => 
  *
  * 双通道,缺一不可:
  * - `desktop-window-focus`:Rust 在 WindowEvent::Focused 里显式 emit。**这是主通道** ——
- *   真机实测薄壳加载远程 URL(https://aizhs.top)时内核自带的 tauri://focus|blur 收不到,
+ *   真机实测薄壳加载远程 URL(https://www.aizhs.top)时内核自带的 tauri://focus|blur 收不到,
  *   聚焦/失焦两态像素逐字相同;而 desktop-* 这条应用层通道已被托盘菜单验证可用。
  * - `onFocusChanged`:内核事件,留作兜底(若某版本可用即生效;两路同值重复回调无害)。
  *

@@ -7,7 +7,7 @@ import { AlertTriangle, Lock, Lightbulb } from 'lucide-react'
 import { ManualFigure } from '@/components/docs/manual-figure'
 import { ManualNav, chapters } from '../_manual-nav'
 
-const SITE_URL = 'https://aizhs.top'
+const SITE_URL = 'https://www.aizhs.top'
 
 export const metadata: Metadata = {
   title: '第 6 章 账户设置 — 智汇 AI 使用说明手册',

@@ -19,7 +19,7 @@ import { describe, expect, it } from 'vitest'
 
 import sitemap from '../app/sitemap'
 
-const SITE = 'https://aizhs.top'
+const SITE = 'https://www.aizhs.top'
 const LOCALES = ['zh-TW', 'ja', 'ko'] as const
 
 /**

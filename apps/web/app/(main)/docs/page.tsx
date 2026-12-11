@@ -18,96 +18,96 @@ const docsJsonLd = {
   '@graph': [
     {
       '@type': 'WebPage',
-      '@id': 'https://aizhs.top/docs#webpage',
-      url: 'https://aizhs.top/docs',
+      '@id': 'https://www.aizhs.top/docs#webpage',
+      url: 'https://www.aizhs.top/docs',
       name: '智汇 AI 文档中心 — 全栈 AI 操作系统指南',
       description:
         '智汇 AI(IHUI AI)官方文档中心:快速开始、自托管部署、API 参考、MCP 工具集成、Agent 开发、知识库 RAG、多模型调度等完整指南。',
       inLanguage: ['zh-CN', 'en'],
-      isPartOf: { '@id': 'https://aizhs.top/#website' },
-      about: { '@id': 'https://aizhs.top/#organization' },
+      isPartOf: { '@id': 'https://www.aizhs.top/#website' },
+      about: { '@id': 'https://www.aizhs.top/#organization' },
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/docs#breadcrumb',
+      '@id': 'https://www.aizhs.top/docs#breadcrumb',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://aizhs.top/docs' },
+        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
+        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
       ],
     },
     {
       '@type': 'ItemList',
-      '@id': 'https://aizhs.top/docs#docs-list',
+      '@id': 'https://www.aizhs.top/docs#docs-list',
       name: '智汇 AI 文档列表',
       itemListElement: [
         {
           '@type': 'ListItem',
           position: 1,
           name: '使用说明手册(终端用户)',
-          url: 'https://aizhs.top/docs/manual',
+          url: 'https://www.aizhs.top/docs/manual',
           description: '面向终端用户的图文教程,8 章覆盖注册、对话、Agent、知识库、积分、账户、FAQ、开发者接入',
         },
         {
           '@type': 'ListItem',
           position: 2,
           name: '快速开始(5 分钟)',
-          url: 'https://aizhs.top/docs/quickstart',
+          url: 'https://www.aizhs.top/docs/quickstart',
           description: '5 分钟从注册到发布第一个 AI Agent',
         },
         {
           '@type': 'ListItem',
           position: 3,
           name: '自托管部署',
-          url: 'https://aizhs.top/docs/self-host',
+          url: 'https://www.aizhs.top/docs/self-host',
           description: 'Docker Compose / Kubernetes Helm Chart 部署指南',
         },
         {
           '@type': 'ListItem',
           position: 4,
           name: 'API 参考',
-          url: 'https://aizhs.top/docs/api',
+          url: 'https://www.aizhs.top/docs/api',
           description: 'REST API + Webhook + OpenAPI 3.1 规范',
         },
         {
           '@type': 'ListItem',
           position: 5,
           name: 'MCP 工具集成',
-          url: 'https://aizhs.top/docs/mcp',
+          url: 'https://www.aizhs.top/docs/mcp',
           description: 'Model Context Protocol 接入指南',
         },
         {
           '@type': 'ListItem',
           position: 6,
           name: 'Agent 开发',
-          url: 'https://aizhs.top/docs/agent',
+          url: 'https://www.aizhs.top/docs/agent',
           description: '可视化编排 + 模板开发 + 最佳实践',
         },
         {
           '@type': 'ListItem',
           position: 7,
           name: '知识库 RAG',
-          url: 'https://aizhs.top/docs/rag',
+          url: 'https://www.aizhs.top/docs/rag',
           description: '文档解析、向量检索、BM25、知识图谱',
         },
         {
           '@type': 'ListItem',
           position: 8,
           name: '多模型调度',
-          url: 'https://aizhs.top/docs/models',
+          url: 'https://www.aizhs.top/docs/models',
           description: '统一 API 接入 100+ 模型,自动 fallback',
         },
         {
           '@type': 'ListItem',
           position: 9,
           name: '工作流编排',
-          url: 'https://aizhs.top/docs/workflow',
+          url: 'https://www.aizhs.top/docs/workflow',
           description: '可视化节点画布使用指南',
         },
         {
           '@type': 'ListItem',
           position: 10,
           name: '团队协作',
-          url: 'https://aizhs.top/docs/team',
+          url: 'https://www.aizhs.top/docs/team',
           description: 'RBAC、SSO、审计、积分共享',
         },
       ],
@@ -280,7 +280,7 @@ export default function DocsIndexPage() {
       <div className="rounded-lg border bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
         <p className="font-[weight:inherit] text-body text-muted-foreground">
           文档未覆盖到的问题?{' '}
-          <a href="https://aizhs.top/faq" className="text-primary underline">
+          <a href="https://www.aizhs.top/faq" className="text-primary underline">
             查看 FAQ
           </a>
           {' 或 '}

@@ -19,19 +19,19 @@ import {
 import { CodeBlock } from '@/components/docs/code-block'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 
-const SITE_URL = 'https://aizhs.top'
+const SITE_URL = 'https://www.aizhs.top'
 
 const ragJsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
     {
       '@type': 'TechArticle',
-      '@id': 'https://aizhs.top/docs/rag#article',
+      '@id': 'https://www.aizhs.top/docs/rag#article',
       headline: '智汇 AI 知识库 RAG 完整指南',
       description:
         '智汇 AI 知识库 RAG 实现:文档解析、向量化、BM25 混合检索、知识图谱、rerank、引用溯源、多语言支持。',
-      author: { '@id': 'https://aizhs.top/#organization' },
-      publisher: { '@id': 'https://aizhs.top/#organization' },
+      author: { '@id': 'https://www.aizhs.top/#organization' },
+      publisher: { '@id': 'https://www.aizhs.top/#organization' },
       datePublished: '2024-01-01',
       dateModified: '2026-08-01',
       proficiencyLevel: 'Beginner',
@@ -39,15 +39,15 @@ const ragJsonLd = {
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': 'https://aizhs.top/docs/rag#breadcrumb',
+      '@id': 'https://www.aizhs.top/docs/rag#breadcrumb',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://aizhs.top/docs' },
+        { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
+        { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
         {
           '@type': 'ListItem',
           position: 3,
           name: '知识库 RAG',
-          item: 'https://aizhs.top/docs/rag',
+          item: 'https://www.aizhs.top/docs/rag',
         },
       ],
     },
@@ -189,7 +189,7 @@ export default function RagDocsPage() {
           <ol className="font-[weight:inherit] ml-4 list-decimal space-y-2 text-body text-muted-foreground">
             <li>
               访问{' '}
-              <a href="https://aizhs.top/knowledge-base" className="text-primary underline">
+              <a href="https://www.aizhs.top/knowledge-base" className="text-primary underline">
                 知识库页面
               </a>
               ,点击"新建知识库"

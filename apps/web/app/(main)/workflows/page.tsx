@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'AI 工作流编排 — 可视化节点画布',
     description: '可视化拖拽编排 + 触发器 + 条件分支 + MCP 工具集成',
-    url: 'https://aizhs.top/workflows',
+    url: 'https://www.aizhs.top/workflows',
     type: 'website',
   },
 }

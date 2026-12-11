@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     locale: 'zh_CN',
     title: '长期记忆管理 Memory Manager | IHUI AI',
     description: 'IHUI AI 长期记忆管理,跨会话沉淀偏好/约定/教训,让 Agent 越用越懂你。',
-    url: 'https://aizhs.top/memory-manager',
+    url: 'https://www.aizhs.top/memory-manager',
     siteName: 'IHUI AI',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'IHUI AI 长期记忆管理' }],
   },

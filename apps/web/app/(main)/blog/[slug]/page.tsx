@@ -51,7 +51,7 @@ export default async function BlogPostPage({ params }: PageProps) {
   const articleJsonLd = generateArticleSchema({
     headline: post.title,
     description: post.description || post.title,
-    url: `https://aizhs.top/blog/${post.slug}`,
+    url: `https://www.aizhs.top/blog/${post.slug}`,
     datePublished: post.date,
     authorName: '智汇 AI 编辑部',
     keywords: post.tags.length > 0 ? post.tags : [post.category],

@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'AI Model Hub — 176+ Models Unified API',
     description: '9 providers, 176+ models, one API. OpenAI-compatible with auto-failover.',
-    url: 'https://aizhs.top/en/models',
+    url: 'https://www.aizhs.top/en/models',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -200,7 +200,7 @@ export default function ModelsLandingPage() {
             </p>
           </div>
           <pre className="overflow-x-auto rounded-lg bg-muted p-3">
-            <code className="text-body text-foreground">{`curl https://aizhs.top/api/v1/chat/completions \\
+            <code className="text-body text-foreground">{`curl https://www.aizhs.top/api/v1/chat/completions \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -d '{"model":"gpt-4o","messages":[{"role":"user","content":"Hello"}]}'`}</code>
           </pre>

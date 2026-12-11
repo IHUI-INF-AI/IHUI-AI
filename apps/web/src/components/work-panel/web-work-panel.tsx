@@ -394,7 +394,7 @@ export function WebWorkPanel() {
   const handleHome = React.useCallback(() => {
     if (isReadOnlyPip) return
     if (isDockedMode) void runDockAction(dockedBrowserHome)
-    else navigate('https://aizhs.top/', 'user')
+    else navigate('https://www.aizhs.top/', 'user')
   }, [isDockedMode, isReadOnlyPip, navigate, runDockAction])
 
   // 修复页面(2026-12-10):白屏/永远 loading 且刷新无效时的确定出口 ——

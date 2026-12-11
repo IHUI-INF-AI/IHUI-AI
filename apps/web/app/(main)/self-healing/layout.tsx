@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     locale: 'zh_CN',
     title: '验证自愈驾驶舱 | IHUI AI',
     description: '自测 → 跑 → 自修 → 绿:LLM 生成用例与补丁,pytest 验证闭环。',
-    url: 'https://aizhs.top/self-healing',
+    url: 'https://www.aizhs.top/self-healing',
     siteName: 'IHUI AI',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'IHUI AI 验证自愈驾驶舱' }],
   },
