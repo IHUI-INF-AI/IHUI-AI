@@ -90,7 +90,8 @@ export function TopBarBackAutoRegister() {
     if (EXEMPT_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return
 
     const segs = pathname.split('/').filter(Boolean)
-    if (LOCALE_PREFIXES.includes(segs[0])) segs.shift()
+    const head = segs[0]
+    if (head && LOCALE_PREFIXES.includes(head)) segs.shift()
     if (segs.length === 0) return
 
     const exactFallback = ONE_SEGMENT_FALLBACK[`/${segs.join('/')}`]
@@ -99,12 +100,11 @@ export function TopBarBackAutoRegister() {
     // 页面级自定义声明优先(如 CloudRunsView 详情视图的 onBack),不覆盖
     if (useTopBarBackStore.getState().config) return
 
-    const parent = `/${segs[0]}`
+    const parentSeg = segs[0]
+    if (!parentSeg) return
+    const parent = `/${parentSeg}`
     const fallbackHref =
-      exactFallback ??
-      ONE_SEGMENT_FALLBACK[parent] ??
-      FALLBACK_BY_PREFIX[segs[0]] ??
-      parent
+      exactFallback ?? ONE_SEGMENT_FALLBACK[parent] ?? FALLBACK_BY_PREFIX[parentSeg] ?? parent
     const config = { fallbackHref }
     const store = useTopBarBackStore.getState()
     store.setConfig(config)

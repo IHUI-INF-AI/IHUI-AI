@@ -69,7 +69,9 @@ function asText(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-type TFn = (key: string, values?: Record<string, unknown>) => string
+// 与 next-intl Translator 的 values 签名对齐（string | number | Date）：
+// 早先写 Record<string, unknown> 比它宽，strictFunctionTypes 下反而不兼容。
+type TFn = (key: string, values?: Record<string, string | number | Date>) => string
 
 function timeAgo(value: string | null, t: TFn, locale: string): string {
   if (!value) return ''
@@ -92,8 +94,7 @@ function NewsCard({ item }: { item: AiWorldItem }) {
   const locale = useLocale()
   const metadata = item.metadata ?? {}
   const category = asText(metadata.newsCategory)
-  const categoryLabel =
-    asText(metadata.newsCategoryLabel) || t(CATEGORY_KEY[category] ?? 'catNews')
+  const categoryLabel = asText(metadata.newsCategoryLabel) || t(CATEGORY_KEY[category] ?? 'catNews')
   const sourceName = asText(metadata.sourceName) || item.source || 'AIHOT'
   const selected = metadata.selected === true || metadata.selected === 'true'
   const provider = asText(metadata.provider)
@@ -451,9 +452,7 @@ export function NewsFeed() {
             <Radar className="h-4 w-4 text-cta" />
             {t('feedTitle')}
           </div>
-          <h2 className="mt-1 text-title font-semibold tracking-tight">
-            {t('feedHeading')}
-          </h2>
+          <h2 className="mt-1 text-title font-semibold tracking-tight">{t('feedHeading')}</h2>
           <p className="mt-1 text-label text-muted-foreground">
             {t('feedDesc')}
             {latestSync && t('feedSyncedAt', { time: latestSync })}
@@ -557,11 +556,7 @@ export function NewsFeed() {
       ) : items.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="py-12 text-center text-body text-muted-foreground">
-            {search
-              ? t('emptySearch')
-              : scope === 'selected'
-                ? t('emptySelected')
-                : t('emptyAll')}
+            {search ? t('emptySearch') : scope === 'selected' ? t('emptySelected') : t('emptyAll')}
           </CardContent>
         </Card>
       ) : (
