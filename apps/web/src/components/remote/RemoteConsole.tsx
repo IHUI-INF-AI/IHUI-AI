@@ -4,6 +4,9 @@
 
 'use client'
 
+// button-exempt: 远程控制台画布工具条（沉浸黑底专用形态：半透明白描边、font-[weight:inherit]
+//   继承字重、画布浮层定位），不适用 @ihui/ui-react 的 Button 档位体系。复核期限 2027-06-30。
+
 import * as React from 'react'
 import {
   Activity,

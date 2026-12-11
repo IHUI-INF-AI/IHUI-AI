@@ -511,6 +511,8 @@ T1 判的是**工作树**(不是 HEAD 面),所以「本轮哪些包真的需要�
 
   不迁的四档(登记理由,不属遗漏):① **动态 className**(`cn()`/字符串拼接/模板插值,26 处)——外观在运行时才确定,静态判据不可靠;② **语义色**(`amber/red/sky/rose` 等,19 处)——语义状态按钮(警告/成功/危险态),非通用档,强行归一反而丢信息;③ **形状命中但语义非按钮**(tab 下划线、master 主题色小 chip,3 处);④ **有意不引组件库**(如 `registry-approval-confirm.tsx` 头注写明"避免总管页拖着整套组件图编译",1 处)。
 - **图标按钮两档制(2026-12-11 修订,同日入库)**:`packages/design-tokens/src/icon-button.ts` 的 `ICON_BUTTON_SIZES` = `default` 32×32 / `compact` 24×24(行内紧凑,只用于表格行、嵌套项、密集列表);20px/16px 须收编进这两档、不得新起第三档。判据:现实有 24px 56 处 / 20px 20 处 / 16px 12 处,一刀切 32px 会把紧凑容器整体撑宽(坏影响)。`ui-react` 的 `IconButton` 相应接受 `size?: 'default' | 'compact'`,图标尺寸随档。
+- **同批副作用修复:Button 高度类收口(2026-12-11,门 361 归零)**:上表四档迁移采用「只换标签名、className 原样」策略,`<button>` 上原有的 `h-7/h-8/h-9` 搬到 `<Button>` 上后触发门 361(`check-button-height.mjs`,Button 禁止 className 覆盖高度)。当日 20 处全部收口到 size 档(`h-7→xs` / `h-8→sm` / `h-9→default` 后删除裸类),并在 `realtime-voice-dialog.tsx` 把 72px 圆形语音主钮还原为原生 `<button>`(非标准档,门对原生自绘豁免,行内 `button-exempt` 已登记)。现读门 361 **0 违规**(扫描 3526 个 tsx/jsx)——该门为全量拦截制,归零后任何人新增 `h-*`/`w-*` 覆盖立即红。
+- **沉浸工具条豁免(2026-12-11 登记,复核期限 2027-06-30)**:`apps/web/app/(main)/remote/page.tsx`(58 处)与 `apps/web/src/components/remote/RemoteConsole.tsx`(11 处)属远程控制台专用视觉域——`font-[weight:inherit]` 继承字重、`border-white/30` 半透明白描边、`max-md:` 响应式变体、画布浮层绝对定位,迁入 `Button` 会改变深色沉浸态观感。两文件头已写 `button-exempt` 结构性理由,存量按棘轮只报数。同批复核确认其余存量均属上表「不迁四档」或其邻近形态(如 `model-pricing-console` 15 处的 `hover:bg-muted` 与 `outline` 档默认 `hover:bg-accent` 语义不同,`skill-library`/`gen-app/settings`/`ai-revision-panel` 同类),无批量可无损迁移项。
 
 
 ### 第 302/302p 项 check-cross-end-parity-drift.mjs(漂移回归棘轮,G-04 已闭环)
