@@ -14,8 +14,33 @@ import {
 } from 'react-native'
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
-import { rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { paletteFor } from '../theme/launch-palette'
+
+/** 不定量加载条几何:轨道与滑块宽度,扫光位移按这两个值算,不写魔法数 */
+const TRACK_WIDTH = 108
+const BAR_WIDTH = 36
+/**
+ * 主视觉尺寸:与原生开屏图里飘带的可见宽度逐值一致(160dp)。
+ * scripts/regen-app-icons.py 的 SPLASH_LOGO_DP = 160,源图 1024 里飘带占满整宽,
+ * 所以这里给 160 方的 contain,飘带落地宽度就是 160dp —— 原生图撤下时不会忽大忽小。
+ */
+const MARK_SIZE = 160
+/** 光晕尺寸:360 方,相对 160 的飘带四周各外扩 100(居中靠 top/left = -(360-160)/2) */
+const HALO_SIZE = 360
+
+/**
+ * 入场动画"已播"标记(模块级):
+ * 字体门 → 认证门 → 导航器就绪三段共用一个启动屏,每次都重新播入场会让飘带连弹三次。
+ * 这里只控制入场那 0.8s,呼吸光晕与扫光条仍持续运行;JS 重载(真实冷启动)时模块重算,
+ * 下一轮启动照常完整播放。
+ */
+let introPlayed = false
+
+/** 品牌飘带:与 app 图标/原生开屏同源(scripts/regen-app-icons.py 产出的透明底图形) */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const SPLASH_MARK = require('../../assets/splash-icon.png')
 
 /**
  * 品牌启动屏(2026-12-11 整体重构,替代历史三处各自为政的"转圈 + 小字"启动态)。
@@ -42,96 +67,6 @@ import { useTheme } from '../context/ThemeContext'
  *   - 纯展示组件,不取 i18n / 不取 safe-area(字体门阶段这两个 Provider 还没挂),
  *     屏幕阅读器读一条 "智汇 AI 正在启动"。
  */
-
-/**
- * 亮档画布:与原生开屏图/窗口底色逐值相同(app.json splash.backgroundColor、
- * withSplash.cjs SPLASH_COLOR、regen-app-icons.py 的 SPLASH_BG.light)。
- * 刻意不取 tokens.surface.bg:启动屏是**品牌面**不是页面面 —— 水墨皮肤会把页面底
- * 重映射成宣纸色,若这里跟着走,原生开屏(#F5F5F5)撤下接 JS 就会闪一条色差。
- */
-const LIGHT_CANVAS = '#F5F5F5'
-/** 暗档画布:与 plugins/withSplash.cjs 的 SPLASH_COLOR_DARK、app.json splash.dark 同值 */
-const DARK_CANVAS = '#0A0A0C'
-/** 不定量加载条几何:轨道与滑块宽度,扫光位移按这两个值算,不写魔法数 */
-const TRACK_WIDTH = 108
-const BAR_WIDTH = 36
-/**
- * 主视觉尺寸:与原生开屏图里飘带的可见宽度逐值一致(160dp)。
- * scripts/regen-app-icons.py 的 SPLASH_LOGO_DP = 160,源图 1024 里飘带占满整宽,
- * 所以这里给 160 方的 contain,飘带落地宽度就是 160dp —— 原生图撤下时不会忽大忽小。
- */
-const MARK_SIZE = 160
-/** 光晕尺寸:360 方,相对 160 的飘带四周各外扩 100(居中靠 top/left = -(360-160)/2) */
-const HALO_SIZE = 360
-
-/**
- * 入场动画"已播"标记(模块级):
- * 字体门 → 认证门 → 导航器就绪三段共用一个启动屏,每次都重新播入场会让飘带连弹三次。
- * 这里只控制入场那 0.8s,呼吸光晕与扫光条仍持续运行;JS 重载(真实冷启动)时模块重算,
- * 下一轮启动照常完整播放。
- */
-let introPlayed = false
-
-/** 品牌飘带:与 app 图标/原生开屏同源(scripts/regen-app-icons.py 产出的透明底图形) */
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const SPLASH_MARK = require('../../assets/splash-icon.png')
-
-type LaunchPalette = {
-  canvas: string
-  wordmark: string
-  tagline: string
-  rule: string
-  track: string
-  bar: string
-  caption: string
-  violet: string
-  violetOpacity: number
-  ice: string
-  iceOpacity: number
-  vignette: string
-  vignetteOpacity: number
-  halo: string
-  haloOpacity: number
-}
-
-function paletteFor(dark: boolean): LaunchPalette {
-  if (dark) {
-    return {
-      canvas: DARK_CANVAS,
-      wordmark: '#F7F4FF',
-      tagline: 'rgba(247,244,255,0.46)',
-      rule: 'rgba(247,244,255,0.16)',
-      track: 'rgba(247,244,255,0.10)',
-      bar: '#C9B8F2',
-      caption: 'rgba(247,244,255,0.28)',
-      violet: '#8F7BE0',
-      violetOpacity: 0.3,
-      ice: '#5EA6C8',
-      iceOpacity: 0.22,
-      vignette: '#000000',
-      vignetteOpacity: 0.55,
-      halo: '#C9B8F2',
-      haloOpacity: 0.24,
-    }
-  }
-  return {
-    canvas: LIGHT_CANVAS,
-    wordmark: '#0B0B0F',
-    tagline: 'rgba(11,11,15,0.44)',
-    rule: 'rgba(11,11,15,0.12)',
-    track: 'rgba(11,11,15,0.08)',
-    bar: '#8E7BD0',
-    caption: 'rgba(11,11,15,0.3)',
-    violet: '#C6B4F2',
-    violetOpacity: 0.46,
-    ice: '#A9DCEF',
-    iceOpacity: 0.4,
-    vignette: '#FFFFFF',
-    vignetteOpacity: 0.55,
-    halo: '#7E68C8',
-    haloOpacity: 0.12,
-  }
-}
 
 /**
  * 本组件读 SafeAreaInsetsContext(而不是 useSafeAreaInsets):后者在没有 Provider 的
@@ -382,8 +317,8 @@ export function LaunchScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  /* 画布底色由 palette 内联给出(亮档跟 surface.bg,暗档是原生开屏同色墨黑),
-     不在 StyleSheet 里写死第二份 —— 见 paletteFor。 */
+  /* 画布底色由 palette 内联给出(亮档是原生开屏同色纸白,暗档是同色墨黑),
+     不在 StyleSheet 里写死第二份 —— 见 ../theme/launch-palette 的 paletteFor。 */
   root: {
     flex: 1,
     overflow: 'hidden',
@@ -419,15 +354,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   wordmark: {
-    fontSize: 24,
+    fontSize: rnType.display.size,
     fontWeight: '600',
     letterSpacing: 6,
     // letterSpacing 会在末字后也留一份,视觉重心偏左;补同样宽度把字标推回正中
-    paddingLeft: 6,
+    paddingLeft: rnSpacing['xs-loose'],
     textAlign: 'center',
   },
   wordmarkCompact: {
-    fontSize: 20,
+    fontSize: rnType.heading.size,
   },
   rule: {
     width: 28,
@@ -469,3 +404,4 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
   },
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

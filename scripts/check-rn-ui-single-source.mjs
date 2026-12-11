@@ -231,7 +231,7 @@ const RULES = [
     // 不算的四类:测试文件、时长族(mm:ss,不含年份)、时钟族(只有 HH:mm,不含年份)、
     // 行内留痕 `datetime-exempt: 原因`(表单本地时区 / UTC 业务日期键 / M-D 窄列形态)。
     count: countLocalDateBuild,
-    fix: '时间字符串走 @ihui/shared/utils/date-utils 的 formatDateByTemplate(值, \'YYYY-MM-DD HH:mm\')',
+    fix: "时间字符串走 @ihui/shared/utils/date-utils 的 formatDateByTemplate(值, 'YYYY-MM-DD HH:mm')",
   },
   {
     id: 'R14',
@@ -946,13 +946,14 @@ function stripAllCommentsKeepLen(text) {
  *
  * 不算的四种(它们不是语义色,是材质 / 第三方品牌 / 数据 / 中性叠加):
  *   ① 中性叠加:`rgba(255,255,255,x)`、`rgba(0,0,0,x)`、`#fff`/`#000` 家族 —— 叠透明度用的黑白,
- *      不是主题色;② 白名单文件:token 定义本体、玻璃材质文件、第三方品牌图标、provider 品牌色;
+ *      不是主题色;② 白名单文件:token 定义本体、玻璃材质文件、启动屏插画调色板、第三方品牌图标、provider 品牌色;
  *      ③ 插值形态:`rgba(${X}, 0.24)` 值来自常量,不是字面量;④ 行内留痕 `color-literal-exempt: 原因`。
  */
 function countSemanticColor(clean, rel, raw) {
   const ALLOW_FILES = [
     /\/theme\/active-tokens\.ts$/,
     /\/theme\/glass-bar-surface\.ts$/,
+    /\/theme\/launch-palette\.ts$/,
     /\/components\/GlassBarLighting\.tsx$/,
     /\/components\/GlassBarShadow\.tsx$/,
     /\/components\/WechatBrandIcons\.tsx$/,
@@ -1048,7 +1049,9 @@ function faceRelPaths(root, face) {
   const inScope = (p) => SCAN_ROOTS.some((r) => p.startsWith(r + '/'))
   return all
     .filter((p) => inScope(p) && CODE_RE.test(p))
-    .filter((p) => !p.includes('/__tests__/') && !p.includes('/tests/') && !p.includes('/node_modules/'))
+    .filter(
+      (p) => !p.includes('/__tests__/') && !p.includes('/tests/') && !p.includes('/node_modules/'),
+    )
 }
 
 /**
@@ -1130,9 +1133,17 @@ function selfTest() {
     { text: '<ActivityIndicator size="small" />', id: 'R1', want: 1 },
     { text: '// 用 ActivityIndicator 也行\n<View />', id: 'R1', want: 0 },
     // R1 留痕通道:组件本体自身放行 / 块注释里的示例不算 / 一处留痕不牵连同文件第二处
-    { text: '/* spinner-exempt: 组件本体 */\n<ActivityIndicator size={px} {...p} />', id: 'R1', want: 0 },
+    {
+      text: '/* spinner-exempt: 组件本体 */\n<ActivityIndicator size={px} {...p} />',
+      id: 'R1',
+      want: 0,
+    },
     { text: '/**\n * 示例:\n *   <ActivityIndicator />\n */\n<View />', id: 'R1', want: 0 },
-    { text: '/* spinner-exempt: 本体 */\n<ActivityIndicator />\n<ActivityIndicator />', id: 'R1', want: 1 },
+    {
+      text: '/* spinner-exempt: 本体 */\n<ActivityIndicator />\n<ActivityIndicator />',
+      id: 'R1',
+      want: 1,
+    },
     { text: '<Modal visible>', id: 'R2', want: 1 },
     { text: '// <Modal 不该出现在注释里\n', id: 'R2', want: 0 },
     // R2 留痕通道两例:底座自身块注释放行 / 块注释里的示例不算
@@ -1159,35 +1170,70 @@ function selfTest() {
     { text: '/**\n *   <TextInput onChangeText={f} />\n */\n<View />', id: 'R4', want: 0 },
     { text: 'style={{ opacity: 0.7 }} // activeOpacity 只是注释', id: 'R3', want: 0 },
     // R6 三例:纯点击该拦 / 函数 children 豁免 / 手势类豁免
-    { text: '<Pressable onPress={go} style={styles.btn}>\n  <Text>去</Text>\n</Pressable>', id: 'R6', want: 1 },
-    { text: '<Pressable onPress={go}>\n  {({ pressed }) => <View style={pressed ? a : b} />}\n</Pressable>', id: 'R6', want: 0 },
-    { text: '<Pressable onLongPress={del} onPress={go}><Text>x</Text></Pressable>', id: 'R6', want: 0 },
+    {
+      text: '<Pressable onPress={go} style={styles.btn}>\n  <Text>去</Text>\n</Pressable>',
+      id: 'R6',
+      want: 1,
+    },
+    {
+      text: '<Pressable onPress={go}>\n  {({ pressed }) => <View style={pressed ? a : b} />}\n</Pressable>',
+      id: 'R6',
+      want: 0,
+    },
+    {
+      text: '<Pressable onLongPress={del} onPress={go}><Text>x</Text></Pressable>',
+      id: 'R6',
+      want: 0,
+    },
     // R6 三条新豁免(2026-12-11 取证):事件吞噬容器 / 遮罩关闭层 / className 自带按压反馈
-    { text: '<Pressable style={s.body} onPress={(e) => e.stopPropagation()}>x</Pressable>', id: 'R6', want: 0 },
+    {
+      text: '<Pressable style={s.body} onPress={(e) => e.stopPropagation()}>x</Pressable>',
+      id: 'R6',
+      want: 0,
+    },
     { text: '<Pressable style={StyleSheet.absoluteFill} onPress={onClose} />', id: 'R6', want: 0 },
-    { text: '<Pressable className="px-2 active:opacity-60" onPress={go}>x</Pressable>', id: 'R6', want: 0 },
+    {
+      text: '<Pressable className="px-2 active:opacity-60" onPress={go}>x</Pressable>',
+      id: 'R6',
+      want: 0,
+    },
     // 遮罩关闭层的另两种写法(2026-12-11 收编 R3 后补):具名样式族 / 压暗类名
     { text: '<Pressable style={styles.modalBackdrop} onPress={onClose} />', id: 'R6', want: 0 },
     { text: '<Pressable style={styles.pickerMask} onPress={go} />', id: 'R6', want: 0 },
     { text: '<Pressable className="flex-1 bg-black/50" onPress={onClose} />', id: 'R6', want: 0 },
     { text: '<Pressable style={styles.row} onPress={go}>x</Pressable>', id: 'R6', want: 1 },
     // R6 留痕通道两例:带留痕放行 / 超 8 行不管用
-    { text: '{/* pressable-exempt: 全屏遮罩关闭层 */}\n<Pressable style={styles.body} onPress={onClose} />', id: 'R6', want: 0 },
     {
-      text: '{/* pressable-exempt: 太远 */}\n' + '\n'.repeat(9) + '<Pressable style={styles.body} onPress={onClose} />',
+      text: '{/* pressable-exempt: 全屏遮罩关闭层 */}\n<Pressable style={styles.body} onPress={onClose} />',
+      id: 'R6',
+      want: 0,
+    },
+    {
+      text:
+        '{/* pressable-exempt: 太远 */}\n' +
+        '\n'.repeat(9) +
+        '<Pressable style={styles.body} onPress={onClose} />',
       id: 'R6',
       want: 1,
     },
     // R5 四例:自建 empty 键该拦 / 块注释留痕放行 / 注释里的示例不算 / 一处留痕不牵连同文件第二处
-    { text: "StyleSheet.create({\n  empty: {\n    alignItems: 'center',\n  },\n})", id: 'R5', want: 1 },
+    {
+      text: "StyleSheet.create({\n  empty: {\n    alignItems: 'center',\n  },\n})",
+      id: 'R5',
+      want: 1,
+    },
     {
       text: "StyleSheet.create({\n  /* empty-exempt: 字号唯一源在跨端 spec */\n  empty: {\n    alignItems: 'center',\n  },\n})",
       id: 'R5',
       want: 0,
     },
-    { text: 'StyleSheet.create({\n  /*\n   * empty: { 示例 }\n   */\n  foo: {},\n})', id: 'R5', want: 0 },
     {
-      text: "StyleSheet.create({\n  /* empty-exempt: 只这一处 */\n  empty: { a: 1 },\n  emptyText: { b: 2 },\n})",
+      text: 'StyleSheet.create({\n  /*\n   * empty: { 示例 }\n   */\n  foo: {},\n})',
+      id: 'R5',
+      want: 0,
+    },
+    {
+      text: 'StyleSheet.create({\n  /* empty-exempt: 只这一处 */\n  empty: { a: 1 },\n  emptyText: { b: 2 },\n})',
       id: 'R5',
       want: 1,
     },
@@ -1195,17 +1241,42 @@ function selfTest() {
     { text: "const s = { backgroundColor: '#262626' }", id: 'R7', want: 1 },
     { text: "const s = { backgroundColor: '#262626', color: '#f59e0b' }", id: 'R7', want: 2 },
     { text: "const s = { backgroundColor: 'rgba(255,255,255,0.06)' }", id: 'R7', want: 0 },
-    { text: "const s = { backgroundColor: 'rgba(0,0,0,0.4)', borderColor: '#fff' }", id: 'R7', want: 0 },
-    { text: "const s = { boxShadow: `0 2px 7px rgba(${BLUE_RGB}, 0.24)` }", id: 'R7', want: 0 },
-    { text: "// 注释里写 #262626 是说明,不算\nconst s = { color: tk.text.primary }", id: 'R7', want: 0 },
+    {
+      text: "const s = { backgroundColor: 'rgba(0,0,0,0.4)', borderColor: '#fff' }",
+      id: 'R7',
+      want: 0,
+    },
+    { text: 'const s = { boxShadow: `0 2px 7px rgba(${BLUE_RGB}, 0.24)` }', id: 'R7', want: 0 },
+    {
+      text: '// 注释里写 #262626 是说明,不算\nconst s = { color: tk.text.primary }',
+      id: 'R7',
+      want: 0,
+    },
     { text: "/**\n * 示例:backgroundColor '#262626'\n */\nconst s = {}", id: 'R7', want: 0 },
     { text: "// color-literal-exempt: 第三方榜单金\nconst GOLD = '#F5B301'", id: 'R7', want: 0 },
-    { text: "// color-literal-exempt: 只认一处\nconst A = '#F5B301'\nconst B = '#9cdcfe'", id: 'R7', want: 1 },
+    {
+      text: "// color-literal-exempt: 只认一处\nconst A = '#F5B301'\nconst B = '#9cdcfe'",
+      id: 'R7',
+      want: 1,
+    },
+    {
+      text: "export const SPLASH = { canvas: '#F5F5F5', bar: '#C9B8F2' }",
+      id: 'R7',
+      want: 0,
+      rel: 'apps/mobile-rn/src/theme/launch-palette.ts',
+    },
     // R8 裸下拉刷新:该拦 / 本体留痕放行 / 留痕太远不管用 / 注释里的示例不算
     { text: '<RefreshControl refreshing={r} onRefresh={f} />', id: 'R8', want: 1 },
-    { text: '/* refresh-exempt: 组件本体 */\n<RefreshControl refreshing={r} onRefresh={f} />', id: 'R8', want: 0 },
     {
-      text: '/* refresh-exempt: 太远 */\n' + '\n'.repeat(9) + '<RefreshControl refreshing={r} onRefresh={f} />',
+      text: '/* refresh-exempt: 组件本体 */\n<RefreshControl refreshing={r} onRefresh={f} />',
+      id: 'R8',
+      want: 0,
+    },
+    {
+      text:
+        '/* refresh-exempt: 太远 */\n' +
+        '\n'.repeat(9) +
+        '<RefreshControl refreshing={r} onRefresh={f} />',
       id: 'R8',
       want: 1,
     },
@@ -1216,11 +1287,27 @@ function selfTest() {
     { text: "<Image source={require('./a.png')} style={s} />", id: 'R9', want: 0 },
     { text: '/**\n * 旧实现塞 <Image source={{ uri }}>\n */\n<View />', id: 'R9', want: 0 },
     { text: '<Image\n  source={{ uri: u }}\n  style={s}\n/>', id: 'R9', want: 1 },
-    { text: '{/* image-exempt: 首屏品牌大图自带静态兜底 */}\n<Image source={{ uri: u }} />', id: 'R9', want: 0 },
+    {
+      text: '{/* image-exempt: 首屏品牌大图自带静态兜底 */}\n<Image source={{ uri: u }} />',
+      id: 'R9',
+      want: 0,
+    },
     // R10 键盘避让:裸该拦 / 留痕放行 / 注释不算 / 测试文件不算
-    { text: '<KeyboardAvoidingView behavior={b} style={s}>x</KeyboardAvoidingView>', id: 'R10', want: 1 },
-    { text: '{/* keyboard-exempt: 底部面板要 height 档 */}\n<KeyboardAvoidingView behavior="height" />', id: 'R10', want: 0 },
-    { text: '/**\n * 示例:<KeyboardAvoidingView behavior="padding" />\n */\n<View />', id: 'R10', want: 0 },
+    {
+      text: '<KeyboardAvoidingView behavior={b} style={s}>x</KeyboardAvoidingView>',
+      id: 'R10',
+      want: 1,
+    },
+    {
+      text: '{/* keyboard-exempt: 底部面板要 height 档 */}\n<KeyboardAvoidingView behavior="height" />',
+      id: 'R10',
+      want: 0,
+    },
+    {
+      text: '/**\n * 示例:<KeyboardAvoidingView behavior="padding" />\n */\n<View />',
+      id: 'R10',
+      want: 0,
+    },
     // R11 日志出口:裸 console 该拦 / log 不算 / 留痕放行 / 注释里的示例不算 /
     // .bind(console) 是取原函数不是打日志 / 测试文件与日志本体放行
     { text: "console.warn('[x] failed', e)", id: 'R11', want: 1 },
@@ -1229,19 +1316,38 @@ function selfTest() {
     { text: '/* log-exempt: 这一条必须直连 console */\nconsole.error(e)', id: 'R11', want: 0 },
     { text: '/**\n * 示例:console.warn("x")\n */\nconst a = 1', id: 'R11', want: 0 },
     { text: 'const orig = console.error.bind(console)', id: 'R11', want: 0 },
-    { text: 'console.error(e)', id: 'R11', want: 0, rel: 'packages/app/src/host/__tests__/ports.test.ts' },
+    {
+      text: 'console.error(e)',
+      id: 'R11',
+      want: 0,
+      rel: 'packages/app/src/host/__tests__/ports.test.ts',
+    },
     { text: 'console.error(e)', id: 'R11', want: 0, rel: 'packages/ui-native/src/log.ts' },
     // R12 尺寸取值:裸 Dimensions.get 该拦 / 注释不算 / 留痕放行 / 指纹与矮屏白名单放行
     { text: "maxHeight: Dimensions.get('window').height * 0.8,", id: 'R12', want: 1 },
     { text: '// 示例:Dimensions.get 已迁走\nconst a = 1', id: 'R12', want: 0 },
-    { text: '/* dimension-exempt: 列表项卡片限高 */\nmaxHeight: Dimensions.get("window").height * 0.8,', id: 'R12', want: 0 },
-    { text: "const { width } = Dimensions.get('screen')", id: 'R12', want: 0, rel: 'apps/mobile-rn/src/lib/device-fingerprint.ts' },
-    { text: "const h = Dimensions.get('window').height", id: 'R12', want: 0, rel: 'apps/mobile-rn/src/components/TabBar.styles.ts' },
+    {
+      text: '/* dimension-exempt: 列表项卡片限高 */\nmaxHeight: Dimensions.get("window").height * 0.8,',
+      id: 'R12',
+      want: 0,
+    },
+    {
+      text: "const { width } = Dimensions.get('screen')",
+      id: 'R12',
+      want: 0,
+      rel: 'apps/mobile-rn/src/lib/device-fingerprint.ts',
+    },
+    {
+      text: "const h = Dimensions.get('window').height",
+      id: 'R12',
+      want: 0,
+      rel: 'apps/mobile-rn/src/components/TabBar.styles.ts',
+    },
     { text: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.tall)', id: 'R12', want: 0 },
     // R13 时间字符串:手拼 pad + 模板串该拦 / 走 formatDateByTemplate 放行 /
     // 时长(mm:ss)与校验分支不算 / 留痕放行 / 测试与格式化本体放行
     {
-      text: 'function fmt(d: Date) {\n  const pad = (n: number) => String(n).padStart(2, \'0\')\n  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`\n}',
+      text: "function fmt(d: Date) {\n  const pad = (n: number) => String(n).padStart(2, '0')\n  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`\n}",
       id: 'R13',
       want: 1,
     },
@@ -1251,12 +1357,12 @@ function selfTest() {
       want: 0,
     },
     {
-      text: 'function dur(s: number) {\n  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, \'0\')}`\n}',
+      text: "function dur(s: number) {\n  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`\n}",
       id: 'R13',
       want: 0,
     },
     {
-      text: 'function valid(y: number, back: Date) {\n  if (back.getUTCFullYear() !== y) return false\n  const pad = (n: number) => String(n).padStart(2, \'0\')\n  return true\n}',
+      text: "function valid(y: number, back: Date) {\n  if (back.getUTCFullYear() !== y) return false\n  const pad = (n: number) => String(n).padStart(2, '0')\n  return true\n}",
       id: 'R13',
       want: 0,
     },
@@ -1279,26 +1385,26 @@ function selfTest() {
     },
     // R14 体积换算:手写 1024 进制 + 单位字面量该拦 / 阈值常量不算 / 走共享出口放行 / 留痕放行
     {
-      text: "if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`\nreturn `${(bytes / 1024 / 1024).toFixed(1)} MB`",
+      text: 'if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`\nreturn `${(bytes / 1024 / 1024).toFixed(1)} MB`',
       id: 'R14',
       want: 1,
     },
     { text: 'export const MAX_FILE_SIZE = 5 * 1024 * 1024', id: 'R14', want: 0 },
     { text: 'return formatFileSizeShared(bytes)', id: 'R14', want: 0 },
     {
-      text: "/* filesize-exempt: 单位串走 i18n */\nreturn `${(bytes / 1024).toFixed(1)} ${unitKb}`",
+      text: '/* filesize-exempt: 单位串走 i18n */\nreturn `${(bytes / 1024).toFixed(1)} ${unitKb}`',
       id: 'R14',
       want: 0,
     },
     {
-      text: "if (b < 1048576) return `${(b / 1024).toFixed(1)}KB`",
+      text: 'if (b < 1048576) return `${(b / 1024).toFixed(1)}KB`',
       id: 'R14',
       want: 0,
       rel: 'packages/app/src/features/x/__tests__/size.test.ts',
     },
     // R15 分转元:手写该拦 / 走 formatPrice 放行 / 留痕放行 / 测试文件不算
-    { text: "return `¥${(cents / 100).toFixed(2)}`", id: 'R15', want: 1 },
-    { text: "return `¥${formatPrice(cents)}`", id: 'R15', want: 0 },
+    { text: 'return `¥${(cents / 100).toFixed(2)}`', id: 'R15', want: 1 },
+    { text: 'return `¥${formatPrice(cents)}`', id: 'R15', want: 0 },
     { text: "const v = '¥' + formatPrice((balance ?? 0))", id: 'R15', want: 0 },
     {
       text: '/* money-exempt: 美元成本列,不是人民币 */\nreturn `$${(v / 100).toFixed(2)}`',
@@ -1306,7 +1412,7 @@ function selfTest() {
       want: 0,
     },
     {
-      text: "return `¥${(cents / 100).toFixed(2)}`",
+      text: 'return `¥${(cents / 100).toFixed(2)}`',
       id: 'R15',
       want: 0,
       rel: 'packages/app/src/features/x/__tests__/price.test.ts',
@@ -1389,7 +1495,9 @@ function main() {
     try {
       baseline = buildBaselineFromHead(root)
     } catch (err) {
-      console.error('❌ 未判定:无法从 HEAD 读取扫描面 → ' + (err && err.message ? err.message : String(err)))
+      console.error(
+        '❌ 未判定:无法从 HEAD 读取扫描面 → ' + (err && err.message ? err.message : String(err)),
+      )
       return 2
     }
     // 基线合理性守卫:导出/取字节一旦失败会得到"0 计数"的空基线,而空基线等于把
@@ -1447,7 +1555,9 @@ function main() {
   }
 
   const added = judge(current, baseline)
-  const totalsLine = RULES.map((r) => `${r.id} ${current.totals[r.id]}(基线 ${baseline.totals?.[r.id] ?? 0})`).join(' / ')
+  const totalsLine = RULES.map(
+    (r) => `${r.id} ${current.totals[r.id]}(基线 ${baseline.totals?.[r.id] ?? 0})`,
+  ).join(' / ')
   console.log(`RN 端 UI 单源现状:${totalsLine}`)
 
   if (added.length === 0) {
@@ -1455,7 +1565,9 @@ function main() {
     return 0
   }
 
-  const headline = judged ? '❌ 本次改动新增了「同一件事的第二条出口」:' : 'ℹ️ 现状与基线之差(仅报数,不判红):'
+  const headline = judged
+    ? '❌ 本次改动新增了「同一件事的第二条出口」:'
+    : 'ℹ️ 现状与基线之差(仅报数,不判红):'
   console.error('\n' + headline)
   for (const a of added) {
     console.error(`  [${a.rule.id}] ${a.file}  ${a.before} → ${a.now}  (${a.rule.label})`)

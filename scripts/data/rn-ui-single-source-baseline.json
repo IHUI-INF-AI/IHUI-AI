@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T08:27:35.969Z",
-  "fileCount": 1156,
+  "generatedAt": "2026-12-11T11:26:07.383Z",
+  "fileCount": 1164,
   "rules": [
     {
       "id": "R1",
@@ -76,8 +76,13 @@
     },
     {
       "id": "R15",
-      "label": "分转元本地手算((x / 100).toFixed(2) 各写一份)",
-      "fix": "分转元走 @ihui/shared/utils/format 的 formatPrice(cents);货币符号与文案留在调用点"
+      "label": "分转元本地手算((x / 100).toFixed(2) 或 (x / 100).toLocaleString() 各写一份)",
+      "fix": "分转元走 @ihui/shared/utils/format 的 formatPrice(cents)(要千分位用 formatPriceGrouped(cents));货币符号与文案留在调用点"
+    },
+    {
+      "id": "R16",
+      "label": "RN 原生 <Switch> 直取(共享自绘开关零消费)",
+      "fix": "开关统一走 @ihui/ui-native 的 Switch(checked / onCheckedChange,几何取 switch-spec);trackColor / thumbColor / ios_backgroundColor 一律删(配色由 spec 定)"
     }
   ],
   "totals": {
@@ -95,7 +100,8 @@
     "R12": 0,
     "R13": 0,
     "R14": 0,
-    "R15": 0
+    "R15": 0,
+    "R16": 0
   },
   "files": {
     "R1": {},
@@ -112,6 +118,7 @@
     "R12": {},
     "R13": {},
     "R14": {},
-    "R15": {}
+    "R15": {},
+    "R16": {}
   }
 }
