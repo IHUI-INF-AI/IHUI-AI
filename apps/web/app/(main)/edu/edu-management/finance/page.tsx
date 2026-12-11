@@ -11,7 +11,6 @@ import {
   Loader2,
   DollarSign,
   CheckCircle2,
-  XCircle,
   Pencil,
   Trash2,
   Wallet,
@@ -46,6 +45,7 @@ import {
 import { toast } from 'sonner'
 import { TruncatedText } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
+import { ApproveRefundDialog } from './components/approve-refund-dialog'
 import {
   Card,
   CardContent,
@@ -1073,97 +1073,6 @@ function RefundDialog({
 
 /* ─── Approve Refund Dialog ─── */
 
-function ApproveRefundDialog({
-  open,
-  onOpenChange,
-  refund,
-  onApprove,
-}: {
-  open: boolean
-  onOpenChange: (v: boolean) => void
-  refund: RefundRecord | null
-  onApprove: (id: string, status: 'approved' | 'rejected', remark: string) => Promise<void>
-}) {
-  const [remark, setRemark] = React.useState('')
-  const [processing, setProcessing] = React.useState(false)
-
-  React.useEffect(() => {
-    if (open) setRemark('')
-  }, [open])
-
-  const handleAction = async (status: 'approved' | 'rejected') => {
-    if (!refund) return
-    setProcessing(true)
-    try {
-      await onApprove(refund.id, status, remark)
-      onOpenChange(false)
-    } finally {
-      setProcessing(false)
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>审批退费申请</DialogTitle>
-        </DialogHeader>
-        {refund && (
-          <div className="space-y-3 py-2">
-            <div className="rounded-md border p-3 text-body space-y-1">
-              <p>
-                <span className="text-muted-foreground">学员：</span>
-                {refund.studentName}
-              </p>
-              <p>
-                <span className="text-muted-foreground">班级：</span>
-                {refund.className}
-              </p>
-              <p>
-                <span className="text-muted-foreground">金额：</span>
-                <span className="font-medium">{refund.amount.toLocaleString()}元</span>
-              </p>
-              <p>
-                <span className="text-muted-foreground">原因：</span>
-                {refund.reason}
-              </p>
-            </div>
-            <div className="grid gap-1.5">
-              <Label>审批意见</Label>
-              <Input
-                value={remark}
-                onChange={(e) => setRemark(e.target.value)}
-                placeholder="可选，审批意见"
-              />
-            </div>
-          </div>
-        )}
-        <DialogFooter className="gap-2">
-          <Button
-            variant="destructive"
-            onClick={() => handleAction('rejected')}
-            disabled={processing}
-          >
-            {processing ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <XCircle className="mr-1 h-4 w-4" />
-            )}
-            驳回
-          </Button>
-          <Button variant="default" onClick={() => handleAction('approved')} disabled={processing}>
-            {processing ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <CheckCircle2 className="mr-1 h-4 w-4" />
-            )}
-            批准
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
 
 /* ─── Main Page ─── */
 
