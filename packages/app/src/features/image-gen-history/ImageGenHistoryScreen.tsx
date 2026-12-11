@@ -8,7 +8,6 @@ import { useMemo } from 'react'
 import {
   FlatList,
   Image,
-  RefreshControl,
   StyleSheet,
   Text,
   View,
@@ -23,7 +22,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 /** 生图任务状态(对齐 @ihui/api-client AigcTask['status']) */
 export type ImageGenTaskStatus = 'pending' | 'running' | 'succeeded' | 'failed'
 
@@ -193,7 +192,7 @@ export function ImageGenHistoryScreen({
           numColumns={2}
           columnWrapperStyle={styles.row}
           contentContainerStyle={styles.listContent}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           onEndReachedThreshold={0.3}
           onEndReached={onLoadMore}
           ListEmptyComponent={

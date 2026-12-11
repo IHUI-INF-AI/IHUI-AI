@@ -21,7 +21,7 @@
  * AgentStatus 枚举 draft/pending/published/rejected/offline 与 Uniapp headTypes/tabbarList 一一对应)
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { FlatList, Image, RefreshControl, StyleSheet, Text, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
+import { FlatList, Image, StyleSheet, Text, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { appAlert } from '../components/BottomPops'
 import { getAgents, fetchApi, type Agent, type AgentStatus } from '@ihui/api-client'
@@ -47,7 +47,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -316,7 +316,7 @@ export default function DevEnterScreen() {
         keyExtractor={(item) => item.agentId}
         renderItem={renderCard}
         contentContainerStyle={styles.listContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         onEndReachedThreshold={0.3}
         onEndReached={onLoadMore}
         ListEmptyComponent={

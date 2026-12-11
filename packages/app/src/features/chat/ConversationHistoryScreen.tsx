@@ -16,7 +16,7 @@
  */
 
 import { useCallback, useMemo, useState } from 'react'
-import { FlatList, Image, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { FlatList, Image, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { ChevronRight } from 'lucide-react-native'
 import type { ConversationHistoryRow, ConversationHistoryScreenProps } from '@ihui/types'
@@ -26,7 +26,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Input, Tappable } from '@ihui/ui-native'
+import { Input, Tappable, Refreshable } from '@ihui/ui-native'
 export type {
   ConversationHistoryFilter,
   ConversationHistoryGroup,
@@ -238,10 +238,9 @@ export function ConversationHistoryScreen({
           onEndReached={hasMore ? onLoadMore : undefined}
           onEndReachedThreshold={0.3}
           refreshControl={
-            <RefreshControl
+            <Refreshable
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={tk.text.secondary}
             />
           }
           ListFooterComponent={

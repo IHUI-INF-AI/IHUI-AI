@@ -5,7 +5,6 @@
 import { useMemo, type ReactNode } from 'react'
 import {
   FlatList,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -24,7 +23,7 @@ import { AiWorldBrandImage } from './AiWorldBrandImage'
 import { GlassPage } from '../../components/GlassPage'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 /** AI 世界 Tab key(工具/应用/资讯/论文/项目/榜单/全球模型榜) */
 export type AiWorldTab =
   'tools' | 'apps' | 'news' | 'papers' | 'projects' | 'rankings' | 'benchmark'
@@ -330,10 +329,9 @@ export function AiWorldScreen({
               data={rankings}
               keyExtractor={(item) => item.id}
               refreshControl={
-                <RefreshControl
+                <Refreshable
                   refreshing={rankLoading}
                   onRefresh={onRetryRankings}
-                  tintColor={colorScheme === 'dark' ? tk.text.secondary : tk.text.secondary}
                 />
               }
               ListEmptyComponent={
@@ -403,10 +401,9 @@ export function AiWorldScreen({
             onEndReached={hasMore ? onEndReached : undefined}
             onEndReachedThreshold={0.35}
             refreshControl={
-              <RefreshControl
+              <Refreshable
                 refreshing={refreshing || filterLoading}
                 onRefresh={onRefresh}
-                tintColor={colorScheme === 'dark' ? tk.text.secondary : tk.text.secondary}
               />
             }
             ListEmptyComponent={

@@ -11,7 +11,7 @@
  * "我几个孩子各欠多少"。两个端点喂的都是同一份账目出口 `loadEnrollmentLedger`。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { eduParentChildBills } from '@ihui/api-client'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -27,7 +27,7 @@ import {
 import { EduParentBillsCard } from './EduParentBillsCard'
 import { EduParentStateView, createParentStyles } from './EduParentUi'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import { Loading } from '@ihui/ui-native'
+import { Loading, Refreshable } from '@ihui/ui-native'
 
 interface Props {
   colorScheme: AppThemeMode
@@ -136,7 +136,7 @@ export function EduParentBillsView({ colorScheme, childRefs, onOpenChild }: Prop
     <ScrollView
       style={styles.flex}
       contentContainerStyle={styles.body}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
     >
       <View style={styles.card}>
         <View style={styles.row}>

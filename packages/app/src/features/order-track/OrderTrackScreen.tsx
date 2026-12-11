@@ -5,12 +5,13 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import { View, Text, FlatList, RefreshControl, StyleSheet } from 'react-native'
+import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { OrderTrackItem, OrderTrackScreenProps } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Refreshable } from '@ihui/ui-native'
 /** 订单跟踪共享屏 — props 注入式跨端组件 */
 export type { OrderTrackItem, OrderTrackScreenProps }
 
@@ -44,7 +45,7 @@ export function OrderTrackScreen({
           data={items}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listBody}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           ListEmptyComponent={
             <EmptyState title={t('orderTrack.empty')} colorScheme={colorScheme} />
           }

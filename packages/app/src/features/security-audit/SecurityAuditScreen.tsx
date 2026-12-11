@@ -4,12 +4,13 @@
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useMemo } from 'react'
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Refreshable } from '@ihui/ui-native'
 /**
  * 安全审计共享屏(2026-10-29 立)—— 平台无关,只渲染列表。
  *
@@ -78,10 +79,9 @@ export function SecurityAuditScreen({
         keyExtractor={(it) => it.id}
         contentContainerStyle={styles.list}
         refreshControl={
-          <RefreshControl
+          <Refreshable
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={tk.text.secondary}
           />
         }
         ListEmptyComponent={

@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { scaleText } from '../../hooks/scaled-text'
-import { View, Text, Image, ScrollView, RefreshControl, StyleSheet } from 'react-native'
+import { View, Text, Image, ScrollView, StyleSheet } from 'react-native'
 import { Bell, Pin, PinOff, Settings, Trash2 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { NotificationCard, createCardStyles } from '../../components/NotificationCard'
@@ -19,7 +19,7 @@ import type {
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { GlassPage } from '../../components/GlassPage'
@@ -180,7 +180,7 @@ export function MessageCenterScreen({
       {hasCustomBody ? (
         <ScrollView
           contentContainerStyle={styles.listBody}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
           {customBody}
         </ScrollView>
@@ -189,7 +189,7 @@ export function MessageCenterScreen({
       ) : (
         <ScrollView
           contentContainerStyle={styles.listBody}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
           {/* 会话列表(对齐 Uniapp message 页聊天列表 chatList + handleChatClick) */}
           {showConversations && conversations && conversations.length > 0 ? (

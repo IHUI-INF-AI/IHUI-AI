@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, type RnThemeTokens, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import {
@@ -13,7 +13,7 @@ import {
   type AutomationTerminalTone,
 } from '@ihui/shared/utils/automation-terminal-reason'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
 /** 自动化调度类型(字段对齐 @ihui/api-client AutomationScheduleType) */
 export type AutomationScheduleType = 'once' | 'recurring'
 
@@ -148,7 +148,7 @@ export function AutomationsScreen({
   }
   if (error) return notice(error)
 
-  const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+  const refreshControl = <Refreshable refreshing={refreshing} onRefresh={onRefresh} />
 
   if (detail) {
     return (

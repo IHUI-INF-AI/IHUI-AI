@@ -18,8 +18,8 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { ScrollView, Text, View } from 'react-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 import {
   cancelSubagentDispatch,
   getAllSubagentDispatches,
@@ -166,7 +166,7 @@ export function SubagentDispatchDetailScreen() {
         <ScrollView
           className="flex-1 px-4"
           contentContainerStyle={{ paddingBottom: rnSpacing['3xl'] }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
           {/* 状态 + 目标 */}
           <View className={`mt-3 rounded-xl border p-4 ${cardClass}`}>

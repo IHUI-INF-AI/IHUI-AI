@@ -15,8 +15,8 @@
  * - 样式与 McpStoreScreen 一致:Tailwind className + resolvedTheme 暗色适配 + NavBar。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { ScrollView, Text, View } from 'react-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 import { TextField } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -174,7 +174,7 @@ export function DeepResearchScreen() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         className="flex-1"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
           <TextField

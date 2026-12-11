@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { AlertTriangle, Hash, Tag } from 'lucide-react-native'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { FONT_WEIGHTS, withAlpha, rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -18,7 +18,7 @@ import {
 } from './tags-styles'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 export interface TagCloudItem {
   id: string
   slug: string
@@ -136,10 +136,9 @@ export function TagsScreen({
         contentContainerStyle={styles.scroll}
         refreshControl={
           onRefresh ? (
-            <RefreshControl
+            <Refreshable
               refreshing={loading}
               onRefresh={onRefresh}
-              tintColor={tk.text.secondary}
             />
           ) : undefined
         }

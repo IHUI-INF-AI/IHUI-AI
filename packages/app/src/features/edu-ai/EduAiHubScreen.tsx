@@ -21,7 +21,7 @@ import {
   Users,
   Wrench,
 } from 'lucide-react-native'
-import { Linking, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Linking, ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -31,7 +31,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { Input, Tappable } from '@ihui/ui-native'
+import { Input, Tappable, Refreshable } from '@ihui/ui-native'
 /** 与 web /edu-ai 四目录页同构的四个入口(aigc-tools / certification / courses / policy)。 */
 export type EduAiTab = 'aigc' | 'cert' | 'courses' | 'policy'
 
@@ -537,10 +537,9 @@ export function EduAiHubScreen({
     <ScrollView
       contentContainerStyle={styles.scroll}
       refreshControl={
-        <RefreshControl
+        <Refreshable
           refreshing={s.loading}
           onRefresh={() => onRefresh(tab)}
-          tintColor={tk.text.secondary}
         />
       }
     >

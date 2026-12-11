@@ -11,21 +11,20 @@
  * - 颜色走 theme/active-tokens 的主题 token。
  * - 类型零 any,精确标注。
  *
- * 平台特有:依赖 react-native FlatList/RefreshControl,不适合共享层。
+ * 平台特有:依赖 react-native FlatList/不适合共享层。
  */
 import { tokens } from '../theme/active-tokens'
 import { Star, ThumbsUp } from 'lucide-react-native'
 import {
   FlatList,
   Image,
-  RefreshControl,
   StyleSheet,
   Text,
   View,
   type ListRenderItem,
 } from 'react-native'
 
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import Empty from './common/Empty'
@@ -215,7 +214,7 @@ export default function AgentShopList({
         contentContainerStyle={styles.listBody}
         scrollEnabled={scrollEnabled}
         refreshControl={
-          onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined
+          onRefresh ? <Refreshable refreshing={refreshing} onRefresh={onRefresh} /> : undefined
         }
         ListEmptyComponent={
           <Empty bare bareSize="label" bareTone="medium" barePadding="5xl" text={emptyText} />

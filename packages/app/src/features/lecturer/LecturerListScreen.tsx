@@ -6,7 +6,6 @@ import { useMemo, useState } from 'react'
 import {
   FlatList,
   Image,
-  RefreshControl,
   StyleSheet,
   Text,
   View,
@@ -28,6 +27,7 @@ import {
 } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Refreshable } from '@ihui/ui-native'
 export type { LiveLecturerListItem, LiveLecturerListScreenProps }
 
 /** 首屏骨架卡数量(对齐 web 列表首屏 1 列 3~4 张的观感) */
@@ -117,10 +117,9 @@ export function LiveLecturerListScreen({
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           keyboardShouldPersistTaps="handled"
           refreshControl={
-            <RefreshControl
+            <Refreshable
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={tk.text.secondary}
             />
           }
           ListHeaderComponent={

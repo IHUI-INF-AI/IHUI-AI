@@ -91,6 +91,8 @@ const _Text = (optionalExport('Text') ?? FallbackView) as typeof RN.Text
 const _TextInput = (optionalExport('TextInput') ?? FallbackView) as typeof RN.TextInput
 const useColorScheme = (optionalExport('useColorScheme') ??
   (() => 'light')) as typeof RN.useColorScheme
+const RefreshControl = (optionalExport('RefreshControl') ??
+  FallbackView) as typeof RN.RefreshControl
 const useWindowDimensions = (optionalExport('useWindowDimensions') ??
   (() => ({ width: 375, height: 667, scale: 1, fontScale: 1 }))) as typeof RN.useWindowDimensions
 const _View = (optionalExport('View') ?? FallbackView) as typeof RN.View
@@ -134,7 +136,7 @@ export const Animated = _Animated as typeof _Animated & {
   Text: React.ComponentType<React.ComponentProps<typeof _Animated.Text> & { className?: string }>
 }
 
-export { ActivityIndicator, Modal, PanResponder, useColorScheme, useWindowDimensions }
+export { ActivityIndicator, Modal, PanResponder, RefreshControl, useColorScheme, useWindowDimensions }
 
 export type {
   PressableProps,

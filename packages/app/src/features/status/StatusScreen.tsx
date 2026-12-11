@@ -4,14 +4,14 @@
 
 import { useMemo } from 'react'
 import { AlertTriangle, Clock, Server } from 'lucide-react-native'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createStatusStyles, STATUS_PALETTE } from './status-styles'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 export type StatusServiceStatus = 'operational' | 'degraded' | 'outage'
 export type StatusSeverity = 'minor' | 'major' | 'critical'
 
@@ -233,10 +233,9 @@ export function StatusScreen({
         contentContainerStyle={styles.scroll}
         refreshControl={
           onRefresh ? (
-            <RefreshControl
+            <Refreshable
               refreshing={loading}
               onRefresh={onRefresh}
-              tintColor={tk.text.secondary}
             />
           ) : undefined
         }

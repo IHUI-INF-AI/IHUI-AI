@@ -9,8 +9,7 @@ import {
   FlatList,
   ScrollView,
   StyleSheet,
-  RefreshControl,
-} from 'react-native'
+  } from 'react-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type {
   ModelPlazaItem,
@@ -36,7 +35,7 @@ import { PROVIDER_BRAND_COLORS } from './provider-colors'
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 /** 模型广场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelPlazaItem, ModelPlazaProvider, ModelPlazaScreenProps }
 
@@ -220,7 +219,7 @@ export function ModelPlazaScreen({
         data={filteredList}
         keyExtractor={(i) => i.id}
         contentContainerStyle={styles.listBody}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListEmptyComponent={
           loading ? (

@@ -332,6 +332,7 @@ class TaskScheduler:
         callback: dict[str, Any],
         conversation_id: str | None = None,
         is_admin: bool = False,
+        owner_user_id: str | None = None,
     ) -> dict[str, Any]:
         if self._is_stub():
             return {"ok": True, "task_id": "stub-" + uuid.uuid4().hex, "stub": True}
@@ -365,6 +366,9 @@ class TaskScheduler:
             "trigger_config": trigger_config,
             "callback": callback,
             "conversation_id": conversation_id,
+            # 归属人(2026-12-11):总管定时提醒按人收口 —— list/cancel 只认自己的,
+            # 存量任务(为空)只有旧口径的全局工具可见,总管面一律看不到。
+            "owner_user_id": owner_user_id,
             "enabled": True,
             "created_at": _now_iso(),
             "next_run_at": "",
@@ -393,9 +397,23 @@ class TaskScheduler:
         await self._persist_task(task)
         return {"ok": True, "task_id": tid, "next_run_at": task["next_run_at"]}
 
-    async def remove_task(self, task_id: str) -> dict[str, Any]:
+    async def remove_task(self, task_id: str, owner_user_id: str | None = None) -> dict[str, Any]:
         if self._is_stub():
             return {"ok": True, "stub": True}
+        if owner_user_id is not None:
+            # 归属收口(2026-12-11):给了 owner 就只允许撤自己的任务。
+            # 存量任务 owner 为空(旧工具/系统建)→ 一律拒绝,普通用户不能借总管面删别人的。
+            check = await self.get_task(task_id)
+            task = check.get("task")
+            if not check.get("ok") or not isinstance(task, dict):
+                return {"ok": False, "errorCode": "NOT_FOUND", "message": f"任务不存在: {task_id}"}
+            owner = str(task.get("owner_user_id") or "").strip()
+            if not owner or owner != owner_user_id:
+                return {
+                    "ok": False,
+                    "errorCode": "TASK_FORBIDDEN",
+                    "message": "该定时任务不属于当前用户，不能撤销",
+                }
         if self._scheduler is not None:
             try:
                 self._scheduler.remove_job(task_id)
@@ -409,7 +427,11 @@ class TaskScheduler:
             self._memory_logs.pop(task_id, None)
         return {"ok": True, "task_id": task_id}
 
-    async def list_tasks(self, conversation_id: str | None = None) -> dict[str, Any]:
+    async def list_tasks(
+        self,
+        conversation_id: str | None = None,
+        owner_user_id: str | None = None,
+    ) -> dict[str, Any]:
         if self._is_stub():
             return {"ok": True, "tasks": [], "stub": True}
         tasks: list[dict[str, Any]] = []
@@ -420,6 +442,9 @@ class TaskScheduler:
                     tasks.append(self._decode_task(raw))
         else:
             tasks = list(self._memory_fallback.values())
+        if owner_user_id is not None:
+            # 归属过滤(2026-12-11):总管面永远带 owner,只列自己建的提醒。
+            tasks = [t for t in tasks if (t.get("owner_user_id") or None) == owner_user_id]
         if conversation_id is not None:
             tasks = [t for t in tasks if t.get("conversation_id") == conversation_id]
         return {"ok": True, "tasks": tasks, "count": len(tasks)}
@@ -717,6 +742,7 @@ class TaskScheduler:
                 "trigger_config": json.dumps(task["trigger_config"], ensure_ascii=False),
                 "callback": json.dumps(task["callback"], ensure_ascii=False),
                 "conversation_id": task.get("conversation_id") or "",
+                "owner_user_id": task.get("owner_user_id") or "",
                 "enabled": "true" if task.get("enabled") else "false",
                 "created_at": task.get("created_at", ""),
                 "next_run_at": task.get("next_run_at", ""),
@@ -734,6 +760,7 @@ class TaskScheduler:
             "trigger_config": json.loads(raw.get("trigger_config") or "{}"),
             "callback": json.loads(raw.get("callback") or "{}"),
             "conversation_id": raw.get("conversation_id") or None,
+            "owner_user_id": raw.get("owner_user_id") or None,
             "enabled": raw.get("enabled") == "true",
             "created_at": raw.get("created_at", ""),
             "next_run_at": raw.get("next_run_at", ""),

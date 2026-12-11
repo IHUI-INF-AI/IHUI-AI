@@ -13,7 +13,7 @@
  * 同时保留 —— 不允许为了复用让任何一端丢能力。
  */
 import { useMemo, useState } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   ChevronDown,
   ChevronUp,
@@ -33,7 +33,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
 export type PatrolType = 'ci' | 'dependency' | 'log' | 'deadlink' | 'workspace' | 'custom'
 export type PatrolStatus = 'active' | 'paused'
 export type PatrolRunStatus = 'ok' | 'issue' | 'error'
@@ -456,7 +456,7 @@ export function PatrolScreen({
         keyboardShouldPersistTaps="handled"
         refreshControl={
           onRefresh ? (
-            <RefreshControl
+            <Refreshable
               refreshing={refreshing}
               onRefresh={() => {
                 void handleRefresh()

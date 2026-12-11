@@ -19,7 +19,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import {
   FlatList,
-  RefreshControl,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -33,7 +32,7 @@ import { CategoryMenu } from './category/CategoryMenu'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
 import type { TFunction } from '../types'
 
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Refreshable } from '@ihui/ui-native'
 type Scheme = 'light' | 'dark'
 
 function readItemLabel(item: unknown): string {
@@ -261,10 +260,9 @@ export function GenericListScreen<T>({
           contentContainerStyle={styles.listBody}
           refreshControl={
             onRefresh ? (
-              <RefreshControl
+              <Refreshable
                 refreshing={refreshing}
                 onRefresh={onRefresh}
-                tintColor={tk.text.secondary}
               />
             ) : undefined
           }

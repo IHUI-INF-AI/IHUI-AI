@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import {
   FlatList,
   Pressable,
-  RefreshControl,
   StyleSheet,
   Text,
   View,
@@ -20,6 +19,7 @@ import type { TFunction } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { GlassPage } from '../../components/GlassPage'
+import { Refreshable } from '@ihui/ui-native'
 
 /**
  * PublishScreen 内容发布中心(共享层)
@@ -230,12 +230,7 @@ export function PublishScreen({
           data={tasks}
           keyExtractor={(item) => String(item.id)}
           refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={tk.text.secondary}
-              colors={[tk.brand.DEFAULT]}
-            />
+            <Refreshable refreshing={refreshing} onRefresh={onRefresh} tone="brand" />
           }
           ListEmptyComponent={
             <EmptyState

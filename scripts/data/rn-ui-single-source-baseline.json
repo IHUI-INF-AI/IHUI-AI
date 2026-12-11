@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T05:03:33.740Z",
-  "fileCount": 1149,
+  "generatedAt": "2026-12-11T07:06:11.103Z",
+  "fileCount": 1150,
   "rules": [
     {
       "id": "R1",
@@ -33,6 +33,16 @@
       "id": "R6",
       "label": "可替代却手写的裸 <Pressable>",
       "fix": "按压反馈用 @ihui/ui-native 的 Tappable;函数 children / 手势类 / 自定义 pressed 样式属合法形态,保持原样"
+    },
+    {
+      "id": "R7",
+      "label": "语义色字面量(端内另开一条色源)",
+      "fix": "颜色取 @ihui/design-tokens(rnLightTokens/rnDarkTokens)或 tk.* 语义档;材质色收进 theme/glass-bar-surface.ts;第三方品牌色进 oauth-colors / provider-colors"
+    },
+    {
+      "id": "R8",
+      "label": "裸 <RefreshControl>(颜色各写一套)",
+      "fix": "下拉刷新用 @ihui/ui-native 的 Refreshable(refreshing / onRefresh 即可,颜色随主题);品牌色特例写行内留痕 refresh-exempt"
     }
   ],
   "totals": {
@@ -41,7 +51,9 @@
     "R3": 0,
     "R4": 0,
     "R5": 0,
-    "R6": 0
+    "R6": 0,
+    "R7": 0,
+    "R8": 0
   },
   "files": {
     "R1": {},
@@ -49,6 +61,8 @@
     "R3": {},
     "R4": {},
     "R5": {},
-    "R6": {}
+    "R6": {},
+    "R7": {},
+    "R8": {}
   }
 }

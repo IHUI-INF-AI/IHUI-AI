@@ -12,7 +12,7 @@ import {
 } from '@ihui/design-tokens'
 
 import { useMemo, useState } from 'react'
-import { View, Text, FlatList, RefreshControl, ScrollView, StyleSheet } from 'react-native'
+import { View, Text, FlatList, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { HelpListItem, HelpScreenProps } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
@@ -21,7 +21,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { filterHelpItems } from './filter-help-items'
 import { assertRequiredPort } from '../../host/ports'
 
-import { Input, Tappable } from '@ihui/ui-native'
+import { Input, Tappable, Refreshable } from '@ihui/ui-native'
 /** 帮助列表共享屏 — props 注入式跨端组件 */
 export type { HelpListItem, HelpScreenProps }
 export { filterHelpItems } from './filter-help-items'
@@ -179,7 +179,7 @@ export function HelpScreen({
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listBody}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         ListHeaderComponent={<Text style={styles.sectionTitle}>{t('webViewPortal.docs.faq')}</Text>}
         ListFooterComponent={
           <>

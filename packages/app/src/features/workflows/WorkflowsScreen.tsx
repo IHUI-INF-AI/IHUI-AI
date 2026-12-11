@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { darkTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import {
@@ -15,6 +15,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
+import { Refreshable } from '@ihui/ui-native'
 /** 工作流运行状态(对齐 @ihui/api-client AutomationStatus;徽章配色由共享层按状态计算) */
 export type WorkflowStatus = 'active' | 'paused'
 
@@ -106,7 +107,7 @@ export function WorkflowsScreen({
       style={styles.container}
       contentContainerStyle={styles.listBody}
       refreshControl={
-        onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined
+        onRefresh ? <Refreshable refreshing={refreshing} onRefresh={onRefresh} /> : undefined
       }
     >
       {items.map((item) => (

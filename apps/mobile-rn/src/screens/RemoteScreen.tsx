@@ -9,8 +9,8 @@
 // 登录态走既有 SSO 通道（WebView 屏内自动换一次性 code），手机上不用再登一次。
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { ScrollView, Text, View } from 'react-native'
+import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
@@ -188,7 +188,7 @@ export function RemoteScreen() {
         className="flex-1"
         contentContainerStyle={{ padding: rnSpacing.lg, gap: rnSpacing.md }}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />
+          <Refreshable refreshing={refreshing} onRefresh={() => void onRefresh()} />
         }
       >
         <Text className={`text-xs ${faint}`}>

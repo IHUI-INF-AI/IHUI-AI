@@ -13,13 +13,13 @@
  *    "我几个孩子各欠多少、哪个最近到期"(单孩子明细仍走 EduChildBills)。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { appAlert } from '../components/BottomPops'
 import { eduParentChildren } from '@ihui/api-client'
 import { getTokens, GlassPage, SegmentedTabs } from '@ihui/rn-app'
 import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -145,7 +145,7 @@ function EduParentScreen() {
       <ScrollView
         style={styles.flex}
         contentContainerStyle={styles.body}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {children.map((child) => (
           <Tappable
