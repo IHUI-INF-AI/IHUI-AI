@@ -286,16 +286,80 @@ function rememberPromptText(
 
 /**
  * baseUrl → OpenAI 兼容端点(chat/completions 或 images/generations)。
- * 约定:ai_model_config.baseUrl 存到版本段(如 https://api.openai.com/v1),
- * 已以 /v{n} 结尾直接拼,否则补 /v1(主流厂商默认)。
+ * 约定:ai_model_config.baseUrl 存到版本段(如 https://api.openai.com/v1)。
+ *
+ * 2026-12-11 修「有路径却硬补 /v1」:原来只有 `/v{n}` 结尾才不补,其余一律补 /v1,
+ * 把已经自带完整 API 路径的上游拼坏 —— 实测两例:
+ *   https://text.pollinations.ai/openai      → .../openai/v1/chat/completions(404)
+ *   https://generativelanguage.googleapis.com/v1beta/openai → .../v1beta/openai/v1/chat/completions
+ * 现在改为**只有裸域名(无路径段)才补 /v1**。判定依据:全库启用配置里没有任何一条
+ * 「带路径且期望补 /v1」的形态(/vN 结尾的本来就不补;带路径的都是显式配到 API 分段)。
+ * 保留裸域名补 /v1 是为了 `https://api.deepseek.com`、`http://127.0.0.1:11434` 这类
+ * 只配到主机的写法不失效。
  */
-function upstreamEndpointUrl(baseUrl: string, endpoint: 'chat' | 'images'): string {
+export function upstreamEndpointUrl(baseUrl: string, endpoint: 'chat' | 'images'): string {
   const trimmed = baseUrl.replace(/\/+$/, '')
-  const base = /\/v\d+$/.test(trimmed) ? trimmed : `${trimmed}/v1`
+  let hasPath = false
+  try {
+    const pathname = new URL(trimmed).pathname
+    hasPath = pathname !== '' && pathname !== '/'
+  } catch {
+    // 非法 URL 交给下游 fetch 报错,这里按老口径补 /v1 不改变行为
+    hasPath = false
+  }
+  const base = /\/v\d+$/.test(trimmed) || hasPath ? trimmed : `${trimmed}/v1`
   return endpoint === 'images' ? `${base}/images/generations` : `${base}/chat/completions`
 }
 
 const MAX_CANDIDATES = 3 // 逐请求 failover 最多尝试的渠道数
+
+/**
+ * key 池链路的「单飞 + 冷却」节流(2026-12-11 立)。
+ *
+ * 立因来自上游响应体原文,不是推测 —— pollinations 免费层对匿名 IP 的判据是:
+ *   `Free limit reached: 1 reply every 45 seconds per IP.`
+ * 之前一轮「2.5s 间隔连打 20 次全 200」是**误读**:那 20 次返回的 completion id
+ * 全部逐字相同(`pllns_a428b5a7dade25c4190ae6bac1c6fcbc`),是它对同参请求的缓存回放,
+ * 并不代表额度可用。真打新请求立刻 402 FREE_LIMIT。
+ *
+ * 因此这里不是「限速」而是「**兜底排他**」:
+ *   - 距上次调用不足 minGapMs,且**等得起**(差值 ≤ maxWaitMs)才排队等;
+ *   - 等不起就直接放弃该候选(返回 null),由上层 failover 到下一个渠道或回 ai-service
+ *     —— 宁可换路,也绝不把用户卡在 45 秒的队列里。
+ * 其余 provider 不登记 = 本次改动对它们零影响。
+ */
+const PACED_KEY_PROVIDERS: Record<string, { minGapMs: number; maxWaitMs: number }> = {
+  pollinations: { minGapMs: 45_000, maxWaitMs: 3_000 },
+}
+/** providerCode → 上次放行时刻(ms) */
+const lastKeyCallAt = new Map<string, number>()
+/** providerCode → 是否有请求正在飞(避免同时刻多个请求一起判定"额度够") */
+const keyProviderInflight = new Set<string>()
+
+/**
+ * 取得某个 provider 的独占许可。
+ * @returns release 函数表示已放行(**必须**在 finally 里调用);
+ *   返回 null 表示「冷却中且等不起」,调用方应跳过该候选。
+ */
+async function acquireKeyProviderSlot(providerCode: string): Promise<(() => void) | null> {
+  const rule = PACED_KEY_PROVIDERS[providerCode]
+  if (!rule) return () => {}
+  if (keyProviderInflight.has(providerCode)) return null
+  const last = lastKeyCallAt.get(providerCode) ?? 0
+  const wait = last + rule.minGapMs - Date.now()
+  if (wait > rule.maxWaitMs) return null
+  keyProviderInflight.add(providerCode)
+  try {
+    if (wait > 0) await new Promise<void>((resolve) => setTimeout(resolve, wait))
+    lastKeyCallAt.set(providerCode, Date.now())
+    return () => {
+      keyProviderInflight.delete(providerCode)
+    }
+  } catch (err) {
+    keyProviderInflight.delete(providerCode)
+    throw err
+  }
+}
 
 /**
  * warn 日志的节流窗(2026-10-26)。
@@ -535,6 +599,14 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
       const headersTimeout = withHeadersTimeout(req.signal)
       try {
         const targetUrl = upstreamEndpointUrl(channel.baseUrl, endpoint)
+        // 链路诊断(2026-12-11):RELAY_DIAG=1 时逐候选打印真实出网地址。
+        // 立因:baseUrl 拼错(如多补一段 /v1)在观面上只剩「上游 404」,不看这一行
+        // 无法区分「配置错」和「上游真 404」。默认关闭,零生产开销。
+        if (process.env.RELAY_DIAG === '1') {
+          console.log(
+            `[relay-diag] model=${rawModel} provider=${channel.providerCode} base=${channel.baseUrl} target=${targetUrl}`,
+          )
+        }
         // 出网复检(SSRF 硬化):不安全的上游地址直接抛错,由下方 catch 走 failover 试下一候选;
         // 判不出(空串/非法 URL)一律按不安全处理(失效方向多拦一次,绝不静默放行)。
         await assertRelayEgressSafe(targetUrl)
@@ -555,12 +627,30 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
         // 守卫② 接线点(2026-10-29):①只问了一次解析,建连时 fetch 会再问一次,TTL=0 的 A 记录
         // 能让"校验时公网、连接时内网"。直连分支交带 connect.lookup 钩子的 dispatcher 才堵得住。
         // 已装配代理分流时全局 dispatcher 接管,此处不得覆盖,否则代理腿被绕掉(那一支由代理解析)。
-        const resp = isRelayOutboundProxyInstalled()
-          ? await fetch(targetUrl, init)
-          : ((await undiciFetch(targetUrl, {
-              ...init,
-              dispatcher: directEgressDispatcher(),
-            })) as unknown as Response)
+        // 2026-12-11:风控/免费额度敏感的 provider 在此单飞(见 PACED_KEY_PROVIDERS 头注)。
+        // null = 冷却中且等不起 ⇒ 本轮跳过该候选,让 failover 去下一渠道,不把用户卡在队列里。
+        const releaseSlot = await acquireKeyProviderSlot(channel.providerCode)
+        if (!releaseSlot) {
+          lastError = `provider ${channel.providerCode} cooling down, skipped`
+          continue candidatesLoop
+        }
+        let resp: Awaited<ReturnType<typeof fetch>>
+        try {
+          if (process.env.RELAY_DIAG === '1') {
+            const hs = Object.keys(
+              (init as { headers?: Record<string, unknown> }).headers ?? {},
+            ).join(',')
+            console.log(`[relay-diag] send headers=${hs} bodyLen=${String(init.body).length}`)
+          }
+          resp = isRelayOutboundProxyInstalled()
+            ? await fetch(targetUrl, init)
+            : ((await undiciFetch(targetUrl, {
+                ...init,
+                dispatcher: directEgressDispatcher(),
+              })) as unknown as Response)
+        } finally {
+          releaseSlot()
+        }
         headersTimeout.clear()
         // 格②：到达即停表并交叉校验;不可信样本 elapsedMs=null,不喂熔断(计数在 elapsed-ms 与 router 两侧留痕)
         const sample = started.stop()
@@ -569,6 +659,16 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
 
         if (!resp.ok || !resp.body) {
           lastHttpStatus = resp.status
+          // 链路诊断(2026-12-11):非 2xx 时留上游响应体前 300 字,区分「网关默认页/限流 JSON/真错误」。
+          if (process.env.RELAY_DIAG === '1') {
+            const peek = await resp
+              .clone()
+              .text()
+              .catch(() => '')
+            console.log(
+              `[relay-diag] upstream ${resp.status} ct=${resp.headers?.get?.('content-type') ?? ''} body=${peek.slice(0, 300).replace(/\s+/g, ' ')}`,
+            )
+          }
           // F-678:429 的 Retry-After 原样留底(上游没给就保持 undefined,不伪造)
           if (resp.status === 429) lastRetryAfter = resp.headers?.get?.('retry-after') ?? undefined
           lastError = `upstream ${resp.status}`

@@ -792,3 +792,76 @@ zhipu 走的是 `ai_relay_key_pool` + 官方 OpenAI 兼容端点直连,不依赖
 - 1 个是**令牌过期且加密凭据无法解密**(zcode)
 
 这四类都不是代码能修的缺陷,零付费红线下的出路只有「等上游额度恢复」或「用户将来补新凭据」。**code 侧本轮能做的已全部做完**:opencode 账号已启用并验证链路通,zhipu 免费通路已确认双站可用。
+
+## 16. pollinations 兜底通道打通(同轮续,2026-12-11)
+
+### 16.1 目标
+
+给 `upstream-pool` 补一条真正零成本、零 key、不依赖任何客户端的兜底腿。pollinations 在池里早有 key(`no-key-required`)、有组、有 3 个公开模型,但 2026-11-27 起被判定「返回 MODEL_NOT_CONFIGURED(422)」而移出末位兜底链 —— 本轮把那句判词挖到底。
+
+### 16.2 根因一:`upstreamEndpointUrl` 对「带路径的 baseUrl」硬补 `/v1`
+
+```ts
+// 旧口径:不以 /v{n} 结尾就补 /v1
+const base = /\/v\d+$/.test(trimmed) ? trimmed : `${trimmed}/v1`
+```
+
+pollinations 的配置是 `https://text.pollinations.ai/openai`,于是被拼成 `.../openai/v1/chat/completions`。全库扫了一遍,**这不是孤例**:`gemini` 的 `.../v1beta/openai` 同样被拼坏。
+
+**新口径:只有裸域名(无路径段)才补 /v1**,带路径的一律信任配置。裸域名补 /v1 的口径保留,是为了 `https://api.deepseek.com`、`http://127.0.0.1:11434` 这类只配到主机的写法不失效。
+
+### 16.3 根因二:`pushCandidate` 漏传 `upstreamModel`(影响面大于 pollinations)
+
+`resolveCandidateTarget()` 早就算出了「该配置登记的真实上游名」,但 `pushCandidate()` 构造候选对象时**没把它放进去**。转发层 `serializedForChannel()` 拿不到名字,只能把客户端原样传的 `pollinations/openai-fast` 发给上游:
+
+```json
+{
+  "status": 404,
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Model \"pollinations/openai-fast\" isn't on the Classic API."
+  }
+}
+```
+
+这解释了为什么「URL 全对、头全对、还是 404」。**这条缺陷对所有「客户端带 vendor 前缀、库里登记裸名」的模型都成立**,不只是 pollinations —— 只是别的渠道大多宽容地剥了前缀没报错,把问题藏住了。
+
+### 16.4 根因三:「2.5 秒间隔连打 20 次全 200」是误读
+
+同一轮里我一度测出 `20/20 全 200`,据此以为限制在并发。**那是缓存回放**:20 次响应的 completion id 全部逐字相同(`pllns_a428b5a7dade25c4190ae6bac1c6fcbc`)。打了不同参数的新请求后,上游原话:
+
+```
+Free limit reached: 1 reply every 45 seconds per IP.
+```
+
+**真实额度 = 每 IP 每 45 秒 1 次。**
+
+### 16.5 修复清单
+
+| 项  | 文件                                   | 内容                                                                                                                                                                     |
+| --- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `services/relay-upstream-forwarder.ts` | `upstreamEndpointUrl` 改「有路径就不补 /v1」,并 export 供单测钉住                                                                                                        |
+| 2   | `services/relay-channel-router.ts`     | `pushCandidate` 补 `upstreamModel: target.upstreamModel`                                                                                                                 |
+| 3   | `services/relay-upstream-forwarder.ts` | 新增 `PACED_KEY_PROVIDERS` + `acquireKeyProviderSlot`:`pollinations` 45 秒冷却,**等不起就跳过该候选**(返回 null → failover),绝不把用户卡在队列里                         |
+| 4   | `services/relay-upstream-forwarder.ts` | 新增 `RELAY_DIAG=1` 链路诊断(真实出网 URL / 请求头键名 / 非 2xx 响应体前 300 字),默认关闭                                                                                |
+| 5   | DB                                     | 恢复 `glm-4-flash` 公开(上轮批量下架误伤);下架 pollinations 的 `deepseek`/`claude`(免费层不存在,`/models` 只列 `openai-fast`);`openai-fast` 显示名标注「免费·每45秒1次」 |
+| 6   | `.env`                                 | `RELAY_PROXY_HOSTS` 移除 `text.pollinations.ai`(实测直连 200,无需代理,少一条对本地代理软件的依赖)                                                                        |
+
+### 16.6 live 验证(8812 实例 + 开发密钥)
+
+| 用例                                | 结果                                                             |
+| ----------------------------------- | ---------------------------------------------------------------- |
+| `pollinations/openai-fast` 普通对话 | **200** `finish=stop` 内容「收到」                               |
+| `pollinations/openai-fast` + tools  | **200** `finish=tool_calls`,参数 `{"city":"上海"}`               |
+| 冷却期内第二次 pollinations         | **200**(跳过 pollinations → 回落 ai-service,876ms 返回,用户无感) |
+| `zhipu/glm-4-flash` 回归            | **200** 内容「正常」                                             |
+
+### 16.7 回归
+
+- 新增 `tests/relay-upstream-endpoint-url.test.ts`:**6 例全过**(裸域名补 v1 / vN 不重复补 / 带路径不补 / 尾斜杠 / images / 非法 URL)。
+- 既有:`relay-channel-router-multi-upstream` / `relay-upstream-forwarder-f616-617-670` / `relay-outbound-proxy` / `relay-model-route` / `relay-egress-ssrf` 共 **112 例全过**。
+- `tsc --noEmit`:两个改动文件**零类型错误**。
+
+### 16.8 诚实边界
+
+pollinations 每 45 秒 1 次的额度,决定了它**只能做兜底、不能做主力**。它的价值是「别的渠道全挂时,至少有一条不花钱、不要 key、不依赖任何客户端的路还能出一次话」;要把它当主通道用,唯一出路是付费拿 key —— 按零付费红线不做。
