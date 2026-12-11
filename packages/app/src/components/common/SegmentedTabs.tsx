@@ -13,7 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, withAlpha } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ColorSchemeName } from '../category/types'
 
@@ -159,7 +159,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: ColorSchemeName) {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.light,
       backgroundColor:
-        colorScheme === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'rgba(235, 235, 235, 0.3)',
+        colorScheme === 'dark' ? 'rgba(255, 255, 255, 0.06)' : withAlpha(tk.surface.muted, 0.3),
     },
     trackDisabled: { opacity: 0.5 },
     segment: {

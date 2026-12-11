@@ -69,7 +69,7 @@ body > div:has(> div > div > [aria-modal]) {
   overflow: hidden;
 }
 /* TextInput 聚焦双描边修复:react-native-web 的内层 <input> 聚焦时
-   触发浏览器默认 outline(Chrome: rgb(16,16,16) auto 1px),与输入框自身
+   触发浏览器默认 outline(肉眼可见的一圈深色实线),与输入框自身
    灰色边框叠加成两圈。App 在 web 预览下无额外聚焦反馈需求(原生端也无
    outline 概念),统一压掉,视觉对齐原生。 */
 #root input:focus,

@@ -171,6 +171,7 @@ export function Input({
         className,
       )}
       style={[style, focused ? { borderColor: primaryColor } : null]}
+      // color-literal-exempt: 占位文字灰只此一处(输入框唯一出口),nativewind 没有 placeholder 的 token 通道
       placeholderTextColor="#9ca3af"
       value={text}
       onChangeText={onChangeText}

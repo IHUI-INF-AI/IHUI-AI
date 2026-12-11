@@ -41,6 +41,8 @@ import {
   tabBarStyleSheet,
 } from './TabBar.styles'
 import { nativeGlassTarget } from '../theme/native-glass'
+// 玻璃材质色(冷蓝底)只从材质文件取,本文件不再散写色值
+import { GLASS_TAB_SCRIM_DARK, GLASS_TAB_SCRIM_LIGHT, GLASS_TAB_TINT_LIGHT } from '../theme/glass-bar-surface'
 // 底栏图标的取源方式(2026-10-21 定档,刻意保留,不是遗留绕行):
 // 这族曾在 release 包里长期空白,当时的根因是 @react-native/assets-registry 被装成两份
 // (注册进 A、读取走 B ⇒ resolveAssetSource 吐 null),已由 metro.config.cjs 的单实例去重
@@ -330,7 +332,7 @@ export default function TabBar({
                   // 无模糊才用 0.86 保可读。
                   // 2026-12-10 二轮定谳：与 NativeGlassSurface 同因（内容透上来与标签叠字），
                   // 兜底档同步抬到 78% / 92%。
-                  resolvedTheme === 'dark' ? tokens.surface.dark : '#dbe9f6',
+                  resolvedTheme === 'dark' ? tokens.surface.dark : GLASS_TAB_TINT_LIGHT,
                   androidBlur ? 0.78 : 0.92,
                 ),
               },
@@ -362,7 +364,7 @@ export default function TabBar({
               // 导航条是常驻 chrome，不该让内容穿透 —— 暗色抬到 0.90、亮色 0.72→0.84，
               // 保留一点点透光感，但任何内容都不会再与标签叠在一起。
               tintColor={withAlpha(
-                resolvedTheme === 'dark' ? tokens.surface.dark : '#dbe9f6',
+                resolvedTheme === 'dark' ? tokens.surface.dark : GLASS_TAB_TINT_LIGHT,
                 resolvedTheme === 'dark' ? 0.9 : 0.84,
               )}
               blurRadius={24}
@@ -405,7 +407,7 @@ export default function TabBar({
                     StyleSheet.absoluteFill,
                     {
                       backgroundColor:
-                        resolvedTheme === 'dark' ? 'rgba(26,26,26,0.42)' : 'rgba(217,231,246,0.55)',
+                        resolvedTheme === 'dark' ? GLASS_TAB_SCRIM_DARK : GLASS_TAB_SCRIM_LIGHT,
                     },
                   ]}
                 />

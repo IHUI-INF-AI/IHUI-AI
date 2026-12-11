@@ -136,6 +136,16 @@ const RULES = [
     count: countBarePressable,
     fix: '按压反馈用 @ihui/ui-native 的 Tappable;函数 children / 手势类 / 自定义 pressed 样式属合法形态,保持原样',
   },
+  {
+    id: 'R7',
+    label: '语义色字面量(端内另开一条色源)',
+    // 2026-12-11 立:颜色只有一个源头(design-tokens 的 rn-tokens / tokens.css)。屏里直接写
+    // `#262626` 等于端内另开一条色源 —— 换主题它不跟着动(暗色档一块亮斑),三端对账永远对不齐。
+    // 不算的四种:中性叠加(rgba 白/黑、#fff/#000)、白名单文件(token 本体 / 玻璃材质 / 第三方品牌)、
+    // 插值形态(rgba(${X}, 0.24))、行内留痕 `color-literal-exempt: 原因`。
+    count: countSemanticColor,
+    fix: '颜色取 @ihui/design-tokens(rnLightTokens/rnDarkTokens)或 tk.* 语义档;材质色收进 theme/glass-bar-surface.ts;第三方品牌色进 oauth-colors / provider-colors',
+  },
 ]
 
 /**
@@ -378,10 +388,142 @@ function stripComments(text) {
     .join('\n')
 }
 
+/** 跨行剥注释但**保持字符长度不变**(换行保留):R7 要按偏移反推行号找留痕,长度一变全错位 */
+function stripAllCommentsKeepLen(text) {
+  let out = ''
+  let i = 0
+  let quote = null
+  let inBlock = false
+  let inLine = false
+  while (i < text.length) {
+    const c = text[i]
+    const n = text[i + 1]
+    if (inLine) {
+      if (c === '\n') {
+        inLine = false
+        out += '\n'
+      } else out += ' '
+      i++
+      continue
+    }
+    if (inBlock) {
+      if (c === '*' && n === '/') {
+        inBlock = false
+        out += '  '
+        i += 2
+        continue
+      }
+      out += c === '\n' ? '\n' : ' '
+      i++
+      continue
+    }
+    if (quote) {
+      if (c === '\\') {
+        out += c + (n || '')
+        i += 2
+        continue
+      }
+      if (c === quote) quote = null
+      out += c
+      i++
+      continue
+    }
+    if (c === '/' && n === '/') {
+      inLine = true
+      out += '  '
+      i += 2
+      continue
+    }
+    if (c === '/' && n === '*') {
+      inBlock = true
+      out += '  '
+      i += 2
+      continue
+    }
+    if (c === '"' || c === "'" || c === '`') quote = c
+    out += c
+    i++
+  }
+  return out
+}
+
+/**
+ * R7 专用计数:剥注释后的「语义色字面量」—— 颜色这件事的第二条出口。
+ *
+ * 为什么单列一档:颜色只有一个源头(design-tokens 的 rn-tokens / tokens.css),
+ * 屏里直接写 `#262626` 就等于在端内另开一条色源,换主题时它不跟着动(暗色档整屏突然一块亮斑),
+ * 三端对账也永远对不齐。这一档把「颜色字面量」当同一种违规来数。
+ *
+ * 不算的四种(它们不是语义色,是材质 / 第三方品牌 / 数据 / 中性叠加):
+ *   ① 中性叠加:`rgba(255,255,255,x)`、`rgba(0,0,0,x)`、`#fff`/`#000` 家族 —— 叠透明度用的黑白,
+ *      不是主题色;② 白名单文件:token 定义本体、玻璃材质文件、第三方品牌图标、provider 品牌色;
+ *      ③ 插值形态:`rgba(${X}, 0.24)` 值来自常量,不是字面量;④ 行内留痕 `color-literal-exempt: 原因`。
+ */
+function countSemanticColor(clean, rel, raw) {
+  const ALLOW_FILES = [
+    /\/theme\/active-tokens\.ts$/,
+    /\/theme\/glass-bar-surface\.ts$/,
+    /\/components\/GlassBarLighting\.tsx$/,
+    /\/components\/GlassBarShadow\.tsx$/,
+    /\/components\/WechatBrandIcons\.tsx$/,
+    /provider-colors\.ts$/,
+    /\/lib\/web-shell\./,
+  ]
+  if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
+  const source = raw === undefined ? clean : raw
+  const src = stripAllCommentsKeepLen(source)
+  const rawLines = source.split('\n')
+  const lineStarts = [0]
+  for (let k = 0; k < src.length; k++) if (src[k] === '\n') lineStarts.push(k + 1)
+  const lineOf = (idx) => {
+    let lo = 0
+    let hi = lineStarts.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1
+      if (lineStarts[mid] <= idx) lo = mid
+      else hi = mid - 1
+    }
+    return lo
+  }
+  const used = new Set()
+  /** 该行往上 8 行内写 `color-literal-exempt: 原因` 即放行;一条只认领一处 */
+  const exempted = (idx) => {
+    const ln = lineOf(idx)
+    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
+      if (/color-literal-exempt:/.test(rawLines[j]) && !used.has(j)) {
+        used.add(j)
+        return true
+      }
+    }
+    return false
+  }
+  const HEX = /#[0-9a-fA-F]{3,8}\b/g
+  const RGB = /\brgba?\([^)]*\)/g
+  const LEGAL_HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/
+  const NEUTRAL_HEX = /^#(?:fff|ffffff|000|000000|fff0|0000|ffffff00|00000000)$/i
+  const NEUTRAL_RGB = /^rgba?\(\s*(?:255\s*,\s*255\s*,\s*255|0\s*,\s*0\s*,\s*0)\s*[,)]/i
+  let n = 0
+  for (const re of [HEX, RGB]) {
+    re.lastIndex = 0
+    let m
+    while ((m = re.exec(src))) {
+      const v = m[0]
+      if (v.includes('${')) continue
+      if (v.startsWith('#')) {
+        if (!LEGAL_HEX.test(v)) continue
+        if (NEUTRAL_HEX.test(v)) continue
+      } else if (NEUTRAL_RGB.test(v)) continue
+      if (exempted(m.index)) continue
+      n += 1
+    }
+  }
+  return n
+}
+
 /** 单文件按规则计数 */
-function countInText(text, rule) {
+function countInText(text, rule, rel) {
   const clean = stripComments(text)
-  if (typeof rule.count === 'function') return rule.count(clean)
+  if (typeof rule.count === 'function') return rule.count(clean, rel, text)
   const m = clean.match(rule.re)
   return m ? m.length : 0
 }
@@ -396,7 +538,7 @@ function tally(texts) {
   }
   for (const [rel, text] of Object.entries(texts)) {
     for (const r of RULES) {
-      const n = countInText(text, r)
+      const n = countInText(text, r, rel)
       if (n > 0) {
         files[r.id][rel] = n
         totals[r.id] += n
@@ -559,6 +701,16 @@ function selfTest() {
       id: 'R5',
       want: 1,
     },
+    // R7 语义色字面量:中性叠加与插值不算,语义色算;留痕同一条只认领一处
+    { text: "const s = { backgroundColor: '#262626' }", id: 'R7', want: 1 },
+    { text: "const s = { backgroundColor: '#262626', color: '#f59e0b' }", id: 'R7', want: 2 },
+    { text: "const s = { backgroundColor: 'rgba(255,255,255,0.06)' }", id: 'R7', want: 0 },
+    { text: "const s = { backgroundColor: 'rgba(0,0,0,0.4)', borderColor: '#fff' }", id: 'R7', want: 0 },
+    { text: "const s = { boxShadow: `0 2px 7px rgba(${BLUE_RGB}, 0.24)` }", id: 'R7', want: 0 },
+    { text: "// 注释里写 #262626 是说明,不算\nconst s = { color: tk.text.primary }", id: 'R7', want: 0 },
+    { text: "/**\n * 示例:backgroundColor '#262626'\n */\nconst s = {}", id: 'R7', want: 0 },
+    { text: "// color-literal-exempt: 第三方榜单金\nconst GOLD = '#F5B301'", id: 'R7', want: 0 },
+    { text: "// color-literal-exempt: 只认一处\nconst A = '#F5B301'\nconst B = '#9cdcfe'", id: 'R7', want: 1 },
   ]
   let bad = 0
   for (const c of cases) {
