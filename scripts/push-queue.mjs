@@ -66,6 +66,14 @@ function tryNode(scriptArgs, { timeout = 120_000, env = process.env } = {}) {
   }
 }
 
+function readState() {
+  try {
+    return JSON.parse(readFileSync(STATE, 'utf8'))
+  } catch {
+    return {}
+  }
+}
+
 function writeState(patch) {
   let prev = {}
   try {
@@ -265,6 +273,54 @@ function spawnGateAsync(ref, timeoutSec) {
 
 const PID_FILE = resolve(ROOT, '.ihui-agent/state/push-queue.pid')
 
+/**
+ * 异步门单飞锁:独占创建 + 活主判定 + 超龄残件改名让位。
+ * 本机 unlink 对 git 目录不落盘(实测),所以释放/让位一律 rename 到固定名,
+ * 固定名走 REPLACE_EXISTING ⇒ 残件不会随时间堆积。
+ */
+function acquireGateLock(ref) {
+  const lockPath = resolve(ROOT, '.ihui-agent/state/push-gate.lock')
+  const release = () => {
+    try {
+      renameSync(lockPath, `${lockPath}.done`)
+    } catch {
+      /* 已被新一只接手 */
+    }
+  }
+  for (let i = 0; i < 3; i++) {
+    try {
+      mkdirSync(dirname(lockPath), { recursive: true })
+      writeFileSync(lockPath, JSON.stringify({ pid: process.pid, at: new Date().toISOString(), ref }), { flag: 'wx' })
+      return { ok: true, release }
+    } catch (e) {
+      if (e.code !== 'EEXIST') return { ok: true, release }
+      let holder = null
+      try {
+        holder = JSON.parse(readFileSync(lockPath, 'utf8'))
+      } catch {
+        holder = null
+      }
+      const ageSec = holder?.at ? (Date.now() - Date.parse(holder.at)) / 1000 : 1e9
+      let alive = false
+      try {
+        if (holder?.pid) {
+          process.kill(Number(holder.pid), 0)
+          alive = true
+        }
+      } catch {
+        alive = false
+      }
+      if (alive && ageSec < 900) return { ok: false, holder }
+      try {
+        renameSync(lockPath, `${lockPath}.stale`)
+      } catch {
+        return { ok: false, holder }
+      }
+    }
+  }
+  return { ok: false, holder: null }
+}
+
 /** 单实例:pid 文件里那个进程还活着就直接退出,避免计划任务每 2 分钟叠一个。 */
 function alreadyRunning() {
   try {
@@ -312,8 +368,22 @@ function main() {
   const gateOnlyIdx = argv.indexOf('--gate-only')
   if (gateOnlyIdx >= 0) {
     const ref = argv[gateOnlyIdx + 1] || git(['rev-parse', 'HEAD'])
-    const g = runGate(ref, gateTimeout)
-    log(`异步复核完成 ref=${ref.slice(0, 10)} ok=${g.ok} reused=${Boolean(g.reused)}`)
+    // 单飞:并发会话每几十秒推一次 ⇒ 每个提交派一只异步门,而门要跑 6~10 分钟,
+    // 门会按到达速度无界堆积(2026-12-11 09:01 实测同时 4 只:互相踩 HEAD.lock,
+    // 把提交与合并窗口挤成"永远锁着")。已有一只活门 ⇒ 本只记一行归并后直接退出:
+    // 门是推送后复核,不阻断落地;缺凭证只让下一次推送重跑门,不会漏检。
+    const lock = acquireGateLock(ref)
+    if (!lock.ok) {
+      log(`异步复核归并:已有门在跑(pid=${lock.holder?.pid ?? '?'},ref=${String(lock.holder?.ref ?? '').slice(0, 10)}),本只跳过 ref=${ref.slice(0, 10)}`)
+      process.exit(0)
+    }
+    let g = { ok: false, reused: false }
+    try {
+      g = runGate(ref, gateTimeout)
+      log(`异步复核完成 ref=${ref.slice(0, 10)} ok=${g.ok} reused=${Boolean(g.reused)}`)
+    } finally {
+      lock.release()
+    }
     process.exit(g.ok ? 0 : 1)
   }
   if (!markRunning()) {
