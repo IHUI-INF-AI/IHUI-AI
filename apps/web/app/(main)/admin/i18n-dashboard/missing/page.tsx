@@ -9,9 +9,9 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { AlertCircle, ArrowLeft, Loader2, ChevronDown, ChevronRight } from 'lucide-react'
 
-import { fetchApi } from '@/lib/api'
+import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { Card, CardContent } from '@ihui/ui-react'
 import { CHART_BLUE, CHART_AMBER, CHART_VIOLET, CHART_PINK } from '@ihui/design-tokens'
 
 interface MissingKey {
@@ -40,22 +40,6 @@ const LOCALE_COLORS: Record<string, string> = {
   'zh-TW': CHART_PINK,
 }
 
-const MOCK: MissingData = {
-  list: [
-    { key: 'common.confirm', namespace: 'common', locale: 'en' },
-    { key: 'common.cancel', namespace: 'common', locale: 'en' },
-    { key: 'menu.dashboard', namespace: 'menu', locale: 'en' },
-    { key: 'menu.profile', namespace: 'menu', locale: 'ja' },
-    { key: 'menu.settings', namespace: 'menu', locale: 'ja' },
-    { key: 'home.hero_title', namespace: 'home', locale: 'ko' },
-    { key: 'home.hero_desc', namespace: 'home', locale: 'ko' },
-    { key: 'user.edit', namespace: 'user', locale: 'zh-TW' },
-    { key: 'user.delete', namespace: 'user', locale: 'zh-TW' },
-    { key: 'articles.empty', namespace: 'articles', locale: 'ja' },
-  ],
-  total: 1440,
-}
-
 export default function I18nMissingPage() {
   const [locale, setLocale] = React.useState<string>('all')
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({})
@@ -65,14 +49,12 @@ export default function I18nMissingPage() {
     queryFn: async () => {
       const qs = new URLSearchParams({ pageSize: '200' })
       if (locale !== 'all') qs.set('locale', locale)
-      const r = await fetchApi<MissingData>(`/api/admin/i18n-dashboard/missing?${qs.toString()}`)
-      return r.success && r.data ? r.data : MOCK
+      return apiOrThrow<MissingData>(`/api/admin/i18n-dashboard/missing?${qs.toString()}`)
     },
     staleTime: 60_000,
   })
 
-  const d = data ?? MOCK
-  const items = d.list
+  const items = React.useMemo(() => data?.list ?? [], [data])
 
   const groups = React.useMemo(() => {
     const m = new Map<string, MissingKey[]>()
@@ -106,12 +88,12 @@ export default function I18nMissingPage() {
             缺失 Key 列表
           </h1>
         </div>
-        <p className="text-label text-muted-foreground">共 {d.total} 个 Key 待翻译</p>
+        <p className="text-label text-muted-foreground">共 {data?.total ?? 0} 个 Key 待翻译</p>
       </header>
 
       <div className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1">
         {LOCALES.map((l) => (
-          <TapTarget
+          <button
             key={l.value}
             type="button"
             onClick={() => setLocale(l.value)}
@@ -123,7 +105,7 @@ export default function I18nMissingPage() {
             )}
           >
             {l.label}
-          </TapTarget>
+          </button>
         ))}
       </div>
 
@@ -148,7 +130,7 @@ export default function I18nMissingPage() {
             return (
               <Card key={ns}>
                 <CardContent className="p-0">
-                  <TapTarget
+                  <button
                     type="button"
                     onClick={() => toggle(ns)}
                     className="flex w-full items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-muted/30"
@@ -162,7 +144,7 @@ export default function I18nMissingPage() {
                     <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
                       {keys.length}
                     </span>
-                  </TapTarget>
+                  </button>
                   {isOpen && (
                     <div className="space-y-2">
                       {keys.map((k) => (

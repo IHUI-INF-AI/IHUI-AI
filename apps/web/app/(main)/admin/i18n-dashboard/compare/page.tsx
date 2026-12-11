@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Loader2, GitCompare } from 'lucide-react'
 
-import { fetchApi } from '@/lib/api'
+import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 
@@ -38,14 +38,11 @@ export default function I18nComparePage() {
   const [left, setLeft] = React.useState('zh-CN')
   const [right, setRight] = React.useState('en')
 
-  const { data, isLoading } = useQuery<CompareData>({
+  const { data, isLoading, error } = useQuery<CompareData>({
     queryKey: ['i18n', 'compare', left, right],
     queryFn: async () => {
       const qs = new URLSearchParams({ left, right })
-      const r = await fetchApi<CompareData>(`/api/admin/i18n-dashboard/compare?${qs.toString()}`)
-      if (r.success && r.data) return r.data
-      // API 失败时返回空 entries,UI 显示"加载失败"空状态(不再降级到 mock 数据)
-      return { entries: [], leftLocale: left, rightLocale: right }
+      return apiOrThrow<CompareData>(`/api/admin/i18n-dashboard/compare?${qs.toString()}`)
     },
     staleTime: 60_000,
   })
@@ -110,6 +107,10 @@ export default function I18nComparePage() {
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           加载中...
         </div>
+      ) : error ? (
+        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+          {(error as Error).message}
+        </div>
       ) : (
         <Card>
           <CardHeader className="pb-3">
@@ -133,7 +134,7 @@ export default function I18nComparePage() {
                   {entries.length === 0 ? (
                     <tr>
                       <td colSpan={3} className="px-4 py-8 text-center text-muted-foreground">
-                        暂无对比数据(可能是 API 调用失败或翻译文件为空)
+                        该语言对暂无对比数据
                       </td>
                     </tr>
                   ) : (
