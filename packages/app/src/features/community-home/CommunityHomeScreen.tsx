@@ -18,11 +18,9 @@
 import { useMemo, useState } from 'react'
 import {
   Image,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   useWindowDimensions,
   View,
 } from 'react-native'
@@ -812,7 +810,7 @@ export function CommunityHomeScreen({
         ) : (
           <View style={styles.grid}>
             {recommended.map((a) => (
-              <Pressable
+              <Tappable
                 key={a.id}
                 style={[
                   styles.card,
@@ -901,7 +899,7 @@ export function CommunityHomeScreen({
                     </Text>
                   </View>
                 </View>
-              </Pressable>
+              </Tappable>
             ))}
           </View>
         )}

@@ -372,6 +372,7 @@ export function PressableCard({
 
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
+      {/* pressable-exempt: 输入/按钮本体自带 onPressIn/onPressOut 自定义按压档,再叠 0.6 是双档 */}
       <Pressable
         onPressIn={pressIn}
         onPressOut={pressOut}

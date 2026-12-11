@@ -5,7 +5,7 @@
 import { rnSpacing, rnType } from '@ihui/design-tokens'
 import { useMemo } from 'react'
 import { FileText, Plus } from 'lucide-react-native'
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import type { PlanDocument, PlanProgressStats } from '@ihui/shared/plan'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'

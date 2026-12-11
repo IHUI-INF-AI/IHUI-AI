@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View, type TextStyle, type ViewStyle } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, type RnThemeTokens, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import {

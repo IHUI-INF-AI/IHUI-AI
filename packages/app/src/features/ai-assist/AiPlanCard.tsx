@@ -8,7 +8,7 @@
  * 含写步时用内嵌确认区(不弹系统窗),与 web 端「整单汇总确认一次」同语义。
  */
 import { useMemo, useState } from 'react'
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { Sparkles } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'

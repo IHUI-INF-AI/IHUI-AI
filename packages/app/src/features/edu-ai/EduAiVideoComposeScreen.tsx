@@ -17,7 +17,7 @@ import {
   Subtitles,
   XCircle,
 } from 'lucide-react-native'
-import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { semanticIconComponent } from '../../lib/generated/semantic-icons'
 import { getTokens } from '../../theme/tokens'

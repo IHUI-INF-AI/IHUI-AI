@@ -7,7 +7,7 @@ import { rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { vipBenefitLabel } from '@ihui/shared/constants'
 
 import { useMemo } from 'react'
-import { ScrollView, Text, TouchableOpacity, View, StyleSheet } from 'react-native'
+import { ScrollView, Text, View, StyleSheet } from 'react-native'
 import { ChevronLeft } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { VipCompareScreenProps } from '../../types'

@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import {
   View,
   Text,
-  TouchableOpacity,
   ScrollView,
   StyleSheet,
   type TextStyle,

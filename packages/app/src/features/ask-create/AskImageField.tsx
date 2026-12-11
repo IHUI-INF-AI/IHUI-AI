@@ -14,7 +14,7 @@
  * 缺端口不静默降级:`pickAskImages` 走 `assertRequiredPort`,dev 直接抛 `[host-port] missing media`。
  */
 
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Image, StyleSheet, Text, View } from 'react-native'
 import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { assertRequiredPort, isPortErrorState } from '../../host/ports'

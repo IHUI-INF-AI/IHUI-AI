@@ -5,7 +5,7 @@
 /**
  * 「AI 总管」的历史对话抽屉（2026-12-10 O76 第三十二刀），从 master-screen-sheets 拆出。
  */
-import { FlatList, Text, TouchableOpacity, View } from 'react-native'
+import { FlatList, Text, View } from 'react-native'
 import { X } from 'lucide-react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { InlineAiAsk } from '../../components/InlineAiAsk'

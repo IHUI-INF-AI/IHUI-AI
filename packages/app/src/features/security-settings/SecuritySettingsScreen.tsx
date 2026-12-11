@@ -4,7 +4,7 @@
 import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import { View, Text, Switch, StyleSheet, TouchableOpacity } from 'react-native'
+import { View, Text, Switch, StyleSheet } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { SecuritySettingsScreenProps } from '../../types'

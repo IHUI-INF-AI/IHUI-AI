@@ -12,7 +12,7 @@
  * web 侧 /cloud-run 与 /cloud-agent 复用同一实现（CloudRunsView:4 自述），本屏同为一屏两路由。
  */
 import { useMemo } from 'react'
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { Cloud, RefreshCw } from 'lucide-react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'

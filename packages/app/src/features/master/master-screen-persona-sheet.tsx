@@ -13,7 +13,7 @@
  * 保存失败不弹原生提示，错误留在表单上。
  */
 import { useEffect, useState } from 'react'
-import { KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native'
 import { Check, X } from 'lucide-react-native'
 import { rnRadius, rnType } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'

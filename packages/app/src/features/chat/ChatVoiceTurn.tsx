@@ -17,7 +17,7 @@
  * - idle：波浪 / 计时 / 转写区都不出现。
  */
 import { useMemo, useState } from 'react'
-import { Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 
@@ -117,6 +117,7 @@ export function ChatVoiceTurn({
         </Text>
       ) : null}
 
+      {/* pressable-exempt: 按住说话:onPressIn 里自持 setPressed 画自己的按压态 */}
       <Pressable
         onPressIn={() => {
           setPressed(true)

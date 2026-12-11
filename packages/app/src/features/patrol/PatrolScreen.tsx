@@ -13,7 +13,7 @@
  * 同时保留 —— 不允许为了复用让任何一端丢能力。
  */
 import { useMemo, useState } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   ChevronDown,
   ChevronUp,

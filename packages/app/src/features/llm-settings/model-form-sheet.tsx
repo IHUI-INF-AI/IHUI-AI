@@ -17,7 +17,7 @@
  * 本组件接收的 `t` 是「全路径」函数,调用时写完整键名。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native'
+import { ScrollView, Switch, Text, View } from 'react-native'
 import { AppModal, Tappable } from '@ihui/ui-native'
 import { ChevronDown, Code2, Copy, Settings2, Sparkles, X } from 'lucide-react-native'
 import {
@@ -448,7 +448,7 @@ export function LlmModelFormSheet({
               </Text>
             </View>
             {PRESETS.map((p) => (
-              <Pressable
+              <Tappable
                 accessibilityRole="button"
                 key={p.key}
                 onPress={() => applyPreset(p.params)}
@@ -463,7 +463,7 @@ export function LlmModelFormSheet({
                 <Text style={{ fontSize: rnType.caption.size, color: tone.text.secondary }}>
                   {t(`llmSettings.v2.modelParams.${p.labelKey}`)}
                 </Text>
-              </Pressable>
+              </Tappable>
             ))}
           </View>
 

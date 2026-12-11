@@ -7,7 +7,7 @@
  *
  * 页头收敛后的低频入口集合：智能体 / 任务 / 待确认 / 历史，底部抽屉形态。
  */
-import { Text, TouchableOpacity, View } from 'react-native'
+import { Text, View } from 'react-native'
 import {
   Brain,
   ChevronRight,

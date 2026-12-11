@@ -197,6 +197,10 @@ function countBarePressable(text) {
     // 豁免④⑤:事件吞噬容器 / 遮罩关闭层(2026-12-11 取证,换成 Tappable 语义直接错)
     if (/stopPropagation/.test(attrs)) continue
     if (/StyleSheet\.absoluteFill/.test(attrs)) continue
+    // 豁免⑤b:遮罩关闭层的另两种写法 —— 具名样式(overlay/mask/backdrop 族)与压暗类名。
+    // 2026-12-11 收编 R3 后余量取证:24 处里 16 处是这些,点空白关闭,整屏闪一下是错观感。
+    if (/(?:overlay|backdrop|mask)/i.test(attrs)) continue
+    if (/bg-black\/\d+/.test(attrs)) continue
     // 豁免⑥:className 已自带按压反馈(nativewind active:opacity-*),再套 Tappable 是双档
     if (/active:opacity/.test(attrs)) continue
     if (selfClosing) {
@@ -530,10 +534,15 @@ function selfTest() {
     { text: '<Pressable style={s.body} onPress={(e) => e.stopPropagation()}>x</Pressable>', id: 'R6', want: 0 },
     { text: '<Pressable style={StyleSheet.absoluteFill} onPress={onClose} />', id: 'R6', want: 0 },
     { text: '<Pressable className="px-2 active:opacity-60" onPress={go}>x</Pressable>', id: 'R6', want: 0 },
+    // 遮罩关闭层的另两种写法(2026-12-11 收编 R3 后补):具名样式族 / 压暗类名
+    { text: '<Pressable style={styles.modalBackdrop} onPress={onClose} />', id: 'R6', want: 0 },
+    { text: '<Pressable style={styles.pickerMask} onPress={go} />', id: 'R6', want: 0 },
+    { text: '<Pressable className="flex-1 bg-black/50" onPress={onClose} />', id: 'R6', want: 0 },
+    { text: '<Pressable style={styles.row} onPress={go}>x</Pressable>', id: 'R6', want: 1 },
     // R6 留痕通道两例:带留痕放行 / 超 8 行不管用
-    { text: '{/* pressable-exempt: 全屏遮罩关闭层 */}\n<Pressable style={styles.overlay} onPress={onClose} />', id: 'R6', want: 0 },
+    { text: '{/* pressable-exempt: 全屏遮罩关闭层 */}\n<Pressable style={styles.body} onPress={onClose} />', id: 'R6', want: 0 },
     {
-      text: '{/* pressable-exempt: 太远 */}\n' + '\n'.repeat(9) + '<Pressable style={styles.overlay} onPress={onClose} />',
+      text: '{/* pressable-exempt: 太远 */}\n' + '\n'.repeat(9) + '<Pressable style={styles.body} onPress={onClose} />',
       id: 'R6',
       want: 1,
     },

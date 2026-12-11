@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { AlertTriangle, Hash, Tag } from 'lucide-react-native'
-import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { FONT_WEIGHTS, withAlpha, rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'

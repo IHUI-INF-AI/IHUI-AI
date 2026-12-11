@@ -7,7 +7,6 @@ import {
   Image,
   View,
   Text,
-  TouchableOpacity,
   ScrollView,
   RefreshControl,
   StyleSheet,

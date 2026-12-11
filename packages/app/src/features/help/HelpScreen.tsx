@@ -12,7 +12,7 @@ import {
 } from '@ihui/design-tokens'
 
 import { useMemo, useState } from 'react'
-import { View, Text, TouchableOpacity, FlatList, RefreshControl, ScrollView, StyleSheet } from 'react-native'
+import { View, Text, FlatList, RefreshControl, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { HelpListItem, HelpScreenProps } from '../../types'
 import { GlassPage } from '../../components/GlassPage'

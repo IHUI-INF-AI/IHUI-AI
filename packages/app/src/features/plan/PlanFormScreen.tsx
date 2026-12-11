@@ -10,7 +10,6 @@ import {
   Platform,
   ScrollView,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
 import type { PlanPriority, PlanStepStatus } from '@ihui/shared/plan'

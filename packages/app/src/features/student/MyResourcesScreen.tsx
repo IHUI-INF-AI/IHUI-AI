@@ -11,7 +11,7 @@
  */
 import { useMemo } from 'react'
 import { Download, Eye, FileText, Trash2 } from 'lucide-react-native'
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'

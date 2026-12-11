@@ -9,7 +9,6 @@ import {
   Platform,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
 import { TextField } from '../../components/TextField'

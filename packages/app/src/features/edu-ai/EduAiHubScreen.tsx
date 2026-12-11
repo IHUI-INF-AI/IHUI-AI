@@ -21,7 +21,7 @@ import {
   Users,
   Wrench,
 } from 'lucide-react-native'
-import { Linking, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { Linking, RefreshControl, ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'

@@ -13,7 +13,7 @@
  * 契约明确禁止滑动手势，删除与收藏用行内显式按钮。
  */
 import { useMemo } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   rnGeometry,
   rnRadius,

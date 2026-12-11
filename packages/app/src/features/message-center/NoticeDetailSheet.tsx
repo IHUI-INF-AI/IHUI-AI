@@ -11,7 +11,7 @@
  */
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { useMemo, useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { NoticeDetailSheetProps } from '@ihui/types'
 import { noticeTypeLabelKey } from '@ihui/shared/notifications'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'

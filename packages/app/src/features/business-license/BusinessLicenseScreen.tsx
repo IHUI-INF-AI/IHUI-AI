@@ -10,7 +10,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   type ImageLoadEventData,
   type NativeSyntheticEvent,
