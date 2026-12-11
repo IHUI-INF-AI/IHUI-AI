@@ -68,6 +68,7 @@ export {
 export { Avatar, type AvatarProps } from './avatar'
 export { Badge, badgeVariants, type BadgeProps } from './badge'
 export { Switch, type SwitchProps } from './switch'
+export { AppColorSchemeContext, AppColorSchemeProvider, useAppColorScheme } from './color-scheme'
 export { Tooltip, type TooltipProps } from './tooltip'
 export { Sheet, type SheetProps } from './sheet'
 export {
