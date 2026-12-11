@@ -12,7 +12,7 @@
  * 数据由宿主注入（memory.groups），本文件不碰网络：与智能体/任务抽屉同一条约定。
  */
 import { useState } from 'react'
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { Input, Tappable } from '@ihui/ui-native'
 import { Brain, RefreshCw, Search, X } from 'lucide-react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -55,7 +55,7 @@ export function MasterMemorySheet({
 
   return (
     <>
-      <TouchableOpacity
+      <Tappable
         style={styles.sheetBackdrop}
         onPress={onClose}
         accessibilityRole="button"

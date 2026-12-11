@@ -18,6 +18,12 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { readFileSync } from 'node:fs'
 import { Client as SshClient } from 'ssh2'
+
+/** ssh2 无类型声明时的最小流面(只取本文件用到的 data/close 两个事件)。 */
+type SshChannelLike = {
+  on(event: 'data', listener: (chunk: Buffer) => void): void
+  on(event: 'close', listener: () => void): void
+}
 import { z } from 'zod'
 import { error, success } from '../utils/response.js'
 
@@ -81,14 +87,15 @@ function sshExec(
     }
 
     client.on('ready', () => {
-      client.exec(command, (err, stream) => {
+      client.exec(command, (err: unknown, stream: unknown) => {
+        const channel = stream as SshChannelLike
         if (err) {
-          finish({ ok: false, stdout: '', error: err.message })
+          finish({ ok: false, stdout: '', error: err instanceof Error ? err.message : String(err) })
           return
         }
         const chunks: Buffer[] = []
-        stream.on('data', (chunk: Buffer) => chunks.push(chunk))
-        stream.on('close', () => {
+        channel.on('data', (chunk: Buffer) => chunks.push(chunk))
+        channel.on('close', () => {
           const raw = Buffer.concat(chunks)
           const asUtf8 = raw.toString('utf8')
           const text = asUtf8.includes('\uFFFD') ? new TextDecoder('gbk').decode(raw) : asUtf8
@@ -96,7 +103,7 @@ function sshExec(
         })
       })
     })
-    client.on('error', (e) => finish({ ok: false, stdout: '', error: e.message }))
+    client.on('error', (e: unknown) => finish({ ok: false, stdout: '', error: (e as Error).message }))
 
     try {
       client.connect({

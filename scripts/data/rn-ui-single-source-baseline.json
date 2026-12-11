@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T13:46:03.373Z",
+  "generatedAt": "2026-12-11T13:53:53.604Z",
   "fileCount": 1169,
   "rules": [
     {
@@ -98,6 +98,11 @@
       "id": "R19",
       "label": "Share.share 直取(系统分享无统一结果语义)",
       "fix": "分享一律走 @ihui/ui-native 的 shareContent({title?,message?,url?}, onFail?)(返回 'shared'|'dismissed'|'failed'、从不抛;Android 只认 message)"
+    },
+    {
+      "id": "R20",
+      "label": "TouchableOpacity 直取(按压第三种实现)",
+      "fix": "按压一律走 @ihui/ui-native 的 Tappable(Pressable 自绘,pressed 态在组件内部持有)"
     }
   ],
   "totals": {
@@ -119,7 +124,8 @@
     "R16": 0,
     "R17": 0,
     "R18": 0,
-    "R19": 0
+    "R19": 0,
+    "R20": 0
   },
   "files": {
     "R1": {},
@@ -140,6 +146,7 @@
     "R16": {},
     "R17": {},
     "R18": {},
-    "R19": {}
+    "R19": {},
+    "R20": {}
   }
 }

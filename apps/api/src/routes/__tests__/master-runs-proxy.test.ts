@@ -56,10 +56,10 @@ describe('POST /api/master/runs/:runId/:action', () => {
     expect(res.statusCode).toBe(200)
     expect(JSON.parse(res.body)).toEqual({ code: 0, message: 'ok', data: { outcome: 'paused' } })
     expect(calls).toHaveLength(1)
-    expect(calls[0].url.endsWith('/api/v1/ai/master/runs/run-1/pause')).toBe(true)
-    expect(calls[0].init.method).toBe('POST')
-    expect(calls[0].init.headers?.cookie).toBe('auth_token=abc')
-    expect(calls[0].init.headers?.Authorization).toBe('Bearer test-token')
+    expect(calls[0]!.url.endsWith('/api/v1/ai/master/runs/run-1/pause')).toBe(true)
+    expect(calls[0]!.init.method).toBe('POST')
+    expect(calls[0]!.init.headers?.cookie).toBe('auth_token=abc')
+    expect(calls[0]!.init.headers?.Authorization).toBe('Bearer test-token')
     await app.close()
   })
 
@@ -78,8 +78,8 @@ describe('POST /api/master/runs/:runId/:action', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(calls[0].url.endsWith('/api/v1/ai/master/runs/run-2/talk')).toBe(true)
-    expect(JSON.parse(calls[0].init.body ?? '{}')).toEqual({ message: '别用旧方案，改走缓存层' })
+    expect(calls[0]!.url.endsWith('/api/v1/ai/master/runs/run-2/talk')).toBe(true)
+    expect(JSON.parse(calls[0]!.init.body ?? '{}')).toEqual({ message: '别用旧方案，改走缓存层' })
     await app.close()
   })
 

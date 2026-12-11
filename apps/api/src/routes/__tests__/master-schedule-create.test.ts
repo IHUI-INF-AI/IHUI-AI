@@ -90,9 +90,9 @@ describe('POST /api/master/schedule', () => {
 
     expect(res.statusCode).toBe(200)
     expect(calls).toHaveLength(1)
-    expect(calls[0].url.endsWith('/api/v1/ai/master/schedule')).toBe(true)
-    expect(calls[0].init.method).toBe('POST')
-    const sent = JSON.parse(String(calls[0].init.body)) as Record<string, unknown>
+    expect(calls[0]!.url.endsWith('/api/v1/ai/master/schedule')).toBe(true)
+    expect(calls[0]!.init.method).toBe('POST')
+    const sent = JSON.parse(String(calls[0]!.init.body)) as Record<string, unknown>
     expect(Object.keys(sent).sort()).toEqual(['dailyAt', 'steps', 'text'])
     expect(sent.text).toBe('  每天看一眼失败复盘  ')
     await app.close()
@@ -154,9 +154,9 @@ describe('PATCH /api/master/schedule/:taskId', () => {
 
     expect(res.statusCode).toBe(200)
     expect(calls).toHaveLength(1)
-    expect(calls[0].url.endsWith('/api/v1/ai/master/schedule/task-1')).toBe(true)
-    expect(calls[0].init.method).toBe('PATCH')
-    const sent = JSON.parse(String(calls[0].init.body)) as Record<string, unknown>
+    expect(calls[0]!.url.endsWith('/api/v1/ai/master/schedule/task-1')).toBe(true)
+    expect(calls[0]!.init.method).toBe('PATCH')
+    const sent = JSON.parse(String(calls[0]!.init.body)) as Record<string, unknown>
     expect(sent).toEqual({ dispatchTo: '', everyMinutes: 30 })
     await app.close()
   })
@@ -202,8 +202,8 @@ describe('POST /api/master/schedule/:taskId/run', () => {
 
     expect(res.statusCode).toBe(200)
     expect(JSON.parse(res.body).data.ranAt).toBe('2026-12-11T05:00:00Z')
-    expect(calls[0].url.endsWith('/api/v1/ai/master/schedule/task-1/run')).toBe(true)
-    expect(calls[0].init.method).toBe('POST')
+    expect(calls[0]!.url.endsWith('/api/v1/ai/master/schedule/task-1/run')).toBe(true)
+    expect(calls[0]!.init.method).toBe('POST')
     await app.close()
   })
 })

@@ -13,7 +13,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import React from 'react'
-import { render, act } from '@testing-library/react'
+import { render } from '@testing-library/react'
 
 import FollowPage from '../page'
 
@@ -92,11 +92,6 @@ vi.mock('@ihui/rn-app/pilot', () => ({
     return React.createElement('div', { 'data-testid': 'follow-screen' })
   },
 }))
-
-function lastProps(): CapturedProps {
-  if (!mocks.captured) throw new Error('页面没有渲染 FollowScreen —— 共享屏被绕开了')
-  return mocks.captured
-}
 
 beforeEach(() => {
   mocks.captured = null

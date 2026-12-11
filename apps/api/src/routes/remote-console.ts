@@ -31,6 +31,12 @@ import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import net from 'node:net'
 import { Client as SshClient } from 'ssh2'
+
+/** ssh2 无类型声明时的最小流面(只取本文件用到的 data/close 两个事件)。 */
+type SshChannelLike = {
+  on(event: 'data', listener: (chunk: Buffer) => void): void
+  on(event: 'close', listener: () => void): void
+}
 import { z } from 'zod'
 import {
   findUserPreferences,
@@ -156,16 +162,17 @@ function probeSsh(input: z.infer<typeof probeSchema>, timeoutMs = 25000): Promis
     }
 
     client.on('ready', () => {
-      client.exec('hostname', (err, stream) => {
+      client.exec('hostname', (err: unknown, stream: unknown) => {
+        const channel = stream as SshChannelLike
         if (err) {
           finish({ ok: true, latencyMs: Date.now() - started })
           return
         }
         const chunks: Buffer[] = []
-        stream.on('data', (chunk: Buffer) => {
+        channel.on('data', (chunk: Buffer) => {
           chunks.push(chunk)
         })
-        stream.on('close', () => {
+        channel.on('close', () => {
           // exec 通道没有分配 PTY:Windows OpenSSH 在无 PTY 时按系统代码页(936/GBK)回传,
           // 交互 shell 通道才是 UTF-8。这里按单条输出判一次:UTF-8 解出替换字符就回退 GBK。
           // (不能拿到终端流里用同一招 —— 那里是分块流,chunk 边界切断多字节会误判。)
@@ -180,7 +187,7 @@ function probeSsh(input: z.infer<typeof probeSchema>, timeoutMs = 25000): Promis
         })
       })
     })
-    client.on('error', (e) => finish({ ok: false, error: e.message }))
+    client.on('error', (e: unknown) => finish({ ok: false, error: (e as Error).message }))
 
     try {
       client.connect({

@@ -47,7 +47,7 @@ export default function CompanyPage() {
           color: 'var(--color-text-primary, #1f2933)',
         }}
       >
-        <Text style={{ display: 'block', fontSize: taroType.headline.size, fontWeight: FONT_WEIGHTS.bold }}>
+        <Text style={{ display: 'block', fontSize: taroType.headline.fontSize, fontWeight: FONT_WEIGHTS.bold }}>
           我的公司
         </Text>
         <Text
@@ -55,7 +55,7 @@ export default function CompanyPage() {
             display: 'block',
             marginTop: '6px',
             marginBottom: '16px',
-            fontSize: taroType.bodySm.size,
+            fontSize: taroType.bodySm.fontSize,
             lineHeight: 1.6,
             color: 'var(--color-text-secondary, #66727d)',
           }}
@@ -72,7 +72,7 @@ export default function CompanyPage() {
             padding: '14px 16px',
             marginBottom: '16px',
             textAlign: 'center',
-            fontSize: taroType.strong.size,
+            fontSize: taroType.strong.fontSize,
             fontWeight: FONT_WEIGHTS.semibold,
           }}
         >
@@ -90,14 +90,14 @@ export default function CompanyPage() {
             }
             style={cardStyle}
           >
-            <Text style={{ display: 'block', fontSize: taroType.title.size, fontWeight: FONT_WEIGHTS.semibold }}>
+            <Text style={{ display: 'block', fontSize: taroType.title.fontSize, fontWeight: FONT_WEIGHTS.semibold }}>
               {department.name}
             </Text>
             <Text
               style={{
                 display: 'block',
                 marginTop: '4px',
-                fontSize: taroType.label.size,
+                fontSize: taroType.label.fontSize,
                 lineHeight: 1.6,
                 color: 'var(--color-text-secondary, #66727d)',
               }}
