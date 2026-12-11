@@ -43,6 +43,7 @@ export default function NotificationPanel() {
       animationType="slide"
       onRequestClose={() => setVisible(false)}
     >
+      {/* pressable-exempt: 全屏半透明遮罩关闭层(bg-black/20),点空白关面板不应有按压缩放 */}
       <Pressable
         className="flex-1 bg-black/20 justify-end"
         onPress={() => setVisible(false)}
