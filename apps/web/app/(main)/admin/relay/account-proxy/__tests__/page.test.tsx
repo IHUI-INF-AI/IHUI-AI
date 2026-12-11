@@ -11,6 +11,7 @@
  *    且协议校验不通过时不发请求。
  */
 // @vitest-environment jsdom
+import * as React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -19,7 +20,11 @@ vi.mock('next-intl', () => ({
   useLocale: () => 'zh-CN',
   useTranslations: () => (k: string) => k,
 }))
-vi.mock('@/components/common', () => ({ BackButton: () => null }))
+vi.mock('@/components/common', () => ({
+  BackButton: () => null,
+  // 分页器与断言无关,只占位(组件 2026-12 追加了列表分页)
+  ListPager: ({ summary }: { summary?: string }) => React.createElement('div', null, summary ?? ''),
+}))
 vi.mock('@/lib/api', () => ({ fetchApi: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 

@@ -33,6 +33,11 @@ vi.mock('@ihui/ui-react', async () => {
         { type: 'button', onClick: props.onClick, 'aria-label': props['aria-label'] },
         '×',
       ),
+    // 组件层追加的触控目标包装(2026-12 追加),替身按普通按钮透传
+    TapTarget: (props: React.ComponentProps<'button'>) =>
+      React.createElement('button', props),
+    Button: (props: React.ComponentProps<'button'>) =>
+      React.createElement('button', props),
   }
 })
 
