@@ -26,7 +26,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-import type { SupplierOption } from '../types'
+import type { ProcurementItem, ProcurementRow, SupplierOption } from '../types'
 import { OPT_KEY, PROC_KEY } from '../constants'
 import { todayStr } from '../helpers'
 

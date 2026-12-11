@@ -3,7 +3,6 @@
 
 'use client'
 
-import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2, RefreshCw, Scale, CheckCircle2, Ban, Pencil, Trash2 } from 'lucide-react'
