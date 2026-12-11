@@ -16,8 +16,8 @@
  * 5. 调 oauthCallback(platform, code, state) 换 JWT
  * 6. 通过回调返回 JWT 给调用方(App.tsx 更新 rnAuthStore)
  *
- * 与 sso.ts 的关系:`ihui://sso/callback` 和 `ihui://oauth/callback` 是两个不同的 deep link,
- * 互不干扰,本模块只处理 OAuth 回调,不影响 SSO 流程。
+ * 2026-12-11 产品定案后,网页授权登录(ihui://sso/callback 与 lib/sso.ts)已整体摘除,
+ * 现在 App 只剩这一条 OAuth 回跳通道。
  */
 
 import * as Linking from '@/platform/linking'
