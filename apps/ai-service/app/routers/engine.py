@@ -67,6 +67,10 @@ def _make_loop_factory() -> Any:
     """构造主循环工厂:复用 agents 路由既有的 LLM/工具装配(不重复实现一遍)。"""
 
     async def _factory(spec: dict[str, Any], host_tools: list[Any]) -> Any:
+        from ..core.default_model import (
+            default_chat_model_for_task,
+            task_routing_enabled,
+        )
         from ..core.hook_runtime import build_registered_hook_runtime
         from ..core.token_baseline import CHAIN_MAIN
         from ..services.agent_loop_v2 import AgentLoopV2, instructional_inputs_from_env
@@ -104,8 +108,15 @@ def _make_loop_factory() -> Any:
             host_names = {getattr(t, "name", "") for t in host_tools}
             tools = [t for t in tools if getattr(t, "name", "") not in host_names]
             tools.extend(host_tools)
+        # 任务感知路由(2026-12-11):线程显式模型优先；未显式且部署配置了路由表时，
+        # 按 goal 归到 fast/tool_heavy/deep_reasoning/general。未配置 = 原行为。
+        _model = spec.get("model")
+        if not _model and task_routing_enabled():
+            _model = default_chat_model_for_task(
+                spec.get("session_id"), spec.get("goal")
+            )
         return AgentLoopV2(
-            _make_loop_v2_llm(spec.get("model")),
+            _make_loop_v2_llm(_model),
             tools=tools,
             max_iterations=int(spec.get("max_iterations") or 8),
             enable_checkpoint=True,

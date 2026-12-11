@@ -13,6 +13,7 @@ from app.core.default_model import (
     classify_task_kind,
     default_chat_model_for,
     default_chat_model_for_task,
+    task_routing_enabled,
 )
 
 
@@ -53,8 +54,20 @@ def test_explicit_model_wins(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_bad_route_json_falls_back(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AGENT_MODEL_ROUTES", "{not json")
+    assert task_routing_enabled() is False
     _reset_pool_assignments_for_test()
     expected = default_chat_model_for("bad-route-key")
     _reset_pool_assignments_for_test()
     assert default_chat_model_for_task("bad-route-key", "查文件") == expected
+
+
+def test_task_routing_enabled_only_with_valid_routes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("AGENT_MODEL_ROUTES", raising=False)
+    assert task_routing_enabled() is False
+    monkeypatch.setenv("AGENT_MODEL_ROUTES", '{"tool_heavy":["m/x"]}')
+    assert task_routing_enabled() is True
+    monkeypatch.setenv("AGENT_MODEL_ROUTES", "[]")
+    assert task_routing_enabled() is False
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -55,6 +55,13 @@ def _args_key(args: Any) -> str:
         return repr(args)
 
 
+def _safe_non_negative_int(value: Any, default: int = 0) -> int:
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return default
+
+
 @dataclass
 class PlanStepState:
     index: int
@@ -84,6 +91,7 @@ class PlanIssue:
     step_id: str
     tool: str
     detail: str
+    attempts: int = 0
 
 
 @dataclass
@@ -230,15 +238,33 @@ class PlanLedger:
                 continue
             if step.status == _SKIPPED:
                 issues.append(
-                    PlanIssue("skipped", step.step_id, step.tool, step.error or "依赖失败被跳过")
+                    PlanIssue(
+                        "skipped",
+                        step.step_id,
+                        step.tool,
+                        step.error or "依赖失败被跳过",
+                        step.attempts,
+                    )
                 )
             elif step.status == _FAILED:
                 issues.append(
-                    PlanIssue("failed", step.step_id, step.tool, step.error or "执行失败")
+                    PlanIssue(
+                        "failed",
+                        step.step_id,
+                        step.tool,
+                        step.error or "执行失败",
+                        step.attempts,
+                    )
                 )
             else:
                 issues.append(
-                    PlanIssue("pending", step.step_id, step.tool, "尚未执行或未拿到成功回执")
+                    PlanIssue(
+                        "pending",
+                        step.step_id,
+                        step.tool,
+                        "尚未执行或未拿到成功回执",
+                        step.attempts,
+                    )
                 )
         return issues
 
@@ -253,6 +279,77 @@ class PlanLedger:
             "status_counts": counts,
             "steps": [step.to_dict() for step in self.steps],
         }
+
+    def to_dict(self) -> dict[str, Any]:
+        """可落 checkpoint 的完整快照（含参数指纹与失败原因）。
+
+        ``summary`` 是给人看的读数，不带 args_key；本方法用于断点续跑，
+        必须把“为什么失败、重试过几次”一起带走，否则续跑只能看到 pending。
+        """
+        return {
+            "goal": self.goal,
+            "generation": self.generation,
+            "registered_at": self.registered_at,
+            "steps": [
+                {
+                    "index": step.index,
+                    "id": step.step_id,
+                    "tool": step.tool,
+                    "args_key": step.args_key,
+                    "depends_on": list(step.depends_on),
+                    "status": step.status,
+                    "attempts": step.attempts,
+                    "error": step.error,
+                }
+                for step in self.steps
+            ],
+        }
+
+    @classmethod
+    def from_dict(cls, data: Any) -> "PlanLedger":
+        """从 checkpoint 快照恢复；坏数据一律返回空账，不半信半疑。"""
+        if not isinstance(data, dict):
+            return cls()
+        raw_steps = data.get("steps")
+        if not isinstance(raw_steps, list):
+            return cls()
+        steps: list[PlanStepState] = []
+        for index, item in enumerate(raw_steps):
+            if not isinstance(item, dict):
+                continue
+            step_id = str(item.get("id") or "").strip()
+            tool = str(item.get("tool") or "").strip()
+            if not step_id or not tool:
+                continue
+            status = str(item.get("status") or _PENDING)
+            if status not in {_PENDING, _RUNNING, _SUCCEEDED, _FAILED, _SKIPPED}:
+                status = _PENDING
+            deps_raw = item.get("depends_on")
+            deps = (
+                tuple(str(dep).strip() for dep in deps_raw if str(dep).strip())
+                if isinstance(deps_raw, list)
+                else ()
+            )
+            steps.append(
+                PlanStepState(
+                    index=index,
+                    step_id=step_id,
+                    tool=tool,
+                    args_key=str(item.get("args_key") or ""),
+                    depends_on=deps,
+                    status=status,
+                    attempts=_safe_non_negative_int(item.get("attempts")),
+                    error=str(item.get("error") or "")[:500],
+                )
+            )
+        return cls(
+            goal=str(data.get("goal") or ""),
+            generation=_safe_non_negative_int(data.get("generation")),
+            steps=steps,
+            registered_at=_safe_non_negative_int(
+                data.get("registered_at"), len(steps)
+            ),
+        )
 
 
 def plan_batches(steps: Iterable[Any]) -> tuple[list[list[str]], list[str]]:
@@ -321,7 +418,12 @@ def plan_batches(steps: Iterable[Any]) -> tuple[list[list[str]], list[str]]:
     return batches, errors
 
 
-def build_plan_nudge(issues: list[PlanIssue], *, max_items: int = 5) -> str:
+def build_plan_nudge(
+    issues: list[PlanIssue],
+    *,
+    max_items: int = 5,
+    retry_limit: int = 2,
+) -> str:
     """把未收口项写成一条可执行的补步提示（不替模型编业务答案）。"""
     if not issues:
         return ""
@@ -331,7 +433,14 @@ def build_plan_nudge(issues: list[PlanIssue], *, max_items: int = 5) -> str:
     ]
     for issue in issues[:max_items]:
         detail = f"：{issue.detail}" if issue.detail else ""
-        lines.append(f"- {issue.step_id} · {issue.tool}（{issue.kind}）{detail}")
+        retry_note = (
+            f"；已重试 {issue.attempts} 次，禁止原样重试"
+            if issue.attempts >= retry_limit
+            else ""
+        )
+        lines.append(
+            f"- {issue.step_id} · {issue.tool}（{issue.kind}）{detail}{retry_note}"
+        )
     if len(issues) > max_items:
         lines.append(f"- 其余 {len(issues) - max_items} 步同类")
     lines.append(
@@ -339,4 +448,36 @@ def build_plan_nudge(issues: list[PlanIssue], *, max_items: int = 5) -> str:
         "若确实无法完成，明确说明缺什么，不要把未执行写成已完成。"
     )
     return "\n".join(lines)
+
+
+_CONTINUATION_MARKERS = (
+    "继续",
+    "接着",
+    "然后",
+    "下一步",
+    "还没",
+    "刚才",
+    "补上",
+    "收尾",
+    "完成它",
+)
+
+
+def _bigrams(text: str) -> set[str]:
+    clean = "".join(ch for ch in text if ch.isalnum())
+    return {clean[i : i + 2] for i in range(max(0, len(clean) - 1))}
+
+
+def should_restore_plan(goal: str, task_text: str | None) -> bool:
+    """新用户轮是否该继承上一轮未收口的计划。
+
+    只在“明确说继续/补上”或新旧目标有至少两个二字片段重合时继承；
+    新开一个无关任务时不拿旧计划压人，避免把旧失败当成当前缺口。
+    """
+    value = (task_text or "").strip()
+    if not goal.strip() or not value:
+        return False
+    if any(marker in value for marker in _CONTINUATION_MARKERS):
+        return True
+    return len(_bigrams(goal) & _bigrams(value)) >= 2
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

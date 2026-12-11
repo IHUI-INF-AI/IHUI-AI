@@ -1852,6 +1852,24 @@ async def _new_v2_loop(
         factory_sink=_tool_factory_sink,
     )
 
+    # 跨用户轮计划继承：同会话上一轮若留下未收口计划，且本轮目标明确是
+    # “继续/补上”或与旧目标有实质重合，就把台账带进新循环；新开无关任务
+    # 不继承，避免旧失败压住新问题。取不到 checkpoint 一律按无计划降级。
+    _restored_plan: dict[str, Any] | None = None
+    if session_id:
+        try:
+            from ..services.agent_checkpoint import get_agent_checkpoint_manager
+            from ..services.task_reasoning import PlanLedger, should_restore_plan
+
+            _cp = await get_agent_checkpoint_manager().load_latest_by_session(session_id)
+            if _cp is not None and isinstance(_cp.metadata, dict):
+                _raw_plan = _cp.metadata.get("plan_ledger")
+                _ledger = PlanLedger.from_dict(_raw_plan)
+                if _ledger.audit() and should_restore_plan(_ledger.goal, task_text):
+                    _restored_plan = _raw_plan
+        except Exception as _plan_exc:  # noqa: BLE001 - 继承失败降级，不阻塞本轮
+            logger.warning("跨轮计划继承失败(session=%s): %s", session_id, _plan_exc)
+
     return AgentLoopV2(
         _make_loop_v2_llm(
             model
@@ -1897,6 +1915,10 @@ async def _new_v2_loop(
         # 注入判定/开关仍在 agent_loop_v2._inject_instructional_fragments 一处,
         # 本行只把**构造入参**交进去,不新增第二份注入路径。
         instructional_inputs=instructional_inputs_from_env(),
+        # 跨轮计划继承(2026-12-11):只吃装配层判过“同会话且目标相关”的快照。
+        restored_plan=_restored_plan,
+        # 注意:幂等键**不跨用户轮继承**。只有 resume_from_checkpoint 从
+        # checkpoint.metadata 恢复;普通新用户轮说“再建一张”是真实意图。
     )
 
 

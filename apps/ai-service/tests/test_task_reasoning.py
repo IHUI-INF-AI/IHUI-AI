@@ -10,6 +10,7 @@ from app.services.task_reasoning import (
     PlanLedger,
     build_plan_nudge,
     plan_batches,
+    should_restore_plan,
 )
 
 
@@ -116,4 +117,64 @@ def test_nudge_lists_gaps_and_exit() -> None:
     assert "list · list_files" in text
     assert "权限不足" in text
     assert "不要把未执行写成已完成" in text
+
+
+def test_ledger_roundtrip_preserves_failure_state() -> None:
+    ledger = PlanLedger(goal="读文件并总结", generation=3)
+    ledger.register(_steps(), generation=3)
+    ledger.mark_result_items(
+        [
+            {"id": "list", "tool": "list_files", "ok": False, "error": "权限不足"},
+            {"id": "read", "tool": "read_file", "ok": True},
+        ]
+    )
+    restored = PlanLedger.from_dict(ledger.to_dict())
+    assert restored.goal == "读文件并总结"
+    assert restored.generation == 3
+    assert len(restored.steps) == 3
+    assert restored.steps[0].status == "failed"
+    assert restored.steps[0].attempts == 1
+    assert restored.steps[0].error == "权限不足"
+    assert restored.steps[1].status == "succeeded"
+    assert restored.steps[2].depends_on == ("read",)
+    assert [issue.step_id for issue in restored.audit()] == ["list", "sum"]
+
+
+def test_ledger_from_bad_snapshot_returns_empty() -> None:
+    assert PlanLedger.from_dict(None).steps == []
+    assert PlanLedger.from_dict({"steps": "not-a-list"}).steps == []
+    assert PlanLedger.from_dict({"steps": [{"id": "", "tool": ""}]}).steps == []
+    bad = PlanLedger.from_dict(
+        {
+            "generation": "bad",
+            "steps": [
+                {
+                    "id": "a",
+                    "tool": "t",
+                    "attempts": "bad",
+                    "depends_on": "not-a-list",
+                }
+            ],
+        }
+    )
+    assert bad.generation == 0
+    assert bad.steps[0].attempts == 0
+    assert bad.steps[0].depends_on == ()
+
+
+def test_nudge_marks_repeated_failure() -> None:
+    ledger = PlanLedger()
+    ledger.register([{"id": "write", "tool": "write_file", "arguments": {"path": "a"}}])
+    ledger.mark_result_items([{"id": "write", "tool": "write_file", "ok": False, "error": "locked"}])
+    ledger.mark_result_items([{"id": "write", "tool": "write_file", "ok": False, "error": "locked"}])
+    text = build_plan_nudge(ledger.audit())
+    assert "已重试 2 次，禁止原样重试" in text
+
+
+def test_should_restore_plan_only_for_related_goal() -> None:
+    assert should_restore_plan("把合同导出成 PDF 并发给客户", "继续") is True
+    assert should_restore_plan("把合同导出成 PDF 并发给客户", "接着把刚才的合同发出去") is True
+    assert should_restore_plan("把合同导出成 PDF 并发给客户", "查一下明天天气") is False
+    assert should_restore_plan("", "继续") is False
+    assert should_restore_plan("把合同导出成 PDF", "") is False
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

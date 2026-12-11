@@ -274,6 +274,11 @@ def _task_routes() -> dict[str, list[str]]:
     return routes
 
 
+def task_routing_enabled() -> bool:
+    """部署是否显式配置了可用的任务路由表（供旁路入口决定要不要改默认）。"""
+    return bool(_task_routes())
+
+
 def default_chat_model_for_task(
     key: str | None,
     task_text: str | None,
