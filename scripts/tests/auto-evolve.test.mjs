@@ -310,7 +310,9 @@ test('⑩f 接线锁:skip-observe-stop 的 continue 必须早于 dispatchSession
   const loop = src.slice(src.indexOf('for (const ticket of rows)'))
   const skipIdx = loop.indexOf("valveRoute.route === 'skip-observe-stop'")
   const continueIdx = loop.indexOf('continue', skipIdx)
-  const dispatchIdx = loop.indexOf('dispatchSession(gates, ticket, dryRun)')
+  // 2026-12-11 修:调用点早已带 modelOverride/sessionToken 两个实参(§0.9 换腿接线),
+  // 旧断言钉的是三参字面量 ⇒ 恒红。改成钉"前缀 + 后续实参存在",语义不变。
+  const dispatchIdx = loop.indexOf('dispatchSession(gates, ticket, dryRun,')
   assert.ok(skipIdx > 0, '派发循环里必须有 skip-observe-stop 分支')
   assert.ok(
     continueIdx > skipIdx && dispatchIdx > continueIdx,
@@ -1148,14 +1150,16 @@ test('Ⓗ 池可赢性:四档互斥 + 没核完如实报"未核" + 只挂在停�
     未核: 0,
   })
   const src = readFileSync(new URL('../../scripts/auto-evolve.mjs', import.meta.url), 'utf8')
+  // 2026-12-11 修:停派条件后来多了"预算无上限"这一档,旧正则把整句钉死 ⇒ 恒红。
+  // 语义不变:读数仍只挂停派出口、仍按同一张白名单收窄、两档仍都算到。
   assert.match(
     src,
-    /willNotDispatch[\s\S]{0,220}poolWinnabilityNote\(rows\.filter\([\s\S]{0,120}matchWhitelist/,
+    /willNotDispatch[\s\S]{0,900}poolWinnabilityNote\(rows\.filter\([\s\S]{0,160}matchWhitelist/,
     '读数只挂在"本轮不派"的出口,且**按派发侧同一张白名单**收窄 —— 把不会派的行算进来会读出没决策价值的数',
   )
   assert.match(
     src,
-    /rows\.length === 0 \|\| dispatched >= gates\.dailyDispatchBudget/,
+    /rows\.length === 0 \|\|[\s\S]{0,80}dispatched >= gates\.dailyDispatchBudget/,
     '不派的两档都要算到',
   )
 })
@@ -1265,7 +1269,10 @@ test('Ⓚc 接线锁:真闸门真用了 {sessionModel},两处填充真传值(§0
   // 两个真填充点(派发 / --probe)都得把值交出去
   // 2026-12-06 修纸锁:真派发那一处已改成 `sessionModel: modelOverride || gates.sessionModel`
   // (备用模型那一档),按字面量只数得到 1 处。改成认"值里含 gates.sessionModel"的填充点。
-  const WIRE_RE = /sessionModel:\s*[^,\n]*gates\.sessionModel/g
+  // 2026-12-11 再修:--probe 那处已升级为 `preferredSessionModel(gates, …)`(换腿健忘窗),
+  // 不再裸取 gates.sessionModel ⇒ 旧正则只剩 1 处、恒红。两型都认。
+  const WIRE_RE =
+    /sessionModel:\s*(?:[^,\n]*gates\.sessionModel|preferredSessionModel\(\s*gates)/g
   const wired = (src.match(WIRE_RE) ?? []).length
   assert.ok(wired >= 2, `填充点只 ${wired} 处:--probe 或真派发有一处没接`)
   const mutant = 'fillTemplate(resolved, { promptFile, ticketLine, ticketKey })'
