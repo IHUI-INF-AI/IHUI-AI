@@ -49,22 +49,8 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  Animated,
-  Easing,
-  Image,
-  KeyboardAvoidingView,
-  Modal,
-  PanResponder,
-  Platform,
-  type PanResponderInstance,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native'
+import { Animated, Easing, Image, KeyboardAvoidingView, PanResponder, Platform, type PanResponderInstance, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { AppModal } from './common/AppModal'
 import { appAlert } from './BottomPops'
 import { drawerActionKey, drawerActionSpec } from '@ihui/shared'
 import { useOrgServerStore, folderNameById } from '@ihui/shared/chat/conversation-org-server'
@@ -1162,13 +1148,7 @@ export function Drawer(props: DrawerProps) {
     : []
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="none"
-      onRequestClose={onClose}
-      statusBarTranslucent
-    >
+    <AppModal visible={visible} variant="none" onRequestClose={onClose}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -1939,7 +1919,7 @@ export function Drawer(props: DrawerProps) {
           </View>
         ) : null}
       </KeyboardAvoidingView>
-    </Modal>
+    </AppModal>
   )
 }
 

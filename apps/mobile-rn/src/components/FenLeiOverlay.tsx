@@ -14,7 +14,8 @@
  * - 类型零 any;颜色走 theme/active-tokens 的主题 token。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Modal, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
+import { AppModal } from './common/AppModal'
 import { Tappable } from '@ihui/ui-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { AgentCategoryItem } from '@ihui/api-client'
@@ -82,13 +83,7 @@ export function FenLeiOverlay({
   }
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-      statusBarTranslucent
-    >
+    <AppModal visible={visible} variant="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         {/* 遮罩(对齐 uniapp .mask rgba(0,0,0,0.5),点击关闭) */}
         <Tappable
@@ -132,7 +127,7 @@ export function FenLeiOverlay({
           </Tappable>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 

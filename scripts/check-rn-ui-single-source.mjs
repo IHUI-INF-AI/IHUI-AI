@@ -569,12 +569,21 @@ function main() {
     }
     // 基线合理性守卫:导出/取字节一旦失败会得到"0 计数"的空基线,而空基线等于把
     // 全仓存量当新增。取不到输入宁可 exit 2(未判定),绝不写空基线冒绿。
+    //
+    // 但全档归零也是合法终态(2026-12-11 R1-R6 真清零)。区分口径:上一份基线的
+    // fileCount 与本轮完全一致 ⇒ 同一批文件、同一读取口径,0 是真清零;扫描面变了
+    // (文件数不同)或压根没有上一份基线 ⇒ 仍按"读不到输入"拒绝。
     const fileCount = baseline.fileCount ?? 0
-    const suspicious = fileCount < 100 || RULES.every((r) => (baseline.totals[r.id] ?? 0) === 0)
+    let prevFileCount = -1
+    try {
+      prevFileCount = JSON.parse(readFileSync(join(root, BASELINE_PATH), 'utf8')).fileCount ?? -1
+    } catch {}
+    const allZero = RULES.every((r) => (baseline.totals[r.id] ?? 0) === 0)
+    const suspicious = fileCount < 100 || (allZero && fileCount !== prevFileCount)
     if (suspicious) {
       console.error(
         `❌ 未判定:HEAD 面只扫到 ${fileCount} 个文件、各档合计 ${JSON.stringify(baseline.totals)} —— ` +
-          '这不像真实仓库(正常应有数百文件),拒绝写入空基线。',
+          `这不像真实仓库(正常应有数百文件)、或扫描面与上一份基线(${prevFileCount} 个文件)不一致,拒绝写入空基线。`,
       )
       return 2
     }

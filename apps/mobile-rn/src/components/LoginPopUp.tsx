@@ -72,7 +72,8 @@ import {
   LOGIN_POPUP_TITLE_MARGIN_BOTTOM_PX,
 } from '@ihui/shared/ui/login-popup-spec'
 import { BadgeCheck, Check, Phone, User } from 'lucide-react-native'
-import { Image, Modal, StyleSheet, Text, View, type ViewStyle } from 'react-native'
+import { Image, StyleSheet, Text, View, type ViewStyle } from 'react-native'
+import { AppModal } from './common/AppModal'
 import { useState } from 'react'
 import { CarrierOneClickError, carrierLogin, getRecentPhone } from '../lib/carrier-one-click'
 import { PasswordField, TextField } from '@ihui/rn-app'
@@ -252,13 +253,7 @@ export function LoginPopUp({
   )
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-      statusBarTranslucent
-    >
+    <AppModal visible={visible} variant="slide" onRequestClose={onClose}>
       <View style={styles.root}>
         <Tappable style={styles.overlay} onPress={onClose} accessibilityLabel={t('lp.closeA11y')} />
         <View style={styles.card}>
@@ -399,7 +394,7 @@ export function LoginPopUp({
           )}
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 

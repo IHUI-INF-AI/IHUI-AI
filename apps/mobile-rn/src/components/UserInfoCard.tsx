@@ -24,7 +24,8 @@ import { useI18n, getCurrentLocale, t as tStatic } from '../i18n'
  */
 import { useState } from 'react'
 import { tokens } from '../theme/active-tokens'
-import { Image, Modal, StyleSheet, Text, Pressable, View } from 'react-native'
+import { Image, StyleSheet, Text, Pressable, View } from 'react-native'
+import { AppModal } from './common/AppModal'
 import { Tappable } from '@ihui/ui-native'
 import { appAlert } from './BottomPops'
 import { formatTokenValue } from '@ihui/shared/utils'
@@ -350,12 +351,7 @@ function UserInfoCardNew({
       ) : null}
 
       {/* 等级弹窗(对齐 Uniapp levelPopup,点击角色徽章触发) */}
-      <Modal
-        visible={levelModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setLevelModalVisible(false)}
-      >
+      <AppModal visible={levelModalVisible} variant="fade" statusBarTranslucent={false} onRequestClose={() => setLevelModalVisible(false)}>
         {/* pressable-exempt: 等级弹窗全屏遮罩关闭层,点空白关弹窗不应有按压缩放 */}
         <Pressable
           style={newStyles.modalOverlay}
@@ -389,7 +385,7 @@ function UserInfoCardNew({
             </Tappable>
           </View>
         </Pressable>
-      </Modal>
+      </AppModal>
     </View>
   )
 }

@@ -48,20 +48,8 @@ import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 import { useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react-native'
-import {
-  Animated,
-  Easing,
-  Modal,
-  PanResponder,
-  type PanResponderInstance,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-  type ViewStyle,
-  useWindowDimensions,
-} from 'react-native'
+import { Animated, Easing, PanResponder, type PanResponderInstance, ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle, useWindowDimensions } from 'react-native'
+import { AppModal } from './common/AppModal'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
@@ -287,13 +275,7 @@ export function HandPlatePops({
   const hasTitle = effectiveTitle !== undefined && effectiveTitle.length > 0
 
   return (
-    <Modal
-      visible={rendered}
-      transparent
-      animationType="none"
-      onRequestClose={handleClose}
-      statusBarTranslucent
-    >
+    <AppModal visible={rendered} variant="none" onRequestClose={handleClose}>
       <View style={styles.root}>
         {/* 半透明遮罩(点击关闭) */}
         <Animated.View pointerEvents="auto" style={[styles.mask, { opacity: maskOpacity }]}>
@@ -441,7 +423,7 @@ export function HandPlatePops({
           </ScrollView>
         </Animated.View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 

@@ -19,7 +19,8 @@ import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../lib/use-dialog-height'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Image, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AppModal } from '../components/common/AppModal'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CreditCard, Sparkles, Tag, X } from 'lucide-react-native'
@@ -188,12 +189,7 @@ export default function AgentCategoriesScreen() {
         )}
       </ScrollView>
 
-      <Modal
-        visible={panel !== null}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setPanel(null)}
-      >
+      <AppModal visible={panel !== null} variant="slide" statusBarTranslucent={false} onRequestClose={() => setPanel(null)}>
         <View style={styles.overlay}>
           <Tappable style={styles.mask} onPress={() => setPanel(null)} />
           <View style={[styles.sheet, dialogHeightStyle]}>
@@ -284,7 +280,7 @@ export default function AgentCategoriesScreen() {
             ) : null}
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </View>
   )
 }

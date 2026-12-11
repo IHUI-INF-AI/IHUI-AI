@@ -19,7 +19,8 @@
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { FlatList, Modal, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AppModal } from '../components/common/AppModal'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { LayoutTemplate, Sparkles, X } from 'lucide-react-native'
@@ -284,12 +285,7 @@ export default function ChatTemplatesScreen() {
         }
       />
 
-      <Modal
-        visible={preview !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={closePreview}
-      >
+      <AppModal visible={preview !== null} variant="fade" statusBarTranslucent={false} onRequestClose={closePreview}>
         <Tappable style={styles.overlay} onPress={closePreview}>
           <Tappable style={[styles.sheet, dialogHeightStyle]} onPress={() => undefined}>
             <View style={styles.sheetHead}>
@@ -330,7 +326,7 @@ export default function ChatTemplatesScreen() {
             </Tappable>
           </Tappable>
         </Tappable>
-      </Modal>
+      </AppModal>
     </View>
   )
 }

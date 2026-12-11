@@ -20,16 +20,8 @@ import Empty from './common/Empty'
  * 平台特有:依赖 RN Modal/ScrollView/Pressable,不适合共享。
  */
 import { useState } from 'react'
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { AppModal } from './common/AppModal'
 import { tokens } from '../theme/active-tokens'
 import type { VipLevelItem2 } from '@ihui/rn-app'
 import { useI18n, t as tStatic } from '../i18n'
@@ -80,13 +72,7 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
   }
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={handleClose}
-      statusBarTranslucent
-    >
+    <AppModal visible={visible} variant="slide" onRequestClose={handleClose}>
       <View style={styles.backdrop}>
         <Pressable
           style={StyleSheet.absoluteFill}
@@ -203,7 +189,7 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
           </Tappable>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 

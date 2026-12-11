@@ -17,18 +17,8 @@
 import { t as tStatic } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { scaleText } from '@ihui/rn-app'
-import {
-  Image,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type ImageStyle,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
+import { AppModal } from './common/AppModal'
 import { tokens } from '../theme/active-tokens'
 
 import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
@@ -267,13 +257,7 @@ export function IntroducePopup({
   }
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={requestClose}
-      statusBarTranslucent
-    >
+    <AppModal visible={visible} variant="slide" onRequestClose={requestClose}>
       <View style={styles.backdrop}>
         <Pressable
           style={StyleSheet.absoluteFill}
@@ -354,7 +338,7 @@ export function IntroducePopup({
           {renderButtons()}
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 

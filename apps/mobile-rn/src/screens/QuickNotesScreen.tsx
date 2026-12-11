@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useMemo, useState } from 'react'
-import { Modal } from 'react-native'
+import { AppModal } from '../components/common/AppModal'
 import { filterQuickNotes, type QuickNote } from '@ihui/shared/stores'
 import { QuickNotesScreen as SharedQuickNotesScreen, type QuickNoteDraft } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
@@ -69,7 +69,7 @@ export function QuickNotesOverlay({ visible, onClose, onInsert }: QuickNotesOver
   if (!visible) return null
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <AppModal visible={visible} variant="full" onRequestClose={onClose}>
       <SharedQuickNotesScreen
         t={t}
         colorScheme={resolvedTheme}
@@ -104,7 +104,7 @@ export function QuickNotesOverlay({ visible, onClose, onInsert }: QuickNotesOver
         }}
         onBack={onClose}
       />
-    </Modal>
+    </AppModal>
   )
 }
 

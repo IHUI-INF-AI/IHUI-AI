@@ -22,23 +22,8 @@
  */
 import { tokens } from '../theme/active-tokens'
 import { useEffect, useRef, useState } from 'react'
-import {
-  Animated,
-  Easing,
-  KeyboardAvoidingView,
-  Modal,
-  PanResponder,
-  Platform,
-  type PanResponderInstance,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { Animated, Easing, KeyboardAvoidingView, PanResponder, Platform, type PanResponderInstance, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type TextStyle, type ViewStyle } from 'react-native'
+import { AppModal } from './common/AppModal'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X } from 'lucide-react-native'
 import { useI18n } from '../i18n'
@@ -193,13 +178,7 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
     height !== undefined ? { height } : undefined
 
   return (
-    <Modal
-      visible={rendered}
-      transparent
-      animationType="none"
-      onRequestClose={handleClose}
-      statusBarTranslucent
-    >
+    <AppModal visible={rendered} variant="none" onRequestClose={handleClose}>
       {/* 键盘避让住在这一层:本件的 root 即 Modal 内唯一满屏容器,换成 KeyboardAvoidingView
           是改动面最小的加法(RN Modal 是独立原生窗,挂在 Modal 外的避让对它不生效)。
           此前弹层里任何 autoFocus 输入框都被键盘整个盖住 —— 而本件是全端底部弹层的唯一承载件。
@@ -264,7 +243,7 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
           </ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>
-    </Modal>
+    </AppModal>
   )
 }
 

@@ -5,15 +5,8 @@
 // P
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AppModal } from '../common/AppModal'
 import { appAlert } from '../BottomPops'
 import { ShieldAlert, ShieldCheck } from 'lucide-react-native'
 import type {
@@ -328,11 +321,11 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
         </Tappable>
       ) : null}
 
-      <Modal
+      {/* 关闭只收起面板:不发任何 decision,条目留在待决队列(见文件头第 3 条)。 */}
+      <AppModal
         visible={panelOpen && current !== null}
-        transparent
-        animationType="fade"
-        // 关闭只收起面板:不发任何 decision,条目留在待决队列(见文件头第 3 条)。
+        variant="fade"
+        statusBarTranslucent={false}
         onRequestClose={() => setPanelOpen(false)}
       >
         <KeyboardAvoidingView
@@ -503,7 +496,7 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
             )}
           </ScrollView>
         </KeyboardAvoidingView>
-      </Modal>
+      </AppModal>
 
       {/* 已处理记录常驻在面板**外**:面板会随"无待决项"自动收起,把记录留在面板里就等于
           拒绝之后屏幕上什么都不剩 —— 用户照样不知道"发生过一次决定"(本票立因)。

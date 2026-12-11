@@ -17,7 +17,8 @@ import { GlassSheen } from './GlassSheen'
  * - 浅色优雅风,系统字体,配色走 主题 token 入口(brand/success/warning/danger)
  */
 import { tokens } from '../theme/active-tokens'
-import { Modal, StyleSheet, Text, View, type ViewStyle } from 'react-native'
+import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
+import { AppModal } from './common/AppModal'
 import { useI18n } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
 
@@ -60,13 +61,7 @@ export function PurchaseNoticePopUp({
   const hasBullets = bullets !== undefined && bullets.length > 0
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-      statusBarTranslucent
-    >
+    <AppModal visible={visible} variant="fade" onRequestClose={onClose}>
       <View style={styles.root}>
         <Tappable
           style={styles.overlay}
@@ -117,7 +112,7 @@ export function PurchaseNoticePopUp({
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 

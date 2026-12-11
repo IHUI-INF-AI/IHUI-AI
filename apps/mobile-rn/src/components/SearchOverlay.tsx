@@ -28,15 +28,8 @@
  * 全屏 SearchScreen 路由保留(直链仍可达),本组件只是三处入口统一的弹窗形态。
  */
 import { memo, useCallback, useMemo, useRef, useState } from 'react'
-import {
-  Modal,
- 
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native'
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { AppModal } from './common/AppModal'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -253,13 +246,7 @@ export const SearchOverlay = memo(function SearchOverlay({
   const showPopular = POPULAR_SEARCHES.length > 0
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={handleClose}
-    >
+    <AppModal visible={visible} variant="fade" onRequestClose={handleClose}>
       {/* 遮罩:全屏可点关闭(对齐 web `fixed inset-0 bg-black/40`);style 数组形态,
           按压反馈走 children 渲染函数(守门 131:函数形态 style 会被 cssInterop 吃掉) */}
       <Tappable
@@ -396,7 +383,7 @@ export const SearchOverlay = memo(function SearchOverlay({
           </ScrollView>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 })
 

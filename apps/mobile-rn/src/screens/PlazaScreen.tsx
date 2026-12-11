@@ -17,16 +17,8 @@
  * - FloatBox 悬浮提示
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  Modal,
-  View,
-  Pressable,
-  Text,
-  StyleSheet,
-  type ImageStyle,
-  type ViewStyle,
-  type TextStyle,
-} from 'react-native'
+import { View, Pressable, Text, StyleSheet, type ImageStyle, type ViewStyle, type TextStyle } from 'react-native'
+import { AppModal } from '../components/common/AppModal'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import { useNavigation } from '@react-navigation/native'
@@ -596,12 +588,7 @@ export function PlazaScreen() {
         onNavigateExtra={handleNavigateExtra}
       />
       {/* 开发者须知弹窗(对齐原项目 plaza/index.vue L110-150,5 条规则文案逐字) */}
-      <Modal
-        visible={noticeVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setNoticeVisible(false)}
-      >
+      <AppModal visible={noticeVisible} variant="fade" statusBarTranslucent={false} onRequestClose={() => setNoticeVisible(false)}>
         <Tappable
           style={styles.categoryMask}
           onPress={() => setNoticeVisible(false)}
@@ -641,7 +628,7 @@ export function PlazaScreen() {
             </Tappable>
           </Pressable>
         </Tappable>
-      </Modal>
+      </AppModal>
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
       <TabBar
         activeTab="home"

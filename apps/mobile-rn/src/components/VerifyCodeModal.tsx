@@ -46,16 +46,8 @@ import { FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
  */
 import { tokens } from '../theme/active-tokens'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type ViewStyle,
-} from 'react-native'
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native'
+import { AppModal } from './common/AppModal'
 import { Tappable } from '@ihui/ui-native'
 
 export interface VerifyCodeModalProps {
@@ -132,13 +124,7 @@ export function VerifyCodeModal({
   }, [remaining, onResend, countdown, resetCountdown, start])
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-      statusBarTranslucent
-    >
+    <AppModal visible={visible} variant="fade" onRequestClose={onClose}>
       {/* root 换成键盘避让层:本屏的输入是一枚隐藏接收器(1×1、opacity 0),真正给用户看的
           是上方 6 个码格 —— 没有避让层时键盘弹起正好盖住那 6 格,用户看不见自己打到第几位。
           Modal 是独立原生窗,避让必须住在它内部才生效,所以改这一层而不是在外侧包。
@@ -220,7 +206,7 @@ export function VerifyCodeModal({
           </View>
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </AppModal>
   )
 }
 

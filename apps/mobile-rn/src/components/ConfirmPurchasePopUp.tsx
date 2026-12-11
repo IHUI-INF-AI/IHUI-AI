@@ -24,15 +24,8 @@ import { tokens } from '../theme/active-tokens'
 import type { AppIcon } from '@ihui/types'
 import { useState } from 'react'
 import { Check, ShoppingCart } from 'lucide-react-native'
-import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { AppModal } from './common/AppModal'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { GLASS_MODAL_SCRIM, GLASS_MODAL_SURFACE } from '../theme/glass-bar-surface'
@@ -194,13 +187,7 @@ export function ConfirmPurchasePopUp({
   }
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onCancel}
-      statusBarTranslucent
-    >
+    <AppModal visible={visible} variant="fade" onRequestClose={onCancel}>
       <View style={styles.backdrop}>
         <Pressable
           style={StyleSheet.absoluteFill}
@@ -368,7 +355,7 @@ export function ConfirmPurchasePopUp({
           ) : null}
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 
