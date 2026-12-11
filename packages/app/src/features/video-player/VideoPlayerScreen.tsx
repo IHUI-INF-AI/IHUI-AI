@@ -18,7 +18,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
-import { AppModal } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 export type { VideoPlayerProgress, VideoPlayerScreenProps }
 
 /**
@@ -225,15 +225,14 @@ export function VideoPlayerScreen({
                     {info.title}
                   </Text>
                   {info.onPressShare ? (
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <Tappable
                       style={styles.infoShareBtn}
                       accessibilityLabel={t('chat.menuShare')}
                       onPress={info.onPressShare}
                       accessibilityRole="button"
                     >
                       <Share2 size={18} color={tk.text.secondary} strokeWidth={2} />
-                    </TouchableOpacity>
+                    </Tappable>
                   ) : null}
                 </View>
                 {infoMeta ? <Text style={styles.infoMeta}>{infoMeta}</Text> : null}
@@ -252,8 +251,7 @@ export function VideoPlayerScreen({
 
             {actions ? (
               <View style={styles.actionsRow}>
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   style={styles.actionItem}
                   hitSlop={{ top: 2, bottom: 2 }}
                   onPress={actions.onLike}
@@ -267,9 +265,8 @@ export function VideoPlayerScreen({
                     color={actions.liked ? tk.brand.DEFAULT : tk.text.secondary}
                   />
                   {renderActionText(actions.likeCount)}
-                </TouchableOpacity>
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                </Tappable>
+                <Tappable
                   style={styles.actionItem}
                   hitSlop={{ top: 2, bottom: 2 }}
                   onPress={actions.onFavorite}
@@ -283,9 +280,8 @@ export function VideoPlayerScreen({
                     color={actions.favorited ? tk.brand.DEFAULT : tk.text.secondary}
                   />
                   {renderActionText(actions.favoriteCount)}
-                </TouchableOpacity>
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                </Tappable>
+                <Tappable
                   style={styles.actionItem}
                   hitSlop={{ top: 2, bottom: 2 }}
                   onPress={actions.onShare}
@@ -294,7 +290,7 @@ export function VideoPlayerScreen({
                 >
                   <Share2 size={20} strokeWidth={2} color={tk.text.secondary} />
                   {renderActionText(actions.shareCount)}
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ) : null}
 
@@ -329,8 +325,7 @@ export function VideoPlayerScreen({
                     </View>
                   </View>
                 ) : (
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     accessibilityRole="button"
                     style={[styles.completeBtn, completing && styles.completeBtnDisabled]}
                     onPress={pressComplete}
@@ -339,7 +334,7 @@ export function VideoPlayerScreen({
                     <Text style={styles.completeBtnText}>
                       {completing ? t('common.loading') : t('course.complete')}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 )}
               </View>
             ) : null}
@@ -350,8 +345,7 @@ export function VideoPlayerScreen({
                   {tabs.options.map((option) => {
                     const active = option.key === tabs.value
                     return (
-                      <TouchableOpacity
-                        activeOpacity={0.6}
+                      <Tappable
                         key={option.key}
                         style={styles.tabItem}
                         onPress={() => tabs.onChange(option.key)}
@@ -365,7 +359,7 @@ export function VideoPlayerScreen({
                             ? `${option.label} ${option.count}`
                             : option.label}
                         </Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     )
                   })}
                 </View>
@@ -384,9 +378,8 @@ export function VideoPlayerScreen({
             accessibilityViewIsModal
             onAccessibilityEscape={paySheet.onClose}
           >
-            <TouchableOpacity
-              style={styles.sheetBackdropFill}
-              activeOpacity={1}
+            <Tappable
+              style={styles.sheetBackdropFill}feedback={false}
               onPress={paySheet.onClose}
               accessibilityRole="button"
             />
@@ -395,14 +388,13 @@ export function VideoPlayerScreen({
               {paySheet.description ? (
                 <Text style={styles.sheetDesc}>{paySheet.description}</Text>
               ) : null}
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 style={styles.sheetPayBtn}
                 onPress={paySheet.onPay}
                 accessibilityRole="button"
               >
                 <Text style={styles.sheetPayText}>{paySheet.actionLabel ?? ''}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
         </AppModal>

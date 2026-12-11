@@ -21,6 +21,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 私聊消息(平台注入,字段对齐 mobile-rn MessageChatScreen ChatMsg) */
 export interface MessageChatMessage {
   id: string
@@ -91,15 +92,14 @@ export function MessageChatScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={styles.btn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={16} color={tk.brand.ctaForeground} />
-        </TouchableOpacity>
+        </Tappable>
       </View>
     )
   }
@@ -140,15 +140,14 @@ export function MessageChatScreen({
           placeholder={t('messageChat.placeholder')}
           placeholderTextColor={tk.text.secondary}
         />
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[styles.sendBtn, (!input.trim() || sending) && styles.sendDisabled]}
           onPress={onSend}
           disabled={!input.trim() || sending}
         >
           <Text style={styles.sendText}>{t('messageChat.send')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
     </GlassPage>
   )

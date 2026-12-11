@@ -24,7 +24,7 @@ import { stripInlineMarkdown } from '@ihui/shared/utils/strip-inline-markdown'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ChatScreenMessage, TFunction } from '../../types'
 
-import { AppModal } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 /**
  * 块 2:AI 聊天消息列表 —— 跨端共享(纯展示,零平台 API)
  *
@@ -178,17 +178,15 @@ export function ChatMessageBubble({
 
   return (
     <View style={isUser ? styles.rowUser : styles.rowAi}>
-      <TouchableOpacity
+      <Tappable
         accessibilityRole="button"
-        activeOpacity={0.6}
         delayLongPress={500}
         onLongPress={onLongPress}
         disabled={onLongPress === undefined}
         style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAi]}
       >
         {reasoning ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             onPress={() => setReasoningOpen((v) => !v)}
             style={styles.reasoningToggle}
             accessibilityRole="button"
@@ -198,7 +196,7 @@ export function ChatMessageBubble({
                 ? t('ai.chatMessageItem.collapse')
                 : t('ai.chatMessageItem.thinkingProcess')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
         {reasoning && reasoningOpen ? <Text style={styles.reasoningBody}>{reasoning}</Text> : null}
 
@@ -210,23 +208,21 @@ export function ChatMessageBubble({
                 <View style={styles.codeHead}>
                   <Text style={styles.codeLang}>{seg.lang || 'code'}</Text>
                   {onCopyText ? (
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <Tappable
                       onPress={() => onCopyText(seg.value)}
                       accessibilityRole="button"
                     >
                       <Text style={styles.codeAction}>{t('ai.chatMessageItem.copy')}</Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   ) : null}
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     accessibilityRole="button"
                     onPress={() => setOpenCode((prev) => ({ ...prev, [i]: !expanded }))}
                   >
                     <Text style={styles.codeAction}>
                       {expanded ? t('ai.chatMessageItem.collapse') : t('ai.tishi.view')}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
                 {expanded ? <Text style={styles.codeBody}>{seg.value}</Text> : null}
               </View>
@@ -234,15 +230,14 @@ export function ChatMessageBubble({
           }
           if (seg.kind === 'image') {
             return (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 key={`img-${i}`}
                 onPress={() => setPreviewUri(seg.uri)}
                 accessibilityRole="imagebutton"
                 accessibilityLabel={t('chat.imagePreviewA11y')}
               >
                 <Image source={{ uri: seg.uri }} style={styles.image} resizeMode="cover" />
-              </TouchableOpacity>
+              </Tappable>
             )
           }
           return (
@@ -254,13 +249,12 @@ export function ChatMessageBubble({
             </Text>
           )
         })}
-      </TouchableOpacity>
+      </Tappable>
 
       {previewUri !== null ? (
         <AppModal visible variant="fade" onRequestClose={() => setPreviewUri(null)}>
-          <TouchableOpacity
-            style={styles.fullscreen}
-            activeOpacity={1}
+          <Tappable
+            style={styles.fullscreen}feedback={false}
             onPress={() => setPreviewUri(null)}
             accessibilityRole="button"
             accessibilityLabel={t('common.close')}
@@ -272,7 +266,7 @@ export function ChatMessageBubble({
               style={styles.fullscreenImage}
               resizeMode="contain"
             />
-          </TouchableOpacity>
+          </Tappable>
         </AppModal>
       ) : null}
     </View>

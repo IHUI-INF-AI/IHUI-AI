@@ -21,6 +21,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import type { ChatWorkbenchStyles } from './chat-workbench-styles'
 import type { ChatWorkbenchConversationItem } from './chat-workbench-types'
 
+import { Tappable } from '@ihui/ui-native'
 export interface WorkbenchSessionRailProps {
   /** 已按 sortPinnedFirst 排好序并过滤过的会话集(排序算式单源,本件不再排第二次) */
   items: readonly ChatWorkbenchConversationItem[]
@@ -73,10 +74,9 @@ export function WorkbenchSessionRail({
       {items.map((item) => {
         const active = isRailRowSelected(item.id, selectedId)
         return (
-          <TouchableOpacity
+          <Tappable
             key={item.id}
             style={[styles.row, active ? styles.rowActive : null]}
-            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             onPress={() => onSelect(item.id)}
@@ -91,7 +91,7 @@ export function WorkbenchSessionRail({
             </Text>
             {item.pinned ? <Pin size={12} color={tk.brandAccent.deep} strokeWidth={2} /> : null}
             <Text style={styles.rowTime}>{formatConversationDay(item.lastMessageAt, locale)}</Text>
-          </TouchableOpacity>
+          </Tappable>
         )
       })}
     </ScrollView>

@@ -13,7 +13,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { TextField } from '../../components/TextField'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** 笔记创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理,isPublic 用模拟 Switch) */
 export type { NoteCreateScreenProps }
 
@@ -85,8 +85,7 @@ export function NoteCreateScreen({
           placeholder={t('noteCreate.tagsPlaceholder')}
           placeholderTextColor={tk.text.secondary}
         />
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={styles.visibilityRow}
           onPress={onTogglePublic}
@@ -99,9 +98,8 @@ export function NoteCreateScreen({
               style={[styles.switchThumb, isPublic ? styles.switchThumbOn : styles.switchThumbOff]}
             />
           </View>
-        </TouchableOpacity>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        </Tappable>
+        <Tappable
           accessibilityRole="button"
           style={[styles.submitBtn, saving && styles.submitDisabled]}
           onPress={onSubmit}
@@ -110,7 +108,7 @@ export function NoteCreateScreen({
           <Text style={styles.submitText}>
             {saving ? t('common.loading') : t('noteCreate.submit')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
       </ScrollView>
     </GlassPage>
   )

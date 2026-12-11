@@ -14,7 +14,6 @@ import {
 } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { Tappable } from '@ihui/ui-native'
-
 export type ChatActionBarIconType = 'camera' | 'album' | 'file' | 'wxfile'
 
 export interface ChatActionBarAction {
@@ -156,8 +155,7 @@ export function ChatActionBar({
             {onShowModelList ? <ChevronDown size={12} color={tk.text.secondary} /> : null}
           </Tappable>
           {onShowModelConfig ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.configBtn}
               onPress={onShowModelConfig}
@@ -165,7 +163,7 @@ export function ChatActionBar({
               accessibilityLabel={t('bab.modelConfig')}
             >
               <Settings size={14} color={tk.text.secondary} />
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
       ) : null}
@@ -177,8 +175,7 @@ export function ChatActionBar({
             <View key={img.id} style={styles.imagePreview}>
               <Image source={{ uri: img.uri }} style={styles.imagePreviewImg} resizeMode="cover" />
               {onImageRemove ? (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   style={styles.imageRemove}
                   hitSlop={8}
@@ -186,7 +183,7 @@ export function ChatActionBar({
                   accessibilityLabel={t('chat.imageDelete')}
                 >
                   <Text style={styles.imageRemoveText}>×</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
           ))}
@@ -197,8 +194,7 @@ export function ChatActionBar({
       {!compacting && (visibleActions.length > 0 || toggles.length > 0) ? (
         <View style={styles.row}>
           {visibleActions.map((a: ChatActionBarAction) => (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               key={a.key}
               style={[styles.actionBtn, a.disabled && styles.disabled]}
@@ -210,11 +206,10 @@ export function ChatActionBar({
               <Text style={styles.actionText} numberOfLines={1}>
                 {a.label}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ))}
           {toggles.map((tg: ChatActionBarToggle) => (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="tab"
               key={tg.key}
               style={[
@@ -230,7 +225,7 @@ export function ChatActionBar({
               <Text style={[styles.toggleText, tg.active && styles.toggleTextActive]}>
                 {tg.label}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ))}
         </View>
       ) : null}
@@ -238,8 +233,7 @@ export function ChatActionBar({
       {/* 压缩上下文入口:compacting 时仍显示(其余动作已隐藏) */}
       {onCompactContext ? (
         <View style={styles.row}>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.actionBtn}
             onPress={onCompactContext}
@@ -249,7 +243,7 @@ export function ChatActionBar({
             <Text style={styles.actionText} numberOfLines={1}>
               {t('messageInput.compactButton')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
 
@@ -257,48 +251,44 @@ export function ChatActionBar({
       {hasAux ? (
         <View style={styles.row}>
           {onFunctionHandle ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onFunctionHandle}
               accessibilityLabel={t('chat.fnTitle')}
             >
               <Text style={styles.iconGlyph}>ƒ</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           {onPlusToggle ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onPlusToggle}
               accessibilityLabel={t('common.more')}
             >
               <Text style={styles.iconGlyph}>＋</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           {onFangda ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onFangda}
               accessibilityLabel={t('bab.enlarge')}
             >
               <Maximize2 size={16} color={tk.text.secondary} />
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           {onShowMyCreation ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.iconBtn}
               onPress={onShowMyCreation}
               accessibilityLabel={t('common.myCreation')}
             >
               <Sparkles size={16} color={tk.text.secondary} />
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
       ) : null}
@@ -307,8 +297,7 @@ export function ChatActionBar({
       {onIconClick ? (
         <View style={styles.iconGroup}>
           {DEFAULT_ICON_ORDER.map((type: ChatActionBarIconType) => (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               key={type}
               style={styles.iconBtn}
@@ -316,7 +305,7 @@ export function ChatActionBar({
               accessibilityLabel={t(ICON_LABEL_KEYS[type])}
             >
               <Text style={styles.iconGlyph}>{ICON_GLYPHS[type]}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ))}
         </View>
       ) : null}

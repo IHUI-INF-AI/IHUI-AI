@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 export type { IdentityVerifyStatus, IdentityVerifyScreenProps }
 
 const STATUS_KEY: Record<IdentityVerifyStatus, string> = {
@@ -82,8 +83,7 @@ export function IdentityVerifyScreen({
               </View>
             ))}
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
               onPress={onSubmit}
@@ -92,7 +92,7 @@ export function IdentityVerifyScreen({
               <Text style={styles.submitBtnText}>
                 {submitting ? t('identityVerify.submitting') : t('identityVerify.submit')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : null}
       </ScrollView>

@@ -12,6 +12,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
+import { Tappable } from '@ihui/ui-native'
 /** 任务中心共享屏 — props 注入式跨端组件 */
 export type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab }
 
@@ -77,14 +78,13 @@ export function TaskCenterScreen({
         {error ? (
           <View style={styles.errorBar}>
             <Text style={styles.errorText}>{error}</Text>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               onPress={onRetry}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
               <Text style={styles.retryText}>{t('taskCenter.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : null}
 
@@ -122,8 +122,7 @@ export function TaskCenterScreen({
                       <Text style={styles.claimedBtnText}>{t('taskCenter.claimed')}</Text>
                     </View>
                   ) : task.completed ? (
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <Tappable
                       accessibilityRole="button"
                       style={styles.actionBtn}
                       onPress={() => onClaim(task)}
@@ -133,17 +132,16 @@ export function TaskCenterScreen({
                       <Text style={styles.actionBtnText}>
                         {claimingId === task.id ? t('common.loading') : t('taskCenter.claim')}
                       </Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   ) : (
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <Tappable
                       accessibilityRole="button"
                       style={[styles.actionBtn, styles.goBtn]}
                       onPress={() => onAction(task)}
                       hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                     >
                       <Text style={styles.actionBtnText}>{t('taskCenter.goToDo')}</Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   )}
                 </View>
               )

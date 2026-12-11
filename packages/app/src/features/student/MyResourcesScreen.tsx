@@ -19,6 +19,7 @@ import { createStudentStyles, STUDENT_PALETTE, type StudentTone } from './studen
 import { ListPager } from './ListPager'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 export interface MyResourceItem {
   id: string
   title: string
@@ -108,15 +109,14 @@ export function MyResourcesScreen({
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
-            <TouchableOpacity
+            <Tappable
               style={styles.refreshBtn}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('studentPage.retry')}
               onPress={onRefresh}
             >
               <Text style={styles.refreshText}>{t('studentPage.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
       </GlassPage>
@@ -150,9 +150,8 @@ export function MyResourcesScreen({
                   key={resource.id}
                   style={[styles.row, idx === items.length - 1 ? { borderBottomWidth: 0 } : null]}
                 >
-                  <TouchableOpacity
+                  <Tappable
                     style={styles.rowMain}
-                    activeOpacity={0.6}
                     disabled={!onPressItem}
                     accessibilityRole={onPressItem ? 'button' : undefined}
                     accessibilityLabel={onPressItem ? resource.title : undefined}
@@ -190,17 +189,16 @@ export function MyResourcesScreen({
                       ) : null}
                       <Text style={styles.metaText}>{formatDate(resource.createdAt)}</Text>
                     </View>
-                  </TouchableOpacity>
-                  <TouchableOpacity
+                  </Tappable>
+                  <Tappable
                     style={styles.iconBtn}
-                    activeOpacity={0.6}
                     disabled={deleting}
                     accessibilityRole="button"
                     accessibilityLabel={t('studentPage.delete')}
                     onPress={() => onDelete?.(resource)}
                   >
                     <Trash2 size={16} color={STUDENT_PALETTE.rejected.fg} strokeWidth={2} />
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
               )
             })}

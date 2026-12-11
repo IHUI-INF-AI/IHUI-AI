@@ -22,7 +22,7 @@ import { STUDENT_PALETTE } from '../student/student-styles'
 import { createCloudRunsStyles } from './cloud-runs-styles'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 export interface CloudRunItem {
   run_id: string
   task: string
@@ -162,16 +162,15 @@ export function CloudRunsScreen({
             <Text style={styles.subtitle}>{t('cloudRuns.subtitle')}</Text>
           </View>
           <View style={styles.headerActions}>
-            <TouchableOpacity
+            <Tappable
               style={styles.statusRow}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('cloudRuns.refresh')}
               onPress={onRefresh}
             >
               <RefreshCw size={14} color={tk.brand.DEFAULT} strokeWidth={2} />
               <Text style={styles.headerActionText}>{t('cloudRuns.refresh')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </GlassPage.Header>
       }
@@ -197,10 +196,9 @@ export function CloudRunsScreen({
           {runs.map((run) => {
             const st = statusOf(run.status, tk)
             return (
-              <TouchableOpacity
+              <Tappable
                 key={run.run_id}
                 style={styles.card}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => onOpenRun?.(run)}
               >
@@ -222,7 +220,7 @@ export function CloudRunsScreen({
                     {run.output_summary}
                   </Text>
                 ) : null}
-              </TouchableOpacity>
+              </Tappable>
             )
           })}
           <ListPager

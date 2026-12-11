@@ -21,6 +21,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
+import { Tappable } from '@ihui/ui-native'
 /** 关注/粉丝列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { FollowScreenProps, FollowTab, FollowUserItem }
 
@@ -119,15 +120,14 @@ export function FollowScreen({
             <View style={styles.emptyWrap}>
               <EmptyState title={emptyLabel ?? t('follow.empty')} colorScheme={colorScheme} />
               {emptyAction ? (
-                <TouchableOpacity
+                <Tappable
                   style={styles.emptyAction}
                   onPress={emptyAction.onPress}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={emptyAction.label}
                 >
                   <Text style={styles.emptyActionText}>{emptyAction.label}</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
               {renderEmptyExtra ? renderEmptyExtra() : null}
             </View>
@@ -167,15 +167,14 @@ export function FollowScreen({
                 <Text style={styles.cardMeta}>{metaOf ? metaOf(item) : item.followedAt}</Text>
               </View>
               {activeTab === 'following' ? (
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   onPress={() => onUnfollow(item)}
                   style={styles.unfollowBtn}
-                  activeOpacity={0.6}
                   hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                 >
                   <Text style={styles.unfollowBtnText}>{t('follow.unfollow')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
           )

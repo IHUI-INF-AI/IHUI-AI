@@ -11,7 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** 课程问答提问共享屏 — props 注入式跨端组件 */
 export type { CourseQAAskScreenProps }
 
@@ -51,8 +51,7 @@ export function CourseQAAskScreen({
         />
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {success ? <Text style={styles.toast}>{t('courseQAAsk.success')}</Text> : null}
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[styles.btn, submitting && styles.btnDisabled]}
           onPress={onSubmit}
@@ -64,7 +63,7 @@ export function CourseQAAskScreen({
           ) : (
             <Text style={styles.btnText}>{t('courseQAAsk.submit')}</Text>
           )}
-        </TouchableOpacity>
+        </Tappable>
       </View>
     </GlassPage>
   )

@@ -24,6 +24,15 @@ const PRESSED_OPACITY = 0.6
 type TappableProps = Omit<PressableProps, 'style'> & {
   style?: StyleProp<ViewStyle>
   pressedStyle?: StyleProp<ViewStyle>
+  /**
+   * 是否叠加按压淡出。默认 true。
+   *
+   * 给"能点但不该有任何按压观感"的位置留一个显式档(2026-12-11 收编 R3 时定):
+   * 原先写「按压不透明度 1」的元素、以及"可点才淡出"的条件式
+   * 「可点才 0.6」的条件式一律迁到 `feedback={false}` / `feedback={!!canClick}`,
+   * 观感与迁移前逐像素一致 —— 而不是让它们去扛一个恒定的 0.6。
+   */
+  feedback?: boolean
 }
 
 /**
@@ -40,7 +49,7 @@ type TappableProps = Omit<PressableProps, 'style'> & {
  * RN 侧的主流写法,interop 对它逐元素合并,值保留)。
  */
 export const Tappable = forwardRef<View, TappableProps>(function Tappable(
-  { style, pressedStyle, onPressIn, onPressOut, children, ...rest },
+  { style, pressedStyle, feedback = true, onPressIn, onPressOut, children, ...rest },
   ref,
 ) {
   const [pressed, setPressed] = useState(false)
@@ -48,20 +57,21 @@ export const Tappable = forwardRef<View, TappableProps>(function Tappable(
   // 否则同一颗按钮吃两套淡出(观感偏深,且与设计档 pressedStyle 冲突)。pressed 交给
   // Pressable 原样回传给调用方,本组件的 useState 也随之停摆,省掉一次多余重渲染。
   const isFnChildren = typeof children === 'function'
+  const live = feedback && !isFnChildren
   return (
     <Pressable
       {...rest}
       ref={ref}
       onPressIn={(e) => {
-        if (!isFnChildren) setPressed(true)
+        if (live) setPressed(true)
         onPressIn?.(e)
       }}
       onPressOut={(e) => {
-        if (!isFnChildren) setPressed(false)
+        if (live) setPressed(false)
         onPressOut?.(e)
       }}
       style={
-        isFnChildren
+        isFnChildren || !feedback
           ? [style]
           : pressedStyle
             ? [style, pressed && pressedStyle]
@@ -72,4 +82,3 @@ export const Tappable = forwardRef<View, TappableProps>(function Tappable(
     </Pressable>
   )
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

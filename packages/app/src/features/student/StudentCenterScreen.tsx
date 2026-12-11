@@ -31,7 +31,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 export type StudentReportFormat = 'pdf' | 'excel' | 'json'
 
 export type StudentQuickLinkKey =
@@ -129,15 +129,14 @@ export function StudentCenterScreen({
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
-            <TouchableOpacity
+            <Tappable
               style={styles.refreshBtn}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('studentPage.retry')}
               onPress={onRefresh}
             >
               <Text style={styles.refreshText}>{t('studentPage.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
       </GlassPage>
@@ -177,10 +176,9 @@ export function StudentCenterScreen({
           </View>
           <View style={styles.exportRow}>
             {EXPORT_FORMATS.map(({ format, icon: Icon, labelKey }) => (
-              <TouchableOpacity
+              <Tappable
                 key={format}
                 style={styles.exportBtn}
-                activeOpacity={0.6}
                 disabled={exporting || !onExport}
                 accessibilityRole="button"
                 accessibilityLabel={t(labelKey)}
@@ -188,7 +186,7 @@ export function StudentCenterScreen({
               >
                 <Icon size={14} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.exportBtnText}>{t(labelKey)}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ))}
           </View>
         </View>
@@ -278,10 +276,9 @@ export function StudentCenterScreen({
           </View>
           <View style={styles.quickGrid}>
             {QUICK_LINKS.map(({ key, icon: Icon }) => (
-              <TouchableOpacity
+              <Tappable
                 key={key}
                 style={styles.quickItem}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t(`studentPage.${key}`)}
                 onPress={() => onQuickLink?.(key)}
@@ -290,7 +287,7 @@ export function StudentCenterScreen({
                   <Icon size={18} color={tk.brandAccent.deep} strokeWidth={2} />
                 </View>
                 <Text style={styles.quickText}>{t(`studentPage.${key}`)}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ))}
           </View>
         </View>

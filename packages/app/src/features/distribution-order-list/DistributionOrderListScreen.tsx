@@ -15,7 +15,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** DistributionOrderListScreen props re-export(单一来源 @ihui/types) */
 export type { DistributionOrderListScreenProps }
 
@@ -106,14 +106,13 @@ export function DistributionOrderListScreen({
 
   const renderItem: ListRenderItem<(typeof orders)[number]> = ({ item }) =>
     onPressItem ? (
-      <TouchableOpacity
+      <Tappable
         accessibilityRole="button"
-        activeOpacity={0.6}
         onPress={() => onPressItem(item.orderId)}
         accessibilityLabel={t('common.viewDetail')}
       >
         {renderCard(item)}
-      </TouchableOpacity>
+      </Tappable>
     ) : (
       renderCard(item)
     )

@@ -11,6 +11,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { createStatusStyles, STATUS_PALETTE } from './status-styles'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 export type StatusServiceStatus = 'operational' | 'degraded' | 'outage'
 export type StatusSeverity = 'minor' | 'major' | 'critical'
 
@@ -175,15 +176,14 @@ export function StatusScreen({
           <Text style={styles.errorText}>{error}</Text>
           <Text style={styles.errorSub}>{t('statusPage.willAutoRetry')}</Text>
           {onRefresh ? (
-            <TouchableOpacity
+            <Tappable
               style={styles.refreshBtn}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('statusPage.refresh')}
               onPress={onRefresh}
             >
               <Text style={styles.refreshText}>{t('statusPage.refresh')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
       </GlassPage>

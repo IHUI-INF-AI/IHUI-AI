@@ -21,7 +21,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PressableCard } from '../../components/ScreenStates'
 import { PasswordField } from '../../components/PasswordField'
 
-import { AppModal } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 type NotifKey = keyof SharedNotificationToggles
 
 /** 语言选项(小程序语言页多一个副行英文名;RN 不传 description 即不渲染) */
@@ -224,18 +224,16 @@ export function SettingsScreen({
         </Section>
 
         <Section title={t('settings.account')} styles={styles}>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.plainRow}
             onPress={openPwdModal}
           >
             <Text style={styles.rowLabel}>{t('settings.changePassword')}</Text>
             <ChevronRight size={20} color={tk.text.secondary} />
-          </TouchableOpacity>
+          </Tappable>
           {menuItems.map((item) => (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               key={item.key}
               style={styles.plainRow}
@@ -243,18 +241,17 @@ export function SettingsScreen({
             >
               <Text style={styles.rowLabel}>{item.label}</Text>
               <ChevronRight size={20} color={tk.text.secondary} />
-            </TouchableOpacity>
+            </Tappable>
           ))}
         </Section>
 
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={styles.logoutBtn}
           onPress={onLogoutPress}
         >
           <Text style={styles.logoutText}>{t('profile.logout')}</Text>
-        </TouchableOpacity>
+        </Tappable>
 
         {appVersion ? (
           <Text style={styles.versionText}>
@@ -303,17 +300,15 @@ export function SettingsScreen({
               hideLabel={t('a11y.hidePassword')}
             />
             <View style={styles.modalActions}>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnSecondary]}
                 onPress={() => setPwdModalVisible(false)}
                 disabled={changingPwd}
               >
                 <Text style={styles.modalBtnSecondaryText}>{t('common.cancel')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              </Tappable>
+              <Tappable
                 accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnPrimary]}
                 onPress={submitChangePassword}
@@ -322,7 +317,7 @@ export function SettingsScreen({
                 <Text style={styles.modalBtnPrimaryText}>
                   {changingPwd ? t('common.loading') : t('common.confirm')}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
         </View>
@@ -432,8 +427,7 @@ function SelectRow({
 }) {
   const Glyph = icon ? THEME_GLYPHS[icon] : null
   return (
-    <TouchableOpacity
-      activeOpacity={0.6}
+    <Tappable
       accessibilityRole="button"
       style={styles.plainRow}
       onPress={onPress}
@@ -458,7 +452,7 @@ function SelectRow({
         <Text style={styles.rowLabel}>{label}</Text>
       )}
       {selected ? <Check size={rnGeometry.glyphSm} color={styles.checkMark.color} /> : null}
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 

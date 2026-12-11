@@ -23,6 +23,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 收藏/历史列表行 — 由 wrapper 从 GET /api/ai-world/{favorites|history} 的 list 行映射 */
 export interface AiWorldCollectionRow {
   id: string
@@ -163,9 +164,8 @@ export function AiWorldCollectionScreen({
         }
         ListEmptyComponent={<EmptyState title={emptyText} colorScheme={colorScheme} />}
         renderItem={({ item }) => (
-          <TouchableOpacity
+          <Tappable
             style={styles.rowCard}
-            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={() => onPressItem(item.id)}
           >
@@ -187,7 +187,7 @@ export function AiWorldCollectionScreen({
                 <Text style={styles.rowMetaText}>{formatDate(item.date)}</Text>
               </View>
             </View>
-          </TouchableOpacity>
+          </Tappable>
         )}
       />
     </GlassPage>

@@ -14,7 +14,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** 圈子详情/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CircleDetailItem, CircleDetailScreenProps, CirclePostItem }
 
@@ -92,40 +92,36 @@ export function CircleDetailScreen({
         <View style={styles.actions}>
           {item.isJoined ? (
             <>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 style={[styles.actionBtn, styles.actionBtnSecondary]}
                 onPress={onPressMembers}
               >
                 <Text style={styles.actionBtnSecondaryText}>{t('circleDetail.membersAction')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              </Tappable>
+              <Tappable
                 accessibilityRole="button"
                 style={[styles.actionBtn, styles.actionBtnPrimary]}
                 onPress={onPressPost}
               >
                 <Text style={styles.actionBtnPrimaryText}>{t('circleDetail.post')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              </Tappable>
+              <Tappable
                 accessibilityRole="button"
                 style={[styles.actionBtn, styles.actionBtnOutline]}
                 onPress={onLeave}
               >
                 <Text style={styles.actionBtnOutlineText}>{t('circleDetail.leave')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </>
           ) : (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={[styles.actionBtn, styles.actionBtnPrimary]}
               onPress={onJoin}
             >
               <Text style={styles.actionBtnPrimaryText}>{t('circleDetail.join')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           )}
         </View>
 

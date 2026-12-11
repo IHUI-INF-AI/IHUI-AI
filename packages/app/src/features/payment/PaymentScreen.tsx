@@ -11,6 +11,7 @@ import type { TFunction } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 支付订单状态(字段对齐 mobile-rn PaymentScreen PaymentStatus) */
 export type PaymentOrderStatus = 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded'
 
@@ -100,8 +101,7 @@ export function PaymentScreen({
       {onChannelChange ? (
         <View style={styles.channelRow}>
           {(['wechat', 'alipay'] as const).map((key) => (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               key={key}
               accessibilityRole="button"
               accessibilityState={{ selected: channel === key }}
@@ -113,7 +113,7 @@ export function PaymentScreen({
                   ? t('payment.channelWechat') || '微信支付'
                   : t('payment.channelAlipay') || '支付宝'}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ))}
         </View>
       ) : null}
@@ -121,14 +121,13 @@ export function PaymentScreen({
       {error ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.outlineBtn}
             onPress={onRefresh}
           >
             <Text style={styles.outlineBtnText}>{t('payment.retry')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
 
@@ -191,8 +190,7 @@ export function PaymentScreen({
               ) : null}
               {isPending ? (
                 <View style={styles.actionWrap}>
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     accessibilityRole="button"
                     style={[styles.primaryBtn, isActioning && styles.btnDisabled]}
                     onPress={() => onPay(item)}
@@ -201,26 +199,24 @@ export function PaymentScreen({
                     <Text style={styles.primaryBtnText}>
                       {isActioning ? t('common.loading') : t('payment.payNow')}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                   <View style={styles.secondaryActions}>
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <Tappable
                       accessibilityRole="button"
                       style={[styles.outlineBtn, styles.flexBtn]}
                       onPress={() => onSync(item.orderNo)}
                       disabled={isActioning}
                     >
                       <Text style={styles.outlineBtnText}>{t('payment.syncStatus')}</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    </Tappable>
+                    <Tappable
                       accessibilityRole="button"
                       style={[styles.outlineBtn, styles.flexBtn]}
                       onPress={() => onCancel(item.orderNo)}
                       disabled={isActioning}
                     >
                       <Text style={styles.outlineBtnText}>{t('payment.cancelOrder')}</Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   </View>
                 </View>
               ) : null}

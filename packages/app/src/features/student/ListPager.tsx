@@ -11,6 +11,7 @@ import { Text, TouchableOpacity, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import type { TFunction } from '../../types'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * 分页条只需要这四档。此前它绑死 `ReturnType<typeof createStudentStyles>`,
  * 于是别的域的样式表(同四档、不同表)喂不进来 —— 结构类型即可,不必为复用再造一份学生表。
@@ -37,9 +38,8 @@ export function ListPager({ t, page, totalPages, onPageChange, styles }: ListPag
   const nextDisabled = page >= totalPages
   return (
     <View style={styles.pagerRow}>
-      <TouchableOpacity
+      <Tappable
         style={styles.pagerBtn}
-        activeOpacity={0.6}
         disabled={prevDisabled}
         accessibilityRole="button"
         accessibilityLabel={t('studentPage.prev')}
@@ -53,11 +53,10 @@ export function ListPager({ t, page, totalPages, onPageChange, styles }: ListPag
         <Text style={prevDisabled ? styles.pagerBtnTextDisabled : styles.pagerBtnText}>
           {t('studentPage.prev')}
         </Text>
-      </TouchableOpacity>
+      </Tappable>
       <Text style={styles.pageInfo}>{t('studentPage.pageInfo', { page, total: totalPages })}</Text>
-      <TouchableOpacity
+      <Tappable
         style={styles.pagerBtn}
-        activeOpacity={0.6}
         disabled={nextDisabled}
         accessibilityRole="button"
         accessibilityLabel={t('studentPage.next')}
@@ -71,7 +70,7 @@ export function ListPager({ t, page, totalPages, onPageChange, styles }: ListPag
           color={nextDisabled ? styles.pagerBtnTextDisabled.color : undefined}
           strokeWidth={2}
         />
-      </TouchableOpacity>
+      </Tappable>
     </View>
   )
 }

@@ -34,6 +34,7 @@ import { CategoryMenu } from './category/CategoryMenu'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
 import type { TFunction } from '../types'
 
+import { Tappable } from '@ihui/ui-native'
 type Scheme = 'light' | 'dark'
 
 function readItemLabel(item: unknown): string {
@@ -165,11 +166,10 @@ export function GenericListScreen<T>({
     return (
       <View style={styles.actionRow}>
         {visible.map((a) => (
-          <TouchableOpacity
+          <Tappable
             key={a.key}
             accessibilityRole="button"
             accessibilityLabel={a.label}
-            activeOpacity={0.6}
             onPress={() => a.onPress(item)}
             style={[
               styles.actionBtn,
@@ -186,7 +186,7 @@ export function GenericListScreen<T>({
             >
               {a.label}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         ))}
       </View>
     )
@@ -202,10 +202,9 @@ export function GenericListScreen<T>({
       : columns!.filter((c) => !(c.primary || columns!.indexOf(c) === 0))
     return (
       <View style={styles.tableRowWrap}>
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
-          accessibilityLabel={readItemLabel(item)}
-          activeOpacity={onRowClick || canExpand ? 0.6 : 1}
+          accessibilityLabel={readItemLabel(item)}feedback={Boolean(onRowClick || canExpand)}
           onPress={() => {
             if (onRowClick) onRowClick(item)
             else if (canExpand) setExpandedKey(expanded ? null : key)
@@ -231,7 +230,7 @@ export function GenericListScreen<T>({
           {!isWide && canExpand ? (
             <Text style={styles.expandHint}>{expanded ? t('common.hide') : t('common.show')}</Text>
           ) : null}
-        </TouchableOpacity>
+        </Tappable>
         {expanded && detailCols.length ? (
           <View style={styles.detailBox}>
             {detailCols.map((c) => (
@@ -310,10 +309,9 @@ export function GenericListScreen<T>({
               {tableMode ? (
                 renderTableRow(item)
               ) : (
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
-                  accessibilityLabel={readItemLabel(item)}
-                  activeOpacity={onRowClick ? 0.6 : 1}
+                  accessibilityLabel={readItemLabel(item)}feedback={Boolean(onRowClick)}
                   onPress={onRowClick ? () => onRowClick(item) : undefined}
                   style={styles.card}
                 >
@@ -323,7 +321,7 @@ export function GenericListScreen<T>({
                     <Text style={styles.cardTitle}>{String(item)}</Text>
                   )}
                   {actions?.length ? renderActions(item) : null}
-                </TouchableOpacity>
+                </Tappable>
               )}
             </View>
           )}
@@ -380,27 +378,25 @@ export function GenericListScreen<T>({
 
       {page !== undefined && totalPages !== undefined && totalPages > 1 ? (
         <View style={styles.pager}>
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel={t('common.prevPage')}
-            activeOpacity={0.6}
             disabled={page <= 1}
             onPress={() => onPageChange?.(page - 1)}
             style={[styles.pageBtn, page <= 1 ? styles.pageBtnDisabled : null]}
           >
             <Text style={styles.pageBtnText}>{t('common.prevPage')}</Text>
-          </TouchableOpacity>
+          </Tappable>
           <Text style={styles.pageInfo}>{t('common.pageOf', { page, total: totalPages })}</Text>
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel={t('common.nextPage')}
-            activeOpacity={0.6}
             disabled={page >= totalPages}
             onPress={() => onPageChange?.(page + 1)}
             style={[styles.pageBtn, page >= totalPages ? styles.pageBtnDisabled : null]}
           >
             <Text style={styles.pageBtnText}>{t('common.nextPage')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
     </View>

@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 邀请记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { InviteInfo, InviteRecordItem, InviteScreenProps }
 
@@ -74,15 +75,14 @@ export function InviteScreen({
                       <Text style={styles.statLabel}>{t('invite.totalReward')}</Text>
                     </View>
                   </View>
-                  <TouchableOpacity
+                  <Tappable
                     accessibilityRole="button"
                     onPress={onShare}
                     style={styles.shareBtn}
-                    activeOpacity={0.6}
                     hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                   >
                     <Text style={styles.shareBtnText}>{t('invite.share')}</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
                 <Text style={styles.sectionTitle}>{t('invite.sectionTitle')}</Text>
               </View>

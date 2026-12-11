@@ -12,6 +12,7 @@ import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 请假记录行(与 web attendance 页 LeaveRequest 同一数据面) */
 export interface EduLeaveItem {
   id: string
@@ -71,8 +72,7 @@ export function EduLeaveScreen({
     >
       <View style={styles.filterRow}>
         {(['pending', 'all'] as const).map((key) => (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             key={key}
             accessibilityRole="button"
             accessibilityState={{ selected: filter === key }}
@@ -84,7 +84,7 @@ export function EduLeaveScreen({
                 ? t('eduAttendance.leavePending') || '待审批'
                 : t('eduAttendance.leaveAll') || '全部'}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         ))}
       </View>
       {loading ? (
@@ -124,8 +124,7 @@ export function EduLeaveScreen({
               <View style={styles.actions}>
                 {item.status === 'pending' ? (
                   <>
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <Tappable
                       accessibilityRole="button"
                       style={styles.approveBtn}
                       onPress={() => onApprove(item.id, 'approved')}
@@ -133,9 +132,8 @@ export function EduLeaveScreen({
                       <Text style={styles.approveText}>
                         {t('eduAttendance.leaveApprove') || '通过'}
                       </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    </Tappable>
+                    <Tappable
                       accessibilityRole="button"
                       style={styles.rejectBtn}
                       onPress={() => onApprove(item.id, 'rejected')}
@@ -143,17 +141,16 @@ export function EduLeaveScreen({
                       <Text style={styles.rejectText}>
                         {t('eduAttendance.leaveReject') || '驳回'}
                       </Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   </>
                 ) : null}
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   style={styles.deleteBtn}
                   onPress={() => onDelete(item.id)}
                 >
                   <Text style={styles.deleteText}>{t('eduAttendance.leaveDelete') || '删除'}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             </View>
           ))}

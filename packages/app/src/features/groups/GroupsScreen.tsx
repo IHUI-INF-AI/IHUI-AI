@@ -31,7 +31,7 @@ import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 export type GroupFilter = 'all' | 'mine'
 
 export interface GroupView {
@@ -228,16 +228,15 @@ export function GroupsScreen({
           style={styles.input}
         />
         {createError ? <Text style={styles.errorText}>{createError}</Text> : null}
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
           style={[styles.button, (creating || !name.trim()) && styles.buttonDisabled]}
           onPress={() => void handleCreate()}
           disabled={creating || !name.trim()}
-          activeOpacity={0.6}
         >
           <Plus size={16} color={tk.brand.ctaForeground} />
           <Text style={styles.buttonText}>{t('eduAi.groups.createGroup')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
 
       {editing ? (
@@ -260,16 +259,15 @@ export function GroupsScreen({
           />
           {editError ? <Text style={styles.errorText}>{editError}</Text> : null}
           <View style={styles.actionsRow}>
-            <TouchableOpacity
+            <Tappable
               accessibilityRole="button"
               style={[styles.secondaryButton, saving && styles.buttonDisabled]}
               onPress={() => setEditing(null)}
               disabled={saving}
-              activeOpacity={0.6}
             >
               <Text style={styles.secondaryButtonText}>{t('common.cancel')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </Tappable>
+            <Tappable
               accessibilityRole="button"
               style={[
                 styles.button,
@@ -278,10 +276,9 @@ export function GroupsScreen({
               ]}
               onPress={() => void handleUpdate()}
               disabled={saving || !editName.trim()}
-              activeOpacity={0.6}
             >
               <Text style={styles.buttonText}>{t('eduAi.groups.save')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       ) : null}
@@ -289,17 +286,16 @@ export function GroupsScreen({
       {currentUserId ? (
         <View style={styles.filterRow}>
           {(['all', 'mine'] as const).map((item) => (
-            <TouchableOpacity
+            <Tappable
               accessibilityRole="button"
               key={item}
               style={[styles.chip, filter === item && styles.chipOn]}
               onPress={() => setFilter(item)}
-              activeOpacity={0.6}
             >
               <Text style={[styles.chipText, filter === item && styles.chipOnText]}>
                 {item === 'all' ? t('eduAi.groups.allGroups') : t('eduAi.groups.title')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ))}
         </View>
       ) : null}
@@ -310,13 +306,12 @@ export function GroupsScreen({
         <View style={styles.stateBox}>
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
-            <TouchableOpacity
+            <Tappable
               accessibilityRole="button"
               onPress={() => void onRefresh()}
-              activeOpacity={0.6}
             >
               <Text style={styles.retry}>{t('common.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
       ) : visible.length === 0 ? (
@@ -397,7 +392,7 @@ export function GroupsScreen({
                           placeholder={t('eduAi.groups.userId')}
                           style={styles.memberInput}
                         />
-                        <TouchableOpacity
+                        <Tappable
                           accessibilityRole="button"
                           style={[
                             styles.smallButton,
@@ -405,11 +400,10 @@ export function GroupsScreen({
                           ]}
                           onPress={() => void handleAddMember(group)}
                           disabled={adding || !memberId.trim()}
-                          activeOpacity={0.6}
                         >
                           <UserPlus size={14} color={tk.text.primary} />
                           <Text style={styles.smallButtonText}>{t('eduAi.groups.addMember')}</Text>
-                        </TouchableOpacity>
+                        </Tappable>
                       </View>
                     </View>
                   ) : null}
@@ -419,11 +413,10 @@ export function GroupsScreen({
                   ) : null}
 
                   <View style={styles.actionsRow}>
-                    <TouchableOpacity
+                    <Tappable
                       accessibilityRole="button"
                       style={[styles.secondaryButton, styles.actionGrow]}
                       onPress={() => togglePanel(group)}
-                      activeOpacity={0.6}
                     >
                       <Text style={styles.secondaryButtonText}>{t('eduAi.groups.memberList')}</Text>
                       {expanded ? (
@@ -431,17 +424,16 @@ export function GroupsScreen({
                       ) : (
                         <ChevronDown size={14} color={tk.text.primary} />
                       )}
-                    </TouchableOpacity>
-                    <TouchableOpacity
+                    </Tappable>
+                    <Tappable
                       style={[styles.secondaryButton, styles.iconSquare]}
                       onPress={() => startEdit(group)}
-                      activeOpacity={0.6}
                       accessibilityRole="button"
                       accessibilityLabel={t('eduAi.groups.edit')}
                     >
                       <Pencil size={18} color={tk.text.primary} />
-                    </TouchableOpacity>
-                    <TouchableOpacity
+                    </Tappable>
+                    <Tappable
                       style={[
                         styles.secondaryButton,
                         styles.iconSquare,
@@ -449,12 +441,11 @@ export function GroupsScreen({
                       ]}
                       onPress={() => void handleDelete(group)}
                       disabled={busy}
-                      activeOpacity={0.6}
                       accessibilityRole="button"
                       accessibilityLabel={t('eduAi.groups.delete')}
                     >
                       <Trash2 size={18} color={tk.danger.deepText} />
-                    </TouchableOpacity>
+                    </Tappable>
                   </View>
                 </View>
               </View>

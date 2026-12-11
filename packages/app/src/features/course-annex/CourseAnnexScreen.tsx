@@ -11,6 +11,7 @@ import type { CourseAnnexItem, CourseAnnexScreenProps } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 课程附件共享屏 — props 注入式跨端组件 */
 export type { CourseAnnexItem, CourseAnnexScreenProps }
 
@@ -67,14 +68,13 @@ export function CourseAnnexScreen({
                 </Text>
                 {/* 下载动作:仅在 wrapper 注入 onOpen 且本行有 url 时才可点;否则保持纯文案(与 web <a href={fileUrl}> 同语义)。 */}
                 {onOpen && item.url ? (
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     accessibilityRole="button"
                     onPress={() => onOpen(item.url)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
                     <Text style={styles.cardAction}>{t('courseAnnex.download')}</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ) : (
                   <Text style={styles.cardAction}>{t('courseAnnex.download')}</Text>
                 )}

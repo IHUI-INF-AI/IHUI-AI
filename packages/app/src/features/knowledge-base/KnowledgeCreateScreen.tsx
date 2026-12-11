@@ -19,6 +19,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * KnowledgeCreateScreen 知识库新建(共享层)props 契约。
  * 平台无关:ingestKnowledgeText 提交流、Alert 反馈、导航由 wrapper 注入。
@@ -73,15 +74,14 @@ export function KnowledgeCreateScreen({
         <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.titleText}>{t('knowledgeCreate.title')}</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             onPress={onSubmit}
             disabled={submitting}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <Text style={styles.submitText}>{t('knowledgeCreate.submit')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </GlassPage.Header>
       }
     >

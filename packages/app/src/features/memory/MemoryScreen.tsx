@@ -25,7 +25,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { AppModal } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 /** MemoryScreen props(注入式:wrapper 保留 fetchApi/Alert/导航/登录态) */
 export interface MemoryScreenProps {
   t: TFunction
@@ -204,8 +204,7 @@ export function MemoryScreen({
     const expanded = expandedId === item.id
     return (
       <View style={styles.card}>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           onPress={() => onToggleExpand(item.id)}
         >
@@ -227,28 +226,26 @@ export function MemoryScreen({
             {t('memory.source')}: {item.source} · {t('memory.updatedAt')}:{' '}
             {formatTime(item.updatedAt)}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
         <View style={styles.rowActions}>
           {onOpenDetail ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={styles.detailBtn}
               onPress={() => onOpenDetail(item.id)}
               accessibilityRole="button"
               accessibilityLabel={t('memory.detail')}
             >
               <Text style={styles.detailText}>{t('memory.detail')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.deleteBtn}
             onPress={() => onDelete(item)}
             disabled={deleting}
           >
             <Text style={styles.deleteText}>{t('memory.delete')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </View>
     )
@@ -279,24 +276,22 @@ export function MemoryScreen({
       </Text>
       <View style={styles.rowActions}>
         {onLongTermImportant ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.detailBtn}
             onPress={() => onLongTermImportant(item.memory_id)}
           >
             <Text style={styles.detailText}>{t('memory.longTerm.upgrade')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
         {onLongTermDelete ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.deleteBtn}
             onPress={() => onLongTermDelete(item.memory_id)}
           >
             <Text style={styles.deleteText}>{t('memory.delete')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
       </View>
     </View>
@@ -321,14 +316,13 @@ export function MemoryScreen({
         <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text>{t('memory.title')}</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             onPress={onOpenCreate}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <Text style={styles.createText}>{t('memory.create')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </GlassPage.Header>
       }
     >
@@ -470,14 +464,13 @@ export function MemoryScreen({
           <View style={styles.sheet}>
             <View style={styles.sheetHeaderRow}>
               <Text style={styles.sheetTitle}>{t('memory.createTitle')}</Text>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 onPress={onCloseCreate}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
                 <Text style={styles.cancelText}>{t('common.cancel')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
             <TextField
               colorScheme={colorScheme}
@@ -520,8 +513,7 @@ export function MemoryScreen({
 
               testID="memory-new-scope-bar"
             />
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.saveBtn}
               onPress={onCreateSubmit}
@@ -530,7 +522,7 @@ export function MemoryScreen({
               <Text style={styles.saveBtnText}>
                 {saving ? t('common.loading') : t('memory.save')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       </AppModal>

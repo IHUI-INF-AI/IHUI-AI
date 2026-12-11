@@ -13,7 +13,7 @@ import type { createMasterStyles } from './master-styles'
 import type { getTokens } from '../../theme/tokens'
 import type { MasterAgentDraft } from './use-master-agents'
 
-import { Input } from '@ihui/ui-native'
+import { Input, Tappable } from '@ihui/ui-native'
 type MasterStyles = ReturnType<typeof createMasterStyles>
 type MasterTokens = ReturnType<typeof getTokens>
 
@@ -122,8 +122,7 @@ export function MasterAgentEditorFields({
               accessibilityLabel="温度"
             />
 
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={styles.editorSwitchRow}
               onPress={() => patch('isDispatchable', !form.isDispatchable)}
               accessibilityRole="button"
@@ -143,7 +142,7 @@ export function MasterAgentEditorFields({
                   打开后总管能直接派活给它；关掉只是停用派发，提示词都保留。
                 </Text>
               </View>
-            </TouchableOpacity>
+            </Tappable>
 
             {error ? <Text style={styles.sheetError}>{error}</Text> : null}
           </ScrollView>

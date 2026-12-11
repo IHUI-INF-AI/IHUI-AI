@@ -32,6 +32,7 @@ import {
   HOME_PROGRESS_BAR_HEIGHT_PX,
 } from '@ihui/shared/ui/home-layout-spec'
 
+import { Tappable } from '@ihui/ui-native'
 export type { HomeRecommendItem, HomeLiveItem, HomeProgressItem, HomeMenuItem, HomeScreenProps }
 
 function getGreetingKey():
@@ -95,11 +96,10 @@ export function HomeScreen({
         <Text style={styles.sectionTitle}>{t('menu.sectionDiscover')}</Text>
         <View style={styles.menuGrid}>
           {menuItems.map((m) => (
-            <TouchableOpacity
+            <Tappable
               accessibilityRole="button"
               key={m.key}
               onPress={() => onPressMenu(m.key)}
-              activeOpacity={0.6}
               style={styles.menuCell}
             >
               {typeof m.icon === 'string' ? (
@@ -114,7 +114,7 @@ export function HomeScreen({
               >
                 {t(m.labelKey)}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ))}
         </View>
       </View>
@@ -135,8 +135,7 @@ export function HomeScreen({
             style={[styles.dot, connected ? styles.dotOn : styles.dotOff]}
             accessibilityLabel={connected ? 'connected' : 'disconnected'}
           />
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             onPress={onOpenNotifications}
             style={styles.bellBtn}
@@ -150,7 +149,7 @@ export function HomeScreen({
                 </Text>
               </View>
             ) : null}
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </View>
 
@@ -159,15 +158,14 @@ export function HomeScreen({
       {error && nothingToShow ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             onPress={onRefresh}
             style={styles.errorRetry}
             accessibilityRole="button"
             accessibilityLabel={t('common.retry')}
           >
             <Text style={styles.errorRetryText}>{t('common.retry')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
 
@@ -188,10 +186,9 @@ export function HomeScreen({
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t('home.learningProgress')}</Text>
             {firstProgress ? (
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 onPress={() => onPressProgress(firstProgress.courseId)}
-                activeOpacity={0.6}
               >
                 <View style={styles.card}>
                   <Text style={styles.cardTitle} numberOfLines={1}>
@@ -212,7 +209,7 @@ export function HomeScreen({
                     })}
                   </Text>
                 </View>
-              </TouchableOpacity>
+              </Tappable>
             ) : (
               <EmptyState
                 icon={<BookOpen size={26} color={tk.text.secondary} />}
@@ -240,12 +237,11 @@ export function HomeScreen({
               />
             ) : (
               lives.map((l) => (
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   key={l.id}
                   onPress={() => onPressLive(l.id)}
                   style={styles.cardSpacing}
-                  activeOpacity={0.6}
                 >
                   <View style={styles.card}>
                     <View style={styles.cardHeaderRow}>
@@ -267,7 +263,7 @@ export function HomeScreen({
                       {t('live.startAt')}：{l.startTimeText}
                     </Text>
                   </View>
-                </TouchableOpacity>
+                </Tappable>
               ))
             )}
           </View>
@@ -288,12 +284,11 @@ export function HomeScreen({
               />
             ) : (
               recommends.map((c) => (
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   key={c.id}
                   onPress={() => onPressCourse(c.id)}
                   style={styles.cardSpacing}
-                  activeOpacity={0.6}
                 >
                   <View style={styles.card}>
                     <View style={styles.cardHeaderRow}>
@@ -309,7 +304,7 @@ export function HomeScreen({
                       {t('course.studentCount', { count: c.studentCount })}
                     </Text>
                   </View>
-                </TouchableOpacity>
+                </Tappable>
               ))
             )}
           </View>

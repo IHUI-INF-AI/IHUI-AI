@@ -20,7 +20,7 @@ import {
 } from '@ihui/types/ai-assist'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 export interface AiPlanCardLabels {
   run: string
   running: string
@@ -129,29 +129,26 @@ export function AiPlanCard({
           <Text style={styles.confirmTitle}>{labels.confirmTitle}</Text>
           <Text style={styles.confirmDesc}>{labels.confirmDesc}</Text>
           <View style={styles.confirmRow}>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.ghostBtn}
               onPress={() => setConfirmOpen(false)}
             >
               <Text style={styles.ghostBtnText}>{labels.cancel}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            </Tappable>
+            <Tappable
               accessibilityRole="button"
               style={styles.primaryBtn}
               onPress={() => void execute()}
             >
               <Text style={styles.primaryBtnText}>{labels.confirmOk}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       ) : (
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
           accessibilityState={{ disabled: running }}
-          activeOpacity={0.6}
           disabled={running}
           onPress={() => {
             if (writeCount > 0) setConfirmOpen(true)
@@ -166,7 +163,7 @@ export function AiPlanCard({
             <Sparkles size={rnType.bodySm.size} color={tk.text.primary} />
           )}
           <Text style={styles.runText}>{running ? labels.running : labels.run}</Text>
-        </TouchableOpacity>
+        </Tappable>
       )}
     </View>
   )

@@ -17,6 +17,7 @@ import type { AgentMyAppsProps } from '@ihui/types'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { SectionHeader } from '../../components/SectionHeader'
 
+import { Tappable } from '@ihui/ui-native'
 export type { AgentHomeItem, AgentMyAppsProps } from '@ihui/types'
 
 export function AgentMyApps({
@@ -55,11 +56,10 @@ export function AgentMyApps({
             const avatar = item.agentAvatar || item.avatar || defaultAvatar || undefined
             const key = item.agentId || item.name || `${index}-${name}`
             return (
-              <TouchableOpacity
+              <Tappable
                 key={key}
                 style={styles.item}
                 onPress={() => onItemClick(item, index)}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={name}
               >
@@ -75,7 +75,7 @@ export function AgentMyApps({
                 <Text style={styles.name} numberOfLines={2}>
                   {name}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             )
           })
         ) : (

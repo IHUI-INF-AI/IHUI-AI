@@ -16,6 +16,7 @@ import type {
 } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * 通知列表共享屏 — props 注入式跨端组件
  *
@@ -125,8 +126,7 @@ export function NotificationListScreen({
               {st.text}
             </Text>
           ) : null}
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel={t(
               isArchivedView ? 'notificationList.restore' : 'notificationList.hide',
@@ -138,7 +138,7 @@ export function NotificationListScreen({
             <Text style={cardStyles.actionText}>
               {t(isArchivedView ? 'notificationList.restore' : 'notificationList.hide')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </View>
     )
@@ -156,8 +156,7 @@ export function NotificationListScreen({
       {/* D195 分区开关:隐藏必须可撤销,所以「返回动态 / 已归档」常驻在同一屏面上。 */}
       {onPartitionChange ? (
         <View style={styles.segment}>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={[styles.segmentItem, !isArchivedView && styles.segmentActive]}
             onPress={() => onPartitionChange('active')}
@@ -165,9 +164,8 @@ export function NotificationListScreen({
             <Text style={[styles.segmentText, !isArchivedView && styles.segmentTextActive]}>
               {t('notificationList.viewActive')}
             </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          </Tappable>
+          <Tappable
             accessibilityRole="button"
             style={[styles.segmentItem, isArchivedView && styles.segmentActive]}
             onPress={() => onPartitionChange('archived')}
@@ -175,15 +173,14 @@ export function NotificationListScreen({
             <Text style={[styles.segmentText, isArchivedView && styles.segmentTextActive]}>
               {t('notificationList.archived')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
 
       {tabs && tabs.length > 0 ? (
         <View style={styles.chipRow}>
           {tabs.map((tab) => (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               key={tab.value}
               accessibilityRole="button"
               style={[styles.chip, activeTab === tab.value && styles.chipActive]}
@@ -192,7 +189,7 @@ export function NotificationListScreen({
               <Text style={[styles.chipText, activeTab === tab.value && styles.chipTextActive]}>
                 {tab.label}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ))}
         </View>
       ) : null}
@@ -200,8 +197,7 @@ export function NotificationListScreen({
       {views && views.length > 0 ? (
         <View style={styles.chipRow}>
           {views.map((view) => (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               key={view.value}
               accessibilityRole="button"
               style={[styles.chip, activeView === view.value && styles.chipActive]}
@@ -210,7 +206,7 @@ export function NotificationListScreen({
               <Text style={[styles.chipText, activeView === view.value && styles.chipTextActive]}>
                 {view.label}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ))}
         </View>
       ) : null}

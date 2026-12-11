@@ -8,6 +8,7 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadius } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * 块 1:AI 聊天顶栏 / 折叠卡 / 压缩提示 —— 跨端共享(纯展示,零平台 API)
  *
@@ -88,8 +89,7 @@ export function ChatHeader({
     <View style={styles.header}>
       <View style={styles.left}>
         {hasModel ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             onPress={onModelPress}
             disabled={onModelPress === undefined}
             style={styles.modelRow}
@@ -106,7 +106,7 @@ export function ChatHeader({
               {modelName}
             </Text>
             <Text style={styles.chevron}>{'\u2304'}</Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
       </View>
 
@@ -120,8 +120,7 @@ export function ChatHeader({
         ) : (
           <>
             {navItems?.map((item) => (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 key={item.key}
                 onPress={item.onPress}
                 disabled={item.onPress === undefined}
@@ -139,11 +138,10 @@ export function ChatHeader({
                 <Text style={styles.navText} numberOfLines={1}>
                   {item.label}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             ))}
             {agentName ? (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 onPress={onAgentPress}
                 disabled={onAgentPress === undefined}
                 hitSlop={{
@@ -157,11 +155,10 @@ export function ChatHeader({
                 <Text style={styles.agentText} numberOfLines={1}>
                   {agentName}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
             {onHelpPress ? (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 onPress={onHelpPress}
                 hitSlop={{
                   top: rnSpacing.sm,
@@ -173,11 +170,10 @@ export function ChatHeader({
                 accessibilityLabel={t('ai.chatMessageItem.thinkingProcess')}
               >
                 <Text style={styles.helpText}>?</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
             {onHistoryPress ? (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 onPress={onHistoryPress}
                 hitSlop={{
                   top: rnSpacing.sm,
@@ -188,11 +184,10 @@ export function ChatHeader({
                 accessibilityRole="button"
               >
                 <Text style={styles.navText}>{t('ai.history')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
             {showClear && onClearPress ? (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 onPress={onClearPress}
                 hitSlop={{
                   top: rnSpacing.sm,
@@ -203,7 +198,7 @@ export function ChatHeader({
                 accessibilityRole="button"
               >
                 <Text style={styles.navText}>{clearLabel ?? t('ai.clear')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
           </>
         )}
@@ -225,8 +220,7 @@ export function ChatCollapsibleCard({
   const styles = useMemo(() => createStyles(tk), [tk])
   return (
     <View style={styles.card}>
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         onPress={onToggle}
         style={styles.cardButton}
         hitSlop={{
@@ -241,7 +235,7 @@ export function ChatCollapsibleCard({
         <Text style={styles.cardButtonText} numberOfLines={1}>
           {(expanded ? expandedLabel : collapsedLabel) + (title ?? '')}
         </Text>
-      </TouchableOpacity>
+      </Tappable>
       {expanded && body !== undefined && body !== null ? (
         <View style={styles.cardBody}>{body}</View>
       ) : null}

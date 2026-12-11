@@ -12,6 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 触发类型(与后端 /workflows triggerType 同域)。 */
 export type WfTriggerType = 'manual' | 'schedule' | 'event' | 'webhook'
 
@@ -140,16 +141,15 @@ export function WorkflowListScreen({
     <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('workflowsPage.title')}</Text>
-      <TouchableOpacity
+      <Tappable
         style={styles.createBtn}
-        activeOpacity={0.6}
         accessibilityRole="button"
         accessibilityLabel={t('workflowsPage.create')}
         onPress={() => setCreateOpen((o) => !o)}
       >
         <Plus size={14} color={tk.brand.ctaForeground} strokeWidth={2.4} />
         <Text style={styles.createBtnText}>{t('workflowsPage.create')}</Text>
-      </TouchableOpacity>
+      </Tappable>
     </GlassPage.Header>
   )
 
@@ -200,17 +200,16 @@ export function WorkflowListScreen({
             <Text style={styles.fieldLabel}>{t('workflowsPage.fieldTrigger')}</Text>
             <View style={styles.chipRow}>
               {TRIGGER_OPTIONS.map((opt) => (
-                <TouchableOpacity
+                <Tappable
                   key={opt}
                   style={[styles.chip, trigger === opt && styles.chipActive]}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   onPress={() => setTrigger(opt)}
                 >
                   <Text style={[styles.chipText, trigger === opt && styles.chipActiveText]}>
                     {t(TRIGGER_KEYS[opt])}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               ))}
             </View>
 
@@ -228,9 +227,8 @@ export function WorkflowListScreen({
             {formErr ? <Text style={styles.formErr}>{formErr}</Text> : null}
 
             <View style={styles.formActions}>
-              <TouchableOpacity
+              <Tappable
                 style={styles.secondaryBtn}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={submitting}
                 onPress={() => {
@@ -239,16 +237,15 @@ export function WorkflowListScreen({
                 }}
               >
                 <Text style={styles.secondaryBtnText}>{t('workflowsPage.createCancel')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </Tappable>
+              <Tappable
                 style={[styles.primaryBtn, submitting && styles.btnDisabled]}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={submitting}
                 onPress={() => void handleSubmit()}
               >
                 <Text style={styles.primaryBtnText}>{t('workflowsPage.createSubmit')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
         ) : null}
@@ -256,14 +253,13 @@ export function WorkflowListScreen({
         {error && !loading ? (
           <View style={styles.card}>
             <Text style={styles.errorText}>{error}</Text>
-            <TouchableOpacity
+            <Tappable
               style={styles.secondaryBtn}
-              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={onRefresh}
             >
               <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : loading && items.length === 0 ? (
           <View style={styles.card}>
@@ -278,10 +274,9 @@ export function WorkflowListScreen({
           items.map((w) => {
             const stepCount = Array.isArray(w.steps) ? w.steps.length : 0
             return (
-              <TouchableOpacity
+              <Tappable
                 key={w.id}
                 style={styles.card}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => onOpen(w.id)}
               >
@@ -324,7 +319,7 @@ export function WorkflowListScreen({
                     <Text style={styles.metaText}>{formatDateTime(w.createdAt)}</Text>
                   </View>
                 </View>
-              </TouchableOpacity>
+              </Tappable>
             )
           })
         )}

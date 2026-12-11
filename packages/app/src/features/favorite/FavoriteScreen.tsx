@@ -22,6 +22,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
+import { Tappable } from '@ihui/ui-native'
 /** 收藏列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { FavoriteFilterTab, FavoriteItemRow, FavoriteScreenProps }
 
@@ -156,15 +157,14 @@ export function FavoriteScreen({
                 {item.targetType} · {t('favorite.collected_at')} {item.createdAt}
               </Text>
             </View>
-            <TouchableOpacity
+            <Tappable
               accessibilityRole="button"
               onPress={() => onDelete(item)}
               style={styles.deleteBtn}
-              activeOpacity={0.6}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
               <Text style={styles.deleteBtnText}>{t('favorites.remove')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         )}
       />

@@ -13,6 +13,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
+import { Tappable } from '@ihui/ui-native'
 /** 收益记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { IncomeCommissionItem, IncomeData, IncomeScreenProps }
 
@@ -146,15 +147,14 @@ export function IncomeScreen({
               <Text style={styles.summaryValue}>¥{formatPrice(data.withdrawnCommission)}</Text>
             </View>
           </View>
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             onPress={onWithdraw}
             style={styles.withdrawBtn}
-            activeOpacity={0.6}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           >
             <Text style={styles.withdrawBtnText}>{t('income.withdraw')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
         <Text style={styles.sectionTitle}>{t('income.sectionTitle')}</Text>
@@ -199,16 +199,15 @@ export function IncomeScreen({
                     {t('income.relatedOrder', { orderNo: item.orderId ?? '—' })}
                   </Text>
                   {item.orderId ? (
-                    <TouchableOpacity
+                    <Tappable
                       style={styles.copyBtn}
                       onPress={() => handleCopy(item)}
-                      activeOpacity={0.6}
                       hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                       accessibilityRole="button"
                       accessibilityLabel={t('income.copy')}
                     >
                       <Text style={styles.copyBtnText}>{t('income.copy')}</Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   ) : null}
                 </View>
               </View>

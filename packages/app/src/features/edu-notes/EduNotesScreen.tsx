@@ -12,7 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Input } from '@ihui/ui-native'
+import { Input, Tappable } from '@ihui/ui-native'
 /** 教育域笔记行(与 GET /api/edu/notes 的 list 元素对应) */
 export interface EduNoteItem {
   id: string
@@ -168,14 +168,13 @@ export function EduNotesScreen({
         ) : loading ? (
           <ScreenSkeleton colorScheme={colorScheme} />
         ) : error ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             onPress={onRetry}
             accessibilityRole="button"
             style={styles.errorBox}
           >
             <Text style={styles.errorText}>{error}</Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : notes.length === 0 ? (
           <EmptyState title={t('eduNotesPage.empty')} colorScheme={colorScheme} />
         ) : (
@@ -186,15 +185,14 @@ export function EduNotesScreen({
                   <Text style={styles.cardTitle} numberOfLines={1}>
                     {note.title}
                   </Text>
-                  <TouchableOpacity
-                    activeOpacity={0.6}
+                  <Tappable
                     onPress={() => onDelete(note.id)}
                     disabled={deleting}
                     accessibilityRole="button"
                     accessibilityLabel={t('common.delete')}
                   >
                     <Trash2 size={14} color={tk.text.secondary} />
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
                 <Text style={styles.cardBody} numberOfLines={3}>
                   {note.content}

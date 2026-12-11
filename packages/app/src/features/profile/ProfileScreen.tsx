@@ -14,6 +14,7 @@ import { isCapabilityOff, resolveOptionalPort } from '../../host/ports'
 import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ErrorToast } from '../../components/ErrorToast'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * ProfileScreen — 跨端共享「个人资料」页。
  *
@@ -72,15 +73,14 @@ export function ProfileScreen({
         <View style={styles.userCard}>
           <View style={styles.userHeader}>
             {onAvatarPress ? (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 style={styles.avatar}
                 onPress={onAvatarPress}
                 accessibilityRole="button"
                 accessibilityLabel={t('profile.avatarA11y')}
               >
                 {renderAvatar(user?.avatar, user?.nickname, styles)}
-              </TouchableOpacity>
+              </Tappable>
             ) : (
               <View style={styles.avatar}>
                 {renderAvatar(user?.avatar, user?.nickname, styles)}
@@ -160,8 +160,7 @@ export function ProfileScreen({
             <Text style={styles.sectionTitle}>{section.title}</Text>
             <View style={styles.menuCard}>
               {section.items.map((item) => (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   key={item.key}
                   style={styles.menuItem}
@@ -187,7 +186,7 @@ export function ProfileScreen({
                     </Text>
                   ) : null}
                   <ChevronRight size={Math.round(16 * fontMultiplier)} color={tk.text.secondary} />
-                </TouchableOpacity>
+                </Tappable>
               ))}
             </View>
           </View>
@@ -196,16 +195,15 @@ export function ProfileScreen({
         {children ? <View style={styles.childrenSlot}>{children}</View> : null}
 
         {onLogout ? (
-          <TouchableOpacity
+          <Tappable
             style={styles.logoutBtn}
             onPress={onLogout}
-            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={t('profile.logout')}
           >
             <LogOut size={16} color={tk.danger.deepText} />
             <Text style={styles.logoutText}>{t('profile.logout')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
       </View>
     </View>

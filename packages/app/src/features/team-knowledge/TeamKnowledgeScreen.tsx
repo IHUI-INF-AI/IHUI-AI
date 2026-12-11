@@ -23,7 +23,7 @@ import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 export type TeamKnowledgeRole = 'viewer' | 'editor' | 'owner'
 export type TeamKnowledgeKind = 'memory' | 'wiki' | 'card'
 export type TeamKnowledgeStatus = 'draft' | 'published' | 'archived'
@@ -293,14 +293,13 @@ export function TeamKnowledgeScreen({
             autoCapitalize="none"
             autoCorrect={false}
           />
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             style={[styles.primaryBtn, !canOperate && styles.disabled]}
             disabled={!canOperate}
             onPress={() => {
               void handleSearch()
             }}
-            activeOpacity={0.6}
           >
             {loading ? (
               <Loading size={20} color={tk.brand.ctaForeground} />
@@ -308,19 +307,18 @@ export function TeamKnowledgeScreen({
               <Search size={14} color={tk.brand.ctaForeground} />
             )}
             <Text style={styles.primaryBtnText}>{t('teamKnowledge.searchBtn')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
           style={[styles.outlineBtn, styles.selfStart, !canOperate && styles.disabled]}
           disabled={!canOperate}
           onPress={() => setSpaceForm((open) => !open)}
-          activeOpacity={0.6}
         >
           <Plus size={14} color={tk.text.primary} />
           <Text style={styles.outlineBtnText}>{t('teamKnowledge.newSpaceBtn')}</Text>
-        </TouchableOpacity>
+        </Tappable>
 
         {shownError ? <Text style={styles.error}>{shownError}</Text> : null}
         {!teamId.trim() ? <Text style={styles.muted}>{t('teamKnowledge.needTeam')}</Text> : null}
@@ -336,44 +334,41 @@ export function TeamKnowledgeScreen({
               style={styles.input}
             />
             <View style={styles.toggleRow}>
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 style={[styles.toggle, !restricted && styles.toggleActive]}
                 onPress={() => setRestricted(false)}
-                activeOpacity={0.6}
               >
                 <Text style={!restricted ? styles.toggleTextActive : styles.toggleText}>
                   {t('teamKnowledge.teamVisible')}
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </Tappable>
+              <Tappable
                 accessibilityRole="button"
                 style={[styles.toggle, restricted && styles.toggleActive]}
                 onPress={() => setRestricted(true)}
-                activeOpacity={0.6}
               >
                 <Text style={restricted ? styles.toggleTextActive : styles.toggleText}>
                   {t('teamKnowledge.restricted')}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
             {spaceError ? <Text style={styles.error}>{spaceError}</Text> : null}
             <View style={styles.actions}>
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 style={[styles.primaryBtn, (savingSpace || !spaceName.trim()) && styles.disabled]}
                 disabled={savingSpace || !spaceName.trim()}
                 onPress={() => {
                   void handleCreateSpace()
                 }}
-                activeOpacity={0.6}
               >
                 {savingSpace ? (
                   <Loading size={20} color={tk.brand.ctaForeground} />
                 ) : null}
                 <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </Tappable>
+              <Tappable
                 accessibilityRole="button"
                 style={[styles.outlineBtn, savingSpace && styles.disabled]}
                 disabled={savingSpace}
@@ -381,10 +376,9 @@ export function TeamKnowledgeScreen({
                   setSpaceForm(false)
                   setSpaceError(null)
                 }}
-                activeOpacity={0.6}
               >
                 <Text style={styles.outlineBtnText}>{t('teamKnowledge.cancelBtn')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
         ) : null}
@@ -402,12 +396,11 @@ export function TeamKnowledgeScreen({
               <Text style={styles.muted}>{t('teamKnowledge.emptySpaces')}</Text>
             ) : (
               spaces.map((space) => (
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   key={space.id}
                   style={[styles.card, selectedSpaceId === space.id && styles.cardActive]}
                   onPress={() => onSelectSpace(space.id)}
-                  activeOpacity={0.6}
                 >
                   <View style={styles.rowHead}>
                     <Text style={styles.itemTitle} numberOfLines={1}>
@@ -422,7 +415,7 @@ export function TeamKnowledgeScreen({
                       ? t('teamKnowledge.restricted')
                       : t('teamKnowledge.teamVisible')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               ))
             )}
           </>
@@ -457,16 +450,15 @@ export function TeamKnowledgeScreen({
                 <View style={styles.sectionHead}>
                   <Text style={styles.sectionTitle}>{t('teamKnowledge.itemsTitle')}</Text>
                   {onCreateItem ? (
-                    <TouchableOpacity
+                    <Tappable
                       accessibilityRole="button"
                       style={[styles.outlineBtn, (!canEdit || loading) && styles.disabled]}
                       disabled={!canEdit || loading}
                       onPress={() => setItemForm((open) => !open)}
-                      activeOpacity={0.6}
                     >
                       <Plus size={14} color={tk.text.primary} />
                       <Text style={styles.outlineBtnText}>{t('teamKnowledge.newItemBtn')}</Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   ) : null}
                 </View>
 
@@ -490,7 +482,7 @@ export function TeamKnowledgeScreen({
                     />
                     {itemError ? <Text style={styles.error}>{itemError}</Text> : null}
                     <View style={styles.actions}>
-                      <TouchableOpacity
+                      <Tappable
                         accessibilityRole="button"
                         style={[
                           styles.primaryBtn,
@@ -500,14 +492,13 @@ export function TeamKnowledgeScreen({
                         onPress={() => {
                           void handleCreateItem()
                         }}
-                        activeOpacity={0.6}
                       >
                         {savingItem ? (
                           <Loading size={20} color={tk.brand.ctaForeground} />
                         ) : null}
                         <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
+                      </Tappable>
+                      <Tappable
                         accessibilityRole="button"
                         style={[styles.outlineBtn, savingItem && styles.disabled]}
                         disabled={savingItem}
@@ -515,10 +506,9 @@ export function TeamKnowledgeScreen({
                           setItemForm(false)
                           setItemError(null)
                         }}
-                        activeOpacity={0.6}
                       >
                         <Text style={styles.outlineBtnText}>{t('teamKnowledge.cancelBtn')}</Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     </View>
                   </View>
                 ) : null}
@@ -526,17 +516,16 @@ export function TeamKnowledgeScreen({
                 {onSelectKind ? (
                   <View style={styles.toggleRow}>
                     {KINDS.map((value) => (
-                      <TouchableOpacity
+                      <Tappable
                         accessibilityRole="button"
                         key={value || 'all'}
                         style={[styles.toggle, kind === value && styles.toggleActive]}
                         onPress={() => onSelectKind(value)}
-                        activeOpacity={0.6}
                       >
                         <Text style={kind === value ? styles.toggleTextActive : styles.toggleText}>
                           {value ? kindLabel(t, value) : t('teamKnowledge.kindAll')}
                         </Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     ))}
                   </View>
                 ) : null}
@@ -575,7 +564,7 @@ export function TeamKnowledgeScreen({
                       ) : null}
                       {onSetItemStatus && onConfirm ? (
                         <View style={styles.actions}>
-                          <TouchableOpacity
+                          <Tappable
                             accessibilityRole="button"
                             style={[
                               styles.primaryBtn,
@@ -585,7 +574,6 @@ export function TeamKnowledgeScreen({
                             onPress={() => {
                               void handleStatus(item, 'published')
                             }}
-                            activeOpacity={0.6}
                           >
                             {busyId === item.id ? (
                               <Loading size={20} color={tk.brand.ctaForeground} />
@@ -595,8 +583,8 @@ export function TeamKnowledgeScreen({
                             <Text style={styles.primaryBtnText}>
                               {t('teamKnowledge.publishBtn')}
                             </Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity
+                          </Tappable>
+                          <Tappable
                             accessibilityRole="button"
                             style={[
                               styles.outlineBtn,
@@ -606,11 +594,10 @@ export function TeamKnowledgeScreen({
                             onPress={() => {
                               void handleStatus(item, 'archived')
                             }}
-                            activeOpacity={0.6}
                           >
                             <Archive size={14} color={tk.danger.deepText} />
                             <Text style={styles.dangerText}>{t('teamKnowledge.archiveBtn')}</Text>
-                          </TouchableOpacity>
+                          </Tappable>
                         </View>
                       ) : null}
                     </View>

@@ -10,6 +10,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import type { DevEnterCoverScreenProps } from '@ihui/types'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 export type { DevEnterCoverScreenProps }
 
 export function DevEnterCoverScreen({
@@ -37,8 +38,7 @@ export function DevEnterCoverScreen({
         <View style={styles.planSection}>
           <Text style={styles.planLabel}>选择入驻方案</Text>
           <View style={styles.planList}>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={[styles.planCard, planType === 'month' && styles.planCardActive]}
               onPress={() => onSelectPlan('month')}
@@ -49,9 +49,8 @@ export function DevEnterCoverScreen({
               <Text style={[styles.planPrice, planType === 'month' && styles.planPriceActive]}>
                 ¥99/月
               </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            </Tappable>
+            <Tappable
               accessibilityRole="button"
               style={[styles.planCard, planType === 'year' && styles.planCardActive]}
               onPress={() => onSelectPlan('year')}
@@ -62,18 +61,17 @@ export function DevEnterCoverScreen({
               <Text style={[styles.planPrice, planType === 'year' && styles.planPriceActive]}>
                 ¥999/年
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[styles.submitBtn, loading && styles.btnDisabled]}
           onPress={onNavigate}
           disabled={loading}
         >
           <Text style={styles.submitBtnText}>{loading ? '加载中...' : '下一步'}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
     </GlassPage>
   )

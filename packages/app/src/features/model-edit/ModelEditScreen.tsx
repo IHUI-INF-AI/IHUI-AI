@@ -22,6 +22,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { assertRequiredPort } from '../../host/ports'
 import { MODEL_EDIT_READ_ONLY_FIELDS } from '@ihui/shared/constants'
 
+import { Tappable } from '@ihui/ui-native'
 /** 模型编辑共享屏 — props 注入式表单型跨端组件 */
 export type {
   ModelEditAudience,
@@ -84,14 +85,13 @@ export function ModelEditScreen({
       header={
         <GlassPage.Header>
           {showCancel ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               onPress={onCancel}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               <Text style={styles.backText}>{t('common.cancel')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : (
             <View style={styles.headerSpacer} />
           )}
@@ -133,7 +133,7 @@ export function ModelEditScreen({
           {categoryOptions.map((c) => {
             const active = fields.categories.includes(c.id)
             return (
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 key={c.id}
                 style={[
@@ -144,10 +144,9 @@ export function ModelEditScreen({
                 onPress={isCategoryReadOnly ? undefined : () => onToggleCategory(c.id)}
                 disabled={isCategoryReadOnly}
                 accessibilityState={{ disabled: isCategoryReadOnly }}
-                activeOpacity={0.6}
               >
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>{c.label}</Text>
-              </TouchableOpacity>
+              </Tappable>
             )
           })}
         </View>
@@ -160,7 +159,7 @@ export function ModelEditScreen({
           {deptOptions.map((d) => {
             const active = fields.dept === d.id
             return (
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 key={d.id}
                 style={[
@@ -171,10 +170,9 @@ export function ModelEditScreen({
                 onPress={isDeptReadOnly ? undefined : () => onChange('dept', d.id)}
                 disabled={isDeptReadOnly}
                 accessibilityState={{ disabled: isDeptReadOnly }}
-                activeOpacity={0.6}
               >
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>{d.label}</Text>
-              </TouchableOpacity>
+              </Tappable>
             )
           })}
         </View>
@@ -184,17 +182,16 @@ export function ModelEditScreen({
           {SALE_TYPE_OPTIONS.map((opt) => {
             const active = fields.saleType === opt.id
             return (
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 key={opt.id}
                 style={[styles.chip, active && styles.chipActive]}
                 onPress={() => onChange('saleType', opt.id)}
-                activeOpacity={0.6}
               >
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>
                   {t(opt.labelKey)}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             )
           })}
         </View>
@@ -209,7 +206,7 @@ export function ModelEditScreen({
               {cycleOptions.map((c) => {
                 const active = fields.cycle === c.value
                 return (
-                  <TouchableOpacity
+                  <Tappable
                     accessibilityRole="button"
                     key={c.value}
                     style={[
@@ -220,12 +217,11 @@ export function ModelEditScreen({
                     onPress={isCycleReadOnly ? undefined : () => onChange('cycle', c.value)}
                     disabled={isCycleReadOnly}
                     accessibilityState={{ disabled: isCycleReadOnly }}
-                    activeOpacity={0.6}
                   >
                     <Text style={[styles.chipText, active && styles.chipTextActive]}>
                       {c.label}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 )
               })}
             </View>
@@ -252,7 +248,7 @@ export function ModelEditScreen({
                   {freeDurations.map((d) => {
                     const active = fields.freeDur === d
                     return (
-                      <TouchableOpacity
+                      <Tappable
                         accessibilityRole="button"
                         key={d}
                         style={[
@@ -263,10 +259,9 @@ export function ModelEditScreen({
                         onPress={isFreeDurReadOnly ? undefined : () => onChange('freeDur', d)}
                         disabled={isFreeDurReadOnly}
                         accessibilityState={{ disabled: isFreeDurReadOnly }}
-                        activeOpacity={0.6}
                       >
                         <Text style={[styles.chipText, active && styles.chipTextActive]}>{d}</Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     )
                   })}
                 </View>
@@ -280,7 +275,7 @@ export function ModelEditScreen({
               {discountOptions.map((d) => {
                 const active = fields.discount === d.id
                 return (
-                  <TouchableOpacity
+                  <Tappable
                     accessibilityRole="button"
                     key={d.id}
                     style={[
@@ -295,12 +290,11 @@ export function ModelEditScreen({
                     }
                     disabled={isDiscountReadOnly}
                     accessibilityState={{ disabled: isDiscountReadOnly }}
-                    activeOpacity={0.6}
                   >
                     <Text style={[styles.chipText, active && styles.chipTextActive]}>
                       {d.label}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 )
               })}
             </View>
@@ -315,7 +309,7 @@ export function ModelEditScreen({
           {audienceOptions.map((a) => {
             const active = fields.audience === a.value
             return (
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 key={a.value}
                 style={[
@@ -326,25 +320,23 @@ export function ModelEditScreen({
                 onPress={isAudienceReadOnly ? undefined : () => onChange('audience', a.value)}
                 disabled={isAudienceReadOnly}
                 accessibilityState={{ disabled: isAudienceReadOnly }}
-                activeOpacity={0.6}
               >
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>{a.label}</Text>
-              </TouchableOpacity>
+              </Tappable>
             )
           })}
         </View>
 
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
           style={[styles.btn, submitting && styles.btnDisabled]}
           onPress={onSave}
           disabled={submitting}
-          activeOpacity={0.6}
         >
           <Text style={styles.btnText}>
             {submitting ? t('modelEdit.submitting') : t('modelEdit.submit')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
       </ScrollView>
     </GlassPage>
   )

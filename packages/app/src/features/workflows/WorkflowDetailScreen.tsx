@@ -24,6 +24,7 @@ import type { WfInstanceStatus, WorkflowInstanceRow } from './WorkflowInstanceDe
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
+import { Tappable } from '@ihui/ui-native'
 export interface WorkflowInfoInput {
   name: string
   description: string
@@ -174,14 +175,13 @@ export function WorkflowDetailScreen({
       <GlassPage style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity
+          <Tappable
             style={styles.secondaryBtn}
-            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={onRefresh}
           >
             <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </GlassPage>
     )
@@ -318,55 +318,50 @@ export function WorkflowDetailScreen({
               <Text style={styles.fieldLabel}>{t('workflowsPage.fieldTrigger')}</Text>
               <View style={styles.chipRow}>
                 {TRIGGER_OPTIONS.map((opt) => (
-                  <TouchableOpacity
+                  <Tappable
                     key={opt}
                     style={[styles.chip, editTrigger === opt && styles.chipActive]}
-                    activeOpacity={0.6}
                     accessibilityRole="button"
                     onPress={() => setEditTrigger(opt)}
                   >
                     <Text style={[styles.chipText, editTrigger === opt && styles.chipActiveText]}>
                       {t(TRIGGER_KEYS[opt])}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ))}
               </View>
               <View style={styles.formActions}>
-                <TouchableOpacity
+                <Tappable
                   style={styles.secondaryBtn}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={busy}
                   onPress={() => setEditInfoMode(false)}
                 >
                   <Text style={styles.secondaryBtnText}>{t('workflowsPage.cancelAction')}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
+                </Tappable>
+                <Tappable
                   style={[styles.primaryBtn, busy && styles.btnDisabled]}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={busy}
                   onPress={() => void handleSaveInfo()}
                 >
                   <Text style={styles.primaryBtnText}>{t('workflowsPage.saveInfo')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             </View>
           ) : (
             <View style={styles.actionRow}>
-              <TouchableOpacity
+              <Tappable
                 style={styles.outlineBtn}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={busy}
                 onPress={startEditInfo}
               >
                 <Info size={13} color={tk.text.medium} strokeWidth={2} />
                 <Text style={styles.outlineBtnText}>{t('workflowsPage.editInfo')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </Tappable>
+              <Tappable
                 style={styles.outlineBtn}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={busy}
                 onPress={() => void runAction(() => onToggleActive(!wf.isActive))}
@@ -374,20 +369,18 @@ export function WorkflowDetailScreen({
                 <Text style={styles.outlineBtnText}>
                   {wf.isActive ? t('workflowsPage.deactivate') : t('workflowsPage.activate')}
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </Tappable>
+              <Tappable
                 style={[styles.primaryBtn, (busy || !wf.isActive) && styles.btnDisabled]}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={busy || !wf.isActive}
                 onPress={() => void runAction(onTrigger)}
               >
                 <Play size={13} color={tk.brand.ctaForeground} strokeWidth={2.4} />
                 <Text style={styles.primaryBtnText}>{t('workflowsPage.triggerNow')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </Tappable>
+              <Tappable
                 style={[styles.dangerBtn, styles.iconSquare]}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('workflowsPage.deleteWorkflow')}
                 disabled={busy}
@@ -397,7 +390,7 @@ export function WorkflowDetailScreen({
                 }}
               >
                 <Trash2 size={18} color={tk.danger.deepText} strokeWidth={2} />
-              </TouchableOpacity>
+              </Tappable>
             </View>
           )}
 
@@ -407,23 +400,21 @@ export function WorkflowDetailScreen({
                 {t('workflowsPage.deleteConfirmText', { name: wf.name })}
               </Text>
               <View style={styles.formActions}>
-                <TouchableOpacity
+                <Tappable
                   style={styles.secondaryBtn}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   onPress={() => setDeleteConfirm(false)}
                 >
                   <Text style={styles.secondaryBtnText}>{t('workflowsPage.cancelAction')}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
+                </Tappable>
+                <Tappable
                   style={[styles.dangerBtn, busy && styles.btnDisabled]}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={busy}
                   onPress={() => void handleDelete()}
                 >
                   <Text style={styles.dangerBtnText}>{t('workflowsPage.deleteWorkflow')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             </View>
           ) : null}
@@ -473,18 +464,16 @@ export function WorkflowDetailScreen({
                     </Text>
                   ) : null}
                   <View style={styles.instActions}>
-                    <TouchableOpacity
+                    <Tappable
                       style={styles.linkBtn}
-                      activeOpacity={0.6}
                       accessibilityRole="button"
                       onPress={() => onOpenInstance(i.id)}
                     >
                       <Text style={styles.linkBtnText}>{t('workflowsPage.viewInstance')}</Text>
-                    </TouchableOpacity>
+                    </Tappable>
                     {(i.status === 'running' || i.status === 'pending') && (
-                      <TouchableOpacity
+                      <Tappable
                         style={styles.linkBtn}
-                        activeOpacity={0.6}
                         accessibilityRole="button"
                         disabled={busy}
                         onPress={() => void runAction(() => onCancelInstance(i.id))}
@@ -493,18 +482,17 @@ export function WorkflowDetailScreen({
                         <Text style={[styles.linkBtnText, { color: tk.warning.amberText }]}>
                           {t('workflowsPage.cancelAction')}
                         </Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     )}
                     {(i.status === 'failed' || i.status === 'cancelled') && (
-                      <TouchableOpacity
+                      <Tappable
                         style={styles.linkBtn}
-                        activeOpacity={0.6}
                         accessibilityRole="button"
                         disabled={busy}
                         onPress={() => void runAction(() => onRetryInstance(i.id))}
                       >
                         <Text style={styles.linkBtnText}>{t('common.retry')}</Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     )}
                   </View>
                 </View>
@@ -512,9 +500,8 @@ export function WorkflowDetailScreen({
             )}
             {totalPages > 1 ? (
               <View style={styles.pageRow}>
-                <TouchableOpacity
+                <Tappable
                   style={styles.pageBtn}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={instPage <= 1}
                   onPress={() => onPage(Math.max(1, instPage - 1))}
@@ -527,11 +514,10 @@ export function WorkflowDetailScreen({
                   <Text style={[styles.pageBtnText, instPage <= 1 && styles.pageBtnDisabled]}>
                     {t('workflowsPage.prev')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
                 <Text style={styles.pageInfo}>{`${instPage} / ${totalPages}`}</Text>
-                <TouchableOpacity
+                <Tappable
                   style={styles.pageBtn}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={instPage >= totalPages}
                   onPress={() => onPage(Math.min(totalPages, instPage + 1))}
@@ -546,7 +532,7 @@ export function WorkflowDetailScreen({
                     color={instPage >= totalPages ? tk.text.secondary : tk.text.medium}
                     strokeWidth={2.4}
                   />
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ) : null}
           </View>
@@ -560,34 +546,31 @@ export function WorkflowDetailScreen({
               </Text>
               {editStepsMode ? (
                 <View style={styles.formActions}>
-                  <TouchableOpacity
+                  <Tappable
                     style={styles.secondaryBtn}
-                    activeOpacity={0.6}
                     accessibilityRole="button"
                     disabled={busy}
                     onPress={() => setEditStepsMode(false)}
                   >
                     <Text style={styles.secondaryBtnText}>{t('workflowsPage.cancelAction')}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
+                  </Tappable>
+                  <Tappable
                     style={[styles.primaryBtn, busy && styles.btnDisabled]}
-                    activeOpacity={0.6}
                     accessibilityRole="button"
                     disabled={busy}
                     onPress={() => void handleSaveSteps()}
                   >
                     <Text style={styles.primaryBtnText}>{t('workflowsPage.save')}</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
               ) : (
-                <TouchableOpacity
+                <Tappable
                   style={styles.outlineBtn}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   onPress={startEditSteps}
                 >
                   <Text style={styles.outlineBtnText}>{t('workflowsPage.editSteps')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               )}
             </View>
             {editStepsMode ? (

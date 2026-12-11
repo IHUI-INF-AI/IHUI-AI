@@ -11,6 +11,7 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 实例/任务状态(与后端 instance status 同域)。 */
 export type WfInstanceStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
 
@@ -144,14 +145,13 @@ export function WorkflowInstanceDetailScreen({
       <GlassPage style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity
+          <Tappable
             style={styles.secondaryBtn}
-            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={onRefresh}
           >
             <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </GlassPage>
     )
@@ -223,9 +223,8 @@ export function WorkflowInstanceDetailScreen({
               const open = Boolean(openTasks[task.id])
               return (
                 <View key={task.id} style={styles.taskBox}>
-                  <TouchableOpacity
+                  <Tappable
                     style={styles.taskHead}
-                    activeOpacity={0.6}
                     accessibilityRole="button"
                     onPress={() => setOpenTasks((prev) => ({ ...prev, [task.id]: !open }))}
                   >
@@ -246,7 +245,7 @@ export function WorkflowInstanceDetailScreen({
                         {t(INST_STATUS_KEYS[task.status])}
                       </Text>
                     </View>
-                  </TouchableOpacity>
+                  </Tappable>
                   {open ? (
                     <View style={styles.taskBody}>
                       {task.error ? (
@@ -278,17 +277,16 @@ export function WorkflowInstanceDetailScreen({
           </View>
           <View style={styles.chipRow}>
             {LOG_LEVELS.map((lv) => (
-              <TouchableOpacity
+              <Tappable
                 key={lv}
                 style={[styles.chip, logLevel === lv && styles.chipActive]}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={() => setLogLevel(lv)}
               >
                 <Text style={[styles.chipText, logLevel === lv && styles.chipActiveText]}>
                   {lv === 'all' ? t('workflowsPage.allLevels') : lv}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             ))}
           </View>
           {filteredLogs.length === 0 ? (

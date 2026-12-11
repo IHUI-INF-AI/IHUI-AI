@@ -20,7 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { AppModal } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 /** 直播回放共享屏 — props 注入式跨端组件(纯 UI,API/Modal 状态由 wrapper 注入) */
 export type { LivePlaybackScreenItem, LivePlaybackScreenProps }
 
@@ -103,8 +103,7 @@ export function LivePlaybackScreen({
               </Text>
             </View>
             <View style={styles.cardFooter}>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 style={[styles.playBtn, !item.playUrl && styles.playBtnDisabled]}
                 onPress={() => onPressItem(item)}
@@ -113,7 +112,7 @@ export function LivePlaybackScreen({
                 <Text style={styles.playBtnText}>
                   {item.playUrl ? t('livePlayback.play') : t('livePlayback.noReplay')}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
         )}
@@ -140,15 +139,14 @@ export function LivePlaybackScreen({
                 </Text>
               ) : null}
             </View>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.closeBtn}
               onPress={onClosePlayer}
               accessibilityLabel={t('common.back')}
             >
               <ChevronLeft size={16} color={tk.brand.ctaForeground} />
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       </AppModal>

@@ -13,7 +13,7 @@ import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /**
  * 圈子发帖共享屏 —— 承载 web /circles/post(同口径:选圈/标题/正文/图片≤9/校验文案)。
  * 平台无关:取数(圈子列表)、图片选择与上传、提交(POST /api/circles/:id/posts)全部由薄壳注入。
@@ -145,8 +145,7 @@ export function CirclePostScreen({
             {images.map((img) => (
               <View key={img.key} style={styles.thumbBox}>
                 <Image source={{ uri: img.uri }} style={styles.thumb} />
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   style={styles.thumbRemove}
                   accessibilityLabel="移除图片"
@@ -154,12 +153,11 @@ export function CirclePostScreen({
                   hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 >
                   <X size={14} color={tk.surface.light} />
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ))}
             {images.length < MAX_IMAGES ? (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 style={styles.thumbAdd}
                 accessibilityLabel="添加图片"
@@ -171,7 +169,7 @@ export function CirclePostScreen({
                 ) : (
                   <Plus size={22} color={tk.text.secondary} />
                 )}
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
           </View>
         </View>
@@ -179,24 +177,22 @@ export function CirclePostScreen({
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
         <View style={styles.actions}>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.submitBtn}
             onPress={onSubmit}
             disabled={submitting}
           >
             <Text style={styles.submitText}>{t('circlePostPage.submit')}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          </Tappable>
+          <Tappable
             accessibilityRole="button"
             style={styles.cancelBtn}
             onPress={onCancel}
             disabled={submitting}
           >
             <Text style={styles.cancelText}>{t('circlePostPage.cancel')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </ScrollView>
     </GlassPage>

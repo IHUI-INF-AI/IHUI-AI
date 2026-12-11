@@ -6,7 +6,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 
-import { AppModal } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 export type ChatPanelMode = 'none' | 'functions' | 'source'
 
 export interface ChatPanelItem {
@@ -75,8 +75,7 @@ export function ChatPanels({
             ) : (
               <View style={styles.titleSpacer} />
             )}
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.closeBtn}
               hitSlop={4}
@@ -84,14 +83,13 @@ export function ChatPanels({
               accessibilityLabel={t('common.close')}
             >
               <Text style={styles.closeGlyph}>×</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
 
           <ScrollView style={styles.body} contentContainerStyle={styles.grid}>
             {items.map((item: ChatPanelItem) => (
               <View key={item.key} style={styles.cell}>
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="tab"
                   style={[
                     styles.cellBtn,
@@ -110,7 +108,7 @@ export function ChatPanels({
                   <Text style={styles.cellLabel} numberOfLines={1}>
                     {item.label}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ))}
           </ScrollView>

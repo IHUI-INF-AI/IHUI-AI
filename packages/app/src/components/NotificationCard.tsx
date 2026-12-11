@@ -8,6 +8,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { formatNotificationTime } from '@ihui/shared/utils/date-utils'
 import type { AppThemeTokens } from '../theme/tokens'
 
+import { Tappable } from '@ihui/ui-native'
 /** 消息/通知卡片统一形状(MessageCenterItem 与 NotificationListItem 的公共字段)。 */
 export interface CardItemLike {
   id: string
@@ -78,8 +79,7 @@ export function NotificationCard({
   // 操作区与卡片体是兄弟,不是嵌套 TouchableOpacity:嵌套可点在 RN 上内层吞事件、外层仍响应,
   // "点隐藏却把这条标成已读"就是这么来的。
   const body = onPress ? (
-    <TouchableOpacity
-      activeOpacity={0.6}
+    <Tappable
       onPress={() => onPress(item)}
       hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
       style={styles.rowMain}
@@ -87,7 +87,7 @@ export function NotificationCard({
       accessibilityLabel={item.title}
     >
       {inner}
-    </TouchableOpacity>
+    </Tappable>
   ) : (
     <View style={styles.rowMain}>{inner}</View>
   )
@@ -95,8 +95,7 @@ export function NotificationCard({
     <View key={item.id} style={styles.rowWrap}>
       {body}
       {actionLabel ? (
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           style={[styles.action, actionPending && styles.actionDisabled]}
           onPress={onAction}
           disabled={actionPending === true}
@@ -106,7 +105,7 @@ export function NotificationCard({
           accessibilityState={{ disabled: actionPending === true }}
         >
           <Text style={styles.actionText}>{actionLabel}</Text>
-        </TouchableOpacity>
+        </Tappable>
       ) : null}
     </View>
   )

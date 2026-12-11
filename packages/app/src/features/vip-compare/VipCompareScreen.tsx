@@ -16,6 +16,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { VipMatrix } from './VipMatrix'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** VIP 对比共享屏 — props 注入式跨端组件 */
 export type { VipCompareScreenProps }
 
@@ -40,15 +41,14 @@ export function VipCompareScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={styles.backBtn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={16} color={tk.text.medium} />
-        </TouchableOpacity>
+        </Tappable>
       </View>
     )
   }
@@ -56,15 +56,14 @@ export function VipCompareScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.muted}>{t('common.empty')}</Text>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={styles.backBtn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={16} color={tk.text.medium} />
-        </TouchableOpacity>
+        </Tappable>
       </View>
     )
   }

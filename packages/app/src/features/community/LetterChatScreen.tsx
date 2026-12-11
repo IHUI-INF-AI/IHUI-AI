@@ -12,7 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /**
  * 私信会话内容共享屏 —— 承载 web /letters 右侧 ChatWindow(同口径:消息按 id 升序、
  * 我方右对齐 cta 实底/对方左对齐 muted、删除逐条确认、发送 1000 字上限)。
@@ -103,8 +103,7 @@ export function LetterChatScreen({
             const isDeleting = deletingId === item.id
             return (
               <View style={item.mine ? styles.rowMine : styles.rowTheirs}>
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   style={styles.deleteBtn}
                   accessibilityLabel={t('lettersPage.delete')}
@@ -113,7 +112,7 @@ export function LetterChatScreen({
                   hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 >
                   <Trash2 size={13} color={tk.text.secondary} />
-                </TouchableOpacity>
+                </Tappable>
                 <View style={item.mine ? styles.bubbleMine : styles.bubbleTheirs}>
                   <Text style={item.mine ? styles.bubbleMineText : styles.bubbleTextTheirs}>
                     {item.content}
@@ -150,8 +149,7 @@ export function LetterChatScreen({
           returnKeyType="send"
           editable={!sending}
         />
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[styles.sendBtn, (sending || !draft.trim()) && styles.sendBtnDisabled]}
           onPress={onSend}
@@ -162,7 +160,7 @@ export function LetterChatScreen({
           ) : (
             <Text style={styles.sendText}>{t('lettersPage.send')}</Text>
           )}
-        </TouchableOpacity>
+        </Tappable>
       </View>
     </GlassPage>
   )

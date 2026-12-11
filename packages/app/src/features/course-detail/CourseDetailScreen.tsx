@@ -17,6 +17,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { assertRequiredPort } from '../../host/ports'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * 课程详情共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API)。
  *
@@ -116,8 +117,7 @@ export function CourseDetailScreen({
                 <Text style={styles.enrolledText}>{t('learn.signedUp')}</Text>
               </View>
             ) : (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 style={[styles.btn, enrolling && styles.btnDisabled]}
                 onPress={onEnroll}
@@ -128,7 +128,7 @@ export function CourseDetailScreen({
                     ? t('learn.signUp')
                     : t('courseDetail.pay', { amount: safePrice.toFixed(2) })}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             )}
           </View>
         </View>

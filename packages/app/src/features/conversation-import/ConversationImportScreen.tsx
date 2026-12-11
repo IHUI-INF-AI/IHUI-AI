@@ -19,7 +19,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { ImportAnalysisSheet } from './ImportAnalysisSheet'
 import type { ImportSource } from '@ihui/shared/import-analysis'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /**
  * 外部会话导入共享屏(D28 多端同步,2026-09-21 立)
  *
@@ -299,8 +299,7 @@ export function ConversationImportScreen({
           {sources.map((s) => {
             const active = s.value === source
             return (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 key={s.value}
                 accessibilityRole="button"
                 style={[styles.sourceCard, active ? styles.sourceCardActive : null]}
@@ -314,14 +313,13 @@ export function ConversationImportScreen({
                   {s.label}
                 </Text>
                 <Text style={styles.sourceHint}>{s.hint}</Text>
-              </TouchableOpacity>
+              </Tappable>
             )
           })}
         </View>
 
         {/* Step 2:选文件 + 解析 */}
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={styles.pickButton}
           onPress={() => void pickAndParse()}
@@ -335,7 +333,7 @@ export function ConversationImportScreen({
           <Text style={styles.pickButtonText}>
             {picking ? t('conversationImport.parsing') : t('conversationImport.pickFile')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
         {file ? (
           <Text style={styles.fileLine}>
             {t('conversationImport.fileSelected', { name: file.name })}
@@ -352,13 +350,13 @@ export function ConversationImportScreen({
           <View style={styles.card}>
             <View style={styles.cardHead}>
               <Text style={styles.sectionTitle}>{t('conversationImport.previewTitle')}</Text>
-              <TouchableOpacity activeOpacity={0.6} accessibilityRole="button" onPress={toggleAll}>
+              <Tappable accessibilityRole="button" onPress={toggleAll}>
                 <Text style={styles.linkText}>
                   {allSelected
                     ? t('conversationImport.deselectAll')
                     : t('conversationImport.selectAll')}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
             <Text style={styles.hint}>
               {t('conversationImport.selected', { count: selected.size, total: rows.length })}
@@ -380,8 +378,7 @@ export function ConversationImportScreen({
             {rows.map((row) => {
               const checked = selected.has(row.id)
               return (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   key={row.id}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked }}
@@ -398,12 +395,11 @@ export function ConversationImportScreen({
                     {t('conversationImport.messagesCount', { count: row.messageCount })}
                     {` · ${row.model || '—'} · ${row.createdAt || '—'}`}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               )
             })}
 
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={[
                 styles.commitButton,
@@ -421,7 +417,7 @@ export function ConversationImportScreen({
                     })
                   : t('conversationImport.commit')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : null}
 
@@ -448,8 +444,7 @@ export function ConversationImportScreen({
                 </View>
                 <View style={styles.resultActions}>
                   {onOpenConversation && (
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <Tappable
                       accessibilityRole="button"
                       style={styles.resultBtnOutline}
                       onPress={() => onOpenConversation(c.conversationId)}
@@ -457,11 +452,10 @@ export function ConversationImportScreen({
                       <Text style={styles.resultBtnOutlineText}>
                         {t('conversationImport.resultOpen')}
                       </Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   )}
                   {onAnalyze && (
-                    <TouchableOpacity
-                      activeOpacity={0.6}
+                    <Tappable
                       accessibilityRole="button"
                       style={styles.resultBtn}
                       onPress={() => setAnalysisTarget(c)}
@@ -470,7 +464,7 @@ export function ConversationImportScreen({
                       <Text style={styles.resultBtnText}>
                         {t('conversationImport.analysisOpen')}
                       </Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   )}
                 </View>
               </View>

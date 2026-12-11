@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 电子名片共享屏 — props 注入式跨端组件 */
 export type { BusinessCardItem, BusinessCardScreenProps }
 
@@ -92,60 +93,54 @@ export function BusinessCardScreen({
       ) : null}
 
       <View style={styles.actionRow}>
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
-          activeOpacity={0.6}
           style={styles.actionBtn}
           onPress={onShare}
         >
           <Text style={styles.actionBtnText}>{t('businesscard.sendFriend')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
+        </Tappable>
+        <Tappable
           accessibilityRole="button"
-          activeOpacity={0.6}
           style={styles.actionBtn}
           onPress={onSave}
         >
           <Text style={styles.actionBtnText}>
             {saved ? t('businesscard.saved') : t('businesscard.saveAlbum')}
           </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
+        </Tappable>
+        <Tappable
           accessibilityRole="button"
-          activeOpacity={0.6}
           style={styles.actionPrimary}
           onPress={onEdit}
         >
           <Text style={styles.actionPrimaryText}>{t('businesscard.editCard')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
 
       {/* 追加按钮区:定制入口 + 微信/朋友圈分享(对齐原项目 business-card/index.vue) */}
       <View style={styles.customActionRow}>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={styles.customizeBtn}
           onPress={onCustomize}
         >
           <Text style={styles.customizeBtnText}>{t('businesscard.customize')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        </Tappable>
+        <Tappable
           accessibilityRole="button"
           style={styles.actionBtn}
           onPress={onShareWechat}
         >
           <Text style={styles.actionBtnText}>{t('businesscard.shareWechat')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        </Tappable>
+        <Tappable
           accessibilityRole="button"
           style={styles.actionBtn}
           onPress={onShareMoments}
         >
           <Text style={styles.actionBtnText}>{t('businesscard.shareMoments')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
     </GlassPage>
   )

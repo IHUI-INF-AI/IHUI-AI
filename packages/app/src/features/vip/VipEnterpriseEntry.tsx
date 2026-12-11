@@ -17,6 +17,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
+import { Tappable } from '@ihui/ui-native'
 export interface VipEnterpriseEntryProps {
   t: TFunction
   onPress: () => void
@@ -39,15 +40,14 @@ export function VipEnterpriseEntry({ t, onPress, colorScheme = 'light' }: VipEnt
         </View>
       </View>
       <Text style={styles.points}>{t('vip.enterprise.points')}</Text>
-      <TouchableOpacity
+      <Tappable
         accessibilityRole="button"
-        activeOpacity={0.6}
         onPress={onPress}
         style={styles.btn}
       >
         <Text style={styles.btnText}>{t('vip.enterprise.action')}</Text>
         <ArrowRight size={14} color={tk.vip.goldText} />
-      </TouchableOpacity>
+      </Tappable>
     </View>
   )
 }

@@ -12,6 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 安全设置共享屏 — props 注入式跨端组件 */
 export type {
   SecuritySettingsItem,
@@ -93,24 +94,22 @@ export function SecuritySettingsScreen(
                         {desc}
                       </View>
                       {stateText}
-                      <TouchableOpacity
-                        activeOpacity={0.6}
+                      <Tappable
                         style={styles.actionBtn}
                         onPress={row.action.onPress}
                         accessibilityRole="button"
                       >
                         <Text style={styles.actionText}>{row.action.label}</Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     </View>
                   )
                 }
                 // 整行入口(如「两步验证」→ 端内安全中心):一行只留一个意图,不与开关并存。
                 if (row.onPress) {
                   return (
-                    <TouchableOpacity
+                    <Tappable
                       key={row.key}
                       style={styles.row}
-                      activeOpacity={0.6}
                       onPress={row.onPress}
                       accessibilityRole="button"
                       accessibilityLabel={row.label}
@@ -120,7 +119,7 @@ export function SecuritySettingsScreen(
                         {stateText}
                         <ChevronRight size={rnGeometry.glyphSm} color={tk.text.secondary} />
                       </View>
-                    </TouchableOpacity>
+                    </Tappable>
                   )
                 }
                 if (row.onToggle) {
@@ -152,14 +151,13 @@ export function SecuritySettingsScreen(
           </View>
         ))}
         {footerLink ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.footerLink}
             onPress={footerLink.onPress}
             accessibilityRole="button"
           >
             <Text style={styles.footerLinkText}>{footerLink.label}</Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
       </View>
     </GlassPage>

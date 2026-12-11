@@ -12,6 +12,7 @@ import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 实名认证共享屏 — props 注入式跨端组件 */
 export type { RealNameAuthStatus, RealNameAuthItem, RealNameAuthScreenProps }
 
@@ -98,8 +99,7 @@ export function RealNameAuthScreen({
               placeholderTextColor={tk.text.secondary}
             />
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
               onPress={onSubmit}
@@ -108,7 +108,7 @@ export function RealNameAuthScreen({
               <Text style={styles.submitBtnText}>
                 {submitting ? t('realNameAuth.submitting') : t('realNameAuth.submit')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : null}
       </View>

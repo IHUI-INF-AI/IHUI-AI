@@ -20,6 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { createFinanceAiStyles, FINANCE_AI_PALETTE } from './finance-ai-styles'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * 财务部板块共享屏(RP-46 miniapp-taro/RN 镜像,2026-11-12 立)。
  *
@@ -185,8 +186,7 @@ export function FinanceAiHubScreen({
             multiline
             accessibilityLabel={t(k('txLabel'))}
           />
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={[styles.cta, busy ? styles.ctaDisabled : null]}
             disabled={busy !== null}
             accessibilityRole="button"
@@ -194,7 +194,7 @@ export function FinanceAiHubScreen({
           >
             <MessageSquare size={15} color={tk.brand.ctaForeground} strokeWidth={2} />
             <Text style={styles.ctaText}>{ctaLabel('bookkeeping', t(k('bookkeepingCta')))}</Text>
-          </TouchableOpacity>
+          </Tappable>
           <Text style={styles.note}>{t(k('pluginHint'))}</Text>
         </View>
 
@@ -225,8 +225,7 @@ export function FinanceAiHubScreen({
             ).map((opt) => {
               const active = tax.general === opt.general
               return (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   key={opt.label}
                   style={[styles.targetChip, active ? styles.targetChipActive : null]}
                   accessibilityRole="radio"
@@ -241,7 +240,7 @@ export function FinanceAiHubScreen({
                   >
                     {opt.label}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               )
             })}
           </View>
@@ -301,8 +300,7 @@ export function FinanceAiHubScreen({
             multiline
             accessibilityLabel={t(k('wagesLabel'))}
           />
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={[styles.cta, busy ? styles.ctaDisabled : null]}
             disabled={busy !== null}
             accessibilityRole="button"
@@ -310,7 +308,7 @@ export function FinanceAiHubScreen({
           >
             <MessageSquare size={15} color={tk.brand.ctaForeground} strokeWidth={2} />
             <Text style={styles.ctaText}>{ctaLabel('taxFiling', t(k('taxCta')))}</Text>
-          </TouchableOpacity>
+          </Tappable>
           <Text style={styles.note}>{t(k('draftNote'))}</Text>
         </View>
 
@@ -325,8 +323,7 @@ export function FinanceAiHubScreen({
             {AUTOMATION_TARGETS.map((id) => {
               const active = automation.selected.includes(id)
               return (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   key={id}
                   style={[styles.targetChip, active ? styles.targetChipActive : null]}
                   accessibilityRole="checkbox"
@@ -341,7 +338,7 @@ export function FinanceAiHubScreen({
                   >
                     {t(TARGET_LABEL_KEY[id])}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               )
             })}
           </View>
@@ -353,8 +350,7 @@ export function FinanceAiHubScreen({
             ].map((opt) => {
               const active = automation.submitMode === opt.mode
               return (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   key={opt.mode}
                   style={[styles.targetChip, active ? styles.targetChipActive : null]}
                   accessibilityRole="radio"
@@ -369,7 +365,7 @@ export function FinanceAiHubScreen({
                   >
                     {opt.label}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               )
             })}
           </View>
@@ -396,8 +392,7 @@ export function FinanceAiHubScreen({
             autoCapitalize="none"
             accessibilityLabel={t(k('portalLabel'))}
           />
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={[
               styles.cta,
               busy || automation.selected.length === 0 ? styles.ctaDisabled : null,
@@ -408,7 +403,7 @@ export function FinanceAiHubScreen({
           >
             <MessageSquare size={15} color={tk.brand.ctaForeground} strokeWidth={2} />
             <Text style={styles.ctaText}>{ctaLabel('automation', t(k('automationCta')))}</Text>
-          </TouchableOpacity>
+          </Tappable>
           <Text style={styles.note}>{t(k('browserPrereq'))}</Text>
           <Text style={styles.note}>{t(k('automationTrust'))}</Text>
         </View>

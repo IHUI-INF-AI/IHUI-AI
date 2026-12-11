@@ -16,7 +16,7 @@ import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** 编辑表单受控值(与 web ai-world/edit/[id] 表单字段对齐;config 后端 zod 不存在,不提供) */
 export interface AiWorldEditFormState {
   name: string
@@ -154,13 +154,12 @@ export function AiWorldEditScreen({
             ) : categoriesError ? (
               <View style={styles.inlineError}>
                 <Text style={styles.errorText}>{categoriesError}</Text>
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   onPress={onRetryCategories}
-                  activeOpacity={0.6}
                 >
                   <Text style={styles.retryText}>{t('common.retry')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ) : (
               <>
@@ -198,11 +197,10 @@ export function AiWorldEditScreen({
 
           {formError ? <Text style={styles.errorText}>{formError}</Text> : null}
 
-          <TouchableOpacity
+          <Tappable
             style={[styles.primaryBtn, saving && styles.disabled]}
             onPress={onSubmit}
             disabled={saving}
-            activeOpacity={0.6}
             accessibilityRole="button"
           >
             {saving ? (
@@ -213,7 +211,7 @@ export function AiWorldEditScreen({
             <Text style={styles.primaryBtnText}>
               {saving ? t('aiWorldEditPage.submitting') : t('aiWorldEditPage.save')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </ScrollView>
     </GlassPage>

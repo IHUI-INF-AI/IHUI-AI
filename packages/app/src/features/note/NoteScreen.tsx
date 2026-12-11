@@ -13,7 +13,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading, AppModal } from '@ihui/ui-native'
+import { AppModal, Loading, Tappable } from '@ihui/ui-native'
 /** 笔记管理共享屏(含编辑 Modal)— props 注入式跨端组件 */
 export type { NoteItem, NoteScreenProps }
 
@@ -79,15 +79,14 @@ export function NoteScreen({
       }
     >
       <View style={styles.actionRow}>
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={styles.addBtn}
           onPress={onOpenCreate}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
         >
           <Text style={styles.addBtnText}>{t('note.add')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
 
       {toast ? <Text style={styles.toastText}>{toast}</Text> : null}
@@ -113,24 +112,22 @@ export function NoteScreen({
               {t('note.updatedAt')}: {item.updatedAt}
             </Text>
             <View style={styles.cardActions}>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 style={styles.editBtn}
                 onPress={() => onOpenEdit(item)}
                 hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
               >
                 <Text style={styles.editBtnText}>{t('note.edit')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              </Tappable>
+              <Tappable
                 accessibilityRole="button"
                 style={styles.deleteBtn}
                 onPress={() => onDelete(item)}
                 hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
               >
                 <Text style={styles.deleteBtnText}>{t('common.delete')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
         )}
@@ -163,8 +160,7 @@ export function NoteScreen({
               textAlignVertical="top"
             />
             <View style={styles.modalActions}>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 style={styles.cancelBtn}
                 onPress={onCloseModal}
@@ -172,9 +168,8 @@ export function NoteScreen({
                 hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
               >
                 <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              </Tappable>
+              <Tappable
                 accessibilityRole="button"
                 style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
                 onPress={onSave}
@@ -186,7 +181,7 @@ export function NoteScreen({
                 ) : (
                   <Text style={styles.saveBtnText}>{t('common.save')}</Text>
                 )}
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
         </View>

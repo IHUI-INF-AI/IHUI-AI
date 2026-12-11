@@ -22,7 +22,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Input, Loading } from '@ihui/ui-native'
+import { Input, Loading, Tappable } from '@ihui/ui-native'
 type Translator = (key: string, values?: Record<string, string | number>) => string
 
 export interface PersonalHubScreenProps {
@@ -104,8 +104,7 @@ export function PersonalHubScreen({
             <Text style={styles.title}>{t('hub.title')}</Text>
             <Text style={styles.subtitle}>{t('hub.subtitle')}</Text>
           </View>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.syncButton}
             onPress={onSync}
@@ -117,7 +116,7 @@ export function PersonalHubScreen({
             ) : (
               <Text style={styles.syncText}>{t('hub.sync')}</Text>
             )}
-          </TouchableOpacity>
+          </Tappable>
         </GlassPage.Header>
       }
     >
@@ -139,8 +138,7 @@ export function PersonalHubScreen({
             maxLength={8000}
           />
           <View style={styles.composerRow}>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={[styles.submitButton, !canSubmit && styles.submitButtonDisabled]}
               onPress={onSubmit}
@@ -152,7 +150,7 @@ export function PersonalHubScreen({
               ) : (
                 <Text style={styles.submitText}>{t('hub.submit')}</Text>
               )}
-            </TouchableOpacity>
+            </Tappable>
             <Text style={styles.hint}>{t('hub.submitHint')}</Text>
           </View>
         </View>
@@ -172,14 +170,13 @@ export function PersonalHubScreen({
         {error !== null && view === null && !loading ? (
           <View style={styles.errorBlock}>
             <Text style={styles.errorText}>{t('hub.readFailed', { message: error })}</Text>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               onPress={onRefresh}
               hitSlop={styles.hitSlop}
             >
               <Text style={styles.retryText}>{t('common.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : null}
 
@@ -229,8 +226,7 @@ export function PersonalHubScreen({
                         </Text>
                       </View>
                       {item.unread ? (
-                        <TouchableOpacity
-                          activeOpacity={0.6}
+                        <Tappable
                           accessibilityRole="button"
                           onPress={() => onMarkRead(item.id)}
                           disabled={markingId === item.id}
@@ -239,7 +235,7 @@ export function PersonalHubScreen({
                           <Text style={styles.markRead}>
                             {markingId === item.id ? t('common.loading') : t('hub.markRead')}
                           </Text>
-                        </TouchableOpacity>
+                        </Tappable>
                       ) : null}
                     </View>
                   ))}

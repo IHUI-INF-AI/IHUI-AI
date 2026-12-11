@@ -12,6 +12,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 佣金明细行：金额一律按分，展示时换算。 */
 export interface ReferralCommissionItem {
   id: string
@@ -111,14 +112,13 @@ export function ReferralCenterScreen({
             <View style={styles.codeRow}>
               <Text style={styles.code}>{data.code}</Text>
               {onCopyCode ? (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   style={styles.copyBtn}
                   onPress={onCopyCode}
                 >
                   <Text style={styles.copyText}>复制</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
             <Text style={styles.desc}>

@@ -18,6 +18,7 @@ import {
 } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** Agent 市场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentMarketScreenProps }
 
@@ -84,14 +85,13 @@ export function AgentMarketScreen({
             onSubmitEditing={onSearch}
             returnKeyType="search"
           />
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.searchBtn}
             onPress={onSearch}
           >
             <Text style={styles.btnText}>{t('common.search')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
         <FlatList
           data={items}

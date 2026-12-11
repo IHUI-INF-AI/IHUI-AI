@@ -15,7 +15,7 @@ import { ChevronRight, FileText, LoaderCircle, Mic, Repeat, Send } from 'lucide-
 import { getTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 
-import { Input } from '@ihui/ui-native'
+import { Input, Tappable } from '@ihui/ui-native'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
 export function MasterEmptyState({
@@ -82,8 +82,7 @@ export function MasterNoticeBars({
         ) : null}
 
         {originLabel ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.originBar}
             onPress={onUseOrigin}
             accessibilityRole="button"
@@ -92,12 +91,11 @@ export function MasterNoticeBars({
             <Text style={styles.originBarText} numberOfLines={1}>
               接着「{originLabel}」聊
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
 
         {onOpenArtifacts && artifactsCount > 0 ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.artifactsBar}
             onPress={onOpenArtifacts}
             accessibilityRole="button"
@@ -108,7 +106,7 @@ export function MasterNoticeBars({
               {artifactsLabel} {artifactsCount}
             </Text>
             <ChevronRight size={13} color={tk.text.tertiary} />
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
 
         {voiceErrorText ? (
@@ -169,8 +167,7 @@ export function MasterComposer({
   return (
     <View style={styles.composer}>
           {onVoiceToggle ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={[styles.voiceButton, voiceRecording ? styles.voiceButtonActive : null]}
               onPress={onVoiceToggle}
               disabled={sending || voiceBusy}
@@ -187,11 +184,10 @@ export function MasterComposer({
                   color={voiceRecording ? tk.brand.ctaForeground : tk.text.secondary}
                 />
               )}
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           {onVoiceHandsFreeToggle ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={[styles.voiceButton, voiceHandsFree ? styles.voiceButtonHandsFree : null]}
               onPress={onVoiceHandsFreeToggle}
               disabled={voiceBusy}
@@ -205,7 +201,7 @@ export function MasterComposer({
                 size={15}
                 color={voiceHandsFree ? tk.brand.ctaForeground : tk.text.secondary}
               />
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           <Input
             plain
@@ -220,8 +216,7 @@ export function MasterComposer({
             editable={!sending}
             accessibilityLabel={placeholder}
           />
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={[styles.sendButton, canSend ? null : styles.sendButtonDisabled]}
             onPress={onSubmit}
             disabled={!canSend}
@@ -229,7 +224,7 @@ export function MasterComposer({
             accessibilityLabel={sendLabel}
           >
             <Send size={16} color={tk.brand.ctaForeground} />
-          </TouchableOpacity>
+          </Tappable>
         </View>
   )
 }

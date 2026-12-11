@@ -25,6 +25,7 @@ import { AiWorldBrandImage } from './AiWorldBrandImage'
 import { GlassPage } from '../../components/GlassPage'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
+import { Tappable } from '@ihui/ui-native'
 /** AI 世界 Tab key(工具/应用/资讯/论文/项目/榜单/全球模型榜) */
 export type AiWorldTab =
   'tools' | 'apps' | 'news' | 'papers' | 'projects' | 'rankings' | 'benchmark'
@@ -221,22 +222,20 @@ export function AiWorldScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text numberOfLines={1}>{t('aiWorld.title')}</Text>
           <View style={styles.headerActions}>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               onPress={onPressFavorites}
               hitSlop={HIT_SLOP}
             >
               <Text style={styles.headerActionText}>{t('aiWorld.favorites')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            </Tappable>
+            <Tappable
               accessibilityRole="button"
               onPress={onPressHistory}
               hitSlop={HIT_SLOP}
             >
               <Text style={styles.headerActionText}>{t('aiWorld.history')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </GlassPage.Header>
       }
@@ -255,8 +254,7 @@ export function AiWorldScreen({
         {TABS.map((key) => {
           const active = key === tab
           return (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               key={key}
               style={[styles.tabChip, active ? styles.tabChipActive : null]}
@@ -265,7 +263,7 @@ export function AiWorldScreen({
               <Text style={active ? styles.tabTextActive : styles.tabText}>
                 {t(`aiWorld.${key}`)}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           )
         })}
       </ScrollView>
@@ -285,14 +283,13 @@ export function AiWorldScreen({
             <View style={styles.benchmarkCard}>
               <Text style={styles.benchmarkTitle}>{t('aiWorld.benchmark')}</Text>
               <Text style={styles.benchmarkDesc}>{t('aiWorld.benchmarkHint')}</Text>
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 style={styles.benchmarkAction}
                 onPress={onPressBenchmark}
-                activeOpacity={0.6}
               >
                 <Text style={styles.benchmarkActionText}>{t('aiWorld.openBenchmark')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
         )
@@ -365,14 +362,13 @@ export function AiWorldScreen({
                 returnKeyType="search"
               />
               {filterActive || filterLoading ? (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   onPress={onClearFilter}
                   hitSlop={HIT_SLOP}
                 >
                   <Text style={styles.cancelText}>{t('common.cancel')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
             {categories.length > 0 ? (
@@ -499,15 +495,14 @@ function EntryCard({
 
   if (!onPress) return <View style={styles.entryCard}>{body}</View>
   return (
-    <TouchableOpacity
+    <Tappable
       style={styles.entryCard}
       onPress={onPress}
-      activeOpacity={0.6}
       accessibilityRole="button"
       accessibilityLabel={item.title || t('aiWorld.kindLabel')}
     >
       {body}
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 

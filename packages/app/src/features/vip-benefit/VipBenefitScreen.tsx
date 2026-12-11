@@ -22,6 +22,7 @@ import { VipMatrix } from '../vip-compare/VipMatrix'
 import { TIERS } from './vip-benefit-tier-catalog'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** VIP 金色主题(与 VipScreen 同值) */
 const VIP_GOLD = baseTokens.vip.gold
 
@@ -100,16 +101,15 @@ export function VipBenefitScreen({
             {entries.map((entry) => {
               const EntryIcon = entry.icon ?? ENTRY_ICONS[entry.id] ?? Gem
               return (
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   key={entry.id}
                   style={styles.entry}
                   onPress={entry.onPress}
-                  activeOpacity={0.6}
                 >
                   <EntryIcon size={28} color={VIP_GOLD} />
                   <Text style={styles.entryLabel}>{entry.label}</Text>
-                </TouchableOpacity>
+                </Tappable>
               )
             })}
           </View>
@@ -173,14 +173,13 @@ export function VipBenefitScreen({
 
       {upgrade ? (
         <View style={styles.bottomBar}>
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             style={styles.upgradeBtn}
             onPress={upgrade.onPress}
-            activeOpacity={0.6}
           >
             <Text style={styles.upgradeText}>{upgrade.label}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
       {popup ? (
@@ -189,14 +188,13 @@ export function VipBenefitScreen({
           <View style={styles.popupCard}>
             <View style={styles.popupHead}>
               <Text style={styles.popupTitle}>{popup.title}</Text>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 onPress={popup.onClose}
                 accessibilityLabel={t('common.close')}
               >
                 <Text style={styles.popupClose}>×</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
             <ScrollView style={styles.popupBody} contentContainerStyle={styles.popupBodyInner}>
               {popup.kind === 'matrix' ? (
@@ -221,14 +219,13 @@ export function VipBenefitScreen({
                 </>
               )}
             </ScrollView>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.popupAction}
               onPress={popup.onPrimary}
             >
               <Text style={styles.popupActionText}>{popup.primaryLabel}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       ) : null}

@@ -27,6 +27,7 @@ import { rnSpacing } from '@ihui/design-tokens'
 import { getTokens } from '../theme/tokens'
 import { TextField, type TextFieldProps } from './TextField'
 
+import { Tappable } from '@ihui/ui-native'
 export interface PasswordFieldProps extends Omit<TextFieldProps, 'secureTextEntry' | 'style'> {
   /** 密文态按钮的无障碍名称（必填，调用方注入 i18n） */
   showLabel: string
@@ -102,11 +103,10 @@ export function PasswordField({
         autoCorrect={false}
         style={[style, styles.input]}
       />
-      <TouchableOpacity
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel={visible ? hideLabel : showLabel}
         accessibilityState={{ selected: visible, disabled: !editable }}
-        activeOpacity={0.6}
         disabled={!editable}
         hitSlop={8}
         onPress={toggle}
@@ -116,7 +116,7 @@ export function PasswordField({
         {visible
           ? (visibleIcon ?? <EyeOff size={16} color={tk.text.medium} />)
           : (hiddenIcon ?? <Eye size={16} color={tk.text.medium} />)}
-      </TouchableOpacity>
+      </Tappable>
     </View>
   )
 }

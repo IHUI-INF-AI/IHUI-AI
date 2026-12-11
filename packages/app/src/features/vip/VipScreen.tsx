@@ -35,6 +35,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
 
+import { Tappable } from '@ihui/ui-native'
 /** 特权 id → 图标(平台无关数据只带 id,图标由共享屏兜底) */
 const FEATURE_ICONS: Record<string, AppIcon> = {
   ai_copywriting: Sparkles,
@@ -146,13 +147,12 @@ export function VipScreen({
                 <Text style={styles.membershipLevel}>{membership.levelName}</Text>
               </View>
               {introduce ? (
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   onPress={introduce.onPress}
-                  activeOpacity={0.6}
                 >
                   <Text style={styles.introduceLink}>{introduce.label}</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
             <View style={styles.membershipMeta}>
@@ -185,14 +185,13 @@ export function VipScreen({
               )
             })}
             {viewBenefits ? (
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 style={styles.viewBenefits}
                 onPress={viewBenefits.onPress}
-                activeOpacity={0.6}
               >
                 <Text style={styles.viewBenefitsText}>{viewBenefits.label}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
           </View>
         ) : null}
@@ -225,14 +224,13 @@ export function VipScreen({
             <Text style={styles.buyPriceSymbol}>¥</Text>
             <Text style={styles.buyPriceNumber}>{buyBar.price}</Text>
           </View>
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             style={styles.buyBtn}
             onPress={buyBar.onPress}
-            activeOpacity={0.6}
           >
             <Text style={styles.buyBtnText}>{buyBar.label}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
 
@@ -243,14 +241,13 @@ export function VipScreen({
             <View style={styles.overlayHead}>
               <Text style={styles.overlayTitle}>{overlay.title}</Text>
               {overlay.onClose ? (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   accessibilityLabel={t('common.close')}
                   onPress={overlay.onClose}
                 >
                   <Text style={styles.overlayClose}>×</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
             {overlay.kind === 'success' ? (
@@ -292,44 +289,41 @@ export function VipScreen({
               </View>
             ))}
             {overlay.agree ? (
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 style={styles.agreeRow}
                 onPress={overlay.agree.onToggle}
-                activeOpacity={0.6}
               >
                 <View style={[styles.checkbox, overlay.agree.checked && styles.checkboxChecked]}>
                   {overlay.agree.checked ? <Check size={12} color={tk.surface.light} /> : null}
                 </View>
                 <Text style={styles.agreeText}>{overlay.agree.label}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
             {overlay.methods && overlay.methods.length > 0 ? (
               <View style={styles.methods}>
                 {overlay.methods.map((method) => (
-                  <TouchableOpacity
+                  <Tappable
                     accessibilityRole="button"
                     key={method.id}
                     style={[styles.methodCard, method.active && styles.methodCardActive]}
                     onPress={method.onPress}
-                    activeOpacity={0.6}
                   >
                     <Text style={[styles.methodBadge, method.active && styles.methodBadgeActive]}>
                       {method.badge}
                     </Text>
                     <Text style={styles.methodLabel}>{method.label}</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ))}
               </View>
             ) : null}
-            <TouchableOpacity
+            <Tappable
               accessibilityRole="button"
               style={styles.overlayPrimary}
               onPress={overlay.onPrimary}
-              activeOpacity={0.6}
             >
               <Text style={styles.overlayPrimaryText}>{overlay.primaryLabel}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       ) : null}

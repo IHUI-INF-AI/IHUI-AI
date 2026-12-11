@@ -23,7 +23,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Input, Loading } from '@ihui/ui-native'
+import { Input, Loading, Tappable } from '@ihui/ui-native'
 export type AgentTeamsDirection = 'out' | 'in' | 'system'
 
 export interface AgentTeamsTeamRow {
@@ -186,25 +186,23 @@ export function AgentTeamsScreen({
           <View style={styles.sectionRow}>
             <Text style={styles.sectionTitle}>{t('agentTeamBoard.members')}</Text>
             <View style={styles.sectionActions}>
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 onPress={() => setAddOpen((open) => !open)}
                 style={styles.ghostBtn}
-                activeOpacity={0.6}
               >
                 <Text style={styles.ghostBtnText}>
                   {addOpen ? t('common.cancel') : t('agentTeamBoard.addMember')}
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </Tappable>
+              <Tappable
                 accessibilityRole="button"
                 onPress={onRefresh}
                 style={styles.ghostBtn}
-                activeOpacity={0.6}
               >
                 <RefreshCw size={12} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
 
@@ -214,7 +212,7 @@ export function AgentTeamsScreen({
                 <Text style={styles.metaText}>{t('agentTeamBoard.noCandidate')}</Text>
               ) : (
                 memberCandidates.map((candidate) => (
-                  <TouchableOpacity
+                  <Tappable
                     key={candidate.memberId}
                     accessibilityRole="button"
                     disabled={adding}
@@ -223,10 +221,9 @@ export function AgentTeamsScreen({
                       setAddOpen(false)
                     }}
                     style={[styles.chip, adding && styles.btnDisabled]}
-                    activeOpacity={0.6}
                   >
                     <Text style={styles.chipText}>+ {candidate.label}</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ))
               )}
             </View>
@@ -246,15 +243,14 @@ export function AgentTeamsScreen({
                 </Text>
               </View>
               {member.isOwner ? null : (
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   accessibilityLabel={`${member.label} ${t('common.remove')}`}
                   onPress={() => onRemoveMember(member)}
                   style={styles.iconBtn}
-                  activeOpacity={0.6}
                 >
                   <X size={14} color={tk.text.secondary} strokeWidth={2} />
-                </TouchableOpacity>
+                </Tappable>
               )}
             </View>
           ))}
@@ -263,29 +259,27 @@ export function AgentTeamsScreen({
             <Text style={styles.sectionTitle}>{t('agentTeamBoard.inbox')}</Text>
             <View style={styles.sectionActions}>
               {unreadOwnCount > 0 ? (
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   disabled={readingAll}
                   onPress={onMarkAllRead}
                   style={[styles.ghostBtn, readingAll && styles.btnDisabled]}
-                  activeOpacity={0.6}
                 >
                   <Text style={styles.ghostBtnText}>
                     {readingAll
                       ? t('agentTeamBoard.markingAll')
                       : `${t('agentTeamBoard.markAllRead')} (${unreadOwnCount})`}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 onPress={onRefreshInbox}
                 style={styles.ghostBtn}
-                activeOpacity={0.6}
               >
                 <RefreshCw size={12} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
 
@@ -352,7 +346,7 @@ export function AgentTeamsScreen({
                   style={[styles.dispatchInput, focusedInput === 'dispatch' && styles.inputFocused]}
                   maxLength={4000}
                 />
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   disabled={dispatching || !dispatchText.trim()}
                   onPress={submitDispatch}
@@ -360,7 +354,6 @@ export function AgentTeamsScreen({
                     styles.primaryBtn,
                     (dispatching || !dispatchText.trim()) && styles.btnDisabled,
                   ]}
-                  activeOpacity={0.6}
                 >
                   <Send size={14} color={tk.brand.ctaForeground} strokeWidth={2} />
                   <Text style={styles.primaryBtnText}>
@@ -368,22 +361,21 @@ export function AgentTeamsScreen({
                       ? t('agentTeamBoard.dispatching')
                       : t('agentTeamBoard.dispatchAction')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               </>
             )}
           </View>
 
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             disabled={dissolving}
             onPress={onDissolve}
             style={[styles.dangerBtn, dissolving && styles.btnDisabled]}
-            activeOpacity={0.6}
           >
             <Text style={styles.dangerBtnText}>
               {dissolving ? t('agentTeamBoard.dissolving') : t('agentTeamBoard.dissolve')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </ScrollView>
       ) : (
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
@@ -399,17 +391,16 @@ export function AgentTeamsScreen({
               style={[styles.createInput, focusedInput === 'create' && styles.inputFocused]}
               maxLength={128}
             />
-            <TouchableOpacity
+            <Tappable
               accessibilityRole="button"
               disabled={creating || !createName.trim()}
               onPress={submitCreate}
               style={[styles.primaryBtn, (creating || !createName.trim()) && styles.btnDisabled]}
-              activeOpacity={0.6}
             >
               <Text style={styles.primaryBtnText}>
                 {creating ? t('agentTeamBoard.creating') : t('agentTeamBoard.create')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
 
           {loading && teams.length === 0 ? (
@@ -423,12 +414,11 @@ export function AgentTeamsScreen({
             </View>
           ) : (
             teams.map((team) => (
-              <TouchableOpacity
+              <Tappable
                 key={team.id}
                 accessibilityRole="button"
                 onPress={() => onSelectTeam(team.id)}
                 style={styles.teamCard}
-                activeOpacity={0.6}
               >
                 <View style={styles.teamHead}>
                   <Text style={styles.teamName} numberOfLines={1}>
@@ -447,19 +437,18 @@ export function AgentTeamsScreen({
                   {t('agentTeamBoard.memberCount', { count: team.memberCount })} ·{' '}
                   {team.createdAtText}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             ))
           )}
 
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             onPress={onRefresh}
             style={styles.ghostBtn}
-            activeOpacity={0.6}
           >
             <RefreshCw size={12} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </ScrollView>
       )}
     </GlassPage>

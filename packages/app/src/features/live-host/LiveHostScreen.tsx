@@ -19,6 +19,7 @@ import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 主播端共享屏 — props 注入式跨端组件(纯 UI,推流/SRS API 由 wrapper 注入) */
 export type { LiveHostProduct, LiveHostStatus, LiveHostStreamData, LiveHostScreenProps }
 
@@ -120,31 +121,28 @@ export function LiveHostScreen({
           />
           {stream ? (
             <View style={styles.streamInfo}>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 onPress={() => stream.pushUrl && onCopyText(stream.pushUrl, t('liveHost.pushUrl'))}
               >
                 <Text style={styles.streamInfoText} numberOfLines={1}>
                   {t('liveHost.pushUrl')}:{stream.pushUrl || '—'}({t('liveHost.copyHint')})
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              </Tappable>
+              <Tappable
                 accessibilityRole="button"
                 onPress={() => onCopyText(stream.streamKey, t('liveHost.streamKey'))}
               >
                 <Text style={styles.streamInfoText} numberOfLines={1}>
                   {t('liveHost.streamKey')}:{stream.streamKey}({t('liveHost.copyHint')})
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           ) : null}
         </View>
 
         <View style={styles.actionRow}>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={[
               styles.actionBtn,
@@ -157,9 +155,8 @@ export function LiveHostScreen({
             <Text style={styles.actionBtnText}>
               {loading && status === 'idle' ? t('liveHost.starting') : t('liveHost.startLive')}
             </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          </Tappable>
+          <Tappable
             accessibilityRole="button"
             style={[
               styles.actionBtn,
@@ -172,7 +169,7 @@ export function LiveHostScreen({
             <Text style={[styles.actionBtnText, styles.actionBtnTextDanger]}>
               {loading && status === 'active' ? t('liveHost.ending') : t('liveHost.endLive')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
         <View style={styles.sectionBox}>
@@ -190,14 +187,13 @@ export function LiveHostScreen({
         <View style={[styles.sectionBox, styles.lastSection]}>
           <View style={styles.productHeader}>
             <Text style={styles.sectionTitle}>{t('liveHost.productManage')}</Text>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               onPress={onAddProduct}
               style={styles.productAddBtn}
             >
               <Text style={styles.productAddText}>{t('liveHost.productAddBtn')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
           {productsLoading ? (
             <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />

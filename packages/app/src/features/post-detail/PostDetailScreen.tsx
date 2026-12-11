@@ -47,6 +47,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
+import { Tappable } from '@ihui/ui-native'
 /**
  * 动态详情共享屏 — props 注入式跨端组件
  *
@@ -190,16 +191,15 @@ export function PostDetailScreen({
             )
             // 可点性由契约唯一判定:interactive=false 一律渲染只读 View
             return action.interactive ? (
-              <TouchableOpacity
+              <Tappable
                 key={action.id}
                 style={styles.statBtn}
                 onPress={action.onPress}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t(`postDetail.action.${action.id}`)}
               >
                 {content}
-              </TouchableOpacity>
+              </Tappable>
             ) : (
               <View key={action.id} style={styles.statBtn}>
                 {content}

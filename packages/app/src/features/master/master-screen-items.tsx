@@ -14,6 +14,7 @@ import type { MasterAgentSummary, MasterChatMessage, MasterSessionSummary } from
 import { AGENT_DELETE_COLOR, formatSessionTime } from './master-screen-chrome'
 import type { createMasterStyles } from './master-styles'
 
+import { Tappable } from '@ihui/ui-native'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
 export function MasterMessageRow({
@@ -51,8 +52,7 @@ export function MasterMessageRow({
           </Text>
         </View>
         {!isUser && !item.error && onSpeak ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.speakButton}
             onPress={() => {
               if (speaking) {
@@ -69,7 +69,7 @@ export function MasterMessageRow({
             ) : (
               <Volume2 size={12} color={tk.text.tertiary} />
             )}
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
       </View>
     )
@@ -95,8 +95,7 @@ export function MasterSessionRow({
   const stamp = formatSessionTime(item.updatedAt)
   
     return (
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         style={[styles.sessionRow, active ? styles.sessionRowActive : null]}
         onPress={() => {
           onOpen?.(item.sessionId)
@@ -117,17 +116,16 @@ export function MasterSessionRow({
           {stamp ? <Text style={styles.sessionTime}>{stamp}</Text> : null}
         </View>
         {onDelete ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.sessionDelete}
             onPress={() => onDelete?.(item.sessionId)}
             accessibilityRole="button"
             accessibilityLabel={`删除对话:${item.title}`}
           >
             <Trash2 size={14} color={tk.text.secondary} />
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
-      </TouchableOpacity>
+      </Tappable>
     )
 }
 
@@ -200,19 +198,17 @@ export function MasterAgentRow({
           {onOpenAgent || canEdit ? (
             <View style={styles.agentActionRow}>
               {onOpenAgent ? (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   style={styles.agentActionButton}
                   onPress={() => onOpenAgent(item.id)}
                   accessibilityRole="button"
                   accessibilityLabel={`看详情:${item.name}`}
                 >
                   <Text style={styles.agentActionText}>看详情</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
               {canEdit ? (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   style={styles.agentActionButton}
                   onPress={() => onEditDefinition(item.definitionId ?? '')}
                   accessibilityRole="button"
@@ -220,14 +216,13 @@ export function MasterAgentRow({
                 >
                   <Pencil size={12} color={tk.text.secondary} />
                   <Text style={styles.agentActionText}>改提示词</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
           ) : null}
         </View>
         {canDelete ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.sessionDelete}
             onPress={() => {
               if (canDeleteWorkspace) onConfirmWorkspace(item.id)
@@ -242,7 +237,7 @@ export function MasterAgentRow({
             ) : (
               <Trash2 size={14} color={AGENT_DELETE_COLOR} />
             )}
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
       </View>
     )

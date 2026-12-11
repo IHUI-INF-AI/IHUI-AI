@@ -20,6 +20,7 @@ import { Banknote, Globe, Shield, Target, Zap } from 'lucide-react-native'
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { PlazaCoverScreenProps }
 
@@ -78,22 +79,20 @@ export function PlazaCoverScreen({
         </View>
 
         <View style={styles.actions}>
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             style={styles.primaryBtn}
-            activeOpacity={0.6}
             onPress={onEnter}
           >
             <Text style={styles.primaryBtnText}>进入广场</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+          </Tappable>
+          <Tappable
             accessibilityRole="button"
             style={styles.secondaryBtn}
-            activeOpacity={0.6}
             onPress={onPublish}
           >
             <Text style={styles.secondaryBtnText}>发布需求 ＋</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
         <Text style={styles.footerNote}>已入驻 1000+ 开发者,500+ 需求成功对接</Text>

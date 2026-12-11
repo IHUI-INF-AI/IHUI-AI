@@ -14,7 +14,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** 课程筛选共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 
 export type { CourseFilterScreenProps }
@@ -125,22 +125,20 @@ export function CourseFilterScreen({
         />
 
         <View style={styles.actionRow}>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={[styles.actionBtn, styles.resetBtn]}
             onPress={onReset}
           >
             <Text style={styles.resetText}>{t('courseFilter.reset')}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          </Tappable>
+          <Tappable
             accessibilityRole="button"
             style={[styles.actionBtn, styles.applyBtn]}
             onPress={onApply}
           >
             <Text style={styles.applyText}>{t('courseFilter.apply')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </View>
 
@@ -148,9 +146,9 @@ export function CourseFilterScreen({
       {error && items.length === 0 ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity activeOpacity={0.6} accessibilityRole="button" onPress={onRefresh}>
+          <Tappable accessibilityRole="button" onPress={onRefresh}>
             <Text style={styles.retryText}>{t('courseFilter.retry')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
 

@@ -32,6 +32,7 @@ import type { ChatWorkbenchConversationItem } from './chat-workbench-types'
 import { WorkbenchSessionRail } from './WorkbenchSessionRail'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 export interface ChatWorkbenchScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
@@ -108,38 +109,35 @@ export function ChatWorkbenchScreen({
           <Text numberOfLines={1}>{t('chatWorkbenchPage.title')}</Text>
           <View style={styles.headerActions}>
           {onOpenWebWorkbench ? (
-            <TouchableOpacity
+            <Tappable
               style={styles.headBtn}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('chatWorkbenchPage.openWebWorkbench')}
               onPress={onOpenWebWorkbench}
             >
               <Monitor size={16} color={tk.text.primary} strokeWidth={2} />
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
             {onOpenHistory ? (
-              <TouchableOpacity
+              <Tappable
                 style={styles.headBtn}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('chatWorkbenchPage.history')}
                 onPress={onOpenHistory}
               >
                 <History size={16} color={tk.text.primary} strokeWidth={2} />
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
             {onNewConversation ? (
-              <TouchableOpacity
+              <Tappable
                 style={styles.headBtn}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 accessibilityLabel={t('chatWorkbenchPage.newConversation')}
                 onPress={onNewConversation}
               >
                 <Plus size={14} color={tk.text.primary} strokeWidth={2} />
                 <Text style={styles.headBtnText}>{t('chatWorkbenchPage.newConversation')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
           </View>
         </GlassPage.Header>

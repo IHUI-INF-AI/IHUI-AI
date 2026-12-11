@@ -14,6 +14,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { TextField } from '../../components/TextField'
 
+import { Tappable } from '@ihui/ui-native'
 /** 发帖共享屏 — props 注入式跨端组件(表单类) */
 export type { PostCreateScreenProps }
 
@@ -120,15 +121,14 @@ export function PostCreateScreen({
           placeholder={t('postCreate.tagsPlaceholder')}
           placeholderTextColor={tk.text.secondary}
         />
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[styles.submitBtn, saving && styles.submitDisabled]}
           onPress={onSubmit}
           disabled={saving}
         >
           <Text style={styles.submitText}>{t('postCreate.submit')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </ScrollView>
     </GlassPage>
   )

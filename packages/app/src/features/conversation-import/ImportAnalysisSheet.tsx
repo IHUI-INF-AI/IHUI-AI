@@ -24,7 +24,7 @@ import type {
   ImportAnalysisScenario,
 } from '@ihui/shared/import-analysis/scenarios'
 
-import { Loading, AppModal } from '@ihui/ui-native'
+import { AppModal, Loading, Tappable } from '@ihui/ui-native'
 /**
  * 导入会话「用场景分析」弹层(RN 端,2026-10-03)
  *
@@ -153,9 +153,9 @@ export function ImportAnalysisSheet({
         <View style={styles.sheet}>
           <View style={styles.header}>
             <Text style={styles.title}>{t('conversationImport.analysisTitle')}</Text>
-            <TouchableOpacity activeOpacity={0.6} accessibilityRole="button" onPress={onClose}>
+            <Tappable accessibilityRole="button" onPress={onClose}>
               <Text style={styles.close}>{t('conversationImport.analysisClose')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
 
           <Text style={styles.desc}>{t('conversationImport.analysisDesc')}</Text>
@@ -202,8 +202,7 @@ export function ImportAnalysisSheet({
                 </>
               )}
 
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 style={styles.browseToggle}
                 onPress={() => setBrowseOpen((v) => !v)}
@@ -211,7 +210,7 @@ export function ImportAnalysisSheet({
                 <Text style={styles.linkText}>
                   {t('conversationImport.analysisBrowseAll', { count: catalog.all.length })}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
 
               {browseOpen && (
                 <View style={styles.browseBox}>
@@ -290,8 +289,7 @@ export function ImportAnalysisSheet({
                     })
                   : t('conversationImport.analysisPickFirst')}
               </Text>
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 style={[styles.submit, !selected || !preview ? styles.submitDisabled : null]}
                 onPress={handleSubmit}
@@ -299,7 +297,7 @@ export function ImportAnalysisSheet({
               >
                 <Sparkles size={15} color={tk.brand.ctaForeground} />
                 <Text style={styles.submitText}>{t('conversationImport.analysisSubmit')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           )}
         </View>
@@ -323,8 +321,7 @@ function ScenarioRow({
   styles: ReturnType<typeof createStyles>
 }) {
   return (
-    <TouchableOpacity
-      activeOpacity={0.6}
+    <Tappable
       accessibilityRole="button"
       style={[styles.scenarioRow, active ? styles.scenarioRowActive : null]}
       onPress={onPress}
@@ -337,7 +334,7 @@ function ScenarioRow({
           {subtitle}
         </Text>
       )}
-    </TouchableOpacity>
+    </Tappable>
   )
 }
 

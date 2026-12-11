@@ -17,7 +17,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { AskImageField, ASK_IMAGE_MAX } from './AskImageField'
 import { useAskDraft } from './ask-draft'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /**
  * 问答创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理)。
  *
@@ -236,8 +236,7 @@ export function AskCreateScreen({
           onAdd={(uris) => setImages((prev) => [...prev, ...uris])}
           onRemove={(index) => setImages((prev) => prev.filter((_, i) => i !== index))}
         />
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[styles.submitBtn, saving && styles.submitDisabled]}
           onPress={onSubmit}
@@ -246,7 +245,7 @@ export function AskCreateScreen({
           <Text style={styles.submitText}>
             {saving ? t('common.loading') : t('askCreate.submit')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
       </ScrollView>
     </GlassPage>
   )

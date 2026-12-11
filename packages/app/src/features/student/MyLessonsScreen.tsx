@@ -18,6 +18,7 @@ import { createStudentStyles, STUDENT_PALETTE, type StudentTone } from './studen
 import { ListPager } from './ListPager'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 export interface MyLessonItem {
   id: string
   lessonId: string
@@ -83,15 +84,14 @@ export function MyLessonsScreen({
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
-            <TouchableOpacity
+            <Tappable
               style={styles.refreshBtn}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('studentPage.retry')}
               onPress={onRefresh}
             >
               <Text style={styles.refreshText}>{t('studentPage.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
       </GlassPage>
@@ -136,9 +136,8 @@ export function MyLessonsScreen({
                       <BookOpen size={18} color={tk.text.secondary} strokeWidth={2} />
                     </View>
                   )}
-                  <TouchableOpacity
+                  <Tappable
                     style={styles.rowMain}
-                    activeOpacity={0.6}
                     disabled={!onPressItem}
                     accessibilityRole={onPressItem ? 'button' : undefined}
                     accessibilityLabel={onPressItem ? item.title : undefined}
@@ -158,7 +157,7 @@ export function MyLessonsScreen({
                         {t(lessonToneLabelKey(item.status))}
                       </Text>
                     </View>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
               )
             })}

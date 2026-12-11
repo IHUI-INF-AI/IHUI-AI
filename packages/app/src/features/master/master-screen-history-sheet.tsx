@@ -13,6 +13,7 @@ import { MasterSessionRow } from './master-screen-items'
 import type { MasterSessionSummary } from './master-screen-types'
 import type { createMasterStyles } from './master-styles'
 
+import { Tappable } from '@ihui/ui-native'
 export function MasterHistorySheet({
   open,
   onClose,
@@ -41,8 +42,7 @@ export function MasterHistorySheet({
   if (!open) return null
   return (
     <>
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         style={styles.sheetBackdrop}
         onPress={onClose}
         accessibilityRole="button"
@@ -51,15 +51,14 @@ export function MasterHistorySheet({
       <View style={styles.sheet}>
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>历史对话</Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.headerAction}
             onPress={onClose}
             accessibilityRole="button"
             accessibilityLabel="关闭"
           >
             <X size={16} color={tk.text.secondary} />
-          </TouchableOpacity>
+          </Tappable>
         </View>
         {sessionsLoading && (sessions?.length ?? 0) === 0 ? (
           <Text style={styles.sheetHint}>正在取会话…</Text>

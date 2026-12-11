@@ -11,6 +11,7 @@ import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 考试/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ExamItem, ExamScreenProps, ExamStatus }
 
@@ -111,15 +112,14 @@ export function ExamScreen({
           {renderAction ? (
             renderAction(item, canStart)
           ) : (
-            <TouchableOpacity
+            <Tappable
               accessibilityRole="button"
               style={[styles.startBtn, !canStart && styles.startBtnDisabled]}
               onPress={() => onStart(item)}
               disabled={!canStart}
-              activeOpacity={0.6}
             >
               <Text style={styles.startBtnText}>{t('examList.start')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           )}
         </View>
       </View>

@@ -20,7 +20,7 @@ import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { AppModal } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 export type ChatPickerMode = 'none' | 'model' | 'agent' | 'material'
 
 export interface ChatPickerModel {
@@ -136,8 +136,7 @@ export function ChatPickers({
         >
           <View style={styles.header}>
             <Text style={styles.title}>{t(titleKeyFor(mode))}</Text>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={styles.closeButton}
               hitSlop={8}
               onPress={onClose}
@@ -145,7 +144,7 @@ export function ChatPickers({
               accessibilityLabel={t('common.close')}
             >
               <Text style={styles.closeGlyph}>{'✕'}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
 
           {mode === 'model' ? (
@@ -153,10 +152,9 @@ export function ChatPickers({
               {models.map((model) => {
                 const active = model.id === activeModelId
                 return (
-                  <TouchableOpacity
+                  <Tappable
                     key={model.id}
                     style={[styles.row, active ? styles.rowActive : null]}
-                    activeOpacity={0.6}
                     onPress={onModelChange ? () => onModelChange(model.id) : undefined}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
@@ -181,7 +179,7 @@ export function ChatPickers({
                       </Text>
                       {model.badge ? <Text style={styles.badge}>{model.badge}</Text> : null}
                     </View>
-                  </TouchableOpacity>
+                  </Tappable>
                 )
               })}
             </ScrollView>
@@ -192,10 +190,9 @@ export function ChatPickers({
               {agents.map((agent) => {
                 const active = agent.id === activeAgentId
                 return (
-                  <TouchableOpacity
+                  <Tappable
                     key={agent.id}
                     style={[styles.row, active ? styles.rowActive : null]}
-                    activeOpacity={0.6}
                     onPress={onAgentChange ? () => onAgentChange(agent.id) : undefined}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
@@ -225,7 +222,7 @@ export function ChatPickers({
                       ) : null}
                     </View>
                     {active ? <Text style={styles.check}>{'✓'}</Text> : null}
-                  </TouchableOpacity>
+                  </Tappable>
                 )
               })}
             </ScrollView>
@@ -247,10 +244,9 @@ export function ChatPickers({
 
               <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
                 {visibleMaterials.map((material) => (
-                  <TouchableOpacity
+                  <Tappable
                     key={material.id}
                     style={styles.row}
-                    activeOpacity={0.6}
                     onPress={onMaterialOpen ? () => onMaterialOpen(material.id) : undefined}
                     accessibilityRole="button"
                   >
@@ -276,9 +272,8 @@ export function ChatPickers({
                       ) : null}
                     </View>
                     {onMaterialRemove ? (
-                      <TouchableOpacity
+                      <Tappable
                         style={styles.removeButton}
-                        activeOpacity={0.6}
                         onPress={(event) => {
                           event.stopPropagation()
                           onMaterialRemove(material.id)
@@ -287,9 +282,9 @@ export function ChatPickers({
                         accessibilityLabel={t('common.delete')}
                       >
                         <Text style={styles.removeText}>{t('common.delete')}</Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     ) : null}
-                  </TouchableOpacity>
+                  </Tappable>
                 ))}
               </ScrollView>
             </View>

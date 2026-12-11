@@ -14,7 +14,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** 账号设置共享屏 — props 注入式跨端组件(wrapper 负责 GET/PUT /account) */
 export type { SettingsAccountScreenProps }
 
@@ -78,8 +78,7 @@ export function SettingsAccountScreen({
         />
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {toast ? <Text style={styles.toast}>{toast}</Text> : null}
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[styles.saveBtn, saving && styles.btnDisabled]}
           onPress={onSave}
@@ -90,7 +89,7 @@ export function SettingsAccountScreen({
           ) : (
             <Text style={styles.saveText}>{t('settingsAccount.save')}</Text>
           )}
-        </TouchableOpacity>
+        </Tappable>
       </ScrollView>
     </GlassPage>
   )

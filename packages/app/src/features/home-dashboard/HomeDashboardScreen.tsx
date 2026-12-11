@@ -9,6 +9,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
+import { Tappable } from '@ihui/ui-native'
 /** 学习进度行(与 GET /api/study/progress/all 的字段一一对应) */
 export interface HomeDashboardProgressItem {
   courseId: string
@@ -162,14 +163,13 @@ export function HomeDashboardScreen({
           <Text style={styles.announcementText} numberOfLines={1}>
             {announcement.text}
           </Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             onPress={announcement.onClose}
             accessibilityRole="button"
             accessibilityLabel={t('home.announcement.close')}
           >
             <X size={14} color={tk.text.secondary} />
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
 
@@ -181,8 +181,7 @@ export function HomeDashboardScreen({
             <BookOpen size={18} color={tk.brand.DEFAULT} />
             <Text style={styles.cardTitle}>{t('home.learningProgress')}</Text>
           </View>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             onPress={progress.onPressMore}
             accessibilityRole="button"
             accessibilityLabel={t('common.more')}
@@ -190,7 +189,7 @@ export function HomeDashboardScreen({
           >
             <Text style={styles.moreText}>{t('common.more')}</Text>
             <ChevronRight size={12} color={tk.text.secondary} />
-          </TouchableOpacity>
+          </Tappable>
         </View>
         <View style={styles.cardBody}>
           {progress.loading ? (
@@ -198,21 +197,19 @@ export function HomeDashboardScreen({
               <Text style={styles.placeholderText}>{t('common.loading')}</Text>
             </View>
           ) : progress.items.length === 0 ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               onPress={progress.onPressMore}
               accessibilityRole="button"
               accessibilityLabel={progress.emptyText}
               style={styles.placeholder}
             >
               <Text style={styles.placeholderText}>{progress.emptyText}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : (
             progress.items.map((item) => {
               const pct = Math.max(0, Math.min(100, Math.round((item.progress ?? 0) * 100)))
               return (
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   key={item.courseId}
                   onPress={() => progress.onPressCourse(item.courseId)}
                   accessibilityRole="button"
@@ -231,7 +228,7 @@ export function HomeDashboardScreen({
                       total: item.totalLessons,
                     })}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               )
             })
           )}

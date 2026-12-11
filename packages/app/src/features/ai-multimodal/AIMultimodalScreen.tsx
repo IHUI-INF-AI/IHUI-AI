@@ -20,7 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** AI 多模态对话共享屏 — props 注入式跨端组件(纯 UI,wrapper 保留 API 调用) */
 export type { AIMultimodalScreenProps }
 
@@ -75,8 +75,7 @@ export function AIMultimodalScreen({
         {MODE_KEYS.map((m) => {
           const disabled = disabledSet.has(m)
           return (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               key={m}
               style={[
@@ -96,7 +95,7 @@ export function AIMultimodalScreen({
               >
                 {t(modeLabelKey(m))}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           )
         })}
       </View>
@@ -111,8 +110,7 @@ export function AIMultimodalScreen({
             <Text style={styles.modelEmpty}>{t('aiMultimodal.noModels')}</Text>
           ) : (
             models.map((m) => (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 key={m}
                 style={[styles.modelChip, model === m && styles.modelChipActive]}
@@ -121,7 +119,7 @@ export function AIMultimodalScreen({
                 <Text style={[styles.modelChipText, model === m && styles.modelChipTextActive]}>
                   {m}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             ))
           )}
         </ScrollView>
@@ -156,8 +154,7 @@ export function AIMultimodalScreen({
           placeholderTextColor={tk.text.secondary}
           multiline
         />
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
           onPress={onSend}
@@ -168,15 +165,14 @@ export function AIMultimodalScreen({
           ) : (
             <Text style={styles.sendText}>{t('aiMultimodal.send')}</Text>
           )}
-        </TouchableOpacity>
-        <TouchableOpacity
+        </Tappable>
+        <Tappable
           accessibilityRole="button"
-          activeOpacity={0.6}
           style={styles.clearBtn}
           onPress={onClear}
         >
           <Text style={styles.clearText}>{t('aiMultimodal.clear')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </View>
     </GlassPage>
   )

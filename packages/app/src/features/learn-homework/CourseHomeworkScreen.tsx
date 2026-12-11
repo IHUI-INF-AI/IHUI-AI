@@ -20,7 +20,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 export type { CourseHomeworkItem, CourseHomeworkScreenProps }
 
 /**
@@ -129,11 +129,10 @@ export function CourseHomeworkScreen({
             const submitted = item.submitted === true
             return (
               <View key={item.id} style={styles.card}>
-                <TouchableOpacity
+                <Tappable
                   style={styles.cardHead}
                   onPress={() => onSelect(item.id)}
                   accessibilityRole="button"
-                  activeOpacity={0.6}
                 >
                   <View style={styles.cardMain}>
                     <Text style={styles.cardTitle}>{item.title}</Text>
@@ -176,7 +175,7 @@ export function CourseHomeworkScreen({
                       <Text style={styles.answerEntryText}>{t('learnHomework.answerAction')}</Text>
                     </View>
                   ) : null}
-                </TouchableOpacity>
+                </Tappable>
 
                 {selected ? (
                   <View style={styles.answerBox}>
@@ -200,21 +199,19 @@ export function CourseHomeworkScreen({
                       </Text>
                     ) : null}
                     <View style={styles.answerActions}>
-                      <TouchableOpacity
+                      <Tappable
                         style={styles.cancelBtn}
                         onPress={() => onSelect(item.id)}
                         accessibilityRole="button"
-                        activeOpacity={0.6}
                       >
                         <Text style={styles.cancelText}>{t('common.cancel')}</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
+                      </Tappable>
+                      <Tappable
                         style={[styles.submitBtn, submitting ? styles.submitBtnDisabled : null]}
                         onPress={() => onSubmit(item.id)}
                         disabled={submitting}
                         accessibilityRole="button"
                         accessibilityState={{ disabled: submitting }}
-                        activeOpacity={0.6}
                       >
                         {submitting ? (
                           <Loading size={20} color={tk.brand.ctaForeground} />
@@ -224,7 +221,7 @@ export function CourseHomeworkScreen({
                         <Text style={styles.submitText}>
                           {submitting ? t('common.submitting') : t('learnHomework.submit')}
                         </Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     </View>
                   </View>
                 ) : null}

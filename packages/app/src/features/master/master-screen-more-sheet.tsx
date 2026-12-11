@@ -20,6 +20,7 @@ import {
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 
+import { Tappable } from '@ihui/ui-native'
 export function MasterMoreSheet({
   open,
   onClose,
@@ -60,8 +61,7 @@ export function MasterMoreSheet({
   if (!open) return null
   return (
     <>
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         style={styles.sheetBackdrop}
         onPress={onClose}
         accessibilityRole="button"
@@ -70,8 +70,7 @@ export function MasterMoreSheet({
       <View style={styles.moreSheet}>
         <Text style={styles.moreSheetTitle}>更多</Text>
         {onOpenAgents ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.moreRow}
             onPress={() => {
               onClose()
@@ -83,11 +82,10 @@ export function MasterMoreSheet({
             <Sparkles size={18} color={tk.text.secondary} />
             <Text style={styles.moreRowText}>{agentsLabel}</Text>
             <ChevronRight size={16} color={tk.text.tertiary} />
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
         {onOpenTasks ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.moreRow}
             onPress={() => {
               onClose()
@@ -99,11 +97,10 @@ export function MasterMoreSheet({
             <ListTodo size={18} color={tk.text.secondary} />
             <Text style={styles.moreRowText}>{tasksLabel}</Text>
             <ChevronRight size={16} color={tk.text.tertiary} />
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
         {onOpenApprovals ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.moreRow}
             onPress={() => {
               onClose()
@@ -122,11 +119,10 @@ export function MasterMoreSheet({
               {approvalsCount > 0 ? `${approvalsLabel} ${approvalsCount}` : approvalsLabel}
             </Text>
             <ChevronRight size={16} color={tk.text.tertiary} />
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
         {onOpenMemory ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.moreRow}
             onPress={() => {
               onClose()
@@ -138,11 +134,10 @@ export function MasterMoreSheet({
             <Brain size={18} color={tk.text.secondary} />
             <Text style={styles.moreRowText}>{memoryLabel}</Text>
             <ChevronRight size={16} color={tk.text.tertiary} />
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
         {onOpenPersona ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.moreRow}
             onPress={() => {
               onClose()
@@ -154,11 +149,10 @@ export function MasterMoreSheet({
             <SlidersHorizontal size={18} color={tk.text.secondary} />
             <Text style={styles.moreRowText}>{personaLabel}</Text>
             <ChevronRight size={16} color={tk.text.tertiary} />
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
         {onOpenHistory ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             style={styles.moreRow}
             onPress={() => {
               onClose()
@@ -170,7 +164,7 @@ export function MasterMoreSheet({
             <History size={18} color={tk.text.secondary} />
             <Text style={styles.moreRowText}>{historyLabel}</Text>
             <ChevronRight size={16} color={tk.text.tertiary} />
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
       </View>
     </>

@@ -23,7 +23,7 @@ import type { TFunction } from '@ihui/types'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { AppModal } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 export type ChatVoicePhase = 'idle' | 'listening' | 'processing' | 'speaking' | 'error'
 
 export interface ChatVoiceTurnProps {
@@ -146,36 +146,33 @@ export function ChatVoiceTurn({
 
       <View style={styles.actions}>
         {onCancel && phase === 'listening' ? (
-          <TouchableOpacity
+          <Tappable
             style={styles.actionButton}
-            activeOpacity={0.6}
             onPress={onCancel}
             accessibilityRole="button"
           >
             <Text style={styles.actionText}>{t('common.cancel')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
 
         {onRetry && phase === 'error' ? (
-          <TouchableOpacity
+          <Tappable
             style={styles.actionButton}
-            activeOpacity={0.6}
             onPress={onRetry}
             accessibilityRole="button"
           >
             <Text style={styles.actionText}>{t('common.retry')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
 
         {onClose ? (
-          <TouchableOpacity
+          <Tappable
             style={styles.actionButton}
-            activeOpacity={0.6}
             onPress={onClose}
             accessibilityRole="button"
           >
             <Text style={styles.actionText}>{t('common.close')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
       </View>
     </View>
@@ -225,8 +222,7 @@ export function ChatVoicePanel({
         >
           <View style={styles.panelHeader}>
             <Text style={styles.panelTitle}>{t('chat.menuToVoice')}</Text>
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               style={styles.closeButton}
               hitSlop={8}
               onPress={onClose}
@@ -234,17 +230,16 @@ export function ChatVoicePanel({
               accessibilityLabel={t('common.close')}
             >
               <Text style={styles.closeGlyph}>{'✕'}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
 
           <View style={styles.tones}>
             {tones.map((tone) => {
               const active = tone.key === activeTone
               return (
-                <TouchableOpacity
+                <Tappable
                   key={tone.key}
                   style={[styles.toneButton, active ? styles.toneButtonActive : null]}
-                  activeOpacity={0.6}
                   onPress={onToneChange ? () => onToneChange(tone.key) : undefined}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
@@ -252,28 +247,26 @@ export function ChatVoicePanel({
                   <Text style={[styles.toneText, active ? styles.toneButtonActiveText : null]}>
                     {tone.label}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               )
             })}
           </View>
 
-          <TouchableOpacity
+          <Tappable
             style={styles.confirmButton}
-            activeOpacity={0.6}
             onPress={onConfirm}
             accessibilityRole="button"
           >
             <Text style={styles.confirmText}>{t('common.confirm')}</Text>
-          </TouchableOpacity>
+          </Tappable>
 
-          <TouchableOpacity
+          <Tappable
             style={styles.cancelButton}
-            activeOpacity={0.6}
             onPress={onClose}
             accessibilityRole="button"
           >
             <Text style={styles.actionText}>{t('common.cancel')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </Pressable>
       </Pressable>
     </AppModal>

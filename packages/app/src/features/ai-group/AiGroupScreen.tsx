@@ -33,6 +33,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 
+import { Tappable } from '@ihui/ui-native'
 /** AI 群组共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AiGroupItem, AiGroupScreenProps, AiGroupTab }
 
@@ -133,14 +134,13 @@ export function AiGroupScreen({
             <Text style={styles.previewTextMine}>{t('aiGroup.previewMine')}</Text>
           </View>
 
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             style={styles.enterBtn}
             onPress={() => onEnterChat(selectedItem)}
-            activeOpacity={0.6}
           >
             <Text style={styles.enterBtnText}>{t('aiGroup.detailEnter')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </ScrollView>
       </GlassPage>
     )

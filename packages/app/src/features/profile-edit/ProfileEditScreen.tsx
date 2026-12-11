@@ -14,7 +14,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /**
  * 头像编辑共享组件 — props 注入式跨端组件。
  * 相册/相机/文件选择等平台能力只走回调注入,本组件内零平台 API;
@@ -41,9 +41,8 @@ export function AvatarEditor({
 
   return (
     <View style={styles.avatarWrap}>
-      <TouchableOpacity
+      <Tappable
         onPress={onPreview}
-        activeOpacity={0.6}
         testID="avatar-preview"
         disabled={uploading}
         accessibilityRole="imagebutton"
@@ -59,14 +58,13 @@ export function AvatarEditor({
         <View style={styles.avatarEditBadge}>
           <SquarePen size={14} color={tk.brand.ctaForeground} />
         </View>
-      </TouchableOpacity>
+      </Tappable>
       {nickname ? <Text style={styles.avatarNickname}>{nickname}</Text> : null}
 
       {onPickFromAlbum || onPickFromCamera ? (
         <View style={styles.avatarActions}>
           {onPickFromAlbum ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={[styles.avatarActionBtn, uploading && styles.btnDisabled]}
               onPress={onPickFromAlbum}
@@ -74,11 +72,10 @@ export function AvatarEditor({
               testID="avatar-pick-album"
             >
               <Text style={styles.avatarActionPrimaryText}>{t('user.avatar.fromAlbum')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
           {onPickFromCamera ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={[styles.avatarActionBtn, styles.avatarActionBtnOutline]}
               onPress={onPickFromCamera}
@@ -86,7 +83,7 @@ export function AvatarEditor({
               testID="avatar-pick-camera"
             >
               <Text style={styles.avatarActionOutlineText}>{t('user.avatar.takePhoto')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </View>
       ) : null}
@@ -107,8 +104,7 @@ export function AvatarEditor({
             autoCapitalize="none"
             autoCorrect={false}
           />
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={[styles.avatarUrlBtn, uploading && styles.btnDisabled]}
             onPress={() => onUpload(urlInput.trim())}
@@ -116,7 +112,7 @@ export function AvatarEditor({
             testID="avatar-url-submit"
           >
             <Text style={styles.avatarActionPrimaryText}>{t('profileEdit.avatarUrlApply')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : null}
       {error ? <Text style={styles.avatarError}>{error}</Text> : null}
@@ -304,8 +300,7 @@ export function ProfileEditScreen({
           <Text style={styles.fieldLabel}>{t('profileEdit.gender')}</Text>
           <View style={styles.genderRow}>
             {GENDERS.map((g) => (
-              <TouchableOpacity
-                activeOpacity={0.6}
+              <Tappable
                 accessibilityRole="button"
                 key={g.value}
                 onPress={() => onGenderChange(g.value)}
@@ -314,7 +309,7 @@ export function ProfileEditScreen({
                 <Text style={[styles.genderText, gender === g.value && styles.genderTextActive]}>
                   {t(GENDER_KEYS[g.key])}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             ))}
           </View>
         </View>
@@ -341,8 +336,7 @@ export function ProfileEditScreen({
           </View>
         ) : null}
 
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[styles.saveBtn, saving && styles.btnDisabled]}
           onPress={onSave}
@@ -353,7 +347,7 @@ export function ProfileEditScreen({
           ) : (
             <Text style={styles.saveText}>{t('profileEdit.save')}</Text>
           )}
-        </TouchableOpacity>
+        </Tappable>
       </ScrollView>
     </GlassPage>
   )

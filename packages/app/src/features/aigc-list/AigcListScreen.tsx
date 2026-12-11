@@ -31,6 +31,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
+import { Tappable } from '@ihui/ui-native'
 /** AIGC 作品类型 → 轮播图占位图标(0 图片 / 1 视频 / 3 音频 / 4 文案) */
 const FILE_TYPE_ICON = {
   0: ImageIcon,
@@ -102,11 +103,10 @@ export function AigcListScreen({
   const renderItem = ({ item }: { item: AigcListItem }) => {
     if (item.fileType === 4) {
       return (
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
           style={styles.textCard}
           onPress={() => onPressItem(item)}
-          activeOpacity={0.6}
         >
           <View style={styles.cardHeader}>
             <Text style={styles.cardTitle} numberOfLines={1}>
@@ -124,16 +124,15 @@ export function AigcListScreen({
               {item.content}
             </Text>
           ) : null}
-        </TouchableOpacity>
+        </Tappable>
       )
     }
     if (item.fileType === 3) {
       return (
-        <TouchableOpacity
+        <Tappable
           accessibilityRole="button"
           style={styles.audioCard}
           onPress={() => onPressItem(item)}
-          activeOpacity={0.6}
         >
           <Image source={{ uri: item.coverUrl }} style={styles.audioCover} />
           <View style={styles.audioInfo}>
@@ -141,10 +140,9 @@ export function AigcListScreen({
               {item.title}
             </Text>
             <Text style={styles.audioDuration}>{item.duration ?? '--:--'}</Text>
-            <TouchableOpacity
+            <Tappable
               accessibilityRole="button"
               style={styles.audioPlayBtn}
-              activeOpacity={0.6}
               onPress={(event) => {
                 // 阻止冒泡:点"播放"不应同时跳到作品详情
                 event.stopPropagation()
@@ -154,14 +152,14 @@ export function AigcListScreen({
               <Text style={styles.audioPlayText}>
                 {playingAudioId === item.id ? t('ai.stop') : t('aigcList.playAudio')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
-        </TouchableOpacity>
+        </Tappable>
       )
     }
     const isVideoPlaying = item.fileType === 1 && video?.playingId === item.id
     return (
-      <TouchableOpacity
+      <Tappable
         accessibilityRole="button"
         style={styles.mediaCard}
         onPress={() => {
@@ -171,7 +169,6 @@ export function AigcListScreen({
           }
           onPressItem(item)
         }}
-        activeOpacity={0.6}
       >
         {isVideoPlaying && video && item.fileUrl ? (
           <View style={styles.mediaCover}>
@@ -195,7 +192,7 @@ export function AigcListScreen({
             </Text>
           ) : null}
         </View>
-      </TouchableOpacity>
+      </Tappable>
     )
   }
 
@@ -219,12 +216,11 @@ export function AigcListScreen({
           {carousel.items.map((item) => {
             const Icon = FILE_TYPE_ICON[item.fileType] ?? Sparkles
             return (
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 key={item.id}
                 testID={`aigc-carousel-${item.id}`}
                 style={styles.carouselCard}
-                activeOpacity={0.6}
                 onPress={() => carousel.onPress(item)}
               >
                 {item.coverUrl ? (
@@ -240,7 +236,7 @@ export function AigcListScreen({
                   </Text>
                   <Text style={styles.carouselFree}>免费</Text>
                 </View>
-              </TouchableOpacity>
+              </Tappable>
             )
           })}
         </ScrollView>
@@ -278,14 +274,13 @@ export function AigcListScreen({
         renderItem={renderItem}
       />
 
-      <TouchableOpacity
+      <Tappable
         accessibilityRole="button"
         style={styles.fab}
         onPress={onPublish}
-        activeOpacity={0.6}
       >
         <Text style={styles.fabText}>{t('aigcList.publish')}</Text>
-      </TouchableOpacity>
+      </Tappable>
     </GlassPage>
   )
 }

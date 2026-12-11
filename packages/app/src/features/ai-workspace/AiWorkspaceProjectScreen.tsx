@@ -43,6 +43,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 export type {
   AiWorkspaceConvertResult,
   AiWorkspaceFile,
@@ -245,18 +246,17 @@ export function AiWorkspaceProjectScreen({
           </View>
 
           {onUpload ? (
-            <TouchableOpacity
+            <Tappable
               style={[styles.uploadBtn, uploading ? styles.btnDisabled : null]}
               onPress={onUpload}
               disabled={uploading}
               accessibilityRole="button"
-              activeOpacity={0.6}
             >
               <Upload size={15} color={tk.brand.ctaForeground} strokeWidth={2} />
               <Text style={styles.uploadBtnText}>
                 {uploading ? t('aiWorkspace.uploading') : t('aiWorkspace.upload')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
 
           {uploadError ? <Text style={styles.errorText}>{uploadError}</Text> : null}
@@ -268,14 +268,13 @@ export function AiWorkspaceProjectScreen({
             <View style={styles.filesErrorBox}>
               <Text style={styles.errorText}>{filesError}</Text>
               {onRetryFiles ? (
-                <TouchableOpacity
+                <Tappable
                   style={styles.retryBtn}
                   onPress={onRetryFiles}
                   accessibilityRole="button"
-                  activeOpacity={0.6}
                 >
                   <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
           ) : filesLoading ? (
@@ -297,12 +296,11 @@ export function AiWorkspaceProjectScreen({
                   </Text>
                   <View style={styles.fileActions}>
                     {onConvert ? (
-                      <TouchableOpacity
+                      <Tappable
                         style={[styles.actionBtn, busy ? styles.btnDisabled : null]}
                         onPress={() => onConvert(file)}
                         disabled={busy}
                         accessibilityRole="button"
-                        activeOpacity={0.6}
                       >
                         <Sparkles size={13} color={tk.text.secondary} strokeWidth={2} />
                         <Text style={styles.actionBtnText}>
@@ -310,21 +308,20 @@ export function AiWorkspaceProjectScreen({
                             ? t('aiWorkspace.converting')
                             : t('aiWorkspace.convertToMarkdown')}
                         </Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     ) : null}
                     {onRemove ? (
-                      <TouchableOpacity
+                      <Tappable
                         style={[styles.actionBtn, busy ? styles.btnDisabled : null]}
                         onPress={() => onRemove(file)}
                         disabled={busy}
                         accessibilityRole="button"
-                        activeOpacity={0.6}
                       >
                         <Trash2 size={13} color={tk.error.onBg} strokeWidth={2} />
                         <Text style={[styles.actionBtnText, styles.actionBtnDanger]}>
                           {removing ? t('aiWorkspace.removing') : t('common.delete')}
                         </Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     ) : null}
                   </View>
                 </View>
@@ -342,15 +339,14 @@ export function AiWorkspaceProjectScreen({
                 {t('aiWorkspace.convertResult')}
               </Text>
               {onCloseConvertResult ? (
-                <TouchableOpacity
+                <Tappable
                   style={styles.closeBtn}
                   onPress={onCloseConvertResult}
                   accessibilityRole="button"
                   accessibilityLabel={t('common.close')}
-                  activeOpacity={0.6}
                 >
                   <X size={15} color={tk.text.secondary} strokeWidth={2} />
-                </TouchableOpacity>
+                </Tappable>
               ) : null}
             </View>
             <Text style={styles.convertFileName} numberOfLines={1}>

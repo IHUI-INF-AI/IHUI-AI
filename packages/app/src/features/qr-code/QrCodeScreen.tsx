@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihu
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 二维码共享屏 — props 注入式跨端组件 */
 export type { QrCodeItem, QrCodeScreenProps }
 
@@ -101,14 +102,13 @@ export function QrCodeScreen({
           <Text style={styles.code}>
             {codeLabel ? `${codeLabel}: ${info.inviteCode}` : info.inviteCode}
           </Text>
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.shareBtn}
             onPress={onShare}
           >
             <Text style={styles.shareText}>{t('qrCode.share')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </View>
     </GlassPage>

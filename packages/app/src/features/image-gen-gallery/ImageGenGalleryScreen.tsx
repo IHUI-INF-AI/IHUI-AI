@@ -11,7 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /**
  * ImageGenGalleryScreen — 跨端共享「公开图库屏」(门 39 六屏共享化第一批)。
  *
@@ -107,15 +107,14 @@ export function ImageGenGalleryScreen({
       ) : error ? (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity
+          <Tappable
             style={styles.retryBtn}
             onPress={onRetry}
-            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={t('imageGenGallery.retry')}
           >
             <Text style={styles.retryText}>{t('imageGenGallery.retry')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       ) : items.length === 0 ? (
         <View style={styles.emptyBox}>
@@ -138,10 +137,9 @@ export function ImageGenGalleryScreen({
         data={error ? [] : items}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <TouchableOpacity
+          <Tappable
             style={styles.card}
             onPress={() => openItem(item)}
-            activeOpacity={0.6}
             accessibilityRole="button"
             accessibilityLabel={
               item.imageUrl ? t('imageGenGallery.title') : t('imageGenGallery.noImage')
@@ -163,7 +161,7 @@ export function ImageGenGalleryScreen({
               </Text>
               <Text style={styles.metaText}>{item.createdAtText}</Text>
             </View>
-          </TouchableOpacity>
+          </Tappable>
         )}
         numColumns={2}
         columnWrapperStyle={styles.column}

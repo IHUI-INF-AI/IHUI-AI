@@ -54,7 +54,7 @@ import type { DeviceTaskExecutionPayload, DeviceTaskFileDiff, OnToast } from '@i
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { createStyles } from './devices-styles'
 
-import { Input, Loading } from '@ihui/ui-native'
+import { Input, Loading, Tappable } from '@ihui/ui-native'
 /** 屏体端口:文案、时区语言、主题档、返回、轻提示、不可逆动作确认。 */
 export interface DevicesScreenProps {
   /** 半句文案取用:key 形如 `devices.title`,缺键由宿主 i18n 兜底 */
@@ -411,12 +411,11 @@ export function DevicesScreen({
             </View>
           ) : null}
           {pairError ? <Text style={styles.error}>{pairError}</Text> : null}
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             style={[styles.button, pairing && styles.disabled]}
             onPress={() => void onPair()}
             disabled={pairing}
-            activeOpacity={0.6}
           >
             {pairing ? (
               <Loading size={20} color={tk.brand.ctaForeground} />
@@ -425,7 +424,7 @@ export function DevicesScreen({
                 {pair ? t('devices.pairRegenerate') : t('devices.pairGenerate')}
               </Text>
             )}
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
         {/* 设备列表:名称 / OS / 最后在线 / 在线徽章 / 撤销 / 派单 / 任务 */}
@@ -439,14 +438,13 @@ export function DevicesScreen({
           ) : loadError ? (
             <View style={styles.centerBox}>
               <Text style={styles.error}>{loadError}</Text>
-              <TouchableOpacity
+              <Tappable
                 accessibilityRole="button"
                 style={styles.outlineButton}
                 onPress={() => void load()}
-                activeOpacity={0.6}
               >
                 <Text style={styles.outlineText}>{t('devices.retry')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           ) : devices.length === 0 ? (
             <View style={styles.centerBox}>
@@ -477,38 +475,35 @@ export function DevicesScreen({
                   {/* 这台不在线:说了"派过去会排队、它上线就跑",而不是让人等一个没动静的任务 */}
                   {!online ? <Text style={styles.hint}>{t('devices.offlineHint')}</Text> : null}
                   <View style={styles.actions}>
-                    <TouchableOpacity
+                    <Tappable
                       accessibilityRole="button"
                       onPress={() => void toggleDelegate(device.id)}
                       disabled={delegating !== null}
-                      activeOpacity={0.6}
                     >
                       <View style={styles.actionRow}>
                         <Send size={13} color={tk.text.primary} />
                         <Text style={styles.link}>{t('devices.delegate')}</Text>
                       </View>
-                    </TouchableOpacity>
-                    <TouchableOpacity
+                    </Tappable>
+                    <Tappable
                       accessibilityRole="button"
                       onPress={() => void toggleTasks(device.id)}
-                      activeOpacity={0.6}
                     >
                       <View style={styles.actionRow}>
                         <ClipboardList size={13} color={tk.text.primary} />
                         <Text style={styles.link}>{t('devices.tasks')}</Text>
                       </View>
-                    </TouchableOpacity>
-                    <TouchableOpacity
+                    </Tappable>
+                    <Tappable
                       accessibilityRole="button"
                       onPress={() => void onRevoke(device)}
                       disabled={revoking === device.id}
-                      activeOpacity={0.6}
                     >
                       <View style={styles.actionRow}>
                         <Trash2 size={13} color={tk.danger.DEFAULT} />
                         <Text style={styles.dangerLink}>{t('devices.revoke')}</Text>
                       </View>
-                    </TouchableOpacity>
+                    </Tappable>
                   </View>
 
                   {/* 派单面板:一条指令 + 复用既有会话列表,点条目即 delegateSession */}
@@ -533,10 +528,9 @@ export function DevicesScreen({
                         autoCorrect={false}
                       />
                       {/* G4:改动先审 —— 执行端跑完把文件级 diff 推上来,人逐文件收下/回退 */}
-                      <TouchableOpacity
+                      <Tappable
                         accessibilityRole="button"
                         style={styles.checkRow}
-                        activeOpacity={0.6}
                         onPress={() => setReviewDiff((v) => !v)}
                       >
                         <View style={[styles.checkBox, reviewDiff ? styles.checkBoxOn : null]}>
@@ -546,20 +540,19 @@ export function DevicesScreen({
                           <Text style={styles.checkLabel}>{t('devices.reviewDiffToggle')}</Text>
                           <Text style={styles.meta}>{t('devices.reviewDiffHint')}</Text>
                         </View>
-                      </TouchableOpacity>
+                      </Tappable>
                       {convLoading ? (
                         <Text style={styles.muted}>{t('devices.delegateLoading')}</Text>
                       ) : conversations.length === 0 ? (
                         <Text style={styles.muted}>{t('devices.delegateEmpty')}</Text>
                       ) : (
                         conversations.map((conv) => (
-                          <TouchableOpacity
+                          <Tappable
                             accessibilityRole="button"
                             key={conv.id}
                             style={styles.convRow}
                             disabled={delegating !== null}
                             onPress={() => void onDelegate(conv.id, device.id, device.name)}
-                            activeOpacity={0.6}
                           >
                             <Text style={styles.convTitle} numberOfLines={1}>
                               {conv.title || t('devices.untitledConversation')}
@@ -569,7 +562,7 @@ export function DevicesScreen({
                                 ? t('devices.delegateBusy')
                                 : fmt(conv.lastMessageAt ?? conv.updatedAt, locale)}
                             </Text>
-                          </TouchableOpacity>
+                          </Tappable>
                         ))
                       )}
                     </View>
@@ -626,10 +619,9 @@ export function DevicesScreen({
                                       const open = review.expanded === file.path
                                       return (
                                         <View key={file.path} style={styles.diffFile}>
-                                          <TouchableOpacity
+                                          <Tappable
                                             accessibilityRole="button"
                                             style={styles.diffFileHead}
-                                            activeOpacity={0.6}
                                             onPress={() =>
                                               setReview((prev) =>
                                                 prev && prev.taskId === task.id
@@ -666,11 +658,10 @@ export function DevicesScreen({
                                                   : ` · ${t('devices.diffNotRevertable')}`}
                                               </Text>
                                             </View>
-                                          </TouchableOpacity>
+                                          </Tappable>
                                           {file.patch ? (
-                                            <TouchableOpacity
+                                            <Tappable
                                               accessibilityRole="button"
-                                              activeOpacity={0.6}
                                               onPress={() =>
                                                 setReview((prev) =>
                                                   prev && prev.taskId === task.id
@@ -687,7 +678,7 @@ export function DevicesScreen({
                                                   ? t('devices.diffHidePatch')
                                                   : t('devices.diffShowPatch')}
                                               </Text>
-                                            </TouchableOpacity>
+                                            </Tappable>
                                           ) : null}
                                           {open && file.patch ? (
                                             <ScrollView horizontal style={styles.patchScroll}>
@@ -700,9 +691,8 @@ export function DevicesScreen({
                                       )
                                     })}
                                     <View style={styles.actions}>
-                                      <TouchableOpacity
+                                      <Tappable
                                         accessibilityRole="button"
-                                        activeOpacity={0.6}
                                         onPress={() => {
                                           const paths = review.files
                                             .filter((f) => review.selected[f.path])
@@ -720,10 +710,9 @@ export function DevicesScreen({
                                             })}
                                           </Text>
                                         </View>
-                                      </TouchableOpacity>
-                                      <TouchableOpacity
+                                      </Tappable>
+                                      <Tappable
                                         accessibilityRole="button"
-                                        activeOpacity={0.6}
                                         onPress={() => void onApproval(task, 'rejected')}
                                       >
                                         <View style={styles.actionRow}>
@@ -732,37 +721,34 @@ export function DevicesScreen({
                                             {t('devices.diffRejectAll')}
                                           </Text>
                                         </View>
-                                      </TouchableOpacity>
+                                      </Tappable>
                                     </View>
                                   </View>
                                 ) : (
-                                  <TouchableOpacity
+                                  <Tappable
                                     accessibilityRole="button"
                                     onPress={() => void onApproval(task)}
-                                    activeOpacity={0.6}
                                   >
                                     <View style={styles.actionRow}>
                                       <ClipboardList size={13} color={tk.text.primary} />
                                       <Text style={styles.link}>{t('devices.diffReviewOpen')}</Text>
                                     </View>
-                                  </TouchableOpacity>
+                                  </Tappable>
                                 )
                               ) : (
                                 <View style={styles.actionRow}>
-                                  <TouchableOpacity
+                                  <Tappable
                                     accessibilityRole="button"
                                     onPress={() => void onApproval(task)}
-                                    activeOpacity={0.6}
                                   >
                                     <View style={styles.actionRow}>
                                       <ClipboardList size={13} color={tk.text.primary} />
                                       <Text style={styles.link}>{t('devices.approvalView')}</Text>
                                     </View>
-                                  </TouchableOpacity>
-                                  <TouchableOpacity
+                                  </Tappable>
+                                  <Tappable
                                     accessibilityRole="button"
                                     onPress={() => void onApproval(task, 'approved')}
-                                    activeOpacity={0.6}
                                   >
                                     <View style={styles.actionRow}>
                                       <Check size={13} color={tk.text.primary} />
@@ -770,43 +756,40 @@ export function DevicesScreen({
                                         {t('devices.approvalApprove')}
                                       </Text>
                                     </View>
-                                  </TouchableOpacity>
-                                  <TouchableOpacity
+                                  </Tappable>
+                                  <Tappable
                                     accessibilityRole="button"
                                     onPress={() => void onApproval(task, 'rejected')}
-                                    activeOpacity={0.6}
                                   >
                                     <View style={styles.actionRow}>
                                       <XCircle size={13} color={tk.text.primary} />
                                       <Text style={styles.link}>{t('devices.approvalReject')}</Text>
                                     </View>
-                                  </TouchableOpacity>
+                                  </Tappable>
                                 </View>
                               )
                             ) : task.status === 'queued' ||
                               task.status === 'claimed' ||
                               task.status === 'running' ? (
-                              <TouchableOpacity
+                              <Tappable
                                 accessibilityRole="button"
                                 onPress={() => void onTaskAction(task.id, 'cancel')}
-                                activeOpacity={0.6}
                               >
                                 <View style={styles.actionRow}>
                                   <XCircle size={13} color={tk.text.primary} />
                                   <Text style={styles.link}>{t('devices.taskCancel')}</Text>
                                 </View>
-                              </TouchableOpacity>
+                              </Tappable>
                             ) : task.status === 'failed' || task.status === 'expired' ? (
-                              <TouchableOpacity
+                              <Tappable
                                 accessibilityRole="button"
                                 onPress={() => void onTaskAction(task.id, 'retry')}
-                                activeOpacity={0.6}
                               >
                                 <View style={styles.actionRow}>
                                   <RotateCcw size={13} color={tk.text.primary} />
                                   <Text style={styles.link}>{t('devices.retry')}</Text>
                                 </View>
-                              </TouchableOpacity>
+                              </Tappable>
                             ) : null}
                           </View>
                         ))

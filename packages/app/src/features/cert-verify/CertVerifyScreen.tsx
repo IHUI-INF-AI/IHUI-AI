@@ -13,6 +13,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { TextField } from '../../components/TextField'
 
+import { Tappable } from '@ihui/ui-native'
 /** 证书验证共享屏 — props 注入式跨端组件 */
 export type { CertVerifyScreenProps }
 
@@ -53,8 +54,7 @@ export function CertVerifyScreen({
           returnKeyType="search"
           onSubmitEditing={() => canSubmit && onVerify(certNo.trim())}
         />
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[styles.verifyBtn, !canSubmit && styles.btnDisabled]}
           onPress={() => canSubmit && onVerify(certNo.trim())}
@@ -63,7 +63,7 @@ export function CertVerifyScreen({
           <Text style={styles.verifyText}>
             {loading ? t('common.loading') : t('certVerify.verify')}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
         {loading ? <Text style={styles.muted}>{t('common.loading')}</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {result ? (

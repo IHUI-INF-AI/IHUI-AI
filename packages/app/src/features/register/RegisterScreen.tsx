@@ -22,6 +22,7 @@ import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 注册共享屏 — props 注入式跨端组件(wrapper 负责 register API 调用 + 自动登录) */
 export type { RegisterScreenProps }
 
@@ -174,8 +175,7 @@ export function RegisterScreen({
               maxLength={6}
               autoCapitalize="none"
             />
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={[
                 styles.codeBtn,
@@ -187,7 +187,7 @@ export function RegisterScreen({
               <Text style={styles.codeBtnText}>
                 {countdown > 0 ? t('register.resendIn', { countdown }) : t('register.sendCode')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
           {codeSendErrorProp || codeSendError ? (
             <Text style={styles.error}>{codeSendErrorProp || codeSendError}</Text>
@@ -222,7 +222,7 @@ export function RegisterScreen({
           {enableAgreement ? (
             <View style={styles.agreementRow}>
               <View style={styles.agreementRowMain}>
-                <TouchableOpacity
+                <Tappable
                   hitSlop={14}
                   style={[
                     styles.checkbox,
@@ -230,13 +230,12 @@ export function RegisterScreen({
                     showAgreeErr && !agreed ? styles.checkboxError : null,
                   ]}
                   onPress={() => onAgreedChange?.(!agreed)}
-                  activeOpacity={0.6}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: agreed }}
                   accessibilityLabel={t('auth.agreePrefix')}
                 >
                   {agreed ? <Check size={rnGeometry.controlGlyph} color={onBrandText} /> : null}
-                </TouchableOpacity>
+                </Tappable>
                 <Text style={styles.agreementText}>
                   {t('auth.agreePrefix')}
                   <Text
@@ -263,8 +262,7 @@ export function RegisterScreen({
               ) : null}
             </View>
           ) : null}
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={[styles.submitBtn, loading && styles.btnDisabled]}
             onPress={onRegister}
@@ -273,7 +271,7 @@ export function RegisterScreen({
             <Text style={styles.submitText}>
               {loading ? t('register.registering') : t('register.submit')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </View>
     </GlassPage>

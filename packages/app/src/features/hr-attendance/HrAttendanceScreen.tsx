@@ -10,7 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Input, Loading } from '@ihui/ui-native'
+import { Input, Loading, Tappable } from '@ihui/ui-native'
 /** 考勤记录行(与后端 GET /hr-attendance/attendance/records 的 list 项对齐) */
 export interface HrAttendanceRecord {
   id: string
@@ -124,8 +124,7 @@ export function HrAttendanceScreen({
             onBlur={() => onFocusField(null)}
             autoCapitalize="none"
           />
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={[styles.submit, !canCheckIn && styles.submitOff]}
             disabled={!canCheckIn}
@@ -134,7 +133,7 @@ export function HrAttendanceScreen({
             <Text style={styles.submitText}>
               {busy ? t('hrAttendance.loading') : t('hrAttendance.checkIn')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
 
         <Text style={styles.sectionTitle}>{t('hrAttendance.tabRecords')}</Text>

@@ -17,6 +17,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 export type { PromoteStatus, PromoteInfo, PromoteInviteRecord, PromoteScreenProps }
 
 const STATUS_KEYS: Record<PromoteStatus, string> = {
@@ -113,8 +114,7 @@ export function PromoteScreen({
                 {info.referralLink}
               </Text>
               <View style={styles.linkActions}>
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   style={[styles.linkBtn, styles.copyBtn]}
                   onPress={onCopy}
@@ -122,15 +122,14 @@ export function PromoteScreen({
                   <Text style={styles.copyBtnText}>
                     {copied ? t('promote.copySuccess') : t('promote.copyLink')}
                   </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                </Tappable>
+                <Tappable
                   accessibilityRole="button"
                   style={[styles.linkBtn, styles.shareBtn]}
                   onPress={onShare}
                 >
                   <Text style={styles.linkBtnText}>{t('promote.shareBtn')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
               <Text style={styles.codeText}>
                 {t('promote.referralCode')}: {info.referralCode}

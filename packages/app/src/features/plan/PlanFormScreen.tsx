@@ -22,6 +22,7 @@ import { TextField } from '../../components/TextField'
 import { createPlanStyles } from './plan-styles'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 /** 步骤草稿(与 web 端 PlanForm StepDraft 同形)。 */
 export interface PlanStepDraft {
   title: string
@@ -222,15 +223,14 @@ export function PlanFormScreen({
 
           <View style={styles.cardHead}>
             <Text style={styles.cardTitle}>{t('planPage.formStepsLabel')}</Text>
-            <TouchableOpacity
+            <Tappable
               style={styles.secondaryBtn}
-              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel={t('planPage.addStep')}
               onPress={addStep}
             >
               <Text style={styles.secondaryBtnText}>{t('planPage.addStep')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
 
           {steps.map((step, i) => (
@@ -247,35 +247,32 @@ export function PlanFormScreen({
                   placeholder={t('planPage.stepTitlePlaceholder')}
                   placeholderTextColor={tk.text.secondary}
                 />
-                <TouchableOpacity
+                <Tappable
                   style={[styles.iconBtn, i === 0 && styles.iconBtnDisabled]}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('planPage.moveUp')}
                   disabled={i === 0}
                   onPress={() => moveStep(i, -1)}
                 >
                   <ChevronUp size={16} color={tk.text.secondary} strokeWidth={2} />
-                </TouchableOpacity>
-                <TouchableOpacity
+                </Tappable>
+                <Tappable
                   style={[styles.iconBtn, i === steps.length - 1 && styles.iconBtnDisabled]}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('planPage.moveDown')}
                   disabled={i === steps.length - 1}
                   onPress={() => moveStep(i, 1)}
                 >
                   <ChevronDown size={16} color={tk.text.secondary} strokeWidth={2} />
-                </TouchableOpacity>
-                <TouchableOpacity
+                </Tappable>
+                <Tappable
                   style={styles.iconBtn}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   accessibilityLabel={t('planPage.removeStep')}
                   onPress={() => removeStep(i)}
                 >
                   <Trash2 size={15} color={tk.error.onBg} strokeWidth={2} />
-                </TouchableOpacity>
+                </Tappable>
               </View>
               <TextField
                 colorScheme={colorScheme}
@@ -292,10 +289,9 @@ export function PlanFormScreen({
               />
               <View style={styles.chipRow}>
                 {PLAN_STEP_STATUS_OPTIONS.map((opt) => (
-                  <TouchableOpacity
+                  <Tappable
                     key={opt.value}
                     style={[styles.chip, step.status === opt.value && styles.chipActive]}
-                    activeOpacity={0.6}
                     accessibilityRole="button"
                     onPress={() => updateStep(i, { status: opt.value })}
                   >
@@ -304,15 +300,14 @@ export function PlanFormScreen({
                     >
                       {t(STEP_STATUS_LABEL_KEYS[opt.value])}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ))}
               </View>
               <View style={styles.chipRow}>
                 {PLAN_PRIORITY_OPTIONS.map((opt) => (
-                  <TouchableOpacity
+                  <Tappable
                     key={opt.value}
                     style={[styles.chip, step.priority === opt.value && styles.chipActive]}
-                    activeOpacity={0.6}
                     accessibilityRole="button"
                     onPress={() => updateStep(i, { priority: opt.value })}
                   >
@@ -324,7 +319,7 @@ export function PlanFormScreen({
                     >
                       {t(PRIORITY_LABEL_KEYS[opt.value])}
                     </Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 ))}
               </View>
             </View>
@@ -335,24 +330,22 @@ export function PlanFormScreen({
 
           <View style={styles.formActions}>
             {onCancel ? (
-              <TouchableOpacity
+              <Tappable
                 style={styles.secondaryBtn}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={onCancel}
               >
                 <Text style={styles.secondaryBtnText}>{t('planPage.cancel')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
-            <TouchableOpacity
+            <Tappable
               style={styles.primaryBtn}
-              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={handleSubmit}
             >
               <Plus size={14} color={tk.brand.ctaForeground} strokeWidth={2.4} />
               <Text style={styles.primaryBtnText}>{submitLabel}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

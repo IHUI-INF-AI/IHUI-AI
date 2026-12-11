@@ -22,6 +22,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { KnowledgePlanetScreenProps } from '@ihui/types'
 import { GlassPage } from '../../components/GlassPage'
 
+import { Tappable } from '@ihui/ui-native'
 export type { KnowledgePlanetScreenProps }
 
 export function KnowledgePlanetScreen({
@@ -89,12 +90,11 @@ export function KnowledgePlanetScreen({
               showsVerticalScrollIndicator={false}
             >
               {items.map((item) => (
-                <TouchableOpacity
+                <Tappable
                   accessibilityRole="button"
                   key={item.id}
                   style={styles.itemCard}
                   onPress={() => onItemClick(item.id)}
-                  activeOpacity={0.6}
                 >
                   <View style={styles.itemCover}>
                     {item.cover ? (
@@ -118,7 +118,7 @@ export function KnowledgePlanetScreen({
                     ) : null}
                     <Text style={styles.itemDate}>{formatDate(item.createdAt)}</Text>
                   </View>
-                </TouchableOpacity>
+                </Tappable>
               ))}
             </ScrollView>
           )}

@@ -19,6 +19,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
+import { Tappable } from '@ihui/ui-native'
 /** 工单状态/优先级(与后端 /api/customer-service 同域;共享层不依赖 api-client,独立声明)。 */
 export type SupportTicketStatus = 'pending' | 'open' | 'resolved' | 'closed' | 'rejected'
 export type SupportTicketPriority = 'low' | 'medium' | 'high' | 'urgent'
@@ -303,10 +304,9 @@ export function SupportScreen({
   const starRow = (value: number, editable: boolean) => (
     <View style={styles.starRow}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <TouchableOpacity
+        <Tappable
           key={n}
           disabled={!editable}
-          activeOpacity={0.6}
           accessibilityRole="button"
           accessibilityLabel={`评分 ${n} 星`}
           onPress={() => editable && setStars(n)}
@@ -317,7 +317,7 @@ export function SupportScreen({
             fill={n <= value ? RATING_AMBER : undefined}
             strokeWidth={2}
           />
-        </TouchableOpacity>
+        </Tappable>
       ))}
     </View>
   )
@@ -339,14 +339,13 @@ export function SupportScreen({
           contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}
           keyboardShouldPersistTaps="handled"
         >
-          <TouchableOpacity
+          <Tappable
             style={styles.secondaryBtn}
-            activeOpacity={0.6}
             accessibilityRole="button"
             onPress={closeDetail}
           >
             <Text style={styles.secondaryBtnText}>{t('supportPage.backToList')}</Text>
-          </TouchableOpacity>
+          </Tappable>
 
           {view ? (
             <View style={styles.card}>
@@ -416,15 +415,14 @@ export function SupportScreen({
                   placeholderTextColor={tk.text.secondary}
                 />
                 <View style={styles.formActions}>
-                  <TouchableOpacity
+                  <Tappable
                     style={[styles.primaryBtn, (!reply.trim() || replying) && styles.btnDisabled]}
-                    activeOpacity={0.6}
                     accessibilityRole="button"
                     disabled={replying || !reply.trim()}
                     onPress={() => void handleSendReply()}
                   >
                     <Text style={styles.primaryBtnText}>{t('supportPage.send')}</Text>
-                  </TouchableOpacity>
+                  </Tappable>
                 </View>
               </View>
 
@@ -450,15 +448,14 @@ export function SupportScreen({
                     placeholderTextColor={tk.text.secondary}
                   />
                   <View style={styles.formActions}>
-                    <TouchableOpacity
+                    <Tappable
                       style={[styles.primaryBtn, ratingBusy && styles.btnDisabled]}
-                      activeOpacity={0.6}
                       accessibilityRole="button"
                       disabled={ratingBusy}
                       onPress={() => void handleSubmitRating()}
                     >
                       <Text style={styles.primaryBtnText}>{t('supportPage.submitRating')}</Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   </View>
                 </View>
               ) : null}
@@ -557,37 +554,34 @@ export function SupportScreen({
             {formErr ? <Text style={styles.formErr}>{formErr}</Text> : null}
 
             <View style={styles.formActions}>
-              <TouchableOpacity
+              <Tappable
                 style={styles.secondaryBtn}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={submitting}
                 onPress={() => setTab('list')}
               >
                 <Text style={styles.secondaryBtnText}>{t('supportPage.cancel')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </Tappable>
+              <Tappable
                 style={[styles.primaryBtn, submitting && styles.btnDisabled]}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={submitting}
                 onPress={() => void handleSubmit()}
               >
                 <Text style={styles.primaryBtnText}>{t('supportPage.submit')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
         ) : error && !loading ? (
           <View style={styles.card}>
             <Text style={styles.errorText}>{error}</Text>
-            <TouchableOpacity
+            <Tappable
               style={styles.secondaryBtn}
-              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={onRefresh}
             >
               <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : loading && tickets.length === 0 ? (
           <View style={styles.card}>
@@ -600,32 +594,29 @@ export function SupportScreen({
             <Ticket size={32} color={tk.text.secondary} strokeWidth={2} opacity={0.4} />
             <Text style={styles.emptyText}>{t('supportPage.empty')}</Text>
             {emptyAssistLabel && onEmptyAssist ? (
-              <TouchableOpacity
+              <Tappable
                 style={[styles.secondaryBtn, styles.emptyBtn, styles.assistBtn]}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 onPress={onEmptyAssist}
               >
                 <Sparkles size={14} color={tk.text.medium} strokeWidth={2} />
                 <Text style={styles.secondaryBtnText}>{emptyAssistLabel}</Text>
                 <ArrowRight size={14} color={tk.text.medium} strokeWidth={2} />
-              </TouchableOpacity>
+              </Tappable>
             ) : null}
-            <TouchableOpacity
+            <Tappable
               style={[styles.secondaryBtn, styles.emptyBtn, styles.submitBtnGap]}
-              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={() => setTab('new')}
             >
               <Text style={styles.secondaryBtnText}>{t('supportPage.createFirst')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           </View>
         ) : (
           tickets.map((ticket) => (
-            <TouchableOpacity
+            <Tappable
               key={ticket.id}
               style={styles.card}
-              activeOpacity={0.6}
               accessibilityRole="button"
               onPress={() => void openDetail(ticket.id)}
             >
@@ -641,7 +632,7 @@ export function SupportScreen({
                 </View>
                 {statusBadge(ticket.status)}
               </View>
-            </TouchableOpacity>
+            </Tappable>
           ))
         )}
       </ScrollView>

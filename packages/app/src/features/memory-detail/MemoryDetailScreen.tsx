@@ -13,6 +13,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 
+import { Tappable } from '@ihui/ui-native'
 /** 类型徽章色档(端内把 @ihui/types 的类型枚举映射成这七档) */
 export type MemoryTypeTone = 'blue' | 'violet' | 'amber' | 'emerald' | 'rose' | 'cyan' | 'gray'
 
@@ -187,9 +188,8 @@ export function MemoryDetailScreen({
           <View style={styles.actionRow}>
             {editing ? (
               <>
-                <TouchableOpacity
+                <Tappable
                   style={styles.outlineBtn}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={busy !== null}
                   onPress={() => {
@@ -199,10 +199,9 @@ export function MemoryDetailScreen({
                 >
                   <X size={13} color={tk.text.medium} strokeWidth={2.2} />
                   <Text style={styles.outlineBtnText}>{t('memoryDetail.cancel')}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
+                </Tappable>
+                <Tappable
                   style={[styles.primaryBtn, busy !== null && styles.btnDisabled]}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={busy !== null}
                   onPress={() => void handleSave()}
@@ -211,23 +210,21 @@ export function MemoryDetailScreen({
                   <Text style={styles.primaryBtnText}>
                     {busy === 'save' ? t('memoryDetail.saving') : t('memoryDetail.save')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               </>
             ) : (
               <>
-                <TouchableOpacity
+                <Tappable
                   style={styles.outlineBtn}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={busy !== null}
                   onPress={startEdit}
                 >
                   <Pencil size={13} color={tk.text.medium} strokeWidth={2.2} />
                   <Text style={styles.outlineBtnText}>{t('memoryDetail.edit')}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
+                </Tappable>
+                <Tappable
                   style={styles.dangerBtn}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={busy !== null}
                   onPress={() => void handleDelete()}
@@ -236,7 +233,7 @@ export function MemoryDetailScreen({
                   <Text style={styles.dangerBtnText}>
                     {busy === 'delete' ? t('memoryDetail.deleting') : t('memoryDetail.delete')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               </>
             )}
           </View>

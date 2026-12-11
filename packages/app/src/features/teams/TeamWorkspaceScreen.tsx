@@ -13,7 +13,7 @@ import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** 成员角色(与 api-client TeamRole 同形,共享层不依赖 api-client)。 */
 export type TeamWorkspaceRole = 'owner' | 'admin' | 'member'
 
@@ -190,14 +190,13 @@ export function TeamWorkspaceScreen({
       <GlassPage style={styles.container} header={header}>
         <View style={styles.center}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity
+          <Tappable
             accessibilityRole="button"
             style={styles.retryBtn}
-            activeOpacity={0.6}
             onPress={onRefresh}
           >
             <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
-          </TouchableOpacity>
+          </Tappable>
         </View>
       </GlassPage>
     )
@@ -267,9 +266,8 @@ export function TeamWorkspaceScreen({
                   </View>
                   {m.role !== 'owner' ? (
                     <View style={styles.rowActions}>
-                      <TouchableOpacity
+                      <Tappable
                         style={styles.textBtn}
-                        activeOpacity={0.6}
                         accessibilityRole="button"
                         onPress={() =>
                           onRoleChange(m.userId, m.role === 'admin' ? 'member' : 'admin')
@@ -280,10 +278,9 @@ export function TeamWorkspaceScreen({
                             ? t('teamsPage.makeMember')
                             : t('teamsPage.makeAdmin')}
                         </Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
+                      </Tappable>
+                      <Tappable
                         style={styles.textBtn}
-                        activeOpacity={0.6}
                         accessibilityRole="button"
                         accessibilityLabel={t('teamsPage.removeMember')}
                         onPress={() => onRemoveMember(m.userId)}
@@ -291,7 +288,7 @@ export function TeamWorkspaceScreen({
                         <Text style={[styles.textBtnText, { color: tk.danger.deepText }]}>
                           {t('teamsPage.removeMember')}
                         </Text>
-                      </TouchableOpacity>
+                      </Tappable>
                     </View>
                   ) : null}
                 </View>
@@ -315,15 +312,14 @@ export function TeamWorkspaceScreen({
                   autoCapitalize="none"
                   style={styles.input}
                 />
-                <TouchableOpacity
+                <Tappable
                   style={[styles.inviteBtn, inviting ? styles.btnDisabled : null]}
-                  activeOpacity={0.6}
                   accessibilityRole="button"
                   disabled={inviting}
                   onPress={onSendInvite}
                 >
                   <Text style={styles.inviteBtnText}>{t('teamsPage.sendInvite')}</Text>
-                </TouchableOpacity>
+                </Tappable>
               </View>
             </View>
             {invitationsLoading ? (
@@ -359,16 +355,15 @@ export function TeamWorkspaceScreen({
                     </Text>
                   </View>
                   {inv.status === 'pending' ? (
-                    <TouchableOpacity
+                    <Tappable
                       style={styles.textBtn}
-                      activeOpacity={0.6}
                       accessibilityRole="button"
                       onPress={() => onCancelInvitation(inv.id)}
                     >
                       <Text style={[styles.textBtnText, { color: tk.danger.deepText }]}>
                         {t('teamsPage.cancelInvite')}
                       </Text>
-                    </TouchableOpacity>
+                    </Tappable>
                   ) : null}
                 </View>
               ))
@@ -402,28 +397,26 @@ export function TeamWorkspaceScreen({
                 multiline
                 style={styles.inputMultiline}
               />
-              <TouchableOpacity
+              <Tappable
                 style={[styles.submitBtn, saving ? styles.btnDisabled : null]}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={saving}
                 onPress={onSaveSettings}
               >
                 <Text style={styles.submitBtnText}>{t('teamsPage.save')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
             <View style={styles.dangerCard}>
               <Text style={styles.dangerTitle}>{t('teamsPage.dangerZone')}</Text>
               <Text style={styles.dangerDesc}>{t('teamsPage.deleteTeamDesc')}</Text>
-              <TouchableOpacity
+              <Tappable
                 style={[styles.deleteBtn, deleting ? styles.btnDisabled : null]}
-                activeOpacity={0.6}
                 accessibilityRole="button"
                 disabled={deleting}
                 onPress={onDeleteTeam}
               >
                 <Text style={styles.deleteBtnText}>{t('teamsPage.deleteTeam')}</Text>
-              </TouchableOpacity>
+              </Tappable>
             </View>
           </View>
         ) : null}

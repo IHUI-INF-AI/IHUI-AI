@@ -9,6 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
+import { Tappable } from '@ihui/ui-native'
 /** 直播列表快捷动作条 — 平台无关;开播 / 直播日历 / 我的订阅 */
 export type { LiveQuickActionsProps, LiveQuickActionsLabels } from '@ihui/types'
 
@@ -31,8 +32,7 @@ export function LiveQuickActions({
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel={labels.host}
         onPress={onPressHost}
@@ -41,11 +41,10 @@ export function LiveQuickActions({
         <Text style={[styles.label, styles.actionPrimaryText]} numberOfLines={1}>
           {labels.host}
         </Text>
-      </TouchableOpacity>
+      </Tappable>
 
       {showCalendar ? (
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           accessibilityLabel={labels.calendar}
           onPress={onPressCalendar}
@@ -54,11 +53,10 @@ export function LiveQuickActions({
           <Text style={styles.label} numberOfLines={1}>
             {labels.calendar}
           </Text>
-        </TouchableOpacity>
+        </Tappable>
       ) : null}
 
-      <TouchableOpacity
-        activeOpacity={0.6}
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel={labels.subscriptions}
         onPress={onPressSubscriptions}
@@ -67,7 +65,7 @@ export function LiveQuickActions({
         <Text style={styles.label} numberOfLines={1}>
           {labels.subscriptions}
         </Text>
-      </TouchableOpacity>
+      </Tappable>
     </View>
   )
 }

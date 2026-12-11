@@ -13,7 +13,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { TextField } from '../../components/TextField'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /** Agent 创建共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
 export type { AgentCreateScreenProps }
 
@@ -104,8 +104,7 @@ export function AgentCreateScreen({
           textAlignVertical="top"
         />
         {variant === 'market' ? (
-          <TouchableOpacity
-            activeOpacity={0.6}
+          <Tappable
             accessibilityRole="button"
             style={styles.publicToggle}
             onPress={onTogglePublic}
@@ -114,17 +113,16 @@ export function AgentCreateScreen({
             <Text style={styles.publicValue}>
               {isPublic ? t('agentCreate.public') : t('agentCreate.private')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         ) : null}
-        <TouchableOpacity
-          activeOpacity={0.6}
+        <Tappable
           accessibilityRole="button"
           style={[styles.submitBtn, saving ? styles.submitBtnDisabled : null]}
           onPress={onSubmit}
           disabled={saving}
         >
           <Text style={styles.submitBtnText}>{t('agentCreate.submit')}</Text>
-        </TouchableOpacity>
+        </Tappable>
       </ScrollView>
     </GlassPage>
   )

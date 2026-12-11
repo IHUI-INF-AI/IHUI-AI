@@ -11,7 +11,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 /**
  * 搜索历史共享屏 —— 承载 web /search/history(同口径:清空全部、逐条删除、结果数与时间元信息、点行带词重搜)。
  * 平台无关:GET/DELETE /api/search/history 与时间 Intl 格式化由薄壳注入。
@@ -74,8 +74,7 @@ export function SearchHistoryScreen({
             <Text style={styles.subtitle}>{t('searchHistoryPage.subtitle')}</Text>
           </View>
           {rows.length > 0 && !loginRequiredText ? (
-            <TouchableOpacity
-              activeOpacity={0.6}
+            <Tappable
               accessibilityRole="button"
               style={styles.clearBtn}
               onPress={onClearAll}
@@ -83,7 +82,7 @@ export function SearchHistoryScreen({
             >
               <Trash2 size={14} color={tk.text.primary} />
               <Text style={styles.clearText}>{t('searchHistoryPage.clearAll')}</Text>
-            </TouchableOpacity>
+            </Tappable>
           ) : null}
         </GlassPage.Header>
       }
@@ -108,8 +107,7 @@ export function SearchHistoryScreen({
             {rows.map((item) => (
               <View key={item.id} style={styles.row}>
                 <Clock size={15} color={tk.text.secondary} />
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                <Tappable
                   accessibilityRole="button"
                   disabled={!onSelect}
                   onPress={() => onSelect?.(item.query)}
@@ -117,9 +115,8 @@ export function SearchHistoryScreen({
                 >
                   <Text style={styles.rowQuery}>{item.query}</Text>
                   <Text style={styles.rowMeta}>{item.metaText}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  activeOpacity={0.6}
+                </Tappable>
+                <Tappable
                   accessibilityRole="button"
                   style={styles.deleteBtn}
                   onPress={() => onDelete(item.id)}
@@ -131,7 +128,7 @@ export function SearchHistoryScreen({
                   ) : (
                     <Trash2 size={15} color={tk.text.secondary} />
                   )}
-                </TouchableOpacity>
+                </Tappable>
               </View>
             ))}
           </View>
