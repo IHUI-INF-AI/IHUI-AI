@@ -541,12 +541,12 @@ chat(with tools) -> tool_calls: read_file
 
 ### 12.1 「最新模型没有」的四层根因(逐层实测)
 
-| 层  | 现象                                                | 根因                                                                       | 修法                                                         |
-| --- | --------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| 1   | 直连脚本报「平台 doubao 适配器未注册」              | 诊断脚本漏调 `registerAllRelayAdapters()`(生产启动会调)                    | 补注册;确认生产正常                                          |
+| 层  | 现象                                                | 根因                                                                                | 修法                                                         |
+| --- | --------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| 1   | 直连脚本报「平台 doubao 适配器未注册」              | 诊断脚本漏调 `registerAllRelayAdapters()`(生产启动会调)                             | 补注册;确认生产正常                                          |
 | 2   | 上游 `/chat/models` 返回 20 个模型,本仓只登记 16 个 | `person-minimax-m4`、`person-step-5`、`person-mimo-v2-6-pro/flash` 四款**从未入库** | 同步后 20 行全登记、19 个 enabled                            |
-| 3   | 新模型 `onConflictDoNothing` 返回 0 行,被记成已存在 | 触发器 `trg_block_unpriced_registry_insert` 对无定价模型 `RETURN NULL` 静默丢弃 | 先插 `ai_pricing`(`billing_mode='dynamic_cost'`,0 价)再 sync |
-| 4   | 请求 `person-qwen4-max`,上游永远回主模型            | 适配器 `model_item_key` 三处写死 `'0'`,请求的模型名根本没透传               | `resolveDoubaoModelKey()` 动态解析;三处全部改为请求值        |
+| 3   | 新模型 `onConflictDoNothing` 返回 0 行,被记成已存在 | 触发器 `trg_block_unpriced_registry_insert` 对无定价模型 `RETURN NULL` 静默丢弃     | 先插 `ai_pricing`(`billing_mode='dynamic_cost'`,0 价)再 sync |
+| 4   | 请求 `person-qwen4-max`,上游永远回主模型            | 适配器 `model_item_key` 三处写死 `'0'`,请求的模型名根本没透传                       | `resolveDoubaoModelKey()` 动态解析;三处全部改为请求值        |
 
 ### 12.2 选号折损(命中率 2/5 → 6/6)
 
@@ -615,12 +615,12 @@ chat(with tools) -> tool_calls: read_file
 
 临时实例 8812(本机 PG,与用户实际环境同库),OpenAI 兼容入口 `/v1/chat/completions`,带 `get_weather(city)` 工具:
 
-| 模型 | 流式 | 结果 |
-|---|---|---|
-| `doubao/person-qwen4-max` | 非流式 | 200,`finish_reason=tool_calls`,参数 `{"city":"上海"}` ✅ |
-| `doubao/person-qwen4-max` | 流式 | 200,`finish=tool_calls`,同上 ✅(公共层重构无回归) |
-| `cursor/composer-2.5` | 流式 | 上游 `kind=network` 错误:`api2.cursor.sh:443` 本机 TCP 不可达 ❌ |
-| `qoder/auto` | 流式 | 桥上流错误 `Sorry, something went wrong`(Qoder CLI 登录态失效)❌ |
+| 模型                      | 流式   | 结果                                                             |
+| ------------------------- | ------ | ---------------------------------------------------------------- |
+| `doubao/person-qwen4-max` | 非流式 | 200,`finish_reason=tool_calls`,参数 `{"city":"上海"}` ✅         |
+| `doubao/person-qwen4-max` | 流式   | 200,`finish=tool_calls`,同上 ✅(公共层重构无回归)                |
+| `cursor/composer-2.5`     | 流式   | 上游 `kind=network` 错误:`api2.cursor.sh:443` 本机 TCP 不可达 ❌ |
+| `qoder/auto`              | 流式   | 桥上流错误 `Sorry, something went wrong`(Qoder CLI 登录态失效)❌ |
 
 **判定**:cursor 与 qoder 的失败都在**账号/网络态**,不在协议实现。协议层注入与解析已由单测钉住,账号态恢复后自动生效,不需要再改代码。
 
@@ -635,22 +635,22 @@ chat(with tools) -> tool_calls: read_file
 
 临时实例 8812，OpenAI 兼容入口带 `get_weather(city)` 工具，结果按渠道归类：
 
-| 渠道 | 代表模型 | 结果 |
-|---|---|---|
-| doubao | person-qwen4-max | ✅ 流式/非流式均 `tool_calls` |
-| **cursor** | `default` | ✅ `finish=tool_calls`, `get_weather({"city":"上海"})` |
-| **qoder** | `auto` | ✅ `finish=tool_calls`（重启桥进程后恢复） |
-| **trae** | `Doubao-Seed-2.1-Pro` | ✅ `finish=tool_calls`（协议走 `trae-tool-protocol.ts`） |
-| agnes | agnes-2.5-flash | ✅ `tool_calls` |
-| codearts | GLM-5.2 | ✅ `tool_calls` |
-| loomy | GLM-5.3-Flash | ✅ `tool_calls` |
-| raccoon | sn-deepseek-v4-1-flash-1017 | ✅ `tool_calls` |
-| workbuddy | auto | ✅ `tool_calls` |
-| deepseek | deepseek-flash | ⚠️ 非流式 503（ai-service 不认账号池），流式空文本 |
-| minimax | MiniMax-M2 | ⚠️ 同上 |
-| opencode | big-pickle | ❌ 账号不可调度（`schedulable=0`） |
-| zcode | glm-4.5 | ❌ 账号不可调度（`schedulable=0`） |
-| zhipu | glm-4-32b | ❌ 不在账号池（key-pool 无该 provider key） |
+| 渠道       | 代表模型                    | 结果                                                     |
+| ---------- | --------------------------- | -------------------------------------------------------- |
+| doubao     | person-qwen4-max            | ✅ 流式/非流式均 `tool_calls`                            |
+| **cursor** | `default`                   | ✅ `finish=tool_calls`, `get_weather({"city":"上海"})`   |
+| **qoder**  | `auto`                      | ✅ `finish=tool_calls`（重启桥进程后恢复）               |
+| **trae**   | `Doubao-Seed-2.1-Pro`       | ✅ `finish=tool_calls`（协议走 `trae-tool-protocol.ts`） |
+| agnes      | agnes-2.5-flash             | ✅ `tool_calls`                                          |
+| codearts   | GLM-5.2                     | ✅ `tool_calls`                                          |
+| loomy      | GLM-5.3-Flash               | ✅ `tool_calls`                                          |
+| raccoon    | sn-deepseek-v4-1-flash-1017 | ✅ `tool_calls`                                          |
+| workbuddy  | auto                        | ✅ `tool_calls`                                          |
+| deepseek   | deepseek-flash              | ⚠️ 非流式 503（ai-service 不认账号池），流式空文本       |
+| minimax    | MiniMax-M2                  | ⚠️ 同上                                                  |
+| opencode   | big-pickle                  | ❌ 账号不可调度（`schedulable=0`）                       |
+| zcode      | glm-4.5                     | ❌ 账号不可调度（`schedulable=0`）                       |
+| zhipu      | glm-4-32b                   | ❌ 不在账号池（key-pool 无该 provider key）              |
 
 ### 13.7 本轮修掉的两个真实缺陷
 
@@ -659,9 +659,93 @@ chat(with tools) -> tool_calls: read_file
 
 ### 13.8 「不依赖客户端」审计
 
-| 渠道 | 是否依赖本机客户端 | 说明 |
-|---|---|---|
-| cursor | ❌ 不依赖 | 纯 HTTP/2 Connect + protobuf 直连 `agentn.us.api5.cursor.sh`，token/refreshToken/machineId 全在账号池 |
-| qoder | ✅ 依赖 | 上游 `agent_chat_generation` 要求 **umid 设备签名**（`runtime-info.exe` + `sgsdk.dll`，Windows 原生），外部不可复刻；只能经官方 Agent SDK worker（`Qoder CN.exe` 以 node 模式）转发。这是上游协议硬约束，非本项目设计选择 |
-| doubao / agnes / codearts / loomy / raccoon / workbuddy / trae | ❌ 不依赖 | adapter 直连各自 HTTP 端点，凭据全在账号池 |
-| deepseek / minimax | ❌ 不依赖 | 但走 ai-service 非流式链路，ai-service 未登记账号池 provider（既有架构） |
+| 渠道                                                           | 是否依赖本机客户端 | 说明                                                                                                                                                                                                                      |
+| -------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| cursor                                                         | ❌ 不依赖          | 纯 HTTP/2 Connect + protobuf 直连 `agentn.us.api5.cursor.sh`，token/refreshToken/machineId 全在账号池                                                                                                                     |
+| qoder                                                          | ✅ 依赖            | 上游 `agent_chat_generation` 要求 **umid 设备签名**（`runtime-info.exe` + `sgsdk.dll`，Windows 原生），外部不可复刻；只能经官方 Agent SDK worker（`Qoder CN.exe` 以 node 模式）转发。这是上游协议硬约束，非本项目设计选择 |
+| doubao / agnes / codearts / loomy / raccoon / workbuddy / trae | ❌ 不依赖          | adapter 直连各自 HTTP 端点，凭据全在账号池                                                                                                                                                                                |
+| deepseek / minimax                                             | ❌ 不依赖          | 但走 ai-service 非流式链路，ai-service 未登记账号池 provider（既有架构）                                                                                                                                                  |
+
+## 14. zhipu 通道打通:两层根因 + 修复 + 数据层诚实化
+
+第 13 章留了一个悬案:zhipu key 直连智谱官方 200,但 `zhipu/glm-4-flash` 走 `/v1/chat/completions` 恒定 259ms 返回 `[error] upstream 422: MODEL_NOT_CONFIGURED`。本章把它拆到根。
+
+### 14.1 两层根因(都用脚本实测定位)
+
+**第一层:`stripLiteLLMModelPrefix` 不剥 `zhipu/`**
+
+`relay-upstream-forwarder.ts` 的 `stripLiteLLMModelPrefix()` 只剥 `stepfun` 和 `agnes` 两个前缀。`forwardToChannel` 拿到 `zhipu/glm-4-flash` 后原样传给 `selectChannelCandidates('zhipu/glm-4-flash')`,后者按 `lower(modelId) = 'zhipu/glm-4-flash'` 或 `lower(regexp_replace(modelId, '^.*/', '')) = 'zhipu/glm-4-flash'` 去查库,两条都不成立(库里登记的是裸名 `glm-4-flash`),返回 **0 候选**。
+
+实测对照(同一份库、同一份代码):
+
+```
+M=zhipu/glm-4-flash N=0 []
+M=glm-4-flash       N=1 [{"k":"f3bc97ce","b":"https://open.bigmodel.cn/api/paas/v4","p":"zhipu"}]
+```
+
+因此全链路走进 `no_key_pool_candidates` → 账号池无 zhipu provider → 静默回落 ai-service → 报 `MODEL_NOT_CONFIGURED`。
+
+- 修复 1:`relay-upstream-forwarder.ts` 的 `stripLiteLLMModelPrefix` 前缀清单加 `zhipu`(附注释:只收录「平台对外前缀、上游真实名不带该前缀」的厂商;上游自带 vendor 前缀如 `openai/gpt-*` 不在清单里,原样透传)。
+- 修复 2:`relay-channel-router.ts` 的 `selectChannelCandidates` 里 `wanted` 也先剥最后一个 `/` 之前的部分再查库。这样即使不走 `forwardToChannel`、有人直接调 `selectChannelCandidates('zhipu/glm-4-flash')`,也能命中。
+
+**第二层:`glm-4-flash` 挂在「非全局」config 上**
+
+修完前缀后 `selectChannelCandidates('glm-4-flash')` 有 1 候选,但 HTTP 仍 422。继续拆发现:模型行 `config_id=47`,而 `ai_model_config` 表里 47 是「WorkBuddy云服务(GLM-5v本机桥)」,`owner_uuid != null`;`selectChannelCandidates` 的第 2 步过滤条件里有 `isNull(ownerUuid)`(2026-11-23 立的规则:公开调用只能落在全局配置,owner 名下 BYOK/号池配置即使被历史数据标成 public 也不得接公网流量)。所以这一行被过滤掉,configs 落到空,`selectChannelCandidates` 返回 `[]`。
+
+真正的全局 zhipu 配置是 id=12「智谱 GLM(免费)」(`owner_uuid = null`,`enabled = true`),但它名下没有 `glm-4-flash`。
+
+- 修数据:`UPDATE ai_model_config_models SET config_id=12, is_relay_public=true, enabled=true, display_name='GLM-4-Flash(免费)' WHERE model_id='glm-4-flash' AND config_id=47`。
+
+### 14.2 live 验证
+
+修完后 `/v1/chat/completions` 流式实测(zhipu 官方真实上游,带 `get_weather` 工具):
+
+```json
+{ "status": 200, "finish": "tool_calls", "tools": ["get_weather"], "len": 0, "ms": 3550 }
+```
+
+`finish=tool_calls`、工具名透出、3550ms 是真上游往返 —— zhipu 通道打通,且返回的是 OpenAI 标准 `tool_calls` 帧。
+
+### 14.3 数据层「让模型清单诚实」批次
+
+本章同时收口第 13.6 章实测暴露的「模型列着但渠道不可用」问题。原则:不可用的模型不允许出现在公开清单里(用户偏好「不把不可用当可用」)。
+
+| 渠道     | 账号/Key 侧真相                                                                          | 处理                                                                                                  |
+| -------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| zhipu    | key 直连 `open.bigmodel.cn` + `glm-4-flash` 200                                          | `glm-4-32b` 改名 `glm-4-flash`(原模型名智谱侧不存在,是历史笔误);搬 `config_id 47→12` 让它落在全局配置 |
+| deepseek | key 直连 402 Insufficient Balance(余额耗尽,零付费红线不充值)                             | 4 条模型 `is_relay_public=false`                                                                      |
+| opencode | 唯一账号 `is_enabled=false`,无 token                                                     | 56 条模型 `is_relay_public=false`                                                                     |
+| minimax  | 账号 `down` + `temp_unschedulable=true`;refresh 连续 3/3 次 `invalid_grant` 已被自动摘除 | 11 条模型 `is_relay_public=false`                                                                     |
+| zcode    | 3 行账号仅 1 行 enabled 但 401 令牌过期,`rtl=0` 无 refresh 券                            | 其模型本来是 `is_relay_public=false`,无需动作                                                         |
+
+三个渠道名下共 **71 条**模型(deepseek 4 + opencode 56 + minimax 11),其中原先被标为公开的 **42 条**全部改为 \is_relay_public=false\(另 29 条本来就不公开)。
+
+### 14.4 13 渠道最终矩阵
+
+| 渠道      | 通  | 备注                                                                                                             |
+| --------- | --- | ---------------------------------------------------------------------------------------------------------------- |
+| doubao    | ✅  | `person-qwen4-max`,流式/非流式都返回真 tool_calls                                                                |
+| cursor    | ✅  | `default` 实测可用;`composer-2.5` 属套餐不含                                                                     |
+| qoder     | ✅  | `auto` 实测可用(依赖官方 Agent SDK worker,见 13.8)                                                               |
+| trae      | ✅  | `Doubao-Seed-2.1-Pro` 实测可用;`glm-5.4` 套餐限制、`kimi-k3` terminated、`DeepSeek-V4-Pro-Official` 拒绝注入标签 |
+| agnes     | ✅  | `agnes-2.5-flash`                                                                                                |
+| codearts  | ✅  | `GLM-5.2`                                                                                                        |
+| loomy     | ✅  | `GLM-5.3-Flash`                                                                                                  |
+| raccoon   | ✅  | `sn-deepseek-v4-1-flash-1017`                                                                                    |
+| workbuddy | ✅  | `auto`                                                                                                           |
+| zhipu     | ✅  | `glm-4-flash`(本章刚打通)                                                                                        |
+| deepseek  | ❌  | key 402 余额耗尽                                                                                                 |
+| minimax   | ❌  | 账号 down + refresh invalid_grant ×3                                                                             |
+| opencode  | ❌  | 无凭据                                                                                                           |
+| zcode     | ❌  | 令牌过期且无 refresh 券                                                                                          |
+
+**通 10 个,不通 4 个**。不通的 4 个里,3 个是资金/账号侧事实(充值、重新授权、补凭据),1 个(zcode)是令牌过期且没有 refresh 券 —— **都不是代码缺陷,且修复都不需要付钱**,但需要账号侧重新授权或补凭据。
+
+### 14.5 「不依赖客户端」复核
+
+zhipu 走的是 `ai_relay_key_pool` + 官方 OpenAI 兼容端点直连,不依赖任何本机客户端/本地登录态。加上它,10 个通道里除 qoder(上游 umid 设备签名硬约束,见 13.8)外,9 个全部是「纯 HTTP 直连 + 凭据在服务器」。
+
+### 14.6 回归
+
+- `npx vitest run tests/relay-cursor-adapter.test.ts tests/text-tool-protocol.test.ts`: **22 例全过**。
+- `npx tsc --noEmit`:改动文件(`relay-channel-router.ts` / `relay-upstream-forwarder.ts` / `v1-public.ts`)**零类型错误**;其余 22 行报错来自其他席位的存量文件(`remote-tuneup.ts` / `fund-routes.ts` / `openclaw-routes.ts` / `trae-protocol.ts`),与本次改动无关。
