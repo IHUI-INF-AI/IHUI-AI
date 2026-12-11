@@ -20,10 +20,10 @@ export const PRICING_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/ai-pricing', label: '价目维护' },
 ]
 
-/** 分析中心:经营总览、访问明细、访问趋势、统计快照统一入口。 */
+/** 分析中心:经营总览、访问统计、访问趋势、统计快照统一入口。 */
 export const ANALYTICS_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/bi-dashboard', label: '经营总览' },
-  { href: '/admin/visit-tracking', label: '访问明细' },
+  { href: '/admin/visit-tracking', label: '访问统计' },
   { href: '/admin/visit-trend', label: '访问趋势' },
   { href: '/admin/statistics', label: '统计快照' },
 ]
