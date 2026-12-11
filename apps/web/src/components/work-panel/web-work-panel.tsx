@@ -867,15 +867,13 @@ export function WebWorkPanel() {
     const panel = host.closest('[data-testid="web-work-panel"]') as HTMLElement | null
     if (!panel) return null
     const cs = getComputedStyle(content)
-    const cc = content.getBoundingClientRect()
-    const bl = parseFloat(cs.borderLeftWidth) || 0
-    const bt = parseFloat(cs.borderTopWidth) || 0
-    const br = parseFloat(cs.borderRightWidth) || 0
-    const bb = parseFloat(cs.borderBottomWidth) || 0
-    let left = cc.left + bl
-    let top = hostRect.top - (cc.top + bt) <= 16 ? cc.top + bt : hostRect.top
-    let right = cc.right - br
-    let bottom = cc.bottom - bb
+    // 宿位就是内容区 p-2 内边距之内的最终可视框：直接以它四边为准，
+    // 网页与对话面板四周才会保持同一圈 8px 留白；此前量内容区边框盒，
+    // 会把右侧和底部各多铺 8px，真机上表现为页面贴死窗口右缘/下缘。
+    let left = hostRect.left
+    let top = hostRect.top
+    let right = hostRect.right
+    let bottom = hostRect.bottom
     // 面板自身可能被外层容器裁剪（左侧边栏、右侧留白都算边界），与面板及全部
     // 祖先的可见矩形求交，只保留用户真正看得见的那块。
     const pr = panel.getBoundingClientRect()
