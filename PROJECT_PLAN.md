@@ -26,4 +26,3 @@
 
 - [ ] G-57 [auto-triage] 告警簇聚类 ApiSlowResponse(warning)(登记@2026-12-11/auto-triage;来源:grafana-alerts 哨兵;证据:现象=24h 同签名 2 个活跃实例;归属面=monitoring/prometheus/alerts.yml 与被监控对象;最小修法=按 summary 复核阈值/规则或修复被监控对象;最近样本:ApiSlowResponse severity=warning instance=localhost:8802 summary=API 响应时间过长)
 
-- [x] ✅(2026-12-11/自治+人工收口) G-74 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-11/dep-advisory-radar;证据:pnpm audit critical=27/high=57/moderate=49/low=11)；落地:package.json 声明 3.11.7 与 pnpm-lock.yaml 三处 vm2 解析全部 3.11.7，3.11.6 无残留；会话在 16 轮被 max_iterations 切断但改动已完整，由调度侧回读核实后结清
