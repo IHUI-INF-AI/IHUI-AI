@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { Loader2, ScrollText, Trash2, BarChart3, Activity, Timer } from 'lucide-react'
-import { Button, Label, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, TapTarget } from '@ihui/ui-react'
+import { Button, Label, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, TapTarget, SelectableChip } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 import { LogFilter } from './LogFilter'
@@ -275,19 +275,13 @@ export default function AdminLogsPage() {
                 <Label>{t('cleanupDays')}</Label>
                 <div className="flex flex-wrap gap-2">
                   {CLEANUP_DAYS_OPTS.map((d) => (
-                    <button
+                    <SelectableChip
                       key={d}
-                      type="button"
+                      selected={cleanupDays === d}
                       onClick={() => setCleanupDays(d)}
-                      className={cn(
-                        'rounded-md border px-3 py-1.5 text-body font-medium transition-colors',
-                        cleanupDays === d
-                          ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                          : 'border-input text-muted-foreground hover:text-foreground',
-                      )}
                     >
                       {t('days', { count: d })}
-                    </button>
+                    </SelectableChip>
                   ))}
                 </div>
               </div>

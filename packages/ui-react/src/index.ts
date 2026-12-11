@@ -89,6 +89,7 @@ export { Upload } from './components/Upload'
 // 类型在包内被用、在包外不可名,正是"写了没人能接"的那一类断链)。
 export type { UploadProps, UploadLabels } from './components/Upload'
 export { Badge, badgeVariants } from './components/badge'
+export { SelectableChip, chipVariants } from './components/selectable-chip'
 export type { BadgeProps } from './components/badge'
 export { Collapsible, CollapsibleTrigger, CollapsibleContent } from './components/collapsible'
 export type {
