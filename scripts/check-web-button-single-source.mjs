@@ -238,12 +238,18 @@ function scanBareOutline(rel, text, sink, suspectSink) {
     if (!BARE_OUTLINE_RE.test(lines[i])) continue
     if (EXEMPT_RE.test(rawLines[i] ?? '') || EXEMPT_RE.test(rawLines[i - 1] ?? '')) continue
     const owner = ownerTagName(lines, i)
-    const isComponentTag = /^[A-Z]/.test(owner)
-    if (isLiteralClassName(lines[i]) && !isComponentTag) {
-      continue // 原生标签的 className 字面量:不经 twMerge,环照画,不是缺陷
+    // 只有**本仓已知内部走 cn(variants, className)** 的组件,才能断定传进去的 className 会过 twMerge。
+    // 其它大驼峰组件(表格行、卡片壳等)静态看不出它内部是否用 cn —— 判红就是逼人改一段可能没坏的代码,
+    // 归入 suspect 让人复核(AGENTS §10 失效方向:宁可多问一次,不可多放一次误红)。
+    const KNOWN_CN_COMPONENT = /^(Button|TapTarget|IconButton)$/
+    if (isLiteralClassName(lines[i]) && !KNOWN_CN_COMPONENT.test(owner)) {
+      if (/^[A-Z]/.test(owner)) {
+        suspectSink?.push({ file: rel, line: i + 1, kind: 'bareOutlineSuspect', value: lines[i].trim().slice(0, 120) })
+      }
+      continue // 原生标签或未知组件字面量:不判红
     }
-    if (isLiteralClassName(lines[i]) && isComponentTag) {
-      // 组件会把 className 交给 cn()/twMerge ⇒ 裸 outline 被吞
+    if (isLiteralClassName(lines[i]) && KNOWN_CN_COMPONENT.test(owner)) {
+      // 已知组件会把 className 交给 cn()/twMerge ⇒ 裸 outline 被吞
       sink.push({ file: rel, line: i + 1, kind: 'bareOutline', value: lines[i].trim().slice(0, 120) })
       continue
     }
