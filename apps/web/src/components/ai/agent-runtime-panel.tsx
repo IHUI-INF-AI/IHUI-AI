@@ -359,7 +359,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
                 type="button"
                 onClick={handlePause}
                 disabled={pausePending}
-                className="inline-flex h-9 items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
               >
                 {pausePending ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -373,7 +373,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
                 type="button"
                 onClick={handleResume}
                 disabled={pausePending}
-                className="inline-flex h-9 items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
               >
                 {pausePending ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -387,7 +387,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
                 type="button"
                 onClick={handleSend}
                 disabled={!input.trim()}
-                className="inline-flex h-9 items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
               >
                 <Play className="h-3.5 w-3.5" />
                 <span>{t('execute')}</span>

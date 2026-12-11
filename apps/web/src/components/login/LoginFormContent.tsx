@@ -95,14 +95,14 @@ function TwoFactorPanel({
           type="button"
           onClick={handleSubmit}
           disabled={!code.trim()}
-          className="h-9 flex-1 rounded-md bg-cta px-4 text-body font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="flex-1 rounded-md bg-cta px-4 text-body font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {tAuth('twoFactorSubmit')}
         </Button>
         <Button variant="outline"
           type="button"
           onClick={onCancel}
-          className="h-9 rounded-md border border-border px-4 text-body text-muted-foreground hover:bg-muted/50"
+          className="rounded-md border border-border px-4 text-body text-muted-foreground hover:bg-muted/50"
         >
           {tAuth('twoFactorCancel')}
         </Button>

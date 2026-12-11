@@ -235,11 +235,12 @@ function WorkspacePanelTab() {
       />
       <Button
         type="button"
+        size="sm"
         data-testid="workspace-folder-apply"
         disabled={!selectedNode}
         onClick={handleApply}
         className={cn(
-          'inline-flex h-8 items-center justify-center rounded-md px-3 text-label font-medium transition-colors',
+          'inline-flex items-center justify-center rounded-md px-3 text-label font-medium transition-colors',
           selectedNode
             ? 'bg-cta text-cta-foreground hover:bg-cta/90'
             : 'cursor-not-allowed bg-muted text-muted-foreground/50',
