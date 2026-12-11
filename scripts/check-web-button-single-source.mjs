@@ -64,6 +64,54 @@ const SHAPE_RULES = {
 }
 const BASE_EVIDENCE = /\bbuttonVariants\b/
 const EXEMPT_RE = /button-exempt:\s*(\S[^\n]*)?/
+/**
+ * 整文件豁免(2026-12-12 立,同日被并发 merge 覆盖过一版,已重建)。
+ *
+ * 行内 `button-exempt:` 是**逐行生效**的(只认命中行与上一行),所以写在文件头的行内标记对
+ * 远处的按钮根本不生效 —— remote 那两个文件 69 处就这样一直挂在存量里、从没被真正豁免。
+ * 这条补的是文件级:`button-exempt-file: <原因> @<YYYY-MM-DD>`。
+ *
+ * 三个约束,少一个就退化成永久逃生舱(AGENTS §7 豁免必须验过才免且会到期):
+ *   ① 必须写原因(≥8 字),空理由只按 `none` 处理;
+ *   ② 必须写 `@期限`;**没写期限一律不算豁免**,不给人留"忘了写期限就永久生效"的口子;
+ *   ③ 期限按本地日期比,过了当天即 `expired`,文件回到普通判定。
+ * 返回三态:`none`(不豁免) / `active`(未到期,整文件放行) / `expired`(已到期,按普通文件判)。
+ */
+const FILE_EXEMPT_RE = /button-exempt-file:/
+
+function fileExemptState(text) {
+  const head = text.slice(0, 4000) // 只认文件头,免得把正文里的说明当成豁免
+  const m = FILE_EXEMPT_RE.exec(head)
+  if (!m) return 'none'
+  // 正文取标记之后的一段(注释块常常是多行:第 1 行写原因,最后一行写 @期限),
+  // 只截 `[^\n]*` 会把期限漏在块尾、误判成"没写期限"⇒ 永远不豁免 —— 首版就是栽在这。
+  // 但也不能把标记后面的**代码**算进原因里:否则「只写了 @期限、没写原因」会被代码撑够字数、
+  // 逃过"必须写原因"这条(自测里就抓到过)。所以只取紧邻的连续注释行。
+  const tail = text.slice(m.index, m.index + 1200)
+  const blockLines = []
+  let first = true
+  for (const line of tail.split('\n')) {
+    const s = line.trim()
+    // 第一行从标记本体开始(不含行首的 `// `),必须无条件收下
+    if (first || s === '' || s.startsWith('//') || s.startsWith('*') || s.startsWith('/*')) {
+      blockLines.push(line)
+      first = false
+    } else break
+  }
+  const body = blockLines.join('\n')
+  const due = /@(\d{4})-(\d{2})-(\d{2})/.exec(body)
+  // 算原因长度前先把标记名本身摘掉 —— 否则「只写了 @期限」会被 `button-exempt-file:` 这 18 个
+  // 字符撑够字数、蒙混成"写了原因"(自测里正是这么抓到的)。
+  const reason = body
+    .replace(/button-exempt-file:/, '')
+    .replace(/@\d{4}-\d{2}-\d{2}/, '')
+    .replace(/[\s/·—-]+/g, '')
+  if (!due || reason.length < 8) return 'none'
+  const dueDay = `${due[1]}-${due[2]}-${due[3]}`
+  const d = new Date()
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return dueDay >= today ? 'active' : 'expired'
+}
 // 裸 `focus-visible:outline`(后不跟 `-`):经 cn() 被 tailwind-merge 吞掉,环永远画不出来。
 // 现读全仓 382 行 / 291 文件是这个写法(多为 input/textarea 的纯字符串 className,不经 cn 侥幸能用)。
 // 新写法只许 `outline-solid` / `outline-none` 等带 style 词的形态,或直接用 FOCUS_RING_CLASS / TapTarget。
@@ -430,6 +478,37 @@ function selfTest() {
       )
     }
   }
+  // 文件级豁免的三态(2026-12-12 立):期限写在注释块最后一行也必须认出来 —— 首版只截
+  // 标记所在的单行,`@期限` 落在块尾就漏读、整文件永远不豁免,remote 那 69 处因此白挂了两轮。
+  const fileExemptCases = [
+    {
+      name: '文件级豁免:原因+块尾期限 ⇒ active',
+      text: '// button-exempt-file: 沉浸黑底视觉域,迁入 Button 会丢字重继承与浮层定位。\n//   复核期限 @2999-12-31\nconst a = 1',
+      want: 'active',
+    },
+    {
+      name: '文件级豁免:没有 @期限 ⇒ none(不给永久逃生舱)',
+      text: '// button-exempt-file: 沉浸黑底视觉域,迁入 Button 会丢字重继承与浮层定位。\nconst a = 1',
+      want: 'none',
+    },
+    {
+      name: '文件级豁免:期限已过 ⇒ expired',
+      text: '// button-exempt-file: 沉浸黑底视觉域,迁入 Button 会丢字重继承与浮层定位。@2020-01-01\nconst a = 1',
+      want: 'expired',
+    },
+    {
+      name: '文件级豁免:没写原因 ⇒ none',
+      text: '// button-exempt-file: @2999-12-31\nconst a = 1',
+      want: 'none',
+    },
+  ]
+  for (const c of fileExemptCases) {
+    const got = fileExemptState(c.text)
+    if (got !== c.want) {
+      bad += 1
+      console.error(`SELF_TEST=FAIL case=${c.name} want=${c.want} got=${got}`)
+    }
+  }
   for (const c of cases) {
     const sink = []
     scanTsx('self-test.tsx', c.text, sink)
@@ -478,7 +557,7 @@ function selfTest() {
     }
   }
   if (bad) process.exit(1)
-  console.log(`SELF_TEST=PASS (${cases.length + outlineCases.length + ratchet.length} cases)`)
+  console.log(`SELF_TEST=PASS (${cases.length + outlineCases.length + fileExemptCases.length + ratchet.length} cases)`)
   process.exit(0)
 }
 
@@ -547,6 +626,7 @@ function main() {
       unjudged.push(rel)
       continue
     }
+    if (fileExemptState(text) === 'active') continue // 整文件豁免(必须带 @期限,过期自动失效)
     scanTsx(rel, text, judged)
     scanBareOutline(rel, text, outlined, outlineSuspects)
   }
