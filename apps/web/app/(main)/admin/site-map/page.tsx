@@ -10,6 +10,7 @@ import { ArrowLeft, ExternalLink, Search } from 'lucide-react'
 
 import { knownPageNameFromPath } from '@ihui/shared/chat/page-names'
 import { UI_ROUTES as ALL_UI_ROUTES } from '@/lib/ui-routes.generated'
+import { vueToNextRedirects } from '@/config/redirects.config'
 import { siteMapBucket, siteMapDepth, siteMapDepthLabel, type SiteMapBucket } from '@/lib/site-map'
 
 const BUCKETS: { id: SiteMapBucket; label: string }[] = [
@@ -28,6 +29,9 @@ const DUPLICATE_ADMIN_ROUTES = new Set([
 /** 内部 POC 工具在生产环境直接 404,索引页不再列出,避免用户点开即报错。 */
 const POC_ADMIN_PREFIXES = ['/admin/configs-spec', '/admin/gen-ui']
 
+/** 已配置 308/307 的旧地址不再当作独立页面展示,避免索引里出现点了就跳走的重复项。 */
+const REDIRECT_SOURCES = new Set(vueToNextRedirects.map((route) => route.source))
+
 function isHiddenAdminRoute(pathname: string): boolean {
   return (
     DUPLICATE_ADMIN_ROUTES.has(pathname) ||
@@ -35,7 +39,9 @@ function isHiddenAdminRoute(pathname: string): boolean {
   )
 }
 
-const UI_ROUTES = ALL_UI_ROUTES.filter((route) => !isHiddenAdminRoute(route.path))
+const UI_ROUTES = ALL_UI_ROUTES.filter(
+  (route) => !isHiddenAdminRoute(route.path) && !REDIRECT_SOURCES.has(route.path),
+)
 
 function siteMapPageName(pathname: string): string | null {
   return knownPageNameFromPath(pathname)
