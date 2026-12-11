@@ -344,7 +344,37 @@ const RULES = [
     count: countDirectAlbumPermission,
     fix: '相册权限一律走 apps/mobile-rn/src/lib/album-permission 的 ensureAlbumPermission()(返回 boolean;提示文案按语境留在调用点)',
   },
+  // R23:手写分页状态机(2026-12-11 立)。同一套 `page`/`loadingMore`/`hasMore`/`onEndReached`
+  // 在 RN 三根面 23 个屏里各写一遍,而 `usePaginatedList` 里 2026-10-29 立的三道防护
+  // 手写版普遍没有:过期响应丢弃(requestSeq)、上拉连点锁、取数抛错时必收尾。
+  {
+    id: 'R23',
+    label: '自建分页状态机(分页列表多实现)',
+    count: countHandRolledPaging,
+    fix: '分页列表一律走 @ihui/shared/hooks/use-paginated-list 的 usePaginatedList(fetcher, pageSize, { dedupeBy }):无限滚动用 loadMore,页码翻页型用 goToPage;后端不给 total 时 fetcher 必须回数组形态,回 total:0 会让 hasMore 恒 false',
+  },
 ]
+
+/**
+ * R23 专用计数:`setLoadingMore()` / `setHasMore()` 直取 —— 手写分页状态机的指纹。
+ *
+ * 只认"自己 set 分页 state":这两个 setter 是手写版的必需件(翻页要 `setLoadingMore`,
+ * 判到底要 `setHasMore`),而统一出口 `usePaginatedList` 内部本就持有同名 state ⇒
+ * 用了 hook 的文件整体免判(若它又冒出来,说明在 hook 之外又搓了一套)。
+ *
+ * 刻意**不认**的三样:
+ * - `onEndReached=` / `loadingMore` 变量名本身 —— 共享层展示屏
+ *   (`packages/app/src/features/*`)按 props 收 `onEndReached/loadingMore/hasMore` 是正确的分层
+ *   (状态由端提供、渲染由共享屏负责),把它们算进来是假阳性;
+ * - `setPage(` —— 纯页码状态(use-pagination)本身合法,且页码翻页屏也在射程内要单独看;
+ * - 注释里的字样(先剥注释再判)。
+ */
+function countHandRolledPaging(text, rel) {
+  if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  if (/\busePaginatedList\b/.test(mask)) return 0
+  return (mask.match(/\bsetLoadingMore\s*\(/g) || []).length + (mask.match(/\bsetHasMore\s*\(/g) || []).length
+}
 
 /**
  * R18 专用计数:`Linking.openURL()` 直取 —— 外链打开的第二条出口。
@@ -1922,6 +1952,27 @@ function selfTest() {
     {
       text: '/* album-perm-exempt: 需要拿 canAskAgain 决定是否跳设置页 */\nconst p = await MediaLibrary.requestPermissionsAsync()',
       id: 'R22',
+      want: 0,
+    },
+    // R23 手写分页:自建 setter 该拦 / 用了统一出口放行 / 展示屏按 props 收不算 / 注释不算
+    {
+      text: 'const [loadingMore, setLoadingMore] = useState(false)\nsetLoadingMore(true)',
+      id: 'R23',
+      want: 1,
+    },
+    {
+      text: 'import { usePaginatedList } from "@ihui/shared/hooks/use-paginated-list"\nconst list = usePaginatedList(fetcher, 20)',
+      id: 'R23',
+      want: 0,
+    },
+    {
+      text: 'export function ArticleListScreen({ onEndReached, loadingMore, hasMore }: Props) {}',
+      id: 'R23',
+      want: 0,
+    },
+    {
+      text: '// 旧实现里 setLoadingMore(true) 是这样写的\nconst x = 1',
+      id: 'R23',
       want: 0,
     },
   ]

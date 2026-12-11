@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T14:11:21.608Z",
+  "generatedAt": "2026-12-11T14:47:12.748Z",
   "fileCount": 1171,
   "rules": [
     {
@@ -113,6 +113,11 @@
       "id": "R22",
       "label": "MediaLibrary.requestPermissionsAsync 直取(相册权限两种返回形态)",
       "fix": "相册权限一律走 apps/mobile-rn/src/lib/album-permission 的 ensureAlbumPermission()(返回 boolean;提示文案按语境留在调用点)"
+    },
+    {
+      "id": "R23",
+      "label": "自建分页状态机(分页列表多实现)",
+      "fix": "分页列表一律走 @ihui/shared/hooks/use-paginated-list 的 usePaginatedList(fetcher, pageSize, { dedupeBy }):无限滚动用 loadMore,页码翻页型用 goToPage;后端不给 total 时 fetcher 必须回数组形态,回 total:0 会让 hasMore 恒 false"
     }
   ],
   "totals": {
@@ -137,7 +142,8 @@
     "R19": 0,
     "R20": 0,
     "R21": 0,
-    "R22": 0
+    "R22": 0,
+    "R23": 38
   },
   "files": {
     "R1": {},
@@ -161,6 +167,20 @@
     "R19": {},
     "R20": {},
     "R21": {},
-    "R22": {}
+    "R22": {},
+    "R23": {
+      "apps/mobile-rn/src/screens/AiWorldScreen.tsx": 2,
+      "apps/mobile-rn/src/screens/AigcListScreen.tsx": 5,
+      "apps/mobile-rn/src/screens/DevEnterScreen.tsx": 2,
+      "apps/mobile-rn/src/screens/ImageGenHistoryScreen.tsx": 6,
+      "apps/mobile-rn/src/screens/MessageCenterScreen.tsx": 2,
+      "apps/mobile-rn/src/screens/NewsScreen.tsx": 3,
+      "apps/mobile-rn/src/screens/OrderScreen.tsx": 3,
+      "apps/mobile-rn/src/screens/PlazaScreen.tsx": 2,
+      "apps/mobile-rn/src/screens/ResourcesScreen.tsx": 2,
+      "apps/mobile-rn/src/screens/StudyIndexScreen.tsx": 2,
+      "apps/mobile-rn/src/screens/TokenValueScreen.tsx": 5,
+      "apps/mobile-rn/src/screens/TopicDetailScreen.tsx": 4
+    }
   }
 }
