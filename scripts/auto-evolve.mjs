@@ -3654,13 +3654,16 @@ export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http:/
       .map((r) => String(r.model)),
   )
   // 2026-12-09:上游 429/限流过的腿冷却;否则零写入重试会反复撞同一张 429。
+  // 2026-12-11 补:probe-fail 也带 `provider-limited:` 前缀(见 --probe 的 why),原先只认
+  // 字面 "429/rate limit" ⇒ 探针判出的限流腿抓不进集合,下一轮照旧顶在第一位。
   const limited = new Set(
     rows
       .filter(
         (r) =>
           r &&
           r.model &&
-          (r.action === 'provider-limited' || /429|rate limit|上游.*繁忙/i.test(String(r.why ?? ''))) &&
+          (r.action === 'provider-limited' ||
+            /429|rate limit|上游.*繁忙|provider-limited:/i.test(String(r.why ?? ''))) &&
           now - Date.parse(r.ts) < 6 * 3600_000,
       )
       .map((r) => String(r.model)),
@@ -4873,71 +4876,109 @@ async function probeSession({ gates, dryRun = false } = {}) {
       process.exitCode = 2
       return
     }
-    const filledProbe = fillTemplate(resolvedProbe, {
-      promptFile,
-      ticketLine: 'probe 自检',
-      ticketKey: 'probe',
-      sessionModel: preferredSessionModel(gates, { rows: readLedger() }),
-      sessionApiUrl: gates.sessionApiUrl,
-    })
-    const cmd = normalizeSessionRuntime(filledProbe).cmd
+    // 2026-12-11:probe 单腿失败不再直接判死 —— 今日实测把 person-qwen4-max(doubao 上游限流
+    // `710022004: rate limited`)顶在主位 ⇒ 每次 probe 都 status=1;而 probe-fail 不带 model,
+    // `preferredSessionModel` 的 limited 集合抓不到它 ⇒ 下一轮仍选它,冷却类永远解不冻(8 枚票日冻)。
+    // 改成逐腿试 ≤3 条:单腿挂 = 这条腿坏,不等于起会话通路坏。
+    const legList = (() => {
+      const first = preferredSessionModel(gates, { rows: readLedger() })
+      const out = [first]
+      for (const m of poolFallbackModels({ ...gates, sessionModel: first }, { limit: 2 })) {
+        if (m && !out.includes(m)) out.push(m)
+      }
+      return out
+    })()
+    let r = null
+    let usedModel = legList[0]
+    let passed = false
+    let durationMs = 0
+    let cmdUsed = ''
+    // probe 只读 30 行,10 分钟足够;单腿挂死不该吃掉整班 45 分钟。
+    const probeTimeoutMs = Math.min(Number(gates.maxSessionMinutes) || 45, 10) * 60_000
     const t0 = Date.now()
-    // windowsVerbatimArguments 必带:node 对 cmd.exe 有默认引用改写,会把模板里的引号拼进
-    // 模块路径(实测 'D:\IHUI-AI\"D:\...\"' 型报错);verbatim + 模板零内嵌引号 = 双保险
-    const r = spawnSync('cmd.exe', ['/d', '/s', '/c', wrapCommandForCmdExe(cmd)], {
-      stdio: ['ignore', 'pipe', 'pipe'],
-      cwd: ROOT,
-      windowsHide: true,
-      windowsVerbatimArguments: true,
-      timeout: gates.maxSessionMinutes * 60_000,
-      encoding: 'utf8',
-      env: {
-        ...process.env,
-        ...(mint.token ? { IHUI_API_KEY: mint.token } : {}),
-        ...(gates.sessionApiUrl ? { IHUI_API_URL: gates.sessionApiUrl } : {}),
-      },
-    })
+    for (let li = 0; li < legList.length; li++) {
+      const leg = legList[li]
+      const filledProbe = fillTemplate(resolvedProbe, {
+        promptFile,
+        ticketLine: 'probe 自检',
+        ticketKey: 'probe',
+        sessionModel: leg,
+        sessionApiUrl: gates.sessionApiUrl,
+      })
+      const cmd = normalizeSessionRuntime(filledProbe).cmd
+      const t0leg = Date.now()
+      // windowsVerbatimArguments 必带:node 对 cmd.exe 有默认引用改写,会把模板里的引号拼进
+      // 模块路径(实测 'D:\IHUI-AI\"D:\...\"' 型报错);verbatim + 模板零内嵌引号 = 双保险
+      const rr = spawnSync('cmd.exe', ['/d', '/s', '/c', wrapCommandForCmdExe(cmd)], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        cwd: ROOT,
+        windowsHide: true,
+        windowsVerbatimArguments: true,
+        timeout: probeTimeoutMs,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          ...(mint.token ? { IHUI_API_KEY: mint.token } : {}),
+          ...(gates.sessionApiUrl ? { IHUI_API_URL: gates.sessionApiUrl } : {}),
+        },
+      })
+      r = rr
+      usedModel = leg
+      durationMs = Date.now() - t0leg
+      cmdUsed = cmd
+      passed =
+        rr.status === 0 &&
+        String(rr.stdout ?? '').includes('"stopReason":"end_turn"') &&
+        String(rr.stdout ?? '').includes('export const TRANSCRIPT_DIR')
+      if (passed) break
+      // 每条坏腿单独留账(带 model + provider-limited 前缀)—— 只在末次记一条时中间腿没有
+      // model,`preferredSessionModel` 的 limited 集合抓不到,下一轮照旧顶它。
+      record({
+        mode: 'probe',
+        action: 'probe-leg-fail',
+        model: leg,
+        exitCode: rr.status ?? null,
+        durationMs,
+        why: `${/rate limit|429|too many requests/i.test(String(rr.stdout ?? '')) ? 'provider-limited:' : ''}status=${rr.status} 腿=${leg} stdout 尾部=${String(rr.stdout ?? '').slice(-120)}`,
+      })
+      if (li < legList.length - 1) {
+        console.log(`⏳ probe 腿 ${leg} 不通(status=${rr.status}),换 ${legList[li + 1]} 再试`)
+      }
+    }
     try {
       unlinkSync(promptFile)
     } catch {
       /* 用完即删 */
     }
-    const durationMs = Date.now() - t0
-    // 2026-11-01 改判:旧 probe 派「跑 --self-test」,但 run_command 对任意 node 脚本判
-    // autoApprovable:false,headless(无审批人)被正确拒签 ⇒ 模型空手重试 3 次 ⇒ DOOM_LOOP 击杀
-    // (transcript 20261101T151837251-probe-probe-probe-fail 实证)。probe 的职责是验「起会话通路」,
-    // 不是验「能跑危险命令」——后者是自动会话的结构性边界(A7 维已登记)。改为确定性只读校验:
-    // read_file 在 headless 下自动放行,回显行是机器可判的固定标记,弱模型也无发挥空间。
-    const passed =
-      r.status === 0 &&
-      String(r.stdout ?? '').includes('"stopReason":"end_turn"') &&
-      String(r.stdout ?? '').includes('export const TRANSCRIPT_DIR')
     // 第 4 格·会话全文落盘:probe 同样要留证据(它跑通说明通路健康,跑挂说明哪一步断)。
     const transcript = persistTranscript({
       mode: 'probe',
       ticketKey: 'probe',
       ticketLine: 'probe 自检',
-      cmd,
+      cmd: cmdUsed,
       action: passed ? 'probe-ok' : 'probe-fail',
-      exitCode: r.status ?? null,
+      exitCode: r?.status ?? null,
       durationMs,
       prompt: promptText,
-      stdout: r.stdout ?? '',
-      stderr: r.stderr ?? '',
+      stdout: r?.stdout ?? '',
+      stderr: r?.stderr ?? '',
       at: t0,
     })
     record({
       mode: 'probe',
       action: passed ? 'probe-ok' : 'probe-fail',
-      exitCode: r.status ?? null,
+      model: usedModel,
+      exitCode: r?.status ?? null,
       durationMs,
       transcript,
-      why: passed ? '' : `status=${r.status} stdout 尾部=${String(r.stdout ?? '').slice(-160)}`,
+      why: passed
+        ? ''
+        : `${/rate limit|429|too many requests/i.test(String(r?.stdout ?? '')) ? 'provider-limited:' : ''}status=${r?.status} 腿=${usedModel} stdout 尾部=${String(r?.stdout ?? '').slice(-160)}`,
     })
     console.log(
       passed
-        ? `✅ probe 通过(${(durationMs / 1000).toFixed(1)}s)⇒ 起会话通路健康`
-        : `❌ probe 未通过(status=${r.status})⇒ 记台账 probe-fail`,
+        ? `✅ probe 通过(${(durationMs / 1000).toFixed(1)}s,腿=${usedModel})⇒ 起会话通路健康`
+        : `❌ probe 未通过(${legList.length} 条腿全试过,末腿=${usedModel})⇒ 记台账 probe-fail`,
     )
     if (!passed) process.exitCode = 1
   } finally {
