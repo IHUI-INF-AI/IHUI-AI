@@ -2,10 +2,11 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getNewsArticles, getNewsCategories } from '@ihui/api-client'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import {
   NewsCategoryScreen as SharedNewsCategoryScreen,
   type NewsCategoryArticle,
@@ -59,15 +60,6 @@ export function NewsCategoryScreen() {
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
   /** 分类目录是否已定局(成功/失败都算):未定局时不能判「资讯不存在」 */
   const [categoriesReady, setCategoriesReady] = useState(false)
-  const [articles, setArticles] = useState<NewsCategoryArticle[]>([])
-  const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [error, setError] = useState('')
-  /** 请求序号:翻页/刷新竞态时只有最后一枚能落状态(先发的晚回不许覆盖) */
-  const requestSeq = useRef(0)
 
   // 分类目录:取不到不判整屏失败 —— 文章接口自带 categoryName,退化成通用标题照常渲染列表
   useEffect(() => {
@@ -90,27 +82,20 @@ export function NewsCategoryScreen() {
     }
   }, [])
 
-  const load = useCallback(
-    async (pageNo: number, mode: 'first' | 'refresh' | 'more') => {
+  /**
+   * `categoryId` 进依赖 ⇒ 换分类时 fetcher 换身份 ⇒ hook 重新取第 1 页(替换语义),
+   * 上一分类已追加的行不会黏在屏幕上;过期响应丢弃由 hook 的 requestSeq 承担。
+   */
+  const fetchArticles = useCallback(
+    async ({ page, pageSize }: { page: number; pageSize: number }) => {
       if (!categoryId) {
-        setLoading(false)
-        return
+        return { success: true as const, data: { list: [] as NewsCategoryArticle[], total: 0 } }
       }
-      const seq = ++requestSeq.current
-      if (mode === 'more') setLoadingMore(true)
-      else if (mode === 'refresh') setRefreshing(true)
-      else setLoading(true)
       try {
-        const res = await getNewsArticles({ page: pageNo, pageSize: PAGE_SIZE, categoryId })
-        // 过期响应(期间又换了页/换了分类)一律丢弃,不写任何状态
-        if (seq !== requestSeq.current) return
+        const res = await getNewsArticles({ page, pageSize, categoryId })
         if (!res.success || !res.data) {
-          setError(res.error ?? t('news.categoryLoadFailed'))
-          return
+          return { success: false as const, error: res.error ?? t('news.categoryLoadFailed') }
         }
-        setError('')
-        setTotal(res.data.total ?? 0)
-        setPage(pageNo)
         const rows: NewsCategoryArticle[] = (res.data.list ?? []).map((a) => ({
           id: a.id,
           title: a.title,
@@ -121,45 +106,22 @@ export function NewsCategoryScreen() {
           viewCount: a.viewCount ?? 0,
           publishedAt: a.publishedAt ?? null,
         }))
-        setArticles((prev) => (mode === 'more' ? [...prev, ...rows] : rows))
+        return { success: true as const, data: { list: rows, total: res.data.total ?? 0 } }
       } catch {
-        if (seq === requestSeq.current) setError(t('news.categoryLoadFailed'))
-      } finally {
-        if (seq === requestSeq.current) {
-          setLoading(false)
-          setRefreshing(false)
-          setLoadingMore(false)
-        }
+        return { success: false as const, error: t('news.categoryLoadFailed') }
       }
     },
     [categoryId, t],
   )
 
-  useEffect(() => {
-    // 换分类 = 从头来:先清空已追加的行,否则上一分类的内容会黏在屏幕上
-    setArticles([])
-    setTotal(0)
-    setPage(1)
-    setError('')
-    void load(1, 'first')
-  }, [load])
+  const list = usePaginatedList<NewsCategoryArticle>(fetchArticles, PAGE_SIZE, {
+    dedupeBy: (item) => item.id,
+  })
 
   const categoryName = useMemo(
     () => categories.find((c) => c.id === categoryId)?.name ?? null,
     [categories, categoryId],
   )
-
-  const hasMore = articles.length < total
-
-  const onRefresh = useCallback(() => {
-    void load(1, 'refresh')
-  }, [load])
-
-  const onLoadMore = useCallback(() => {
-    // 三重闸:不在首屏加载 / 不在翻页中 / 确实还有下一页 —— 否则 FlatList 触底会空转
-    if (loading || loadingMore || !hasMore) return
-    void load(page + 1, 'more')
-  }, [hasMore, load, loading, loadingMore, page])
 
   /**
    * RN 无资讯详情路由 ⇒ 点条目不跳转(见文件头注)。
@@ -173,17 +135,17 @@ export function NewsCategoryScreen() {
       colorScheme={resolvedTheme}
       onBack={() => navigation.navigate('Main', { screen: 'NewsMain' })}
       categoryName={categoryName}
-      items={articles}
-      total={total}
+      items={list.items}
+      total={list.total}
       // 分类目录未定局前不进「资讯不存在」分支(否则目录慢一拍就闪一屏假缺失)
-      loading={loading || !categoriesReady}
-      refreshing={refreshing}
-      loadingMore={loadingMore}
-      hasMore={hasMore}
-      error={error}
-      onRefresh={onRefresh}
-      onRetry={() => { void load(1, 'first'); }}
-      onLoadMore={onLoadMore}
+      loading={list.loading || !categoriesReady}
+      refreshing={list.refreshing}
+      loadingMore={list.loadingMore}
+      hasMore={list.hasMore}
+      error={list.error}
+      onRefresh={list.refresh}
+      onRetry={list.refresh}
+      onLoadMore={list.loadMore}
       onSelect={onSelect}
     />
   )

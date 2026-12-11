@@ -2,11 +2,12 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getKnowledgeBaseCategories, listKnowledgeBases } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import {
   KnowledgeBaseListScreen as SharedKnowledgeBaseListScreen,
   type KnowledgeBaseCategoryItem,
@@ -68,69 +69,44 @@ export function KnowledgeBaseListScreen() {
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
 
-  const [items, setItems] = useState<KnowledgeBaseListItem[]>([])
   const [categories, setCategories] = useState<KnowledgeBaseCategoryItem[]>([])
   const [activeCategoryId, setActiveCategoryId] = useState('all')
   const [search, setSearch] = useState('')
-  const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [error, setError] = useState('')
 
-  /** 竞态守卫:搜索/切分类连点时只认最后一次请求的结果 */
-  const requestSeq = useRef(0)
-
-  const load = useCallback(
-    async (mode: 'first' | 'refresh' | 'more', target: number) => {
-      const seq = requestSeq.current + 1
-      requestSeq.current = seq
-      const targetPage = target
-
-      if (mode === 'first') setLoading(true)
-      else if (mode === 'refresh') setRefreshing(true)
-      else setLoadingMore(true)
-      setError('')
-
+  /**
+   * 分类/搜索都进 fetcher 依赖 ⇒ 任一变化即重新取第 1 页(替换语义),与改造前
+   * `useEffect(..., [load])` 同效;竞态守卫(切分类连点时只认最后一次结果)由
+   * hook 的 requestSeq 承担,本屏不再自建。
+   */
+  const fetchItems = useCallback(
+    async ({ page, pageSize }: { page: number; pageSize: number }) => {
       try {
         const res = await listKnowledgeBases<KbListPayload>({
-          page: targetPage,
-          pageSize: PAGE_SIZE,
+          page,
+          pageSize,
           ...(activeCategoryId !== 'all' ? { categoryId: activeCategoryId } : {}),
           ...(search ? { search } : {}),
         })
-        if (seq !== requestSeq.current) return
         if (!res.success) {
-          // 首屏/刷新失败才顶掉整屏;翻页失败保留已读列表,只收敛加载态
-          if (mode !== 'more') {
-            setItems([])
-            setTotal(0)
-            setError(apiFailureToText(res, t('knowledgeBase.loadFailed')))
+          return {
+            success: false as const,
+            error: apiFailureToText(res, t('knowledgeBase.loadFailed')),
           }
-          return
         }
         const rows = (res.data?.list ?? []).map(toItem).filter((item) => item.id.length > 0)
-        setItems((prev) => (mode === 'more' ? [...prev, ...rows] : rows))
-        setTotal(typeof res.data?.total === 'number' ? res.data.total : rows.length)
-        setPage(targetPage)
+        // 后端 total 缺失时按本页条数兜底;回 0 会让 hasMore 恒 false、第二页永远取不到
+        const total = typeof res.data?.total === 'number' ? res.data.total : rows.length
+        return { success: true as const, data: { list: rows, total } }
       } catch {
-        if (seq !== requestSeq.current) return
-        if (mode !== 'more') {
-          setItems([])
-          setTotal(0)
-          setError(t('knowledgeBase.loadFailed'))
-        }
-      } finally {
-        if (seq === requestSeq.current) {
-          setLoading(false)
-          setRefreshing(false)
-          setLoadingMore(false)
-        }
+        return { success: false as const, error: t('knowledgeBase.loadFailed') }
       }
     },
     [activeCategoryId, search, t],
   )
+
+  const list = usePaginatedList<KnowledgeBaseListItem>(fetchItems, PAGE_SIZE, {
+    dedupeBy: (item) => item.id,
+  })
 
   /** 分类失败不顶整屏:筛选项少一排 ≠ 列表不可用,静默留空(与 web 的 useQuery 默认值同效) */
   useEffect(() => {
@@ -157,33 +133,26 @@ export function KnowledgeBaseListScreen() {
     }
   }, [])
 
-  /** 首屏 + 每次筛选/搜索生效后重取;翻页由 onLoadMore 单独驱动,不进依赖 */
-  useEffect(() => {
-    void load('first', 1)
-  }, [load])
-
-  const hasMore = items.length < total
-
   return (
     <SharedKnowledgeBaseListScreen
       t={t}
-      items={items}
+      items={list.items}
       categories={categories}
       activeCategoryId={activeCategoryId}
       search={search}
-      total={total}
-      loading={loading}
-      refreshing={refreshing}
-      loadingMore={loadingMore}
-      hasMore={hasMore}
-      error={error}
+      total={list.total}
+      loading={list.loading}
+      refreshing={list.refreshing}
+      loadingMore={list.loadingMore}
+      hasMore={list.hasMore}
+      error={list.error}
       onBack={() => navigation.goBack()}
       onSelect={(item) => navigation.navigate('KnowledgeEntryReading', { id: item.id })}
       onCategoryChange={(id) => setActiveCategoryId(id)}
       onSearchChange={setSearch}
-      onRefresh={() => void load('refresh', 1)}
-      onRetry={() => void load('first', 1)}
-      onLoadMore={() => void load('more', page + 1)}
+      onRefresh={list.refresh}
+      onRetry={list.refresh}
+      onLoadMore={list.loadMore}
       colorScheme={resolvedTheme}
     />
   )
