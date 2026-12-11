@@ -15,7 +15,6 @@
 - [ ] G-55 [dep-advisory] decompress 依赖安全通告(critical×4,CWE-22, CWE-59, CWE-732)可升至 >=4.2.2(登记@2026-12-07/dep-advisory-radar;证据:pnpm audit critical=8/high=49/moderate=39/low=10)〔同题原号 G-44〕
 - [ ] G-45 [dep-advisory] form-data 依赖安全通告(critical×2,CWE-330)可升至 >=2.5.4(登记@2026-12-07/dep-advisory-radar;证据:pnpm audit critical=8/high=49/moderate=39/low=10)
 - [ ] G-46 [dep-advisory] storybook 依赖安全通告(critical×2,CWE-22, CWE-94, CWE-96, CWE-346, CWE-441, CWE-749, CWE-862, CWE-1021)可升至 >=10.6.2(登记@2026-12-07/dep-advisory-radar;证据:pnpm audit critical=8/high=49/moderate=39/low=10)
-- [x] G-29 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-08/dep-advisory-radar;证据:pnpm audit critical=27/high=57/moderate=45/low=10)〔同题原号 G-71〕〔同题原号 G-71 G-26〕〔同题原号 G-26〕
 - [ ] O76 总管面巨组件拆分（2026-12-11 复核：原记 1386/1417/1174/803 与移动 1006/820 已不存在；现读最大 ai-side-panel 4137 行、agent-task-progress-pane 2384、MessageItem 2337、message-input 2007；第一刀拆出 O4，其余按件另取子票；登记 2026-12-09，等：下一班认领）
 - [ ] G-44 [dep-advisory] decompress 依赖安全通告(critical×4,CWE-22, CWE-59, CWE-732)可升至 >=4.2.2(登记@2026-12-07/dep-advisory-radar;证据:pnpm audit critical=8/high=49/moderate=39/low=10)
 - [x] ✅(2026-12-10/自治) O99 测试: 为自动落账补私有索引路径回归,新建 scripts/tests/auto-evolve-private-index-path.test.mjs;验收:node --test scripts/tests/auto-evolve-private-index-path.test.mjs 全绿且不联网。
