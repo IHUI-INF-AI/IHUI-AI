@@ -46,11 +46,28 @@ export const RETIRED_PROVIDER_PREFIXES = ['stepfun/'] as const
  * agnes/agnes-2.5-flash 在 2026-11-27 本机实测仍可 200,且已在 ai-service 的 fallback_router
  * 里作为 agnes-3.0 的第一备胎。
  *
- * 2026-11-27:移除 pollinations/openai-fast —— 生成式 UI 真模型 E2E 实测它返回
+ * 2026-11-27:曾移除 pollinations/openai-fast —— 生成式 UI 真模型 E2E 实测它返回
  * `MODEL_NOT_CONFIGURED`(422),主模型 429 时降级链会直接 502;换成实测可用的 2.5。
- * 同 Python 侧 `_LAST_RESORT_CHAIN` 同族同序。
+ *
+ * 2026-12-11:那个 422 **不是 pollinations 的错,是本仓 relay 的两处缺陷**(已在本轮修掉并各带单测):
+ *   ① `upstreamEndpointUrl` 对任何非 `/v{n}` 结尾的 baseUrl 硬补 `/v1`,把
+ *      `https://text.pollinations.ai/openai` 拼成 `.../openai/v1/chat/completions` ⇒ 404;
+ *   ② `pushCandidate` 漏传建模时算好的 `upstreamModel`,把客户端原样传的
+ *      `pollinations/openai-fast` 整串发给上游 ⇒ 上游 404「模型不存在」。
+ *   两处修复后 relay 实测:普通对话 200、带 tools 返回 `finish_reason=tool_calls` 且参数正确。
+ * 故重新作为**第三档**(排在两个实测 200 的 agnes 腿之后)接回末位链 ——
+ * 额度是「每 IP 每 45 秒 1 次」(响应体自带 `Retry after Ns`),只在大面积不可用时才轮得到它,
+ * 「慢但能出」优于「全失败」。**不要**把它往前挪。
+ *
+ * 注意:本常量与 Python 侧 `_LAST_RESORT_CHAIN` **不是逐字同序**——两侧运行面不同
+ * (这边是发给 ai-service 的模型 id,那边是 ai-service 内部直连 LiteLLM 的 id),
+ * 对账测试只钉退役前缀清单,不钉这条链的内容。谁改这一侧只按本侧可用性面取舍。
  */
-export const LAST_RESORT_MODEL_CHAIN = ['agnes/agnes-3.0-flash', 'agnes/agnes-2.5-flash'] as const
+export const LAST_RESORT_MODEL_CHAIN = [
+  'agnes/agnes-3.0-flash',
+  'agnes/agnes-2.5-flash',
+  'pollinations/openai-fast',
+] as const
 
 /**
  * 模型 id 是否属于已永久退役的 provider。
