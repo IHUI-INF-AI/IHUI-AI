@@ -49,7 +49,7 @@ vi.mock('@ihui/api-client', async (importOriginal) => {
 vi.mock('@ihui/shared', () => ({
   buildSsoLoginUrl: () => 'https://aizhs.top/sso/login',
   SSO_CLIENT_IDS: { DESKTOP: 'desktop' },
-  WEB_BASE: 'https://aizhs.top',
+  WEB_BASE: 'https://www.aizhs.top',
 }))
 vi.mock('@ihui/ui-react', () => {
   const passthrough = ({ children }: { children?: ReactNode }) =>
