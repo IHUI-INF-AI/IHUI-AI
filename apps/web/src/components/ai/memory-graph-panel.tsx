@@ -11,7 +11,7 @@ import { TYPE_STEPS } from '@ihui/design-tokens'
 import { Loader2, Network, Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { getMemoryGraph } from '@ihui/api-client'
-import { cn } from '@/lib/utils'
+import { SelectableChip } from '@ihui/ui-react'
 
 /**
  * MemoryGraphPanel — 记忆图谱可视化(P3 #41 阶段3 v1,2026-09-16 立)。
@@ -218,20 +218,15 @@ export function MemoryGraphPanel() {
       {nodes && nodes.length > 1 && (
         <div className="flex items-center gap-1.5" data-testid="memory-graph-layout-toggle">
           {(['force', 'ring'] as const).map((mode) => (
-            <button
+            <SelectableChip
               key={mode}
-              type="button"
-              aria-pressed={layoutMode === mode}
+              size="sm"
+              className="px-2 py-0.5 text-label"
+              selected={layoutMode === mode}
               onClick={() => setLayoutMode(mode)}
-              className={cn(
-                'rounded-md border px-2 py-0.5 text-label font-medium transition-colors',
-                layoutMode === mode
-                  ? 'border-stroke-selected bg-primary/10 text-primary'
-                  : 'border-border bg-card text-muted-foreground hover:bg-accent/40',
-              )}
             >
               {t(mode === 'force' ? 'layoutForce' : 'layoutRing')}
-            </button>
+            </SelectableChip>
           ))}
         </div>
       )}

@@ -491,8 +491,8 @@ export function LoginScreen() {
     },
     // 2026-12-11 产品定案(李总):App 不提供「网页授权登录 / 打开网页登录」入口。
     // 原 ssoLogin 注入整段摘除 —— 它只服务于登录屏上的浏览器授权按钮,而 App 的登录
-    // 只应走本机内的验证码/账密与原生第三方 SDK。lib/sso 仍保留给 AuthContext 的
-    // deep-link 回跳(AuthContext 内部独立使用),与本屏无关。
+    // 只应走本机内的验证码/账密与原生第三方 SDK;网页授权链路(lib/sso 与 AuthContext
+    // 的 SSO deep-link 回跳)已随同一定案整体删除,App 内不再有任何网页授权登录能力。
   })
 
   // ===== 冷启动:会话恢复只走 token store,不再用口令静默重登(2026-11-30 零口令留存) =====

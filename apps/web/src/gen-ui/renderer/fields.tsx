@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  SelectableChip,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { CompiledField, FormValue } from '../spec/compile'
@@ -96,20 +97,15 @@ export function FieldControl({ field, value, disabled, onChange }: ControlProps)
           {field.options.map((option) => {
             const active = String(value ?? '') === option.value
             return (
-              <button
+              <SelectableChip
                 key={option.value}
-                type="button"
+                className="px-2.5 py-1"
+                selected={active}
                 disabled={disabled}
                 onClick={() => onChange(option.value)}
-                className={cn(
-                  'font-[weight:inherit] rounded-md border px-2.5 py-1 text-body transition-colors',
-                  active
-                    ? 'border-stroke-selected bg-primary/10 text-primary'
-                    : 'border-input text-muted-foreground hover:text-foreground',
-                )}
               >
                 {option.label}
-              </button>
+              </SelectableChip>
             )
           })}
         </div>

@@ -28,6 +28,7 @@ import {
 } from 'lucide-react'
 
 import { useTranslations } from 'next-intl'
+import { SelectableChip } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { Tooltip } from '@/components/feedback'
 import type { BudgetEvent, CostSummary, CostTimeseries } from '@/api/cost-ledger-api'
@@ -128,17 +129,14 @@ export default function CostDashboardPage() {
         <h1 className="text-display font-bold">{t('title')}</h1>
         <div className="ml-auto flex items-center gap-2">
           {(['day', 'hour'] as Granularity[]).map((g) => (
-            <button
+            <SelectableChip
               key={g}
+              className="px-3 py-1"
+              selected={granularity === g}
               onClick={() => setGranularity(g)}
-              className={`rounded-md border px-3 py-1 text-body transition ${
-                granularity === g
-                  ? 'border-stroke-selected bg-primary/10 text-primary'
-                  : 'hover:bg-muted'
-              }`}
             >
               {g === 'day' ? t('day') : t('hour')}
-            </button>
+            </SelectableChip>
           ))}
         </div>
       </div>

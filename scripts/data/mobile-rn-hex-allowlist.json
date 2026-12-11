@@ -324,6 +324,276 @@
       "evidence": "active-tokens.ts:108-132 applySkinToMutableTokens",
       "owner": "rn-ui",
       "expires": "2027-06-30"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#f5f5f5",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌插画色，必须与原生开屏图逐值同色；design-tokens 无同值档且会被水墨皮肤重映射，换 token 即闪色差",
+      "evidence": "launch-palette.ts paletteFor(#f5f5f5)"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#0a0a0c",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌插画色，必须与原生开屏图逐值同色；design-tokens 无同值档且会被水墨皮肤重映射，换 token 即闪色差",
+      "evidence": "launch-palette.ts paletteFor(#0a0a0c)"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#f7f4ff",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌插画色，必须与原生开屏图逐值同色；design-tokens 无同值档且会被水墨皮肤重映射，换 token 即闪色差",
+      "evidence": "launch-palette.ts paletteFor(#f7f4ff)"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#c9b8f2",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌插画色，必须与原生开屏图逐值同色；design-tokens 无同值档且会被水墨皮肤重映射，换 token 即闪色差",
+      "evidence": "launch-palette.ts paletteFor(#c9b8f2)"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#8f7be0",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌插画色，必须与原生开屏图逐值同色；design-tokens 无同值档且会被水墨皮肤重映射，换 token 即闪色差",
+      "evidence": "launch-palette.ts paletteFor(#8f7be0)"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#5ea6c8",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌插画色，必须与原生开屏图逐值同色；design-tokens 无同值档且会被水墨皮肤重映射，换 token 即闪色差",
+      "evidence": "launch-palette.ts paletteFor(#5ea6c8)"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#000000",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌插画色，必须与原生开屏图逐值同色；design-tokens 无同值档且会被水墨皮肤重映射，换 token 即闪色差",
+      "evidence": "launch-palette.ts paletteFor(#000000)"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#0b0b0f",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌插画色，必须与原生开屏图逐值同色；design-tokens 无同值档且会被水墨皮肤重映射，换 token 即闪色差",
+      "evidence": "launch-palette.ts paletteFor(#0b0b0f)"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#8e7bd0",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌插画色，必须与原生开屏图逐值同色；design-tokens 无同值档且会被水墨皮肤重映射，换 token 即闪色差",
+      "evidence": "launch-palette.ts paletteFor(#8e7bd0)"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#c6b4f2",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌插画色，必须与原生开屏图逐值同色；design-tokens 无同值档且会被水墨皮肤重映射，换 token 即闪色差",
+      "evidence": "launch-palette.ts paletteFor(#c6b4f2)"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#a9dcef",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌插画色，必须与原生开屏图逐值同色；design-tokens 无同值档且会被水墨皮肤重映射，换 token 即闪色差",
+      "evidence": "launch-palette.ts paletteFor(#a9dcef)"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#ffffff",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌插画色，必须与原生开屏图逐值同色；design-tokens 无同值档且会被水墨皮肤重映射，换 token 即闪色差",
+      "evidence": "launch-palette.ts paletteFor(#ffffff)"
+    },
+    {
+      "component": "launch-palette",
+      "value": "#7e68c8",
+      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "启动屏品牌插画色，必须与原生开屏图逐值同色；design-tokens 无同值档且会被水墨皮肤重映射，换 token 即闪色差",
+      "evidence": "launch-palette.ts paletteFor(#7e68c8)"
+    },
+    {
+      "component": "GlassBarLighting",
+      "value": "#ffffff",
+      "file": "apps/mobile-rn/src/components/GlassBarLighting.tsx",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "液态玻璃受光层的 SVG 渐变停靠色，属材质插画色；tokens 无同值档，换 token 会改变明暗受光层次",
+      "evidence": "GlassBarLighting.tsx SVG stopColor(#ffffff)"
+    },
+    {
+      "component": "GlassBarLighting",
+      "value": "#67c8ff",
+      "file": "apps/mobile-rn/src/components/GlassBarLighting.tsx",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "液态玻璃受光层的 SVG 渐变停靠色，属材质插画色；tokens 无同值档，换 token 会改变明暗受光层次",
+      "evidence": "GlassBarLighting.tsx SVG stopColor(#67c8ff)"
+    },
+    {
+      "component": "GlassBarLighting",
+      "value": "#b79cff",
+      "file": "apps/mobile-rn/src/components/GlassBarLighting.tsx",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "液态玻璃受光层的 SVG 渐变停靠色，属材质插画色；tokens 无同值档，换 token 会改变明暗受光层次",
+      "evidence": "GlassBarLighting.tsx SVG stopColor(#b79cff)"
+    },
+    {
+      "component": "GlassBarLighting",
+      "value": "#000000",
+      "file": "apps/mobile-rn/src/components/GlassBarLighting.tsx",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "液态玻璃受光层的 SVG 渐变停靠色，属材质插画色；tokens 无同值档，换 token 会改变明暗受光层次",
+      "evidence": "GlassBarLighting.tsx SVG stopColor(#000000)"
+    },
+    {
+      "component": "GlassBarShadow",
+      "value": "#17344f",
+      "file": "apps/mobile-rn/src/components/GlassBarShadow.tsx",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "玻璃底栏投影的冷蓝晕影色，属插画材质色；tokens 无同值档，硬塞语义档会丢失材质语义",
+      "evidence": "GlassBarShadow.tsx:25 stopColor"
+    },
+    {
+      "component": "LiveVideoWebView",
+      "value": "#000",
+      "file": "apps/mobile-rn/src/components/LiveVideoWebView.tsx",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "视频全屏播放的衬底必须纯黑，避免 letterbox 露底色；tokens 黑档不是纯黑，替换会出现灰边",
+      "evidence": "LiveVideoWebView.tsx:25 html background"
+    },
+    {
+      "component": "SpecAdvancedPanel",
+      "value": "#fff",
+      "file": "apps/mobile-rn/src/components/spec/SpecAdvancedPanel.tsx",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "画在彩色底上的文字/图标恒白；取 tokens.brand.foreground 会随主题翻黑，语义直接变错",
+      "evidence": "SpecAdvancedPanel.tsx:134 green/red tone text"
+    },
+    {
+      "component": "glass-bar-surface",
+      "value": "#ffffff",
+      "file": "apps/mobile-rn/src/theme/glass-bar-surface.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "玻璃材质底色：亮档冷蓝 / 暗档深蓝与 tab tint 均为插画材质，tokens.glass 无同值档",
+      "evidence": "glass-bar-surface.ts #ffffff"
+    },
+    {
+      "component": "glass-bar-surface",
+      "value": "#0e1726",
+      "file": "apps/mobile-rn/src/theme/glass-bar-surface.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "玻璃材质底色：亮档冷蓝 / 暗档深蓝与 tab tint 均为插画材质，tokens.glass 无同值档",
+      "evidence": "glass-bar-surface.ts #0e1726"
+    },
+    {
+      "component": "glass-bar-surface",
+      "value": "#eaf2fd",
+      "file": "apps/mobile-rn/src/theme/glass-bar-surface.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "玻璃材质底色：亮档冷蓝 / 暗档深蓝与 tab tint 均为插画材质，tokens.glass 无同值档",
+      "evidence": "glass-bar-surface.ts #eaf2fd"
+    },
+    {
+      "component": "glass-bar-surface",
+      "value": "#dbe9f6",
+      "file": "apps/mobile-rn/src/theme/glass-bar-surface.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "玻璃材质底色：亮档冷蓝 / 暗档深蓝与 tab tint 均为插画材质，tokens.glass 无同值档",
+      "evidence": "glass-bar-surface.ts #dbe9f6"
+    },
+    {
+      "component": "CategoryMenu",
+      "value": "#000000",
+      "file": "packages/app/src/components/category/CategoryMenu.tsx",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "弹层投影色必须是纯黑阴影，RN shadowColor 不参与主题翻面，无对应 token 档",
+      "evidence": "CategoryMenu.tsx:403 shadowColor"
+    },
+    {
+      "component": "AppTopupScreen",
+      "value": "#edf5fd",
+      "file": "packages/app/src/features/app-topup/AppTopupScreen.tsx",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "充值弹层的冷蓝底属品牌插画材质；tokens 无同值档，替换会改变弹层冷调层次",
+      "evidence": "AppTopupScreen.tsx:383 backgroundColor"
+    },
+    {
+      "component": "AppTopupScreen",
+      "value": "#000000",
+      "file": "packages/app/src/features/app-topup/AppTopupScreen.tsx",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "弹层投影色必须是纯黑阴影，RN shadowColor 不参与主题翻面，无对应 token 档",
+      "evidence": "AppTopupScreen.tsx:387 shadowColor"
+    },
+    {
+      "component": "master-approvals-card",
+      "value": "#fff",
+      "file": "packages/app/src/features/master/master-approvals-card.tsx",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "画在彩色底上的文字/图标恒白；取 tokens.brand.foreground 会随主题翻黑，语义直接变错",
+      "evidence": "master-approvals-card.tsx:111 Check icon"
+    },
+    {
+      "component": "master-approvals-styles",
+      "value": "#fff",
+      "file": "packages/app/src/features/master/master-approvals-styles.ts",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "画在彩色底上的文字/图标恒白；取 tokens.brand.foreground 会随主题翻黑，语义直接变错",
+      "evidence": "master-approvals-styles.ts:110 dangerText"
+    },
+    {
+      "component": "master-screen-chrome",
+      "value": "#d9534f",
+      "file": "packages/app/src/features/master/master-screen-chrome.tsx",
+      "owner": "rn-ui",
+      "expires": "2027-06-30",
+      "reason": "代理删除操作的危险红沿用既有操作语义色，tokens.danger 无同值档，替色会削弱危险提示",
+      "evidence": "master-screen-chrome.tsx:14 AGENT_DELETE_COLOR"
     }
   ]
 }
