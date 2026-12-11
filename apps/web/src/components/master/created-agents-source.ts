@@ -1,6 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /** 「我的智能体」的取数层：状态、加载、新建与轮询；动作层只拿它返回的对象干活。 */
 'use client'
 
@@ -8,7 +9,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { masterAgentSlug } from './master-utils'
 import { masterApi as api } from './master-api'
-import { } from '@/hooks/use-master-pending-count'
+import {} from '@/hooks/use-master-pending-count'
 import type { AgentChatTarget } from './MasterAgentChatDrawer'
 import type { AgentCreateDraft } from './MasterAgentCreateForm'
 import type { UnifiedAgentItem, UnifiedAgentPayload } from './master-types'
@@ -59,6 +60,11 @@ export function useCreatedAgentsSource() {
   const [createError, setCreateError] = useState('')
   /** 两种看法：清单用来操作，组织用来看编制（2026-12-06）。 */
   const [layout, setLayout] = useState<'list' | 'org'>('list')
+  /**
+   * 智能体库关键词（2026-12-11）：只在「在用的 / 回收站」两档生效。
+   * 纯本地过滤、不打接口——列表本来就整份在手，边打边过滤比远程搜索快。
+   */
+  const [keyword, setKeyword] = useState('')
 
   const { knownTools, knownSkills } = useAgentCatalog(definitions)
 
@@ -186,6 +192,7 @@ export function useCreatedAgentsSource() {
     editingId,
     error,
     justCreated,
+    keyword,
     knownSkills,
     knownTools,
     layout,
@@ -212,6 +219,7 @@ export function useCreatedAgentsSource() {
     setEditingId,
     setError,
     setJustCreated,
+    setKeyword,
     setLayout,
     setLoading,
     setNotice,
@@ -241,3 +249,4 @@ export function useCreatedAgentsSource() {
 }
 
 export type CreatedAgentsSource = ReturnType<typeof useCreatedAgentsSource>
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

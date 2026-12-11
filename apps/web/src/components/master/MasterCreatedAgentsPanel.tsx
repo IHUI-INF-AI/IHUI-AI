@@ -41,7 +41,20 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
     copyDefinition,
     setChatTarget,
     setEditingId,
+    keyword,
+    setKeyword,
   } = ctx
+
+  // 搜索只在本地过滤（2026-12-11）：两份视图各握整份清单，边打边滤比远程搜索快；
+  // 名字/描述/工具一起匹配，用户往往记得的是「能写周报」而不是机器名。
+  const keywordLc = keyword.trim().toLowerCase()
+  const shownDefinitions = keywordLc
+    ? visibleDefinitions.filter((item) =>
+        `${item.displayName ?? ''} ${item.name} ${item.description ?? ''} ${(item.tools ?? []).join(' ')}`
+          .toLowerCase()
+          .includes(keywordLc),
+      )
+    : visibleDefinitions
 
   return (
     <section className={`@container flex h-full min-h-0 flex-col bg-transparent ${className}`}>
@@ -73,32 +86,47 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                     {view === 'deleted' ? '回收站里的' : '我创建的智能体'}
                   </h3>
                   <span className="rounded-md bg-master-soft-3 px-2 py-0.5 text-size-caption text-master-ink-subtle">
-                    {visibleDefinitions.length}
+                    {keywordLc
+                      ? `${shownDefinitions.length}/${visibleDefinitions.length}`
+                      : visibleDefinitions.length}
                   </span>
                   <span className="text-size-caption text-master-ink-faint">
                     按创建者归属，不按某一次对话裁剪
                   </span>
+                  <input
+                    type="search"
+                    value={keyword}
+                    onChange={(event) => setKeyword(event.target.value)}
+                    placeholder="搜名字、描述或能力"
+                    aria-label="搜索智能体"
+                    className="ml-auto h-8 w-full max-w-[220px] rounded-md border border-master-line bg-master-surface px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint focus:border-master-line-2 focus:outline-none"
+                  />
                 </div>
-                {/* 卡片列数跟容器走、不跟视口走:驾驶舱中间栏可被拖到 300px,那时双列每张只剩 140px。 */}
-                <ul className="grid gap-2.5 @md:grid-cols-2">
-                  {visibleDefinitions.map((item) => (
-                    <AgentDefinitionCard
-                      key={item.id}
-                      item={item}
-                      busy={busyId === item.id}
-                      copying={copyingId === item.id}
-                      deleted={view === 'deleted'}
-                      selected={selected.has(item.id)}
-                      onToggleSelect={() => toggleSelect(item.id)}
-                      onToggle={() => void toggleDefinition(item)}
-                      onDelete={() => openDelete(item)}
-                      onRestore={() => void restoreDefinition(item)}
-                      onEdit={() => setEditingId(item.id)}
-                      onCopy={() => void copyDefinition(item)}
-                      onChat={() => setChatTarget(item)}
-                    />
-                  ))}
-                </ul>
+                {shownDefinitions.length === 0 ? (
+                  <p className="py-10 text-center text-size-label leading-5 text-master-ink-faint">
+                    没有匹配「{keyword.trim()}」的智能体。换个词，或清空搜索看全部。
+                  </p>
+                ) : (
+                  <ul className="grid gap-2.5 @md:grid-cols-2">
+                    {shownDefinitions.map((item) => (
+                      <AgentDefinitionCard
+                        key={item.id}
+                        item={item}
+                        busy={busyId === item.id}
+                        copying={copyingId === item.id}
+                        deleted={view === 'deleted'}
+                        selected={selected.has(item.id)}
+                        onToggleSelect={() => toggleSelect(item.id)}
+                        onToggle={() => void toggleDefinition(item)}
+                        onDelete={() => openDelete(item)}
+                        onRestore={() => void restoreDefinition(item)}
+                        onEdit={() => setEditingId(item.id)}
+                        onCopy={() => void copyDefinition(item)}
+                        onChat={() => setChatTarget(item)}
+                      />
+                    ))}
+                  </ul>
+                )}
               </section>
             )}
           </>
@@ -114,5 +142,4 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
     </section>
   )
 }
-
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
