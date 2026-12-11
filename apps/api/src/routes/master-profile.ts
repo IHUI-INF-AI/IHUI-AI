@@ -35,12 +35,6 @@ const DISPLAY_NAME_KEY = 'display_name'
 const STYLE_KEY = 'style'
 const PROACTIVITY_KEY = 'proactivity'
 const PREFERRED_NAME_KEY = 'preferred_name'
-const PROFILE_KEYS = [
-  DISPLAY_NAME_KEY,
-  STYLE_KEY,
-  PROACTIVITY_KEY,
-  PREFERRED_NAME_KEY,
-] as const
 const DEFAULT_DISPLAY_NAME = '总管'
 const MAX_DISPLAY_NAME = 24
 const MAX_PREFERRED_NAME = 12

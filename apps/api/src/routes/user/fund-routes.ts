@@ -7,6 +7,7 @@
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
+import { env } from 'node:process'
 import { success, error } from '../../utils/response.js'
 import { findFunds, findFundByCode, findFundNetValues } from '../../db/fund-queries.js'
 import { findOrderByOrderNo } from '../../db/order-queries.js'

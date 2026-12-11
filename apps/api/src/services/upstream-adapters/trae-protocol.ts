@@ -10,6 +10,7 @@
  * 网络调用与错误语义全部留在 trae-adapter.ts 里。
  */
 import { createHash, randomBytes, sign as cryptoSign } from 'node:crypto'
+import type { ReadableStreamReadResult } from 'node:stream/web'
 
 // =============================================================================
 // 多轮扁平化(FlattenQuery)

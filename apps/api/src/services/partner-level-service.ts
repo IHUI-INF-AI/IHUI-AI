@@ -58,7 +58,7 @@ export async function autoUpgradePartnerLevel(userId: string): Promise<number | 
   const [sumRow] = await db
     .select({ total: sql<number>`coalesce(sum(${commissionFlows.amount}), 0)::float8` })
     .from(commissionFlows)
-    .where(eq(commissionFlows.userId, userId))
+    .where(eq(commissionFlows.invitedUserId, userId))
   const total = Number(sumRow?.total ?? 0)
 
   const reached = levels.filter((l) => total >= l.threshold).at(-1)

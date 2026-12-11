@@ -18,16 +18,25 @@
  * 用法与 <KeyboardAvoidingView> 完全一致,只换组件名、不写 behavior:
  *   <KeyboardAware style={styles.root}>…</KeyboardAware>
  */
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ComponentType } from 'react'
 import { KeyboardAvoidingView, Platform } from './rn'
 
-export type KeyboardAwareProps = ComponentProps<typeof KeyboardAvoidingView>
+/** Taro 兼容层的 RNCompatProps 类型面不含这两键(运行时是真实 RN 属性,只是兼容层没声明);
+ *  本组件自持声明并下发,避免跨端调用方全员 TS2322(2026-12-11 补)。 */
+type CompatKAVProps = {
+  behavior?: 'padding' | 'height' | 'position' | undefined
+  keyboardVerticalOffset?: number
+}
+
+export type KeyboardAwareProps = ComponentProps<typeof KeyboardAvoidingView> & CompatKAVProps
+
+const KAV = KeyboardAvoidingView as unknown as ComponentType<CompatKAVProps & Record<string, unknown>>
 
 /** iOS 用 padding 顶起内容;安卓交给 windowSoftInputMode=adjustResize,不叠加避让 */
 const DEFAULT_BEHAVIOR: KeyboardAwareProps['behavior'] = Platform.OS === 'ios' ? 'padding' : undefined
 
 export function KeyboardAware({ behavior, ...rest }: KeyboardAwareProps) {
   /* keyboard-exempt: R10 唯一出口本体,behavior 由这里统一决定(调用方不得再各写一套) */
-  return <KeyboardAvoidingView behavior={behavior ?? DEFAULT_BEHAVIOR} {...rest} />
+  return <KAV behavior={behavior ?? DEFAULT_BEHAVIOR} {...rest} />
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
