@@ -10,7 +10,6 @@ import {
   Plus,
   Loader2,
   DollarSign,
-  CheckCircle2,
   Pencil,
   Trash2,
   Wallet,
@@ -47,6 +46,7 @@ import { ApproveRefundDialog } from './components/approve-refund-dialog'
 import { RefundDialog } from './components/refund-dialog'
 import { PaymentDialog } from './components/payment-dialog'
 import { TuitionDialog } from './components/tuition-dialog'
+import { RefundsTab } from './components/refunds-tab'
 import { BILLING_CYCLES, PAYMENT_METHODS } from './constants'
 import type { PaymentFormData, RefundFormData, TuitionFormData } from './types'
 import { SchedulePanel } from './components/schedule-panel'
@@ -293,21 +293,6 @@ const TUITION_STATUS_MAP: Map<string, string> = new Map(
 )
 const TUITION_STATUS_COLOR_MAP: Map<string, string> = new Map(
   TUITION_STATUSES.map((s) => [s.value, s.color]),
-)
-
-const REFUND_STATUSES = [
-  { value: 'pending', label: '待审批', color: 'bg-yellow-500' },
-  { value: 'approved', label: '已通过', color: 'bg-green-500' },
-  { value: 'rejected', label: '已驳回', color: 'bg-red-500' },
-  { value: 'completed', label: '已完成', color: 'bg-blue-500' },
-  { value: 'cancelled', label: '已取消', color: 'bg-gray-500' },
-] as const
-
-const REFUND_STATUS_MAP: Map<string, string> = new Map(
-  REFUND_STATUSES.map((s) => [s.value, s.label]),
-)
-const REFUND_STATUS_COLOR_MAP: Map<string, string> = new Map(
-  REFUND_STATUSES.map((s) => [s.value, s.color]),
 )
 
 /* ─── Tuition Standard Dialog ─── */
@@ -1178,123 +1163,16 @@ export default function FinancePage() {
         </TabsContent>
 
         <TabsContent value="refunds" className="space-y-4">
-          <Card>
-            <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-3 p-3">
-              <Button size="sm" onClick={() => setRefundDialogOpen(true)}>
-                <Plus className="mr-1 h-3.5 w-3.5" />
-                申请退费
-              </Button>
-              {refundQuery.isLoading && (
-                <div className="ml-auto flex items-center text-label text-muted-foreground">
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
-                  加载中...
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {refundQuery.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-management.finance.error' }}
-              variant="danger"
-              description="加载退费记录失败，请稍后重试"
-            />
-          ) : refundQuery.isLoading ? (
-            <Card>
-              <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                加载退费记录...
-              </CardContent>
-            </Card>
-          ) : refunds.length === 0 ? (
-            <Card>
-              <CardContent className="py-12 text-center text-body text-muted-foreground">
-                暂无退费记录
-              </CardContent>
-            </Card>
-          ) : (
-            <Card>
-              <CardContent className="p-0">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-body">
-                    <thead>
-                      <tr className="bg-muted/40">
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          学员
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          班级
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          金额
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          退费日期
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          退费方式
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          原因
-                        </th>
-                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                          状态
-                        </th>
-                        <th className="px-4 py-3 text-right font-medium text-muted-foreground">
-                          操作
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {refunds.map((r) => (
-                        <tr key={r.id} className="hover:bg-muted/30">
-                          <td className="px-4 py-3 text-label font-medium">{r.studentName}</td>
-                          <td className="px-4 py-3 text-label">{r.className}</td>
-                          <td className="px-4 py-3 text-label font-medium">
-                            {r.amount.toLocaleString()}
-                          </td>
-                          <td className="px-4 py-3 text-label">{r.refundDate}</td>
-                          <td className="px-4 py-3 text-label text-muted-foreground">
-                            {PAYMENT_METHOD_MAP.get(r.refundMethod) ?? r.refundMethod}
-                          </td>
-                          <td className="px-4 py-3 text-label text-muted-foreground">
-                            <TruncatedText value={r.reason} className="max-w-[120px]" />
-                          </td>
-                          <td className="px-4 py-3">
-                            <Badge
-                              variant="secondary"
-                              className={cn(
-                                'text-size-badge text-white',
-                                REFUND_STATUS_COLOR_MAP.get(r.status) ?? 'bg-gray-500',
-                              )}
-                            >
-                              {REFUND_STATUS_MAP.get(r.status) ?? r.status}
-                            </Badge>
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            {r.status === 'pending' && (
-                              <Button
-                                variant="outline"
-                                size="xs"
-                                className="text-label"
-                                onClick={() => {
-                                  setApprovingRefund(r)
-                                  setApproveRefundOpen(true)
-                                }}
-                              >
-                                <CheckCircle2 className="mr-1 h-3 w-3" />
-                                审批
-                              </Button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+          <RefundsTab
+            refunds={refunds}
+            isLoading={refundQuery.isLoading}
+            isError={!!refundQuery.error}
+            onApply={() => setRefundDialogOpen(true)}
+            onApprove={(r) => {
+              setApprovingRefund(r)
+              setApproveRefundOpen(true)
+            }}
+          />
         </TabsContent>
 
         {/* ════════════════ Tab 4: Fee Reminders ════════════════ */}

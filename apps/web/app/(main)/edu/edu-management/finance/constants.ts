@@ -10,6 +10,11 @@ export const PAYMENT_METHODS = [
   { value: 'alipay', label: '支付宝' },
 ] as const
 
+/** 支付方式回显：字典只留一份，页表与弹窗都走这里，避免“未知方式”三处各写一套兜底。 */
+export function paymentMethodLabel(value: string): string {
+  return PAYMENT_METHODS.find((m) => m.value === value)?.label ?? value
+}
+
 /** 学费标准的计费周期：弹窗下拉与列表回显必须同源。 */
 export const BILLING_CYCLES = [
   { value: 'term', label: '按学期' },
