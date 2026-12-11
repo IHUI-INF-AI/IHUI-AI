@@ -3656,6 +3656,10 @@ export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http:/
   // 2026-12-09:上游 429/限流过的腿冷却;否则零写入重试会反复撞同一张 429。
   // 2026-12-11 补:probe-fail 也带 `provider-limited:` 前缀(见 --probe 的 why),原先只认
   // 字面 "429/rate limit" ⇒ 探针判出的限流腿抓不进集合,下一轮照旧顶在第一位。
+  // 2026-12-11 再补:`probe-leg-fail` 一律降权 —— probe 是确定性只读自检(读 30 行、回显一行),
+  // 它失败 = 这条腿真的不能用,与票面无关;今日实测 person-qwen4-max 每条 why 都不含
+  // "rate limit" 字样(只有 stopReason:error),正则抓不到 ⇒ 每轮白烧 60~200 秒再判死一张票,
+  // 连败累积把「安全通告」「质量」两类全冻到次日。6h 后自动回归,不误伤恢复的腿。
   const limited = new Set(
     rows
       .filter(
@@ -3663,6 +3667,7 @@ export function preferredSessionModel(gates = {}, { rows = [], promUrl = 'http:/
           r &&
           r.model &&
           (r.action === 'provider-limited' ||
+            r.action === 'probe-leg-fail' ||
             /429|rate limit|上游.*繁忙|provider-limited:/i.test(String(r.why ?? ''))) &&
           now - Date.parse(r.ts) < 6 * 3600_000,
       )
