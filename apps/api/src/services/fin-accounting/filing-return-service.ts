@@ -147,6 +147,18 @@ export async function generateReturn(params: {
 
   const payload = buildPayload(task, formCode)
   const now = new Date()
+  /**
+   * 表生成成功后把任务推进到 drafted 并绑定草稿。
+   * 之前只写 fin_filing_return、不回写任务，导致「已有草稿」的任务仍停在 computed，
+   * 申报日历口径与表清单不一致。已提交/已受理的任务不回退状态。
+   */
+  const markTaskDrafted = async (returnId: string) => {
+    if (task.status === 'submitted' || task.status === 'accepted') return
+    await db
+      .update(finFilingTask)
+      .set({ status: 'drafted', draftRef: returnId, updatedAt: now })
+      .where(eq(finFilingTask.id, task.id))
+  }
   const [existing] = await db
     .select()
     .from(finFilingReturn)
@@ -183,7 +195,9 @@ export async function generateReturn(params: {
       })
       .where(eq(finFilingReturn.id, existing.id))
       .returning()
-    return updated as FinFilingReturn
+    const saved = updated as FinFilingReturn
+    await markTaskDrafted(saved.id)
+    return saved
   }
 
   const [inserted] = await db
@@ -202,7 +216,9 @@ export async function generateReturn(params: {
       preparedBy: params.userId ?? null,
     })
     .returning()
-  return inserted as FinFilingReturn
+  const saved = inserted as FinFilingReturn
+  await markTaskDrafted(saved.id)
+  return saved
 }
 
 /** 表级改稿(仅 draft / rejected):只允许改表体与两个金额,不碰状态机 */
