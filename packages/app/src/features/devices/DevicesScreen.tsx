@@ -19,7 +19,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import {
   Check,
   ClipboardList,
@@ -54,7 +54,7 @@ import type { DeviceTaskExecutionPayload, DeviceTaskFileDiff, OnToast } from '@i
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { createStyles } from './devices-styles'
 
-import { Loading } from '@ihui/ui-native'
+import { Input, Loading } from '@ihui/ui-native'
 /** 屏体端口:文案、时区语言、主题档、返回、轻提示、不可逆动作确认。 */
 export interface DevicesScreenProps {
   /** 半句文案取用:key 形如 `devices.title`,缺键由宿主 i18n 兜底 */
@@ -520,7 +520,8 @@ export function DevicesScreen({
                       {!online ? (
                         <Text style={styles.hint}>{t('devices.delegateOfflineHint')}</Text>
                       ) : null}
-                      <TextInput
+                      <Input
+                        plain
                         style={[styles.input, promptFocused ? styles.inputFocused : null]}
                         value={delegatePrompt}
                         onChangeText={setDelegatePrompt}

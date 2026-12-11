@@ -13,7 +13,7 @@
  * 平台无关:不 import 任何端内模块;取数 / 导航 / 二次确认全部由 props 回调注入。
  */
 import { useMemo, useState } from 'react'
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { RefreshCw, Send, Users, X } from 'lucide-react-native'
 
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -23,7 +23,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Loading } from '@ihui/ui-native'
+import { Input, Loading } from '@ihui/ui-native'
 export type AgentTeamsDirection = 'out' | 'in' | 'system'
 
 export interface AgentTeamsTeamRow {
@@ -340,7 +340,8 @@ export function AgentTeamsScreen({
 
                   testID="agent-teams-dispatch-bar"
                 />
-                <TextInput
+                <Input
+                  plain
                   value={dispatchText}
                   onChangeText={setDispatchText}
                   onFocus={() => setFocusedInput('dispatch')}
@@ -387,7 +388,8 @@ export function AgentTeamsScreen({
       ) : (
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
           <View style={styles.createCard}>
-            <TextInput
+            <Input
+              plain
               value={createName}
               onChangeText={setCreateName}
               onFocus={() => setFocusedInput('create')}

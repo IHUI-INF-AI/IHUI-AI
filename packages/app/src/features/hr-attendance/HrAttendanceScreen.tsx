@@ -5,12 +5,12 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading } from '@ihui/ui-native'
+import { Input, Loading } from '@ihui/ui-native'
 /** 考勤记录行(与后端 GET /hr-attendance/attendance/records 的 list 项对齐) */
 export interface HrAttendanceRecord {
   id: string
@@ -104,7 +104,8 @@ export function HrAttendanceScreen({
       >
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t('hrAttendance.checkIn')}</Text>
-          <TextInput
+          <Input
+            plain
             style={[styles.input, focusField === 'employeeId' && styles.inputFocused]}
             placeholder={t('hrAttendance.colEmployeeNo')}
             value={employeeId}
@@ -113,7 +114,8 @@ export function HrAttendanceScreen({
             onBlur={() => onFocusField(null)}
             autoCapitalize="none"
           />
-          <TextInput
+          <Input
+            plain
             style={[styles.input, focusField === 'departmentId' && styles.inputFocused]}
             placeholder={t('hrAttendance.colDepartment')}
             value={departmentId}

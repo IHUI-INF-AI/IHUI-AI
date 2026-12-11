@@ -20,7 +20,7 @@
  */
 
 import { useMemo, useState } from 'react'
-import { ScrollView, Text, TextInput, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { Search } from 'lucide-react-native'
 import {
   type MasterHierarchyView,
@@ -35,6 +35,7 @@ import { MasterTaskCard } from './master-tasks-card'
 import { MasterTaskHierarchy } from './master-tasks-hierarchy'
 import { MasterTasksHeader, MasterTasksStats } from './master-tasks-summary'
 
+import { Input } from '@ihui/ui-native'
 export interface MasterTasksScreenProps {
   t: (key: string, values?: Record<string, unknown>) => string
   colorScheme: 'light' | 'dark'
@@ -173,7 +174,8 @@ export function MasterTasksScreen({
       {searchable && !empty ? (
         <View style={[styles.searchBar, searchFocused ? styles.searchBarFocused : null]}>
           <Search size={13} color={tk.text.tertiary} />
-          <TextInput
+          <Input
+            plain
             value={query}
             onChangeText={setQuery}
             onFocus={() => setSearchFocused(true)}

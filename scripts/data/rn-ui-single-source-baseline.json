@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T04:28:12.866Z",
+  "generatedAt": "2026-12-11T04:34:24.062Z",
   "fileCount": 1149,
   "rules": [
     {
@@ -39,7 +39,7 @@
     "R1": 0,
     "R2": 0,
     "R3": 877,
-    "R4": 36,
+    "R4": 0,
     "R5": 0,
     "R6": 894
   },
@@ -274,29 +274,7 @@
       "packages/app/src/features/workflows/WorkflowListScreen.tsx": 6,
       "packages/app/src/features/wrong-questions/WrongQuestionsScreen.tsx": 4
     },
-    "R4": {
-      "packages/app/src/components/SearchInput.tsx": 1,
-      "packages/app/src/components/TextField.tsx": 1,
-      "packages/app/src/features/agent-teams/AgentTeamsScreen.tsx": 2,
-      "packages/app/src/features/chat/ChatComposer.tsx": 2,
-      "packages/app/src/features/chat/ConversationHistoryScreen.tsx": 1,
-      "packages/app/src/features/chat/MessageInput.tsx": 1,
-      "packages/app/src/features/devices/DevicesScreen.tsx": 1,
-      "packages/app/src/features/edu-ai/EduAiHubScreen.tsx": 1,
-      "packages/app/src/features/edu-notes/EduNotesScreen.tsx": 1,
-      "packages/app/src/features/exam-question/ExamQuestionScreen.tsx": 1,
-      "packages/app/src/features/help/HelpScreen.tsx": 4,
-      "packages/app/src/features/hr-attendance/HrAttendanceScreen.tsx": 2,
-      "packages/app/src/features/master/MasterTasksScreen.tsx": 1,
-      "packages/app/src/features/master/master-agent-create-fields.tsx": 6,
-      "packages/app/src/features/master/master-agent-editor-fields.tsx": 5,
-      "packages/app/src/features/master/master-approvals-card.tsx": 1,
-      "packages/app/src/features/master/master-screen-body.tsx": 1,
-      "packages/app/src/features/master/master-screen-persona-sheet.tsx": 1,
-      "packages/app/src/features/personal-hub/PersonalHubScreen.tsx": 1,
-      "packages/app/src/features/wrong-questions/WrongQuestionsScreen.tsx": 1,
-      "packages/ui-native/src/input.tsx": 1
-    },
+    "R4": {},
     "R5": {},
     "R6": {
       "packages/app/src/components/GenericListScreen.tsx": 5,

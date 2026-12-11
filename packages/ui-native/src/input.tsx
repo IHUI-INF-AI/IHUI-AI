@@ -35,7 +35,15 @@ const PADDING_X_CLASS: Record<number, string> = { 12: 'px-md' }
 const TEXT_CLASS: Record<typeof INPUT_TEXT_TIER, string> = { sm: 'text-body' }
 const BORDER_WIDTH_CLASS: Record<number, string> = { 1: 'border' }
 
-export type InputProps = ComponentProps<typeof TextInput>
+export type InputProps = ComponentProps<typeof TextInput> & {
+  /**
+   * 无框档(2026-12-11 为收编裸 TextInput 加):传 true 时不注入高度/圆角/描边/内边距/字号
+   * 这套「标准输入框」几何,几何与配色完全交给调用方 className/style —— 用于那些
+   * 原本由 StyleSheet 全权定形的行内输入(聊天大框、表格小字段),保证收编后视觉零变化。
+   * 聚焦反馈与 AI 可填注册两条能力不受影响。默认 false(标准框)。
+   */
+  plain?: boolean
+}
 
 function asText(node: ReactNode | unknown): string {
   if (typeof node === 'string') return node
@@ -63,6 +71,7 @@ function isStructurallySensitive(secureTextEntry: unknown, keyboardType: unknown
 // primary 色值同步自 global.css / tokens.css:light=hsl(0 0% 0%),dark=hsl(0 0% 100%)
 export function Input({
   className,
+  plain,
   onFocus,
   onBlur,
   style,
@@ -144,16 +153,21 @@ export function Input({
     return () => handle.dispose()
   }, [register])
 
+  /* input-exempt: Input 组件本体,全仓唯一允许直接渲染 TextInput 的地方 */
   return (
     <TextInput
       className={cn(
         'bg-transparent text-foreground',
-        HEIGHT_CLASS[INPUT_HEIGHT_PX],
-        RADIUS_CLASS[INPUT_RADIUS_TIER],
-        BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
-        PADDING_X_CLASS[INPUT_PADDING_X_PX],
-        TEXT_CLASS[INPUT_TEXT_TIER],
-        'border-stroke-field',
+        plain
+          ? ''
+          : [
+              HEIGHT_CLASS[INPUT_HEIGHT_PX],
+              RADIUS_CLASS[INPUT_RADIUS_TIER],
+              BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
+              PADDING_X_CLASS[INPUT_PADDING_X_PX],
+              TEXT_CLASS[INPUT_TEXT_TIER],
+              'border-stroke-field',
+            ].join(' '),
         className,
       )}
       style={[style, focused ? { borderColor: primaryColor } : null]}
@@ -179,3 +193,4 @@ export function Input({
     />
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

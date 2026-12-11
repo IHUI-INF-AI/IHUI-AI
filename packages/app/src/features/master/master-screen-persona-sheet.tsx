@@ -13,21 +13,14 @@
  * 保存失败不弹原生提示，错误留在表单上。
  */
 import { useEffect, useState } from 'react'
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import { Check, X } from 'lucide-react-native'
 import { rnRadius, rnType } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterPersonaValue } from './master-screen-types'
 
+import { Input } from '@ihui/ui-native'
 const EMPTY_PERSONA: MasterPersonaValue = { style: null, proactivity: null, preferredName: null }
 
 const STYLE_OPTIONS: Array<{ value: 'brief' | 'detailed'; label: string; hint: string }> = [
@@ -183,7 +176,8 @@ export function MasterPersonaSheet({
           ) : null}
 
           <Text style={[styles.sheetHint, { marginTop: 14 }]}>怎么称呼你（留空按默认）</Text>
-          <TextInput
+          <Input
+            plain
             value={draft.preferredName ?? ''}
             onChangeText={(text) =>
               setDraft((current) => ({ ...current, preferredName: text || null }))
