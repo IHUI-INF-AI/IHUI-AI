@@ -24,6 +24,16 @@ from app.services.task_contract import (
 )
 
 TOOLS = {"read_file", "send_message", "email_send", "schedule_task", "approve_request", "generate_report"}
+TOOLS_WRITE = {
+    "read_file",
+    "create_contract",
+    "update_contract",
+    "query_contract",
+    "create_document",
+    "update_document",
+    "query_document",
+    "create_ticket",
+}
 
 
 def test_send_goal_derives_send_requirement() -> None:
@@ -132,4 +142,103 @@ async def test_loop_nudges_send_after_partial_work() -> None:
     assert result.success is True
     assert calls["send"] == 1, "交付契约必须把发送动作真正做掉"
     assert calls["llm"] >= 4, "文字收尾后必须补一轮，而不是直接 completed"
+
+
+def test_write_goal_derives_write_requirement() -> None:
+    reqs = derive_requirements("帮我新建一份采购合同", TOOLS_WRITE)
+    assert [req.kind for req in reqs] == ["write"]
+    assert "create_contract" in reqs[0].tools
+    assert "query_contract" not in reqs[0].tools, "读工具不能冒充写完成"
+
+
+def test_write_goal_update_document() -> None:
+    reqs = derive_requirements("把这份文档更新一下", TOOLS_WRITE)
+    assert [req.kind for req in reqs] == ["write"]
+    assert "update_document" in reqs[0].tools
+
+
+def test_write_goal_negative_and_question_do_not_derive() -> None:
+    assert derive_requirements("不要创建文档，只说明流程", TOOLS_WRITE) == ()
+    assert derive_requirements("怎么创建文档", TOOLS_WRITE) == ()
+    assert derive_requirements("创建文档的步骤是什么", TOOLS_WRITE) == ()
+
+
+def test_write_goal_missing_until_write_succeeds() -> None:
+    reqs = derive_requirements("帮我新建一份采购合同", TOOLS_WRITE)
+    missing = missing_requirements(reqs, {"read_file", "query_contract"})
+    assert [req.kind for req in missing] == ["write"]
+    assert missing_requirements(reqs, {"create_contract"}) == ()
+
+
+@pytest.mark.asyncio
+async def test_loop_nudges_write_after_read_only_work() -> None:
+    """只读一遍就宣称创建好 → 补步提示 → 真正 create_contract → 完成。"""
+    from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
+
+    calls = {"llm": 0, "create": 0}
+
+    async def read_data(args):
+        return {"ok": True, "content": "合同模板"}
+
+    async def create_contract(args):
+        calls["create"] += 1
+        return {"ok": True, "contract_id": "CON-1"}
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        calls["llm"] += 1
+        if calls["llm"] == 1:
+            return {
+                "content": "",
+                "tool_calls": [
+                    {"id": "c1", "name": "read_file", "args": {"path": "contract.md"}}
+                ],
+            }
+        if calls["llm"] == 2:
+            return {"content": "采购合同已经创建好了。"}
+        if calls["llm"] == 3:
+            return {
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "c2",
+                        "name": "create_contract",
+                        "args": {"title": "采购合同", "amount": "80000"},
+                    }
+                ],
+            }
+        return {"content": "已创建采购合同 CON-1。"}
+
+    tools = [
+        ToolDefinition(
+            name="read_file",
+            description="读文件",
+            parameters={
+                "type": "object",
+                "properties": {"path": {"type": "string"}},
+                "required": ["path"],
+                "additionalProperties": False,
+            },
+            executor=read_data,
+        ),
+        ToolDefinition(
+            name="create_contract",
+            description="创建合同",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string"},
+                    "amount": {"type": "string"},
+                },
+                "required": ["title", "amount"],
+                "additionalProperties": False,
+            },
+            executor=create_contract,
+        ),
+    ]
+    loop = AgentLoopV2(mock_llm, tools, max_iterations=6)
+    result = await loop.run([{"role": "user", "content": "帮我新建一份采购合同"}])
+
+    assert result.success is True
+    assert calls["create"] == 1, "通用写契约必须把创建动作真正做掉"
+    assert calls["llm"] >= 4, "只读后文字收尾必须补一轮"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
