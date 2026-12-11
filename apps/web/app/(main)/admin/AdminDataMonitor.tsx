@@ -8,6 +8,7 @@ import { bizDaysAgoKey } from '@/lib/biz-day'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useLocale } from 'next-intl'
+import { knownPageNameFromPath } from '@ihui/shared/chat/page-names'
 import {
   Eye,
   Users,
@@ -37,15 +38,15 @@ interface BehaviorSummary {
 }
 
 const QUICK_LINKS = [
-  { href: '/admin/visit-tracking', label: '访问统计', desc: 'PV / UV / IP / 明细', icon: Eye },
+  { href: '/admin/visit-tracking', label: '访问明细', desc: 'PV / UV / IP / 明细', icon: Eye },
   { href: '/admin/visit-trend', label: '访问趋势', desc: '趋势 / 来源 / 热门页', icon: TrendingUp },
   {
     href: '/admin/behavior-analytics',
-    label: '行为埋点',
+    label: '行为分析',
     desc: '点击 / 搜索 / 下载 / 事件',
     icon: MousePointerClick,
   },
-  { href: '/admin/statistics', label: '综合统计', desc: '运营数据大盘', icon: BarChart3 },
+  { href: '/admin/statistics', label: '统计快照', desc: '运营数据大盘', icon: BarChart3 },
   { href: '/admin/online-users', label: '在线用户', desc: '实时在线会话', icon: Users },
   {
     href: '/admin/monitor/wallboard',
@@ -59,6 +60,12 @@ function daysAgo(n: number): string {
   // 业务日(Asia/Shanghai):原实现"本地日减 n 再 toISOString"是两层错叠加,
   // 北京时间 0–8 点整体偏一天。统一走 lib/biz-day 单一源。
   return bizDaysAgoKey(n)
+}
+
+/** 热门页优先显示业务中文名,没有登记时退回路径;原始 URL 放在 title 里备查。 */
+function hotPageLabel(url: string): string {
+  const pathname = url.split(/[?#]/)[0].replace(/^https?:\/\/[^/]+/, '') || '/'
+  return knownPageNameFromPath(pathname) ?? pathname
 }
 
 /**
@@ -176,7 +183,9 @@ export function AdminDataMonitor() {
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="text-label font-semibold text-muted-foreground">{i + 1}</span>
-                  <span className="truncate">{p.url}</span>
+                  <span className="truncate" title={p.url}>
+                    {hotPageLabel(p.url)}
+                  </span>
                 </span>
                 <span className="shrink-0 text-muted-foreground">{numFmt.format(p.pv)} 次</span>
               </div>

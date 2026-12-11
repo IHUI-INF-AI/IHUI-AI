@@ -6,7 +6,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
+import { AlertCircle, Loader2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
@@ -18,50 +18,62 @@ interface RefundStatsCardsProps {
 
 export function RefundStatsCards({ currencyFmt }: RefundStatsCardsProps) {
   const t = useTranslations('admin.refund')
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['admin', 'refund', 'stats'],
     queryFn: () => apiOrThrow<RefundStats>('/api/admin/refunds/stats'),
   })
 
   const cards = [
-    { label: t('statsTotal'), value: data?.totalCount ?? 0, cls: 'text-foreground' },
+    {
+      label: t('statsTotal'),
+      value: isError ? '—' : (data?.totalCount ?? 0),
+      cls: 'text-foreground',
+    },
     {
       label: t('statsAmount'),
-      value: currencyFmt.format(Number(data?.totalAmount ?? 0)),
+      value: isError ? '—' : currencyFmt.format(Number(data?.totalAmount ?? 0)),
       cls: 'text-foreground',
     },
     {
       label: t('statsPending'),
-      value: data?.pendingCount ?? 0,
+      value: isError ? '—' : (data?.pendingCount ?? 0),
       cls: 'text-amber-600 dark:text-amber-500',
     },
     {
       label: t('statsApproved'),
-      value: data?.approvedCount ?? 0,
+      value: isError ? '—' : (data?.approvedCount ?? 0),
       cls: 'text-emerald-600 dark:text-emerald-500',
     },
     {
       label: t('statsRejected'),
-      value: data?.rejectedCount ?? 0,
+      value: isError ? '—' : (data?.rejectedCount ?? 0),
       cls: 'text-red-600 dark:text-red-500',
     },
     {
       label: t('statsCompleted'),
-      value: data?.completedCount ?? 0,
+      value: isError ? '—' : (data?.completedCount ?? 0),
       cls: 'text-emerald-600 dark:text-emerald-500',
     },
   ]
 
   return (
-    <div className="grid grid-cols-2 gap-3 min-[768px]:grid-cols-3 min-[1024px]:grid-cols-6">
-      {cards.map((c) => (
-        <div key={c.label} className="rounded-lg border p-3">
-          <div className="text-label text-muted-foreground">{c.label}</div>
-          <div className={cn('mt-1 text-heading font-bold tabular-nums', c.cls)}>
-            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : c.value}
+    <div className="space-y-3">
+      {isError && (
+        <p className="flex items-center gap-1.5 text-label text-amber-600 dark:text-amber-500">
+          <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          退款统计暂不可用，数值以「—」占位，请稍后刷新
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-3 min-[768px]:grid-cols-3 min-[1024px]:grid-cols-6">
+        {cards.map((c) => (
+          <div key={c.label} className="rounded-lg border p-3">
+            <div className="text-label text-muted-foreground">{c.label}</div>
+            <div className={cn('mt-1 text-heading font-bold tabular-nums', c.cls)}>
+              {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : c.value}
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   )
 }
