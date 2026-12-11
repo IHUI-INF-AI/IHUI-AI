@@ -5,7 +5,7 @@
 // P
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { AppModal } from '../common/AppModal'
 import { appAlert } from '../BottomPops'
 import { ShieldAlert, ShieldCheck } from 'lucide-react-native'
@@ -21,7 +21,7 @@ import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import { rpx } from '../../utils/rpx'
-import { Tappable } from '@ihui/ui-native'
+import { KeyboardAware, Tappable } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
 
@@ -328,9 +328,8 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
         statusBarTranslucent={false}
         onRequestClose={() => setPanelOpen(false)}
       >
-        <KeyboardAvoidingView
+        <KeyboardAware
           style={styles.backdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <ScrollView
             style={[styles.card, cardMaxHeightStyle]}
@@ -495,7 +494,7 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
               <Text style={styles.meta}>{t('toolApproval.empty')}</Text>
             )}
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardAware>
       </AppModal>
 
       {/* 已处理记录常驻在面板**外**:面板会随"无待决项"自动收起,把记录留在面板里就等于

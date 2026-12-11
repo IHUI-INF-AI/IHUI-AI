@@ -6,13 +6,11 @@ import { rnRadius, rnSpacing } from '@ihui/design-tokens'
 
 import { useState } from 'react'
 import {
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   Text,
   View,
 } from 'react-native'
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { KeyboardAware, AppImage, Tappable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -115,9 +113,8 @@ export function ImageGenCreateScreen() {
       backLabel={t('common.back')}
       colorScheme={resolvedTheme}
     >
-      <KeyboardAvoidingView
+      <KeyboardAware
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
           contentContainerStyle={{ padding: rnSpacing.lg }}
@@ -188,7 +185,7 @@ export function ImageGenCreateScreen() {
             </View>
           ) : null}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAware>
     </GlassPage>
   )
 }

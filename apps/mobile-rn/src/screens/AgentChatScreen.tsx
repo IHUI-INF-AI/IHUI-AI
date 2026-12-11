@@ -4,7 +4,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native'
+import { StyleSheet,
+  Platform,
+} from 'react-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -22,6 +24,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { tryOfflineReply } from '../lib/on-device/facade'
 
+import { KeyboardAware } from '@ihui/ui-native'
 type Route = RouteProp<RootStackParamList, 'AgentChat'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -218,12 +221,11 @@ export function AgentChatScreen() {
   })
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardAware
       style={[
         styles.container,
         Platform.OS === 'android' ? { paddingBottom: keyboardHeight } : null,
       ]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <SharedAgentChatScreen
         t={t}
@@ -273,7 +275,7 @@ export function AgentChatScreen() {
           </InputDock>
         }
       />
-    </KeyboardAvoidingView>
+    </KeyboardAware>
   )
 }
 

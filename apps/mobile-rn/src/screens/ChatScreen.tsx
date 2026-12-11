@@ -39,7 +39,6 @@ import * as DocumentPicker from '@/platform/document-picker'
 import { File, Paths } from '@/platform/fs'
 import {
   Keyboard,
-  KeyboardAvoidingView,
   Linking,
   Platform,
   Pressable,
@@ -318,7 +317,7 @@ import {
   RN_FONT_FAMILIES,
 } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
-import { AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { KeyboardAware, AppImage, Loading, Tappable } from '@ihui/ui-native'
 import { useHostPorts } from '../host/use-host-ports'
 
 // ── 类型定义(强类型,禁用 any) ──
@@ -3951,7 +3950,7 @@ export function ChatScreen() {
         <GoalBanner goal={chatGoal.goal} onPress={() => setGoalVisible(true)} />
       ) : null}
 
-      <KeyboardAvoidingView
+      <KeyboardAware
         style={[
           styles.body,
           // 2026-12-06 真机:Android 的 IME 候选词条是悬浮层,系统 adjustResize 只让出键盘键区,
@@ -3959,7 +3958,6 @@ export function ChatScreen() {
           // 这里直接用键盘事件上报的完整高度做 padding,盖住候选词条也算进去。
           Platform.OS === 'android' ? { paddingBottom: keyboardHeight } : null,
         ]}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={0}
       >
         {/* 滚动淡出包装层:消息列表是 SharedChatScreen 首个可见子节点(header/模型条均关)
@@ -4201,7 +4199,7 @@ export function ChatScreen() {
             />
           }
         />
-      </KeyboardAvoidingView>
+      </KeyboardAware>
 
       {/* D136(承 V4 #94/D84):审批面板(RN Modal,置顶)+ 常驻待审批胶囊。
           关闭/被拒后胶囊仍在,人工放行入口不随面板消失(AGENTS §30)。 */}
@@ -4378,9 +4376,8 @@ export function ChatScreen() {
         variant="fade"
         onRequestClose={() => setUrlInputVisible(false)}
       >
-        <KeyboardAvoidingView
+        <KeyboardAware
           style={styles.modalMask}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           {/* 外层由 Pressable 换成避让层后,点遮罩关闭的手势下移到这枚满屏 Pressable
               (与 BottomPops / VerifyCodeModal 同一形态),否则"点空白处关掉"会静默失效。 */}
@@ -4424,7 +4421,7 @@ export function ChatScreen() {
               </Tappable>
             </View>
           </Pressable>
-        </KeyboardAvoidingView>
+        </KeyboardAware>
       </AppModal>
 
       {/* P1.5 文件上传 Modal(expo-document-picker 已装,DocumentPicker + uploadFileMultipart 真实上传) */}
@@ -4692,9 +4689,8 @@ export function ChatScreen() {
         onRequestClose={() => setFangdaVisible(false)}
       >
         {/* 放大输入是 multiline 输入框,没有避让层时键盘会把输入区与发送键一起盖住 */}
-        <KeyboardAvoidingView
+        <KeyboardAware
           style={styles.fangdaContainer}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <View style={styles.fangdaHeader}>
             <Text style={styles.fangdaTitle}>{tStatic('uiText.expandInput')}</Text>
@@ -4728,7 +4724,7 @@ export function ChatScreen() {
               <Text style={styles.fangdaSendBtnText}>{tStatic('chat.send')}</Text>
             </Tappable>
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardAware>
       </AppModal>
 
       {/* 消息图片全屏预览(对齐 Uniapp ai_index2 previewImage) */}

@@ -44,8 +44,6 @@ import {
   Animated,
   Easing,
   Keyboard as RNKeyboard,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -127,7 +125,7 @@ import {
   INPUT_AREA_LEGACY_SHADOW_OFFSET_PX,
   INPUT_AREA_LEGACY_GLYPH_LINE_PX,
 } from '@ihui/shared/ui/input-area-spec'
-import { AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { KeyboardAware, AppImage, Loading, Tappable } from '@ihui/ui-native'
 import { AI_INPUT_GLOW_SHADOW } from '../theme/ai-input-glow'
 
 /** 图片/视频/文档列表项。对应原 uniapp imgs_list 项(imgUrl / fileType / filename / video_url) */
@@ -823,8 +821,7 @@ export function InputArea({
           statusBarTranslucent
           onRequestClose={() => setIsExpanded(false)}
         >
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          <KeyboardAware
             style={styles.expandedRoot}
           >
             <View
@@ -902,7 +899,7 @@ export function InputArea({
               ) : null}
               {sendInShellNode}
             </View>
-          </KeyboardAvoidingView>
+          </KeyboardAware>
         </AppModal>
       ) : null}
     </View>

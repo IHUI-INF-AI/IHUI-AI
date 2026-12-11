@@ -18,7 +18,7 @@
  */
 
 import { useMemo } from 'react'
-import { FlatList, KeyboardAvoidingView, Platform, Text } from 'react-native'
+import { FlatList, Text } from 'react-native'
 import { MoreHorizontal, Plus } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
@@ -31,7 +31,7 @@ import { MasterScreenOverlays } from './master-screen-overlays'
 import { useMasterScreenUi } from './use-master-screen-ui'
 import type { SharedMasterScreenProps } from './master-screen-types'
 
-import { Tappable } from '@ihui/ui-native'
+import { KeyboardAware, Tappable } from '@ihui/ui-native'
 export type {
   MasterAgentSummary,
   MasterChatMessage,
@@ -108,9 +108,8 @@ export function MasterScreen(props: SharedMasterScreenProps) {
         </GlassPage.Header>
       }
     >
-      <KeyboardAvoidingView
+      <KeyboardAware
         style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {messages.length === 0 ? (
           <MasterEmptyState
@@ -182,7 +181,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           tk={tk}
           mode={mode}
         />
-      </KeyboardAvoidingView>
+      </KeyboardAware>
     </GlassPage>
   )
 }

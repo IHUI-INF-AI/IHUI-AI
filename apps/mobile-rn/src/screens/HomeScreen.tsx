@@ -10,7 +10,19 @@ import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import QrCodeImage from '../../assets/images/common/qewm.png'
 import ShareZhuanmiImage from '../../assets/images/common/share-zhuanmi.png'
-import { Animated, Easing, Image, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
+import {
+  Animated,
+  Easing,
+  Image,
+  Keyboard,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -147,7 +159,7 @@ import {
   taroSpacing,
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
-import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { KeyboardAware, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>
 type RootNav = NativeStackNavigationProp<RootStackParamList>
@@ -1942,9 +1954,8 @@ export function HomeScreen() {
        *  入口:输入区模型钮/九宫格技能入口 → openModelModal(tab);选模型后填充输入区小标签 */}
       <AppModal visible={showModelSelect} variant="slide" onRequestClose={closeModelModal}>
         {/* 模型选择弹层里有搜索框(下面第 3 个 TextInput),没有避让层时键盘盖住搜索框与结果列表 */}
-        <KeyboardAvoidingView
+        <KeyboardAware
           style={shellStyles.modelModalBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <Tappable
             style={StyleSheet.absoluteFill}
@@ -2113,11 +2124,15 @@ export function HomeScreen() {
               />
             )}
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardAware>
       </AppModal>
       {/* MaterialList 素材弹窗(对齐 Uniapp showMaterialList → MaterialList「我的创作」,底部 sheet)
        *  共享组件:MaterialList 自身不带 Modal,包裹 RN Modal 实现底部 sheet(对齐 BottomPopup 同款) */}
-      <AppModal visible={showMaterialList} variant="slide" onRequestClose={() => setShowMaterialList(false)}>
+      <AppModal
+        visible={showMaterialList}
+        variant="slide"
+        onRequestClose={() => setShowMaterialList(false)}
+      >
         <View style={shellStyles.materialBackdrop}>
           <Tappable
             style={StyleSheet.absoluteFill}
@@ -2150,7 +2165,11 @@ export function HomeScreen() {
         </View>
       </AppModal>
       {/* 素材详情弹窗(点击列表项「详情」→ getMyCreationDetail;居中对话框,参照 ChatScreen listDialog 模式) */}
-      <AppModal visible={materialDetailItem !== null} variant="fade" onRequestClose={closeMaterialDetail}>
+      <AppModal
+        visible={materialDetailItem !== null}
+        variant="fade"
+        onRequestClose={closeMaterialDetail}
+      >
         <View style={shellStyles.detailDialogMask}>
           <Tappable
             style={StyleSheet.absoluteFill}
@@ -2217,7 +2236,12 @@ export function HomeScreen() {
         onClose={closeModelConfig}
       />
       {/* 二维码弹窗(对齐 Uniapp ai_index qr-code-modal:qewm.png 600rpx + 长按保存 + 关闭) */}
-      <AppModal visible={qrCodeVisible} variant="fade" statusBarTranslucent={false} onRequestClose={() => setQrCodeVisible(false)}>
+      <AppModal
+        visible={qrCodeVisible}
+        variant="fade"
+        statusBarTranslucent={false}
+        onRequestClose={() => setQrCodeVisible(false)}
+      >
         <Tappable
           style={shellStyles.modalMask}
           onPress={() => setQrCodeVisible(false)}

@@ -22,7 +22,7 @@
  */
 import { tokens } from '../theme/active-tokens'
 import { useEffect, useRef, useState } from 'react'
-import { Animated, Easing, KeyboardAvoidingView, PanResponder, Platform, type PanResponderInstance, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type TextStyle, type ViewStyle } from 'react-native'
+import { Animated, Easing, PanResponder, type PanResponderInstance, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type TextStyle, type ViewStyle } from 'react-native'
 import { AppModal } from './common/AppModal'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X } from 'lucide-react-native'
@@ -40,7 +40,7 @@ import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../theme/glass-bar-surfa
 import { GlassSheen } from './GlassSheen'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
-import { Tappable } from '@ihui/ui-native'
+import { KeyboardAware, Tappable } from '@ihui/ui-native'
 
 export interface BottomPopsProps {
   visible: boolean
@@ -183,9 +183,8 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
           是改动面最小的加法(RN Modal 是独立原生窗,挂在 Modal 外的避让对它不生效)。
           此前弹层里任何 autoFocus 输入框都被键盘整个盖住 —— 而本件是全端底部弹层的唯一承载件。
           Android 交 adjustResize,与端内既有 7 处 KAV 同一写法。 */}
-      <KeyboardAvoidingView
+      <KeyboardAware
         style={styles.root}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {/* 半透明遮罩(点击关闭) */}
         <Animated.View pointerEvents="auto" style={[styles.mask, { opacity: maskOpacity }]}>
@@ -242,7 +241,7 @@ export function BottomPops({ visible, onClose, children, title, height }: Bottom
             {children}
           </ScrollView>
         </Animated.View>
-      </KeyboardAvoidingView>
+      </KeyboardAware>
     </AppModal>
   )
 }

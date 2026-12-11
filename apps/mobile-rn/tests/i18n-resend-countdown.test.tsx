@@ -23,9 +23,11 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { getValueByPath, messages, I18nProvider, type Locale } from '../src/i18n'
 import { VerifyCodeModal } from '../src/components/VerifyCodeModal'
 
-vi.mock('../src/theme/active-tokens', async () => {
+vi.mock('../src/theme/active-tokens', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/theme/active-tokens')>()
   const { rnLightTokens } = await import('@ihui/design-tokens')
-  return { tokens: rnLightTokens }
+  // 只覆盖 tokens,其余导出走真实实现(新增出口不会让整文件加载失败)
+  return { ...actual, tokens: rnLightTokens }
 })
 
 const LOCALES: Locale[] = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']

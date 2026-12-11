@@ -6,8 +6,6 @@ import { rnType } from '@ihui/design-tokens'
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react-native'
 import {
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   Text,
   View,
@@ -21,7 +19,7 @@ import { TextField } from '../../components/TextField'
 import { createPlanStyles } from './plan-styles'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { KeyboardAware, Tappable } from '@ihui/ui-native'
 /** 步骤草稿(与 web 端 PlanForm StepDraft 同形)。 */
 export interface PlanStepDraft {
   title: string
@@ -158,9 +156,8 @@ export function PlanFormScreen({
 
   return (
     <GlassPage style={styles.container} header={header}>
-      <KeyboardAvoidingView
+      <KeyboardAware
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           {error ? <Text style={styles.formErr}>{error}</Text> : null}
@@ -347,7 +344,7 @@ export function PlanFormScreen({
             </Tappable>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAware>
     </GlassPage>
   )
 }

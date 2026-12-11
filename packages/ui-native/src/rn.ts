@@ -93,6 +93,14 @@ const useColorScheme = (optionalExport('useColorScheme') ??
   (() => 'light')) as typeof RN.useColorScheme
 const RefreshControl = (optionalExport('RefreshControl') ??
   FallbackView) as typeof RN.RefreshControl
+/** R10 档:键盘避让。web/小程序替身下退化成普通容器(不接管键盘) */
+const KeyboardAvoidingView = (optionalExport('KeyboardAvoidingView') ??
+  FallbackView) as typeof RN.KeyboardAvoidingView
+/** Platform 只在判断"哪个端"时用;web 替身里恒为 'web',select 取 web 档 */
+const Platform = (optionalExport('Platform') ?? {
+  OS: 'web',
+  select: (obj: Record<string, unknown>) => obj.web ?? obj.default,
+}) as typeof RN.Platform
 const useWindowDimensions = (optionalExport('useWindowDimensions') ??
   (() => ({ width: 375, height: 667, scale: 1, fontScale: 1 }))) as typeof RN.useWindowDimensions
 const _View = (optionalExport('View') ?? FallbackView) as typeof RN.View
@@ -136,7 +144,16 @@ export const Animated = _Animated as typeof _Animated & {
   Text: React.ComponentType<React.ComponentProps<typeof _Animated.Text> & { className?: string }>
 }
 
-export { ActivityIndicator, Modal, PanResponder, RefreshControl, useColorScheme, useWindowDimensions }
+export {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  PanResponder,
+  Platform,
+  RefreshControl,
+  useColorScheme,
+  useWindowDimensions,
+}
 
 export type {
   PressableProps,

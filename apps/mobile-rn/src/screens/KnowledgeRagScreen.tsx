@@ -4,14 +4,8 @@
 
 import { rnSpacing } from '@ihui/design-tokens'
 import { useCallback, useEffect, useState } from 'react'
-import {
-  FlatList,
-  KeyboardAvoidingView,
-  Platform,
-  Text,
-  View,
-} from 'react-native'
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { FlatList, Text, View } from 'react-native'
+import { KeyboardAware, Tappable, Refreshable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -220,10 +214,7 @@ export function KnowledgeRagScreen() {
   const renderError = (msg: string, onRetry: () => void) => (
     <View className="flex-1 items-center justify-center px-6">
       <Text className="mb-3 text-center text-sm text-gray-500">{msg}</Text>
-      <Tappable
-        onPress={onRetry}
-        className="rounded-md bg-gray-200 px-4 py-2"
-      >
+      <Tappable onPress={onRetry} className="rounded-md bg-gray-200 px-4 py-2">
         <Text className="text-sm">{t('knowledgeBase.retry')}</Text>
       </Tappable>
     </View>
@@ -308,9 +299,8 @@ export function KnowledgeRagScreen() {
       backLabel={t('common.back')}
       colorScheme={resolvedTheme}
     >
-      <KeyboardAvoidingView
+      <KeyboardAware
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {renderSearchBar()}
 
@@ -346,9 +336,7 @@ export function KnowledgeRagScreen() {
               contentContainerStyle={{ padding: rnSpacing.lg }}
               renderItem={({ item }) => (
                 <View className={`mb-3 ui-card rounded-lg border p-4 ${cardCls}`}>
-                  <Tappable
-                    onPress={() => void openDetail(item.id, 'docs')}
-                  >
+                  <Tappable onPress={() => void openDetail(item.id, 'docs')}>
                     <Text className={`text-base font-medium ${titleCls}`} numberOfLines={1}>
                       {item.title}
                     </Text>
@@ -401,7 +389,7 @@ export function KnowledgeRagScreen() {
             )}
           />
         )}
-      </KeyboardAvoidingView>
+      </KeyboardAware>
     </GlassPage>
   )
 }

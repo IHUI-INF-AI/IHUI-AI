@@ -18,7 +18,7 @@ describe('XUI-074:审批卡片与标注输入行的键盘/高度处理', () => {
   it('ToolApprovalSheet 卡片限高走 useDialogMaxHeightStyle(extraTall) 且整卡可滚动', () => {
     const src = read('src/components/ai/ToolApprovalSheet.tsx')
     expect(src).toContain('ScrollView')
-    expect(src).toContain('KeyboardAvoidingView')
+    expect(src).toContain('KeyboardAware')
     // 契约变更:百分比 maxHeight 在 RN 0.86 Fabric 下不给 ScrollView 确定测量边界,
     // 已改为数值上限 hook。原断言的是「百分比上限 = 85%」这一旧写法,故改断言新契约:
     // 比例仍是 extraTall(0.85),在调用处叠加到卡片样式数组上。
@@ -41,10 +41,11 @@ describe('XUI-074:审批卡片与标注输入行的键盘/高度处理', () => {
     expect(content?.[1]).toContain('gap: rpx(16)')
   })
 
-  it('ImageAnnotator 根容器改用 KeyboardAvoidingView(保留 autoFocus 输入行)', () => {
+  it('ImageAnnotator 根容器改用 KeyboardAware(保留 autoFocus 输入行)', () => {
     const src = read('src/components/chat/ImageAnnotator.tsx')
-    expect(src).toContain('<KeyboardAvoidingView')
-    expect(src).toContain("behavior={Platform.OS === 'ios' ? 'padding' : undefined}")
+    expect(src).toContain('<KeyboardAware')
+    // behavior 由唯一出口的默认值决定(iOS padding / 安卓交给 adjustResize),屏里不再各写一套
+    expect(src).not.toContain('behavior={Platform.OS ===')
     expect(src).not.toMatch(/<View style=\{styles\.root\}>/)
     expect(src).toContain('autoFocus')
   })

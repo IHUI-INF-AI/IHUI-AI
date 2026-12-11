@@ -18,9 +18,12 @@ import { resolve } from 'node:path'
 
 import { BottomPops } from '../src/components/BottomPops'
 
-vi.mock('../src/theme/active-tokens', async () => {
+vi.mock('../src/theme/active-tokens', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/theme/active-tokens')>()
   const { rnDarkTokens } = await import('@ihui/design-tokens')
-  return { tokens: rnDarkTokens }
+  // 只覆盖 tokens,其余导出(currentRnTheme / currentRnSkin / …)一律走真实实现 ——
+  // 手抄一份导出清单会在主题模块新增出口时整文件加载失败,这条测试曾因此从变绿变红。
+  return { ...actual, tokens: rnDarkTokens }
 })
 vi.mock('../src/i18n', () => ({
   t: (key: string) => key,
@@ -30,13 +33,13 @@ vi.mock('../src/i18n', () => ({
 const SHEET_SRC = readFileSync(resolve(__dirname, '../src/components/BottomPops.tsx'), 'utf8')
 const WITHDRAW_SRC = readFileSync(resolve(__dirname, '../src/screens/WithdrawScreen.tsx'), 'utf8')
 
-/** 形状尺:避让层开标签是否落在 <Modal … </Modal> 之间 */
+/** 形状尺:避让层开标签是否落在弹层容器之内(容器为 AppModal 底座或裸 Modal;避让为 KeyboardAware 或其裸形态) */
 function keyboardAvoidInsideModal(src: string): boolean {
-  const open = src.indexOf('<Modal')
-  const close = src.indexOf('</Modal>')
-  const avoid = src.indexOf('<KeyboardAvoidingView')
-  if (open < 0 || close < 0 || avoid < 0) return false
-  return avoid > open && avoid < close
+  const open = src.search(/<(?:AppModal|Modal)\b/)
+  const close = src.search(/<\/(?:AppModal|Modal)>/)
+  const m = /<Keyboard(?:Aware|AvoidingView)[\s/>]/.exec(src)
+  if (open < 0 || close < 0 || !m) return false
+  return m.index > open && m.index < close
 }
 
 describe('BottomPops 键盘避让层', () => {
