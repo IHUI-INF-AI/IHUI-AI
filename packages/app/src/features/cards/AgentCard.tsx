@@ -13,10 +13,11 @@ import {
 
 import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppIcon } from '@ihui/types'
 
+import { AppImage } from '@ihui/ui-native'
 export interface AgentCardProps {
   /** 图标组件(AppIcon)/URL(图片)/emoji 字符串 */
   icon: AppIcon | string
@@ -107,7 +108,7 @@ export function AgentCard({
       return <IconComp size={48} color={tk.text.primary} />
     }
     if (typeof icon === 'string' && icon.startsWith('http')) {
-      return <Image source={{ uri: icon }} style={styles.iconImg} />
+      return <AppImage source={{ uri: icon }} style={styles.iconImg} />
     }
     return <Text style={styles.iconEmoji}>{icon}</Text>
   }

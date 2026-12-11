@@ -3,11 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 import { MessageSquare, Plus, Users } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CircleListItem, CircleListScreenProps } from '../../types'
 
@@ -65,7 +65,7 @@ export function CircleIndexScreen({
         <View style={[styles.card, pressed ? styles.cardPressed : null]}>
           <View style={styles.cover}>
             {item.coverImage ? (
-              <Image source={{ uri: item.coverImage }} style={styles.coverImage} />
+              <AppImage source={{ uri: item.coverImage }} style={styles.coverImage} />
             ) : (
               <View style={styles.coverFallback}>
                 <Users size={28} color={tk.brand.DEFAULT} />
@@ -132,12 +132,7 @@ export function CircleIndexScreen({
       ) : (
         <ScrollView
           contentContainerStyle={[styles.listContent, { paddingBottom: contentBottomPadding }]}
-          refreshControl={
-            <Refreshable
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-            />
-          }
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           onScroll={
             onEndReached
               ? (e: NativeSyntheticEvent<NativeScrollEvent>) => {

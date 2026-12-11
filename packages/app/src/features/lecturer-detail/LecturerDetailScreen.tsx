@@ -4,7 +4,6 @@
 
 import { useMemo, useState } from 'react'
 import {
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -27,7 +26,7 @@ import type {
 
 import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -137,7 +136,7 @@ export function LecturerDetailScreen({
         {/* 头部:头像 + 姓名/金牌徽章/头衔 + 关注按钮 */}
         <View style={styles.header}>
           {info?.avatar ? (
-            <Image source={{ uri: info.avatar }} style={styles.avatar} />
+            <AppImage source={{ uri: info.avatar }} style={styles.avatar} />
           ) : (
             <View style={[styles.avatar, styles.avatarFallback]}>
               <Text style={styles.avatarFallbackText}>{(info?.nickname ?? '').slice(0, 1)}</Text>
@@ -231,7 +230,7 @@ export function LecturerDetailScreen({
                 {({ pressed }) => (
                   <View style={[styles.courseCard, pressed ? styles.pressed : null]}>
                     {c.coverUrl ? (
-                      <Image source={{ uri: c.coverUrl }} style={styles.courseCover} />
+                      <AppImage source={{ uri: c.coverUrl }} style={styles.courseCover} />
                     ) : (
                       <View style={styles.courseCover} />
                     )}
@@ -269,7 +268,7 @@ export function LecturerDetailScreen({
                 <View key={r.id ?? String(idx)} style={styles.reviewCard}>
                   <View style={styles.reviewHeader}>
                     {r.avatar ? (
-                      <Image source={{ uri: r.avatar }} style={styles.reviewAvatar} />
+                      <AppImage source={{ uri: r.avatar }} style={styles.reviewAvatar} />
                     ) : (
                       <View style={[styles.reviewAvatar, styles.avatarFallback]}>
                         <Text style={styles.reviewAvatarText}>

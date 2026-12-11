@@ -21,11 +21,12 @@
  * 本件仅为历史调用点保命,不再接受新能力(要加能力就加在共享层)。
  */
 import { tokens } from '../../theme/active-tokens'
-import { Image, StyleSheet, type ImageStyle } from 'react-native'
+import { StyleSheet, type ImageStyle } from 'react-native'
 import { PackageOpen, type LucideIcon } from 'lucide-react-native'
 import { EmptyState } from '@ihui/rn-app'
 import { useI18n } from '../../i18n'
 
+import { AppImage } from '@ihui/ui-native'
 export interface EmptyProps {
   text?: string
   /**
@@ -96,7 +97,7 @@ export default function Empty({
   let iconNode: React.ReactNode
   if (typeof resolvedIcon === 'string') {
     if (isUrl(resolvedIcon)) {
-      iconNode = <Image source={{ uri: resolvedIcon }} style={styles.image} resizeMode="contain" />
+      iconNode = <AppImage source={{ uri: resolvedIcon }} style={styles.image} resizeMode="contain" />
     } else {
       glyph = resolvedIcon
     }

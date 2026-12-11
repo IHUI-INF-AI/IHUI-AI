@@ -3,8 +3,15 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { FlatList, Image, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { Loading, Refreshable, Tappable } from '@ihui/ui-native'
+import {
+  FlatList,
+  StyleSheet,
+  Text,
+  View,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
+import { AppImage, Loading, Refreshable, Tappable } from '@ihui/ui-native'
 import { Eye, Newspaper, Pin } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { NewsCategoryArticle, NewsCategoryScreenProps } from '@ihui/types'
@@ -180,9 +187,7 @@ export function NewsCategoryScreen({
             </View>
           ) : null
         }
-        refreshControl={
-          <Refreshable refreshing={refreshing} onRefresh={onRefresh} tone="brand" />
-        }
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} tone="brand" />}
         /* 触底追加:只在「还有下一页 + 宿主接线 + 不在加载中」时才挂,避免空转重复请求 */
         onEndReached={hasMore && onLoadMore && !loadingMore ? onLoadMore : undefined}
         onEndReachedThreshold={0.4}
@@ -194,7 +199,7 @@ export function NewsCategoryScreen({
           >
             <View style={styles.cardRow}>
               {item.coverImage ? (
-                <Image source={{ uri: item.coverImage }} style={styles.cover} />
+                <AppImage source={{ uri: item.coverImage }} style={styles.cover} />
               ) : (
                 <View style={[styles.cover, styles.coverFallback]}>
                   <Newspaper size={22} color={tk.text.secondary} strokeWidth={2} />

@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { scaleText } from '../../hooks/scaled-text'
-import { View, Text, Image, ScrollView, StyleSheet } from 'react-native'
+import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { Bell, Pin, PinOff, Settings, Trash2 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { NotificationCard, createCardStyles } from '../../components/NotificationCard'
@@ -19,7 +19,7 @@ import type {
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { GlassPage } from '../../components/GlassPage'
@@ -204,7 +204,7 @@ export function MessageCenterScreen({
                 >
                   <View style={styles.convAvatarWrap}>
                     {conv.avatar ? (
-                      <Image source={{ uri: conv.avatar }} style={styles.convAvatar} />
+                      <AppImage source={{ uri: conv.avatar }} style={styles.convAvatar} />
                     ) : (
                       <View style={[styles.convAvatar, styles.convAvatarFallback]}>
                         <Text style={styles.convAvatarText}>

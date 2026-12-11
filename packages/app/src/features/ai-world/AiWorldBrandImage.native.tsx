@@ -4,9 +4,10 @@
 
 // 原生端(Metro 解析 .native.tsx):SVG 走 react-native-svg 的 SvgUri(Android 原生 Image 不解码 SVG)。
 // web 端由同目录 AiWorldBrandImage.tsx 承担(只 Image,Turbopack 静态闭包不出现 react-native-svg)。
-import { Image, View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native'
+import { View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native'
 import { SvgUri } from 'react-native-svg'
 
+import { AppImage } from '@ihui/ui-native'
 interface AiWorldBrandImageProps {
   uri: string | null | undefined
   style: StyleProp<ImageStyle>
@@ -23,6 +24,6 @@ export function AiWorldBrandImage({ uri, style, resizeMode = 'contain' }: AiWorl
       </View>
     )
   }
-  return <Image source={{ uri }} style={style} resizeMode={resizeMode} />
+  return <AppImage source={{ uri }} style={style} resizeMode={resizeMode} />
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

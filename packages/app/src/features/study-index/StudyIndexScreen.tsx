@@ -13,7 +13,19 @@
  * - 浅色优雅风,圆角守门(无 rounded-full);无分割线(gap 间距)
  */
 import { useMemo, useEffect, useRef } from 'react'
-import { Animated, Easing, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
+import {
+  Animated,
+  Easing,
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ImageStyle,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -31,7 +43,7 @@ import {
   rnControlHeight,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
-import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 export type { StudyTrackCategory, StudyVideoItem }
 
 /** 赛道分类 */
@@ -205,7 +217,7 @@ export function StudyIndexScreen({
           <View style={pressed ? styles.gridCardPressed : null}>
             <View style={styles.gridCoverWrap}>
               {item.cover ? (
-                <Image source={{ uri: item.cover }} style={styles.gridCover} resizeMode="cover" />
+                <AppImage source={{ uri: item.cover }} style={styles.gridCover} resizeMode="cover" />
               ) : (
                 <View style={styles.gridCoverPlaceholder}>
                   <Play size={24} color={tk.text.secondary} />
@@ -229,7 +241,7 @@ export function StudyIndexScreen({
             ) : null}
             <View style={styles.gridAuthorRow}>
               {item.avatar ? (
-                <Image source={{ uri: item.avatar }} style={styles.gridAvatar} />
+                <AppImage source={{ uri: item.avatar }} style={styles.gridAvatar} />
               ) : null}
               <Text style={styles.gridAuthor} numberOfLines={1}>
                 {author}
@@ -368,12 +380,7 @@ export function StudyIndexScreen({
           numColumns={2}
           columnWrapperStyle={styles.gridRow}
           contentContainerStyle={styles.listContent}
-          refreshControl={
-            <Refreshable
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-            />
-          }
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           onEndReached={onEndReached}
           onEndReachedThreshold={0.3}
           ListEmptyComponent={

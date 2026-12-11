@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   ChevronLeft,
   ChevronRight,
@@ -19,7 +19,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { AppImage, Loading, Tappable } from '@ihui/ui-native'
 /**
  * 资讯分类页共享屏 —— 承载 web /news/category/[id](PageClient 同口径:分类头图缺失
  * 回落 Newspaper 占位、置顶徽章、发布时间/浏览量元信息、上一页/下一页分页 ≤20/页)。
@@ -144,7 +144,7 @@ export function NewsCategoryScreen({
             <View key={item.id} style={styles.articleCard}>
               <View style={styles.coverBox}>
                 {item.coverUri ? (
-                  <Image source={{ uri: item.coverUri }} style={styles.coverImage} />
+                  <AppImage source={{ uri: item.coverUri }} style={styles.coverImage} />
                 ) : (
                   <Newspaper size={28} color={tk.text.secondary} />
                 )}

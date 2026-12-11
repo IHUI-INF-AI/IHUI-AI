@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AigcCoverFilter, AigcCoverOption, AigcCoverScreenProps } from '../../types'
@@ -13,7 +13,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 /** AIGC 封面选择共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AigcCoverFilter, AigcCoverOption, AigcCoverScreenProps }
 
@@ -73,7 +73,7 @@ export function AigcCoverScreen({
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         {selected ? (
           <View style={styles.previewWrap}>
-            <Image source={{ uri: selected.url }} style={styles.preview} resizeMode="cover" />
+            <AppImage source={{ uri: selected.url }} style={styles.preview} resizeMode="cover" />
             <View style={styles.previewBadge}>
               <Text style={styles.previewBadgeText}>{selected.label}</Text>
             </View>
@@ -101,7 +101,7 @@ export function AigcCoverScreen({
                 style={[styles.coverItem, selectedId === c.id && styles.coverItemActive]}
                 onPress={() => onSelectCover(c.id)}
               >
-                <Image source={{ uri: c.url }} style={styles.coverImage} resizeMode="cover" />
+                <AppImage source={{ uri: c.url }} style={styles.coverImage} resizeMode="cover" />
                 <Text style={styles.coverLabel} numberOfLines={1}>
                   {c.label}
                 </Text>

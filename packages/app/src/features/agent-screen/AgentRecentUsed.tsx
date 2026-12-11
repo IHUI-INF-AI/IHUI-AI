@@ -11,7 +11,6 @@
 
 import { useMemo } from 'react'
 import {
-  Image,
   Platform,
   ScrollView,
   StyleSheet,
@@ -24,7 +23,7 @@ import type { AgentRecentUsedProps } from '@ihui/types'
 
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 export type { AgentHomeItem, AgentRecentUsedProps } from '@ihui/types'
 
 export function AgentRecentUsed({
@@ -72,7 +71,7 @@ export function AgentRecentUsed({
               accessibilityLabel={name}
             >
               {avatar ? (
-                <Image source={{ uri: avatar }} style={styles.avatar} />
+                <AppImage source={{ uri: avatar }} style={styles.avatar} />
               ) : (
                 <View style={[styles.avatar, styles.avatarFallback]}>
                   <Text style={styles.avatarText}>

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { FlatList, Image, StyleSheet, Text, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
+import { FlatList, StyleSheet, Text, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
 import { FileText, Music, Video, X } from 'lucide-react-native'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState } from '../../components/ScreenStates'
@@ -23,7 +23,7 @@ import {
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { AppImage, AppModal, Tappable } from '@ihui/ui-native'
 // ── 类型定义(强类型,禁用 any;内联定义对齐 MessageChatScreen 模式) ──
 
 /** 媒体消息类型(对齐历史 mediaType 推断) */
@@ -180,7 +180,7 @@ export function ChatRoomScreen({
                 accessibilityRole="imagebutton"
                 accessibilityLabel="图片消息，点击预览"
               >
-                <Image source={{ uri: mediaUrl }} style={styles.messageImage} />
+                <AppImage source={{ uri: mediaUrl }} style={styles.messageImage} />
               </Tappable>
             ) : media === 'video' && mediaUrl ? (
               <Tappable
@@ -262,7 +262,7 @@ export function ChatRoomScreen({
               <X size={20} color={rnCssLight.white95} />
             </Tappable>
             {previewUrl ? (
-              <Image
+              <AppImage
                 source={{ uri: previewUrl }}
                 style={styles.previewImage}
                 resizeMode="contain"
@@ -374,7 +374,7 @@ function Avatar({
   const initial = (name || '友').trim().charAt(0) || '友'
   if (uri) {
     return (
-      <Image
+      <AppImage
         source={{ uri }}
         style={{ width: size, height: size, borderRadius: rnRadius['2xl'] }}
       />

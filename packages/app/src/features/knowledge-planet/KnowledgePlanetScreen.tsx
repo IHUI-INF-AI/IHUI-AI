@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import {
   View,
   Text,
-  Image,
   ScrollView,
   StyleSheet,
   type TextStyle,
@@ -21,7 +20,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { KnowledgePlanetScreenProps } from '@ihui/types'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 export type { KnowledgePlanetScreenProps }
 
 export function KnowledgePlanetScreen({
@@ -97,7 +96,7 @@ export function KnowledgePlanetScreen({
                 >
                   <View style={styles.itemCover}>
                     {item.cover ? (
-                      <Image
+                      <AppImage
                         source={{ uri: item.cover }}
                         style={styles.itemCoverImage}
                         resizeMode="cover"

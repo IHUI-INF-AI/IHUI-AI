@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import { scaleText } from '../../hooks/scaled-text'
 import {
   FlatList,
-  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -26,7 +25,7 @@ export type { PlazaScreenProps } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 import { PlazaIdentitySheet } from './PlazaIdentitySheet'
 import { PlazaDetailModal } from './PlazaDetailModal'
 
@@ -175,7 +174,7 @@ export function PlazaScreen({
         {({ pressed }) => (
           <View style={[styles.card, pressed ? styles.cardPressed : null]}>
             {coverImage ? (
-              <Image source={{ uri: coverImage }} style={styles.cardImage} resizeMode="cover" />
+              <AppImage source={{ uri: coverImage }} style={styles.cardImage} resizeMode="cover" />
             ) : null}
             <Text style={styles.cardTitle} numberOfLines={2}>
               {item.title}
@@ -305,12 +304,7 @@ export function PlazaScreen({
           keyExtractor={() => 'plaza-two-columns'}
           renderItem={renderColumns}
           contentContainerStyle={[styles.listContent, { paddingBottom: contentBottomPadding }]}
-          refreshControl={
-            <Refreshable
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-            />
-          }
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           onEndReached={onEndReached}
           onEndReachedThreshold={0.3}
           ListEmptyComponent={

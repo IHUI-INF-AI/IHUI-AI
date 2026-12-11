@@ -24,7 +24,7 @@ import { tokens } from '../theme/active-tokens'
 import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
 import { GLASS_MODAL_SCRIM, GLASS_SHEET_SURFACE } from '../theme/glass-bar-surface'
 import { GlassSheen } from './GlassSheen'
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 
 // 装饰图(拷贝自原 uniapp static/images,require 内联避免类型声明问题)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -286,7 +286,7 @@ export function IntroducePopup({
                   resizeMode="contain"
                 />
                 <View style={styles.avatarCircle}>
-                  <Image
+                  <AppImage
                     source={avatarUrl ? { uri: avatarUrl } : DECOR_AVATAR_FALLBACK}
                     style={styles.avatarImage}
                     resizeMode="cover"

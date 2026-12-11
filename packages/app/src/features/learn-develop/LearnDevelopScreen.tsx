@@ -8,13 +8,12 @@ import {
   Text,
   Pressable,
   ScrollView,
-  Image,
   StyleSheet,
   type ImageStyle,
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LearnDevelopEntry, LearnDevelopScreenProps } from '../../types'
 
@@ -146,7 +145,7 @@ export function LearnDevelopScreen({
                     accessibilityLabel={course.title}
                   >
                     {course.coverUrl ? (
-                      <Image source={{ uri: course.coverUrl }} style={styles.courseCover} />
+                      <AppImage source={{ uri: course.coverUrl }} style={styles.courseCover} />
                     ) : null}
                     <View style={styles.courseBody}>
                       <Text style={styles.courseTitle} numberOfLines={2}>

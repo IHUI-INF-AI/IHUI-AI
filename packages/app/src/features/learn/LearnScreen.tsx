@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import {
   View,
   Text,
-  Image,
   ScrollView,
   StyleSheet,
   type ImageStyle,
@@ -22,7 +21,7 @@ import type { LearnCategory, LearnScreenProps } from '../../types'
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 /** LearnScreen props re-export(单一来源 @ihui/types) */
 export type { LearnCategory, LearnScreenProps }
 
@@ -133,7 +132,7 @@ export function LearnScreen({
                     >
                       <View style={styles.pathCover}>
                         {path.coverImage ? (
-                          <Image
+                          <AppImage
                             source={{ uri: path.coverImage }}
                             style={styles.pathCoverImage}
                             resizeMode="cover"
@@ -195,7 +194,7 @@ export function LearnScreen({
                     >
                       <View style={styles.courseImageWrap}>
                         {item.coverImage ? (
-                          <Image
+                          <AppImage
                             source={{ uri: item.coverImage }}
                             style={styles.courseImage}
                             resizeMode="cover"

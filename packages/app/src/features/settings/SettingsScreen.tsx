@@ -14,14 +14,14 @@ import {
 
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { View, Text, Switch, StyleSheet, ScrollView, Image } from 'react-native'
+import { View, Text, Switch, StyleSheet, ScrollView } from 'react-native'
 import { Check, ChevronRight, Moon, RefreshCw, Sun } from 'lucide-react-native'
 import type { SettingsScreenProps, SharedNotificationToggles } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PressableCard } from '../../components/ScreenStates'
 import { PasswordField } from '../../components/PasswordField'
 
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { AppImage, AppModal, Tappable } from '@ihui/ui-native'
 type NotifKey = keyof SharedNotificationToggles
 
 /** 语言选项(小程序语言页多一个副行英文名;RN 不传 description 即不渲染) */
@@ -160,7 +160,7 @@ export function SettingsScreen({
         {user && onEditProfile ? (
           <PressableCard style={styles.userCard} onPress={onEditProfile} colorScheme={colorScheme}>
             {user.avatar ? (
-              <Image
+              <AppImage
                 testID="settings-avatar-image"
                 source={{ uri: user.avatar }}
                 style={styles.avatar}

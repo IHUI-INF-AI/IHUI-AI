@@ -19,7 +19,7 @@ import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../lib/use-dialog-height'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -31,7 +31,7 @@ import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { AppImage, Loading, Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -159,7 +159,7 @@ export default function AgentCategoriesScreen() {
               <View style={styles.cardHead}>
                 <View style={styles.iconBox}>
                   {cat.icon && (cat.icon.startsWith('http') || cat.icon.startsWith('/')) ? (
-                    <Image source={{ uri: cat.icon }} style={styles.iconImage} resizeMode="cover" />
+                    <AppImage source={{ uri: cat.icon }} style={styles.iconImage} resizeMode="cover" />
                   ) : (
                     <Tag size={18} color={tokens.text.secondary} />
                   )}
@@ -250,7 +250,7 @@ export default function AgentCategoriesScreen() {
                       }}
                     >
                       {agent.avatar ? (
-                        <Image
+                        <AppImage
                           source={{ uri: resolveWebAssetUrl(agent.avatar) ?? '' }}
                           style={styles.agentAvatar}
                           resizeMode="cover"

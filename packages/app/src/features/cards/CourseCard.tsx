@@ -14,9 +14,10 @@ import {
 
 import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
+import { AppImage } from '@ihui/ui-native'
 export interface CourseCardProps {
   /** 封面 URL */
   cover: string
@@ -106,7 +107,7 @@ export function CourseCard({
 
   const inner = (
     <Fragment>
-      <Image
+      <AppImage
         source={{ uri: cover }}
         style={styles.cover}
         resizeMode="cover"

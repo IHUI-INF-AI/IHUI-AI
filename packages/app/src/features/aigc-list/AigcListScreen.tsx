@@ -5,14 +5,7 @@
 import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import {
-  FlatList,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   FileText,
   Film,
@@ -29,7 +22,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 /** AIGC 作品类型 → 轮播图占位图标(0 图片 / 1 视频 / 3 音频 / 4 文案) */
 const FILE_TYPE_ICON = {
   0: ImageIcon,
@@ -132,7 +125,7 @@ export function AigcListScreen({
           style={styles.audioCard}
           onPress={() => onPressItem(item)}
         >
-          <Image source={{ uri: item.coverUrl }} style={styles.audioCover} />
+          <AppImage source={{ uri: item.coverUrl }} style={styles.audioCover} />
           <View style={styles.audioInfo}>
             <Text style={styles.cardTitle} numberOfLines={1}>
               {item.title}
@@ -173,7 +166,7 @@ export function AigcListScreen({
             <video.Renderer uri={item.fileUrl} onError={() => video.onToggle(item)} />
           </View>
         ) : (
-          <Image source={{ uri: item.coverUrl }} style={styles.mediaCover} resizeMode="cover" />
+          <AppImage source={{ uri: item.coverUrl }} style={styles.mediaCover} resizeMode="cover" />
         )}
         {item.fileType === 1 ? (
           <View style={styles.videoBadge}>
@@ -222,7 +215,7 @@ export function AigcListScreen({
                 onPress={() => carousel.onPress(item)}
               >
                 {item.coverUrl ? (
-                  <Image source={{ uri: item.coverUrl }} style={styles.carouselCover} />
+                  <AppImage source={{ uri: item.coverUrl }} style={styles.carouselCover} />
                 ) : (
                   <View style={styles.carouselCover}>
                     <Icon size={32} color={tk.brand.DEFAULT} />
@@ -272,11 +265,7 @@ export function AigcListScreen({
         renderItem={renderItem}
       />
 
-      <Tappable
-        accessibilityRole="button"
-        style={styles.fab}
-        onPress={onPublish}
-      >
+      <Tappable accessibilityRole="button" style={styles.fab} onPress={onPublish}>
         <Text style={styles.fabText}>{t('aigcList.publish')}</Text>
       </Tappable>
     </GlassPage>

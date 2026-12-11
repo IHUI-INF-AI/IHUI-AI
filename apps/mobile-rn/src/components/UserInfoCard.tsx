@@ -24,9 +24,9 @@ import { useI18n, getCurrentLocale, t as tStatic } from '../i18n'
  */
 import { useState } from 'react'
 import { tokens } from '../theme/active-tokens'
-import { Image, StyleSheet, Text, Pressable, View } from 'react-native'
+import { StyleSheet, Text, Pressable, View } from 'react-native'
 import { AppModal } from './common/AppModal'
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 import { appAlert } from './BottomPops'
 import { formatTokenValue } from '@ihui/shared/utils'
 import { getRoleLabel } from '@ihui/shared/utils'
@@ -248,7 +248,7 @@ function UserInfoCardNew({
           accessibilityLabel={t('lp.changeAvatarA11y')}
         >
           {hasAvatarUrl ? (
-            <Image source={{ uri: avatar }} style={newStyles.avatar} />
+            <AppImage source={{ uri: avatar }} style={newStyles.avatar} />
           ) : (
             <View style={newStyles.avatarFallback}>
               <Text style={newStyles.avatarFallbackText}>{getInitials(userInfo.username)}</Text>

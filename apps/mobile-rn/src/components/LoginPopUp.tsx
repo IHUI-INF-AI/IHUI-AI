@@ -72,12 +72,12 @@ import {
   LOGIN_POPUP_TITLE_MARGIN_BOTTOM_PX,
 } from '@ihui/shared/ui/login-popup-spec'
 import { BadgeCheck, Check, Phone, User } from 'lucide-react-native'
-import { Image, StyleSheet, Text, View, type ViewStyle } from 'react-native'
+import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { AppModal } from './common/AppModal'
 import { useState } from 'react'
 import { CarrierOneClickError, carrierLogin, getRecentPhone } from '../lib/carrier-one-click'
 import { PasswordField, TextField } from '@ihui/rn-app'
-import { Loading as Spinner, Tappable } from '@ihui/ui-native'
+import { AppImage, Loading as Spinner, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 export type LoginPopUpRole = 'normal' | 'vip' | 'trader'
@@ -507,7 +507,7 @@ function ProfileForm({
           {({ pressed }) => (
             <View style={[styles.face, pressed ? styles.avatarPressed : null]}>
               {displayAvatar ? (
-                <Image source={{ uri: displayAvatar }} style={styles.avatarImage} />
+                <AppImage source={{ uri: displayAvatar }} style={styles.avatarImage} />
               ) : (
                 <Text style={styles.avatarPlaceholder}>{nickname ? nickname[0] : '?'}</Text>
               )}

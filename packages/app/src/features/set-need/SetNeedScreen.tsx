@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import {
   View,
   Text,
-  Image,
   ScrollView,
   Pressable,
   StyleSheet,
@@ -23,6 +22,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
+import { AppImage } from '@ihui/ui-native'
 export interface SetNeedScreenProps {
   t: TFunction
   form: {
@@ -196,7 +196,7 @@ export function SetNeedScreen({
               contentContainerStyle={styles.imageRow}
             >
               {imageUrls.slice(0, 5).map((url, index) => (
-                <Image key={`${url}-${index}`} source={{ uri: url }} style={styles.imagePreview} />
+                <AppImage key={`${url}-${index}`} source={{ uri: url }} style={styles.imagePreview} />
               ))}
             </ScrollView>
           ) : null}

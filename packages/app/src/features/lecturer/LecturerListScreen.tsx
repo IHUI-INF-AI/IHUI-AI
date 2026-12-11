@@ -5,7 +5,6 @@
 import { useMemo, useState } from 'react'
 import {
   FlatList,
-  Image,
   StyleSheet,
   Text,
   View,
@@ -27,7 +26,7 @@ import {
 } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Refreshable } from '@ihui/ui-native'
+import { AppImage, Refreshable } from '@ihui/ui-native'
 export type { LiveLecturerListItem, LiveLecturerListScreenProps }
 
 /** 首屏骨架卡数量(对齐 web 列表首屏 1 列 3~4 张的观感) */
@@ -116,12 +115,7 @@ export function LiveLecturerListScreen({
           contentContainerStyle={styles.listBody}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           keyboardShouldPersistTaps="handled"
-          refreshControl={
-            <Refreshable
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-            />
-          }
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           ListHeaderComponent={
             <View style={styles.listHeader}>
               <Text style={styles.subtitle}>{t('lecturer.subtitle')}</Text>
@@ -157,7 +151,7 @@ export function LiveLecturerListScreen({
             >
               <View style={styles.cardHead}>
                 {item.avatar ? (
-                  <Image source={{ uri: item.avatar }} style={styles.avatar} />
+                  <AppImage source={{ uri: item.avatar }} style={styles.avatar} />
                 ) : (
                   <View style={[styles.avatar, styles.avatarFallback]}>
                     <Text style={styles.avatarFallbackText}>{item.name.slice(0, 1)}</Text>

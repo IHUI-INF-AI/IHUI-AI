@@ -13,14 +13,14 @@
  * - materials 仅在给了 activeCategory 时按 category 等值过滤，过滤不改组内顺序。
  */
 import { useMemo } from 'react'
-import { Image, Pressable, ScrollView, StyleSheet, Dimensions, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Dimensions, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { AppImage, AppModal, Tappable } from '@ihui/ui-native'
 export type ChatPickerMode = 'none' | 'model' | 'agent' | 'material'
 
 export interface ChatPickerModel {
@@ -160,7 +160,7 @@ export function ChatPickers({
                     accessibilityState={{ selected: active }}
                   >
                     {model.iconSrc ? (
-                      <Image
+                      <AppImage
                         source={{ uri: model.iconSrc }}
                         style={styles.icon}
                         resizeMode="cover"
@@ -198,7 +198,7 @@ export function ChatPickers({
                     accessibilityState={{ selected: active }}
                   >
                     {agent.iconSrc ? (
-                      <Image
+                      <AppImage
                         source={{ uri: agent.iconSrc }}
                         style={styles.icon}
                         resizeMode="cover"
@@ -251,7 +251,7 @@ export function ChatPickers({
                     accessibilityRole="button"
                   >
                     {material.coverSrc ? (
-                      <Image
+                      <AppImage
                         source={{ uri: material.coverSrc }}
                         style={styles.cover}
                         resizeMode="cover"

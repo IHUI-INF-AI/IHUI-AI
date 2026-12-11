@@ -50,6 +50,8 @@ export {
 export { Loading, type LoadingProps } from './loading'
 // 下拉刷新唯一口:颜色取主题(亮/暗各一套),调用方只留 refreshing / onRefresh
 export { Refreshable, type RefreshableProps } from './refreshable'
+// 远程图唯一口:加载失败换成同尺寸占位块,不再留白洞
+export { AppImage, type AppImageProps } from './app-image'
 export { VipBadge } from './vip-badge'
 export {
   Dialog,

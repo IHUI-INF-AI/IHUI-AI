@@ -10,7 +10,7 @@
  */
 import { useMemo } from 'react'
 import { BookOpen } from 'lucide-react-native'
-import { Image, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -18,7 +18,7 @@ import { createStudentStyles, STUDENT_PALETTE, type StudentTone } from './studen
 import { ListPager } from './ListPager'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 export interface MyLessonItem {
   id: string
   lessonId: string
@@ -126,7 +126,7 @@ export function MyLessonsScreen({
                   style={[styles.row, idx === items.length - 1 ? { borderBottomWidth: 0 } : null]}
                 >
                   {item.coverImage ? (
-                    <Image
+                    <AppImage
                       source={{ uri: item.coverImage }}
                       style={styles.thumb}
                       resizeMode="cover"

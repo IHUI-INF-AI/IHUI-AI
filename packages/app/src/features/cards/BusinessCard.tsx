@@ -4,11 +4,12 @@
 
 import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
+import { AppImage } from '@ihui/ui-native'
 export interface BusinessCardProps {
   /** 头像 URL */
   avatar: string
@@ -68,7 +69,7 @@ export function BusinessCard({
       <View style={styles.userRow}>
         <View style={styles.avatar}>
           {avatar ? (
-            <Image source={{ uri: avatar }} style={styles.avatarImg} />
+            <AppImage source={{ uri: avatar }} style={styles.avatarImg} />
           ) : (
             <Text style={styles.avatarText}>{initials(name)}</Text>
           )}
@@ -81,7 +82,7 @@ export function BusinessCard({
         </View>
         {qrCode ? (
           <View style={styles.qrWrap}>
-            <Image
+            <AppImage
               source={{ uri: qrCode }}
               style={styles.qrImg}
               accessibilityLabel={`${name} 名片二维码`}

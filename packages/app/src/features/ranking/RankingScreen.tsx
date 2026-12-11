@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { View, Text, FlatList, Image, StyleSheet } from 'react-native'
+import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { RankingItem, RankingRange, RankingScreenProps } from '../../types'
@@ -13,7 +13,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Refreshable } from '@ihui/ui-native'
+import { AppImage, Refreshable } from '@ihui/ui-native'
 /** 排行榜/Props 类型 re-export(单一来源 @ihui/types) */
 export type { RankingItem, RankingRange, RankingScreenProps }
 
@@ -113,7 +113,7 @@ export function RankingScreen({
             <View key={item.id} style={[styles.podiumItem, item.rank === 1 && styles.podiumFirst]}>
               <View style={[styles.podiumAvatar, { borderColor: rankColor(item.rank) }]}>
                 {item.avatar ? (
-                  <Image source={{ uri: item.avatar }} style={styles.avatarImg} />
+                  <AppImage source={{ uri: item.avatar }} style={styles.avatarImg} />
                 ) : (
                   <Text style={styles.avatarInitial}>{initials(item.nickname)}</Text>
                 )}
@@ -144,7 +144,7 @@ export function RankingScreen({
             <Text style={[styles.rankText, { color: rankColor(item.rank) }]}>#{item.rank}</Text>
             <View style={[styles.listAvatar, { borderColor: rankColor(item.rank) }]}>
               {item.avatar ? (
-                <Image source={{ uri: item.avatar }} style={styles.avatarImg} />
+                <AppImage source={{ uri: item.avatar }} style={styles.avatarImg} />
               ) : (
                 <Text style={styles.avatarInitial}>{initials(item.nickname)}</Text>
               )}

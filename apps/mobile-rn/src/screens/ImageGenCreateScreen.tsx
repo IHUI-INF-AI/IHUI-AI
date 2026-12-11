@@ -6,14 +6,13 @@ import { rnRadius, rnSpacing } from '@ihui/design-tokens'
 
 import { useState } from 'react'
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   Text,
   View,
 } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -170,7 +169,7 @@ export function ImageGenCreateScreen() {
 
           {result?.imageUrl ? (
             <View className="mt-4">
-              <Image
+              <AppImage
                 source={{ uri: resolveFileUrl(result.imageUrl) }}
                 style={{ width: '100%', aspectRatio: 1, borderRadius: rnRadius.lg }}
                 resizeMode="cover"

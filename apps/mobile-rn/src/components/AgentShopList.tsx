@@ -15,16 +15,9 @@
  */
 import { tokens } from '../theme/active-tokens'
 import { Star, ThumbsUp } from 'lucide-react-native'
-import {
-  FlatList,
-  Image,
-  StyleSheet,
-  Text,
-  View,
-  type ListRenderItem,
-} from 'react-native'
+import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import Empty from './common/Empty'
@@ -75,7 +68,7 @@ function keyExtractor(item: AgentShopItem, index: number): string {
 
 function ShopAvatar({ name, avatar }: { name: string; avatar?: string }): React.JSX.Element {
   if (avatar) {
-    return <Image source={{ uri: avatar }} style={styles.avatar} />
+    return <AppImage source={{ uri: avatar }} style={styles.avatar} />
   }
   const initial = name.trim().charAt(0).toUpperCase() || '?'
   return (

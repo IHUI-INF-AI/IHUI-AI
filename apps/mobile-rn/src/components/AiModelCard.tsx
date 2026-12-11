@@ -34,13 +34,12 @@ import {
 } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import {
-  Image,
   StyleSheet,
   Text,
   View,
   type GestureResponderEvent,
 } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 import type { AiModelData, AiModelUserType } from '@ihui/types'
 import { useI18n, t as tStatic } from '../i18n'
 
@@ -164,7 +163,7 @@ export default function AiModelCard({
       <View style={styles.header}>
         <View style={styles.iconWrap}>
           {data.icon ? (
-            <Image source={{ uri: data.icon }} style={styles.icon} />
+            <AppImage source={{ uri: data.icon }} style={styles.icon} />
           ) : (
             <Text style={styles.iconFallback}>{(data.name || 'A').slice(0, 1)}</Text>
           )}
@@ -193,7 +192,7 @@ export default function AiModelCard({
               ))
             : null}
           {userTypeIcon ? (
-            <Image
+            <AppImage
               source={{ uri: userTypeIcon }}
               style={[styles.userTypeIcon, styles.metaBadge]}
               resizeMode="contain"

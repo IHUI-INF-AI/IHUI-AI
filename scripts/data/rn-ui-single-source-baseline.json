@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-11T07:06:11.103Z",
-  "fileCount": 1150,
+  "generatedAt": "2026-12-11T07:14:57.638Z",
+  "fileCount": 1151,
   "rules": [
     {
       "id": "R1",
@@ -43,6 +43,11 @@
       "id": "R8",
       "label": "裸 <RefreshControl>(颜色各写一套)",
       "fix": "下拉刷新用 @ihui/ui-native 的 Refreshable(refreshing / onRefresh 即可,颜色随主题);品牌色特例写行内留痕 refresh-exempt"
+    },
+    {
+      "id": "R9",
+      "label": "远程图无失败兜底(<Image source={{uri}})",
+      "fix": "远程图用 @ihui/ui-native 的 AppImage(与 <Image> 用法一致,失败自动换同尺寸占位块);本地资源与自带 onError 的保持原样"
     }
   ],
   "totals": {
@@ -53,7 +58,8 @@
     "R5": 0,
     "R6": 0,
     "R7": 0,
-    "R8": 0
+    "R8": 0,
+    "R9": 0
   },
   "files": {
     "R1": {},
@@ -63,6 +69,7 @@
     "R5": {},
     "R6": {},
     "R7": {},
-    "R8": {}
+    "R8": {},
+    "R9": {}
   }
 }

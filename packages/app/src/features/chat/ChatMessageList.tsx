@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { FlatList, Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+import { FlatList, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   canComputeJumpVisibility,
@@ -24,7 +24,7 @@ import { stripInlineMarkdown } from '@ihui/shared/utils/strip-inline-markdown'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ChatScreenMessage, TFunction } from '../../types'
 
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { AppImage, AppModal, Tappable } from '@ihui/ui-native'
 /**
  * 块 2:AI 聊天消息列表 —— 跨端共享(纯展示,零平台 API)
  *
@@ -236,7 +236,7 @@ export function ChatMessageBubble({
                 accessibilityRole="imagebutton"
                 accessibilityLabel={t('chat.imagePreviewA11y')}
               >
-                <Image source={{ uri: seg.uri }} style={styles.image} resizeMode="cover" />
+                <AppImage source={{ uri: seg.uri }} style={styles.image} resizeMode="cover" />
               </Tappable>
             )
           }
@@ -261,7 +261,7 @@ export function ChatMessageBubble({
             accessibilityViewIsModal
             onAccessibilityEscape={() => setPreviewUri(null)}
           >
-            <Image
+            <AppImage
               source={{ uri: previewUri }}
               style={styles.fullscreenImage}
               resizeMode="contain"

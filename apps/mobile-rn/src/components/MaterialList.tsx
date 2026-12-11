@@ -29,7 +29,6 @@ import { useI18n, t as tStatic } from '../i18n'
 import { FileText, Image as ImageIcon, Library, Music, Video, X } from 'lucide-react-native'
 import {
   FlatList,
-  Image,
  
   StyleSheet,
   Text,
@@ -39,7 +38,7 @@ import {
 import { useCallback, useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 
 /** 素材类型(文本/图片/视频/音频;doc 保留向后兼容,供 AigcList/Assistant 屏使用) */
 export type MaterialType = 'text' | 'image' | 'video' | 'audio' | 'doc'
@@ -189,7 +188,7 @@ function MaterialRow({
   // 图片/视频:有 url 用真实缩略图,否则占位图标;音频/文档:图标
   const thumb =
     (item.type === 'image' || item.type === 'video') && item.url ? (
-      <Image source={{ uri: item.url }} style={styles.thumb} resizeMode="cover" />
+      <AppImage source={{ uri: item.url }} style={styles.thumb} resizeMode="cover" />
     ) : (
       <View style={[styles.thumb, styles.thumbPlaceholder]}>
         {item.type === 'audio' ? (

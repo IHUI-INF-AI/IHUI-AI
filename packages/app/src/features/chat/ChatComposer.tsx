@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { ReactNode } from 'react'
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   ChevronDown,
   FileText,
@@ -29,7 +29,7 @@ import type {
   TFunction,
 } from '@ihui/types'
 
-import { AppModal, Input, Tappable } from '@ihui/ui-native'
+import { AppImage, AppModal, Input, Tappable } from '@ihui/ui-native'
 export type ChatComposerToggleKey =
   'webSearch' | 'deepThink' | 'imageGen' | 'fileContext' | 'agentMode'
 
@@ -211,7 +211,7 @@ export function ChatComposer({
                   onPress={() => onAgentVariableImageChange?.(index)}
                 >
                   {v.value ? (
-                    <Image
+                    <AppImage
                       source={{ uri: v.value }}
                       style={styles.agentVarImage}
                       resizeMode="cover"
@@ -237,7 +237,7 @@ export function ChatComposer({
             {files.map((f: MessageInputFile) => (
               <View key={f.id} style={styles.fileItem}>
                 {f.type === 'image' ? (
-                  <Image source={{ uri: f.url }} style={styles.fileImage} resizeMode="cover" />
+                  <AppImage source={{ uri: f.url }} style={styles.fileImage} resizeMode="cover" />
                 ) : (
                   <View style={styles.filePlaceholder}>
                     {f.type === 'video' ? (

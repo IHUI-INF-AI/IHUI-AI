@@ -20,7 +20,6 @@ import { useDialogHeightStyle } from '../lib/use-dialog-height'
 import { useEffect, useRef } from 'react'
 import {
   Animated,
-  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -28,7 +27,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 import { Check } from 'lucide-react-native'
 
@@ -132,7 +131,7 @@ function Row({
       <View style={styles.rowLeft}>
         <View style={styles.logoWrap}>
           {item.avatar ? (
-            <Image source={{ uri: item.avatar }} style={styles.icon} resizeMode="cover" />
+            <AppImage source={{ uri: item.avatar }} style={styles.icon} resizeMode="cover" />
           ) : (
             <View style={[styles.icon, styles.iconFallback]}>
               <Text style={styles.iconFallbackText}>

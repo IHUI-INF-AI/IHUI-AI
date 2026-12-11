@@ -19,8 +19,6 @@
 import { useState } from 'react'
 import {
   FlatList,
-  Image,
- 
   StyleSheet,
   Text,
   View,
@@ -37,7 +35,7 @@ import { Eye, MessageCircle, Share2, ThumbsUp, type LucideIcon } from 'lucide-re
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 import { useI18n } from '../i18n'
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 
 export interface KnowledgePlanetItem {
   id: string
@@ -172,7 +170,7 @@ export function KnowledgePlanet({
           <View style={[styles.cardFace, styles.card, pressed ? styles.cardPressed : null]}>
             <View style={styles.cardTop}>
               {item.cover ? (
-                <Image source={{ uri: item.cover }} style={styles.cover} resizeMode="cover" />
+                <AppImage source={{ uri: item.cover }} style={styles.cover} resizeMode="cover" />
               ) : null}
               <View style={[styles.content, item.cover ? styles.contentGap : null]}>
                 <Text style={styles.title} numberOfLines={2}>
@@ -267,15 +265,16 @@ export function KnowledgePlanet({
         contentContainerStyle={styles.listContent}
         ItemSeparatorComponent={() => <View style={{ height: ITEM_GAP }} />}
         refreshControl={
-          onRefresh ? (
-            <Refreshable
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-            />
-          ) : undefined
+          onRefresh ? <Refreshable refreshing={refreshing} onRefresh={onRefresh} /> : undefined
         }
         ListEmptyComponent={
-          <Empty bare bareSize="body" bareTone="medium" barePadding="5xl" text={t('common.emptyContent')} />
+          <Empty
+            bare
+            bareSize="body"
+            bareTone="medium"
+            barePadding="5xl"
+            text={t('common.emptyContent')}
+          />
         }
       />
     </View>

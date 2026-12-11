@@ -16,7 +16,7 @@
  */
 
 import { useCallback, useMemo, useState } from 'react'
-import { FlatList, Image, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { ChevronRight } from 'lucide-react-native'
 import type { ConversationHistoryRow, ConversationHistoryScreenProps } from '@ihui/types'
@@ -26,7 +26,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Input, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Input, Tappable, Refreshable } from '@ihui/ui-native'
 export type {
   ConversationHistoryFilter,
   ConversationHistoryGroup,
@@ -86,7 +86,7 @@ export function ConversationHistoryScreen({
           accessibilityLabel={displayTitle}
         >
           {row.iconSrc ? (
-            <Image source={{ uri: row.iconSrc }} style={styles.rowIcon} resizeMode="contain" />
+            <AppImage source={{ uri: row.iconSrc }} style={styles.rowIcon} resizeMode="contain" />
           ) : (
             <View style={[styles.rowIcon, styles.iconFallback]} />
           )}
@@ -153,21 +153,13 @@ export function ConversationHistoryScreen({
           />
         </View>
         {showClearAll ? (
-          <Tappable
-            onPress={onClearAll}
-            accessibilityRole="button"
-            testID="history-clear-all"
-          >
+          <Tappable onPress={onClearAll} accessibilityRole="button" testID="history-clear-all">
             <Text style={styles.clearAll}>{tt('ai.historyPage.clearAll', '清空全部')}</Text>
           </Tappable>
         ) : null}
       </View>
 
-      <Tappable
-        style={styles.importRow}
-        onPress={onImport}
-        accessibilityRole="button"
-      >
+      <Tappable style={styles.importRow} onPress={onImport} accessibilityRole="button">
         <Text style={styles.importText}>{tt('conversationImport.pageTitle', '外部会话导入')}</Text>
         <ChevronRight size={18} color={tk.text.medium} />
       </Tappable>
@@ -177,11 +169,7 @@ export function ConversationHistoryScreen({
           <Text style={styles.noticeText}>
             {tt('ai.historyPage.fallbackNotice', '服务端会话加载失败，当前显示本机历史记录')}
           </Text>
-          <Tappable
-            style={styles.retry}
-            onPress={onRetry}
-            accessibilityRole="button"
-          >
+          <Tappable style={styles.retry} onPress={onRetry} accessibilityRole="button">
             <Text style={styles.retryText}>{tt('common.retry', '重试')}</Text>
           </Tappable>
         </View>
@@ -212,7 +200,7 @@ export function ConversationHistoryScreen({
           colorScheme={colorScheme}
           icon={
             emptyIconSrc ? (
-              <Image source={{ uri: emptyIconSrc }} style={styles.emptyIcon} resizeMode="contain" />
+              <AppImage source={{ uri: emptyIconSrc }} style={styles.emptyIcon} resizeMode="contain" />
             ) : undefined
           }
           title={
@@ -237,12 +225,7 @@ export function ConversationHistoryScreen({
           )}
           onEndReached={hasMore ? onLoadMore : undefined}
           onEndReachedThreshold={0.3}
-          refreshControl={
-            <Refreshable
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-            />
-          }
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           ListFooterComponent={
             <View style={styles.footer}>
               {loadingMore ? (

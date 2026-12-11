@@ -4,7 +4,6 @@
 
 import { useMemo } from 'react'
 import {
-  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -46,7 +45,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 /**
  * 动态详情共享屏 — props 注入式跨端组件
  *
@@ -132,7 +131,7 @@ export function PostDetailScreen({
               // 图片同样只读:共享屏 props 里没有"看大图"端口,原先包一层 TouchableOpacity
               // 只是让图片按下去变暗再弹回,没有任何后续。改 View 后视觉不变、不再假装可点。
               <View key={`${url}-${index}`}>
-                <Image source={{ uri: url }} style={styles.detailImage} />
+                <AppImage source={{ uri: url }} style={styles.detailImage} />
               </View>
             ))}
           </ScrollView>
